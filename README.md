@@ -26,7 +26,7 @@ swift test --scratch-path /tmp/fx-build
 | Target | Runs on | Holds |
 |---|---|---|
 | `HevyKit` | Server only | Hevy API models and client. Server-side because the server holds the API key, so it never reaches the device. |
-| `FitnessXPCore` | Server and app | *Not yet written.* The shared maths: level curve, decay, multiplier stacking, earned/granted ledger. |
+| `FitnessXPCore` | Server and app | The shared maths. Currently the `Skill` set; level curve, decay, multiplier stacking and the earned/granted ledger still to come. |
 | `FitnessXPServer` | Server only | *Not yet written.* Hummingbird webhook receiver. |
 
 ## Settled
@@ -81,21 +81,38 @@ Deliberately undecided. Flag them; do not pick one and move on.
    interval sessions.
 5. **Onboarding**, and where fitness level and aerobic efficiency live in the UI.
 
-### Found while building, still open
-
-6. **Hevy muscle group → skill mapping.** Hevy exposes twenty muscle groups;
-   the app has ten lifting skills. Four Hevy groups (`lats`, `upper_back`,
-   `traps`, `lower_back`) collapse into `back`, and six (`forearms`,
-   `abductors`, `adductors`, `neck`, `full_body`, `other`) have no home among
-   the fourteen skills. A small mapping is unavoidable — this is a twenty-to-ten
-   group mapping, not the per-exercise table the spec rules out.
-7. **Secondary muscle group share.** `secondary_muscle_groups` is an array, and
-   the spec's "secondary gets 33%" does not say whether that is 33% each or 33%
-   split between them. An exercise with three secondaries either pays 199% of
-   its set XP or 133%.
-8. **Unrecognised set types.** The API declares no enum on response set types,
+6. **Unrecognised set types.** The API declares no enum on response set types,
    so Hevy can ship a new one at any time. `HevySetType.unknown` preserves the
-   raw string; what the XP engine does with it is undecided.
+   raw string; what the XP engine does with it is undecided. Scoring it as
+   `normal` would be a silent assumption, and refusing to score it loses work.
+
+## Decided while building
+
+**A fifteenth skill: forearms.** Hevy exposes twenty muscle groups against the
+spec's ten lifting skills. Four (`lats`, `upper_back`, `traps`, `lower_back`)
+collapse into `back`. Of the six with no home, `forearms` became a skill in its
+own right; `abductors`, `adductors`, `neck`, `full_body` and `other` score
+nothing rather than being folded somewhere on a hunch. `cardio` is deliberately
+unmapped too — endurance and conditioning are HealthKit's alone, and a
+cardio-tagged lift must not create lifting-sourced cardio XP.
+
+Two consequences, recorded because they contradict the spec as written:
+
+- **Maximum total level is 1,485, not 1,386.** Asserted in `SkillTests` so it
+  cannot be quietly forgotten when the header is built.
+- **The skill grid needs fifteen tiles.** The design bundle draws fourteen.
+- `fitness` weights `min(lifting levels)`, so forearms is now a candidate to
+  drag it. It accrues from secondary attribution on pulling work rather than
+  sitting at level 1, but it is the term most likely to bind.
+
+Unattributable groups are surfaced on every ingest via `Attribution.unmapped`
+rather than dropped silently, so the decision can be revisited on evidence.
+
+**Secondary muscle groups pay 33% each, not 33% shared.** A bench press tagged
+triceps and shoulders pays 100% + 33% + 33% = 166% of the set's XP. Compounds
+pay more across the board. The exposure is that the rate depends on how many
+secondaries Hevy chose to tag, which is outside your control and can change.
+Both shares are tunable via `MuscleGroupAttribution.Constants`.
 
 ## Notes on the Hevy API
 
