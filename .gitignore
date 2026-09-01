@@ -11,6 +11,9 @@ Packages/
 xcuserdata/
 DerivedData/
 
+# Agent worktrees live inside the repo and must never be committed into it.
+.claude/worktrees/
+
 # Secrets — the Hevy API key and APNs key never enter the repo
 .env
 *.p8
