@@ -9,7 +9,9 @@ let package = Package(
         .library(name: "HevyKit", targets: ["HevyKit"])
     ],
     dependencies: [
-        .package(url: "https://github.com/swift-server/async-http-client.git", from: "1.21.0")
+        .package(url: "https://github.com/swift-server/async-http-client.git", from: "1.21.0"),
+        .package(url: "https://github.com/hummingbird-project/hummingbird.git", from: "2.0.0"),
+        .package(url: "https://github.com/apple/swift-log.git", from: "1.5.0")
     ],
     targets: [
         // Shared between server and app. No dependencies, deliberately — this
@@ -26,10 +28,38 @@ let package = Package(
             ]
         ),
         // Server only. Webhook ingest.
-        .target(name: "FitnessXPServer", dependencies: ["FitnessXPCore", "HevyKit"]),
+        .target(
+            name: "FitnessXPServer",
+            dependencies: [
+                "FitnessXPCore",
+                "HevyKit",
+                .product(name: "Hummingbird", package: "hummingbird"),
+                .product(name: "Logging", package: "swift-log")
+            ]
+        ),
+
+        // The deployable artifact. Deliberately thin: everything worth testing
+        // lives in `FitnessXPServer`, so this only reads configuration from the
+        // environment and starts the service.
+        .executableTarget(
+            name: "fitness-xp-server",
+            dependencies: [
+                "FitnessXPServer",
+                "HevyKit",
+                .product(name: "AsyncHTTPClient", package: "async-http-client"),
+                .product(name: "Hummingbird", package: "hummingbird"),
+                .product(name: "Logging", package: "swift-log")
+            ]
+        ),
 
         .testTarget(name: "FitnessXPCoreTests", dependencies: ["FitnessXPCore"]),
         .testTarget(name: "HevyKitTests", dependencies: ["HevyKit"]),
-        .testTarget(name: "FitnessXPServerTests", dependencies: ["FitnessXPServer"])
+        .testTarget(
+            name: "FitnessXPServerTests",
+            dependencies: [
+                "FitnessXPServer",
+                .product(name: "HummingbirdTesting", package: "hummingbird")
+            ]
+        )
     ]
 )

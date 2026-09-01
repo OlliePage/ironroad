@@ -11,23 +11,57 @@ the spec wins on behaviour and the design wins on appearance.
 
 ```sh
 swift build
-swift test
+./scripts/test.sh
 ```
 
-Swift 6.0 or later. On a filesystem that disallows git lockfile operations
-(some network and container mounts), pass `--scratch-path` somewhere local:
+Swift 6.0 or later. Use `./scripts/test.sh` rather than `swift test` directly:
+with only the Command Line Tools installed, swift-testing ships incomplete
+(`_Testing_Foundation.framework` has a binary but no `.swiftmodule`) and every
+test file fails to build with `no such module '_Testing_Foundation'`. The
+script supplies the framework search path, disables the broken cross-import
+overlay, and adds the rpath the test bundle needs. It detects a full Xcode
+install and gets out of the way, so it will not need removing later.
+
+On a filesystem that disallows git lockfile operations (some network and
+container mounts), pass `--scratch-path` somewhere local:
 
 ```sh
-swift test --scratch-path /tmp/fx-build
+./scripts/test.sh --scratch-path /tmp/fx-build
 ```
+
+### Running the webhook receiver
+
+```sh
+HEVY_API_KEY=…  HEVY_WEBHOOK_SECRET='Bearer …'  swift run fitness-xp-server
+```
+
+Both variables are required and the server refuses to boot without them —
+a receiver that starts without a Hevy key would answer 200 to every delivery
+and score nothing. The shared secret must be at least 32 characters; set
+`ALLOW_WEAK_WEBHOOK_SECRET=1` to override that locally.
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `HEVY_API_KEY` | *required* | Hevy Pro API key, from `hevy.com/settings?developer` |
+| `HEVY_WEBHOOK_SECRET` | *required* | Exact authorization header value configured alongside the webhook URL in Hevy |
+| `PORT` | `8080` | Fly.io sets this |
+| `HOST` | `0.0.0.0` | Loopback would be unreachable from outside a container |
+| `HEVY_WEBHOOK_PATH` | `/webhooks/hevy` | |
+| `WEBHOOK_ARCHIVE_DIR` | `./webhook-archive` | Where unparseable deliveries are kept |
+| `LOG_LEVEL` | `info` | |
+
+`GET /health` reports liveness only, deliberately: a health check that also
+pinged Hevy would take the receiver out of rotation during a Hevy outage,
+which is the opposite of what should happen.
 
 ## Layout
 
 | Target | Runs on | Holds |
 |---|---|---|
 | `HevyKit` | Server only | Hevy API models and client. Server-side because the server holds the API key, so it never reaches the device. |
-| `FitnessXPCore` | Server and app | The shared maths. Currently the `Skill` set; level curve, decay, multiplier stacking and the earned/granted ledger still to come. |
-| `FitnessXPServer` | Server only | *Not yet written.* Hummingbird webhook receiver. |
+| `FitnessXPCore` | Server and app | The shared maths: `Skill`, `LevelCurve`, `LiftingXP`. Decay, multiplier stacking and the earned/granted ledger still to come. |
+| `FitnessXPServer` | Server only | Hummingbird webhook receiver: authentication, payload decoding, idempotency ledger, raw-body archive, configuration. |
+| `fitness-xp-server` | Server only | The deployable executable. Deliberately thin — it reads the environment and starts the receiver. |
 
 ## Settled
 
