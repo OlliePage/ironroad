@@ -51,13 +51,44 @@ public enum LiftingXP {
         public static let `default` = Constants()
     }
 
-    /// Only the four set types whose scoring behaviour the spec defines.
-    /// There is intentionally no `unknown` case to accidentally score as normal.
+    /// The four set types whose scoring behaviour the spec defines, plus a
+    /// case for anything Hevy introduces later.
+    ///
+    /// `unrecognised` carries the raw label and scores nothing. It is a
+    /// distinct case rather than a default onto `normal` precisely so it
+    /// cannot be scored by accident: XP is append-only, so crediting an
+    /// unknown type as a working set would be permanent if the guess was
+    /// wrong.
     public enum SetKind: Sendable, Equatable {
         case normal
         case warmup
         case dropSet
         case failure
+        case unrecognised(String)
+    }
+
+    /// A set that arrived with a label this build does not know how to score.
+    ///
+    /// Recorded rather than dropped, so the set still appears in the workout —
+    /// marked, not missing — and the raw label is visible rather than buried
+    /// in a log.
+    public struct UnrecognisedSet: Sendable, Equatable {
+        public let exerciseID: String
+        /// Position within the exercise, so the UI can mark the right row.
+        public let setIndex: Int
+        public let rawType: String
+
+        public init(exerciseID: String, setIndex: Int, rawType: String) {
+            self.exerciseID = exerciseID
+            self.setIndex = setIndex
+            self.rawType = rawType
+        }
+
+        /// UK English, and deliberately not an accusation: nothing is wrong
+        /// with the training, only with what this build knows.
+        public var message: String {
+            "Unrecognised set type ‘\(rawType)’. This set hasn’t been scored."
+        }
     }
 
     public struct Set: Sendable, Equatable {
@@ -161,12 +192,19 @@ public enum LiftingXP {
         public let xpBySkill: [Skill: Double]
         public let rollingBestsByExerciseID: [String: RollingBest]
 
+        /// Sets that could not be scored because their type is unknown to this
+        /// build. Empty on every normal session. Non-empty means Hevy has
+        /// shipped a new set type and this needs a code change.
+        public let unrecognisedSets: [UnrecognisedSet]
+
         public init(
             xpBySkill: [Skill: Double],
-            rollingBestsByExerciseID: [String: RollingBest]
+            rollingBestsByExerciseID: [String: RollingBest],
+            unrecognisedSets: [UnrecognisedSet] = []
         ) {
             self.xpBySkill = xpBySkill
             self.rollingBestsByExerciseID = rollingBestsByExerciseID
+            self.unrecognisedSets = unrecognisedSets
         }
     }
 
@@ -211,6 +249,7 @@ public enum LiftingXP {
         var seenExerciseIDs: Swift.Set<String> = []
         var xpBySkill: [Skill: Double] = [:]
         var updatedBests: [String: RollingBest] = [:]
+        var unrecognisedSets: [UnrecognisedSet] = []
 
         for exercise in exercises {
             guard seenExerciseIDs.insert(exercise.id).inserted else {
@@ -222,7 +261,17 @@ public enum LiftingXP {
                 }
             }
 
-            let workingSets = exercise.sets.filter { $0.kind != .warmup }
+            // Unrecognised sets are kept out of the rolling best as well as
+            // out of scoring. An unknown type could be an assisted or
+            // partial-range variant, and letting one set the denominator would
+            // quietly depress the intensity fraction of every other set in the
+            // session — a much wider error than simply not scoring it.
+            let workingSets = exercise.sets.filter {
+                switch $0.kind {
+                case .warmup, .unrecognised: false
+                case .normal, .dropSet, .failure: true
+                }
+            }
             let sessionBest = try workingSets
                 .map {
                     try estimatedOneRepMax(
@@ -255,7 +304,23 @@ public enum LiftingXP {
             }
 
             var scoredWarmups = 0
-            for set in exercise.sets {
+            for (index, set) in exercise.sets.enumerated() {
+                if case .unrecognised(let rawType) = set.kind {
+                    // Recorded and skipped, not rejected. Throwing here would
+                    // lose an otherwise good session over one unfamiliar
+                    // label, and scoring it would write permanent XP on a
+                    // guess. Neither is acceptable, so the set survives as a
+                    // marked, unscored row carrying its raw label.
+                    unrecognisedSets.append(
+                        UnrecognisedSet(
+                            exerciseID: exercise.id,
+                            setIndex: index,
+                            rawType: rawType
+                        )
+                    )
+                    continue
+                }
+
                 guard set.repetitions.isFinite, set.repetitions > 0 else {
                     throw Error.invalidRepetitions
                 }
@@ -290,7 +355,11 @@ public enum LiftingXP {
             }
         }
 
-        return Result(xpBySkill: xpBySkill, rollingBestsByExerciseID: updatedBests)
+        return Result(
+            xpBySkill: xpBySkill,
+            rollingBestsByExerciseID: updatedBests,
+            unrecognisedSets: unrecognisedSets
+        )
     }
 
     private static func validate(_ constants: Constants) throws {
