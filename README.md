@@ -11,22 +11,32 @@ the spec wins on behaviour and the design wins on appearance.
 
 ```sh
 swift build
-./scripts/test.sh
+swift test
 ```
 
-Swift 6.0 or later. Use `./scripts/test.sh` rather than `swift test` directly:
-with only the Command Line Tools installed, swift-testing ships incomplete
-(`_Testing_Foundation.framework` has a binary but no `.swiftmodule`) and every
-test file fails to build with `no such module '_Testing_Foundation'`. The
-script supplies the framework search path, disables the broken cross-import
-overlay, and adds the rpath the test bundle needs. It detects a full Xcode
-install and gets out of the way, so it will not need removing later.
+Swift 6.0 or later, with Xcode installed.
+
+`./scripts/test.sh` is a fallback for machines with only the Command Line
+Tools, where swift-testing ships incomplete (`_Testing_Foundation.framework`
+has a binary but no `.swiftmodule`) and every test file fails to build with
+`no such module '_Testing_Foundation'`. It detects that case and works around
+it, and passes straight through to `swift test` when Xcode is present — so it
+is safe to use anywhere, and worth reaching for on CI.
+
+Building the iOS and watchOS targets additionally needs the iOS platform SDK,
+which Xcode does not install by default:
+
+```sh
+xcodebuild -downloadPlatform iOS
+xcodebuild -project FitnessXP.xcodeproj -scheme FitnessXP \
+    -destination 'generic/platform=iOS Simulator' build
+```
 
 On a filesystem that disallows git lockfile operations (some network and
 container mounts), pass `--scratch-path` somewhere local:
 
 ```sh
-./scripts/test.sh --scratch-path /tmp/fx-build
+swift test --scratch-path /tmp/fx-build
 ```
 
 ### Running the webhook receiver
