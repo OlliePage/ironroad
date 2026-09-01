@@ -3,7 +3,11 @@
 .swiftpm/
 Packages/
 *.xcodeproj
+!FitnessXP.xcodeproj/
+!FitnessXP.xcodeproj/**
 *.xcworkspace
+!FitnessXP.xcodeproj/project.xcworkspace/
+!FitnessXP.xcodeproj/project.xcworkspace/**
 xcuserdata/
 DerivedData/
 

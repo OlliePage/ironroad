@@ -1,0 +1,516 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		062E3CFF8BC6894DC0912297 /* PhoneSkillGridScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 186D44AF15BB0542FD4013BD /* PhoneSkillGridScreen.swift */; };
+		42736199095539EA2C784911 /* FitnessXPCore in Frameworks */ = {isa = PBXBuildFile; productRef = CC7557864CFB467DF1EF555C /* FitnessXPCore */; };
+		44CF02651A310FE05A642B74 /* WatchSkillGridScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = C66A4B314EBA45619B0AE104 /* WatchSkillGridScreen.swift */; };
+		4BB26FAD083BA98AA801A61F /* FitnessXPApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E126EDCD2D1AC630863FA8A /* FitnessXPApp.swift */; };
+		7DCBAE30C6BB0157109C4D34 /* FitnessXPCore in Frameworks */ = {isa = PBXBuildFile; productRef = 8A3D6769787101CA3E99D679 /* FitnessXPCore */; };
+		7DF7F605E61A36B9312F6A5D /* FitnessXPWatch.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = EBDEF2609A823AF54C0E06D3 /* FitnessXPWatch.app */; platformFilter = ios; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		B635F574151FED85144471D5 /* FitnessXPWatchApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E6B7DD8C8F9236C0EC143FB /* FitnessXPWatchApp.swift */; };
+		B694FFD7E9EA6FEBA7EC7950 /* PreviewSkillState.swift in Sources */ = {isa = PBXBuildFile; fileRef = C052141D6BAADE2BB61E1AF5 /* PreviewSkillState.swift */; };
+		BB1FC394BD7340BAAAFBAFF2 /* FitnessXPStyle.swift in Sources */ = {isa = PBXBuildFile; fileRef = B8902D047BF97AF8682EB23E /* FitnessXPStyle.swift */; };
+		CB57317EA09B865A8EF03BB6 /* FitnessXPStyle.swift in Sources */ = {isa = PBXBuildFile; fileRef = B8902D047BF97AF8682EB23E /* FitnessXPStyle.swift */; };
+		F2328E1F2A3AAFBD9000E0DC /* PreviewSkillState.swift in Sources */ = {isa = PBXBuildFile; fileRef = C052141D6BAADE2BB61E1AF5 /* PreviewSkillState.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		BDC8608E4C78FF0933DFD685 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 545EEF8DB2446CCF59FA3341 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = D58A99AF456111637DB51B7E;
+			remoteInfo = FitnessXPWatch;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		40B6249397762BCF4BE562F1 /* Embed Watch Content */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "$(CONTENTS_FOLDER_PATH)/Watch";
+			dstSubfolderSpec = 16;
+			files = (
+				7DF7F605E61A36B9312F6A5D /* FitnessXPWatch.app in Embed Watch Content */,
+			);
+			name = "Embed Watch Content";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXFileReference section */
+		186D44AF15BB0542FD4013BD /* PhoneSkillGridScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneSkillGridScreen.swift; sourceTree = "<group>"; };
+		4E6B7DD8C8F9236C0EC143FB /* FitnessXPWatchApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FitnessXPWatchApp.swift; sourceTree = "<group>"; };
+		5CF46152BFE38C2A9B995252 /* FitnessXP.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = FitnessXP.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		5E126EDCD2D1AC630863FA8A /* FitnessXPApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FitnessXPApp.swift; sourceTree = "<group>"; };
+		922E8708CEEA7B4831642456 /* fitscape */ = {isa = PBXFileReference; lastKnownFileType = folder; name = fitscape; path = .; sourceTree = SOURCE_ROOT; };
+		B8902D047BF97AF8682EB23E /* FitnessXPStyle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FitnessXPStyle.swift; sourceTree = "<group>"; };
+		C052141D6BAADE2BB61E1AF5 /* PreviewSkillState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PreviewSkillState.swift; sourceTree = "<group>"; };
+		C66A4B314EBA45619B0AE104 /* WatchSkillGridScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchSkillGridScreen.swift; sourceTree = "<group>"; };
+		EBDEF2609A823AF54C0E06D3 /* FitnessXPWatch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = FitnessXPWatch.app; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		E8D81B8717D56494DFD01B47 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				42736199095539EA2C784911 /* FitnessXPCore in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		EABA9F533308F95B5A00473B /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				7DCBAE30C6BB0157109C4D34 /* FitnessXPCore in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		1154CE2D703E18023CD9622B /* Shared */ = {
+			isa = PBXGroup;
+			children = (
+				B8902D047BF97AF8682EB23E /* FitnessXPStyle.swift */,
+				C052141D6BAADE2BB61E1AF5 /* PreviewSkillState.swift */,
+			);
+			path = Shared;
+			sourceTree = "<group>";
+		};
+		32BED46D2DEEA0D2A44B23C4 /* Apps */ = {
+			isa = PBXGroup;
+			children = (
+				7DED3602F4F182105A59BFC3 /* iOS */,
+				1154CE2D703E18023CD9622B /* Shared */,
+				5FC2DA19ED59682DB16E2A76 /* watchOS */,
+			);
+			path = Apps;
+			sourceTree = "<group>";
+		};
+		4439B9CAD68EF30E7E6AD9FB /* Packages */ = {
+			isa = PBXGroup;
+			children = (
+				922E8708CEEA7B4831642456 /* fitscape */,
+			);
+			name = Packages;
+			sourceTree = "<group>";
+		};
+		5FC2DA19ED59682DB16E2A76 /* watchOS */ = {
+			isa = PBXGroup;
+			children = (
+				4E6B7DD8C8F9236C0EC143FB /* FitnessXPWatchApp.swift */,
+				C66A4B314EBA45619B0AE104 /* WatchSkillGridScreen.swift */,
+			);
+			path = watchOS;
+			sourceTree = "<group>";
+		};
+		7C5FD5BC563AE32DEB0720E3 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				5CF46152BFE38C2A9B995252 /* FitnessXP.app */,
+				EBDEF2609A823AF54C0E06D3 /* FitnessXPWatch.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		7DED3602F4F182105A59BFC3 /* iOS */ = {
+			isa = PBXGroup;
+			children = (
+				5E126EDCD2D1AC630863FA8A /* FitnessXPApp.swift */,
+				186D44AF15BB0542FD4013BD /* PhoneSkillGridScreen.swift */,
+			);
+			path = iOS;
+			sourceTree = "<group>";
+		};
+		B3A98B23DF91F291B7BCA757 = {
+			isa = PBXGroup;
+			children = (
+				32BED46D2DEEA0D2A44B23C4 /* Apps */,
+				4439B9CAD68EF30E7E6AD9FB /* Packages */,
+				7C5FD5BC563AE32DEB0720E3 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		4D6DE13C7444C14CB182F820 /* FitnessXP */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 6B97B4F490D96CD0CF5FD7D1 /* Build configuration list for PBXNativeTarget "FitnessXP" */;
+			buildPhases = (
+				52FDF02CFF26E1EB04BD9AAF /* Sources */,
+				EABA9F533308F95B5A00473B /* Frameworks */,
+				40B6249397762BCF4BE562F1 /* Embed Watch Content */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				8729E6B7ABD748552F3F3656 /* PBXTargetDependency */,
+			);
+			name = FitnessXP;
+			packageProductDependencies = (
+				8A3D6769787101CA3E99D679 /* FitnessXPCore */,
+			);
+			productName = FitnessXP;
+			productReference = 5CF46152BFE38C2A9B995252 /* FitnessXP.app */;
+			productType = "com.apple.product-type.application";
+		};
+		D58A99AF456111637DB51B7E /* FitnessXPWatch */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A72C9B8DDE11E9BA90910A4B /* Build configuration list for PBXNativeTarget "FitnessXPWatch" */;
+			buildPhases = (
+				CA87C5B6D3C5A8C7AB75E6D8 /* Sources */,
+				E8D81B8717D56494DFD01B47 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = FitnessXPWatch;
+			packageProductDependencies = (
+				CC7557864CFB467DF1EF555C /* FitnessXPCore */,
+			);
+			productName = FitnessXPWatch;
+			productReference = EBDEF2609A823AF54C0E06D3 /* FitnessXPWatch.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		545EEF8DB2446CCF59FA3341 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 2600;
+				TargetAttributes = {
+					4D6DE13C7444C14CB182F820 = {
+						ProvisioningStyle = Automatic;
+					};
+					D58A99AF456111637DB51B7E = {
+						ProvisioningStyle = Automatic;
+					};
+				};
+			};
+			buildConfigurationList = 41BC1001C46C069C07B988B9 /* Build configuration list for PBXProject "FitnessXP" */;
+			developmentRegion = "en-GB";
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				"en-GB",
+			);
+			mainGroup = B3A98B23DF91F291B7BCA757;
+			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				F4795334016785F599C1D3FF /* XCLocalSwiftPackageReference "." */,
+			);
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 7C5FD5BC563AE32DEB0720E3 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				4D6DE13C7444C14CB182F820 /* FitnessXP */,
+				D58A99AF456111637DB51B7E /* FitnessXPWatch */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXSourcesBuildPhase section */
+		52FDF02CFF26E1EB04BD9AAF /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				4BB26FAD083BA98AA801A61F /* FitnessXPApp.swift in Sources */,
+				BB1FC394BD7340BAAAFBAFF2 /* FitnessXPStyle.swift in Sources */,
+				062E3CFF8BC6894DC0912297 /* PhoneSkillGridScreen.swift in Sources */,
+				B694FFD7E9EA6FEBA7EC7950 /* PreviewSkillState.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		CA87C5B6D3C5A8C7AB75E6D8 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				CB57317EA09B865A8EF03BB6 /* FitnessXPStyle.swift in Sources */,
+				B635F574151FED85144471D5 /* FitnessXPWatchApp.swift in Sources */,
+				F2328E1F2A3AAFBD9000E0DC /* PreviewSkillState.swift in Sources */,
+				44CF02651A310FE05A642B74 /* WatchSkillGridScreen.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		8729E6B7ABD748552F3F3656 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			platformFilter = ios;
+			target = D58A99AF456111637DB51B7E /* FitnessXPWatch */;
+			targetProxy = BDC8608E4C78FF0933DFD685 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		1E7F5BD341341E7FA821CF13 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				MARKETING_VERSION = 0.1.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 6.0;
+				WATCHOS_DEPLOYMENT_TARGET = 11.0;
+			};
+			name = Debug;
+		};
+		3185143E61C4FF7C251322EF /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = "";
+				CODE_SIGN_STYLE = Automatic;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = "Fitness XP";
+				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = uk.co.ollie.fitnessxp;
+				INFOPLIST_KEY_WKRunsIndependentlyOfCompanionApp = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = uk.co.ollie.fitnessxp.watch;
+				PRODUCT_NAME = "Fitness XP";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				TARGETED_DEVICE_FAMILY = 4;
+			};
+			name = Release;
+		};
+		324F94B1327D2E538F1A12BA /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = "";
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				CODE_SIGN_STYLE = Automatic;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = "Fitness XP";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = UIInterfaceOrientationPortrait;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = uk.co.ollie.fitnessxp;
+				PRODUCT_NAME = "Fitness XP";
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+		326A1FA583E6285EA3FC18DA /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = "";
+				CODE_SIGN_STYLE = Automatic;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = "Fitness XP";
+				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = uk.co.ollie.fitnessxp;
+				INFOPLIST_KEY_WKRunsIndependentlyOfCompanionApp = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = uk.co.ollie.fitnessxp.watch;
+				PRODUCT_NAME = "Fitness XP";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				TARGETED_DEVICE_FAMILY = 4;
+			};
+			name = Debug;
+		};
+		7054FC95E7503CABC4EFE4C6 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = "";
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				CODE_SIGN_STYLE = Automatic;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = "Fitness XP";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = UIInterfaceOrientationPortrait;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = uk.co.ollie.fitnessxp;
+				PRODUCT_NAME = "Fitness XP";
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		F67A2EC96A94D00E55CE9E8F /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				MARKETING_VERSION = 0.1.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 6.0;
+				WATCHOS_DEPLOYMENT_TARGET = 11.0;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		41BC1001C46C069C07B988B9 /* Build configuration list for PBXProject "FitnessXP" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				1E7F5BD341341E7FA821CF13 /* Debug */,
+				F67A2EC96A94D00E55CE9E8F /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		6B97B4F490D96CD0CF5FD7D1 /* Build configuration list for PBXNativeTarget "FitnessXP" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				7054FC95E7503CABC4EFE4C6 /* Debug */,
+				324F94B1327D2E538F1A12BA /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		A72C9B8DDE11E9BA90910A4B /* Build configuration list for PBXNativeTarget "FitnessXPWatch" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				326A1FA583E6285EA3FC18DA /* Debug */,
+				3185143E61C4FF7C251322EF /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		F4795334016785F599C1D3FF /* XCLocalSwiftPackageReference "." */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = .;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		8A3D6769787101CA3E99D679 /* FitnessXPCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = FitnessXPCore;
+		};
+		CC7557864CFB467DF1EF555C /* FitnessXPCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = FitnessXPCore;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = 545EEF8DB2446CCF59FA3341 /* Project object */;
+}
