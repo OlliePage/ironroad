@@ -1,0 +1,1305 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet data-dc-atomics>
+<meta name="design_doc_mode" content="canvas">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=VT323&amp;display=swap">
+<style>
+:root{--stone:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='90'%3E%3Cfilter id='a'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.9 0.9 0.9 0 0'/%3E%3C/filter%3E%3Cfilter id='b'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.5' numOctaves='2' seed='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0.6 0.6 0.6 0 0'/%3E%3C/filter%3E%3Crect width='90' height='90' filter='url(%23a)' opacity='0.42'/%3E%3Crect width='90' height='90' filter='url(%23b)' opacity='0.10'/%3E%3C/svg%3E")}
+html{background:#101114}
+body{margin:0;min-height:100%;background:#101114;font-family:-apple-system,BlinkMacSystemFont,"SF Pro",system-ui,sans-serif;color:#c9cdd6}
+a{color:#3ADF7C;text-decoration:none}a:hover{color:#6FEAA4}
+.dv-turn{padding:44px 48px 36px;scroll-margin-top:16px}
+.dv-thd{display:flex;align-items:baseline;gap:12px;margin:0 0 8px}
+.dv-tid{font:600 10px ui-monospace,Menlo,monospace;padding:3px 7px;background:#3ADF7C;color:#0B0C0E;border-radius:4px;text-decoration:none}
+.dv-tname{font:600 15px/1.2 -apple-system,system-ui,sans-serif;color:#f2f3f5}
+.dv-opts{display:flex;flex-wrap:wrap;gap:36px;align-items:flex-start}
+.dv-opt{flex:none;display:flex;flex-direction:column;gap:10px;scroll-margin-top:16px}
+.dv-oid{font:600 10.5px ui-monospace,Menlo,monospace;padding:3px 7px;background:rgba(255,255,255,.08);color:#e8eaef;border-radius:5px;text-decoration:none}
+.dv-olabel{display:flex;align-items:baseline;gap:8px;font:400 11.5px/1.3 -apple-system,system-ui,sans-serif;color:rgba(255,255,255,.5)}
+.dv-opt:target .dv-oid{background:#3ADF7C;color:#0B0C0E}
+.note{width:402px;font:10.5px/1.65 ui-monospace,Menlo,monospace;color:#7d8290;display:flex;flex-direction:column;gap:3px}
+.note b{color:#b8bdc9;font-weight:600}
+.tnum{font-variant-numeric:tabular-nums;font-feature-settings:"tnum"}
+@keyframes fxpop{0%{transform:translate(-1.5px,-1.5px);opacity:0}10%{opacity:1}100%{transform:translate(calc(var(--dx) - 1.5px),calc(var(--dy) - 1.5px));opacity:0}}
+@keyframes fxglow{0%,100%{opacity:0.18;transform:scale(0.9)}50%{opacity:0.55;transform:scale(1.1)}}
+</style>
+</helmet>
+<section class="dv-turn" id="t5">
+<div class="dv-thd"><a class="dv-tid" href="#t5">5</a><span class="dv-tname">Spec v2 — atrophy, loot, ledger, collection log</span></div>
+<div style="max-width:760px;font:12px/1.7 ui-monospace,Menlo,monospace;color:#7d8290;margin:0 0 26px">
+New in the updated spec, not covered by turns 1–4: decaying/level-down/paused tile states (<a class="dv-oid" href="#5a">5a</a>), earned-vs-granted ledger + focused-lamp allocation sheet (<a class="dv-oid" href="#5b">5b</a>), post-session drop reveals incl. the pet moment (<a class="dv-oid" href="#5c">5c</a>), the Collection Log screen with strength standards (<a class="dv-oid" href="#5d">5d</a>), and decay notifications (<a class="dv-oid" href="#5e">5e</a>). Conditioning is shown mid-decay; Back owns a pet. All in the turn-3 stone skin.
+</div>
+<div class="dv-opts">
+
+<div class="dv-opt" id="5a">
+<div class="dv-olabel"><a class="dv-oid" href="#5a">5a</a>Skill Grid — decay states</div>
+<x-import component-from-global-scope="IOSDevice" from="./ios-frame.jsx" dark="{{ true }}" hint-size="402px,874px">
+<div style="height:100%;overflow:auto;background:#141109;padding:64px 12px 36px;box-sizing:border-box;font-family:-apple-system,system-ui;display:flex;flex-direction:column">
+  <div style="display:flex;align-items:baseline;justify-content:space-between;padding:2px 4px 12px">
+    <span style="font-size:10px;font-weight:600;letter-spacing:0.12em;color:#8f8468">FITNESS XP</span>
+    <span style="font-family:'VT323',monospace;font-size:19px;color:#a89e7e">Fitness level: <span style="color:#FFE93F;text-shadow:1px 1px 0 #000">49</span></span>
+  </div>
+  <div style="position:relative;background-color:#3B3A31;background-image:var(--stone);border:2px solid #14120c;border-radius:8px;box-shadow:inset 1px 1px 0 rgba(255,255,255,0.10),inset -1px -1px 0 rgba(0,0,0,0.5),0 14px 34px rgba(0,0,0,0.55);padding:9px">
+    <div style="position:relative;background-color:#23201A;background-image:var(--stone);border:1px solid #14110c;border-radius:4px;box-shadow:inset 0 2px 6px rgba(0,0,0,0.5);padding:5px">
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:4px">
+        <sc-for list="{{ skills }}" as="s" hint-placeholder-count="15">
+          <div style="position:relative;background-color:{{ s.bg5 }};background-image:var(--stone);border:1px solid {{ s.bd5 }};border-radius:3px;box-shadow:inset 1px 1px 0 rgba(255,255,255,0.13),inset -1px -1px 0 rgba(0,0,0,0.45);height:78px;padding:7px 8px 9px 9px;display:flex;flex-direction:column;justify-content:space-between;box-sizing:border-box">
+            <div style="display:flex;align-items:center">
+              <div style="width:30px;height:30px;position:relative;flex-shrink:0"><span style="position:absolute;left:0;top:0;display:block;width:2.5px;height:2.5px;box-shadow:{{ s.px }}"></span></div>
+              <div style="margin-left:auto;position:relative;width:44px;height:38px;background:linear-gradient(to bottom right,transparent 46%,rgba(0,0,0,0.55) 47%,rgba(0,0,0,0.55) 53%,transparent 54%)">
+                <span style="position:absolute;top:-5px;left:0;font-family:'VT323',monospace;font-size:24px;line-height:1;color:#FFE93F;text-shadow:1px 1px 0 #000">{{ s.lv }}</span>
+                <span style="position:absolute;bottom:-4px;right:0;font-family:'VT323',monospace;font-size:24px;line-height:1;color:#FFE93F;text-shadow:1px 1px 0 #000">99</span>
+              </div>
+            </div>
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:4px">
+              <span style="font-size:7px;font-weight:700;letter-spacing:0.09em;color:#241f16;text-shadow:0 1px 0 rgba(255,255,255,0.16)">{{ s.name }}</span>
+              <sc-if value="{{ s.decay }}" hint-placeholder-val="{{ false }}">
+                <span style="white-space:nowrap;font-family:'VT323',monospace;font-size:13px;line-height:1;color:#FF6B5B;text-shadow:1px 1px 0 #000">▼ 2d</span>
+              </sc-if>
+              <sc-if value="{{ s.hasChip }}" hint-placeholder-val="{{ false }}">
+                <span style="font-family:'VT323',monospace;font-size:13px;line-height:1;color:{{ s.chipFg }};text-shadow:1px 1px 0 #000">{{ s.chip }}</span>
+              </sc-if>
+            </div>
+            <sc-if value="{{ s.hasPet }}" hint-placeholder-val="{{ false }}">
+              <span style="position:absolute;right:4px;bottom:8px;display:block;width:12px;height:12px"><span style="position:absolute;left:0;top:0;display:block;width:1px;height:1px;box-shadow:{{ petPx1 }}"></span></span>
+            </sc-if>
+            <div style="position:absolute;left:0;right:0;bottom:0;height:2px;background:rgba(0,0,0,0.45)"><div style="height:100%;background:{{ s.bar5 }};width:{{ s.pctW }}"></div></div>
+          </div>
+        </sc-for>
+      </div>
+    </div>
+    <div style="margin-top:8px;background:#0a0906;border:1px solid #000;border-radius:4px;box-shadow:inset 0 0 0 1px rgba(255,255,255,0.06);padding:5px;text-align:center;font-family:'VT323',monospace;font-size:22px;color:#FFE93F;text-shadow:1px 1px 0 #000">Total level: <span style="color:#F2E6C9">785</span></div>
+  </div>
+  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:12px">
+    <div style="background-color:#5C3128;background-image:var(--stone);border:1px solid rgba(216,67,59,0.55);border-radius:3px;padding:8px 9px;box-shadow:inset 1px 1px 0 rgba(255,255,255,0.1)">
+      <div style="font-family:'VT323',monospace;font-size:20px;color:#FFE93F;text-shadow:1px 1px 0 #000">49 <span style="color:#FF6B5B;font-size:14px">▼</span></div>
+      <div style="font-size:7px;font-weight:700;letter-spacing:0.09em;color:#e8b3aa;margin-top:2px">DECAYING</div>
+      <div style="height:2px;background:rgba(0,0,0,0.45);margin-top:6px"><div style="height:100%;background:#D8433B;width:61%"></div></div>
+    </div>
+    <div style="background-color:#6E2A20;background-image:var(--stone);border:1px solid #D8433B;border-radius:3px;padding:8px 9px;box-shadow:0 0 14px rgba(216,67,59,0.3),inset 1px 1px 0 rgba(255,255,255,0.1)">
+      <div style="font-family:'VT323',monospace;font-size:20px;color:#FF6B5B;text-shadow:1px 1px 0 #000">66 → 65</div>
+      <div style="font-size:7px;font-weight:700;letter-spacing:0.09em;color:#e8b3aa;margin-top:2px">LEVEL-DOWN</div>
+      <div style="height:2px;background:rgba(0,0,0,0.45);margin-top:6px"><div style="height:100%;background:#D8433B;width:96%"></div></div>
+    </div>
+    <div style="background-color:#3C4148;background-image:var(--stone);border:1px solid #1c1913;border-radius:3px;padding:8px 9px;box-shadow:inset 1px 1px 0 rgba(255,255,255,0.1)">
+      <div style="font-family:'VT323',monospace;font-size:20px;color:#c3c9d1;text-shadow:1px 1px 0 #000">54 <span style="font-size:13px;letter-spacing:1px">II</span></div>
+      <div style="font-size:7px;font-weight:700;letter-spacing:0.09em;color:#9aa2ad;margin-top:2px">PAUSED · 12D LEFT</div>
+      <div style="height:2px;background:rgba(0,0,0,0.45);margin-top:6px"><div style="height:100%;background:#6a7280;width:23%"></div></div>
+    </div>
+  </div>
+  <div style="margin-top:auto;padding-top:12px;text-align:center;font-family:'VT323',monospace;font-size:16px;color:#6d654e">Conditioning past grace · endurance grace resets on any easy session</div>
+</div>
+</x-import>
+<div class="note"><span><b>01</b> — Decaying tile: red-tinted stone, red draining bar, ▼ with the level at stake and when. Grid never reorders.</span><span><b>02</b> — State strip: decaying / level-down flash / paused (manual, 4 wk-a-year cap).</span><span><b>03</b> — Back's tile carries its pet sprite — pets sit on tiles, no mechanical effect.</span></div>
+</div>
+
+<div class="dv-opt" id="5b">
+<div class="dv-olabel"><a class="dv-oid" href="#5b">5b</a>Skill Detail — ledger + lamp sheet</div>
+<x-import component-from-global-scope="IOSDevice" from="./ios-frame.jsx" dark="{{ true }}" hint-size="402px,874px">
+<div style="height:100%;overflow:hidden;background:#141109;padding:62px 14px 0;box-sizing:border-box;font-family:-apple-system,system-ui;position:relative">
+  <div style="display:flex;align-items:center;gap:12px;padding:4px 0 14px">
+    <svg width="11" height="18" viewBox="0 0 12 20" fill="none"><path d="M10 2L2 10l8 8" stroke="#a89e7e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+    <div style="width:36px;height:36px;position:relative"><span style="position:absolute;left:0;top:0;display:block;width:3px;height:3px;box-shadow:{{ quadsPx3 }}"></span></div>
+    <span style="font-family:'VT323',monospace;font-size:30px;color:#F2E6C9;text-shadow:1px 1px 0 #000">Quads</span>
+    <span style="margin-left:auto;font-family:'VT323',monospace;font-size:22px;color:#FFE93F;text-shadow:1px 1px 0 #000">61<span style="color:#6d654e">/99</span></span>
+  </div>
+  <div style="background:#100E09;border:1px solid #4a4334;border-radius:4px;padding:10px 12px;margin-bottom:10px;font-family:'VT323',monospace;font-size:18px;line-height:1.55;color:#F2E6C9">
+    Quads XP: <span style="color:#FFE93F">315,420</span><br>
+    Next level at: <span style="color:#FFE93F">333,804</span> · Remaining: <span style="color:#3ADF7C">18,384</span>
+  </div>
+  <div style="background-color:#2A2720;background-image:var(--stone);border:1px solid #14120c;border-radius:4px;box-shadow:inset 1px 1px 0 rgba(255,255,255,0.08),inset -1px -1px 0 rgba(0,0,0,0.5);padding:12px 13px">
+    <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px">
+      <span style="font-family:'VT323',monospace;font-size:16px;color:#a89e7e">XP ledger</span>
+      <span style="font-family:'VT323',monospace;font-size:14px;color:#6d654e">decay reads the total</span>
+    </div>
+    <div style="display:flex;height:14px;background:#0a0906;border:1px solid #14110c">
+      <div style="width:94%;background:linear-gradient(180deg,#4CE887,#2BA35A)"></div>
+      <div style="width:6%;background:linear-gradient(180deg,#F2C94C,#C9A227)"></div>
+    </div>
+    <div style="display:flex;justify-content:space-between;margin-top:7px;font-family:'VT323',monospace;font-size:15px">
+      <span style="color:#4CE887">■ Earned 296,110</span>
+      <span style="color:#F2C94C">■ Granted 19,310 · lamps + bonuses</span>
+    </div>
+    <div style="font-family:'VT323',monospace;font-size:13px;color:#6d654e;margin-top:5px">Neglect tint, pet odds and calibration read earned only.</div>
+  </div>
+  <div style="position:absolute;left:0;right:0;bottom:0;top:340px;background:rgba(8,6,3,0.6)"></div>
+  <div style="position:absolute;left:6px;right:6px;bottom:0;background-color:#3B3A31;background-image:var(--stone);border:2px solid #14120c;border-radius:10px 10px 0 0;box-shadow:inset 1px 1px 0 rgba(255,255,255,0.10),0 -14px 34px rgba(0,0,0,0.6);padding:12px 12px 20px">
+    <div style="width:36px;height:4px;border-radius:2px;background:rgba(0,0,0,0.4);margin:0 auto 10px"></div>
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:4px">
+      <div style="width:24px;height:24px;position:relative;flex-shrink:0"><span style="position:absolute;left:0;top:0;display:block;width:2px;height:2px;box-shadow:{{ lampPx2 }}"></span></div>
+      <div>
+        <div style="font-family:'VT323',monospace;font-size:21px;line-height:1;color:#F2C94C;text-shadow:1px 1px 0 #000">Focused lamp · 9,840 xp</div>
+        <div style="font-family:'VT323',monospace;font-size:14px;color:#a89e7e;margin-top:3px">Choose a skill. Banked — no expiry, no wrong answer.</div>
+      </div>
+    </div>
+    <div style="background:#100E09;border:1px solid #33302a;border-radius:4px;padding:4px 10px;margin:8px 0 10px">
+      <sc-for list="{{ lampRows }}" as="r" hint-placeholder-count="5">
+        <div style="display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid rgba(255,255,255,0.05)">
+          <div style="width:18px;height:18px;position:relative;flex-shrink:0"><span style="position:absolute;left:0;top:0;display:block;width:1.5px;height:1.5px;box-shadow:{{ r.lpx }}"></span></div>
+          <span style="font-size:9px;font-weight:700;letter-spacing:0.07em;color:#c9bd93;width:80px">{{ r.n }}</span>
+          <span style="font-family:'VT323',monospace;font-size:18px;color:#F2E6C9">{{ r.from }} → <span style="color:{{ r.toC }}">{{ r.to }}</span></span>
+          <span style="margin-left:auto;font-family:'VT323',monospace;font-size:15px;color:{{ r.toC }}">{{ r.gain }}</span>
+        </div>
+      </sc-for>
+      <div style="font-family:'VT323',monospace;font-size:13px;color:#6d654e;padding:6px 0 4px;text-align:center">sorted by payoff · all fifteen scroll</div>
+    </div>
+    <div style="display:flex;gap:8px">
+      <div style="flex:1;background:#0a0906;border:1px solid #33302a;border-radius:4px;padding:9px;text-align:center;font-family:'VT323',monospace;font-size:17px;color:#8f8468">Keep banked</div>
+      <div style="flex:2;background-color:#6b5a1e;background-image:var(--stone);border:1px solid #F2C94C;border-radius:4px;padding:9px;text-align:center;font-family:'VT323',monospace;font-size:17px;color:#FFE93F;text-shadow:1px 1px 0 #000;box-shadow:0 0 14px rgba(242,201,76,0.25)">Rub the lamp → Flexibility 36</div>
+    </div>
+  </div>
+</div>
+</x-import>
+<div class="note"><span><b>01</b> — Two-tone ledger bar: earned green, granted gold; caption states which mechanics read earned only.</span><span><b>02</b> — Lamp sheet previews the resulting level per skill, sorted by payoff; the CTA repeats the selection.</span></div>
+</div>
+
+<div class="dv-opt" id="5c">
+<div class="dv-olabel"><a class="dv-oid" href="#5c">5c</a>Drop reveals — fragment, potion, pet</div>
+<div style="width:402px;display:flex;flex-direction:column;gap:14px">
+  <div style="background-color:#2E2A22;background-image:var(--stone);border:1px solid #1c1913;border-radius:6px;box-shadow:inset 1px 1px 0 rgba(255,255,255,0.09);padding:11px 14px;display:flex;align-items:center;gap:12px">
+    <div style="width:24px;height:24px;position:relative;flex-shrink:0"><span style="position:absolute;left:0;top:0;display:block;width:2px;height:2px;box-shadow:{{ fragPx2 }}"></span></div>
+    <div style="flex:1">
+      <div style="font-family:'VT323',monospace;font-size:18px;line-height:1;color:#F2E6C9">Tile frame fragment</div>
+      <div style="font-family:'VT323',monospace;font-size:14px;color:#a89e7e;margin-top:3px">Iron frame set · 3/5 collected</div>
+    </div>
+    <span style="font-family:'VT323',monospace;font-size:13px;color:#8f8468;border:1px solid #33302a;padding:2px 7px">common</span>
+  </div>
+  <div style="background-color:#2E2A22;background-image:var(--stone);border:1px solid #2e5c3c;border-radius:6px;box-shadow:inset 1px 1px 0 rgba(255,255,255,0.09);padding:11px 14px;display:flex;align-items:center;gap:12px">
+    <div style="width:24px;height:24px;position:relative;flex-shrink:0"><span style="position:absolute;left:0;top:0;display:block;width:2px;height:2px;box-shadow:{{ potionPx2 }}"></span></div>
+    <div style="flex:1">
+      <div style="font-family:'VT323',monospace;font-size:18px;line-height:1;color:#F2E6C9">Preservation potion</div>
+      <div style="font-family:'VT323',monospace;font-size:14px;color:#a89e7e;margin-top:3px">Pauses decay on one skill for 3 days. Banked.</div>
+    </div>
+    <span style="font-family:'VT323',monospace;font-size:13px;color:#4CE887;border:1px solid #2e5c3c;padding:2px 7px">uncommon</span>
+  </div>
+  <div style="background-color:#3B3A31;background-image:var(--stone);border:2px solid #6b5a1e;border-radius:8px;box-shadow:0 0 0 1px #14120c,0 0 26px rgba(242,201,76,0.3),inset 1px 1px 0 rgba(255,255,255,0.1);padding:9px">
+    <div style="background:#100E09;border:1px solid #6b5a1e;border-radius:4px;box-shadow:inset 0 0 44px rgba(242,201,76,0.08);padding:22px 16px 16px;text-align:center;position:relative;overflow:hidden">
+      <div style="position:absolute;left:50%;top:34px;width:0;height:0">{{ fireworks }}</div>
+      <div style="width:36px;height:27px;position:relative;margin:0 auto 12px"><span style="position:absolute;left:0;top:0;display:block;width:3px;height:3px;box-shadow:{{ petPx3 }}"></span></div>
+      <div style="font-family:'VT323',monospace;font-size:20px;line-height:1.3;color:#F2C94C;text-shadow:1px 1px 0 #000">You have a funny feeling you're being followed…</div>
+      <div style="font-family:'VT323',monospace;font-size:17px;color:#F2E6C9;margin-top:7px">Back pet · "Latimer" · 1 of 15</div>
+      <div style="font-family:'VT323',monospace;font-size:14px;color:#6d654e;margin-top:5px">Sits on your Back tile. No effect. Forever.</div>
+      <div style="display:inline-block;margin-top:12px;font-family:'VT323',monospace;font-size:13px;color:#F2C94C;border:1px solid #6b5a1e;padding:2px 8px">ultra rare · 5.7% by level 70</div>
+    </div>
+  </div>
+</div>
+<div class="note"><span><b>01</b> — Revealed once on first view of the session row, then a small icon on the row (<a class="dv-oid" href="#3c">3c</a>).</span><span><b>02</b> — Common/uncommon are quiet toasts; only the pet gets fireworks, gold ring and the funny-feeling line.</span></div>
+</div>
+
+<div class="dv-opt" id="5d">
+<div class="dv-olabel"><a class="dv-oid" href="#5d">5d</a>Collection Log</div>
+<x-import component-from-global-scope="IOSDevice" from="./ios-frame.jsx" dark="{{ true }}" hint-size="402px,874px">
+<div style="height:100%;overflow:auto;background:#141109;padding:64px 12px 40px;box-sizing:border-box;font-family:-apple-system,system-ui">
+  <div style="display:flex;align-items:baseline;justify-content:space-between;padding:2px 2px 10px">
+    <span style="font-family:'VT323',monospace;font-size:26px;color:#F2E6C9;text-shadow:1px 1px 0 #000">Collection log</span>
+    <span style="font-family:'VT323',monospace;font-size:17px;color:#a89e7e"><span style="color:#FFE93F">96/312</span> · 31%</span>
+  </div>
+  <div style="display:flex;gap:4px;margin-bottom:8px">
+    <sc-for list="{{ colChips }}" as="ch" hint-placeholder-count="5">
+      <div style="background-color:{{ ch.bgC }};background-image:var(--stone);border:1px solid #1c1913;border-radius:3px;box-shadow:{{ ch.shC }};padding:5px 8px;text-align:center">
+        <div style="font-family:'VT323',monospace;font-size:15px;line-height:1;color:#F2E6C9">{{ ch.n }}</div>
+        <div style="font-family:'VT323',monospace;font-size:12px;color:#FFE93F;margin-top:2px">{{ ch.c }}</div>
+      </div>
+    </sc-for>
+  </div>
+  <div style="display:flex;gap:10px;align-items:center;margin-bottom:10px;font-family:'VT323',monospace;font-size:15px">
+    <span style="color:#FFE93F;border-bottom:2px solid #FFE93F;padding-bottom:1px">all</span>
+    <span style="color:#6d654e">obtained</span>
+    <span style="color:#6d654e">missing</span>
+    <span style="margin-left:auto;color:#6d654e">Back · 23 of 61</span>
+  </div>
+  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-bottom:10px">
+    <sc-for list="{{ colSlots }}" as="sl" hint-placeholder-count="9">
+      <div style="background-color:{{ sl.bgS }};background-image:var(--stone);border:1px solid #1c1913;border-radius:3px;box-shadow:inset 1px 1px 0 rgba(255,255,255,0.09),inset -1px -1px 0 rgba(0,0,0,0.4);height:58px;padding:7px 8px;box-sizing:border-box;display:flex;flex-direction:column;justify-content:space-between">
+        <div style="font-family:'VT323',monospace;font-size:14px;line-height:1.1;color:{{ sl.nameC }}">{{ sl.n }}</div>
+        <div style="display:flex;gap:3px">
+          <span style="width:6px;height:6px;background:{{ sl.p1 }};border:1px solid #14110c"></span>
+          <span style="width:6px;height:6px;background:{{ sl.p2 }};border:1px solid #14110c"></span>
+          <span style="width:6px;height:6px;background:{{ sl.p3 }};border:1px solid #14110c"></span>
+        </div>
+      </div>
+    </sc-for>
+  </div>
+  <div style="background:#100E09;border:1px solid #4a4334;border-radius:4px;padding:11px 13px;margin-bottom:10px">
+    <div style="display:flex;align-items:baseline;justify-content:space-between">
+      <span style="font-family:'VT323',monospace;font-size:19px;color:#F2E6C9">Barbell Row</span>
+      <span style="font-family:'VT323',monospace;font-size:13px;color:#F2C94C">tier III · 100+ sessions</span>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px 14px;margin-top:7px;font-family:'VT323',monospace;font-size:15px;color:#a89e7e">
+      <span>Sessions: <span style="color:#FFE93F">112</span></span>
+      <span>Best e1RM: <span style="color:#FFE93F">142 kg</span></span>
+      <span>Lifetime: <span style="color:#FFE93F">214,300 kg</span></span>
+      <span>First logged: <span style="color:#F2E6C9">12 Mar 2024</span></span>
+    </div>
+  </div>
+  <div style="font-family:'VT323',monospace;font-size:15px;color:#a89e7e;margin-bottom:6px">Strength standards <span style="color:#6d654e">· locked to weigh-in on the day</span></div>
+  <div style="display:flex;gap:4px">
+    <sc-for list="{{ standards }}" as="b" hint-placeholder-count="5">
+      <div style="flex:1;background-color:#2E2A22;background-image:var(--stone);border:1px solid {{ b.bdB }};border-radius:3px;padding:6px 4px;text-align:center">
+        <div style="font-family:'VT323',monospace;font-size:16px;line-height:1;color:{{ b.fgB }};text-shadow:1px 1px 0 #000">{{ b.v }}</div>
+        <div style="font-size:6.5px;font-weight:700;letter-spacing:0.06em;color:#8f8468;margin-top:3px">{{ b.n }}</div>
+      </div>
+    </sc-for>
+  </div>
+</div>
+</x-import>
+<div class="note"><span><b>01</b> — Hevy's template library is the item table; empty slots stay visible — they're the point.</span><span><b>02</b> — Tier pips: 1 / 10 / 100 sessions. Detail doubles as the PR book.</span><span><b>03</b> — Unearned standards show honest progress (0.86×), never a nag. Locked to day-of body mass.</span></div>
+</div>
+
+<div class="dv-opt" id="5e">
+<div class="dv-olabel"><a class="dv-oid" href="#5e">5e</a>Decay notifications</div>
+<div style="width:402px;background:#17181d;border:1px solid rgba(255,255,255,0.07);border-radius:20px;padding:22px;display:flex;flex-direction:column;gap:10px">
+  <div style="display:flex;gap:11px;align-items:flex-start;background:rgba(46,48,54,0.92);border-radius:22px;padding:12px 14px">
+    <div style="width:38px;height:38px;border-radius:9px;background-color:#3B3A31;background-image:var(--stone);border:1px solid #14120c;box-shadow:inset 1px 1px 0 rgba(255,255,255,0.1);display:flex;align-items:center;justify-content:center;flex-shrink:0"><div style="width:18px;height:18px;position:relative"><span style="position:absolute;left:0;top:0;display:block;width:1.5px;height:1.5px;box-shadow:{{ fistPx15 }}"></span></div></div>
+    <div style="flex:1;min-width:0">
+      <div style="display:flex;align-items:baseline;gap:8px"><span style="font-size:14.5px;font-weight:600;color:#F2F3F5">Endurance drops to 65 in 2 days</span><span style="margin-left:auto;font-size:12px;color:#9AA0AA">Tue 9:00</span></div>
+      <div style="font-size:14.5px;line-height:1.32;color:#D5D7DC">Any easy session resets the clock — a walk counts in full.</div>
+    </div>
+  </div>
+  <div style="display:flex;gap:11px;align-items:flex-start;background:rgba(46,48,54,0.92);border-radius:22px;padding:12px 14px">
+    <div style="width:38px;height:38px;border-radius:9px;background-color:#3B3A31;background-image:var(--stone);border:1px solid #14120c;box-shadow:inset 1px 1px 0 rgba(255,255,255,0.1);display:flex;align-items:center;justify-content:center;flex-shrink:0"><div style="width:18px;height:18px;position:relative"><span style="position:absolute;left:0;top:0;display:block;width:1.5px;height:1.5px;box-shadow:{{ fistPx15 }}"></span></div></div>
+    <div style="flex:1;min-width:0">
+      <div style="display:flex;align-items:baseline;gap:8px"><span style="font-size:14.5px;font-weight:600;color:#F2F3F5">While you were away</span><span style="margin-left:auto;font-size:12px;color:#9AA0AA">Thu 21:00</span></div>
+      <div style="font-size:14.5px;line-height:1.32;color:#D5D7DC">Endurance 66 → 65 · Conditioning 49 → 48. Muscle memory pays 2x until you're back at peak.</div>
+    </div>
+  </div>
+  <div style="font:10.5px/1.6 ui-monospace,Menlo,monospace;color:#7d8290;padding:2px 4px 0">Warning fires 48 h before the drop, max one per skill per week; level-downs batch into a single notification. The copy always carries the fix, never the scold.</div>
+</div>
+<div class="note" style="width:402px"><span><b>01</b> — New tokens this turn: Decay red #D8433B (tint #5C3128), Paused slate #3C4148, ledger pair earned #4CE887 / granted #F2C94C. Everything else per <a class="dv-oid" href="#3d">3d</a>.</span></div>
+</div>
+
+</div>
+<p style="margin:26px 0 0;font:11.5px/1.6 ui-monospace,Menlo,monospace;color:#7d8290">Try next: "diaries screen (Barbell → Elite)" · "clue scroll card" · "animate the pet reveal like <a class="dv-oid" href="#4b">4b</a>"</p>
+</section>
+<section class="dv-turn" id="t4">
+<div class="dv-thd"><a class="dv-tid" href="#t4">4</a><span class="dv-tname">Level-up notifications — push + in-game, OSRS-dialog inspired</span></div>
+<div style="max-width:760px;font:12px/1.7 ui-monospace,Menlo,monospace;color:#7d8290;margin:0 0 26px">
+Three layers, matching the turn-3 skin: system push (plain iOS chrome, game copy, stone app icon), an in-app drop banner for ordinary level-ups, and a full "chat dialog" moment with pixel fireworks for milestones (level 10s, 92, 99). Original art throughout.
+</div>
+<div class="dv-opts">
+
+<div class="dv-opt" id="4a">
+<div class="dv-olabel"><a class="dv-oid" href="#4a">4a</a>Push notifications — lock screen</div>
+<x-import component-from-global-scope="IOSDevice" from="./ios-frame.jsx" dark="{{ true }}" hint-size="402px,874px">
+<div style="height:100%;overflow:auto;background:linear-gradient(180deg,#101015,#17140F 60%,#141109);padding:84px 10px 44px;box-sizing:border-box;font-family:-apple-system,system-ui">
+  <div style="text-align:center;margin-bottom:34px">
+    <div style="font-size:17px;font-weight:600;color:#9AA0AA">Monday, September 1</div>
+    <div class="tnum" style="font-size:82px;font-weight:250;line-height:1.05;letter-spacing:-0.02em;color:#F2F3F5">9:41</div>
+  </div>
+  <div style="display:flex;flex-direction:column;gap:8px">
+    <div style="display:flex;gap:11px;align-items:flex-start;background:rgba(46,48,54,0.92);border-radius:22px;padding:12px 14px">
+      <div style="width:38px;height:38px;border-radius:9px;background-color:#3B3A31;background-image:var(--stone);border:1px solid #14120c;box-shadow:inset 1px 1px 0 rgba(255,255,255,0.1);display:flex;align-items:center;justify-content:center;flex-shrink:0"><div style="width:18px;height:18px;position:relative"><span style="position:absolute;left:0;top:0;display:block;width:1.5px;height:1.5px;box-shadow:{{ fistPx15 }}"></span></div></div>
+      <div style="flex:1;min-width:0">
+        <div style="display:flex;align-items:baseline;gap:8px"><span style="font-size:14.5px;font-weight:600;color:#F2F3F5">Level up!</span><span style="margin-left:auto;font-size:12px;color:#9AA0AA">now</span></div>
+        <div style="font-size:14.5px;line-height:1.32;color:#D5D7DC">Congratulations — your Quads level is now 62. 1,614 xp already counts toward 63.</div>
+      </div>
+    </div>
+    <div style="display:flex;gap:11px;align-items:flex-start;background:rgba(46,48,54,0.92);border-radius:22px;padding:12px 14px">
+      <div style="width:38px;height:38px;border-radius:9px;background-color:#3B3A31;background-image:var(--stone);border:1px solid #14120c;box-shadow:inset 1px 1px 0 rgba(255,255,255,0.1);display:flex;align-items:center;justify-content:center;flex-shrink:0"><div style="width:18px;height:18px;position:relative"><span style="position:absolute;left:0;top:0;display:block;width:1.5px;height:1.5px;box-shadow:{{ fistPx15 }}"></span></div></div>
+      <div style="flex:1;min-width:0">
+        <div style="display:flex;align-items:baseline;gap:8px"><span style="font-size:14.5px;font-weight:600;color:#F2F3F5">Welcome back — 2x XP</span><span style="margin-left:auto;font-size:12px;color:#9AA0AA">7:02</span></div>
+        <div style="font-size:14.5px;line-height:1.32;color:#D5D7DC">First session after 9 rest days pays double. Everything you log today counts twice.</div>
+      </div>
+    </div>
+    <div style="display:flex;gap:11px;align-items:flex-start;background:rgba(46,48,54,0.92);border-radius:22px;padding:12px 14px">
+      <div style="width:38px;height:38px;border-radius:9px;background-color:#3B3A31;background-image:var(--stone);border:1px solid #14120c;box-shadow:inset 1px 1px 0 rgba(255,255,255,0.1);display:flex;align-items:center;justify-content:center;flex-shrink:0"><div style="width:18px;height:18px;position:relative"><span style="position:absolute;left:0;top:0;display:block;width:1.5px;height:1.5px;box-shadow:{{ fistPx15 }}"></span></div></div>
+      <div style="flex:1;min-width:0">
+        <div style="display:flex;align-items:baseline;gap:8px"><span style="font-size:14.5px;font-weight:600;color:#F2F3F5">Bonus weekend!</span><span style="margin-left:auto;font-size:12px;color:#9AA0AA">Fri 17:00</span></div>
+        <div style="font-size:14.5px;line-height:1.32;color:#D5D7DC">1.5x XP on everything until Sunday midnight.</div>
+      </div>
+    </div>
+  </div>
+</div>
+</x-import>
+<div class="note"><span><b>01</b> — Push stays in system chrome (SF, standard card) — the game lives in the copy and the stone app icon, so it reads cleanly on a lock screen.</span><span><b>02</b> — The three spec triggers: level-up, comeback armed, bonus weekend. No streak-guilt notifications.</span></div>
+</div>
+
+<div class="dv-opt" id="4b">
+<div class="dv-olabel"><a class="dv-oid" href="#4b">4b</a>In-app drop banner — ordinary level-up</div>
+<div style="width:402px;height:330px;position:relative;overflow:hidden;border-radius:20px;border:1px solid rgba(255,255,255,0.07);background:#141109">
+  <div style="position:absolute;inset:0;padding:18px 12px;opacity:0.4;filter:blur(1px)">
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:4px">
+      <div style="background-color:#55524A;background-image:var(--stone);border:1px solid #1c1913;border-radius:3px;height:78px"></div>
+      <div style="background-color:#55524A;background-image:var(--stone);border:1px solid #1c1913;border-radius:3px;height:78px"></div>
+      <div style="background-color:#55524A;background-image:var(--stone);border:1px solid #1c1913;border-radius:3px;height:78px"></div>
+      <div style="background-color:#55524A;background-image:var(--stone);border:1px solid #1c1913;border-radius:3px;height:78px"></div>
+      <div style="background-color:#7A681F;background-image:var(--stone);border:1px solid #F2C94C;border-radius:3px;height:78px;box-shadow:0 0 16px rgba(242,201,76,0.5)"></div>
+      <div style="background-color:#55524A;background-image:var(--stone);border:1px solid #1c1913;border-radius:3px;height:78px"></div>
+      <div style="background-color:#55524A;background-image:var(--stone);border:1px solid #1c1913;border-radius:3px;height:78px"></div>
+      <div style="background-color:#55524A;background-image:var(--stone);border:1px solid #1c1913;border-radius:3px;height:78px"></div>
+      <div style="background-color:#55524A;background-image:var(--stone);border:1px solid #1c1913;border-radius:3px;height:78px"></div>
+    </div>
+  </div>
+  <div style="position:absolute;inset:0;background:linear-gradient(180deg,rgba(10,8,4,0.25),rgba(10,8,4,0.7))"></div>
+  <div style="position:absolute;top:16px;left:12px;right:12px;background-color:#2E2A22;background-image:var(--stone);border:2px solid #6b5a1e;border-radius:6px;box-shadow:0 0 0 1px #14120c,0 0 24px rgba(242,201,76,0.28),0 16px 34px rgba(0,0,0,0.65),inset 1px 1px 0 rgba(255,255,255,0.09);padding:13px 15px;display:flex;align-items:center;gap:14px">
+    <div style="position:relative;width:36px;height:36px;flex-shrink:0">
+      {{ fireworks }}
+      <span style="position:absolute;left:0;top:0;display:block;width:3px;height:3px;box-shadow:{{ quadsPx3 }}"></span>
+    </div>
+    <div style="flex:1;min-width:0">
+      <div style="font-family:'VT323',monospace;font-size:22px;line-height:1;color:#F2C94C;text-shadow:1px 1px 0 #000">Congratulations!</div>
+      <div style="font-family:'VT323',monospace;font-size:17px;line-height:1.25;color:#F2E6C9;margin-top:4px">Your Quads level is now 62.</div>
+      <div style="font-family:'VT323',monospace;font-size:13px;color:#6d654e;margin-top:3px">Tap to open Quads · auto-dismiss 4s</div>
+    </div>
+    <div style="position:relative;width:44px;height:40px;background:linear-gradient(to bottom right,transparent 46%,rgba(242,201,76,0.4) 47%,rgba(242,201,76,0.4) 53%,transparent 54%);flex-shrink:0">
+      <span style="position:absolute;top:-5px;left:0;font-family:'VT323',monospace;font-size:25px;line-height:1;color:#F2C94C;text-shadow:1px 1px 0 #000">62</span>
+      <span style="position:absolute;bottom:-4px;right:0;font-family:'VT323',monospace;font-size:25px;line-height:1;color:#F2C94C;text-shadow:1px 1px 0 #000">99</span>
+    </div>
+  </div>
+</div>
+<div class="note"><span><b>01</b> — Drops over the grid while the tile flips to its gold level-up state (Tweaks → levelUpDemo shows it live on <a class="dv-oid" href="#3a">3a</a>).</span><span><b>02</b> — Gold ring + glow is reserved for this banner alone; progress green and lagging amber never glow.</span></div>
+</div>
+
+<div class="dv-opt" id="4c">
+<div class="dv-olabel"><a class="dv-oid" href="#4c">4c</a>Milestone dialog — the full moment</div>
+<div style="width:402px;background-color:#3B3A31;background-image:var(--stone);border:2px solid #14120c;border-radius:8px;box-shadow:inset 1px 1px 0 rgba(255,255,255,0.10),inset -1px -1px 0 rgba(0,0,0,0.5),0 14px 34px rgba(0,0,0,0.55);padding:9px;box-sizing:border-box">
+  <div style="background:#100E09;border:1px solid #6b5a1e;box-shadow:inset 0 0 0 1px rgba(242,201,76,0.15),inset 0 0 40px rgba(242,201,76,0.06);border-radius:4px;padding:22px 18px 18px;text-align:center">
+    <div style="display:flex;align-items:center;justify-content:center;gap:18px;margin-bottom:16px">
+      <div style="width:24px;height:24px;position:relative"><span style="position:absolute;left:0;top:0;display:block;width:2px;height:2px;box-shadow:{{ burstPx2 }}"></span></div>
+      <div style="width:36px;height:36px;position:relative"><span style="position:absolute;left:0;top:0;display:block;width:3px;height:3px;box-shadow:{{ quadsPx3 }}"></span></div>
+      <div style="width:24px;height:24px;position:relative;transform:scaleX(-1)"><span style="position:absolute;left:0;top:0;display:block;width:2px;height:2px;box-shadow:{{ burstPx2 }}"></span></div>
+    </div>
+    <div style="font-family:'VT323',monospace;font-size:21px;line-height:1.3;color:#F2C94C;text-shadow:1px 1px 0 #000">Congratulations, you just advanced a Quads level.</div>
+    <div style="font-family:'VT323',monospace;font-size:18px;color:#F2E6C9;margin-top:8px">Your Quads level is now 70.</div>
+    <div style="font-family:'VT323',monospace;font-size:15px;color:#a89e7e;margin-top:6px">Total level: 794 · 737,627 xp banked</div>
+    <div style="font-family:'VT323',monospace;font-size:14px;letter-spacing:0.1em;color:#6d654e;margin-top:16px">— tap to continue —</div>
+  </div>
+</div>
+<div class="note"><span><b>01</b> — Full-screen dialog reserved for milestones (every 10th level, 92, 99) so it stays special; ordinary levels get <a class="dv-oid" href="#4b">4b</a>.</span><span><b>02</b> — Pixel fireworks are two mirrored sparkle bursts; the well glows faint gold from inside.</span></div>
+</div>
+
+</div>
+<p style="margin:26px 0 0;font:11.5px/1.6 ui-monospace,Menlo,monospace;color:#7d8290">Try next: "animate the banner dropping in + fireworks" · "a 99 / max-level variant of <a class="dv-oid" href="#4c">4c</a>" · "watch version of the level-up push"</p>
+</section>
+<section class="dv-turn" id="t3">
+<div class="dv-thd"><a class="dv-tid" href="#t3">3</a><span class="dv-tname">RuneScape skin, second pass — pixel icons, stone texture, carved bevels</span></div>
+<div style="max-width:760px;font:12px/1.7 ui-monospace,Menlo,monospace;color:#7d8290;margin:0 0 26px">
+What changed vs turn 2: procedural stone texture (CSS noise, no image assets), two-step carved bevels with corner studs, an original 12×12 pixel-art icon set drawn per skill (fist, breastplate, satchel, meat leg, boot, peach…), RS-style stacked current/cap numerals over a dark slash, a stone tab strip, tap-and-hold tooltip, and the total-level banner inside the panel frame. All original art.
+</div>
+<div class="dv-opts">
+
+<div class="dv-opt" id="3a">
+<div class="dv-olabel"><a class="dv-oid" href="#3a">3a</a>Skill Grid</div>
+<x-import component-from-global-scope="IOSDevice" from="./ios-frame.jsx" dark="{{ true }}" hint-size="402px,874px">
+<div style="height:100%;overflow:auto;background:#141109;padding:64px 12px 36px;box-sizing:border-box;font-family:-apple-system,system-ui;display:flex;flex-direction:column">
+  <div style="display:flex;align-items:baseline;justify-content:space-between;padding:2px 4px 12px">
+    <span style="font-size:10px;font-weight:600;letter-spacing:0.12em;color:#8f8468">FITNESS XP</span>
+    <span style="font-family:'VT323',monospace;font-size:19px;color:#a89e7e">Fitness level: <span style="color:#FFE93F;text-shadow:1px 1px 0 #000">49</span></span>
+  </div>
+  <div style="position:relative;background-color:#3B3A31;background-image:var(--stone);border:2px solid #14120c;border-radius:8px;box-shadow:inset 1px 1px 0 rgba(255,255,255,0.10),inset -1px -1px 0 rgba(0,0,0,0.5),0 14px 34px rgba(0,0,0,0.55);padding:9px">
+    <div style="position:absolute;top:3px;left:3px;width:9px;height:9px;background:#55503F;border:1px solid #14120c;box-shadow:inset 1px 1px 0 rgba(255,255,255,0.18)"></div>
+    <div style="position:absolute;top:3px;right:3px;width:9px;height:9px;background:#55503F;border:1px solid #14120c;box-shadow:inset 1px 1px 0 rgba(255,255,255,0.18)"></div>
+    <div style="position:absolute;bottom:3px;left:3px;width:9px;height:9px;background:#55503F;border:1px solid #14120c;box-shadow:inset 1px 1px 0 rgba(255,255,255,0.18)"></div>
+    <div style="position:absolute;bottom:3px;right:3px;width:9px;height:9px;background:#55503F;border:1px solid #14120c;box-shadow:inset 1px 1px 0 rgba(255,255,255,0.18)"></div>
+    <div style="display:flex;gap:4px;margin:2px 2px 8px">
+      <div style="width:46px;height:34px;background-color:#6B4A33;background-image:var(--stone);border:1px solid #1c1913;border-radius:3px;box-shadow:inset 1px 1px 0 rgba(0,0,0,0.5),inset -1px -1px 0 rgba(255,255,255,0.08);display:flex;align-items:center;justify-content:center"><div style="width:18px;height:18px;position:relative"><span style="position:absolute;left:0;top:0;display:block;width:1.5px;height:1.5px;box-shadow:{{ fistPx15 }}"></span></div></div>
+      <div style="width:46px;height:34px;background-color:#55524A;background-image:var(--stone);border:1px solid #1c1913;border-radius:3px;box-shadow:inset 1px 1px 0 rgba(255,255,255,0.13),inset -1px -1px 0 rgba(0,0,0,0.45);display:flex;align-items:center;justify-content:center"><div style="width:18px;height:18px;position:relative"><span style="position:absolute;left:0;top:0;display:block;width:1.5px;height:1.5px;box-shadow:{{ packPx15 }}"></span></div></div>
+      <div style="width:46px;height:34px;background-color:#55524A;background-image:var(--stone);border:1px solid #1c1913;border-radius:3px;box-shadow:inset 1px 1px 0 rgba(255,255,255,0.13),inset -1px -1px 0 rgba(0,0,0,0.45);display:flex;align-items:center;justify-content:center"><div style="width:18px;height:18px;position:relative"><span style="position:absolute;left:0;top:0;display:block;width:1.5px;height:1.5px;box-shadow:{{ heartPx15 }}"></span></div></div>
+      <span style="margin-left:auto;align-self:center;font-family:'VT323',monospace;font-size:15px;color:#6d654e;padding-right:4px">skills · log · trends</span>
+    </div>
+    <div style="position:relative;background-color:#23201A;background-image:var(--stone);border:1px solid #14110c;border-radius:4px;box-shadow:inset 0 2px 6px rgba(0,0,0,0.5);padding:5px">
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:4px">
+        <sc-for list="{{ skills }}" as="s" hint-placeholder-count="14">
+          <div style="position:relative;background-color:{{ s.bg3 }};background-image:var(--stone);border:1px solid #1c1913;border-radius:3px;box-shadow:inset 1px 1px 0 rgba(255,255,255,0.13),inset -1px -1px 0 rgba(0,0,0,0.45);height:78px;padding:7px 8px 9px 9px;display:flex;flex-direction:column;justify-content:space-between;box-sizing:border-box">
+            <div style="display:flex;align-items:center">
+              <div style="width:30px;height:30px;position:relative;flex-shrink:0"><span style="position:absolute;left:0;top:0;display:block;width:2.5px;height:2.5px;box-shadow:{{ s.px }}"></span></div>
+              <div style="margin-left:auto;position:relative;width:44px;height:38px;background:linear-gradient(to bottom right,transparent 46%,rgba(0,0,0,0.55) 47%,rgba(0,0,0,0.55) 53%,transparent 54%)">
+                <span style="position:absolute;top:-5px;left:0;font-family:'VT323',monospace;font-size:24px;line-height:1;color:#FFE93F;text-shadow:1px 1px 0 #000">{{ s.lv }}</span>
+                <span style="position:absolute;bottom:-4px;right:0;font-family:'VT323',monospace;font-size:24px;line-height:1;color:#FFE93F;text-shadow:1px 1px 0 #000">99</span>
+              </div>
+            </div>
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:4px">
+              <span style="font-size:7px;font-weight:700;letter-spacing:0.09em;color:#241f16;text-shadow:0 1px 0 rgba(255,255,255,0.16)">{{ s.name }}</span>
+              <sc-if value="{{ s.hasChip }}" hint-placeholder-val="{{ false }}">
+                <span style="font-family:'VT323',monospace;font-size:13px;line-height:1;color:{{ s.chipFg }};text-shadow:1px 1px 0 #000">{{ s.chip }}</span>
+              </sc-if>
+            </div>
+            <div style="position:absolute;left:0;right:0;bottom:0;height:2px;background:rgba(0,0,0,0.45)"><div style="height:100%;background:{{ s.bar }};width:{{ s.pctW }}"></div></div>
+          </div>
+        </sc-for>
+      </div>
+      <div style="position:absolute;right:10px;top:148px;z-index:5;background:#100E09;border:1px solid #4a4334;box-shadow:0 5px 14px rgba(0,0,0,0.65);padding:6px 10px;font-family:'VT323',monospace;font-size:16px;line-height:1.3;color:#F2E6C9;pointer-events:none;white-space:nowrap">Quads XP: <span style="color:#FFE93F">315,420</span><br>Next level at: <span style="color:#FFE93F">333,804</span></div>
+    </div>
+    <div style="margin-top:8px;background:#0a0906;border:1px solid #000;border-radius:4px;box-shadow:inset 0 0 0 1px rgba(255,255,255,0.06);padding:5px;text-align:center;font-family:'VT323',monospace;font-size:23px;color:#FFE93F;text-shadow:1px 1px 0 #000">Total level: <span style="color:#F2E6C9">785</span></div>
+  </div>
+  <div style="margin-top:auto;padding-top:14px;text-align:center;font-family:'VT323',monospace;font-size:16px;line-height:1.5;color:#6d654e">Last drop: <span style="color:#a89e7e">+9,840 xp · Leg Day A</span><br>Bonus weekend starts Friday · 1.5x everything</div>
+</div>
+</x-import>
+<div class="note"><span><b>01</b> — Stone is procedural CSS noise over flat colour; bevels are two-step insets + corner studs. Zero borrowed assets.</span><span><b>02</b> — Original 12×12 pixel icons: breastplate, satchel, boulder, fist, hammer, meat leg, crescent, peach, boot, belt, heart, flame, herb, star.</span><span><b>03</b> — Stacked current/cap over a dark slash, VT323 yellow with hard 1px shadow — the classic stat-panel read.</span><span><b>04</b> — Lagging tiles re-tint the stone amber and carry a 1.5x tag; tap-and-hold shows the XP tooltip.</span></div>
+</div>
+
+<div class="dv-opt" id="3b">
+<div class="dv-olabel"><a class="dv-oid" href="#3b">3b</a>Skill Detail</div>
+<x-import component-from-global-scope="IOSDevice" from="./ios-frame.jsx" dark="{{ true }}" hint-size="402px,874px">
+<div style="height:100%;overflow:auto;background:#141109;padding:62px 14px 40px;box-sizing:border-box;font-family:-apple-system,system-ui">
+  <div style="display:flex;align-items:center;gap:12px;padding:4px 0 14px">
+    <svg width="11" height="18" viewBox="0 0 12 20" fill="none"><path d="M10 2L2 10l8 8" stroke="#a89e7e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+    <div style="width:36px;height:36px;position:relative"><span style="position:absolute;left:0;top:0;display:block;width:3px;height:3px;box-shadow:{{ quadsPx3 }}"></span></div>
+    <span style="font-family:'VT323',monospace;font-size:30px;color:#F2E6C9;text-shadow:1px 1px 0 #000">Quads</span>
+    <div style="margin-left:auto;position:relative;width:50px;height:44px;background:linear-gradient(to bottom right,transparent 46%,rgba(255,255,255,0.18) 47%,rgba(255,255,255,0.18) 53%,transparent 54%)">
+      <span style="position:absolute;top:-6px;left:0;font-family:'VT323',monospace;font-size:28px;line-height:1;color:#FFE93F;text-shadow:1px 1px 0 #000">61</span>
+      <span style="position:absolute;bottom:-5px;right:0;font-family:'VT323',monospace;font-size:28px;line-height:1;color:#FFE93F;text-shadow:1px 1px 0 #000">99</span>
+    </div>
+  </div>
+  <div style="background:#100E09;border:1px solid #4a4334;border-radius:4px;padding:10px 12px;margin-bottom:10px;font-family:'VT323',monospace;font-size:18px;line-height:1.55;color:#F2E6C9">
+    Quads XP: <span style="color:#FFE93F">315,420</span><br>
+    Next level at: <span style="color:#FFE93F">333,804</span><br>
+    Remaining: <span style="color:#3ADF7C">18,384</span> <span style="color:#6d654e">· 1.5 heavy leg days</span>
+  </div>
+  <div style="background-color:#3B3A31;background-image:var(--stone);border:1px solid #14120c;border-radius:4px;box-shadow:inset 1px 1px 0 rgba(255,255,255,0.10),inset -1px -1px 0 rgba(0,0,0,0.5);padding:4px;margin-bottom:12px">
+    <div style="height:16px;background:#0a0906;position:relative"><div style="position:absolute;left:0;top:0;bottom:0;width:42%;background:linear-gradient(180deg,#4CE887,#2BA35A)"></div><span style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:'VT323',monospace;font-size:13px;color:#F2E6C9;text-shadow:1px 1px 0 #000">42% to level 62</span></div>
+  </div>
+  <div style="background-color:#2A2720;background-image:var(--stone);border:1px solid #14120c;border-radius:4px;box-shadow:inset 1px 1px 0 rgba(255,255,255,0.08),inset -1px -1px 0 rgba(0,0,0,0.5);padding:13px 13px 9px;margin-bottom:12px">
+    <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:9px">
+      <span style="font-family:'VT323',monospace;font-size:16px;color:#a89e7e">XP over time</span>
+      <span style="font-family:'VT323',monospace;font-size:16px;color:#3ADF7C">+41,280 · 90 days</span>
+    </div>
+    <svg width="100%" height="108" viewBox="0 0 340 118" preserveAspectRatio="none">
+      <line x1="0" y1="29" x2="340" y2="29" stroke="rgba(255,255,255,0.06)"></line>
+      <line x1="0" y1="58" x2="340" y2="58" stroke="rgba(255,255,255,0.06)"></line>
+      <line x1="0" y1="87" x2="340" y2="87" stroke="rgba(255,255,255,0.06)"></line>
+      <path d="M0 104 L28 98 L57 93 L85 91 L113 82 L142 75 L170 73 L198 61 L227 53 L255 49 L283 37 L311 30 L340 21 L340 118 L0 118 Z" fill="rgba(76,232,135,0.10)"></path>
+      <path d="M0 104 L28 98 L57 93 L85 91 L113 82 L142 75 L170 73 L198 61 L227 53 L255 49 L283 37 L311 30 L340 21" fill="none" stroke="#4CE887" stroke-width="2"></path>
+      <circle cx="340" cy="21" r="3.5" fill="#4CE887"></circle>
+    </svg>
+    <div style="display:flex;justify-content:space-between;font-family:'VT323',monospace;font-size:13px;color:#6d654e;padding-top:5px"><span>Mar</span><span>Apr</span><span>May</span><span>Jun</span><span>Jul</span><span>Aug</span></div>
+  </div>
+  <div style="font-family:'VT323',monospace;font-size:17px;color:#a89e7e;padding:0 2px 8px">Top sources · all time</div>
+  <div style="display:flex;flex-direction:column;gap:5px">
+    <sc-for list="{{ exercises }}" as="e" hint-placeholder-count="6">
+      <div style="background-color:#55524A;background-image:var(--stone);border:1px solid #1c1913;border-radius:3px;box-shadow:inset 1px 1px 0 rgba(255,255,255,0.13),inset -1px -1px 0 rgba(0,0,0,0.45);padding:9px 12px;display:flex;align-items:center;gap:11px">
+        <span style="font-family:'VT323',monospace;font-size:17px;color:#c9bd93;text-shadow:1px 1px 0 #000;width:14px">{{ e.rank }}</span>
+        <div style="flex:1;min-width:0">
+          <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:5px">
+            <span style="font-family:'VT323',monospace;font-size:18px;color:#F8F0DC;text-shadow:1px 1px 0 #000">{{ e.n }}</span>
+            <span style="font-family:'VT323',monospace;font-size:17px;color:#FFE93F;text-shadow:1px 1px 0 #000">{{ e.xp }} xp</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px">
+            <div style="flex:1;height:5px;background:rgba(0,0,0,0.5);box-shadow:inset 0 1px 2px rgba(0,0,0,0.6)"><div style="height:100%;background:linear-gradient(180deg,#4CE887,#2BA35A);width:{{ e.w }}"></div></div>
+            <span style="font-family:'VT323',monospace;font-size:15px;color:#4CE887;width:30px;text-align:right">{{ e.pct }}</span>
+          </div>
+        </div>
+      </div>
+    </sc-for>
+  </div>
+</div>
+</x-import>
+<div class="note"><span><b>01</b> — The black inset stat block is the game-tooltip idiom: XP / next level at / remaining.</span><span><b>02</b> — Chunky framed XP bar replaces the modern ring; label sits in the bar.</span><span><b>03</b> — Source rows become stone slabs; figures yellow, shares green.</span></div>
+</div>
+
+<div class="dv-opt" id="3c">
+<div class="dv-olabel"><a class="dv-oid" href="#3c">3c</a>Workout Log</div>
+<x-import component-from-global-scope="IOSDevice" from="./ios-frame.jsx" dark="{{ true }}" hint-size="402px,874px">
+<div style="height:100%;overflow:auto;background:#141109;padding:64px 14px 40px;box-sizing:border-box;font-family:-apple-system,system-ui">
+  <div style="display:flex;align-items:baseline;justify-content:space-between;padding:2px 2px 12px">
+    <span style="font-family:'VT323',monospace;font-size:26px;color:#F2E6C9;text-shadow:1px 1px 0 #000">Log</span>
+    <span style="font-family:'VT323',monospace;font-size:17px;color:#a89e7e">August: <span style="color:#FFE93F">54,370 xp</span></span>
+  </div>
+  <div style="display:flex;flex-direction:column;gap:6px">
+    <sc-for list="{{ logs }}" as="g" hint-placeholder-count="6">
+      <div style="background-color:{{ g.bg3 }};background-image:var(--stone);border:1px solid #1c1913;border-radius:3px;box-shadow:inset 1px 1px 0 rgba(255,255,255,0.11),inset -1px -1px 0 rgba(0,0,0,0.45);padding:10px 12px">
+        <div style="display:flex;align-items:center;gap:10px">
+          <div style="flex:1;min-width:0">
+            <div style="display:flex;align-items:center;gap:8px">
+              <span style="font-family:'VT323',monospace;font-size:19px;color:#F8F0DC;text-shadow:1px 1px 0 #000">{{ g.n }}</span>
+              <sc-if value="{{ g.hasBadge }}" hint-placeholder-val="{{ false }}">
+                <span style="background:#100E09;border:1px solid #2e5c3c;padding:1px 6px 2px;font-family:'VT323',monospace;font-size:14px;color:#4CE887">2x comeback</span>
+              </sc-if>
+            </div>
+            <div style="font-size:9.5px;font-weight:600;letter-spacing:0.06em;color:#8f8468;margin-top:3px">{{ g.d }}</div>
+          </div>
+          <span style="font-family:'VT323',monospace;font-size:22px;color:{{ g.xpC2 }};text-shadow:1px 1px 0 #000">+{{ g.xp }}</span>
+          <svg width="8" height="14" viewBox="0 0 8 14" style="transform:{{ g.chev }}"><path d="M1 1l6 6-6 6" stroke="#6d654e" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+        </div>
+        <sc-if value="{{ g.expanded }}" hint-placeholder-val="{{ false }}">
+          <div style="margin-top:10px;background:#100E09;border:1px solid #33302a;padding:8px 10px;display:flex;flex-direction:column;gap:2px">
+            <sc-for list="{{ g.groups }}" as="gr" hint-placeholder-count="4">
+              <div style="padding:3px 0">
+                <div style="display:flex;align-items:center;gap:8px">
+                  <svg width="7" height="12" viewBox="0 0 8 14" style="transform:{{ gr.chev }};flex-shrink:0"><path d="M1 1l6 6-6 6" stroke="#6d654e" stroke-width="2.5" fill="none" stroke-linecap="round"></path></svg>
+                  <span style="font-size:9px;font-weight:700;letter-spacing:0.07em;color:#c9bd93;width:68px">{{ gr.n }}</span>
+                  <div style="flex:1;height:6px;background:rgba(255,255,255,0.06);box-shadow:inset 0 1px 2px rgba(0,0,0,0.7)"><div style="height:100%;background:linear-gradient(180deg,#4CE887,#2BA35A);width:{{ gr.w }}"></div></div>
+                  <span style="font-family:'VT323',monospace;font-size:16px;color:#F2E6C9;width:46px;text-align:right">{{ gr.v }}</span>
+                </div>
+                <sc-if value="{{ gr.open }}" hint-placeholder-val="{{ false }}">
+                  <div style="margin:6px 0 2px 15px;border-left:1px solid #33302a;padding-left:10px;display:flex;flex-direction:column;gap:5px">
+                    <sc-for list="{{ gr.exercises }}" as="ex" hint-placeholder-count="3">
+                      <div>
+                        <div style="display:flex;align-items:baseline;gap:8px">
+                          <span style="font-family:'VT323',monospace;font-size:16px;color:#F8F0DC">{{ ex.n }}</span>
+                          <span style="font-family:'VT323',monospace;font-size:13px;color:#6d654e">{{ ex.meta }}</span>
+                          <span style="margin-left:auto;font-family:'VT323',monospace;font-size:15px;color:#FFE93F">{{ ex.xp }}</span>
+                        </div>
+                        <sc-if value="{{ ex.open }}" hint-placeholder-val="{{ false }}">
+                          <div style="margin:4px 0 3px 12px;display:flex;flex-direction:column;gap:2px">
+                            <sc-for list="{{ ex.sets }}" as="st" hint-placeholder-count="4">
+                              <div style="display:flex;align-items:baseline;gap:8px">
+                                <span style="font-family:'VT323',monospace;font-size:14px;color:#a89e7e">{{ st.m }}</span>
+                                <span style="margin-left:auto;font-family:'VT323',monospace;font-size:13px;color:#4CE887">{{ st.xp }}</span>
+                              </div>
+                            </sc-for>
+                          </div>
+                        </sc-if>
+                      </div>
+                    </sc-for>
+                  </div>
+                </sc-if>
+              </div>
+            </sc-for>
+            <div style="font-family:'VT323',monospace;font-size:15px;color:#6d654e;padding-top:4px">7,380 base <span style="color:#4CE887">x2</span> — first session after 9 rest days · set XP shown pre-bonus</div>
+          </div>
+        </sc-if>
+      </div>
+    </sc-for>
+  </div>
+</div>
+</x-import>
+<div class="note"><span><b>01</b> — Sessions as stone slabs; XP drops in yellow game figures, comeback in green.</span><span><b>02</b> — The expanded split lives in a black inset well — same idiom as the tooltip and stat block.</span></div>
+</div>
+
+<div class="dv-opt" id="3d">
+<div class="dv-olabel"><a class="dv-oid" href="#3d">3d</a>Widgets</div>
+<div style="width:470px;background:#1d1a14;border:1px solid rgba(255,255,255,0.07);border-radius:20px;padding:30px;display:flex;flex-direction:column;gap:28px">
+  <div>
+    <div style="font-size:10px;font-weight:600;letter-spacing:0.09em;color:#8f8468;margin-bottom:10px">IPHONE · MEDIUM WIDGET</div>
+    <div style="width:338px;height:158px;background-color:#2A2720;background-image:var(--stone);border:2px solid #14120c;border-radius:24px;padding:14px 16px;box-sizing:border-box;display:flex;gap:14px;box-shadow:inset 1px 1px 0 rgba(255,255,255,0.09),inset -1px -1px 0 rgba(0,0,0,0.5),0 12px 32px rgba(0,0,0,0.4);font-family:-apple-system,system-ui">
+      <div style="display:flex;flex-direction:column;justify-content:center">
+        <div style="font-family:'VT323',monospace;font-size:15px;color:#a89e7e">Total level</div>
+        <div style="font-family:'VT323',monospace;font-size:56px;line-height:0.95;color:#FFE93F;text-shadow:2px 2px 0 #000">785</div>
+        <div style="font-family:'VT323',monospace;font-size:15px;color:#4CE887;margin-top:3px">Fitness 49</div>
+      </div>
+      <div style="width:2px;background:rgba(0,0,0,0.45);box-shadow:1px 0 0 rgba(255,255,255,0.08);margin:4px 0"></div>
+      <div style="flex:1;display:flex;flex-direction:column;justify-content:center;gap:4px">
+        <div style="font-family:'VT323',monospace;font-size:13px;color:#8f8468">Needs work</div>
+        <sc-for list="{{ lowest5 }}" as="w" hint-placeholder-count="5">
+          <div style="display:flex;align-items:center;gap:8px">
+            <div style="width:18px;height:18px;position:relative;flex-shrink:0"><span style="position:absolute;left:0;top:0;display:block;width:1.5px;height:1.5px;box-shadow:{{ w.pxW }}"></span></div>
+            <span style="font-size:9px;font-weight:600;letter-spacing:0.05em;color:#a89e7e;flex:1">{{ w.name }}</span>
+            <span style="font-family:'VT323',monospace;font-size:17px;color:#FFE93F;text-shadow:1px 1px 0 #000">{{ w.lv }}</span>
+          </div>
+        </sc-for>
+      </div>
+    </div>
+  </div>
+  <div>
+    <div style="font-size:10px;font-weight:600;letter-spacing:0.09em;color:#8f8468;margin-bottom:10px">WATCHOS · CIRCULAR COMPLICATION</div>
+    <div style="display:flex;align-items:center;gap:20px">
+      <div style="width:88px;height:88px;border-radius:50%;background:#141109;box-shadow:0 8px 22px rgba(0,0,0,0.4);display:flex;align-items:center;justify-content:center;position:relative">
+        <svg width="88" height="88" viewBox="0 0 88 88" style="position:absolute;inset:0">
+          <circle cx="44" cy="44" r="38" fill="none" stroke="rgba(0,0,0,0.6)" stroke-width="4"></circle>
+          <circle cx="44" cy="44" r="38" fill="none" stroke="#E8A33D" stroke-width="4" stroke-linecap="round" stroke-dasharray="64.5 238.8" transform="rotate(-90 44 44)"></circle>
+        </svg>
+        <div style="display:flex;flex-direction:column;align-items:center;gap:2px">
+          <div style="width:18px;height:18px;position:relative"><span style="position:absolute;left:0;top:0;display:block;width:1.5px;height:1.5px;box-shadow:{{ flexPx15 }}"></span></div>
+          <span style="font-family:'VT323',monospace;font-size:24px;line-height:0.9;color:#FFE93F;text-shadow:1px 1px 0 #000">33</span>
+        </div>
+      </div>
+      <div style="font:10.5px/1.6 ui-monospace,Menlo,monospace;color:#7d8290;max-width:220px">Lowest skill (flexibility). Pixel herb + yellow numeral; amber ring = 27% into the level.</div>
+    </div>
+  </div>
+</div>
+<div class="note" style="width:470px"><span><b>01</b> — Skin tokens: Stone #55524A · Panel #3B3A31 · Well #100E09 · Figure yellow #FFE93F · Cream #F2E6C9 · XP green #4CE887 · numerals VT323 + 1px hard shadow · texture = CSS fractal noise · radius 3–4.</span><span><b>02</b> — Green/amber/gold semantics carry over from <a class="dv-oid" href="#1a">1a</a> unchanged.</span></div>
+</div>
+
+</div>
+<p style="margin:26px 0 0;font:11.5px/1.6 ui-monospace,Menlo,monospace;color:#7d8290">Try next: "animate a level-up flash on <a class="dv-oid" href="#3a">3a</a>" · "swap any pixel icon metaphors you don't like" · "apply this skin to a light parchment variant"</p>
+</section>
+<section class="dv-turn" id="t2">
+<div class="dv-thd"><a class="dv-tid" href="#t2">2</a><span class="dv-tname">RuneScape-flavoured reskin of turn 1</span></div>
+<div style="max-width:760px;font:12px/1.7 ui-monospace,Menlo,monospace;color:#7d8290;margin:0 0 26px">
+Genre homage, original art: bevelled stone tiles, stacked current/cap numerals over a diagonal, yellow game figures (VT323), total-level banner under the grid. Same data, icons and lagging/level-up logic as turn 1 — Tweaks still apply here.
+</div>
+<div class="dv-opts">
+
+<div class="dv-opt" id="2a">
+<div class="dv-olabel"><a class="dv-oid" href="#2a">2a</a>Skill Grid — stone skin</div>
+<x-import component-from-global-scope="IOSDevice" from="./ios-frame.jsx" dark="{{ true }}" hint-size="402px,874px">
+<div style="height:100%;overflow:auto;background:#17140F;padding:66px 14px 44px;box-sizing:border-box;font-family:-apple-system,system-ui">
+  <div style="display:flex;align-items:baseline;justify-content:space-between;padding:2px 4px 12px">
+    <span style="font-family:'VT323',monospace;font-size:24px;color:#C9B78A;text-shadow:1px 1px 0 #000">Skills</span>
+    <span style="font-family:'VT323',monospace;font-size:18px;color:#8f8468">Fitness level: <span style="color:#3ADF7C">49</span></span>
+  </div>
+  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">
+    <sc-for list="{{ skills }}" as="s" hint-placeholder-count="14">
+      <div style="background:{{ s.bg2 }};border:1px solid {{ s.bd2 }};border-radius:6px;box-shadow:inset 1px 1px 0 rgba(255,255,255,0.07),inset -1px -1px 0 rgba(0,0,0,0.55);padding:8px 9px 7px;display:flex;flex-direction:column;gap:4px;box-sizing:border-box">
+        <div style="display:flex;align-items:center;justify-content:space-between">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="{{ s.ic2 }}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="{{ s.icon }}"></path></svg>
+          <div style="position:relative;width:44px;height:34px;background:linear-gradient(to bottom right,transparent 47%,#4a4334 47%,#4a4334 53%,transparent 53%)">
+            <span style="position:absolute;top:-4px;left:0;font-family:'VT323',monospace;font-size:22px;line-height:1;color:#FFD54A;text-shadow:1px 1px 0 #000">{{ s.lv }}</span>
+            <span style="position:absolute;bottom:-3px;right:0;font-family:'VT323',monospace;font-size:22px;line-height:1;color:#FFD54A;text-shadow:1px 1px 0 #000">99</span>
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;justify-content:space-between">
+          <span style="font-size:8px;font-weight:600;letter-spacing:0.08em;color:#8f8468">{{ s.name }}</span>
+          <sc-if value="{{ s.hasChip }}" hint-placeholder-val="{{ false }}">
+            <span class="tnum" style="font-size:8px;font-weight:700;letter-spacing:0.05em;padding:2px 4px;border-radius:3px;background:{{ s.chipBg }};color:{{ s.chipFg }}">{{ s.chip }}</span>
+          </sc-if>
+        </div>
+        <div style="height:2px;background:rgba(0,0,0,0.5);overflow:hidden"><div style="height:100%;background:{{ s.bar }};width:{{ s.pctW }}"></div></div>
+      </div>
+    </sc-for>
+  </div>
+  <div style="margin-top:10px;background:#0a0906;border:1px solid #000;border-radius:6px;box-shadow:inset 0 0 0 1px rgba(255,255,255,0.05);padding:6px;text-align:center;font-family:'VT323',monospace;font-size:22px;color:#FFD54A;text-shadow:1px 1px 0 #000">Total level: 785</div>
+</div>
+</x-import>
+<div class="note"><span><b>01</b> — Stacked 62/99 over a diagonal: current level vs cap, the classic stat-panel read.</span><span><b>02</b> — Bevel = 1px inset light top-left, dark bottom-right on stone (#262219). No textures, no borrowed art.</span><span><b>03</b> — Total-level banner moves below the grid, black inset, yellow figures.</span></div>
+</div>
+
+<div class="dv-opt" id="2b">
+<div class="dv-olabel"><a class="dv-oid" href="#2b">2b</a>Skill Detail — stone skin</div>
+<x-import component-from-global-scope="IOSDevice" from="./ios-frame.jsx" dark="{{ true }}" hint-size="402px,874px">
+<div style="height:100%;overflow:auto;background:#17140F;padding:62px 14px 44px;box-sizing:border-box;font-family:-apple-system,system-ui">
+  <div style="display:flex;align-items:center;gap:10px;padding:4px 0 14px">
+    <svg width="11" height="18" viewBox="0 0 12 20" fill="none"><path d="M10 2L2 10l8 8" stroke="#8f8468" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+    <span style="font-family:'VT323',monospace;font-size:24px;color:#F2E6C9;text-shadow:1px 1px 0 #000">Quads</span>
+    <span style="margin-left:auto;font-size:10px;font-weight:600;letter-spacing:0.08em;color:#5e5747">LIFTING</span>
+  </div>
+  <div style="background:#262219;border:1px solid #0d0b08;border-radius:6px;box-shadow:inset 1px 1px 0 rgba(255,255,255,0.07),inset -1px -1px 0 rgba(0,0,0,0.55);padding:16px;display:flex;align-items:center;gap:18px;margin-bottom:12px">
+    <svg width="112" height="112" viewBox="0 0 120 120">
+      <circle cx="60" cy="60" r="54" fill="none" stroke="rgba(0,0,0,0.5)" stroke-width="6"></circle>
+      <circle cx="60" cy="60" r="54" fill="none" stroke="#3ADF7C" stroke-width="6" stroke-linecap="round" stroke-dasharray="142.5 339.3" transform="rotate(-90 60 60)"></circle>
+      <text x="60" y="70" text-anchor="middle" fill="#FFD54A" font-size="44" font-family="VT323,monospace">61</text>
+      <text x="60" y="86" text-anchor="middle" fill="#8f8468" font-size="9.5" font-weight="600" font-family="-apple-system,system-ui" letter-spacing="1">LEVEL</text>
+    </svg>
+    <div style="display:flex;flex-direction:column;gap:12px">
+      <div><div style="font-size:9px;font-weight:600;letter-spacing:0.09em;color:#8f8468">CURRENT XP</div><div style="font-family:'VT323',monospace;font-size:26px;line-height:1;color:#FFD54A;text-shadow:1px 1px 0 #000">315,420</div></div>
+      <div><div style="font-size:9px;font-weight:600;letter-spacing:0.09em;color:#8f8468">TO LEVEL 62</div><div style="font-family:'VT323',monospace;font-size:26px;line-height:1;color:#3ADF7C;text-shadow:1px 1px 0 #000">18,384</div></div>
+    </div>
+  </div>
+  <div style="background:#262219;border:1px solid #0d0b08;border-radius:6px;box-shadow:inset 1px 1px 0 rgba(255,255,255,0.07),inset -1px -1px 0 rgba(0,0,0,0.55);padding:13px 13px 9px;margin-bottom:12px">
+    <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:9px">
+      <span style="font-size:9.5px;font-weight:600;letter-spacing:0.09em;color:#8f8468">XP OVER TIME</span>
+      <span style="font-family:'VT323',monospace;font-size:15px;color:#3ADF7C">+41,280 · 90 days</span>
+    </div>
+    <svg width="100%" height="110" viewBox="0 0 340 118" preserveAspectRatio="none">
+      <line x1="0" y1="29" x2="340" y2="29" stroke="rgba(255,255,255,0.05)"></line>
+      <line x1="0" y1="58" x2="340" y2="58" stroke="rgba(255,255,255,0.05)"></line>
+      <line x1="0" y1="87" x2="340" y2="87" stroke="rgba(255,255,255,0.05)"></line>
+      <path d="M0 104 L28 98 L57 93 L85 91 L113 82 L142 75 L170 73 L198 61 L227 53 L255 49 L283 37 L311 30 L340 21 L340 118 L0 118 Z" fill="rgba(58,223,124,0.08)"></path>
+      <path d="M0 104 L28 98 L57 93 L85 91 L113 82 L142 75 L170 73 L198 61 L227 53 L255 49 L283 37 L311 30 L340 21" fill="none" stroke="#3ADF7C" stroke-width="2"></path>
+      <circle cx="340" cy="21" r="3.5" fill="#3ADF7C"></circle>
+    </svg>
+    <div class="tnum" style="display:flex;justify-content:space-between;font-size:8.5px;font-weight:600;letter-spacing:0.06em;color:#5e5747;padding-top:6px"><span>MAR</span><span>APR</span><span>MAY</span><span>JUN</span><span>JUL</span><span>AUG</span></div>
+  </div>
+  <div style="font-size:9.5px;font-weight:600;letter-spacing:0.09em;color:#8f8468;padding:2px 4px 9px">TOP SOURCES · ALL TIME</div>
+  <div style="display:flex;flex-direction:column;gap:7px">
+    <sc-for list="{{ exercises }}" as="e" hint-placeholder-count="6">
+      <div style="background:#262219;border:1px solid #0d0b08;border-radius:6px;box-shadow:inset 1px 1px 0 rgba(255,255,255,0.07),inset -1px -1px 0 rgba(0,0,0,0.55);padding:10px 12px;display:flex;align-items:center;gap:11px">
+        <span style="font-family:'VT323',monospace;font-size:16px;color:#5e5747;width:14px">{{ e.rank }}</span>
+        <div style="flex:1;min-width:0">
+          <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:5px">
+            <span style="font-size:13px;font-weight:600;color:#F2E6C9">{{ e.n }}</span>
+            <span style="font-family:'VT323',monospace;font-size:16px;color:#FFD54A">{{ e.xp }} xp</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px">
+            <div style="flex:1;height:3px;background:rgba(0,0,0,0.5)"><div style="height:100%;background:#3ADF7C;width:{{ e.w }}"></div></div>
+            <span style="font-family:'VT323',monospace;font-size:14px;color:#3ADF7C;width:28px;text-align:right">{{ e.pct }}</span>
+          </div>
+        </div>
+      </div>
+    </sc-for>
+  </div>
+</div>
+</x-import>
+<div class="note"><span><b>01</b> — All figures switch to the game numeral face, yellow with a hard 1px shadow; labels stay SF for legibility.</span><span><b>02</b> — Cards keep the same bevel recipe as tiles — one surface grammar everywhere.</span></div>
+</div>
+
+<div class="dv-opt" id="2c">
+<div class="dv-olabel"><a class="dv-oid" href="#2c">2c</a>Workout Log — stone skin</div>
+<x-import component-from-global-scope="IOSDevice" from="./ios-frame.jsx" dark="{{ true }}" hint-size="402px,874px">
+<div style="height:100%;overflow:auto;background:#17140F;padding:66px 14px 44px;box-sizing:border-box;font-family:-apple-system,system-ui">
+  <div style="display:flex;align-items:baseline;justify-content:space-between;padding:2px 4px 12px">
+    <span style="font-family:'VT323',monospace;font-size:24px;color:#C9B78A;text-shadow:1px 1px 0 #000">Log</span>
+    <span style="font-family:'VT323',monospace;font-size:16px;color:#8f8468">August: <span style="color:#FFD54A">54,370 xp</span></span>
+  </div>
+  <div style="display:flex;flex-direction:column;gap:7px">
+    <sc-for list="{{ logs }}" as="g" hint-placeholder-count="6">
+      <div style="background:#262219;border:1px solid {{ g.bd }};border-radius:6px;box-shadow:inset 1px 1px 0 rgba(255,255,255,0.07),inset -1px -1px 0 rgba(0,0,0,0.55);padding:11px 12px">
+        <div style="display:flex;align-items:center;gap:10px">
+          <div style="flex:1;min-width:0">
+            <div style="display:flex;align-items:center;gap:8px">
+              <span style="font-size:13.5px;font-weight:600;color:#F2E6C9">{{ g.n }}</span>
+              <sc-if value="{{ g.hasBadge }}" hint-placeholder-val="{{ false }}">
+                <span style="font-size:8px;font-weight:700;letter-spacing:0.05em;padding:2px 5px;border-radius:3px;background:rgba(58,223,124,0.14);color:#3ADF7C">2× COMEBACK</span>
+              </sc-if>
+            </div>
+            <div class="tnum" style="font-size:10px;font-weight:600;letter-spacing:0.05em;color:#5e5747;margin-top:3px">{{ g.d }}</div>
+          </div>
+          <span style="font-family:'VT323',monospace;font-size:20px;color:{{ g.xpC2 }};text-shadow:1px 1px 0 #000">+{{ g.xp }}</span>
+          <svg width="8" height="14" viewBox="0 0 8 14" style="transform:{{ g.chev }}"><path d="M1 1l6 6-6 6" stroke="#5e5747" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+        </div>
+        <sc-if value="{{ g.expanded }}" hint-placeholder-val="{{ false }}">
+          <div style="margin-top:11px;padding-top:11px;border-top:1px solid rgba(0,0,0,0.5);display:flex;flex-direction:column;gap:7px">
+            <sc-for list="{{ g.splits }}" as="sp" hint-placeholder-count="4">
+              <div style="display:flex;align-items:center;gap:10px">
+                <span style="font-size:9.5px;font-weight:600;letter-spacing:0.07em;color:#8f8468;width:76px">{{ sp.n }}</span>
+                <div style="flex:1;height:4px;background:rgba(0,0,0,0.5)"><div style="height:100%;background:#3ADF7C;width:{{ sp.w }}"></div></div>
+                <span style="font-family:'VT323',monospace;font-size:14px;color:#C9B78A;width:44px;text-align:right">{{ sp.v }}</span>
+              </div>
+            </sc-for>
+            <div style="font-family:'VT323',monospace;font-size:14px;color:#8f8468;padding-top:2px">7,380 base × 2 comeback — first session after 9 rest days</div>
+          </div>
+        </sc-if>
+      </div>
+    </sc-for>
+  </div>
+</div>
+</x-import>
+<div class="note"><span><b>01</b> — XP totals in yellow game figures; the comeback badge keeps accent green (reward, not warning).</span></div>
+</div>
+
+<div class="dv-opt" id="2d">
+<div class="dv-olabel"><a class="dv-oid" href="#2d">2d</a>Widgets — stone skin</div>
+<div style="width:470px;background:#1d1a14;border:1px solid rgba(255,255,255,0.07);border-radius:20px;padding:30px;display:flex;flex-direction:column;gap:28px">
+  <div>
+    <div style="font-size:10px;font-weight:600;letter-spacing:0.09em;color:#8f8468;margin-bottom:10px">IPHONE · MEDIUM WIDGET</div>
+    <div style="width:338px;height:158px;background:#17140F;border:1px solid #0d0b08;border-radius:24px;padding:16px 18px;box-sizing:border-box;display:flex;gap:16px;box-shadow:inset 1px 1px 0 rgba(255,255,255,0.06),0 12px 32px rgba(0,0,0,0.4);font-family:-apple-system,system-ui">
+      <div style="display:flex;flex-direction:column;justify-content:center">
+        <div style="font-size:8.5px;font-weight:600;letter-spacing:0.09em;color:#8f8468">TOTAL LEVEL</div>
+        <div style="font-family:'VT323',monospace;font-size:52px;line-height:1;color:#FFD54A;text-shadow:1px 1px 0 #000">785</div>
+        <div style="font-family:'VT323',monospace;font-size:15px;color:#3ADF7C;margin-top:2px">Fitness 49</div>
+      </div>
+      <div style="width:1px;background:rgba(255,255,255,0.08);margin:6px 0"></div>
+      <div style="flex:1;display:flex;flex-direction:column;justify-content:center;gap:5px">
+        <div style="font-size:8px;font-weight:600;letter-spacing:0.09em;color:#8f8468">NEEDS WORK</div>
+        <sc-for list="{{ lowest5 }}" as="w" hint-placeholder-count="5">
+          <div style="display:flex;align-items:center;gap:7px">
+            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="{{ w.c2 }}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="{{ w.icon }}"></path></svg>
+            <span style="font-size:9.5px;font-weight:600;letter-spacing:0.05em;color:#8f8468;flex:1">{{ w.name }}</span>
+            <span style="font-family:'VT323',monospace;font-size:15px;color:#FFD54A">{{ w.lv }}</span>
+          </div>
+        </sc-for>
+      </div>
+    </div>
+  </div>
+  <div>
+    <div style="font-size:10px;font-weight:600;letter-spacing:0.09em;color:#8f8468;margin-bottom:10px">WATCHOS · CIRCULAR COMPLICATION</div>
+    <div style="display:flex;align-items:center;gap:20px">
+      <div style="width:88px;height:88px;border-radius:50%;background:#17140F;box-shadow:0 8px 22px rgba(0,0,0,0.4);display:flex;align-items:center;justify-content:center;position:relative">
+        <svg width="88" height="88" viewBox="0 0 88 88" style="position:absolute;inset:0">
+          <circle cx="44" cy="44" r="38" fill="none" stroke="rgba(0,0,0,0.55)" stroke-width="4"></circle>
+          <circle cx="44" cy="44" r="38" fill="none" stroke="#E8A33D" stroke-width="4" stroke-linecap="round" stroke-dasharray="64.5 238.8" transform="rotate(-90 44 44)"></circle>
+        </svg>
+        <div style="display:flex;flex-direction:column;align-items:center;gap:0">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="#E8A33D" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c2 1.8 3 4 3 6.5 0 3-1.3 5-3 6.2-1.7-1.2-3-3.2-3-6.2C9 7 10 4.8 12 3ZM4 14c1.5 3.5 4.4 5.5 8 5.5s6.5-2 8-5.5c-2.5 1.5-5 2.2-8 2.2s-5.5-.7-8-2.2Z"></path></svg>
+          <span style="font-family:'VT323',monospace;font-size:24px;line-height:1;color:#FFD54A;text-shadow:1px 1px 0 #000">33</span>
+        </div>
+      </div>
+      <div style="font:10.5px/1.6 ui-monospace,Menlo,monospace;color:#7d8290;max-width:220px">Lowest skill (flexibility, 33). Amber ring, yellow game numeral.</div>
+    </div>
+  </div>
+</div>
+<div class="note" style="width:470px"><span><b>01</b> — Reskin token delta: Stone #262219 · Edge #0d0b08 · Bone #B9A97F · Figure Yellow #FFD54A · numerals VT323 · bevel = inset 1px light TL / dark BR · radius 6. Green/amber/gold semantics unchanged from <a class="dv-oid" href="#1a">1a</a>.</span></div>
+</div>
+
+</div>
+<p style="margin:26px 0 0;font:11.5px/1.6 ui-monospace,Menlo,monospace;color:#7d8290">Try next: "push it further — parchment header, chunkier bevels" · "pull it back — keep only the 62/99 stacked numerals in the turn-1 skin" · "make the grid icons filled instead of line"</p>
+</section>
+<section class="dv-turn" id="t1">
+<div class="dv-thd"><a class="dv-tid" href="#t1">1</a><span class="dv-tname">Fitness XP — hi-fi iOS mockups</span></div>
+<div style="max-width:760px;font:12px/1.7 ui-monospace,Menlo,monospace;color:#7d8290;margin:0 0 26px">
+Assumptions from the spec: single accent (XP green) reserved for progress; amber reserved for lagging (&gt;10 levels below lifting average — calves and flexibility in this state); gold reserved for level-up moments. All numerals SF Pro tabular. State shown: Total 785/1,485 (15 skills), Fitness Lv 50, quads Lv 61 detail, comeback session Aug 28. Tweaks panel: lagging threshold + level-up preview.
+</div>
+<div class="dv-opts">
+
+<div class="dv-opt" id="1b">
+<div class="dv-olabel"><a class="dv-oid" href="#1b">1b</a>Screen 1 — Skill Grid</div>
+<x-import component-from-global-scope="IOSDevice" from="./ios-frame.jsx" dark="{{ true }}" hint-size="402px,874px">
+<div style="height:100%;overflow:auto;background:#0B0C0E;padding:66px 16px 44px;box-sizing:border-box;font-family:-apple-system,system-ui">
+  <div style="display:flex;align-items:flex-end;justify-content:space-between;padding:6px 4px 18px">
+    <div>
+      <div style="font-size:10px;font-weight:600;letter-spacing:0.1em;color:#5F6570">TOTAL LEVEL</div>
+      <div class="tnum" style="font-size:54px;font-weight:700;line-height:1.02;letter-spacing:-0.03em;color:#F2F3F5">785<span style="font-size:17px;font-weight:500;color:#5F6570;letter-spacing:0"> / 1,485</span></div>
+    </div>
+    <div style="text-align:right;padding-bottom:5px">
+      <div style="font-size:10px;font-weight:600;letter-spacing:0.1em;color:#5F6570">FITNESS</div>
+      <div class="tnum" style="font-size:28px;font-weight:700;letter-spacing:-0.02em;color:#3ADF7C">49</div>
+    </div>
+  </div>
+  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px">
+    <sc-for list="{{ skills }}" as="s" hint-placeholder-count="14">
+      <div style="background:{{ s.bg }};border:1px solid {{ s.bd }};border-radius:14px;padding:11px 11px 10px;display:flex;flex-direction:column;gap:7px;box-sizing:border-box">
+        <div style="display:flex;align-items:center;justify-content:space-between;height:20px">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="{{ s.ic }}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="{{ s.icon }}"></path></svg>
+          <sc-if value="{{ s.hasChip }}" hint-placeholder-val="{{ false }}">
+            <span class="tnum" style="font-size:8.5px;font-weight:700;letter-spacing:0.06em;padding:2.5px 5px;border-radius:5px;background:{{ s.chipBg }};color:{{ s.chipFg }}">{{ s.chip }}</span>
+          </sc-if>
+        </div>
+        <div class="tnum" style="font-size:29px;font-weight:700;line-height:1;letter-spacing:-0.03em;color:{{ s.lvC }}">{{ s.lv }}<span style="font-size:11px;font-weight:500;color:#5F6570;letter-spacing:0"> /99</span></div>
+        <div style="font-size:9px;font-weight:600;letter-spacing:0.09em;color:#8A8F99">{{ s.name }}</div>
+        <div style="height:3px;border-radius:2px;background:rgba(255,255,255,0.07);overflow:hidden"><div style="height:100%;border-radius:2px;background:{{ s.bar }};width:{{ s.pctW }}"></div></div>
+      </div>
+    </sc-for>
+  </div>
+</div>
+</x-import>
+<div class="note"><span><b>01</b> — Fixed 3-wide order, never re-sorts (muscle memory, per spec).</span><span><b>02</b> — Lagging (&gt;10 below lifting avg 53.8): amber tint + 1.5× neglect chip. Calves, Flexibility.</span><span><b>03</b> — 3px linear bar = progress to next level. Green is the only progress colour on screen.</span><span><b>04</b> — Tile is one tap target, 116×~120pt.</span></div>
+</div>
+
+<div class="dv-opt" id="1c">
+<div class="dv-olabel"><a class="dv-oid" href="#1c">1c</a>Screen 2 — Skill Detail (Quads)</div>
+<x-import component-from-global-scope="IOSDevice" from="./ios-frame.jsx" dark="{{ true }}" hint-size="402px,874px">
+<div style="height:100%;overflow:auto;background:#0B0C0E;padding:62px 16px 44px;box-sizing:border-box;font-family:-apple-system,system-ui">
+  <div style="display:flex;align-items:center;gap:10px;padding:4px 0 16px">
+    <svg width="11" height="18" viewBox="0 0 12 20" fill="none"><path d="M10 2L2 10l8 8" stroke="#9AA0AA" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+    <span style="font-size:16px;font-weight:600;color:#F2F3F5">Quads</span>
+    <span style="margin-left:auto;font-size:11px;font-weight:600;letter-spacing:0.08em;color:#5F6570">LIFTING</span>
+  </div>
+  <div style="display:flex;align-items:center;gap:20px;padding:6px 4px 22px">
+    <svg width="118" height="118" viewBox="0 0 120 120">
+      <circle cx="60" cy="60" r="54" fill="none" stroke="rgba(255,255,255,0.07)" stroke-width="5"></circle>
+      <circle cx="60" cy="60" r="54" fill="none" stroke="#3ADF7C" stroke-width="5" stroke-linecap="round" stroke-dasharray="142.5 339.3" transform="rotate(-90 60 60)"></circle>
+      <text x="60" y="66" text-anchor="middle" fill="#F2F3F5" font-size="38" font-weight="700" font-family="-apple-system,system-ui" letter-spacing="-1">61</text>
+      <text x="60" y="84" text-anchor="middle" fill="#5F6570" font-size="9.5" font-weight="600" font-family="-apple-system,system-ui" letter-spacing="1">LEVEL</text>
+    </svg>
+    <div style="display:flex;flex-direction:column;gap:12px">
+      <div><div style="font-size:9.5px;font-weight:600;letter-spacing:0.09em;color:#5F6570">CURRENT XP</div><div class="tnum" style="font-size:21px;font-weight:700;letter-spacing:-0.02em;color:#F2F3F5">315,420</div></div>
+      <div><div style="font-size:9.5px;font-weight:600;letter-spacing:0.09em;color:#5F6570">TO LEVEL 62</div><div class="tnum" style="font-size:21px;font-weight:700;letter-spacing:-0.02em;color:#3ADF7C">18,384</div></div>
+    </div>
+  </div>
+  <div style="background:#15171C;border:1px solid rgba(255,255,255,0.07);border-radius:14px;padding:14px 14px 10px;margin-bottom:14px">
+    <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px">
+      <span style="font-size:10px;font-weight:600;letter-spacing:0.09em;color:#8A8F99">XP OVER TIME</span>
+      <span class="tnum" style="font-size:10px;font-weight:600;color:#3ADF7C">+41,280 · 90 DAYS</span>
+    </div>
+    <svg width="100%" height="118" viewBox="0 0 340 118" preserveAspectRatio="none">
+      <line x1="0" y1="29" x2="340" y2="29" stroke="rgba(255,255,255,0.05)"></line>
+      <line x1="0" y1="58" x2="340" y2="58" stroke="rgba(255,255,255,0.05)"></line>
+      <line x1="0" y1="87" x2="340" y2="87" stroke="rgba(255,255,255,0.05)"></line>
+      <path d="M0 104 L28 98 L57 93 L85 91 L113 82 L142 75 L170 73 L198 61 L227 53 L255 49 L283 37 L311 30 L340 21 L340 118 L0 118 Z" fill="rgba(58,223,124,0.08)"></path>
+      <path d="M0 104 L28 98 L57 93 L85 91 L113 82 L142 75 L170 73 L198 61 L227 53 L255 49 L283 37 L311 30 L340 21" fill="none" stroke="#3ADF7C" stroke-width="2"></path>
+      <circle cx="340" cy="21" r="3.5" fill="#3ADF7C"></circle>
+    </svg>
+    <div class="tnum" style="display:flex;justify-content:space-between;font-size:8.5px;font-weight:600;letter-spacing:0.06em;color:#5F6570;padding-top:6px">
+      <span>MAR</span><span>APR</span><span>MAY</span><span>JUN</span><span>JUL</span><span>AUG</span>
+    </div>
+  </div>
+  <div style="font-size:10px;font-weight:600;letter-spacing:0.09em;color:#8A8F99;padding:2px 4px 10px">TOP SOURCES · ALL TIME</div>
+  <div style="display:flex;flex-direction:column;gap:8px">
+    <sc-for list="{{ exercises }}" as="e" hint-placeholder-count="6">
+      <div style="background:#15171C;border:1px solid rgba(255,255,255,0.07);border-radius:12px;padding:11px 13px;display:flex;align-items:center;gap:12px">
+        <span class="tnum" style="font-size:11px;font-weight:600;color:#5F6570;width:16px">{{ e.rank }}</span>
+        <div style="flex:1;min-width:0">
+          <div style="display:flex;justify-content:space-between;margin-bottom:6px">
+            <span style="font-size:13.5px;font-weight:600;color:#F2F3F5">{{ e.n }}</span>
+            <span class="tnum" style="font-size:12px;font-weight:600;color:#9AA0AA">{{ e.xp }} XP</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px">
+            <div style="flex:1;height:3px;border-radius:2px;background:rgba(255,255,255,0.07)"><div style="height:100%;border-radius:2px;background:#3ADF7C;width:{{ e.w }}"></div></div>
+            <span class="tnum" style="font-size:10.5px;font-weight:700;color:#3ADF7C;width:28px;text-align:right">{{ e.pct }}</span>
+          </div>
+        </div>
+      </div>
+    </sc-for>
+  </div>
+</div>
+</x-import>
+<div class="note"><span><b>01</b> — Ring = progress inside current level (42%); numerals stay the hero.</span><span><b>02</b> — Chart is cumulative XP, not volume — always monotonic, plateaus show neglect honestly.</span><span><b>03</b> — Source ranking answers "what actually trains this?" — share bars use the same 3px bar grammar as tiles.</span></div>
+</div>
+
+<div class="dv-opt" id="1d">
+<div class="dv-olabel"><a class="dv-oid" href="#1d">1d</a>Screen 3 — Workout Log</div>
+<x-import component-from-global-scope="IOSDevice" from="./ios-frame.jsx" dark="{{ true }}" hint-size="402px,874px">
+<div style="height:100%;overflow:auto;background:#0B0C0E;padding:66px 16px 44px;box-sizing:border-box;font-family:-apple-system,system-ui">
+  <div style="display:flex;align-items:flex-end;justify-content:space-between;padding:6px 4px 16px">
+    <div style="font-size:28px;font-weight:700;letter-spacing:-0.02em;color:#F2F3F5">Log</div>
+    <div class="tnum" style="font-size:11px;font-weight:600;color:#5F6570;padding-bottom:6px">AUGUST · 54,370 XP</div>
+  </div>
+  <div style="display:flex;flex-direction:column;gap:8px">
+    <sc-for list="{{ logs }}" as="g" hint-placeholder-count="6">
+      <div style="background:{{ g.bg }};border:1px solid {{ g.bd }};border-radius:14px;padding:13px 14px">
+        <div style="display:flex;align-items:center;gap:10px">
+          <div style="flex:1;min-width:0">
+            <div style="display:flex;align-items:center;gap:8px">
+              <span style="font-size:14.5px;font-weight:600;color:#F2F3F5">{{ g.n }}</span>
+              <sc-if value="{{ g.hasBadge }}" hint-placeholder-val="{{ false }}">
+                <span style="font-size:8.5px;font-weight:700;letter-spacing:0.06em;padding:2.5px 6px;border-radius:5px;background:rgba(58,223,124,0.14);color:#3ADF7C">2× COMEBACK</span>
+              </sc-if>
+            </div>
+            <div class="tnum" style="font-size:10.5px;font-weight:600;letter-spacing:0.05em;color:#5F6570;margin-top:3px">{{ g.d }}</div>
+          </div>
+          <span class="tnum" style="font-size:16px;font-weight:700;letter-spacing:-0.02em;color:{{ g.xpC }}">+{{ g.xp }}</span>
+          <svg width="8" height="14" viewBox="0 0 8 14" style="transform:{{ g.chev }};transition:transform .2s"><path d="M1 1l6 6-6 6" stroke="#5F6570" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+        </div>
+        <sc-if value="{{ g.expanded }}" hint-placeholder-val="{{ false }}">
+          <div style="margin-top:12px;padding-top:12px;border-top:1px solid rgba(255,255,255,0.07);display:flex;flex-direction:column;gap:8px">
+            <sc-for list="{{ g.splits }}" as="sp" hint-placeholder-count="4">
+              <div style="display:flex;align-items:center;gap:10px">
+                <span style="font-size:10px;font-weight:600;letter-spacing:0.07em;color:#8A8F99;width:78px">{{ sp.n }}</span>
+                <div style="flex:1;height:4px;border-radius:2px;background:rgba(255,255,255,0.07)"><div style="height:100%;border-radius:2px;background:#3ADF7C;width:{{ sp.w }}"></div></div>
+                <span class="tnum" style="font-size:11px;font-weight:600;color:#9AA0AA;width:44px;text-align:right">{{ sp.v }}</span>
+              </div>
+            </sc-for>
+            <div class="tnum" style="font-size:10px;font-weight:600;color:#5F6570;padding-top:2px">7,380 base × 2 comeback — first session after 9 rest days</div>
+          </div>
+        </sc-if>
+      </div>
+    </sc-for>
+  </div>
+</div>
+</x-import>
+<div class="note"><span><b>01</b> — Reverse-chronological; XP total is the row's right-aligned anchor.</span><span><b>02</b> — Expanded row: per-muscle split reuses the bar grammar; multiplier explained in one plain line.</span><span><b>03</b> — Comeback badge in accent green — it's a reward, not a warning.</span></div>
+</div>
+
+<div class="dv-opt" id="1e">
+<div class="dv-olabel"><a class="dv-oid" href="#1e">1e</a>Screen 4 — Widgets</div>
+<div style="width:470px;background:#17181d;border:1px solid rgba(255,255,255,0.07);border-radius:20px;padding:30px;display:flex;flex-direction:column;gap:28px">
+  <div>
+    <div style="font-size:10px;font-weight:600;letter-spacing:0.09em;color:#5F6570;margin-bottom:10px">IPHONE · MEDIUM WIDGET</div>
+    <div style="width:338px;height:158px;background:#0B0C0E;border-radius:24px;padding:16px 18px;box-sizing:border-box;display:flex;gap:16px;box-shadow:0 12px 32px rgba(0,0,0,0.4);font-family:-apple-system,system-ui">
+      <div style="display:flex;flex-direction:column;justify-content:center">
+        <div style="font-size:8.5px;font-weight:600;letter-spacing:0.09em;color:#5F6570">TOTAL LEVEL</div>
+        <div class="tnum" style="font-size:44px;font-weight:700;line-height:1.05;letter-spacing:-0.03em;color:#F2F3F5">785</div>
+        <div class="tnum" style="font-size:10px;font-weight:600;color:#3ADF7C;margin-top:2px">FITNESS 49</div>
+      </div>
+      <div style="width:1px;background:rgba(255,255,255,0.08);margin:6px 0"></div>
+      <div style="flex:1;display:flex;flex-direction:column;justify-content:center;gap:5px">
+        <div style="font-size:8px;font-weight:600;letter-spacing:0.09em;color:#5F6570">NEEDS WORK</div>
+        <sc-for list="{{ lowest5 }}" as="w" hint-placeholder-count="5">
+          <div style="display:flex;align-items:center;gap:7px">
+            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="{{ w.c }}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="{{ w.icon }}"></path></svg>
+            <span style="font-size:9.5px;font-weight:600;letter-spacing:0.05em;color:#8A8F99;flex:1">{{ w.name }}</span>
+            <span class="tnum" style="font-size:12px;font-weight:700;color:{{ w.c }}">{{ w.lv }}</span>
+          </div>
+        </sc-for>
+      </div>
+    </div>
+  </div>
+  <div>
+    <div style="font-size:10px;font-weight:600;letter-spacing:0.09em;color:#5F6570;margin-bottom:10px">WATCHOS · CIRCULAR COMPLICATION</div>
+    <div style="display:flex;align-items:center;gap:20px">
+      <div style="width:88px;height:88px;border-radius:50%;background:#0B0C0E;box-shadow:0 8px 22px rgba(0,0,0,0.4);display:flex;align-items:center;justify-content:center;position:relative">
+        <svg width="88" height="88" viewBox="0 0 88 88" style="position:absolute;inset:0">
+          <circle cx="44" cy="44" r="38" fill="none" stroke="rgba(255,255,255,0.09)" stroke-width="4"></circle>
+          <circle cx="44" cy="44" r="38" fill="none" stroke="#E8A33D" stroke-width="4" stroke-linecap="round" stroke-dasharray="64.5 238.8" transform="rotate(-90 44 44)"></circle>
+        </svg>
+        <div style="display:flex;flex-direction:column;align-items:center;gap:1px;font-family:-apple-system,system-ui">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#E8A33D" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c2 1.8 3 4 3 6.5 0 3-1.3 5-3 6.2-1.7-1.2-3-3.2-3-6.2C9 7 10 4.8 12 3ZM4 14c1.5 3.5 4.4 5.5 8 5.5s6.5-2 8-5.5c-2.5 1.5-5 2.2-8 2.2s-5.5-.7-8-2.2Z"></path></svg>
+          <span class="tnum" style="font-size:19px;font-weight:700;color:#F2F3F5">33</span>
+        </div>
+      </div>
+      <div style="font:10.5px/1.6 ui-monospace,Menlo,monospace;color:#7d8290;max-width:220px">Always the <b style="color:#b8bdc9">lowest</b> skill — flexibility, Lv 33, ring 27% to next. Amber because it is by definition lagging.</div>
+    </div>
+  </div>
+</div>
+<div class="note" style="width:470px"><span><b>01</b> — Widget = total + five lowest; lagging entries keep their amber, others neutral.</span><span><b>02</b> — Nothing interactive to promise: numerals + icons only, legible at glance distance.</span></div>
+</div>
+
+<div class="dv-opt" id="1a">
+<div class="dv-olabel"><a class="dv-oid" href="#1a">1a</a>Design tokens &amp; tile states</div>
+<div style="width:402px;background:#17181d;border:1px solid rgba(255,255,255,0.07);border-radius:20px;padding:24px;display:flex;flex-direction:column;gap:22px;font-family:-apple-system,system-ui">
+  <div>
+    <div style="font-size:10px;font-weight:600;letter-spacing:0.09em;color:#5F6570;margin-bottom:10px">COLOUR</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:7px">
+      <sc-for list="{{ swatches }}" as="c" hint-placeholder-count="10">
+        <div style="display:flex;align-items:center;gap:9px">
+          <div style="width:24px;height:24px;border-radius:7px;background:{{ c.v }};border:1px solid rgba(255,255,255,0.1);flex-shrink:0"></div>
+          <div style="min-width:0"><div style="font-size:11px;font-weight:600;color:#e8eaef">{{ c.n }}</div><div class="tnum" style="font:9.5px ui-monospace,Menlo,monospace;color:#5F6570">{{ c.v }}</div></div>
+        </div>
+      </sc-for>
+    </div>
+  </div>
+  <div>
+    <div style="font-size:10px;font-weight:600;letter-spacing:0.09em;color:#5F6570;margin-bottom:10px">TYPE · SF PRO, TABULAR NUMERALS</div>
+    <div style="display:flex;flex-direction:column;gap:6px">
+      <div style="display:flex;align-items:baseline;gap:12px"><span class="tnum" style="font-size:54px;font-weight:700;letter-spacing:-0.03em;color:#F2F3F5;line-height:1">785</span><span style="font:9.5px ui-monospace,monospace;color:#5F6570">display · 54/700 · −3%</span></div>
+      <div style="display:flex;align-items:baseline;gap:12px"><span class="tnum" style="font-size:29px;font-weight:700;letter-spacing:-0.03em;color:#F2F3F5">62</span><span style="font:9.5px ui-monospace,monospace;color:#5F6570">tile level · 29/700 · −3%</span></div>
+      <div style="display:flex;align-items:baseline;gap:12px"><span style="font-size:14.5px;font-weight:600;color:#F2F3F5">Push Day</span><span style="font:9.5px ui-monospace,monospace;color:#5F6570">row title · 14.5/600</span></div>
+      <div style="display:flex;align-items:baseline;gap:12px"><span style="font-size:10px;font-weight:600;letter-spacing:0.09em;color:#8A8F99">SECTION LABEL</span><span style="font:9.5px ui-monospace,monospace;color:#5F6570">micro · 10/600 · +9%</span></div>
+    </div>
+  </div>
+  <div>
+    <div style="font-size:10px;font-weight:600;letter-spacing:0.09em;color:#5F6570;margin-bottom:10px">SPACING &amp; SHAPE</div>
+    <div style="font:10.5px/1.7 ui-monospace,Menlo,monospace;color:#7d8290">scale 4 · 8 · 12 · 16 · 20 · 24<br>screen margin 16 · grid gap 10 · tile radius 14 · card radius 14 · bar height 3</div>
+  </div>
+  <div>
+    <div style="font-size:10px;font-weight:600;letter-spacing:0.09em;color:#5F6570;margin-bottom:10px">TILE STATES</div>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px">
+      <div style="background:#15171C;border:1px solid rgba(255,255,255,0.07);border-radius:14px;padding:11px;display:flex;flex-direction:column;gap:7px">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#9AA0AA" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3c-.8 4.5-.4 9 1.8 13L10 21h4l2.2-5c2.2-4 2.6-8.5 1.8-13M6 3h12M12 7v7"></path></svg>
+        <div class="tnum" style="font-size:29px;font-weight:700;line-height:1;letter-spacing:-0.03em;color:#F2F3F5">61</div>
+        <div style="font-size:9px;font-weight:600;letter-spacing:0.09em;color:#8A8F99">NORMAL</div>
+        <div style="height:3px;border-radius:2px;background:rgba(255,255,255,0.07)"><div style="height:100%;border-radius:2px;background:#3ADF7C;width:42%"></div></div>
+      </div>
+      <div style="background:rgba(232,163,61,0.10);border:1px solid rgba(232,163,61,0.35);border-radius:14px;padding:11px;display:flex;flex-direction:column;gap:7px">
+        <div style="display:flex;justify-content:space-between;align-items:center"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#E8A33D" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3C8.8 4 7.4 7.2 8 10.5c.5 2.6 2 4.4 4 5.5 2-1.1 3.5-2.9 4-5.5C16.6 7.2 15.2 4 12 3ZM12 16v5"></path></svg><span style="font-size:8.5px;font-weight:700;padding:2.5px 5px;border-radius:5px;background:rgba(232,163,61,0.18);color:#E8A33D">1.5×</span></div>
+        <div class="tnum" style="font-size:29px;font-weight:700;line-height:1;letter-spacing:-0.03em;color:#F0C987">38</div>
+        <div style="font-size:9px;font-weight:600;letter-spacing:0.09em;color:#C99C56">LAGGING</div>
+        <div style="height:3px;border-radius:2px;background:rgba(255,255,255,0.07)"><div style="height:100%;border-radius:2px;background:#E8A33D;width:81%"></div></div>
+      </div>
+      <div style="background:rgba(242,201,76,0.10);border:1px solid rgba(242,201,76,0.5);border-radius:14px;padding:11px;display:flex;flex-direction:column;gap:7px;box-shadow:0 0 18px rgba(242,201,76,0.14)">
+        <div style="display:flex;justify-content:space-between;align-items:center"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#F2C94C" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19v-6.5C4 10 5 7.9 6.6 6.3l2.1-2.1c.7-.7 1.9-.5 2.3.4l1.5 3.5c.5-.1 1-.1 1.5-.1 4 0 7 3 7 7a4 4 0 0 1-4 4H4Z"></path></svg><span style="font-size:8.5px;font-weight:700;letter-spacing:0.05em;padding:2.5px 5px;border-radius:5px;background:rgba(242,201,76,0.18);color:#F2C94C">LEVEL UP</span></div>
+        <div class="tnum" style="font-size:29px;font-weight:700;line-height:1;letter-spacing:-0.03em;color:#F2C94C">56</div>
+        <div style="font-size:9px;font-weight:600;letter-spacing:0.09em;color:#CBB05A">LEVEL-UP</div>
+        <div style="height:3px;border-radius:2px;background:rgba(255,255,255,0.07)"><div style="height:100%;border-radius:2px;background:#F2C94C;width:100%"></div></div>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="note"><span><b>01</b> — One accent (XP green) for progress; amber only for lagging; gold only for the level-up moment. Nothing else is coloured.</span><span><b>02</b> — Level-up state holds ~2.5s with a full gold bar, then settles to normal at the new level.</span></div>
+</div>
+
+</div>
+<p style="margin:26px 0 0;font:11.5px/1.6 ui-monospace,Menlo,monospace;color:#7d8290">Try next: "show the level-up state live on the grid" (or flip it in Tweaks) · "riff on the tile layout — ring instead of bar" · "light-mode pass"</p>
+</section>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;laggingThreshold&quot;:{&quot;editor&quot;:&quot;range&quot;,&quot;default&quot;:10,&quot;min&quot;:5,&quot;max&quot;:20,&quot;step&quot;:1,&quot;unit&quot;:&quot;lv&quot;,&quot;tsType&quot;:&quot;number&quot;,&quot;section&quot;:&quot;Rules&quot;},&quot;levelUpDemo&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:false,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;Preview&quot;}}">
+class Component extends DCLogic {
+  makeFireworks() {
+    if (this._fw) return this._fw;
+    const colors = ['#FFD948', '#FFFFFF', '#E87B2C', '#F2C94C'];
+    const sparks = Array.from({ length: 14 }, (_, i) => {
+      const ang = (i / 14) * Math.PI * 2 + (i % 2 ? 0.28 : 0);
+      const dist = 17 + (i % 4) * 7;
+      return React.createElement('span', {
+        key: i,
+        style: {
+          position: 'absolute', left: 0, top: 0, width: 3, height: 3,
+          background: colors[i % 4], boxShadow: '0 0 4px rgba(255,217,72,0.8)',
+          '--dx': (Math.cos(ang) * dist).toFixed(1) + 'px',
+          '--dy': (Math.sin(ang) * dist * 0.9).toFixed(1) + 'px',
+          animation: `fxpop ${1050 + (i % 5) * 150}ms linear ${(i * 115) % 950}ms infinite`,
+        },
+      });
+    });
+    const glow = React.createElement('span', {
+      key: 'g',
+      style: {
+        position: 'absolute', left: -26, top: -26, width: 52, height: 52, borderRadius: '50%',
+        background: 'radial-gradient(circle,rgba(242,201,76,0.5),rgba(242,201,76,0) 70%)',
+        animation: 'fxglow 1.7s ease-in-out infinite',
+      },
+    });
+    this._fw = React.createElement('span', {
+      style: { position: 'absolute', left: '50%', top: '50%', width: 0, height: 0, display: 'block', pointerEvents: 'none' },
+    }, [glow, ...sparks]);
+    return this._fw;
+  }
+  renderVals() {
+    const A = '#3ADF7C', AM = '#E8A33D', GOLD = '#F2C94C';
+    const IC = {
+      chest: 'M11 5v7.2c0 2.1-1.6 3.8-3.6 3.8S4 14.3 4 12.2V8c0-1.7 1.3-3 3-3h4ZM13 5v7.2c0 2.1 1.6 3.8 3.6 3.8s3.4-1.7 3.4-3.8V8c0-1.7-1.3-3-3-3h-4Z',
+      back: 'M5 3h14M5 3c0 7 2.3 13 7 18 4.7-5 7-11 7-18M12 8v8',
+      shoulders: 'M12 4a3 3 0 1 1 0 6 3 3 0 0 1 0-6M3 20c1-5 4.5-7 9-7s8 2 9 7',
+      biceps: 'M4 19v-6.5C4 10 5 7.9 6.6 6.3l2.1-2.1c.7-.7 1.9-.5 2.3.4l1.5 3.5c.5-.1 1-.1 1.5-.1 4 0 7 3 7 7a4 4 0 0 1-4 4H4Z',
+      triceps: 'M20 5v6.5c0 2.5-1 4.6-2.6 6.2l-2.1 2.1c-.7.7-1.9.5-2.3-.4l-1.5-3.5c-.5.1-1 .1-1.5.1-4 0-7-3-7-7a4 4 0 0 1 4-4h13Z',
+      quads: 'M6 3c-.8 4.5-.4 9 1.8 13L10 21h4l2.2-5c2.2-4 2.6-8.5 1.8-13M6 3h12M12 7v7',
+      hams: 'M6 3c-.8 4.5-.4 9 1.8 13L10 21h4l2.2-5c2.2-4 2.6-8.5 1.8-13M6 3h12M9 8.5c2 1.6 4 1.6 6 0M9.5 13c1.6 1.3 3.4 1.3 5 0',
+      glutes: 'M5 5h14M5 5c-1.5 5-1 9.5 1.5 12.5a5 5 0 0 0 5.5-1.2 5 5 0 0 0 5.5 1.2C20 14.5 20.5 10 19 5',
+      calves: 'M12 3C8.8 4 7.4 7.2 8 10.5c.5 2.6 2 4.4 4 5.5 2-1.1 3.5-2.9 4-5.5C16.6 7.2 15.2 4 12 3ZM12 16v5',
+      core: 'M8 3h8M8 3c-1 6-1 12 0 18M16 3c1 6 1 12 0 18M8 21h8M8.2 9h7.6M8.2 15h7.6M12 3.5v17',
+      endurance: 'M12 21C7 16.5 3 13 3 8.8 3 6.2 5.2 4 7.8 4c1.7 0 3.2.9 4.2 2.4C13 4.9 14.5 4 16.2 4 18.8 4 21 6.2 21 8.8c0 4.2-4 7.7-9 12.2Z',
+      conditioning: 'M13 2 3 14h9l-1 8 10-12h-9l1-8Z',
+      flex: 'M12 3c2 1.8 3 4 3 6.5 0 3-1.3 5-3 6.2-1.7-1.2-3-3.2-3-6.2C9 7 10 4.8 12 3ZM4 14c1.5 3.5 4.4 5.5 8 5.5s6.5-2 8-5.5c-2.5 1.5-5 2.2-8 2.2s-5.5-.7-8-2.2Z',
+      prayer: 'M12 3l1.9 5.8a2 2 0 0 0 1.3 1.3L21 12l-5.8 1.9a2 2 0 0 0-1.3 1.3L12 21l-1.9-5.8a2 2 0 0 0-1.3-1.3L3 12l5.8-1.9a2 2 0 0 0 1.3-1.3L12 3Z',
+      forearms: 'M9 3c-.5 5 0 9 1.5 12M15 3c.5 5 0 9-1.5 12M8 17h8M9 21h6',
+    };
+    const P = { k: '#17130d', t: '#E9B476', T: '#C08A4E', s: '#A7ADB5', S: '#6A7077', b: '#9C6B33', B: '#6E4A20', m: '#C26232', e: '#F1E5C9', r: '#D8433B', o: '#E87B2C', y: '#FFD948', h: '#57A64B', H: '#2F7A2B', w: '#FFFFFF', p: '#E8956B', d: '#3E3A33', G: '#F2C94C' };
+    const F = ['....kkkk....', '...kttttk...', '....kkkk....', '..kkttttkk..', '.kttttttttk.', '.ktkttttktk.', '.ktkttttktk.', '.kkkttttkkk.', '...kttttk...', '...kttttk...', '...kkkkkk...', '............'];
+    const L = ['..kkkkkkkk..', '.kttttttttk.', '.kttttttttk.', '.kttkkkkttk.', '.kttk..kttk.', '.kttk..kttk.', '.kttk..kttk.', '..ktk..ktk..', '..ktk..ktk..', '..ktk..ktk..', '..kkk..kkk..', '............'];
+    const hl = (base, edits) => base.map((row, i) => edits[i] || row);
+    const PX = {
+      chest: hl(F, { 4: '.ktrrrrrrtk.', 5: '.ktkrrrrktk.' }),
+      back: hl(F, { 4: '.krrrrrrrrk.', 5: '.ktkrrrrktk.', 6: '.ktktrrtktk.' }),
+      shoulders: hl(F, { 4: '.krrttttrrk.' }),
+      biceps: hl(F, { 5: '.krkttttkrk.' }),
+      triceps: hl(F, { 6: '.krkttttkrk.' }),
+      forearms: hl(F, { 7: '.krkttttkrk.' }),
+      tabFist: ['............', '..kk.kk.kk..', '.kttkttkttk.', '.kttttttttk.', 'kTttttttttk.', 'kTttttttttk.', 'kTtttttttk..', '.kTttttttk..', '..kTttttk...', '...kkkkk....', '............', '............'],
+      tabPack: ['............', '....kkkk....', '...kbbbbk...', '..kkkkkkkk..', '.kBbbbbbbBk.', '.kbbbbbbbbk.', '.kbkkkkkkbk.', '.kbbbbbbbbk.', '.kBbbbbbbBk.', '..kkkkkkkk..', '............', '............'],
+      burst: ['....y.......', '.w......y...', '...y..o.....', '......y...w.', '.y..oywyo...', '......y.....', '...o....y...', '.y....w.....', '........o...', '..w...y.....', '............', '............'],
+      lamp: ['............', '.....kk.....', '....kGGk....', '...kkkkkk...', '.kkGGGGGGkk.', 'kGGGGGGGGGGk', 'kGGGGGGGGGGk', '.kGGGGGGGGk.', '..kkkkkkkk..', '....kGGk....', '...kkkkkk...', '............'],
+      potion: ['....kbbk....', '....k..k....', '....k..k....', '...k....k...', '..k......k..', '.k..hhhh..k.', '.khhhhhhhhk.', '.khhHHhhhhk.', '..khhhhhhk..', '...kkkkkk...', '............', '............'],
+      frag: ['............', '.kkkkkkk....', '.kGGGGGk....', '.kGGkkkk....', '.kGGk.......', '.kGGk.......', '.kGGk.......', '.kkkk.......', '............', '............', '............', '............'],
+      pet: ['............', '............', '....kkkk....', '..kkooookk..', '.kooooooook.', '.kowooowook.', '.kooooooook.', '..koooooook.', '...kkkkkkk..', '............', '............', '............'],
+      core: hl(F, { 6: '.ktkrrrrktk.', 7: '.kkkrrrrkkk.' }),
+      quads: hl(L, { 3: '.krrkkkkrrk.', 4: '.krrk..krrk.', 5: '.krrk..krrk.', 6: '.krrk..krrk.' }),
+      hams: hl(L, { 4: '.krrk..krrk.', 5: '.krrk..krrk.', 6: '.krrk..krrk.' }),
+      glutes: hl(L, { 1: '.krrrrrrrrk.', 2: '.krrrrrrrrk.' }),
+      calves: hl(L, { 7: '..krk..krk..', 8: '..krk..krk..', 9: '..krk..krk..' }),
+      endurance: ['..kkk..kkk..', '.krrrkkrrrk.', 'krrwwrrrrrrk', 'krrrrrrrrrrk', 'krrrrrrrrrrk', '.krrrrrrrrk.', '..krrrrrrk..', '...krrrrk...', '....krrk....', '.....kk.....', '............', '............'],
+      conditioning: ['.....kk.....', '....kook....', '....kook....', '...koyyok...', '..koyyyyok..', '..koyyyyok..', '.koyyyyyyok.', '.koyyyyyyok.', '..koyyyyok..', '...kkkkkk...', '............', '............'],
+      flex: ['............', '.....kkk....', '....kttk....', '.....kk.....', '....kttk....', '....kttk....', '...kttttk...', '..kttkkttk..', '.kttk..kttk.', 'kttk....kttk', 'kkk......kkk', '............'],
+      prayer: ['.....kk.....', '....kyyk....', '....kyyk....', '...kyyyyk...', '.kkyywwyykk.', 'kyyywwwwyyyk', 'kyyywwwwyyyk', '.kkyywwyykk.', '...kyyyyk...', '....kyyk....', '....kyyk....', '.....kk.....'],
+    };
+    const PXORDER = ['chest', 'back', 'shoulders', 'biceps', 'triceps', 'forearms', 'quads', 'hams', 'glutes', 'calves', 'core', 'endurance', 'conditioning', 'flex', 'prayer'];
+    const pxs = (rows, pz) => rows.flatMap((row, y) => [...row].map((ch, x) => P[ch] && `${x * pz}px ${y * pz}px 0 ${P[ch]}`).filter(Boolean)).join(',');
+    const SK = [
+      { name: 'CHEST', lv: 62, p: 58, icon: IC.chest, lift: 1 },
+      { name: 'BACK', lv: 64, p: 31, icon: IC.back, lift: 1 },
+      { name: 'SHOULDERS', lv: 58, p: 72, icon: IC.shoulders, lift: 1 },
+      { name: 'BICEPS', lv: 55, p: 44, icon: IC.biceps, lift: 1 },
+      { name: 'TRICEPS', lv: 57, p: 19, icon: IC.triceps, lift: 1 },
+      { name: 'FOREARMS', lv: 44, p: 52, icon: IC.forearms, lift: 1 },
+      { name: 'QUADS', lv: 61, p: 42, icon: IC.quads, lift: 1 },
+      { name: 'HAMSTRINGS', lv: 52, p: 66, icon: IC.hams, lift: 1 },
+      { name: 'GLUTES', lv: 54, p: 23, icon: IC.glutes, lift: 1 },
+      { name: 'CALVES', lv: 38, p: 81, icon: IC.calves, lift: 1 },
+      { name: 'CORE', lv: 47, p: 35, icon: IC.core, lift: 1 },
+      { name: 'ENDURANCE', lv: 66, p: 49, icon: IC.endurance, lift: 0 },
+      { name: 'CONDITIONING', lv: 49, p: 61, icon: IC.conditioning, lift: 0 },
+      { name: 'FLEXIBILITY', lv: 33, p: 27, icon: IC.flex, lift: 0 },
+      { name: 'PRAYER', lv: 45, p: 74, icon: IC.prayer, lift: 0 },
+    ];
+    const th = this.props.laggingThreshold ?? 10;
+    const luDemo = this.props.levelUpDemo ?? false;
+    const lifting = SK.filter(s => s.lift);
+    const avg = lifting.reduce((a, s) => a + s.lv, 0) / lifting.length;
+    const skills = SK.map((s, i) => {
+      const lag = s.lv < avg - th;
+      const lu = luDemo && s.name === 'QUADS';
+      return {
+        ...s,
+        lag,
+        bg: lu ? 'rgba(242,201,76,0.10)' : lag ? 'rgba(232,163,61,0.10)' : '#15171C',
+        bd: lu ? 'rgba(242,201,76,0.5)' : lag ? 'rgba(232,163,61,0.35)' : 'rgba(255,255,255,0.07)',
+        ic: lu ? GOLD : lag ? AM : '#9AA0AA',
+        bar: lu ? GOLD : lag ? AM : A,
+        lvC: lu ? GOLD : lag ? '#F0C987' : '#F2F3F5',
+        hasChip: lu || lag,
+        chip: lu ? 'LEVEL UP' : '1.5\u00d7',
+        chipBg: lu ? 'rgba(242,201,76,0.18)' : 'rgba(232,163,61,0.18)',
+        chipFg: lu ? GOLD : AM,
+        pctW: (lu ? 100 : s.p) + '%',
+        bg2: lu ? '#3a3116' : lag ? '#33270f' : '#262219',
+        bd2: lu ? 'rgba(242,201,76,0.5)' : lag ? 'rgba(232,163,61,0.4)' : '#0d0b08',
+        ic2: lu ? GOLD : lag ? AM : '#B9A97F',
+        px: pxs(PX[PXORDER[i]], 2.5),
+        bg3: lu ? '#7A681F' : lag ? '#6E5426' : '#55524A',
+        decay: s.name === 'CONDITIONING',
+        hasPet: s.name === 'BACK',
+        bg5: s.name === 'CONDITIONING' ? '#5C3128' : (lu ? '#7A681F' : lag ? '#6E5426' : '#55524A'),
+        bd5: s.name === 'CONDITIONING' ? 'rgba(216,67,59,0.55)' : '#1c1913',
+        bar5: s.name === 'CONDITIONING' ? '#D8433B' : (lu ? GOLD : lag ? AM : A),
+      };
+    });
+    const lowest5 = SK.map((s, i) => ({ ...s, pxn: PXORDER[i] })).sort((a, b) => a.lv - b.lv).slice(0, 5).map(s => {
+      const lag = s.lv < avg - th;
+      return { name: s.name, lv: s.lv, icon: s.icon, c: lag ? AM : '#9AA0AA', c2: lag ? AM : '#B9A97F', pxW: pxs(PX[s.pxn], 1.5) };
+    });
+    const exercises = [
+      { rank: '1', n: 'Back Squat', xp: '118,240', pct: '38%', w: '100%' },
+      { rank: '2', n: 'Leg Press', xp: '74,680', pct: '24%', w: '63%' },
+      { rank: '3', n: 'Bulgarian Split Squat', xp: '43,560', pct: '14%', w: '37%' },
+      { rank: '4', n: 'Hack Squat', xp: '34,220', pct: '11%', w: '29%' },
+      { rank: '5', n: 'Leg Extension', xp: '24,910', pct: '8%', w: '21%' },
+      { rank: '6', n: 'Walking Lunge', xp: '15,640', pct: '5%', w: '13%' },
+    ];
+    const row = (d, n, xp, o = {}) => ({
+      d, n, xp,
+      hasBadge: !!o.badge, expanded: !!o.splits, splits: o.splits || [], groups: o.groups || [],
+      bg: o.splits ? '#191B21' : '#15171C',
+      bd: o.splits ? 'rgba(58,223,124,0.25)' : 'rgba(255,255,255,0.07)',
+      xpC: o.badge ? A : '#F2F3F5',
+      xpC2: o.badge ? '#4CE887' : '#FFE93F',
+      bg3: o.splits ? '#5E543F' : '#55524A',
+      chev: o.splits ? 'rotate(90deg)' : 'none',
+    });
+    const logs = [
+      row('SAT 30 AUG', 'Leg Day A', '9,840'),
+      row('FRI 28 AUG', 'Push Day', '14,760', {
+        badge: true,
+        splits: [
+          { n: 'CHEST', v: '6,240', w: '100%' },
+          { n: 'SHOULDERS', v: '4,410', w: '71%' },
+          { n: 'TRICEPS', v: '3,150', w: '50%' },
+          { n: 'CORE', v: '960', w: '15%' },
+        ],
+        groups: [
+          {
+            n: 'CHEST', v: '6,240', w: '100%', open: true, chev: 'rotate(90deg)',
+            exercises: [
+              {
+                n: 'Bench Press', meta: '4 sets', xp: '1,940 xp', open: true,
+                sets: [
+                  { m: '100 kg × 8', xp: '+520' },
+                  { m: '100 kg × 8', xp: '+520' },
+                  { m: '102.5 kg × 6', xp: '+470' },
+                  { m: '95 kg × 10 · failure 1.15x', xp: '+430' },
+                ],
+              },
+              { n: 'Incline DB Press', meta: '3 sets', xp: '860 xp', open: false, sets: [] },
+              { n: 'Cable Fly', meta: '3 sets', xp: '320 xp', open: false, sets: [] },
+            ],
+          },
+          { n: 'SHOULDERS', v: '4,410', w: '71%', open: false, chev: 'none', exercises: [] },
+          { n: 'TRICEPS', v: '3,150', w: '50%', open: false, chev: 'none', exercises: [] },
+          { n: 'CORE', v: '960', w: '15%', open: false, chev: 'none', exercises: [] },
+        ],
+      }),
+      row('WED 19 AUG', 'Pull Day', '8,120'),
+      row('MON 17 AUG', 'Zone 2 Row · 45 min', '5,400'),
+      row('SAT 15 AUG', 'Leg Day B', '10,230'),
+      row('THU 13 AUG', 'Conditioning Intervals', '7,020'),
+    ];
+    const swatches = [
+      { n: 'Ink (bg)', v: '#0B0C0E' },
+      { n: 'Surface', v: '#15171C' },
+      { n: 'Raised', v: '#191B21' },
+      { n: 'Text', v: '#F2F3F5' },
+      { n: 'Secondary', v: '#9AA0AA' },
+      { n: 'Tertiary', v: '#5F6570' },
+      { n: 'XP Green', v: '#3ADF7C' },
+      { n: 'Lagging Amber', v: '#E8A33D' },
+      { n: 'Level-up Gold', v: '#F2C94C' },
+      { n: 'Hairline', v: 'rgba(255,255,255,0.07)' },
+    ];
+    return {
+      skills, lowest5, exercises, logs, swatches,
+      quadsPx3: pxs(PX.quads, 3), flexPx15: pxs(PX.flex, 1.5), burstPx2: pxs(PX.burst, 2),
+      fireworks: this.makeFireworks(),
+      lampPx2: pxs(PX.lamp, 2), potionPx2: pxs(PX.potion, 2), fragPx2: pxs(PX.frag, 2),
+      petPx3: pxs(PX.pet, 3), petPx1: pxs(PX.pet, 1), backPx3: pxs(PX.back, 3),
+      lampRows: [
+        { lpx: pxs(PX.flex, 1.5), n: 'FLEXIBILITY', from: '33', to: '36', gain: '+3 levels', gold: true },
+        { lpx: pxs(PX.calves, 1.5), n: 'CALVES', from: '38', to: '40', gain: '+2 levels', gold: true },
+        { lpx: pxs(PX.forearms, 1.5), n: 'FOREARMS', from: '44', to: '45', gain: '+1 level', gold: true },
+        { lpx: pxs(PX.core, 1.5), n: 'CORE', from: '47', to: '48', gain: '+1 level', gold: true },
+        { lpx: pxs(PX.quads, 1.5), n: 'QUADS', from: '61', to: '61', gain: '+31% of 62', gold: false },
+      ].map(r => ({ ...r, toC: r.gold ? '#F2C94C' : '#a89e7e' })),
+      colSlots: [
+        { n: 'Barbell Row', pips: 3, filled: true },
+        { n: 'Bench Press', pips: 3, filled: true },
+        { n: 'Lat Pulldown', pips: 2, filled: true },
+        { n: 'Seated Cable Row', pips: 2, filled: true },
+        { n: 'Deadlift', pips: 2, filled: true },
+        { n: 'Pendlay Row', pips: 1, filled: true },
+        { n: '???', pips: 0, filled: false },
+        { n: '???', pips: 0, filled: false },
+        { n: '???', pips: 0, filled: false },
+      ].map(s => ({
+        ...s,
+        nameC: s.filled ? '#F8F0DC' : '#575147',
+        bgS: s.filled ? '#55524A' : '#2E2B24',
+        p1: s.pips >= 1 ? '#F2C94C' : '#3a352b',
+        p2: s.pips >= 2 ? '#F2C94C' : '#3a352b',
+        p3: s.pips >= 3 ? '#F2C94C' : '#3a352b',
+      })),
+      colChips: [
+        { n: 'All', c: '96/312', on: false },
+        { n: 'Back', c: '23/61', on: true },
+        { n: 'Chest', c: '18/34', on: false },
+        { n: 'Quads', c: '11/28', on: false },
+        { n: 'Shoulders', c: '9/27', on: false },
+      ].map(ch => ({ ...ch, bgC: ch.on ? '#6B4A33' : '#55524A', shC: ch.on ? 'inset 1px 1px 0 rgba(0,0,0,0.5),inset -1px -1px 0 rgba(255,255,255,0.08)' : 'inset 1px 1px 0 rgba(255,255,255,0.13),inset -1px -1px 0 rgba(0,0,0,0.45)' })),
+      standards: [
+        { n: 'BW BENCH', v: '✓', got: true },
+        { n: 'BW OHP', v: '0.86×', got: false },
+        { n: '1.5× SQUAT', v: '✓', got: true },
+        { n: '2× DEADLIFT', v: '1.71×', got: false },
+        { n: '10 PULL-UPS', v: '7', got: false },
+      ].map(b => ({ ...b, fgB: b.got ? '#F2C94C' : '#8f8468', bdB: b.got ? 'rgba(242,201,76,0.5)' : '#1c1913' })),
+      fistPx15: pxs(PX.tabFist, 1.5), packPx15: pxs(PX.tabPack, 1.5), heartPx15: pxs(PX.endurance, 1.5),
+    };
+  }
+}
+</script>
+</body>
+</html>
