@@ -1,0 +1,13 @@
+.DS_Store
+.build/
+.swiftpm/
+Packages/
+*.xcodeproj
+*.xcworkspace
+xcuserdata/
+DerivedData/
+
+# Secrets — the Hevy API key and APNs key never enter the repo
+.env
+*.p8
+secrets/
