@@ -30,6 +30,34 @@ looking for newer versions.
 
 ---
 
+## The MVP plan
+
+Two task-by-task implementation plans exist and should be followed in order.
+Both are written for an executor with no prior context: exact files, exact
+code, test-first steps, and a commit per task.
+
+1. `docs/superpowers/plans/2026-09-01-mvp-server-ingest.md` — Hevy webhook
+   through to persisted XP, plus the levels endpoint the app reads. Ten tasks,
+   ending in a Fly deployment scored against a real workout.
+2. `docs/superpowers/plans/2026-09-01-mvp-app-read-path.md` — the phone and
+   watch grids showing real levels. Five tasks. Depends on the first being
+   deployed.
+
+Use `superpowers:subagent-driven-development` or `superpowers:executing-plans`
+to work through them.
+
+**Start with Task 0 of the server plan.** It runs a script against the real
+Hevy account to establish the exercise `type` strings the bodyweight mapping
+depends on. Those strings have never been checked against real data, and
+guessing them wrongly would mis-score every pull-up — permanently, since XP is
+append-only.
+
+Everything outside those two plans — decay, drops, lamps, pets, quests,
+diaries, the collection log, HealthKit-fed cardio, notifications, widgets —
+is deliberately out of MVP scope and still described below.
+
+---
+
 ## Repo state
 
 **177 tests passing.** `swift build && swift test` from the root.
@@ -68,8 +96,8 @@ real binary, including a genuine 401 from Hevy on a bad key.
    seam already in place; the production conformance currently fetches the
    workout and logs it. Turning a `HevyWorkout` into `[LiftingXP.Exercise]`
    needs exercise-template attribution and per-exercise rolling e1RM state.
-   **Blocked on the canonical store, and it will immediately hit the bodyweight
-   problem.** Both are open questions below.
+   **No longer blocked** — the store and bodyweight decisions are settled below,
+   and this is Tasks 1–2 and 8 of the server plan.
 2. **Decay** — per-skill grace periods and half-lives, evaluated nightly. Fully
    specified; unblocked.
 3. **Muscle memory, comeback/neglect bonuses, bonus weekends** — the last needs
@@ -118,27 +146,16 @@ Ollie's to decide. If you hit one, stop and ask.
 1. **Multiplier stacking** — additive or multiplicative. Bonus weekend 1.5× with
    an amplified lamp 2× is either 3× or 2.5×, which determines whether hoarding
    pays.
-2. **Canonical store** — CloudKit or a server-side database. The ingest ledger
-   and `WorkoutProcessor` both sit behind protocols so this plugs in later.
-   Note the wrinkle: the server needs per-exercise rolling e1RM state *at ingest
-   time, in the gym*, before any device has synced — which is what makes a
-   CloudKit-only design awkward.
-3. **Lamp stacking** — each echo lamp carries the XP of the session that dropped
+2. **Lamp stacking** — each echo lamp carries the XP of the session that dropped
    it, so a stack of three is either three distinct lamps or one merged lamp.
-4. **Endurance vs conditioning classification.** The spec's median-HR rule is
+3. **Endurance vs conditioning classification.** The spec's median-HR rule is
    implemented as written, *including its known flaw*: forty minutes alternating
    zone 5 with walking recovery has a median in zone 2, so the hardest session of
    the week scores as endurance. There is a test asserting that misclassification
    as current behaviour, so replacing the median with time-above-zone-3 starts
    from a red test rather than a rewrite.
-5. **Onboarding**, and where fitness level and aerobic efficiency live in the UI.
-6. **Bodyweight exercises.** Hevy sends `weight_kg: null` for pull-ups, dips and
-   similar. `I = weight / e1RM_best` has no numerator, so they currently cannot
-   be scored at all. Options are to add body mass from HealthKit (which puts a
-   Health value on the server-side path, against the stated split), to treat them
-   as a fixed nominal load, or to score them on reps alone. **This blocks the
-   ingest adapter.**
-7. **Prayer calibration.** The spec says 10 mindful minutes a day is "about 220k
+4. **Onboarding**, and where fitness level and aerobic efficiency live in the UI.
+5. **Prayer calibration.** The spec says 10 mindful minutes a day is "about 220k
    XP a year — level 66 or so". The XP is right (219,000); the level is not — on
    the RuneScape curve that is **level 57**. Level 66 needs 496,254 XP, i.e.
    22.7 min/day at 60 XP/min. Implemented at 60 XP/min as written, with a test
@@ -148,6 +165,24 @@ Ollie's to decide. If you hit one, stop and ask.
 ---
 
 ## Decided while building
+
+**Canonical store: SQLite on a Fly volume — for the MVP.** Chosen over CloudKit
+because the server needs the per-exercise rolling e1RM *at ingest time, in the
+gym*, before any device has synced, and because a durable ingest ledger is
+needed regardless. It is scoped to the MVP rather than settled forever: every
+store sits behind a protocol in `FitnessXPServer` with the GRDB implementation
+isolated in `FitnessXPPersistence`, so moving to CloudKit later touches one
+target. Revisit once the watch needs data the phone has not fetched.
+
+**Bodyweight exercises are scored against a configured body mass.** Hevy sends
+`weight_kg: null` for pull-ups and dips, so `I = weight / e1RM_best` has no
+numerator. Body mass arrives as `BODY_MASS_KG`, not from HealthKit, which keeps
+Health data off the server path. Weighted variants add the logged weight,
+assisted variants subtract it, and assistance at or beyond body mass is
+unscorable rather than zero — a zero load scores nothing while looking
+successful, and a negative one raised to a fractional power is NaN. The cost is
+that a stale body mass silently mis-scores; revisit if it needs to track a real
+trend.
 
 **A fifteenth skill: forearms.** Hevy exposes 20 muscle groups against the spec's
 10 lifting skills. Four (`lats`, `upper_back`, `traps`, `lower_back`) collapse
@@ -279,8 +314,10 @@ README for the full variable table.
   It checks the models' assumptions against real data without printing the key.
   Four things in the output would change code: which muscle groups actually get
   hit, how many secondaries a typical exercise carries, whether any custom
-  exercises exist, and whether reps are ever fractional. **This would also settle
-  how urgent the bodyweight question is**, by showing how much of the training
-  history has no `weight_kg`.
-- **Decide the open questions above**, particularly the canonical store and
-  bodyweight — together they are the only thing blocking end-to-end ingest.
+  exercises exist, and whether reps are ever fractional. Task 0 of the server
+  plan covers the exercise-type half of this and must be run before any scoring
+  code is written.
+- **Set `BODY_MASS_KG`** when deploying. Bodyweight exercises are scored against
+  it, and a wrong value mis-scores every pull-up permanently.
+- **Nothing else blocks the MVP.** The remaining open questions above all sit
+  outside its scope.
