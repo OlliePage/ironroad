@@ -8,6 +8,8 @@
 
 /* Begin PBXBuildFile section */
 		062E3CFF8BC6894DC0912297 /* PhoneSkillGridScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 186D44AF15BB0542FD4013BD /* PhoneSkillGridScreen.swift */; };
+		10AEE102BB6AD503B9D40001 /* PixelIcon.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10AEE102BB6AD503B9D40003 /* PixelIcon.swift */; };
+		10AEE102BB6AD503B9D40002 /* PixelIcon.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10AEE102BB6AD503B9D40003 /* PixelIcon.swift */; };
 		42736199095539EA2C784911 /* FitnessXPCore in Frameworks */ = {isa = PBXBuildFile; productRef = CC7557864CFB467DF1EF555C /* FitnessXPCore */; };
 		44CF02651A310FE05A642B74 /* WatchSkillGridScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = C66A4B314EBA45619B0AE104 /* WatchSkillGridScreen.swift */; };
 		4BB26FAD083BA98AA801A61F /* FitnessXPApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E126EDCD2D1AC630863FA8A /* FitnessXPApp.swift */; };
@@ -46,6 +48,7 @@
 
 /* Begin PBXFileReference section */
 		186D44AF15BB0542FD4013BD /* PhoneSkillGridScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneSkillGridScreen.swift; sourceTree = "<group>"; };
+		10AEE102BB6AD503B9D40003 /* PixelIcon.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PixelIcon.swift; sourceTree = "<group>"; };
 		4E6B7DD8C8F9236C0EC143FB /* FitnessXPWatchApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FitnessXPWatchApp.swift; sourceTree = "<group>"; };
 		5CF46152BFE38C2A9B995252 /* FitnessXP.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = FitnessXP.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		5E126EDCD2D1AC630863FA8A /* FitnessXPApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FitnessXPApp.swift; sourceTree = "<group>"; };
@@ -80,6 +83,7 @@
 			isa = PBXGroup;
 			children = (
 				B8902D047BF97AF8682EB23E /* FitnessXPStyle.swift */,
+				10AEE102BB6AD503B9D40003 /* PixelIcon.swift */,
 				C052141D6BAADE2BB61E1AF5 /* PreviewSkillState.swift */,
 			);
 			path = Shared;
@@ -229,6 +233,7 @@
 			files = (
 				4BB26FAD083BA98AA801A61F /* FitnessXPApp.swift in Sources */,
 				BB1FC394BD7340BAAAFBAFF2 /* FitnessXPStyle.swift in Sources */,
+				10AEE102BB6AD503B9D40001 /* PixelIcon.swift in Sources */,
 				062E3CFF8BC6894DC0912297 /* PhoneSkillGridScreen.swift in Sources */,
 				B694FFD7E9EA6FEBA7EC7950 /* PreviewSkillState.swift in Sources */,
 			);
@@ -239,6 +244,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				CB57317EA09B865A8EF03BB6 /* FitnessXPStyle.swift in Sources */,
+				10AEE102BB6AD503B9D40002 /* PixelIcon.swift in Sources */,
 				B635F574151FED85144471D5 /* FitnessXPWatchApp.swift in Sources */,
 				F2328E1F2A3AAFBD9000E0DC /* PreviewSkillState.swift in Sources */,
 				44CF02651A310FE05A642B74 /* WatchSkillGridScreen.swift in Sources */,

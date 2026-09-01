@@ -2,8 +2,8 @@ import SwiftUI
 
 struct WatchSkillGridScreen: View {
     private let columns = [
-        GridItem(.flexible(), spacing: 6),
-        GridItem(.flexible(), spacing: 6)
+        GridItem(.flexible(), spacing: 4),
+        GridItem(.flexible(), spacing: 4)
     ]
 
     var body: some View {
@@ -11,48 +11,69 @@ struct WatchSkillGridScreen: View {
             FitnessXPStyle.background.ignoresSafeArea()
 
             ScrollView {
-                VStack(spacing: 10) {
+                VStack(spacing: 6) {
                     header
 
-                    LazyVGrid(columns: columns, spacing: 6) {
+                    LazyVGrid(columns: columns, spacing: 4) {
                         ForEach(PreviewSkillState.skills) { snapshot in
                             WatchSkillTile(snapshot: snapshot)
                         }
                     }
+                    .padding(4)
+                    .stoneSurface(
+                        FitnessXPStyle.well,
+                        border: FitnessXPStyle.edge,
+                        cornerRadius: 4,
+                        seed: 1_401
+                    )
+
+                    Text("PREVIEW DATA")
+                        .font(FitnessXPStyle.gameFont(size: 11))
+                        .foregroundStyle(FitnessXPStyle.subdued)
+                        .padding(.vertical, 3)
                 }
                 .padding(.horizontal, 2)
             }
             .scrollIndicators(.hidden)
         }
-        .tint(FitnessXPStyle.accent)
+        .preferredColorScheme(.dark)
     }
 
     private var header: some View {
-        HStack(alignment: .bottom) {
-            VStack(alignment: .leading, spacing: 0) {
-                Text("TOTAL")
-                    .font(.system(size: 9, weight: .bold, design: .rounded))
-                    .tracking(1.2)
-                    .foregroundStyle(FitnessXPStyle.secondaryText)
+        HStack(alignment: .center, spacing: 5) {
+            VStack(alignment: .leading, spacing: -2) {
+                Text("TOTAL LEVEL")
+                    .font(.system(size: 7, weight: .bold))
+                    .tracking(0.6)
+                    .foregroundStyle(FitnessXPStyle.header)
                 Text(PreviewSkillState.totalLevel, format: .number.grouping(.never))
-                    .font(.system(size: 30, weight: .bold, design: .rounded))
-                    .monospacedDigit()
+                    .font(FitnessXPStyle.gameFont(size: 28))
+                    .foregroundStyle(FitnessXPStyle.cream)
+                    .shadow(color: .black, radius: 0, x: 1, y: 1)
             }
 
-            Spacer()
+            Spacer(minLength: 0)
 
-            VStack(alignment: .trailing, spacing: 0) {
+            VStack(alignment: .trailing, spacing: -1) {
                 Text("FITNESS")
-                    .font(.system(size: 8, weight: .bold, design: .rounded))
-                    .tracking(0.8)
-                    .foregroundStyle(FitnessXPStyle.secondaryText)
+                    .font(.system(size: 7, weight: .bold))
+                    .tracking(0.5)
+                    .foregroundStyle(FitnessXPStyle.header)
                 Text(PreviewSkillState.fitnessLevel, format: .number)
-                    .font(.system(size: 22, weight: .bold, design: .rounded))
-                    .monospacedDigit()
-                    .foregroundStyle(FitnessXPStyle.accent)
+                    .font(FitnessXPStyle.gameFont(size: 22))
+                    .foregroundStyle(FitnessXPStyle.figure)
+                    .shadow(color: .black, radius: 0, x: 1, y: 1)
             }
         }
-        .padding(.horizontal, 5)
+        .padding(.horizontal, 8)
+        .padding(.vertical, 5)
+        .stoneSurface(
+            FitnessXPStyle.frame,
+            border: FitnessXPStyle.edge,
+            cornerRadius: 6,
+            seed: 1_400,
+            shadow: true
+        )
         .accessibilityElement(children: .combine)
     }
 }
@@ -60,49 +81,88 @@ struct WatchSkillGridScreen: View {
 private struct WatchSkillTile: View {
     let snapshot: SkillSnapshot
 
+    private var tileColour: Color {
+        if snapshot.isDecaying { return FitnessXPStyle.decayingTile }
+        if snapshot.isLagging { return FitnessXPStyle.laggingTile }
+        return FitnessXPStyle.tile
+    }
+
+    private var progressColour: Color {
+        if snapshot.isDecaying { return FitnessXPStyle.decay }
+        if snapshot.isLagging { return FitnessXPStyle.lagging }
+        return FitnessXPStyle.progress
+    }
+
     var body: some View {
-        VStack(spacing: 3) {
-            HStack {
-                Image(systemName: snapshot.skill.previewSymbolName)
-                    .font(.system(size: 11, weight: .semibold))
-                    .foregroundStyle(snapshot.isDecaying ? FitnessXPStyle.decay : .white)
-                Spacer(minLength: 2)
-                Text(snapshot.level, format: .number)
-                    .font(.system(size: 24, weight: .bold, design: .rounded))
-                    .monospacedDigit()
+        VStack(spacing: 1) {
+            HStack(spacing: 2) {
+                PixelIcon(rows: snapshot.skill.pixelRows)
+                    .frame(width: 23, height: 23)
+
+                Spacer(minLength: 0)
+
+                StackedLevel(level: snapshot.level, size: 17)
+                    .frame(width: 32, height: 27)
             }
 
-            Text(snapshot.skill.displayName.uppercased())
-                .font(.system(size: 8, weight: .bold, design: .rounded))
-                .tracking(0.4)
-                .foregroundStyle(FitnessXPStyle.secondaryText)
-                .lineLimit(1)
-                .minimumScaleFactor(0.65)
-                .frame(maxWidth: .infinity, alignment: .leading)
+            HStack(spacing: 2) {
+                Text(snapshot.skill.displayName.uppercased())
+                    .font(.system(size: 6, weight: .bold))
+                    .tracking(0.35)
+                    .foregroundStyle(FitnessXPStyle.darkLabel)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.55)
 
+                Spacer(minLength: 0)
+
+                if let days = snapshot.decayDaysRemaining {
+                    Text("▼\(days)d")
+                        .font(FitnessXPStyle.gameFont(size: 9))
+                        .foregroundStyle(FitnessXPStyle.decayText)
+                        .shadow(color: .black, radius: 0, x: 1, y: 1)
+                }
+            }
+        }
+        .padding(.top, 4)
+        .padding(.horizontal, 5)
+        .padding(.bottom, 6)
+        .frame(maxWidth: .infinity, minHeight: 52, maxHeight: 52)
+        .stoneSurface(
+            tileColour,
+            border: snapshot.isDecaying
+                ? FitnessXPStyle.decay.opacity(0.55)
+                : FitnessXPStyle.tileEdge,
+            cornerRadius: 3,
+            seed: snapshot.skill.designSeed &+ 1_500
+        )
+        .overlay(alignment: .bottom) {
             GeometryReader { proxy in
                 ZStack(alignment: .leading) {
-                    Capsule().fill(Color.white.opacity(0.10))
-                    Capsule()
-                        .fill(snapshot.isDecaying ? FitnessXPStyle.decay : FitnessXPStyle.accent)
+                    Rectangle().fill(.black.opacity(0.45))
+                    Rectangle()
+                        .fill(progressColour)
                         .frame(width: proxy.size.width * snapshot.progress)
                 }
             }
-            .frame(height: 3)
+            .frame(height: 2)
         }
-        .padding(7)
-        .frame(maxWidth: .infinity, minHeight: 68)
-        .background(FitnessXPStyle.tile, in: RoundedRectangle(cornerRadius: 12))
-        .overlay {
-            RoundedRectangle(cornerRadius: 12)
-                .stroke(FitnessXPStyle.tileBorder, lineWidth: 1)
+        .overlay(alignment: .bottomTrailing) {
+            if snapshot.hasPet {
+                PixelIcon(rows: InterfacePixelArt.pet)
+                    .frame(width: 9, height: 9)
+                    .padding(.trailing, 3)
+                    .padding(.bottom, 5)
+            }
         }
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(snapshot.skill.displayName), level \(snapshot.level)")
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(snapshot.skill.displayName), level \(snapshot.level) of 99")
+        .accessibilityValue("\(Int(snapshot.progress * 100)) per cent to next level")
     }
 }
 
-#Preview("Apple Watch 46 mm") {
-    WatchSkillGridScreen()
-        .previewDevice(PreviewDevice(rawValue: "Apple Watch Series 10 (46mm)"))
-}
+#if canImport(PreviewsMacros)
+    #Preview("Apple Watch 46 mm") {
+        WatchSkillGridScreen()
+            .previewDevice(PreviewDevice(rawValue: "Apple Watch Series 10 (46mm)"))
+    }
+#endif
