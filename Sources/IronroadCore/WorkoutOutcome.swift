@@ -1,0 +1,508 @@
+import Foundation
+
+public enum WorkoutOutcomeSource: String, Codable, Sendable, Equatable {
+    case hevy
+    case healthKit
+}
+
+public struct WorkoutOutcomeEnergyXP: Codable, Sendable, Equatable {
+    public let status: RecoveryEnergyXPStatus
+    public let tier: RecoveryEnergyXPTier?
+    public let multiplierNumerator: Int
+    public let multiplierDenominator: Int
+
+    public init(
+        status: RecoveryEnergyXPStatus,
+        tier: RecoveryEnergyXPTier?,
+        multiplierNumerator: Int,
+        multiplierDenominator: Int
+    ) {
+        self.status = status
+        self.tier = tier
+        self.multiplierNumerator = multiplierNumerator
+        self.multiplierDenominator = multiplierDenominator
+    }
+
+    public var multiplier: RecoveryEnergyXPMultiplier? {
+        guard multiplierNumerator >= 0, multiplierDenominator > 0 else { return nil }
+        return RecoveryEnergyXPMultiplier(
+            numerator: multiplierNumerator,
+            denominator: multiplierDenominator
+        )
+    }
+}
+
+public struct WorkoutOutcomeSkillAward: Codable, Sendable, Equatable {
+    public let skill: Skill
+    public let xpAwarded: Double
+    public let totalXPBefore: Double
+    public let totalXPAfter: Double
+    public let levelBefore: Int
+    public let levelAfter: Int
+
+    public init(
+        skill: Skill,
+        xpAwarded: Double,
+        totalXPBefore: Double,
+        totalXPAfter: Double,
+        levelBefore: Int,
+        levelAfter: Int
+    ) {
+        self.skill = skill
+        self.xpAwarded = xpAwarded
+        self.totalXPBefore = totalXPBefore
+        self.totalXPAfter = totalXPAfter
+        self.levelBefore = levelBefore
+        self.levelAfter = levelAfter
+    }
+}
+
+public enum WorkoutOutcomeReward: Sendable, Equatable, Codable {
+    case sealed(dropID: String)
+
+    private enum CodingKeys: String, CodingKey {
+        case state
+        case dropID
+    }
+
+    private enum State: String, Codable {
+        case sealed
+    }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        guard try container.decode(State.self, forKey: .state) == .sealed else {
+            throw DecodingError.dataCorruptedError(
+                forKey: .state,
+                in: container,
+                debugDescription: "Unsupported reward state."
+            )
+        }
+        self = .sealed(dropID: try container.decode(String.self, forKey: .dropID))
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        switch self {
+        case .sealed(let dropID):
+            try container.encode(State.sealed, forKey: .state)
+            try container.encode(dropID, forKey: .dropID)
+        }
+    }
+}
+
+public enum WorkoutOutcomeValidationError: Error, Sendable, Equatable {
+    case unsupportedSchemaVersion(Int)
+    case invalidEventID
+    case invalidSourceIdentifier
+    case invalidWorkout
+    case invalidTimestamp
+    case invalidEnergy
+    case invalidXP
+    case invalidSkillOrder
+    case inconsistentSkillAward
+    case inconsistentTotals
+    case invalidLevel
+    case inconsistentPresentation
+    case invalidReward
+}
+
+public enum WorkoutOutcomeIdentifiers {
+    public static func isValidEventID(_ value: String) -> Bool {
+        guard value.utf8.count == 36, value.hasPrefix("evt_") else { return false }
+        return value.dropFirst(4).allSatisfy {
+            ($0 >= "0" && $0 <= "9") || ($0 >= "a" && $0 <= "f")
+        }
+    }
+}
+
+public struct WorkoutOutcomePayload: Codable, Sendable, Equatable, Identifiable {
+    private enum CodingKeys: String, CodingKey {
+        case schemaVersion
+        case id
+        case source
+        case sourceWorkoutID
+        case workoutID
+        case workoutTitle
+        case occurredAt
+        case finalizedAt
+        case energyXP
+        case totalXP
+        case totalLevelBefore
+        case totalLevelAfter
+        case skillAwards
+        case reward
+        case presentation
+        case seenAt
+    }
+
+    public let schemaVersion: Int
+    public let id: String
+    public let source: WorkoutOutcomeSource
+    public let sourceWorkoutID: String
+    public let workoutID: String?
+    public let workoutTitle: String
+    public let occurredAt: Date
+    public let finalizedAt: Date
+    public let energyXP: WorkoutOutcomeEnergyXP
+    public let totalXP: Double
+    public let totalLevelBefore: Int
+    public let totalLevelAfter: Int
+    public let skillAwards: [WorkoutOutcomeSkillAward]
+    public let reward: WorkoutOutcomeReward?
+    public let presentation: WorkoutOutcomePresentationPayload
+    public let seenAt: Date?
+
+    public init(
+        schemaVersion: Int = 1,
+        id: String,
+        source: WorkoutOutcomeSource,
+        sourceWorkoutID: String,
+        workoutID: String?,
+        workoutTitle: String,
+        occurredAt: Date,
+        finalizedAt: Date,
+        energyXP: WorkoutOutcomeEnergyXP,
+        totalXP: Double,
+        totalLevelBefore: Int,
+        totalLevelAfter: Int,
+        skillAwards: [WorkoutOutcomeSkillAward],
+        reward: WorkoutOutcomeReward?,
+        presentation: WorkoutOutcomePresentationPayload,
+        seenAt: Date?
+    ) {
+        self.schemaVersion = schemaVersion
+        self.id = id
+        self.source = source
+        self.sourceWorkoutID = sourceWorkoutID
+        self.workoutID = workoutID
+        self.workoutTitle = workoutTitle
+        self.occurredAt = occurredAt
+        self.finalizedAt = finalizedAt
+        self.energyXP = energyXP
+        self.totalXP = totalXP
+        self.totalLevelBefore = totalLevelBefore
+        self.totalLevelAfter = totalLevelAfter
+        self.skillAwards = skillAwards
+        self.reward = reward
+        self.presentation = presentation
+        self.seenAt = seenAt
+    }
+
+    @discardableResult
+    public func validated() throws -> Self {
+        try validateWorkoutOutcome(self)
+        return self
+    }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        schemaVersion = try container.decode(Int.self, forKey: .schemaVersion)
+        id = try container.decode(String.self, forKey: .id)
+        source = try container.decode(WorkoutOutcomeSource.self, forKey: .source)
+        sourceWorkoutID = try container.decode(String.self, forKey: .sourceWorkoutID)
+        workoutID = try container.decodeIfPresent(String.self, forKey: .workoutID)
+        workoutTitle = try container.decode(String.self, forKey: .workoutTitle)
+        occurredAt = try container.decode(Date.self, forKey: .occurredAt)
+        finalizedAt = try container.decode(Date.self, forKey: .finalizedAt)
+        energyXP = try container.decode(WorkoutOutcomeEnergyXP.self, forKey: .energyXP)
+        totalXP = try container.decode(Double.self, forKey: .totalXP)
+        totalLevelBefore = try container.decode(Int.self, forKey: .totalLevelBefore)
+        totalLevelAfter = try container.decode(Int.self, forKey: .totalLevelAfter)
+        skillAwards = try container.decode([WorkoutOutcomeSkillAward].self, forKey: .skillAwards)
+        reward = try container.decodeIfPresent(WorkoutOutcomeReward.self, forKey: .reward)
+        presentation = try container.decode(WorkoutOutcomePresentationPayload.self, forKey: .presentation)
+        seenAt = try container.decodeIfPresent(Date.self, forKey: .seenAt)
+        try validateWorkoutOutcome(self)
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        try validateWorkoutOutcome(self)
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(schemaVersion, forKey: .schemaVersion)
+        try container.encode(id, forKey: .id)
+        try container.encode(source, forKey: .source)
+        try container.encode(sourceWorkoutID, forKey: .sourceWorkoutID)
+        try container.encode(workoutID, forKey: .workoutID)
+        try container.encode(workoutTitle, forKey: .workoutTitle)
+        try container.encode(occurredAt, forKey: .occurredAt)
+        try container.encode(finalizedAt, forKey: .finalizedAt)
+        try container.encode(energyXP, forKey: .energyXP)
+        try container.encode(totalXP, forKey: .totalXP)
+        try container.encode(totalLevelBefore, forKey: .totalLevelBefore)
+        try container.encode(totalLevelAfter, forKey: .totalLevelAfter)
+        try container.encode(skillAwards, forKey: .skillAwards)
+        try container.encode(reward, forKey: .reward)
+        try container.encode(presentation, forKey: .presentation)
+        try container.encode(seenAt, forKey: .seenAt)
+    }
+}
+
+public func validateWorkoutOutcome(_ outcome: WorkoutOutcomePayload) throws {
+    guard outcome.schemaVersion == 1 else {
+        throw WorkoutOutcomeValidationError.unsupportedSchemaVersion(outcome.schemaVersion)
+    }
+    guard WorkoutOutcomeIdentifiers.isValidEventID(outcome.id) else {
+        throw WorkoutOutcomeValidationError.invalidEventID
+    }
+    guard isBoundedIdentifier(outcome.sourceWorkoutID),
+          outcome.workoutID.map(isBoundedIdentifier) ?? true else {
+        throw WorkoutOutcomeValidationError.invalidSourceIdentifier
+    }
+    do {
+        try validateOutcomePlainText(outcome.workoutTitle, bytes: 1...128)
+    } catch {
+        throw WorkoutOutcomeValidationError.invalidWorkout
+    }
+    guard outcome.occurredAt.timeIntervalSince1970.isFinite,
+          outcome.finalizedAt.timeIntervalSince1970.isFinite,
+          outcome.finalizedAt >= outcome.occurredAt,
+          outcome.seenAt.map({ $0.timeIntervalSince1970.isFinite && $0 >= outcome.finalizedAt }) ?? true else {
+        throw WorkoutOutcomeValidationError.invalidTimestamp
+    }
+    try validateEnergy(outcome.energyXP)
+    guard outcome.totalXP.isFinite, outcome.totalXP >= 0 else {
+        throw WorkoutOutcomeValidationError.invalidXP
+    }
+    let levelRange = Skill.allCases.count...(Skill.allCases.count * LevelCurve.maximumLevel)
+    guard levelRange.contains(outcome.totalLevelBefore),
+          levelRange.contains(outcome.totalLevelAfter),
+          outcome.totalLevelAfter >= outcome.totalLevelBefore else {
+        throw WorkoutOutcomeValidationError.invalidLevel
+    }
+
+    var previousOrdinal = -1
+    var seen = Set<Skill>()
+    var awardTotal = 0.0
+    var levelGain = 0
+    for award in outcome.skillAwards {
+        guard let ordinal = Skill.allCases.firstIndex(of: award.skill),
+              ordinal > previousOrdinal,
+              seen.insert(award.skill).inserted else {
+            throw WorkoutOutcomeValidationError.invalidSkillOrder
+        }
+        previousOrdinal = ordinal
+        guard award.xpAwarded.isFinite, award.xpAwarded > 0,
+              award.totalXPBefore.isFinite, award.totalXPBefore >= 0,
+              award.totalXPBefore <= Double(Int.max),
+              award.totalXPAfter.isFinite, award.totalXPAfter >= award.totalXPBefore,
+              award.totalXPAfter <= Double(Int.max) else {
+            throw WorkoutOutcomeValidationError.invalidXP
+        }
+        guard reconcilesOutcomeXP(award.totalXPAfter, award.totalXPBefore + award.xpAwarded),
+              award.levelBefore == LevelCurve.level(forXP: Int(award.totalXPBefore.rounded(.down))),
+              award.levelAfter == LevelCurve.level(forXP: Int(award.totalXPAfter.rounded(.down))),
+              award.levelAfter >= award.levelBefore else {
+            throw WorkoutOutcomeValidationError.inconsistentSkillAward
+        }
+        awardTotal += award.xpAwarded
+        levelGain += award.levelAfter - award.levelBefore
+    }
+    guard reconcilesOutcomeXP(outcome.totalXP, awardTotal),
+          outcome.totalLevelAfter - outcome.totalLevelBefore == levelGain else {
+        throw WorkoutOutcomeValidationError.inconsistentTotals
+    }
+
+    do {
+        try outcome.presentation.validated()
+    } catch {
+        throw WorkoutOutcomeValidationError.inconsistentPresentation
+    }
+    let hasLevel = outcome.skillAwards.contains { $0.levelAfter > $0.levelBefore }
+    if outcome.presentation.category == .levelUp, !hasLevel {
+        throw WorkoutOutcomeValidationError.inconsistentPresentation
+    }
+    if outcome.presentation.category == .rewardReady, outcome.reward == nil {
+        throw WorkoutOutcomeValidationError.inconsistentPresentation
+    }
+    if case .sealed(let dropID)? = outcome.reward, !isBoundedIdentifier(dropID) {
+        throw WorkoutOutcomeValidationError.invalidReward
+    }
+}
+
+private func validateEnergy(_ energy: WorkoutOutcomeEnergyXP) throws {
+    guard let multiplier = energy.multiplier else {
+        throw WorkoutOutcomeValidationError.invalidEnergy
+    }
+    let rules = RecoveryEnergyXPRules.v1
+    switch energy.status {
+    case .pending:
+        throw WorkoutOutcomeValidationError.invalidEnergy
+    case .neutralUnavailable:
+        guard energy.tier == nil, multiplier == rules.normalMultiplier else {
+            throw WorkoutOutcomeValidationError.invalidEnergy
+        }
+    case .applied:
+        guard let tier = energy.tier,
+              RecoveryEnergyXPCalculator.multiplier(for: tier, rules: rules) == multiplier else {
+            throw WorkoutOutcomeValidationError.invalidEnergy
+        }
+    }
+}
+
+private func isBoundedIdentifier(_ value: String) -> Bool {
+    !value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        && value.utf8.count <= 256
+}
+
+private func reconcilesOutcomeXP(_ first: Double, _ second: Double) -> Bool {
+    let tolerance = max(1e-8, max(abs(first), abs(second)) * 1e-12)
+    return abs(first - second) <= tolerance
+}
+
+/// Normalises provider-authored workout labels before they enter a frozen
+/// notification snapshot. Scoring remains unaffected by presentation limits.
+public enum WorkoutOutcomeText {
+    public static func sanitizedWorkoutTitle(_ value: String) -> String {
+        let replacedControls = String(value.unicodeScalars.map { scalar in
+            scalar.value < 0x20 || scalar.value == 0x7F ? " " : Character(String(scalar))
+        })
+        let collapsed = replacedControls
+            .split(whereSeparator: \.isWhitespace)
+            .joined(separator: " ")
+        let source = collapsed.isEmpty ? "Workout" : collapsed
+
+        var result = ""
+        for character in source {
+            let candidate = result + String(character)
+            guard candidate.utf8.count <= 128 else { break }
+            result = candidate
+        }
+        return result.isEmpty ? "Workout" : result
+    }
+}
+
+public enum NotificationPreference: String, CaseIterable, Sendable, Equatable {
+    case workoutSummaries
+    case levelUps
+    case lootReady
+    case zeroXPDiagnostics
+    case decayWarnings
+    case bonusEvents
+
+    public var displayName: String {
+        switch self {
+        case .workoutSummaries: "Workout summaries"
+        case .levelUps: "Level ups"
+        case .lootReady: "Loot ready"
+        case .zeroXPDiagnostics: "Zero XP diagnostics"
+        case .decayWarnings: "Decay warnings"
+        case .bonusEvents: "Bonus events"
+        }
+    }
+}
+
+public struct NotificationPreferenceSet: Codable, Sendable, Equatable {
+    public let workoutSummaries: Bool
+    public let levelUps: Bool
+    public let lootReady: Bool
+    public let zeroXPDiagnostics: Bool
+    public let decayWarnings: Bool
+    public let bonusEvents: Bool
+
+    public init(
+        workoutSummaries: Bool,
+        levelUps: Bool,
+        lootReady: Bool,
+        zeroXPDiagnostics: Bool,
+        decayWarnings: Bool,
+        bonusEvents: Bool
+    ) {
+        self.workoutSummaries = workoutSummaries
+        self.levelUps = levelUps
+        self.lootReady = lootReady
+        self.zeroXPDiagnostics = zeroXPDiagnostics
+        self.decayWarnings = decayWarnings
+        self.bonusEvents = bonusEvents
+    }
+
+    public static let defaults = NotificationPreferenceSet(
+        workoutSummaries: true,
+        levelUps: true,
+        lootReady: true,
+        zeroXPDiagnostics: true,
+        decayWarnings: true,
+        bonusEvents: true
+    )
+
+    private enum CodingKeys: String, CodingKey, CaseIterable, Hashable {
+        case workoutSummaries
+        case levelUps
+        case lootReady
+        case zeroXPDiagnostics
+        case decayWarnings
+        case bonusEvents
+    }
+
+    public init(from decoder: Decoder) throws {
+        let dynamicContainer = try decoder.container(keyedBy: OutcomeDynamicCodingKey.self)
+        guard Set(dynamicContainer.allKeys.map(\.stringValue))
+            == Set(CodingKeys.allCases.map(\.stringValue)) else {
+            throw DecodingError.dataCorrupted(
+                .init(codingPath: decoder.codingPath, debugDescription: "Expected the exact schema-v1 preference key set.")
+            )
+        }
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        guard Set(container.allKeys) == Set(CodingKeys.allCases) else {
+            throw DecodingError.dataCorrupted(
+                .init(codingPath: decoder.codingPath, debugDescription: "Expected the exact schema-v1 preference key set.")
+            )
+        }
+        workoutSummaries = try container.decode(Bool.self, forKey: .workoutSummaries)
+        levelUps = try container.decode(Bool.self, forKey: .levelUps)
+        lootReady = try container.decode(Bool.self, forKey: .lootReady)
+        zeroXPDiagnostics = try container.decode(Bool.self, forKey: .zeroXPDiagnostics)
+        decayWarnings = try container.decode(Bool.self, forKey: .decayWarnings)
+        bonusEvents = try container.decode(Bool.self, forKey: .bonusEvents)
+    }
+}
+
+private struct OutcomeDynamicCodingKey: CodingKey, Hashable {
+    let stringValue: String
+    let intValue: Int?
+
+    init?(stringValue: String) {
+        self.stringValue = stringValue
+        self.intValue = nil
+    }
+
+    init?(intValue: Int) {
+        self.stringValue = String(intValue)
+        self.intValue = intValue
+    }
+}
+
+public struct NotificationPreferencesPayload: Codable, Sendable, Equatable {
+    public let schemaVersion: Int
+    public let revision: Int
+    public let preferences: NotificationPreferenceSet
+
+    public init(
+        schemaVersion: Int = 1,
+        revision: Int,
+        preferences: NotificationPreferenceSet
+    ) {
+        self.schemaVersion = schemaVersion
+        self.revision = revision
+        self.preferences = preferences
+    }
+
+    @discardableResult
+    public func validated() throws -> Self {
+        guard schemaVersion == 1 else {
+            throw WorkoutOutcomeValidationError.unsupportedSchemaVersion(schemaVersion)
+        }
+        guard revision >= 1 else {
+            throw WorkoutOutcomeValidationError.invalidSourceIdentifier
+        }
+        return self
+    }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        schemaVersion = try container.decode(Int.self, forKey: .schemaVersion)
+        revision = try container.decode(Int.self, forKey: .revision)
+        preferences = try container.decode(NotificationPreferenceSet.self, forKey: .preferences)
+        try validated()
+    }
+}

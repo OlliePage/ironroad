@@ -342,7 +342,7 @@ binding in the design authority. `WorkoutOutcomeReward` may reserve/decode a
 production resolver never constructs it and every production outcome is
 `reward: null`. Do not add opened-item fields or emit the reward-ready category.
 
-- [ ] **Step 1: Write failing wire-validation tests.**
+- [x] **Step 1: Write failing wire-validation tests.**
 
 Cover round-trip encoding, schema version 1, stable camel-case keys, unknown
 source/version, invalid IDs/timestamps, `finalizedAt < occurredAt`, pending
@@ -361,7 +361,7 @@ swift test --filter WorkoutOutcomeTests
 
 Expected failure: missing outcome types and validator.
 
-- [ ] **Step 2: Implement immutable wire models and validation.**
+- [x] **Step 2: Implement immutable wire models and validation.**
 
 Use existing `LevelCurve`, `RecoveryEnergyXPMultiplier`, and
 `WorkoutHistoryConstants` rather than copying maths. Level transitions store
@@ -369,7 +369,7 @@ cumulative `totalXPBefore/After` and `levelBefore/After`; no client infers a
 historical transition. `WorkoutOutcomePresentationPayload` accepts only closed
 category/icon/action/route tokens and bounded plain text.
 
-- [ ] **Step 3: Write failing content-provider, presentation, preference, and route tests.**
+- [x] **Step 3: Write failing content-provider, presentation, preference, and route tests.**
 
 Pin:
 
@@ -394,7 +394,7 @@ swift test --filter WorkoutOutcomePresentationTests
 
 Expected failure: content provider, presentation, and route functions do not exist.
 
-- [ ] **Step 4: Implement the content boundary, v1 catalogue, and one canonical presenter.**
+- [x] **Step 4: Implement the content boundary, v1 catalogue, and one canonical presenter.**
 
 `WorkoutOutcomePresenter.make(facts:preferences:content:)` owns precedence and
 passes one closed `WorkoutOutcomeContentKey` plus typed arguments into the
@@ -405,7 +405,7 @@ an arbitrary string. The result is a codable snapshot;
 server, iPhone, and Watch consume that snapshot rather than rerunning the
 catalogue.
 
-- [ ] **Step 5: Run the focused and full core suites.**
+- [x] **Step 5: Run the focused and full core suites.**
 
 ```sh
 swift test --filter WorkoutOutcome
@@ -413,7 +413,7 @@ swift test --filter WorkoutOutcomeContent
 swift test
 ```
 
-- [ ] **Step 6: Commit.**
+- [x] **Step 6: Commit.**
 
 ```sh
 git add Sources/IronroadCore Tests/IronroadCoreTests
