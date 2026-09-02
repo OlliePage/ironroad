@@ -31,15 +31,51 @@ public struct SQLiteRecoveryEnergyXPStore: WorkoutEnergyXPStore,
     private let database: IronroadDatabase
     private let constants: WorkoutEnergyXPConstants
     private let now: @Sendable () -> Date
+    private let outcomeFinalizer: SQLiteWorkoutOutcomeFinalizer
 
     public init(
         database: IronroadDatabase,
         constants: WorkoutEnergyXPConstants = .default,
-        now: @escaping @Sendable () -> Date = Date.init
+        now: @escaping @Sendable () -> Date = Date.init,
+        content: any WorkoutOutcomeContentProviding = EnglishWorkoutOutcomeContentV1(),
+        deliveryCreationEnabled: Bool = false
     ) {
         self.database = database
         self.constants = constants
         self.now = now
+        self.outcomeFinalizer = SQLiteWorkoutOutcomeFinalizer(
+            content: content,
+            deliveryCreationEnabled: deliveryCreationEnabled,
+            deliveryIDGenerator: {
+                "delivery_" + UUID().uuidString
+                    .replacingOccurrences(of: "-", with: "")
+                    .lowercased()
+            },
+            apnsIDGenerator: UUID.init,
+            failpoint: .none
+        )
+    }
+
+    init(
+        database: IronroadDatabase,
+        constants: WorkoutEnergyXPConstants = .default,
+        now: @escaping @Sendable () -> Date = Date.init,
+        content: any WorkoutOutcomeContentProviding = EnglishWorkoutOutcomeContentV1(),
+        deliveryCreationEnabled: Bool = false,
+        deliveryIDGenerator: @escaping @Sendable () -> String,
+        apnsIDGenerator: @escaping @Sendable () -> UUID,
+        terminalOutcomeFailpoint: SQLiteTerminalOutcomeFailpoint
+    ) {
+        self.database = database
+        self.constants = constants
+        self.now = now
+        self.outcomeFinalizer = SQLiteWorkoutOutcomeFinalizer(
+            content: content,
+            deliveryCreationEnabled: deliveryCreationEnabled,
+            deliveryIDGenerator: deliveryIDGenerator,
+            apnsIDGenerator: apnsIDGenerator,
+            failpoint: terminalOutcomeFailpoint
+        )
     }
 
     public func pendingChallenges(
@@ -162,11 +198,11 @@ public struct SQLiteRecoveryEnergyXPStore: WorkoutEnergyXPStore,
             // complete phone claim is already too late and neutral fallback
             // wins in this same transaction.
             if transactionNow >= stored.deadlineAt {
-                try finalizeNeutralUnavailable(
+                guard try finalizeNeutralUnavailable(
                     workoutID: attestation.workoutID,
                     finalizedAt: transactionNow,
                     in: db
-                )
+                ) else { return .conflict }
                 guard let outcome = try readRecoveryEnergyXPOutcome(
                     workoutID: attestation.workoutID,
                     from: db
@@ -175,6 +211,12 @@ public struct SQLiteRecoveryEnergyXPStore: WorkoutEnergyXPStore,
                         workoutID: attestation.workoutID
                     )
                 }
+                _ = try outcomeFinalizer.finalizeWorkoutOutcome(
+                    workoutID: attestation.workoutID,
+                    terminalEnergy: outcome,
+                    finalizedAt: transactionNow,
+                    in: db
+                )
                 return .applied(outcome)
             }
 
@@ -250,6 +292,12 @@ public struct SQLiteRecoveryEnergyXPStore: WorkoutEnergyXPStore,
                     workoutID: attestation.workoutID
                 )
             }
+            _ = try outcomeFinalizer.finalizeWorkoutOutcome(
+                workoutID: attestation.workoutID,
+                terminalEnergy: outcome,
+                finalizedAt: transactionNow,
+                in: db
+            )
             return .applied(outcome)
         }
     }
@@ -265,8 +313,8 @@ public struct SQLiteRecoveryEnergyXPStore: WorkoutEnergyXPStore,
             throw SQLiteRecoveryEnergyXPError.invalidLimit(limit)
         }
 
-        return try await database.writer.write { db in
-            let workoutIDs = try String.fetchAll(
+        let workoutIDs = try await database.writer.read { db in
+            try String.fetchAll(
                 db,
                 sql: """
                     SELECT workout_id
@@ -274,22 +322,47 @@ public struct SQLiteRecoveryEnergyXPStore: WorkoutEnergyXPStore,
                     WHERE status = 'pending' AND deadline_at <= ?
                     ORDER BY deadline_at ASC, workout_id ASC
                     LIMIT ?
-                    """,
+                """,
                 arguments: [now.timeIntervalSince1970, limit + 1]
             )
-            let selected = Array(workoutIDs.prefix(limit))
-            for workoutID in selected {
-                try finalizeNeutralUnavailable(
-                    workoutID: workoutID,
-                    finalizedAt: now,
-                    in: db
-                )
-            }
-            return WorkoutEnergyXPTimeoutBatch(
-                finalizedCount: selected.count,
-                hasMore: workoutIDs.count > limit
-            )
         }
+        let selected = Array(workoutIDs.prefix(limit))
+        var finalizedCount = 0
+        var firstError: (any Error)?
+        for workoutID in selected {
+            do {
+                let finalized = try await database.writer.write { db in
+                    guard try finalizeNeutralUnavailable(
+                        workoutID: workoutID,
+                        finalizedAt: now,
+                        in: db
+                    ) else { return false }
+                    guard let outcome = try readRecoveryEnergyXPOutcome(
+                        workoutID: workoutID,
+                        from: db
+                    ) else {
+                        throw SQLiteRecoveryEnergyXPError.invalidStoredOutcome(
+                            workoutID: workoutID
+                        )
+                    }
+                    _ = try outcomeFinalizer.finalizeWorkoutOutcome(
+                        workoutID: workoutID,
+                        terminalEnergy: outcome,
+                        finalizedAt: now,
+                        in: db
+                    )
+                    return true
+                }
+                if finalized { finalizedCount += 1 }
+            } catch {
+                if firstError == nil { firstError = error }
+            }
+        }
+        if let firstError { throw firstError }
+        return WorkoutEnergyXPTimeoutBatch(
+            finalizedCount: finalizedCount,
+            hasMore: workoutIDs.count > limit
+        )
     }
 }
 
@@ -370,7 +443,7 @@ private func finalizeNeutralUnavailable(
     workoutID: String,
     finalizedAt: Date,
     in db: Database
-) throws {
+) throws -> Bool {
     try db.execute(
         sql: """
             UPDATE recovery_energy_xp_outcome
@@ -396,11 +469,7 @@ private func finalizeNeutralUnavailable(
             finalizedAt.timeIntervalSince1970
         ]
     )
-    guard db.changesCount == 1 else {
-        throw SQLiteRecoveryEnergyXPError.invalidStoredOutcome(
-            workoutID: workoutID
-        )
-    }
+    return db.changesCount == 1
 }
 
 /// Reads the typed projection context for a workout. Base rows stay immutable;

@@ -649,7 +649,7 @@ It returns `nil` only when `event_schema_version` is null **and** no shell
 exists. A marker of `1` without a shell, or a shell beside a null marker, is
 corruption and throws, rolling Energy back.
 
-- [ ] **Step 1: Write failing terminalisation-order tests.**
+- [x] **Step 1: Write failing terminalisation-order tests.**
 
 Using two pending workouts that finish and receive evidence out of chronological
 order, prove `before` is the current effective total of every terminal workout
@@ -669,7 +669,7 @@ Required proofs:
 - `testTerminalisationOrderExcludesPendingWorkoutsFromBeforeTotals`
 - `testBenchOutcomeUsesStoredEnergyRationalForAwardsLevelsAndCopy`
 
-- [ ] **Step 2: Implement the shared terminal writer.**
+- [x] **Step 2: Implement the shared terminal writer.**
 
 For a matching pending shell and already-selected terminal Energy facts, in one
 transaction:
@@ -697,7 +697,7 @@ return nil; the enclosing Energy transaction still completes its existing
 legacy terminal transition. Never infer legacy status from `occurredAt` or
 server time. Any marker/shell mismatch is an error.
 
-- [ ] **Step 3: Route both Energy winners through it.**
+- [x] **Step 3: Route both Energy winners through it.**
 
 In `apply`, call the writer after a valid complete claim updates Energy. At the
 exact `now >= deadline` boundary, write neutral terminal Energy then call the
@@ -706,7 +706,7 @@ then terminalise each workout in its own writer transaction so one corrupt row
 does not roll back successful siblings. `finalizeNeutralUnavailable` must never
 be callable without the outcome writer.
 
-- [ ] **Step 4: Add failpoint and race proofs.**
+- [x] **Step 4: Add failpoint and race proofs.**
 
 Create internal `SQLiteTerminalOutcomeFailpoint` cases after Energy update,
 event header, skill rows, presentation, receipt, and deliveries. For each,
@@ -730,7 +730,7 @@ Required proofs:
 - `testPhaseOneTerminalOutcomeAlwaysPersistsRewardNull`
 - `testStoredPresentationDoesNotChangeWhenCatalogueChanges`
 
-- [ ] **Step 5: Verify and commit.**
+- [x] **Step 5: Verify and commit.**
 
 ```sh
 swift test --filter SQLiteWorkoutOutcomeFinalizerTests
