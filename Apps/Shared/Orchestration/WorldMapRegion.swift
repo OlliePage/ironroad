@@ -1,0 +1,227 @@
+import Foundation
+
+/// One landmark on a region's route.
+///
+/// Landmarks sit *on* the trail rather than beside it: the route runs up to a
+/// node and away from it, because a node is a place the avatar lands rather
+/// than scenery it passes.
+public struct WorldMapNode: Sendable, Equatable, Codable, Identifiable {
+    public enum Kind: String, Sendable, Equatable, Codable, CaseIterable {
+        case waypoint
+        case campfire
+        case merchant
+        case treasure
+        case event
+        case boss
+    }
+
+    public let id: String
+    public let kind: Kind
+    /// Distance along the route, counted in legs from the region's entrance.
+    public let legIndex: Int
+    /// Position in the map plate's own coordinate space, origin top-left.
+    public let position: MapPoint
+
+    public init(id: String, kind: Kind, legIndex: Int, position: MapPoint) {
+        self.id = id
+        self.kind = kind
+        self.legIndex = legIndex
+        self.position = position
+    }
+}
+
+/// An authored stretch of the world with one boss at its end.
+///
+/// Procedural regions later emit this same structure, so authored regions are
+/// hand-written instances of what a generator will produce rather than a
+/// separate representation.
+public struct WorldMapRegion: Sendable, Equatable, Codable, Identifiable {
+    public enum ValidationError: Error, Sendable, Equatable {
+        case invalidContentSize
+        case duplicateNodeID(String)
+        case duplicateLegIndex(Int)
+        case nodeOutsideContent(String)
+        case negativeLegIndex(String)
+        case legIndexGap(Int)
+        case missingBoss
+        case multipleBosses
+        case bossIsNotFurthest(String)
+        case noCampfire
+    }
+
+    public let id: String
+    public let name: String
+    public let contentSize: MapSize
+    public let nodes: [WorldMapNode]
+
+    public init(
+        id: String,
+        name: String,
+        contentSize: MapSize,
+        nodes: [WorldMapNode]
+    ) {
+        self.id = id
+        self.name = name
+        self.contentSize = contentSize
+        self.nodes = nodes
+    }
+
+    /// The span implied by the furthest authored leg.
+    ///
+    /// Invalid data can still be decoded or constructed before `validate()` is
+    /// called, so a maximum integer index saturates instead of trapping while
+    /// trying to add one.
+    public var legCount: Int {
+        guard let furthest = nodes.map(\.legIndex).max(), furthest >= 0 else {
+            return 0
+        }
+        let (count, overflow) = furthest.addingReportingOverflow(1)
+        return overflow ? Int.max : count
+    }
+
+    public func node(atLegIndex index: Int) -> WorldMapNode? {
+        nodes.first { $0.legIndex == index }
+    }
+
+    /// Regions are authored by hand, so a mistake must fail a test rather than
+    /// render a map that quietly does not work.
+    public func validate() throws {
+        guard contentSize.width.isFinite,
+              contentSize.height.isFinite,
+              contentSize.width > 0,
+              contentSize.height > 0
+        else {
+            throw ValidationError.invalidContentSize
+        }
+
+        var seenIDs = Set<String>()
+        var seenLegIndexes = Set<Int>()
+
+        for node in nodes {
+            guard seenIDs.insert(node.id).inserted else {
+                throw ValidationError.duplicateNodeID(node.id)
+            }
+            guard node.legIndex >= 0 else {
+                throw ValidationError.negativeLegIndex(node.id)
+            }
+            guard seenLegIndexes.insert(node.legIndex).inserted else {
+                throw ValidationError.duplicateLegIndex(node.legIndex)
+            }
+
+            let position = node.position
+            let isInsideContent = position.x.isFinite
+                && position.y.isFinite
+                && position.x >= 0
+                && position.y >= 0
+                && position.x <= contentSize.width
+                && position.y <= contentSize.height
+            guard isInsideContent else {
+                throw ValidationError.nodeOutsideContent(node.id)
+            }
+        }
+
+        let sortedLegIndexes = seenLegIndexes.sorted()
+        for (expected, actual) in sortedLegIndexes.enumerated()
+        where actual != expected {
+            throw ValidationError.legIndexGap(expected)
+        }
+
+        let bosses = nodes.filter { $0.kind == .boss }
+        guard let boss = bosses.first else {
+            throw ValidationError.missingBoss
+        }
+        guard bosses.count == 1 else {
+            throw ValidationError.multipleBosses
+        }
+        guard sortedLegIndexes.last == boss.legIndex else {
+            throw ValidationError.bossIsNotFurthest(boss.id)
+        }
+        guard nodes.contains(where: { $0.kind == .campfire }) else {
+            throw ValidationError.noCampfire
+        }
+    }
+}
+
+public extension WorldMapRegion {
+    /// The first authored region. Positions are in the coordinate space of the
+    /// `WorldMapRegion01` plate and must be re-measured if that art is replaced.
+    static let lowlands = WorldMapRegion(
+        id: "lowlands",
+        name: "The Lowlands",
+        contentSize: MapSize(width: 1_024, height: 3_072),
+        nodes: [
+            WorldMapNode(
+                id: "gate",
+                kind: .waypoint,
+                legIndex: 0,
+                position: MapPoint(x: 512, y: 2_880)
+            ),
+            WorldMapNode(
+                id: "banner",
+                kind: .waypoint,
+                legIndex: 1,
+                position: MapPoint(x: 512, y: 2_640)
+            ),
+            WorldMapNode(
+                id: "hearth",
+                kind: .campfire,
+                legIndex: 2,
+                position: MapPoint(x: 486, y: 2_390)
+            ),
+            WorldMapNode(
+                id: "pedlar",
+                kind: .merchant,
+                legIndex: 3,
+                position: MapPoint(x: 548, y: 2_140)
+            ),
+            WorldMapNode(
+                id: "crossing",
+                kind: .waypoint,
+                legIndex: 4,
+                position: MapPoint(x: 512, y: 1_900)
+            ),
+            WorldMapNode(
+                id: "cache",
+                kind: .treasure,
+                legIndex: 5,
+                position: MapPoint(x: 470, y: 1_660)
+            ),
+            WorldMapNode(
+                id: "cairn",
+                kind: .event,
+                legIndex: 6,
+                position: MapPoint(x: 524, y: 1_410)
+            ),
+            WorldMapNode(
+                id: "scarp",
+                kind: .waypoint,
+                legIndex: 7,
+                position: MapPoint(x: 512, y: 1_160)
+            ),
+            WorldMapNode(
+                id: "moor",
+                kind: .waypoint,
+                legIndex: 8,
+                position: MapPoint(x: 500, y: 900)
+            ),
+            WorldMapNode(
+                id: "shallows",
+                kind: .campfire,
+                legIndex: 9,
+                position: MapPoint(x: 512, y: 660)
+            ),
+            WorldMapNode(
+                id: "causeway",
+                kind: .waypoint,
+                legIndex: 10,
+                position: MapPoint(x: 512, y: 420)
+            ),
+            WorldMapNode(
+                id: "anvil",
+                kind: .boss,
+                legIndex: 11,
+                position: MapPoint(x: 512, y: 190)
+            )
+        ]
+    )
+}
