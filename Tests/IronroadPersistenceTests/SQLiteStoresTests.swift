@@ -32,16 +32,18 @@ struct SQLiteStoresTests {
             workoutID: "w1",
             xpBySkill: [.chest: 1_000, .triceps: 330],
             kind: .earned,
-            occurredAt: storeDate
+            occurredAt: storeDate,
+            for: .owner
         )
         try await store.append(
             workoutID: "w2",
             xpBySkill: [.chest: 500],
             kind: .earned,
-            occurredAt: storeDate
+            occurredAt: storeDate,
+            for: .owner
         )
 
-        let totals = try await store.totals()
+        let totals = try await store.totals(for: .owner)
         #expect(totals.map(\.skill) == Skill.allCases)
         #expect(totals.first { $0.skill == .chest }?.earned == 1_500)
         #expect(totals.first { $0.skill == .triceps }?.earned == 330)
@@ -54,7 +56,8 @@ struct SQLiteStoresTests {
             workoutID: "w1",
             xpBySkill: [.chest: 100],
             kind: .earned,
-            occurredAt: storeDate
+            occurredAt: storeDate,
+            for: .owner
         )
 
         await #expect(throws: DuplicateXPAppend.self) {
@@ -62,10 +65,11 @@ struct SQLiteStoresTests {
                 workoutID: "w1",
                 xpBySkill: [.back: 999],
                 kind: .earned,
-                occurredAt: storeDate
+                occurredAt: storeDate,
+            for: .owner
             )
         }
-        #expect(try await store.totals().first { $0.skill == .back }?.earned == 0)
+        #expect(try await store.totals(for: .owner).first { $0.skill == .back }?.earned == 0)
     }
 
     @Test("An empty append is recorded and rejects a retry")
@@ -75,7 +79,8 @@ struct SQLiteStoresTests {
             workoutID: "w1",
             xpBySkill: [:],
             kind: .earned,
-            occurredAt: storeDate
+            occurredAt: storeDate,
+            for: .owner
         )
 
         await #expect(throws: DuplicateXPAppend.self) {
@@ -83,7 +88,8 @@ struct SQLiteStoresTests {
                 workoutID: "w1",
                 xpBySkill: [.chest: 100],
                 kind: .earned,
-                occurredAt: storeDate
+                occurredAt: storeDate,
+            for: .owner
             )
         }
     }
@@ -95,16 +101,18 @@ struct SQLiteStoresTests {
             workoutID: "w1",
             xpBySkill: [.quads: 100],
             kind: .earned,
-            occurredAt: storeDate
+            occurredAt: storeDate,
+            for: .owner
         )
         try await store.append(
             workoutID: "w1",
             xpBySkill: [.quads: 50],
             kind: .granted,
-            occurredAt: storeDate
+            occurredAt: storeDate,
+            for: .owner
         )
 
-        let quads = try #require(try await store.totals().first { $0.skill == .quads })
+        let quads = try #require(try await store.totals(for: .owner).first { $0.skill == .quads })
         #expect(quads.earned == 100)
         #expect(quads.granted == 50)
     }
@@ -117,7 +125,8 @@ struct SQLiteStoresTests {
                 workoutID: "w1",
                 xpBySkill: [.chest: -.infinity],
                 kind: .earned,
-                occurredAt: storeDate
+                occurredAt: storeDate,
+            for: .owner
             )
         }
 
@@ -126,7 +135,8 @@ struct SQLiteStoresTests {
             workoutID: "w1",
             xpBySkill: [.chest: 100],
             kind: .earned,
-            occurredAt: storeDate
+            occurredAt: storeDate,
+            for: .owner
         )
     }
 
@@ -140,11 +150,12 @@ struct SQLiteStoresTests {
             workoutID: "w1",
             xpBySkill: [.chest: 1_000],
             kind: .earned,
-            occurredAt: storeDate
+            occurredAt: storeDate,
+            for: .owner
         )
 
         let second = SQLiteSkillXPStore(database: try IronroadDatabase(path: path))
-        #expect(try await second.totals().first { $0.skill == .chest }?.earned == 1_000)
+        #expect(try await second.totals(for: .owner).first { $0.skill == .chest }?.earned == 1_000)
     }
 
     @Test("Atomic score commit cannot move bests on a duplicate")
@@ -175,7 +186,7 @@ struct SQLiteStoresTests {
 
         let best = try #require(try await store.bests(forExerciseIDs: ["bench"])["bench"])
         #expect(best.peak == 120)
-        let totals = try await SQLiteSkillXPStore(database: database).totals()
+        let totals = try await SQLiteSkillXPStore(database: database).totals(for: .owner)
         #expect(totals.first { $0.skill == .back }?.earned == 0)
     }
 
@@ -234,7 +245,7 @@ struct SQLiteStoresTests {
         )
         let page = try await SQLiteRecoveryEnergyWorkoutDebitStore(
             database: database
-        ).debits(after: 0, limit: 50)
+        ).debits(after: 0, limit: 50, for: .owner)
         #expect(page.debits.map(\.debit) == [validDebit])
     }
 }

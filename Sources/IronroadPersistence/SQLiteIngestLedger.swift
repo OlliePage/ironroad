@@ -1,5 +1,6 @@
 import IronroadServer
 import Foundation
+import IronroadCore
 import GRDB
 
 public enum SQLiteIngestLedgerError: Error, Equatable, CustomStringConvertible {
@@ -20,13 +21,20 @@ public enum SQLiteIngestLedgerError: Error, Equatable, CustomStringConvertible {
 public struct SQLiteIngestLedger: IngestLedger {
     private let database: IronroadDatabase
     private let now: @Sendable () -> Date
+    /// Whose deliveries this ledger records. Reads key on the workout
+    /// identifier, which Hevy makes globally unique, so the identity is only
+    /// needed on write — but it is written explicitly rather than left to the
+    /// column default, which exists to backfill the migration and nothing else.
+    private let user: UserID
 
     public init(
         database: IronroadDatabase,
-        now: @escaping @Sendable () -> Date = { Date() }
+        now: @escaping @Sendable () -> Date = { Date() },
+        user: UserID
     ) {
         self.database = database
         self.now = now
+        self.user = user
     }
 
     public func claim(workoutID: String, staleAfter: TimeInterval) async throws -> Bool {
@@ -58,14 +66,14 @@ public struct SQLiteIngestLedger: IngestLedger {
 
             try db.execute(
                 sql: """
-                    INSERT INTO ingest (workout_id, state, since, error)
-                    VALUES (?, 'inFlight', ?, NULL)
+                    INSERT INTO ingest (workout_id, state, since, error, user_id)
+                    VALUES (?, 'inFlight', ?, NULL, ?)
                     ON CONFLICT(workout_id) DO UPDATE SET
                         state = 'inFlight',
                         since = excluded.since,
                         error = NULL
                     """,
-                arguments: [workoutID, timestamp]
+                arguments: [workoutID, timestamp, user.rawValue]
             )
             return true
         }

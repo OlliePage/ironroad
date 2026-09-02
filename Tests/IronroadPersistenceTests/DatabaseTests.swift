@@ -105,7 +105,7 @@ struct DatabaseTests {
         let database = try IronroadDatabase(path: path)
         let detail = try #require(
             try await SQLiteWorkoutHistoryStore(database: database)
-                .workout(id: "legacy")
+                .workout(id: "legacy", for: .owner)
         )
         #expect(detail.totalXP == 100)
         #expect(detail.detailsAvailable == false)

@@ -63,7 +63,8 @@ public struct SQLiteSkillXPStore: SkillXPStore {
         workoutID: String,
         xpBySkill: [Skill: Double],
         kind: XPKind,
-        occurredAt: Date
+        occurredAt: Date,
+        for user: UserID
     ) async throws {
         try validateXPForAppend(xpBySkill)
         try validate(occurredAt: occurredAt)
@@ -73,21 +74,25 @@ public struct SQLiteSkillXPStore: SkillXPStore {
                 workoutID: workoutID,
                 kind: kind,
                 occurredAt: occurredAt,
-                in: db
+                in: db,
+                for: user
             )
-            try validateFiniteTotals(afterAdding: xpBySkill, in: db)
+            try validateFiniteTotals(
+                afterAdding: xpBySkill, in: db, for: user
+            )
             try write(
                 xpBySkill: xpBySkill,
                 workoutID: workoutID,
                 kind: kind,
                 occurredAt: occurredAt,
-                to: db
+                to: db,
+                for: user
             )
         }
     }
 
-    public func totals() async throws -> [SkillTotals] {
-        try await readTotals(from: database)
+    public func totals(for user: UserID) async throws -> [SkillTotals] {
+        try await readTotals(from: database, for: user)
     }
 }
 
@@ -146,15 +151,19 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
                 workoutID: workoutID,
                 kind: kind,
                 occurredAt: occurredAt,
-                in: db
+                in: db,
+                for: user
             )
-            try validateFiniteTotals(afterAdding: xpBySkill, in: db)
+            try validateFiniteTotals(
+                afterAdding: xpBySkill, in: db, for: user
+            )
             try write(
                 xpBySkill: xpBySkill,
                 workoutID: workoutID,
                 kind: kind,
                 occurredAt: occurredAt,
-                to: db
+                to: db,
+                for: user
             )
             try write(bests: rollingBests, to: db, for: user)
         }
@@ -198,15 +207,19 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
                 workoutID: workoutID,
                 kind: kind,
                 occurredAt: occurredAt,
-                in: db
+                in: db,
+                for: user
             )
-            try validateFiniteTotals(afterAdding: xpBySkill, in: db)
+            try validateFiniteTotals(
+                afterAdding: xpBySkill, in: db, for: user
+            )
             try write(
                 xpBySkill: xpBySkill,
                 workoutID: workoutID,
                 kind: kind,
                 occurredAt: occurredAt,
-                to: db
+                to: db,
+                for: user
             )
             try writeWorkoutHistory(workout, to: db)
             try write(bests: rollingBests, to: db, for: user)
@@ -287,15 +300,19 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
                 workoutID: workoutID,
                 kind: kind,
                 occurredAt: occurredAt,
-                in: db
+                in: db,
+                for: user
             )
-            try validateFiniteTotals(afterAdding: xpBySkill, in: db)
+            try validateFiniteTotals(
+                afterAdding: xpBySkill, in: db, for: user
+            )
             try write(
                 xpBySkill: xpBySkill,
                 workoutID: workoutID,
                 kind: kind,
                 occurredAt: occurredAt,
-                to: db
+                to: db,
+                for: user
             )
             try writeWorkoutHistory(workout, to: db)
             // The debit's parent history row now exists, but this remains the
@@ -322,15 +339,19 @@ func claimAward(
     workoutID: String,
     kind: XPKind,
     occurredAt: Date,
-    in db: Database
+    in db: Database,
+    for user: UserID
 ) throws {
     try db.execute(
         sql: """
-            INSERT INTO xp_award (workout_id, kind, occurred_at)
-            VALUES (?, ?, ?)
+            INSERT INTO xp_award (workout_id, kind, occurred_at, user_id)
+            VALUES (?, ?, ?, ?)
             ON CONFLICT(workout_id, kind) DO NOTHING
             """,
-        arguments: [workoutID, kind.rawValue, occurredAt.timeIntervalSince1970]
+        arguments: [
+            workoutID, kind.rawValue,
+            occurredAt.timeIntervalSince1970, user.rawValue
+        ]
     )
     guard db.changesCount == 1 else {
         throw DuplicateXPAppend(workoutID: workoutID, kind: kind)
@@ -342,26 +363,32 @@ func write(
     workoutID: String,
     kind: XPKind,
     occurredAt: Date,
-    to db: Database
+    to db: Database,
+    for user: UserID
 ) throws {
     for (skill, xp) in xpBySkill.sorted(by: { $0.key.rawValue < $1.key.rawValue }) {
         try db.execute(
             sql: """
-                INSERT INTO xp_event (workout_id, skill, xp, kind, occurred_at)
-                VALUES (?, ?, ?, ?, ?)
+                INSERT INTO xp_event
+                    (workout_id, skill, xp, kind, occurred_at, user_id)
+                VALUES (?, ?, ?, ?, ?, ?)
                 """,
             arguments: [
                 workoutID,
                 skill.rawValue,
                 xp,
                 kind.rawValue,
-                occurredAt.timeIntervalSince1970
+                occurredAt.timeIntervalSince1970,
+                user.rawValue
             ]
         )
     }
 }
 
-private func readTotals(from database: IronroadDatabase) async throws -> [SkillTotals] {
+private func readTotals(
+    from database: IronroadDatabase,
+    for user: UserID
+) async throws -> [SkillTotals] {
     let sums: [String: [String: Double]] = try await database.writer.read { db in
         try Row.fetchAll(
             db,
@@ -371,8 +398,10 @@ private func readTotals(from database: IronroadDatabase) async throws -> [SkillT
                 FROM xp_event event
                 LEFT JOIN recovery_energy_xp_outcome outcome
                   ON outcome.workout_id = event.workout_id
+                WHERE event.user_id = ?
                 GROUP BY event.skill, event.kind
-                """
+                """,
+            arguments: [user.rawValue]
         ).reduce(into: [:]) { result, row in
             let skill: String = row["skill"]
             let kind: String = row["kind"]
@@ -458,13 +487,17 @@ func validate(occurredAt: Date) throws {
 
 func validateFiniteTotals(
     afterAdding xpBySkill: [Skill: Double],
-    in db: Database
+    in db: Database,
+    for user: UserID
 ) throws {
     for (skill, xp) in xpBySkill {
         let existing = try Double.fetchOne(
             db,
-            sql: "SELECT COALESCE(SUM(xp), 0) FROM xp_event WHERE skill = ?",
-            arguments: [skill.rawValue]
+            sql: """
+                SELECT COALESCE(SUM(xp), 0) FROM xp_event
+                WHERE skill = ? AND user_id = ?
+                """,
+            arguments: [skill.rawValue, user.rawValue]
         ) ?? 0
         guard (existing + xp).isFinite else {
             throw InvalidXPAppend(skill: skill, xp: xp)

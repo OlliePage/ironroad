@@ -22,12 +22,13 @@ struct SkillsRouteTests {
             workoutID: String,
             xpBySkill: [Skill: Double],
             kind: XPKind,
-            occurredAt: Date
+            occurredAt: Date,
+            for user: UserID
         ) async throws {
             throw Unavailable()
         }
 
-        func totals() async throws -> [SkillTotals] {
+        func totals(for user: UserID) async throws -> [SkillTotals] {
             throw Unavailable()
         }
     }
@@ -55,7 +56,8 @@ struct SkillsRouteTests {
             workoutID: "w1",
             xpBySkill: [.chest: Double(LevelCurve.xp(forLevel: 40))],
             kind: .earned,
-            occurredAt: Date()
+            occurredAt: Date(),
+            for: .owner
         )
 
         try await makeApplication(xpStore: store).test(.router) { client in
@@ -105,7 +107,8 @@ struct SkillsRouteTests {
             workoutID: "w-huge",
             xpBySkill: [.chest: Double.greatestFiniteMagnitude],
             kind: .earned,
-            occurredAt: Date()
+            occurredAt: Date(),
+            for: .owner
         )
 
         try await makeApplication(xpStore: store).test(.router) { client in

@@ -45,7 +45,7 @@ struct SQLiteEquipmentStoreTests {
 
         let energyStore = SQLiteRecoveryEnergyXPStore(database: database)
         let challenge = try #require(
-            try await energyStore.pendingChallenges(limit: 50).challenges.first
+            try await energyStore.pendingChallenges(limit: 50, for: .owner).challenges.first
         )
         _ = try await energyStore.apply(RecoveryEnergyXPAttestationPayload(
             formulaVersion: challenge.formulaVersion,
@@ -59,7 +59,7 @@ struct SQLiteEquipmentStoreTests {
             workoutCursor: challenge.requiredDebitCursor,
             computedAt: Date(timeIntervalSince1970: 1_788_270_200),
             evidenceStatus: .complete
-        ))
+        ), for: .owner)
 
         let owned = try await equipmentStore.state(for: .owner)
         #expect(owned.items.count == 1)
@@ -127,10 +127,10 @@ struct SQLiteEquipmentStoreTests {
             )
         }
 
-        #expect(try await SQLiteSkillXPStore(database: database).totals()
+        #expect(try await SQLiteSkillXPStore(database: database).totals(for: .owner)
             .allSatisfy { $0.total == 0 })
         #expect(try await SQLiteWorkoutHistoryStore(database: database)
-            .recentWorkouts(limit: 10).isEmpty)
+            .recentWorkouts(limit: 10, for: .owner).isEmpty)
 
         try await database.writer.write { db in
             try db.execute(sql: "DROP TRIGGER reject_equipment_drop")
@@ -174,7 +174,7 @@ struct SQLiteEquipmentStoreTests {
             )
         }
         #expect(try await SQLiteWorkoutHistoryStore(database: database)
-            .recentWorkouts(limit: 10).isEmpty)
+            .recentWorkouts(limit: 10, for: .owner).isEmpty)
     }
 
     private static func workout() -> WorkoutDetailPayload {

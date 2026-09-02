@@ -43,7 +43,8 @@ public struct SQLiteRecoveryEnergyXPStore: WorkoutEnergyXPStore,
     }
 
     public func pendingChallenges(
-        limit: Int
+        limit: Int,
+        for user: UserID
     ) async throws -> RecoveryEnergyXPChallengeListPayload {
         guard (1...constants.maximumLimit).contains(limit) else {
             throw SQLiteRecoveryEnergyXPError.invalidLimit(limit)
@@ -58,15 +59,17 @@ public struct SQLiteRecoveryEnergyXPStore: WorkoutEnergyXPStore,
                            outcome.issued_energy_rules_version,
                            debit.sequence, debit.started_at,
                            (SELECT COALESCE(MAX(sequence), 0)
-                              FROM recovery_energy_workout_debit) AS high_water
+                              FROM recovery_energy_workout_debit
+                             WHERE user_id = ?) AS high_water
                     FROM recovery_energy_xp_outcome outcome
                     JOIN recovery_energy_workout_debit debit
                       ON debit.workout_id = outcome.workout_id
                     WHERE outcome.status = 'pending'
+                      AND outcome.user_id = ?
                     ORDER BY debit.sequence ASC
                     LIMIT ?
                     """,
-                arguments: [limit]
+                arguments: [user.rawValue, user.rawValue, limit]
             ).map { row in
                 let workoutID: String = row["workout_id"]
                 let startedAt: Double? = row["started_at"]
@@ -98,7 +101,8 @@ public struct SQLiteRecoveryEnergyXPStore: WorkoutEnergyXPStore,
     }
 
     public func apply(
-        _ attestation: RecoveryEnergyXPAttestationPayload
+        _ attestation: RecoveryEnergyXPAttestationPayload,
+        for user: UserID
     ) async throws -> WorkoutEnergyXPApplyResult {
         try attestation.validated()
         return try await database.writer.write { db in
@@ -221,7 +225,11 @@ public struct SQLiteRecoveryEnergyXPStore: WorkoutEnergyXPStore,
                         store_instance_id = ?, ledger_revision = ?,
                         workout_cursor = ?, computed_at = ?,
                         evidence_status = ?, finalized_at = ?
+                    -- user_id, not just workout_id: the phone names the
+                    -- workout in its claim, so without this a claim could
+                    -- finalise a workout belonging to someone else.
                     WHERE workout_id = ? AND status = 'pending'
+                      AND user_id = ?
                     """,
                 arguments: [
                     RecoveryEnergyXPStatus.applied.rawValue,
@@ -237,7 +245,8 @@ public struct SQLiteRecoveryEnergyXPStore: WorkoutEnergyXPStore,
                     attestation.computedAt.timeIntervalSince1970,
                     attestation.evidenceStatus.rawValue,
                     transactionNow.timeIntervalSince1970,
-                    attestation.workoutID
+                    attestation.workoutID,
+                    user.rawValue
                 ]
             )
             guard db.changesCount == 1 else { return .conflict }

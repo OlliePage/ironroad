@@ -87,7 +87,7 @@ public enum WebhookRouter {
 
             let totals: [SkillTotals]
             do {
-                totals = try await xpStore.totals()
+                totals = try await xpStore.totals(for: try currentUser.user(origin: .apiRequest))
             } catch {
                 logger.error("Could not read skill totals", metadata: [
                     "error": .string(String(describing: error))
@@ -130,7 +130,8 @@ public enum WebhookRouter {
             do {
                 let page = try await skillLedger.entries(
                     for: skill,
-                    awardLimit: requestedLimit
+                    awardLimit: requestedLimit,
+                    user: try currentUser.user(origin: .apiRequest)
                 )
                 let activeEffects: [SkillActiveEffectPayload]
                 if let equipment {
@@ -175,7 +176,8 @@ public enum WebhookRouter {
 
             do {
                 let workouts = try await workoutHistory.recentWorkouts(
-                    limit: workoutHistoryConstants.recentWorkoutLimit
+                    limit: workoutHistoryConstants.recentWorkoutLimit,
+                    for: try currentUser.user(origin: .apiRequest)
                 )
                 var buffer = ByteBuffer()
                 try buffer.writeJSONEncodable(WorkoutListPayload(workouts: workouts))
@@ -207,7 +209,10 @@ public enum WebhookRouter {
             }
 
             do {
-                guard let workout = try await workoutHistory.workout(id: workoutID) else {
+                guard let workout = try await workoutHistory.workout(
+                    id: workoutID,
+                    for: try currentUser.user(origin: .apiRequest)
+                ) else {
                     return Response(status: .notFound)
                 }
                 var buffer = ByteBuffer()
@@ -355,7 +360,8 @@ public enum WebhookRouter {
             do {
                 let payload = try await workoutEnergyDebits.debits(
                     after: after,
-                    limit: limit
+                    limit: limit,
+                    for: try currentUser.user(origin: .apiRequest)
                 )
                 try payload.validated(after: after)
                 var buffer = ByteBuffer()
@@ -400,7 +406,8 @@ public enum WebhookRouter {
             }
             do {
                 let payload = try await workoutEnergyXP.pendingChallenges(
-                    limit: limit
+                    limit: limit,
+                    for: try currentUser.user(origin: .apiRequest)
                 )
                 try payload.validated()
                 var buffer = ByteBuffer()
@@ -456,7 +463,10 @@ public enum WebhookRouter {
             }
 
             do {
-                let result = try await workoutEnergyXP.apply(attestation)
+                let result = try await workoutEnergyXP.apply(
+                    attestation,
+                    for: try currentUser.user(origin: .apiRequest)
+                )
                 switch result {
                 case .applied(let outcome), .duplicate(let outcome),
                      .pending(let outcome):

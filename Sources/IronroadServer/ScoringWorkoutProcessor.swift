@@ -186,7 +186,7 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
             Double.random(in: 0..<1)
         },
         logger: Logger = Logger(label: "ironroad.scoring"),
-        user: UserID = .owner
+        user: UserID
     ) {
         self.init(
             fetchWorkout: fetchWorkout,
@@ -568,7 +568,8 @@ private struct SplitWorkoutScoreStore: WorkoutScoreStore {
             workoutID: workoutID,
             xpBySkill: xpBySkill,
             kind: kind,
-            occurredAt: occurredAt
+            occurredAt: occurredAt,
+            for: user
         )
         try await rollingBests.save(bests, for: user)
     }

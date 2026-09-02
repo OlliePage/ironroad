@@ -42,7 +42,11 @@ struct Entrypoint {
             exit(74) // EX_IOERR
         }
 
-        let ledger = SQLiteIngestLedger(database: database)
+        let currentUser = SingleOwnerUserResolver()
+        let ledger = SQLiteIngestLedger(
+            database: database,
+            user: try currentUser.user(origin: .webhookDelivery)
+        )
         let xpStore = SQLiteSkillXPStore(database: database)
         let energyXPDeadlinePolicy = WorkoutEnergyXPDeadlinePolicy(
             gracePeriodSeconds: TimeInterval(
@@ -53,7 +57,6 @@ struct Entrypoint {
         let templateCache = SQLiteExerciseTemplateCache(database: database) {
             try await hevy.allExerciseTemplates()
         }
-        let currentUser = SingleOwnerUserResolver()
         let processor = ScoringWorkoutProcessor(
             fetchWorkout: { try await hevy.workout(id: $0) },
             templates: templateCache,

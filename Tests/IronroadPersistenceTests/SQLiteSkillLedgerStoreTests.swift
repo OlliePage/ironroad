@@ -184,7 +184,8 @@ struct SQLiteSkillLedgerStoreTests {
 
         let page = try await SQLiteSkillLedgerStore(database: database).entries(
             for: .biceps,
-            awardLimit: 50
+            awardLimit: 50,
+                user: .owner
         )
 
         #expect(page.hasMore == false)
@@ -214,10 +215,10 @@ struct SQLiteSkillLedgerStoreTests {
         )
 
         let ledger = try await SQLiteSkillLedgerStore(database: database)
-            .entries(for: .biceps, awardLimit: 50)
+            .entries(for: .biceps, awardLimit: 50, user: .owner)
         let detail = try #require(
             try await SQLiteWorkoutHistoryStore(database: database)
-                .workout(id: workout.id)
+                .workout(id: workout.id, for: .owner)
         )
 
         #expect(detail.id == workout.id)
@@ -282,7 +283,8 @@ struct SQLiteSkillLedgerStoreTests {
             workoutID: "legacy",
             xpBySkill: [.biceps: 25],
             kind: .earned,
-            occurredAt: skillLedgerDate.addingTimeInterval(-60)
+            occurredAt: skillLedgerDate.addingTimeInterval(-60),
+            for: .owner
         )
         try await scoreStore.commit(
             workoutID: "arms-1",
@@ -294,12 +296,12 @@ struct SQLiteSkillLedgerStoreTests {
         )
 
         let store = SQLiteSkillLedgerStore(database: database)
-        let recent = try await store.entries(for: .biceps, awardLimit: 1)
+        let recent = try await store.entries(for: .biceps, awardLimit: 1, user: .owner)
         #expect(recent.hasMore)
         #expect(recent.entries.count == 2)
         #expect(recent.entries.allSatisfy { $0.workoutID == "arms-1" })
 
-        let complete = try await store.entries(for: .biceps, awardLimit: 50)
+        let complete = try await store.entries(for: .biceps, awardLimit: 50, user: .owner)
         #expect(complete.hasMore == false)
         #expect(complete.entries.count == 3)
         let legacy = try #require(complete.entries.last)
@@ -329,12 +331,14 @@ struct SQLiteSkillLedgerStoreTests {
             workoutID: "arms-1",
             xpBySkill: [.biceps: 75],
             kind: .granted,
-            occurredAt: skillLedgerDate.addingTimeInterval(1)
+            occurredAt: skillLedgerDate.addingTimeInterval(1),
+            for: .owner
         )
 
         let page = try await SQLiteSkillLedgerStore(database: database).entries(
             for: .biceps,
-            awardLimit: 50
+            awardLimit: 50,
+                user: .owner
         )
         let granted = try #require(page.entries.first)
 
@@ -356,7 +360,8 @@ struct SQLiteSkillLedgerStoreTests {
             workoutID: "legacy",
             xpBySkill: [.biceps: 25, .forearms: 5],
             kind: .earned,
-            occurredAt: skillLedgerDate.addingTimeInterval(-1)
+            occurredAt: skillLedgerDate.addingTimeInterval(-1),
+            for: .owner
         )
         try await scoreStore.commit(
             workoutID: "arms-1",
@@ -370,13 +375,14 @@ struct SQLiteSkillLedgerStoreTests {
             workoutID: "lamp-1",
             xpBySkill: [.biceps: 75, .forearms: 7],
             kind: .granted,
-            occurredAt: skillLedgerDate.addingTimeInterval(1)
+            occurredAt: skillLedgerDate.addingTimeInterval(1),
+            for: .owner
         )
 
         let ledger = SQLiteSkillLedgerStore(database: database)
-        let biceps = try await ledger.entries(for: .biceps, awardLimit: 50)
-        let forearms = try await ledger.entries(for: .forearms, awardLimit: 50)
-        let totals = try await xpStore.totals()
+        let biceps = try await ledger.entries(for: .biceps, awardLimit: 50, user: .owner)
+        let forearms = try await ledger.entries(for: .forearms, awardLimit: 50, user: .owner)
+        let totals = try await xpStore.totals(for: .owner)
         let bicepsTotal = try #require(totals.first { $0.skill == .biceps })
         let forearmsTotal = try #require(totals.first { $0.skill == .forearms })
 
@@ -385,7 +391,7 @@ struct SQLiteSkillLedgerStoreTests {
         #expect(biceps.entries.reduce(0) { $0 + $1.xp } == bicepsTotal.total)
         #expect(forearms.entries.reduce(0) { $0 + $1.xp } == forearmsTotal.total)
 
-        let empty = try await ledger.entries(for: .prayer, awardLimit: 50)
+        let empty = try await ledger.entries(for: .prayer, awardLimit: 50, user: .owner)
         #expect(empty.entries.isEmpty)
         #expect(empty.hasMore == false)
     }
@@ -420,7 +426,8 @@ struct SQLiteSkillLedgerStoreTests {
         )) {
             try await SQLiteSkillLedgerStore(database: database).entries(
                 for: .biceps,
-                awardLimit: 50
+                awardLimit: 50,
+                user: .owner
             )
         }
     }

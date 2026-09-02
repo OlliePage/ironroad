@@ -50,7 +50,7 @@ struct ScoringPersistenceIntegrationTests {
         )
 
         try await processor.process(workoutID: "realistic-bench-workout")
-        let pendingTotals = try await xpStore.totals()
+        let pendingTotals = try await xpStore.totals(for: .owner)
         #expect(pendingTotals.allSatisfy { $0.total == 0 })
         let pendingLevels = Dictionary(uniqueKeysWithValues: pendingTotals.map {
             ($0.skill, $0.level)
@@ -59,7 +59,7 @@ struct ScoringPersistenceIntegrationTests {
 
         let pendingHistory = try #require(
             try await SQLiteWorkoutHistoryStore(database: database)
-                .workout(id: "realistic-bench-workout")
+                .workout(id: "realistic-bench-workout", for: .owner)
         )
         #expect(pendingHistory.detailsAvailable)
         #expect(pendingHistory.recoveryEnergyXP?.status == .pending)
@@ -69,7 +69,7 @@ struct ScoringPersistenceIntegrationTests {
             .flatMap(\.attributions).reduce(0) { $0 + $1.xp } > 0)
 
         let debitStore = SQLiteRecoveryEnergyWorkoutDebitStore(database: database)
-        let debitPage = try await debitStore.debits(after: 0, limit: 50)
+        let debitPage = try await debitStore.debits(after: 0, limit: 50, for: .owner)
         let debit = try #require(debitPage.debits.only)
         #expect(debit.workoutID == "realistic-bench-workout")
         #expect(debit.occurredAt == workout.endDate)
@@ -80,7 +80,7 @@ struct ScoringPersistenceIntegrationTests {
 
         let energyXPStore = SQLiteRecoveryEnergyXPStore(database: database)
         let challenge = try #require(
-            try await energyXPStore.pendingChallenges(limit: 50)
+            try await energyXPStore.pendingChallenges(limit: 50, for: .owner)
                 .challenges.only
         )
         let result = try await energyXPStore.apply(
@@ -96,7 +96,8 @@ struct ScoringPersistenceIntegrationTests {
                 workoutCursor: challenge.requiredDebitCursor,
                 computedAt: Date(),
                 evidenceStatus: .complete
-            )
+            ),
+            for: .owner
         )
         guard case .applied(let outcome) = result else {
             Issue.record("Expected applied Fresh-legs outcome, got \(result)")
@@ -104,7 +105,7 @@ struct ScoringPersistenceIntegrationTests {
         }
         #expect(outcome.tier == .freshLegs)
 
-        let beforeRetry = try await xpStore.totals()
+        let beforeRetry = try await xpStore.totals(for: .owner)
         let levels = Dictionary(uniqueKeysWithValues: beforeRetry.map {
             ($0.skill, $0.level)
         })
@@ -113,7 +114,7 @@ struct ScoringPersistenceIntegrationTests {
 
         let history = try #require(
             try await SQLiteWorkoutHistoryStore(database: database)
-                .workout(id: "realistic-bench-workout")
+                .workout(id: "realistic-bench-workout", for: .owner)
         )
         #expect(history.recoveryEnergyXP == outcome)
         for skill in [Skill.chest, .shoulders, .triceps] {
@@ -129,8 +130,8 @@ struct ScoringPersistenceIntegrationTests {
         await #expect(throws: DuplicateXPAppend.self) {
             try await processor.process(workoutID: "realistic-bench-workout")
         }
-        #expect(try await xpStore.totals() == beforeRetry)
-        #expect(try await debitStore.debits(after: 0, limit: 50) == debitPage)
+        #expect(try await xpStore.totals(for: .owner) == beforeRetry)
+        #expect(try await debitStore.debits(after: 0, limit: 50, for: .owner) == debitPage)
     }
 
     @Test("A zero-XP workout still commits one duration-based Energy debit")
@@ -152,11 +153,11 @@ struct ScoringPersistenceIntegrationTests {
 
         try await processor.process(workoutID: "restorative-mobility")
 
-        let totals = try await SQLiteSkillXPStore(database: database).totals()
+        let totals = try await SQLiteSkillXPStore(database: database).totals(for: .owner)
         #expect(totals.allSatisfy { $0.total == 0 })
         let page = try await SQLiteRecoveryEnergyWorkoutDebitStore(
             database: database
-        ).debits(after: 0, limit: 50)
+        ).debits(after: 0, limit: 50, for: .owner)
         let debit = try #require(page.debits.only)
         #expect(debit.workoutID == "restorative-mobility")
         #expect(debit.title == "Mobility")
@@ -206,20 +207,20 @@ struct ScoringPersistenceIntegrationTests {
             try await processor.process(workoutID: "rollback-workout")
         }
 
-        let totals = try await SQLiteSkillXPStore(database: database).totals()
+        let totals = try await SQLiteSkillXPStore(database: database).totals(for: .owner)
         #expect(totals.allSatisfy { $0.total == 0 })
         #expect(try await SQLiteWorkoutHistoryStore(database: database)
-            .recentWorkouts(limit: 50).isEmpty)
+            .recentWorkouts(limit: 50, for: .owner).isEmpty)
         #expect(try await scoreStore.bests(forExerciseIDs: ["bench-template"]).isEmpty)
         #expect(try await SQLiteRecoveryEnergyWorkoutDebitStore(database: database)
-            .debits(after: 0, limit: 50).debits.isEmpty)
+            .debits(after: 0, limit: 50, for: .owner).debits.isEmpty)
 
         try await database.writer.write { db in
             try db.execute(sql: "DROP TRIGGER reject_recovery_energy_debit")
         }
         try await processor.process(workoutID: "rollback-workout")
         #expect(try await SQLiteRecoveryEnergyWorkoutDebitStore(database: database)
-            .debits(after: 0, limit: 50).debits.count == 1)
+            .debits(after: 0, limit: 50, for: .owner).debits.count == 1)
     }
 }
 

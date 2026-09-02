@@ -11,7 +11,11 @@ struct SQLiteIngestLedgerTests {
     private func makeLedger(
         now: @escaping @Sendable () -> Date = { Date() }
     ) throws -> SQLiteIngestLedger {
-        SQLiteIngestLedger(database: try IronroadDatabase.inMemory(), now: now)
+        SQLiteIngestLedger(
+            database: try IronroadDatabase.inMemory(),
+            now: now,
+            user: .owner
+        )
     }
 
     @Test("A first delivery claims")
@@ -104,11 +108,11 @@ struct SQLiteIngestLedgerTests {
         let path = NSTemporaryDirectory() + "ledger-\(UUID().uuidString).sqlite"
         defer { try? FileManager.default.removeItem(atPath: path) }
 
-        let first = SQLiteIngestLedger(database: try IronroadDatabase(path: path))
+        let first = SQLiteIngestLedger(database: try IronroadDatabase(path: path), user: .owner)
         _ = try await first.claim(workoutID: "w1")
         try await first.markCompleted(workoutID: "w1")
 
-        let second = SQLiteIngestLedger(database: try IronroadDatabase(path: path))
+        let second = SQLiteIngestLedger(database: try IronroadDatabase(path: path), user: .owner)
         #expect(try await second.claim(workoutID: "w1") == false)
     }
 
@@ -124,7 +128,8 @@ struct SQLiteIngestLedgerTests {
             let clock = TestClock(now: Date(timeIntervalSince1970: 1_000))
             let ledger = SQLiteIngestLedger(
                 database: try IronroadDatabase(path: path),
-                now: { clock.value }
+                now: { clock.value },
+            user: .owner
             )
             _ = try await ledger.claim(workoutID: "in-flight")
             clock.value = Date(timeIntervalSince1970: 2_000)
@@ -138,7 +143,8 @@ struct SQLiteIngestLedgerTests {
         let reopenedDatabase = try IronroadDatabase(path: path)
         let ledger = SQLiteIngestLedger(
             database: reopenedDatabase,
-            now: { Date(timeIntervalSince1970: 4_000) }
+            now: { Date(timeIntervalSince1970: 4_000) },
+            user: .owner
         )
         let processor = RestartRecordingProcessor()
         let service = restartService(ledger: ledger, processor: processor)
@@ -167,20 +173,21 @@ struct SQLiteIngestLedgerTests {
 
         do {
             let database = try IronroadDatabase(path: path)
-            let ledger = SQLiteIngestLedger(database: database)
+            let ledger = SQLiteIngestLedger(database: database, user: .owner)
             _ = try await ledger.claim(workoutID: "w1")
             try await SQLiteSkillXPStore(database: database).append(
                 workoutID: "w1",
                 xpBySkill: [.chest: 250],
                 kind: .earned,
-                occurredAt: occurredAt
+                occurredAt: occurredAt,
+            for: .owner
             )
             // Simulate termination between the atomic score transaction and
             // `markCompleted`: the ledger deliberately remains in flight.
         }
 
         let reopenedDatabase = try IronroadDatabase(path: path)
-        let ledger = SQLiteIngestLedger(database: reopenedDatabase)
+        let ledger = SQLiteIngestLedger(database: reopenedDatabase, user: .owner)
         let store = SQLiteSkillXPStore(database: reopenedDatabase)
         let service = restartService(
             ledger: ledger,
@@ -191,7 +198,7 @@ struct SQLiteIngestLedgerTests {
         if case .completed = try await ledger.status(workoutID: "w1") {} else {
             Issue.record("The existing award should repair the ledger to completed")
         }
-        let chest = try await store.totals().first { $0.skill == .chest }
+        let chest = try await store.totals(for: .owner).first { $0.skill == .chest }
         #expect(chest?.earned == 250, "Recovery must not append the award twice")
     }
 
@@ -227,7 +234,7 @@ struct SQLiteIngestLedgerTests {
                 sql: "INSERT INTO ingest (workout_id, state, since) VALUES ('w1', 'mystery', 0)"
             )
         }
-        let ledger = SQLiteIngestLedger(database: database)
+        let ledger = SQLiteIngestLedger(database: database, user: .owner)
 
         await #expect(throws: SQLiteIngestLedgerError.self) {
             _ = try await ledger.status(workoutID: "w1")
@@ -257,7 +264,8 @@ private struct AwardAppendingProcessor: WorkoutProcessor {
             workoutID: workoutID,
             xpBySkill: [.chest: 250],
             kind: .earned,
-            occurredAt: occurredAt
+            occurredAt: occurredAt,
+            for: .owner
         )
     }
 }

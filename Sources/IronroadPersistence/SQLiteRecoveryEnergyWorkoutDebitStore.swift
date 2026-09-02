@@ -54,7 +54,8 @@ public struct SQLiteRecoveryEnergyWorkoutDebitStore: WorkoutEnergyDebitStore {
 
     public func debits(
         after sequence: Int64,
-        limit: Int
+        limit: Int,
+        for user: UserID
     ) async throws -> RecoveryEnergyWorkoutDebitPagePayload {
         guard sequence >= 0 else {
             throw SQLiteRecoveryEnergyWorkoutDebitError.invalidCursor(sequence)
@@ -71,11 +72,11 @@ public struct SQLiteRecoveryEnergyWorkoutDebitStore: WorkoutEnergyDebitStore {
                     SELECT sequence, workout_id, started_at, occurred_at, title, cost,
                            formula_version
                     FROM recovery_energy_workout_debit
-                    WHERE sequence > ?
+                    WHERE sequence > ? AND user_id = ?
                     ORDER BY sequence ASC
                     LIMIT ?
                 """,
-                arguments: [sequence, readLimit]
+                arguments: [sequence, user.rawValue, readLimit]
             )
             return try rows.map { row in
                 let storedSequence: Int64 = row["sequence"]

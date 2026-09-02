@@ -48,7 +48,10 @@ public struct SQLiteWorkoutHistoryStore: WorkoutHistoryStore {
         self.constants = constants
     }
 
-    public func recentWorkouts(limit: Int) async throws -> [WorkoutSummaryPayload] {
+    public func recentWorkouts(
+        limit: Int,
+        for user: UserID
+    ) async throws -> [WorkoutSummaryPayload] {
         guard limit > 0 else { return [] }
         let boundedLimit = min(limit, constants.recentWorkoutLimit)
 
@@ -80,11 +83,11 @@ public struct SQLiteWorkoutHistoryStore: WorkoutHistoryStore {
                         ON history.workout_id = award.workout_id
                     LEFT JOIN recovery_energy_workout_debit debit
                         ON debit.workout_id = award.workout_id
-                    WHERE award.kind = 'earned'
+                    WHERE award.kind = 'earned' AND award.user_id = ?
                     ORDER BY award.occurred_at DESC, award.workout_id ASC
                     LIMIT ?
                     """,
-                arguments: [boundedLimit]
+                arguments: [user.rawValue, boundedLimit]
             )
             let workoutIDs: [String] = rows.map { $0["workout_id"] }
             let attributions = try readWorkoutAttributions(
@@ -123,7 +126,10 @@ public struct SQLiteWorkoutHistoryStore: WorkoutHistoryStore {
         }
     }
 
-    public func workout(id: String) async throws -> WorkoutDetailPayload? {
+    public func workout(
+        id: String,
+        for user: UserID
+    ) async throws -> WorkoutDetailPayload? {
         try await database.writer.read { db in
             guard let row = try Row.fetchOne(
                 db,
@@ -148,8 +154,9 @@ public struct SQLiteWorkoutHistoryStore: WorkoutHistoryStore {
                     LEFT JOIN recovery_energy_workout_debit debit
                         ON debit.workout_id = award.workout_id
                     WHERE award.kind = 'earned' AND award.workout_id = ?
+                      AND award.user_id = ?
                     """,
-                arguments: [id]
+                arguments: [id, user.rawValue]
             ) else { return nil }
 
             let workoutID: String = row["workout_id"]
