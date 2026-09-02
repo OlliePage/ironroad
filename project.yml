@@ -54,7 +54,26 @@ targets:
     scheme:
       gatherCoverageData: false
       testTargets:
+        - IronroadTests
         - IronroadUITests
+
+  IronroadTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: AppsTests/Shared
+      - path: AppsTests/iOS
+    dependencies:
+      - target: Ironroad
+      - package: IronroadPackage
+        product: IronroadCore
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: uk.co.ollie.ironroad.tests
+        PRODUCT_NAME: IronroadTests
+        GENERATE_INFOPLIST_FILE: true
+        TARGETED_DEVICE_FAMILY: 1
+        CODE_SIGN_STYLE: Automatic
 
   IronroadUITests:
     type: bundle.ui-testing

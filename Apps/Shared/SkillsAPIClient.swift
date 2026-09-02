@@ -9,7 +9,7 @@ enum SkillsAPIError: Error, LocalizedError, Equatable {
     case stale
     case invalidRequest
     case server(status: Int)
-    case transport(String)
+    case transport
     case malformedResponse
 
     var errorDescription: String? {
@@ -28,8 +28,8 @@ enum SkillsAPIError: Error, LocalizedError, Equatable {
             "The server rejected an invalid Energy XP claim. No XP adjustment was applied."
         case .server(let status):
             "The server returned an error (HTTP \(status))."
-        case .transport(let detail):
-            "Couldn't reach the server: \(detail)"
+        case .transport:
+            "Couldn't reach the server."
         case .malformedResponse:
             "The server's response couldn't be read."
         }
@@ -199,7 +199,9 @@ struct SkillsAPIClient: Sendable {
         do {
             (data, response) = try await session.data(for: request)
         } catch {
-            throw SkillsAPIError.transport(error.localizedDescription)
+            // Transport errors can include request descriptions. Do not retain
+            // arbitrary provider text beside credential-bearing requests.
+            throw SkillsAPIError.transport
         }
 
         guard let http = response as? HTTPURLResponse else {

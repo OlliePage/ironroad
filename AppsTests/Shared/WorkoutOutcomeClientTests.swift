@@ -1,0 +1,412 @@
+import Foundation
+import IronroadCore
+import Testing
+@testable import Ironroad
+
+@Suite("Workout outcome client")
+struct WorkoutOutcomeClientTests {
+    private let baseURL = URL(string: "https://example.test/api")!
+    private let eventID = "evt_0123456789abcdef0123456789abcdef"
+
+    @Test("Reads unseen and exact frozen outcomes with the read credential")
+    func readsFrozenOutcomesWithReadKey() async throws {
+        let outcome = fixtureOutcome()
+        let recorder = HTTPRecorder(stubs: [
+            .init(status: 200, data: try listData([outcome])),
+            .init(status: 200, data: try APIJSONCoding.encode(outcome))
+        ])
+        let client = makeClient(recorder: recorder)
+
+        let page = try await client.unseenOutcomes(limit: 20)
+        let direct = try await client.outcome(eventID: eventID)
+
+        #expect(page.outcomes == [outcome])
+        #expect(direct.presentation.contentVersion == 1)
+        #expect(direct.presentation.title == "LEVEL UP!")
+        #expect(direct.presentation.body == "Bench Press raised Chest to level 2.")
+        #expect(direct.presentation.iconToken == .skill(.chest))
+        #expect(direct.presentation.actionIdentifier == .viewLevels)
+
+        let requests = await recorder.recordedRequests()
+        #expect(requests.count == 2)
+        #expect(requests[0].value(forHTTPHeaderField: "Authorization") == "read-secret")
+        #expect(requests[0].timeoutInterval == 15)
+        #expect(requests[0].cachePolicy == .reloadIgnoringLocalCacheData)
+        #expect(requests[0].url?.path == "/api/outcomes")
+        #expect(URLComponents(url: requests[0].url!, resolvingAgainstBaseURL: false)?
+            .queryItems == [
+                URLQueryItem(name: "state", value: "unseen"),
+                URLQueryItem(name: "limit", value: "20")
+            ])
+        #expect(requests[1].url?.path == "/api/outcomes/\(eventID)")
+    }
+
+    @Test("Receipt and registration mutations use only the notification key")
+    func notificationMutationsUseNotificationWriteKey() async throws {
+        let seen = fixtureOutcome(seenAt: Date(timeIntervalSince1970: 2_000))
+        let registration = registrationData(revision: 1)
+        let recorder = HTTPRecorder(stubs: [
+            .init(status: 200, data: try APIJSONCoding.encode(seen)),
+            .init(status: 200, data: registration),
+            .init(status: 204, data: Data())
+        ])
+        let client = makeClient(recorder: recorder)
+        let token = Data([0x00, 0xab, 0xcd, 0xef])
+
+        _ = try await client.markSeen(eventID: eventID)
+        _ = try await client.registerPush(
+            installationID: installationID,
+            platform: .ios,
+            environment: .sandbox,
+            token: token,
+            expectedRevision: nil,
+            appVersion: "0.1.0"
+        )
+        _ = try await client.disablePush(
+            installationID: installationID,
+            platform: .ios,
+            token: token,
+            expectedRevision: 1
+        )
+
+        let requests = await recorder.recordedRequests()
+        #expect(requests.map { $0.value(forHTTPHeaderField: "Authorization") }
+            == ["notification-secret", "notification-secret", "notification-secret"])
+        #expect(requests.map(\.httpMethod) == ["POST", "PUT", "DELETE"])
+        #expect(requests.allSatisfy { $0.timeoutInterval == 15 })
+        let registrationBody = try #require(requests[1].httpBody)
+        let registrationObject = try JSONSerialization.jsonObject(
+            with: registrationBody
+        )
+        let registrationJSON = try #require(registrationObject as? [String: Any])
+        #expect(registrationJSON["token"] as? String == "00abcdef")
+        #expect(registrationJSON["topic"] == nil)
+        #expect(Set(registrationJSON.keys) == [
+            "schemaVersion", "platform", "environment", "token",
+            "expectedRevision", "appVersion"
+        ])
+    }
+
+    @Test("Preference replacement keeps the broader app-write boundary")
+    func preferencesUseReadThenAppWriteKey() async throws {
+        let current = NotificationPreferencesPayload(
+            revision: 1,
+            preferences: .defaults
+        )
+        let updated = NotificationPreferencesPayload(
+            revision: 2,
+            preferences: .defaults
+        )
+        let recorder = HTTPRecorder(stubs: [
+            .init(status: 200, data: try APIJSONCoding.encode(current)),
+            .init(status: 200, data: try APIJSONCoding.encode(updated))
+        ])
+        let client = makeClient(recorder: recorder)
+
+        #expect(try await client.notificationPreferences() == current)
+        #expect(try await client.replaceNotificationPreferences(
+            .defaults,
+            expectedRevision: 1
+        ) == .updated(updated))
+
+        let requests = await recorder.recordedRequests()
+        #expect(requests[0].value(forHTTPHeaderField: "Authorization") == "read-secret")
+        #expect(requests[1].value(forHTTPHeaderField: "Authorization") == "app-secret")
+        #expect(requests[1].value(forHTTPHeaderField: "Authorization")
+            != "notification-secret")
+    }
+
+    @Test("Scoped credentials never fall back and wrong-scope 401 is explicit")
+    func missingAndWrongScopedKeys() async throws {
+        let noWrites = WorkoutOutcomeClient(
+            baseURL: baseURL,
+            readKey: "read-secret",
+            transport: .init(send: { _ in Issue.record("Network must not run"); throw StubFailure() })
+        )
+        #expect(await clientError {
+            try await noWrites.markSeen(eventID: eventID)
+        } == .notificationWriteNotConfigured)
+        #expect(await clientError {
+            try await noWrites.replaceNotificationPreferences(.defaults, expectedRevision: 1)
+        } == .appWriteNotConfigured)
+
+        let rejectsWrongScope = HTTPRecorder(stubs: [.init(status: 401, data: Data())])
+        let wrong = WorkoutOutcomeClient(
+            baseURL: baseURL,
+            readKey: "app-secret",
+            transport: transport(for: rejectsWrongScope)
+        )
+        #expect(await clientError {
+            try await wrong.outcome(eventID: eventID)
+        } == .unauthorised)
+    }
+
+    @Test("HTTPS origin, IDs, limits, and response bodies are bounded")
+    func validatesOriginIdentifiersAndBounds() async throws {
+        let never = WorkoutOutcomeHTTPTransport(send: { _ in
+            Issue.record("Invalid input must not reach transport")
+            throw StubFailure()
+        })
+        let insecure = WorkoutOutcomeClient(
+            baseURL: URL(string: "http://example.test")!,
+            readKey: "read-secret",
+            transport: never
+        )
+        #expect(await clientError { try await insecure.unseenOutcomes() }
+            == .invalidConfiguration)
+
+        let valid = WorkoutOutcomeClient(
+            baseURL: baseURL,
+            readKey: "read-secret",
+            notificationWriteKey: "notification-secret",
+            transport: never
+        )
+        #expect(await clientError { try await valid.unseenOutcomes(limit: 51) }
+            == .invalidRequest)
+        #expect(await clientError { try await valid.outcome(eventID: "not-an-event") }
+            == .invalidRequest)
+        #expect(await clientError {
+            try await valid.registerPush(
+                installationID: installationID,
+                platform: .ios,
+                environment: .sandbox,
+                token: Data(repeating: 1, count: 257),
+                expectedRevision: nil,
+                appVersion: "0.1.0"
+            )
+        } == .invalidRequest)
+
+        let oversized = HTTPRecorder(stubs: [
+            .init(
+                status: 200,
+                data: Data(repeating: 0, count: WorkoutOutcomeClient.maximumResponseBodyBytes + 1)
+            )
+        ])
+        #expect(await clientError {
+            try await makeClient(recorder: oversized).outcome(eventID: eventID)
+        } == .payloadTooLarge)
+    }
+
+    @Test("Pending/unknown events and every HTTP error class map deterministically")
+    func mapsResponses() async throws {
+        let cases: [(Int, WorkoutOutcomeClientError)] = [
+            (400, .invalidRequest),
+            (401, .unauthorised),
+            (403, .unauthorised),
+            (404, .notFound),
+            (413, .payloadTooLarge),
+            (503, .server(status: 503))
+        ]
+        for (status, expected) in cases {
+            let recorder = HTTPRecorder(stubs: [.init(status: status, data: Data())])
+            #expect(await clientError {
+                try await makeClient(recorder: recorder).outcome(eventID: eventID)
+            } == expected)
+        }
+    }
+
+    @Test("Conflict documents remain authoritative and tokens are never echoed")
+    func decodesConflictDocuments() async throws {
+        let preferences = NotificationPreferencesPayload(
+            revision: 4,
+            preferences: .defaults
+        )
+        let recorder = HTTPRecorder(stubs: [
+            .init(status: 409, data: registrationData(revision: 8)),
+            .init(status: 409, data: try APIJSONCoding.encode(preferences))
+        ])
+        let client = makeClient(recorder: recorder)
+
+        let registrationResult = try await client.registerPush(
+            installationID: installationID,
+            platform: .ios,
+            environment: .sandbox,
+            token: Data([1, 2]),
+            expectedRevision: 7,
+            appVersion: "0.1.0"
+        )
+        guard case .conflict(let current) = registrationResult else {
+            Issue.record("Expected registration conflict")
+            return
+        }
+        #expect(current.revision == 8)
+        let serialized = String(data: registrationData(revision: 8), encoding: .utf8)!
+        #expect(!serialized.contains("token"))
+
+        #expect(try await client.replaceNotificationPreferences(
+            .defaults,
+            expectedRevision: 3
+        ) == .conflict(current: preferences))
+    }
+
+    @Test("RFC 3339 whole seconds decode and malformed contracts fail closed")
+    func dateAndMalformedContractHandling() async throws {
+        let milliseconds = String(
+            data: try APIJSONCoding.encode(fixtureOutcome()),
+            encoding: .utf8
+        )!
+        let wholeSeconds = milliseconds.replacingOccurrences(of: ".000Z", with: "Z")
+        let malformedList = """
+        {"schemaVersion":1,"outcomes":[],"unseenCount":0,"hasMore":false,"extra":true}
+        """
+        let recorder = HTTPRecorder(stubs: [
+            .init(status: 200, data: Data(wholeSeconds.utf8)),
+            .init(status: 200, data: Data(malformedList.utf8))
+        ])
+        let client = makeClient(recorder: recorder)
+
+        #expect(try await client.outcome(eventID: eventID).finalizedAt
+            == Date(timeIntervalSince1970: 1_000))
+        #expect(await clientError { try await client.unseenOutcomes() }
+            == .malformedResponse)
+    }
+
+    @Test("Transport and diagnostic text are secret-free")
+    func errorsAndDescriptionsRedactSecrets() async throws {
+        let recorder = HTTPRecorder(stubs: [.init(status: 503, data: Data())])
+        let client = makeClient(recorder: recorder)
+        _ = await clientError { try await client.outcome(eventID: eventID) }
+        let request = try #require(await recorder.recordedRequests().first)
+        let description = client.redactedDescription(for: request)
+
+        #expect(description.contains("GET /api/outcomes/"))
+        #expect(description.contains("<redacted>"))
+        #expect(!description.contains("read-secret"))
+        #expect(!String(describing: WorkoutOutcomeClientError.transport)
+            .contains("notification-secret"))
+    }
+
+    private var installationID: String {
+        "01234567-89ab-cdef-0123-456789abcdef"
+    }
+
+    private func makeClient(recorder: HTTPRecorder) -> WorkoutOutcomeClient {
+        WorkoutOutcomeClient(
+            baseURL: baseURL,
+            readKey: "read-secret",
+            notificationWriteKey: "notification-secret",
+            appWriteKey: "app-secret",
+            transport: transport(for: recorder)
+        )
+    }
+
+    private func transport(for recorder: HTTPRecorder) -> WorkoutOutcomeHTTPTransport {
+        .init(send: { request in try await recorder.send(request) })
+    }
+
+    private func fixtureOutcome(seenAt: Date? = nil) -> WorkoutOutcomePayload {
+        WorkoutOutcomePayload(
+            id: eventID,
+            source: .hevy,
+            sourceWorkoutID: "hevy-1",
+            workoutID: "workout-1",
+            workoutTitle: "Bench Press",
+            occurredAt: Date(timeIntervalSince1970: 900),
+            finalizedAt: Date(timeIntervalSince1970: 1_000),
+            energyXP: .init(
+                status: .neutralUnavailable,
+                tier: nil,
+                multiplierNumerator: 1,
+                multiplierDenominator: 1
+            ),
+            totalXP: 100,
+            totalLevelBefore: Skill.allCases.count,
+            totalLevelAfter: Skill.allCases.count + 1,
+            skillAwards: [
+                .init(
+                    skill: .chest,
+                    xpAwarded: 100,
+                    totalXPBefore: 0,
+                    totalXPAfter: 100,
+                    levelBefore: 1,
+                    levelAfter: 2
+                )
+            ],
+            reward: nil,
+            presentation: .init(
+                contentVersion: 1,
+                category: .levelUp,
+                categoryIdentifier: .levelUp,
+                title: "LEVEL UP!",
+                body: "Bench Press raised Chest to level 2.",
+                iconToken: .skill(.chest),
+                actionIdentifier: .viewLevels,
+                actionTitle: "View levels",
+                route: .workoutOutcome
+            ),
+            seenAt: seenAt
+        )
+    }
+
+    private func listData(_ outcomes: [WorkoutOutcomePayload]) throws -> Data {
+        let outcomeObjects = try outcomes.map {
+            try JSONSerialization.jsonObject(with: APIJSONCoding.encode($0))
+        }
+        return try JSONSerialization.data(withJSONObject: [
+            "schemaVersion": 1,
+            "outcomes": outcomeObjects,
+            "unseenCount": outcomes.count,
+            "hasMore": false
+        ], options: [.sortedKeys])
+    }
+
+    private func registrationData(revision: Int) -> Data {
+        Data("""
+        {"schemaVersion":1,"installationID":"\(installationID)","platform":"ios","environment":"sandbox","topic":"uk.co.ollie.ironroad","revision":\(revision),"enabled":true,"appVersion":"0.1.0"}
+        """.utf8)
+    }
+}
+
+private struct HTTPStub: Sendable {
+    let status: Int
+    let data: Data
+    let responseURL: URL?
+
+    init(status: Int, data: Data, responseURL: URL? = nil) {
+        self.status = status
+        self.data = data
+        self.responseURL = responseURL
+    }
+}
+
+private actor HTTPRecorder {
+    private var stubs: [HTTPStub]
+    private var requests: [URLRequest] = []
+
+    init(stubs: [HTTPStub]) {
+        self.stubs = stubs
+    }
+
+    func send(_ request: URLRequest) throws -> (Data, URLResponse) {
+        requests.append(request)
+        guard !stubs.isEmpty else { throw StubFailure() }
+        let stub = stubs.removeFirst()
+        let url = stub.responseURL ?? request.url!
+        let response = HTTPURLResponse(
+            url: url,
+            statusCode: stub.status,
+            httpVersion: "HTTP/2",
+            headerFields: ["Content-Type": "application/json"]
+        )!
+        return (stub.data, response)
+    }
+
+    func recordedRequests() -> [URLRequest] { requests }
+}
+
+private struct StubFailure: Error {}
+
+private func clientError<T: Sendable>(
+    _ operation: () async throws -> T
+) async -> WorkoutOutcomeClientError? {
+    do {
+        _ = try await operation()
+        Issue.record("Expected a client error")
+        return nil
+    } catch let error as WorkoutOutcomeClientError {
+        return error
+    } catch {
+        Issue.record("Unexpected error: \(error)")
+        return nil
+    }
+}

@@ -9,6 +9,7 @@ struct SettingsScreen: View {
     @State private var serverURLString: String
     @State private var readKey: String
     @State private var appWriteKey: String
+    @State private var notificationWriteKey: String
 
     init(settings: ConnectionSettings, energyStore: RecoveryEnergyStore) {
         self.settings = settings
@@ -16,6 +17,7 @@ struct SettingsScreen: View {
         _serverURLString = State(initialValue: settings.serverURLString)
         _readKey = State(initialValue: settings.readKey)
         _appWriteKey = State(initialValue: settings.appWriteKey)
+        _notificationWriteKey = State(initialValue: settings.notificationWriteKey)
     }
 
     var body: some View {
@@ -58,6 +60,10 @@ struct SettingsScreen: View {
                     SecureField("App write key", text: $appWriteKey)
                         .textContentType(.password)
                         .foregroundStyle(IronroadStyle.cream)
+
+                    SecureField("Notification write key", text: $notificationWriteKey)
+                        .textContentType(.password)
+                        .foregroundStyle(IronroadStyle.cream)
                 } header: {
                     Text("Server")
                 } footer: {
@@ -67,6 +73,9 @@ struct SettingsScreen: View {
                         )
                         Text(
                             "The separate app write key finalizes Energy-adjusted XP. It stays in the iPhone's device-only Keychain and is never sent to the watch."
+                        )
+                        Text(
+                            "The least-privilege notification write key is copied to your watch for registration and outcome receipts."
                         )
                         Text("The phone never contacts Hevy or downloads workouts from Hevy.")
                         if let error = settings.persistenceErrorMessage {
@@ -145,7 +154,8 @@ struct SettingsScreen: View {
                         if settings.save(
                             serverURLString: serverURLString,
                             readKey: readKey,
-                            appWriteKey: appWriteKey
+                            appWriteKey: appWriteKey,
+                            notificationWriteKey: notificationWriteKey
                         ) {
                             dismiss()
                         }
@@ -162,6 +172,7 @@ struct SettingsScreen: View {
     private var connectionTitle: String {
         guard settings.configuration != nil else { return "NOT CONFIGURED" }
         return settings.writeConfiguration == nil
+            || settings.notificationWriteConfiguration == nil
             ? "READY TO READ"
             : "FULLY CONNECTED"
     }

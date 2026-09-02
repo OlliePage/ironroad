@@ -1,0 +1,263 @@
+import Foundation
+import IronroadCore
+import Security
+import Testing
+@testable import Ironroad
+
+@Suite("Notification installation")
+struct NotificationInstallationTests {
+    @Test("Each device keeps one stable and independent installation identity")
+    func stableDeviceSpecificIdentity() async throws {
+        let storage = MemoryInstallationStorage()
+        let phoneID = UUID(uuidString: "01234567-89AB-CDEF-0123-456789ABCDEF")!
+        let watchID = UUID(uuidString: "FEDCBA98-7654-3210-FEDC-BA9876543210")!
+        let firstPhone = NotificationInstallation(
+            platform: .ios,
+            storage: storage,
+            makeUUID: { phoneID }
+        )
+        let secondPhone = NotificationInstallation(
+            platform: .ios,
+            storage: storage,
+            makeUUID: { UUID() }
+        )
+        let watch = NotificationInstallation(
+            platform: .watchos,
+            storage: storage,
+            makeUUID: { watchID }
+        )
+
+        let first = try await firstPhone.snapshot()
+        let reopened = try await secondPhone.snapshot()
+        let independent = try await watch.snapshot()
+
+        #expect(first.installationID == phoneID.uuidString.lowercased())
+        #expect(reopened.installationID == first.installationID)
+        #expect(independent.installationID == watchID.uuidString.lowercased())
+        #expect(independent.installationID != first.installationID)
+        #expect(Set(await storage.accounts()) == [
+            "ironroad.notificationInstallation.ios.v1",
+            "ironroad.notificationInstallation.watchos.v1"
+        ])
+    }
+
+    @Test("A failed token upload remains pending after relaunch")
+    func pendingTokenSurvivesRelaunch() async throws {
+        let storage = MemoryInstallationStorage()
+        let id = UUID(uuidString: "01234567-89AB-CDEF-0123-456789ABCDEF")!
+        let first = NotificationInstallation(
+            platform: .ios,
+            storage: storage,
+            makeUUID: { id }
+        )
+        _ = try await first.setNotificationsDesired(true)
+        let pending = try await first.recordAPNSToken(Data([0xab, 0xcd]))
+        #expect(pending.pendingAction == .register(
+            token: Data([0xab, 0xcd]),
+            expectedRevision: nil
+        ))
+
+        let reopened = NotificationInstallation(
+            platform: .ios,
+            storage: storage,
+            makeUUID: { UUID() }
+        )
+        #expect(try await reopened.snapshot().pendingAction == pending.pendingAction)
+
+        let persisted = try #require(await storage.onlyValue())
+        let object = try #require(
+            JSONSerialization.jsonObject(with: persisted) as? [String: Any]
+        )
+        #expect(object["currentToken"] as? String == "q80=")
+        #expect(object["token"] == nil)
+    }
+
+    @Test("Registration revisions drive rotation and conditional disable")
+    func tokenRotationAndDisableStateMachine() async throws {
+        let storage = MemoryInstallationStorage()
+        let installation = NotificationInstallation(
+            platform: .ios,
+            storage: storage,
+            makeUUID: fixedUUID
+        )
+        let firstToken = Data([1, 2])
+        let nextToken = Data([3, 4])
+
+        _ = try await installation.setNotificationsDesired(true)
+        _ = try await installation.recordAPNSToken(firstToken)
+        #expect(try await installation.markRegistered(token: firstToken, revision: 3)
+            .pendingAction == .none)
+        #expect(try await installation.recordAPNSToken(nextToken).pendingAction
+            == .register(token: nextToken, expectedRevision: 3))
+        #expect(try await installation.markRegistered(token: nextToken, revision: 4)
+            .pendingAction == .none)
+        #expect(try await installation.setNotificationsDesired(false).pendingAction
+            == .disable(token: nextToken, expectedRevision: 4))
+        #expect(try await installation.markDisabled(token: nextToken, expectedRevision: 4)
+            .pendingAction == .none)
+    }
+
+    @Test("A stale callback cannot clear a newer pending token")
+    func staleUploadCannotClearRotatedToken() async throws {
+        let installation = NotificationInstallation(
+            platform: .ios,
+            storage: MemoryInstallationStorage(),
+            makeUUID: fixedUUID
+        )
+        let old = Data([1])
+        let new = Data([2])
+        _ = try await installation.setNotificationsDesired(true)
+        _ = try await installation.recordAPNSToken(old)
+        _ = try await installation.recordAPNSToken(new)
+
+        let snapshot = try await installation.markRegistered(token: old, revision: 1)
+        #expect(snapshot.currentToken == new)
+        #expect(snapshot.pendingAction == .register(token: new, expectedRevision: nil))
+    }
+
+    @Test("A conflict revision is persisted for one explicit retry")
+    func conflictRevisionBecomesRetryCAS() async throws {
+        let storage = MemoryInstallationStorage()
+        let installation = NotificationInstallation(
+            platform: .watchos,
+            storage: storage,
+            makeUUID: fixedUUID
+        )
+        let token = Data([9, 8, 7])
+        _ = try await installation.setNotificationsDesired(true)
+        _ = try await installation.recordAPNSToken(token)
+        let conflict = try await installation.adoptServerRevision(
+            7,
+            enabled: true,
+            tokenForRetry: token
+        )
+        #expect(conflict.pendingAction == .register(token: token, expectedRevision: 7))
+
+        let reopened = NotificationInstallation(platform: .watchos, storage: storage)
+        #expect(try await reopened.snapshot().pendingAction == conflict.pendingAction)
+    }
+
+    @Test("A failed Keychain write does not publish half-applied state")
+    func failedPersistenceIsAtomic() async throws {
+        let storage = MemoryInstallationStorage()
+        let installation = NotificationInstallation(
+            platform: .ios,
+            storage: storage,
+            makeUUID: fixedUUID
+        )
+        let original = try await installation.snapshot()
+        await storage.failNextWrite(status: errSecInteractionNotAllowed)
+
+        do {
+            _ = try await installation.setNotificationsDesired(true)
+            Issue.record("Expected Keychain failure")
+        } catch let error as NotificationInstallationError {
+            #expect(error == .keychainUnavailable(status: errSecInteractionNotAllowed))
+        }
+        #expect(try await installation.snapshot() == original)
+    }
+
+    @Test("Corrupt persisted state fails closed instead of replacing identity")
+    func corruptStateFailsClosed() async throws {
+        let storage = MemoryInstallationStorage(initial: [
+            "ironroad.notificationInstallation.ios.v1": Data("{}".utf8)
+        ])
+        let installation = NotificationInstallation(
+            platform: .ios,
+            storage: storage,
+            makeUUID: fixedUUID
+        )
+        do {
+            _ = try await installation.snapshot()
+            Issue.record("Expected corrupt state")
+        } catch let error as NotificationInstallationError {
+            #expect(error == .corruptState)
+        }
+        #expect(await storage.writeCount() == 0)
+    }
+
+    @Test("Watch profile and transfer exclude app-write keys and tokens")
+    func testWatchNotificationProfileExcludesAppWriteKeyAndTokens() throws {
+        let profile = WatchNotificationConnectionProfile(
+            serverURL: "https://example.test",
+            readKey: "read-secret",
+            notificationWriteKey: "notification-secret",
+            connectivityGeneration: 4
+        )
+        let encoded = try JSONEncoder().encode(profile)
+        let json = try #require(
+            JSONSerialization.jsonObject(with: encoded) as? [String: Any]
+        )
+        #expect(profile.schemaVersion == 2)
+        #expect(Set(json.keys) == [
+            "schemaVersion", "serverURL", "readKey", "notificationWriteKey",
+            "connectivityGeneration"
+        ])
+        #expect(json["appWriteKey"] == nil)
+        #expect(json["token"] == nil)
+
+        let context = ConnectionSettings.watchApplicationContext(
+            serverURL: "https://example.test",
+            readKey: "read-secret",
+            notificationWriteKey: "notification-secret",
+            connectivityGeneration: 4,
+            recoveryEnergySnapshot: .initial()
+        )
+        #expect(context["readKey"] as? String == "read-secret")
+        #expect(context["notificationWriteKey"] as? String == "notification-secret")
+        #expect(context["appWriteKey"] == nil)
+        #expect(context["token"] == nil)
+        #expect(!context.keys.contains { $0.localizedCaseInsensitiveContains("token") })
+    }
+
+    @Test("Keychain failures remain specific without containing secrets")
+    func statusSpecificErrorsAreRedacted() {
+        let locked = NotificationInstallationError.keychainUnavailable(
+            status: errSecInteractionNotAllowed
+        )
+        let entitlement = NotificationInstallationError.keychainUnavailable(
+            status: errSecMissingEntitlement
+        )
+        #expect(locked.localizedDescription.contains("unlocked"))
+        #expect(entitlement.localizedDescription.contains("does not have access"))
+        #expect(!locked.localizedDescription.contains("read-secret"))
+    }
+
+    private var fixedUUID: @Sendable () -> UUID {
+        { UUID(uuidString: "01234567-89AB-CDEF-0123-456789ABCDEF")! }
+    }
+}
+
+private actor MemoryInstallationStorage: NotificationInstallationStorage {
+    private var values: [String: Data]
+    private var nextFailure: OSStatus?
+    private var writes = 0
+
+    init(initial: [String: Data] = [:]) {
+        values = initial
+    }
+
+    func load(account: String) -> Data? { values[account] }
+
+    func store(_ data: Data, account: String) throws {
+        if let status = nextFailure {
+            nextFailure = nil
+            throw NotificationInstallationError.keychainUnavailable(status: status)
+        }
+        values[account] = data
+        writes += 1
+    }
+
+    func failNextWrite(status: OSStatus) {
+        nextFailure = status
+    }
+
+    func accounts() -> [String] { Array(values.keys) }
+
+    func onlyValue() -> Data? {
+        guard values.count == 1 else { return nil }
+        return values.values.first
+    }
+
+    func writeCount() -> Int { writes }
+}

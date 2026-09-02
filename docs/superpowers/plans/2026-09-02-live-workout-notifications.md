@@ -1011,7 +1011,7 @@ git commit -m "Deliver workout notifications from a durable outbox"
 - Create: `AppsTests/Shared/WorkoutOutcomeClientTests.swift`
 - Create: `AppsTests/Shared/NotificationInstallationTests.swift`
 
-- [ ] **Step 1: Add `IronroadTests` through XcodeGen, add it to the `Ironroad` scheme's testables, and write failing client tests.**
+- [x] **Step 1: Add `IronroadTests` through XcodeGen, add it to the `Ironroad` scheme's testables, and write failing client tests.**
 
 Use an injected `URLSession`/transport. Cover GET unseen/exact terminal outcome
 with the read key, including the frozen content version/title/body/tokens, and
@@ -1021,11 +1021,11 @@ preference PUT uses the app-write key. Prove either wrong-scope key receives
 direct-event `404`, all response mappings, RFC 3339 dates, malformed contracts,
 and secret-free errors.
 
-- [ ] **Step 2: Add a stable installation identity and pending-token state.**
+- [x] **Step 2: Add a stable installation identity and pending-token state.**
 
 Generate a UUID once and store it in Keychain with `AfterFirstUnlockThisDeviceOnly`. Keep iPhone and watch identities distinct. Persist the latest APNs token and registration revision locally so a failed upload retries on launch/foreground. A token is encoded as lowercase hexadecimal only at the boundary.
 
-- [ ] **Step 3: Add the scoped notification key without weakening the existing app-write boundary.**
+- [x] **Step 3: Add the scoped notification key without weakening the existing app-write boundary.**
 
 The baseline already has a masked `APP_WRITE_API_KEY` field and stores it only
 on iPhone. Add a separate masked Notification Write Key draft, bump the atomic
@@ -1038,7 +1038,7 @@ Never put any key in `UserDefaults` or preview fixtures.
 
 Required proof: `testWatchNotificationProfileExcludesAppWriteKeyAndTokens`.
 
-- [ ] **Step 4: Implement clients and tests.**
+- [x] **Step 4: Implement clients and tests.**
 
 Use `NOTIFICATION_WRITE_API_KEY` only for device registration/disable and seen
 acknowledgement. Use the existing iPhone-only `APP_WRITE_API_KEY` for preference
@@ -1046,7 +1046,7 @@ replacement. Reads must continue working when only the read key is configured;
 missing scoped keys disable only their documented mutations. Add redacted
 request descriptions for diagnosability.
 
-- [ ] **Step 5: Regenerate/build and commit.**
+- [x] **Step 5: Regenerate/build and commit.**
 
 ```sh
 xcodegen generate

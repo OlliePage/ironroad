@@ -3,7 +3,7 @@ import PackageDescription
 
 let package = Package(
     name: "Ironroad",
-    platforms: [.macOS(.v14)],
+    platforms: [.macOS(.v14), .iOS(.v18), .watchOS(.v11)],
     products: [
         .library(name: "IronroadCore", targets: ["IronroadCore"]),
         .library(name: "HevyKit", targets: ["HevyKit"]),
