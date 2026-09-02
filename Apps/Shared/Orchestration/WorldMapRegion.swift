@@ -154,7 +154,7 @@ public extension WorldMapRegion {
                 id: "gate",
                 kind: .waypoint,
                 legIndex: 0,
-                position: MapPoint(x: 512, y: 1_440)
+                position: MapPoint(x: 512, y: 1_360)
             ),
             WorldMapNode(
                 id: "banner",

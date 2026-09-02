@@ -285,7 +285,7 @@ struct WorldMapRegionTests {
             name: "The Lowlands",
             contentSize: MapSize(width: 1_024, height: 1_536),
             nodes: [
-                node("gate", .waypoint, leg: 0, x: 512, y: 1_440),
+                node("gate", .waypoint, leg: 0, x: 512, y: 1_360),
                 node("banner", .waypoint, leg: 1, x: 512, y: 1_320),
                 node("hearth", .campfire, leg: 2, x: 486, y: 1_195),
                 node("pedlar", .merchant, leg: 3, x: 548, y: 1_070),

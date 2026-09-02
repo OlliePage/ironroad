@@ -78,8 +78,8 @@ each plate establishes and its known problems.
 
 | Asset | Source | Notes |
 | --- | --- | --- |
-| `WorldMapRegion01` | `design/world/act-map-tall-source.png` | The unchanged 1024 × 1536 Lowlands plate. Node positions in `WorldMapRegion.lowlands` are measured against this image and must be re-measured if it is replaced. |
-| `WorldMapAvatar` | `design/world/avatar-gear-tiers-source.png`, leftmost figure | Tier 1 only, isolated using built-in image editing. The asset has genuine alpha and includes no other gear tiers; those arrive with the equipment phase. |
+| `WorldMapRegion01` | `design/world/act-map-tall-source.png` | A 1024 × 1536 production edit of the Lowlands plate with the concept's baked-in player removed. Node positions in `WorldMapRegion.lowlands` are measured against this image and must be re-measured if it is replaced. |
+| `WorldMapAvatar` | `design/world/avatar-gear-tiers-source.png`, tier-one direction | A separate, fully clothed novice sprite with genuine alpha, no weapon, and no other gear tiers. Later equipment work can replace it without editing the map plate. |
 
 Both are drawn with `.interpolation(.none)` and `.antialiased(false)`. Any
 smoothing destroys the pixel grid.
