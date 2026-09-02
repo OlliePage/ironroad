@@ -1,7 +1,7 @@
 import Foundation
 import IronroadCore
 
-public enum PushPlatform: String, Codable, Sendable, Equatable, CaseIterable {
+public enum PushPlatform: String, Codable, Sendable, Equatable, Hashable, CaseIterable {
     case ios
     case watchos
 
@@ -13,7 +13,7 @@ public enum PushPlatform: String, Codable, Sendable, Equatable, CaseIterable {
     }
 }
 
-public enum PushEnvironment: String, Codable, Sendable, Equatable, CaseIterable {
+public enum PushEnvironment: String, Codable, Sendable, Equatable, Hashable, CaseIterable {
     case sandbox
     case production
 }
@@ -24,7 +24,9 @@ public enum PushContractError: Error, Sendable, Equatable {
     case invalidRevision
     case invalidAppVersion
     case invalidDate
+    case notFound
     case unavailable
+    case permanentProviderFailure
 }
 
 /// Secret-bearing provider address. Its textual representations are always

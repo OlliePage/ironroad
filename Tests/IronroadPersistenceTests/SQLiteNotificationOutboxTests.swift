@@ -1,0 +1,309 @@
+import Foundation
+import GRDB
+import IronroadCore
+import IronroadServer
+import Testing
+
+@testable import IronroadPersistence
+
+@Suite("SQLite notification outbox")
+struct SQLiteNotificationOutboxTests {
+    private let installationID = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"
+    private let terminalAt = Date(timeIntervalSince1970: 30_000)
+
+    @Test("Claims are due-ordered, bounded, non-overlapping, and rehydrate frozen copy")
+    func dueOrderingConcurrencyAndPresentationJoin() async throws {
+        let database = try IronroadDatabase.inMemory()
+        _ = try await register(database: database)
+        let firstID = "evt_abababababababababababababababab"
+        let secondID = "evt_cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd"
+        try await seedDelivery(
+            database: database,
+            workoutID: "outbox-first",
+            eventID: firstID,
+            deliveryID: "delivery-first",
+            finalizedAt: terminalAt
+        )
+        try await seedDelivery(
+            database: database,
+            workoutID: "outbox-second",
+            eventID: secondID,
+            deliveryID: "delivery-second",
+            finalizedAt: terminalAt.addingTimeInterval(1)
+        )
+        let firstLease = UUID(uuidString: "11111111-1111-1111-1111-111111111111")!
+        let store = SQLiteNotificationOutbox(
+            database: database,
+            leaseIDGenerator: { firstLease }
+        )
+        let firstBatch = try await store.claimDue(
+            at: terminalAt.addingTimeInterval(1),
+            limit: 1,
+            leaseTTL: 30
+        )
+        let first = try #require(firstBatch.first)
+        #expect(firstBatch.count == 1)
+        #expect(first.eventID == firstID)
+        #expect(first.presentation.title == "Level up!")
+        #expect(first.presentation.body.contains("+120 XP"))
+        let expectedToken = try PushToken(hexadecimal: "01020304")
+        #expect(first.token == expectedToken)
+        #expect(first.environment == .sandbox)
+        #expect(first.topic == PushPlatform.ios.topic)
+        #expect(first.attempt == 1)
+
+        let secondLease = UUID(uuidString: "22222222-2222-2222-2222-222222222222")!
+        let other = SQLiteNotificationOutbox(
+            database: database,
+            leaseIDGenerator: { secondLease }
+        )
+        async let left = store.claimDue(
+            at: terminalAt.addingTimeInterval(1),
+            limit: 2,
+            leaseTTL: 30
+        )
+        async let right = other.claimDue(
+            at: terminalAt.addingTimeInterval(1),
+            limit: 2,
+            leaseTTL: 30
+        )
+        let concurrent = try await left + right
+        #expect(concurrent.map(\.deliveryID) == ["delivery-second"])
+
+        let columns = try await database.writer.read { db in
+            try String.fetchAll(db, sql: "SELECT name FROM pragma_table_info('push_delivery')")
+        }
+        #expect(!columns.contains("title"))
+        #expect(!columns.contains("body"))
+        await #expect(throws: PushContractError.invalidDate) {
+            try await store.claimDue(at: terminalAt, limit: 0, leaseTTL: 30)
+        }
+    }
+
+    @Test("An expired lease is reclaimed after reopen and stale workers cannot complete it")
+    func leaseReclaimAndCASAfterReopen() async throws {
+        let path = NSTemporaryDirectory() + "outbox-reclaim-\(UUID().uuidString).sqlite"
+        defer { try? FileManager.default.removeItem(atPath: path) }
+        let database = try IronroadDatabase(path: path)
+        _ = try await register(database: database)
+        try await seedDelivery(
+            database: database,
+            workoutID: "outbox-reclaim",
+            eventID: "evt_12121212121212121212121212121212",
+            deliveryID: "delivery-reclaim",
+            finalizedAt: terminalAt
+        )
+        let oldStore = SQLiteNotificationOutbox(
+            database: database,
+            leaseIDGenerator: {
+                UUID(uuidString: "33333333-3333-3333-3333-333333333333")!
+            }
+        )
+        let old = try #require(try await oldStore.claimDue(
+            at: terminalAt,
+            limit: 20,
+            leaseTTL: 30
+        ).first)
+        #expect(try await oldStore.claimDue(
+            at: terminalAt.addingTimeInterval(29),
+            limit: 20,
+            leaseTTL: 30
+        ).isEmpty)
+
+        let reopenedDatabase = try IronroadDatabase(path: path)
+        let reopened = SQLiteNotificationOutbox(
+            database: reopenedDatabase,
+            leaseIDGenerator: {
+                UUID(uuidString: "44444444-4444-4444-4444-444444444444")!
+            }
+        )
+        let reclaimed = try #require(try await reopened.claimDue(
+            at: terminalAt.addingTimeInterval(30),
+            limit: 20,
+            leaseTTL: 30
+        ).first)
+        #expect(reclaimed.attempt == 2)
+        #expect(reclaimed.leaseID != old.leaseID)
+        #expect(try await oldStore.complete(
+            old,
+            result: .accepted,
+            at: terminalAt.addingTimeInterval(31),
+            retryAt: nil
+        ) == .staleLease)
+        #expect(try await reopened.complete(
+            reclaimed,
+            result: .accepted,
+            at: terminalAt.addingTimeInterval(31),
+            retryAt: nil
+        ) == .applied)
+        let state = try reopenedDatabase.writer.read { db in
+            try Row.fetchOne(
+                db,
+                sql: "SELECT state, attempts FROM push_delivery WHERE delivery_id = 'delivery-reclaim'"
+            )
+        }
+        #expect(state?["state"] as String? == "accepted")
+        #expect(state?["attempts"] as Int? == 2)
+    }
+
+    @Test("Retry, permanent failure, and expiry follow the durable state machine")
+    func completionStatesAndExpiry() async throws {
+        let database = try IronroadDatabase.inMemory()
+        _ = try await register(database: database)
+        try await seedDelivery(
+            database: database,
+            workoutID: "outbox-retry",
+            eventID: "evt_34343434343434343434343434343434",
+            deliveryID: "delivery-retry",
+            finalizedAt: terminalAt
+        )
+        let store = SQLiteNotificationOutbox(database: database)
+        let first = try #require(try await store.claimDue(
+            at: terminalAt,
+            limit: 20,
+            leaseTTL: 30
+        ).first)
+        let retryAt = terminalAt.addingTimeInterval(10)
+        #expect(try await store.complete(
+            first,
+            result: .retryable(reason: "temporary\nprovider failure", retryAfter: nil),
+            at: terminalAt.addingTimeInterval(1),
+            retryAt: retryAt
+        ) == .applied)
+        #expect(try await store.claimDue(
+            at: retryAt.addingTimeInterval(-0.001),
+            limit: 20,
+            leaseTTL: 30
+        ).isEmpty)
+        let retry = try #require(try await store.claimDue(
+            at: retryAt,
+            limit: 20,
+            leaseTTL: 30
+        ).first)
+        #expect(retry.attempt == 2)
+        #expect(try await store.complete(
+            retry,
+            result: .permanentFailure(reason: "bad request"),
+            at: retryAt.addingTimeInterval(1),
+            retryAt: nil
+        ) == .applied)
+        let terminal = try database.writer.read { db in
+            try Row.fetchOne(
+                db,
+                sql: "SELECT state, failure_kind, failure_reason FROM push_delivery"
+            )
+        }
+        #expect(terminal?["state"] as String? == "dead_letter")
+        #expect(terminal?["failure_kind"] as String? == "permanent")
+        #expect(terminal?["failure_reason"] as String? == "bad request")
+
+        // A second event left unclaimed until its terminal-time expiry is
+        // cancelled and can never be leased.
+        try await seedDelivery(
+            database: database,
+            workoutID: "outbox-expired",
+            eventID: "evt_56565656565656565656565656565656",
+            deliveryID: "delivery-expired",
+            finalizedAt: terminalAt.addingTimeInterval(2)
+        )
+        #expect(try await store.claimDue(
+            at: terminalAt.addingTimeInterval(2 + 86_400),
+            limit: 20,
+            leaseTTL: 30
+        ).isEmpty)
+        let expiredState = try await database.writer.read { db in
+            try String.fetchOne(
+                db,
+                sql: "SELECT state FROM push_delivery WHERE delivery_id = 'delivery-expired'"
+            )
+        }
+        #expect(expiredState == "cancelled")
+    }
+
+    @Test("An old invalid-token response cannot disable a rotated registration")
+    func oldInvalidTokenResultCannotDisableNewRevision() async throws {
+        let database = try IronroadDatabase.inMemory()
+        let registrationStore = try await register(database: database)
+        try await seedDelivery(
+            database: database,
+            workoutID: "outbox-token-race",
+            eventID: "evt_78787878787878787878787878787878",
+            deliveryID: "delivery-token-race",
+            finalizedAt: terminalAt
+        )
+        let outbox = SQLiteNotificationOutbox(database: database)
+        let oldClaim = try #require(try await outbox.claimDue(
+            at: terminalAt,
+            limit: 20,
+            leaseTTL: 30
+        ).first)
+        let newToken = try PushToken(hexadecimal: "aabbccdd")
+        guard case .updated(let rotated) = try await registrationStore.register(
+            installationID: installationID,
+            platform: .ios,
+            environment: .sandbox,
+            token: newToken,
+            expectedRevision: 1,
+            appVersion: "2",
+            at: terminalAt.addingTimeInterval(1)
+        ) else {
+            Issue.record("Registration did not rotate")
+            return
+        }
+        #expect(rotated.revision == 2)
+        #expect(try await outbox.complete(
+            oldClaim,
+            result: .invalidToken(reason: "Unregistered"),
+            at: terminalAt.addingTimeInterval(2),
+            retryAt: nil
+        ) == .applied)
+        let current = try await database.writer.read { db in
+            try readPushRegistration(
+                installationID: installationID,
+                platform: .ios,
+                from: db
+            )
+        }
+        #expect(current?.revision == 2)
+        #expect(current?.token == newToken)
+        #expect(current?.enabled == true)
+    }
+
+    private func register(
+        database: IronroadDatabase
+    ) async throws -> SQLiteDevicePushRegistrationStore {
+        let store = SQLiteDevicePushRegistrationStore(database: database)
+        guard case .updated = try await store.register(
+            installationID: installationID,
+            platform: .ios,
+            environment: .sandbox,
+            token: try PushToken(hexadecimal: "01020304"),
+            expectedRevision: nil,
+            appVersion: "1",
+            at: Date(timeIntervalSince1970: 100)
+        ) else { throw PushContractError.unavailable }
+        return store
+    }
+
+    private func seedDelivery(
+        database: IronroadDatabase,
+        workoutID: String,
+        eventID: String,
+        deliveryID: String,
+        finalizedAt: Date
+    ) async throws {
+        try await NotificationPersistenceTestSupport.score(
+            database: database,
+            workoutID: workoutID,
+            eventID: eventID
+        )
+        _ = try await NotificationPersistenceTestSupport.finalize(
+            database: database,
+            workoutID: workoutID,
+            finalizedAt: finalizedAt,
+            deliveryCreationEnabled: true,
+            deliveryIDGenerator: { deliveryID },
+            apnsIDGenerator: UUID.init
+        )
+    }
+}

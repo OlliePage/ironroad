@@ -754,7 +754,7 @@ git commit -m "Finalize Energy workout outcomes atomically"
 - Create: `Tests/IronroadPersistenceTests/SQLiteDevicePushRegistrationStoreTests.swift`
 - Create: `Tests/IronroadPersistenceTests/SQLiteNotificationOutboxTests.swift`
 
-- [ ] **Step 1: Write failing event/receipt tests.**
+- [x] **Step 1: Write failing event/receipt tests.**
 
 Cover oldest-terminalisation-first unseen pagination with a hard maximum, exact
 terminal ID lookup, pending-shell exclusion, unknown ID, relational
@@ -762,7 +762,7 @@ rehydration in `Skill.allCases` order, exact stored presentation rehydration,
 idempotent/monotonic seen acknowledgement, database reopen, and corruption
 rejection.
 
-- [ ] **Step 2: Implement `SQLiteGameEventStore`.**
+- [x] **Step 2: Implement `SQLiteGameEventStore`.**
 
 Return immutable terminal payloads with the stored content version and copy.
 Pending shells are an internal persistence concern and must never appear in
@@ -770,11 +770,11 @@ list/get results. `markSeen` may move `seen_at` only from null to the first
 valid timestamp. It returns the stored event and never mutates score, Energy,
 or presentation rows.
 
-- [ ] **Step 3: Write failing preference and registration tests.**
+- [x] **Step 3: Write failing preference and registration tests.**
 
 Cover exact six-key decoding, default row, CAS conflict, token syntax/length, platform-to-topic enforcement, token rotation, unique token reassignment, soft disable, reinstall identity, database reopen, and stale revision behaviour.
 
-- [ ] **Step 4: Implement preference/registration stores.**
+- [x] **Step 4: Implement preference/registration stores.**
 
 The server, not a caller-supplied value, maps:
 
@@ -785,7 +785,7 @@ watchos -> uk.co.ollie.ironroad.watch
 
 Never persist plaintext application keys. Token values are required for APNs but must be omitted from descriptions/errors and represented by a short hash in operator diagnostics.
 
-- [ ] **Step 5: Write failing lease/state-machine tests.**
+- [x] **Step 5: Write failing lease/state-machine tests.**
 
 Cover due ordering, bounded batch size, atomic non-overlapping concurrent
 claims, joining the exact frozen presentation without duplicating prose in
@@ -794,7 +794,7 @@ accepted terminal state, transient retry scheduling, permanent dead letter,
 cancellation, terminal-time notification expiry, and old-410/new-token
 revision safety.
 
-- [ ] **Step 6: Implement `SQLiteNotificationOutbox`.**
+- [x] **Step 6: Implement `SQLiteNotificationOutbox`.**
 
 Claim in one short SQLite transaction and join the immutable event presentation
 into `ClaimedPushDelivery`. Send outside it. Store attempts exactly once per
@@ -802,7 +802,7 @@ lease and use an injected retry policy with equal-jitter backoff capped at 900
 seconds. No outbox method may touch ingest, XP, Energy, workout history, or
 presentation content.
 
-- [ ] **Step 7: Verify and commit.**
+- [x] **Step 7: Verify and commit.**
 
 ```sh
 swift test --filter SQLiteGameEventStoreTests
