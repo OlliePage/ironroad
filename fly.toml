@@ -33,5 +33,5 @@ kill_timeout = 300
 # SQLite has one writer on one persistent volume. Do not scale this service
 # horizontally while it uses this storage backend.
 [[mounts]]
-  source = "fitness_xp_data"
+  source = "ironroad_data"
   destination = "/data"

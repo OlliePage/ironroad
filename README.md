@@ -225,7 +225,7 @@ listener. Create the volume once, set the five required values as deployment
 secrets, and deploy:
 
 ```sh
-fly volumes create fitness_xp_data --size 1 --region lhr
+fly volumes create ironroad_data --size 1 --region lhr
 fly secrets set HEVY_API_KEY=… HEVY_WEBHOOK_SECRET='Bearer …' \
   READ_API_KEY=… APP_WRITE_API_KEY=… BODY_MASS_KG=…
 fly deploy
@@ -233,7 +233,7 @@ fly deploy
 
 The current production deployment is `https://ironroad.fly.dev`: app
 `ironroad` in `lhr`, configured for one always-on `shared-cpu-1x` 256 MB
-machine, and an encrypted 1 GB `fitness_xp_data` volume mounted at `/data`. Its health check is
+machine, and an encrypted 1 GB `ironroad_data` volume mounted at `/data`. Its health check is
 passing, unauthenticated skill reads return 401, the authenticated per-skill
 ledger is live, and posting a real Hevy workout to the production webhook moved
 `totalLevel` from 15 to 96.

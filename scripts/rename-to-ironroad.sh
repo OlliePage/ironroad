@@ -67,6 +67,7 @@ git ls-files -z | while IFS= read -r -d '' file; do
         -e 's/FitnessXP/Ironroad/g' \
         -e 's/FITNESSXP/IRONROAD/g' \
         -e 's/FITNESS_XP/IRONROAD/g' \
+        -e 's/fitness_xp/ironroad/g' \
         -e 's/fitness-xp/ironroad/g' \
         -e 's/fitnessxp/ironroad/g' \
         "$file"
@@ -127,6 +128,7 @@ echo "Residual references to the old names, excluding the files that keep them"
 echo "deliberately and anything generated or user-local:"
 residual=$(grep -ril "fitnessxp\|fitness-xp\|fitscape\|fitness xp" . \
     --exclude-dir=.git \
+    --exclude=.git \
     --exclude-dir=.build \
     --exclude-dir=.swiftpm \
     --exclude-dir='*.xcodeproj' \

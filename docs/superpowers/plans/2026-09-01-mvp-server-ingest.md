@@ -10,7 +10,7 @@
 
 > **Execution status (2026-09-01):** Implemented and deployed at
 > `https://ironroad.fly.dev` as Fly app `ironroad` in `lhr`: one always-on
-> `shared-cpu-1x` 256 MB machine and an encrypted 1 GB `fitness_xp_data` volume
+> `shared-cpu-1x` 256 MB machine and an encrypted 1 GB `ironroad_data` volume
 > mounted at `/data`. Health checks pass, unauthenticated `/skills` returns 401,
 > and a real Hevy workout posted to the production webhook moved `totalLevel`
 > from 15 to 96. The remaining external step is registering
@@ -2683,7 +2683,7 @@ kill_timeout = 300
 
 # One writer, one volume. SQLite does not tolerate two machines on one file.
 [[mounts]]
-  source = "fitness_xp_data"
+  source = "ironroad_data"
   destination = "/data"
 ```
 
@@ -2691,7 +2691,7 @@ kill_timeout = 300
 
 ```bash
 fly launch --no-deploy --name ironroad
-fly volumes create fitness_xp_data --size 1 --region lhr
+fly volumes create ironroad_data --size 1 --region lhr
 fly secrets set \
   HEVY_API_KEY='…' \
   HEVY_WEBHOOK_SECRET='Bearer …' \
