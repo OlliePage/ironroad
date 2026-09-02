@@ -283,20 +283,20 @@ struct WorldMapRegionTests {
         let expected = WorldMapRegion(
             id: "lowlands",
             name: "The Lowlands",
-            contentSize: MapSize(width: 1_024, height: 3_072),
+            contentSize: MapSize(width: 1_024, height: 1_536),
             nodes: [
-                node("gate", .waypoint, leg: 0, x: 512, y: 2_880),
-                node("banner", .waypoint, leg: 1, x: 512, y: 2_640),
-                node("hearth", .campfire, leg: 2, x: 486, y: 2_390),
-                node("pedlar", .merchant, leg: 3, x: 548, y: 2_140),
-                node("crossing", .waypoint, leg: 4, x: 512, y: 1_900),
-                node("cache", .treasure, leg: 5, x: 470, y: 1_660),
-                node("cairn", .event, leg: 6, x: 524, y: 1_410),
-                node("scarp", .waypoint, leg: 7, x: 512, y: 1_160),
-                node("moor", .waypoint, leg: 8, x: 500, y: 900),
-                node("shallows", .campfire, leg: 9, x: 512, y: 660),
-                node("causeway", .waypoint, leg: 10, x: 512, y: 420),
-                node("anvil", .boss, leg: 11, x: 512, y: 190)
+                node("gate", .waypoint, leg: 0, x: 512, y: 1_440),
+                node("banner", .waypoint, leg: 1, x: 512, y: 1_320),
+                node("hearth", .campfire, leg: 2, x: 486, y: 1_195),
+                node("pedlar", .merchant, leg: 3, x: 548, y: 1_070),
+                node("crossing", .waypoint, leg: 4, x: 512, y: 950),
+                node("cache", .treasure, leg: 5, x: 470, y: 830),
+                node("cairn", .event, leg: 6, x: 524, y: 705),
+                node("scarp", .waypoint, leg: 7, x: 512, y: 580),
+                node("moor", .waypoint, leg: 8, x: 500, y: 450),
+                node("shallows", .campfire, leg: 9, x: 512, y: 330),
+                node("causeway", .waypoint, leg: 10, x: 512, y: 210),
+                node("anvil", .boss, leg: 11, x: 512, y: 95)
             ]
         )
 

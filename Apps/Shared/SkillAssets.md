@@ -61,6 +61,7 @@ resolve the artwork from the shared catalogue.
 
 | Destination | Asset name |
 | --- | --- |
+| Map | `NavMap` |
 | Skills | `NavSkills` |
 | Quests | `NavQuests` |
 | Inventory | `NavInventory` |
@@ -68,6 +69,20 @@ resolve the artwork from the shared catalogue.
 | Home | `NavHome` |
 | Adventure Log | `NavLog` |
 | Settings | `NavSettings` |
+
+## World map artwork
+
+`SkillAssets.xcassets/WorldMap` holds the region plate and the avatar sprite for
+the map shell. Sources are in `design/world/`; see that folder's README for what
+each plate establishes and its known problems.
+
+| Asset | Source | Notes |
+| --- | --- | --- |
+| `WorldMapRegion01` | `design/world/act-map-tall-source.png` | The unchanged 1024 × 1536 Lowlands plate. Node positions in `WorldMapRegion.lowlands` are measured against this image and must be re-measured if it is replaced. |
+| `WorldMapAvatar` | `design/world/avatar-gear-tiers-source.png`, leftmost figure | Tier 1 only, isolated using built-in image editing. The asset has genuine alpha and includes no other gear tiers; those arrive with the equipment phase. |
+
+Both are drawn with `.interpolation(.none)` and `.antialiased(false)`. Any
+smoothing destroys the pixel grid.
 
 ## Recovery artwork
 

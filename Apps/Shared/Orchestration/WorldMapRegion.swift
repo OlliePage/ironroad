@@ -148,79 +148,79 @@ public extension WorldMapRegion {
     static let lowlands = WorldMapRegion(
         id: "lowlands",
         name: "The Lowlands",
-        contentSize: MapSize(width: 1_024, height: 3_072),
+        contentSize: MapSize(width: 1_024, height: 1_536),
         nodes: [
             WorldMapNode(
                 id: "gate",
                 kind: .waypoint,
                 legIndex: 0,
-                position: MapPoint(x: 512, y: 2_880)
+                position: MapPoint(x: 512, y: 1_440)
             ),
             WorldMapNode(
                 id: "banner",
                 kind: .waypoint,
                 legIndex: 1,
-                position: MapPoint(x: 512, y: 2_640)
+                position: MapPoint(x: 512, y: 1_320)
             ),
             WorldMapNode(
                 id: "hearth",
                 kind: .campfire,
                 legIndex: 2,
-                position: MapPoint(x: 486, y: 2_390)
+                position: MapPoint(x: 486, y: 1_195)
             ),
             WorldMapNode(
                 id: "pedlar",
                 kind: .merchant,
                 legIndex: 3,
-                position: MapPoint(x: 548, y: 2_140)
+                position: MapPoint(x: 548, y: 1_070)
             ),
             WorldMapNode(
                 id: "crossing",
                 kind: .waypoint,
                 legIndex: 4,
-                position: MapPoint(x: 512, y: 1_900)
+                position: MapPoint(x: 512, y: 950)
             ),
             WorldMapNode(
                 id: "cache",
                 kind: .treasure,
                 legIndex: 5,
-                position: MapPoint(x: 470, y: 1_660)
+                position: MapPoint(x: 470, y: 830)
             ),
             WorldMapNode(
                 id: "cairn",
                 kind: .event,
                 legIndex: 6,
-                position: MapPoint(x: 524, y: 1_410)
+                position: MapPoint(x: 524, y: 705)
             ),
             WorldMapNode(
                 id: "scarp",
                 kind: .waypoint,
                 legIndex: 7,
-                position: MapPoint(x: 512, y: 1_160)
+                position: MapPoint(x: 512, y: 580)
             ),
             WorldMapNode(
                 id: "moor",
                 kind: .waypoint,
                 legIndex: 8,
-                position: MapPoint(x: 500, y: 900)
+                position: MapPoint(x: 500, y: 450)
             ),
             WorldMapNode(
                 id: "shallows",
                 kind: .campfire,
                 legIndex: 9,
-                position: MapPoint(x: 512, y: 660)
+                position: MapPoint(x: 512, y: 330)
             ),
             WorldMapNode(
                 id: "causeway",
                 kind: .waypoint,
                 legIndex: 10,
-                position: MapPoint(x: 512, y: 420)
+                position: MapPoint(x: 512, y: 210)
             ),
             WorldMapNode(
                 id: "anvil",
                 kind: .boss,
                 legIndex: 11,
-                position: MapPoint(x: 512, y: 190)
+                position: MapPoint(x: 512, y: 95)
             )
         ]
     )
