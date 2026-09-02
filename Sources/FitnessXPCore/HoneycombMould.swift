@@ -1,0 +1,187 @@
+/// Platform-neutral geometry for the Watch launcher's regular point-top
+/// honeycomb. Keeping the mould here makes its equal-edge and slotting
+/// invariants executable rather than relying on a hand-tuned SwiftUI path.
+public enum HoneycombMould {
+    public struct Point: Sendable, Equatable {
+        public let x: Double
+        public let y: Double
+
+        public init(x: Double, y: Double) {
+            self.x = x
+            self.y = y
+        }
+    }
+
+    public enum FaceDirection: CaseIterable, Sendable {
+        case trailing
+        case bottomTrailing
+        case bottomLeading
+        case leading
+        case topLeading
+        case topTrailing
+    }
+
+    public static let rootThree = 3.0.squareRoot()
+
+    /// A regular point-top hexagon is `sqrt(3):2`, width to height.
+    public static func height(forWidth width: Double) -> Double {
+        precondition(width.isFinite && width >= 0)
+        return 2 * width / rootThree
+    }
+
+    /// Clockwise vertices around the origin, beginning at the top point.
+    public static func vertices(forWidth width: Double) -> [Point] {
+        precondition(width.isFinite && width >= 0)
+        let apothem = width / 2
+        let radius = width / rootThree
+        return [
+            Point(x: 0, y: -radius),
+            Point(x: apothem, y: -radius / 2),
+            Point(x: apothem, y: radius / 2),
+            Point(x: 0, y: radius),
+            Point(x: -apothem, y: radius / 2),
+            Point(x: -apothem, y: -radius / 2)
+        ]
+    }
+
+    /// Unit outward normal for one of the six faces in screen coordinates.
+    public static func normal(for direction: FaceDirection) -> Point {
+        switch direction {
+        case .trailing:
+            Point(x: 1, y: 0)
+        case .bottomTrailing:
+            Point(x: 0.5, y: rootThree / 2)
+        case .bottomLeading:
+            Point(x: -0.5, y: rootThree / 2)
+        case .leading:
+            Point(x: -1, y: 0)
+        case .topLeading:
+            Point(x: -0.5, y: -rootThree / 2)
+        case .topTrailing:
+            Point(x: 0.5, y: -rootThree / 2)
+        }
+    }
+
+    /// Offset from one tile to a face-adjacent tile. A regular hexagon's
+    /// apothem is half its width, so this puts the two parallel faces exactly
+    /// `gap` points apart. Equal widths make the complete faces coincide.
+    public static func neighbourOffset(
+        centreWidth: Double,
+        satelliteWidth: Double,
+        gap: Double,
+        direction: FaceDirection
+    ) -> Point {
+        precondition(centreWidth.isFinite && centreWidth >= 0)
+        precondition(satelliteWidth.isFinite && satelliteWidth >= 0)
+        precondition(gap.isFinite && gap >= 0)
+        let distance = (centreWidth + satelliteWidth) / 2 + gap
+        let normal = normal(for: direction)
+        return Point(x: normal.x * distance, y: normal.y * distance)
+    }
+}
+
+/// The responsive dimensions consumed directly by the Watch launcher.
+public struct WatchHoneycombMetrics: Sendable, Equatable {
+    public let canvasWidth: Double
+    public let canvasHeight: Double
+    public let tileWidth: Double
+    public let tileHeight: Double
+    public let satelliteWidth: Double
+    public let satelliteHeight: Double
+    public let centreWidth: Double
+    public let centreHeight: Double
+    public let gap: Double
+    public let viewportWidth: Double
+    public let viewportHeight: Double
+    public let viewportTop: Double
+    public let clusterWidth: Double
+    public let clusterHeight: Double
+    public let contentWidth: Double
+    public let contentHeight: Double
+    public let centreX: Double
+    public let centreY: Double
+    public let statusHeight: Double
+    public let statusBottomInset: Double
+    public let statusTop: Double
+
+    public init(canvasWidth: Double, canvasHeight: Double) {
+        guard canvasWidth.isFinite, canvasWidth > 0,
+              canvasHeight.isFinite, canvasHeight > 0
+        else {
+            self.canvasWidth = 0
+            self.canvasHeight = 0
+            tileWidth = 0
+            tileHeight = 0
+            satelliteWidth = 0
+            satelliteHeight = 0
+            centreWidth = 0
+            centreHeight = 0
+            gap = 0
+            viewportWidth = 0
+            viewportHeight = 0
+            viewportTop = 0
+            clusterWidth = 0
+            clusterHeight = 0
+            contentWidth = 0
+            contentHeight = 0
+            centreX = 0
+            centreY = 0
+            statusHeight = 0
+            statusBottomInset = 0
+            statusTop = 0
+            return
+        }
+        self.canvasWidth = canvasWidth
+        self.canvasHeight = canvasHeight
+        let sizeProgress = min(1, max(0, (canvasWidth - 162) / 46))
+        tileWidth = min(78, max(61, canvasWidth * 0.375))
+        tileHeight = HoneycombMould.height(forWidth: tileWidth)
+        satelliteWidth = tileWidth
+        satelliteHeight = tileHeight
+        centreWidth = tileWidth
+        centreHeight = tileHeight
+
+        // The paths share their complete face. Their inward strokes remain on
+        // their own side of that seam, producing a clear boundary without a
+        // background wedge between cells.
+        gap = 0
+
+        statusHeight = 22 + 6 * sizeProgress
+        statusBottomInset = 4 + sizeProgress
+        statusTop = canvasHeight - statusBottomInset - statusHeight
+        viewportWidth = canvasWidth
+        viewportTop = 24 + 5 * sizeProgress
+        viewportHeight = max(0, statusTop - viewportTop - 2)
+
+        let neighbourDistance = tileWidth + gap
+        clusterWidth = 2 * neighbourDistance + tileWidth
+        clusterHeight = HoneycombMould.rootThree * neighbourDistance
+            + tileHeight
+
+        // Padding lets every outer tile's centre reach the viewport centre,
+        // matching the free thumb-panning behaviour of Apple's app grid.
+        let horizontalPanInset = max(
+            4,
+            viewportWidth / 2 - tileWidth / 2
+        )
+        let verticalPanInset = max(
+            4,
+            viewportHeight / 2 - tileHeight / 2
+        )
+        contentWidth = clusterWidth + 2 * horizontalPanInset
+        contentHeight = clusterHeight + 2 * verticalPanInset
+        centreX = contentWidth / 2
+        centreY = contentHeight / 2
+    }
+
+    public func offset(
+        for direction: HoneycombMould.FaceDirection
+    ) -> HoneycombMould.Point {
+        HoneycombMould.neighbourOffset(
+            centreWidth: tileWidth,
+            satelliteWidth: tileWidth,
+            gap: gap,
+            direction: direction
+        )
+    }
+}

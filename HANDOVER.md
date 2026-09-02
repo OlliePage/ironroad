@@ -247,14 +247,32 @@ luck state should be invented client-side. When drops are built, their roll and
 all scoring effects must be authoritative and idempotent on the server before
 these views render them as active.
 
-The Watch home screen uses the requested circular/ring menu for Inventory,
-Quests, Skills and Adventure Log. The newly supplied
-`design/research/watch-interface.png` is the primary visual reference for that
-menu's eventual avatar-and-total-level centre, notification badges and compact
-status strip; it is concept art rather than a claim that those progression
-systems are implemented. Both Adventure Logs drill from workout to exercise to
-set to the exact skill XP captured during ingest; the current production
-workout predates that trace and therefore remains summary-only.
+The Watch launcher uses one thumb-pannable 2–3–2 honeycomb rather than
+horizontal paging: Inventory, Quests, Skills, Adventure Log, Equipment and
+Settings surround the avatar-and-total-level Home cell. All seven cells use the
+same 61-point (40 mm) or 78-point (46 mm) regular point-top hexagon. The title
+and status strip remain fixed while every outer cell can be panned to the
+viewport centre. A named Home scroll anchor is reapplied when the launcher
+appears, becomes active or completes its initial zero-size layout pass.
+
+`HoneycombMould` fixes the regular `sqrt(3):2` bounding ratio and places
+neighbours one tile width apart on exact face normals. This creates twelve
+complete shared seams—six centre-to-ring and six ring-to-ring—with no wedge
+between mismatched edge lengths. Its tests cover equal cell dimensions, equal
+edges, both endpoints of all twelve joins, deliberate viewport overflow, pan
+reachability and the transient zero-size layout pass. Exact hexagonal hit
+regions remain at least 44 points across.
+
+The centre includes a real overall-level completion rail and opens a
+Watch-sized version of the iPhone Home projection. Launcher badges remain
+truthful previews: unavailable systems show a lock, Skills and Adventure Log
+show loaded counts, and Settings shows connection state. The fixed status strip
+shows Fitness level, total XP, the loaded recent-workout count and connection
+state. `design/research/watch-interface.png` is the visual reference for the
+dark bronze treatment, but its combat-style figures remain concept art rather
+than claims that those systems exist. Both Adventure Logs drill from workout to
+exercise to set to the exact skill XP captured during ingest; the current
+production workout predates that trace and therefore remains summary-only.
 
 **Settings is intentionally escapable.** It edits a local draft, offers Cancel,
 allows swipe dismissal, and applies Done only after HTTPS/key validation and a

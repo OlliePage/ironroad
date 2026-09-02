@@ -55,7 +55,9 @@ than guessing at or redrawing the artist's pixels.
 prepared from the navigation concept in `design/research/navigation_bar.png`.
 They retain the concept's full-colour pixel art; selection colour, chamfered
 button surface, text, and connection-status light remain native SwiftUI so the
-same artwork can be used at both top- and bottom-bar sizes.
+same artwork can be used at both top- and bottom-bar sizes. Each navigation
+asset includes 2x and 3x renditions so watchOS and Retina iPhone targets both
+resolve the artwork from the shared catalogue.
 
 | Destination | Asset name |
 | --- | --- |
