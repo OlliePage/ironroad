@@ -1,6 +1,31 @@
 # Ironroad — spec
 
-A personal iOS + watchOS app that turns logged training into RuneScape-style skill levels. Single user (me), no accounts, no sharing.
+An iOS + watchOS app that turns logged training into RuneScape-style skill levels.
+
+**Serves one person today.** There are no accounts, no authentication and no
+sharing, and none are planned as a feature. But the possibility of friends
+trying it is now real enough that rows, stores and routes are being scoped by a
+user identity so that adding accounts later is a change to one resolver rather
+than a rewrite of the persistence layer. See
+`docs/superpowers/plans/2026-09-02-multi-user-seams.md`, which is explicit that
+building the accounts themselves is a non-goal until a product design exists.
+
+## Related documents and precedence
+
+This file is the authority on **mechanics, formulas and constants**. The Claude
+Design bundle in `design/` is the authority on **appearance**. Where they
+disagree, the spec wins on behaviour and the design wins on appearance.
+
+Two product design documents extend this spec and, where they contradict it,
+supersede it. Both say so explicitly and record what they changed and why:
+
+| Document | Extends |
+|---|---|
+| `docs/product/2026-09-02-energy-and-sleep-recovery.md` | The Energy resource, sleep restoration, and the pre-workout multiplier applied to completed-workout XP. Approved and implemented. |
+| `docs/product/2026-09-02-world-map-and-journey-progression.md` | The world map, Move Points, bosses, death, combat statistics and skill-gated shortcuts. **Proposed, not binding.** |
+
+Sections below that those documents amend carry a note saying so. Nothing here
+has been silently overwritten.
 
 ## Data sources
 
@@ -65,6 +90,15 @@ The 2.5 exponent is what stops light-weight farming: a set at 90% of max pays ro
 **Failure sets** get a 1.15× multiplier.
 
 Session XP for a muscle group is the sum of its attributed set XP.
+
+> **One multiplier is applied after this, and it is shipped.** The Energy
+> balance immediately before the workout's `startedAt` finalises its base XP:
+> exactly `100` is Fresh legs `1.10x`, `30...99` is Normal `1.00x`, `10...29` is
+> Low Energy `0.75x`, and `0...9` is Exhausted `0.25x`. Missing, stale or
+> incomplete evidence finalises at the neutral `1.00x` and can never produce a
+> penalty. `docs/product/2026-09-02-energy-and-sleep-recovery.md` is binding on
+> those tiers and on the two-phase finalisation protocol that makes them exactly
+> once.
 
 ## Cardio XP (MyZone bands)
 
@@ -170,6 +204,14 @@ For running, substitute speed in m/s. Track it as a trend line, not a level: it 
 
 Rest days cost nothing but earn nothing. No XP for recovery — that gamifies not training.
 
+> **Still true, and now visible.** Rest earns no XP and never will. But it is no
+> longer mechanically invisible: Energy restores over rest and sleep, and the
+> world map proposal makes campfires both a node you land on and the point you
+> respawn at after dying to a boss. Rest therefore becomes strategically
+> valuable without a single point of XP being awarded for it, and without any
+> surface mentioning recovery. That is the only way this product should ever say
+> something about resting.
+
 ## Atrophy
 
 Unlike RuneScape, levels fall. Standing still requires work, which is the whole point.
@@ -268,6 +310,22 @@ Example Easy: log a swim, a row and a paddle. Example Elite: row 2k under 7:30.
 ### Rewards
 
 Cosmetic only. Tile frames, log completion percentages, a skill-grid border at 100% of a diary. No permanent XP multipliers — they compound, and they'd wreck a calibration you haven't done yet.
+
+> **Amended.** This line is no longer wholly true and the exception is
+> deliberate. The Ironbound Barbell, the first equipment item, grants **+5%
+> Chest XP** on barbell chest exercises while equipped. That is a permanent
+> multiplier, it is shipped, and it is applied to the immutable per-set trace
+> before the Energy multiplier so every total still reconciles.
+>
+> The prohibition's reasoning still holds — multipliers compound and calibration
+> has not been done — so the rule going forward is that equipment XP boosts stay
+> small, single-skill and few, and every new one is a deliberate decision rather
+> than a category that has been opened.
+>
+> `docs/product/2026-09-02-world-map-and-journey-progression.md` proposes
+> separating this into three formally distinct stats — appearance, boss damage
+> and XP boost — so that an item can be desirable without touching the XP
+> ledger at all. If that lands, this exception stops growing.
 
 No consecutive-day streaks. A streak mechanic is an anti-rest-day mechanic, and it contradicts the decay design, which already handles "keep showing up" properly.
 
@@ -445,6 +503,26 @@ future HealthKit-sourced XP follows the same pattern: compute on-device, retain
 raw Health data on-device, and submit an idempotent derived award to the server.
 
 **No coaching.** The app reports; it does not tell you what to train. Out of scope for now.
+
+> **Narrowed, deliberately.** The original position was that no mechanic should
+> ever single out a particular skill. The world map design breaks that on
+> purpose in two places: skill-gated shortcuts make a specific level open a
+> specific route, and combat statistics make some skills raise your max hit and
+> others lower your chance of dying.
+>
+> The boundary that remains absolute is narrower and firmer: **the app never
+> issues an instruction.** It may build a world in which a level is useful. It
+> may never tell you to go and get one. No surface — locked-gate copy, node
+> description, boss flavour text, commitment screen or death message — names a
+> skill, muscle group, modality or session for you to perform.
+>
+> The distinction that keeps this honest is direction. *Retrospective* influence,
+> where what you have already trained changes what is available to you, is
+> allowed and is what the collection log and strength standards already do.
+> *Prospective* influence, where the app pays differently for different training
+> to steer tomorrow's session, is not. Route affinity, boss weaknesses and a
+> cardio bonus on Move Points were all designed and then rejected on exactly
+> that test; the rejections are recorded in the world map document.
 
 **Fail loudly.** If the Hevy API is down or the key has expired, the app throws an error. Silent failure means levels quietly stop moving and you don't notice for a fortnight.
 
