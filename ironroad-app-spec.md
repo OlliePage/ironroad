@@ -78,23 +78,38 @@ I = weight / e1RM_best
 XP for a working set:
 
 ```
-P     = 1 + (skillLevel / 99)
+P     = 1 + 4 × (skillLevel / 99)²
 setXP = reps × 100 × I^2.5 × P
 ```
 
 The 2.5 exponent is what stops light-weight farming: a set at 90% of max pays roughly 5.6× per rep what a set at 50% pays. Adjust the exponent if it feels too punishing in practice — 2.0 is gentler, 3.0 is brutal.
 
 `P` scales set XP by the level of the skill receiving it: 1.0 at level 1, 2.0 at
-level 99. It exists because session XP is otherwise scale-free — `I` is relative
-to your own best, so a hard session pays about the same at level 40 and level 90
-— while the level curve is exponential. Without `P`, level 94 to 95 costs 83
-sessions and a maxed skill is a six-year project. See *The late-game wall* under
-Rewards for the full argument and the numbers.
+level 50, 5.0 at level 99. It exists because session XP is otherwise scale-free
+— `I` is relative to your own best, so a hard session pays about the same at
+level 40 and level 90 — while the level curve is exponential.
+
+**The shape is quadratic on purpose.** A linear `P` cannot serve both ends of
+the curve: enough help at level 95 means far too much at level 50, and enough at
+level 50 leaves the late game a wall. A quadratic is nearly flat early and rises
+steeply late, which is where the problem is. Measured per muscle group, trained
+twice a week:
+
+| | Level 70 reached | 94 → 95 | 98 → 99 |
+|---|---:|---:|---:|
+| No `P` | 2.13 yr | 2.39 yr | 3.55 yr |
+| Linear, `1 + L/99` | 1.35 yr | 1.22 yr | 1.78 yr |
+| **Quadratic, `1 + 4(L/99)²`** | **0.90 yr** | **0.52 yr** | **0.72 yr** |
+
+The quadratic is the only one that hits this spec's own calibration target of
+reaching level 70 in about a year while also making a late level cost months
+rather than years. The `4` is the constant to tune; the shape is not.
 
 `P` is evaluated at ingest against the level at that moment and written once, so
-XP remains appended and never recomputed. `k` is the one constant to tune here;
-at `k = 1` a maxed skill is roughly a three-year project at four sessions a
-week.
+XP remains appended and never recomputed.
+
+The property worth preserving survives: measured in elapsed time rather than XP,
+level 92 still lands 57% of the way to 99. The late game is still the hard part.
 
 **Warm-up sets** score at a fixed `I = 0.5`, capped at 3 warm-up sets per exercise per session. Enough that warming up is never a cost, not enough to farm.
 
@@ -212,7 +227,19 @@ For running, substitute speed in m/s. Track it as a trend line, not a level: it 
 ## Bonus XP events
 
 - **Comeback bonus.** First session back after 7+ days of no training: 2× XP. Kills the "streak's broken, why bother" spiral.
-- **Neglect bonus.** Any muscle group more than 10 levels below your lifting average earns 1.5× until it closes the gap.
+- **Neglect bonus.** Any muscle group more than 10 levels below your lifting
+  average earns at the `P` of that average rather than its own, until it closes
+  the gap.
+
+  This replaces a flat 1.5×, which `P` broke outright. Under a quadratic `P` a
+  skill at level 40 earns 2.6× slower than one at 90, so a flat 1.5× left it at
+  a net 0.58× — still falling further behind, which is the exact opposite of the
+  bonus's purpose. Borrowing the average's `P` self-scales with the size of the
+  gap: 2.60× catch-up at a 50-level deficit, 1.77× at 30, 3.43× at 65.
+
+  It is also the more honest mechanic. Your body is systemically trained; the
+  lagging muscle is the only thing that has not caught up, which is the same
+  reasoning behind muscle memory paying 2× toward levels you have held before.
 - **Bonus weekend.** Random, roughly monthly, 1.5× on everything for 48 hours. Announced Friday via notification.
 
 Rest days cost nothing but earn nothing. No XP for recovery — that gamifies not training.
@@ -347,32 +374,33 @@ In RuneScape it is not. Normal logs are 25 XP, yews 175, magic logs 250 — a
 how the curve is beaten. RS3's skilling outfits add roughly 5% on top and are
 garnish.
 
-Without an equivalent, the arithmetic is this, at a realistic 10,000 XP per
-session and four sessions a week:
+**Measure this per muscle group, not per session.** A level belongs to one
+skill, and a whole session's 8-10k XP is split across every muscle group it
+touched. A realistic figure for one muscle group on a day it is trained is five
+working sets near 85%, which is `5 × 10 × 100 × 0.85^2.5 ≈ 3,330 XP`, and a
+given group is trained about twice a week.
 
-| Level | XP to next | Sessions | Elapsed |
-|---:|---:|---:|---|
-| 50 | 10,612 | 1 | days |
-| 70 | 76,818 | 8 | 2 weeks |
-| 90 | 556,499 | 56 | 14 weeks |
-| 94 | 826,944 | 83 | **21 weeks** |
-| 98 | 1,228,825 | 123 | **31 weeks** |
+On that basis, without any correction:
 
-94 to 99 is **509 sessions, two and a half years**. A single level costing five
-months is not an achievement, it is a dead number.
+| Level | XP to next | Years for that one level |
+|---:|---:|---:|
+| 50 | 10,612 | 0.03 |
+| 70 | 76,818 | 0.22 |
+| 85 | 339,198 | 0.98 |
+| 90 | 556,499 | **1.61** |
+| 94 | 826,944 | **2.39** |
+| 98 | 1,228,825 | **3.55** |
 
-A flat multiplier does not fix this, and it is worth being precise about why. A
-constant factor shifts an exponential sideways without changing its shape:
+A single level costing two to three years is not an achievement, it is a dead
+number. And the spec's own calibration target — a well-trained muscle group
+reaching level 70 in about a year — is missed by **2.13×** before any of this,
+so the correction below repairs a target that was already broken rather than
+inventing a new one.
 
-```text
-94 -> 99, unbuffed        509 sessions   2.4 years
-          +10%            463 sessions   2.2 years   (saves 0.2 years)
-          +50%            339 sessions   1.6 years
-          one year needs  2.4x
-```
-
-A +10% item saves six weeks out of two and a half years. Copying RS3's garnish
-without RuneScape's mechanism buys nothing.
+A flat multiplier cannot fix this, and it is worth being precise about why. A
+constant factor shifts an exponential sideways without changing its shape: a
++10% item turns 2.39 years into 2.17. Copying RS3's ~5% skilling outfits without
+RuneScape's tenfold content scaling buys six weeks out of two and a half years.
 
 ### Level-scaled set XP
 
@@ -381,26 +409,42 @@ without RuneScape's mechanism buys nothing.
 Apply one multiplier to set XP, scaled by the level of the skill receiving it:
 
 ```text
-P     = 1 + (skillLevel / 99)
+P     = 1 + 4 × (skillLevel / 99)²
 setXP = reps × 100 × I^2.5 × P
 ```
 
-`P` is 1.0 at level 1 and 2.0 at level 99. It is evaluated at ingest against the
-level at that moment and written once, so XP remains appended and never
-recomputed.
+`P` is 1.0 at level 1, 2.0 at level 50 and 5.0 at level 99. It is evaluated at
+ingest against the level at that moment and written once, so XP remains appended
+and never recomputed.
 
-What that produces:
+Years for one level, per muscle group trained twice a week:
 
-| | Unbuffed | With `P` |
-|---|---:|---:|
-| 70 → 71 | 8 sessions | 4 sessions |
-| 94 → 95 | 83 sessions (21 wk) | 42 sessions (11 wk) |
-| 94 → 99 | 509 sessions (2.4 yr) | 258 sessions (1.2 yr) |
-| 1 → 99 | 1,303 sessions (6.3 yr) | 691 sessions (3.3 yr) |
+| Level | Without `P` | With `P` |
+|---:|---:|---:|
+| 70 | 0.22 | 0.07 |
+| 85 | 0.98 | 0.25 |
+| 90 | 1.61 | 0.37 |
+| 94 | 2.39 | **0.52** |
+| 98 | 3.55 | **0.72** |
 
-A maxed skill becomes a three-year project rather than a six-year one, and the
-curve keeps its shape — 92 is still halfway, and the late game is still the
-hardest part of it.
+And the calibration target is restored: level 70 arrives at **0.90 years**
+against the spec's stated "about a year", where without `P` it took 2.13.
+
+**Why quadratic and not linear.** A linear `P` cannot serve both ends of the
+curve. Tuned to fix the late game it inflates the early game; tuned for the
+early game it leaves 94 → 95 at 1.22 years. A quadratic is nearly flat at low
+levels and rises steeply where the wall actually is:
+
+| Shape | `P` at 50 | `P` at 99 | Level 70 | 94 → 95 |
+|---|---:|---:|---:|---:|
+| Linear `1 + L/99` | 1.51 | 2.00 | 1.35 yr | 1.22 yr |
+| Linear `1 + 3L/99` | 2.52 | 4.00 | 0.78 yr | 0.62 yr |
+| **Quadratic `1 + 4(L/99)²`** | 2.02 | 5.00 | **0.90 yr** | **0.52 yr** |
+
+The `4` is the constant to tune. The shape is not.
+
+**The property worth keeping survives.** Measured in elapsed time rather than
+XP, level 92 lands 57% of the way to 99. Still past halfway, still the hard part.
 
 **Why level rather than lift progress.** An earlier version of this proposal
 scaled on `currentPeak / firstPeak` for each exercise, on the reasoning that a
@@ -423,8 +467,8 @@ pushes the other way. Watch it rather than pre-emptively correcting it.
 **Binding.** The percentages remain open to calibration; the mechanism does not.
 
 Lamps originally paid a multiple of the session that dropped them. That breaks
-exactly where it is most needed: at level 94 a session is about 19,500 XP and a
-level costs 826,944, so a session-sized lamp is **2% of a level** — confetti.
+exactly where it is most needed: at level 94 one muscle group earns about 12,000 XP in a session and a
+level costs 826,944, so a session-sized lamp is **1.5% of a level** — confetti.
 RuneScape has the same problem with fixed-XP quest rewards and it is not a
 property worth inheriting.
 
@@ -438,20 +482,20 @@ This is the same device the cardio section already uses to reconcile the MEP and
 MET-minute paths, and for the same reason: neither measure is right across the
 whole range.
 
-The percentage path only overtakes the session path at about **level 79**. Below
+The percentage path only overtakes the session path at about **level 74**. Below
 that, levels are cheap and a percentage of one is negligible, so a low-level
 lamp keeps paying what it always did. Above it, the percentage takes over and the
 lamp stays meaningful for life.
 
-| Grade | % of next level | Rarity | Sessions saved at 94 | at 98 |
+| Grade | % of next level | Rarity | Sessions of that skill saved at 94 | at 98 |
 |---|---:|---|---:|---:|
-| Lesser | 2% | common | 0.8 | 1.2 |
-| Standard | 5% | uncommon | 2.1 | 3.1 |
-| Greater | 10% | rare | 4.2 | 6.2 |
-| Radiant | 25% | ultra rare | 10.6 | 15.4 |
+| Lesser | 2% | common | 1.1 | 1.5 |
+| Standard | 5% | uncommon | 2.7 | 3.8 |
+| Greater | 10% | rare | 5.4 | 7.5 |
+| Radiant | 25% | ultra rare | 13.5 | 18.8 |
 
 The top grade is deliberately above the 10% ceiling first considered. At 10% a
-lamp saves four sessions at level 94, which is pleasant but forgettable. At 25%
+lamp saves five sessions at level 94, which is pleasant but forgettable. At 25%
 it is nearly three weeks of training arriving at once, which is an event — and an
 event is what an ultra-rare drop should be.
 

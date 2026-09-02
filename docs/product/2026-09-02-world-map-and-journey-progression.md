@@ -65,6 +65,11 @@ training life, while the grid slows to a crawl by design. The map is the number
 that still moves at level 85. This is the strongest argument for the feature and
 it costs nothing to obtain: it falls out of a formula already shipped.
 
+That property now has to be defended rather than assumed. The spec has since
+made `P` binding, which deliberately breaks scale-freeness for XP in order to
+make the late game playable. Move Points are computed before `P` precisely so
+the map keeps the property that XP has given up.
+
 **It creates a reason to open the app after training.** Banked Move Points wait
 to be spent. This is the same instinct the spec already expresses in "drops are
 opened, not revealed" — the reward is held until the user comes to collect it.
@@ -132,11 +137,23 @@ confused with `RecoveryEnergy` or with HealthKit's move ring.
 ### Move Points
 
 ```text
-movePoints = round( sessionXP / 1,000 )
+movePoints = round( baseSessionXP / 1,000 )
 ```
 
-Session XP is the workout's finalised XP, after the Energy multiplier, so Fresh
-Legs and Exhausted flow through to movement without a separate rule.
+`baseSessionXP` is `reps × 100 × I^2.5` summed over the session, **before the
+level multiplier `P`**, and after the Energy multiplier — so Fresh Legs and
+Exhausted flow through to movement without a separate rule.
+
+**Excluding `P` is load-bearing, not an implementation detail.** The spec's
+binding `P = 1 + 4(skillLevel/99)²` makes a level-99 session earn five times the
+XP of a level-1 one, which would make a late-game session travel five times
+further and destroy the property this whole feature rests on. Distance must stay
+scale-free, so it is measured on the work done rather than on what that work is
+worth to a skill.
+
+The scoring pass therefore persists both figures per set: `baseSetXP` and the
+`P`-multiplied `setXP` that reaches the ledger. One extra column on the immutable
+set trace, and the map reads the base one.
 
 This makes Move Points inherit the two-phase finalisation already defined for
 Energy-aware XP. A workout whose Energy outcome is still pending has **no** Move
