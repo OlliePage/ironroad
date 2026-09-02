@@ -23,6 +23,9 @@ public struct RecoveryEnergyXPTimeoutService: Service {
     public init(
         store: any WorkoutEnergyXPTimeoutStore,
         policy: WorkoutEnergyXPDeadlinePolicy = .default,
+        // Previously reachable only from tests via the internal seam below;
+        // the QA server needs to inject a shifted clock from production wiring.
+        now: @escaping @Sendable () -> Date = Date.init,
         logger: Logger = Logger(label: "ironroad.energy-xp-timeout")
     ) {
         self.init(
@@ -31,7 +34,7 @@ public struct RecoveryEnergyXPTimeoutService: Service {
             finalize: { now, limit in
                 try await store.finalizeExpired(at: now, limit: limit)
             },
-            now: Date.init,
+            now: now,
             sleep: { try await Task.sleep(for: $0) },
             logger: logger
         )
