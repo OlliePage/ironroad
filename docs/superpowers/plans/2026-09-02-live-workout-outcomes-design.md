@@ -4,11 +4,11 @@
 
 **Status:** Canonical product and architecture contract, rebased onto the
 two-phase Recovery Energy flow and dispatch-ready against committed baseline
-`be84ebf18921d168000850bfb90b4ea3ad41e6f4`. Reward reveal, HealthKit
+`4aa289cb38df059ad66b30160d32e831c3012b9b`. Reward reveal, HealthKit
 ingestion, and active workout tracking remain separate later workstreams.
 
 **Implementation branch:** `codex/live-workout-notifications`, created from
-`be84ebf18921d168000850bfb90b4ea3ad41e6f4`.
+`4aa289cb38df059ad66b30160d32e831c3012b9b`.
 
 **Companion plan:** `docs/superpowers/plans/2026-09-02-live-workout-notifications.md`
 
@@ -587,7 +587,7 @@ The server maps `ios` to `uk.co.ollie.ironroad` and `watchos` to `uk.co.ollie.ir
 
 ## Persistence contract
 
-Committed baseline `be84ebf18921d168000850bfb90b4ea3ad41e6f4` ends at
+Committed baseline `4aa289cb38df059ad66b30160d32e831c3012b9b` ends at
 `v8-equipment-drops`, so the next additive migration is
 `v9-workout-outcomes-and-push`.
 
@@ -973,7 +973,7 @@ terminalisation, and swappable versioned content. Live Activity, reward reveal,
 and HealthKit ingestion are intentionally separate workstreams.
 
 Phase 1 is dispatch-ready against immutable baseline
-`be84ebf18921d168000850bfb90b4ea3ad41e6f4`; its migration sequence has been
+`4aa289cb38df059ad66b30160d32e831c3012b9b`; its migration sequence has been
 verified to end at `v8-equipment-drops`, making
 `v9-workout-outcomes-and-push` the next additive migration. It has no unmerged
 code dependency and therefore needs no wave tag. The companion plan is the

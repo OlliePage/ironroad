@@ -5,7 +5,7 @@
 **Status:** Historical review record. Its decisions were folded into the
 canonical product design and task-by-task implementation plan on 2026-09-02.
 Those documents now own the implementation contract. Repository baseline
-`be84ebf18921d168000850bfb90b4ea3ad41e6f4` is committed, its migration tail
+`4aa289cb38df059ad66b30160d32e831c3012b9b` is committed, its migration tail
 is verified as `v8-equipment-drops`, and the canonical plan names v9 next.
 
 **Canonical documents:**
@@ -120,7 +120,7 @@ not live-account totals.
 Before a notification builder starts, revise the companion plan so it:
 
 - [x] names committed baseline
-  `be84ebf18921d168000850bfb90b4ea3ad41e6f4` rather than `e163c3d`, and
+  `4aa289cb38df059ad66b30160d32e831c3012b9b` rather than `e163c3d`, and
   verifies `v9-workout-outcomes-and-push` is next;
 - [x] adds the pending event-shell migration and initial-score failpoint test;
 - [x] extracts one shared terminalisation writer called by both `apply` and
@@ -159,5 +159,5 @@ TODO` items, not permission for an implementation agent to mutate production.
 **Superseded review complete.** The Energy invariant, state matrices, worked
 arithmetic, swappable content boundary, and task call sites are in the
 canonical documents. The former repository-state blocker is resolved by
-`be84ebf18921d168000850bfb90b4ea3ad41e6f4`; dispatch readiness is now owned
+`4aa289cb38df059ad66b30160d32e831c3012b9b`; dispatch readiness is now owned
 by the canonical implementation plan.

@@ -3,7 +3,7 @@
 > **For agentic workers:** REQUIRED SUB-SKILL: use the repository's plan-execution workflow and implement this plan task by task. Mark each checkbox only after its named proof passes. Keep production and test changes in the same commit.
 
 **Status:** Dispatch-ready against immutable repository baseline
-`be84ebf18921d168000850bfb90b4ea3ad41e6f4`. The baseline migration sequence
+`4aa289cb38df059ad66b30160d32e831c3012b9b`. The baseline migration sequence
 has been verified to end at `v8-equipment-drops`; this plan owns the next
 additive migration, `v9-workout-outcomes-and-push`.
 
@@ -11,7 +11,7 @@ additive migration, `v9-workout-outcomes-and-push`.
 
 **Design authority:** `docs/superpowers/plans/2026-09-02-live-workout-outcomes-design.md`
 
-**Required baseline:** `be84ebf18921d168000850bfb90b4ea3ad41e6f4`. It
+**Required baseline:** `4aa289cb38df059ad66b30160d32e831c3012b9b`. It
 contains the committed Recovery Energy/equipment implementation through
 `v8-equipment-drops`, the Ironroad rename, and subsequent documentation-only
 plans. Notification implementation branches from this exact commit.
@@ -37,7 +37,7 @@ register their own tokens; all surfaces consume the stored presentation.
 ## Baseline and execution order
 
 **Baseline resolved.** This branch starts from
-`be84ebf18921d168000850bfb90b4ea3ad41e6f4`; do not reset it to the older
+`4aa289cb38df059ad66b30160d32e831c3012b9b`; do not reset it to the older
 Energy commit because the later Ironroad rename changes project, target, source,
 and test paths. `Sources/IronroadPersistence/Database.swift` ends at
 `v8-equipment-drops`, so this plan's first migration is v9.
@@ -432,7 +432,7 @@ git commit -m "Add terminal workout outcome and content contracts"
 - Modify: `Tests/IronroadServerTests/StoresTests.swift`
 
 **Migration:** baseline
-`be84ebf18921d168000850bfb90b4ea3ad41e6f4` ends at
+`4aa289cb38df059ad66b30160d32e831c3012b9b` ends at
 `v8-equipment-drops`; `v9-workout-outcomes-and-push` creates seven Phase 1
 tables:
 
@@ -1377,7 +1377,7 @@ Disposition: required. Task 12 must add `docs/operations/push-notifications.md` 
 ### Operationally complete
 
 - Implementation is based on
-  `be84ebf18921d168000850bfb90b4ea3ad41e6f4`, v9 remains the next migration at
+  `4aa289cb38df059ad66b30160d32e831c3012b9b`, v9 remains the next migration at
   claim time, and XcodeGen remains available.
 - The separately authorised operator completes Task 12 Steps 4–6.
 - A normally signed physical iPhone and paired Apple Watch complete the end-to-end proof.
