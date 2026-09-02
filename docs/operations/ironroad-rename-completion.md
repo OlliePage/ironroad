@@ -114,32 +114,18 @@ Two side effects worth expecting rather than discovering:
 
 ---
 
-## 5. Migrate the Fly deployment
+## 5. Cut the Fly deployment over
 
-**This is the step with data at stake**, and it has its own procedure:
-`docs/operations/production-runbook.md`, section 0.
+**The data is disposable — decided 2026-09-02, this is R&D.** Nothing is being
+migrated off `fitness-xp`; the new app starts empty and rescores from the next
+Hevy delivery. That turns what was a twelve-step migration into a create, a
+deploy, and a webhook change.
 
-The short version of why it cannot be a `fly deploy`: Fly cannot rename an
-application, so this is a new app, a new volume, and a copied database. The
-repository already says `app = "ironroad"` and `DATABASE_PATH=/data/ironroad.sqlite`
-while production is still `fitness-xp` serving `/data/fitnessxp.sqlite`.
-Deploying without migrating starts against a database that does not exist, runs
-every migration from scratch, and serves level 1 in every skill — without
-failing loudly.
+Procedure and exact commands: `docs/operations/production-runbook.md` section 0.
 
-Do not start it immediately before or after training. Hevy deliveries during
-the cutover are the most likely thing to be lost.
-
-The bundle identifier also changed to `uk.co.ollie.ironroad`, so iOS installs
-Ironroad as a new application. The Keychain record holding the server origin
-and both API keys is gone, along with the on-device Energy ledger and its
-HealthKit anchor. Server-held XP, levels, workouts and equipment are unaffected.
-Sections 10 and 11 of the runbook procedure cover re-pairing the phone and the
-Watch.
-
-Delete section 0 of the runbook once this is done and verified.
-
----
+It also removes the v9 rehearsal as a gate. A fresh deploy runs v1 through v9
+against an empty file, which every one of the 504 tests already does on every
+run.
 
 ## 6. Clean up stale build artefacts
 
