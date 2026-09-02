@@ -10,11 +10,12 @@ public enum EquipmentSlotUpdateResult: Sendable, Equatable {
 /// Server-authoritative inventory and loadout. The iPhone may request a slot
 /// change, but it never invents ownership or calculates progression effects.
 public protocol EquipmentStore: Sendable {
-    func state() async throws -> EquipmentStatePayload
+    func state(for user: UserID) async throws -> EquipmentStatePayload
     func update(
         slot: EquipmentSlot,
         itemID: EquipmentItemID?,
-        at date: Date
+        at date: Date,
+        for user: UserID
     ) async throws -> EquipmentSlotUpdateResult
 }
 import HevyKit
@@ -50,8 +51,11 @@ public struct SkillTotals: Sendable, Equatable {
 
 /// Per-exercise rolling e1RM, needed during server-side ingest.
 public protocol RollingBestStore: Sendable {
-    func bests(forExerciseIDs ids: [String]) async throws -> [String: LiftingXP.RollingBest]
-    func save(_ bests: [String: LiftingXP.RollingBest]) async throws
+    func bests(
+        forExerciseIDs ids: [String],
+        for user: UserID
+    ) async throws -> [String: LiftingXP.RollingBest]
+    func save(_ bests: [String: LiftingXP.RollingBest], for user: UserID) async throws
 }
 
 /// Append-only XP storage. There is intentionally no update or delete API.
@@ -310,18 +314,23 @@ public func validateXPForAppend(_ xpBySkill: [Skill: Double]) throws {
 }
 
 public actor InMemoryRollingBestStore: RollingBestStore {
-    private var storage: [String: LiftingXP.RollingBest] = [:]
+    // Keyed by user rather than flattened, so a test that leaks across users
+    // fails here rather than passing because there happens to be only one.
+    private var storage: [UserID: [String: LiftingXP.RollingBest]] = [:]
 
     public init() {}
 
-    public func bests(forExerciseIDs ids: [String]) -> [String: LiftingXP.RollingBest] {
+    public func bests(
+        forExerciseIDs ids: [String],
+        for user: UserID
+    ) -> [String: LiftingXP.RollingBest] {
         let requested = Set(ids)
-        return storage.filter { requested.contains($0.key) }
+        return (storage[user] ?? [:]).filter { requested.contains($0.key) }
     }
 
-    public func save(_ bests: [String: LiftingXP.RollingBest]) {
+    public func save(_ bests: [String: LiftingXP.RollingBest], for user: UserID) {
         for (id, best) in bests {
-            storage[id] = best
+            storage[user, default: [:]][id] = best
         }
     }
 }

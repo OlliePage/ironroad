@@ -176,6 +176,50 @@ struct MultiUserScopingTests {
         #expect(count == 25)
     }
 
+    @Test("The equipment rebuild preserves every row and every column value")
+    func equipmentRebuildPreservesData() throws {
+        let db = try queue(upTo: "v8-equipment-drops")
+        try db.write { db in
+            for i in 0..<12 {
+                try seedWorkout(db, id: "w\(i)")
+                try db.execute(sql: """
+                    INSERT INTO equipment_drop
+                      (item_id, slot, source_workout_id, base_workout_xp, roll,
+                       chance, acquired_at, equipped_at)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                    """, arguments: [
+                        "item\(i)", "slot\(i)", "w\(i)",
+                        Double(i + 1), 0.25, 0.5, Double(i), i == 3 ? 99.0 : nil
+                    ])
+            }
+        }
+        try IronroadDatabase.migrator.migrate(db)
+
+        try db.read { db in
+            let count = try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM equipment_drop") ?? -1
+            #expect(count == 12, "the rebuild lost rows")
+
+            let row = try Row.fetchOne(
+                db, sql: "SELECT * FROM equipment_drop WHERE item_id = 'item3'"
+            )
+            #expect(row?["base_workout_xp"] == 4.0)
+            #expect(row?["roll"] == 0.25)
+            #expect(row?["chance"] == 0.5)
+            #expect(row?["acquired_at"] == 3.0)
+            #expect(row?["equipped_at"] == 99.0, "the equipped item was not preserved")
+            #expect(row?["source_workout_id"] == "w3")
+            #expect(row?["user_id"] == UserID.owner.rawValue)
+
+            // The foreign key onto workout_log must survive the rebuild.
+            let violations = try Int.fetchOne(db, sql: """
+                SELECT COUNT(*) FROM equipment_drop d
+                LEFT JOIN workout_log w ON w.workout_id = d.source_workout_id
+                WHERE w.workout_id IS NULL
+                """) ?? -1
+            #expect(violations == 0)
+        }
+    }
+
     // MARK: - The two tables that genuinely break with a second user
 
     @Test("Two users can each hold the same catalogue item")

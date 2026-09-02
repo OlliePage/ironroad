@@ -28,17 +28,21 @@ public struct SQLiteRollingBestStore: RollingBestStore {
     }
 
     public func bests(
-        forExerciseIDs ids: [String]
+        forExerciseIDs ids: [String],
+        for user: UserID
     ) async throws -> [String: LiftingXP.RollingBest] {
-        try await readBests(ids: ids, from: database)
+        try await readBests(ids: ids, from: database, for: user)
     }
 
-    public func save(_ bests: [String: LiftingXP.RollingBest]) async throws {
+    public func save(
+        _ bests: [String: LiftingXP.RollingBest],
+        for user: UserID
+    ) async throws {
         try validate(bests: bests)
         guard !bests.isEmpty else { return }
 
         try await database.writer.write { db in
-            try write(bests: bests, to: db)
+            try write(bests: bests, to: db, for: user)
         }
     }
 }
@@ -93,28 +97,35 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
     let database: IronroadDatabase
     private let energyXPDeadlinePolicy: WorkoutEnergyXPDeadlinePolicy
     private let now: @Sendable () -> Date
+    /// Whose scoring transactions this store commits. `WorkoutScoreStore` is
+    /// deliberately not widened: every method on it operates within a single
+    /// workout, which belongs to exactly one person, so the identity is a
+    /// property of the store rather than an argument repeated on each call.
+    private let user: UserID
 
     public init(
         database: IronroadDatabase,
         energyXPDeadlinePolicy: WorkoutEnergyXPDeadlinePolicy = .default,
-        now: @escaping @Sendable () -> Date = Date.init
+        now: @escaping @Sendable () -> Date = Date.init,
+        user: UserID
     ) {
         self.database = database
         self.energyXPDeadlinePolicy = energyXPDeadlinePolicy
         self.now = now
+        self.user = user
     }
 
     public func bests(
         forExerciseIDs ids: [String]
     ) async throws -> [String: LiftingXP.RollingBest] {
-        try await readBests(ids: ids, from: database)
+        try await readBests(ids: ids, from: database, for: user)
     }
 
     public func equipmentState() async throws -> EquipmentStatePayload {
         try await database.writer.read { db in
             // Pending drops count as already owned for uniqueness, but cannot be
             // equipped or returned by the public equipment store yet.
-            try readEquipmentState(from: db, includePending: true)
+            try readEquipmentState(from: db, includePending: true, for: user)
         }
     }
 
@@ -145,7 +156,7 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
                 occurredAt: occurredAt,
                 to: db
             )
-            try write(bests: rollingBests, to: db)
+            try write(bests: rollingBests, to: db, for: user)
         }
     }
 
@@ -198,7 +209,7 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
                 to: db
             )
             try writeWorkoutHistory(workout, to: db)
-            try write(bests: rollingBests, to: db)
+            try write(bests: rollingBests, to: db, for: user)
         }
     }
 
@@ -298,10 +309,11 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
                 try writeEquipmentDrop(
                     equipmentDrop,
                     workoutID: workoutID,
-                    to: db
+                    to: db,
+                    for: user
                 )
             }
-            try write(bests: rollingBests, to: db)
+            try write(bests: rollingBests, to: db, for: user)
         }
     }
 }
@@ -380,7 +392,8 @@ private func readTotals(from database: IronroadDatabase) async throws -> [SkillT
 
 private func readBests(
     ids: [String],
-    from database: IronroadDatabase
+    from database: IronroadDatabase,
+    for user: UserID
 ) async throws -> [String: LiftingXP.RollingBest] {
     let ids = Array(Set(ids))
     guard !ids.isEmpty else { return [:] }
@@ -392,9 +405,9 @@ private func readBests(
             sql: """
                 SELECT exercise_id, peak, reference_value, last_observation
                 FROM rolling_best
-                WHERE exercise_id IN (\(placeholders))
+                WHERE user_id = ? AND exercise_id IN (\(placeholders))
                 """,
-            arguments: StatementArguments(ids)
+            arguments: StatementArguments([user.rawValue] + ids)
         )
 
         return try rows.reduce(into: [:]) { result, row in
@@ -412,20 +425,22 @@ private func readBests(
 
 private func write(
     bests: [String: LiftingXP.RollingBest],
-    to db: Database
+    to db: Database,
+    for user: UserID
 ) throws {
     for (exerciseID, best) in bests.sorted(by: { $0.key < $1.key }) {
         try db.execute(
             sql: """
                 INSERT INTO rolling_best
-                    (exercise_id, peak, reference_value, last_observation)
-                VALUES (?, ?, ?, ?)
-                ON CONFLICT(exercise_id) DO UPDATE SET
+                    (user_id, exercise_id, peak, reference_value, last_observation)
+                VALUES (?, ?, ?, ?, ?)
+                ON CONFLICT(user_id, exercise_id) DO UPDATE SET
                     peak = excluded.peak,
                     reference_value = excluded.reference_value,
                     last_observation = excluded.last_observation
                 """,
             arguments: [
+                user.rawValue,
                 exerciseID,
                 best.peak,
                 best.referenceValue,

@@ -17,16 +17,17 @@ public struct SQLiteEquipmentStore: EquipmentStore {
         self.database = database
     }
 
-    public func state() async throws -> EquipmentStatePayload {
+    public func state(for user: UserID) async throws -> EquipmentStatePayload {
         try await database.writer.read { db in
-            try readEquipmentState(from: db, includePending: false)
+            try readEquipmentState(from: db, includePending: false, for: user)
         }
     }
 
     public func update(
         slot: EquipmentSlot,
         itemID: EquipmentItemID?,
-        at date: Date
+        at date: Date,
+        for user: UserID
     ) async throws -> EquipmentSlotUpdateResult {
         guard date.timeIntervalSince1970.isFinite else {
             throw SQLiteEquipmentStoreError.invalidStoredDate
@@ -35,12 +36,16 @@ public struct SQLiteEquipmentStore: EquipmentStore {
         return try await database.writer.write { db in
             guard let itemID else {
                 try db.execute(
-                    sql: "UPDATE equipment_drop SET equipped_at = NULL WHERE slot = ?",
-                    arguments: [slot.rawValue]
+                    sql: """
+                        UPDATE equipment_drop SET equipped_at = NULL
+                        WHERE slot = ? AND user_id = ?
+                        """,
+                    arguments: [slot.rawValue, user.rawValue]
                 )
                 return .updated(try readEquipmentState(
                     from: db,
-                    includePending: false
+                    includePending: false,
+                    for: user
                 ))
             }
 
@@ -55,24 +60,34 @@ public struct SQLiteEquipmentStore: EquipmentStore {
                         JOIN recovery_energy_xp_outcome outcome
                           ON outcome.workout_id = drop_row.source_workout_id
                         WHERE drop_row.item_id = ?
+                          AND drop_row.user_id = ?
                           AND outcome.status <> 'pending'
                     )
                     """,
-                arguments: [itemID.rawValue]
+                arguments: [itemID.rawValue, user.rawValue]
             ) ?? false
             guard isOwned else { return .itemNotOwned }
 
             try db.execute(
-                sql: "UPDATE equipment_drop SET equipped_at = NULL WHERE slot = ?",
-                arguments: [slot.rawValue]
+                sql: """
+                    UPDATE equipment_drop SET equipped_at = NULL
+                    WHERE slot = ? AND user_id = ?
+                    """,
+                arguments: [slot.rawValue, user.rawValue]
             )
             try db.execute(
-                sql: "UPDATE equipment_drop SET equipped_at = ? WHERE item_id = ?",
-                arguments: [date.timeIntervalSince1970, itemID.rawValue]
+                sql: """
+                    UPDATE equipment_drop SET equipped_at = ?
+                    WHERE item_id = ? AND user_id = ?
+                    """,
+                arguments: [
+                    date.timeIntervalSince1970, itemID.rawValue, user.rawValue
+                ]
             )
             return .updated(try readEquipmentState(
                 from: db,
-                includePending: false
+                includePending: false,
+                for: user
             ))
         }
     }
@@ -80,7 +95,8 @@ public struct SQLiteEquipmentStore: EquipmentStore {
 
 func readEquipmentState(
     from db: Database,
-    includePending: Bool
+    includePending: Bool,
+    for user: UserID
 ) throws -> EquipmentStatePayload {
     let terminalClause = includePending ? "" : "AND outcome.status <> 'pending'"
     let rows = try Row.fetchAll(
@@ -92,9 +108,10 @@ func readEquipmentState(
             FROM equipment_drop drop_row
             JOIN recovery_energy_xp_outcome outcome
               ON outcome.workout_id = drop_row.source_workout_id
-            WHERE 1 = 1 \(terminalClause)
+            WHERE drop_row.user_id = ? \(terminalClause)
             ORDER BY drop_row.acquired_at, drop_row.item_id
-            """
+            """,
+        arguments: [user.rawValue]
     )
 
     let items = try rows.map { row -> OwnedEquipmentItemPayload in
@@ -129,7 +146,8 @@ func readEquipmentState(
 func writeEquipmentDrop(
     _ drop: WorkoutEquipmentDrop,
     workoutID: String,
-    to db: Database
+    to db: Database,
+    for user: UserID
 ) throws {
     guard drop.baseWorkoutXP.isFinite, drop.baseWorkoutXP > 0,
           drop.roll.isFinite, (0..<1).contains(drop.roll),
@@ -142,11 +160,12 @@ func writeEquipmentDrop(
     try db.execute(
         sql: """
             INSERT INTO equipment_drop (
-                item_id, slot, source_workout_id, base_workout_xp,
+                user_id, item_id, slot, source_workout_id, base_workout_xp,
                 roll, chance, acquired_at, equipped_at
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, NULL)
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, NULL)
             """,
         arguments: [
+            user.rawValue,
             drop.itemID.rawValue,
             drop.slot.rawValue,
             workoutID,

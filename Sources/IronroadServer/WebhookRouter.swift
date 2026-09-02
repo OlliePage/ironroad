@@ -30,6 +30,10 @@ public enum WebhookRouter {
         skillLedger: (any SkillLedgerStore)? = nil,
         skillLedgerConstants: SkillLedgerConstants = .default,
         equipment: (any EquipmentStore)? = nil,
+        // The one place a request's account is decided. Defaulted because
+        // there is exactly one resolver today; when accounts exist this
+        // becomes a required argument rather than a new code path.
+        currentUser: any CurrentUserResolving = SingleOwnerUserResolver(),
         workoutEnergyDebits: (any WorkoutEnergyDebitStore)? = nil,
         workoutEnergyDebitConstants: WorkoutEnergyDebitConstants = .default,
         workoutEnergyXP: (any WorkoutEnergyXPStore)? = nil,
@@ -130,7 +134,7 @@ public enum WebhookRouter {
                 )
                 let activeEffects: [SkillActiveEffectPayload]
                 if let equipment {
-                    let state = try await equipment.state()
+                    let state = try await equipment.state(for: currentUser.user(origin: .apiRequest))
                     activeEffects = EquipmentCatalog.activeEffects(
                         for: skill,
                         equippedItemIDs: state.equippedItemIDs
@@ -232,7 +236,9 @@ public enum WebhookRouter {
             }
             do {
                 var buffer = ByteBuffer()
-                try buffer.writeJSONEncodable(try await equipment.state())
+                try buffer.writeJSONEncodable(
+                    try await equipment.state(for: currentUser.user(origin: .apiRequest))
+                )
                 return Response(
                     status: .ok,
                     headers: [.contentType: "application/json"],
@@ -280,7 +286,8 @@ public enum WebhookRouter {
                 switch try await equipment.update(
                     slot: slot,
                     itemID: update.itemID,
-                    at: Date()
+                    at: Date(),
+                    for: currentUser.user(origin: .apiRequest)
                 ) {
                 case .updated(let state):
                     var buffer = ByteBuffer()

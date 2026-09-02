@@ -185,14 +185,16 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
         dropRoll: @escaping @Sendable () -> Double = {
             Double.random(in: 0..<1)
         },
-        logger: Logger = Logger(label: "ironroad.scoring")
+        logger: Logger = Logger(label: "ironroad.scoring"),
+        user: UserID = .owner
     ) {
         self.init(
             fetchWorkout: fetchWorkout,
             templates: templates,
             scoreStore: SplitWorkoutScoreStore(
                 rollingBests: rollingBests,
-                xpStore: xpStore
+                xpStore: xpStore,
+                user: user
             ),
             configuration: configuration,
             liftingConstants: liftingConstants,
@@ -545,11 +547,14 @@ private actor ScoringSerializationGate {
 private struct SplitWorkoutScoreStore: WorkoutScoreStore {
     let rollingBests: any RollingBestStore
     let xpStore: any SkillXPStore
+    /// Whose workout this is. Passed in rather than resolved here: services
+    /// receive an identity, they never decide one.
+    let user: UserID
 
     func bests(
         forExerciseIDs ids: [String]
     ) async throws -> [String: LiftingXP.RollingBest] {
-        try await rollingBests.bests(forExerciseIDs: ids)
+        try await rollingBests.bests(forExerciseIDs: ids, for: user)
     }
 
     func commit(
@@ -565,6 +570,6 @@ private struct SplitWorkoutScoreStore: WorkoutScoreStore {
             kind: kind,
             occurredAt: occurredAt
         )
-        try await rollingBests.save(bests)
+        try await rollingBests.save(bests, for: user)
     }
 }

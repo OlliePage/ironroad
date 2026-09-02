@@ -53,12 +53,16 @@ struct Entrypoint {
         let templateCache = SQLiteExerciseTemplateCache(database: database) {
             try await hevy.allExerciseTemplates()
         }
+        let currentUser = SingleOwnerUserResolver()
         let processor = ScoringWorkoutProcessor(
             fetchWorkout: { try await hevy.workout(id: $0) },
             templates: templateCache,
             scoreStore: SQLiteWorkoutScoreStore(
                 database: database,
-                energyXPDeadlinePolicy: energyXPDeadlinePolicy
+                energyXPDeadlinePolicy: energyXPDeadlinePolicy,
+                // Ingest has no request behind it, so the account comes from
+                // the resolver rather than from anything Hevy sent.
+                user: try currentUser.user(origin: .webhookDelivery)
             ),
             configuration: BodyweightConfiguration(
                 bodyMassKilograms: configuration.bodyMassKilograms
