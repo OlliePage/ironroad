@@ -898,7 +898,7 @@ git commit -m "Expose authenticated workout outcome APIs"
 
 **Dependency:** add official `https://github.com/kylebrowning/APNSwift` at compatible major version 7, isolated to a new server-only `APNsKit` target. Neither `IronroadCore` nor either Apple app target may depend on it.
 
-- [ ] **Step 1: Add the package/targets and write failing adapter tests.**
+- [x] **Step 1: Add the package/targets and write failing adapter tests.**
 
 Use an injected transport/client seam so tests never contact Apple. Pin:
 
@@ -913,11 +913,11 @@ Use an injected transport/client seam so tests never contact Apple. Pin:
 - response classification for success, transient/network, rate limit, provider-token expiry, unregistered token, token/topic mismatch, and permanent payload/configuration errors;
 - token/key/error log redaction.
 
-- [ ] **Step 2: Implement configuration parsing.**
+- [x] **Step 2: Implement configuration parsing.**
 
 Read `APNS_TEAM_ID`, `APNS_KEY_ID`, and base64 private-key material at boot. Decode the private key in memory and never write it to disk or SQLite. Error messages may name a missing variable but must never include a value.
 
-- [ ] **Step 3: Implement `APNsPushProvider`.**
+- [x] **Step 3: Implement `APNsPushProvider`.**
 
 Translate only between repository-owned
 `ClaimedPushDelivery`/`PushDeliveryResult` and APNSwift. Do not invoke the
@@ -926,7 +926,7 @@ content catalogue or modify stored title/body/category. Build a two-client
 production. Provider-auth expiry permits one immediate credential
 refresh/retry; later policy belongs to `PushDeliveryService`.
 
-- [ ] **Step 4: Verify dependency isolation and commit.**
+- [x] **Step 4: Verify dependency isolation and commit.**
 
 ```sh
 swift test --filter APNsPushProviderTests

@@ -86,7 +86,9 @@ public struct ServerConfiguration: Sendable, Equatable {
     public let pushEnabled: Bool
     public let apnsTeamID: String?
     public let apnsKeyID: String?
-    public let apnsPrivateKeyBase64: String?
+    /// UTF-8 PEM bytes decoded from `APNS_PRIVATE_KEY_BASE64` at boot. The
+    /// encoded environment value is never retained or written to storage.
+    public let apnsPrivateKeyPEM: String?
     public let pushBatchSize: Int
     public let pushPollIntervalSeconds: Double
     public let pushLeaseTTLSeconds: Double
@@ -120,7 +122,7 @@ public struct ServerConfiguration: Sendable, Equatable {
         pushEnabled: Bool,
         apnsTeamID: String?,
         apnsKeyID: String?,
-        apnsPrivateKeyBase64: String?,
+        apnsPrivateKeyPEM: String?,
         pushBatchSize: Int,
         pushPollIntervalSeconds: Double,
         pushLeaseTTLSeconds: Double,
@@ -144,7 +146,7 @@ public struct ServerConfiguration: Sendable, Equatable {
         self.pushEnabled = pushEnabled
         self.apnsTeamID = apnsTeamID
         self.apnsKeyID = apnsKeyID
-        self.apnsPrivateKeyBase64 = apnsPrivateKeyBase64
+        self.apnsPrivateKeyPEM = apnsPrivateKeyPEM
         self.pushBatchSize = pushBatchSize
         self.pushPollIntervalSeconds = pushPollIntervalSeconds
         self.pushLeaseTTLSeconds = pushLeaseTTLSeconds
@@ -362,7 +364,7 @@ public struct ServerConfiguration: Sendable, Equatable {
 
         let apnsTeamID: String?
         let apnsKeyID: String?
-        let apnsPrivateKeyBase64: String?
+        let apnsPrivateKeyPEM: String?
         if pushEnabled {
             apnsTeamID = try required(
                 "APNS_TEAM_ID",
@@ -372,14 +374,23 @@ public struct ServerConfiguration: Sendable, Equatable {
                 "APNS_KEY_ID",
                 "It is required when PUSH_ENABLED is true."
             )
-            apnsPrivateKeyBase64 = try required(
+            let encodedPrivateKey = try required(
                 "APNS_PRIVATE_KEY_BASE64",
                 "Base64-encode the APNs signing key and configure it as a deployment secret."
             )
+            guard let privateKeyData = Data(base64Encoded: encodedPrivateKey),
+                  let privateKeyPEM = String(data: privateKeyData, encoding: .utf8),
+                  !privateKeyPEM.isEmpty else {
+                throw ConfigurationError.invalid(
+                    variable: "APNS_PRIVATE_KEY_BASE64",
+                    reason: "must contain base64-encoded UTF-8 PEM data"
+                )
+            }
+            apnsPrivateKeyPEM = privateKeyPEM
         } else {
             apnsTeamID = nil
             apnsKeyID = nil
-            apnsPrivateKeyBase64 = nil
+            apnsPrivateKeyPEM = nil
         }
 
         let databasePath = environment["DATABASE_PATH"] ?? "./ironroad.sqlite"
@@ -442,7 +453,7 @@ public struct ServerConfiguration: Sendable, Equatable {
             pushEnabled: pushEnabled,
             apnsTeamID: apnsTeamID,
             apnsKeyID: apnsKeyID,
-            apnsPrivateKeyBase64: apnsPrivateKeyBase64,
+            apnsPrivateKeyPEM: apnsPrivateKeyPEM,
             pushBatchSize: pushBatchSize,
             pushPollIntervalSeconds: pushPollInterval,
             pushLeaseTTLSeconds: pushLeaseTTL,

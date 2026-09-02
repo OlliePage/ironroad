@@ -41,7 +41,7 @@ struct ServerConfigurationTests {
         #expect(configuration.pushEnabled == false)
         #expect(configuration.apnsTeamID == nil)
         #expect(configuration.apnsKeyID == nil)
-        #expect(configuration.apnsPrivateKeyBase64 == nil)
+        #expect(configuration.apnsPrivateKeyPEM == nil)
         #expect(configuration.pushBatchSize == 20)
         #expect(configuration.pushPollIntervalSeconds == 2)
         #expect(configuration.pushLeaseTTLSeconds == 30)
@@ -282,6 +282,7 @@ struct ServerConfigurationTests {
         ]))
         #expect(!disabled.pushEnabled)
         #expect(disabled.apnsTeamID == nil)
+        #expect(disabled.apnsPrivateKeyPEM == nil)
 
         for missingVariable in [
             "APNS_TEAM_ID", "APNS_KEY_ID", "APNS_PRIVATE_KEY_BASE64"
@@ -312,7 +313,19 @@ struct ServerConfigurationTests {
         #expect(enabled.pushEnabled)
         #expect(enabled.apnsTeamID == "TEAM123")
         #expect(enabled.apnsKeyID == "KEY123")
-        #expect(enabled.apnsPrivateKeyBase64 == "cHJpdmF0ZSBrZXk=")
+        #expect(enabled.apnsPrivateKeyPEM == "private key")
+
+        for invalidPrivateKey in ["not-base64", "/w=="] {
+            let error = #expect(throws: ServerConfiguration.ConfigurationError.self) {
+                try ServerConfiguration.fromEnvironment(environment(extra: [
+                    "PUSH_ENABLED": "true",
+                    "APNS_TEAM_ID": "TEAM123",
+                    "APNS_KEY_ID": "KEY123",
+                    "APNS_PRIVATE_KEY_BASE64": invalidPrivateKey
+                ]))
+            }
+            #expect(!String(describing: error).contains(invalidPrivateKey))
+        }
     }
 
     @Test("Push worker tuning accepts only its pinned ranges")
