@@ -1,0 +1,68 @@
+# Skill artwork assets
+
+`SkillAssets.xcassets` contains transparent, label-free versions of the fifteen
+skill illustrations supplied in `design/SKILL LOGOS` on 1 September 2026.
+They are the user's artwork, not generated or redrawn replacements.
+
+Run the deterministic extractor from the repository root whenever a source
+screenshot or crop changes:
+
+```sh
+scripts/extract-skill-logos.swift
+```
+
+The extractor:
+
+1. applies the explicit top-left crop recorded beside each source filename;
+2. flood-fills the neutral screenshot background from the crop perimeter;
+3. removes tiny disconnected screenshot artefacts while retaining detached
+   illustration details;
+4. centres the surviving pixels, without smoothing, in a 224-pixel content box
+   on a transparent 256 x 256 sRGB canvas; and
+5. writes `SkillAssets.manifest.json`, including source/output SHA-256 hashes,
+   crop rectangles, and observed foreground bounds.
+
+`/tmp/fitscape-skill-logos-contact-sheet.png` is also regenerated for visual
+review. Source screenshots are never modified.
+
+The Calves illustration deliberately continues through a flat top edge in its
+source, so the extractor accepts top-edge contact while rejecting side and
+bottom contact from card trim or labels. The screenshots may also contain a
+subtle baked one-pixel matte at antialiased outer edges; it is retained rather
+than guessing at or redrawing the artist's pixels.
+
+| Skill | Source screenshot | Asset name |
+| --- | --- | --- |
+| Chest | `22.40.13` | `SkillChest` |
+| Back | `22.41.12` | `SkillBack` |
+| Shoulders | `22.42.02` | `SkillShoulders` |
+| Biceps | `22.41.18` | `SkillBiceps` |
+| Triceps | `22.41.22` | `SkillTriceps` |
+| Forearms | `22.42.12` | `SkillForearms` |
+| Quads | `22.41.27` | `SkillQuads` |
+| Hamstrings | `22.42.06` | `SkillHamstrings` |
+| Glutes | `22.41.31` | `SkillGlutes` |
+| Calves | `22.41.35` | `SkillCalves` |
+| Core | `22.41.42` | `SkillCore` |
+| Endurance | `22.40.25` | `SkillEndurance` |
+| Conditioning | `22.41.05` | `SkillConditioning` |
+| Flexibility | `22.41.50` | `SkillFlexibility` |
+| Prayer | `22.41.54` | `SkillPrayer` |
+
+## Navigation artwork
+
+`SkillAssets.xcassets/Navigation` contains transparent, label-free icon crops
+prepared from the navigation concept in `design/research/navigation_bar.png`.
+They retain the concept's full-colour pixel art; selection colour, chamfered
+button surface, text, and connection-status light remain native SwiftUI so the
+same artwork can be used at both top- and bottom-bar sizes.
+
+| Destination | Asset name |
+| --- | --- |
+| Skills | `NavSkills` |
+| Quests | `NavQuests` |
+| Inventory | `NavInventory` |
+| Worn Equipment | `NavEquipment` |
+| Home | `NavHome` |
+| Adventure Log | `NavLog` |
+| Settings | `NavSettings` |

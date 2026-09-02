@@ -2,8 +2,11 @@ import FitnessXPCore
 import SwiftUI
 
 struct PhoneSkillGridScreen: View {
+    @ObservedObject var viewModel: SkillGridViewModel
+    var openWornEquipment: () -> Void = {}
+
     private let columns = Array(
-        repeating: GridItem(.flexible(), spacing: 4),
+        repeating: GridItem(.flexible(), spacing: 3),
         count: 3
     )
 
@@ -12,164 +15,119 @@ struct PhoneSkillGridScreen: View {
             FitnessXPStyle.background.ignoresSafeArea()
 
             ScrollView {
-                VStack(spacing: 0) {
-                    header
+                VStack(spacing: 10) {
                     skillPanel
-
-                    Text("PREVIEW DATA · STORE NOT CONNECTED")
-                        .font(FitnessXPStyle.gameFont(size: 15))
-                        .foregroundStyle(FitnessXPStyle.subdued)
-                        .padding(.top, 14)
-                        .padding(.bottom, 10)
+                    PhoneAdventurerSummaryCard(
+                        totalLevel: viewModel.hasLoadedOnce ? viewModel.totalLevel : nil,
+                        fitnessLevel: viewModel.hasLoadedOnce ? viewModel.fitnessLevel : nil,
+                        skillCount: viewModel.snapshots.count,
+                        openWornEquipment: openWornEquipment
+                    )
+                    statusLine
                 }
-                .padding(.horizontal, 12)
-                .padding(.top, 4)
+                .frame(maxWidth: 430)
+                .padding(.horizontal, 4)
+                .padding(.top, 2)
+                .padding(.bottom, 8)
             }
             .scrollIndicators(.hidden)
+            .refreshable { await viewModel.refresh() }
         }
         .preferredColorScheme(.dark)
     }
 
-    private var header: some View {
-        HStack(alignment: .firstTextBaseline) {
-            Text("FITNESS XP")
-                .font(.system(size: 10, weight: .semibold))
-                .tracking(1.2)
-                .foregroundStyle(FitnessXPStyle.header)
-
-            Spacer()
-
-            HStack(alignment: .firstTextBaseline, spacing: 4) {
-                Text("Fitness level:")
-                    .foregroundStyle(FitnessXPStyle.muted)
-                Text(PreviewSkillState.fitnessLevel, format: .number)
-                    .foregroundStyle(FitnessXPStyle.figure)
-                    .shadow(color: .black, radius: 0, x: 1, y: 1)
-            }
-            .font(FitnessXPStyle.gameFont(size: 19))
-        }
-        .padding(.horizontal, 4)
-        .padding(.vertical, 12)
-        .accessibilityElement(children: .combine)
+    private var skillPanel: some View {
+        skillGrid
+        .shadow(color: .black.opacity(0.72), radius: 12, y: 8)
     }
 
-    private var skillPanel: some View {
-        VStack(spacing: 8) {
-            tabStrip
-
-            LazyVGrid(columns: columns, spacing: 4) {
-                ForEach(PreviewSkillState.skills) { snapshot in
+    private var skillGrid: some View {
+        LazyVGrid(columns: columns, spacing: 3) {
+            ForEach(viewModel.snapshots) { snapshot in
+                NavigationLink {
+                    PhoneSkillDetailScreen(snapshot: snapshot)
+                } label: {
                     PhoneSkillTile(snapshot: snapshot)
                 }
+                .buttonStyle(.plain)
             }
-            .padding(5)
-            .stoneSurface(
-                FitnessXPStyle.well,
-                border: FitnessXPStyle.edge,
-                cornerRadius: 4,
-                seed: 701
-            )
-
-            totalLevelBanner
         }
-        .padding(9)
-        .stoneSurface(
-            FitnessXPStyle.frame,
-            border: FitnessXPStyle.edge,
-            cornerRadius: 8,
-            seed: 700,
-            shadow: true
-        )
-        .overlay { CornerStuds() }
-    }
-
-    private var tabStrip: some View {
-        HStack(spacing: 4) {
-            StoneTab(rows: InterfacePixelArt.fist, isSelected: true, seed: 710)
-            StoneTab(rows: InterfacePixelArt.pack, isSelected: false, seed: 711)
-            StoneTab(rows: Skill.endurance.pixelRows, isSelected: false, seed: 712)
-
-            Spacer(minLength: 4)
-
-            Text("skills · log · trends")
-                .font(FitnessXPStyle.gameFont(size: 15))
-                .foregroundStyle(FitnessXPStyle.subdued)
-                .lineLimit(1)
-                .minimumScaleFactor(0.75)
-                .padding(.trailing, 4)
-        }
-        .padding(.horizontal, 2)
-        .padding(.top, 2)
-    }
-
-    private var totalLevelBanner: some View {
-        HStack(spacing: 5) {
-            Text("Total level:")
-                .foregroundStyle(FitnessXPStyle.figure)
-            Text(PreviewSkillState.totalLevel, format: .number.grouping(.never))
-                .foregroundStyle(FitnessXPStyle.cream)
-        }
-        .font(FitnessXPStyle.gameFont(size: 22))
-        .shadow(color: .black, radius: 0, x: 1, y: 1)
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, 5)
-        .background(FitnessXPStyle.inset, in: RoundedRectangle(cornerRadius: 4))
+        .padding(5)
+        .background(FitnessXPStyle.skillCanvas)
         .overlay {
-            RoundedRectangle(cornerRadius: 4)
-                .stroke(.black, lineWidth: 1)
-                .padding(0.5)
+            PhoneSkillLatticeJunctions()
         }
-        .accessibilityElement(children: .combine)
+        .frame(maxWidth: .infinity)
+    }
+
+    @ViewBuilder
+    private var statusLine: some View {
+        if let message = statusMessage {
+            Text(message)
+                .font(FitnessXPStyle.gameFont(size: 15))
+                .foregroundStyle(FitnessXPStyle.muted)
+                .multilineTextAlignment(.center)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 8)
+                .stoneSurface(
+                    FitnessXPStyle.inset,
+                    border: FitnessXPStyle.skillBevelShade,
+                    cornerRadius: 3,
+                    seed: 799
+                )
+                .padding(.bottom, 6)
+        }
+    }
+
+    private var statusMessage: String? {
+        if let errorMessage = viewModel.errorMessage {
+            return errorMessage.uppercased()
+        }
+        if viewModel.isLoading && !viewModel.hasLoadedOnce {
+            return "LOADING..."
+        }
+        if !viewModel.hasLoadedOnce {
+            return "NOT CONNECTED · OPEN SETTINGS"
+        }
+        return nil
     }
 }
 
-private struct StoneTab: View {
-    let rows: [String]
-    let isSelected: Bool
-    let seed: UInt64
+private struct PhoneSkillLatticeJunctions: View {
+    private let columnCount = 3
+    private let rowCount = 5
+    private let tileHeight: CGFloat = 90
+    private let spacing: CGFloat = 3
+    private let padding: CGFloat = 5
 
     var body: some View {
-        PixelIcon(rows: rows)
-            .frame(width: 18, height: 18)
-            .frame(width: 46, height: 34)
-            .stoneSurface(
-                isSelected ? FitnessXPStyle.selectedTile : FitnessXPStyle.tile,
-                cornerRadius: 3,
-                seed: seed
-            )
-    }
-}
+        Canvas { context, size in
+            let usableWidth = size.width - padding * 2
+            let tileWidth = (usableWidth - spacing * CGFloat(columnCount - 1))
+                / CGFloat(columnCount)
 
-private struct CornerStuds: View {
-    var body: some View {
-        GeometryReader { proxy in
-            let inset: CGFloat = 3
-            let size: CGFloat = 9
-            let right = proxy.size.width - inset - size
-            let bottom = proxy.size.height - inset - size
+            for row in 1..<rowCount {
+                let y = padding
+                    + CGFloat(row) * tileHeight
+                    + (CGFloat(row) - 0.5) * spacing
 
-            ForEach(
-                Array([
-                    CGPoint(x: inset, y: inset),
-                    CGPoint(x: right, y: inset),
-                    CGPoint(x: inset, y: bottom),
-                    CGPoint(x: right, y: bottom)
-                ].enumerated()),
-                id: \.offset
-            ) { _, point in
-                Rectangle()
-                    .fill(Color(red: 0.33, green: 0.31, blue: 0.25))
-                    .overlay { Rectangle().stroke(FitnessXPStyle.edge, lineWidth: 1) }
-                    .overlay {
-                        Rectangle()
-                            .stroke(.white.opacity(0.18), lineWidth: 1)
-                            .padding(1)
-                    }
-                    .frame(width: size, height: size)
-                    .position(x: point.x + size / 2, y: point.y + size / 2)
+                for column in 1..<columnCount {
+                    let x = padding
+                        + CGFloat(column) * tileWidth
+                        + (CGFloat(column) - 0.5) * spacing
+                    let rect = CGRect(x: x - 4.5, y: y - 4.5, width: 9, height: 9)
+                    let junction = Path(ellipseIn: rect)
+                    context.fill(junction, with: .color(FitnessXPStyle.skillCanvas))
+                    context.stroke(
+                        junction,
+                        with: .color(FitnessXPStyle.skillBevelShade),
+                        lineWidth: 1.2
+                    )
+                }
             }
         }
         .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 }
 
@@ -177,66 +135,54 @@ private struct PhoneSkillTile: View {
     let snapshot: SkillSnapshot
 
     private var tileColour: Color {
-        if snapshot.isDecaying { return FitnessXPStyle.decayingTile }
-        if snapshot.isLagging { return FitnessXPStyle.laggingTile }
-        return FitnessXPStyle.tile
-    }
-
-    private var borderColour: Color {
-        snapshot.isDecaying ? FitnessXPStyle.decay.opacity(0.55) : FitnessXPStyle.tileEdge
+        return FitnessXPStyle.skillStone
     }
 
     private var progressColour: Color {
         if snapshot.isDecaying { return FitnessXPStyle.decay }
-        if snapshot.isLagging { return FitnessXPStyle.lagging }
-        return FitnessXPStyle.progress
+        return FitnessXPStyle.phoneProgress
     }
 
     var body: some View {
-        VStack(spacing: 0) {
-            HStack(spacing: 0) {
-                PixelIcon(rows: snapshot.skill.pixelRows)
-                    .frame(width: 30, height: 30)
+        ZStack(alignment: .leading) {
+            SkillIcon(skill: snapshot.skill)
+                .frame(width: 62, height: 68)
+                .frame(maxWidth: .infinity, alignment: .leading)
 
-                Spacer(minLength: 3)
-
-                StackedLevel(level: snapshot.level, size: 24)
-                    .frame(width: 44, height: 38)
-            }
-
-            Spacer(minLength: 0)
-
-            HStack(spacing: 3) {
-                Text(snapshot.skill.displayName.uppercased())
-                    .font(.system(size: 7, weight: .bold))
-                    .tracking(0.63)
-                    .foregroundStyle(FitnessXPStyle.darkLabel)
-                    .shadow(color: .white.opacity(0.16), radius: 0, y: 1)
+            VStack(alignment: .trailing, spacing: 0) {
+                Text(snapshot.skill.displayName)
+                    .font(FitnessXPStyle.gameFont(size: 13))
+                    .foregroundStyle(FitnessXPStyle.figure)
+                    .shadow(color: .black, radius: 0, x: 1, y: 1)
                     .lineLimit(1)
-                    .minimumScaleFactor(0.65)
+                    .minimumScaleFactor(0.75)
+                    .allowsTightening(true)
+                    .frame(maxWidth: 66, alignment: .trailing)
 
                 Spacer(minLength: 0)
 
-                if let days = snapshot.decayDaysRemaining {
-                    Text("▼ \(days)d")
-                        .foregroundStyle(FitnessXPStyle.decayText)
-                } else if snapshot.isLagging {
-                    Text("1.5×")
-                        .foregroundStyle(FitnessXPStyle.lagging)
+                HStack(alignment: .bottom, spacing: 1) {
+                    if let days = snapshot.decayDaysRemaining {
+                        Text("v\(days)d")
+                            .font(FitnessXPStyle.gameFont(size: 9))
+                            .foregroundStyle(FitnessXPStyle.decayText)
+                            .shadow(color: .black, radius: 0, x: 1, y: 1)
+                    }
+
+                    StackedLevel(level: snapshot.level, size: 18)
+                        .frame(width: 40, height: 36)
                 }
             }
-            .font(FitnessXPStyle.gameFont(size: 13))
-            .shadow(color: .black, radius: 0, x: 1, y: 1)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .trailing)
         }
-        .padding(.top, 7)
-        .padding(.horizontal, 8)
-        .padding(.bottom, 9)
-        .frame(maxWidth: .infinity, minHeight: 78, maxHeight: 78)
-        .stoneSurface(
-            tileColour,
-            border: borderColour,
-            cornerRadius: 3,
-            seed: snapshot.skill.designSeed &+ 900
+        .padding(.top, 6)
+        .padding(.horizontal, 5)
+        .padding(.bottom, 7)
+        .frame(maxWidth: .infinity, minHeight: 90, maxHeight: 90)
+        .skillTileSurface(
+            colour: tileColour,
+            seed: snapshot.skill.designSeed &+ 900,
+            cornerCut: 6
         )
         .overlay(alignment: .bottom) {
             GeometryReader { proxy in
@@ -247,14 +193,16 @@ private struct PhoneSkillTile: View {
                         .frame(width: proxy.size.width * snapshot.progress)
                 }
             }
-            .frame(height: 2)
+            .frame(height: 2.5)
+            .padding(.horizontal, 4)
+            .padding(.bottom, 4)
         }
         .overlay(alignment: .bottomTrailing) {
             if snapshot.hasPet {
                 PixelIcon(rows: InterfacePixelArt.pet)
-                    .frame(width: 12, height: 12)
-                    .padding(.trailing, 4)
-                    .padding(.bottom, 8)
+                    .frame(width: 14, height: 14)
+                    .padding(.trailing, 6)
+                    .padding(.bottom, 18)
             }
         }
         .accessibilityElement(children: .ignore)
@@ -263,6 +211,9 @@ private struct PhoneSkillTile: View {
     }
 
     private var accessibilityValue: String {
+        if snapshot.level >= LevelCurve.maximumLevel {
+            return "maximum level"
+        }
         var parts = ["\(Int(snapshot.progress * 100)) per cent to next level"]
         if let days = snapshot.decayDaysRemaining {
             parts.append("decaying in \(days) days")
@@ -272,9 +223,267 @@ private struct PhoneSkillTile: View {
     }
 }
 
+private extension View {
+    func phoneBevel(cornerRadius: CGFloat, inset: Bool = false) -> some View {
+        overlay {
+            PhoneBevel(cornerRadius: cornerRadius, inset: inset)
+        }
+    }
+
+    func hardInsetSurface(
+        cornerCut: CGFloat,
+        colour: Color = FitnessXPStyle.phoneWell
+    ) -> some View {
+        background {
+            ChamferedTile(cornerCut: cornerCut)
+                .fill(colour)
+        }
+        .overlay {
+            ChamferedTile(cornerCut: cornerCut)
+                .stroke(FitnessXPStyle.phoneBevelDark, lineWidth: 2)
+        }
+        .overlay {
+            ChamferedTile(cornerCut: cornerCut)
+                .inset(by: 2)
+                .stroke(FitnessXPStyle.phoneTileInset.opacity(0.58), lineWidth: 1)
+        }
+    }
+
+    func carvedTabSurface(colour: Color, seed: UInt64) -> some View {
+        background {
+            ChamferedTile(cornerCut: 5)
+                .fill(colour)
+                .overlay {
+                    LatticeGrain(seed: seed)
+                        .clipShape(ChamferedTile(cornerCut: 5))
+                }
+        }
+        .overlay {
+            ChamferedTile(cornerCut: 5)
+                .stroke(FitnessXPStyle.phoneBevelDark, lineWidth: 1.5)
+        }
+        .overlay {
+            ChamferedTile(cornerCut: 5)
+                .inset(by: 1.5)
+                .stroke(FitnessXPStyle.phoneTileInset.opacity(0.58), lineWidth: 1)
+        }
+    }
+}
+
+private struct ChamferedTile: InsettableShape {
+    let cornerCut: CGFloat
+    var insetAmount: CGFloat = 0
+
+    func path(in rect: CGRect) -> Path {
+        let bounds = rect.insetBy(dx: insetAmount, dy: insetAmount)
+        guard bounds.width > 0, bounds.height > 0 else { return Path() }
+        let cut = min(
+            max(0, cornerCut - insetAmount * 0.35),
+            min(bounds.width, bounds.height) / 2
+        )
+
+        return Path { path in
+            path.move(to: CGPoint(x: bounds.minX + cut, y: bounds.minY))
+            path.addLine(to: CGPoint(x: bounds.maxX - cut, y: bounds.minY))
+            path.addLine(to: CGPoint(x: bounds.maxX, y: bounds.minY + cut))
+            path.addLine(to: CGPoint(x: bounds.maxX, y: bounds.maxY - cut))
+            path.addLine(to: CGPoint(x: bounds.maxX - cut, y: bounds.maxY))
+            path.addLine(to: CGPoint(x: bounds.minX + cut, y: bounds.maxY))
+            path.addLine(to: CGPoint(x: bounds.minX, y: bounds.maxY - cut))
+            path.addLine(to: CGPoint(x: bounds.minX, y: bounds.minY + cut))
+            path.closeSubpath()
+        }
+    }
+
+    func inset(by amount: CGFloat) -> ChamferedTile {
+        var copy = self
+        copy.insetAmount += amount
+        return copy
+    }
+}
+
+private struct LatticeGrain: View {
+    let seed: UInt64
+
+    var body: some View {
+        Canvas(opaque: false, rendersAsynchronously: true) { context, size in
+            var random = LatticeRandom(seed: seed)
+            let count = max(18, Int(size.width * size.height / 210))
+
+            for index in 0..<count {
+                let point = CGPoint(x: random.unit * size.width, y: random.unit * size.height)
+                let colour = index.isMultiple(of: 3)
+                    ? Color.white.opacity(0.045)
+                    : Color.black.opacity(0.065)
+                context.fill(
+                    Path(CGRect(x: point.x, y: point.y, width: 1, height: 1)),
+                    with: .color(colour)
+                )
+            }
+        }
+        .allowsHitTesting(false)
+    }
+}
+
+private struct LatticeRandom {
+    private var state: UInt64
+
+    init(seed: UInt64) {
+        state = seed == 0 ? 0x9E3779B97F4A7C15 : seed
+    }
+
+    var unit: Double {
+        mutating get {
+            state = state &* 6_364_136_223_846_793_005 &+ 1_442_695_040_888_963_407
+            return Double(state >> 11) / Double(1 << 53)
+        }
+    }
+}
+
+private struct CarvedPanelFrame: View {
+    var body: some View {
+        GeometryReader { proxy in
+            let shape = ChamferedTile(cornerCut: 9)
+
+            ZStack {
+                shape
+                    .fill(FitnessXPStyle.phoneFrame)
+                    .overlay {
+                        LatticeGrain(seed: 700)
+                            .clipShape(shape)
+                    }
+
+                shape
+                    .stroke(FitnessXPStyle.phoneBevelDark, lineWidth: 4)
+
+                shape
+                    .inset(by: 1.5)
+                    .stroke(FitnessXPStyle.phoneBevelLight.opacity(0.82), lineWidth: 1)
+
+                shape
+                    .inset(by: 3.5)
+                    .stroke(FitnessXPStyle.phoneBronze.opacity(0.72), lineWidth: 1)
+
+                shape
+                    .inset(by: 5)
+                    .stroke(FitnessXPStyle.phoneBevelDark.opacity(0.95), lineWidth: 2)
+
+                Path { path in
+                    path.move(to: CGPoint(x: 7, y: proxy.size.height - 7))
+                    path.addLine(to: CGPoint(x: 7, y: 7))
+                    path.addLine(to: CGPoint(x: proxy.size.width - 7, y: 7))
+                }
+                .stroke(FitnessXPStyle.phoneBevelLight.opacity(0.34), lineWidth: 1)
+            }
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
+
+private struct CarvedSidePillar: View {
+    var isTrailing = false
+
+    var body: some View {
+        GeometryReader { proxy in
+            let colours: [Color] = isTrailing
+                ? [
+                    FitnessXPStyle.phoneBevelDark,
+                    FitnessXPStyle.phoneFrame,
+                    FitnessXPStyle.phoneBevelLight.opacity(0.64),
+                    FitnessXPStyle.phoneBevelDark
+                ]
+                : [
+                    FitnessXPStyle.phoneBevelDark,
+                    FitnessXPStyle.phoneBevelLight.opacity(0.64),
+                    FitnessXPStyle.phoneFrame,
+                    FitnessXPStyle.phoneBevelDark
+                ]
+
+            Rectangle()
+                .fill(
+                    LinearGradient(
+                        colors: colours,
+                        startPoint: .leading,
+                        endPoint: .trailing
+                    )
+                )
+                .overlay {
+                    GeometryReader { inner in
+                        let grooveCount = max(1, Int(inner.size.height / 46))
+
+                        ForEach(0...grooveCount, id: \.self) { groove in
+                            let y = min(CGFloat(groove) * 46, inner.size.height - 1)
+
+                            Rectangle()
+                                .fill(FitnessXPStyle.phoneBevelDark.opacity(0.9))
+                                .frame(height: 1)
+                                .position(x: inner.size.width / 2, y: y)
+
+                            Rectangle()
+                                .fill(FitnessXPStyle.phoneBevelLight.opacity(0.32))
+                                .frame(height: 1)
+                                .position(x: inner.size.width / 2, y: y + 1)
+                        }
+                    }
+                }
+                .overlay {
+                    Rectangle()
+                        .stroke(FitnessXPStyle.phoneBevelDark, lineWidth: 1)
+                }
+                .overlay(alignment: isTrailing ? .leading : .trailing) {
+                    Rectangle()
+                        .fill(FitnessXPStyle.phoneBevelLight.opacity(0.28))
+                        .frame(width: 1)
+                        .padding(.vertical, 1)
+                }
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
+
+private struct PhoneBevel: View {
+    let cornerRadius: CGFloat
+    let inset: Bool
+
+    var body: some View {
+        GeometryReader { proxy in
+            let light = inset
+                ? FitnessXPStyle.phoneBevelDark
+                : FitnessXPStyle.phoneBevelLight
+            let dark = inset
+                ? FitnessXPStyle.phoneBevelLight.opacity(0.65)
+                : FitnessXPStyle.phoneBevelDark
+            let width = proxy.size.width
+            let height = proxy.size.height
+
+            ZStack {
+                Path { path in
+                    path.move(to: CGPoint(x: 1, y: height - 1))
+                    path.addLine(to: CGPoint(x: 1, y: 1))
+                    path.addLine(to: CGPoint(x: width - 1, y: 1))
+                }
+                .stroke(light, lineWidth: 1)
+
+                Path { path in
+                    path.move(to: CGPoint(x: width - 1, y: 1))
+                    path.addLine(to: CGPoint(x: width - 1, y: height - 1))
+                    path.addLine(to: CGPoint(x: 1, y: height - 1))
+                }
+                .stroke(dark, lineWidth: 1)
+            }
+            .clipShape(RoundedRectangle(cornerRadius: cornerRadius))
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
+
 #if canImport(PreviewsMacros)
     #Preview("iPhone 17 Pro") {
-        PhoneSkillGridScreen()
+        PhoneSkillGridScreen(viewModel: .preview())
+            .environmentObject(ConnectionSettings.preview())
             .previewDevice(PreviewDevice(rawValue: "iPhone 17 Pro"))
     }
 #endif

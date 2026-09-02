@@ -29,6 +29,8 @@ targets:
     dependencies:
       - package: FitnessXPPackage
         product: FitnessXPCore
+      - sdk: Security.framework
+      - sdk: WatchConnectivity.framework
       - target: FitnessXPWatch
         embed: true
         platformFilter: iOS
@@ -57,6 +59,8 @@ targets:
     dependencies:
       - package: FitnessXPPackage
         product: FitnessXPCore
+      - sdk: Security.framework
+      - sdk: WatchConnectivity.framework
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: uk.co.ollie.fitnessxp.watch

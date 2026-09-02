@@ -4,12 +4,21 @@ struct SkillSnapshot: Identifiable, Sendable {
     let skill: Skill
     let level: Int
     let progress: Double
+    /// XP awarded by completed training and stored in the append-only ledger.
+    let earnedXP: Double
+    /// Lamps, bonuses or other explicit awards. Kept separate so the UI never
+    /// presents granted XP as if it came from a workout.
+    let grantedXP: Double
+    let totalXP: Double
+    /// The server's whole-XP distance to the next level. Nil only at level 99.
+    let xpToNextLevel: Int?
     let decayDaysRemaining: Int?
     let hasPet: Bool
     let isLagging: Bool
 
     var id: Skill { skill }
     var isDecaying: Bool { decayDaysRemaining != nil }
+    var isAtMaximumLevel: Bool { level >= LevelCurve.maximumLevel }
 }
 
 enum PreviewSkillState {
@@ -47,10 +56,24 @@ enum PreviewSkillState {
         let liftingAverage = Double(liftingLevels.reduce(0, +)) / Double(liftingLevels.count)
 
         return samples.map { sample in
-            SkillSnapshot(
+            let levelFloor = LevelCurve.xp(forLevel: sample.level)
+            let levelCeiling = LevelCurve.xp(
+                forLevel: min(sample.level + 1, LevelCurve.maximumLevel)
+            )
+            let totalXP = sample.level >= LevelCurve.maximumLevel
+                ? Double(levelFloor)
+                : Double(levelFloor)
+                    + Double(levelCeiling - levelFloor) * sample.progress
+            let wholeXP = Int(totalXP.rounded(.down))
+
+            return SkillSnapshot(
                 skill: sample.skill,
                 level: sample.level,
                 progress: sample.progress,
+                earnedXP: totalXP,
+                grantedXP: 0,
+                totalXP: totalXP,
+                xpToNextLevel: LevelCurve.xpToNextLevel(fromXP: wholeXP),
                 decayDaysRemaining: sample.decayDaysRemaining,
                 hasPet: sample.hasPet,
                 isLagging: Double(sample.level) < liftingAverage - Double(laggingThreshold)
@@ -58,16 +81,10 @@ enum PreviewSkillState {
         }
     }()
 
-    static let totalLevel = skills.reduce(0) { $0 + $1.level }
+    private static var levelsBySkill: [Skill: Int] {
+        Dictionary(uniqueKeysWithValues: skills.map { ($0.skill, $0.level) })
+    }
 
-    static let fitnessLevel: Int = {
-        let levels = Dictionary(uniqueKeysWithValues: skills.map { ($0.skill, $0.level) })
-        let lifting = Skill.lifting.compactMap { levels[$0] }
-        let meanLifting = Double(lifting.reduce(0, +)) / Double(lifting.count)
-        let minimumLifting = Double(lifting.min() ?? 1)
-        let base = (meanLifting + minimumLifting) / 2
-        let cardio = Double((levels[.endurance] ?? 1) + (levels[.conditioning] ?? 1)) / 2
-        let passive = Double((levels[.flexibility] ?? 1) + (levels[.prayer] ?? 1)) / 2
-        return Int((0.5 * base + 0.4 * cardio + 0.1 * passive).rounded(.down))
-    }()
+    static let totalLevel = HeadlineNumbers.totalLevel(levelsBySkill: levelsBySkill)
+    static let fitnessLevel = HeadlineNumbers.fitnessLevel(levelsBySkill: levelsBySkill)
 }

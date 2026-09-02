@@ -1,0 +1,1271 @@
+import FitnessXPCore
+import SwiftUI
+
+/// The phone's read-only, webhook-backed workout history.
+///
+/// History is deliberately presented from the immutable scoring payloads. The
+/// app never asks Hevy for a workout and never recalculates historical XP.
+struct PhoneAdventureLogScreen: View {
+    @ObservedObject var settings: ConnectionSettings
+    @StateObject private var viewModel: PhoneAdventureLogViewModel
+    @Environment(\.scenePhase) private var scenePhase
+
+    init(settings: ConnectionSettings) {
+        self.settings = settings
+        _viewModel = StateObject(
+            wrappedValue: PhoneAdventureLogViewModel(settings: settings)
+        )
+    }
+
+    var body: some View {
+        NavigationStack {
+            ZStack {
+                FitnessXPStyle.background.ignoresSafeArea()
+
+                ScrollView {
+                    LazyVStack(spacing: 10) {
+                        PhoneAdventureLogHero(workoutCount: viewModel.workouts.count)
+                        content
+                    }
+                    .frame(maxWidth: 700)
+                    .padding(.horizontal, 12)
+                    .padding(.top, 8)
+                    .padding(.bottom, 28)
+                }
+                .scrollIndicators(.hidden)
+                .refreshable { await viewModel.refresh() }
+            }
+            .tint(FitnessXPStyle.figure)
+        }
+        .preferredColorScheme(.dark)
+        .task(id: settings.configurationVersion) {
+            await viewModel.refresh()
+        }
+        .onChange(of: scenePhase) { _, phase in
+            guard phase == .active else { return }
+            Task { await viewModel.refresh() }
+        }
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        if viewModel.isLoading, viewModel.workouts.isEmpty {
+            PhoneLogLoadingPanel(label: "READING THE LOG...")
+        } else if let errorMessage = viewModel.errorMessage,
+                  viewModel.workouts.isEmpty
+        {
+            PhoneLogMessagePanel(
+                title: "LOG UNAVAILABLE",
+                message: errorMessage,
+                iconRows: PhoneLogPixelArt.lock,
+                seed: 3_001,
+                actionTitle: "TRY AGAIN"
+            ) {
+                Task { await viewModel.refresh() }
+            }
+        } else if viewModel.workouts.isEmpty {
+            PhoneLogMessagePanel(
+                title: "NO ADVENTURES YET",
+                message: "Finish a Hevy workout. Its webhook will score the session and add it here automatically.",
+                iconRows: PhoneLogPixelArt.book,
+                seed: 3_002
+            )
+        } else {
+            if let errorMessage = viewModel.errorMessage {
+                PhoneLogStatusBanner(
+                    title: "SHOWING LAST LOADED RESULTS",
+                    message: errorMessage,
+                    colour: FitnessXPStyle.lagging,
+                    seed: 3_003
+                )
+            }
+
+            ForEach(viewModel.workouts) { workout in
+                NavigationLink {
+                    PhoneWorkoutDetailScreen(
+                        summary: workout,
+                        settings: settings
+                    )
+                } label: {
+                    PhoneWorkoutRow(workout: workout)
+                }
+                .buttonStyle(.plain)
+            }
+        }
+    }
+}
+
+@MainActor
+private final class PhoneAdventureLogViewModel: ObservableObject {
+    @Published private(set) var workouts: [WorkoutSummaryPayload] = []
+    @Published private(set) var isLoading = false
+    @Published private(set) var errorMessage: String?
+
+    private let settings: ConnectionSettings
+    private var refreshGeneration = 0
+
+    init(settings: ConnectionSettings) {
+        self.settings = settings
+    }
+
+    func refresh() async {
+        refreshGeneration &+= 1
+        let generation = refreshGeneration
+
+        guard let configuration = settings.configuration else {
+            errorMessage = SkillsAPIError.notConfigured.errorDescription
+            isLoading = false
+            return
+        }
+
+        isLoading = true
+
+        do {
+            let payload = try await SkillsAPIClient(
+                baseURL: configuration.url,
+                readKey: configuration.key
+            ).workouts()
+            guard generation == refreshGeneration else { return }
+
+            // The route promises this ordering, but the client enforces it so
+            // an older server cannot make the log jump into provider order.
+            workouts = payload.workouts.sorted { lhs, rhs in
+                if lhs.endedAt == rhs.endedAt { return lhs.id > rhs.id }
+                return lhs.endedAt > rhs.endedAt
+            }
+            errorMessage = nil
+        } catch {
+            guard generation == refreshGeneration else { return }
+            errorMessage = PhoneAdventureLogError.message(for: error)
+        }
+
+        if generation == refreshGeneration {
+            isLoading = false
+        }
+    }
+}
+
+private struct PhoneAdventureLogHero: View {
+    let workoutCount: Int
+
+    var body: some View {
+        HStack(spacing: 13) {
+            PixelIcon(rows: PhoneLogPixelArt.book)
+                .frame(width: 54, height: 54)
+
+            VStack(alignment: .leading, spacing: 2) {
+                Text("ADVENTURE LOG")
+                    .font(FitnessXPStyle.gameFont(size: 25))
+                    .foregroundStyle(FitnessXPStyle.figure)
+                    .shadow(color: .black, radius: 0, x: 1, y: 1)
+
+                Text("SERVER-SCORED WORKOUT HISTORY")
+                    .font(.system(size: 10, weight: .heavy))
+                    .tracking(0.7)
+                    .foregroundStyle(FitnessXPStyle.header)
+            }
+
+            Spacer(minLength: 6)
+
+            VStack(spacing: -2) {
+                Text(workoutCount, format: .number)
+                    .font(FitnessXPStyle.gameFont(size: 25))
+                    .foregroundStyle(FitnessXPStyle.cream)
+                Text(workoutCount == 1 ? "ENTRY" : "ENTRIES")
+                    .font(.system(size: 8, weight: .heavy))
+                    .tracking(0.5)
+                    .foregroundStyle(FitnessXPStyle.header)
+            }
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .phoneLogSurface(
+            colour: FitnessXPStyle.phoneRail,
+            border: FitnessXPStyle.phoneBronze,
+            seed: 3_000,
+            shadow: true
+        )
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(
+            "Adventure Log, \(workoutCount) \(workoutCount == 1 ? "entry" : "entries")"
+        )
+    }
+}
+
+private struct PhoneWorkoutRow: View {
+    let workout: WorkoutSummaryPayload
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .top, spacing: 10) {
+                PixelIcon(rows: PhoneLogPixelArt.book)
+                    .frame(width: 42, height: 42)
+
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(workout.title.uppercased())
+                        .font(FitnessXPStyle.gameFont(size: 20))
+                        .foregroundStyle(FitnessXPStyle.figure)
+                        .shadow(color: .black, radius: 0, x: 1, y: 1)
+                        .multilineTextAlignment(.leading)
+
+                    Text(PhoneLogFormat.workoutDate(workout.endedAt))
+                        .font(.system(size: 10, weight: .bold))
+                        .tracking(0.3)
+                        .foregroundStyle(FitnessXPStyle.header)
+                        .multilineTextAlignment(.leading)
+
+                    Text(metadata)
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(FitnessXPStyle.muted)
+                        .multilineTextAlignment(.leading)
+                }
+
+                Spacer(minLength: 6)
+                PhoneXPBadge(
+                    xp: workout.totalXP,
+                    state: workout.totalXP > 0 ? .awarded : .noAward
+                )
+
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 11, weight: .black))
+                    .foregroundStyle(FitnessXPStyle.header)
+                    .padding(.top, 15)
+            }
+
+            if !workout.detailsAvailable {
+                PhoneLogRecordFlag(
+                    title: "SUMMARY ONLY",
+                    colour: FitnessXPStyle.lagging
+                )
+            }
+
+            PhoneAttributionGrid(
+                attributions: workout.attributions,
+                emptyMessage: workout.totalXP > 0
+                    ? "The saved award has no per-skill split."
+                    : "No skill XP was awarded."
+            )
+        }
+        .padding(12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .phoneLogSurface(
+            colour: FitnessXPStyle.phoneRail,
+            border: FitnessXPStyle.phoneBronze.opacity(0.82),
+            seed: PhoneLogSeed.value(for: workout.id, base: 3_100)
+        )
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(accessibilityLabel)
+        .accessibilityHint("Opens exercises and set XP")
+    }
+
+    private var metadata: String {
+        let exerciseNoun = workout.exerciseCount == 1 ? "exercise" : "exercises"
+        var parts = ["\(workout.exerciseCount) \(exerciseNoun)"]
+        if let duration = PhoneLogFormat.workoutDuration(
+            startedAt: workout.startedAt,
+            endedAt: workout.endedAt
+        ) {
+            parts.append(duration)
+        }
+        return parts.joined(separator: "  ·  ")
+    }
+
+    private var accessibilityLabel: String {
+        var value = "\(workout.title), \(PhoneLogFormat.xp(workout.totalXP)) XP, \(metadata)"
+        if !workout.detailsAvailable { value += ", summary only" }
+        return value
+    }
+}
+
+private struct PhoneWorkoutDetailScreen: View {
+    let summary: WorkoutSummaryPayload
+    @ObservedObject var settings: ConnectionSettings
+    @StateObject private var viewModel: PhoneWorkoutDetailViewModel
+
+    init(summary: WorkoutSummaryPayload, settings: ConnectionSettings) {
+        self.summary = summary
+        self.settings = settings
+        _viewModel = StateObject(
+            wrappedValue: PhoneWorkoutDetailViewModel(
+                workoutID: summary.id,
+                settings: settings
+            )
+        )
+    }
+
+    var body: some View {
+        ZStack {
+            FitnessXPStyle.background.ignoresSafeArea()
+
+            ScrollView {
+                LazyVStack(spacing: 10) {
+                    PhoneLogHeroCard(
+                        eyebrow: "WORKOUT",
+                        title: viewModel.detail?.title ?? summary.title,
+                        metadata: workoutMetadata,
+                        xp: viewModel.detail?.totalXP ?? summary.totalXP,
+                        iconRows: PhoneLogPixelArt.book,
+                        seed: 3_400
+                    )
+                    detailContent
+                }
+                .frame(maxWidth: 700)
+                .padding(.horizontal, 12)
+                .padding(.top, 8)
+                .padding(.bottom, 28)
+            }
+            .scrollIndicators(.hidden)
+            .refreshable { await viewModel.refresh() }
+        }
+        .navigationTitle("Workout")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbarBackground(FitnessXPStyle.background, for: .navigationBar)
+        .toolbarBackground(.visible, for: .navigationBar)
+        .task(id: settings.configurationVersion) {
+            await viewModel.refresh()
+        }
+    }
+
+    @ViewBuilder
+    private var detailContent: some View {
+        if let detail = viewModel.detail {
+            if let errorMessage = viewModel.errorMessage {
+                PhoneLogStatusBanner(
+                    title: "SHOWING LAST LOADED DETAIL",
+                    message: errorMessage,
+                    colour: FitnessXPStyle.lagging,
+                    seed: 3_401
+                )
+            }
+
+            PhoneLogSectionTitle(title: "XP GAINED", detail: "SKILL SPLIT")
+            PhoneAttributionPanel(
+                attributions: detail.attributions,
+                emptyMessage: detail.totalXP > 0
+                    ? "This saved award does not include a per-skill split."
+                    : "No skill XP was awarded for this workout.",
+                seed: 3_402
+            )
+
+            if !detail.detailsAvailable {
+                legacySummaryPanel(message: detail.detailMessage)
+            } else if detail.exercises.isEmpty {
+                PhoneLogMessagePanel(
+                    title: detail.totalXP > 0 ? "NO EXERCISE DETAIL" : "NO XP AWARDED",
+                    message: detail.detailMessage
+                        ?? "No exercise or set rows were stored for this workout.",
+                    iconRows: PhoneLogPixelArt.scroll,
+                    seed: 3_403
+                )
+            } else {
+                PhoneLogSectionTitle(
+                    title: "EXERCISES",
+                    detail: "\(detail.exercises.count) RECORDED"
+                )
+
+                ForEach(detail.exercises.sorted(by: { $0.index < $1.index })) { exercise in
+                    NavigationLink {
+                        PhoneExerciseDetailScreen(exercise: exercise)
+                    } label: {
+                        PhoneExerciseRow(exercise: exercise)
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+        } else if !summary.detailsAvailable {
+            if viewModel.isLoading {
+                PhoneLogLoadingPanel(label: "OPENING SAVED SUMMARY...")
+            }
+            legacySummaryPanel(message: nil)
+            if let errorMessage = viewModel.errorMessage {
+                PhoneLogStatusBanner(
+                    title: "DETAIL CHECK FAILED",
+                    message: errorMessage,
+                    colour: FitnessXPStyle.lagging,
+                    seed: 3_406
+                )
+            }
+        } else if viewModel.isLoading {
+            PhoneLogLoadingPanel(label: "OPENING WORKOUT...")
+        } else if let errorMessage = viewModel.errorMessage {
+            PhoneLogMessagePanel(
+                title: "WORKOUT UNAVAILABLE",
+                message: errorMessage,
+                iconRows: PhoneLogPixelArt.lock,
+                seed: 3_404,
+                actionTitle: "TRY AGAIN"
+            ) {
+                Task { await viewModel.refresh() }
+            }
+        }
+    }
+
+    private func legacySummaryPanel(message: String?) -> some View {
+        PhoneLogMessagePanel(
+            title: "SUMMARY-ONLY RECORD",
+            message: message
+                ?? "This XP award predates detailed workout history. The XP is real, but exercise and set rows will not be invented.",
+            iconRows: PhoneLogPixelArt.scroll,
+            seed: 3_405
+        )
+    }
+
+    private var workoutMetadata: String {
+        let endedAt = viewModel.detail?.endedAt ?? summary.endedAt
+        let startedAt = viewModel.detail?.startedAt ?? summary.startedAt
+        var parts = [PhoneLogFormat.workoutDate(endedAt)]
+        if let duration = PhoneLogFormat.workoutDuration(
+            startedAt: startedAt,
+            endedAt: endedAt
+        ) {
+            parts.append(duration.uppercased())
+        }
+        return parts.joined(separator: "  ·  ")
+    }
+}
+
+@MainActor
+private final class PhoneWorkoutDetailViewModel: ObservableObject {
+    @Published private(set) var detail: WorkoutDetailPayload?
+    @Published private(set) var isLoading = false
+    @Published private(set) var errorMessage: String?
+
+    private let workoutID: String
+    private let settings: ConnectionSettings
+    private var refreshGeneration = 0
+
+    init(workoutID: String, settings: ConnectionSettings) {
+        self.workoutID = workoutID
+        self.settings = settings
+    }
+
+    func refresh() async {
+        refreshGeneration &+= 1
+        let generation = refreshGeneration
+
+        guard let configuration = settings.configuration else {
+            errorMessage = SkillsAPIError.notConfigured.errorDescription
+            isLoading = false
+            return
+        }
+
+        isLoading = true
+
+        do {
+            let payload = try await SkillsAPIClient(
+                baseURL: configuration.url,
+                readKey: configuration.key
+            ).workout(id: workoutID)
+            guard generation == refreshGeneration else { return }
+            detail = payload
+            errorMessage = nil
+        } catch {
+            guard generation == refreshGeneration else { return }
+            errorMessage = PhoneAdventureLogError.message(for: error)
+        }
+
+        if generation == refreshGeneration {
+            isLoading = false
+        }
+    }
+}
+
+private struct PhoneExerciseRow: View {
+    let exercise: WorkoutExercisePayload
+
+    var body: some View {
+        HStack(spacing: 11) {
+            PixelIcon(rows: PhoneLogPixelArt.weight)
+                .frame(width: 42, height: 42)
+
+            VStack(alignment: .leading, spacing: 3) {
+                Text(exercise.title.uppercased())
+                    .font(FitnessXPStyle.gameFont(size: 19))
+                    .foregroundStyle(FitnessXPStyle.figure)
+                    .shadow(color: .black, radius: 0, x: 1, y: 1)
+                    .multilineTextAlignment(.leading)
+
+                let setCount = exercise.sets.count
+                let scoredCount = exercise.sets.filter(\.isScored).count
+                Text("\(setCount) \(setCount == 1 ? "set" : "sets")  ·  \(scoredCount) scored")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(FitnessXPStyle.muted)
+            }
+
+            Spacer(minLength: 6)
+            PhoneXPBadge(
+                xp: exercise.totalXP,
+                state: exercise.totalXP > 0 ? .awarded : .noAward
+            )
+            Image(systemName: "chevron.right")
+                .font(.system(size: 11, weight: .black))
+                .foregroundStyle(FitnessXPStyle.header)
+        }
+        .padding(12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .phoneLogSurface(
+            colour: FitnessXPStyle.phoneRail,
+            border: FitnessXPStyle.phoneBronze.opacity(0.82),
+            seed: UInt64(3_500 + max(0, exercise.index))
+        )
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(
+            "\(exercise.title), \(exercise.sets.count) sets, \(PhoneLogFormat.xp(exercise.totalXP)) XP"
+        )
+        .accessibilityHint("Opens set-by-set XP")
+    }
+}
+
+private struct PhoneExerciseDetailScreen: View {
+    let exercise: WorkoutExercisePayload
+
+    var body: some View {
+        ZStack {
+            FitnessXPStyle.background.ignoresSafeArea()
+
+            ScrollView {
+                LazyVStack(spacing: 10) {
+                    PhoneLogHeroCard(
+                        eyebrow: "EXERCISE \(exercise.index + 1)",
+                        title: exercise.title,
+                        metadata: "\(exercise.sets.count) \(exercise.sets.count == 1 ? "SET" : "SETS")",
+                        xp: exercise.totalXP,
+                        iconRows: PhoneLogPixelArt.weight,
+                        seed: UInt64(3_600 + max(0, exercise.index))
+                    )
+
+                    PhoneLogSectionTitle(title: "XP GAINED", detail: "SKILL SPLIT")
+                    PhoneAttributionPanel(
+                        attributions: exercise.attributions,
+                        emptyMessage: exercise.totalXP > 0
+                            ? "This exercise has no saved per-skill split."
+                            : "No skill XP was awarded for this exercise.",
+                        seed: UInt64(3_650 + max(0, exercise.index))
+                    )
+
+                    PhoneLogSectionTitle(
+                        title: "SETS",
+                        detail: "TAP FOR XP SOURCE"
+                    )
+
+                    if exercise.sets.isEmpty {
+                        PhoneLogMessagePanel(
+                            title: "NO SET DETAIL",
+                            message: "No sets were stored for this exercise.",
+                            iconRows: PhoneLogPixelArt.scroll,
+                            seed: 3_699
+                        )
+                    } else {
+                        ForEach(exercise.sets.sorted(by: { $0.index < $1.index })) { set in
+                            NavigationLink {
+                                PhoneSetDetailScreen(
+                                    set: set,
+                                    exerciseTitle: exercise.title
+                                )
+                            } label: {
+                                PhoneSetRow(set: set)
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                }
+                .frame(maxWidth: 700)
+                .padding(.horizontal, 12)
+                .padding(.top, 8)
+                .padding(.bottom, 28)
+            }
+            .scrollIndicators(.hidden)
+        }
+        .navigationTitle("Exercise")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbarBackground(FitnessXPStyle.background, for: .navigationBar)
+        .toolbarBackground(.visible, for: .navigationBar)
+    }
+}
+
+private struct PhoneSetRow: View {
+    let set: WorkoutSetPayload
+
+    var body: some View {
+        HStack(spacing: 11) {
+            Text(set.index + 1, format: .number)
+                .font(FitnessXPStyle.gameFont(size: 25))
+                .foregroundStyle(set.isScored ? FitnessXPStyle.figure : FitnessXPStyle.subdued)
+                .frame(width: 40, height: 40)
+                .background(FitnessXPStyle.inset)
+                .overlay {
+                    Rectangle().stroke(FitnessXPStyle.phoneBronze.opacity(0.55), lineWidth: 1)
+                }
+
+            VStack(alignment: .leading, spacing: 3) {
+                Text(PhoneLogFormat.primaryMetric(set))
+                    .font(FitnessXPStyle.gameFont(size: 18))
+                    .foregroundStyle(FitnessXPStyle.cream)
+                    .multilineTextAlignment(.leading)
+
+                Text(set.type.replacingOccurrences(of: "_", with: " ").uppercased())
+                    .font(.system(size: 9, weight: .heavy))
+                    .tracking(0.45)
+                    .foregroundStyle(FitnessXPStyle.header)
+            }
+
+            Spacer(minLength: 6)
+            PhoneXPBadge(
+                xp: set.totalXP,
+                state: set.isScored
+                    ? (set.totalXP > 0 ? .awarded : .noAward)
+                    : .notScored
+            )
+            Image(systemName: "chevron.right")
+                .font(.system(size: 11, weight: .black))
+                .foregroundStyle(FitnessXPStyle.header)
+        }
+        .padding(12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .phoneLogSurface(
+            colour: set.isScored ? FitnessXPStyle.phoneRail : FitnessXPStyle.well,
+            border: set.isScored
+                ? FitnessXPStyle.phoneBronze.opacity(0.82)
+                : FitnessXPStyle.subdued.opacity(0.55),
+            seed: UInt64(3_700 + max(0, set.index))
+        )
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(accessibilityLabel)
+        .accessibilityHint("Opens metrics and skill XP")
+    }
+
+    private var accessibilityLabel: String {
+        let result = set.isScored
+            ? "\(PhoneLogFormat.xp(set.totalXP)) XP"
+            : "not scored"
+        return "Set \(set.index + 1), \(PhoneLogFormat.primaryMetric(set)), \(result)"
+    }
+}
+
+private struct PhoneSetDetailScreen: View {
+    let set: WorkoutSetPayload
+    let exerciseTitle: String
+
+    var body: some View {
+        ZStack {
+            FitnessXPStyle.background.ignoresSafeArea()
+
+            ScrollView {
+                LazyVStack(spacing: 10) {
+                    PhoneLogHeroCard(
+                        eyebrow: "SET \(set.index + 1)",
+                        title: exerciseTitle,
+                        metadata: PhoneLogFormat.primaryMetric(set),
+                        xp: set.totalXP,
+                        xpState: set.isScored
+                            ? (set.totalXP > 0 ? .awarded : .noAward)
+                            : .notScored,
+                        iconRows: PhoneLogPixelArt.weight,
+                        seed: UInt64(3_800 + max(0, set.index))
+                    )
+
+                    PhoneLogSectionTitle(title: "SET METRICS", detail: "AS RECORDED")
+                    PhoneSetMetricPanel(set: set)
+
+                    if set.isScored {
+                        PhoneLogSectionTitle(title: "XP GAINED", detail: "EXACT SPLIT")
+                        PhoneAttributionPanel(
+                            attributions: set.attributions,
+                            emptyMessage: "The set was scored, but no skill XP was awarded.",
+                            seed: UInt64(3_850 + max(0, set.index))
+                        )
+                    } else {
+                        PhoneLogMessagePanel(
+                            title: "SET NOT SCORED",
+                            message: set.message
+                                ?? "This set did not meet the scoring rules, so it awarded no XP.",
+                            iconRows: PhoneLogPixelArt.lock,
+                            seed: UInt64(3_860 + max(0, set.index))
+                        )
+                    }
+                }
+                .frame(maxWidth: 700)
+                .padding(.horizontal, 12)
+                .padding(.top, 8)
+                .padding(.bottom, 28)
+            }
+            .scrollIndicators(.hidden)
+        }
+        .navigationTitle("Set \(set.index + 1)")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbarBackground(FitnessXPStyle.background, for: .navigationBar)
+        .toolbarBackground(.visible, for: .navigationBar)
+    }
+}
+
+private struct PhoneSetMetricPanel: View {
+    let set: WorkoutSetPayload
+
+    private var metrics: [PhoneLogMetric] {
+        var values = [
+            PhoneLogMetric(
+                label: "SET TYPE",
+                value: set.type.replacingOccurrences(of: "_", with: " ").uppercased()
+            )
+        ]
+        if let weight = set.weightKilograms {
+            values.append(.init(label: "WEIGHT", value: "\(PhoneLogFormat.number(weight)) kg"))
+        }
+        if let repetitions = set.repetitions {
+            values.append(.init(label: "REPETITIONS", value: PhoneLogFormat.number(repetitions)))
+        }
+        if let distance = set.distanceMetres {
+            values.append(.init(label: "DISTANCE", value: "\(PhoneLogFormat.number(distance)) m"))
+        }
+        if let duration = set.durationSeconds {
+            values.append(.init(label: "DURATION", value: PhoneLogFormat.duration(duration)))
+        }
+        if let rpe = set.rpe {
+            values.append(.init(label: "RPE", value: PhoneLogFormat.number(rpe)))
+        }
+        return values
+    }
+
+    var body: some View {
+        LazyVGrid(
+            columns: [GridItem(.adaptive(minimum: 135), spacing: 7)],
+            spacing: 7
+        ) {
+            ForEach(metrics) { metric in
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(metric.label)
+                        .font(.system(size: 9, weight: .heavy))
+                        .tracking(0.5)
+                        .foregroundStyle(FitnessXPStyle.header)
+                    Text(metric.value)
+                        .font(FitnessXPStyle.gameFont(size: 19))
+                        .foregroundStyle(FitnessXPStyle.cream)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.75)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(10)
+                .stoneSurface(
+                    FitnessXPStyle.inset,
+                    border: FitnessXPStyle.phoneBronze.opacity(0.56),
+                    cornerRadius: 3,
+                    seed: PhoneLogSeed.value(for: metric.label, base: 3_900)
+                )
+            }
+        }
+        .padding(9)
+        .phoneLogSurface(
+            colour: FitnessXPStyle.well,
+            border: FitnessXPStyle.phoneBronze.opacity(0.7),
+            seed: 3_899
+        )
+    }
+}
+
+private struct PhoneLogMetric: Identifiable {
+    let label: String
+    let value: String
+    var id: String { label }
+}
+
+private struct PhoneLogHeroCard: View {
+    let eyebrow: String
+    let title: String
+    let metadata: String
+    let xp: Double
+    var xpState: PhoneXPBadge.State = .awarded
+    let iconRows: [String]
+    let seed: UInt64
+
+    var body: some View {
+        HStack(spacing: 13) {
+            PixelIcon(rows: iconRows)
+                .frame(width: 54, height: 54)
+
+            VStack(alignment: .leading, spacing: 3) {
+                Text(eyebrow.uppercased())
+                    .font(.system(size: 9, weight: .heavy))
+                    .tracking(0.65)
+                    .foregroundStyle(FitnessXPStyle.header)
+                Text(title.uppercased())
+                    .font(FitnessXPStyle.gameFont(size: 22))
+                    .foregroundStyle(FitnessXPStyle.figure)
+                    .shadow(color: .black, radius: 0, x: 1, y: 1)
+                    .multilineTextAlignment(.leading)
+                Text(metadata)
+                    .font(.system(size: 10, weight: .bold))
+                    .foregroundStyle(FitnessXPStyle.muted)
+                    .multilineTextAlignment(.leading)
+            }
+
+            Spacer(minLength: 6)
+            PhoneXPBadge(
+                xp: xp,
+                state: xpState == .awarded && xp <= 0 ? .noAward : xpState,
+                prominent: true
+            )
+        }
+        .padding(13)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .phoneLogSurface(
+            colour: FitnessXPStyle.phoneRail,
+            border: FitnessXPStyle.phoneBronze,
+            seed: seed,
+            shadow: true
+        )
+        .accessibilityElement(children: .combine)
+    }
+}
+
+private struct PhoneXPBadge: View {
+    enum State: Equatable {
+        case awarded
+        case noAward
+        case notScored
+    }
+
+    let xp: Double
+    let state: State
+    var prominent = false
+
+    var body: some View {
+        VStack(alignment: .trailing, spacing: -2) {
+            Text(primaryText)
+                .font(FitnessXPStyle.gameFont(size: prominent ? 25 : 19))
+                .foregroundStyle(valueColour)
+                .lineLimit(1)
+                .minimumScaleFactor(0.65)
+            Text(secondaryText)
+                .font(.system(size: 8, weight: .heavy))
+                .tracking(0.55)
+                .foregroundStyle(FitnessXPStyle.header)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(accessibilityLabel)
+    }
+
+    private var primaryText: String {
+        switch state {
+        case .awarded: "+\(PhoneLogFormat.xp(xp))"
+        case .noAward: "NO XP"
+        case .notScored: "NOT"
+        }
+    }
+
+    private var secondaryText: String {
+        switch state {
+        case .awarded: "XP"
+        case .noAward: "AWARDED"
+        case .notScored: "SCORED"
+        }
+    }
+
+    private var valueColour: Color {
+        switch state {
+        case .awarded: FitnessXPStyle.figure
+        case .noAward: FitnessXPStyle.lagging
+        case .notScored: FitnessXPStyle.subdued
+        }
+    }
+
+    private var accessibilityLabel: String {
+        switch state {
+        case .awarded: "\(PhoneLogFormat.xp(xp)) XP gained"
+        case .noAward: "No XP awarded"
+        case .notScored: "Not scored"
+        }
+    }
+}
+
+private struct PhoneAttributionPanel: View {
+    let attributions: [WorkoutXPAttributionPayload]
+    let emptyMessage: String
+    let seed: UInt64
+
+    var body: some View {
+        PhoneAttributionGrid(
+            attributions: attributions,
+            emptyMessage: emptyMessage
+        )
+        .padding(9)
+        .phoneLogSurface(
+            colour: FitnessXPStyle.well,
+            border: FitnessXPStyle.phoneBronze.opacity(0.7),
+            seed: seed
+        )
+    }
+}
+
+private struct PhoneAttributionGrid: View {
+    let attributions: [WorkoutXPAttributionPayload]
+    let emptyMessage: String
+
+    var body: some View {
+        if attributions.isEmpty {
+            Text(emptyMessage)
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(FitnessXPStyle.muted)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityLabel(emptyMessage)
+        } else {
+            LazyVGrid(
+                columns: [GridItem(.adaptive(minimum: 135), spacing: 6)],
+                spacing: 6
+            ) {
+                ForEach(attributions) { attribution in
+                    PhoneAttributionTile(attribution: attribution)
+                }
+            }
+        }
+    }
+}
+
+private struct PhoneAttributionTile: View {
+    let attribution: WorkoutXPAttributionPayload
+
+    var body: some View {
+        HStack(spacing: 7) {
+            if let skill = Skill(rawValue: attribution.skill) {
+                SkillIcon(skill: skill)
+                    .frame(width: 34, height: 34)
+            } else {
+                Text(String(attribution.displayName.prefix(1)).uppercased())
+                    .font(FitnessXPStyle.gameFont(size: 18))
+                    .foregroundStyle(FitnessXPStyle.cream)
+                    .frame(width: 32, height: 32)
+                    .background(FitnessXPStyle.inset)
+            }
+
+            Text(attribution.displayName.uppercased())
+                .font(.system(size: 9, weight: .heavy))
+                .tracking(0.3)
+                .foregroundStyle(FitnessXPStyle.cream)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+
+            Spacer(minLength: 3)
+
+            Text("+\(PhoneLogFormat.xp(attribution.xp))")
+                .font(FitnessXPStyle.gameFont(size: 17))
+                .foregroundStyle(FitnessXPStyle.figure)
+                .lineLimit(1)
+                .minimumScaleFactor(0.65)
+        }
+        .padding(.horizontal, 8)
+        .padding(.vertical, 6)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .skillTileSurface(
+            colour: FitnessXPStyle.skillStone,
+            seed: PhoneLogSeed.value(for: attribution.skill, base: 4_000),
+            cornerCut: 5
+        )
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(
+            "\(attribution.displayName), \(PhoneLogFormat.xp(attribution.xp)) XP"
+        )
+    }
+}
+
+private struct PhoneLogSectionTitle: View {
+    let title: String
+    let detail: String
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline) {
+            Text(title)
+                .font(FitnessXPStyle.gameFont(size: 18))
+                .foregroundStyle(FitnessXPStyle.figure)
+                .shadow(color: .black, radius: 0, x: 1, y: 1)
+            Spacer(minLength: 8)
+            Text(detail)
+                .font(.system(size: 9, weight: .heavy))
+                .tracking(0.55)
+                .foregroundStyle(FitnessXPStyle.header)
+        }
+        .padding(.horizontal, 3)
+        .padding(.top, 4)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+private struct PhoneLogRecordFlag: View {
+    let title: String
+    let colour: Color
+
+    var body: some View {
+        Text(title)
+            .font(.system(size: 8, weight: .heavy))
+            .tracking(0.6)
+            .foregroundStyle(colour)
+            .padding(.horizontal, 7)
+            .padding(.vertical, 4)
+            .background(FitnessXPStyle.inset)
+            .overlay {
+                RoundedRectangle(cornerRadius: 2)
+                    .stroke(colour.opacity(0.55), lineWidth: 1)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+private struct PhoneLogLoadingPanel: View {
+    let label: String
+
+    var body: some View {
+        VStack(spacing: 10) {
+            ProgressView()
+                .controlSize(.large)
+                .tint(FitnessXPStyle.figure)
+            Text(label)
+                .font(FitnessXPStyle.gameFont(size: 16))
+                .foregroundStyle(FitnessXPStyle.muted)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 28)
+        .phoneLogSurface(
+            colour: FitnessXPStyle.well,
+            border: FitnessXPStyle.phoneBronze.opacity(0.65),
+            seed: 4_100
+        )
+        .accessibilityElement(children: .combine)
+    }
+}
+
+private struct PhoneLogStatusBanner: View {
+    let title: String
+    let message: String
+    let colour: Color
+    let seed: UInt64
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text(title)
+                .font(.system(size: 9, weight: .heavy))
+                .tracking(0.55)
+                .foregroundStyle(colour)
+            Text(message)
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundStyle(FitnessXPStyle.muted)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(10)
+        .phoneLogSurface(
+            colour: FitnessXPStyle.well,
+            border: colour.opacity(0.7),
+            seed: seed
+        )
+        .accessibilityElement(children: .combine)
+    }
+}
+
+private struct PhoneLogMessagePanel: View {
+    let title: String
+    let message: String
+    let iconRows: [String]
+    let seed: UInt64
+    let actionTitle: String?
+    let action: (() -> Void)?
+
+    init(
+        title: String,
+        message: String,
+        iconRows: [String],
+        seed: UInt64,
+        actionTitle: String? = nil,
+        action: (() -> Void)? = nil
+    ) {
+        self.title = title
+        self.message = message
+        self.iconRows = iconRows
+        self.seed = seed
+        self.actionTitle = actionTitle
+        self.action = action
+    }
+
+    var body: some View {
+        VStack(spacing: 8) {
+            PixelIcon(rows: iconRows)
+                .frame(width: 48, height: 48)
+            Text(title)
+                .font(FitnessXPStyle.gameFont(size: 20))
+                .foregroundStyle(FitnessXPStyle.figure)
+                .shadow(color: .black, radius: 0, x: 1, y: 1)
+                .multilineTextAlignment(.center)
+            Text(message)
+                .font(.system(size: 13, weight: .medium))
+                .foregroundStyle(FitnessXPStyle.muted)
+                .multilineTextAlignment(.center)
+
+            if let actionTitle, let action {
+                Button(action: action) {
+                    Text(actionTitle)
+                        .font(FitnessXPStyle.gameFont(size: 16))
+                        .foregroundStyle(FitnessXPStyle.figure)
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 8)
+                        .stoneSurface(
+                            FitnessXPStyle.phoneSelectedTile,
+                            border: FitnessXPStyle.phoneBronze,
+                            cornerRadius: 3,
+                            seed: seed &+ 1
+                        )
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .padding(16)
+        .phoneLogSurface(
+            colour: FitnessXPStyle.well,
+            border: FitnessXPStyle.phoneBronze.opacity(0.7),
+            seed: seed
+        )
+        .accessibilityElement(children: .contain)
+    }
+}
+
+private extension View {
+    func phoneLogSurface(
+        colour: Color,
+        border: Color,
+        seed: UInt64,
+        shadow: Bool = false
+    ) -> some View {
+        stoneSurface(
+            colour,
+            border: border,
+            cornerRadius: 5,
+            seed: seed,
+            shadow: shadow
+        )
+    }
+}
+
+private enum PhoneLogFormat {
+    static func xp(_ value: Double) -> String {
+        value.formatted(
+            .number
+                .grouping(.automatic)
+                .precision(.fractionLength(0...2))
+        )
+    }
+
+    static func number(_ value: Double) -> String {
+        value.formatted(
+            .number
+                .grouping(.automatic)
+                .precision(.fractionLength(0...2))
+        )
+    }
+
+    static func workoutDate(_ date: Date) -> String {
+        date.formatted(
+            .dateTime
+                .weekday(.abbreviated)
+                .day()
+                .month(.abbreviated)
+                .year()
+                .hour()
+                .minute()
+        ).uppercased()
+    }
+
+    static func workoutDuration(startedAt: Date?, endedAt: Date) -> String? {
+        guard let startedAt else { return nil }
+        let seconds = max(0, Int(endedAt.timeIntervalSince(startedAt).rounded()))
+        let hours = seconds / 3_600
+        let minutes = (seconds % 3_600) / 60
+        if hours > 0 { return "\(hours) hr \(minutes) min" }
+        return "\(minutes) min"
+    }
+
+    static func duration(_ seconds: Double) -> String {
+        let totalSeconds = max(0, Int(seconds.rounded()))
+        let hours = totalSeconds / 3_600
+        let minutes = (totalSeconds % 3_600) / 60
+        let remainder = totalSeconds % 60
+        if hours > 0 {
+            return "\(hours):\(twoDigits(minutes)):\(twoDigits(remainder))"
+        }
+        return "\(minutes):\(twoDigits(remainder))"
+    }
+
+    static func primaryMetric(_ set: WorkoutSetPayload) -> String {
+        if let weight = set.weightKilograms, let repetitions = set.repetitions {
+            return "\(number(weight)) kg  ×  \(number(repetitions))"
+        }
+        if let repetitions = set.repetitions {
+            return "\(number(repetitions)) reps"
+        }
+        if let distance = set.distanceMetres, let seconds = set.durationSeconds {
+            return "\(number(distance)) m  ·  \(duration(seconds))"
+        }
+        if let distance = set.distanceMetres {
+            return "\(number(distance)) m"
+        }
+        if let seconds = set.durationSeconds {
+            return duration(seconds)
+        }
+        return set.isScored ? "Scored set" : "Unscored set"
+    }
+
+    private static func twoDigits(_ value: Int) -> String {
+        value < 10 ? "0\(value)" : "\(value)"
+    }
+}
+
+private enum PhoneLogSeed {
+    static func value(for string: String, base: UInt64) -> UInt64 {
+        var hash = base
+        for byte in string.utf8 {
+            hash ^= UInt64(byte)
+            hash &*= 1_099_511_628_211
+        }
+        return hash
+    }
+}
+
+private enum PhoneAdventureLogError {
+    static func message(for error: Error) -> String {
+        (error as? SkillsAPIError)?.errorDescription
+            ?? error.localizedDescription
+    }
+}
+
+private enum PhoneLogPixelArt {
+    static let book = [
+        "................", "..kkkkkkkkkkkk..", ".kBBBBkkkkbbbbk.",
+        "kBbbbbkkkkbbbbbk", "kBbbbbkkkkbbbbbk", "kBbbbbkkkkbbbbbk",
+        "kBbbbbkkkkbbbbbk", "kBbbbbkkkkbbbbbk", "kBbbbbkkkkbbbbbk",
+        "kBbbbbkkkkbbbbbk", "kBbbbbkkkkbbbbbk", ".kBBBBkkkkbbbbk.",
+        "..kkkkkkkkkkkk..", "................", "................", "................"
+    ]
+
+    static let scroll = [
+        "................", "....kkkkkkkk....", "...ksssssssskk..",
+        "..kstttttttttsk.", "..kstkkkkkkktsk.", "..kstttttttttsk.",
+        "..kstkkkkkkktsk.", "..kstttttttttsk.", "..kstkkkkkkktsk.",
+        "..kstttttttttsk.", ".kkstttttttttsk..", "ksttttttttttsk..",
+        ".kkkkkkkkkkkkk...", "................", "................", "................"
+    ]
+
+    static let weight = [
+        "................", "................", "...kk......kk...",
+        "..kGGk....kGGk..", ".kGGGkkkkkkGGGk.", "kGGGGkGGGGkGGGGk",
+        "kGGGGkGGGGkGGGGk", ".kGGGkkkkkkGGGk.", "..kGGk....kGGk..",
+        "...kk......kk...", "................", "................",
+        "................", "................", "................", "................"
+    ]
+
+    static let lock = [
+        "................", ".....kkkkkk.....", "....kssssssk....",
+        "...ksttttttsk...", "...kstkkkktsk...", "...kstk..ktsk...",
+        "..kkkkkkkkkkkk..", ".kBBBBBBBBBBBBk.", ".kBBBBByyBBBBBk.",
+        ".kBBBBByyBBBBBk.", ".kBBBBByyBBBBBk.", ".kBBBBBBBBBBBBk.",
+        "..kkkkkkkkkkkk..", "................", "................", "................"
+    ]
+}

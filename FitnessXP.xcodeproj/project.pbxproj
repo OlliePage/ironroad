@@ -10,6 +10,17 @@
 		062E3CFF8BC6894DC0912297 /* PhoneSkillGridScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 186D44AF15BB0542FD4013BD /* PhoneSkillGridScreen.swift */; };
 		10AEE102BB6AD503B9D40001 /* PixelIcon.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10AEE102BB6AD503B9D40003 /* PixelIcon.swift */; };
 		10AEE102BB6AD503B9D40002 /* PixelIcon.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10AEE102BB6AD503B9D40003 /* PixelIcon.swift */; };
+		11A000000000000000000001 /* ConnectionSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11A000000000000000000011 /* ConnectionSettings.swift */; };
+		11A000000000000000000002 /* ConnectionSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11A000000000000000000011 /* ConnectionSettings.swift */; };
+		11A000000000000000000003 /* SkillGridViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11A000000000000000000012 /* SkillGridViewModel.swift */; };
+		11A000000000000000000004 /* SkillGridViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11A000000000000000000012 /* SkillGridViewModel.swift */; };
+		11A000000000000000000005 /* SkillsAPIClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11A000000000000000000013 /* SkillsAPIClient.swift */; };
+		11A000000000000000000006 /* SkillsAPIClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11A000000000000000000013 /* SkillsAPIClient.swift */; };
+		11A000000000000000000007 /* SettingsScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11A000000000000000000014 /* SettingsScreen.swift */; };
+		11A000000000000000000021 /* Security.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 11A000000000000000000031 /* Security.framework */; };
+		11A000000000000000000022 /* Security.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 11A000000000000000000031 /* Security.framework */; };
+		11A000000000000000000023 /* WatchConnectivity.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 11A000000000000000000032 /* WatchConnectivity.framework */; };
+		11A000000000000000000024 /* WatchConnectivity.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 11A000000000000000000032 /* WatchConnectivity.framework */; };
 		42736199095539EA2C784911 /* FitnessXPCore in Frameworks */ = {isa = PBXBuildFile; productRef = CC7557864CFB467DF1EF555C /* FitnessXPCore */; };
 		44CF02651A310FE05A642B74 /* WatchSkillGridScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = C66A4B314EBA45619B0AE104 /* WatchSkillGridScreen.swift */; };
 		4BB26FAD083BA98AA801A61F /* FitnessXPApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E126EDCD2D1AC630863FA8A /* FitnessXPApp.swift */; };
@@ -20,6 +31,17 @@
 		BB1FC394BD7340BAAAFBAFF2 /* FitnessXPStyle.swift in Sources */ = {isa = PBXBuildFile; fileRef = B8902D047BF97AF8682EB23E /* FitnessXPStyle.swift */; };
 		CB57317EA09B865A8EF03BB6 /* FitnessXPStyle.swift in Sources */ = {isa = PBXBuildFile; fileRef = B8902D047BF97AF8682EB23E /* FitnessXPStyle.swift */; };
 		F2328E1F2A3AAFBD9000E0DC /* PreviewSkillState.swift in Sources */ = {isa = PBXBuildFile; fileRef = C052141D6BAADE2BB61E1AF5 /* PreviewSkillState.swift */; };
+		12F000000000000000000001 /* runescape_uf.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 12F000000000000000000003 /* runescape_uf.ttf */; };
+		12F000000000000000000002 /* runescape_uf.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 12F000000000000000000003 /* runescape_uf.ttf */; };
+		13A000000000000000000001 /* SkillIcon.swift in Sources */ = {isa = PBXBuildFile; fileRef = 13A000000000000000000003 /* SkillIcon.swift */; };
+		13A000000000000000000002 /* SkillIcon.swift in Sources */ = {isa = PBXBuildFile; fileRef = 13A000000000000000000003 /* SkillIcon.swift */; };
+		13A000000000000000000005 /* SkillAssets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 13A000000000000000000004 /* SkillAssets.xcassets */; };
+		13A000000000000000000006 /* SkillAssets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 13A000000000000000000004 /* SkillAssets.xcassets */; };
+		14B000000000000000000001 /* PhoneRootScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 14B000000000000000000011 /* PhoneRootScreen.swift */; };
+		14B000000000000000000002 /* PhoneHomeScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 14B000000000000000000012 /* PhoneHomeScreen.swift */; };
+		14B000000000000000000003 /* PhoneAdventureLogScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 14B000000000000000000013 /* PhoneAdventureLogScreen.swift */; };
+		14B000000000000000000004 /* PhoneSkillDetailScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 14B000000000000000000014 /* PhoneSkillDetailScreen.swift */; };
+		15C000000000000000000001 /* PhoneEquipmentScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 15C000000000000000000011 /* PhoneEquipmentScreen.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -49,6 +71,12 @@
 /* Begin PBXFileReference section */
 		186D44AF15BB0542FD4013BD /* PhoneSkillGridScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneSkillGridScreen.swift; sourceTree = "<group>"; };
 		10AEE102BB6AD503B9D40003 /* PixelIcon.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PixelIcon.swift; sourceTree = "<group>"; };
+		11A000000000000000000011 /* ConnectionSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConnectionSettings.swift; sourceTree = "<group>"; };
+		11A000000000000000000012 /* SkillGridViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkillGridViewModel.swift; sourceTree = "<group>"; };
+		11A000000000000000000013 /* SkillsAPIClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkillsAPIClient.swift; sourceTree = "<group>"; };
+		11A000000000000000000014 /* SettingsScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsScreen.swift; sourceTree = "<group>"; };
+		11A000000000000000000031 /* Security.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Security.framework; path = System/Library/Frameworks/Security.framework; sourceTree = SDKROOT; };
+		11A000000000000000000032 /* WatchConnectivity.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = WatchConnectivity.framework; path = System/Library/Frameworks/WatchConnectivity.framework; sourceTree = SDKROOT; };
 		4E6B7DD8C8F9236C0EC143FB /* FitnessXPWatchApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FitnessXPWatchApp.swift; sourceTree = "<group>"; };
 		5CF46152BFE38C2A9B995252 /* FitnessXP.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = FitnessXP.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		5E126EDCD2D1AC630863FA8A /* FitnessXPApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FitnessXPApp.swift; sourceTree = "<group>"; };
@@ -57,6 +85,14 @@
 		C052141D6BAADE2BB61E1AF5 /* PreviewSkillState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PreviewSkillState.swift; sourceTree = "<group>"; };
 		C66A4B314EBA45619B0AE104 /* WatchSkillGridScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchSkillGridScreen.swift; sourceTree = "<group>"; };
 		EBDEF2609A823AF54C0E06D3 /* FitnessXPWatch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = FitnessXPWatch.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		12F000000000000000000003 /* runescape_uf.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = runescape_uf.ttf; sourceTree = "<group>"; };
+		13A000000000000000000003 /* SkillIcon.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkillIcon.swift; sourceTree = "<group>"; };
+		13A000000000000000000004 /* SkillAssets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = SkillAssets.xcassets; sourceTree = "<group>"; };
+		14B000000000000000000011 /* PhoneRootScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneRootScreen.swift; sourceTree = "<group>"; };
+		14B000000000000000000012 /* PhoneHomeScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneHomeScreen.swift; sourceTree = "<group>"; };
+		14B000000000000000000013 /* PhoneAdventureLogScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneAdventureLogScreen.swift; sourceTree = "<group>"; };
+		14B000000000000000000014 /* PhoneSkillDetailScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneSkillDetailScreen.swift; sourceTree = "<group>"; };
+		15C000000000000000000011 /* PhoneEquipmentScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneEquipmentScreen.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -64,6 +100,8 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				11A000000000000000000022 /* Security.framework in Frameworks */,
+				11A000000000000000000024 /* WatchConnectivity.framework in Frameworks */,
 				42736199095539EA2C784911 /* FitnessXPCore in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -72,6 +110,8 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				11A000000000000000000021 /* Security.framework in Frameworks */,
+				11A000000000000000000023 /* WatchConnectivity.framework in Frameworks */,
 				7DCBAE30C6BB0157109C4D34 /* FitnessXPCore in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -82,11 +122,25 @@
 		1154CE2D703E18023CD9622B /* Shared */ = {
 			isa = PBXGroup;
 			children = (
+				11A000000000000000000011 /* ConnectionSettings.swift */,
 				B8902D047BF97AF8682EB23E /* FitnessXPStyle.swift */,
+				12F000000000000000000004 /* Fonts */,
 				10AEE102BB6AD503B9D40003 /* PixelIcon.swift */,
 				C052141D6BAADE2BB61E1AF5 /* PreviewSkillState.swift */,
+				13A000000000000000000004 /* SkillAssets.xcassets */,
+				11A000000000000000000012 /* SkillGridViewModel.swift */,
+				13A000000000000000000003 /* SkillIcon.swift */,
+				11A000000000000000000013 /* SkillsAPIClient.swift */,
 			);
 			path = Shared;
+			sourceTree = "<group>";
+		};
+		12F000000000000000000004 /* Fonts */ = {
+			isa = PBXGroup;
+			children = (
+				12F000000000000000000003 /* runescape_uf.ttf */,
+			);
+			path = Fonts;
 			sourceTree = "<group>";
 		};
 		32BED46D2DEEA0D2A44B23C4 /* Apps */ = {
@@ -129,7 +183,13 @@
 			isa = PBXGroup;
 			children = (
 				5E126EDCD2D1AC630863FA8A /* FitnessXPApp.swift */,
+				14B000000000000000000013 /* PhoneAdventureLogScreen.swift */,
+				15C000000000000000000011 /* PhoneEquipmentScreen.swift */,
+				14B000000000000000000012 /* PhoneHomeScreen.swift */,
+				14B000000000000000000011 /* PhoneRootScreen.swift */,
+				14B000000000000000000014 /* PhoneSkillDetailScreen.swift */,
 				186D44AF15BB0542FD4013BD /* PhoneSkillGridScreen.swift */,
+				11A000000000000000000014 /* SettingsScreen.swift */,
 			);
 			path = iOS;
 			sourceTree = "<group>";
@@ -138,9 +198,19 @@
 			isa = PBXGroup;
 			children = (
 				32BED46D2DEEA0D2A44B23C4 /* Apps */,
+				11A000000000000000000040 /* Frameworks */,
 				4439B9CAD68EF30E7E6AD9FB /* Packages */,
 				7C5FD5BC563AE32DEB0720E3 /* Products */,
 			);
+			sourceTree = "<group>";
+		};
+		11A000000000000000000040 /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+				11A000000000000000000031 /* Security.framework */,
+				11A000000000000000000032 /* WatchConnectivity.framework */,
+			);
+			name = Frameworks;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -152,6 +222,7 @@
 			buildPhases = (
 				52FDF02CFF26E1EB04BD9AAF /* Sources */,
 				EABA9F533308F95B5A00473B /* Frameworks */,
+				12F000000000000000000005 /* Resources */,
 				40B6249397762BCF4BE562F1 /* Embed Watch Content */,
 			);
 			buildRules = (
@@ -173,6 +244,7 @@
 			buildPhases = (
 				CA87C5B6D3C5A8C7AB75E6D8 /* Sources */,
 				E8D81B8717D56494DFD01B47 /* Frameworks */,
+				12F000000000000000000006 /* Resources */,
 			);
 			buildRules = (
 			);
@@ -226,16 +298,47 @@
 		};
 /* End PBXProject section */
 
+/* Begin PBXResourcesBuildPhase section */
+		12F000000000000000000005 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				12F000000000000000000001 /* runescape_uf.ttf in Resources */,
+				13A000000000000000000005 /* SkillAssets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		12F000000000000000000006 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				12F000000000000000000002 /* runescape_uf.ttf in Resources */,
+				13A000000000000000000006 /* SkillAssets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
 /* Begin PBXSourcesBuildPhase section */
 		52FDF02CFF26E1EB04BD9AAF /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				11A000000000000000000001 /* ConnectionSettings.swift in Sources */,
 				4BB26FAD083BA98AA801A61F /* FitnessXPApp.swift in Sources */,
 				BB1FC394BD7340BAAAFBAFF2 /* FitnessXPStyle.swift in Sources */,
 				10AEE102BB6AD503B9D40001 /* PixelIcon.swift in Sources */,
+				14B000000000000000000003 /* PhoneAdventureLogScreen.swift in Sources */,
+				15C000000000000000000001 /* PhoneEquipmentScreen.swift in Sources */,
+				14B000000000000000000002 /* PhoneHomeScreen.swift in Sources */,
+				14B000000000000000000001 /* PhoneRootScreen.swift in Sources */,
+				14B000000000000000000004 /* PhoneSkillDetailScreen.swift in Sources */,
 				062E3CFF8BC6894DC0912297 /* PhoneSkillGridScreen.swift in Sources */,
 				B694FFD7E9EA6FEBA7EC7950 /* PreviewSkillState.swift in Sources */,
+				13A000000000000000000001 /* SkillIcon.swift in Sources */,
+				11A000000000000000000007 /* SettingsScreen.swift in Sources */,
+				11A000000000000000000003 /* SkillGridViewModel.swift in Sources */,
+				11A000000000000000000005 /* SkillsAPIClient.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -243,11 +346,15 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				11A000000000000000000002 /* ConnectionSettings.swift in Sources */,
 				CB57317EA09B865A8EF03BB6 /* FitnessXPStyle.swift in Sources */,
 				10AEE102BB6AD503B9D40002 /* PixelIcon.swift in Sources */,
 				B635F574151FED85144471D5 /* FitnessXPWatchApp.swift in Sources */,
 				F2328E1F2A3AAFBD9000E0DC /* PreviewSkillState.swift in Sources */,
+				13A000000000000000000002 /* SkillIcon.swift in Sources */,
 				44CF02651A310FE05A642B74 /* WatchSkillGridScreen.swift in Sources */,
+				11A000000000000000000004 /* SkillGridViewModel.swift in Sources */,
+				11A000000000000000000006 /* SkillsAPIClient.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

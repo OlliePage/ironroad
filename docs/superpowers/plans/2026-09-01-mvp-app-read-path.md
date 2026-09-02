@@ -10,9 +10,19 @@
 
 **Spec:** `fitness-xp-app-spec.md` (headline numbers, screens) and `HANDOVER.md`. **Prerequisite:** `docs/superpowers/plans/2026-09-01-mvp-server-ingest.md` must be complete and deployed — this plan consumes the `GET /skills` endpoint it builds.
 
+> **Execution status (2026-09-01):** Implemented; the iPhone and watch targets
+> build cleanly. The server read path is live at `https://fitness-xp.fly.dev`,
+> where production data reached `totalLevel` 96 in the real-workout
+> verification. The app never pulls workouts from Hevy: Hevy
+> calls the server webhook, the server fetches and scores the workout, and both
+> grids read `/skills`. Remaining device setup is entering the Fly URL and
+> `READ_API_KEY` from the ignored local `.env` if not already configured, plus a
+> paired-watch WatchConnectivity check. The checkboxes below are retained as the
+> original implementation trail, not live status.
+
 ## Global Constraints
 
-- **Swift 6.0 or later.** App targets build via `xcodebuild`, not `swift build`; the iOS platform SDK must be installed (`xcodebuild -downloadPlatform iOS`).
+- **Swift 6.1 or later.** App targets build via `xcodebuild`, not `swift build`; the iOS platform SDK must be installed (`xcodebuild -downloadPlatform iOS`).
 - **UK English** in all user-facing copy.
 - **Shared maths lives in `FitnessXPCore`.** Anything the server also computes must not be reimplemented in `Apps/`.
 - **No sync button anywhere.** The app fetches on appear and on foreground, never behind a user-triggered "sync" control.
@@ -945,7 +955,7 @@ Update the `#Preview` at the bottom of the file to keep working with sample data
 
 - [ ] **Step 3: Do the same for the watch screen**
 
-`WatchSkillGridScreen` takes the same `@ObservedObject var viewModel: SkillGridViewModel` and reads `viewModel.snapshots` and `viewModel.totalLevel`. The watch has no settings screen in the MVP — it shows `NOT CONNECTED` until the phone has been configured and the watch app is given the same settings. Note in a comment that sharing settings across to the watch needs an App Group or `WatchConnectivity`, which is follow-up work.
+`WatchSkillGridScreen` takes the same `@ObservedObject var viewModel: SkillGridViewModel` and reads `viewModel.snapshots` and `viewModel.totalLevel`. The watch has no settings screen in the MVP. `ConnectionSettings` sends the phone's saved configuration through `WatchConnectivity`; the watch persists its own device-only Keychain copy and refreshes when that configuration changes.
 
 - [ ] **Step 4: Build both targets**
 
@@ -983,12 +993,13 @@ on tiles. `SkillSnapshot.decayDaysRemaining` and `hasPet` are populated with
 `nil`/`false` because neither mechanic exists yet — the fields already exist on
 the type and the tile already renders them, so wiring them later is additive.
 
-**Known gaps.** The watch reads the same view model but has no way to receive
-settings from the phone; sharing them needs an App Group or `WatchConnectivity`
-and is explicitly follow-up. HealthKit-fed skills (endurance, conditioning,
-flexibility, prayer) will show level 1 until the HealthKit adapter exists,
-because only lifting is ingested — this is expected, not a bug, and worth
-remembering before concluding the numbers are wrong.
+**Known gaps.** `WatchConnectivity` is implemented, including immediate delivery
+to a reachable watch and durable latest-context fallback, but end-to-end delivery
+still needs a paired-device check; simulator compilation cannot prove the radio
+transport. HealthKit-fed skills (endurance, conditioning, flexibility, prayer)
+will show level 1 until the HealthKit adapter exists, because only lifting is
+ingested — this is expected, not a bug, and worth remembering before concluding
+the numbers are wrong.
 
 **Type consistency.** `SkillsPayload`/`SkillPayload` (Task 2) are consumed by
 `HeadlineNumbers.displayStates` (Task 4) and by the server's route, which is
