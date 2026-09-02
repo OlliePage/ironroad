@@ -1,0 +1,417 @@
+import IronroadCore
+import SwiftUI
+
+struct PhoneWorkoutOutcomeScreen: View {
+    let detail: PhoneOutcomeDetail
+    @ObservedObject var inbox: PhoneOutcomeInbox
+    let performStoredAction: (WorkoutOutcomePayload) -> Void
+    let openAdventureLog: () -> Void
+
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var revealPhase = 0
+
+    var body: some View {
+        NavigationStack {
+            ZStack {
+                IronroadStyle.background.ignoresSafeArea()
+                content
+            }
+            .toolbarBackground(IronroadStyle.phoneRail, for: .navigationBar)
+            .toolbarBackground(.visible, for: .navigationBar)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Close") { dismiss() }
+                }
+                if case .canonical = detail, !reduceMotion, revealPhase < 3 {
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button("Skip") { revealPhase = 3 }
+                            .fontWeight(.bold)
+                    }
+                }
+            }
+        }
+        .preferredColorScheme(.dark)
+        .task(id: detail.id) {
+            guard case .canonical(let outcome) = detail else { return }
+            await Task.yield()
+            await inbox.didRenderCanonical(outcome)
+            guard !reduceMotion else {
+                revealPhase = 3
+                return
+            }
+            for phase in 1...3 {
+                do {
+                    try await Task.sleep(for: .milliseconds(650))
+                } catch {
+                    return
+                }
+                guard revealPhase < phase else { continue }
+                withAnimation(.snappy(duration: 0.35)) {
+                    revealPhase = phase
+                }
+            }
+        }
+        .accessibilityIdentifier("phone.outcome.detail")
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        switch detail {
+        case .canonical(let outcome): canonical(outcome)
+        case .connectionRequired(_, let envelope):
+            fallback(
+                envelope: envelope,
+                heading: "Connect to view the full result",
+                detail: "This alert is a temporary copy. XP, levels, rewards and seen state load only from your Ironroad server."
+            )
+        case .unavailable(_, let envelope):
+            fallback(
+                envelope: envelope,
+                heading: "Outcome unavailable",
+                detail: "Ironroad couldn't find this outcome on the connected server."
+            )
+        }
+    }
+
+    private func canonical(_ outcome: WorkoutOutcomePayload) -> some View {
+        ScrollView {
+            VStack(spacing: 14) {
+                presentationHeader(outcome)
+
+                if revealPhase >= 1 {
+                    outcomeTotals(outcome)
+                        .transition(.scale.combined(with: .opacity))
+                }
+
+                if revealPhase >= 2 {
+                    skillAwards(outcome.skillAwards)
+                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                }
+
+                if revealPhase >= 3 {
+                    finalFacts(outcome)
+                        .transition(.opacity)
+
+                    HStack(spacing: 10) {
+                        Button(outcome.presentation.actionTitle) {
+                            performStoredAction(outcome)
+                            dismiss()
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .tint(IronroadStyle.phoneBronze)
+                        .font(IronroadStyle.gameFont(size: 19))
+                        .accessibilityIdentifier("phone.outcome.action")
+
+                        if let next = inbox.outcomes.first(where: {
+                            $0.id != outcome.id
+                        }) {
+                            Button("Next") {
+                                inbox.open(next)
+                            }
+                            .buttonStyle(.bordered)
+                            .font(IronroadStyle.gameFont(size: 19))
+                            .accessibilityLabel("Next workout outcome")
+                        }
+                    }
+                }
+            }
+            .frame(maxWidth: 620)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 20)
+            .frame(maxWidth: .infinity)
+        }
+        .scrollIndicators(.hidden)
+    }
+
+    private func presentationHeader(_ outcome: WorkoutOutcomePayload) -> some View {
+        HStack(spacing: 14) {
+            PhoneOutcomeIcon(token: outcome.presentation.iconToken)
+                .frame(width: 64, height: 64)
+                .padding(8)
+                .background(IronroadStyle.inset)
+                .clipShape(Circle())
+                .overlay {
+                    Circle().stroke(
+                        outcome.presentation.category == .levelUp
+                            ? IronroadStyle.levelUp
+                            : IronroadStyle.phoneBronze,
+                        lineWidth: 2
+                    )
+                }
+
+            VStack(alignment: .leading, spacing: 5) {
+                Text(outcome.presentation.title)
+                    .font(IronroadStyle.gameFont(size: 28))
+                    .foregroundStyle(
+                        outcome.presentation.category == .decayWarning
+                            ? IronroadStyle.decayText
+                            : IronroadStyle.figure
+                    )
+                    .minimumScaleFactor(0.68)
+                Text(outcome.presentation.body)
+                    .font(.system(size: 15, weight: .medium))
+                    .foregroundStyle(IronroadStyle.cream)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(16)
+        .stoneSurface(
+            outcome.presentation.category == .levelUp
+                ? IronroadStyle.phoneSelectedTile : IronroadStyle.phoneRail,
+            border: outcome.presentation.category == .levelUp
+                ? IronroadStyle.levelUp : IronroadStyle.phoneBronze,
+            cornerRadius: 7,
+            seed: 9_100,
+            shadow: true
+        )
+        .accessibilityElement(children: .combine)
+    }
+
+    private func outcomeTotals(_ outcome: WorkoutOutcomePayload) -> some View {
+        HStack(spacing: 8) {
+            factTile(label: "WORKOUT XP", value: "+\(xp(outcome.totalXP))")
+            factTile(
+                label: "TOTAL LEVEL",
+                value: outcome.totalLevelAfter == outcome.totalLevelBefore
+                    ? "\(outcome.totalLevelAfter)"
+                    : "\(outcome.totalLevelBefore) → \(outcome.totalLevelAfter)"
+            )
+        }
+    }
+
+    private func skillAwards(_ awards: [WorkoutOutcomeSkillAward]) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("SKILL XP")
+                .font(.system(size: 10, weight: .bold))
+                .tracking(1.2)
+                .foregroundStyle(IronroadStyle.header)
+            if awards.isEmpty {
+                Text("No skill XP was awarded.")
+                    .foregroundStyle(IronroadStyle.muted)
+                    .padding(.vertical, 10)
+            } else {
+                ForEach(awards, id: \.skill) { award in
+                    HStack(spacing: 10) {
+                        SkillIcon(skill: award.skill)
+                            .frame(width: 38, height: 38)
+                        Text(award.skill.displayName)
+                            .font(IronroadStyle.gameFont(size: 18))
+                            .foregroundStyle(IronroadStyle.cream)
+                        Spacer()
+                        Text("+\(xp(award.xpAwarded)) XP")
+                            .font(IronroadStyle.gameFont(size: 19))
+                            .foregroundStyle(IronroadStyle.figure)
+                    }
+                    .padding(10)
+                    .stoneSurface(
+                        IronroadStyle.well,
+                        border: IronroadStyle.phoneBronze.opacity(0.64),
+                        cornerRadius: 4,
+                        seed: UInt64(9_200 + (Skill.allCases.firstIndex(of: award.skill) ?? 0))
+                    )
+                }
+            }
+        }
+    }
+
+    private func finalFacts(_ outcome: WorkoutOutcomePayload) -> some View {
+        VStack(alignment: .leading, spacing: 9) {
+            ForEach(outcome.skillAwards.filter { $0.levelAfter > $0.levelBefore }, id: \.skill) {
+                award in
+                HStack {
+                    Text("\(award.skill.displayName) level")
+                    Spacer()
+                    Text("\(award.levelBefore) → \(award.levelAfter)")
+                        .foregroundStyle(IronroadStyle.levelUp)
+                }
+                .font(IronroadStyle.gameFont(size: 19))
+            }
+
+            if outcome.reward != nil {
+                HStack {
+                    Image(systemName: "shippingbox.fill")
+                    Text("A sealed reward is ready.")
+                }
+                .font(IronroadStyle.gameFont(size: 18))
+                .foregroundStyle(IronroadStyle.figure)
+                .accessibilityIdentifier("phone.outcome.reward")
+            }
+
+            Text(outcome.workoutTitle)
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(IronroadStyle.header)
+            Text(outcome.finalizedAt.formatted(date: .abbreviated, time: .shortened))
+                .font(.system(size: 12))
+                .foregroundStyle(IronroadStyle.muted)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(14)
+        .stoneSurface(
+            IronroadStyle.phoneRail,
+            border: IronroadStyle.phoneBronze,
+            cornerRadius: 5,
+            seed: 9_300
+        )
+    }
+
+    private func factTile(label: String, value: String) -> some View {
+        VStack(spacing: 5) {
+            Text(label)
+                .font(.system(size: 9, weight: .bold))
+                .tracking(1)
+                .foregroundStyle(IronroadStyle.header)
+            Text(value)
+                .font(IronroadStyle.gameFont(size: 25))
+                .foregroundStyle(IronroadStyle.figure)
+                .minimumScaleFactor(0.65)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 14)
+        .stoneSurface(
+            IronroadStyle.well,
+            border: IronroadStyle.phoneBronze.opacity(0.72),
+            cornerRadius: 4,
+            seed: UInt64(value.utf8.reduce(9_400) { ($0 &* 31) &+ UInt64($1) })
+        )
+        .accessibilityElement(children: .combine)
+    }
+
+    private func fallback(
+        envelope: CachedNotificationEnvelope?,
+        heading: String,
+        detail: String
+    ) -> some View {
+        VStack(spacing: 16) {
+            Spacer()
+            Image("NavLog")
+                .resizable()
+                .interpolation(.none)
+                .scaledToFit()
+                .frame(width: 76, height: 76)
+                .accessibilityHidden(true)
+
+            if let envelope {
+                Text(envelope.title)
+                    .font(IronroadStyle.gameFont(size: 27))
+                    .foregroundStyle(IronroadStyle.figure)
+                Text(envelope.body)
+                    .font(.system(size: 16, weight: .medium))
+                    .foregroundStyle(IronroadStyle.cream)
+                    .multilineTextAlignment(.center)
+            }
+
+            Text(heading)
+                .font(IronroadStyle.gameFont(size: 22))
+                .foregroundStyle(IronroadStyle.levelUp)
+            Text(detail)
+                .font(.system(size: 13))
+                .foregroundStyle(IronroadStyle.muted)
+                .multilineTextAlignment(.center)
+
+            Button("Open Adventure Log") {
+                openAdventureLog()
+                dismiss()
+            }
+            .buttonStyle(.borderedProminent)
+            .tint(IronroadStyle.phoneBronze)
+            Spacer()
+        }
+        .padding(24)
+        .frame(maxWidth: 560)
+        .frame(maxWidth: .infinity)
+        .accessibilityElement(children: .contain)
+    }
+
+    private func xp(_ value: Double) -> String {
+        if value.rounded() == value { return String(Int(value)) }
+        return value.formatted(.number.precision(.fractionLength(0...2)))
+    }
+}
+
+struct PhoneOutcomeInboxScreen: View {
+    @ObservedObject var inbox: PhoneOutcomeInbox
+    let openAdventureLog: () -> Void
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            ZStack {
+                IronroadStyle.background.ignoresSafeArea()
+                ScrollView {
+                    LazyVStack(spacing: 10) {
+                        if inbox.isLoading, inbox.outcomes.isEmpty {
+                            ProgressView("Reading outcomes…")
+                                .tint(IronroadStyle.figure)
+                                .foregroundStyle(IronroadStyle.muted)
+                                .padding(30)
+                        } else if inbox.outcomes.isEmpty {
+                            Text(inbox.errorMessage ?? "No unseen workout outcomes.")
+                                .foregroundStyle(IronroadStyle.muted)
+                                .multilineTextAlignment(.center)
+                                .padding(30)
+                        } else {
+                            ForEach(inbox.outcomes) { outcome in
+                                Button {
+                                    inbox.open(outcome)
+                                } label: {
+                                    HStack(spacing: 12) {
+                                        PhoneOutcomeIcon(token: outcome.presentation.iconToken)
+                                            .frame(width: 44, height: 44)
+                                        VStack(alignment: .leading, spacing: 3) {
+                                            Text(outcome.presentation.title)
+                                                .font(IronroadStyle.gameFont(size: 20))
+                                                .foregroundStyle(IronroadStyle.figure)
+                                            Text(outcome.presentation.body)
+                                                .font(.system(size: 13))
+                                                .foregroundStyle(IronroadStyle.cream)
+                                                .lineLimit(2)
+                                        }
+                                        Spacer(minLength: 3)
+                                        Image(systemName: "chevron.right")
+                                            .foregroundStyle(IronroadStyle.muted)
+                                    }
+                                    .padding(12)
+                                    .stoneSurface(
+                                        IronroadStyle.phoneRail,
+                                        border: IronroadStyle.phoneBronze,
+                                        cornerRadius: 5,
+                                        seed: UInt64(outcome.id.utf8.reduce(9_500) {
+                                            ($0 &* 31) &+ UInt64($1)
+                                        })
+                                    )
+                                }
+                                .buttonStyle(.plain)
+                            }
+                            if inbox.hasMore {
+                                Text("More unseen outcomes are waiting on the server.")
+                                    .font(.system(size: 12))
+                                    .foregroundStyle(IronroadStyle.muted)
+                                    .padding(8)
+                            }
+                        }
+                    }
+                    .padding(14)
+                }
+                .refreshable { await inbox.refresh() }
+            }
+            .navigationTitle("Workout Outcomes")
+            .toolbarBackground(IronroadStyle.phoneRail, for: .navigationBar)
+            .toolbarBackground(.visible, for: .navigationBar)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Close") { dismiss() }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Adventure Log") {
+                        openAdventureLog()
+                        dismiss()
+                    }
+                }
+            }
+        }
+        .task { await inbox.refresh() }
+        .preferredColorScheme(.dark)
+        .accessibilityIdentifier("phone.outcome.inbox")
+    }
+}

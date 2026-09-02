@@ -1,0 +1,273 @@
+import Foundation
+import IronroadCore
+import Testing
+@testable import Ironroad
+
+@MainActor
+@Suite("Phone notification coordinator")
+struct PhoneNotificationCoordinatorTests {
+    @Test("Every Phase 1 category has its one foreground action")
+    func phaseOneCategories() {
+        #expect(PhoneNotificationCategories.phaseOne.map(\.identifier) == [
+            .workoutSummary, .levelUp, .rewardReady, .decayWarning
+        ])
+        #expect(PhoneNotificationCategories.phaseOne.map(\.actionIdentifier) == [
+            .viewWorkout, .viewLevels, .openLoot, .viewSkill
+        ])
+        #expect(PhoneNotificationCategories.phaseOne.allSatisfy {
+            !$0.actionTitle.isEmpty
+        })
+    }
+
+    @Test("Launch registers categories but never prompts in every permission state")
+    func launchNeverPrompts() async throws {
+        let states: [PhoneNotificationAuthorizationState] = [
+            .notDetermined, .denied, .authorized, .provisional, .ephemeral
+        ]
+        for state in states {
+            let api = PhoneOutcomeAPIFake(
+                unseen: try phoneOutcomeList([], unseenCount: 0)
+            )
+            let center = PhoneNotificationCenterFake(state: state)
+            let application = PhoneRemoteApplicationFake()
+            let coordinator = makeCoordinator(
+                center: center,
+                application: application
+            )
+            coordinator.configure(clientProvider: { api }, retryImmediately: false)
+
+            coordinator.prepareForLaunch()
+            await coordinator.refreshAuthorizationAndRegistration()
+
+            #expect(center.categoryRegistrationCount == 1)
+            #expect(center.permissionRequestCount == 0)
+            #expect(application.registrationCount == (state.permitsDelivery ? 1 : 0))
+            #expect(coordinator.authorizationState == state)
+        }
+    }
+
+    @Test("Only the explanatory user action requests Apple permission")
+    func userInitiatedPromptOnly() async throws {
+        let api = PhoneOutcomeAPIFake(
+            unseen: try phoneOutcomeList([], unseenCount: 0)
+        )
+        let center = PhoneNotificationCenterFake(
+            state: .notDetermined,
+            stateAfterRequest: .authorized
+        )
+        let application = PhoneRemoteApplicationFake()
+        let coordinator = makeCoordinator(
+            center: center,
+            application: application
+        )
+        coordinator.configure(clientProvider: { api }, retryImmediately: false)
+
+        await coordinator.refreshAuthorizationAndRegistration()
+        #expect(center.permissionRequestCount == 0)
+        #expect(application.registrationCount == 0)
+
+        await coordinator.requestPermissionFromUser()
+        #expect(center.permissionRequestCount == 1)
+        #expect(coordinator.authorizationState == .authorized)
+        #expect(application.registrationCount == 1)
+        #expect(coordinator.registrationState == .awaitingAppleToken)
+
+        await coordinator.requestPermissionFromUser()
+        #expect(center.permissionRequestCount == 1)
+    }
+
+    @Test("Failed registration retries and token rotation uses the saved CAS revision")
+    func registrationRetryAndRotation() async throws {
+        let api = PhoneOutcomeAPIFake(
+            unseen: try phoneOutcomeList([], unseenCount: 0)
+        )
+        await api.setRegisterFailures(1)
+        let center = PhoneNotificationCenterFake(state: .authorized)
+        let application = PhoneRemoteApplicationFake()
+        let coordinator = makeCoordinator(
+            center: center,
+            application: application
+        )
+        coordinator.configure(clientProvider: { api }, retryImmediately: false)
+        await coordinator.refreshAuthorizationAndRegistration()
+
+        let firstToken = Data([0x01, 0x02])
+        await coordinator.didRegisterForRemoteNotifications(deviceToken: firstToken)
+        #expect(coordinator.registrationState == .retryRequired)
+        #expect(await api.registrationCalls().map(\.expectedRevision) == [nil])
+
+        await coordinator.retryRegistration()
+        #expect(coordinator.registrationState == .registered)
+        #expect(await api.registrationCalls().map(\.expectedRevision) == [nil, nil])
+
+        let rotatedToken = Data([0x03, 0x04])
+        await coordinator.didRegisterForRemoteNotifications(deviceToken: rotatedToken)
+        #expect(coordinator.registrationState == .registered)
+        let calls = await api.registrationCalls()
+        #expect(calls.map(\.token) == [firstToken, firstToken, rotatedToken])
+        #expect(calls.map(\.expectedRevision) == [nil, nil, 1])
+        #expect(calls.allSatisfy { $0.environment == .sandbox })
+    }
+
+    @Test("Permission denial conditionally disables an existing server registration")
+    func deniedPermissionProgression() async throws {
+        let api = PhoneOutcomeAPIFake(
+            unseen: try phoneOutcomeList([], unseenCount: 0)
+        )
+        let center = PhoneNotificationCenterFake(state: .authorized)
+        let application = PhoneRemoteApplicationFake()
+        let coordinator = makeCoordinator(
+            center: center,
+            application: application
+        )
+        coordinator.configure(clientProvider: { api }, retryImmediately: false)
+        await coordinator.refreshAuthorizationAndRegistration()
+        let token = Data([0xaa, 0xbb])
+        await coordinator.didRegisterForRemoteNotifications(deviceToken: token)
+        #expect(coordinator.registrationState == .registered)
+
+        center.state = .denied
+        await coordinator.refreshAuthorizationAndRegistration()
+
+        #expect(coordinator.authorizationState == .denied)
+        #expect(coordinator.registrationState == .disabled)
+        #expect(await api.disableCalls() == [
+            .init(token: token, expectedRevision: 1)
+        ])
+        #expect(center.permissionRequestCount == 0)
+    }
+
+    @Test("Unsigned builds retain the token locally without uploading it")
+    func unsignedBuildDoesNotUpload() async throws {
+        let api = PhoneOutcomeAPIFake(
+            unseen: try phoneOutcomeList([], unseenCount: 0)
+        )
+        let center = PhoneNotificationCenterFake(state: .authorized)
+        let coordinator = PhoneNotificationCoordinator(
+            center: center,
+            application: PhoneRemoteApplicationFake(),
+            installation: NotificationInstallation(
+                platform: .ios,
+                storage: CoordinatorMemoryInstallationStorage(),
+                makeUUID: fixedPhoneInstallationUUID
+            ),
+            environmentProvider: { nil },
+            appVersion: "1.0"
+        )
+        coordinator.configure(clientProvider: { api }, retryImmediately: false)
+        await coordinator.refreshAuthorizationAndRegistration()
+        await coordinator.didRegisterForRemoteNotifications(deviceToken: Data([1]))
+
+        #expect(coordinator.registrationState == .unavailableBuild)
+        #expect(await api.registrationCalls().isEmpty)
+    }
+
+    @Test("Preference conflicts reload authoritative values for review")
+    func preferenceConflict() async throws {
+        let api = PhoneOutcomeAPIFake(
+            unseen: try phoneOutcomeList([], unseenCount: 0)
+        )
+        let coordinator = makeCoordinator(
+            center: PhoneNotificationCenterFake(state: .authorized),
+            application: PhoneRemoteApplicationFake()
+        )
+        coordinator.configure(clientProvider: { api }, retryImmediately: false)
+        await coordinator.loadPreferences()
+        #expect(coordinator.preferenceRevision == 1)
+
+        coordinator.set(.levelUps, enabled: false)
+        let authoritative = NotificationPreferenceSet(
+            workoutSummaries: false,
+            levelUps: true,
+            lootReady: false,
+            zeroXPDiagnostics: true,
+            decayWarnings: false,
+            bonusEvents: true
+        )
+        await api.setPreferenceConflict(.init(
+            revision: 5,
+            preferences: authoritative
+        ))
+        await coordinator.savePreferences()
+
+        #expect(coordinator.hasPreferenceConflict)
+        #expect(coordinator.preferenceRevision == 5)
+        #expect(coordinator.preferences == authoritative)
+
+        coordinator.set(.levelUps, enabled: false)
+        await coordinator.savePreferences()
+        #expect(!coordinator.hasPreferenceConflict)
+        #expect(coordinator.preferenceRevision == 6)
+        #expect(!coordinator.preferences.levelUps)
+    }
+
+    private func makeCoordinator(
+        center: PhoneNotificationCenterFake,
+        application: PhoneRemoteApplicationFake
+    ) -> PhoneNotificationCoordinator {
+        PhoneNotificationCoordinator(
+            center: center,
+            application: application,
+            installation: NotificationInstallation(
+                platform: .ios,
+                storage: CoordinatorMemoryInstallationStorage(),
+                makeUUID: fixedPhoneInstallationUUID
+            ),
+            environmentProvider: { .sandbox },
+            appVersion: "1.0"
+        )
+    }
+}
+
+@MainActor
+final class PhoneNotificationCenterFake: PhoneNotificationCenterClient {
+    var state: PhoneNotificationAuthorizationState
+    var stateAfterRequest: PhoneNotificationAuthorizationState
+    private(set) var categoryRegistrationCount = 0
+    private(set) var permissionRequestCount = 0
+
+    init(
+        state: PhoneNotificationAuthorizationState,
+        stateAfterRequest: PhoneNotificationAuthorizationState? = nil
+    ) {
+        self.state = state
+        self.stateAfterRequest = stateAfterRequest ?? state
+    }
+
+    func registerPhaseOneCategories() {
+        categoryRegistrationCount += 1
+    }
+
+    func authorizationState() async -> PhoneNotificationAuthorizationState {
+        state
+    }
+
+    func requestAuthorization() async throws -> Bool {
+        permissionRequestCount += 1
+        state = stateAfterRequest
+        return state.permitsDelivery
+    }
+}
+
+@MainActor
+final class PhoneRemoteApplicationFake: PhoneRemoteNotificationApplication {
+    private(set) var registrationCount = 0
+
+    func registerForRemoteNotifications() {
+        registrationCount += 1
+    }
+}
+
+actor CoordinatorMemoryInstallationStorage: NotificationInstallationStorage {
+    private var values: [String: Data] = [:]
+
+    func load(account: String) -> Data? { values[account] }
+
+    func store(_ data: Data, account: String) {
+        values[account] = data
+    }
+}
+
+private let fixedPhoneInstallationUUID: @Sendable () -> UUID = {
+    UUID(uuidString: "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee")!
+}

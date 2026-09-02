@@ -243,23 +243,3 @@ private final class HealthKitObserverCompletion: @unchecked Sendable {
 
     func call() { block() }
 }
-
-final class IronroadAppDelegate: NSObject, UIApplicationDelegate {
-    func application(
-        _ application: UIApplication,
-        didFinishLaunchingWithOptions launchOptions: [
-            UIApplication.LaunchOptionsKey: Any
-        ]? = nil
-    ) -> Bool {
-        #if DEBUG
-            guard !ProcessInfo.processInfo.arguments.contains(
-                "--ironroad-ui-smoke"
-            ) else { return true }
-        #endif
-        Task { @MainActor in
-            await HealthKitSleepClient.shared
-                .resumeBackgroundObservationIfEnabled()
-        }
-        return true
-    }
-}

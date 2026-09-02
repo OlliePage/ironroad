@@ -1080,7 +1080,7 @@ git commit -m "Add secure workout outcome app clients"
 - Create: `AppsTests/iOS/PhoneNotificationCoordinatorTests.swift`
 - Create: `AppsTests/iOS/PhoneOutcomeInboxTests.swift`
 
-- [ ] **Step 1: Write failing pure coordinator/inbox tests.**
+- [x] **Step 1: Write failing pure coordinator/inbox tests.**
 
 Abstract `UNUserNotificationCenter`, app lifecycle, and API calls. Cover all
 permission states, user-initiated prompt only, registration retry/token
@@ -1093,7 +1093,7 @@ presentation fixtures without selecting or rewriting copy. Also prove
 a bounded in-memory `CachedNotificationEnvelope` and never treated as outcome
 authority.
 
-- [ ] **Step 2: Add capability and delegate plumbing.**
+- [x] **Step 2: Add capability and delegate plumbing.**
 
 Add Push Notifications while preserving the baseline HealthKit entitlements.
 Move the existing `IronroadAppDelegate` out of
@@ -1104,7 +1104,7 @@ Move the existing `IronroadAppDelegate` out of
 Register all Phase 1 categories/actions at launch. Never create a second app
 delegate or request permission silently on cold launch.
 
-- [ ] **Step 3: Build the in-app experience.**
+- [x] **Step 3: Build the in-app experience.**
 
 Use repository style primitives and supplied pixel assets:
 
@@ -1118,11 +1118,11 @@ Use repository style primitives and supplied pixel assets:
 
 Acknowledgement occurs only after factual outcome content renders. A failed fetch shows title/body captured from the delivered `UNNotificationResponse` (including a cold-launch tap) plus `Connect to view the full result` and remains unseen. The envelope lives only for the current process, is capped at 20 entries, expires after 24 hours, and is discarded after a successful canonical fetch; it is not written to `UserDefaults` or treated as an event ledger.
 
-- [ ] **Step 4: Add Settings permission/preferences UI.**
+- [x] **Step 4: Add Settings permission/preferences UI.**
 
 Show true OS status, an explanatory enable button for `.notDetermined`, `Open System Settings` for denied/quiet states, six server preference toggles, save conflict handling, and retry state for an unregistered token. Do not imply that in-app toggles override OS permission.
 
-- [ ] **Step 5: Verify with simulator payload fixtures.**
+- [x] **Step 5: Verify with simulator payload fixtures.**
 
 Create checked-in `.apns` fixtures under `Apps/Fixtures/Notifications/` for summary, multi-level bench, zero XP, malformed metadata, and unknown event. Push each to the booted simulator and capture the system route plus foreground banner. Fixtures contain no real keys/tokens.
 
@@ -1134,7 +1134,7 @@ xcodebuild -project Ironroad.xcodeproj -scheme Ironroad \
   -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
 ```
 
-- [ ] **Step 6: Commit.**
+- [x] **Step 6: Commit.**
 
 ```sh
 git add Apps AppsTests project.yml Ironroad.xcodeproj

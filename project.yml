@@ -51,6 +51,12 @@ targets:
         CODE_SIGN_STYLE: Automatic
         CODE_SIGN_ENTITLEMENTS: Apps/iOS/Ironroad.entitlements
         ENABLE_PREVIEWS: true
+        INFOPLIST_KEY_IronroadAPSEnvironment: $(APS_ENVIRONMENT)
+      configs:
+        Debug:
+          APS_ENVIRONMENT: development
+        Release:
+          APS_ENVIRONMENT: production
     scheme:
       gatherCoverageData: false
       testTargets:

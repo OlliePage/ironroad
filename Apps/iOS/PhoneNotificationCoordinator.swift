@@ -1,0 +1,547 @@
+import Foundation
+import IronroadCore
+import UIKit
+@preconcurrency import UserNotifications
+
+enum PhoneNotificationAuthorizationState: Sendable, Equatable {
+    case notDetermined
+    case denied
+    case authorized
+    case provisional
+    case ephemeral
+
+    var displayName: String {
+        switch self {
+        case .notDetermined: "Not enabled"
+        case .denied: "Denied"
+        case .authorized: "Allowed"
+        case .provisional: "Delivered quietly"
+        case .ephemeral: "Temporarily allowed"
+        }
+    }
+
+    var permitsDelivery: Bool {
+        switch self {
+        case .authorized, .provisional, .ephemeral: true
+        case .notDetermined, .denied: false
+        }
+    }
+
+    var needsSystemSettings: Bool {
+        switch self {
+        case .denied, .provisional, .ephemeral: true
+        case .notDetermined, .authorized: false
+        }
+    }
+}
+
+enum PhoneNotificationRegistrationState: Sendable, Equatable {
+    case idle
+    case awaitingAppleToken
+    case syncing
+    case registered
+    case disabled
+    case unavailableBuild
+    case retryRequired
+
+    var displayName: String {
+        switch self {
+        case .idle: "Not started"
+        case .awaitingAppleToken: "Waiting for Apple"
+        case .syncing: "Registering"
+        case .registered: "Registered"
+        case .disabled: "Disabled"
+        case .unavailableBuild: "Unavailable in this build"
+        case .retryRequired: "Registration needs retry"
+        }
+    }
+}
+
+struct PhoneNotificationCategoryDefinition: Sendable, Equatable {
+    let identifier: WorkoutOutcomeCategoryIdentifier
+    let actionIdentifier: WorkoutOutcomeActionIdentifier
+    let actionTitle: String
+}
+
+enum PhoneNotificationCategories {
+    static let phaseOne: [PhoneNotificationCategoryDefinition] = [
+        .init(
+            identifier: .workoutSummary,
+            actionIdentifier: .viewWorkout,
+            actionTitle: "View workout"
+        ),
+        .init(
+            identifier: .levelUp,
+            actionIdentifier: .viewLevels,
+            actionTitle: "View levels"
+        ),
+        .init(
+            identifier: .rewardReady,
+            actionIdentifier: .openLoot,
+            actionTitle: "Open loot"
+        ),
+        .init(
+            identifier: .decayWarning,
+            actionIdentifier: .viewSkill,
+            actionTitle: "View skill"
+        )
+    ]
+}
+
+enum PhonePushBuildEnvironment {
+    static func current(
+        bundle: Bundle = .main,
+        fileManager: FileManager = .default,
+        processInfo: ProcessInfo = .processInfo
+    ) -> NotificationPushEnvironment? {
+        guard processInfo.environment["XCODE_RUNNING_FOR_PREVIEWS"] != "1",
+              fileManager.fileExists(
+                  atPath: bundle.bundleURL
+                      .appendingPathComponent("_CodeSignature/CodeResources")
+                      .path
+              ) else { return nil }
+        return NotificationPushEnvironment(
+            apsEnvironment: bundle.object(
+                forInfoDictionaryKey: "IronroadAPSEnvironment"
+            ) as? String
+        )
+    }
+}
+
+@MainActor
+protocol PhoneNotificationCenterClient: AnyObject {
+    func registerPhaseOneCategories()
+    func authorizationState() async -> PhoneNotificationAuthorizationState
+    func requestAuthorization() async throws -> Bool
+}
+
+@MainActor
+protocol PhoneRemoteNotificationApplication: AnyObject {
+    func registerForRemoteNotifications()
+}
+
+@MainActor
+final class SystemPhoneNotificationCenter: PhoneNotificationCenterClient {
+    private let center: UNUserNotificationCenter
+
+    init(center: UNUserNotificationCenter = .current()) {
+        self.center = center
+    }
+
+    func registerPhaseOneCategories() {
+        let categories = PhoneNotificationCategories.phaseOne.map {
+            let action = UNNotificationAction(
+                identifier: $0.actionIdentifier.rawValue,
+                title: $0.actionTitle,
+                options: [.foreground]
+            )
+            return UNNotificationCategory(
+                identifier: $0.identifier.rawValue,
+                actions: [action],
+                intentIdentifiers: [],
+                options: []
+            )
+        }
+        center.setNotificationCategories(Set(categories))
+    }
+
+    func authorizationState() async -> PhoneNotificationAuthorizationState {
+        let settings = await center.notificationSettings()
+        switch settings.authorizationStatus {
+        case .notDetermined: return .notDetermined
+        case .denied: return .denied
+        case .authorized: return .authorized
+        case .provisional: return .provisional
+        case .ephemeral: return .ephemeral
+        @unknown default: return .denied
+        }
+    }
+
+    func requestAuthorization() async throws -> Bool {
+        try await center.requestAuthorization(options: [.alert, .sound, .badge])
+    }
+}
+
+@MainActor
+final class SystemPhoneRemoteNotificationApplication:
+    PhoneRemoteNotificationApplication
+{
+    func registerForRemoteNotifications() {
+        UIApplication.shared.registerForRemoteNotifications()
+    }
+}
+
+@MainActor
+final class PhoneNotificationCoordinator: ObservableObject {
+    typealias ClientProvider = @MainActor () -> (any PhoneWorkoutOutcomeAPI)?
+    typealias EnvironmentProvider = @MainActor () -> NotificationPushEnvironment?
+
+    static let shared = PhoneNotificationCoordinator(
+        center: SystemPhoneNotificationCenter(),
+        application: SystemPhoneRemoteNotificationApplication(),
+        installation: NotificationInstallation(platform: .ios),
+        environmentProvider: { PhonePushBuildEnvironment.current() },
+        appVersion: Bundle.main.object(
+            forInfoDictionaryKey: "CFBundleShortVersionString"
+        ) as? String ?? "0"
+    )
+
+    @Published private(set) var authorizationState:
+        PhoneNotificationAuthorizationState = .notDetermined
+    @Published private(set) var registrationState:
+        PhoneNotificationRegistrationState = .idle
+    @Published private(set) var registrationMessage: String?
+    @Published private(set) var preferences: NotificationPreferenceSet = .defaults
+    @Published private(set) var preferenceRevision: Int?
+    @Published private(set) var preferenceMessage: String?
+    @Published private(set) var hasPreferenceConflict = false
+    @Published private(set) var isLoadingPreferences = false
+
+    let inbox: PhoneOutcomeInbox
+
+    private let center: any PhoneNotificationCenterClient
+    private let application: any PhoneRemoteNotificationApplication
+    private let installation: NotificationInstallation
+    private let environmentProvider: EnvironmentProvider
+    private let appVersion: String
+    private var clientProvider: ClientProvider = { nil }
+    private var isConfigured = false
+    private var pendingDeliveries: [PendingDelivery] = []
+    private var isSynchronizing = false
+    private var synchronizationRequested = false
+
+    private struct PendingDelivery {
+        let userInfo: [AnyHashable: Any]
+        let origin: PhoneOutcomeDeliveryOrigin
+        let receivedAt: Date
+    }
+
+    init(
+        center: any PhoneNotificationCenterClient,
+        application: any PhoneRemoteNotificationApplication,
+        installation: NotificationInstallation,
+        environmentProvider: @escaping EnvironmentProvider,
+        appVersion: String,
+        inbox: PhoneOutcomeInbox? = nil
+    ) {
+        self.center = center
+        self.application = application
+        self.installation = installation
+        self.environmentProvider = environmentProvider
+        self.appVersion = appVersion
+        self.inbox = inbox ?? PhoneOutcomeInbox()
+    }
+
+    func configure(settings: ConnectionSettings) {
+        let provider: ClientProvider = { [weak settings] in
+            guard let settings,
+                  let read = settings.configuration else { return nil }
+            return WorkoutOutcomeClient(
+                baseURL: read.url,
+                readKey: read.key,
+                notificationWriteKey: settings.notificationWriteConfiguration?.key,
+                appWriteKey: settings.writeConfiguration?.key
+            )
+        }
+        configure(clientProvider: provider)
+    }
+
+    func configure(
+        clientProvider: @escaping ClientProvider,
+        retryImmediately: Bool = true
+    ) {
+        self.clientProvider = clientProvider
+        inbox.configure(clientProvider: clientProvider)
+        isConfigured = true
+
+        let queued = pendingDeliveries
+        pendingDeliveries.removeAll(keepingCapacity: false)
+        guard retryImmediately || !queued.isEmpty else { return }
+        Task { @MainActor [weak self] in
+            guard let self else { return }
+            if retryImmediately {
+                await self.refreshAuthorizationAndRegistration()
+            }
+            for delivery in queued {
+                await self.inbox.handle(
+                    userInfo: delivery.userInfo,
+                    origin: delivery.origin,
+                    receivedAt: delivery.receivedAt
+                )
+            }
+        }
+    }
+
+    func prepareForLaunch() {
+        center.registerPhaseOneCategories()
+    }
+
+    /// Reads existing authorization and retries persisted registration. This
+    /// method never prompts; only the Settings button calls the request API.
+    func refreshAuthorizationAndRegistration() async {
+        authorizationState = await center.authorizationState()
+        do {
+            _ = try await installation.setNotificationsDesired(
+                authorizationState.permitsDelivery
+            )
+            if authorizationState.permitsDelivery {
+                application.registerForRemoteNotifications()
+            }
+            await synchronizeInstallation()
+        } catch {
+            registrationState = .retryRequired
+            registrationMessage = Self.message(for: error)
+        }
+    }
+
+    func requestPermissionFromUser() async {
+        guard authorizationState == .notDetermined else { return }
+        do {
+            _ = try await center.requestAuthorization()
+            await refreshAuthorizationAndRegistration()
+        } catch {
+            authorizationState = await center.authorizationState()
+            registrationMessage = "Notification permission wasn't changed."
+        }
+    }
+
+    func didRegisterForRemoteNotifications(deviceToken: Data) async {
+        do {
+            _ = try await installation.recordAPNSToken(deviceToken)
+            await synchronizeInstallation()
+        } catch {
+            registrationState = .retryRequired
+            registrationMessage = Self.message(for: error)
+        }
+    }
+
+    func didFailToRegisterForRemoteNotifications() {
+        registrationState = .retryRequired
+        registrationMessage = "Apple notification registration needs another try."
+    }
+
+    func retryRegistration() async {
+        guard authorizationState.permitsDelivery else {
+            await refreshAuthorizationAndRegistration()
+            return
+        }
+        application.registerForRemoteNotifications()
+        await synchronizeInstallation()
+    }
+
+    func receive(
+        userInfo: [AnyHashable: Any],
+        origin: PhoneOutcomeDeliveryOrigin,
+        receivedAt: Date = Date()
+    ) async {
+        guard isConfigured else {
+            if pendingDeliveries.count == CachedNotificationEnvelopeStore.capacity {
+                pendingDeliveries.removeFirst()
+            }
+            pendingDeliveries.append(.init(
+                userInfo: userInfo,
+                origin: origin,
+                receivedAt: receivedAt
+            ))
+            return
+        }
+        await inbox.handle(
+            userInfo: userInfo,
+            origin: origin,
+            receivedAt: receivedAt
+        )
+    }
+
+    func loadPreferences() async {
+        guard let client = clientProvider() else {
+            preferenceMessage = WorkoutOutcomeClientError.readNotConfigured.localizedDescription
+            return
+        }
+        isLoadingPreferences = true
+        defer { isLoadingPreferences = false }
+        do {
+            let payload = try await client.notificationPreferences()
+            preferences = payload.preferences
+            preferenceRevision = payload.revision
+            preferenceMessage = nil
+            hasPreferenceConflict = false
+        } catch {
+            preferenceMessage = Self.message(for: error)
+        }
+    }
+
+    func isEnabled(_ preference: NotificationPreference) -> Bool {
+        switch preference {
+        case .workoutSummaries: preferences.workoutSummaries
+        case .levelUps: preferences.levelUps
+        case .lootReady: preferences.lootReady
+        case .zeroXPDiagnostics: preferences.zeroXPDiagnostics
+        case .decayWarnings: preferences.decayWarnings
+        case .bonusEvents: preferences.bonusEvents
+        }
+    }
+
+    func set(_ preference: NotificationPreference, enabled: Bool) {
+        preferences = NotificationPreferenceSet(
+            workoutSummaries: preference == .workoutSummaries
+                ? enabled : preferences.workoutSummaries,
+            levelUps: preference == .levelUps ? enabled : preferences.levelUps,
+            lootReady: preference == .lootReady ? enabled : preferences.lootReady,
+            zeroXPDiagnostics: preference == .zeroXPDiagnostics
+                ? enabled : preferences.zeroXPDiagnostics,
+            decayWarnings: preference == .decayWarnings
+                ? enabled : preferences.decayWarnings,
+            bonusEvents: preference == .bonusEvents ? enabled : preferences.bonusEvents
+        )
+    }
+
+    func savePreferences() async {
+        guard let client = clientProvider(), let preferenceRevision else {
+            preferenceMessage = "Load notification preferences before saving."
+            return
+        }
+        isLoadingPreferences = true
+        defer { isLoadingPreferences = false }
+        do {
+            switch try await client.replaceNotificationPreferences(
+                preferences,
+                expectedRevision: preferenceRevision
+            ) {
+            case .updated(let payload):
+                preferences = payload.preferences
+                self.preferenceRevision = payload.revision
+                preferenceMessage = "Notification preferences saved."
+                hasPreferenceConflict = false
+            case .conflict(let current):
+                preferences = current.preferences
+                self.preferenceRevision = current.revision
+                preferenceMessage =
+                    "Preferences changed on another device. Current server values were reloaded; review and save again."
+                hasPreferenceConflict = true
+            }
+        } catch {
+            preferenceMessage = Self.message(for: error)
+        }
+    }
+
+    private func synchronizeInstallation(conflictRetries: Int = 1) async {
+        guard !isSynchronizing else {
+            synchronizationRequested = true
+            return
+        }
+        isSynchronizing = true
+        repeat {
+            synchronizationRequested = false
+            await synchronizeInstallationPass(conflictRetries: conflictRetries)
+        } while synchronizationRequested
+        isSynchronizing = false
+    }
+
+    private func synchronizeInstallationPass(conflictRetries: Int) async {
+        do {
+            let snapshot = try await installation.snapshot()
+            switch snapshot.pendingAction {
+            case .none:
+                if !snapshot.notificationsDesired {
+                    registrationState = .disabled
+                } else if snapshot.currentToken == nil {
+                    registrationState = .awaitingAppleToken
+                } else {
+                    registrationState = .registered
+                }
+                registrationMessage = nil
+            case .register(let token, let expectedRevision):
+                guard let environment = environmentProvider() else {
+                    registrationState = .unavailableBuild
+                    registrationMessage =
+                        "This unsigned or preview build cannot upload an Apple notification token."
+                    return
+                }
+                guard let client = clientProvider() else {
+                    registrationState = .retryRequired
+                    registrationMessage =
+                        WorkoutOutcomeClientError.notificationWriteNotConfigured.localizedDescription
+                    return
+                }
+                registrationState = .syncing
+                switch try await client.registerPush(
+                    installationID: snapshot.installationID,
+                    platform: .ios,
+                    environment: environment,
+                    token: token,
+                    expectedRevision: expectedRevision,
+                    appVersion: appVersion
+                ) {
+                case .updated(let registration):
+                    _ = try await installation.markRegistered(
+                        token: token,
+                        revision: registration.revision
+                    )
+                    registrationState = .registered
+                    registrationMessage = nil
+                case .conflict(let current):
+                    _ = try await installation.adoptServerRevision(
+                        current.revision,
+                        enabled: current.enabled,
+                        tokenForRetry: token
+                    )
+                    guard conflictRetries > 0 else {
+                        registrationState = .retryRequired
+                        registrationMessage = "Registration changed elsewhere; retry to reconcile it."
+                        return
+                    }
+                    await synchronizeInstallationPass(
+                        conflictRetries: conflictRetries - 1
+                    )
+                }
+            case .disable(let token, let expectedRevision):
+                guard let client = clientProvider() else {
+                    registrationState = .retryRequired
+                    registrationMessage =
+                        WorkoutOutcomeClientError.notificationWriteNotConfigured.localizedDescription
+                    return
+                }
+                registrationState = .syncing
+                switch try await client.disablePush(
+                    installationID: snapshot.installationID,
+                    platform: .ios,
+                    token: token,
+                    expectedRevision: expectedRevision
+                ) {
+                case .disabled, .notFound:
+                    _ = try await installation.markDisabled(
+                        token: token,
+                        expectedRevision: expectedRevision
+                    )
+                    registrationState = .disabled
+                    registrationMessage = nil
+                case .conflict(let current):
+                    _ = try await installation.adoptServerRevision(
+                        current.revision,
+                        enabled: current.enabled,
+                        tokenForRetry: token
+                    )
+                    guard conflictRetries > 0 else {
+                        registrationState = .retryRequired
+                        registrationMessage = "Registration changed elsewhere; retry to reconcile it."
+                        return
+                    }
+                    await synchronizeInstallationPass(
+                        conflictRetries: conflictRetries - 1
+                    )
+                }
+            }
+        } catch {
+            registrationState = .retryRequired
+            registrationMessage = Self.message(for: error)
+        }
+    }
+
+    private static func message(for error: Error) -> String {
+        if let localized = error as? LocalizedError,
+           let description = localized.errorDescription {
+            return description
+        }
+        return "Notification sync needs another try."
+    }
+}
