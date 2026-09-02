@@ -31,14 +31,16 @@ struct RecoveryEnergyXPRouteTests {
         }
 
         func pendingChallenges(
-            limit: Int
+            limit: Int,
+            for user: UserID
         ) -> RecoveryEnergyXPChallengeListPayload {
             limits.append(limit)
             return challenges
         }
 
         func apply(
-            _ attestation: RecoveryEnergyXPAttestationPayload
+            _ attestation: RecoveryEnergyXPAttestationPayload,
+            for user: UserID
         ) -> WorkoutEnergyXPApplyResult {
             attestations.append(attestation)
             return result

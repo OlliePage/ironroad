@@ -23,6 +23,34 @@ looking for newer versions.
 
 ---
 
+## Multi-user seams
+
+Rows, stores and routes are scoped by a `UserID`. `SingleOwnerUserResolver` in
+`Sources/IronroadServer/CurrentUser.swift` is the **only** place that decides
+which account a request belongs to, and it ignores the request entirely - the
+read key authenticates the deployment rather than a person. Migration
+`v9-user-scoping` added `user_id` to every user-owned table.
+
+Two mechanical checks keep the seam honest, and both currently pass:
+
+```sh
+# Exactly one hit: the v9 backfill, where historical ownership is decided.
+grep -rn "\.owner\b" Sources/ --include="*.swift" | grep -v CurrentUser.swift | grep -v UserID.swift
+
+# Exactly one file: the exercise template cache, shared by design.
+grep -L "user_id" Sources/IronroadPersistence/SQLite*.swift
+```
+
+`WorkoutEnergyXPTimeoutStore` is deliberately unscoped - it is a background
+sweep that must finalise every account's expired outcomes.
+
+**Accounts themselves are an explicit non-goal.** Authentication, registration,
+per-user Hevy keys and routing a webhook to a user all need a product design
+document that does not exist. Adding a second user today would be a change to
+the resolver, not to the persistence layer - which was the entire point.
+
+---
+
 ## How to work
 
 - **Ask before architectural decisions that aren't in the spec.** Propose options

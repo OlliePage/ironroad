@@ -15,7 +15,8 @@ struct SQLiteEquipmentStoreTests {
         let database = try IronroadDatabase.inMemory()
         let scoreStore = SQLiteWorkoutScoreStore(
             database: database,
-            now: { Date(timeIntervalSince1970: 1_788_270_100) }
+            now: { Date(timeIntervalSince1970: 1_788_270_100) },
+            user: .owner
         )
         let equipmentStore = SQLiteEquipmentStore(database: database)
         let workout = Self.workout()
@@ -39,12 +40,12 @@ struct SQLiteEquipmentStoreTests {
             equipmentDrop: drop
         )
 
-        #expect(try await equipmentStore.state().items.isEmpty)
+        #expect(try await equipmentStore.state(for: .owner).items.isEmpty)
         #expect(try await scoreStore.equipmentState().ownedItemIDs == [.ironboundBarbell])
 
         let energyStore = SQLiteRecoveryEnergyXPStore(database: database)
         let challenge = try #require(
-            try await energyStore.pendingChallenges(limit: 50).challenges.first
+            try await energyStore.pendingChallenges(limit: 50, for: .owner).challenges.first
         )
         _ = try await energyStore.apply(RecoveryEnergyXPAttestationPayload(
             formulaVersion: challenge.formulaVersion,
@@ -58,9 +59,9 @@ struct SQLiteEquipmentStoreTests {
             workoutCursor: challenge.requiredDebitCursor,
             computedAt: Date(timeIntervalSince1970: 1_788_270_200),
             evidenceStatus: .complete
-        ))
+        ), for: .owner)
 
-        let owned = try await equipmentStore.state()
+        let owned = try await equipmentStore.state(for: .owner)
         #expect(owned.items.count == 1)
         #expect(owned.items.first?.item == EquipmentCatalog.ironboundBarbell)
         #expect(owned.items.first?.isEquipped == false)
@@ -68,7 +69,8 @@ struct SQLiteEquipmentStoreTests {
         let update = try await equipmentStore.update(
             slot: .weapon,
             itemID: .ironboundBarbell,
-            at: Date(timeIntervalSince1970: 1_788_270_300)
+            at: Date(timeIntervalSince1970: 1_788_270_300),
+            for: .owner
         )
         guard case .updated(let equipped) = update else {
             Issue.record("Expected equipped state, got \(update)")
@@ -80,7 +82,8 @@ struct SQLiteEquipmentStoreTests {
         guard case .updated(let unequipped) = try await equipmentStore.update(
             slot: .weapon,
             itemID: nil,
-            at: Date(timeIntervalSince1970: 1_788_270_400)
+            at: Date(timeIntervalSince1970: 1_788_270_400),
+            for: .owner
         ) else {
             Issue.record("Expected unequipped state")
             return
@@ -100,7 +103,7 @@ struct SQLiteEquipmentStoreTests {
                 END
                 """)
         }
-        let store = SQLiteWorkoutScoreStore(database: database)
+        let store = SQLiteWorkoutScoreStore(database: database, user: .owner)
         let workout = Self.workout()
         let drop = WorkoutEquipmentDrop(
             itemID: .ironboundBarbell,
@@ -124,10 +127,10 @@ struct SQLiteEquipmentStoreTests {
             )
         }
 
-        #expect(try await SQLiteSkillXPStore(database: database).totals()
+        #expect(try await SQLiteSkillXPStore(database: database).totals(for: .owner)
             .allSatisfy { $0.total == 0 })
         #expect(try await SQLiteWorkoutHistoryStore(database: database)
-            .recentWorkouts(limit: 10).isEmpty)
+            .recentWorkouts(limit: 10, for: .owner).isEmpty)
 
         try await database.writer.write { db in
             try db.execute(sql: "DROP TRIGGER reject_equipment_drop")
@@ -147,7 +150,7 @@ struct SQLiteEquipmentStoreTests {
     @Test("A forged drop chance is rejected before any score is written")
     func forgedChanceIsRejected() async throws {
         let database = try IronroadDatabase.inMemory()
-        let store = SQLiteWorkoutScoreStore(database: database)
+        let store = SQLiteWorkoutScoreStore(database: database, user: .owner)
         let workout = Self.workout()
         let forged = WorkoutEquipmentDrop(
             itemID: .ironboundBarbell,
@@ -171,7 +174,7 @@ struct SQLiteEquipmentStoreTests {
             )
         }
         #expect(try await SQLiteWorkoutHistoryStore(database: database)
-            .recentWorkouts(limit: 10).isEmpty)
+            .recentWorkouts(limit: 10, for: .owner).isEmpty)
     }
 
     private static func workout() -> WorkoutDetailPayload {

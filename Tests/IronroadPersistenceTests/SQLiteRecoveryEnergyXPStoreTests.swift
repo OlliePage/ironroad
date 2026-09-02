@@ -17,8 +17,8 @@ struct SQLiteRecoveryEnergyXPStoreTests {
         try await insertWorkout(database: database)
         let store = SQLiteRecoveryEnergyXPStore(database: database)
 
-        let first = try await store.pendingChallenges(limit: 50)
-        let second = try await store.pendingChallenges(limit: 50)
+        let first = try await store.pendingChallenges(limit: 50, for: .owner)
+        let second = try await store.pendingChallenges(limit: 50, for: .owner)
         let challenge = try #require(first.challenges.first)
         #expect(first == second)
         #expect(challenge.workoutID == "workout-1")
@@ -31,17 +31,17 @@ struct SQLiteRecoveryEnergyXPStoreTests {
 
         // Progression waits for one terminal multiplier, so a later tired
         // result can never make the user's visible XP or level move backwards.
-        let totals = try await SQLiteSkillXPStore(database: database).totals()
+        let totals = try await SQLiteSkillXPStore(database: database).totals(for: .owner)
         #expect(totals.first(where: { $0.skill == .chest })?.earned == 0)
         let ledger = try await SQLiteSkillLedgerStore(database: database)
-            .entries(for: .chest, awardLimit: 10)
+            .entries(for: .chest, awardLimit: 10, user: .owner)
         #expect(ledger.entries.isEmpty)
 
         // History may still explain the immutable base trace while clearly
         // carrying a pending outcome.
         let history = try #require(
             try await SQLiteWorkoutHistoryStore(database: database)
-                .recentWorkouts(limit: 10).first
+                .recentWorkouts(limit: 10, for: .owner).first
         )
         #expect(history.totalXP == 120)
         #expect(history.recoveryEnergyXP?.status == .pending)
@@ -57,11 +57,11 @@ struct SQLiteRecoveryEnergyXPStoreTests {
             now: { Date(timeIntervalSince1970: 20_000) }
         )
         let challenge = try #require(
-            try await store.pendingChallenges(limit: 50).challenges.first
+            try await store.pendingChallenges(limit: 50, for: .owner).challenges.first
         )
         let attestation = makeAttestation(challenge: challenge, balance: 9)
 
-        let result = try await store.apply(attestation)
+        let result = try await store.apply(attestation, for: .owner)
         guard case .applied(let outcome) = result else {
             Issue.record("Expected applied; got \(result)")
             return
@@ -71,28 +71,28 @@ struct SQLiteRecoveryEnergyXPStoreTests {
         #expect(outcome.multiplier == .init(numerator: 1, denominator: 4))
         #expect(outcome.baseXP == 120)
         #expect(outcome.awardedXP == 30)
-        #expect(try await store.pendingChallenges(limit: 50).challenges.isEmpty)
+        #expect(try await store.pendingChallenges(limit: 50, for: .owner).challenges.isEmpty)
 
-        let totals = try await SQLiteSkillXPStore(database: database).totals()
+        let totals = try await SQLiteSkillXPStore(database: database).totals(for: .owner)
         #expect(totals.first(where: { $0.skill == .chest })?.earned == 30)
 
         let summary = try #require(
             try await SQLiteWorkoutHistoryStore(database: database)
-                .recentWorkouts(limit: 10).first
+                .recentWorkouts(limit: 10, for: .owner).first
         )
         #expect(summary.totalXP == 30)
         #expect(summary.recoveryEnergyXP == outcome)
 
         let detail = try #require(
             try await SQLiteWorkoutHistoryStore(database: database)
-                .workout(id: "workout-1")
+                .workout(id: "workout-1", for: .owner)
         )
         #expect(detail.totalXP == 30)
         #expect(detail.exercises.first?.sets.first?.totalXP == 30)
         #expect(detail.recoveryEnergyXP == outcome)
 
         let ledger = try await SQLiteSkillLedgerStore(database: database)
-            .entries(for: .chest, awardLimit: 10)
+            .entries(for: .chest, awardLimit: 10, user: .owner)
         #expect(ledger.entries.map(\.xp) == [30])
 
         let immutableBase: [Double] = try await database.writer.read { db in
@@ -134,14 +134,15 @@ struct SQLiteRecoveryEnergyXPStoreTests {
                 now: { Date(timeIntervalSince1970: 20_000) }
             )
             let challenge = try #require(
-                try await store.pendingChallenges(limit: 50).challenges.first
+                try await store.pendingChallenges(limit: 50, for: .owner).challenges.first
             )
 
             guard case .applied(let outcome) = try await store.apply(
                 makeAttestation(
                     challenge: challenge,
                     balance: testCase.balance
-                )
+                ),
+                for: .owner
             ) else {
                 Issue.record("Balance \(testCase.balance) did not apply")
                 continue
@@ -157,10 +158,10 @@ struct SQLiteRecoveryEnergyXPStoreTests {
 
             let historyStore = SQLiteWorkoutHistoryStore(database: database)
             let summary = try #require(
-                try await historyStore.recentWorkouts(limit: 10).first
+                try await historyStore.recentWorkouts(limit: 10, for: .owner).first
             )
             let detail = try #require(
-                try await historyStore.workout(id: "projection-workout")
+                try await historyStore.workout(id: "projection-workout", for: .owner)
             )
             #expect(summary.recoveryEnergyXP == outcome)
             #expect(detail.recoveryEnergyXP == outcome)
@@ -233,7 +234,7 @@ struct SQLiteRecoveryEnergyXPStoreTests {
                 ]
             )
 
-            let totals = try await SQLiteSkillXPStore(database: database).totals()
+            let totals = try await SQLiteSkillXPStore(database: database).totals(for: .owner)
             let totalsBySkill = Dictionary(uniqueKeysWithValues: totals.map {
                 ($0.skill, $0)
             })
@@ -275,7 +276,7 @@ struct SQLiteRecoveryEnergyXPStoreTests {
             )
 
             let chestLedger = try await SQLiteSkillLedgerStore(database: database)
-                .entries(for: .chest, awardLimit: 10)
+                .entries(for: .chest, awardLimit: 10, user: .owner)
             #expect(chestLedger.entries.count == 2)
             #expect(isClose(
                 chestLedger.entries.first(where: { $0.exerciseIndex == 0 })?.xp,
@@ -291,7 +292,7 @@ struct SQLiteRecoveryEnergyXPStoreTests {
             ))
 
             let backLedger = try await SQLiteSkillLedgerStore(database: database)
-                .entries(for: .back, awardLimit: 10)
+                .entries(for: .back, awardLimit: 10, user: .owner)
             #expect(backLedger.entries.count == 2)
             #expect(isClose(
                 backLedger.entries.first(where: { $0.exerciseIndex == 0 })?.xp,
@@ -309,7 +310,7 @@ struct SQLiteRecoveryEnergyXPStoreTests {
             // A scored zero-XP attribution remains an explanatory zero in
             // workout history, but never manufactures a progression entry.
             let zeroLedger = try await SQLiteSkillLedgerStore(database: database)
-                .entries(for: .shoulders, awardLimit: 10)
+                .entries(for: .shoulders, awardLimit: 10, user: .owner)
             #expect(zeroLedger.entries.isEmpty)
 
             let immutableBase = try database.writer.read { db in
@@ -360,7 +361,7 @@ struct SQLiteRecoveryEnergyXPStoreTests {
             now: { Date(timeIntervalSince1970: 20_000) }
         )
         let challenge = try #require(
-            try await store.pendingChallenges(limit: 50).challenges.first
+            try await store.pendingChallenges(limit: 50, for: .owner).challenges.first
         )
         try await database.writer.write { db in
             try db.execute(sql: """
@@ -375,7 +376,8 @@ struct SQLiteRecoveryEnergyXPStoreTests {
 
         await #expect(throws: (any Error).self) {
             try await store.apply(
-                makeAttestation(challenge: challenge, balance: 100)
+                makeAttestation(challenge: challenge, balance: 100),
+                for: .owner
             )
         }
 
@@ -398,17 +400,17 @@ struct SQLiteRecoveryEnergyXPStoreTests {
         #expect(row?["multiplier_denominator"] as Int? == 1)
         #expect(row?["store_instance_id"] as String? == nil)
         #expect(row?["finalized_at"] as Double? == nil)
-        #expect(try await store.pendingChallenges(limit: 50).challenges.count == 1)
+        #expect(try await store.pendingChallenges(limit: 50, for: .owner).challenges.count == 1)
 
-        let totals = try await SQLiteSkillXPStore(database: database).totals()
+        let totals = try await SQLiteSkillXPStore(database: database).totals(for: .owner)
         #expect(totals.first(where: { $0.skill == .chest })?.earned == 0)
         #expect(
             try await SQLiteSkillLedgerStore(database: database)
-                .entries(for: .chest, awardLimit: 10).entries.isEmpty
+                .entries(for: .chest, awardLimit: 10, user: .owner).entries.isEmpty
         )
         let history = try #require(
             try await SQLiteWorkoutHistoryStore(database: database)
-                .recentWorkouts(limit: 10).first
+                .recentWorkouts(limit: 10, for: .owner).first
         )
         #expect(history.totalXP == 120)
         #expect(history.recoveryEnergyXP?.status == .pending)
@@ -420,15 +422,15 @@ struct SQLiteRecoveryEnergyXPStoreTests {
         try await insertWorkout(database: database)
         let store = SQLiteRecoveryEnergyXPStore(database: database)
         let challenge = try #require(
-            try await store.pendingChallenges(limit: 50).challenges.first
+            try await store.pendingChallenges(limit: 50, for: .owner).challenges.first
         )
         let first = makeAttestation(challenge: challenge, balance: 100)
 
-        guard case .applied(let applied) = try await store.apply(first) else {
+        guard case .applied(let applied) = try await store.apply(first, for: .owner) else {
             Issue.record("First attestation did not apply")
             return
         }
-        guard case .duplicate(let duplicate) = try await store.apply(first) else {
+        guard case .duplicate(let duplicate) = try await store.apply(first, for: .owner) else {
             Issue.record("Exact retry was not a duplicate")
             return
         }
@@ -436,11 +438,11 @@ struct SQLiteRecoveryEnergyXPStoreTests {
         #expect(applied.awardedXP == 132)
 
         let changed = makeAttestation(challenge: challenge, balance: 99)
-        #expect(try await store.apply(changed) == .conflict)
+        #expect(try await store.apply(changed, for: .owner) == .conflict)
         let changedFormula = copyAttestation(first, formulaVersion: 2)
-        #expect(try await store.apply(changedFormula) == .conflict)
+        #expect(try await store.apply(changedFormula, for: .owner) == .conflict)
         let changedEvidence = copyAttestation(first, evidenceVersion: 2)
-        #expect(try await store.apply(changedEvidence) == .conflict)
+        #expect(try await store.apply(changedEvidence, for: .owner) == .conflict)
         var wrongChallenge = first
         wrongChallenge = RecoveryEnergyXPAttestationPayload(
             workoutID: wrongChallenge.workoutID,
@@ -453,7 +455,7 @@ struct SQLiteRecoveryEnergyXPStoreTests {
             computedAt: wrongChallenge.computedAt,
             evidenceStatus: wrongChallenge.evidenceStatus
         )
-        #expect(try await store.apply(wrongChallenge) == .conflict)
+        #expect(try await store.apply(wrongChallenge, for: .owner) == .conflict)
 
         try await insertBareWorkoutDebit(
             database: database,
@@ -462,7 +464,7 @@ struct SQLiteRecoveryEnergyXPStoreTests {
             endedAt: Date(timeIntervalSince1970: 30_600),
             deadlineAt: Date().addingTimeInterval(86_400)
         )
-        guard case .duplicate(let afterHighWaterAdvanced) = try await store.apply(first) else {
+        guard case .duplicate(let afterHighWaterAdvanced) = try await store.apply(first, for: .owner) else {
             Issue.record("Exact terminal retry was revalidated as a pending claim")
             return
         }
@@ -482,7 +484,7 @@ struct SQLiteRecoveryEnergyXPStoreTests {
             now: { committedAt.addingTimeInterval(60) }
         )
         let challenge = try #require(
-            try await store.pendingChallenges(limit: 50).challenges.first
+            try await store.pendingChallenges(limit: 50, for: .owner).challenges.first
         )
         let attestation = RecoveryEnergyXPAttestationPayload(
             workoutID: challenge.workoutID,
@@ -496,13 +498,13 @@ struct SQLiteRecoveryEnergyXPStoreTests {
             evidenceStatus: .recoveryUnavailable
         )
 
-        guard case .pending(let outcome) = try await store.apply(attestation) else {
+        guard case .pending(let outcome) = try await store.apply(attestation, for: .owner) else {
             Issue.record("Unavailable attestation did not remain pending")
             return
         }
         #expect(outcome.status == .pending)
         #expect(outcome.tier == nil)
-        #expect(try await store.pendingChallenges(limit: 50).challenges.count == 1)
+        #expect(try await store.pendingChallenges(limit: 50, for: .owner).challenges.count == 1)
 
         let stored = try database.writer.read { db in
             try Row.fetchOne(
@@ -521,7 +523,8 @@ struct SQLiteRecoveryEnergyXPStoreTests {
         #expect(stored?["finalized_at"] as Double? == nil)
 
         guard case .applied(let applied) = try await store.apply(
-            makeAttestation(challenge: challenge, balance: 100)
+            makeAttestation(challenge: challenge, balance: 100),
+            for: .owner
         ) else {
             Issue.record("A later complete attestation did not win")
             return
@@ -556,7 +559,7 @@ struct SQLiteRecoveryEnergyXPStoreTests {
 
         let summary = try #require(
             try await SQLiteWorkoutHistoryStore(database: database)
-                .recentWorkouts(limit: 10).first
+                .recentWorkouts(limit: 10, for: .owner).first
         )
         #expect(summary.recoveryEnergyXP?.status == .neutralUnavailable)
         #expect(summary.recoveryEnergyXP?.tier == nil)
@@ -601,11 +604,12 @@ struct SQLiteRecoveryEnergyXPStoreTests {
             now: { deadline }
         )
         let challenge = try #require(
-            try await store.pendingChallenges(limit: 50).challenges.first
+            try await store.pendingChallenges(limit: 50, for: .owner).challenges.first
         )
 
         guard case .applied(let outcome) = try await store.apply(
-            makeAttestation(challenge: challenge, balance: 100)
+            makeAttestation(challenge: challenge, balance: 100),
+            for: .owner
         ) else {
             Issue.record("Deadline did not finalize the pending outcome")
             return
@@ -615,7 +619,8 @@ struct SQLiteRecoveryEnergyXPStoreTests {
         #expect(outcome.tier == nil)
 
         guard case .duplicate(let retry) = try await store.apply(
-            makeAttestation(challenge: challenge, balance: 100)
+            makeAttestation(challenge: challenge, balance: 100),
+            for: .owner
         ) else {
             Issue.record("Late claimant did not receive terminal timeout")
             return
@@ -647,7 +652,7 @@ struct SQLiteRecoveryEnergyXPStoreTests {
 
         let challenge = try #require(
             try await SQLiteRecoveryEnergyXPStore(database: database)
-                .pendingChallenges(limit: 50).challenges.first
+                .pendingChallenges(limit: 50, for: .owner).challenges.first
         )
         #expect(challenge.deadlineAt
             == committedAt.addingTimeInterval(86_400))
@@ -705,7 +710,7 @@ struct SQLiteRecoveryEnergyXPStoreTests {
             at: deadline,
             limit: 2
         ) == .init(finalizedCount: 1, hasMore: false))
-        #expect(try await store.pendingChallenges(limit: 50).challenges.isEmpty)
+        #expect(try await store.pendingChallenges(limit: 50, for: .owner).challenges.isEmpty)
     }
 
     @Test("A complete claim racing timeout produces one immutable terminal winner")
@@ -722,21 +727,21 @@ struct SQLiteRecoveryEnergyXPStoreTests {
             now: { deadline.addingTimeInterval(-1) }
         )
         let challenge = try #require(
-            try await store.pendingChallenges(limit: 50).challenges.first
+            try await store.pendingChallenges(limit: 50, for: .owner).challenges.first
         )
         let attestation = makeAttestation(challenge: challenge, balance: 100)
 
-        async let claim = store.apply(attestation)
+        async let claim = store.apply(attestation, for: .owner)
         async let timeout = store.finalizeExpired(at: deadline, limit: 100)
         let (claimResult, timeoutResult) = try await (claim, timeout)
 
         let terminal = try #require(
             try await SQLiteWorkoutHistoryStore(database: database)
-                .recentWorkouts(limit: 10).first?.recoveryEnergyXP
+                .recentWorkouts(limit: 10, for: .owner).first?.recoveryEnergyXP
         )
         #expect(terminal.status == .applied
             || terminal.status == .neutralUnavailable)
-        #expect(try await store.pendingChallenges(limit: 50).challenges.isEmpty)
+        #expect(try await store.pendingChallenges(limit: 50, for: .owner).challenges.isEmpty)
 
         switch terminal.status {
         case .applied:
@@ -764,7 +769,7 @@ struct SQLiteRecoveryEnergyXPStoreTests {
         try await insertWorkout(database: database)
         let store = SQLiteRecoveryEnergyXPStore(database: database)
         let original = try #require(
-            try await store.pendingChallenges(limit: 50).challenges.first
+            try await store.pendingChallenges(limit: 50, for: .owner).challenges.first
         )
         #expect(original.requiredDebitCursor == 1)
 
@@ -797,19 +802,22 @@ struct SQLiteRecoveryEnergyXPStoreTests {
         }
 
         #expect(try await store.apply(
-            makeAttestation(challenge: original, balance: 100, cursor: 1)
+            makeAttestation(challenge: original, balance: 100, cursor: 1),
+            for: .owner
         ) == .stale)
         #expect(try await store.apply(
-            makeAttestation(challenge: original, balance: 100, cursor: 3)
+            makeAttestation(challenge: original, balance: 100, cursor: 3),
+            for: .owner
         ) == .invalid)
         let refreshed = try #require(
-            try await store.pendingChallenges(limit: 50).challenges
+            try await store.pendingChallenges(limit: 50, for: .owner).challenges
                 .first(where: { $0.workoutID == "workout-1" })
         )
         #expect(refreshed.challenge == original.challenge)
         #expect(refreshed.requiredDebitCursor == 2)
         guard case .applied(let outcome) = try await store.apply(
-            makeAttestation(challenge: refreshed, balance: 80, cursor: 2)
+            makeAttestation(challenge: refreshed, balance: 80, cursor: 2),
+            for: .owner
         ) else {
             Issue.record("Fresh high-water attestation did not apply")
             return
@@ -826,7 +834,7 @@ struct SQLiteRecoveryEnergyXPStoreTests {
             now: { Date(timeIntervalSince1970: 20_000) }
         )
         let challenge = try #require(
-            try await store.pendingChallenges(limit: 50).challenges.first
+            try await store.pendingChallenges(limit: 50, for: .owner).challenges.first
         )
         #expect(challenge.requiredDebitCursor == 1)
         let attestation = makeAttestation(
@@ -849,16 +857,16 @@ struct SQLiteRecoveryEnergyXPStoreTests {
 
         let original = try #require(
             try await SQLiteWorkoutHistoryStore(database: database)
-                .workout(id: "workout-1")
+                .workout(id: "workout-1", for: .owner)
         )
-        let totals = try await SQLiteSkillXPStore(database: database).totals()
+        let totals = try await SQLiteSkillXPStore(database: database).totals(for: .owner)
         let chestTotal = try #require(
             totals.first(where: { $0.skill == .chest })
         )
         let ledger = try await SQLiteSkillLedgerStore(database: database)
-            .entries(for: .chest, awardLimit: 10)
+            .entries(for: .chest, awardLimit: 10, user: .owner)
         let pendingIDs = Set(
-            try await store.pendingChallenges(limit: 50).challenges.map(\.workoutID)
+            try await store.pendingChallenges(limit: 50, for: .owner).challenges.map(\.workoutID)
         )
 
         switch result {
@@ -874,7 +882,7 @@ struct SQLiteRecoveryEnergyXPStoreTests {
             #expect(chestTotal.earned == 132)
             #expect(ledger.entries.map(\.xp) == [132])
             #expect(pendingIDs == ["racing-debit"])
-            guard case .duplicate(let retry) = try await store.apply(attestation) else {
+            guard case .duplicate(let retry) = try await store.apply(attestation, for: .owner) else {
                 Issue.record("A later debit reopened a terminal claim")
                 return
             }
@@ -1027,7 +1035,8 @@ struct SQLiteRecoveryEnergyXPStoreTests {
         )
         try await SQLiteWorkoutScoreStore(
             database: database,
-            now: { Date(timeIntervalSince1970: 15_000) }
+            now: { Date(timeIntervalSince1970: 15_000) },
+            user: .owner
         ).commit(
             workoutID: detail.id,
             xpBySkill: [
@@ -1055,7 +1064,7 @@ struct SQLiteRecoveryEnergyXPStoreTests {
         gate: ConcurrentStartGate
     ) async throws -> WorkoutEnergyXPApplyResult {
         await gate.wait()
-        return try await store.apply(attestation)
+        return try await store.apply(attestation, for: .owner)
     }
 
     private func insertDebitAfterGate(
@@ -1115,7 +1124,8 @@ struct SQLiteRecoveryEnergyXPStoreTests {
         let commitInstant = serverCommittedAt ?? Date()
         try await SQLiteWorkoutScoreStore(
             database: database,
-            now: { commitInstant }
+            now: { commitInstant },
+            user: .owner
         ).commit(
             workoutID: workoutID,
             xpBySkill: [.chest: 120],

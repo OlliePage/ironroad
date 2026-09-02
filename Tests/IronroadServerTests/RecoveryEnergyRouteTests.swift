@@ -26,7 +26,8 @@ struct RecoveryEnergyRouteTests {
 
         func debits(
             after sequence: Int64,
-            limit: Int
+            limit: Int,
+            for user: UserID
         ) -> RecoveryEnergyWorkoutDebitPagePayload {
             recordedCalls.append((sequence, limit))
             guard page.debits.contains(where: { $0.sequence > sequence }) else {
@@ -47,7 +48,8 @@ struct RecoveryEnergyRouteTests {
 
         func debits(
             after sequence: Int64,
-            limit: Int
+            limit: Int,
+            for user: UserID
         ) async throws -> RecoveryEnergyWorkoutDebitPagePayload {
             throw Unavailable()
         }

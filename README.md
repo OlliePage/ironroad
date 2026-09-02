@@ -76,7 +76,7 @@ webhook-secret check locally.
 |---|---|---|
 | `HEVY_API_KEY` | *required* | Hevy Pro API key, from `hevy.com/settings?developer` |
 | `HEVY_WEBHOOK_SECRET` | *required* | Exact authorization header value configured alongside the webhook URL in Hevy |
-| `BODY_MASS_KG` | *required* | Positive body mass in kilograms, used to resolve bodyweight exercise loads |
+| `BODY_MASS_KG` | *required* | The owner's body mass in kilograms, used to resolve bodyweight exercise loads. Read through `bodyMassKilograms(for:)`, which is the seam where a per-user store replaces this single value. |
 | `READ_API_KEY` | *required* | Separate credential sent by the app to authenticated read endpoints |
 | `APP_WRITE_API_KEY` | *required* | iPhone-only credential accepted by bounded Energy-XP finalisation and equipment-slot mutation routes |
 | `DATABASE_PATH` | `./ironroad.sqlite` | SQLite database; set to `/data/ironroad.sqlite` on Fly |

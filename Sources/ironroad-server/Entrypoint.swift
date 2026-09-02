@@ -42,7 +42,11 @@ struct Entrypoint {
             exit(74) // EX_IOERR
         }
 
-        let ledger = SQLiteIngestLedger(database: database)
+        let currentUser = SingleOwnerUserResolver()
+        let ledger = SQLiteIngestLedger(
+            database: database,
+            user: try currentUser.user(origin: .webhookDelivery)
+        )
         let xpStore = SQLiteSkillXPStore(database: database)
         let energyXPDeadlinePolicy = WorkoutEnergyXPDeadlinePolicy(
             gracePeriodSeconds: TimeInterval(
@@ -58,10 +62,15 @@ struct Entrypoint {
             templates: templateCache,
             scoreStore: SQLiteWorkoutScoreStore(
                 database: database,
-                energyXPDeadlinePolicy: energyXPDeadlinePolicy
+                energyXPDeadlinePolicy: energyXPDeadlinePolicy,
+                // Ingest has no request behind it, so the account comes from
+                // the resolver rather than from anything Hevy sent.
+                user: try currentUser.user(origin: .webhookDelivery)
             ),
             configuration: BodyweightConfiguration(
-                bodyMassKilograms: configuration.bodyMassKilograms
+                bodyMassKilograms: configuration.bodyMassKilograms(
+                    for: try currentUser.user(origin: .webhookDelivery)
+                )
             ),
             logger: logger
         )

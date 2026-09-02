@@ -69,7 +69,7 @@ struct SQLiteWorkoutHistoryStoreTests {
     @Test("Detailed history is committed atomically and round-trips")
     func detailedRoundTrip() async throws {
         let database = try IronroadDatabase.inMemory()
-        let scoreStore = SQLiteWorkoutScoreStore(database: database)
+        let scoreStore = SQLiteWorkoutScoreStore(database: database, user: .owner)
         let debit = RecoveryEnergyWorkoutDebit(
             workoutID: "w1",
             startedAt: historyDate.addingTimeInterval(-3_600),
@@ -100,7 +100,7 @@ struct SQLiteWorkoutHistoryStoreTests {
         )
 
         let history = SQLiteWorkoutHistoryStore(database: database)
-        let summaries = try await history.recentWorkouts(limit: 50)
+        let summaries = try await history.recentWorkouts(limit: 50, for: .owner)
         #expect(summaries.count == 1)
         #expect(summaries[0].id == "w1")
         #expect(summaries[0].detailsAvailable)
@@ -109,7 +109,7 @@ struct SQLiteWorkoutHistoryStoreTests {
         #expect(summaries[0].recoveryEnergyDebit == debit)
         #expect(summaries[0].recoveryEnergyXP?.status == .pending)
 
-        let loaded = try #require(try await history.workout(id: "w1"))
+        let loaded = try #require(try await history.workout(id: "w1", for: .owner))
         let pendingOutcome = RecoveryEnergyXPOutcomePayload(
             status: .pending,
             preWorkoutBalance: nil,
@@ -146,17 +146,18 @@ struct SQLiteWorkoutHistoryStoreTests {
             workoutID: "legacy",
             xpBySkill: [.back: 250],
             kind: .earned,
-            occurredAt: historyDate
+            occurredAt: historyDate,
+            for: .owner
         )
 
         let history = SQLiteWorkoutHistoryStore(database: database)
-        let summary = try #require(try await history.recentWorkouts(limit: 10).first)
+        let summary = try #require(try await history.recentWorkouts(limit: 10, for: .owner).first)
         #expect(summary.id == "legacy")
         #expect(summary.detailsAvailable == false)
         #expect(summary.totalXP == 250)
         #expect(summary.recoveryEnergyDebit == nil)
 
-        let detail = try #require(try await history.workout(id: "legacy"))
+        let detail = try #require(try await history.workout(id: "legacy", for: .owner))
         #expect(detail.detailsAvailable == false)
         #expect(detail.exercises.isEmpty)
         #expect(detail.detailMessage?.contains("weren’t recorded") == true)
@@ -167,7 +168,7 @@ struct SQLiteWorkoutHistoryStoreTests {
     @Test("Recent workouts are deterministic and reverse chronological")
     func deterministicOrdering() async throws {
         let database = try IronroadDatabase.inMemory()
-        let store = SQLiteWorkoutScoreStore(database: database)
+        let store = SQLiteWorkoutScoreStore(database: database, user: .owner)
         for (id, offset) in [("later-b", 60.0), ("earlier", 0.0), ("later-a", 60.0)] {
             let date = historyDate.addingTimeInterval(offset)
             try await store.commit(
@@ -181,7 +182,7 @@ struct SQLiteWorkoutHistoryStoreTests {
         }
 
         let rows = try await SQLiteWorkoutHistoryStore(database: database)
-            .recentWorkouts(limit: 50)
+            .recentWorkouts(limit: 50, for: .owner)
         #expect(rows.map(\.id) == ["later-a", "later-b", "earlier"])
         #expect(rows.allSatisfy { $0.recoveryEnergyDebit == nil })
     }
@@ -189,7 +190,7 @@ struct SQLiteWorkoutHistoryStoreTests {
     @Test("A mismatched trace is rejected before any immutable row is written")
     func mismatchIsAtomic() async throws {
         let database = try IronroadDatabase.inMemory()
-        let store = SQLiteWorkoutScoreStore(database: database)
+        let store = SQLiteWorkoutScoreStore(database: database, user: .owner)
 
         await #expect(throws: SQLiteWorkoutHistoryError.attributionMismatch(skill: .chest)) {
             try await store.commit(
@@ -209,16 +210,16 @@ struct SQLiteWorkoutHistoryStoreTests {
         }
 
         #expect(try await SQLiteWorkoutHistoryStore(database: database)
-            .recentWorkouts(limit: 50).isEmpty)
+            .recentWorkouts(limit: 50, for: .owner).isEmpty)
         #expect(try await store.bests(forExerciseIDs: ["bench"]).isEmpty)
         #expect(try await SQLiteSkillXPStore(database: database)
-            .totals().first { $0.skill == .chest }?.earned == 0)
+            .totals(for: .owner).first { $0.skill == .chest }?.earned == 0)
     }
 
     @Test("The history timestamp must equal the immutable award timestamp")
     func timestampMismatchRejected() async {
         let database = try! IronroadDatabase.inMemory()
-        let store = SQLiteWorkoutScoreStore(database: database)
+        let store = SQLiteWorkoutScoreStore(database: database, user: .owner)
         await #expect(throws: SQLiteWorkoutHistoryError.invalidDate) {
             try await store.commit(
                 workoutID: "w1",

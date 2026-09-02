@@ -24,7 +24,7 @@ struct SkillLedgerRouteTests {
             self.page = page
         }
 
-        func entries(for skill: Skill, awardLimit: Int) -> SkillLedgerPage {
+        func entries(for skill: Skill, awardLimit: Int, user: UserID) -> SkillLedgerPage {
             calls.append((skill, awardLimit))
             return page
         }
@@ -35,7 +35,7 @@ struct SkillLedgerRouteTests {
     private struct UnavailableLedger: SkillLedgerStore {
         struct Unavailable: Error {}
 
-        func entries(for skill: Skill, awardLimit: Int) async throws -> SkillLedgerPage {
+        func entries(for skill: Skill, awardLimit: Int, user: UserID) async throws -> SkillLedgerPage {
             throw Unavailable()
         }
     }

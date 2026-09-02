@@ -60,7 +60,22 @@ struct DatabaseTests {
         var legacyQueue: DatabaseQueue? = try DatabaseQueue(path: path)
         var legacyMigrator = DatabaseMigrator()
         legacyMigrator.registerMigration("v1") { db in
+            // A real v1 database has every v1 table. Forging only the two this
+            // assertion reads made the fixture unrepresentative, and v9 - the
+            // first migration to touch every table - caught it.
             try db.execute(sql: """
+                CREATE TABLE ingest (
+                    workout_id TEXT PRIMARY KEY NOT NULL,
+                    state TEXT NOT NULL,
+                    since DOUBLE NOT NULL,
+                    error TEXT
+                );
+                CREATE TABLE rolling_best (
+                    exercise_id TEXT PRIMARY KEY NOT NULL,
+                    peak DOUBLE NOT NULL,
+                    reference_value DOUBLE NOT NULL,
+                    last_observation DOUBLE NOT NULL
+                );
                 CREATE TABLE xp_award (
                     workout_id TEXT NOT NULL,
                     kind TEXT NOT NULL,
@@ -75,6 +90,9 @@ struct DatabaseTests {
                     kind TEXT NOT NULL,
                     occurred_at DOUBLE NOT NULL
                 );
+                CREATE UNIQUE INDEX idx_xp_event_unique
+                    ON xp_event (workout_id, skill, kind);
+                CREATE INDEX idx_xp_event_skill ON xp_event (skill);
                 INSERT INTO xp_award (workout_id, kind, occurred_at)
                     VALUES ('legacy', 'earned', 1788270000);
                 INSERT INTO xp_event (workout_id, skill, xp, kind, occurred_at)
@@ -87,7 +105,7 @@ struct DatabaseTests {
         let database = try IronroadDatabase(path: path)
         let detail = try #require(
             try await SQLiteWorkoutHistoryStore(database: database)
-                .workout(id: "legacy")
+                .workout(id: "legacy", for: .owner)
         )
         #expect(detail.totalXP == 100)
         #expect(detail.detailsAvailable == false)

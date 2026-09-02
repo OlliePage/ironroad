@@ -10,11 +10,12 @@ public enum EquipmentSlotUpdateResult: Sendable, Equatable {
 /// Server-authoritative inventory and loadout. The iPhone may request a slot
 /// change, but it never invents ownership or calculates progression effects.
 public protocol EquipmentStore: Sendable {
-    func state() async throws -> EquipmentStatePayload
+    func state(for user: UserID) async throws -> EquipmentStatePayload
     func update(
         slot: EquipmentSlot,
         itemID: EquipmentItemID?,
-        at date: Date
+        at date: Date,
+        for user: UserID
     ) async throws -> EquipmentSlotUpdateResult
 }
 import HevyKit
@@ -50,8 +51,11 @@ public struct SkillTotals: Sendable, Equatable {
 
 /// Per-exercise rolling e1RM, needed during server-side ingest.
 public protocol RollingBestStore: Sendable {
-    func bests(forExerciseIDs ids: [String]) async throws -> [String: LiftingXP.RollingBest]
-    func save(_ bests: [String: LiftingXP.RollingBest]) async throws
+    func bests(
+        forExerciseIDs ids: [String],
+        for user: UserID
+    ) async throws -> [String: LiftingXP.RollingBest]
+    func save(_ bests: [String: LiftingXP.RollingBest], for user: UserID) async throws
 }
 
 /// Append-only XP storage. There is intentionally no update or delete API.
@@ -62,11 +66,12 @@ public protocol SkillXPStore: Sendable {
         workoutID: String,
         xpBySkill: [Skill: Double],
         kind: XPKind,
-        occurredAt: Date
+        occurredAt: Date,
+        for user: UserID
     ) async throws
 
     /// Every skill in fixed grid order, including untrained skills.
-    func totals() async throws -> [SkillTotals]
+    func totals(for user: UserID) async throws -> [SkillTotals]
 }
 
 public protocol ExerciseTemplateProviding: Sendable {
@@ -77,8 +82,11 @@ public protocol ExerciseTemplateProviding: Sendable {
 /// separate from `SkillXPStore`: clients can navigate the Adventure Log, but
 /// there is no API for editing immutable awards.
 public protocol WorkoutHistoryStore: Sendable {
-    func recentWorkouts(limit: Int) async throws -> [WorkoutSummaryPayload]
-    func workout(id: String) async throws -> WorkoutDetailPayload?
+    func recentWorkouts(
+        limit: Int,
+        for user: UserID
+    ) async throws -> [WorkoutSummaryPayload]
+    func workout(id: String, for user: UserID) async throws -> WorkoutDetailPayload?
 }
 
 /// Read-only insertion-ordered workout Energy debits. The sequence cursor is
@@ -87,7 +95,8 @@ public protocol WorkoutHistoryStore: Sendable {
 public protocol WorkoutEnergyDebitStore: Sendable {
     func debits(
         after sequence: Int64,
-        limit: Int
+        limit: Int,
+        for user: UserID
     ) async throws -> RecoveryEnergyWorkoutDebitPagePayload
 }
 
@@ -108,11 +117,12 @@ public enum WorkoutEnergyXPApplyResult: Sendable, Equatable {
 /// client can submit only a bounded derived Energy attestation; raw health data
 /// has no API or storage path here.
 public protocol WorkoutEnergyXPStore: Sendable {
-    func pendingChallenges(limit: Int) async throws
+    func pendingChallenges(limit: Int, for user: UserID) async throws
         -> RecoveryEnergyXPChallengeListPayload
 
     func apply(
-        _ attestation: RecoveryEnergyXPAttestationPayload
+        _ attestation: RecoveryEnergyXPAttestationPayload,
+        for user: UserID
     ) async throws -> WorkoutEnergyXPApplyResult
 }
 
@@ -133,6 +143,9 @@ public struct WorkoutEnergyXPTimeoutBatch: Sendable, Equatable {
 /// Narrow lifecycle boundary for server-owned neutral fallback. Keeping this
 /// separate from the phone write protocol lets route fakes remain read/write
 /// focused and makes it impossible for a client payload to drive a sweep.
+/// Deliberately not user-scoped. This is a background sweep that must
+/// finalise every expired outcome regardless of whose it is; scoping it to one
+/// account would leave other accounts pending forever.
 public protocol WorkoutEnergyXPTimeoutStore: Sendable {
     func finalizeExpired(
         at now: Date,
@@ -221,7 +234,11 @@ public struct SkillLedgerPage: Sendable, Equatable {
 
 /// Read-only skill history, kept separate from the append-only write protocol.
 public protocol SkillLedgerStore: Sendable {
-    func entries(for skill: Skill, awardLimit: Int) async throws -> SkillLedgerPage
+    func entries(
+        for skill: Skill,
+        awardLimit: Int,
+        user: UserID
+    ) async throws -> SkillLedgerPage
 }
 
 public struct SkillLedgerConstants: Sendable, Equatable {
@@ -310,30 +327,37 @@ public func validateXPForAppend(_ xpBySkill: [Skill: Double]) throws {
 }
 
 public actor InMemoryRollingBestStore: RollingBestStore {
-    private var storage: [String: LiftingXP.RollingBest] = [:]
+    // Keyed by user rather than flattened, so a test that leaks across users
+    // fails here rather than passing because there happens to be only one.
+    private var storage: [UserID: [String: LiftingXP.RollingBest]] = [:]
 
     public init() {}
 
-    public func bests(forExerciseIDs ids: [String]) -> [String: LiftingXP.RollingBest] {
+    public func bests(
+        forExerciseIDs ids: [String],
+        for user: UserID
+    ) -> [String: LiftingXP.RollingBest] {
         let requested = Set(ids)
-        return storage.filter { requested.contains($0.key) }
+        return (storage[user] ?? [:]).filter { requested.contains($0.key) }
     }
 
-    public func save(_ bests: [String: LiftingXP.RollingBest]) {
+    public func save(_ bests: [String: LiftingXP.RollingBest], for user: UserID) {
         for (id, best) in bests {
-            storage[id] = best
+            storage[user, default: [:]][id] = best
         }
     }
 }
 
 public actor InMemorySkillXPStore: SkillXPStore {
     private struct Entry: Sendable {
+        let user: UserID
         let skill: Skill
         let xp: Double
         let kind: XPKind
     }
 
     private struct AwardKey: Hashable, Sendable {
+        let user: UserID
         let workoutID: String
         let kind: XPKind
     }
@@ -347,7 +371,8 @@ public actor InMemorySkillXPStore: SkillXPStore {
         workoutID: String,
         xpBySkill: [Skill: Double],
         kind: XPKind,
-        occurredAt: Date
+        occurredAt: Date,
+        for user: UserID
     ) throws {
         try validateXPForAppend(xpBySkill)
 
@@ -355,26 +380,26 @@ public actor InMemorySkillXPStore: SkillXPStore {
         // later make the API's JSON encoding fail.
         for (skill, xp) in xpBySkill {
             let existing = entries.lazy
-                .filter { $0.skill == skill }
+                .filter { $0.user == user && $0.skill == skill }
                 .reduce(0.0) { $0 + $1.xp }
             guard (existing + xp).isFinite else {
                 throw InvalidXPAppend(skill: skill, xp: xp)
             }
         }
 
-        let key = AwardKey(workoutID: workoutID, kind: kind)
+        let key = AwardKey(user: user, workoutID: workoutID, kind: kind)
         guard recordedAwards.insert(key).inserted else {
             throw DuplicateXPAppend(workoutID: workoutID, kind: kind)
         }
 
         for (skill, xp) in xpBySkill {
-            entries.append(Entry(skill: skill, xp: xp, kind: kind))
+            entries.append(Entry(user: user, skill: skill, xp: xp, kind: kind))
         }
     }
 
-    public func totals() -> [SkillTotals] {
+    public func totals(for user: UserID) -> [SkillTotals] {
         Skill.allCases.map { skill in
-            let skillEntries = entries.filter { $0.skill == skill }
+            let skillEntries = entries.filter { $0.user == user && $0.skill == skill }
             return SkillTotals(
                 skill: skill,
                 earned: skillEntries

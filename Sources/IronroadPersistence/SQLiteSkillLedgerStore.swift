@@ -35,7 +35,8 @@ public struct SQLiteSkillLedgerStore: SkillLedgerStore {
 
     public func entries(
         for skill: Skill,
-        awardLimit: Int
+        awardLimit: Int,
+        user: UserID
     ) async throws -> SkillLedgerPage {
         guard awardLimit > 0 else {
             return SkillLedgerPage(entries: [], hasMore: false)
@@ -44,6 +45,7 @@ public struct SQLiteSkillLedgerStore: SkillLedgerStore {
 
         return try await database.writer.read { db in
             var awards = try readAwards(
+                user: user,
                 for: skill,
                 limit: boundedLimit + 1,
                 from: db
@@ -57,6 +59,7 @@ public struct SQLiteSkillLedgerStore: SkillLedgerStore {
                     : nil
             }
             let contributions = try readExerciseContributions(
+                user: user,
                 for: skill,
                 workoutIDs: detailedWorkoutIDs,
                 from: db
@@ -136,6 +139,7 @@ private struct StoredExerciseContribution {
 }
 
 private func readAwards(
+    user: UserID,
     for skill: Skill,
     limit: Int,
     from db: Database
@@ -151,7 +155,7 @@ private func readAwards(
                 ON history.workout_id = event.workout_id
             LEFT JOIN recovery_energy_xp_outcome outcome
                 ON outcome.workout_id = event.workout_id
-            WHERE event.skill = ? AND event.xp > 0
+            WHERE event.user_id = ? AND event.skill = ? AND event.xp > 0
               AND (
                   event.kind != 'earned'
                   OR outcome.status IS NULL
@@ -160,7 +164,7 @@ private func readAwards(
             ORDER BY event.occurred_at DESC, event.id DESC
             LIMIT ?
             """,
-        arguments: [skill.rawValue, limit]
+        arguments: [user.rawValue, skill.rawValue, limit]
     ).map { row in
         StoredSkillAward(
             id: row["id"],
@@ -174,6 +178,7 @@ private func readAwards(
 }
 
 private func readExerciseContributions(
+    user: UserID,
     for skill: Skill,
     workoutIDs: [String],
     from db: Database
@@ -195,13 +200,13 @@ private func readExerciseContributions(
              AND exercise.exercise_index = set_xp.exercise_index
             LEFT JOIN recovery_energy_xp_outcome outcome
               ON outcome.workout_id = set_xp.workout_id
-            WHERE set_xp.skill = ?
+            WHERE set_xp.user_id = ? AND set_xp.skill = ?
               AND set_xp.workout_id IN (\(placeholders))
             GROUP BY set_xp.workout_id, exercise.exercise_index, exercise.title
             HAVING SUM(set_xp.xp) > 0
             ORDER BY exercise.exercise_index ASC
             """,
-        arguments: StatementArguments([skill.rawValue] + workoutIDs)
+        arguments: StatementArguments([user.rawValue, skill.rawValue] + workoutIDs)
     )
 
     var result: [String: [StoredExerciseContribution]] = [:]

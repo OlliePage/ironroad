@@ -1,4 +1,5 @@
 import Foundation
+import IronroadCore
 
 /// Everything the server needs, read from the environment.
 ///
@@ -52,7 +53,24 @@ public struct ServerConfiguration: Sendable, Equatable {
 
     /// Configured body mass for bodyweight load resolution. Health data stays
     /// on-device; this single value is deliberately explicit at server boot.
+    /// The single configured body mass. Prefer `bodyMassKilograms(for:)`;
+    /// this remains for the boot path that reports what was configured.
     public let bodyMassKilograms: Double
+
+    /// Body mass resolves bodyweight-exercise loads, so it is genuinely
+    /// per-person rather than per-deployment. One environment variable serves
+    /// the only account today; this lookup is the seam where a per-user store
+    /// replaces it.
+    ///
+    /// The fallback is the configured mass rather than zero deliberately: a
+    /// zero would silently score every bodyweight exercise at no load instead
+    /// of failing, and a wrong number is easier to notice than a quiet one.
+    public func bodyMassKilograms(for user: UserID) -> Double {
+        bodyMassByUser[user] ?? bodyMassKilograms
+    }
+
+    /// Empty today. Populated when accounts exist.
+    public var bodyMassByUser: [UserID: Double] { [:] }
 
     /// Separate credential for the app's read-only levels endpoint.
     public let readAPIKey: String

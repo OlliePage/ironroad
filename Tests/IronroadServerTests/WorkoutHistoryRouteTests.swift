@@ -20,21 +20,21 @@ struct WorkoutHistoryRouteTests {
         let summaries: [WorkoutSummaryPayload]
         let details: [String: WorkoutDetailPayload]
 
-        func recentWorkouts(limit: Int) async throws -> [WorkoutSummaryPayload] {
+        func recentWorkouts(limit: Int, for user: UserID) async throws -> [WorkoutSummaryPayload] {
             Array(summaries.prefix(limit))
         }
 
-        func workout(id: String) async throws -> WorkoutDetailPayload? {
+        func workout(id: String, for user: UserID) async throws -> WorkoutDetailPayload? {
             details[id]
         }
     }
 
     private struct UnavailableHistory: WorkoutHistoryStore {
         struct Unavailable: Error {}
-        func recentWorkouts(limit: Int) async throws -> [WorkoutSummaryPayload] {
+        func recentWorkouts(limit: Int, for user: UserID) async throws -> [WorkoutSummaryPayload] {
             throw Unavailable()
         }
-        func workout(id: String) async throws -> WorkoutDetailPayload? {
+        func workout(id: String, for user: UserID) async throws -> WorkoutDetailPayload? {
             throw Unavailable()
         }
     }
