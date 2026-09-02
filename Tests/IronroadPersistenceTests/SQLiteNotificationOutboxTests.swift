@@ -81,7 +81,7 @@ struct SQLiteNotificationOutboxTests {
     }
 
     @Test("An expired lease is reclaimed after reopen and stale workers cannot complete it")
-    func leaseReclaimAndCASAfterReopen() async throws {
+    func testStaleWorkerCannotMarkReclaimedDeliveryAccepted() async throws {
         let path = NSTemporaryDirectory() + "outbox-reclaim-\(UUID().uuidString).sqlite"
         defer { try? FileManager.default.removeItem(atPath: path) }
         let database = try IronroadDatabase(path: path)
@@ -221,7 +221,7 @@ struct SQLiteNotificationOutboxTests {
     }
 
     @Test("An old invalid-token response cannot disable a rotated registration")
-    func oldInvalidTokenResultCannotDisableNewRevision() async throws {
+    func testOld410CannotDisableNewTokenRevision() async throws {
         let database = try IronroadDatabase.inMemory()
         let registrationStore = try await register(database: database)
         try await seedDelivery(
@@ -267,6 +267,84 @@ struct SQLiteNotificationOutboxTests {
         #expect(current?.revision == 2)
         #expect(current?.token == newToken)
         #expect(current?.enabled == true)
+    }
+
+    @Test("A pending delivery reopens with its exact frozen presentation")
+    func testPendingDeliverySurvivesDatabaseReopenWithFrozenPresentation() async throws {
+        let path = NSTemporaryDirectory()
+            + "outbox-pending-reopen-\(UUID().uuidString).sqlite"
+        defer { try? FileManager.default.removeItem(atPath: path) }
+        let database = try IronroadDatabase(path: path)
+        _ = try await register(database: database)
+        let eventID = "evt_90909090909090909090909090909090"
+        try await seedDelivery(
+            database: database,
+            workoutID: "outbox-pending-reopen",
+            eventID: eventID,
+            deliveryID: "delivery-pending-reopen",
+            finalizedAt: terminalAt
+        )
+
+        let reopened = try IronroadDatabase(path: path)
+        let claim = try #require(try await SQLiteNotificationOutbox(
+            database: reopened
+        ).claimDue(at: terminalAt, limit: 20, leaseTTL: 30).first)
+        #expect(claim.eventID == eventID)
+        #expect(claim.presentation.title == "Level up!")
+        #expect(claim.presentation.body.contains("+120 XP"))
+        #expect(claim.presentation.categoryIdentifier == .levelUp)
+    }
+
+    @Test("Transient backoff due time and frozen copy survive database reopen")
+    func testTransientFailureUsesPinnedBackoffAndSurvivesRestart() async throws {
+        let path = NSTemporaryDirectory()
+            + "outbox-retry-reopen-\(UUID().uuidString).sqlite"
+        defer { try? FileManager.default.removeItem(atPath: path) }
+        let database = try IronroadDatabase(path: path)
+        _ = try await register(database: database)
+        try await seedDelivery(
+            database: database,
+            workoutID: "outbox-retry-reopen",
+            eventID: "evt_91919191919191919191919191919191",
+            deliveryID: "delivery-retry-reopen",
+            finalizedAt: terminalAt
+        )
+        let original = SQLiteNotificationOutbox(database: database)
+        let claim = try #require(try await original.claimDue(
+            at: terminalAt,
+            limit: 20,
+            leaseTTL: 30
+        ).first)
+        let completedAt = terminalAt.addingTimeInterval(1)
+        let retryAt = PushRetryPolicy(jitter: { 0 }).retryDate(
+            after: completedAt,
+            attempt: claim.attempt
+        )
+        #expect(retryAt == completedAt.addingTimeInterval(2.5))
+        #expect(try await original.complete(
+            claim,
+            result: .retryable(reason: "apns_transient", retryAfter: nil),
+            at: completedAt,
+            retryAt: retryAt
+        ) == .applied)
+
+        let reopened = SQLiteNotificationOutbox(
+            database: try IronroadDatabase(path: path)
+        )
+        #expect(try await reopened.claimDue(
+            at: retryAt.addingTimeInterval(-0.001),
+            limit: 20,
+            leaseTTL: 30
+        ).isEmpty)
+        let retried = try #require(try await reopened.claimDue(
+            at: retryAt,
+            limit: 20,
+            leaseTTL: 30
+        ).first)
+        #expect(retried.attempt == 2)
+        #expect(retried.presentation == claim.presentation)
+        #expect(retried.apnsID == claim.apnsID)
+        #expect(retried.collapseID == claim.collapseID)
     }
 
     private func register(

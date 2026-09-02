@@ -954,7 +954,7 @@ public struct PushRetryPolicy: Sendable
 public struct PushDeliveryService: Service
 ```
 
-- [ ] **Step 1: Write failing service tests with a scripted provider.**
+- [x] **Step 1: Write failing service tests with a scripted provider.**
 
 Prove success, transient backoff/jitter, rate limit, one auth refresh, permanent dead letter, conditional 410 disable, graceful cancellation, empty polling, bounded concurrency, expired-event cancellation, database reopen, and provider outage isolation.
 
@@ -966,11 +966,11 @@ Required named proofs:
 - `testOld410CannotDisableNewTokenRevision`
 - `testAPNsOutageCannotFailCommittedIngest`
 
-- [ ] **Step 2: Implement the claim/send/complete loop.**
+- [x] **Step 2: Implement the claim/send/complete loop.**
 
 The loop atomically claims a configured batch, sends with bounded concurrency outside SQLite, then records each result using its exact lease ID. Cancellation stops new claims and waits a bounded time for in-flight calls. Empty queues use an injected polling interval, never busy-loop.
 
-- [ ] **Step 3: Wire service lifecycle in `Entrypoint`.**
+- [x] **Step 3: Wire service lifecycle in `Entrypoint`.**
 
 At composition, inject `EnglishWorkoutOutcomeContentV1` into the Energy outcome
 finalizer; no other production object constructs it. Construct one provider
@@ -981,13 +981,13 @@ provider/worker construction, and leaves shell/final outcome persistence and
 read APIs available. Startup fails before binding when enabled configuration is
 incomplete.
 
-- [ ] **Step 4: Add Fly-safe defaults.**
+- [x] **Step 4: Add Fly-safe defaults.**
 
 Keep one always-on machine for timely delivery. Add only non-secret tuning
 values to `fly.toml`; APNs credentials plus both write keys are Fly secrets. Do
 not run a second unsynchronised timer in the HTTP route.
 
-- [ ] **Step 5: Verify and commit.**
+- [x] **Step 5: Verify and commit.**
 
 ```sh
 swift test --filter PushDeliveryServiceTests

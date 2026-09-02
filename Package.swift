@@ -83,12 +83,15 @@ let package = Package(
         .executableTarget(
             name: "ironroad-server",
             dependencies: [
+                "APNsKit",
+                "IronroadCore",
                 "IronroadServer",
                 "IronroadPersistence",
                 "HevyKit",
                 .product(name: "AsyncHTTPClient", package: "async-http-client"),
                 .product(name: "Hummingbird", package: "hummingbird"),
-                .product(name: "Logging", package: "swift-log")
+                .product(name: "Logging", package: "swift-log"),
+                .product(name: "ServiceLifecycle", package: "swift-service-lifecycle")
             ]
         ),
 
