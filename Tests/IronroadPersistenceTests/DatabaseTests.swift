@@ -28,6 +28,13 @@ struct DatabaseTests {
         #expect(tables.contains("workout_set_xp"))
         #expect(tables.contains("recovery_energy_workout_debit"))
         #expect(tables.contains("equipment_drop"))
+        #expect(tables.contains("game_event"))
+        #expect(tables.contains("game_event_skill_award"))
+        #expect(tables.contains("game_event_presentation"))
+        #expect(tables.contains("event_receipt"))
+        #expect(tables.contains("notification_preference"))
+        #expect(tables.contains("device_push_registration"))
+        #expect(tables.contains("push_delivery"))
     }
 
     @Test("The skill ledger has a reverse-chronological lookup index")
@@ -555,6 +562,125 @@ struct DatabaseTests {
         guard case .some(.none) = statuses["unknown"] else {
             Issue.record("Expected the unknown custom status to round-trip as SQL NULL")
             return
+        }
+    }
+
+    @Test("v9 is additive and fences legacy Energy rows from notifications")
+    func workoutOutcomeMigrationIsAdditive() throws {
+        let queue = try DatabaseQueue()
+        let migrator = IronroadDatabase.migrator
+        try migrator.migrate(queue, upTo: "v8-equipment-drops")
+        try queue.write { db in
+            try db.execute(sql: """
+                INSERT INTO xp_award (workout_id, kind, occurred_at)
+                VALUES ('legacy-v8', 'earned', 100)
+                """)
+            try db.execute(sql: """
+                INSERT INTO xp_event (workout_id, skill, xp, kind, occurred_at)
+                VALUES ('legacy-v8', 'chest', 100, 'earned', 100)
+                """)
+            try db.execute(sql: """
+                INSERT INTO workout_log (workout_id, title, started_at, ended_at)
+                VALUES ('legacy-v8', 'Legacy workout', 40, 100)
+                """)
+            try db.execute(sql: """
+                INSERT INTO recovery_energy_workout_debit
+                    (workout_id, started_at, occurred_at, title, cost, formula_version)
+                VALUES ('legacy-v8', 40, 100, 'Legacy workout', 20, 1)
+                """)
+            try db.execute(sql: """
+                INSERT INTO recovery_energy_xp_outcome (
+                    workout_id, challenge, status, deadline_at,
+                    multiplier_numerator, multiplier_denominator,
+                    formula_version, evidence_version,
+                    issued_energy_rules_version
+                ) VALUES ('legacy-v8', 'legacy-challenge', 'pending', 200, 1, 1, 1, 1, 1)
+                """)
+        }
+
+        try migrator.migrate(queue)
+
+        let facts = try queue.read { db -> (Double, Int?, Int, Int, Int) in
+            let xp = try Double.fetchOne(
+                db,
+                sql: "SELECT xp FROM xp_event WHERE workout_id = 'legacy-v8'"
+            ) ?? -1
+            let marker = try Int.fetchOne(
+                db,
+                sql: "SELECT event_schema_version FROM recovery_energy_xp_outcome WHERE workout_id = 'legacy-v8'"
+            )
+            let events = try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM game_event") ?? -1
+            let revision = try Int.fetchOne(db, sql: "SELECT revision FROM notification_preference WHERE singleton_id = 1") ?? -1
+            let enabledCount = try Int.fetchOne(db, sql: """
+                SELECT workout_summaries + level_ups + loot_ready
+                     + zero_xp_diagnostics + decay_warnings + bonus_events
+                FROM notification_preference WHERE singleton_id = 1
+                """) ?? -1
+            return (xp, marker, events, revision, enabledCount)
+        }
+        #expect(facts.0 == 100)
+        #expect(facts.1 == nil)
+        #expect(facts.2 == 0)
+        #expect(facts.3 == 1)
+        #expect(facts.4 == 6)
+    }
+
+    @Test("v9 constraints reject partial terminal and unsafe presentation rows")
+    func workoutOutcomeConstraints() throws {
+        let database = try IronroadDatabase.inMemory()
+        try database.writer.write { db in
+            try db.execute(sql: """
+                INSERT INTO xp_award (workout_id, kind, occurred_at)
+                VALUES ('w-v9', 'earned', 100)
+                """)
+            try db.execute(sql: """
+                INSERT INTO workout_log (workout_id, title, started_at, ended_at)
+                VALUES ('w-v9', 'Workout', 40, 100)
+                """)
+        }
+
+        #expect(throws: (any Error).self) {
+            try database.writer.write { db in
+                try db.execute(sql: """
+                    INSERT INTO game_event (
+                        event_id, schema_version, source, source_workout_id,
+                        workout_id, workout_title, occurred_at, created_at,
+                        state, finalized_at
+                    ) VALUES (
+                        'evt_0123456789abcdef0123456789abcdef', 1, 'hevy',
+                        'w-v9', 'w-v9', 'Workout', 100, 100, 'terminal', 101
+                    )
+                    """)
+            }
+        }
+
+        try database.writer.write { db in
+            try db.execute(sql: """
+                INSERT INTO game_event (
+                    event_id, schema_version, source, source_workout_id,
+                    workout_id, workout_title, occurred_at, created_at, state
+                ) VALUES (
+                    'evt_0123456789abcdef0123456789abcdef', 1, 'hevy',
+                    'w-v9', 'w-v9', 'Workout', 100, 100, 'pending'
+                )
+                """)
+        }
+
+        #expect(throws: (any Error).self) {
+            try database.writer.write { db in
+                try db.execute(sql: """
+                    INSERT INTO game_event_presentation (
+                        event_id, content_version, category,
+                        category_identifier, title, body, icon_token,
+                        action_identifier, action_title, route
+                    ) VALUES (
+                        'evt_0123456789abcdef0123456789abcdef', 1,
+                        'workoutSummary', 'IRONROAD_WORKOUT_SUMMARY_V1',
+                        'Bad' || char(10) || 'title', 'Body', 'adventureLog',
+                        'VIEW_WORKOUT', 'View workout', 'workout_outcome'
+                    )
+                    """)
+            }
         }
     }
 }

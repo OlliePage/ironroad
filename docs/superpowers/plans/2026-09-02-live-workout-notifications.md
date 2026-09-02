@@ -493,7 +493,7 @@ public struct ClaimedPushDelivery: Sendable, Equatable
 public enum PushDeliveryResult: Sendable, Equatable
 ```
 
-- [ ] **Step 1: Write failing migration tests.**
+- [x] **Step 1: Write failing migration tests.**
 
 Open a database at the named Energy/equipment baseline with both pending and
 terminal Energy rows, migrate it, and assert
@@ -512,7 +512,7 @@ swift test --filter DatabaseTests
 
 Expected failure: migration/table lookup fails.
 
-- [ ] **Step 2: Add the migration.**
+- [x] **Step 2: Add the migration.**
 
 Store the pending-to-terminal header relationally, with effective skill awards
 and the frozen presentation in immutable child rows. Keep receipt state
@@ -521,7 +521,7 @@ joining the presentation row. Enforce legal event, Energy, content,
 state/platform/environment values with checks. Migration must not backfill
 event shells for pre-v9 awards.
 
-- [ ] **Step 3: Write failing protocol/in-memory-double tests.**
+- [x] **Step 3: Write failing protocol/in-memory-double tests.**
 
 Exercise pending-shell creation, terminal-only public reads, exact-key
 preference replacement, monotonic seen acknowledgement, token revision
@@ -529,11 +529,11 @@ conflicts, delivery uniqueness, presentation rehydration, and lease CAS through
 server-owned protocols. No test outside `IronroadPersistenceTests` imports
 GRDB.
 
-- [ ] **Step 4: Add domain values, errors, and protocols.**
+- [x] **Step 4: Add domain values, errors, and protocols.**
 
 Keep Hummingbird, GRDB, APNSwift, UserNotifications, and platform APIs out of these interfaces. Errors must distinguish validation, not-found, conflict, transient storage, and permanent provider failure without carrying secrets.
 
-- [ ] **Step 5: Verify and commit.**
+- [x] **Step 5: Verify and commit.**
 
 ```sh
 swift test --filter DatabaseTests
