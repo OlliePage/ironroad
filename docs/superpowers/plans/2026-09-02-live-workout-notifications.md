@@ -838,7 +838,7 @@ PUT    /devices/:installationID/push          NOTIFICATION_WRITE_API_KEY
 DELETE /devices/:installationID/push          NOTIFICATION_WRITE_API_KEY
 ```
 
-- [ ] **Step 1: Write failing auth/configuration tests.**
+- [x] **Step 1: Write failing auth/configuration tests.**
 
 Keep `APP_WRITE_API_KEY` mandatory and iPhone-only. Add mandatory
 `NOTIFICATION_WRITE_API_KEY`; validate that all credentials are strong and
@@ -847,7 +847,7 @@ truth table and numeric defaults/ranges above. `PUSH_ENABLED=false` still
 creates pending shells and terminal outcomes, but no delivery rows or APNs
 configuration.
 
-- [ ] **Step 2: Add constant-time scoped app authentication.**
+- [x] **Step 2: Add constant-time scoped app authentication.**
 
 Reuse the established bearer/API-key header grammar where sensible but give
 read, app-write, and notification-write routes explicit middleware. A read key
@@ -857,7 +857,7 @@ be accepted as an undocumented substitute on notification routes. Bound IDs,
 JSON depth/size, token strings, app versions, and query limits before store
 calls.
 
-- [ ] **Step 3: Write failing route matrices.**
+- [x] **Step 3: Write failing route matrices.**
 
 For each route cover allowed method, exact JSON/ID/query contract, `401`,
 `404`, `409`, and `503`. A pending shell is absent from lists and direct GET
@@ -867,11 +867,11 @@ the same stored `seenAt`. A stale preference/token revision returns conflict
 without mutation. Use `APIJSONCoding` explicitly and add golden HTTP bytes for
 one terminal outcome—including frozen presentation—and one error.
 
-- [ ] **Step 4: Implement handlers and DTO mapping.**
+- [x] **Step 4: Implement handlers and DTO mapping.**
 
 Keep Hummingbird request/response details in the router layer and pass validated values to protocols. Do not expose APNs tokens in a GET route. Do not add the future drop/HealthKit routes.
 
-- [ ] **Step 5: Verify and commit.**
+- [x] **Step 5: Verify and commit.**
 
 ```sh
 swift test --filter OutcomeRouteTests

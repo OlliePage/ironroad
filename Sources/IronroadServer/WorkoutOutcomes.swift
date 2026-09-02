@@ -97,6 +97,33 @@ public struct WorkoutOutcomePage: Sendable, Equatable {
     }
 }
 
+public struct WorkoutOutcomeListPayload: Codable, Sendable, Equatable {
+    public let schemaVersion: Int
+    public let outcomes: [WorkoutOutcomePayload]
+    public let unseenCount: Int
+    public let hasMore: Bool
+
+    public init(
+        schemaVersion: Int = 1,
+        outcomes: [WorkoutOutcomePayload],
+        unseenCount: Int,
+        hasMore: Bool
+    ) {
+        self.schemaVersion = schemaVersion
+        self.outcomes = outcomes
+        self.unseenCount = unseenCount
+        self.hasMore = hasMore
+    }
+
+    public init(page: WorkoutOutcomePage) {
+        self.init(
+            outcomes: page.outcomes,
+            unseenCount: page.unseenCount,
+            hasMore: page.hasMore
+        )
+    }
+}
+
 /// Public terminal event reads and the one monotonic receipt mutation.
 /// Pending shells remain an internal persistence concern.
 public protocol WorkoutOutcomeStore: Sendable {

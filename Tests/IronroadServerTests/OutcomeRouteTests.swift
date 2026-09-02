@@ -1,0 +1,267 @@
+import Foundation
+import Hummingbird
+import HummingbirdTesting
+import IronroadCore
+import Testing
+
+@testable import IronroadServer
+
+@Suite("Workout outcome routes")
+struct OutcomeRouteTests {
+    private static let readKey = "read-key-8f2b41c07e9d4a6583ba1e7c9d05f3a2"
+    private static let appWriteKey = "write-key-4f9c61a3e28d47b6a05e2c7d91f84b30"
+    private static let notificationKey = "notify-key-5a7d82c4f19e46b308d7c2a91e64f8b3"
+    private static let webhookSecret = "Bearer 6f2a9c31d84b47e5af0c8b1e5d3746a29e7c05b8"
+    private static let eventID = "evt_0123456789abcdef0123456789abcdef"
+    private static let now = Date(timeIntervalSince1970: 3_000)
+
+    @Test("List and direct outcome routes use the read key and canonical JSON codec")
+    func readRoutesAndGoldenBytes() async throws {
+        let outcome = Self.outcome()
+        let store = InMemoryWorkoutOutcomeStore(outcomes: [outcome])
+        try await makeApplication(outcomes: store).test(.router) { client in
+            try await client.execute(
+                uri: "/outcomes?state=unseen&limit=20",
+                method: .get,
+                headers: [.authorization: Self.readKey]
+            ) { response in
+                #expect(response.status == .ok)
+                let expected = try APIJSONCoding.encode(
+                    WorkoutOutcomeListPayload(page: .init(
+                        outcomes: [outcome],
+                        unseenCount: 1,
+                        hasMore: false
+                    ))
+                )
+                #expect(Data(buffer: response.body) == expected)
+                #expect(String(decoding: expected, as: UTF8.self)
+                    .contains("1970-01-01T00:16:40.000Z"))
+            }
+            try await client.execute(
+                uri: "/outcomes/\(Self.eventID)",
+                method: .get,
+                headers: [.authorization: Self.readKey]
+            ) { response in
+                #expect(response.status == .ok)
+                let expected = try APIJSONCoding.encode(outcome)
+                #expect(Data(buffer: response.body) == expected)
+            }
+            try await client.execute(
+                uri: "/outcomes/evt_00000000000000000000000000000000",
+                method: .get,
+                headers: [.authorization: Self.readKey]
+            ) { response in
+                #expect(response.status == .notFound)
+            }
+            for uri in [
+                "/outcomes",
+                "/outcomes?state=all",
+                "/outcomes?state=unseen&limit=0",
+                "/outcomes?state=unseen&state=unseen",
+                "/outcomes?state=unseen&surprise=1"
+            ] {
+                try await client.execute(
+                    uri: uri,
+                    method: .get,
+                    headers: [.authorization: Self.readKey]
+                ) { response in
+                    #expect(response.status == .badRequest)
+                }
+            }
+        }
+    }
+
+    @Test("Every outcome route enforces its exact credential scope")
+    func authenticationMatrix() async throws {
+        let store = InMemoryWorkoutOutcomeStore(outcomes: [Self.outcome()])
+        try await makeApplication(outcomes: store).test(.router) { client in
+            for key in [nil, Self.appWriteKey, Self.notificationKey, Self.webhookSecret] {
+                var headers = HTTPFields()
+                if let key { headers[.authorization] = key }
+                try await client.execute(
+                    uri: "/outcomes?state=unseen",
+                    method: .get,
+                    headers: headers
+                ) { response in
+                    #expect(response.status == .unauthorized)
+                }
+            }
+            for key in [nil, Self.readKey, Self.appWriteKey, Self.webhookSecret] {
+                var headers: HTTPFields = [.contentType: "application/json"]
+                if let key { headers[.authorization] = key }
+                try await client.execute(
+                    uri: "/outcomes/\(Self.eventID)/seen",
+                    method: .post,
+                    headers: headers,
+                    body: ByteBuffer(data: Data(#"{"schemaVersion":1}"#.utf8))
+                ) { response in
+                    #expect(response.status == .unauthorized)
+                }
+            }
+
+            try await client.execute(
+                uri: "/outcomes?state=unseen",
+                method: .get
+            ) { response in
+                let expected = #"{"error":{"code":"unauthorized","message":"The supplied credential is not authorised for this route."}}"#
+                #expect(String(
+                    decoding: Data(buffer: response.body),
+                    as: UTF8.self
+                ) == expected)
+            }
+        }
+    }
+
+    @Test("Seen acknowledgement is first-write monotonic and strictly decoded")
+    func seenAcknowledgement() async throws {
+        let store = InMemoryWorkoutOutcomeStore(outcomes: [Self.outcome()])
+        try await makeApplication(outcomes: store).test(.router) { client in
+            let headers: HTTPFields = [
+                .authorization: Self.notificationKey,
+                .contentType: "application/json"
+            ]
+            var first: WorkoutOutcomePayload?
+            for _ in 0..<2 {
+                try await client.execute(
+                    uri: "/outcomes/\(Self.eventID)/seen",
+                    method: .post,
+                    headers: headers,
+                    body: ByteBuffer(data: Data(#"{"schemaVersion":1}"#.utf8))
+                ) { response in
+                    #expect(response.status == .ok)
+                    let decoded = try APIJSONCoding.decode(
+                        WorkoutOutcomePayload.self,
+                        from: Data(buffer: response.body)
+                    )
+                    #expect(decoded.seenAt == Self.now)
+                    if let first { #expect(decoded == first) } else { first = decoded }
+                }
+            }
+
+            for invalid in [
+                #"{"schemaVersion":2}"#,
+                #"{"schemaVersion":1,"extra":true}"#,
+                #"{"schemaVersion":1,"schemaVersion":2}"#,
+                #"[[[[[[[[[1]]]]]]]]]"#
+            ] {
+                try await client.execute(
+                    uri: "/outcomes/\(Self.eventID)/seen",
+                    method: .post,
+                    headers: headers,
+                    body: ByteBuffer(string: invalid)
+                ) { response in
+                    #expect(response.status == .badRequest)
+                }
+            }
+            try await client.execute(
+                uri: "/outcomes/\(Self.eventID)/seen",
+                method: .post,
+                headers: headers,
+                body: ByteBuffer(data: Data(repeating: 0x20, count: 8 * 1_024 + 1))
+            ) { response in
+                #expect(response.status == .contentTooLarge)
+            }
+        }
+    }
+
+    @Test("Unavailable outcome storage returns 503 without exposing its error")
+    func unavailable() async throws {
+        try await makeApplication(outcomes: UnavailableOutcomeStore()).test(.router) { client in
+            try await client.execute(
+                uri: "/outcomes?state=unseen",
+                method: .get,
+                headers: [.authorization: Self.readKey]
+            ) { response in
+                #expect(response.status == .serviceUnavailable)
+                #expect(!String(
+                    decoding: Data(buffer: response.body),
+                    as: UTF8.self
+                ).contains("fixture-secret"))
+            }
+        }
+    }
+
+    private func makeApplication(
+        outcomes: any WorkoutOutcomeStore
+    ) -> some ApplicationProtocol {
+        let ingest = WebhookIngestService(
+            authenticator: WebhookAuthenticator(expectedHeader: Self.webhookSecret),
+            ledger: InMemoryIngestLedger(),
+            processor: NoProcessor(),
+            archive: InMemoryRawBodyArchive(),
+            runner: ImmediateBackgroundRunner()
+        )
+        return Application(router: WebhookRouter.build(
+            ingest: ingest,
+            webhookPath: "/webhooks/hevy",
+            xpStore: InMemorySkillXPStore(),
+            readAPIKey: Self.readKey,
+            appWriteAPIKey: Self.appWriteKey,
+            notificationWriteAPIKey: Self.notificationKey,
+            workoutOutcomes: outcomes,
+            now: { Self.now }
+        ))
+    }
+
+    private static func outcome() -> WorkoutOutcomePayload {
+        WorkoutOutcomePayload(
+            id: eventID,
+            source: .hevy,
+            sourceWorkoutID: "bench-workout",
+            workoutID: "bench-workout",
+            workoutTitle: "Bench Day",
+            occurredAt: Date(timeIntervalSince1970: 1_000),
+            finalizedAt: Date(timeIntervalSince1970: 2_000),
+            energyXP: .init(
+                status: .applied,
+                tier: .freshLegs,
+                multiplierNumerator: 11,
+                multiplierDenominator: 10
+            ),
+            totalXP: 497.5621736206198,
+            totalLevelBefore: 15,
+            totalLevelAfter: 19,
+            skillAwards: [
+                .init(skill: .chest, xpAwarded: 374.10689745911264,
+                      totalXPBefore: 0, totalXPAfter: 374.10689745911264,
+                      levelBefore: 1, levelAfter: 4),
+                .init(skill: .triceps, xpAwarded: 123.45527616150717,
+                      totalXPBefore: 0, totalXPAfter: 123.45527616150717,
+                      levelBefore: 1, levelAfter: 2)
+            ],
+            reward: nil,
+            presentation: .init(
+                contentVersion: 1,
+                category: .levelUp,
+                categoryIdentifier: .levelUp,
+                title: "4 levels gained!",
+                body: "Chest 1 → 4 · Triceps 1 → 2 · +497 XP.",
+                iconToken: .skill(.chest),
+                actionIdentifier: .viewLevels,
+                actionTitle: "View levels",
+                route: .workoutOutcome
+            ),
+            seenAt: nil
+        )
+    }
+}
+
+private struct NoProcessor: WorkoutProcessor {
+    func process(workoutID: String) async throws {}
+}
+
+private struct UnavailableOutcomeStore: WorkoutOutcomeStore {
+    func unseen(limit: Int) async throws -> WorkoutOutcomePage {
+        throw FixtureError(message: "fixture-secret")
+    }
+    func outcome(eventID: String) async throws -> WorkoutOutcomePayload? {
+        throw FixtureError(message: "fixture-secret")
+    }
+    func markSeen(eventID: String, at: Date) async throws -> WorkoutOutcomePayload? {
+        throw FixtureError(message: "fixture-secret")
+    }
+}
+
+private struct FixtureError: Error {
+    let message: String
+}

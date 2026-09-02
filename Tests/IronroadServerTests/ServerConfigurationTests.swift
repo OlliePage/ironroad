@@ -6,6 +6,7 @@ import Testing
 private let strongSecret = "Bearer 6f2a9c31d84b47e5af0c8b1e5d3746a29e7c05b8"
 private let strongReadKey = "read-key-8f2b41c07e9d4a6583ba1e7c9d05f3a2"
 private let strongWriteKey = "write-key-4f9c61a3e28d47b6a05e2c7d91f84b30"
+private let strongNotificationKey = "notify-key-5a7d82c4f19e46b308d7c2a91e64f8b3"
 
 private func environment(
     key: String? = "hevy-key",
@@ -15,7 +16,8 @@ private func environment(
     var environment: [String: String] = [
         "BODY_MASS_KG": "80",
         "READ_API_KEY": strongReadKey,
-        "APP_WRITE_API_KEY": strongWriteKey
+        "APP_WRITE_API_KEY": strongWriteKey,
+        "NOTIFICATION_WRITE_API_KEY": strongNotificationKey
     ]
     environment.merge(extra) { _, new in new }
     if let key { environment["HEVY_API_KEY"] = key }
@@ -35,6 +37,17 @@ struct ServerConfigurationTests {
         #expect(configuration.bodyMassKilograms == 80)
         #expect(configuration.readAPIKey == strongReadKey)
         #expect(configuration.appWriteAPIKey == strongWriteKey)
+        #expect(configuration.notificationWriteAPIKey == strongNotificationKey)
+        #expect(configuration.pushEnabled == false)
+        #expect(configuration.apnsTeamID == nil)
+        #expect(configuration.apnsKeyID == nil)
+        #expect(configuration.apnsPrivateKeyBase64 == nil)
+        #expect(configuration.pushBatchSize == 20)
+        #expect(configuration.pushPollIntervalSeconds == 2)
+        #expect(configuration.pushLeaseTTLSeconds == 30)
+        #expect(configuration.pushMaximumConcurrency == 4)
+        #expect(configuration.pushMaximumAttempts == 20)
+        #expect(configuration.pushShutdownTimeoutSeconds == 10)
         #expect(configuration.databasePath == "./ironroad.sqlite")
         #expect(configuration.failedIngestRetryIntervalSeconds == 300)
         #expect(configuration.energyXPGracePeriodSeconds == 86_400)
@@ -223,6 +236,114 @@ struct ServerConfigurationTests {
                 try ServerConfiguration.fromEnvironment(environment(extra: [
                     "APP_WRITE_API_KEY": duplicate
                 ]))
+            }
+        }
+    }
+
+    @Test("The notification write key is mandatory, strong, and pairwise distinct")
+    func notificationWriteKeyIsProtected() {
+        var missing = environment()
+        missing["NOTIFICATION_WRITE_API_KEY"] = nil
+        #expect(throws: ServerConfiguration.ConfigurationError.self) {
+            try ServerConfiguration.fromEnvironment(missing)
+        }
+        #expect(throws: ServerConfiguration.ConfigurationError.self) {
+            try ServerConfiguration.fromEnvironment(environment(extra: [
+                "NOTIFICATION_WRITE_API_KEY": "short"
+            ]))
+        }
+        for duplicate in [strongReadKey, strongWriteKey, strongSecret, "hevy-key"] {
+            let error = #expect(throws: ServerConfiguration.ConfigurationError.self) {
+                try ServerConfiguration.fromEnvironment(environment(extra: [
+                    "NOTIFICATION_WRITE_API_KEY": duplicate
+                ]))
+            }
+            #expect(!String(describing: error).contains(strongNotificationKey))
+        }
+        for (variable, duplicate) in [
+            ("READ_API_KEY", "hevy-key"),
+            ("APP_WRITE_API_KEY", "hevy-key")
+        ] {
+            #expect(throws: ServerConfiguration.ConfigurationError.self) {
+                try ServerConfiguration.fromEnvironment(environment(extra: [
+                    variable: duplicate
+                ]))
+            }
+        }
+    }
+
+    @Test("Push startup obeys the disabled and enabled credential truth table")
+    func pushTruthTable() throws {
+        let disabled = try ServerConfiguration.fromEnvironment(environment(extra: [
+            "PUSH_ENABLED": "false",
+            "APNS_TEAM_ID": "ignored",
+            "APNS_KEY_ID": "ignored",
+            "APNS_PRIVATE_KEY_BASE64": "not base64"
+        ]))
+        #expect(!disabled.pushEnabled)
+        #expect(disabled.apnsTeamID == nil)
+
+        for missingVariable in [
+            "APNS_TEAM_ID", "APNS_KEY_ID", "APNS_PRIVATE_KEY_BASE64"
+        ] {
+            var enabled = environment(extra: [
+                "PUSH_ENABLED": "true",
+                "APNS_TEAM_ID": "TEAM123",
+                "APNS_KEY_ID": "KEY123",
+                "APNS_PRIVATE_KEY_BASE64": "cHJpdmF0ZSBrZXk="
+            ])
+            enabled[missingVariable] = nil
+            let error = #expect(throws: ServerConfiguration.ConfigurationError.self) {
+                try ServerConfiguration.fromEnvironment(enabled)
+            }
+            guard case .missing(let variable, _) = error else {
+                Issue.record("Expected missing APNs variable")
+                continue
+            }
+            #expect(variable == missingVariable)
+        }
+
+        let enabled = try ServerConfiguration.fromEnvironment(environment(extra: [
+            "PUSH_ENABLED": "1",
+            "APNS_TEAM_ID": "TEAM123",
+            "APNS_KEY_ID": "KEY123",
+            "APNS_PRIVATE_KEY_BASE64": "cHJpdmF0ZSBrZXk="
+        ]))
+        #expect(enabled.pushEnabled)
+        #expect(enabled.apnsTeamID == "TEAM123")
+        #expect(enabled.apnsKeyID == "KEY123")
+        #expect(enabled.apnsPrivateKeyBase64 == "cHJpdmF0ZSBrZXk=")
+    }
+
+    @Test("Push worker tuning accepts only its pinned ranges")
+    func pushTuning() throws {
+        let configured = try ServerConfiguration.fromEnvironment(environment(extra: [
+            "PUSH_BATCH_SIZE": "100",
+            "PUSH_POLL_INTERVAL_SECONDS": "0.25",
+            "PUSH_LEASE_TTL_SECONDS": "300",
+            "PUSH_MAX_CONCURRENCY": "16",
+            "PUSH_MAX_ATTEMPTS": "100",
+            "PUSH_SHUTDOWN_TIMEOUT_SECONDS": "60"
+        ]))
+        #expect(configured.pushBatchSize == 100)
+        #expect(configured.pushPollIntervalSeconds == 0.25)
+        #expect(configured.pushLeaseTTLSeconds == 300)
+        #expect(configured.pushMaximumConcurrency == 16)
+        #expect(configured.pushMaximumAttempts == 100)
+        #expect(configured.pushShutdownTimeoutSeconds == 60)
+
+        let invalid: [(String, String)] = [
+            ("PUSH_BATCH_SIZE", "101"),
+            ("PUSH_POLL_INTERVAL_SECONDS", "0.24"),
+            ("PUSH_LEASE_TTL_SECONDS", "4.9"),
+            ("PUSH_MAX_CONCURRENCY", "17"),
+            ("PUSH_MAX_ATTEMPTS", "0"),
+            ("PUSH_SHUTDOWN_TIMEOUT_SECONDS", "61"),
+            ("PUSH_ENABLED", "perhaps")
+        ]
+        for (key, value) in invalid {
+            #expect(throws: ServerConfiguration.ConfigurationError.self) {
+                try ServerConfiguration.fromEnvironment(environment(extra: [key: value]))
             }
         }
     }
