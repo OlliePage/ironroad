@@ -30,6 +30,7 @@
 		728F7B74A1C878AF19283847 /* PhoneEquipmentScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 373441443A58CE134627709F /* PhoneEquipmentScreen.swift */; };
 		7B81B3D8F88F39ED42C3ED22 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 8DC097813B46B87D8E5E784E /* PrivacyInfo.xcprivacy */; };
 		7D5FD6678781B0EA876D058F /* PhoneAdventureLogScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5DC760EA6552AFAD9392462F /* PhoneAdventureLogScreen.swift */; };
+		7D85FB3175565C0D4D559671 /* ShellDestination.swift in Sources */ = {isa = PBXBuildFile; fileRef = A65D2E41E8612869CF1438A3 /* ShellDestination.swift */; };
 		7DCBAE30C6BB0157109C4D34 /* FitnessXPCore in Frameworks */ = {isa = PBXBuildFile; productRef = 8A3D6769787101CA3E99D679 /* FitnessXPCore */; };
 		7DF7F605E61A36B9312F6A5D /* FitnessXPWatch.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = EBDEF2609A823AF54C0E06D3 /* FitnessXPWatch.app */; platformFilter = ios; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		8471F59E9290694344D95DCD /* SkillAssets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 63BC21163AE2D989BB065C46 /* SkillAssets.xcassets */; };
@@ -64,6 +65,7 @@
 		E800F560972E4F9590C656DF /* RecoveryEnergyScopeIdentity.swift in Sources */ = {isa = PBXBuildFile; fileRef = C76289051D7623D0746682DF /* RecoveryEnergyScopeIdentity.swift */; };
 		E85D7BDC46B332D60A1D2C7E /* Security.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 4536FAE49D7DBE1C72920DCC /* Security.framework */; };
 		F009857436736FEC57018C38 /* EquipmentSurfacePrimitives.swift in Sources */ = {isa = PBXBuildFile; fileRef = C66458197FF45FF1C20F07B2 /* EquipmentSurfacePrimitives.swift */; };
+		F0495F4A089D0B5F77448123 /* ShellDestination.swift in Sources */ = {isa = PBXBuildFile; fileRef = A65D2E41E8612869CF1438A3 /* ShellDestination.swift */; };
 		F2328E1F2A3AAFBD9000E0DC /* PreviewSkillState.swift in Sources */ = {isa = PBXBuildFile; fileRef = C052141D6BAADE2BB61E1AF5 /* PreviewSkillState.swift */; };
 		FDAA65B489C7C1DBBEB6D849 /* WatchEnergyDetailScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = A8597877C41495B8D31A55B6 /* WatchEnergyDetailScreen.swift */; };
 /* End PBXBuildFile section */
@@ -128,6 +130,7 @@
 		940D4A29C4129348116D7596 /* FitnessXPUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = FitnessXPUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		9B6B2DF0AA3FB8A37B5AAA97 /* PhoneEnergyCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneEnergyCard.swift; sourceTree = "<group>"; };
 		A391E4FE946909A5E273EF56 /* runescape_uf.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = runescape_uf.ttf; sourceTree = "<group>"; };
+		A65D2E41E8612869CF1438A3 /* ShellDestination.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShellDestination.swift; sourceTree = "<group>"; };
 		A71D6FED6C9AEA404C47AE9C /* PhoneSkillDetailScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneSkillDetailScreen.swift; sourceTree = "<group>"; };
 		A8597877C41495B8D31A55B6 /* WatchEnergyDetailScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchEnergyDetailScreen.swift; sourceTree = "<group>"; };
 		AFAAAD4FD7D0440B0D717184 /* RecoveryEnergyStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecoveryEnergyStore.swift; sourceTree = "<group>"; };
@@ -196,6 +199,7 @@
 			children = (
 				BCCD993E457A1D1DB6F75B20 /* RecoveryEnergyRefreshOrchestration.swift */,
 				C76289051D7623D0746682DF /* RecoveryEnergyScopeIdentity.swift */,
+				A65D2E41E8612869CF1438A3 /* ShellDestination.swift */,
 			);
 			path = Orchestration;
 			sourceTree = "<group>";
@@ -476,6 +480,7 @@
 				E800F560972E4F9590C656DF /* RecoveryEnergyScopeIdentity.swift in Sources */,
 				AB3C35E81A282CE999FFFACF /* RecoveryEnergyStore.swift in Sources */,
 				99ADA0B6AA1FBECA6C6667E7 /* SettingsScreen.swift in Sources */,
+				F0495F4A089D0B5F77448123 /* ShellDestination.swift in Sources */,
 				8F4D7F01444348B0B1BCAA6F /* SkillGridViewModel.swift in Sources */,
 				284F0FA93063E879B7C700CF /* SkillIcon.swift in Sources */,
 				D2C4F6A44C6BB89E5E28864B /* SkillsAPIClient.swift in Sources */,
@@ -502,6 +507,7 @@
 				E1AE4A3AD5B38A517B801F77 /* RecoveryEnergyPresentation.swift in Sources */,
 				5450CDC116381E509427FD42 /* RecoveryEnergyRefreshOrchestration.swift in Sources */,
 				4C2D532B4818A2C3387C70B8 /* RecoveryEnergyScopeIdentity.swift in Sources */,
+				7D85FB3175565C0D4D559671 /* ShellDestination.swift in Sources */,
 				8C7EE35454D2BC7F6FFBA102 /* SkillGridViewModel.swift in Sources */,
 				A1502DF09E7708AA18869486 /* SkillIcon.swift in Sources */,
 				9826AAAB4D6AE5D6C7A8B9D8 /* SkillsAPIClient.swift in Sources */,

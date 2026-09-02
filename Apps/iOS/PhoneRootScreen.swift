@@ -8,7 +8,7 @@ struct PhoneRootScreen: View {
     private let runsLiveRefreshes: Bool
     @Environment(\.scenePhase) private var scenePhase
 
-    @State private var destination: PhoneDestination
+    @State private var destination: ShellDestination
     @State private var isShowingSettings = false
 
     init(
@@ -26,7 +26,7 @@ struct PhoneRootScreen: View {
         )
 
         #if DEBUG
-            let initialDestination: PhoneDestination
+            let initialDestination: ShellDestination
             if ProcessInfo.processInfo.arguments.contains("--fitnessxp-demo-equipment") {
                 initialDestination = .wornEquipment
             } else if ProcessInfo.processInfo.arguments.contains("--fitnessxp-demo-skills") {
@@ -37,7 +37,7 @@ struct PhoneRootScreen: View {
                 initialDestination = .home
             }
         #else
-            let initialDestination: PhoneDestination = .home
+            let initialDestination: ShellDestination = .home
         #endif
 
         _destination = State(initialValue: initialDestination)
@@ -50,7 +50,7 @@ struct PhoneRootScreen: View {
             GeometryReader { proxy in
                 VStack(spacing: 0) {
                     PhoneFrameNavigationBar(
-                        items: PhoneDestination.topRow,
+                        items: ShellDestination.topRow,
                         destination: $destination,
                         edge: .top,
                         connectionState: nil,
@@ -71,7 +71,7 @@ struct PhoneRootScreen: View {
                     .frame(maxHeight: .infinity)
 
                     PhoneFrameNavigationBar(
-                        items: PhoneDestination.bottomRow,
+                        items: ShellDestination.bottomRow,
                         destination: $destination,
                         edge: .bottom,
                         connectionState: connectionState,
@@ -116,6 +116,8 @@ struct PhoneRootScreen: View {
     @ViewBuilder
     private var destinationContent: some View {
         switch destination {
+        case .map:
+            Color.clear
         case .home:
             NavigationStack {
                 PhoneHomeScreen(
@@ -164,59 +166,6 @@ struct PhoneRootScreen: View {
     }
 }
 
-private enum PhoneDestination: String, CaseIterable, Identifiable {
-    case home
-    case skills
-    case adventureLog
-    case quests
-    case inventory
-    case wornEquipment
-
-    var id: Self { self }
-
-    var title: String {
-        switch self {
-        case .home: "Home"
-        case .skills: "Skills"
-        case .adventureLog: "Adventure Log"
-        case .quests: "Quests"
-        case .inventory: "Inventory"
-        case .wornEquipment: "Worn Equipment"
-        }
-    }
-
-    var compactTitle: String {
-        switch self {
-        case .adventureLog: "LOG"
-        case .wornEquipment: "EQUIPMENT"
-        default: title.uppercased()
-        }
-    }
-
-    var navigationAssetName: String {
-        switch self {
-        case .home: "NavHome"
-        case .skills: "NavSkills"
-        case .adventureLog: "NavLog"
-        case .quests: "NavQuests"
-        case .inventory: "NavInventory"
-        case .wornEquipment: "NavEquipment"
-        }
-    }
-
-    var seed: UInt64 {
-        UInt64(Self.allCases.firstIndex(of: self) ?? 0) + 2_000
-    }
-
-    static let topRow: [PhoneDestination] = [
-        .skills, .quests, .inventory, .wornEquipment
-    ]
-
-    static let bottomRow: [PhoneDestination] = [
-        .home, .adventureLog
-    ]
-}
-
 private enum PhoneConnectionState {
     case live
     case syncing
@@ -247,8 +196,8 @@ private struct PhoneFrameNavigationBar: View {
         case bottom
     }
 
-    let items: [PhoneDestination]
-    @Binding var destination: PhoneDestination
+    let items: [ShellDestination]
+    @Binding var destination: ShellDestination
     let edge: Edge
     let connectionState: PhoneConnectionState?
     let openSettings: (() -> Void)?
@@ -362,19 +311,6 @@ private struct PhoneFrameNavigationBar: View {
     }
 }
 
-private extension PhoneDestination {
-    var accessibilityIDComponent: String {
-        switch self {
-        case .home: "home"
-        case .skills: "skills"
-        case .adventureLog: "adventure-log"
-        case .quests: "quests"
-        case .inventory: "inventory"
-        case .wornEquipment: "worn-equipment"
-        }
-    }
-}
-
 private struct PhoneShellPillar: View {
     var isTrailing = false
 
@@ -441,7 +377,7 @@ private struct PhoneNavigationIcon: View {
 }
 
 private struct PhoneLockedDestinationScreen: View {
-    let destination: PhoneDestination
+    let destination: ShellDestination
 
     private var message: String {
         switch destination {
