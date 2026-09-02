@@ -66,3 +66,26 @@ same artwork can be used at both top- and bottom-bar sizes.
 | Home | `NavHome` |
 | Adventure Log | `NavLog` |
 | Settings | `NavSettings` |
+
+## Equipment placeholder artwork
+
+`SkillAssets.xcassets/Equipment` contains eleven original, label-free
+pixel-art silhouettes for the worn-equipment sockets. They were produced as a
+clean-room contact sheet, then cropped and normalised into 1x, 2x and 3x
+renditions. The source sheet is retained at
+`design/equipment-glyph-contact-sheet.png`; no artwork was copied from the
+OSRS references.
+
+| Slot | Asset name |
+| --- | --- |
+| Head | `EquipmentHead` |
+| Cape | `EquipmentCape` |
+| Neck | `EquipmentNeck` |
+| Ammunition | `EquipmentAmmunition` |
+| Weapon | `EquipmentWeapon` |
+| Body | `EquipmentBody` |
+| Shield | `EquipmentShield` |
+| Legs | `EquipmentLegs` |
+| Hands | `EquipmentHands` |
+| Feet | `EquipmentFeet` |
+| Ring | `EquipmentRing` |

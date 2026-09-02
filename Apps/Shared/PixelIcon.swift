@@ -192,6 +192,36 @@ extension Skill {
 }
 
 enum InterfacePixelArt {
+    /// Neutral 20 x 24 adventurer shared by the phone equipment stage and the
+    /// Watch dashboard. Future equipment and pet artwork can be composited as
+    /// transparent layers without changing this permanent base.
+    static let adventurer = [
+        "....................",
+        ".......kkkkkk.......",
+        "......kbbbbbbk......",
+        ".....kbbbbbbbbk.....",
+        ".....kbttttttbk.....",
+        ".....kttkttkttk.....",
+        ".....kttttttttk.....",
+        "......kttTTttk......",
+        ".......kkkkkk.......",
+        ".....kkkkkkkkkk.....",
+        "...kkTggggggggTkk...",
+        "...kTTggggggggTTk...",
+        "...kTTggggggggTTk...",
+        "....kkggggggggkk....",
+        ".....kggggggggk.....",
+        ".....kggggggggk.....",
+        ".....kkDDDDDDkk.....",
+        "......kDDDDDDk......",
+        "......kk....kk......",
+        ".....kTTk..kTTk.....",
+        ".....kTTk..kTTk.....",
+        ".....kTTk..kTTk.....",
+        "....kkDDk..kDDkk....",
+        "....kDDDD..DDDDk...."
+    ]
+
     static let fist = [
         "............", "..kk.kk.kk..", ".kttkttkttk.", ".kttttttttk.",
         "kTttttttttk.", "kTttttttttk.", "kTtttttttk..", ".kTttttttk..",

@@ -1,0 +1,8 @@
+{
+  "images" : [
+    { "filename" : "EquipmentHands.png", "idiom" : "universal", "scale" : "1x" },
+    { "filename" : "EquipmentHands@2x.png", "idiom" : "universal", "scale" : "2x" },
+    { "filename" : "EquipmentHands@3x.png", "idiom" : "universal", "scale" : "3x" }
+  ],
+  "info" : { "author" : "xcode", "version" : 1 }
+}

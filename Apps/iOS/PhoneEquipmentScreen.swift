@@ -4,182 +4,72 @@ import SwiftUI
 /// The future-facing worn-equipment destination.
 ///
 /// The first release has no drop ledger, so every socket is deliberately
-/// empty and no bonuses are calculated. The layout can accept real equipment
-/// later without changing the base adventurer artwork.
+/// empty and no bonuses are calculated. The classic equipment lattice gives
+/// future items a stable home without implying that any have already dropped.
 struct PhoneEquipmentScreen: View {
     @ObservedObject var viewModel: SkillGridViewModel
 
     var body: some View {
-        ZStack {
-            FitnessXPStyle.background.ignoresSafeArea()
+        HStack(spacing: 0) {
+            PhoneEquipmentCabinetPillar()
+                .frame(width: 22)
 
-            ScrollView {
-                VStack(spacing: 12) {
-                    profileHeader
-                    wornEquipmentPanel
-                    emptyState
-                    inactiveBonuses
-                }
-                .frame(maxWidth: 440)
-                .padding(.horizontal, 14)
-                .padding(.top, 10)
-                .padding(.bottom, 30)
-                .frame(maxWidth: .infinity)
-            }
-            .scrollIndicators(.hidden)
+            equipmentCanvas
+
+            PhoneEquipmentCabinetPillar(isTrailing: true)
+                .frame(width: 22)
         }
-        .navigationTitle("Worn Equipment")
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbarBackground(FitnessXPStyle.phoneRail, for: .navigationBar)
-        .toolbarBackground(.visible, for: .navigationBar)
+        .background(EquipmentSurfacePalette.keyline)
         .preferredColorScheme(.dark)
     }
 
-    private var profileHeader: some View {
-        HStack(spacing: 0) {
-            PhoneEquipmentHeadline(
-                label: "TOTAL LEVEL",
-                value: String(viewModel.totalLevel)
-            )
+    private var equipmentCanvas: some View {
+        GeometryReader { proxy in
+            let width = proxy.size.width
+            let gridHeight = min(358, width * 1.105)
+            let slotSide = min(66, max(60, width * 0.198))
 
-            Rectangle()
-                .fill(FitnessXPStyle.phoneBevelDark)
-                .frame(width: 1, height: 42)
+            ScrollView(.vertical) {
+                VStack(spacing: 0) {
+                    ZStack {
+                        EquipmentRailLayer(segments: PhoneWornSlot.railSegments)
 
-            PhoneEquipmentHeadline(
-                label: "FITNESS",
-                value: String(viewModel.fitnessLevel)
-            )
-        }
-        .padding(.vertical, 10)
-        .stoneSurface(
-            FitnessXPStyle.phoneRail,
-            border: FitnessXPStyle.phoneBronze,
-            cornerRadius: 4,
-            seed: 5_000,
-            shadow: true
-        )
-    }
-
-    private var wornEquipmentPanel: some View {
-        VStack(spacing: 8) {
-            HStack(alignment: .firstTextBaseline) {
-                Text("WORN EQUIPMENT")
-                    .font(FitnessXPStyle.gameFont(size: 19))
-                    .foregroundStyle(FitnessXPStyle.cream)
-
-                Spacer()
-
-                Text("0 / \(PhoneWornSlot.allCases.count)")
-                    .font(.system(size: 9, weight: .heavy, design: .monospaced))
-                    .foregroundStyle(FitnessXPStyle.header)
-            }
-            .padding(.horizontal, 4)
-
-            GeometryReader { proxy in
-                let width = proxy.size.width
-                let height = proxy.size.height
-
-                ZStack {
-                    PhoneAvatarStage()
-                        .frame(width: min(152, width * 0.43), height: 224)
-                        .position(x: width / 2, y: height * 0.52)
-
-                    ForEach(PhoneWornSlot.allCases) { slot in
-                        PhoneWornSlotCard(slot: slot)
-                            .frame(width: 54, height: 54)
-                            .position(
-                                x: width * slot.position.x,
-                                y: height * slot.position.y
-                            )
+                        ForEach(PhoneWornSlot.allCases) { slot in
+                            PhoneWornSlotCard(slot: slot)
+                                .frame(width: slotSide, height: slotSide)
+                                .position(
+                                    x: width * slot.position.x,
+                                    y: gridHeight * slot.position.y
+                                )
+                        }
                     }
+                    .frame(height: gridHeight)
+                    .accessibilityElement(children: .contain)
+
+                    PhoneEquipmentBonusSummary()
+                        .padding(.horizontal, 18)
+                        .padding(.top, 18)
+
+                    Spacer(minLength: 16)
                 }
+                .padding(.top, 7)
+                .frame(
+                    minWidth: proxy.size.width,
+                    maxWidth: proxy.size.width,
+                    minHeight: proxy.size.height,
+                    alignment: .top
+                )
             }
-            .frame(height: 350)
-            .accessibilityElement(children: .contain)
+            .scrollIndicators(.hidden)
+            .scrollBounceBehavior(.basedOnSize)
+            .defaultScrollAnchor(.top)
         }
-        .padding(10)
-        .stoneSurface(
-            FitnessXPStyle.phoneFrame,
-            border: FitnessXPStyle.phoneBevelDark,
-            cornerRadius: 6,
-            seed: 5_010,
-            shadow: true
+        .equipmentBoardSurface(seed: 5_010)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(
+            "Worn equipment. Zero of eleven slots equipped. "
+                + "Equipment rewards and effects are coming soon."
         )
-    }
-
-    private var emptyState: some View {
-        HStack(alignment: .top, spacing: 10) {
-            PixelIcon(rows: InterfacePixelArt.pack)
-                .saturation(0)
-                .opacity(0.58)
-                .frame(width: 34, height: 34)
-
-            VStack(alignment: .leading, spacing: 3) {
-                Text("NO DROPS EQUIPPED")
-                    .font(FitnessXPStyle.gameFont(size: 16))
-                    .foregroundStyle(FitnessXPStyle.cream)
-                Text("Equipment rewards are not live yet. Empty sockets are shown so future drops have an honest home.")
-                    .font(.system(size: 12))
-                    .foregroundStyle(FitnessXPStyle.muted)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            Spacer(minLength: 0)
-        }
-        .padding(12)
-        .stoneSurface(
-            FitnessXPStyle.well,
-            border: FitnessXPStyle.skillBevelShade,
-            cornerRadius: 4,
-            seed: 5_020
-        )
-    }
-
-    private var inactiveBonuses: some View {
-        VStack(alignment: .leading, spacing: 7) {
-            HStack {
-                Text("EQUIPMENT BONUSES")
-                    .font(FitnessXPStyle.gameFont(size: 16))
-                    .foregroundStyle(FitnessXPStyle.cream)
-                Spacer()
-                Text("INACTIVE")
-                    .font(.system(size: 9, weight: .heavy))
-                    .tracking(0.8)
-                    .foregroundStyle(FitnessXPStyle.subdued)
-            }
-
-            Rectangle()
-                .fill(FitnessXPStyle.phoneBevelDark)
-                .frame(height: 1)
-
-            ForEach(
-                ["WORKOUT XP EFFICIENCY", "DROP LUCK", "LAMP LUCK"],
-                id: \.self
-            ) { label in
-                HStack {
-                    Text(label)
-                        .font(.system(size: 9, weight: .heavy))
-                        .tracking(0.55)
-                        .foregroundStyle(FitnessXPStyle.header)
-                    Spacer()
-                    Text("—")
-                        .font(FitnessXPStyle.gameFont(size: 16))
-                        .foregroundStyle(FitnessXPStyle.subdued)
-                }
-            }
-
-            Text("No item modifies XP, scoring, or drop rolls until the server-side drop table is live.")
-                .font(.system(size: 12))
-                .foregroundStyle(FitnessXPStyle.muted)
-        }
-        .padding(12)
-        .stoneSurface(
-            FitnessXPStyle.inset,
-            border: FitnessXPStyle.phoneBevelDark,
-            cornerRadius: 3,
-            seed: 5_030
-        )
-        .accessibilityElement(children: .combine)
     }
 }
 
@@ -428,7 +318,7 @@ struct PhoneAdventurerAvatar: View {
 
     var body: some View {
         ZStack {
-            PixelIcon(rows: PhoneAdventurerPixelArt.base)
+            PixelIcon(rows: InterfacePixelArt.adventurer)
 
             ForEach(equipmentLayers) { layer in
                 PixelIcon(rows: layer.rows)
@@ -448,60 +338,6 @@ struct PhoneAdventurerAvatar: View {
             return "Adventurer, no equipment or pet"
         }
         return "Adventurer"
-    }
-}
-
-private struct PhoneEquipmentHeadline: View {
-    let label: String
-    let value: String
-
-    var body: some View {
-        VStack(spacing: 1) {
-            Text(label)
-                .font(.system(size: 8, weight: .heavy))
-                .tracking(0.7)
-                .foregroundStyle(FitnessXPStyle.header)
-            Text(value)
-                .font(FitnessXPStyle.gameFont(size: 24))
-                .foregroundStyle(FitnessXPStyle.figure)
-                .shadow(color: .black, radius: 0, x: 1, y: 1)
-        }
-        .frame(maxWidth: .infinity)
-        .accessibilityElement(children: .combine)
-    }
-}
-
-private struct PhoneAvatarStage: View {
-    var body: some View {
-        VStack(spacing: 1) {
-            Spacer(minLength: 4)
-
-            PhoneAdventurerAvatar()
-                .frame(width: 104, height: 166)
-
-            Ellipse()
-                .fill(.black.opacity(0.55))
-                .frame(width: 92, height: 13)
-                .blur(radius: 2)
-                .offset(y: -8)
-
-            Text("BASE APPEARANCE")
-                .font(.system(size: 7, weight: .heavy))
-                .tracking(0.7)
-                .foregroundStyle(FitnessXPStyle.subdued)
-                .offset(y: -3)
-        }
-        .padding(8)
-        .background(FitnessXPStyle.inset)
-        .overlay {
-            RoundedRectangle(cornerRadius: 4)
-                .stroke(FitnessXPStyle.phoneBevelDark, lineWidth: 2)
-        }
-        .overlay {
-            RoundedRectangle(cornerRadius: 4)
-                .inset(by: 2)
-                .stroke(FitnessXPStyle.phoneBronze.opacity(0.35), lineWidth: 1)
-        }
     }
 }
 
@@ -550,29 +386,186 @@ private struct PhoneWornSlotCard: View {
     let slot: PhoneWornSlot
 
     var body: some View {
-        VStack(spacing: 1) {
-            ZStack {
-                Circle()
-                    .stroke(FitnessXPStyle.subdued.opacity(0.22), lineWidth: 1)
-                Circle()
-                    .fill(FitnessXPStyle.phoneBevelDark.opacity(0.42))
-                    .padding(5)
+        Image(slot.assetName)
+            .resizable()
+            .interpolation(.none)
+            .antialiased(false)
+            .scaledToFit()
+            .saturation(0)
+            .contrast(1.04)
+            .brightness(-0.05)
+            .opacity(0.56)
+            .padding(10)
+            .shadow(
+                color: EquipmentSurfacePalette.slotGlyphShadow,
+                radius: 0,
+                x: -1,
+                y: -1
+            )
+            .shadow(
+                color: EquipmentSurfacePalette.slotGlyphHighlight.opacity(0.42),
+                radius: 0,
+                x: 1,
+                y: 1
+            )
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .equipmentSlotSurface(seed: slot.seed)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("\(slot.fullName) slot, empty")
+    }
+}
+
+private struct PhoneEquipmentBonusSummary: View {
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .firstTextBaseline, spacing: 4) {
+                    bonusHeading
+                        .fixedSize(horizontal: true, vertical: false)
+
+                    Spacer(minLength: 2)
+
+                    availabilityLabel
+                        .fixedSize(horizontal: true, vertical: false)
+                }
+
+                VStack(alignment: .leading, spacing: 2) {
+                    bonusHeading
+                    availabilityLabel
+                }
             }
-            .frame(width: 20, height: 20)
-            Text(slot.label)
-                .font(FitnessXPStyle.gameFont(size: 8))
-                .foregroundStyle(FitnessXPStyle.header)
+
+            PhoneEquipmentCarvedRule()
+
+            Text("SKILL XP BOOSTS")
+                .font(FitnessXPStyle.gameFont(size: 16))
+                .foregroundStyle(EquipmentSurfacePalette.bonusHeading)
+                .shadow(color: .black.opacity(0.6), radius: 0, x: 1, y: 1)
                 .lineLimit(1)
-                .minimumScaleFactor(0.7)
+
+            PhoneEquipmentSkillBonusGrid()
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .skillTileSurface(
-            colour: FitnessXPStyle.well,
-            seed: slot.seed,
-            cornerCut: 5
-        )
+        .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(slot.fullName) slot, empty")
+        .accessibilityLabel(
+            "Equipment skill XP bonuses are not live. "
+                + "No equipment modifiers are applied."
+        )
+    }
+
+    private var bonusHeading: some View {
+        Text("EQUIPMENT BONUSES")
+            .font(FitnessXPStyle.gameFont(size: 21))
+            .foregroundStyle(EquipmentSurfacePalette.bonusHeading)
+            .shadow(color: .black.opacity(0.72), radius: 0, x: 1, y: 1)
+            .lineLimit(2)
+    }
+
+    private var availabilityLabel: some View {
+        Text("NOT LIVE")
+            .font(FitnessXPStyle.gameFont(size: 10))
+            .tracking(0.8)
+            .foregroundStyle(EquipmentSurfacePalette.inscription)
+            .lineLimit(1)
+    }
+}
+
+private struct PhoneEquipmentSkillBonusGrid: View {
+    private let leftColumn: [Skill] = [
+        .chest,
+        .shoulders,
+        .triceps,
+        .quads,
+        .glutes,
+        .core,
+        .conditioning,
+        .prayer
+    ]
+    private let rightColumn: [Skill] = [
+        .back,
+        .biceps,
+        .forearms,
+        .hamstrings,
+        .calves,
+        .endurance,
+        .flexibility
+    ]
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 10) {
+            skillColumn(leftColumn)
+
+            Rectangle()
+                .fill(EquipmentSurfacePalette.keyline.opacity(0.76))
+                .frame(width: 1, height: 160)
+                .overlay(alignment: .trailing) {
+                    Rectangle()
+                        .fill(EquipmentSurfacePalette.bevelLight.opacity(0.13))
+                        .frame(width: 1)
+                        .offset(x: 1)
+                }
+                .accessibilityHidden(true)
+
+            VStack(spacing: 0) {
+                skillColumn(rightColumn)
+
+                Color.clear
+                    .frame(height: 20)
+                    .accessibilityHidden(true)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func skillColumn(_ skills: [Skill]) -> some View {
+        VStack(spacing: 0) {
+            ForEach(skills, id: \.self) { skill in
+                PhoneEquipmentSkillBonusRow(skill: skill)
+                    .frame(height: 20)
+            }
+        }
+        .frame(maxWidth: .infinity)
+    }
+}
+
+private struct PhoneEquipmentSkillBonusRow: View {
+    let skill: Skill
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 4) {
+            Text("\(skill.displayName.uppercased()):")
+                .font(FitnessXPStyle.gameFont(size: 12))
+                .tracking(0.18)
+                .foregroundStyle(EquipmentSurfacePalette.inscription)
+                .lineLimit(1)
+                .minimumScaleFactor(0.82)
+
+            Spacer(minLength: 3)
+
+            Text("—")
+                .font(FitnessXPStyle.gameFont(size: 16))
+                .foregroundStyle(EquipmentSurfacePalette.bonusValue)
+                .shadow(color: .black.opacity(0.6), radius: 0, x: 1, y: 1)
+                .frame(minWidth: 21, alignment: .trailing)
+                .lineLimit(1)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(skill.displayName) XP boost unavailable")
+    }
+}
+
+private struct PhoneEquipmentCarvedRule: View {
+    var body: some View {
+        Rectangle()
+            .fill(EquipmentSurfacePalette.keyline.opacity(0.86))
+            .frame(height: 1)
+            .overlay(alignment: .bottom) {
+                Rectangle()
+                    .fill(EquipmentSurfacePalette.bevelLight.opacity(0.16))
+                    .frame(height: 1)
+                    .offset(y: 1)
+            }
+            .accessibilityHidden(true)
     }
 }
 
@@ -615,15 +608,6 @@ private enum PhoneWornSlot: String, CaseIterable, Identifiable {
     var id: Self { self }
     var seed: UInt64 { UInt64(Self.allCases.firstIndex(of: self) ?? 0) + 5_400 }
 
-    var label: String {
-        switch self {
-        case .ammunition: "AMMO"
-        case .weapon: "WEAPON"
-        case .shield: "SHIELD"
-        default: rawValue.uppercased()
-        }
-    }
-
     var fullName: String {
         switch self {
         case .ammunition: "Ammunition"
@@ -633,50 +617,55 @@ private enum PhoneWornSlot: String, CaseIterable, Identifiable {
 
     var position: CGPoint {
         switch self {
-        case .head: CGPoint(x: 0.50, y: 0.085)
-        case .cape: CGPoint(x: 0.10, y: 0.19)
-        case .neck: CGPoint(x: 0.90, y: 0.19)
-        case .ammunition: CGPoint(x: 0.10, y: 0.39)
-        case .weapon: CGPoint(x: 0.90, y: 0.39)
-        case .body: CGPoint(x: 0.10, y: 0.59)
-        case .shield: CGPoint(x: 0.90, y: 0.59)
-        case .legs: CGPoint(x: 0.10, y: 0.79)
-        case .hands: CGPoint(x: 0.90, y: 0.79)
-        case .feet: CGPoint(x: 0.38, y: 0.93)
-        case .ring: CGPoint(x: 0.62, y: 0.93)
+        case .head: CGPoint(x: 0.50, y: 0.107)
+        case .cape: CGPoint(x: 0.28, y: 0.299)
+        case .neck: CGPoint(x: 0.50, y: 0.299)
+        case .ammunition: CGPoint(x: 0.72, y: 0.299)
+        case .weapon: CGPoint(x: 0.20, y: 0.489)
+        case .body: CGPoint(x: 0.50, y: 0.489)
+        case .shield: CGPoint(x: 0.80, y: 0.489)
+        case .legs: CGPoint(x: 0.50, y: 0.686)
+        case .hands: CGPoint(x: 0.20, y: 0.882)
+        case .feet: CGPoint(x: 0.50, y: 0.882)
+        case .ring: CGPoint(x: 0.80, y: 0.882)
         }
     }
-}
 
-private enum PhoneAdventurerPixelArt {
-    /// Neutral tunic, shorts and boots. These are the permanent base pixels;
-    /// equipment art should be transparent at every unaffected coordinate.
-    static let base = [
-        "....................",
-        ".......kkkkkk.......",
-        "......kbbbbbbk......",
-        ".....kbbbbbbbbk.....",
-        ".....kbttttttbk.....",
-        ".....kttkttkttk.....",
-        ".....kttttttttk.....",
-        "......kttTTttk......",
-        ".......kkkkkk.......",
-        ".....kkkkkkkkkk.....",
-        "...kkTggggggggTkk...",
-        "...kTTggggggggTTk...",
-        "...kTTggggggggTTk...",
-        "....kkggggggggkk....",
-        ".....kggggggggk.....",
-        ".....kggggggggk.....",
-        ".....kkDDDDDDkk.....",
-        "......kDDDDDDk......",
-        "......kk....kk......",
-        ".....kTTk..kTTk.....",
-        ".....kTTk..kTTk.....",
-        ".....kTTk..kTTk.....",
-        "....kkDDk..kDDkk....",
-        "....kDDDD..DDDDk...."
+    var assetName: String {
+        switch self {
+        case .head: "EquipmentHead"
+        case .cape: "EquipmentCape"
+        case .neck: "EquipmentNeck"
+        case .ammunition: "EquipmentAmmunition"
+        case .weapon: "EquipmentWeapon"
+        case .body: "EquipmentBody"
+        case .shield: "EquipmentShield"
+        case .legs: "EquipmentLegs"
+        case .hands: "EquipmentHands"
+        case .feet: "EquipmentFeet"
+        case .ring: "EquipmentRing"
+        }
+    }
+
+    static let railSegments: [EquipmentRailSegment] = [
+        segment(.head, .neck),
+        segment(.cape, .neck),
+        segment(.neck, .ammunition),
+        segment(.neck, .body),
+        segment(.weapon, .body),
+        segment(.body, .shield),
+        segment(.weapon, .hands),
+        segment(.body, .legs),
+        segment(.shield, .ring),
+        segment(.legs, .feet)
     ]
+
+    private static func segment(
+        _ start: PhoneWornSlot,
+        _ end: PhoneWornSlot
+    ) -> EquipmentRailSegment {
+        EquipmentRailSegment(start: start.position, end: end.position)
+    }
 }
 
 #if canImport(PreviewsMacros)

@@ -42,10 +42,10 @@ the server to fetch or re-score old Hevy data.
 The Skills footer contains a live Adventurer card with Total Level and Fitness
 Level. Its avatar is rendered as a permanent base plus independent future
 equipment and pet layers, and opens the dedicated Worn Equipment tab. That tab
-currently shows eleven honest empty sockets; Inventory shows 28 empty backpack
-slots. The proposed workout-XP, drop-luck and lamp-luck equipment effects are
-visibly inactive and do not alter scoring until a server-authoritative,
-idempotent drop system is implemented.
+currently shows eleven honest empty sockets plus a separate aggregate XP-boost
+row for each of the fifteen skills; Inventory shows 28 empty backpack slots.
+Every equipment value remains a dash and does not alter scoring until a
+server-authoritative, idempotent drop and modifier system is implemented.
 
 The checked-in project is generated from `project.yml` with XcodeGen 2.46.0.
 You only need XcodeGen when changing project structure, not to open or run it.

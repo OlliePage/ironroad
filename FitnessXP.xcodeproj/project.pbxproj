@@ -42,6 +42,7 @@
 		14B000000000000000000003 /* PhoneAdventureLogScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 14B000000000000000000013 /* PhoneAdventureLogScreen.swift */; };
 		14B000000000000000000004 /* PhoneSkillDetailScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 14B000000000000000000014 /* PhoneSkillDetailScreen.swift */; };
 		15C000000000000000000001 /* PhoneEquipmentScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 15C000000000000000000011 /* PhoneEquipmentScreen.swift */; };
+		15C000000000000000000002 /* EquipmentSurfacePrimitives.swift in Sources */ = {isa = PBXBuildFile; fileRef = 15C000000000000000000012 /* EquipmentSurfacePrimitives.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -93,6 +94,7 @@
 		14B000000000000000000013 /* PhoneAdventureLogScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneAdventureLogScreen.swift; sourceTree = "<group>"; };
 		14B000000000000000000014 /* PhoneSkillDetailScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneSkillDetailScreen.swift; sourceTree = "<group>"; };
 		15C000000000000000000011 /* PhoneEquipmentScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneEquipmentScreen.swift; sourceTree = "<group>"; };
+		15C000000000000000000012 /* EquipmentSurfacePrimitives.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EquipmentSurfacePrimitives.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -182,6 +184,7 @@
 		7DED3602F4F182105A59BFC3 /* iOS */ = {
 			isa = PBXGroup;
 			children = (
+				15C000000000000000000012 /* EquipmentSurfacePrimitives.swift */,
 				5E126EDCD2D1AC630863FA8A /* FitnessXPApp.swift */,
 				14B000000000000000000013 /* PhoneAdventureLogScreen.swift */,
 				15C000000000000000000011 /* PhoneEquipmentScreen.swift */,
@@ -329,6 +332,7 @@
 				BB1FC394BD7340BAAAFBAFF2 /* FitnessXPStyle.swift in Sources */,
 				10AEE102BB6AD503B9D40001 /* PixelIcon.swift in Sources */,
 				14B000000000000000000003 /* PhoneAdventureLogScreen.swift in Sources */,
+				15C000000000000000000002 /* EquipmentSurfacePrimitives.swift in Sources */,
 				15C000000000000000000001 /* PhoneEquipmentScreen.swift in Sources */,
 				14B000000000000000000002 /* PhoneHomeScreen.swift in Sources */,
 				14B000000000000000000001 /* PhoneRootScreen.swift in Sources */,
