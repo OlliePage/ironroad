@@ -11,6 +11,7 @@
 		0881E14C5BD4621D16702724 /* PhoneEnergyDetailScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5297D9999112691444FE8184 /* PhoneEnergyDetailScreen.swift */; };
 		09AD75C6935DB034B196B6DB /* PixelIcon.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6E456076DD666DECDCA03870 /* PixelIcon.swift */; };
 		0CDB4B5BC7C4BE9CB342CC2E /* SkillAssets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 63BC21163AE2D989BB065C46 /* SkillAssets.xcassets */; };
+		10F0D77703A4B781EF047D6B /* WorldMapAvatarMarker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D933DF6822FEC4302BB0D8C /* WorldMapAvatarMarker.swift */; };
 		1B292D2C2CA5CCC0A5603B88 /* SkillAssets.md in Resources */ = {isa = PBXBuildFile; fileRef = 6EADB2F15C12408368F47209 /* SkillAssets.md */; };
 		1D12DCB07F63C40551255362 /* ConnectionSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 828BB4DF3D23CF3B6D169278 /* ConnectionSettings.swift */; };
 		2471B9772B800DA796CD3837 /* WorldMapGeometry.swift in Sources */ = {isa = PBXBuildFile; fileRef = 80697A6D194FF97852601294 /* WorldMapGeometry.swift */; };
@@ -33,6 +34,7 @@
 		643DF819DC10D729A593AA1C /* SkillAssets.manifest.json in Resources */ = {isa = PBXBuildFile; fileRef = D0CFDB08E091587621AFBA35 /* SkillAssets.manifest.json */; };
 		728F7B74A1C878AF19283847 /* PhoneEquipmentScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 373441443A58CE134627709F /* PhoneEquipmentScreen.swift */; };
 		7457EBA1AD9A7605A0CD290C /* WorldMapReveal.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1E6C3374AF2036E0CF88D457 /* WorldMapReveal.swift */; };
+		746BF0E38D85FCA3B86BD2AC /* WorldMapNodeMarker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 951E8F179DFE7FE14CBAF683 /* WorldMapNodeMarker.swift */; };
 		7B81B3D8F88F39ED42C3ED22 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 8DC097813B46B87D8E5E784E /* PrivacyInfo.xcprivacy */; };
 		7D5FD6678781B0EA876D058F /* PhoneAdventureLogScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5DC760EA6552AFAD9392462F /* PhoneAdventureLogScreen.swift */; };
 		7D85FB3175565C0D4D559671 /* ShellDestination.swift in Sources */ = {isa = PBXBuildFile; fileRef = A65D2E41E8612869CF1438A3 /* ShellDestination.swift */; };
@@ -40,6 +42,7 @@
 		7DF7F605E61A36B9312F6A5D /* FitnessXPWatch.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = EBDEF2609A823AF54C0E06D3 /* FitnessXPWatch.app */; platformFilter = ios; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		8471F59E9290694344D95DCD /* SkillAssets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 63BC21163AE2D989BB065C46 /* SkillAssets.xcassets */; };
 		89C69561E978C4A932DB2905 /* runescape_uf.ttf in Resources */ = {isa = PBXBuildFile; fileRef = A391E4FE946909A5E273EF56 /* runescape_uf.ttf */; };
+		8C4DFE39AEC3960DBE0C633B /* WorldMapView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C027B4B7CDCAAB25805F42C3 /* WorldMapView.swift */; };
 		8C7EE35454D2BC7F6FFBA102 /* SkillGridViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0C852825587C897579C0977D /* SkillGridViewModel.swift */; };
 		8F4D7F01444348B0B1BCAA6F /* SkillGridViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0C852825587C897579C0977D /* SkillGridViewModel.swift */; };
 		94CACD00874CF00BC61EB580 /* PhoneHomeScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8CFE393736C668FB15B275B5 /* PhoneHomeScreen.swift */; };
@@ -123,6 +126,7 @@
 		2DF7AC42C3DBA1C40F1F6B53 /* README.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = README.md; sourceTree = "<group>"; };
 		373441443A58CE134627709F /* PhoneEquipmentScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneEquipmentScreen.swift; sourceTree = "<group>"; };
 		4536FAE49D7DBE1C72920DCC /* Security.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Security.framework; path = System/Library/Frameworks/Security.framework; sourceTree = SDKROOT; };
+		4D933DF6822FEC4302BB0D8C /* WorldMapAvatarMarker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorldMapAvatarMarker.swift; sourceTree = "<group>"; };
 		4E6B7DD8C8F9236C0EC143FB /* FitnessXPWatchApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FitnessXPWatchApp.swift; sourceTree = "<group>"; };
 		5297D9999112691444FE8184 /* PhoneEnergyDetailScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneEnergyDetailScreen.swift; sourceTree = "<group>"; };
 		549145F2DC426BC2E09E761A /* RecoveryEnergyPersistence.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecoveryEnergyPersistence.swift; sourceTree = "<group>"; };
@@ -140,6 +144,7 @@
 		8CFE393736C668FB15B275B5 /* PhoneHomeScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneHomeScreen.swift; sourceTree = "<group>"; };
 		8DC097813B46B87D8E5E784E /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		940D4A29C4129348116D7596 /* FitnessXPUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = FitnessXPUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		951E8F179DFE7FE14CBAF683 /* WorldMapNodeMarker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorldMapNodeMarker.swift; sourceTree = "<group>"; };
 		953AABE41EA01E24D187DC24 /* ShellOverlayPresentation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShellOverlayPresentation.swift; sourceTree = "<group>"; };
 		9B6B2DF0AA3FB8A37B5AAA97 /* PhoneEnergyCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneEnergyCard.swift; sourceTree = "<group>"; };
 		A391E4FE946909A5E273EF56 /* runescape_uf.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = runescape_uf.ttf; sourceTree = "<group>"; };
@@ -149,6 +154,7 @@
 		AFAAAD4FD7D0440B0D717184 /* RecoveryEnergyStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecoveryEnergyStore.swift; sourceTree = "<group>"; };
 		B8902D047BF97AF8682EB23E /* FitnessXPStyle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FitnessXPStyle.swift; sourceTree = "<group>"; };
 		BCCD993E457A1D1DB6F75B20 /* RecoveryEnergyRefreshOrchestration.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecoveryEnergyRefreshOrchestration.swift; sourceTree = "<group>"; };
+		C027B4B7CDCAAB25805F42C3 /* WorldMapView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorldMapView.swift; sourceTree = "<group>"; };
 		C052141D6BAADE2BB61E1AF5 /* PreviewSkillState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PreviewSkillState.swift; sourceTree = "<group>"; };
 		C66458197FF45FF1C20F07B2 /* EquipmentSurfacePrimitives.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EquipmentSurfacePrimitives.swift; sourceTree = "<group>"; };
 		C66A4B314EBA45619B0AE104 /* WatchSkillGridScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchSkillGridScreen.swift; sourceTree = "<group>"; };
@@ -299,6 +305,7 @@
 				549145F2DC426BC2E09E761A /* RecoveryEnergyPersistence.swift */,
 				AFAAAD4FD7D0440B0D717184 /* RecoveryEnergyStore.swift */,
 				6707A649DE55406DA129A6D6 /* SettingsScreen.swift */,
+				EF5BE74A1F83FA8317364E7E /* WorldMap */,
 			);
 			path = iOS;
 			sourceTree = "<group>";
@@ -331,6 +338,16 @@
 				7ED80656405899A7E516F02F /* Frameworks */,
 				7C5FD5BC563AE32DEB0720E3 /* Products */,
 			);
+			sourceTree = "<group>";
+		};
+		EF5BE74A1F83FA8317364E7E /* WorldMap */ = {
+			isa = PBXGroup;
+			children = (
+				4D933DF6822FEC4302BB0D8C /* WorldMapAvatarMarker.swift */,
+				951E8F179DFE7FE14CBAF683 /* WorldMapNodeMarker.swift */,
+				C027B4B7CDCAAB25805F42C3 /* WorldMapView.swift */,
+			);
+			path = WorldMap;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -505,10 +522,13 @@
 				8F4D7F01444348B0B1BCAA6F /* SkillGridViewModel.swift in Sources */,
 				284F0FA93063E879B7C700CF /* SkillIcon.swift in Sources */,
 				D2C4F6A44C6BB89E5E28864B /* SkillsAPIClient.swift in Sources */,
+				10F0D77703A4B781EF047D6B /* WorldMapAvatarMarker.swift in Sources */,
 				A92B11B4802C83B59883FDA5 /* WorldMapCamera.swift in Sources */,
 				EBC5896CB3FB9868478D0AF7 /* WorldMapGeometry.swift in Sources */,
+				746BF0E38D85FCA3B86BD2AC /* WorldMapNodeMarker.swift in Sources */,
 				582102C00EFF1213BE6551E1 /* WorldMapRegion.swift in Sources */,
 				7457EBA1AD9A7605A0CD290C /* WorldMapReveal.swift in Sources */,
+				8C4DFE39AEC3960DBE0C633B /* WorldMapView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
