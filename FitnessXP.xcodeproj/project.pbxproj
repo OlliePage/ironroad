@@ -26,6 +26,7 @@
 		5450CDC116381E509427FD42 /* RecoveryEnergyRefreshOrchestration.swift in Sources */ = {isa = PBXBuildFile; fileRef = BCCD993E457A1D1DB6F75B20 /* RecoveryEnergyRefreshOrchestration.swift */; };
 		54A51F7768700362763EF2B3 /* ConnectionSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 828BB4DF3D23CF3B6D169278 /* ConnectionSettings.swift */; };
 		593343D96535BC61FF607613 /* PixelIcon.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6E456076DD666DECDCA03870 /* PixelIcon.swift */; };
+		61BD15B3CC011D6E4A68048F /* ShellOverlayPresentation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 953AABE41EA01E24D187DC24 /* ShellOverlayPresentation.swift */; };
 		643DF819DC10D729A593AA1C /* SkillAssets.manifest.json in Resources */ = {isa = PBXBuildFile; fileRef = D0CFDB08E091587621AFBA35 /* SkillAssets.manifest.json */; };
 		728F7B74A1C878AF19283847 /* PhoneEquipmentScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 373441443A58CE134627709F /* PhoneEquipmentScreen.swift */; };
 		7B81B3D8F88F39ED42C3ED22 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 8DC097813B46B87D8E5E784E /* PrivacyInfo.xcprivacy */; };
@@ -66,6 +67,7 @@
 		E85D7BDC46B332D60A1D2C7E /* Security.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 4536FAE49D7DBE1C72920DCC /* Security.framework */; };
 		F009857436736FEC57018C38 /* EquipmentSurfacePrimitives.swift in Sources */ = {isa = PBXBuildFile; fileRef = C66458197FF45FF1C20F07B2 /* EquipmentSurfacePrimitives.swift */; };
 		F0495F4A089D0B5F77448123 /* ShellDestination.swift in Sources */ = {isa = PBXBuildFile; fileRef = A65D2E41E8612869CF1438A3 /* ShellDestination.swift */; };
+		F0C641CC01DF97BF26E2144F /* ShellOverlayPresentation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 953AABE41EA01E24D187DC24 /* ShellOverlayPresentation.swift */; };
 		F2328E1F2A3AAFBD9000E0DC /* PreviewSkillState.swift in Sources */ = {isa = PBXBuildFile; fileRef = C052141D6BAADE2BB61E1AF5 /* PreviewSkillState.swift */; };
 		FDAA65B489C7C1DBBEB6D849 /* WatchEnergyDetailScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = A8597877C41495B8D31A55B6 /* WatchEnergyDetailScreen.swift */; };
 /* End PBXBuildFile section */
@@ -126,8 +128,8 @@
 		828BB4DF3D23CF3B6D169278 /* ConnectionSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConnectionSettings.swift; sourceTree = "<group>"; };
 		8CFE393736C668FB15B275B5 /* PhoneHomeScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneHomeScreen.swift; sourceTree = "<group>"; };
 		8DC097813B46B87D8E5E784E /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
-		922E8708CEEA7B4831642456 /* fitscape */ = {isa = PBXFileReference; lastKnownFileType = folder; name = fitscape; path = .; sourceTree = SOURCE_ROOT; };
 		940D4A29C4129348116D7596 /* FitnessXPUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = FitnessXPUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		953AABE41EA01E24D187DC24 /* ShellOverlayPresentation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShellOverlayPresentation.swift; sourceTree = "<group>"; };
 		9B6B2DF0AA3FB8A37B5AAA97 /* PhoneEnergyCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneEnergyCard.swift; sourceTree = "<group>"; };
 		A391E4FE946909A5E273EF56 /* runescape_uf.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = runescape_uf.ttf; sourceTree = "<group>"; };
 		A65D2E41E8612869CF1438A3 /* ShellDestination.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShellDestination.swift; sourceTree = "<group>"; };
@@ -147,6 +149,7 @@
 		E4D600948F9F227332411ECE /* RecoveryEnergyPresentation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecoveryEnergyPresentation.swift; sourceTree = "<group>"; };
 		EBDEF2609A823AF54C0E06D3 /* FitnessXPWatch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = FitnessXPWatch.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		EC37D96D7B0190783C2AF9E2 /* SkillsAPIClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkillsAPIClient.swift; sourceTree = "<group>"; };
+		922E8708CEEA7B4831642456 /* fitscape */ = {isa = PBXFileReference; lastKnownFileType = folder; name = fitscape; path = .; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -200,6 +203,7 @@
 				BCCD993E457A1D1DB6F75B20 /* RecoveryEnergyRefreshOrchestration.swift */,
 				C76289051D7623D0746682DF /* RecoveryEnergyScopeIdentity.swift */,
 				A65D2E41E8612869CF1438A3 /* ShellDestination.swift */,
+				953AABE41EA01E24D187DC24 /* ShellOverlayPresentation.swift */,
 			);
 			path = Orchestration;
 			sourceTree = "<group>";
@@ -481,6 +485,7 @@
 				AB3C35E81A282CE999FFFACF /* RecoveryEnergyStore.swift in Sources */,
 				99ADA0B6AA1FBECA6C6667E7 /* SettingsScreen.swift in Sources */,
 				F0495F4A089D0B5F77448123 /* ShellDestination.swift in Sources */,
+				F0C641CC01DF97BF26E2144F /* ShellOverlayPresentation.swift in Sources */,
 				8F4D7F01444348B0B1BCAA6F /* SkillGridViewModel.swift in Sources */,
 				284F0FA93063E879B7C700CF /* SkillIcon.swift in Sources */,
 				D2C4F6A44C6BB89E5E28864B /* SkillsAPIClient.swift in Sources */,
@@ -508,6 +513,7 @@
 				5450CDC116381E509427FD42 /* RecoveryEnergyRefreshOrchestration.swift in Sources */,
 				4C2D532B4818A2C3387C70B8 /* RecoveryEnergyScopeIdentity.swift in Sources */,
 				7D85FB3175565C0D4D559671 /* ShellDestination.swift in Sources */,
+				61BD15B3CC011D6E4A68048F /* ShellOverlayPresentation.swift in Sources */,
 				8C7EE35454D2BC7F6FFBA102 /* SkillGridViewModel.swift in Sources */,
 				A1502DF09E7708AA18869486 /* SkillIcon.swift in Sources */,
 				9826AAAB4D6AE5D6C7A8B9D8 /* SkillsAPIClient.swift in Sources */,
