@@ -56,6 +56,9 @@ struct PhoneSkillGridScreen: View {
                         settings: settings,
                         xpFinalizationRevision: xpFinalizationRevision
                     )
+                    .phoneShellNavigationDepth(
+                        PhoneShellNavigationDepth.firstPush
+                    )
                 } label: {
                     PhoneSkillTile(snapshot: snapshot)
                 }

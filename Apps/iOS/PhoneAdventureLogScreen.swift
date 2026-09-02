@@ -96,6 +96,9 @@ struct PhoneAdventureLogScreen: View {
                         settings: settings,
                         xpFinalizationRevision: xpFinalizationRevision
                     )
+                    .phoneShellNavigationDepth(
+                        PhoneShellNavigationDepth.firstPush
+                    )
                 } label: {
                     PhoneWorkoutRow(workout: workout)
                 }
@@ -414,6 +417,9 @@ private struct PhoneWorkoutDetailScreen: View {
                 ForEach(detail.exercises.sorted(by: { $0.index < $1.index })) { exercise in
                     NavigationLink {
                         PhoneExerciseDetailScreen(exercise: exercise)
+                            .phoneShellNavigationDepth(
+                                PhoneShellNavigationDepth.secondPush
+                            )
                     } label: {
                         PhoneExerciseRow(exercise: exercise)
                     }
@@ -666,6 +672,9 @@ private struct PhoneExerciseDetailScreen: View {
                                 PhoneSetDetailScreen(
                                     set: set,
                                     exerciseTitle: exercise.title
+                                )
+                                .phoneShellNavigationDepth(
+                                    PhoneShellNavigationDepth.thirdPush
                                 )
                             } label: {
                                 PhoneSetRow(set: set)

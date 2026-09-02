@@ -13,6 +13,7 @@
 		0CDB4B5BC7C4BE9CB342CC2E /* SkillAssets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 63BC21163AE2D989BB065C46 /* SkillAssets.xcassets */; };
 		10F0D77703A4B781EF047D6B /* WorldMapAvatarMarker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D933DF6822FEC4302BB0D8C /* WorldMapAvatarMarker.swift */; };
 		115438C1BCD02653D2185802 /* PhoneShellOverlay.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1CBD6C99ECDC044FBE041102 /* PhoneShellOverlay.swift */; };
+		13367B3DCE4D3050FBA07D95 /* PhoneShellNavigationDepth.swift in Sources */ = {isa = PBXBuildFile; fileRef = A85FC97CD8B9FD681037381E /* PhoneShellNavigationDepth.swift */; };
 		1B292D2C2CA5CCC0A5603B88 /* SkillAssets.md in Resources */ = {isa = PBXBuildFile; fileRef = 6EADB2F15C12408368F47209 /* SkillAssets.md */; };
 		1D12DCB07F63C40551255362 /* ConnectionSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 828BB4DF3D23CF3B6D169278 /* ConnectionSettings.swift */; };
 		2471B9772B800DA796CD3837 /* WorldMapGeometry.swift in Sources */ = {isa = PBXBuildFile; fileRef = 80697A6D194FF97852601294 /* WorldMapGeometry.swift */; };
@@ -153,6 +154,7 @@
 		A65D2E41E8612869CF1438A3 /* ShellDestination.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShellDestination.swift; sourceTree = "<group>"; };
 		A71D6FED6C9AEA404C47AE9C /* PhoneSkillDetailScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneSkillDetailScreen.swift; sourceTree = "<group>"; };
 		A8597877C41495B8D31A55B6 /* WatchEnergyDetailScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchEnergyDetailScreen.swift; sourceTree = "<group>"; };
+		A85FC97CD8B9FD681037381E /* PhoneShellNavigationDepth.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneShellNavigationDepth.swift; sourceTree = "<group>"; };
 		AFAAAD4FD7D0440B0D717184 /* RecoveryEnergyStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecoveryEnergyStore.swift; sourceTree = "<group>"; };
 		B8902D047BF97AF8682EB23E /* FitnessXPStyle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FitnessXPStyle.swift; sourceTree = "<group>"; };
 		BCCD993E457A1D1DB6F75B20 /* RecoveryEnergyRefreshOrchestration.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecoveryEnergyRefreshOrchestration.swift; sourceTree = "<group>"; };
@@ -169,7 +171,7 @@
 		E4D600948F9F227332411ECE /* RecoveryEnergyPresentation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecoveryEnergyPresentation.swift; sourceTree = "<group>"; };
 		EBDEF2609A823AF54C0E06D3 /* FitnessXPWatch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = FitnessXPWatch.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		EC37D96D7B0190783C2AF9E2 /* SkillsAPIClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkillsAPIClient.swift; sourceTree = "<group>"; };
-		922E8708CEEA7B4831642456 /* fitscape */ = {isa = PBXFileReference; lastKnownFileType = folder; name = fitscape; path = .; sourceTree = SOURCE_ROOT; };
+		EF40A93E86B9BC4C7C6F21EB /* fitscape-world-map-shell */ = {isa = PBXFileReference; lastKnownFileType = folder; name = "fitscape-world-map-shell"; path = .; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -253,7 +255,7 @@
 		4439B9CAD68EF30E7E6AD9FB /* Packages */ = {
 			isa = PBXGroup;
 			children = (
-				922E8708CEEA7B4831642456 /* fitscape */,
+				EF40A93E86B9BC4C7C6F21EB /* fitscape-world-map-shell */,
 			);
 			name = Packages;
 			sourceTree = "<group>";
@@ -345,6 +347,7 @@
 		EF5BE74A1F83FA8317364E7E /* WorldMap */ = {
 			isa = PBXGroup;
 			children = (
+				A85FC97CD8B9FD681037381E /* PhoneShellNavigationDepth.swift */,
 				1CBD6C99ECDC044FBE041102 /* PhoneShellOverlay.swift */,
 				4D933DF6822FEC4302BB0D8C /* WorldMapAvatarMarker.swift */,
 				951E8F179DFE7FE14CBAF683 /* WorldMapNodeMarker.swift */,
@@ -510,6 +513,7 @@
 				47074F34213C1957708FA03B /* PhoneEquipmentViewModel.swift in Sources */,
 				94CACD00874CF00BC61EB580 /* PhoneHomeScreen.swift in Sources */,
 				C75C285004528FE367DA007A /* PhoneRootScreen.swift in Sources */,
+				13367B3DCE4D3050FBA07D95 /* PhoneShellNavigationDepth.swift in Sources */,
 				115438C1BCD02653D2185802 /* PhoneShellOverlay.swift in Sources */,
 				9AB6F3FADA6AF360C296F48F /* PhoneSkillDetailScreen.swift in Sources */,
 				062E3CFF8BC6894DC0912297 /* PhoneSkillGridScreen.swift in Sources */,

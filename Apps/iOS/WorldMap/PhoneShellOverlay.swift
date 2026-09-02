@@ -149,7 +149,6 @@ struct PhoneShellOverlay<Content: View>: View {
                 if coverage == .partial {
                     Rectangle()
                         .fill(Color.black.opacity(scrimOpacity))
-                        .ignoresSafeArea()
                         .contentShape(Rectangle())
                         .onTapGesture(perform: onDismiss)
                         .accessibilityHidden(true)

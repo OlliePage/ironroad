@@ -8,7 +8,19 @@ struct PhoneRootScreen: View {
     private let runsLiveRefreshes: Bool
     @Environment(\.scenePhase) private var scenePhase
 
-    @State private var destination: ShellDestination
+    @State private var shell: ShellOverlayPresentation
+    @State private var avatarLegIndex: Int = {
+        #if DEBUG
+            if let raw = ProcessInfo.processInfo.environment["FITNESSXP_DEMO_LEG"],
+               let parsed = Int(raw) {
+                return max(
+                    0,
+                    min(WorldMapRegion.lowlands.legCount - 1, parsed)
+                )
+            }
+        #endif
+        return 0
+    }()
     @State private var isShowingSettings = false
 
     init(
@@ -26,21 +38,19 @@ struct PhoneRootScreen: View {
         )
 
         #if DEBUG
-            let initialDestination: ShellDestination
-            if ProcessInfo.processInfo.arguments.contains("--fitnessxp-demo-equipment") {
-                initialDestination = .wornEquipment
-            } else if ProcessInfo.processInfo.arguments.contains("--fitnessxp-demo-skills") {
-                initialDestination = .skills
-            } else if ProcessInfo.processInfo.arguments.contains("--fitnessxp-demo-log") {
-                initialDestination = .adventureLog
-            } else {
-                initialDestination = .home
+            var initialShell = ShellOverlayPresentation()
+            let arguments = ProcessInfo.processInfo.arguments
+            if arguments.contains("--fitnessxp-demo-equipment") {
+                initialShell.select(.wornEquipment)
+            } else if arguments.contains("--fitnessxp-demo-skills") {
+                initialShell.select(.skills)
+            } else if arguments.contains("--fitnessxp-demo-log") {
+                initialShell.select(.adventureLog)
             }
+            _shell = State(initialValue: initialShell)
         #else
-            let initialDestination: ShellDestination = .home
+            _shell = State(initialValue: ShellOverlayPresentation())
         #endif
-
-        _destination = State(initialValue: initialDestination)
     }
 
     var body: some View {
@@ -51,7 +61,8 @@ struct PhoneRootScreen: View {
                 VStack(spacing: 0) {
                     PhoneFrameNavigationBar(
                         items: ShellDestination.topRow,
-                        destination: $destination,
+                        selected: shell.selectedButton,
+                        select: { shell.select($0) },
                         edge: .top,
                         connectionState: nil,
                         openSettings: nil
@@ -61,9 +72,36 @@ struct PhoneRootScreen: View {
                         PhoneShellPillar()
                             .frame(width: 14)
 
-                        destinationContent
-                            .frame(maxWidth: .infinity, maxHeight: .infinity)
-                            .clipped()
+                        GeometryReader { wellProxy in
+                            ZStack {
+                                WorldMapView(
+                                    region: .lowlands,
+                                    avatarLegIndex: avatarLegIndex,
+                                    obscuredBottomFraction: obscuredBottomFraction(
+                                        viewportHeight: wellProxy.size.height
+                                    )
+                                )
+
+                                PhoneShellOverlay(
+                                    coverage: shell.coverage,
+                                    isPresented: !shell.isShowingMap,
+                                    onDismiss: { shell.dismiss() }
+                                ) {
+                                    ZStack {
+                                        // Opacity changes visibility without
+                                        // releasing navigation or scroll state.
+                                        ForEach(
+                                            shell.retainedDestinations
+                                        ) { destination in
+                                            retainedOverlayContent(for: destination)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .contentShape(Rectangle())
+                        .clipped()
 
                         PhoneShellPillar(isTrailing: true)
                             .frame(width: 14)
@@ -72,7 +110,8 @@ struct PhoneRootScreen: View {
 
                     PhoneFrameNavigationBar(
                         items: ShellDestination.bottomRow,
-                        destination: $destination,
+                        selected: shell.selectedButton,
+                        select: { shell.select($0) },
                         edge: .bottom,
                         connectionState: connectionState,
                         openSettings: { isShowingSettings = true }
@@ -114,10 +153,38 @@ struct PhoneRootScreen: View {
     }
 
     @ViewBuilder
-    private var destinationContent: some View {
+    private func retainedOverlayContent(
+        for destination: ShellDestination
+    ) -> some View {
+        overlayContent(for: destination)
+            .onPreferenceChange(
+                PhoneShellNavigationDepthPreferenceKey.self
+            ) { depth in
+                guard shell.depth(for: destination) != depth else { return }
+                shell.setDepth(depth, for: destination)
+            }
+            .opacity(
+                shell.openDestination == destination
+                    ? PhoneShellOverlayLayout.presentedOpacity
+                    : PhoneShellOverlayLayout.hiddenOpacity
+            )
+            .allowsHitTesting(shell.openDestination == destination)
+            .accessibilityHidden(shell.openDestination != destination)
+            .zIndex(
+                shell.openDestination == destination
+                    ? PhoneShellRetainedDestinationLayout.activeZIndex
+                    : PhoneShellRetainedDestinationLayout.inactiveZIndex
+            )
+    }
+
+    @ViewBuilder
+    private func overlayContent(
+        for destination: ShellDestination
+    ) -> some View {
         switch destination {
         case .map:
-            Color.clear
+            // The map is the persistent base layer and is never an overlay.
+            EmptyView()
         case .home:
             NavigationStack {
                 PhoneHomeScreen(
@@ -135,7 +202,7 @@ struct PhoneRootScreen: View {
                     equipmentModel: equipmentModel,
                     xpFinalizationRevision: energyStore.xpFinalizationRevision,
                     openWornEquipment: {
-                        destination = .wornEquipment
+                        shell.select(.wornEquipment)
                     }
                 )
                     .toolbar(.hidden, for: .navigationBar)
@@ -156,6 +223,18 @@ struct PhoneRootScreen: View {
         case .wornEquipment:
             PhoneEquipmentScreen(viewModel: equipmentModel)
         }
+    }
+
+    private func obscuredBottomFraction(
+        viewportHeight: CGFloat
+    ) -> Double {
+        guard !shell.isShowingMap else {
+            return PhoneShellOverlayLayout.unobscuredBottomFraction
+        }
+        return PhoneShellOverlayLayout.obscuredBottomFraction(
+            for: shell.coverage,
+            viewportHeight: viewportHeight
+        )
     }
 
     private var connectionState: PhoneConnectionState {
@@ -197,7 +276,8 @@ private struct PhoneFrameNavigationBar: View {
     }
 
     let items: [ShellDestination]
-    @Binding var destination: ShellDestination
+    let selected: ShellDestination
+    let select: (ShellDestination) -> Void
     let edge: Edge
     let connectionState: PhoneConnectionState?
     let openSettings: (() -> Void)?
@@ -206,7 +286,7 @@ private struct PhoneFrameNavigationBar: View {
         HStack(spacing: 5) {
             ForEach(items) { item in
                 Button {
-                    destination = item
+                    select(item)
                 } label: {
                     VStack(spacing: 0) {
                         PhoneNavigationIcon(
@@ -221,7 +301,7 @@ private struct PhoneFrameNavigationBar: View {
                             .minimumScaleFactor(0.70)
                     }
                     .foregroundStyle(
-                        destination == item
+                        selected == item
                             ? FitnessXPStyle.figure
                             : FitnessXPStyle.muted
                     )
@@ -229,30 +309,33 @@ private struct PhoneFrameNavigationBar: View {
                     .frame(height: edge == .top ? 68 : 74)
                     .contentShape(Rectangle())
                     .skillTileSurface(
-                        colour: destination == item
+                        colour: selected == item
                             ? FitnessXPStyle.selectedTile
                             : FitnessXPStyle.frame,
                         seed: item.seed + (edge == .top ? 20 : 40),
                         cornerCut: 7
                     )
                     .overlay {
-                        if destination == item {
+                        if selected == item {
                             SkillTileShape(cornerCut: 7)
                                 .inset(by: 2.5)
                                 .stroke(
                                     FitnessXPStyle.levelUp.opacity(0.62),
                                     lineWidth: 1.2
                                 )
+                                .allowsHitTesting(false)
                         }
                     }
                 }
                 .buttonStyle(.plain)
                 .frame(maxWidth: .infinity)
                 .accessibilityLabel(item.title)
-                .accessibilityValue(destination == item ? "Selected" : "")
-                .accessibilityAddTraits(destination == item ? .isSelected : [])
+                .accessibilityValue(selected == item ? "Selected" : "")
+                .accessibilityAddTraits(selected == item ? .isSelected : [])
                 .accessibilityHint(
-                    destination == item ? "Current section" : "Opens \(item.title)"
+                    selected == item
+                        ? "Returns to the map"
+                        : "Opens \(item.title) over the map"
                 )
                 .accessibilityIdentifier("phone.navigation.\(item.accessibilityIDComponent)")
             }
