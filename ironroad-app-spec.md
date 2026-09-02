@@ -78,10 +78,23 @@ I = weight / e1RM_best
 XP for a working set:
 
 ```
-setXP = reps × 100 × I^2.5
+P     = 1 + (skillLevel / 99)
+setXP = reps × 100 × I^2.5 × P
 ```
 
 The 2.5 exponent is what stops light-weight farming: a set at 90% of max pays roughly 5.6× per rep what a set at 50% pays. Adjust the exponent if it feels too punishing in practice — 2.0 is gentler, 3.0 is brutal.
+
+`P` scales set XP by the level of the skill receiving it: 1.0 at level 1, 2.0 at
+level 99. It exists because session XP is otherwise scale-free — `I` is relative
+to your own best, so a hard session pays about the same at level 40 and level 90
+— while the level curve is exponential. Without `P`, level 94 to 95 costs 83
+sessions and a maxed skill is a six-year project. See *The late-game wall* under
+Rewards for the full argument and the numbers.
+
+`P` is evaluated at ingest against the level at that moment and written once, so
+XP remains appended and never recomputed. `k` is the one constant to tune here;
+at `k = 1` a maxed skill is roughly a three-year project at four sessions a
+week.
 
 **Warm-up sets** score at a fixed `I = 0.5`, capped at 3 warm-up sets per exercise per session. Enough that warming up is never a cost, not enough to farm.
 
@@ -361,10 +374,9 @@ constant factor shifts an exponential sideways without changing its shape:
 A +10% item saves six weeks out of two and a half years. Copying RS3's garnish
 without RuneScape's mechanism buys nothing.
 
-### PROPOSED: level-scaled set XP
+### Level-scaled set XP
 
-**Not binding. This changes a load-bearing formula and has not been calibrated
-against real training data.** Implement it only after an explicit decision.
+**Binding.** `k` remains open to calibration; the mechanism does not.
 
 Apply one multiplier to set XP, scaled by the level of the skill receiving it:
 
@@ -406,16 +418,52 @@ favours your strongest skills. It cannot run away, because cost grows about
 (1.5x for any muscle group more than 10 levels below your lifting average)
 pushes the other way. Watch it rather than pre-emptively correcting it.
 
-### PROPOSED: lamps must scale with the level, not the session
+### Lamp grades
 
-Lamps currently pay a multiple of the session that dropped them. At level 94 a
-session is 10,000 XP and a level costs 826,944, so a lamp is **1.2% of a
-level** — confetti, exactly when it is most needed. RuneScape has the same
-problem with fixed-XP quest rewards and it is not a good property to inherit.
+**Binding.** The percentages remain open to calibration; the mechanism does not.
 
-Lamps should pay a fraction of the *next level's* requirement in the skill they
-are spent on, so they stay meaningful for life. The fraction per lamp type, and
-whether an echo lamp keeps any tie to the session that dropped it, are open.
+Lamps originally paid a multiple of the session that dropped them. That breaks
+exactly where it is most needed: at level 94 a session is about 19,500 XP and a
+level costs 826,944, so a session-sized lamp is **2% of a level** — confetti.
+RuneScape has the same problem with fixed-XP quest rewards and it is not a
+property worth inheriting.
+
+A lamp pays the greater of two amounts, in the skill it is spent on:
+
+```text
+lampXP = max( grade × nextLevelCost , gradeMultiplier × sessionXP )
+```
+
+This is the same device the cardio section already uses to reconcile the MEP and
+MET-minute paths, and for the same reason: neither measure is right across the
+whole range.
+
+The percentage path only overtakes the session path at about **level 79**. Below
+that, levels are cheap and a percentage of one is negligible, so a low-level
+lamp keeps paying what it always did. Above it, the percentage takes over and the
+lamp stays meaningful for life.
+
+| Grade | % of next level | Rarity | Sessions saved at 94 | at 98 |
+|---|---:|---|---:|---:|
+| Lesser | 2% | common | 0.8 | 1.2 |
+| Standard | 5% | uncommon | 2.1 | 3.1 |
+| Greater | 10% | rare | 4.2 | 6.2 |
+| Radiant | 25% | ultra rare | 10.6 | 15.4 |
+
+The top grade is deliberately above the 10% ceiling first considered. At 10% a
+lamp saves four sessions at level 94, which is pleasant but forgettable. At 25%
+it is nearly three weeks of training arriving at once, which is an event — and an
+event is what an ultra-rare drop should be.
+
+**Hoarding is allowed and expected.** Lamps do not expire and are not capped,
+per the freedom-to-combine principle below, so four Radiant lamps saved and spent
+together are a free level. That took four ultra-rare drops to assemble and the
+app has no opinion about it.
+
+**The skill is the player's choice**, as with the existing focused lamp. Spending
+a lamp on a high-level skill is worth more than spending it on a low one, which
+makes the choice a real one. The neglect bonus pushes the other way, and neither
+is the app telling anyone what to train.
 
 ### PROPOSED: charged XP items are the late-game carrot
 
@@ -550,10 +598,11 @@ Pets have no mechanical effect at all: they sit on the skill tile and on the wat
 
 **Lamps** (uncommon). All lamps pay out in XP based on the session that dropped them, so the reward is set by the work you actually did — an easy session yields a small lamp, a hard one a large lamp. There is no separate size tier; the session is the size.
 
-> **Superseded above.** Session-sized lamps decay into confetti at high level —
-> at 94 a lamp is 1.2% of a level. See *PROPOSED: lamps must scale with the
-> level, not the session* in Rewards. The values in the table below are the
-> original design and are kept for reference until that proposal is decided.
+> **Superseded by *Lamp grades* in Rewards, which is binding.** Session-sized
+> lamps decay into confetti at high level — at 94 a lamp is 2% of a level. A
+> lamp now pays `max(grade × nextLevelCost, gradeMultiplier × sessionXP)`, so the
+> session-scaled values below still describe the low-level case and are correct
+> below about level 79. Above it the grade percentage takes over.
 
 Several distinct lamp types, each with a different pull:
 
