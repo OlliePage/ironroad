@@ -309,23 +309,130 @@ Example Easy: log a swim, a row and a paddle. Example Elite: row 2k under 7:30.
 
 ### Rewards
 
-Cosmetic only. Tile frames, log completion percentages, a skill-grid border at 100% of a diary. No permanent XP multipliers — they compound, and they'd wreck a calibration you haven't done yet.
+Cosmetic rewards — tile frames, log completion percentages, a skill-grid border
+at 100% of a diary — remain the default and the majority.
 
-> **Amended.** This line is no longer wholly true and the exception is
-> deliberate. The Ironbound Barbell, the first equipment item, grants **+5%
-> Chest XP** on barbell chest exercises while equipped. That is a permanent
-> multiplier, it is shipped, and it is applied to the immutable per-set trace
-> before the Energy multiplier so every total still reconciles.
->
-> The prohibition's reasoning still holds — multipliers compound and calibration
-> has not been done — so the rule going forward is that equipment XP boosts stay
-> small, single-skill and few, and every new one is a deliberate decision rather
-> than a category that has been opened.
->
-> `docs/product/2026-09-02-world-map-and-journey-progression.md` proposes
-> separating this into three formally distinct stats — appearance, boss damage
-> and XP boost — so that an item can be desirable without touching the XP
-> ledger at all. If that lands, this exception stops growing.
+> **The blanket ban on XP multipliers is withdrawn.** It read "No permanent XP
+> multipliers — they compound, and they'd wreck a calibration you haven't done
+> yet." The compounding concern is still real and is handled below, but the rule
+> as written left the late game unplayable.
+
+### The late-game wall
+
+The RuneScape curve is exponential by design, and that property is worth
+keeping — level 92 being halfway to 99 in XP terms is what makes the late game
+an achievement. But RuneScape solves its own curve with something Ironroad does
+not have.
+
+Session XP here is **intensity-relative**: `I = weight / e1RM_best` stays
+roughly constant as you get stronger, and the MyZone bands are percentages of
+your own max heart rate. A hard session pays about 10,000 XP at level 40 and
+about 10,000 XP at level 90. Session XP is scale-free for life.
+
+In RuneScape it is not. Normal logs are 25 XP, yews 175, magic logs 250 — a
+**tenfold throughput increase** unlocked by levelling. That, not multipliers, is
+how the curve is beaten. RS3's skilling outfits add roughly 5% on top and are
+garnish.
+
+Without an equivalent, the arithmetic is this, at a realistic 10,000 XP per
+session and four sessions a week:
+
+| Level | XP to next | Sessions | Elapsed |
+|---:|---:|---:|---|
+| 50 | 10,612 | 1 | days |
+| 70 | 76,818 | 8 | 2 weeks |
+| 90 | 556,499 | 56 | 14 weeks |
+| 94 | 826,944 | 83 | **21 weeks** |
+| 98 | 1,228,825 | 123 | **31 weeks** |
+
+94 to 99 is **509 sessions, two and a half years**. A single level costing five
+months is not an achievement, it is a dead number.
+
+A flat multiplier does not fix this, and it is worth being precise about why. A
+constant factor shifts an exponential sideways without changing its shape:
+
+```text
+94 -> 99, unbuffed        509 sessions   2.4 years
+          +10%            463 sessions   2.2 years   (saves 0.2 years)
+          +50%            339 sessions   1.6 years
+          one year needs  2.4x
+```
+
+A +10% item saves six weeks out of two and a half years. Copying RS3's garnish
+without RuneScape's mechanism buys nothing.
+
+### PROPOSED: level-scaled set XP
+
+**Not binding. This changes a load-bearing formula and has not been calibrated
+against real training data.** Implement it only after an explicit decision.
+
+Apply one multiplier to set XP, scaled by the level of the skill receiving it:
+
+```text
+P     = 1 + (skillLevel / 99)
+setXP = reps × 100 × I^2.5 × P
+```
+
+`P` is 1.0 at level 1 and 2.0 at level 99. It is evaluated at ingest against the
+level at that moment and written once, so XP remains appended and never
+recomputed.
+
+What that produces:
+
+| | Unbuffed | With `P` |
+|---|---:|---:|
+| 70 → 71 | 8 sessions | 4 sessions |
+| 94 → 95 | 83 sessions (21 wk) | 42 sessions (11 wk) |
+| 94 → 99 | 509 sessions (2.4 yr) | 258 sessions (1.2 yr) |
+| 1 → 99 | 1,303 sessions (6.3 yr) | 691 sessions (3.3 yr) |
+
+A maxed skill becomes a three-year project rather than a six-year one, and the
+curve keeps its shape — 92 is still halfway, and the late game is still the
+hardest part of it.
+
+**Why level rather than lift progress.** An earlier version of this proposal
+scaled on `currentPeak / firstPeak` for each exercise, on the reasoning that a
+140 kg bench is genuinely more work than a 60 kg one and the intensity-relative
+formula discards that. It is more physiologically honest and it was rejected
+anyway, for two reasons. It rewards starting weak — someone going 20 kg to
+100 kg gets 5x while someone going 80 kg to 140 kg gets 1.75x, so it penalises
+arriving already strong. And the baseline is fragile: one light exploratory
+session at the beginning inflates the multiplier permanently. Level is
+accumulated progress with the gaming removed.
+
+**Known side effect.** A higher-level skill earns XP faster, which mildly
+favours your strongest skills. It cannot run away, because cost grows about
+10.4% per level while reward grows about 1%, and the existing neglect bonus
+(1.5x for any muscle group more than 10 levels below your lifting average)
+pushes the other way. Watch it rather than pre-emptively correcting it.
+
+### PROPOSED: lamps must scale with the level, not the session
+
+Lamps currently pay a multiple of the session that dropped them. At level 94 a
+session is 10,000 XP and a level costs 826,944, so a lamp is **1.2% of a
+level** — confetti, exactly when it is most needed. RuneScape has the same
+problem with fixed-XP quest rewards and it is not a good property to inherit.
+
+Lamps should pay a fraction of the *next level's* requirement in the skill they
+are spent on, so they stay meaningful for life. The fraction per lamp type, and
+whether an echo lamp keeps any tie to the session that dropped it, are open.
+
+### Equipment multipliers stay garnish
+
+Equipment may carry a permanent XP boost. The shipped Ironbound Barbell grants
+**+5% Chest XP** on barbell chest exercises while equipped, applied to the
+immutable per-set trace before the Energy multiplier, so every total still
+reconciles.
+
+The original compounding concern survives as a bound rather than a ban: these
+stay **small, single-skill, and few**. They are flavour on a system that solves
+the curve elsewhere, and each new one is a deliberate decision rather than a
+category that has been opened.
+
+`docs/product/2026-09-02-world-map-and-journey-progression.md` proposes
+separating equipment into three formally distinct stats — appearance, boss
+damage and XP boost — so an item can be desirable without touching the XP
+ledger at all. That remains the preferred direction for making gear matter.
 
 No consecutive-day streaks. A streak mechanic is an anti-rest-day mechanic, and it contradicts the decay design, which already handles "keep showing up" properly.
 
@@ -387,6 +494,11 @@ Use *peak* XP for the skill, not current, so atrophy never rolls back your progr
 Pets have no mechanical effect at all: they sit on the skill tile and on the watch complication. All fifteen requires maxing every skill, which is a genuine lifetime achievement rather than a lottery.
 
 **Lamps** (uncommon). All lamps pay out in XP based on the session that dropped them, so the reward is set by the work you actually did — an easy session yields a small lamp, a hard one a large lamp. There is no separate size tier; the session is the size.
+
+> **Superseded above.** Session-sized lamps decay into confetti at high level —
+> at 94 a lamp is 1.2% of a level. See *PROPOSED: lamps must scale with the
+> level, not the session* in Rewards. The values in the table below are the
+> original design and are kept for reference until that proposal is decided.
 
 Several distinct lamp types, each with a different pull:
 
