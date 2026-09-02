@@ -248,9 +248,13 @@ all scoring effects must be authoritative and idempotent on the server before
 these views render them as active.
 
 The Watch home screen uses the requested circular/ring menu for Inventory,
-Quests, Skills and Adventure Log. Both Adventure Logs drill from workout to
-exercise to set to the exact skill XP captured during ingest; the current
-production workout predates that trace and therefore remains summary-only.
+Quests, Skills and Adventure Log. The newly supplied
+`design/research/watch-interface.png` is the primary visual reference for that
+menu's eventual avatar-and-total-level centre, notification badges and compact
+status strip; it is concept art rather than a claim that those progression
+systems are implemented. Both Adventure Logs drill from workout to exercise to
+set to the exact skill XP captured during ingest; the current production
+workout predates that trace and therefore remains summary-only.
 
 **Settings is intentionally escapable.** It edits a local draft, offers Cancel,
 allows swipe dismissal, and applies Done only after HTTPS/key validation and a
