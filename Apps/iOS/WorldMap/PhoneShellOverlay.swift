@@ -193,7 +193,10 @@ struct PhoneShellOverlay<Content: View>: View {
         }
         .offset(y: panelOffset(panelHeight: panelHeight))
         .gesture(dismissDrag(panelHeight: panelHeight))
-        .accessibilityIdentifier("phone.shell.overlay")
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier(
+            isPresented ? "phone.shell.overlay" : "phone.shell.overlay.hidden"
+        )
         .accessibilityAction(named: "Return to map", onDismiss)
     }
 

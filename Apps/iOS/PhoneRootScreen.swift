@@ -81,6 +81,7 @@ struct PhoneRootScreen: View {
                                         viewportHeight: wellProxy.size.height
                                     )
                                 )
+                                .accessibilityHidden(!shell.mapIsVisible)
 
                                 PhoneShellOverlay(
                                     coverage: shell.coverage,
@@ -332,11 +333,7 @@ private struct PhoneFrameNavigationBar: View {
                 .accessibilityLabel(item.title)
                 .accessibilityValue(selected == item ? "Selected" : "")
                 .accessibilityAddTraits(selected == item ? .isSelected : [])
-                .accessibilityHint(
-                    selected == item
-                        ? "Returns to the map"
-                        : "Opens \(item.title) over the map"
-                )
+                .accessibilityHint(accessibilityHint(for: item))
                 .accessibilityIdentifier("phone.navigation.\(item.accessibilityIDComponent)")
             }
 
@@ -391,6 +388,13 @@ private struct PhoneFrameNavigationBar: View {
             Rectangle()
                 .stroke(IronroadStyle.phoneBevelDark, lineWidth: 2)
         }
+    }
+
+    private func accessibilityHint(for item: ShellDestination) -> String {
+        if item == .map || selected == item {
+            return "Returns to the map"
+        }
+        return "Opens \(item.title) over the map"
     }
 }
 
@@ -511,5 +515,8 @@ private struct PhoneLockedDestinationScreen: View {
             .padding(24)
         }
         .accessibilityElement(children: .combine)
+        .accessibilityIdentifier(
+            "phone.\(destination.accessibilityIDComponent).screen"
+        )
     }
 }
