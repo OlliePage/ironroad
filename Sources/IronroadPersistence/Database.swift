@@ -1,4 +1,5 @@
 import Foundation
+import IronroadCore
 import IronroadServer
 import GRDB
 
@@ -488,6 +489,114 @@ public struct IronroadDatabase: Sendable {
             try db.execute(sql: """
                 CREATE UNIQUE INDEX idx_equipment_one_item_per_equipped_slot
                 ON equipment_drop (slot)
+                WHERE equipped_at IS NOT NULL
+                """)
+        }
+
+        // Ironroad serves one person, but every row should know whose it is so
+        // that adding accounts later is a change to who supplies the identity
+        // rather than a rewrite of every query.
+        //
+        // `exercise_template` is deliberately excluded: it caches Hevy's global
+        // template library, which is shared and should stay that way.
+        //
+        // Deferred foreign-key checks because two tables are rebuilt rather
+        // than altered; GRDB runs `foreign_key_check` at the end of the
+        // migration, so a rebuild that orphaned a reference still fails.
+        migrator.registerMigration(
+            "v9-user-scoping",
+            foreignKeyChecks: .deferred
+        ) { db in
+            let owner = UserID.owner.rawValue
+
+            // Tables keyed on a Hevy workout identifier. Those identifiers are
+            // globally unique, so the primary key stays correct for more than
+            // one user and the column only has to exist for query scoping.
+            //
+            // SQLite requires a DEFAULT on a NOT NULL column added by ALTER,
+            // and that default is also what backfills existing rows. The store
+            // layer always passes `user_id` explicitly; the default is a
+            // migration device, not a fallback anything should rely on.
+            for table in [
+                "ingest", "xp_award", "workout_log", "workout_exercise",
+                "workout_set", "workout_set_xp",
+                "recovery_energy_workout_debit", "recovery_energy_xp_outcome"
+            ] {
+                try db.execute(sql: """
+                    ALTER TABLE \(table)
+                    ADD COLUMN user_id TEXT NOT NULL DEFAULT '\(owner)'
+                    """)
+            }
+
+            // Award uniqueness must become per-user, or two people cannot both
+            // hold an award for the same workout and skill.
+            try db.execute(sql: """
+                ALTER TABLE xp_event
+                ADD COLUMN user_id TEXT NOT NULL DEFAULT '\(owner)'
+                """)
+            try db.execute(sql: "DROP INDEX idx_xp_event_unique")
+            try db.execute(sql: """
+                CREATE UNIQUE INDEX idx_xp_event_unique
+                ON xp_event (user_id, workout_id, skill, kind)
+                """)
+
+            // The two tables keyed on a *catalogue* identifier rather than a
+            // workout identifier. Their primary keys are wrong for more than
+            // one user — two people both have a best bench, and both may earn
+            // the same item — and SQLite cannot widen a primary key, so both
+            // are rebuilt following the pattern v6 uses above.
+            try db.execute(sql: """
+                CREATE TABLE rolling_best_v9 (
+                    user_id TEXT NOT NULL,
+                    exercise_id TEXT NOT NULL,
+                    peak DOUBLE NOT NULL,
+                    reference_value DOUBLE NOT NULL,
+                    last_observation DOUBLE NOT NULL,
+                    PRIMARY KEY (user_id, exercise_id)
+                )
+                """)
+            try db.execute(sql: """
+                INSERT INTO rolling_best_v9
+                    (user_id, exercise_id, peak, reference_value, last_observation)
+                SELECT '\(owner)', exercise_id, peak, reference_value, last_observation
+                FROM rolling_best
+                """)
+            try db.execute(sql: "DROP TABLE rolling_best")
+            try db.execute(sql: "ALTER TABLE rolling_best_v9 RENAME TO rolling_best")
+
+            try db.execute(sql: """
+                CREATE TABLE equipment_drop_v9 (
+                    user_id TEXT NOT NULL,
+                    item_id TEXT NOT NULL,
+                    slot TEXT NOT NULL,
+                    source_workout_id TEXT NOT NULL UNIQUE,
+                    base_workout_xp DOUBLE NOT NULL CHECK (base_workout_xp > 0),
+                    roll DOUBLE NOT NULL CHECK (roll >= 0 AND roll < 1),
+                    chance DOUBLE NOT NULL CHECK (chance > 0 AND chance <= 1),
+                    acquired_at DOUBLE NOT NULL,
+                    equipped_at DOUBLE,
+                    PRIMARY KEY (user_id, item_id),
+                    FOREIGN KEY (source_workout_id)
+                        REFERENCES workout_log (workout_id)
+                        ON UPDATE RESTRICT ON DELETE RESTRICT
+                )
+                """)
+            try db.execute(sql: """
+                INSERT INTO equipment_drop_v9
+                    (user_id, item_id, slot, source_workout_id, base_workout_xp,
+                     roll, chance, acquired_at, equipped_at)
+                SELECT '\(owner)', item_id, slot, source_workout_id, base_workout_xp,
+                       roll, chance, acquired_at, equipped_at
+                FROM equipment_drop
+                """)
+            try db.execute(sql: "DROP TABLE equipment_drop")
+            try db.execute(sql: "ALTER TABLE equipment_drop_v9 RENAME TO equipment_drop")
+
+            // One equipped item per slot, per user. Without the user column
+            // one person equipping a weapon would block everyone else.
+            try db.execute(sql: """
+                CREATE UNIQUE INDEX idx_equipment_one_item_per_equipped_slot
+                ON equipment_drop (user_id, slot)
                 WHERE equipped_at IS NOT NULL
                 """)
         }
