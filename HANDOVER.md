@@ -30,47 +30,70 @@ looking for newer versions.
 
 ---
 
-## The MVP plan
+## The MVP workstreams
 
-Two task-by-task implementation plans exist and should be followed in order.
-Both are written for an executor with no prior context: exact files, exact
-code, test-first steps, and a commit per task.
+Two task-by-task implementation plans exist. Both workstreams are committed:
+the server/scoring foundation is `b11cc38` and the live iPhone/Watch read path
+and design surface is `e163c3d`. The server is deployed; keep the plans as the
+acceptance trail and use the remaining setup notes below for external steps.
 
 1. `docs/superpowers/plans/2026-09-01-mvp-server-ingest.md` — Hevy webhook
-   through to persisted XP, plus the levels endpoint the app reads. Ten tasks,
-   ending in a Fly deployment scored against a real workout.
+   through to persisted XP, plus the levels endpoint the app reads. Ten tasks.
 2. `docs/superpowers/plans/2026-09-01-mvp-app-read-path.md` — the phone and
-   watch grids showing real levels. Five tasks. Depends on the first being
-   deployed.
+   watch grids showing real levels. Five tasks.
 
-Use `superpowers:subagent-driven-development` or `superpowers:executing-plans`
-to work through them.
-
-**Start with Task 0 of the server plan.** It runs a script against the real
-Hevy account to establish the exercise `type` strings the bodyweight mapping
-depends on. Those strings have never been checked against real data, and
-guessing them wrongly would mis-score every pull-up — permanently, since XP is
-append-only.
+Task 0 was run against the real account. Its exact exercise-type counts and API
+shape findings are recorded below and pinned in tests.
 
 Everything outside those two plans — decay, drops, lamps, pets, quests,
 diaries, the collection log, HealthKit-fed cardio, notifications, widgets —
 is deliberately out of MVP scope and still described below.
 
+Notifications now have an approved design and a dispatchable Phase 1 plan:
+
+- `docs/superpowers/plans/2026-09-02-live-workout-outcomes-design.md`
+- `docs/superpowers/plans/2026-09-02-live-workout-notifications.md`
+
+They are plans, not shipped notification code. Phase 1 starts from `e163c3d`
+and covers Hevy outcome → atomic SQLite outbox → APNs → native iPhone/Watch
+XP and level-up presentation. Every Phase 1 outcome has `reward: null`; loot,
+pets and equipment effects are Phase 2, and HealthKit observation/submission is
+Phase 3. XcodeGen must be available before the plan changes project structure.
+
 ---
 
 ## Repo state
 
-**177 tests passing.** `swift build && swift test` from the root.
+**317 tests passing across 48 suites.** `swift build && swift test` from the root.
+
+The canonical GitHub remote is the private repository
+`git@github.com:OlliePage/fitscape.git`. The local primary branch is named
+`master` (there is no separate `main`) and tracks `origin/master` after the
+2026-09-02 consolidation.
 
 | Target | Status |
 |---|---|
-| `FitnessXPCore` | `Skill` (15, fixed grid order), `LevelCurve`, `LiftingXP`, `CardioXP`. Shared server + app, no dependencies. |
-| `HevyKit` | Models, `HevyError`, `HevyClient`, `MuscleGroupAttribution`, `SetKindMapping`. Server only — the server holds the API key so it never reaches the device. |
-| `FitnessXPServer` | Full webhook receiver: `WebhookPayload`, `IngestLedger`, `WebhookAuthenticator`, `WebhookIngestService`, `WebhookRouter`, `RawBodyArchive`, `BackgroundRunner`, `ServerConfiguration`. |
-| `fitness-xp-server` | The deployable executable. Thin: reads the environment, starts the receiver. |
-| `Apps/` | iPhone + watch skill grid, design applied, `PixelIcon` glyphs for all 15 skills. Previews only — no real data yet. |
+| `FitnessXPCore` | `Skill` (15, fixed grid order), `LevelCurve`, `LiftingXP`, `CardioXP`, and shared skill/workout wire payloads. Shared server + app, no dependencies. |
+| `HevyKit` | Models, client, live exercise-type mapping, muscle attribution and the fail-closed workout adapter. Server only — the server holds the Hevy key. |
+| `FitnessXPServer` | Authenticated webhook ingest, durable recovery, scoring processor, store protocols, `/skills`, `/workouts`, archive and validated configuration. |
+| `FitnessXPPersistence` | GRDB-backed SQLite ingest ledger, atomic XP + rolling-best + workout-trace store, and expiring exercise-template cache. |
+| `fitness-xp-server` | Thin deployable executable that wires the complete production path. |
+| `Apps/` | Live iPhone + Watch skills/home/log surfaces, full workout drill-down, settings, HTTPS client, URL-scoped cache, device-only Keychain and WatchConnectivity transfer. |
 
-Both app targets build clean (0 errors, 0 warnings) for iOS and watchOS Simulator.
+Both generic app-target builds succeed for iOS and watchOS Simulator. Xcode may
+emit a benign AppIntents metadata message because the targets do not use
+AppIntents; do not report that as an application compile failure.
+
+The production server is live at `https://fitness-xp.fly.dev` as Fly app
+`fitness-xp` in `lhr`. It is configured as one always-on `shared-cpu-1x` 256 MB
+machine (`auto_stop_machines = "off"`, `min_machines_running = 1`) with an
+encrypted 1 GB `fitness_xp_data` volume mounted at `/data`. A live check on
+2026-09-02 returned `/health` 200, unauthenticated `/skills` 401, and an
+authorised fifteen-skill payload at `totalLevel: 96`. `/workouts` currently has
+one pre-history-migration, honestly summary-only row. A real Hevy workout ID
+posted to the production webhook returned 200 and moved `totalLevel` from 15 to
+**96**; automatic delivery from Hevy's developer webhook is not proven until
+the outstanding manual subscription step below is completed.
 
 **`LevelCurve` is verified** against all ten rows of the spec's cumulative XP
 table, exactly. Level 92 lands at 0.49999 of the way to 99, so the halfway
@@ -82,31 +105,28 @@ paths and the awarded figure for all four sessions, plus the derived claims
 
 ### The webhook receiver, in one paragraph
 
-`WebhookIngestService` authenticates first, then parses, then claims, then
-acknowledges, then works. Each step is where it is because append-only XP gives
-no second chance: authenticating first keeps an unauthenticated caller away from
-the parser, ledger and archive; claiming *before* the 200 closes the window
-where a Hevy retry arriving mid-work would score twice. Measured acknowledgement
-latency is 0.8 ms against Hevy's 5 s budget. Verified end to end against the
-real binary, including a genuine 401 from Hevy on a bad key.
+The app never pulls workouts from Hevy. Hevy sends a workout ID to the server's
+webhook, the server fetches the workout details from Hevy, and the app reads only
+the scored result from `/skills` and the authenticated `/workouts` read path.
+`WebhookIngestService` authenticates first,
+then parses, then claims, then acknowledges, then works. Each step is where it is
+because append-only XP gives no second chance: authenticating first keeps an
+unauthenticated caller away from the parser, ledger and archive; claiming
+*before* the 200 closes the window where a Hevy retry arriving mid-work would
+score twice. Measured acknowledgement latency is 0.8 ms against Hevy's 5 s
+budget. Verified end to end against the real binary, including a genuine 401
+from Hevy on a bad key.
 
-### Not yet built
+### Still outside MVP
 
-1. **The Hevy → `LiftingXP` adapter.** `WorkoutProcessor` is a protocol with the
-   seam already in place; the production conformance currently fetches the
-   workout and logs it. Turning a `HevyWorkout` into `[LiftingXP.Exercise]`
-   needs exercise-template attribution and per-exercise rolling e1RM state.
-   **No longer blocked** — the store and bodyweight decisions are settled below,
-   and this is Tasks 1–2 and 8 of the server plan.
-2. **Decay** — per-skill grace periods and half-lives, evaluated nightly. Fully
+1. **Decay** — per-skill grace periods and half-lives, evaluated nightly. Fully
    specified; unblocked.
-3. **Muscle memory, comeback/neglect bonuses, bonus weekends** — the last needs
+2. **Muscle memory, comeback/neglect bonuses, bonus weekends** — the last needs
    the multiplier-stacking answer.
-4. **HealthKit reads** — cardio, mindfulness, flexibility. The maths is done and
+3. **HealthKit reads** — cardio, mindfulness, flexibility. The maths is done and
    tested; this is the adapter that feeds it.
-5. **Persistence and real data in the app.** The grid is previews only.
-6. Bag, collection log, pets, quests, diaries → widgets and complication last.
-7. **Daily step XP.** Deliberately skipped: the spec marks it optional and gives
+4. Bag, collection log, pets, quests, diaries → widgets and complication last.
+5. **Daily step XP.** Deliberately skipped: the spec marks it optional and gives
    no steps-to-energy conversion, so implementing it means inventing the one
    number that decides whether it stays inside its 2,000 XP/day cap.
 
@@ -200,10 +220,68 @@ The UI now draws all fifteen tiles, so design and code agree. Unattributable
 groups are surfaced per-ingest via `Attribution.unmapped` rather than dropped
 silently, so the decision can be revisited on evidence.
 
+The iPhone and Watch grids share the supplied artwork in
+`Apps/Shared/SkillAssets.xcassets`; `Apps/Shared/SkillAssets.md` records the
+one-to-one source mapping and `scripts/extract-skill-logos.swift` regenerates
+the transparent, label-free assets. The screenshot composite at
+`design/SKILL LOGOS/Screenshot 2026-09-01 at 22.39.30.png` is the cell-lattice
+reference, not the authority for the three later revised concepts: Forearms is
+the fist/forearm, Endurance the winged shoe and Conditioning the ECG heart.
+
+The iPhone navigation is a game frame rather than a conventional bottom tab
+bar. Skills, Quests, Inventory and Equipment form the upper rail; Home,
+Adventure Log and Settings form the lower rail; continuous stone pillars bound
+the active destination. Seven full-colour navigation illustrations derived
+from `design/research/navigation_bar.png` are named `NavSkills`, `NavQuests`,
+`NavInventory`, `NavEquipment`, `NavHome`, `NavLog` and `NavSettings` in the
+shared asset catalogue. The larger native buttons keep text visible, use the
+labels `EQUIPMENT` and `SETTINGS`, and put connection state in a small status
+dot rather than replacing the Settings label.
+
+The iPhone Home screen shows Total/Fitness level, recent skill progress and the
+latest workout. The Skills footer is a live Adventurer card and links directly
+to Worn Equipment. The neutral avatar is implemented as a permanent base plus
+future transparent equipment and pet layers. Inventory's 28 slots and Worn
+Equipment's 11 sockets are intentionally empty: no item, pet, XP-efficiency or
+luck state should be invented client-side. When drops are built, their roll and
+all scoring effects must be authoritative and idempotent on the server before
+these views render them as active.
+
+The Watch home screen uses the requested circular/ring menu for Inventory,
+Quests, Skills and Adventure Log. Both Adventure Logs drill from workout to
+exercise to set to the exact skill XP captured during ingest; the current
+production workout predates that trace and therefore remains summary-only.
+
+**Settings is intentionally escapable.** It edits a local draft, offers Cancel,
+allows swipe dismissal, and applies Done only after HTTPS/key validation and a
+successful secure save. An unchanged key is a successful no-op rather than a
+new Keychain write. The earlier trapped sheet came from installing a
+`CODE_SIGNING_ALLOWED=NO` verification build: iOS correctly denied that unsigned
+artifact Keychain access. A normally signed Simulator build has been manually
+proved through save, dismissal, process termination and live-data relaunch.
+There is no app unit-test target for this behaviour yet; never use an unsigned
+compile-gate artifact as the runnable Keychain demo.
+
 **Secondary muscle groups pay 33% each, not 33% shared.** A bench press tagged
 triceps + shoulders pays 100% + 33% + 33% = 166% of the set's XP. The exposure:
 the rate depends on how many secondaries Hevy tags, which is outside our control.
 Both shares are tunable via `MuscleGroupAttribution.Constants`.
+
+**Workout drill-down is the immutable ingest trace, never a reconstruction.**
+`LiftingXP.calculate` emits each set's per-skill result in the same pass as the
+workout award, preserving the rolling-best denominator, warm-up cap and failure
+multiplier exactly. SQLite migration `v2-workout-history` adds normalised
+workout, exercise-occurrence, set and set-XP tables; production commits those
+rows in the same transaction as `xp_event` and rolling bests. Repeated uses of
+one template remain separate display occurrences while sharing the correct
+template-keyed rolling best. The read-key-protected `GET /workouts` and
+`GET /workouts/{id}` routes never return raw Hevy responses or credentials.
+
+The migration is additive. Awards ingested before it have trustworthy workout
+and per-skill totals but no trustworthy historical set split. They return
+`detailsAvailable: false`, no invented exercises, and a clear summary-only
+message. Exact drill-down begins with the next successfully scored webhook; do
+not backfill it by re-scoring append-only history.
 
 **Unrecognised set types become marked, unscored rows.** Hevy's response schema
 declares no enum, so a new label can arrive at any time. It scores nothing, stays
@@ -226,15 +304,18 @@ public endpoint; a denylist fails open the moment a header is renamed.
 
 ---
 
-## Known gaps
+## Operational resilience and known gaps
 
-**In-flight ingest does not survive a crash.** The receiver acknowledges, then
-works. Shutdown is handled — `DetachedBackgroundRunner.drain()` means a deploy
-waits for in-flight work — but a hard crash loses it, and the ledger's
-stale-claim recovery cannot help because Hevy has already had its 200 and will
-not re-deliver. Closing this properly needs a durable queue, which is the same
-decision as the canonical store. The `/v1/workout-events` reconciliation pass the
-spec mentions would also cover it.
+**Acknowledged ingest retries without waiting for a restart.** Failed and
+in-flight workout IDs live in SQLite. Every five minutes a Hummingbird-managed
+service atomically moves only `failed` rows back to `inFlight` and schedules
+them oldest-first. It never uses age to take an in-flight row from a live
+worker. Before the HTTP listener opens, the separate startup path can safely
+force-reclaim both failed and in-flight rows because the previous process is
+known to be gone. If the XP transaction landed just before a crash, its
+duplicate award marker repairs the ledger to completed instead of appending
+again. The retry service stops before the background runner drains on graceful
+shutdown, so no producer can enqueue work behind the drain.
 
 **No reconciliation pass yet.** Workouts edited after completion may not re-fire
 the webhook, leaving the original figure standing.
@@ -249,7 +330,9 @@ These cost real time to establish. Don't rediscover them.
 - **Weight is always kilograms.** There is no units field anywhere in the API.
 - `reps`, `distance_meters`, `duration_seconds` are **integers in requests but
   numbers in responses**. Read models use `Double`.
-- **`superset_id` on write, `supersets_id` on read.** Same concept, different key.
+- **`superset_id` is the real response key.** Confirmed against the live account.
+  `HevyExercise` also accepts the older plural `supersets_id` spelling so saved
+  fixtures and legacy payloads keep decoding, but new encoding uses the singular.
 - **`muscle_group` / `other_muscles` on write**, `primary_muscle_group` /
   `secondary_muscle_groups` on read.
 - `primary_muscle_group` is a bare **string**, `secondary_muscle_groups` a
@@ -257,8 +340,20 @@ These cost real time to establish. Don't rediscover them.
   them as a closed enum.
 - Response `type` fields declare **no enum**. A closed Swift enum crashes the
   moment Hevy ships a new set type — hence the lenient `unknown(String)` cases.
-- **Almost nothing is marked required.** Every model field is optional. A workout
-  that fails to decode is silently lost training history.
+- Exercise-template types were checked against the live account on 2026-09-01:
+  `weight_reps` (292), `reps_only` (112), `duration` (24),
+  `distance_duration` (14), `bodyweight_weighted` (10),
+  `short_distance_weight` (5), `bodyweight_assisted` (5),
+  `steps_duration` (1), and `floors_duration` (1). The tempting reversed names
+  `weighted_bodyweight` and `assisted_bodyweight` are not real values and remain
+  unrecognised rather than being guessed.
+- The account has **13 custom templates**: eight `reps_only` and five
+  `weight_reps`. The adapter reports and skips them because the scoring contract
+  deliberately covers Hevy's standard library only.
+- **Almost nothing is marked required by Hevy's schema.** Wire fields remain
+  optional for forward-compatible decoding, but the scoring boundary rejects a
+  missing/mismatched ID, absent exercises, or invalid timestamps before any
+  append-only XP is committed.
 - `exercise_templates` allows **pageSize 100**; every other list endpoint caps at
   10.
 - **Webhook payload is `{"workoutId": "..."}`** at top level. Confirmed from the
@@ -281,9 +376,18 @@ These cost real time to establish. Don't rediscover them.
 ```sh
 swift build
 swift test
+xcodebuild -project FitnessXP.xcodeproj -scheme FitnessXP \
+  -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
+xcodebuild -project FitnessXP.xcodeproj -scheme FitnessXPWatch \
+  -destination 'generic/platform=watchOS Simulator' CODE_SIGNING_ALLOWED=NO build
 ```
 
-Swift 6.0 or later, with Xcode installed. `./scripts/test.sh` is a fallback for
+Current baseline: 317 tests in 48 suites, plus both generic simulator builds.
+`CODE_SIGNING_ALLOWED=NO` is a compile gate only. Install a normally signed
+Simulator/device build whenever testing Keychain, WatchConnectivity or future
+push entitlements.
+
+Swift 6.1 or later, with Xcode installed. `./scripts/test.sh` is a fallback for
 machines with only the Command Line Tools, where swift-testing ships incomplete
 (`_Testing_Foundation.framework` has a binary but no `.swiftmodule`) and every
 test file fails with `no such module '_Testing_Foundation'`. It detects that
@@ -296,28 +400,46 @@ default: `xcodebuild -downloadPlatform iOS`.
 Running the receiver:
 
 ```sh
-HEVY_API_KEY=…  HEVY_WEBHOOK_SECRET='Bearer …'  swift run fitness-xp-server
+HEVY_API_KEY=… \
+HEVY_WEBHOOK_SECRET='Bearer …' \
+BODY_MASS_KG=… \
+READ_API_KEY=… \
+swift run fitness-xp-server
 ```
 
-Both are required and it refuses to boot without them. The shared secret must be
-at least 32 characters; `ALLOW_WEAK_WEBHOOK_SECRET=1` overrides that locally. See
+All four are required and the server refuses to boot without them. The webhook
+secret and read key must be distinct strong values of at least 32 characters;
+`ALLOW_WEAK_WEBHOOK_SECRET=1` overrides only the webhook check locally. See
 README for the full variable table.
 
 ---
 
-## Outstanding, on Ollie's side
+## Production and remaining setup
 
-- **Revoke the exposed API key.** It was pasted into a previous chat and into a
-  screenshot. Generate a fresh one; it belongs in an env var and a Fly secret,
-  never the repo. `.gitignore` already blocks `.env` and `*.p8`.
-- **Run `./scripts/verify-hevy.sh`** (needs `HEVY_API_KEY` exported, and `jq`).
-  It checks the models' assumptions against real data without printing the key.
-  Four things in the output would change code: which muscle groups actually get
-  hit, how many secondaries a typical exercise carries, whether any custom
-  exercises exist, and whether reps are ever fractional. Task 0 of the server
-  plan covers the exercise-type half of this and must be run before any scoring
-  code is written.
-- **Set `BODY_MASS_KG`** when deploying. Bodyweight exercises are scored against
-  it, and a wrong value mis-scores every pull-up permanently.
-- **Nothing else blocks the MVP.** The remaining open questions above all sit
-  outside its scope.
+- **The supplied Hevy API key is intentionally stored in local `.env`.** The
+  user explicitly chose to keep using it. `.env` is ignored, mode `600`, and
+  the key is not present in tracked source. It is also installed as an encrypted
+  Fly secret; do not copy it into source or app settings.
+- **Real Hevy verification was run on 2026-09-01.** Its exercise-type,
+  custom-template and `superset_id` findings are recorded in the API notes
+  above and pinned in tests. Re-run `./scripts/verify-hevy.sh` after a material
+  Hevy schema change; it reads `HEVY_API_KEY` from the environment and never
+  prints it.
+- **Production is live.** Fly app `fitness-xp` is configured in London with one
+  always-on 256 MB machine, the encrypted 1 GB `fitness_xp_data` volume, and
+  `BODY_MASS_KG=109`. All four required values are installed as Fly secrets.
+- **Register the Hevy webhook manually.** In Hevy developer settings, use
+  `https://fitness-xp.fly.dev/webhooks/hevy` and the exact
+  `HEVY_WEBHOOK_SECRET` value from the ignored local `.env`. The public API has
+  no endpoint for creating this subscription.
+- **Configure the phone if needed.** Set the server URL to
+  `https://fitness-xp.fly.dev` and use `READ_API_KEY` from the ignored local
+  `.env` in a normally signed build. The watch receives that configuration
+  through WatchConnectivity.
+- **WatchConnectivity still needs a paired physical-device check.** Immediate
+  and durable transfer paths compile, but simulator builds cannot prove
+  delivery between physical devices.
+- **Push notifications are not implemented.** The Phase 1 plan additionally
+  requires both Apple App IDs/capabilities, an APNs token-auth key, a new and
+  distinct `APP_WRITE_API_KEY`, Fly secrets/deployment, and a real signed
+  iPhone + paired Watch proof. Those remain explicit operator steps in the plan.
