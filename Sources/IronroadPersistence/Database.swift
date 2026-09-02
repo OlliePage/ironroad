@@ -534,7 +534,10 @@ public struct IronroadDatabase: Sendable {
                 ALTER TABLE xp_event
                 ADD COLUMN user_id TEXT NOT NULL DEFAULT '\(owner)'
                 """)
-            try db.execute(sql: "DROP INDEX idx_xp_event_unique")
+            // IF EXISTS because the index is recreated unconditionally on the next
+            // line, so a legacy database missing it should be repaired rather
+            // than refused.
+            try db.execute(sql: "DROP INDEX IF EXISTS idx_xp_event_unique")
             try db.execute(sql: """
                 CREATE UNIQUE INDEX idx_xp_event_unique
                 ON xp_event (user_id, workout_id, skill, kind)

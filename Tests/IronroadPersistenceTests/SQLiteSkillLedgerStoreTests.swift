@@ -172,7 +172,7 @@ struct SQLiteSkillLedgerStoreTests {
     @Test("An earned award is returned as exact exercise occurrences")
     func exactExerciseRows() async throws {
         let database = try IronroadDatabase.inMemory()
-        let scoreStore = SQLiteWorkoutScoreStore(database: database)
+        let scoreStore = SQLiteWorkoutScoreStore(database: database, user: .owner)
         try await scoreStore.commit(
             workoutID: "arms-1",
             xpBySkill: [.biceps: 150, .forearms: 30],
@@ -204,7 +204,7 @@ struct SQLiteSkillLedgerStoreTests {
     func detailedRowsResolveThroughWorkoutHistory() async throws {
         let database = try IronroadDatabase.inMemory()
         let workout = lazySkillLedgerWorkout(id: "repeated-curls")
-        try await SQLiteWorkoutScoreStore(database: database).commit(
+        try await SQLiteWorkoutScoreStore(database: database, user: .owner).commit(
             workoutID: workout.id,
             xpBySkill: [.biceps: 150, .forearms: 30],
             kind: .earned,
@@ -276,7 +276,7 @@ struct SQLiteSkillLedgerStoreTests {
     @Test("The bound counts awards and never cuts an exercise trace in half")
     func boundedByAward() async throws {
         let database = try IronroadDatabase.inMemory()
-        let scoreStore = SQLiteWorkoutScoreStore(database: database)
+        let scoreStore = SQLiteWorkoutScoreStore(database: database, user: .owner)
         let xpStore = SQLiteSkillXPStore(database: database)
         try await xpStore.append(
             workoutID: "legacy",
@@ -315,7 +315,7 @@ struct SQLiteSkillLedgerStoreTests {
     @Test("Granted XP remains an aggregate even when its workout has a trace")
     func grantedFallback() async throws {
         let database = try IronroadDatabase.inMemory()
-        let scoreStore = SQLiteWorkoutScoreStore(database: database)
+        let scoreStore = SQLiteWorkoutScoreStore(database: database, user: .owner)
         let xpStore = SQLiteSkillXPStore(database: database)
         try await scoreStore.commit(
             workoutID: "arms-1",
@@ -350,7 +350,7 @@ struct SQLiteSkillLedgerStoreTests {
     @Test("The selected skill excludes other attributions and reconciles every award kind")
     func selectedSkillReconcilesToTotals() async throws {
         let database = try IronroadDatabase.inMemory()
-        let scoreStore = SQLiteWorkoutScoreStore(database: database)
+        let scoreStore = SQLiteWorkoutScoreStore(database: database, user: .owner)
         let xpStore = SQLiteSkillXPStore(database: database)
         try await xpStore.append(
             workoutID: "legacy",
@@ -393,7 +393,7 @@ struct SQLiteSkillLedgerStoreTests {
     @Test("A corrupt exercise split is rejected instead of being reconstructed")
     func mismatchIsRejected() async throws {
         let database = try IronroadDatabase.inMemory()
-        try await SQLiteWorkoutScoreStore(database: database).commit(
+        try await SQLiteWorkoutScoreStore(database: database, user: .owner).commit(
             workoutID: "arms-1",
             xpBySkill: [.biceps: 150, .forearms: 30],
             kind: .earned,

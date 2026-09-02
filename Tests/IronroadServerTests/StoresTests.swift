@@ -18,8 +18,11 @@ struct StoresTests {
             lastObservation: storeTestDate
         )
 
-        try await store.save(["bench": best])
-        let loaded = try await store.bests(forExerciseIDs: ["bench", "squat"])
+        try await store.save(["bench": best], for: .owner)
+        let loaded = try await store.bests(
+            forExerciseIDs: ["bench", "squat"],
+            for: .owner
+        )
 
         #expect(loaded["bench"] == best)
         #expect(loaded["squat"] == nil)

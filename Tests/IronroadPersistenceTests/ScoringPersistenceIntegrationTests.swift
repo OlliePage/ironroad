@@ -12,7 +12,7 @@ struct ScoringPersistenceIntegrationTests {
     @Test("A realistic bench workout stays pending, finalises, and a retry cannot change it")
     func benchWorkoutScoresExactlyOnce() async throws {
         let database = try IronroadDatabase.inMemory()
-        let scoreStore = SQLiteWorkoutScoreStore(database: database)
+        let scoreStore = SQLiteWorkoutScoreStore(database: database, user: .owner)
         let xpStore = SQLiteSkillXPStore(database: database)
         let template = HevyExerciseTemplate(
             id: "bench-template",
@@ -146,7 +146,7 @@ struct ScoringPersistenceIntegrationTests {
         let processor = ScoringWorkoutProcessor(
             fetchWorkout: { _ in workout },
             templates: IntegrationTemplates(values: [:]),
-            scoreStore: SQLiteWorkoutScoreStore(database: database),
+            scoreStore: SQLiteWorkoutScoreStore(database: database, user: .owner),
             configuration: BodyweightConfiguration(bodyMassKilograms: 80)
         )
 
@@ -194,7 +194,7 @@ struct ScoringPersistenceIntegrationTests {
                 sets: [HevySet(type: .normal, weightKg: 100, reps: 5)]
             )]
         )
-        let scoreStore = SQLiteWorkoutScoreStore(database: database)
+        let scoreStore = SQLiteWorkoutScoreStore(database: database, user: .owner)
         let processor = ScoringWorkoutProcessor(
             fetchWorkout: { _ in workout },
             templates: IntegrationTemplates(values: ["bench-template": template]),

@@ -14,12 +14,12 @@ struct SQLiteStoresTests {
         let store = SQLiteRollingBestStore(database: try IronroadDatabase.inMemory())
         try await store.save([
             "bench": .init(peak: 120, referenceValue: 118, lastObservation: storeDate)
-        ])
+        ], for: .owner)
         try await store.save([
             "bench": .init(peak: 125, referenceValue: 125, lastObservation: storeDate)
-        ])
+        ], for: .owner)
 
-        let best = try #require(try await store.bests(forExerciseIDs: ["bench"])["bench"])
+        let best = try #require(try await store.bests(forExerciseIDs: ["bench"], for: .owner)["bench"])
         #expect(best.peak == 125)
         #expect(best.referenceValue == 125)
         #expect(best.lastObservation == storeDate)
@@ -150,7 +150,7 @@ struct SQLiteStoresTests {
     @Test("Atomic score commit cannot move bests on a duplicate")
     func scoreCommitIsAtomic() async throws {
         let database = try IronroadDatabase.inMemory()
-        let store = SQLiteWorkoutScoreStore(database: database)
+        let store = SQLiteWorkoutScoreStore(database: database, user: .owner)
         try await store.commit(
             workoutID: "w1",
             xpBySkill: [.chest: 100],
@@ -182,7 +182,7 @@ struct SQLiteStoresTests {
     @Test("An invalid Energy debit is rejected before the award key is claimed")
     func invalidEnergyDebitDoesNotConsumeAward() async throws {
         let database = try IronroadDatabase.inMemory()
-        let store = SQLiteWorkoutScoreStore(database: database)
+        let store = SQLiteWorkoutScoreStore(database: database, user: .owner)
         let validDebit = RecoveryEnergyWorkoutDebit(
             workoutID: "w-energy",
             startedAt: storeDate.addingTimeInterval(-3_600),

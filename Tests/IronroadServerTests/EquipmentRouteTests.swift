@@ -26,18 +26,23 @@ struct EquipmentRouteTests {
     private actor RecordingEquipmentStore: EquipmentStore {
         private var value: EquipmentStatePayload
         private var updates: [(EquipmentSlot, EquipmentItemID?)] = []
+        private var users: [UserID] = []
 
         init(equipped: Bool = false) {
             value = Self.payload(equipped: equipped)
         }
 
-        func state() -> EquipmentStatePayload { value }
+        func state(for user: UserID) -> EquipmentStatePayload { value }
 
         func update(
             slot: EquipmentSlot,
             itemID: EquipmentItemID?,
-            at date: Date
+            at date: Date,
+            for user: UserID
         ) -> EquipmentSlotUpdateResult {
+            // Recorded so a route that stopped resolving the user, or resolved
+            // the wrong one, fails here rather than silently passing.
+            users.append(user)
             updates.append((slot, itemID))
             guard itemID == nil || itemID == .ironboundBarbell else {
                 return .itemNotOwned
@@ -47,6 +52,8 @@ struct EquipmentRouteTests {
         }
 
         func recordedUpdates() -> [(EquipmentSlot, EquipmentItemID?)] { updates }
+
+        func recordedUsers() -> [UserID] { users }
 
         private static func payload(equipped: Bool) -> EquipmentStatePayload {
             EquipmentStatePayload(items: [OwnedEquipmentItemPayload(
