@@ -265,7 +265,42 @@ fly volumes update <literal-volume-id> -a ironroad \
 Verify the resulting setting with `fly volumes show <literal-volume-id> -a
 ironroad`; do not assume the update succeeded.
 
-## 3. Rehearse v1 through v8 on a copy
+## 3. Rehearse v1 through v9 on a copy
+
+### What v9 does, and the two things to check
+
+`v9-user-scoping` gives every user-owned table a `user_id` and backfills it to
+`owner`. Most tables take a plain `ALTER TABLE ADD COLUMN`, because they are
+keyed on a Hevy workout identifier and those are globally unique.
+
+**Two tables are rebuilt rather than altered**, and a rebuild is where rows go
+missing. `rolling_best` is keyed on `exercise_id` and `equipment_drop` on
+`item_id` — both catalogue identifiers, so their primary keys were wrong for
+more than one user, and SQLite cannot widen a primary key in place.
+`exercise_template` is deliberately untouched: it caches Hevy's global library
+and is shared.
+
+After rehearsing against a production copy, check both:
+
+```sh
+# 1. Nothing is unowned. Every count must be zero.
+sqlite3 COPY.rehearsal.sqlite "
+  SELECT 'ingest', COUNT(*) FROM ingest WHERE user_id <> 'owner'
+  UNION ALL SELECT 'rolling_best', COUNT(*) FROM rolling_best WHERE user_id <> 'owner'
+  UNION ALL SELECT 'xp_award', COUNT(*) FROM xp_award WHERE user_id <> 'owner'
+  UNION ALL SELECT 'xp_event', COUNT(*) FROM xp_event WHERE user_id <> 'owner'
+  UNION ALL SELECT 'equipment_drop', COUNT(*) FROM equipment_drop WHERE user_id <> 'owner';"
+
+# 2. The two rebuilt tables kept every row. Compare against the counts you
+#    took from the same copy BEFORE rehearsing.
+sqlite3 COPY.rehearsal.sqlite "
+  SELECT 'rolling_best', COUNT(*) FROM rolling_best
+  UNION ALL SELECT 'equipment_drop', COUNT(*) FROM equipment_drop;"
+```
+
+A row-count drop on either rebuilt table means stop and investigate; nothing
+else in this migration can lose data.
+
 
 The migration ledger must end in this order:
 
@@ -586,7 +621,7 @@ that it is safe.
 Once the canonical migration ledger contains `v8-equipment-drops`, or once any
 workout has an Energy debit/outcome, **never attach a pre-Energy image to that
 canonical volume**. The normal recovery is a forward-fix image that understands
-v1 through v8. The only pre-Energy recovery is a maintenance restoration of the
+v1 through v9. The only pre-Energy recovery is a maintenance restoration of the
 tested pre-migration snapshot, with explicit acceptance that every canonical
 change after that snapshot will be lost.
 

@@ -68,7 +68,9 @@ struct Entrypoint {
                 user: try currentUser.user(origin: .webhookDelivery)
             ),
             configuration: BodyweightConfiguration(
-                bodyMassKilograms: configuration.bodyMassKilograms
+                bodyMassKilograms: configuration.bodyMassKilograms(
+                    for: try currentUser.user(origin: .webhookDelivery)
+                )
             ),
             logger: logger
         )

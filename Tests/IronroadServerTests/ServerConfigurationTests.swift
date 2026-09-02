@@ -1,3 +1,4 @@
+import IronroadCore
 import Foundation
 import Testing
 
@@ -232,5 +233,33 @@ struct ServerConfigurationTests {
         #expect(throws: ServerConfiguration.ConfigurationError.self) {
             try ServerConfiguration.fromEnvironment(environment(extra: ["DATABASE_PATH": "   "]))
         }
+    }
+}
+
+@Suite("Per-user body mass")
+struct BodyMassPerUserTests {
+    private func configuration() throws -> ServerConfiguration {
+        try ServerConfiguration.fromEnvironment([
+            "HEVY_API_KEY": "hevy-key",
+            "HEVY_WEBHOOK_SECRET": "Bearer 7Kq2xVn4Pz9LmR6tWc3JhY8bDs5FgAe1Uo0i",
+            "READ_API_KEY": "9Zb4Nq7Xm2Kd8Rt5Vw3Yc6Jf1Hp0LsGe2Ui7Ao",
+            "APP_WRITE_API_KEY": "4Tg8Mv2Qx7Bn5Kc9Wr3Zd6Yj1Fs0HlPi3Ea6Ou",
+            "BODY_MASS_KG": "82.5"
+        ])
+    }
+
+    @Test("The owner's body mass comes from the configured value")
+    func ownerMassIsConfigured() throws {
+        #expect(try configuration().bodyMassKilograms(for: .owner) == 82.5)
+    }
+
+    @Test("An unknown user falls back to the configured mass, never to zero")
+    func unknownUserFallsBack() throws {
+        // A zero body mass would silently score every bodyweight exercise at
+        // no load rather than failing, so the fallback must be the configured
+        // value and never a default of 0.
+        let mass = try configuration().bodyMassKilograms(for: try UserID("second"))
+        #expect(mass == 82.5)
+        #expect(mass > 0)
     }
 }
