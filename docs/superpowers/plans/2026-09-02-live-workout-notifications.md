@@ -2,20 +2,19 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: use the repository's plan-execution workflow and implement this plan task by task. Mark each checkbox only after its named proof passes. Keep production and test changes in the same commit.
 
-**Status:** Architecture and task sequence rebased on 2026-09-02. **Execution
-blocked on repository baseline only:** replace
-`<ENERGY_EQUIPMENT_BASELINE_SHA>` after the owner commits the existing
-Energy/equipment worktree, re-check the next migration number, and run the
-readiness audit before dispatch.
+**Status:** Dispatch-ready against immutable repository baseline
+`be84ebf18921d168000850bfb90b4ea3ad41e6f4`. The baseline migration sequence
+has been verified to end at `v8-equipment-drops`; this plan owns the next
+additive migration, `v9-workout-outcomes-and-push`.
 
 **Date:** 2026-09-02
 
 **Design authority:** `docs/superpowers/plans/2026-09-02-live-workout-outcomes-design.md`
 
-**Required prerequisite:** `<ENERGY_EQUIPMENT_BASELINE_SHA>` — the future
-commit containing the currently uncommitted Recovery Energy and equipment
-implementation. `320a2e5` is only the current checked-in HEAD and is not a
-sufficient notification baseline.
+**Required baseline:** `be84ebf18921d168000850bfb90b4ea3ad41e6f4`. It
+contains the committed Recovery Energy/equipment implementation through
+`v8-equipment-drops`, the Ironroad rename, and subsequent documentation-only
+plans. Notification implementation branches from this exact commit.
 
 **Goal:** A confirmed Hevy completion payload containing
 `{"workoutId":"…"}` creates one durable pending event identity beside the
@@ -35,23 +34,48 @@ register their own tokens; all surfaces consume the stored presentation.
 
 **Tech stack:** Swift 6, Hummingbird 2.26, GRDB 7.11, ServiceLifecycle, APNSwift 7.x, SwiftUI, UserNotifications, WatchConnectivity, swift-testing, XcodeGen, Fly.io.
 
-## Baseline dependency and execution wave
+## Baseline and execution order
 
-**Wave 0 — owner baseline, blocking.** The current worktree contains Recovery
-Energy, equipment, app, server, persistence, project, and test changes on top of
-`320a2e5`. Those pre-existing edits must be reviewed and committed by the owner
-as one known baseline. Do not sweep them into a notification commit. Replace
-`<ENERGY_EQUIPMENT_BASELINE_SHA>` everywhere below and verify the migration
-sequence still ends at `v8-equipment-drops`.
+**Baseline resolved.** This branch starts from
+`be84ebf18921d168000850bfb90b4ea3ad41e6f4`; do not reset it to the older
+Energy commit because the later Ironroad rename changes project, target, source,
+and test paths. `Sources/IronroadPersistence/Database.swift` ends at
+`v8-equipment-drops`, so this plan's first migration is v9.
 
-**Wave 1 — notification implementation.** Branch from that exact commit and
-execute Tasks 1–12 in order. Tasks 1–4 establish the terminal truth; no APNs or
-UI task may start before they pass.
+**No unmerged dependencies and no wave tag.** Execute Tasks 1–12 in order.
+Tasks 1–4 establish the terminal truth; no APNs or UI task may start before
+they pass. If another implementation changes the migration tail or named call
+sites before this plan is claimed, rebase and re-audit rather than guessing.
+
+**Known overlap, not a prerequisite:** the in-flight
+`codex/world-map-shell-20260902` branch modifies `PhoneRootScreen.swift` but
+provides no contract required by notifications. Tasks 1–9 can proceed without
+it. If that branch lands first, rebase before Task 10 and preserve both its
+`ShellDestination` navigation structure and this plan's exact-event outcome
+route; the integration must be covered through `PhoneRootScreen`, not resolved
+by dropping either path.
 
 **Tool prerequisite:** XcodeGen is available at `/opt/homebrew/bin/xcodegen` in
 the authoring environment. The builder must update `project.yml`, regenerate,
 and prove the generated project has no residual diff; hand-editing the project
 is forbidden.
+
+### End-to-end production call-site map
+
+| Task | Production call site / eventual consumer in this PR |
+|---:|---|
+| 1 | `WorkoutOutcomePresenter.make` is invoked only by Task 4's terminal finalizer; its payloads are decoded by Tasks 6, 9, 10, and 11 |
+| 2 | `IronroadDatabase.migrator`; server protocols are concretely composed in `Sources/ironroad-server/Entrypoint.swift` by Tasks 4, 6, and 8 |
+| 3 | Existing `SQLiteWorkoutScoreStore.commit(...recoveryEnergyDebit:equipmentDrop:)` initial score transaction |
+| 4 | Existing `SQLiteRecoveryEnergyXPStore.apply` and `finalizeExpired` terminal Energy winners |
+| 5 | Task 4 terminal writer, Task 6 route handlers, and Task 8 delivery worker consume the concrete stores |
+| 6 | Existing `WebhookRouter.build` route composition |
+| 7 | Task 8 `PushDeliveryService` calls the provider after a committed outbox lease |
+| 8 | Existing executable `Entrypoint` service group beside `FailedWorkoutRetryService` |
+| 9 | Task 10 phone coordinator and Task 11 Watch coordinator consume the shared client/configuration objects |
+| 10 | Existing `IronroadApp`/`IronroadAppDelegate` lifecycle and `PhoneRootScreen` navigation tree |
+| 11 | Existing `IronroadWatchApp` lifecycle and `WatchHomeScreen` navigation tree |
+| 12 | Operator-facing runbook and verification entry point; no runtime call site |
 
 ## Phase boundary
 
@@ -116,8 +140,10 @@ Every Phase 1 outcome has `reward: null`. The data model is reward-ready, but th
    suppresses the duplicate system banner.
 9. If APNs fails or permission is denied, progression remains committed and the
    unseen outcome appears on next foreground.
-10. iPhone and Watch register distinct tokens/topics. A stale APNs rejection
-    cannot disable a newer token revision.
+10. iPhone and Watch register distinct tokens/topics through the scoped
+    notification-write credential. The Watch profile contains no
+    `APP_WRITE_API_KEY`, and a stale APNs rejection cannot disable a newer
+    token revision.
 11. The bench fixture is proven at all four Energy multipliers: whole
     notification XP `497`, `452`, `339`, and `113`; transitions derive from
     each effective total, never the base trace.
@@ -141,9 +167,15 @@ Every Phase 1 outcome has `reward: null`. The data model is reward-ready, but th
   `WorkoutOutcomeContentProviding` implementation. Store its output with the
   event; channel renderers are data-driven.
 - APNs is at-least-once transport. Event identity and receipts provide deduplication; do not promise exactly-once display.
-- `READ_API_KEY` remains read-only. All PUT/POST/DELETE routes in this plan require a separately generated `APP_WRITE_API_KEY`.
+- `READ_API_KEY` remains read-only. The existing `APP_WRITE_API_KEY` remains
+  iPhone-only and authorises preference replacement plus existing Energy and
+  equipment writes. A distinct `NOTIFICATION_WRITE_API_KEY` authorises only
+  device registration/disable and outcome-seen acknowledgement.
 - Never log an APNs token, read/write key, Hevy key, webhook secret, or APNs private key. Tests must inspect emitted log metadata.
-- Both credentials remain Keychain-only on Apple devices and are copied to the paired watch using the existing latest-state WatchConnectivity configuration path.
+- The iPhone stores all three app credentials in one atomic device-only
+  Keychain profile. Only the read key and least-privilege notification-write
+  key enter the versioned WatchConnectivity profile; `APP_WRITE_API_KEY` must
+  never be copied to Watch.
 - Use the canonical fifteen-skill `Skill.allCases` order, including Forearms.
 - Use UK English in user-facing copy.
 - Keep visible APNs JSON below 4,096 bytes before handing it to the provider.
@@ -255,7 +287,13 @@ The response is `{"schemaVersion":1,"installationID":"…","platform":"ios","env
 
 ## Startup configuration truth table
 
-`PUSH_ENABLED` defaults to `false`. `APP_WRITE_API_KEY` is required for this phase in both modes because seen/preferences/registration are real app writes. It must differ from every read/Hevy credential. APNs signing values are forbidden from logs in both modes.
+`PUSH_ENABLED` defaults to `false`. Existing `APP_WRITE_API_KEY` remains
+required for Energy/equipment and preference writes.
+`NOTIFICATION_WRITE_API_KEY` is also required in both modes because seen and
+registration are real writes and Watch must not receive the broader app-write
+key. Every key must be strong and pairwise distinct from the read key, Hevy API
+key, and webhook secret. APNs signing values are forbidden from logs in both
+modes.
 
 | `PUSH_ENABLED` | APNs signing values | Startup | Score transaction | Worker |
 |---:|---|---|---|---|
@@ -393,8 +431,9 @@ git commit -m "Add terminal workout outcome and content contracts"
 - Modify: `Tests/IronroadPersistenceTests/DatabaseTests.swift`
 - Modify: `Tests/IronroadServerTests/StoresTests.swift`
 
-**Migration:** assuming the required baseline still ends at
-`v8-equipment-drops`, `v9-workout-outcomes-and-push` creates seven Phase 1
+**Migration:** baseline
+`be84ebf18921d168000850bfb90b4ea3ad41e6f4` ends at
+`v8-equipment-drops`; `v9-workout-outcomes-and-push` creates seven Phase 1
 tables:
 
 - `game_event`;
@@ -792,20 +831,31 @@ git commit -m "Persist events device registrations and push delivery"
 ```text
 GET    /outcomes?state=unseen&limit=20       READ_API_KEY
 GET    /outcomes/:eventID                    READ_API_KEY
-POST   /outcomes/:eventID/seen               APP_WRITE_API_KEY
+POST   /outcomes/:eventID/seen               NOTIFICATION_WRITE_API_KEY
 GET    /notification-preferences             READ_API_KEY
 PUT    /notification-preferences             APP_WRITE_API_KEY
-PUT    /devices/:installationID/push          APP_WRITE_API_KEY
-DELETE /devices/:installationID/push          APP_WRITE_API_KEY
+PUT    /devices/:installationID/push          NOTIFICATION_WRITE_API_KEY
+DELETE /devices/:installationID/push          NOTIFICATION_WRITE_API_KEY
 ```
 
 - [ ] **Step 1: Write failing auth/configuration tests.**
 
-`APP_WRITE_API_KEY` is mandatory for Phase 1, independently validated from `READ_API_KEY`, never equal to the Hevy key/webhook secret, and redacted from errors. Implement the complete startup truth table and numeric defaults/ranges above. `PUSH_ENABLED=false` still creates pending shells and terminal outcomes, but no delivery rows or APNs configuration.
+Keep `APP_WRITE_API_KEY` mandatory and iPhone-only. Add mandatory
+`NOTIFICATION_WRITE_API_KEY`; validate that all credentials are strong and
+pairwise distinct, and redact them from errors. Implement the complete startup
+truth table and numeric defaults/ranges above. `PUSH_ENABLED=false` still
+creates pending shells and terminal outcomes, but no delivery rows or APNs
+configuration.
 
-- [ ] **Step 2: Add constant-time app authentication.**
+- [ ] **Step 2: Add constant-time scoped app authentication.**
 
-Reuse the established bearer/API-key header grammar where sensible but give read and write routes explicit middleware. A read key must receive `401` on every write route. Bound IDs, JSON depth/size, token strings, app versions, and query limits before store calls.
+Reuse the established bearer/API-key header grammar where sensible but give
+read, app-write, and notification-write routes explicit middleware. A read key
+must receive `401` on every write route; the notification key must receive
+`401` on preference, Energy, and equipment writes; the app-write key must not
+be accepted as an undocumented substitute on notification routes. Bound IDs,
+JSON depth/size, token strings, app versions, and query limits before store
+calls.
 
 - [ ] **Step 3: Write failing route matrices.**
 
@@ -933,7 +983,9 @@ incomplete.
 
 - [ ] **Step 4: Add Fly-safe defaults.**
 
-Keep one always-on machine for timely delivery. Add only non-secret tuning values to `fly.toml`; APNs credentials and the app-write key are Fly secrets. Do not run a second unsynchronised timer in the HTTP route.
+Keep one always-on machine for timely delivery. Add only non-secret tuning
+values to `fly.toml`; APNs credentials plus both write keys are Fly secrets. Do
+not run a second unsynchronised timer in the HTTP route.
 
 - [ ] **Step 5: Verify and commit.**
 
@@ -963,21 +1015,36 @@ git commit -m "Deliver workout notifications from a durable outbox"
 
 Use an injected `URLSession`/transport. Cover GET unseen/exact terminal outcome
 with the read key, including the frozen content version/title/body/tokens, and
-PUT/POST/DELETE with the app-write key. Cover 15-second timeout, HTTPS-origin
-enforcement, body bounds, pending direct-event `404`, all response mappings,
-RFC 3339 dates, malformed contracts, and secret-free errors.
+registration/seen PUT/POST/DELETE with the notification-write key while
+preference PUT uses the app-write key. Prove either wrong-scope key receives
+`401`. Cover 15-second timeout, HTTPS-origin enforcement, body bounds, pending
+direct-event `404`, all response mappings, RFC 3339 dates, malformed contracts,
+and secret-free errors.
 
 - [ ] **Step 2: Add a stable installation identity and pending-token state.**
 
 Generate a UUID once and store it in Keychain with `AfterFirstUnlockThisDeviceOnly`. Keep iPhone and watch identities distinct. Persist the latest APNs token and registration revision locally so a failed upload retries on launch/foreground. A token is encoded as lowercase hexadecimal only at the boundary.
 
-- [ ] **Step 3: Extend Settings without weakening the existing fix.**
+- [ ] **Step 3: Add the scoped notification key without weakening the existing app-write boundary.**
 
-Add a separate masked App Write Key draft, validate it, save it to Keychain, and copy it to the watch with the server URL/read key. Preserve Cancel, swipe escape, validation-before-save, unchanged-value no-op, and status-specific Keychain errors. Never put either key in `UserDefaults` or preview fixtures.
+The baseline already has a masked `APP_WRITE_API_KEY` field and stores it only
+on iPhone. Add a separate masked Notification Write Key draft, bump the atomic
+connection-profile schema, validate it, and store it with the URL/read/app-write
+values. Copy only server URL, read key, and notification-write key to Watch;
+prove the encoded Watch profile and application context contain no app-write
+key. Preserve Cancel, swipe escape, validation-before-save, unchanged-value
+no-op, migration from the current profile, and status-specific Keychain errors.
+Never put any key in `UserDefaults` or preview fixtures.
+
+Required proof: `testWatchNotificationProfileExcludesAppWriteKeyAndTokens`.
 
 - [ ] **Step 4: Implement clients and tests.**
 
-Keep notification registration writes unavailable until a valid write key exists. Reads must continue working when only the read key is configured. Add redacted request descriptions for diagnosability.
+Use `NOTIFICATION_WRITE_API_KEY` only for device registration/disable and seen
+acknowledgement. Use the existing iPhone-only `APP_WRITE_API_KEY` for preference
+replacement. Reads must continue working when only the read key is configured;
+missing scoped keys disable only their documented mutations. Add redacted
+request descriptions for diagnosability.
 
 - [ ] **Step 5: Regenerate/build and commit.**
 
@@ -995,8 +1062,10 @@ git commit -m "Add secure workout outcome app clients"
 
 **Files:**
 
-- Create: `Apps/iOS/Ironroad.entitlements`
+- Modify: `Apps/iOS/Ironroad.entitlements` (preserve all existing HealthKit keys)
 - Modify: `Apps/iOS/IronroadApp.swift`
+- Modify: `Apps/iOS/HealthKitSleepClient.swift` (move the existing app delegate without changing its HealthKit launch behaviour)
+- Create: `Apps/iOS/IronroadAppDelegate.swift`
 - Create: `Apps/iOS/PhoneNotificationCoordinator.swift`
 - Create: `Apps/iOS/PhoneOutcomeInbox.swift`
 - Create: `Apps/iOS/PhoneWorkoutOutcomeScreen.swift`
@@ -1026,7 +1095,14 @@ authority.
 
 - [ ] **Step 2: Add capability and delegate plumbing.**
 
-Configure `aps-environment` through Xcode signing for the iPhone target. Register all Phase 1 categories/actions at launch. Bridge `UIApplicationDelegate` token callbacks and `UNUserNotificationCenterDelegate` responses into a main-actor coordinator. Never request permission silently on cold launch.
+Add Push Notifications while preserving the baseline HealthKit entitlements.
+Move the existing `IronroadAppDelegate` out of
+`HealthKitSleepClient.swift` into its own file, retain the exact
+`resumeBackgroundObservationIfEnabled()` launch call, then bridge
+`UIApplicationDelegate` token callbacks and
+`UNUserNotificationCenterDelegate` responses into a main-actor coordinator.
+Register all Phase 1 categories/actions at launch. Never create a second app
+delegate or request permission silently on cold launch.
 
 - [ ] **Step 3: Build the in-app experience.**
 
@@ -1070,7 +1146,8 @@ git commit -m "Present workout outcomes on iPhone"
 **Files:**
 
 - Create: `Apps/watchOS/IronroadWatch.entitlements`
-- Modify: `Apps/watchOS/IronroadWatchApp.swift`
+- Rename: `Apps/watchOS/FitnessXPWatchApp.swift` to `Apps/watchOS/IronroadWatchApp.swift`, preserving the existing `IronroadWatchApp` entry-point type
+- Create: `Apps/watchOS/IronroadWatchAppDelegate.swift`
 - Create: `Apps/watchOS/WatchNotificationCoordinator.swift`
 - Create: `Apps/watchOS/WatchWorkoutOutcomeScreen.swift`
 - Modify: `Apps/watchOS/WatchSkillGridScreen.swift`
@@ -1081,11 +1158,27 @@ git commit -m "Present workout outcomes on iPhone"
 
 - [ ] **Step 1: Add `IronroadWatchTests` through XcodeGen, add it to the `IronroadWatch` scheme's testables, and write failing watch coordinator/reducer tests.**
 
-Cover independent installation identity/token registration, no iPhone-token reuse, missing configuration, foreground suppression, repeated event deduplication, route fallback, one-screen-per-beat paging, Skip, Reduce Motion, connection failure, seen acknowledgement, and haptic selection (none for zero XP, success for ordinary, level-up for transition).
+Cover the Watch's own `notDetermined`/authorised/provisional/ephemeral/denied
+permission states, user-initiated prompt only, independent installation
+identity/token registration, no iPhone-token reuse, missing configuration,
+foreground suppression, repeated event deduplication, route fallback,
+one-screen-per-beat paging, Skip, Reduce Motion, connection failure, seen
+acknowledgement, and haptic selection (none for zero XP, success for ordinary,
+level-up for transition). A phone authorisation fixture must not silently mark
+the Watch authorised.
 
 - [ ] **Step 2: Add the watch capability and notification delegate.**
 
-Register the watch target with APNs under `uk.co.ollie.ironroad.watch`. Upload the watch token with platform `watchos` and its own revision. WatchConnectivity remains configuration transfer only; do not send workout events or tokens through it.
+Register the watch target with APNs under `uk.co.ollie.ironroad.watch` using
+the watch app's own delegate/token callbacks. Upload the watch token with
+platform `watchos`, its own installation identity/revision, and the scoped
+notification-write key. WatchConnectivity remains bounded configuration
+transfer only: it may carry the read and notification-write keys, but it must
+not carry the app-write key, workout events, or APNs tokens.
+
+The Watch queries its own notification settings and exposes its own compact
+explanation/enable action in the existing Watch Settings surface. Do not prompt
+at cold launch, infer permission from iPhone state, or re-prompt after denial.
 
 - [ ] **Step 3: Add system long-look and opened-app reveal.**
 
@@ -1136,7 +1229,11 @@ Document, without values:
 - installing automatic development profiles on a real iPhone/watch pair;
 - creating one Apple token-auth key and base64-encoding it without terminal echo/history leakage;
 - generating and rotating a distinct `APP_WRITE_API_KEY`;
-- exact Fly secret names: `APP_WRITE_API_KEY`, `APNS_TEAM_ID`, `APNS_KEY_ID`, `APNS_PRIVATE_KEY_BASE64`;
+- generating and independently rotating a distinct
+  `NOTIFICATION_WRITE_API_KEY`, including the rule that only this scoped write
+  key may be copied to Watch;
+- exact Fly secret names: `APP_WRITE_API_KEY`, `NOTIFICATION_WRITE_API_KEY`,
+  `APNS_TEAM_ID`, `APNS_KEY_ID`, `APNS_PRIVATE_KEY_BASE64`;
 - sandbox versus production environment/topic checks;
 - `PUSH_ENABLED` rollback behaviour;
 - redacted delivery/dead-letter inspection;
@@ -1146,7 +1243,12 @@ Document, without values:
 
 - [ ] **Step 2: Add a secret-safe verification script.**
 
-`scripts/verify-notifications.sh` accepts server URL/read key/write key through the environment, never prints them, and verifies health, auth separation, default preferences, registration validation, and unseen listing. Delivery state is inspected through the redacted server logs/runbook command, not an undocumented HTTP endpoint. The script must not call APNs with a fake production token.
+`scripts/verify-notifications.sh` accepts server URL, read key, app-write key,
+and notification-write key through the environment, never prints them, and
+verifies health, the three-way auth matrix, default preferences, registration
+validation, and unseen listing. Delivery state is inspected through the
+redacted server logs/runbook command, not an undocumented HTTP endpoint. The
+script must not call APNs with a fake production token.
 
 - [ ] **Step 3: Run all automated gates.**
 
@@ -1179,7 +1281,13 @@ test deadline) and verify one terminal outcome/receipt with zero delivery rows.
 
 - [ ] **Step 5 — OPERATOR TODO: Configure sandbox APNs and register real devices.**
 
-Set secrets using Fly's secret mechanism, enable push, install a normally signed build on the physical iPhone and paired Watch, grant notifications after the in-app explanation, and verify two distinct active registrations/topics. Never use a `CODE_SIGNING_ALLOWED=NO` build for this gate because Keychain and push entitlements must be present.
+Set secrets using Fly's secret mechanism, enable push, install a normally
+signed build on the physical iPhone and paired Watch, grant notifications after
+the in-app explanation, and verify two distinct active registrations/topics.
+Inspect the transferred Watch profile and prove it contains the read and
+notification-write keys but no `APP_WRITE_API_KEY`. Never use a
+`CODE_SIGNING_ALLOWED=NO` build for this gate because Keychain and push
+entitlements must be present.
 
 - [ ] **Step 6 — OPERATOR TODO: Score one real Hevy workout end to end.**
 
@@ -1234,6 +1342,7 @@ Before declaring the workstream complete, a reviewer who did not implement the r
 | Same Hevy webhook/Energy submission repeats | one award, event identity, terminal outcome, presentation, receipt, and per-registration delivery |
 | Content catalogue is replaced | old outcomes/push retries retain stored copy; new outcomes use new version |
 | Both device tokens exist | distinct token/topic rows share one logical event/copy |
+| Watch configuration is encoded/transferred | it contains server URL, read key, and notification-write key; it contains no app-write key or APNs token |
 | Token rotates during a lease | old failure cannot disable the new revision |
 | User denies permission | no repeat prompt; unseen outcomes and progression continue |
 | App is foreground | system banner suppressed; one in-app banner queued |
@@ -1267,13 +1376,53 @@ Disposition: required. Task 12 must add `docs/operations/push-notifications.md` 
 
 ### Operationally complete
 
-- `<ENERGY_EQUIPMENT_BASELINE_SHA>` is replaced by the owner-approved commit,
-  the next migration number is verified, and XcodeGen remains available.
+- Implementation is based on
+  `be84ebf18921d168000850bfb90b4ea3ad41e6f4`, v9 remains the next migration at
+  claim time, and XcodeGen remains available.
 - The separately authorised operator completes Task 12 Steps 4–6.
 - A normally signed physical iPhone and paired Apple Watch complete the end-to-end proof.
 - Fly release/event/delivery evidence and rollback state are recorded without secrets.
 
+## Self-Review
+
+- **Spec coverage:** pending-shell and terminal Energy truth are Tasks 2–4;
+  durable feed/registration/outbox are Tasks 5–8; secure client configuration,
+  push routing, banners, inbox, and reveals are Tasks 9–11; operations are Task
+  12. Reward, HealthKit ingestion, silent wake, and Live Activity remain
+  explicitly deferred.
+- **Safety invariants:** the Binding write and failure rules plus Required final
+  safety audit bind every initial-score, terminalisation, registration,
+  preference, receipt, lease, provider, credential-transfer, and retry state to
+  named tests.
+- **Tests are load-bearing:** each behaviour task starts with the missing-type,
+  missing-table, missing-route, missing-capability, or missing-render test and
+  names the expected old-code failure before implementation.
+- **Wired end to end:** the production call-site map above names every producer
+  and consumer; Tasks 1, 2, 5, 7, and 9 may not be marked complete in the final
+  PR unless their later named call sites are present and tested.
+- **Gates:** run the exact full commands in Task 12 Step 3 and paste their real
+  output tails/counts into `HANDOVER.md`.
+- **Docs/runbook:** operator-facing changes require the repo-local RUNBOOK DELTA
+  in Task 12. No external Foundry runbook PR is configured for this repository.
+- **Dependencies:** no unmerged code dependency, no wave tag, and no blocking
+  product question. The world-map shell is a named merge-overlap only and has
+  a Task 10 rebase/integration rule above. Apple portal/Fly mutation and
+  physical-device proofs remain explicit `OPERATOR TODO` items and do not
+  authorise production changes.
+
 ## HANDOFF NOTES
+
+- **Current phase:** not started; plan-only baseline audit complete.
+- **Next concrete step:** start Task 1 Step 1 on this branch.
+- **Decisions taken:** completed-workout only; terminal Energy owns public
+  outcomes; one frozen swappable content snapshot; `APP_WRITE_API_KEY` remains
+  iPhone-only; scoped `NOTIFICATION_WRITE_API_KEY` goes to phone and Watch.
+- **Known failing tests:** none on the baseline; notification tests do not exist
+  until their named RED steps are added.
+- **Dependencies/operator TODOs:** no unmerged dependency; rebase the known
+  world-map shell overlap before Task 10 if it lands. Task 12 Apple/Fly setup,
+  deployment, and physical iPhone/Watch proof require separate operator
+  authority.
 
 Phase 2 may map the baseline's already-decided hidden `equipment_drop` into an
 idempotent sealed open/reveal contract, then populate
