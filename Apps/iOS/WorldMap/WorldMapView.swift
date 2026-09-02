@@ -87,7 +87,7 @@ struct WorldMapView: View {
                 value: obscuredBottomFraction
             )
         }
-        .background(FitnessXPStyle.background)
+        .background(IronroadStyle.background)
         .clipped()
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("phone.map.screen")

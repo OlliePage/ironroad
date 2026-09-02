@@ -3,10 +3,10 @@
 **Date:** 2026-09-02
 
 **Status:** Proposed. Not binding. Nothing in this document overrides
-`fitness-xp-app-spec.md` or `docs/product/2026-09-02-energy-and-sleep-recovery.md`,
+`ironroad-app-spec.md` or `docs/product/2026-09-02-energy-and-sleep-recovery.md`,
 and no constant here has been calibrated against real training data.
 
-**Related product authority:** `fitness-xp-app-spec.md`, especially the
+**Related product authority:** `ironroad-app-spec.md`, especially the
 no-coaching boundary, Bonus XP Events, Drops, Rewards and Screens;
 `docs/product/2026-09-02-energy-and-sleep-recovery.md` for the Energy resource.
 
@@ -15,7 +15,7 @@ establishes and what is wrong with it).
 
 ## Summary
 
-FitScape gains a travelled world. A completed workout earns **Move Points**, a
+Ironroad gains a travelled world. A completed workout earns **Move Points**, a
 small banked countable resource. The user opens the app and spends Move Points
 to walk an avatar along a branching route through an authored region. Campfires,
 merchants, treasure and events sit on that route. At the end of the region a
@@ -65,6 +65,11 @@ training life, while the grid slows to a crawl by design. The map is the number
 that still moves at level 85. This is the strongest argument for the feature and
 it costs nothing to obtain: it falls out of a formula already shipped.
 
+That property now has to be defended rather than assumed. The spec has since
+made `P` binding, which deliberately breaks scale-freeness for XP in order to
+make the late game playable. Move Points are computed before `P` precisely so
+the map keeps the property that XP has given up.
+
 **It creates a reason to open the app after training.** Banked Move Points wait
 to be spent. This is the same instinct the spec already expresses in "drops are
 opened, not revealed" — the reward is held until the user comes to collect it.
@@ -75,7 +80,7 @@ long-standing discomfort about `EquipmentXPBoost` writing into awards.
 
 ## The no-coaching boundary
 
-`fitness-xp-app-spec.md` states that the app reports and does not tell the user
+`ironroad-app-spec.md` states that the app reports and does not tell the user
 what to train. A map is the kind of feature that erodes that quietly, so the
 rejected designs are recorded here alongside the accepted ones.
 
@@ -132,11 +137,23 @@ confused with `RecoveryEnergy` or with HealthKit's move ring.
 ### Move Points
 
 ```text
-movePoints = round( sessionXP / 1,000 )
+movePoints = round( baseSessionXP / 1,000 )
 ```
 
-Session XP is the workout's finalised XP, after the Energy multiplier, so Fresh
-Legs and Exhausted flow through to movement without a separate rule.
+`baseSessionXP` is `reps × 100 × I^2.5` summed over the session, **before the
+level multiplier `P`**, and after the Energy multiplier — so Fresh Legs and
+Exhausted flow through to movement without a separate rule.
+
+**Excluding `P` is load-bearing, not an implementation detail.** The spec's
+binding `P = 1 + 4(skillLevel/99)²` makes a level-99 session earn five times the
+XP of a level-1 one, which would make a late-game session travel five times
+further and destroy the property this whole feature rests on. Distance must stay
+scale-free, so it is measured on the work done rather than on what that work is
+worth to a skill.
+
+The scoring pass therefore persists both figures per set: `baseSetXP` and the
+`P`-multiplied `setXP` that reaches the ledger. One extra column on the immutable
+set trace, and the map reads the base one.
 
 This makes Move Points inherit the two-phase finalisation already defined for
 Energy-aware XP. A workout whose Energy outcome is still pending has **no** Move
@@ -237,7 +254,7 @@ level means a higher max hit, better accuracy and less damage taken, and that is
 the reason to train at all. Without this a level 90 athlete and a level 30 one
 hit a boss identically, which makes the entire skill grid decorative.
 
-Two of the four OSRS combat concepts already exist in FitScape and must not be
+Two of the four OSRS combat concepts already exist in Ironroad and must not be
 duplicated.
 
 **Hitpoints is Energy.** A `0...100` pool spent by workouts and restored by
@@ -393,14 +410,14 @@ re-checked against this section.
 ### What this changes about the product
 
 Recorded deliberately rather than discovered later: a rotting loot pile is
-FitScape's first **prospective** mechanic. Every other surface in the product is
+Ironroad's first **prospective** mechanic. Every other surface in the product is
 retrospective by design — the app observes, scores, and holds no opinion about
 tomorrow. Once something of the user's is out in the world getting worse, the
 app has a stake in their next session.
 
 This is still not coaching. No surface names a skill, a muscle group, a
 modality or a session to perform. But it is a different product from the one
-`fitness-xp-app-spec.md` describes, and adopting it is a choice rather than an
+`ironroad-app-spec.md` describes, and adopting it is a choice rather than an
 accident.
 
 ### Nodes
@@ -511,7 +528,7 @@ award history, so a late webhook, a corrected workout or a reprocessed session
 reconciles the way the Energy ledger already does.
 
 Suggested placement, following the precedent set by `RecoveryEnergy`: the map
-read-model belongs in `FitnessXPCore` as a dependency-free pure function over
+read-model belongs in `IronroadCore` as a dependency-free pure function over
 awards and the spend log, so both server and app can evaluate it and it is
 testable without a database.
 

@@ -1,4 +1,4 @@
-import FitnessXPCore
+import IronroadCore
 import SwiftUI
 
 /// The phone's read-only landing page.
@@ -28,7 +28,7 @@ struct PhoneHomeScreen: View {
 
     var body: some View {
         ZStack {
-            FitnessXPStyle.background.ignoresSafeArea()
+            IronroadStyle.background.ignoresSafeArea()
 
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
@@ -73,7 +73,7 @@ struct PhoneHomeScreen: View {
                 Text("YOUR PROGRESS")
                     .font(.system(size: 9, weight: .bold))
                     .tracking(1.3)
-                    .foregroundStyle(FitnessXPStyle.header)
+                    .foregroundStyle(IronroadStyle.header)
                 Spacer(minLength: 4)
                 PhoneHomeConnectionBadge(state: connectionState)
             }
@@ -87,11 +87,11 @@ struct PhoneHomeScreen: View {
                 )
 
                 Rectangle()
-                    .fill(FitnessXPStyle.phoneBevelDark)
+                    .fill(IronroadStyle.phoneBevelDark)
                     .frame(width: 1, height: 54)
                     .overlay {
                         Rectangle()
-                            .fill(FitnessXPStyle.phoneBevelLight.opacity(0.28))
+                            .fill(IronroadStyle.phoneBevelLight.opacity(0.28))
                             .frame(width: 1)
                             .offset(x: 1)
                     }
@@ -106,8 +106,8 @@ struct PhoneHomeScreen: View {
         .padding(.top, 9)
         .padding(.bottom, 12)
         .stoneSurface(
-            FitnessXPStyle.phoneRail,
-            border: FitnessXPStyle.phoneBevelDark,
+            IronroadStyle.phoneRail,
+            border: IronroadStyle.phoneBevelDark,
             cornerRadius: 3,
             seed: 4_100,
             shadow: true
@@ -152,7 +152,7 @@ struct PhoneHomeScreen: View {
             } else if let errorMessage = workoutStore.errorMessage {
                 PhoneHomeStatePanel(
                     title: settings.configuration == nil
-                        ? "CONNECT FITNESS XP" : "LOG UNAVAILABLE",
+                        ? "CONNECT IRONROAD" : "LOG UNAVAILABLE",
                     message: errorMessage,
                     showsProgress: false
                 )
@@ -251,10 +251,10 @@ private struct PhoneHomeHeadlineNumber: View {
             Text(label)
                 .font(.system(size: 9, weight: .bold))
                 .tracking(1.1)
-                .foregroundStyle(FitnessXPStyle.header)
+                .foregroundStyle(IronroadStyle.header)
             Text(value, format: .number.grouping(.never))
-                .font(FitnessXPStyle.gameFont(size: 35))
-                .foregroundStyle(FitnessXPStyle.figure)
+                .font(IronroadStyle.gameFont(size: 35))
+                .foregroundStyle(IronroadStyle.figure)
                 .contentTransition(.numericText())
                 .shadow(color: .black, radius: 0, x: 1, y: 1)
         }
@@ -271,13 +271,13 @@ private struct PhoneHomeSectionHeading: View {
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
             Text(title)
-                .font(FitnessXPStyle.gameFont(size: 18))
-                .foregroundStyle(FitnessXPStyle.cream)
+                .font(IronroadStyle.gameFont(size: 18))
+                .foregroundStyle(IronroadStyle.cream)
             Spacer(minLength: 2)
             Text(detail)
                 .font(.system(size: 8, weight: .bold))
                 .tracking(0.9)
-                .foregroundStyle(FitnessXPStyle.subdued)
+                .foregroundStyle(IronroadStyle.subdued)
         }
     }
 }
@@ -300,8 +300,8 @@ private struct PhoneHomeSkillPreview: View {
 
             VStack(alignment: .trailing, spacing: 0) {
                 Text(item.snapshot.skill.displayName)
-                    .font(FitnessXPStyle.gameFont(size: 13))
-                    .foregroundStyle(FitnessXPStyle.figure)
+                    .font(IronroadStyle.gameFont(size: 13))
+                    .foregroundStyle(IronroadStyle.figure)
                     .shadow(color: .black, radius: 0, x: 1, y: 1)
                     .lineLimit(1)
                     .minimumScaleFactor(0.42)
@@ -315,10 +315,10 @@ private struct PhoneHomeSkillPreview: View {
 
                 if let recentXP = item.recentXP {
                     Text("+\(PhoneHomeXPFormat.text(recentXP)) XP")
-                        .foregroundStyle(FitnessXPStyle.progress)
+                        .foregroundStyle(IronroadStyle.progress)
                 } else {
                     Text("\(Int(item.snapshot.progress * 100))% TO NEXT")
-                        .foregroundStyle(FitnessXPStyle.muted)
+                        .foregroundStyle(IronroadStyle.muted)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .trailing)
@@ -329,7 +329,7 @@ private struct PhoneHomeSkillPreview: View {
         .padding(.bottom, 8)
         .frame(maxWidth: .infinity, minHeight: 94, alignment: .leading)
         .skillTileSurface(
-            colour: FitnessXPStyle.skillStone,
+            colour: IronroadStyle.skillStone,
             seed: item.snapshot.skill.designSeed &+ 4_200,
             cornerCut: 6
         )
@@ -338,7 +338,7 @@ private struct PhoneHomeSkillPreview: View {
                 ZStack(alignment: .leading) {
                     Rectangle().fill(.black.opacity(0.45))
                     Rectangle()
-                        .fill(FitnessXPStyle.progress)
+                        .fill(IronroadStyle.progress)
                         .frame(width: proxy.size.width * item.snapshot.progress)
                 }
             }
@@ -378,31 +378,31 @@ private struct PhoneHomeLatestWorkoutCard: View {
             HStack(alignment: .top, spacing: 10) {
                 ZStack {
                     RoundedRectangle(cornerRadius: 2)
-                        .fill(FitnessXPStyle.inset)
+                        .fill(IronroadStyle.inset)
                     if let dominant = dominantSkill {
                         SkillIcon(skill: dominant)
                             .padding(6)
                     } else {
                         Image(systemName: "dumbbell.fill")
                             .font(.system(size: 22))
-                            .foregroundStyle(FitnessXPStyle.muted)
+                            .foregroundStyle(IronroadStyle.muted)
                     }
                 }
                 .frame(width: 50, height: 50)
                 .overlay {
                     RoundedRectangle(cornerRadius: 2)
-                        .stroke(FitnessXPStyle.phoneBevelLight.opacity(0.5), lineWidth: 1)
+                        .stroke(IronroadStyle.phoneBevelLight.opacity(0.5), lineWidth: 1)
                 }
 
                 VStack(alignment: .leading, spacing: 3) {
                     Text(workout.title)
                         .font(.system(size: 17, weight: .semibold))
-                        .foregroundStyle(FitnessXPStyle.cream)
+                        .foregroundStyle(IronroadStyle.cream)
                         .lineLimit(2)
 
                     Text(metadata)
                         .font(.system(size: 10, weight: .medium))
-                        .foregroundStyle(FitnessXPStyle.muted)
+                        .foregroundStyle(IronroadStyle.muted)
                         .lineLimit(2)
                 }
 
@@ -410,16 +410,16 @@ private struct PhoneHomeLatestWorkoutCard: View {
 
                 VStack(alignment: .trailing, spacing: 0) {
                     Text(xpAmountText)
-                        .font(FitnessXPStyle.gameFont(size: 25))
+                        .font(IronroadStyle.gameFont(size: 25))
                         .foregroundStyle(
                             workout.recoveryEnergyXP?.colour
-                                ?? FitnessXPStyle.progress
+                                ?? IronroadStyle.progress
                         )
                         .shadow(color: .black, radius: 0, x: 1, y: 1)
                     Text(xpCaption)
                         .font(.system(size: 8, weight: .bold))
                         .tracking(1)
-                        .foregroundStyle(FitnessXPStyle.header)
+                        .foregroundStyle(IronroadStyle.header)
                 }
             }
 
@@ -431,7 +431,7 @@ private struct PhoneHomeLatestWorkoutCard: View {
                         Text("\(debit.cost) ENERGY COST")
                             .font(.system(size: 9, weight: .heavy))
                             .tracking(0.6)
-                            .foregroundStyle(FitnessXPStyle.levelUp)
+                            .foregroundStyle(IronroadStyle.levelUp)
                         Spacer(minLength: 0)
                         if let outcome = workout.recoveryEnergyXP {
                             Text(outcome.headline)
@@ -442,7 +442,7 @@ private struct PhoneHomeLatestWorkoutCard: View {
                     if let outcome = workout.recoveryEnergyXP {
                         Text(outcome.explanation)
                             .font(.system(size: 9, weight: .semibold))
-                            .foregroundStyle(FitnessXPStyle.muted)
+                            .foregroundStyle(IronroadStyle.muted)
                     }
                 }
                 .accessibilityElement(children: .ignore)
@@ -454,11 +454,11 @@ private struct PhoneHomeLatestWorkoutCard: View {
             if workout.recoveryEnergyXP?.status == .pending {
                 Text("Base XP is recorded and will appear after pre-workout Energy is verified.")
                     .font(.system(size: 11))
-                    .foregroundStyle(FitnessXPStyle.muted)
+                    .foregroundStyle(IronroadStyle.muted)
             } else if visibleAttributions.isEmpty {
                 Text("This saved workout does not include a skill breakdown.")
                     .font(.system(size: 11))
-                    .foregroundStyle(FitnessXPStyle.muted)
+                    .foregroundStyle(IronroadStyle.muted)
             } else {
                 VStack(spacing: 7) {
                     ForEach(visibleAttributions) { attribution in
@@ -475,14 +475,14 @@ private struct PhoneHomeLatestWorkoutCard: View {
                     Text("+ \(remaining) MORE SKILL\(remaining == 1 ? "" : "S")")
                         .font(.system(size: 8, weight: .bold))
                         .tracking(0.8)
-                        .foregroundStyle(FitnessXPStyle.subdued)
+                        .foregroundStyle(IronroadStyle.subdued)
                 }
             }
         }
         .padding(12)
         .stoneSurface(
-            FitnessXPStyle.well,
-            border: FitnessXPStyle.phoneBevelDark,
+            IronroadStyle.well,
+            border: IronroadStyle.phoneBevelDark,
             cornerRadius: 4,
             seed: PhoneHomeStableSeed.value(for: workout.id, base: 4_300),
             shadow: true
@@ -537,26 +537,26 @@ private struct PhoneHomeAttributionRow: View {
             } else {
                 Image(systemName: "sparkles")
                     .font(.system(size: 13, weight: .bold))
-                    .foregroundStyle(FitnessXPStyle.figure)
+                    .foregroundStyle(IronroadStyle.figure)
                     .frame(width: 27, height: 27)
             }
 
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 6) {
                     Text(attribution.displayName.uppercased())
-                        .font(FitnessXPStyle.gameFont(size: 12))
-                        .foregroundStyle(FitnessXPStyle.cream)
+                        .font(IronroadStyle.gameFont(size: 12))
+                        .foregroundStyle(IronroadStyle.cream)
                     Spacer(minLength: 2)
                     Text("+\(PhoneHomeXPFormat.text(attribution.xp)) XP")
                         .font(.system(size: 10, weight: .bold, design: .rounded))
-                        .foregroundStyle(FitnessXPStyle.progress)
+                        .foregroundStyle(IronroadStyle.progress)
                 }
 
                 GeometryReader { proxy in
                     ZStack(alignment: .leading) {
                         Capsule().fill(.black.opacity(0.48))
                         Capsule()
-                            .fill(FitnessXPStyle.progress)
+                            .fill(IronroadStyle.progress)
                             .frame(width: proxy.size.width * share)
                     }
                 }
@@ -584,20 +584,20 @@ private struct PhoneHomeStatePanel: View {
         HStack(spacing: 12) {
             if showsProgress {
                 ProgressView()
-                    .tint(FitnessXPStyle.progress)
+                    .tint(IronroadStyle.progress)
             } else {
                 Image(systemName: "book.closed.fill")
                     .font(.system(size: 21))
-                    .foregroundStyle(FitnessXPStyle.muted)
+                    .foregroundStyle(IronroadStyle.muted)
             }
 
             VStack(alignment: .leading, spacing: 3) {
                 Text(title)
-                    .font(FitnessXPStyle.gameFont(size: 14))
-                    .foregroundStyle(FitnessXPStyle.cream)
+                    .font(IronroadStyle.gameFont(size: 14))
+                    .foregroundStyle(IronroadStyle.cream)
                 Text(message)
                     .font(.system(size: 11))
-                    .foregroundStyle(FitnessXPStyle.muted)
+                    .foregroundStyle(IronroadStyle.muted)
                     .fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 0)
@@ -605,8 +605,8 @@ private struct PhoneHomeStatePanel: View {
         .padding(14)
         .frame(maxWidth: .infinity, minHeight: 78, alignment: .leading)
         .stoneSurface(
-            FitnessXPStyle.well,
-            border: FitnessXPStyle.phoneBevelDark,
+            IronroadStyle.well,
+            border: IronroadStyle.phoneBevelDark,
             cornerRadius: 4,
             seed: 4_400
         )
@@ -619,17 +619,17 @@ private struct PhoneHomeNotice: View {
     var body: some View {
         HStack(alignment: .top, spacing: 8) {
             Image(systemName: "wifi.exclamationmark")
-                .foregroundStyle(FitnessXPStyle.lagging)
+                .foregroundStyle(IronroadStyle.lagging)
             Text(message)
                 .font(.system(size: 11))
-                .foregroundStyle(FitnessXPStyle.muted)
+                .foregroundStyle(IronroadStyle.muted)
                 .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
         }
         .padding(10)
         .stoneSurface(
-            FitnessXPStyle.phoneRail,
-            border: FitnessXPStyle.lagging.opacity(0.42),
+            IronroadStyle.phoneRail,
+            border: IronroadStyle.lagging.opacity(0.42),
             cornerRadius: 3,
             seed: 4_410
         )
@@ -655,11 +655,11 @@ private struct PhoneHomeConnectionBadge: View {
             Text(label)
                 .font(.system(size: 8, weight: .heavy))
                 .tracking(0.8)
-                .foregroundStyle(FitnessXPStyle.cream)
+                .foregroundStyle(IronroadStyle.cream)
         }
         .padding(.horizontal, 8)
         .padding(.vertical, 6)
-        .background(FitnessXPStyle.inset)
+        .background(IronroadStyle.inset)
         .clipShape(Capsule())
         .overlay {
             Capsule().stroke(colour.opacity(0.55), lineWidth: 1)
@@ -680,9 +680,9 @@ private struct PhoneHomeConnectionBadge: View {
 
     private var colour: Color {
         switch state {
-        case .live: FitnessXPStyle.progress
-        case .loading, .cached: FitnessXPStyle.lagging
-        case .offline, .notConfigured: FitnessXPStyle.decay
+        case .live: IronroadStyle.progress
+        case .loading, .cached: IronroadStyle.lagging
+        case .offline, .notConfigured: IronroadStyle.decay
         }
     }
 
@@ -815,7 +815,7 @@ private final class PhoneHomeWorkoutStore: ObservableObject {
         let root = manager.urls(for: .cachesDirectory, in: .userDomainMask).first
             ?? manager.temporaryDirectory
         return root
-            .appendingPathComponent("FitnessXP", isDirectory: true)
+            .appendingPathComponent("Ironroad", isDirectory: true)
             .appendingPathComponent("home-workouts-\(Self.cacheScope(baseURL)).json")
     }
 

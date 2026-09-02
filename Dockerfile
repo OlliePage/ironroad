@@ -16,7 +16,7 @@ RUN swift package resolve
 
 COPY Sources ./Sources
 COPY Apps/Shared/Orchestration ./Apps/Shared/Orchestration
-RUN swift build -c release --product fitness-xp-server
+RUN swift build -c release --product ironroad-server
 
 # Keep test-only changes out of the expensive release-build cache key while
 # leaving the build stage usable as the Linux CI test image.
@@ -29,18 +29,18 @@ FROM swift:6.2.4-jammy-slim@sha256:2c4a3f268b1b898e50deb029ec01cfce1dc46f30fb809
 RUN apt-get update \
     && apt-get install -y --no-install-recommends libsqlite3-0 ca-certificates \
     && rm -rf /var/lib/apt/lists/* \
-    && groupadd --gid 10001 fitnessxp \
-    && useradd --uid 10001 --gid fitnessxp --no-log-init \
-        --home-dir /nonexistent --no-create-home --shell /usr/sbin/nologin fitnessxp \
-    && install --directory --owner fitnessxp --group fitnessxp --mode 0700 /data
+    && groupadd --gid 10001 ironroad \
+    && useradd --uid 10001 --gid ironroad --no-log-init \
+        --home-dir /nonexistent --no-create-home --shell /usr/sbin/nologin ironroad \
+    && install --directory --owner ironroad --group ironroad --mode 0700 /data
 
 WORKDIR /app
-COPY --from=build /build/.build/release/fitness-xp-server ./fitness-xp-server
+COPY --from=build /build/.build/release/ironroad-server ./ironroad-server
 
 # Both paths are on the Fly volume. Training history and recoverable webhook
 # bodies must survive a machine replacement.
-ENV DATABASE_PATH=/data/fitnessxp.sqlite
+ENV DATABASE_PATH=/data/ironroad.sqlite
 ENV WEBHOOK_ARCHIVE_DIR=/data/webhook-archive
 EXPOSE 8080
 USER 10001:10001
-CMD ["./fitness-xp-server"]
+CMD ["./ironroad-server"]

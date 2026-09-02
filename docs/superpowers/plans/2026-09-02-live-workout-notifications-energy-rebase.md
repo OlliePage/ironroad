@@ -29,10 +29,10 @@ Energy is known. APNs remains an asynchronous hint after that transaction.
 
 - Initial score transaction:
   `SQLiteWorkoutScoreStore.commit` in
-  `Sources/FitnessXPPersistence/SQLiteStores.swift`.
+  `Sources/IronroadPersistence/SQLiteStores.swift`.
 - Complete iPhone finalisation:
   `SQLiteRecoveryEnergyXPStore.apply` in
-  `Sources/FitnessXPPersistence/SQLiteRecoveryEnergyXPStore.swift`.
+  `Sources/IronroadPersistence/SQLiteRecoveryEnergyXPStore.swift`.
 - Deadline finalisation:
   `SQLiteRecoveryEnergyXPStore.finalizeExpired` and its
   `finalizeNeutralUnavailable` helper in the same file.
@@ -137,12 +137,12 @@ Before a notification builder starts, revise the companion plan so it:
 ```sh
 swift test
 xcodegen generate
-git diff --exit-code -- FitnessXP.xcodeproj
-xcodebuild -project FitnessXP.xcodeproj -scheme FitnessXP \
+git diff --exit-code -- Ironroad.xcodeproj
+xcodebuild -project Ironroad.xcodeproj -scheme Ironroad \
   -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
-xcodebuild -project FitnessXP.xcodeproj -scheme FitnessXPWatch \
+xcodebuild -project Ironroad.xcodeproj -scheme IronroadWatch \
   -destination 'generic/platform=watchOS Simulator' CODE_SIGNING_ALLOWED=NO build
-swift build -c release --product fitness-xp-server
+swift build -c release --product ironroad-server
 git diff --check
 ```
 

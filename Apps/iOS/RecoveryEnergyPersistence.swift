@@ -1,4 +1,4 @@
-import FitnessXPCore
+import IronroadCore
 import Foundation
 
 struct RecoveryEnergyLocalDocument: Codable, Sendable, Equatable {
@@ -187,7 +187,7 @@ actor RecoveryEnergyPersistence {
         }
 
         return root
-            .appendingPathComponent("FitnessXP", isDirectory: true)
+            .appendingPathComponent("Ironroad", isDirectory: true)
             .appendingPathComponent("RecoveryEnergy", isDirectory: true)
             .appendingPathComponent("energy-\(Self.scopeToken(scope)).json")
     }

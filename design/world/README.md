@@ -1,4 +1,4 @@
-# FitScape world map concepts
+# Ironroad world map concepts
 
 Generated concept art for the map-based progression interface explored on
 2026-09-02: a travelled world replacing the skill grid as the app's base
@@ -10,7 +10,7 @@ them the way `design/SKILL LOGOS` sources are treated — the artwork is the
 input to a deterministic extraction step, never edited in place.
 
 No design document exists for this system yet. The mechanics below are
-brainstorm output and are **not** binding; `fitness-xp-app-spec.md` and
+brainstorm output and are **not** binding; `ironroad-app-spec.md` and
 `docs/product/2026-09-02-energy-and-sleep-recovery.md` remain the authorities.
 
 ## Files

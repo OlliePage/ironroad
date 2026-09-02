@@ -3,11 +3,11 @@
 .swiftpm/
 Packages/
 *.xcodeproj
-!FitnessXP.xcodeproj/
-!FitnessXP.xcodeproj/**
+!Ironroad.xcodeproj/
+!Ironroad.xcodeproj/**
 *.xcworkspace
-!FitnessXP.xcodeproj/project.xcworkspace/
-!FitnessXP.xcodeproj/project.xcworkspace/**
+!Ironroad.xcodeproj/project.xcworkspace/
+!Ironroad.xcodeproj/project.xcworkspace/**
 xcuserdata/
 DerivedData/
 

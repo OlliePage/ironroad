@@ -1,4 +1,4 @@
-import FitnessXPCore
+import IronroadCore
 import SwiftUI
 
 struct SkillIcon: View {

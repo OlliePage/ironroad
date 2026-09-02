@@ -1,8 +1,8 @@
-# Fitness XP production runbook
+# Ironroad production runbook
 
 This runbook is for the current **single-user** deployment: Fly app
-`fitness-xp`, one always-on Machine in `lhr`, one encrypted volume mounted at
-`/data`, and SQLite at `/data/fitnessxp.sqlite`. It does not describe a
+`ironroad`, one always-on Machine in `lhr`, one encrypted volume mounted at
+`/data`, and SQLite at `/data/ironroad.sqlite`. It does not describe a
 multi-machine SQLite topology. Do not add a second serving Machine while this
 file is canonical.
 
@@ -22,6 +22,64 @@ Never paste secret values into this document, a ticket, a terminal command
 argument, a screenshot, or a log. `fly secrets list` displays names and digests
 and is safe to retain; `env`, `printenv`, shell tracing and raw HTTP headers are
 not.
+
+## 0. OUTSTANDING: cut production over to Ironroad
+
+**Read before any `fly deploy`.** The repository was renamed to Ironroad on
+2026-09-02 and says `ironroad` everywhere. Production does not: it is still Fly
+app `fitness-xp` at `fitness-xp.fly.dev` serving `/data/fitnessxp.sqlite`.
+
+Fly cannot rename an application, so the cutover is a new app.
+
+### This deployment is R&D and its data is disposable
+
+Decided 2026-09-02. The stored XP, workouts, rolling bests and equipment on
+`fitness-xp` are **not** being migrated. The new app starts empty and rescores
+from whatever Hevy sends next.
+
+That decision removes the whole reason this section used to be twelve steps.
+There is no backup to verify, no volume to copy, no equivalence to prove.
+
+**It also removes the need to rehearse v9 against a production copy.** The
+rehearsal in section 3 exists to prove a migration survives contact with real
+data. A fresh deploy never touches real data — it runs v1 through v9 against an
+empty file, which is the single most exercised path in the codebase: all 504
+tests do exactly that through `IronroadDatabase.inMemory()` on every run. It is
+rehearsed continuously, in CI, and needs nothing extra here.
+
+Section 3 stays for the day this deployment stops being disposable. Until then
+it does not gate a deploy.
+
+### Cutover
+
+```sh
+fly apps create ironroad
+fly volumes create data --app ironroad --region lhr --size 1 --yes
+
+# Values come from your password manager, never from the old app.
+fly secrets set --app ironroad \
+  HEVY_API_KEY=... HEVY_WEBHOOK_SECRET=... BODY_MASS_KG=... \
+  READ_API_KEY=... APP_WRITE_API_KEY=...
+
+fly deploy --app ironroad
+curl https://ironroad.fly.dev/health
+```
+
+Then:
+
+1. **Re-point the Hevy webhook** to `https://ironroad.fly.dev/webhooks/hevy`
+   at `hevy.com/settings?developer`, same authorization header value. Follow
+   section 6 to prove a real delivery scores and is idempotent.
+2. **Re-pair the iPhone.** The bundle identifier changed to
+   `uk.co.ollie.ironroad`, so iOS installs Ironroad as a new application: the
+   Keychain record and the local Energy ledger are gone either way. Enter the
+   new origin and both keys, and re-grant HealthKit sleep permission.
+3. **Re-pair the Apple Watch**, which takes the read key from the phone.
+4. **Destroy `fitness-xp`** once Ironroad has scored a real workout:
+   `fly apps destroy fitness-xp`. Leaving it running costs money and gives a
+   stale webhook target something to answer.
+
+Delete this section once the cutover is done.
 
 ## Recovery objectives and invariants
 
@@ -61,13 +119,13 @@ Do this from the repository root. Stop if any gate fails.
 
    ```sh
    ./scripts/test.sh
-   swift build -c release --product fitness-xp-server
+   swift build -c release --product ironroad-server
    xcodegen generate
-   xcodebuild -project FitnessXP.xcodeproj -scheme FitnessXP \
+   xcodebuild -project Ironroad.xcodeproj -scheme Ironroad \
      -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
-   xcodebuild -project FitnessXP.xcodeproj -scheme FitnessXPWatch \
+   xcodebuild -project Ironroad.xcodeproj -scheme IronroadWatch \
      -destination 'generic/platform=watchOS Simulator' CODE_SIGNING_ALLOWED=NO build
-   docker build -t fitness-xp-server:preflight .
+   docker build -t ironroad-server:preflight .
    git diff --check
    ```
 
@@ -78,12 +136,12 @@ Do this from the repository root. Stop if any gate fails.
    ```sh
    fly version
    fly config validate
-   fly status -a fitness-xp
-   fly machine list -a fitness-xp
-   fly volumes list -a fitness-xp
-   fly releases -a fitness-xp --image
-   fly secrets list -a fitness-xp
-   fly checks list -a fitness-xp
+   fly status -a ironroad
+   fly machine list -a ironroad
+   fly volumes list -a ironroad
+   fly releases -a ironroad --image
+   fly secrets list -a ironroad
+   fly checks list -a ironroad
    ```
 
    Expected topology: exactly one serving Machine in `lhr`, one
@@ -98,14 +156,14 @@ Do this from the repository root. Stop if any gate fails.
    sent through stdin so they do not appear in the process list.
 
    ```sh
-   curl -fsS https://fitness-xp.fly.dev/health -o /dev/null
+   curl -fsS https://ironroad.fly.dev/health -o /dev/null
 
    read -rsp 'READ_API_KEY: ' ops_read_key; printf '\n'
    printf 'Authorization: %s\n' "$ops_read_key" \
-     | curl -fsS --header @- https://fitness-xp.fly.dev/skills \
+     | curl -fsS --header @- https://ironroad.fly.dev/skills \
      | jq '{skillCount: (.skills | length), totalLevel}'
    printf 'Authorization: %s\n' "$ops_read_key" \
-     | curl -fsS --header @- https://fitness-xp.fly.dev/workouts \
+     | curl -fsS --header @- https://ironroad.fly.dev/workouts \
      | jq '{workoutCount: (.workouts | length), latest: (.workouts[0] // null | {id, totalXP})}'
    unset ops_read_key
    ```
@@ -118,7 +176,7 @@ Do this from the repository root. Stop if any gate fails.
    logs for active ingest, failures or a restart loop.
 
    ```sh
-   fly logs -a fitness-xp --no-tail
+   fly logs -a ironroad --no-tail
    ```
 
    Stop for `Workout ingest failed`, `XP written but ledger not updated`,
@@ -128,21 +186,21 @@ Do this from the repository root. Stop if any gate fails.
 ## 2. Snapshot before every production migration
 
 Fly volume snapshots avoid copying an active SQLite main file without its WAL.
-Do not use `cp /data/fitnessxp.sqlite` or download only the main file from the
+Do not use `cp /data/ironroad.sqlite` or download only the main file from the
 running Machine.
 
 1. **PRODUCTION MUTATION:** after copying the literal volume ID from the
    read-only inventory, create a snapshot.
 
    ```sh
-   fly volumes snapshots create <literal-volume-id> -a fitness-xp --json
+   fly volumes snapshots create <literal-volume-id> -a ironroad --json
    ```
 
 2. **READ-ONLY:** record the returned snapshot ID and timestamp, then prove it
    appears in the list.
 
    ```sh
-   fly volumes snapshots list <literal-volume-id> -a fitness-xp
+   fly volumes snapshots list <literal-volume-id> -a ironroad
    ```
 
 3. If the snapshot cannot be created or listed, do not deploy. A snapshot ID
@@ -152,14 +210,49 @@ Scheduled snapshot retention should be at least 14 days for this app. Changing
 it is a **PRODUCTION MUTATION** performed once with a literal volume ID:
 
 ```sh
-fly volumes update <literal-volume-id> -a fitness-xp \
+fly volumes update <literal-volume-id> -a ironroad \
   --scheduled-snapshots --snapshot-retention 14
 ```
 
 Verify the resulting setting with `fly volumes show <literal-volume-id> -a
-fitness-xp`; do not assume the update succeeded.
+ironroad`; do not assume the update succeeded.
 
-## 3. Rehearse v1 through v8 on a copy
+## 3. Rehearse v1 through v9 on a copy
+
+### What v9 does, and the two things to check
+
+`v9-user-scoping` gives every user-owned table a `user_id` and backfills it to
+`owner`. Most tables take a plain `ALTER TABLE ADD COLUMN`, because they are
+keyed on a Hevy workout identifier and those are globally unique.
+
+**Two tables are rebuilt rather than altered**, and a rebuild is where rows go
+missing. `rolling_best` is keyed on `exercise_id` and `equipment_drop` on
+`item_id` — both catalogue identifiers, so their primary keys were wrong for
+more than one user, and SQLite cannot widen a primary key in place.
+`exercise_template` is deliberately untouched: it caches Hevy's global library
+and is shared.
+
+After rehearsing against a production copy, check both:
+
+```sh
+# 1. Nothing is unowned. Every count must be zero.
+sqlite3 COPY.rehearsal.sqlite "
+  SELECT 'ingest', COUNT(*) FROM ingest WHERE user_id <> 'owner'
+  UNION ALL SELECT 'rolling_best', COUNT(*) FROM rolling_best WHERE user_id <> 'owner'
+  UNION ALL SELECT 'xp_award', COUNT(*) FROM xp_award WHERE user_id <> 'owner'
+  UNION ALL SELECT 'xp_event', COUNT(*) FROM xp_event WHERE user_id <> 'owner'
+  UNION ALL SELECT 'equipment_drop', COUNT(*) FROM equipment_drop WHERE user_id <> 'owner';"
+
+# 2. The two rebuilt tables kept every row. Compare against the counts you
+#    took from the same copy BEFORE rehearsing.
+sqlite3 COPY.rehearsal.sqlite "
+  SELECT 'rolling_best', COUNT(*) FROM rolling_best
+  UNION ALL SELECT 'equipment_drop', COUNT(*) FROM equipment_drop;"
+```
+
+A row-count drop on either rebuilt table means stop and investigate; nothing
+else in this migration can lose data.
+
 
 The migration ledger must end in this order:
 
@@ -213,7 +306,7 @@ snapshot rather than only a fixture:
 
    ```sh
    fly volumes create fitness_xp_rehearsal_20260902 \
-     --snapshot-id <literal-snapshot-id> --region lhr -a fitness-xp
+     --snapshot-id <literal-snapshot-id> --region lhr -a ironroad
    ```
 
 2. Copy the current image reference from `fly releases --image`. Create an
@@ -224,7 +317,7 @@ snapshot rather than only a fixture:
 
    ```sh
    fly machine run <literal-current-image-reference> sleep infinity \
-     -a fitness-xp -r lhr \
+     -a ironroad -r lhr \
      --volume <literal-rehearsal-volume-id>:/data \
      --skip-dns-registration --restart no --detach
    ```
@@ -234,16 +327,16 @@ snapshot rather than only a fixture:
    sidecar into a new local directory on an encrypted workstation.
 
    ```sh
-   fly ssh sftp find /data -a fitness-xp --machine <literal-isolated-machine-id>
-   fly ssh sftp get /data/fitnessxp.sqlite \
-     ./restore-drill/fitnessxp.sqlite \
-     -a fitness-xp --machine <literal-isolated-machine-id>
-   fly ssh sftp get /data/fitnessxp.sqlite-wal \
-     ./restore-drill/fitnessxp.sqlite-wal \
-     -a fitness-xp --machine <literal-isolated-machine-id>
-   fly ssh sftp get /data/fitnessxp.sqlite-shm \
-     ./restore-drill/fitnessxp.sqlite-shm \
-     -a fitness-xp --machine <literal-isolated-machine-id>
+   fly ssh sftp find /data -a ironroad --machine <literal-isolated-machine-id>
+   fly ssh sftp get /data/ironroad.sqlite \
+     ./restore-drill/ironroad.sqlite \
+     -a ironroad --machine <literal-isolated-machine-id>
+   fly ssh sftp get /data/ironroad.sqlite-wal \
+     ./restore-drill/ironroad.sqlite-wal \
+     -a ironroad --machine <literal-isolated-machine-id>
+   fly ssh sftp get /data/ironroad.sqlite-shm \
+     ./restore-drill/ironroad.sqlite-shm \
+     -a ironroad --machine <literal-isolated-machine-id>
    ```
 
    A sidecar may legitimately be absent. Keep any sidecars that are present
@@ -257,7 +350,7 @@ snapshot rather than only a fixture:
    cleanup a separate, explicitly reviewed action.
 
    ```sh
-   fly machine stop <literal-isolated-machine-id> -a fitness-xp
+   fly machine stop <literal-isolated-machine-id> -a ironroad
    ```
 
 5. Record snapshot ID, source release, final eight migration identifiers,
@@ -283,9 +376,9 @@ server schema/read compatibility first, then the iPhone writer, then Watch.
    set +x
    read -rsp 'New APP_WRITE_API_KEY: ' ops_new_write_key; printf '\n'
    printf 'APP_WRITE_API_KEY=%s\n' "$ops_new_write_key" \
-     | fly secrets import --stage -a fitness-xp
+     | fly secrets import --stage -a ironroad
    unset ops_new_write_key
-   fly secrets list -a fitness-xp
+   fly secrets list -a ironroad
    ```
 
    This is a **PRODUCTION MUTATION**. The list must show the name as staged;
@@ -299,8 +392,8 @@ server schema/read compatibility first, then the iPhone writer, then Watch.
    inspect the dedicated volume without listing private filenames:
 
    ```sh
-   fly ssh console -a fitness-xp --machine <literal-machine-id> \
-     --command 'stat -c "%u:%g %a %n" /data /data/fitnessxp.sqlite /data/webhook-archive; find /data -xdev -printf "%U:%G\n" | sort | uniq -c'
+   fly ssh console -a ironroad --machine <literal-machine-id> \
+     --command 'stat -c "%u:%g %a %n" /data /data/ironroad.sqlite /data/webhook-archive; find /data -xdev -printf "%U:%G\n" | sort | uniq -c'
    ```
 
    Confirm this is the literal `fitness_xp_data` mount from preflight, no ingest
@@ -309,7 +402,7 @@ server schema/read compatibility first, then the iPhone writer, then Watch.
    filesystem and `chown -h` does not dereference symlinks:
 
    ```sh
-   fly ssh console -a fitness-xp --machine <literal-machine-id> \
+   fly ssh console -a ironroad --machine <literal-machine-id> \
      --command 'find /data -xdev -exec chown -h 10001:10001 {} + && chmod 0700 /data'
    ```
 
@@ -318,8 +411,8 @@ server schema/read compatibility first, then the iPhone writer, then Watch.
    usable under the exact future numeric identity:
 
    ```sh
-   fly ssh console -a fitness-xp --machine <literal-machine-id> \
-     --command 'setpriv --reuid=10001 --regid=10001 --clear-groups sh -c "test -r /data/fitnessxp.sqlite && test -w /data/fitnessxp.sqlite && test -r /data/webhook-archive && test -w /data/webhook-archive && test -x /data && test -w /data" && echo permissions-ok'
+   fly ssh console -a ironroad --machine <literal-machine-id> \
+     --command 'setpriv --reuid=10001 --regid=10001 --clear-groups sh -c "test -r /data/ironroad.sqlite && test -w /data/ironroad.sqlite && test -r /data/webhook-archive && test -w /data/webhook-archive && test -x /data && test -w /data" && echo permissions-ok'
    ```
 
    Stop if `setpriv` is absent or `permissions-ok` is not printed; do not infer
@@ -331,7 +424,7 @@ server schema/read compatibility first, then the iPhone writer, then Watch.
    servers against one SQLite volume.
 
    ```sh
-   fly deploy -a fitness-xp --ha=false --strategy immediate
+   fly deploy -a ironroad --ha=false --strategy immediate
    ```
 
    At startup the server atomically applies v4–v8 as needed. Do not add a
@@ -363,13 +456,13 @@ These are **READ-ONLY** and contain no credentials:
 
 ```sh
 curl -sS -o /dev/null -w 'health %{http_code}\n' \
-  https://fitness-xp.fly.dev/health
+  https://ironroad.fly.dev/health
 curl -sS -o /dev/null -w 'skills without key %{http_code}\n' \
-  https://fitness-xp.fly.dev/skills
+  https://ironroad.fly.dev/skills
 curl -sS -o /dev/null -w 'equipment without key %{http_code}\n' \
-  https://fitness-xp.fly.dev/equipment
+  https://ironroad.fly.dev/equipment
 curl -sS -o /dev/null -w 'energy without key %{http_code}\n' \
-  'https://fitness-xp.fly.dev/energy/workout-debits?after=0&limit=1'
+  'https://ironroad.fly.dev/energy/workout-debits?after=0&limit=1'
 ```
 
 Expected: `200`, then `401`, `401`, `401`. `/health` is liveness only and
@@ -383,21 +476,21 @@ Enter the key silently and emit only summaries:
 read -rsp 'READ_API_KEY: ' ops_read_key; printf '\n'
 
 printf 'Authorization: %s\n' "$ops_read_key" \
-  | curl -fsS --header @- https://fitness-xp.fly.dev/skills \
+  | curl -fsS --header @- https://ironroad.fly.dev/skills \
   | jq '{skillCount: (.skills | length), totalLevel}'
 
 printf 'Authorization: %s\n' "$ops_read_key" \
-  | curl -fsS --header @- https://fitness-xp.fly.dev/equipment \
+  | curl -fsS --header @- https://ironroad.fly.dev/equipment \
   | jq '{items: [.items[] | {id: .item.id, equipped: .isEquipped}]}'
 
 printf 'Authorization: %s\n' "$ops_read_key" \
   | curl -fsS --header @- \
-    'https://fitness-xp.fly.dev/energy/workout-debits?after=0&limit=1' \
+    'https://ironroad.fly.dev/energy/workout-debits?after=0&limit=1' \
   | jq '{schemaVersion, debitCount: (.debits | length), nextCursor, hasMore}'
 
 printf 'Authorization: %s\n' "$ops_read_key" \
   | curl -fsS --header @- \
-    'https://fitness-xp.fly.dev/energy/xp-challenges?limit=100' \
+    'https://ironroad.fly.dev/energy/xp-challenges?limit=100' \
   | jq '{schemaVersion, pendingCount: (.challenges | length), oldestDeadline: ([.challenges[].deadlineAt] | min // null)}'
 
 unset ops_read_key
@@ -418,7 +511,7 @@ read -rsp 'APP_WRITE_API_KEY: ' ops_write_key; printf '\n'
 printf 'Authorization: %s\nContent-Type: application/json\n' "$ops_write_key" \
   | curl -sS --header @- -X PUT --data-binary '{' \
     -o /dev/null -w 'write auth %{http_code}\n' \
-    https://fitness-xp.fly.dev/equipment/slots/weapon
+    https://ironroad.fly.dev/equipment/slots/weapon
 unset ops_write_key
 ```
 
@@ -428,11 +521,11 @@ new route is not running; `503` means the equipment store was not wired.
 Finally inspect:
 
 ```sh
-fly status -a fitness-xp --deployment
-fly checks list -a fitness-xp
-fly machine list -a fitness-xp
-fly releases -a fitness-xp --image
-fly logs -a fitness-xp --no-tail
+fly status -a ironroad --deployment
+fly checks list -a ironroad
+fly machine list -a ironroad
+fly releases -a ironroad --image
+fly logs -a ironroad --no-tail
 ```
 
 Record the new release/image, one healthy Machine and absence of the critical
@@ -444,7 +537,7 @@ Do not fabricate a production workout ID and do not use a historical workout to
 fish for an equipment drop.
 
 1. In Hevy, confirm the callback is exactly
-   `https://fitness-xp.fly.dev/webhooks/hevy` and its Authorization value is the
+   `https://ironroad.fly.dev/webhooks/hevy` and its Authorization value is the
    same `HEVY_WEBHOOK_SECRET` digest represented in Fly. Neither UI can reveal
    the other side; compare from the password manager, not screenshots.
 2. Record the redacted `/skills` and `/workouts` baseline.
@@ -480,7 +573,7 @@ that it is safe.
 Once the canonical migration ledger contains `v8-equipment-drops`, or once any
 workout has an Energy debit/outcome, **never attach a pre-Energy image to that
 canonical volume**. The normal recovery is a forward-fix image that understands
-v1 through v8. The only pre-Energy recovery is a maintenance restoration of the
+v1 through v9. The only pre-Energy recovery is a maintenance restoration of the
 tested pre-migration snapshot, with explicit acceptance that every canonical
 change after that snapshot will be lost.
 
@@ -534,7 +627,7 @@ selected snapshot.
    Machine with its literal ID. This is a **PRODUCTION MUTATION** but reversible:
 
    ```sh
-   fly machine stop <literal-serving-machine-id> -a fitness-xp \
+   fly machine stop <literal-serving-machine-id> -a ironroad \
      --signal SIGTERM --timeout 300
    ```
 
@@ -550,10 +643,10 @@ selected snapshot.
    discovery during validation:
 
    ```sh
-   fly machine clone <literal-stopped-source-machine-id> -a fitness-xp \
+   fly machine clone <literal-stopped-source-machine-id> -a ironroad \
      --attach-volume <literal-tested-restored-volume-id>:/data \
-     --name fitness-xp-recovery --skip-dns-registration --detach
-   fly machine update <literal-recovery-machine-id> -a fitness-xp \
+     --name ironroad-recovery --skip-dns-registration --detach
+   fly machine update <literal-recovery-machine-id> -a ironroad \
      --image <literal-known-good-image-reference> \
      --skip-dns-registration --yes
    ```
@@ -593,9 +686,9 @@ result and latest included workout ID. Never record keys or raw workout bodies.
 **READ-ONLY**, weekly and before a deploy:
 
 ```sh
-fly volumes show <literal-volume-id> -a fitness-xp
-fly ssh console -a fitness-xp --machine <literal-machine-id> \
-  --command 'df -h /data; du -sh /data/fitnessxp.sqlite* /data/webhook-archive 2>/dev/null || true'
+fly volumes show <literal-volume-id> -a ironroad
+fly ssh console -a ironroad --machine <literal-machine-id> \
+  --command 'df -h /data; du -sh /data/ironroad.sqlite* /data/webhook-archive 2>/dev/null || true'
 ```
 
 - Warn at 70% filesystem use.
@@ -607,7 +700,7 @@ Volume extension is one-way and is a **PRODUCTION MUTATION**. Snapshot first,
 then use a literal larger size and verify `df` afterwards:
 
 ```sh
-fly volumes extend <literal-volume-id> -a fitness-xp --size <literal-gigabytes>
+fly volumes extend <literal-volume-id> -a ironroad --size <literal-gigabytes>
 ```
 
 The webhook archive contains only allowlisted `content-type`/`user-agent`

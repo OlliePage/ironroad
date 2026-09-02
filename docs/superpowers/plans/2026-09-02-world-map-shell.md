@@ -4,7 +4,7 @@
 
 **Goal:** Replace the phone app's destination-switching shell with a persistent world map base layer, over which every existing destination is drawn as a retractable overlay.
 
-**Architecture:** All decision logic — which overlay is open, how deep it is, where the camera sits, which nodes are revealed — lives as pure `Sendable` structs in the existing `FitnessXPAppOrchestration` target and is tested with `swift test`. SwiftUI reads those structs and renders. `PhoneRootScreen` keeps its stone chrome (top bar, side pillars, bottom bar) exactly as-is; only the content well between them changes, from a switch over destinations into a `ZStack` of map plus overlay.
+**Architecture:** All decision logic — which overlay is open, how deep it is, where the camera sits, which nodes are revealed — lives as pure `Sendable` structs in the existing `IronroadAppOrchestration` target and is tested with `swift test`. SwiftUI reads those structs and renders. `PhoneRootScreen` keeps its stone chrome (top bar, side pillars, bottom bar) exactly as-is; only the content well between them changes, from a switch over destinations into a `ZStack` of map plus overlay.
 
 **Tech Stack:** Swift 6.0 strict concurrency, SwiftUI, iOS 18.0 minimum, XcodeGen 2.46.0, swift-testing (`@Test`/`#expect`), XCTest for UI smoke tests.
 
@@ -14,38 +14,38 @@
 
 - **UK English in all user-facing copy.** Non-negotiable, per `HANDOVER.md`.
 - **Every constant is configurable, never inlined.** Reveal radius, camera easing, overlay inset and coverage thresholds are named static properties, not magic numbers at call sites.
-- **`Apps/Shared/Orchestration` is compiled twice.** It is the SPM target `FitnessXPAppOrchestration` *and* it is swept into both app targets by `sources: - path: Apps/Shared` in `project.yml`. Consequences, all mandatory:
-  - Files there may import only `Foundation` and `FitnessXPCore`. **Never `SwiftUI`, `UIKit` or `CoreGraphics`.**
+- **`Apps/Shared/Orchestration` is compiled twice.** It is the SPM target `IronroadAppOrchestration` *and* it is swept into both app targets by `sources: - path: Apps/Shared` in `project.yml`. Consequences, all mandatory:
+  - Files there may import only `Foundation` and `IronroadCore`. **Never `SwiftUI`, `UIKit` or `CoreGraphics`.**
   - Use `Double` for all geometry. Convert to `CGFloat` at the SwiftUI boundary.
-  - App-target code uses these types **without an `import FitnessXPAppOrchestration`** — they are compiled in directly. Adding that import breaks the app build.
+  - App-target code uses these types **without an `import IronroadAppOrchestration`** — they are compiled in directly. Adding that import breaks the app build.
   - Everything must be `public` for the SPM tests, and `Sendable` for Swift 6.
 - **The map is never dismissed.** There is no application state in which no map exists beneath the content. Spec invariant: the map is the base layer.
 - **This plan ships no game mechanics.** No Move Points, no spending, no bosses, no death, no combat statistics. The avatar's position is a settable value with a debug-only source. Wiring it to earned progress is a separate plan.
 - **No XP, level, award or ledger code is touched.** Spec invariant 14: the map is a projection and never writes XP.
-- **Accessibility identifiers follow the established convention:** `phone.<area>.<element>`, matching `phone.navigation.home` and `phone.skills.screen` in `Tests/iOSUITests/FitnessXPUISmokeTests.swift`.
+- **Accessibility identifiers follow the established convention:** `phone.<area>.<element>`, matching `phone.navigation.home` and `phone.skills.screen` in `Tests/iOSUITests/IronroadUISmokeTests.swift`.
 - **State is never conveyed by colour alone**, and overlays must remain legible with Reduce Transparency enabled.
 
 ## Verification commands
 
 ```sh
 # Pure logic (Tasks 1-5). Fast, no simulator.
-swift test --filter FitnessXPAppOrchestrationTests
+swift test --filter IronroadAppOrchestrationTests
 
 # Whole package.
 swift test
 
 # iOS compile gate after any SwiftUI change (Tasks 6-9).
 xcodegen generate
-xcodebuild -project FitnessXP.xcodeproj -scheme FitnessXP \
+xcodebuild -project Ironroad.xcodeproj -scheme Ironroad \
     -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
 
 # watchOS compile gate. Apps/Shared is shared, so Orchestration changes
 # must not break the Watch target.
-xcodebuild -project FitnessXP.xcodeproj -scheme FitnessXPWatch \
+xcodebuild -project Ironroad.xcodeproj -scheme IronroadWatch \
     -destination 'generic/platform=watchOS Simulator' CODE_SIGNING_ALLOWED=NO build
 
 # UI smoke tests (Task 10). Needs a booted simulator, not a generic destination.
-xcodebuild test -project FitnessXP.xcodeproj -scheme FitnessXP \
+xcodebuild test -project Ironroad.xcodeproj -scheme Ironroad \
     -destination 'platform=iOS Simulator,name=iPhone 16'
 ```
 
@@ -53,7 +53,7 @@ If `swift test` fails to build every test file with `no such module '_Testing_Fo
 
 ## File Structure
 
-**Create — pure logic, `FitnessXPAppOrchestration` target:**
+**Create — pure logic, `IronroadAppOrchestration` target:**
 
 | File | Responsibility |
 |---|---|
@@ -64,7 +64,7 @@ If `swift test` fails to build every test file with `no such module '_Testing_Fo
 | `Apps/Shared/Orchestration/WorldMapRegion.swift` | Region and node models, validation, and the authored Region 01 value. |
 | `Apps/Shared/Orchestration/WorldMapReveal.swift` | Which nodes are revealed at a given position, and the guard that reveal always exceeds a single spend. |
 
-**Create — SwiftUI, `FitnessXP` app target:**
+**Create — SwiftUI, `Ironroad` app target:**
 
 | File | Responsibility |
 |---|---|
@@ -77,17 +77,17 @@ If `swift test` fails to build every test file with `no such module '_Testing_Fo
 
 | File |
 |---|
-| `Tests/FitnessXPAppOrchestrationTests/ShellOverlayPresentationTests.swift` |
-| `Tests/FitnessXPAppOrchestrationTests/WorldMapCameraTests.swift` |
-| `Tests/FitnessXPAppOrchestrationTests/WorldMapRegionTests.swift` |
-| `Tests/FitnessXPAppOrchestrationTests/WorldMapRevealTests.swift` |
+| `Tests/IronroadAppOrchestrationTests/ShellOverlayPresentationTests.swift` |
+| `Tests/IronroadAppOrchestrationTests/WorldMapCameraTests.swift` |
+| `Tests/IronroadAppOrchestrationTests/WorldMapRegionTests.swift` |
+| `Tests/IronroadAppOrchestrationTests/WorldMapRevealTests.swift` |
 
 **Modify:**
 
 | File | Change |
 |---|---|
 | `Apps/iOS/PhoneRootScreen.swift` | Delete the private `PhoneDestination` enum and the `destinationContent` switch. Restructure the content well into a `ZStack` of map plus overlay. Drive navigation from `ShellOverlayPresentation`. |
-| `Tests/iOSUITests/FitnessXPUISmokeTests.swift` | Add coverage for toggle-to-dismiss and for the map surviving beneath an open overlay. |
+| `Tests/iOSUITests/IronroadUISmokeTests.swift` | Add coverage for toggle-to-dismiss and for the map surviving beneath an open overlay. |
 | `Apps/Shared/SkillAssets.xcassets/` | Add `WorldMapRegion01.imageset` and `WorldMapAvatar.imageset`. |
 
 **No `project.yml` change is required.** Both `Apps/iOS` and `Apps/Shared` are already swept recursively, so new subdirectories are picked up. Run `xcodegen generate` anyway after adding files, because the checked-in `.pbxproj` lists sources explicitly.
@@ -101,7 +101,7 @@ If `swift test` fails to build every test file with `no such module '_Testing_Fo
 **Files:**
 - Create: `Apps/Shared/Orchestration/ShellDestination.swift`
 - Modify: `Apps/iOS/PhoneRootScreen.swift` (delete the private `enum PhoneDestination` and its two `private extension` blocks; replace every `PhoneDestination` reference with `ShellDestination`)
-- Test: `Tests/FitnessXPAppOrchestrationTests/ShellOverlayPresentationTests.swift`
+- Test: `Tests/IronroadAppOrchestrationTests/ShellOverlayPresentationTests.swift`
 
 **Interfaces:**
 - Consumes: nothing.
@@ -109,10 +109,10 @@ If `swift test` fails to build every test file with `no such module '_Testing_Fo
 
 - [ ] **Step 1: Write the failing test**
 
-Create `Tests/FitnessXPAppOrchestrationTests/ShellOverlayPresentationTests.swift`:
+Create `Tests/IronroadAppOrchestrationTests/ShellOverlayPresentationTests.swift`:
 
 ```swift
-@testable import FitnessXPAppOrchestration
+@testable import IronroadAppOrchestration
 import Foundation
 import Testing
 
@@ -263,9 +263,9 @@ Create `Apps/Shared/SkillAssets.xcassets/Navigation/NavMap.imageset/` with 1x, 2
 
 ```sh
 xcodegen generate
-xcodebuild -project FitnessXP.xcodeproj -scheme FitnessXP \
+xcodebuild -project Ironroad.xcodeproj -scheme Ironroad \
     -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
-xcodebuild -project FitnessXP.xcodeproj -scheme FitnessXPWatch \
+xcodebuild -project Ironroad.xcodeproj -scheme IronroadWatch \
     -destination 'generic/platform=watchOS Simulator' CODE_SIGNING_ALLOWED=NO build
 ```
 
@@ -275,10 +275,10 @@ Expected: both succeed. Xcode may print a benign AppIntents metadata message; th
 
 ```bash
 git add Apps/Shared/Orchestration/ShellDestination.swift \
-        Tests/FitnessXPAppOrchestrationTests/ShellOverlayPresentationTests.swift \
+        Tests/IronroadAppOrchestrationTests/ShellOverlayPresentationTests.swift \
         Apps/iOS/PhoneRootScreen.swift \
         Apps/Shared/SkillAssets.xcassets/Navigation/NavMap.imageset \
-        FitnessXP.xcodeproj/project.pbxproj
+        Ironroad.xcodeproj/project.pbxproj
 git commit -m "Move the shell destination enum into the orchestration target"
 ```
 
@@ -288,7 +288,7 @@ git commit -m "Move the shell destination enum into the orchestration target"
 
 **Files:**
 - Create: `Apps/Shared/Orchestration/ShellOverlayPresentation.swift`
-- Test: `Tests/FitnessXPAppOrchestrationTests/ShellOverlayPresentationTests.swift` (append a suite)
+- Test: `Tests/IronroadAppOrchestrationTests/ShellOverlayPresentationTests.swift` (append a suite)
 
 **Interfaces:**
 - Consumes: `ShellDestination` from Task 1.
@@ -296,7 +296,7 @@ git commit -m "Move the shell destination enum into the orchestration target"
 
 - [ ] **Step 1: Write the failing test**
 
-Append to `Tests/FitnessXPAppOrchestrationTests/ShellOverlayPresentationTests.swift`:
+Append to `Tests/IronroadAppOrchestrationTests/ShellOverlayPresentationTests.swift`:
 
 ```swift
 @Suite("Shell overlay presentation")
@@ -527,7 +527,7 @@ Expected: PASS, 14 tests.
 
 ```bash
 git add Apps/Shared/Orchestration/ShellOverlayPresentation.swift \
-        Tests/FitnessXPAppOrchestrationTests/ShellOverlayPresentationTests.swift
+        Tests/IronroadAppOrchestrationTests/ShellOverlayPresentationTests.swift
 git commit -m "Add the shell overlay presentation state machine"
 ```
 
@@ -538,7 +538,7 @@ git commit -m "Add the shell overlay presentation state machine"
 **Files:**
 - Create: `Apps/Shared/Orchestration/WorldMapGeometry.swift`
 - Create: `Apps/Shared/Orchestration/WorldMapCamera.swift`
-- Test: `Tests/FitnessXPAppOrchestrationTests/WorldMapCameraTests.swift`
+- Test: `Tests/IronroadAppOrchestrationTests/WorldMapCameraTests.swift`
 
 **Interfaces:**
 - Consumes: nothing.
@@ -548,10 +548,10 @@ git commit -m "Add the shell overlay presentation state machine"
 
 - [ ] **Step 1: Write the failing test**
 
-Create `Tests/FitnessXPAppOrchestrationTests/WorldMapCameraTests.swift`:
+Create `Tests/IronroadAppOrchestrationTests/WorldMapCameraTests.swift`:
 
 ```swift
-@testable import FitnessXPAppOrchestration
+@testable import IronroadAppOrchestration
 import Foundation
 import Testing
 
@@ -761,7 +761,7 @@ Expected: PASS, 9 tests.
 ```bash
 git add Apps/Shared/Orchestration/WorldMapGeometry.swift \
         Apps/Shared/Orchestration/WorldMapCamera.swift \
-        Tests/FitnessXPAppOrchestrationTests/WorldMapCameraTests.swift
+        Tests/IronroadAppOrchestrationTests/WorldMapCameraTests.swift
 git commit -m "Add clamped world map camera geometry"
 ```
 
@@ -771,7 +771,7 @@ git commit -m "Add clamped world map camera geometry"
 
 **Files:**
 - Create: `Apps/Shared/Orchestration/WorldMapRegion.swift`
-- Test: `Tests/FitnessXPAppOrchestrationTests/WorldMapRegionTests.swift`
+- Test: `Tests/IronroadAppOrchestrationTests/WorldMapRegionTests.swift`
 
 **Interfaces:**
 - Consumes: `MapSize`, `MapPoint` from Task 3.
@@ -781,10 +781,10 @@ git commit -m "Add clamped world map camera geometry"
 
 - [ ] **Step 1: Write the failing test**
 
-Create `Tests/FitnessXPAppOrchestrationTests/WorldMapRegionTests.swift`:
+Create `Tests/IronroadAppOrchestrationTests/WorldMapRegionTests.swift`:
 
 ```swift
-@testable import FitnessXPAppOrchestration
+@testable import IronroadAppOrchestration
 import Foundation
 import Testing
 
@@ -1084,7 +1084,7 @@ Expected: PASS, 12 tests.
 
 ```bash
 git add Apps/Shared/Orchestration/WorldMapRegion.swift \
-        Tests/FitnessXPAppOrchestrationTests/WorldMapRegionTests.swift
+        Tests/IronroadAppOrchestrationTests/WorldMapRegionTests.swift
 git commit -m "Add the world map region model and authored Lowlands region"
 ```
 
@@ -1094,7 +1094,7 @@ git commit -m "Add the world map region model and authored Lowlands region"
 
 **Files:**
 - Create: `Apps/Shared/Orchestration/WorldMapReveal.swift`
-- Test: `Tests/FitnessXPAppOrchestrationTests/WorldMapRevealTests.swift`
+- Test: `Tests/IronroadAppOrchestrationTests/WorldMapRevealTests.swift`
 
 **Interfaces:**
 - Consumes: `WorldMapRegion`, `WorldMapNode` from Task 4.
@@ -1104,10 +1104,10 @@ git commit -m "Add the world map region model and authored Lowlands region"
 
 - [ ] **Step 1: Write the failing test**
 
-Create `Tests/FitnessXPAppOrchestrationTests/WorldMapRevealTests.swift`:
+Create `Tests/IronroadAppOrchestrationTests/WorldMapRevealTests.swift`:
 
 ```swift
-@testable import FitnessXPAppOrchestration
+@testable import IronroadAppOrchestration
 import Foundation
 import Testing
 
@@ -1271,7 +1271,7 @@ Expected: PASS. The suite was 459 tests across 64 suites before this plan; it sh
 
 ```bash
 git add Apps/Shared/Orchestration/WorldMapReveal.swift \
-        Tests/FitnessXPAppOrchestrationTests/WorldMapRevealTests.swift
+        Tests/IronroadAppOrchestrationTests/WorldMapRevealTests.swift
 git commit -m "Add progressive world map reveal with a sufficiency guard"
 ```
 
@@ -1344,7 +1344,7 @@ smoothing destroys the pixel grid.
 
 ```sh
 xcodegen generate
-xcodebuild -project FitnessXP.xcodeproj -scheme FitnessXP \
+xcodebuild -project Ironroad.xcodeproj -scheme Ironroad \
     -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
 ```
 
@@ -1355,7 +1355,7 @@ Expected: build succeeds with no "unassigned children" asset catalogue warning.
 ```bash
 git add Apps/Shared/SkillAssets.xcassets/WorldMap Apps/Shared/SkillAssets.md \
         Apps/Shared/Orchestration/WorldMapRegion.swift \
-        FitnessXP.xcodeproj/project.pbxproj
+        Ironroad.xcodeproj/project.pbxproj
 git commit -m "Add world map plate and avatar artwork"
 ```
 
@@ -1413,18 +1413,18 @@ struct WorldMapNodeMarker: View {
     var body: some View {
         ZStack {
             Circle()
-                .fill(isReached ? FitnessXPStyle.levelUp : FitnessXPStyle.subdued)
+                .fill(isReached ? IronroadStyle.levelUp : IronroadStyle.subdued)
                 .frame(width: diameter, height: diameter)
 
             if node.kind != .waypoint {
                 Image(systemName: glyph)
                     .font(.system(size: diameter * 0.5, weight: .black))
-                    .foregroundStyle(FitnessXPStyle.darkLabel)
+                    .foregroundStyle(IronroadStyle.darkLabel)
             }
         }
         .overlay {
             Circle()
-                .stroke(FitnessXPStyle.phoneBevelDark, lineWidth: 2)
+                .stroke(IronroadStyle.phoneBevelDark, lineWidth: 2)
         }
         .opacity(isReached ? 1 : 0.55)
         .accessibilityElement()
@@ -1454,7 +1454,7 @@ struct WorldMapAvatarMarker: View {
     var body: some View {
         ZStack {
             Ellipse()
-                .fill(FitnessXPStyle.levelUp.opacity(0.35))
+                .fill(IronroadStyle.levelUp.opacity(0.35))
                 .frame(width: 46, height: 16)
                 .offset(y: 22)
                 .blur(radius: 4)
@@ -1554,7 +1554,7 @@ struct WorldMapView: View {
                 value: obscuredBottomFraction
             )
         }
-        .background(FitnessXPStyle.background)
+        .background(IronroadStyle.background)
         .clipped()
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("phone.map.screen")
@@ -1575,7 +1575,7 @@ struct WorldMapView: View {
 
 ```sh
 xcodegen generate
-xcodebuild -project FitnessXP.xcodeproj -scheme FitnessXP \
+xcodebuild -project Ironroad.xcodeproj -scheme Ironroad \
     -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
 ```
 
@@ -1584,7 +1584,7 @@ Expected: build succeeds.
 - [ ] **Step 5: Commit**
 
 ```bash
-git add Apps/iOS/WorldMap FitnessXP.xcodeproj/project.pbxproj
+git add Apps/iOS/WorldMap Ironroad.xcodeproj/project.pbxproj
 git commit -m "Add the world map view, node markers and avatar"
 ```
 
@@ -1639,8 +1639,8 @@ struct PhoneShellOverlay<Content: View>: View {
     /// transparency, and heavily scrimmed even when they have not.
     private var surface: Color {
         reduceTransparency
-            ? FitnessXPStyle.background
-            : FitnessXPStyle.background.opacity(0.97)
+            ? IronroadStyle.background
+            : IronroadStyle.background.opacity(0.97)
     }
 
     var body: some View {
@@ -1665,7 +1665,7 @@ struct PhoneShellOverlay<Content: View>: View {
             .overlay(alignment: .top) {
                 if coverage == .partial {
                     Rectangle()
-                        .fill(FitnessXPStyle.skillBevel.opacity(0.82))
+                        .fill(IronroadStyle.skillBevel.opacity(0.82))
                         .frame(height: 2)
                 }
             }
@@ -1684,7 +1684,7 @@ struct PhoneShellOverlay<Content: View>: View {
 
     private var grabHandle: some View {
         Capsule()
-            .fill(FitnessXPStyle.muted.opacity(0.6))
+            .fill(IronroadStyle.muted.opacity(0.6))
             .frame(width: 44, height: 5)
             .padding(.vertical, 8)
             .frame(maxWidth: .infinity)
@@ -1711,7 +1711,7 @@ struct PhoneShellOverlay<Content: View>: View {
 
 ```sh
 xcodegen generate
-xcodebuild -project FitnessXP.xcodeproj -scheme FitnessXP \
+xcodebuild -project Ironroad.xcodeproj -scheme Ironroad \
     -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
 ```
 
@@ -1720,7 +1720,7 @@ Expected: build succeeds. `PhoneShellOverlay` is unused at this point; a warning
 - [ ] **Step 3: Commit**
 
 ```bash
-git add Apps/iOS/WorldMap/PhoneShellOverlay.swift FitnessXP.xcodeproj/project.pbxproj
+git add Apps/iOS/WorldMap/PhoneShellOverlay.swift Ironroad.xcodeproj/project.pbxproj
 git commit -m "Add the retractable shell overlay container"
 ```
 
@@ -1759,11 +1759,11 @@ and in `init`, replace the `_destination = State(initialValue: initialDestinatio
 #if DEBUG
     var initialShell = ShellOverlayPresentation()
     let arguments = ProcessInfo.processInfo.arguments
-    if arguments.contains("--fitnessxp-demo-equipment") {
+    if arguments.contains("--ironroad-demo-equipment") {
         initialShell.select(.wornEquipment)
-    } else if arguments.contains("--fitnessxp-demo-skills") {
+    } else if arguments.contains("--ironroad-demo-skills") {
         initialShell.select(.skills)
-    } else if arguments.contains("--fitnessxp-demo-log") {
+    } else if arguments.contains("--ironroad-demo-log") {
         initialShell.select(.adventureLog)
     }
     _shell = State(initialValue: initialShell)
@@ -1779,7 +1779,7 @@ The avatar's real position arrives with the movement plan. Until then it is a se
 ```swift
 @State private var avatarLegIndex: Int = {
     #if DEBUG
-        if let raw = ProcessInfo.processInfo.environment["FITNESSXP_DEMO_LEG"],
+        if let raw = ProcessInfo.processInfo.environment["IRONROAD_DEMO_LEG"],
            let parsed = Int(raw) {
             return max(0, min(WorldMapRegion.lowlands.legCount - 1, parsed))
         }
@@ -1895,9 +1895,9 @@ Update both call sites in `body` to pass `selected: shell.selectedButton` and `s
 
 ```sh
 xcodegen generate
-xcodebuild -project FitnessXP.xcodeproj -scheme FitnessXP \
+xcodebuild -project Ironroad.xcodeproj -scheme Ironroad \
     -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
-xcodebuild -project FitnessXP.xcodeproj -scheme FitnessXPWatch \
+xcodebuild -project Ironroad.xcodeproj -scheme IronroadWatch \
     -destination 'generic/platform=watchOS Simulator' CODE_SIGNING_ALLOWED=NO build
 ```
 
@@ -1915,12 +1915,12 @@ Launch on an iPhone 16 simulator and confirm all of the following:
 6. Tapping the dimmed map strip above an open overlay dismisses it.
 7. The top bar, both pillars and the bottom bar are visually unchanged from before this plan.
 8. The settings button still opens the settings sheet, and its connection light still changes colour.
-9. With `FITNESSXP_DEMO_LEG=6` in the scheme environment, the avatar starts further up the map and the boss is not visible.
+9. With `IRONROAD_DEMO_LEG=6` in the scheme environment, the avatar starts further up the map and the boss is not visible.
 
 - [ ] **Step 8: Commit**
 
 ```bash
-git add Apps/iOS/PhoneRootScreen.swift FitnessXP.xcodeproj/project.pbxproj
+git add Apps/iOS/PhoneRootScreen.swift Ironroad.xcodeproj/project.pbxproj
 git commit -m "Make the world map the phone shell's base layer"
 ```
 
@@ -1929,7 +1929,7 @@ git commit -m "Make the world map the phone shell's base layer"
 ### Task 10: UI smoke coverage and accessibility
 
 **Files:**
-- Modify: `Tests/iOSUITests/FitnessXPUISmokeTests.swift`
+- Modify: `Tests/iOSUITests/IronroadUISmokeTests.swift`
 
 **Interfaces:**
 - Consumes: accessibility identifiers `phone.map.screen`, `phone.map.avatar`, `phone.shell.overlay`, `phone.navigation.map`, and the existing `phone.navigation.*` / `phone.*.screen` set.
@@ -1937,11 +1937,11 @@ git commit -m "Make the world map the phone shell's base layer"
 
 - [ ] **Step 1: Write the failing tests**
 
-Append to `FitnessXPUISmokeTests`:
+Append to `IronroadUISmokeTests`:
 
 ```swift
 func testMapIsTheBaseLayer() {
-    // Launched with --fitnessxp-demo-skills, so an overlay is already open.
+    // Launched with --ironroad-demo-skills, so an overlay is already open.
     assertVisible("phone.skills.screen")
     // The map is underneath it, not replaced by it.
     assertVisible("phone.map.screen")
@@ -1994,9 +1994,9 @@ func testAvatarIsPresentOnTheMap() {
 
 Run:
 ```sh
-xcodebuild test -project FitnessXP.xcodeproj -scheme FitnessXP \
+xcodebuild test -project Ironroad.xcodeproj -scheme Ironroad \
     -destination 'platform=iOS Simulator,name=iPhone 16' \
-    -only-testing:FitnessXPUITests/FitnessXPUISmokeTests
+    -only-testing:IronroadUITests/IronroadUISmokeTests
 ```
 Expected: the new tests fail if any identifier is missing. If they pass immediately, the identifiers from Tasks 7–9 are already correct; confirm by deliberately misspelling one and re-running.
 
@@ -2030,11 +2030,11 @@ With Reduce Motion on, confirm the overlay appears and disappears without slidin
 ```sh
 swift test
 xcodegen generate
-xcodebuild -project FitnessXP.xcodeproj -scheme FitnessXP \
+xcodebuild -project Ironroad.xcodeproj -scheme Ironroad \
     -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
-xcodebuild -project FitnessXP.xcodeproj -scheme FitnessXPWatch \
+xcodebuild -project Ironroad.xcodeproj -scheme IronroadWatch \
     -destination 'generic/platform=watchOS Simulator' CODE_SIGNING_ALLOWED=NO build
-xcodebuild test -project FitnessXP.xcodeproj -scheme FitnessXP \
+xcodebuild test -project Ironroad.xcodeproj -scheme Ironroad \
     -destination 'platform=iOS Simulator,name=iPhone 16'
 ```
 
@@ -2043,7 +2043,7 @@ All must pass before this plan is complete.
 - [ ] **Step 7: Commit**
 
 ```bash
-git add Tests/iOSUITests/FitnessXPUISmokeTests.swift Apps/iOS/PhoneRootScreen.swift
+git add Tests/iOSUITests/IronroadUISmokeTests.swift Apps/iOS/PhoneRootScreen.swift
 git commit -m "Cover the map shell with UI smoke tests"
 ```
 

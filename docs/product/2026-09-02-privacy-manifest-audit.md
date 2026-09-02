@@ -1,7 +1,7 @@
 # Privacy manifest and App Store disclosure audit
 
 **Audited:** 2 September 2026  
-**Targets:** `FitnessXP` (iOS) and `FitnessXPWatch` (watchOS)
+**Targets:** `Ironroad` (iOS) and `IronroadWatch` (watchOS)
 
 This records what the bundled privacy manifests declare, why each declaration
 exists, and which App Store privacy decisions still require the product
@@ -39,7 +39,7 @@ target uses an App Group defaults suite or reads system/other-app defaults.
 ## iOS collected-data declarations
 
 The iOS manifest deliberately does **not** claim that no data is collected.
-Fitness XP's durable Fly/SQLite service is part of the app's functionality, and
+Ironroad's durable Fly/SQLite service is part of the app's functionality, and
 the client performs mutations against it. The manifest uses the conservative
 linked-to-user classification because the authenticated, single-user dataset
 can be associated with its operator even though there is no multi-user account
@@ -68,7 +68,7 @@ sleep duration or sample identity.
 
 ## Watch collection
 
-The Watch is read-only against the Fitness XP service. Its authenticated GETs
+The Watch is read-only against the Ironroad service. Its authenticated GETs
 return existing workout/game state; it sends no equipment or Energy mutations.
 Its paired-device configuration and Energy presentation snapshot remain local
 to the user's devices. Its manifest therefore declares no Watch-side collected

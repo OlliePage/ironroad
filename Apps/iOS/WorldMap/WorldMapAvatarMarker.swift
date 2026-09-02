@@ -18,7 +18,7 @@ struct WorldMapAvatarMarker: View {
     var body: some View {
         ZStack {
             Ellipse()
-                .fill(FitnessXPStyle.levelUp.opacity(Metrics.glowOpacity))
+                .fill(IronroadStyle.levelUp.opacity(Metrics.glowOpacity))
                 .frame(
                     width: Metrics.glowWidth,
                     height: Metrics.glowHeight

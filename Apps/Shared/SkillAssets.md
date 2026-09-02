@@ -22,7 +22,7 @@ The extractor:
 5. writes `SkillAssets.manifest.json`, including source/output SHA-256 hashes,
    crop rectangles, and observed foreground bounds.
 
-`/tmp/fitscape-skill-logos-contact-sheet.png` is also regenerated for visual
+`/tmp/ironroad-skill-logos-contact-sheet.png` is also regenerated for visual
 review. Source screenshots are never modified.
 
 The Calves illustration deliberately continues through a flat top edge in its

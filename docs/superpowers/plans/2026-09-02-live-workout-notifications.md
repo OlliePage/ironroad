@@ -91,7 +91,7 @@ Every Phase 1 outcome has `reward: null`. The data model is reward-ready, but th
 
 ## Product acceptance criteria
 
-1. Finish a new workout in Hevy with Fitness XP closed. Hevy calls the existing
+1. Finish a new workout in Hevy with Ironroad closed. Hevy calls the existing
    Fly webhook; neither Apple app initiates a Hevy request. The event stays
    pending until phone evidence or the existing server deadline wins.
 2. Base XP, workout drill-down, rolling bests, Energy pending state, optional
@@ -112,7 +112,7 @@ Every Phase 1 outcome has `reward: null`. The data model is reward-ready, but th
    outcomes retain their stored version and prose.
 7. Tapping it opens the exact outcome. A malformed or unknown route opens a
    safe inbox and acknowledges nothing.
-8. With Fitness XP foregrounded, the app shows one in-app stone banner and
+8. With Ironroad foregrounded, the app shows one in-app stone banner and
    suppresses the duplicate system banner.
 9. If APNs fails or permission is denied, progression remains committed and the
    unseen outcome appears on next foreground.
@@ -162,12 +162,12 @@ Every Phase 1 outcome has `reward: null`. The data model is reward-ready, but th
 ```sh
 swift test
 xcodegen generate
-git diff --exit-code -- FitnessXP.xcodeproj
-xcodebuild -project FitnessXP.xcodeproj -scheme FitnessXP \
+git diff --exit-code -- Ironroad.xcodeproj
+xcodebuild -project Ironroad.xcodeproj -scheme Ironroad \
   -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
-xcodebuild -project FitnessXP.xcodeproj -scheme FitnessXPWatch \
+xcodebuild -project Ironroad.xcodeproj -scheme IronroadWatch \
   -destination 'generic/platform=watchOS Simulator' CODE_SIGNING_ALLOWED=NO build
-swift build -c release --product fitness-xp-server
+swift build -c release --product ironroad-server
 git diff --check
 ```
 
@@ -186,7 +186,7 @@ git diff --check
 
 ## Exact Phase 1 API and identifier contract
 
-All new dates use one `FitnessXPCore.APIJSONCoding` codec: UTC RFC 3339 with exactly millisecond precision when encoding (`2026-09-02T08:00:00.000Z`), accepting that form and whole-second RFC 3339 when decoding. Existing endpoints must not silently change encoding; golden tests pin both old and new routes. New route error responses use `{"error":{"code":"stable_snake_case","message":"UK English text"}}` and contain no secrets.
+All new dates use one `IronroadCore.APIJSONCoding` codec: UTC RFC 3339 with exactly millisecond precision when encoding (`2026-09-02T08:00:00.000Z`), accepting that form and whole-second RFC 3339 when decoding. Existing endpoints must not silently change encoding; golden tests pin both old and new routes. New route error responses use `{"error":{"code":"stable_snake_case","message":"UK English text"}}` and contain no secrets.
 
 Identifiers and bounds:
 
@@ -251,7 +251,7 @@ PUT adds `expectedRevision` beside `schemaVersion`, requires the exact six-key s
 
 `expectedRevision: null` means create-only and conflicts if the installation/platform row already exists; the `409` response returns the current redacted registration and revision so the authenticated client can retry explicitly. An integer requires that exact current revision. The server derives the topic from platform and never accepts a topic in request JSON. The app derives environment from its signed `aps-environment` entitlement (`development -> sandbox`, `production -> production`); previews/unsigned builds do not upload a token.
 
-The response is `{"schemaVersion":1,"installationID":"…","platform":"ios","environment":"sandbox","topic":"uk.co.ollie.fitnessxp","revision":1,"enabled":true,"appVersion":"0.1.0"}` and never echoes the token. `DELETE /devices/:installationID/push` requires exactly `{"schemaVersion":1,"platform":"ios","expectedRevision":1,"token":"<current lowercase hexadecimal>"}` and returns `204`; a token or revision mismatch is `409` and does not disable anything.
+The response is `{"schemaVersion":1,"installationID":"…","platform":"ios","environment":"sandbox","topic":"uk.co.ollie.ironroad","revision":1,"enabled":true,"appVersion":"0.1.0"}` and never echoes the token. `DELETE /devices/:installationID/push` requires exactly `{"schemaVersion":1,"platform":"ios","expectedRevision":1,"token":"<current lowercase hexadecimal>"}` and returns `204`; a token or revision mismatch is `409` and does not disable anything.
 
 ## Startup configuration truth table
 
@@ -269,14 +269,14 @@ Pin these defaults and accepted ranges: batch size 20 (`1...100`), poll interval
 
 **Files:**
 
-- Create: `Sources/FitnessXPCore/WorkoutOutcome.swift`
-- Create: `Sources/FitnessXPCore/WorkoutOutcomePresentation.swift`
-- Create: `Sources/FitnessXPCore/WorkoutOutcomeContent.swift`
-- Create: `Sources/FitnessXPCore/APIJSONCoding.swift`
-- Test: `Tests/FitnessXPCoreTests/WorkoutOutcomeTests.swift`
-- Test: `Tests/FitnessXPCoreTests/WorkoutOutcomePresentationTests.swift`
-- Test: `Tests/FitnessXPCoreTests/WorkoutOutcomeContentTests.swift`
-- Test: `Tests/FitnessXPCoreTests/APIJSONCodingTests.swift`
+- Create: `Sources/IronroadCore/WorkoutOutcome.swift`
+- Create: `Sources/IronroadCore/WorkoutOutcomePresentation.swift`
+- Create: `Sources/IronroadCore/WorkoutOutcomeContent.swift`
+- Create: `Sources/IronroadCore/APIJSONCoding.swift`
+- Test: `Tests/IronroadCoreTests/WorkoutOutcomeTests.swift`
+- Test: `Tests/IronroadCoreTests/WorkoutOutcomePresentationTests.swift`
+- Test: `Tests/IronroadCoreTests/WorkoutOutcomeContentTests.swift`
+- Test: `Tests/IronroadCoreTests/APIJSONCodingTests.swift`
 
 **Interfaces:**
 
@@ -341,7 +341,7 @@ Pin:
 - preference precedence and no-push when every eligible category is disabled;
 - whole-XP flooring and en-GB grouping;
 - two-skill truncation with canonical tie-breaking;
-- valid `fitnessxp://outcomes/<eventID>` parsing and safe fallback for malformed/unknown routes;
+- valid `ironroad://outcomes/<eventID>` parsing and safe fallback for malformed/unknown routes;
 - a fixture provider proving presenter logic has no hard-coded prose;
 - content version `1`, typed arguments, plain-text/length validation, and
   rejection of catalogue attempts to supply unknown icon/action identifiers;
@@ -378,7 +378,7 @@ swift test
 - [ ] **Step 6: Commit.**
 
 ```sh
-git add Sources/FitnessXPCore Tests/FitnessXPCoreTests
+git add Sources/IronroadCore Tests/IronroadCoreTests
 git commit -m "Add terminal workout outcome and content contracts"
 ```
 
@@ -386,12 +386,12 @@ git commit -m "Add terminal workout outcome and content contracts"
 
 **Files:**
 
-- Modify: `Sources/FitnessXPPersistence/Database.swift`
-- Modify: `Sources/FitnessXPServer/Stores.swift`
-- Create: `Sources/FitnessXPServer/WorkoutOutcomes.swift`
-- Create: `Sources/FitnessXPServer/PushNotifications.swift`
-- Modify: `Tests/FitnessXPPersistenceTests/DatabaseTests.swift`
-- Modify: `Tests/FitnessXPServerTests/StoresTests.swift`
+- Modify: `Sources/IronroadPersistence/Database.swift`
+- Modify: `Sources/IronroadServer/Stores.swift`
+- Create: `Sources/IronroadServer/WorkoutOutcomes.swift`
+- Create: `Sources/IronroadServer/PushNotifications.swift`
+- Modify: `Tests/IronroadPersistenceTests/DatabaseTests.swift`
+- Modify: `Tests/IronroadServerTests/StoresTests.swift`
 
 **Migration:** assuming the required baseline still ends at
 `v8-equipment-drops`, `v9-workout-outcomes-and-push` creates seven Phase 1
@@ -487,7 +487,7 @@ event shells for pre-v9 awards.
 Exercise pending-shell creation, terminal-only public reads, exact-key
 preference replacement, monotonic seen acknowledgement, token revision
 conflicts, delivery uniqueness, presentation rehydration, and lease CAS through
-server-owned protocols. No test outside `FitnessXPPersistenceTests` imports
+server-owned protocols. No test outside `IronroadPersistenceTests` imports
 GRDB.
 
 - [ ] **Step 4: Add domain values, errors, and protocols.**
@@ -500,7 +500,7 @@ Keep Hummingbird, GRDB, APNSwift, UserNotifications, and platform APIs out of th
 swift test --filter DatabaseTests
 swift test --filter StoresTests
 swift test
-git add Sources/FitnessXPServer Sources/FitnessXPPersistence Tests
+git add Sources/IronroadServer Sources/IronroadPersistence Tests
 git commit -m "Define workout outcome and push persistence boundaries"
 ```
 
@@ -508,9 +508,9 @@ git commit -m "Define workout outcome and push persistence boundaries"
 
 **Files:**
 
-- Modify: `Sources/FitnessXPPersistence/SQLiteStores.swift`
-- Modify: `Tests/FitnessXPPersistenceTests/SQLiteStoresTests.swift`
-- Modify: `Tests/FitnessXPPersistenceTests/ScoringPersistenceIntegrationTests.swift`
+- Modify: `Sources/IronroadPersistence/SQLiteStores.swift`
+- Modify: `Tests/IronroadPersistenceTests/SQLiteStoresTests.swift`
+- Modify: `Tests/IronroadPersistenceTests/ScoringPersistenceIntegrationTests.swift`
 
 **Production write owner:** keep the existing full
 `SQLiteWorkoutScoreStore.commit(...recoveryEnergyDebit:equipmentDrop:)` path as
@@ -574,7 +574,7 @@ Required proofs:
 swift test --filter SQLiteStoresTests
 swift test --filter ScoringPersistenceIntegrationTests
 swift test
-git add Sources/FitnessXPPersistence Tests/FitnessXPPersistenceTests
+git add Sources/IronroadPersistence Tests/IronroadPersistenceTests
 git commit -m "Create pending event identities with base scores"
 ```
 
@@ -582,12 +582,12 @@ git commit -m "Create pending event identities with base scores"
 
 **Files:**
 
-- Create: `Sources/FitnessXPPersistence/SQLiteWorkoutOutcomeFinalizer.swift`
-- Modify: `Sources/FitnessXPPersistence/SQLiteRecoveryEnergyXPStore.swift`
-- Modify: `Sources/FitnessXPPersistence/SQLiteStores.swift`
-- Create: `Tests/FitnessXPPersistenceTests/SQLiteWorkoutOutcomeFinalizerTests.swift`
-- Modify: `Tests/FitnessXPPersistenceTests/SQLiteRecoveryEnergyXPStoreTests.swift`
-- Modify: `Tests/FitnessXPPersistenceTests/ScoringPersistenceIntegrationTests.swift`
+- Create: `Sources/IronroadPersistence/SQLiteWorkoutOutcomeFinalizer.swift`
+- Modify: `Sources/IronroadPersistence/SQLiteRecoveryEnergyXPStore.swift`
+- Modify: `Sources/IronroadPersistence/SQLiteStores.swift`
+- Create: `Tests/IronroadPersistenceTests/SQLiteWorkoutOutcomeFinalizerTests.swift`
+- Modify: `Tests/IronroadPersistenceTests/SQLiteRecoveryEnergyXPStoreTests.swift`
+- Modify: `Tests/IronroadPersistenceTests/ScoringPersistenceIntegrationTests.swift`
 
 **One production boundary:**
 
@@ -698,7 +698,7 @@ swift test --filter SQLiteWorkoutOutcomeFinalizerTests
 swift test --filter SQLiteRecoveryEnergyXPStoreTests
 swift test --filter ScoringPersistenceIntegrationTests
 swift test
-git add Sources/FitnessXPPersistence Tests/FitnessXPPersistenceTests
+git add Sources/IronroadPersistence Tests/IronroadPersistenceTests
 git commit -m "Finalize Energy workout outcomes atomically"
 ```
 
@@ -706,14 +706,14 @@ git commit -m "Finalize Energy workout outcomes atomically"
 
 **Files:**
 
-- Create: `Sources/FitnessXPPersistence/SQLiteGameEventStore.swift`
-- Create: `Sources/FitnessXPPersistence/SQLiteNotificationPreferenceStore.swift`
-- Create: `Sources/FitnessXPPersistence/SQLiteDevicePushRegistrationStore.swift`
-- Create: `Sources/FitnessXPPersistence/SQLiteNotificationOutbox.swift`
-- Create: `Tests/FitnessXPPersistenceTests/SQLiteGameEventStoreTests.swift`
-- Create: `Tests/FitnessXPPersistenceTests/SQLiteNotificationPreferenceStoreTests.swift`
-- Create: `Tests/FitnessXPPersistenceTests/SQLiteDevicePushRegistrationStoreTests.swift`
-- Create: `Tests/FitnessXPPersistenceTests/SQLiteNotificationOutboxTests.swift`
+- Create: `Sources/IronroadPersistence/SQLiteGameEventStore.swift`
+- Create: `Sources/IronroadPersistence/SQLiteNotificationPreferenceStore.swift`
+- Create: `Sources/IronroadPersistence/SQLiteDevicePushRegistrationStore.swift`
+- Create: `Sources/IronroadPersistence/SQLiteNotificationOutbox.swift`
+- Create: `Tests/IronroadPersistenceTests/SQLiteGameEventStoreTests.swift`
+- Create: `Tests/IronroadPersistenceTests/SQLiteNotificationPreferenceStoreTests.swift`
+- Create: `Tests/IronroadPersistenceTests/SQLiteDevicePushRegistrationStoreTests.swift`
+- Create: `Tests/IronroadPersistenceTests/SQLiteNotificationOutboxTests.swift`
 
 - [ ] **Step 1: Write failing event/receipt tests.**
 
@@ -740,8 +740,8 @@ Cover exact six-key decoding, default row, CAS conflict, token syntax/length, pl
 The server, not a caller-supplied value, maps:
 
 ```text
-ios     -> uk.co.ollie.fitnessxp
-watchos -> uk.co.ollie.fitnessxp.watch
+ios     -> uk.co.ollie.ironroad
+watchos -> uk.co.ollie.ironroad.watch
 ```
 
 Never persist plaintext application keys. Token values are required for APNs but must be omitted from descriptions/errors and represented by a short hash in operator diagnostics.
@@ -771,7 +771,7 @@ swift test --filter SQLiteNotificationPreferenceStoreTests
 swift test --filter SQLiteDevicePushRegistrationStoreTests
 swift test --filter SQLiteNotificationOutboxTests
 swift test
-git add Sources/FitnessXPPersistence Tests/FitnessXPPersistenceTests
+git add Sources/IronroadPersistence Tests/IronroadPersistenceTests
 git commit -m "Persist events device registrations and push delivery"
 ```
 
@@ -779,13 +779,13 @@ git commit -m "Persist events device registrations and push delivery"
 
 **Files:**
 
-- Modify: `Sources/FitnessXPServer/ServerConfiguration.swift`
-- Modify: `Sources/FitnessXPServer/WebhookRouter.swift`
-- Create: `Sources/FitnessXPServer/AppAuthenticator.swift`
-- Create: `Tests/FitnessXPServerTests/OutcomeRouteTests.swift`
-- Create: `Tests/FitnessXPServerTests/NotificationPreferenceRouteTests.swift`
-- Create: `Tests/FitnessXPServerTests/DevicePushRouteTests.swift`
-- Modify: `Tests/FitnessXPServerTests/ServerConfigurationTests.swift`
+- Modify: `Sources/IronroadServer/ServerConfiguration.swift`
+- Modify: `Sources/IronroadServer/WebhookRouter.swift`
+- Create: `Sources/IronroadServer/AppAuthenticator.swift`
+- Create: `Tests/IronroadServerTests/OutcomeRouteTests.swift`
+- Create: `Tests/IronroadServerTests/NotificationPreferenceRouteTests.swift`
+- Create: `Tests/IronroadServerTests/DevicePushRouteTests.swift`
+- Modify: `Tests/IronroadServerTests/ServerConfigurationTests.swift`
 
 **Routes:** use the exact API matrix in the design authority:
 
@@ -829,7 +829,7 @@ swift test --filter NotificationPreferenceRouteTests
 swift test --filter DevicePushRouteTests
 swift test --filter ServerConfigurationTests
 swift test
-git add Sources/FitnessXPServer Tests/FitnessXPServerTests
+git add Sources/IronroadServer Tests/IronroadServerTests
 git commit -m "Expose authenticated workout outcome APIs"
 ```
 
@@ -843,10 +843,10 @@ git commit -m "Expose authenticated workout outcome APIs"
 - Create: `Sources/APNsKit/APNsConfiguration.swift`
 - Create: `Sources/APNsKit/APNsProviderPool.swift`
 - Create: `Tests/APNsKitTests/APNsPushProviderTests.swift`
-- Modify: `Sources/FitnessXPServer/ServerConfiguration.swift`
-- Modify: `Tests/FitnessXPServerTests/ServerConfigurationTests.swift`
+- Modify: `Sources/IronroadServer/ServerConfiguration.swift`
+- Modify: `Tests/IronroadServerTests/ServerConfigurationTests.swift`
 
-**Dependency:** add official `https://github.com/kylebrowning/APNSwift` at compatible major version 7, isolated to a new server-only `APNsKit` target. Neither `FitnessXPCore` nor either Apple app target may depend on it.
+**Dependency:** add official `https://github.com/kylebrowning/APNSwift` at compatible major version 7, isolated to a new server-only `APNsKit` target. Neither `IronroadCore` nor either Apple app target may depend on it.
 
 - [ ] **Step 1: Add the package/targets and write failing adapter tests.**
 
@@ -882,7 +882,7 @@ refresh/retry; later policy belongs to `PushDeliveryService`.
 swift test --filter APNsPushProviderTests
 swift test
 swift package show-dependencies
-git add Package.swift Package.resolved Sources/APNsKit Tests/APNsKitTests Sources/FitnessXPServer Tests/FitnessXPServerTests
+git add Package.swift Package.resolved Sources/APNsKit Tests/APNsKitTests Sources/IronroadServer Tests/IronroadServerTests
 git commit -m "Add a redacted APNs provider adapter"
 ```
 
@@ -890,10 +890,10 @@ git commit -m "Add a redacted APNs provider adapter"
 
 **Files:**
 
-- Create: `Sources/FitnessXPServer/PushDeliveryService.swift`
-- Create: `Tests/FitnessXPServerTests/PushDeliveryServiceTests.swift`
-- Modify: `Sources/fitness-xp-server/Entrypoint.swift`
-- Modify: `Sources/FitnessXPServer/BackgroundRunner.swift`
+- Create: `Sources/IronroadServer/PushDeliveryService.swift`
+- Create: `Tests/IronroadServerTests/PushDeliveryServiceTests.swift`
+- Modify: `Sources/ironroad-server/Entrypoint.swift`
+- Modify: `Sources/IronroadServer/BackgroundRunner.swift`
 - Modify: `fly.toml`
 
 **Interfaces:**
@@ -955,11 +955,11 @@ git commit -m "Deliver workout notifications from a durable outbox"
 - Create: `Apps/Shared/NotificationInstallation.swift`
 - Modify: `Apps/iOS/SettingsScreen.swift`
 - Modify: `project.yml`
-- Modify: `FitnessXP.xcodeproj/project.pbxproj`
+- Modify: `Ironroad.xcodeproj/project.pbxproj`
 - Create: `AppsTests/Shared/WorkoutOutcomeClientTests.swift`
 - Create: `AppsTests/Shared/NotificationInstallationTests.swift`
 
-- [ ] **Step 1: Add `FitnessXPTests` through XcodeGen, add it to the `FitnessXP` scheme's testables, and write failing client tests.**
+- [ ] **Step 1: Add `IronroadTests` through XcodeGen, add it to the `Ironroad` scheme's testables, and write failing client tests.**
 
 Use an injected `URLSession`/transport. Cover GET unseen/exact terminal outcome
 with the read key, including the frozen content version/title/body/tokens, and
@@ -983,11 +983,11 @@ Keep notification registration writes unavailable until a valid write key exists
 
 ```sh
 xcodegen generate
-xcodebuild -project FitnessXP.xcodeproj -scheme FitnessXP \
+xcodebuild -project Ironroad.xcodeproj -scheme Ironroad \
   -destination 'platform=iOS Simulator,name=iPhone 17 Pro' test
-xcodebuild -project FitnessXP.xcodeproj -scheme FitnessXP \
+xcodebuild -project Ironroad.xcodeproj -scheme Ironroad \
   -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
-git add Apps AppsTests project.yml FitnessXP.xcodeproj
+git add Apps AppsTests project.yml Ironroad.xcodeproj
 git commit -m "Add secure workout outcome app clients"
 ```
 
@@ -995,8 +995,8 @@ git commit -m "Add secure workout outcome app clients"
 
 **Files:**
 
-- Create: `Apps/iOS/FitnessXP.entitlements`
-- Modify: `Apps/iOS/FitnessXPApp.swift`
+- Create: `Apps/iOS/Ironroad.entitlements`
+- Modify: `Apps/iOS/IronroadApp.swift`
 - Create: `Apps/iOS/PhoneNotificationCoordinator.swift`
 - Create: `Apps/iOS/PhoneOutcomeInbox.swift`
 - Create: `Apps/iOS/PhoneWorkoutOutcomeScreen.swift`
@@ -1007,7 +1007,7 @@ git commit -m "Add secure workout outcome app clients"
 - Modify: `Apps/iOS/PhoneAdventureLogScreen.swift`
 - Modify: `Apps/iOS/SettingsScreen.swift`
 - Modify: `project.yml`
-- Regenerate: `FitnessXP.xcodeproj/project.pbxproj`
+- Regenerate: `Ironroad.xcodeproj/project.pbxproj`
 - Create: `AppsTests/iOS/PhoneNotificationCoordinatorTests.swift`
 - Create: `AppsTests/iOS/PhoneOutcomeInboxTests.swift`
 
@@ -1052,16 +1052,16 @@ Create checked-in `.apns` fixtures under `Apps/Fixtures/Notifications/` for summ
 
 ```sh
 xcodegen generate
-xcodebuild -project FitnessXP.xcodeproj -scheme FitnessXP \
+xcodebuild -project Ironroad.xcodeproj -scheme Ironroad \
   -destination 'platform=iOS Simulator,name=iPhone 17 Pro' test
-xcodebuild -project FitnessXP.xcodeproj -scheme FitnessXP \
+xcodebuild -project Ironroad.xcodeproj -scheme Ironroad \
   -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
 ```
 
 - [ ] **Step 6: Commit.**
 
 ```sh
-git add Apps AppsTests project.yml FitnessXP.xcodeproj
+git add Apps AppsTests project.yml Ironroad.xcodeproj
 git commit -m "Present workout outcomes on iPhone"
 ```
 
@@ -1069,23 +1069,23 @@ git commit -m "Present workout outcomes on iPhone"
 
 **Files:**
 
-- Create: `Apps/watchOS/FitnessXPWatch.entitlements`
-- Modify: `Apps/watchOS/FitnessXPWatchApp.swift`
+- Create: `Apps/watchOS/IronroadWatch.entitlements`
+- Modify: `Apps/watchOS/IronroadWatchApp.swift`
 - Create: `Apps/watchOS/WatchNotificationCoordinator.swift`
 - Create: `Apps/watchOS/WatchWorkoutOutcomeScreen.swift`
 - Modify: `Apps/watchOS/WatchSkillGridScreen.swift`
 - Modify: `project.yml`
-- Regenerate: `FitnessXP.xcodeproj/project.pbxproj`
+- Regenerate: `Ironroad.xcodeproj/project.pbxproj`
 - Create: `AppsTests/watchOS/WatchNotificationCoordinatorTests.swift`
 - Create: `AppsTests/watchOS/WatchOutcomeReducerTests.swift`
 
-- [ ] **Step 1: Add `FitnessXPWatchTests` through XcodeGen, add it to the `FitnessXPWatch` scheme's testables, and write failing watch coordinator/reducer tests.**
+- [ ] **Step 1: Add `IronroadWatchTests` through XcodeGen, add it to the `IronroadWatch` scheme's testables, and write failing watch coordinator/reducer tests.**
 
 Cover independent installation identity/token registration, no iPhone-token reuse, missing configuration, foreground suppression, repeated event deduplication, route fallback, one-screen-per-beat paging, Skip, Reduce Motion, connection failure, seen acknowledgement, and haptic selection (none for zero XP, success for ordinary, level-up for transition).
 
 - [ ] **Step 2: Add the watch capability and notification delegate.**
 
-Register the watch target with APNs under `uk.co.ollie.fitnessxp.watch`. Upload the watch token with platform `watchos` and its own revision. WatchConnectivity remains configuration transfer only; do not send workout events or tokens through it.
+Register the watch target with APNs under `uk.co.ollie.ironroad.watch`. Upload the watch token with platform `watchos` and its own revision. WatchConnectivity remains configuration transfer only; do not send workout events or tokens through it.
 
 - [ ] **Step 3: Add system long-look and opened-app reveal.**
 
@@ -1101,11 +1101,11 @@ Send the bench and malformed `.apns` fixtures to the booted watch simulator. Con
 
 ```sh
 xcodegen generate
-xcodebuild -project FitnessXP.xcodeproj -scheme FitnessXPWatch \
+xcodebuild -project Ironroad.xcodeproj -scheme IronroadWatch \
   -destination 'platform=watchOS Simulator,name=Apple Watch Series 11 (46mm)' test
-xcodebuild -project FitnessXP.xcodeproj -scheme FitnessXPWatch \
+xcodebuild -project Ironroad.xcodeproj -scheme IronroadWatch \
   -destination 'generic/platform=watchOS Simulator' CODE_SIGNING_ALLOWED=NO build
-xcodebuild -project FitnessXP.xcodeproj -scheme FitnessXP \
+xcodebuild -project Ironroad.xcodeproj -scheme Ironroad \
   -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
 swift test
 ```
@@ -1113,7 +1113,7 @@ swift test
 - [ ] **Step 5: Commit.**
 
 ```sh
-git add Apps AppsTests project.yml FitnessXP.xcodeproj
+git add Apps AppsTests project.yml Ironroad.xcodeproj
 git commit -m "Present workout outcomes on Apple Watch"
 ```
 
@@ -1153,17 +1153,17 @@ Document, without values:
 ```sh
 swift test
 xcodegen generate
-git diff --exit-code -- FitnessXP.xcodeproj
-xcodebuild -project FitnessXP.xcodeproj -scheme FitnessXP \
+git diff --exit-code -- Ironroad.xcodeproj
+xcodebuild -project Ironroad.xcodeproj -scheme Ironroad \
   -destination 'platform=iOS Simulator,name=iPhone 17 Pro' test
-xcodebuild -project FitnessXP.xcodeproj -scheme FitnessXPWatch \
+xcodebuild -project Ironroad.xcodeproj -scheme IronroadWatch \
   -destination 'platform=watchOS Simulator,name=Apple Watch Series 11 (46mm)' test
-xcodebuild -project FitnessXP.xcodeproj -scheme FitnessXP \
+xcodebuild -project Ironroad.xcodeproj -scheme Ironroad \
   -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
-xcodebuild -project FitnessXP.xcodeproj -scheme FitnessXPWatch \
+xcodebuild -project Ironroad.xcodeproj -scheme IronroadWatch \
   -destination 'generic/platform=watchOS Simulator' CODE_SIGNING_ALLOWED=NO build
-swift build -c release --product fitness-xp-server
-docker build -t fitness-xp-server:local .
+swift build -c release --product ironroad-server
+docker build -t ironroad-server:local .
 git diff --check
 ```
 

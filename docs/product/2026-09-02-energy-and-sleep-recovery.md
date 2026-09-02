@@ -4,11 +4,11 @@
 
 **Status:** Approved product direction. Energy, sleep recovery, the Deep-sleep top-up, and workout-XP v1 semantics below are binding; later calibration requires an explicit formula-version change.
 
-**Related product authority:** `fitness-xp-app-spec.md`, especially Bonus XP Events, Atrophy, Screens, Architecture, and the no-coaching boundary.
+**Related product authority:** `ironroad-app-spec.md`, especially Bonus XP Events, Atrophy, Screens, Architecture, and the no-coaching boundary.
 
 ## Summary
 
-Fitness XP will have a single `0...100` **Energy** resource inspired by Old School RuneScape's run-energy indicator. Workouts spend Energy. Time and rest restore it, with sleep acting as the clearest and most important restorative signal when Apple Health sleep data is available.
+Ironroad will have a single `0...100` **Energy** resource inspired by Old School RuneScape's run-energy indicator. Workouts spend Energy. Time and rest restore it, with sleep acting as the clearest and most important restorative signal when Apple Health sleep data is available.
 
 Energy is represented by a **golden boot**. Sleep and overnight restoration are represented by a **moon**. They are complementary assets with different jobs:
 
@@ -20,7 +20,7 @@ Sleep and rest -> Energy restored -> Workout -> Energy spent
 
 Sleep is not a skill. It does not have levels, XP, streak bonuses, or a place in the skill grid. Sleep and restoration never award skill XP directly. A completed workout's base XP is finalised from the Energy balance immediately before that workout began, using the explicit version-1 tiers below; Energy does not change drops, achievements, workout acceptance, or the underlying exercise-scoring formula.
 
-Energy is descriptive rather than prescriptive. It gives rest a visible place in the product without turning Fitness XP into a coach or making a synthetic readiness score sound medical.
+Energy is descriptive rather than prescriptive. It gives rest a visible place in the product without turning Ironroad into a coach or making a synthetic readiness score sound medical.
 
 ## Product rationale
 
@@ -130,7 +130,7 @@ Sleep is the primary modifier of overnight restoration when authorised data is a
 
 Consistency relative to the user's recent sleep schedule remains a possible later formula-version input; it is not inferred or scored in version 1.
 
-Fitness XP must not present a clinical sleep score or imply that Apple Watch sleep stages diagnose recovery. Avoid false precision such as `82% quality` until the app has a transparent, validated definition that is useful to this user.
+Ironroad must not present a clinical sleep score or imply that Apple Watch sleep stages diagnose recovery. Avoid false precision such as `82% quality` until the app has a transparent, validated definition that is useful to this user.
 
 Every valid night restores some Energy. A short or interrupted night may restore less, but the interface must not frame it as failure or remove previously earned progress.
 

@@ -111,7 +111,7 @@ struct PhoneShellOverlay<Content: View>: View {
     /// the surface is opaque whenever reduced transparency is enabled and
     /// heavily scrimmed even when it is not.
     private var surface: Color {
-        FitnessXPStyle.background.opacity(
+        IronroadStyle.background.opacity(
             reduceTransparency
                 ? PhoneShellOverlayLayout.reducedTransparencySurfaceOpacity
                 : PhoneShellOverlayLayout.standardSurfaceOpacity
@@ -184,7 +184,7 @@ struct PhoneShellOverlay<Content: View>: View {
             if coverage == .partial {
                 Rectangle()
                     .fill(
-                        FitnessXPStyle.skillBevel.opacity(
+                        IronroadStyle.skillBevel.opacity(
                             PhoneShellOverlayLayout.bevelOpacity
                         )
                     )
@@ -200,7 +200,7 @@ struct PhoneShellOverlay<Content: View>: View {
     private var grabHandle: some View {
         Capsule()
             .fill(
-                FitnessXPStyle.muted.opacity(
+                IronroadStyle.muted.opacity(
                     PhoneShellOverlayLayout.handleOpacity
                 )
             )

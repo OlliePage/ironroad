@@ -1,0 +1,814 @@
+# Ironroad — spec
+
+An iOS + watchOS app that turns logged training into RuneScape-style skill levels.
+
+**Serves one person today.** There are no accounts, no authentication and no
+sharing, and none are planned as a feature. But the possibility of friends
+trying it is now real enough that rows, stores and routes are being scoped by a
+user identity so that adding accounts later is a change to one resolver rather
+than a rewrite of the persistence layer. See
+`docs/superpowers/plans/2026-09-02-multi-user-seams.md`, which is explicit that
+building the accounts themselves is a non-goal until a product design exists.
+
+## Related documents and precedence
+
+This file is the authority on **mechanics, formulas and constants**. The Claude
+Design bundle in `design/` is the authority on **appearance**. Where they
+disagree, the spec wins on behaviour and the design wins on appearance.
+
+Two product design documents extend this spec and, where they contradict it,
+supersede it. Both say so explicitly and record what they changed and why:
+
+| Document | Extends |
+|---|---|
+| `docs/product/2026-09-02-energy-and-sleep-recovery.md` | The Energy resource, sleep restoration, and the pre-workout multiplier applied to completed-workout XP. Approved and implemented. |
+| `docs/product/2026-09-02-world-map-and-journey-progression.md` | The world map, Move Points, bosses, death, combat statistics and skill-gated shortcuts. **Proposed, not binding.** |
+
+Sections below that those documents amend carry a note saying so. Nothing here
+has been silently overwritten.
+
+## Data sources
+
+| Source | Gives you | Used for |
+|---|---|---|
+| Hevy public API | Sets, reps, weight, set type, exercise template with primary/secondary muscle groups | All lifting XP |
+| Apple HealthKit | Workouts, heart rate samples, mindful minutes, VO2 max | Cardio, flexibility, meditation, fitness level |
+
+Hevy API notes: key from `hevy.com/settings?developer`, requires Pro. Endpoints under `/v1/workouts` (list + detail) and `/v1/exercise_templates`. Webhooks are required, not optional — they're what makes a level-up push arrive while you're still in the gym. See Architecture.
+
+Only Hevy's standard exercise templates are used, so muscle group attribution comes entirely from their data. No hand-maintained mapping table.
+
+## The fifteen skills
+
+**Lifting (11):** chest, back, shoulders, biceps, triceps, forearms,
+quads, hamstrings, glutes, calves, core. Forearms is a first-class skill because
+Hevy exposes it as a standard muscle group; folding it into Back or Biceps would
+make the server silently disagree with the source attribution.
+
+Attribution comes from the Hevy exercise template's muscle group fields. Primary muscle gets 100% of the set's XP; secondary gets 33%. A set can therefore feed two skills.
+
+**Cardio (2):** endurance (steady state) and conditioning (high intensity). Both fed from HealthKit heart rate samples rather than distance, so rowing, running, and bike all count on the same terms. Split by session: if median HR sits below zone 3, it's endurance; above, conditioning. Walks and hikes are endurance by definition regardless of what their heart rate does.
+
+**Flexibility (1):** yoga, mobility, stretching and cool-down workouts from Health. Scored on minutes.
+
+**Prayer (1):** mindful minutes from Health. Trains slowly and passively, like the original.
+
+One skill per useful attributable group is the right granularity. More skills
+can be added later if the split turns out wrong; the schema and wire payloads
+must not assume a fixed count.
+
+Anything beyond level 99 is out of scope. Skills cap there and stay there.
+
+## Lifting XP
+
+Estimated 1RM per exercise, Epley:
+
+```
+e1RM = weight × (1 + reps / 30)
+```
+
+Keep a rolling best per exercise. Hold it for 21 days with no data, then decay it 4% a month, floored at 15% below peak — see Atrophy for the evidence behind those numbers.
+
+Intensity fraction for a set:
+
+```
+I = weight / e1RM_best
+```
+
+XP for a working set:
+
+```
+P     = 1 + 4 × (skillLevel / 99)²
+setXP = reps × 100 × I^2.5 × P
+```
+
+The 2.5 exponent is what stops light-weight farming: a set at 90% of max pays roughly 5.6× per rep what a set at 50% pays. Adjust the exponent if it feels too punishing in practice — 2.0 is gentler, 3.0 is brutal.
+
+`P` scales set XP by the level of the skill receiving it: 1.0 at level 1, 2.0 at
+level 50, 5.0 at level 99. It exists because session XP is otherwise scale-free
+— `I` is relative to your own best, so a hard session pays about the same at
+level 40 and level 90 — while the level curve is exponential.
+
+**The shape is quadratic on purpose.** A linear `P` cannot serve both ends of
+the curve: enough help at level 95 means far too much at level 50, and enough at
+level 50 leaves the late game a wall. A quadratic is nearly flat early and rises
+steeply late, which is where the problem is. Measured per muscle group, trained
+twice a week:
+
+| | Level 70 reached | 94 → 95 | 98 → 99 |
+|---|---:|---:|---:|
+| No `P` | 2.13 yr | 2.39 yr | 3.55 yr |
+| Linear, `1 + L/99` | 1.35 yr | 1.22 yr | 1.78 yr |
+| **Quadratic, `1 + 4(L/99)²`** | **0.90 yr** | **0.52 yr** | **0.72 yr** |
+
+The quadratic is the only one that hits this spec's own calibration target of
+reaching level 70 in about a year while also making a late level cost months
+rather than years. The `4` is the constant to tune; the shape is not.
+
+`P` is evaluated at ingest against the level at that moment and written once, so
+XP remains appended and never recomputed.
+
+The property worth preserving survives: measured in elapsed time rather than XP,
+level 92 still lands 57% of the way to 99. The late game is still the hard part.
+
+**Warm-up sets** score at a fixed `I = 0.5`, capped at 3 warm-up sets per exercise per session. Enough that warming up is never a cost, not enough to farm.
+
+**Drop sets** score normally on their actual load. They're hard; the formula shouldn't punish the lighter weight.
+
+**Failure sets** get a 1.15× multiplier.
+
+Session XP for a muscle group is the sum of its attributed set XP.
+
+> **One multiplier is applied after this, and it is shipped.** The Energy
+> balance immediately before the workout's `startedAt` finalises its base XP:
+> exactly `100` is Fresh legs `1.10x`, `30...99` is Normal `1.00x`, `10...29` is
+> Low Energy `0.75x`, and `0...9` is Exhausted `0.25x`. Missing, stale or
+> incomplete evidence finalises at the neutral `1.00x` and can never produce a
+> penalty. `docs/product/2026-09-02-energy-and-sleep-recovery.md` is binding on
+> those tiers and on the two-phase finalisation protocol that makes them exactly
+> once.
+
+## Cardio XP (MyZone bands)
+
+Points per minute by heart rate as a percentage of max:
+
+| Band | % of max HR | Points/min |
+|---|---|---|
+| 1 | 50–59 | 1 |
+| 2 | 60–69 | 2 |
+| 3 | 70–79 | 3 |
+| 4 | 80–89 | 4 |
+| 5 | 90+ | 4 |
+
+Max HR: take the highest observed value in HealthKit over the trailing 12 months, not `220 − age`. Fall back to the age formula only if there's no data.
+
+Multiply the raw MEP total by 60 to land cardio on the same scale as lifting (a hard 45-minute session ≈ 8–10k XP, comparable to a heavy leg day).
+
+### The AFK path — low-intensity volume
+
+MEPs are zero below 50% of max HR, so a gentle walk earns nothing, which is wrong. Real aerobic base is built substantially by low-intensity volume, and the RuneScape parallel is exact: slow, cheap, high-hours training that gets you there eventually.
+
+So score every cardio session both ways and take the higher:
+
+```
+MEP path      = MEP_total × 60
+MET-min path  = 480 × (activeEnergy_kcal / bodyMass_kg)
+sessionXP     = max(MEP path, MET-min path)
+```
+
+The second path works because MET-minutes fall straight out of HealthKit: one MET is roughly 1 kcal per kg per hour, so MET-minutes equal 60 × kcal ÷ body mass. It captures pace, gradient and your own mass without needing heart rate at all, which is exactly what you want when heart rate is uninformative. Take it at 8 XP per MET-minute.
+
+What that produces for an 80 kg person:
+
+| Session | MEP path | MET-min path | Awarded |
+|---|---|---|---|
+| 30 min gentle amble, 100 kcal, HR below 50% | 0 | 600 | 600 |
+| 60 min flat walk, 280 kcal, HR ~51% | 3,600 | 1,680 | 3,600 |
+| Hard 45 min intervals, 600 kcal | 9,300 | 3,600 | 9,300 |
+| 4 hr hike, 1,400 kcal, mostly bands 1–2 | 18,000 | 8,400 | 18,000 |
+
+Per hour, the hard session pays about 3.4× the walk — enough that intensity is clearly the efficient route, not so much that walking is pointless. The four-hour hike out-earning the interval session is correct: it's four hours of work.
+
+Hikes with elevation also feed legs. Route 2% of the session XP to quads and 2% to calves per 100 m of ascent, capped at 30% total, taken as a bonus rather than deducted from endurance.
+
+**Daily steps** outside recorded workouts: optional, and if you want it, count only steps above a 6,000/day baseline, at half the MET-minute rate, capped at 2,000 XP/day. Passive step data is noisy and uncapped it becomes the dominant XP source, which defeats the point.
+
+**Flexibility** scores on time rather than energy, because range-of-motion adaptation is time-under-stretch, not work done: 25 XP per minute, ×1.5 for sessions over 45 minutes. An hour of yoga lands at roughly an hour's walk.
+
+**Prayer** is 60 XP per mindful minute, capped at 60 minutes a day so you can't leave a timer running. Ten minutes daily is about 220k XP a year — level 66 or so, which feels right for a skill you train passively.
+
+Low-intensity sessions also reset the endurance grace clock in full. That's not a concession, it's accurate: easy volume genuinely maintains an aerobic base.
+
+## The level curve
+
+Straight RuneScape formula:
+
+```
+XP(L) = floor( (1/4) × Σ[n=1..L-1] floor(n + 300 × 2^(n/7)) )
+```
+
+| Level | Cumulative XP |
+|---|---|
+| 10 | 1,154 |
+| 20 | 4,470 |
+| 30 | 13,363 |
+| 40 | 37,224 |
+| 50 | 101,333 |
+| 60 | 273,742 |
+| 70 | 737,627 |
+| 80 | 1,986,068 |
+| 92 | 6,517,253 |
+| 99 | 13,034,431 |
+
+Level 92 being the halfway point to 99 is the property worth preserving — it's why the late game feels like an achievement rather than a formality.
+
+Calibration target: a well-trained muscle group at ~200,000 kg annual volume should reach level 70 in about a year. If early testing overshoots, scale the `× 100` constant in `setXP` down rather than touching the curve.
+
+## Headline numbers
+
+**Total level** — sum of all fifteen skill levels. Max 1,485.
+
+**Fitness level** — the combat-level analogue. Weighted so that balance matters and your worst skill drags:
+
+```
+base    = (mean(lifting levels) + min(lifting levels)) / 2
+cardio  = (endurance + conditioning) / 2
+fitness = 0.5 × base + 0.4 × cardio + 0.1 × (flexibility + prayer)/2
+```
+
+**Aerobic efficiency** — the honest fitness measure, independent of XP. Pace or power per heartbeat:
+
+```
+efficiency = mean_power_watts / mean_heart_rate
+```
+
+For running, substitute speed in m/s. Track it as a trend line, not a level: it improves before your times do, which makes it the most motivating number in the app on a bad week. HealthKit's VO2 max estimate is the crude version of the same idea and worth showing alongside.
+
+## Bonus XP events
+
+- **Comeback bonus.** First session back after 7+ days of no training: 2× XP. Kills the "streak's broken, why bother" spiral.
+- **Neglect bonus.** Any muscle group more than 10 levels below your lifting
+  average earns at the `P` of that average rather than its own, until it closes
+  the gap.
+
+  This replaces a flat 1.5×, which `P` broke outright. Under a quadratic `P` a
+  skill at level 40 earns 2.6× slower than one at 90, so a flat 1.5× left it at
+  a net 0.58× — still falling further behind, which is the exact opposite of the
+  bonus's purpose. Borrowing the average's `P` self-scales with the size of the
+  gap: 2.60× catch-up at a 50-level deficit, 1.77× at 30, 3.43× at 65.
+
+  It is also the more honest mechanic. Your body is systemically trained; the
+  lagging muscle is the only thing that has not caught up, which is the same
+  reasoning behind muscle memory paying 2× toward levels you have held before.
+- **Bonus weekend.** Random, roughly monthly, 1.5× on everything for 48 hours. Announced Friday via notification.
+
+Rest days cost nothing but earn nothing. No XP for recovery — that gamifies not training.
+
+> **Still true, and now visible.** Rest earns no XP and never will. But it is no
+> longer mechanically invisible: Energy restores over rest and sleep, and the
+> world map proposal makes campfires both a node you land on and the point you
+> respawn at after dying to a boss. Rest therefore becomes strategically
+> valuable without a single point of XP being awarded for it, and without any
+> surface mentioning recovery. That is the only way this product should ever say
+> something about resting.
+
+## Atrophy
+
+Unlike RuneScape, levels fall. Standing still requires work, which is the whole point.
+
+The rates have to differ by system, because detraining does. Aerobic capacity goes first and fast: Coyle's 1984 detraining study saw VO2 max drop about 7% in the first 12 days, and Mujika and Padilla's reviews put losses at roughly 4–14% after four weeks in trained athletes, much of it plasma volume. Strength is far stickier — most studies find the majority retained across 4–12 weeks of complete inactivity, with losses in the region of 7–12%. A single decay rate across all fifteen skills would be physiologically wrong and would feel wrong.
+
+| Skill group | Grace period | Decay half-life | Floor |
+|---|---|---|---|
+| Lifting (11) | 21 days | 4 weeks | peak − 12 levels |
+| Endurance, conditioning | 7 days | 4 weeks | peak − 25 levels |
+| Flexibility | 7 days | 6 weeks | peak − 20 levels |
+| Prayer | 14 days | 8 weeks | peak − 15 levels |
+
+The lifting numbers are calibrated to land on the evidence rather than chosen for feel. Reviews put max strength as retained for about 3 weeks — hence the 21-day grace — then falling 7–12% across 8 to 12 weeks of inactivity, and generally staying above untrained levels indefinitely.
+
+Converting a strength loss into a level loss uses the fact that strength grows roughly with the log of accumulated training, so a 7% drop rolls you back about 8 levels and a 12% drop about 13, near enough regardless of where you start. A 21-day grace, 4-week half-life and a floor of 12 levels below peak reproduces that: 5 levels down at 4 weeks past grace, 8 at 8 weeks, 10 at 12 weeks, bottoming out at 12 and staying there however long you're away. Same shape at level 50 and level 90.
+
+Grace is per skill and resets on any session that feeds it. After grace expires, evaluated nightly:
+
+```
+XP(t) = floor + (XP_at_grace_end − floor) × 0.5^(days_past_grace / half_life)
+```
+
+The floor matters. Without one, six months off takes you to zero, which is both false and demoralising enough that you'd delete the app rather than face it. With it, a long layoff costs you real levels but never your history.
+
+**Rolling 1RM decay.** Same evidence, same shape: hold the recorded best for 21 days, then decay it about 4% a month, floored at 15% below peak. Too slow and a stale PR permanently suppresses your intensity fraction so everything scores low; too fast and old sets inflate.
+
+**Muscle memory.** XP earned toward a level you've previously held pays 2× until you're back at peak. This isn't a sop — retained myonuclei mean regaining lost mass and strength genuinely is faster than building it the first time, and the mechanic should reflect that.
+
+**Pause.** A manual toggle for injury, illness or a planned deload that suspends decay. Cap it at four weeks a year so it stays honest.
+
+Fitness level and aerobic efficiency need no decay logic — they're measured rather than accumulated, so they fall on their own.
+
+### Notifications
+
+Level-ups fire in three places: a push notification while the app is closed, a banner if it's open, and an in-app level-up card waiting the next time you open it. Unopened level-ups queue rather than being missed. Same for drops and pets.
+
+Decay warnings come before the drop, not after. A message saying endurance drops to 58 in two days is actionable; one saying it already dropped is just a telling-off.
+
+- 48 hours before a level-down: warning, with the skill and the level at stake.
+- On level-down: one notification, batched across skills.
+- Rate limit hard — at most one warning per skill per week. A two-week holiday should not generate thirty notifications, because the fix for that is turning notifications off permanently.
+
+## Collection log and achievements
+
+Retrospective, not prescriptive. Everything below auto-detects from Hevy or HealthKit — no manual "mark complete" checkbox, because with one user that's just a to-do list you'll stop ticking.
+
+### Collection log
+
+Hevy's exercise template library is the item table. Every distinct template is a slot; logging it once fills it. Grouped by muscle group so it mirrors the skill grid — "Back: 23/61", "Calves: 3/9".
+
+Each filled entry stores sessions logged, best e1RM, lifetime volume, first-logged date. That makes the log double as your PR book. The empty slots do the work RuneScape's do: they quietly point out that you've trained hamstrings with nothing but a leg curl for two years.
+
+Tiered per entry, like kill counts: logged once, 10 sessions, 100 sessions.
+
+### Strength standards
+
+Auto-detected from Hevy e1RM against HealthKit body mass. The ones lifters actually recognise:
+
+| Standard | Threshold |
+|---|---|
+| Bodyweight bench | 1.0 × BW |
+| Bodyweight overhead press | 1.0 × BW |
+| 1.5× squat | 1.5 × BW |
+| 2× deadlift | 2.0 × BW |
+| Ten strict pull-ups | 10 reps, bodyweight |
+
+Award on estimated 1RM from a real working set. Do **not** create achievements that reward attempting a true max single — if a badge is the reason you go for a one-rep max, the badge caused the injury.
+
+Lock each standard to your body mass on the day of the qualifying lift. Never re-evaluate historic lifts against a newer, lower weight — otherwise losing weight unlocks badges without you lifting anything, and the app starts quietly rewarding cutting.
+
+### Weigh-ins
+
+Reward the act of measuring, never what the scale says.
+
+**Stale data greys out derived stats.** Body mass older than 14 days marks fitness level and strength standards as unverified — still shown, not awarded, until you re-weigh. No XP either way.
+
+**Consistency is a collection log entry.** "Weighed in weekly for 12 consecutive weeks", cosmetic reward, indifferent to which direction the number moved.
+
+Body mass stays out of XP entirely. It's an input to two derived numbers and nothing else.
+
+### Diaries
+
+Grouped by domain rather than region, Easy through Elite:
+
+- **Barbell** — the big lifts, progressive thresholds
+- **Dumbbell** — unilateral work, imbalance closing
+- **Calisthenics** — pull-ups, dips, pistol squats, handstand holds
+- **Road** — 5k, 10k, half, sub-thresholds on pace
+- **Hills** — cumulative ascent, single-hike ascent
+- **Water** — swim, row, paddle
+- **Mobility** — flexibility streak weeks, session length
+
+Example Easy: log a swim, a row and a paddle. Example Elite: row 2k under 7:30.
+
+### Rewards
+
+Cosmetic rewards — tile frames, log completion percentages, a skill-grid border
+at 100% of a diary — remain the default and the majority.
+
+> **The blanket ban on XP multipliers is withdrawn.** It read "No permanent XP
+> multipliers — they compound, and they'd wreck a calibration you haven't done
+> yet." The compounding concern is still real and is handled below, but the rule
+> as written left the late game unplayable.
+
+### The late-game wall
+
+The RuneScape curve is exponential by design, and that property is worth
+keeping — level 92 being halfway to 99 in XP terms is what makes the late game
+an achievement. But RuneScape solves its own curve with something Ironroad does
+not have.
+
+Session XP here is **intensity-relative**: `I = weight / e1RM_best` stays
+roughly constant as you get stronger, and the MyZone bands are percentages of
+your own max heart rate. A hard session pays about 10,000 XP at level 40 and
+about 10,000 XP at level 90. Session XP is scale-free for life.
+
+In RuneScape it is not. Normal logs are 25 XP, yews 175, magic logs 250 — a
+**tenfold throughput increase** unlocked by levelling. That, not multipliers, is
+how the curve is beaten. RS3's skilling outfits add roughly 5% on top and are
+garnish.
+
+**Measure this per muscle group, not per session.** A level belongs to one
+skill, and a whole session's 8-10k XP is split across every muscle group it
+touched. A realistic figure for one muscle group on a day it is trained is five
+working sets near 85%, which is `5 × 10 × 100 × 0.85^2.5 ≈ 3,330 XP`, and a
+given group is trained about twice a week.
+
+On that basis, without any correction:
+
+| Level | XP to next | Years for that one level |
+|---:|---:|---:|
+| 50 | 10,612 | 0.03 |
+| 70 | 76,818 | 0.22 |
+| 85 | 339,198 | 0.98 |
+| 90 | 556,499 | **1.61** |
+| 94 | 826,944 | **2.39** |
+| 98 | 1,228,825 | **3.55** |
+
+A single level costing two to three years is not an achievement, it is a dead
+number. And the spec's own calibration target — a well-trained muscle group
+reaching level 70 in about a year — is missed by **2.13×** before any of this,
+so the correction below repairs a target that was already broken rather than
+inventing a new one.
+
+A flat multiplier cannot fix this, and it is worth being precise about why. A
+constant factor shifts an exponential sideways without changing its shape: a
++10% item turns 2.39 years into 2.17. Copying RS3's ~5% skilling outfits without
+RuneScape's tenfold content scaling buys six weeks out of two and a half years.
+
+### Level-scaled set XP
+
+**Binding.** `k` remains open to calibration; the mechanism does not.
+
+Apply one multiplier to set XP, scaled by the level of the skill receiving it:
+
+```text
+P     = 1 + 4 × (skillLevel / 99)²
+setXP = reps × 100 × I^2.5 × P
+```
+
+`P` is 1.0 at level 1, 2.0 at level 50 and 5.0 at level 99. It is evaluated at
+ingest against the level at that moment and written once, so XP remains appended
+and never recomputed.
+
+Years for one level, per muscle group trained twice a week:
+
+| Level | Without `P` | With `P` |
+|---:|---:|---:|
+| 70 | 0.22 | 0.07 |
+| 85 | 0.98 | 0.25 |
+| 90 | 1.61 | 0.37 |
+| 94 | 2.39 | **0.52** |
+| 98 | 3.55 | **0.72** |
+
+And the calibration target is restored: level 70 arrives at **0.90 years**
+against the spec's stated "about a year", where without `P` it took 2.13.
+
+**Why quadratic and not linear.** A linear `P` cannot serve both ends of the
+curve. Tuned to fix the late game it inflates the early game; tuned for the
+early game it leaves 94 → 95 at 1.22 years. A quadratic is nearly flat at low
+levels and rises steeply where the wall actually is:
+
+| Shape | `P` at 50 | `P` at 99 | Level 70 | 94 → 95 |
+|---|---:|---:|---:|---:|
+| Linear `1 + L/99` | 1.51 | 2.00 | 1.35 yr | 1.22 yr |
+| Linear `1 + 3L/99` | 2.52 | 4.00 | 0.78 yr | 0.62 yr |
+| **Quadratic `1 + 4(L/99)²`** | 2.02 | 5.00 | **0.90 yr** | **0.52 yr** |
+
+The `4` is the constant to tune. The shape is not.
+
+**The property worth keeping survives.** Measured in elapsed time rather than
+XP, level 92 lands 57% of the way to 99. Still past halfway, still the hard part.
+
+**Why level rather than lift progress.** An earlier version of this proposal
+scaled on `currentPeak / firstPeak` for each exercise, on the reasoning that a
+140 kg bench is genuinely more work than a 60 kg one and the intensity-relative
+formula discards that. It is more physiologically honest and it was rejected
+anyway, for two reasons. It rewards starting weak — someone going 20 kg to
+100 kg gets 5x while someone going 80 kg to 140 kg gets 1.75x, so it penalises
+arriving already strong. And the baseline is fragile: one light exploratory
+session at the beginning inflates the multiplier permanently. Level is
+accumulated progress with the gaming removed.
+
+**Known side effect.** A higher-level skill earns XP faster, which mildly
+favours your strongest skills. It cannot run away, because cost grows about
+10.4% per level while reward grows about 1%, and the existing neglect bonus
+(1.5x for any muscle group more than 10 levels below your lifting average)
+pushes the other way. Watch it rather than pre-emptively correcting it.
+
+### Lamp grades
+
+**Binding.** The percentages remain open to calibration; the mechanism does not.
+
+Lamps originally paid a multiple of the session that dropped them. That breaks
+exactly where it is most needed: at level 94 one muscle group earns about 12,000 XP in a session and a
+level costs 826,944, so a session-sized lamp is **1.5% of a level** — confetti.
+RuneScape has the same problem with fixed-XP quest rewards and it is not a
+property worth inheriting.
+
+A lamp pays the greater of two amounts, in the skill it is spent on:
+
+```text
+lampXP = max( grade × nextLevelCost , gradeMultiplier × sessionXP )
+```
+
+This is the same device the cardio section already uses to reconcile the MEP and
+MET-minute paths, and for the same reason: neither measure is right across the
+whole range.
+
+The percentage path only overtakes the session path at about **level 74**. Below
+that, levels are cheap and a percentage of one is negligible, so a low-level
+lamp keeps paying what it always did. Above it, the percentage takes over and the
+lamp stays meaningful for life.
+
+| Grade | % of next level | Rarity | Sessions of that skill saved at 94 | at 98 |
+|---|---:|---|---:|---:|
+| Lesser | 2% | common | 1.1 | 1.5 |
+| Standard | 5% | uncommon | 2.7 | 3.8 |
+| Greater | 10% | rare | 5.4 | 7.5 |
+| Radiant | 25% | ultra rare | 13.5 | 18.8 |
+
+The top grade is deliberately above the 10% ceiling first considered. At 10% a
+lamp saves five sessions at level 94, which is pleasant but forgettable. At 25%
+it is nearly three weeks of training arriving at once, which is an event — and an
+event is what an ultra-rare drop should be.
+
+**Hoarding is allowed and expected.** Lamps do not expire and are not capped,
+per the freedom-to-combine principle below, so four Radiant lamps saved and spent
+together are a free level. That took four ultra-rare drops to assemble and the
+app has no opinion about it.
+
+**The skill is the player's choice**, as with the existing focused lamp. Spending
+a lamp on a high-level skill is worth more than spending it on a low one, which
+makes the choice a real one. The neglect bonus pushes the other way, and neither
+is the app telling anyone what to train.
+
+### PROPOSED: charged XP items are the late-game carrot
+
+Equipment is not garnish. An earlier draft of this section said it was, and
+bounded XP boosts to "small, single-skill and few". That was too weak, for a
+reason the arithmetic above makes obvious: between 93 and 94 the XP bar barely
+moves, and something has to be worth showing up for. A rare drop that shrinks
+the remaining gap is a better answer than a bar that creeps.
+
+The chase is the mechanic. People run a boss five thousand times for a
+one-in-five-thousand drop, and the dice are why they show up. That transfers to
+training directly and it is the strongest carrot this design has.
+
+**Denominate the charge in levels, not XP.** A charged doubler holding half a
+level of bonus XP halves the remaining grind at every level, forever, with no
+rebalancing:
+
+| Level | Sessions to next | With one charged doubler |
+|---:|---:|---:|
+| 70 | 4 | 2 |
+| 85 | 18 | 9 |
+| 90 | 29 | 15 |
+| 94 | 42 | 21 |
+| 98 | 62 | 31 |
+
+**Charges rather than permanence, for one reason.** A permanent doubler is not
+the imbalance risk it looks like — modelled from level 90 it opens only a
+four-level gap after a year and the 99 cap closes it entirely by year two. The
+objection is that a permanent drop *ends the chase it created*. You win it once
+and the dice stop mattering. A charged item is re-winnable, so the carrot
+survives being caught, and it adds a decision worth making: burn it now, or hold
+it for the 97 push.
+
+This is also the more RuneScape-authentic shape. Charged and degrading items are
+everywhere in OSRS precisely because they let an item be powerful without being
+final.
+
+**Which skill it applies to is the player's choice**, as with a focused lamp,
+consistent with the freedom-to-combine principle below. The app does not aim the
+prize at the skill it thinks you should train.
+
+**Rarity should rise with the grind.** The pet curve already solves this exactly,
+and the same construction applies:
+
+```text
+F(x) = min(1, peakXP_for_skill / 13,034,431)
+P(drop this session) = (F(b) - F(a)) / (1 - F(a))
+```
+
+The carrot appears when it is needed, gets no more likely for someone farming
+easy sessions, and needs no pity counter.
+
+Open: the charge size per rarity tier, whether a doubler is 2x or a rarer 3x
+exists, and whether charges are consumed by granted XP as well as earned. Naming
+is open too; something in the forge idiom fits the equipment art.
+
+### Permanent boosts stay small
+
+Permanent, always-on XP boosts remain the *minor* case. The shipped Ironbound
+Barbell grants **+5% Chest XP** on barbell chest exercises while equipped,
+applied to the immutable per-set trace before the Energy multiplier so every
+total still reconciles.
+
+The original compounding concern survives here as a bound: permanent boosts stay
+small and single-skill. The heavy lifting is done by charged items, which cannot
+compound indefinitely because they are spent.
+
+`docs/product/2026-09-02-world-map-and-journey-progression.md` proposes
+separating equipment into three formally distinct stats — appearance, boss damage
+and XP boost — so an item can be desirable without touching the XP ledger at
+all. That remains the preferred direction for gear whose appeal is power rather
+than progression.
+
+No consecutive-day streaks. A streak mechanic is an anti-rest-day mechanic, and it contradicts the decay design, which already handles "keep showing up" properly.
+
+## Drops
+
+Every logged session rolls a loot table. The roll's quality scales with session XP, which is the mechanic that makes the whole thing safe: a junk session rolls a junk table, so there's no way to farm drops by logging fifteen trivial workouts a day.
+
+### What drops
+
+**Cosmetic fragments** (common). Tile frames, alternative skill icons, grid colour palettes. Collect enough of a set to unlock it. Pure prestige, exactly as it should be.
+
+**Ironbound Barbell** (common, unique weapon; first implemented vertical
+slice). Each newly scored workout rolls
+`min(25%, unmodifiedWorkoutXP / 5,000)`. The roll and ownership record are
+server-authoritative, audited and atomic with the workout award, and only
+become visible after that workout's Energy XP result is terminal. Retries never
+reroll or duplicate it. Once picked up and equipped, it adds 5% to Chest XP
+from a standard non-custom Hevy template whose primary group is Chest, whose
+type is weighted repetitions and whose title contains `barbell`. Apply this to
+the immutable per-set trace before the Energy multiplier. It does not boost
+drop chance, other Chest implements, custom exercises or other skills.
+
+**Preservation potion** (uncommon). Pauses decay on one skill for 3 days. Insurance against a holiday, and the drop you'll be glad of in December.
+
+**Clue scroll** (uncommon). A generated micro-challenge with a 7-day expiry — "three sets above 85% on any horizontal push", "a hike with 400 m of ascent", "a session touching four muscle groups you haven't trained this month". Reward is cosmetic. This is the quest system, but earned rather than prescribed, so the app never nags.
+
+**Skill pet** (ultra rare). One per skill, fifteen total. Rather than a flat rate — which is what makes RuneScape's pets broken, since someone can hit 200m XP and never see one — the chance rises with progress and reaches certainty at 99.
+
+Define cumulative probability of having a skill's pet as a straight fraction of the way to 99 in XP terms:
+
+```
+F(x) = min(1, peakXP_for_skill / 13,034,431)
+```
+
+Per session, if you don't already have the pet and the skill went from XP `a` to XP `b`:
+
+```
+P(pet this session) = (F(b) − F(a)) / (1 − F(a))
+```
+
+That construction is exact: the running probability rises as you approach 99, and the final session that takes you to 99 rolls at probability 1. No pity counter needed — the conditional form is the pity counter.
+
+Because the level curve is already exponential, F stays properly rare through the mid-game:
+
+| Level reached | Chance you have the pet |
+|---|---|
+| 50 | 0.8% |
+| 70 | 5.7% |
+| 80 | 15% |
+| 90 | 41% |
+| 92 | 50% |
+| 97 | 82% |
+| 99 | 100% |
+
+Level 92 being the coin flip is a nice accident of the curve — the same point that's halfway to 99 in XP is halfway to your pet.
+
+Use *peak* XP for the skill, not current, so atrophy never rolls back your progress toward the pet or causes a second roll over ground you've already covered. Pets are never lost to decay either.
+
+Pets have no mechanical effect at all: they sit on the skill tile and on the watch complication. All fifteen requires maxing every skill, which is a genuine lifetime achievement rather than a lottery.
+
+**Lamps** (uncommon). All lamps pay out in XP based on the session that dropped them, so the reward is set by the work you actually did — an easy session yields a small lamp, a hard one a large lamp. There is no separate size tier; the session is the size.
+
+> **Superseded by *Lamp grades* in Rewards, which is binding.** Session-sized
+> lamps decay into confetti at high level — at 94 a lamp is 2% of a level. A
+> lamp now pays `max(grade × nextLevelCost, gradeMultiplier × sessionXP)`, so the
+> session-scaled values below still describe the low-level case and are correct
+> below about level 79. Above it the grade percentage takes over.
+
+Several distinct lamp types, each with a different pull:
+
+| Lamp | Value | Skill | Banked? |
+|---|---|---|---|
+| Echo | 1× that session's XP | Same split as the session | No — applies on drop |
+| Banked echo | 1× whatever session you cash it on | Same split as that session | Yes |
+| Focused | 1× that session's XP | You choose the skill | Yes |
+| Amplified | 2× that session's XP | Same split as the session | No |
+
+Two further variants worth considering, orthogonal to the session that dropped them:
+
+- repeats your best-ever session in a skill
+- pays your average session in a skill over the last month, rewarding consistency rather than a single peak
+
+Rarity is the tuning knob rather than the values: echo common, focused uncommon, amplified rare.
+
+**Bonus XP potion** (uncommon). Doubles XP on your next session, banked until you use it. Timing it against a big leg day is the whole appeal.
+
+### Freedom to combine
+
+Nothing interlocks. Every item is independently applicable, and if you want to sit on three echo lamps through a bonus weekend and dump them all into calves, the app has no opinion about that. The good RuneScape strategies are ones the developers didn't plan for, and interlocks are what prevent them.
+
+Two consequences of that principle:
+
+- **No per-item hold caps.** Nothing caps how many lamps or potions you may hold; the bag's 28 slots are the only limit, and lamps stack.
+- **No expiry on resources.** A lamp that expires can't be saved for the right moment. Clue scrolls keep their expiry, since they're a challenge rather than a resource.
+
+The freedom is close to free, because the two mechanics that need honest numbers — the pet curve and the neglect bonus — both read earned XP, which lamps and potions never touch.
+
+**Open:** whether multipliers stack multiplicatively or additively. Bonus weekend at 1.5× with an amplified lamp at 2× is either 3× or 2.5×, and that determines whether hoarding is worth doing.
+
+### The earned / granted ledger
+
+Every skill tracks two totals: **earned XP** from training and **granted XP** from lamps, potions and bonus events. Level is the sum, and the level is what the game runs on.
+
+The second column serves the founding goal — spotting that your legs are twelve levels behind your chest — so the neglect bonus reads earned XP only, as does the pet curve. One extra integer per skill; changes nothing about how the game plays.
+
+Skill detail shows both. Decay applies to the total — atrophy doesn't care where the XP came from.
+
+## Screens
+
+**Skill grid (main).** Total level and fitness level at the top. Below, a fixed 15-tile grid — order never changes, so muscle memory works the way the RuneScape skill panel does. Each tile: icon, level, thin progress ring to next level.
+
+Vertical scroll if the grid doesn't fit, never horizontal. Fixed order is the point, and horizontal paging would hide skills behind a gesture.
+
+No imbalance tint. OSRS doesn't colour-code your weak skills and neither does this — the numbers say it. Actively decaying skills still get a downward marker, since that's state rather than judgement.
+
+Icons should be approximate, characterful and fun rather than anatomically correct. Fifteen skills as tiny glyphs won't read literally at any size, so don't try.
+
+**Skill detail.** Tap a tile: XP over time, current level and XP to next, earned vs granted XP split, and which exercises have fed it, ranked by contribution.
+
+**Workout log.** Reverse-chronological sessions, each with total XP earned. Expand for the per-skill breakdown and any multiplier that applied.
+
+Drops are opened, not revealed. A session's drop sits unopened on its row until you tap it — that's the thing that gets you to open the app after training, rather than a result already sitting there waiting to be read.
+
+**Bag.** 28 slots, like OSRS. Everything you hold lives here: lamps, potions, cosmetic fragments. Lamps stack rather than taking a slot each. Items are used from the bag and nowhere else — spending a lamp means opening the bag, tapping it, and choosing a skill, rather than triggering it from the skill detail screen.
+
+A full bag blocks new drops. You drop something to make room, as in OSRS — nothing is held in escrow.
+
+**Open:** how lamps stack, given each echo lamp carries the XP of the session that dropped it. A stack of three could be three distinct lamps you choose between, or one merged lamp.
+
+Tabbed alongside the bag: pets, collection log, quests.
+
+**Quests tab.** Where clue scrolls live, so they never occupy a bag slot. Each shows its condition, days remaining, and partial progress where the condition is countable — "2 of 4 muscle groups". Completion is detected automatically from a qualifying workout and pushes like a level-up; the reward arrives as a casket you open, consistent with drops.
+
+Expired scrolls perish and are shown as perished rather than disappearing. You see what you missed.
+
+**Pets tab.** Fifteen slots, obtained and unobtained. An obtained pet is a piece of art with a border, presented like a Pokémon card — its own creature, not a reskinned skill icon. One can be set active and appears in the header, and optionally on the complication.
+
+**Diaries tab.** Seven domains, four tiers each, every tier a checklist that ticks automatically. All tiers visible and completable in any order — nothing gates behind a lower tier. Completing a tier unlocks a cosmetic; completing all four in a domain unlocks something better.
+
+**Collection log.** Muscle-group sections with a filled/total count each. Grid of entry slots, filled ones showing the exercise and its tier pip, empty ones greyed. Tap for sessions, best e1RM, lifetime volume, first logged. Filter: all / obtained / missing.
+
+**Settings.** Max heart rate — observed value from Health, with manual override. Body mass source. Decay pause toggle and its four-week annual budget. Notification preferences per type. Complication picker. Hevy connection status and key re-entry. Units.
+
+**iPhone widget.** Medium size: 6-tile subset — total level plus the five lowest skills.
+
+**Watch complication.** Customisable — pick which skill it shows, or total level, or lowest skill. Not fixed to lowest, which would flicker between skills week to week as you train them.
+
+## Build order
+
+1. Hevy API client, reading muscle group attribution from Hevy's standard exercise templates.
+2. XP engine as a pure function (sets in, per-skill XP out).
+3. HealthKit reads for cardio, mindfulness, flexibility.
+4. Server-authoritative SQLite store and authenticated read API, then the shared iPhone/Watch skill grid.
+5. Collection log — it's mostly a view over data step 1 already gives you.
+6. Widgets last.
+
+## Architecture
+
+**XP is appended, never recomputed.** A session's XP is calculated once, at ingest, and written. Changing a constant later affects only future sessions; history stays as it was earned. Levels never move retroactively.
+
+**Lifting XP is computed server-side, triggered by Hevy webhooks.** You finish a workout in Hevy at the gym with this app closed; Hevy fires a webhook, the server ingests the session, computes XP, and pushes a level-up notification to your phone. Nothing about that works with on-device polling, because there's nothing running to poll. The server also holds the Hevy key, so it isn't on the device.
+
+Webhook mechanics, confirmed:
+
+- Fires on workout completion. Configured at `hevy.com/settings?developer`, or created via the API with an auth token and endpoint URL.
+- Payload carries only the workout ID. The server fetches the full workout and its sets from `/v1/workouts/{id}`.
+- Hevy expects an HTTP 200 within 5 seconds or it resends. So acknowledge immediately and process asynchronously — otherwise a slow response produces a retry and, without protection, double XP.
+- Ingest must be idempotent on workout ID, because retries are expected behaviour rather than an edge case.
+
+Two gaps to design around. Completion-only firing means no mid-workout XP, so the push lands when you hit finish, not per set. And edits made to a workout after completion may not re-fire the webhook — with append-only XP that leaves the original figure standing. `/v1/workout-events` exposes update and delete events, so a periodic reconciliation pass against it is the fallback if editing turns out to matter.
+
+**HealthKit XP is computed on-device.** Health data never leaves the phone, so cardio, flexibility and prayer are calculated when the app or a background task runs, then written up to the shared store. Those skills won't push instantly the way lifting does — acceptable, since the gym is the case that needs to feel alive.
+
+**Sync through the server's SQLite authority.** The Fly-hosted server owns
+append-only XP, workout traces, drop ownership and the current loadout. iPhone
+and Watch read the same authenticated API instead of independently computing
+progression. The iPhone owns the privacy-bounded Energy/sleep ledger and sends
+only derived Energy evidence to a narrowly authenticated finalisation route;
+the Watch receives a bounded monotonic replica through WatchConnectivity. Any
+future HealthKit-sourced XP follows the same pattern: compute on-device, retain
+raw Health data on-device, and submit an idempotent derived award to the server.
+
+**No coaching.** The app reports; it does not tell you what to train. Out of scope for now.
+
+> **Narrowed, deliberately.** The original position was that no mechanic should
+> ever single out a particular skill. The world map design breaks that on
+> purpose in two places: skill-gated shortcuts make a specific level open a
+> specific route, and combat statistics make some skills raise your max hit and
+> others lower your chance of dying.
+>
+> The boundary that remains absolute is narrower and firmer: **the app never
+> issues an instruction.** It may build a world in which a level is useful. It
+> may never tell you to go and get one. No surface — locked-gate copy, node
+> description, boss flavour text, commitment screen or death message — names a
+> skill, muscle group, modality or session for you to perform.
+>
+> The distinction that keeps this honest is direction. *Retrospective* influence,
+> where what you have already trained changes what is available to you, is
+> allowed and is what the collection log and strength standards already do.
+> *Prospective* influence, where the app pays differently for different training
+> to steer tomorrow's session, is not. Route affinity, boss weaknesses and a
+> cardio bonus on Move Points were all designed and then rejected on exactly
+> that test; the rejections are recorded in the world map document.
+
+**Fail loudly.** If the Hevy API is down or the key has expired, the app throws an error. Silent failure means levels quietly stop moving and you don't notice for a fortnight.
+
+
+---
+
+## Prompt for Claude Design Studio
+
+> Design a high-fidelity iOS app called **Ironroad** — a personal training tracker that converts gym workouts into RuneScape-style skill levels.
+>
+> **Aesthetic:** dark mode primary. Not a fantasy pastiche and not a generic fitness app — think the density and legibility of a good stat screen crossed with modern iOS. Deep near-black background, one saturated accent for progress, restrained use of colour. Typography should feel numeric and confident: large tabular figures for levels, tight tracking. Avoid gradients-on-everything and avoid glassmorphism.
+>
+> **Screen 1 — Skill Grid.** Header showing Total Level (large) and Fitness Level (secondary). Below it, a fixed grid of 15 skill tiles: chest, back, shoulders, biceps, triceps, forearms, quads, hamstrings, glutes, calves, core, endurance, conditioning, flexibility, prayer. Each tile shows an icon, the level as a large numeral, and a thin circular or linear progress indicator toward the next level. Tile order is fixed and never re-sorts; if the grid overflows it scrolls vertically, never horizontally. Icons should be approximate, characterful and fun rather than anatomically correct — design all fifteen. No colour-coding of weak skills; skills currently decaying show a downward marker and a backwards-running progress ring. Show a realistic state: most skills between 40 and 70, one actively decaying.
+>
+> **Screen 2 — Skill Detail (quads).** XP-over-time chart, current level with XP remaining to next level, an earned-vs-granted XP split shown as a subtle two-tone bar, and a ranked list of exercises contributing XP with their share. Also design a lamp allocation sheet: the player holds a focused lamp worth one session's XP and picks which of the fifteen skills to spend it on, with each option previewing the resulting level gain.
+>
+> **Screen 3 — Workout Log.** Reverse-chronological list of sessions with date, name, and total XP earned. One row expanded showing the per-muscle-group XP split as small bars, plus a "2× comeback bonus" badge. Also design the drop-opening flow: an unopened drop sitting on a workout row, the act of opening it, and the result — with distinct treatments for a common cosmetic fragment, a preservation potion, and an ultra-rare skill pet. The pet reveal should feel like an event without being obnoxious.
+>
+> **Screen 4a — Bag.** A 28-slot OSRS-style inventory grid holding lamps, potions and cosmetic fragments, with stacked items showing a count. Tabs across the top for bag, pets, collection log and quests. Show the flow for using a lamp: tap the item, then pick which of the fifteen skills it goes to, with the resulting level gain previewed.
+>
+> **Screen 4b — Collection Log.** The RuneScape collection log reimagined for training. Left rail or top segmented control of muscle-group categories, each showing a filled/total count (e.g. "Back 23/61"). Main area is a grid of exercise slots: filled entries show the exercise name and a small tier indicator (1 / 10 / 100 sessions); unfilled entries are greyed placeholders. Include an overall completion percentage. One entry shown in detail: sessions logged, best estimated 1RM, lifetime volume, date first logged. Also show a small strength-standards strip with earned and unearned badges (bodyweight bench, 1.5× squat, 2× deadlift). Filter control: all / obtained / missing.
+>
+> **Screen 4c — Pets, Quests, Diaries.** Three sibling tabs. Pets: a fifteen-slot grid where each obtained pet is an illustrated creature presented like a Pokémon card — art inside a decorative border, with the skill it belongs to named; unobtained slots are silhouettes. Design two example creatures fully. Quests: a list of active clue scrolls with condition, days remaining and countable progress, plus one shown as perished. Diaries: seven domains with four tiers each, all tiers visible and unlocked, tasks ticking automatically.
+>
+> **Screen 5 — Widgets and notifications.** An iPhone medium widget (total level + five lowest skills) and a watchOS circular complication showing a single skill icon and level, with a picker for which skill it tracks. Also design the level-up moment in three places: the push notification on the lock screen, the banner if the app is open, and the in-app level-up card shown next time you open the app.
+>
+> **Screen 6 — Settings.** Max heart rate with observed value and manual override, body mass source, decay pause toggle showing remaining annual budget, per-type notification preferences, complication picker, Hevy connection status, units.
+>
+> Deliver as annotated high-fidelity mockups with a small design token set: colours, type scale, spacing, tile component states (normal, decaying, level-up, level-down). Also design the 48-hour decay warning and the level-down alert.

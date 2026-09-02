@@ -482,7 +482,7 @@ private func main() throws {
     let sourceDirectory = repository.appending(path: "design/SKILL LOGOS", directoryHint: .isDirectory)
     let catalogue = repository.appending(path: "Apps/Shared/SkillAssets.xcassets", directoryHint: .isDirectory)
     let manifestURL = repository.appending(path: "Apps/Shared/SkillAssets.manifest.json")
-    let contactSheetURL = URL(fileURLWithPath: "/tmp/fitscape-skill-logos-contact-sheet.png")
+    let contactSheetURL = URL(fileURLWithPath: "/tmp/ironroad-skill-logos-contact-sheet.png")
     let repositoryPath = repository.path(percentEncoded: false)
     let repositoryPrefix = repositoryPath.hasSuffix("/") ? repositoryPath : repositoryPath + "/"
 

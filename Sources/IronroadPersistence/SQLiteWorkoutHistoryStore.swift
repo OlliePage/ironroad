@@ -1,0 +1,563 @@
+import IronroadCore
+import IronroadServer
+import Foundation
+import GRDB
+
+public enum SQLiteWorkoutHistoryError: Error, Equatable, CustomStringConvertible {
+    case invalidWorkoutID
+    case invalidDate
+    case invalidIndex
+    case invalidMetric
+    case invalidAttribution
+    case missingUnscoredReason
+    case attributionMismatch(skill: Skill)
+    case unknownStoredSkill(String)
+
+    public var description: String {
+        switch self {
+        case .invalidWorkoutID:
+            "Workout history has an invalid or mismatched ID."
+        case .invalidDate:
+            "Workout history has an invalid date."
+        case .invalidIndex:
+            "Workout history has a duplicate or invalid row index."
+        case .invalidMetric:
+            "Workout history contains a non-finite set metric."
+        case .invalidAttribution:
+            "Workout history contains an invalid XP attribution."
+        case .missingUnscoredReason:
+            "An unscored set must retain the reason it was not scored."
+        case .attributionMismatch(let skill):
+            "Set XP does not reconcile with the \(skill.displayName) workout award."
+        case .unknownStoredSkill(let raw):
+            "Stored workout history contains unknown skill ‘\(raw)’."
+        }
+    }
+}
+
+/// GRDB-backed read path for the Adventure Log.
+public struct SQLiteWorkoutHistoryStore: WorkoutHistoryStore {
+    private let database: IronroadDatabase
+    private let constants: WorkoutHistoryConstants
+
+    public init(
+        database: IronroadDatabase,
+        constants: WorkoutHistoryConstants = .default
+    ) {
+        self.database = database
+        self.constants = constants
+    }
+
+    public func recentWorkouts(
+        limit: Int,
+        for user: UserID
+    ) async throws -> [WorkoutSummaryPayload] {
+        guard limit > 0 else { return [] }
+        let boundedLimit = min(limit, constants.recentWorkoutLimit)
+
+        return try await database.writer.read { db in
+            let rows = try Row.fetchAll(
+                db,
+                sql: """
+                    SELECT
+                        award.workout_id,
+                        award.occurred_at,
+                        history.title,
+                        history.started_at,
+                        history.ended_at,
+                        debit.sequence AS energy_debit_sequence,
+                        debit.started_at AS energy_debit_started_at,
+                        debit.occurred_at AS energy_debit_occurred_at,
+                        debit.title AS energy_debit_title,
+                        debit.cost AS energy_debit_cost,
+                        debit.formula_version AS energy_debit_formula_version,
+                        CASE WHEN history.workout_id IS NULL THEN 0 ELSE 1 END
+                            AS details_available,
+                        COALESCE((
+                            SELECT COUNT(*)
+                            FROM workout_exercise exercise
+                            WHERE exercise.workout_id = award.workout_id
+                        ), 0) AS exercise_count
+                    FROM xp_award award
+                    LEFT JOIN workout_log history
+                        ON history.workout_id = award.workout_id
+                    LEFT JOIN recovery_energy_workout_debit debit
+                        ON debit.workout_id = award.workout_id
+                    WHERE award.kind = 'earned' AND award.user_id = ?
+                    ORDER BY award.occurred_at DESC, award.workout_id ASC
+                    LIMIT ?
+                    """,
+                arguments: [user.rawValue, boundedLimit]
+            )
+            let workoutIDs: [String] = rows.map { $0["workout_id"] }
+            let attributions = try readWorkoutAttributions(
+                workoutIDs: workoutIDs,
+                from: db
+            )
+            let energyXP = try readRecoveryEnergyXPOutcomes(
+                workoutIDs: workoutIDs,
+                from: db
+            )
+
+            return try rows.map { row in
+                let workoutID: String = row["workout_id"]
+                let occurredAt: Double = row["occurred_at"]
+                let endedAt: Double? = row["ended_at"]
+                let startedAt: Double? = row["started_at"]
+                let title: String? = row["title"]
+                let detailsAvailable: Int = row["details_available"]
+                let exerciseCount: Int = row["exercise_count"]
+                let recoveryEnergyDebit = try readRecoveryEnergyWorkoutDebit(
+                    from: row,
+                    workoutID: workoutID
+                )
+                return WorkoutSummaryPayload(
+                    id: workoutID,
+                    title: title ?? "Workout",
+                    startedAt: startedAt.map(Date.init(timeIntervalSince1970:)),
+                    endedAt: Date(timeIntervalSince1970: endedAt ?? occurredAt),
+                    exerciseCount: exerciseCount,
+                    attributions: attributions[workoutID] ?? [],
+                    detailsAvailable: detailsAvailable == 1,
+                    recoveryEnergyDebit: recoveryEnergyDebit,
+                    recoveryEnergyXP: energyXP[workoutID]
+                )
+            }
+        }
+    }
+
+    public func workout(
+        id: String,
+        for user: UserID
+    ) async throws -> WorkoutDetailPayload? {
+        try await database.writer.read { db in
+            guard let row = try Row.fetchOne(
+                db,
+                sql: """
+                    SELECT
+                        award.workout_id,
+                        award.occurred_at,
+                        history.title,
+                        history.started_at,
+                        history.ended_at,
+                        debit.sequence AS energy_debit_sequence,
+                        debit.started_at AS energy_debit_started_at,
+                        debit.occurred_at AS energy_debit_occurred_at,
+                        debit.title AS energy_debit_title,
+                        debit.cost AS energy_debit_cost,
+                        debit.formula_version AS energy_debit_formula_version,
+                        CASE WHEN history.workout_id IS NULL THEN 0 ELSE 1 END
+                            AS details_available
+                    FROM xp_award award
+                    LEFT JOIN workout_log history
+                        ON history.workout_id = award.workout_id
+                    LEFT JOIN recovery_energy_workout_debit debit
+                        ON debit.workout_id = award.workout_id
+                    WHERE award.kind = 'earned' AND award.workout_id = ?
+                      AND award.user_id = ?
+                    """,
+                arguments: [id, user.rawValue]
+            ) else { return nil }
+
+            let workoutID: String = row["workout_id"]
+            let occurredAt: Double = row["occurred_at"]
+            let endedAt: Double? = row["ended_at"]
+            let startedAt: Double? = row["started_at"]
+            let title: String? = row["title"]
+            let detailsAvailable: Int = row["details_available"]
+            let attributions = try readWorkoutAttributions(
+                workoutIDs: [workoutID],
+                from: db
+            )[workoutID] ?? []
+            let recoveryEnergyDebit = try readRecoveryEnergyWorkoutDebit(
+                from: row,
+                workoutID: workoutID
+            )
+            let energyXP = try readRecoveryEnergyXPOutcome(
+                workoutID: workoutID,
+                from: db
+            )
+
+            guard detailsAvailable == 1 else {
+                // This award predates trace persistence. Returning the known
+                // aggregate is useful; inventing set XP would not be.
+                return WorkoutDetailPayload(
+                    id: workoutID,
+                    title: "Workout",
+                    startedAt: nil,
+                    endedAt: Date(timeIntervalSince1970: occurredAt),
+                    attributions: attributions,
+                    exercises: [],
+                    detailsAvailable: false,
+                    detailMessage: "Set details weren’t recorded for this earlier workout.",
+                    recoveryEnergyDebit: recoveryEnergyDebit,
+                    recoveryEnergyXP: energyXP
+                )
+            }
+
+            let exercises = try readExercises(workoutID: workoutID, from: db)
+            let detail = WorkoutDetailPayload(
+                id: workoutID,
+                title: title ?? "Workout",
+                startedAt: startedAt.map(Date.init(timeIntervalSince1970:)),
+                endedAt: Date(timeIntervalSince1970: endedAt ?? occurredAt),
+                attributions: attributions,
+                exercises: exercises,
+                detailsAvailable: true,
+                detailMessage: nil,
+                recoveryEnergyDebit: recoveryEnergyDebit,
+                recoveryEnergyXP: energyXP
+            )
+            try validateReconciliation(detail, constants: constants)
+            return detail
+        }
+    }
+}
+
+private func readRecoveryEnergyWorkoutDebit(
+    from row: Row,
+    workoutID: String
+) throws -> RecoveryEnergyWorkoutDebit? {
+    let sequence: Int64? = row["energy_debit_sequence"]
+    guard let sequence else { return nil }
+    guard sequence > 0 else {
+        throw SQLiteRecoveryEnergyWorkoutDebitError.invalidStoredDebit(
+            sequence: sequence
+        )
+    }
+    let occurredAt: Double? = row["energy_debit_occurred_at"]
+    let startedAt: Double? = row["energy_debit_started_at"]
+    let title: String? = row["energy_debit_title"]
+    let cost: Int? = row["energy_debit_cost"]
+    let formulaVersion: Int? = row["energy_debit_formula_version"]
+    guard let occurredAt, let title, let cost, let formulaVersion else {
+        throw SQLiteRecoveryEnergyWorkoutDebitError.invalidStoredDebit(
+            sequence: sequence
+        )
+    }
+
+    let debit = RecoveryEnergyWorkoutDebit(
+        workoutID: workoutID,
+        startedAt: startedAt.map(Date.init(timeIntervalSince1970:)),
+        occurredAt: Date(timeIntervalSince1970: occurredAt),
+        title: title,
+        cost: cost,
+        formulaVersion: formulaVersion
+    )
+    do {
+        return try debit.validated()
+    } catch {
+        throw SQLiteRecoveryEnergyWorkoutDebitError.invalidStoredDebit(
+            sequence: sequence
+        )
+    }
+}
+
+func validateWorkoutHistory(
+    _ workout: WorkoutDetailPayload,
+    workoutID: String,
+    xpBySkill: [Skill: Double],
+    occurredAt: Date,
+    constants: WorkoutHistoryConstants = .default
+) throws {
+    guard !workoutID.isEmpty,
+          workout.id == workoutID,
+          workout.detailsAvailable,
+          workoutID.utf8.count <= constants.maximumWorkoutIDLength
+    else { throw SQLiteWorkoutHistoryError.invalidWorkoutID }
+    guard occurredAt.timeIntervalSince1970.isFinite,
+          workout.endedAt.timeIntervalSince1970.isFinite,
+          workout.endedAt == occurredAt,
+          workout.startedAt?.timeIntervalSince1970.isFinite != false
+    else { throw SQLiteWorkoutHistoryError.invalidDate }
+
+    var exerciseIndices = Set<Int>()
+    var tracedTotals: [Skill: Double] = [:]
+    var declaredTotals: [Skill: Double] = [:]
+    for attribution in workout.attributions {
+        guard let skill = Skill(rawValue: attribution.skill),
+              declaredTotals[skill] == nil,
+              attribution.xp.isFinite,
+              attribution.xp >= 0
+        else { throw SQLiteWorkoutHistoryError.invalidAttribution }
+        declaredTotals[skill] = attribution.xp
+    }
+    for exercise in workout.exercises {
+        guard exercise.index >= 0,
+              exerciseIndices.insert(exercise.index).inserted
+        else { throw SQLiteWorkoutHistoryError.invalidIndex }
+        var setIndices = Set<Int>()
+        for set in exercise.sets {
+            guard set.index >= 0, setIndices.insert(set.index).inserted else {
+                throw SQLiteWorkoutHistoryError.invalidIndex
+            }
+            let metrics = [
+                set.weightKilograms,
+                set.repetitions,
+                set.distanceMetres,
+                set.durationSeconds,
+                set.rpe
+            ].compactMap { $0 }
+            guard metrics.allSatisfy(\.isFinite) else {
+                throw SQLiteWorkoutHistoryError.invalidMetric
+            }
+            if !set.isScored {
+                let reason = set.message?
+                    .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+                guard !reason.isEmpty else {
+                    throw SQLiteWorkoutHistoryError.missingUnscoredReason
+                }
+                guard set.attributions.isEmpty else {
+                    throw SQLiteWorkoutHistoryError.invalidAttribution
+                }
+            }
+            var skills = Set<Skill>()
+            for attribution in set.attributions {
+                guard let skill = Skill(rawValue: attribution.skill),
+                      skills.insert(skill).inserted,
+                      attribution.xp.isFinite,
+                      attribution.xp >= 0
+                else { throw SQLiteWorkoutHistoryError.invalidAttribution }
+                tracedTotals[skill, default: 0] += attribution.xp
+            }
+        }
+    }
+
+    for skill in Skill.allCases {
+        guard constants.reconciles(
+            declaredTotals[skill] ?? 0,
+            xpBySkill[skill] ?? 0
+        ) else {
+            throw SQLiteWorkoutHistoryError.attributionMismatch(skill: skill)
+        }
+        guard constants.reconciles(
+            tracedTotals[skill] ?? 0,
+            xpBySkill[skill] ?? 0
+        ) else {
+            throw SQLiteWorkoutHistoryError.attributionMismatch(skill: skill)
+        }
+    }
+}
+
+func writeWorkoutHistory(_ workout: WorkoutDetailPayload, to db: Database) throws {
+    try db.execute(
+        sql: """
+            INSERT INTO workout_log (workout_id, title, started_at, ended_at)
+            VALUES (?, ?, ?, ?)
+            """,
+        arguments: [
+            workout.id,
+            workout.title,
+            workout.startedAt?.timeIntervalSince1970,
+            workout.endedAt.timeIntervalSince1970
+        ]
+    )
+
+    for exercise in workout.exercises.sorted(by: { $0.index < $1.index }) {
+        try db.execute(
+            sql: """
+                INSERT INTO workout_exercise
+                    (workout_id, exercise_index, title, template_id)
+                VALUES (?, ?, ?, ?)
+                """,
+            arguments: [workout.id, exercise.index, exercise.title, exercise.templateID]
+        )
+        for set in exercise.sets.sorted(by: { $0.index < $1.index }) {
+            try db.execute(
+                sql: """
+                    INSERT INTO workout_set (
+                        workout_id, exercise_index, set_index, set_type,
+                        weight_kg, repetitions, distance_metres,
+                        duration_seconds, rpe, is_scored, message
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    """,
+                arguments: [
+                    workout.id,
+                    exercise.index,
+                    set.index,
+                    set.type,
+                    set.weightKilograms,
+                    set.repetitions,
+                    set.distanceMetres,
+                    set.durationSeconds,
+                    set.rpe,
+                    set.isScored ? 1 : 0,
+                    set.message
+                ]
+            )
+            for attribution in set.attributions {
+                try db.execute(
+                    sql: """
+                        INSERT INTO workout_set_xp (
+                            workout_id, exercise_index, set_index, skill, xp
+                        ) VALUES (?, ?, ?, ?, ?)
+                        """,
+                    arguments: [
+                        workout.id,
+                        exercise.index,
+                        set.index,
+                        attribution.skill,
+                        attribution.xp
+                    ]
+                )
+            }
+        }
+    }
+}
+
+private struct StoredSetKey: Hashable {
+    let exerciseIndex: Int
+    let setIndex: Int
+}
+
+private func readWorkoutAttributions(
+    workoutIDs: [String],
+    from db: Database
+) throws -> [String: [WorkoutXPAttributionPayload]] {
+    guard !workoutIDs.isEmpty else { return [:] }
+    let placeholders = Array(repeating: "?", count: workoutIDs.count)
+        .joined(separator: ", ")
+    let rows = try Row.fetchAll(
+        db,
+        sql: """
+            SELECT event.workout_id, event.skill,
+                   SUM(event.xp * (\(recoveryEnergyXPProjectionSQL))) AS xp
+            FROM xp_event event
+            LEFT JOIN recovery_energy_xp_outcome outcome
+              ON outcome.workout_id = event.workout_id
+            WHERE event.kind = 'earned'
+              AND event.workout_id IN (\(placeholders))
+            GROUP BY event.workout_id, event.skill
+            """,
+        arguments: StatementArguments(workoutIDs)
+    )
+    var totals: [String: [Skill: Double]] = [:]
+    for row in rows {
+        let workoutID: String = row["workout_id"]
+        let rawSkill: String = row["skill"]
+        guard let skill = Skill(rawValue: rawSkill) else {
+            throw SQLiteWorkoutHistoryError.unknownStoredSkill(rawSkill)
+        }
+        totals[workoutID, default: [:]][skill] = row["xp"]
+    }
+    return totals.mapValues { values in
+        Skill.allCases.compactMap { skill in
+            values[skill].map { WorkoutXPAttributionPayload(skill: skill, xp: $0) }
+        }
+    }
+}
+
+private func readExercises(
+    workoutID: String,
+    from db: Database
+) throws -> [WorkoutExercisePayload] {
+    let exerciseRows = try Row.fetchAll(
+        db,
+        sql: """
+            SELECT exercise_index, title, template_id
+            FROM workout_exercise
+            WHERE workout_id = ?
+            ORDER BY exercise_index ASC
+            """,
+        arguments: [workoutID]
+    )
+    let setRows = try Row.fetchAll(
+        db,
+        sql: """
+            SELECT exercise_index, set_index, set_type, weight_kg,
+                   repetitions, distance_metres, duration_seconds, rpe,
+                   is_scored, message
+            FROM workout_set
+            WHERE workout_id = ?
+            ORDER BY exercise_index ASC, set_index ASC
+            """,
+        arguments: [workoutID]
+    )
+    let attributionRows = try Row.fetchAll(
+        db,
+        sql: """
+            SELECT set_xp.exercise_index, set_xp.set_index, set_xp.skill,
+                   set_xp.xp * (\(recoveryEnergyXPMultiplierSQL)) AS xp
+            FROM workout_set_xp set_xp
+            LEFT JOIN recovery_energy_xp_outcome outcome
+              ON outcome.workout_id = set_xp.workout_id
+            WHERE set_xp.workout_id = ?
+            """,
+        arguments: [workoutID]
+    )
+
+    var attributionsBySet: [StoredSetKey: [Skill: Double]] = [:]
+    for row in attributionRows {
+        let rawSkill: String = row["skill"]
+        guard let skill = Skill(rawValue: rawSkill) else {
+            throw SQLiteWorkoutHistoryError.unknownStoredSkill(rawSkill)
+        }
+        let key = StoredSetKey(
+            exerciseIndex: row["exercise_index"],
+            setIndex: row["set_index"]
+        )
+        attributionsBySet[key, default: [:]][skill] = row["xp"]
+    }
+
+    var setsByExercise: [Int: [WorkoutSetPayload]] = [:]
+    for row in setRows {
+        let exerciseIndex: Int = row["exercise_index"]
+        let setIndex: Int = row["set_index"]
+        let key = StoredSetKey(exerciseIndex: exerciseIndex, setIndex: setIndex)
+        let values = attributionsBySet[key] ?? [:]
+        let attributions = Skill.allCases.compactMap { skill in
+            values[skill].map { WorkoutXPAttributionPayload(skill: skill, xp: $0) }
+        }
+        let isScored: Int = row["is_scored"]
+        setsByExercise[exerciseIndex, default: []].append(WorkoutSetPayload(
+            index: setIndex,
+            type: row["set_type"],
+            weightKilograms: row["weight_kg"],
+            repetitions: row["repetitions"],
+            distanceMetres: row["distance_metres"],
+            durationSeconds: row["duration_seconds"],
+            rpe: row["rpe"],
+            attributions: attributions,
+            isScored: isScored == 1,
+            message: row["message"]
+        ))
+    }
+
+    return exerciseRows.map { row in
+        let index: Int = row["exercise_index"]
+        return WorkoutExercisePayload(
+            index: index,
+            title: row["title"],
+            templateID: row["template_id"],
+            sets: setsByExercise[index] ?? []
+        )
+    }
+}
+
+private func validateReconciliation(
+    _ workout: WorkoutDetailPayload,
+    constants: WorkoutHistoryConstants
+) throws {
+    var workoutTotals: [Skill: Double] = [:]
+    for attribution in workout.attributions {
+        guard let skill = Skill(rawValue: attribution.skill) else {
+            throw SQLiteWorkoutHistoryError.unknownStoredSkill(attribution.skill)
+        }
+        workoutTotals[skill] = attribution.xp
+    }
+    var exerciseTotals: [Skill: Double] = [:]
+    for attribution in workout.exercises.flatMap(\.attributions) {
+        guard let skill = Skill(rawValue: attribution.skill) else {
+            throw SQLiteWorkoutHistoryError.unknownStoredSkill(attribution.skill)
+        }
+        exerciseTotals[skill, default: 0] += attribution.xp
+    }
+    for skill in Skill.allCases {
+        guard constants.reconciles(
+            workoutTotals[skill] ?? 0,
+            exerciseTotals[skill] ?? 0
+        ) else {
+            throw SQLiteWorkoutHistoryError.attributionMismatch(skill: skill)
+        }
+    }
+}

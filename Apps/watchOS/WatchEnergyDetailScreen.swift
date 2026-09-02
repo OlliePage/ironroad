@@ -1,4 +1,4 @@
-import FitnessXPCore
+import IronroadCore
 import SwiftUI
 
 struct WatchEnergyDetailScreen: View {
@@ -10,13 +10,13 @@ struct WatchEnergyDetailScreen: View {
 
     var body: some View {
         ZStack {
-            FitnessXPStyle.background.ignoresSafeArea()
+            IronroadStyle.background.ignoresSafeArea()
 
             ScrollView {
                 VStack(spacing: 9) {
                     ZStack {
                         Circle()
-                            .stroke(FitnessXPStyle.inset, lineWidth: 7)
+                            .stroke(IronroadStyle.inset, lineWidth: 7)
                         Circle()
                             .trim(from: 0, to: Double(snapshot.balance) / 100)
                             .stroke(
@@ -34,11 +34,11 @@ struct WatchEnergyDetailScreen: View {
 
                     HStack(alignment: .firstTextBaseline, spacing: 2) {
                         Text(snapshot.balance, format: .number.grouping(.never))
-                            .font(FitnessXPStyle.gameFont(size: 29))
-                            .foregroundStyle(FitnessXPStyle.figure)
+                            .font(IronroadStyle.gameFont(size: 29))
+                            .foregroundStyle(IronroadStyle.figure)
                         Text("/100")
-                            .font(FitnessXPStyle.gameFont(size: 12))
-                            .foregroundStyle(FitnessXPStyle.muted)
+                            .font(IronroadStyle.gameFont(size: 12))
+                            .foregroundStyle(IronroadStyle.muted)
                     }
                     Text(snapshot.band.displayName.uppercased())
                         .font(.system(size: 8, weight: .heavy))
@@ -49,12 +49,12 @@ struct WatchEnergyDetailScreen: View {
                         .foregroundStyle(xpTier.colour)
                         .multilineTextAlignment(.center)
 
-                    Divider().overlay(FitnessXPStyle.subdued.opacity(0.45))
+                    Divider().overlay(IronroadStyle.subdued.opacity(0.45))
 
                     if snapshot.entries.isEmpty {
                         Text("Rest restores Energy. Workouts spend it.")
                             .font(.system(size: 11))
-                            .foregroundStyle(FitnessXPStyle.muted)
+                            .foregroundStyle(IronroadStyle.muted)
                             .multilineTextAlignment(.center)
                             .accessibilityLabel(
                                 "No recent Energy changes. Rest restores Energy. Workouts spend it."
@@ -68,26 +68,26 @@ struct WatchEnergyDetailScreen: View {
 
                                 VStack(alignment: .leading, spacing: 1) {
                                     Text(entry.title.uppercased())
-                                        .font(FitnessXPStyle.gameFont(size: 11))
-                                        .foregroundStyle(FitnessXPStyle.cream)
+                                        .font(IronroadStyle.gameFont(size: 11))
+                                        .foregroundStyle(IronroadStyle.cream)
                                         .lineLimit(1)
                                     Text("\(entry.balanceBefore) → \(entry.balanceAfter)")
                                         .font(.system(size: 8, weight: .semibold))
-                                        .foregroundStyle(FitnessXPStyle.subdued)
+                                        .foregroundStyle(IronroadStyle.subdued)
                                 }
 
                                 Spacer(minLength: 2)
                                 Text(entry.signedAppliedChange)
-                                    .font(FitnessXPStyle.gameFont(size: 13))
+                                    .font(IronroadStyle.gameFont(size: 13))
                                     .foregroundStyle(entry.appliedDelta < 0
-                                        ? FitnessXPStyle.decayText
-                                        : FitnessXPStyle.progress)
+                                        ? IronroadStyle.decayText
+                                        : IronroadStyle.progress)
                             }
                             .padding(.vertical, 5)
                             .padding(.horizontal, 7)
                             .stoneSurface(
-                                FitnessXPStyle.well,
-                                border: FitnessXPStyle.skillEdge,
+                                IronroadStyle.well,
+                                border: IronroadStyle.skillEdge,
                                 cornerRadius: 4,
                                 seed: 5_400 &+ UInt64(entry.balanceAfter)
                             )
@@ -106,13 +106,13 @@ struct WatchEnergyDetailScreen: View {
                             .frame(width: 21, height: 21)
                         Text(snapshot.sleepState.title)
                             .font(.system(size: 9, weight: .semibold))
-                            .foregroundStyle(FitnessXPStyle.muted)
+                            .foregroundStyle(IronroadStyle.muted)
                         Spacer(minLength: 0)
                     }
                     .padding(7)
                     .stoneSurface(
-                        FitnessXPStyle.phoneRail,
-                        border: FitnessXPStyle.skillEdge,
+                        IronroadStyle.phoneRail,
+                        border: IronroadStyle.skillEdge,
                         cornerRadius: 4,
                         seed: 5_490
                     )
@@ -128,7 +128,7 @@ struct WatchEnergyDetailScreen: View {
             .scrollIndicators(.hidden)
         }
         .navigationTitle("Energy")
-        .containerBackground(FitnessXPStyle.background.gradient, for: .navigation)
+        .containerBackground(IronroadStyle.background.gradient, for: .navigation)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(
             "Energy \(snapshot.balance), \(snapshot.band.displayName), \(xpTier.nextWorkoutHeadline)"

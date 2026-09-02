@@ -39,7 +39,7 @@ Phase 1 and bounded Phase 2 ship together: Energy foundation, Apple Health sleep
 - Keep `ConnectionSettings` as the sole `WCSession.default.delegate`.
 - Extract the supplied Classic boot and moon concept artwork into transparent,
   shared 1x/2x/3x assets; do not substitute code-drawn approximations.
-- Edit `project.yml`, install/use XcodeGen, and regenerate `FitnessXP.xcodeproj`; do not manually add project references.
+- Edit `project.yml`, install/use XcodeGen, and regenerate `Ironroad.xcodeproj`; do not manually add project references.
 - Do not commit or discard unrelated working-tree changes.
 
 ## Canonical gates
@@ -47,9 +47,9 @@ Phase 1 and bounded Phase 2 ship together: Energy foundation, Apple Health sleep
 ```sh
 swift test
 xcodegen generate
-xcodebuild -project FitnessXP.xcodeproj -scheme FitnessXP \
+xcodebuild -project Ironroad.xcodeproj -scheme Ironroad \
   -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
-xcodebuild -project FitnessXP.xcodeproj -scheme FitnessXPWatch \
+xcodebuild -project Ironroad.xcodeproj -scheme IronroadWatch \
   -destination 'generic/platform=watchOS Simulator' CODE_SIGNING_ALLOWED=NO build
 git diff --check
 ```
@@ -60,10 +60,10 @@ The simulator proves compilation and deterministic fixtures, not HealthKit backg
 
 **Files:**
 
-- Create: `Sources/FitnessXPCore/RecoveryEnergy.swift`
-- Create: `Sources/FitnessXPCore/RecoveryEnergyPayloads.swift`
-- Test: `Tests/FitnessXPCoreTests/RecoveryEnergyTests.swift`
-- Test: `Tests/FitnessXPCoreTests/RecoveryEnergyPayloadTests.swift`
+- Create: `Sources/IronroadCore/RecoveryEnergy.swift`
+- Create: `Sources/IronroadCore/RecoveryEnergyPayloads.swift`
+- Test: `Tests/IronroadCoreTests/RecoveryEnergyTests.swift`
+- Test: `Tests/IronroadCoreTests/RecoveryEnergyPayloadTests.swift`
 
 **Interfaces:**
 
@@ -89,15 +89,15 @@ public struct RecoveryEnergyWorkoutDebitPagePayload: Codable, Sendable, Equatabl
 
 **Files:**
 
-- Modify: `Sources/FitnessXPCore/WorkoutPayloads.swift`
-- Modify: `Sources/FitnessXPServer/ScoringWorkoutProcessor.swift`
-- Modify: `Sources/FitnessXPPersistence/Database.swift`
-- Modify: `Sources/FitnessXPPersistence/SQLiteStores.swift`
-- Create: `Sources/FitnessXPPersistence/SQLiteRecoveryEnergyWorkoutDebitStore.swift`
-- Modify/Test: `Tests/FitnessXPPersistenceTests/DatabaseTests.swift`
-- Modify/Test: `Tests/FitnessXPPersistenceTests/SQLiteStoresTests.swift`
-- Modify/Test: `Tests/FitnessXPServerTests/ScoringWorkoutProcessorTests.swift`
-- Modify/Test: `Tests/FitnessXPServerTests/ScoringPersistenceIntegrationTests.swift`
+- Modify: `Sources/IronroadCore/WorkoutPayloads.swift`
+- Modify: `Sources/IronroadServer/ScoringWorkoutProcessor.swift`
+- Modify: `Sources/IronroadPersistence/Database.swift`
+- Modify: `Sources/IronroadPersistence/SQLiteStores.swift`
+- Create: `Sources/IronroadPersistence/SQLiteRecoveryEnergyWorkoutDebitStore.swift`
+- Modify/Test: `Tests/IronroadPersistenceTests/DatabaseTests.swift`
+- Modify/Test: `Tests/IronroadPersistenceTests/SQLiteStoresTests.swift`
+- Modify/Test: `Tests/IronroadServerTests/ScoringWorkoutProcessorTests.swift`
+- Modify/Test: `Tests/IronroadServerTests/ScoringPersistenceIntegrationTests.swift`
 
 - [x] Write a failing additive-migration test for `v4-recovery-energy-workout-debits`, foreign key, unique workout, cost/version checks, and reopen persistence.
 - [x] Add optional debit metadata to workout detail/history payloads so older encoded data still decodes. Do not infer a debit for legacy rows.
@@ -111,12 +111,12 @@ public struct RecoveryEnergyWorkoutDebitPagePayload: Codable, Sendable, Equatabl
 
 **Files:**
 
-- Modify: `Sources/FitnessXPServer/Stores.swift`
-- Modify: `Sources/FitnessXPServer/WebhookRouter.swift`
-- Modify: `Sources/fitness-xp-server/Entrypoint.swift`
+- Modify: `Sources/IronroadServer/Stores.swift`
+- Modify: `Sources/IronroadServer/WebhookRouter.swift`
+- Modify: `Sources/ironroad-server/Entrypoint.swift`
 - Modify: `Apps/Shared/SkillsAPIClient.swift`
-- Test: `Tests/FitnessXPPersistenceTests/SQLiteRecoveryEnergyWorkoutDebitStoreTests.swift`
-- Test: `Tests/FitnessXPServerTests/RecoveryEnergyRouteTests.swift`
+- Test: `Tests/IronroadPersistenceTests/SQLiteRecoveryEnergyWorkoutDebitStoreTests.swift`
+- Test: `Tests/IronroadServerTests/RecoveryEnergyRouteTests.swift`
 
 - [x] Write failing store tests for ascending insertion sequence, backdated workout times, `limit + 1`, empty pages, and no gaps across 135 rows.
 - [x] Implement `WorkoutEnergyDebitStore` and the GRDB reader with `after` and `limit`.
@@ -146,11 +146,11 @@ public struct RecoveryEnergyWorkoutDebitPagePayload: Codable, Sendable, Equatabl
 **Files:**
 
 - Create: `Apps/iOS/HealthKitSleepClient.swift`
-- Create: `Sources/FitnessXPCore/SleepRecovery.swift`
-- Modify: `Apps/iOS/FitnessXPApp.swift`
+- Create: `Sources/IronroadCore/SleepRecovery.swift`
+- Modify: `Apps/iOS/IronroadApp.swift`
 - Modify: `project.yml`
-- Create: `Apps/iOS/FitnessXP.entitlements`
-- Test: `Tests/FitnessXPCoreTests/SleepRecoveryTests.swift` for all dependency-free interval and source algorithms.
+- Create: `Apps/iOS/Ironroad.entitlements`
+- Test: `Tests/IronroadCoreTests/SleepRecoveryTests.swift` for all dependency-free interval and source algorithms.
 
 - [x] First implement/test pure sample descriptors, interval union, supported category mapping, noon-UTC night identity, deterministic source precedence, duration/continuity calculations, and derived event replacement.
 - [x] Prove duplicate/overlapping samples, two competing trackers, manual-only data, split sleep, timezone changes, explicit deletion, and correction through a clamp.
@@ -171,8 +171,8 @@ public struct RecoveryEnergyWorkoutDebitPagePayload: Codable, Sendable, Equatabl
 **Files:**
 
 - Modify: `Apps/Shared/ConnectionSettings.swift`
-- Create: `Sources/FitnessXPCore/RecoveryEnergyDeviceSnapshot.swift`
-- Test: `Tests/FitnessXPCoreTests/RecoveryEnergyDeviceSnapshotTests.swift`
+- Create: `Sources/IronroadCore/RecoveryEnergyDeviceSnapshot.swift`
+- Test: `Tests/IronroadCoreTests/RecoveryEnergyDeviceSnapshotTests.swift`
 
 - [x] Extend the existing complete application context; every send retains server URL, read key, and Energy snapshot.
 - [x] Encode only bounded derived data—never HealthKit descriptors, UUIDs, sources, stages, or query anchor.
@@ -194,7 +194,7 @@ public struct RecoveryEnergyWorkoutDebitPagePayload: Codable, Sendable, Equatabl
 - Modify: `Apps/iOS/PhoneHomeScreen.swift`
 - Modify: `Apps/iOS/PhoneRootScreen.swift`
 - Modify: `Apps/iOS/SettingsScreen.swift`
-- Modify: `Apps/iOS/FitnessXPApp.swift`
+- Modify: `Apps/iOS/IronroadApp.swift`
 
 - [x] Extract the supplied Classic boot and moon artwork into shared transparent
   asset sets and define the band colour mapping without changing existing skill assets.
@@ -223,17 +223,17 @@ public struct RecoveryEnergyWorkoutDebitPagePayload: Codable, Sendable, Equatabl
 
 **Files:**
 
-- Modify: `Sources/FitnessXPCore/RecoveryEnergy.swift`
-- Modify: `Sources/FitnessXPCore/RecoveryEnergyPayloads.swift`
-- Modify: `Sources/FitnessXPCore/WorkoutPayloads.swift`
-- Modify: `Sources/FitnessXPServer/ScoringWorkoutProcessor.swift`
-- Modify: `Sources/FitnessXPServer/Stores.swift`
-- Modify: `Sources/FitnessXPServer/WebhookRouter.swift`
-- Modify: `Sources/fitness-xp-server/Entrypoint.swift`
-- Modify: `Sources/FitnessXPPersistence/Database.swift`
-- Modify: `Sources/FitnessXPPersistence/SQLiteStores.swift`
-- Modify: `Sources/FitnessXPPersistence/SQLiteWorkoutHistoryStore.swift`
-- Modify: `Sources/FitnessXPPersistence/SQLiteSkillLedgerStore.swift`
+- Modify: `Sources/IronroadCore/RecoveryEnergy.swift`
+- Modify: `Sources/IronroadCore/RecoveryEnergyPayloads.swift`
+- Modify: `Sources/IronroadCore/WorkoutPayloads.swift`
+- Modify: `Sources/IronroadServer/ScoringWorkoutProcessor.swift`
+- Modify: `Sources/IronroadServer/Stores.swift`
+- Modify: `Sources/IronroadServer/WebhookRouter.swift`
+- Modify: `Sources/ironroad-server/Entrypoint.swift`
+- Modify: `Sources/IronroadPersistence/Database.swift`
+- Modify: `Sources/IronroadPersistence/SQLiteStores.swift`
+- Modify: `Sources/IronroadPersistence/SQLiteWorkoutHistoryStore.swift`
+- Modify: `Sources/IronroadPersistence/SQLiteSkillLedgerStore.swift`
 - Modify: `Apps/Shared/SkillsAPIClient.swift`
 - Modify: `Apps/Shared/ConnectionSettings.swift`
 - Modify: `Apps/iOS/RecoveryEnergyPersistence.swift`
@@ -273,7 +273,7 @@ public enum RecoveryEnergyXPCalculator
 
 **Files:**
 
-- Modify: `FitnessXP.xcodeproj/project.pbxproj` by `xcodegen generate` only
+- Modify: `Ironroad.xcodeproj/project.pbxproj` by `xcodegen generate` only
 - Modify: `README.md`
 - Modify: `Apps/README.md`
 - Modify: `HANDOVER.md`

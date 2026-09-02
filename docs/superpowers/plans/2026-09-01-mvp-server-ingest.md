@@ -4,24 +4,24 @@
 
 **Goal:** A deployed server that receives a Hevy webhook, scores the workout into per-skill XP, persists it durably, and exposes current levels over HTTP.
 
-**Architecture:** The webhook receiver already exists and is tested; this plan fills the seam behind `WorkoutProcessor`. A pure adapter turns a `HevyWorkout` plus its exercise templates into `[LiftingXP.Exercise]`, the existing pure engine scores it, and the result is appended to SQLite on a Fly volume. Every store sits behind a protocol declared in `FitnessXPServer`, with the GRDB implementation isolated in a new `FitnessXPPersistence` target, so swapping SQLite for CloudKit later touches one target.
+**Architecture:** The webhook receiver already exists and is tested; this plan fills the seam behind `WorkoutProcessor`. A pure adapter turns a `HevyWorkout` plus its exercise templates into `[LiftingXP.Exercise]`, the existing pure engine scores it, and the result is appended to SQLite on a Fly volume. Every store sits behind a protocol declared in `IronroadServer`, with the GRDB implementation isolated in a new `IronroadPersistence` target, so swapping SQLite for CloudKit later touches one target.
 
 **Tech Stack:** Swift 6, Hummingbird 2.26, GRDB 7.11 (SQLite), AsyncHTTPClient, swift-testing, Fly.io.
 
 > **Execution status (2026-09-01):** Implemented and deployed at
-> `https://fitness-xp.fly.dev` as Fly app `fitness-xp` in `lhr`: one always-on
+> `https://ironroad.fly.dev` as Fly app `ironroad` in `lhr`: one always-on
 > `shared-cpu-1x` 256 MB machine and an encrypted 1 GB `fitness_xp_data` volume
 > mounted at `/data`. Health checks pass, unauthenticated `/skills` returns 401,
 > and a real Hevy workout posted to the production webhook moved `totalLevel`
 > from 15 to 96. The remaining external step is registering
-> `https://fitness-xp.fly.dev/webhooks/hevy` in Hevy developer settings with the
+> `https://ironroad.fly.dev/webhooks/hevy` in Hevy developer settings with the
 > `HEVY_WEBHOOK_SECRET` stored in the ignored local `.env`. The checkboxes below
 > are retained as the original implementation trail, not live status.
 > Post-acknowledgement failures are retried every five minutes by a
 > lifecycle-managed worker. Its SQLite ownership operation atomically claims
 > failed rows only; the zero-window in-flight recovery remains startup-only.
 
-**Spec:** `fitness-xp-app-spec.md` (mechanics, formulas, constants) and `HANDOVER.md` (settled decisions, open questions, Hevy API details). Read both before starting.
+**Spec:** `ironroad-app-spec.md` (mechanics, formulas, constants) and `HANDOVER.md` (settled decisions, open questions, Hevy API details). Read both before starting.
 
 ## Global Constraints
 
@@ -140,7 +140,7 @@ Turns Hevy's `type` string into a load in kilograms. This is where the bodyweigh
 - [ ] **Step 1: Write the failing test**
 
 ```swift
-import FitnessXPCore
+import IronroadCore
 import Testing
 
 @testable import HevyKit
@@ -397,7 +397,7 @@ Turns a fetched `HevyWorkout` plus its exercise templates into the pure engine's
 - [ ] **Step 1: Write the failing test**
 
 ```swift
-import FitnessXPCore
+import IronroadCore
 import Testing
 
 @testable import HevyKit
@@ -590,7 +590,7 @@ Expected: FAIL — `cannot find 'WorkoutAdapter' in scope`.
 - [ ] **Step 3: Write the implementation**
 
 ```swift
-import FitnessXPCore
+import IronroadCore
 import Foundation
 
 /// An exercise that could not be scored, and why.
@@ -757,11 +757,11 @@ git commit -m "Adapt Hevy workouts into the lifting XP engine's input"
 Declares the persistence seam before any SQLite exists, so the scoring processor in Task 8 can be written and tested against fakes, and so the CloudKit option stays open.
 
 **Files:**
-- Create: `Sources/FitnessXPServer/Stores.swift`
-- Test: `Tests/FitnessXPServerTests/StoresTests.swift`
+- Create: `Sources/IronroadServer/Stores.swift`
+- Test: `Tests/IronroadServerTests/StoresTests.swift`
 
 **Interfaces:**
-- Consumes: `FitnessXPCore.Skill`, `FitnessXPCore.LiftingXP.RollingBest`, `FitnessXPCore.LevelCurve`.
+- Consumes: `IronroadCore.Skill`, `IronroadCore.LiftingXP.RollingBest`, `IronroadCore.LevelCurve`.
 - Produces:
   - `public enum XPKind: String, Sendable, Codable { case earned, granted }`
   - `public struct SkillTotals: Sendable, Equatable` with `skill`, `earned`, `granted`, `total`, `level`.
@@ -773,11 +773,11 @@ Declares the persistence seam before any SQLite exists, so the scoring processor
 - [ ] **Step 1: Write the failing test**
 
 ```swift
-import FitnessXPCore
+import IronroadCore
 import Foundation
 import Testing
 
-@testable import FitnessXPServer
+@testable import IronroadServer
 
 private let date = Date(timeIntervalSince1970: 1_700_000_000)
 
@@ -868,7 +868,7 @@ Expected: FAIL — `cannot find 'InMemoryRollingBestStore' in scope`.
 - [ ] **Step 3: Write the implementation**
 
 ```swift
-import FitnessXPCore
+import IronroadCore
 import Foundation
 import HevyKit
 
@@ -991,7 +991,7 @@ Expected: PASS.
 - [ ] **Step 5: Commit**
 
 ```bash
-git add Sources/FitnessXPServer/Stores.swift Tests/FitnessXPServerTests/StoresTests.swift
+git add Sources/IronroadServer/Stores.swift Tests/IronroadServerTests/StoresTests.swift
 git commit -m "Declare the persistence seam with in-memory implementations"
 ```
 
@@ -1003,12 +1003,12 @@ Adds GRDB and the schema. Nothing scores yet; this task exists so the schema can
 
 **Files:**
 - Modify: `Package.swift`
-- Create: `Sources/FitnessXPPersistence/Database.swift`
-- Test: `Tests/FitnessXPPersistenceTests/DatabaseTests.swift`
+- Create: `Sources/IronroadPersistence/Database.swift`
+- Test: `Tests/IronroadPersistenceTests/DatabaseTests.swift`
 
 **Interfaces:**
 - Consumes: nothing from earlier tasks.
-- Produces: `public struct FitnessXPDatabase: Sendable` with `init(path: String) throws`, `static func inMemory() throws -> FitnessXPDatabase`, and `let writer: any DatabaseWriter`.
+- Produces: `public struct IronroadDatabase: Sendable` with `init(path: String) throws`, `static func inMemory() throws -> IronroadDatabase`, and `let writer: any DatabaseWriter`.
 
 - [ ] **Step 1: Add the dependency and target**
 
@@ -1018,16 +1018,16 @@ In `Package.swift`, add to `dependencies`:
 .package(url: "https://github.com/groue/GRDB.swift.git", from: "7.0.0")
 ```
 
-Add to `targets`, after `FitnessXPServer`:
+Add to `targets`, after `IronroadServer`:
 
 ```swift
 // Server only. SQLite behind the store protocols, isolated in its own
 // target so swapping to CloudKit later touches one place.
 .target(
-    name: "FitnessXPPersistence",
+    name: "IronroadPersistence",
     dependencies: [
-        "FitnessXPCore",
-        "FitnessXPServer",
+        "IronroadCore",
+        "IronroadServer",
         "HevyKit",
         .product(name: "GRDB", package: "GRDB.swift")
     ]
@@ -1037,10 +1037,10 @@ Add to `targets`, after `FitnessXPServer`:
 And a test target alongside the others:
 
 ```swift
-.testTarget(name: "FitnessXPPersistenceTests", dependencies: ["FitnessXPPersistence"]),
+.testTarget(name: "IronroadPersistenceTests", dependencies: ["IronroadPersistence"]),
 ```
 
-Add `"FitnessXPPersistence"` to the `fitness-xp-server` executable target's dependencies.
+Add `"IronroadPersistence"` to the `ironroad-server` executable target's dependencies.
 
 - [ ] **Step 2: Write the failing test**
 
@@ -1049,14 +1049,14 @@ import Foundation
 import GRDB
 import Testing
 
-@testable import FitnessXPPersistence
+@testable import IronroadPersistence
 
 @Suite("Database schema")
 struct DatabaseTests {
 
     @Test("Migrations create every table")
     func migrationsRun() throws {
-        let database = try FitnessXPDatabase.inMemory()
+        let database = try IronroadDatabase.inMemory()
         let tables = try database.writer.read { db in
             try String.fetchAll(db, sql: """
                 SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name
@@ -1071,18 +1071,18 @@ struct DatabaseTests {
     @Test("Migrating twice is safe")
     func migrationsAreIdempotent() throws {
         // Every deploy runs them again.
-        let path = NSTemporaryDirectory() + "fitnessxp-\(UUID().uuidString).sqlite"
+        let path = NSTemporaryDirectory() + "ironroad-\(UUID().uuidString).sqlite"
         defer { try? FileManager.default.removeItem(atPath: path) }
 
-        _ = try FitnessXPDatabase(path: path)
-        _ = try FitnessXPDatabase(path: path)
+        _ = try IronroadDatabase(path: path)
+        _ = try IronroadDatabase(path: path)
     }
 
     @Test("A workout and kind can only be recorded once")
     func xpEventUniqueness() throws {
         // The database is the last line of defence against double-scoring,
         // because append-only XP has no correction path.
-        let database = try FitnessXPDatabase.inMemory()
+        let database = try IronroadDatabase.inMemory()
 
         try database.writer.write { db in
             try db.execute(
@@ -1107,7 +1107,7 @@ struct DatabaseTests {
 
     @Test("The same workout may record earned and granted separately")
     func earnedAndGrantedCoexist() throws {
-        let database = try FitnessXPDatabase.inMemory()
+        let database = try IronroadDatabase.inMemory()
         try database.writer.write { db in
             try db.execute(sql: """
                 INSERT INTO xp_event (workout_id, skill, xp, kind, occurred_at)
@@ -1125,7 +1125,7 @@ struct DatabaseTests {
 - [ ] **Step 3: Run the test to verify it fails**
 
 Run: `swift test 2>&1 | grep -E "error:" | head -3`
-Expected: FAIL — no such module `FitnessXPPersistence`.
+Expected: FAIL — no such module `IronroadPersistence`.
 
 - [ ] **Step 4: Write the implementation**
 
@@ -1139,8 +1139,8 @@ import GRDB
 /// needs a durable ingest ledger and per-exercise rolling e1RM at ingest time,
 /// in the gym, before any device has synced — which is what makes a
 /// CloudKit-only design awkward. Everything sits behind the protocols in
-/// `FitnessXPServer`, so this is replaceable.
-public struct FitnessXPDatabase: Sendable {
+/// `IronroadServer`, so this is replaceable.
+public struct IronroadDatabase: Sendable {
     public let writer: any DatabaseWriter
 
     public init(path: String) throws {
@@ -1161,10 +1161,10 @@ public struct FitnessXPDatabase: Sendable {
         self.writer = writer
     }
 
-    public static func inMemory() throws -> FitnessXPDatabase {
+    public static func inMemory() throws -> IronroadDatabase {
         let queue = try DatabaseQueue()
         try migrator.migrate(queue)
-        return FitnessXPDatabase(writer: queue)
+        return IronroadDatabase(writer: queue)
     }
 
     static var migrator: DatabaseMigrator {
@@ -1234,7 +1234,7 @@ Expected: PASS.
 - [ ] **Step 6: Commit**
 
 ```bash
-git add Package.swift Package.resolved Sources/FitnessXPPersistence Tests/FitnessXPPersistenceTests
+git add Package.swift Package.resolved Sources/IronroadPersistence Tests/IronroadPersistenceTests
 git commit -m "Add the SQLite schema behind the store protocols"
 ```
 
@@ -1245,27 +1245,27 @@ git commit -m "Add the SQLite schema behind the store protocols"
 Replaces `InMemoryIngestLedger` in production. Until this exists, a restart forgets which workouts were scored.
 
 **Files:**
-- Create: `Sources/FitnessXPPersistence/SQLiteIngestLedger.swift`
-- Test: `Tests/FitnessXPPersistenceTests/SQLiteIngestLedgerTests.swift`
+- Create: `Sources/IronroadPersistence/SQLiteIngestLedger.swift`
+- Test: `Tests/IronroadPersistenceTests/SQLiteIngestLedgerTests.swift`
 
 **Interfaces:**
-- Consumes: `FitnessXPDatabase`, `FitnessXPServer.IngestLedger`, `FitnessXPServer.IngestStatus`.
+- Consumes: `IronroadDatabase`, `IronroadServer.IngestLedger`, `IronroadServer.IngestStatus`.
 - Produces: `public struct SQLiteIngestLedger: IngestLedger` with `init(database:now:)`.
 
 - [ ] **Step 1: Write the failing test**
 
 ```swift
-import FitnessXPServer
+import IronroadServer
 import Foundation
 import Testing
 
-@testable import FitnessXPPersistence
+@testable import IronroadPersistence
 
 @Suite("SQLite ingest ledger")
 struct SQLiteIngestLedgerTests {
 
     private func makeLedger(now: @escaping @Sendable () -> Date = { Date() }) throws -> SQLiteIngestLedger {
-        SQLiteIngestLedger(database: try FitnessXPDatabase.inMemory(), now: now)
+        SQLiteIngestLedger(database: try IronroadDatabase.inMemory(), now: now)
     }
 
     @Test("A first delivery claims")
@@ -1320,11 +1320,11 @@ struct SQLiteIngestLedgerTests {
         let path = NSTemporaryDirectory() + "ledger-\(UUID().uuidString).sqlite"
         defer { try? FileManager.default.removeItem(atPath: path) }
 
-        let first = SQLiteIngestLedger(database: try FitnessXPDatabase(path: path))
+        let first = SQLiteIngestLedger(database: try IronroadDatabase(path: path))
         _ = try await first.claim(workoutID: "w1")
         try await first.markCompleted(workoutID: "w1")
 
-        let second = SQLiteIngestLedger(database: try FitnessXPDatabase(path: path))
+        let second = SQLiteIngestLedger(database: try IronroadDatabase(path: path))
         #expect(try await second.claim(workoutID: "w1") == false)
     }
 
@@ -1357,7 +1357,7 @@ Expected: FAIL — `cannot find 'SQLiteIngestLedger' in scope`.
 - [ ] **Step 3: Write the implementation**
 
 ```swift
-import FitnessXPServer
+import IronroadServer
 import Foundation
 import GRDB
 
@@ -1366,10 +1366,10 @@ import GRDB
 /// The claim is a single transaction. Two retries racing each other must not
 /// both pass, because appended XP cannot be corrected afterwards.
 public struct SQLiteIngestLedger: IngestLedger {
-    private let database: FitnessXPDatabase
+    private let database: IronroadDatabase
     private let now: @Sendable () -> Date
 
-    public init(database: FitnessXPDatabase, now: @escaping @Sendable () -> Date = { Date() }) {
+    public init(database: IronroadDatabase, now: @escaping @Sendable () -> Date = { Date() }) {
         self.database = database
         self.now = now
     }
@@ -1470,7 +1470,7 @@ Expected: PASS.
 - [ ] **Step 5: Commit**
 
 ```bash
-git add Sources/FitnessXPPersistence/SQLiteIngestLedger.swift Tests/FitnessXPPersistenceTests/SQLiteIngestLedgerTests.swift
+git add Sources/IronroadPersistence/SQLiteIngestLedger.swift Tests/IronroadPersistenceTests/SQLiteIngestLedgerTests.swift
 git commit -m "Persist the ingest ledger so a restart does not forget"
 ```
 
@@ -1479,22 +1479,22 @@ git commit -m "Persist the ingest ledger so a restart does not forget"
 ### Task 6: SQLite rolling-best and XP stores
 
 **Files:**
-- Create: `Sources/FitnessXPPersistence/SQLiteStores.swift`
-- Test: `Tests/FitnessXPPersistenceTests/SQLiteStoresTests.swift`
+- Create: `Sources/IronroadPersistence/SQLiteStores.swift`
+- Test: `Tests/IronroadPersistenceTests/SQLiteStoresTests.swift`
 
 **Interfaces:**
-- Consumes: `FitnessXPDatabase`, `RollingBestStore`, `SkillXPStore`, `XPKind`, `SkillTotals`, `DuplicateXPAppend`.
+- Consumes: `IronroadDatabase`, `RollingBestStore`, `SkillXPStore`, `XPKind`, `SkillTotals`, `DuplicateXPAppend`.
 - Produces: `public struct SQLiteRollingBestStore: RollingBestStore`, `public struct SQLiteSkillXPStore: SkillXPStore`, both with `init(database:)`.
 
 - [ ] **Step 1: Write the failing test**
 
 ```swift
-import FitnessXPCore
-import FitnessXPServer
+import IronroadCore
+import IronroadServer
 import Foundation
 import Testing
 
-@testable import FitnessXPPersistence
+@testable import IronroadPersistence
 
 private let date = Date(timeIntervalSince1970: 1_700_000_000)
 
@@ -1503,7 +1503,7 @@ struct SQLiteStoresTests {
 
     @Test("Rolling bests round-trip")
     func rollingBestsRoundTrip() async throws {
-        let store = SQLiteRollingBestStore(database: try FitnessXPDatabase.inMemory())
+        let store = SQLiteRollingBestStore(database: try IronroadDatabase.inMemory())
         let best = LiftingXP.RollingBest(peak: 120, referenceValue: 118, lastObservation: date)
 
         try await store.save(["bench": best])
@@ -1518,7 +1518,7 @@ struct SQLiteStoresTests {
     func rollingBestOverwrites() async throws {
         // The rolling best is state, not a ledger — unlike XP, it is meant to
         // move.
-        let store = SQLiteRollingBestStore(database: try FitnessXPDatabase.inMemory())
+        let store = SQLiteRollingBestStore(database: try IronroadDatabase.inMemory())
         try await store.save(["bench": .init(peak: 120, referenceValue: 118, lastObservation: date)])
         try await store.save(["bench": .init(peak: 125, referenceValue: 125, lastObservation: date)])
 
@@ -1527,7 +1527,7 @@ struct SQLiteStoresTests {
 
     @Test("XP totals accumulate and level correctly")
     func xpAccumulates() async throws {
-        let store = SQLiteSkillXPStore(database: try FitnessXPDatabase.inMemory())
+        let store = SQLiteSkillXPStore(database: try IronroadDatabase.inMemory())
         try await store.append(workoutID: "w1", xpBySkill: [.chest: 1_000, .triceps: 330], kind: .earned, occurredAt: date)
         try await store.append(workoutID: "w2", xpBySkill: [.chest: 500], kind: .earned, occurredAt: date)
 
@@ -1538,7 +1538,7 @@ struct SQLiteStoresTests {
 
     @Test("Every skill is reported, untrained ones at level 1")
     func allSkillsReported() async throws {
-        let store = SQLiteSkillXPStore(database: try FitnessXPDatabase.inMemory())
+        let store = SQLiteSkillXPStore(database: try IronroadDatabase.inMemory())
         let totals = try await store.totals()
         #expect(totals.map(\.skill) == Skill.allCases)
     }
@@ -1547,7 +1547,7 @@ struct SQLiteStoresTests {
     func duplicateRejected() async throws {
         // The database's unique index is the last line of defence, because
         // append-only XP has no correction path.
-        let store = SQLiteSkillXPStore(database: try FitnessXPDatabase.inMemory())
+        let store = SQLiteSkillXPStore(database: try IronroadDatabase.inMemory())
         try await store.append(workoutID: "w1", xpBySkill: [.chest: 100], kind: .earned, occurredAt: date)
 
         await #expect(throws: DuplicateXPAppend.self) {
@@ -1559,7 +1559,7 @@ struct SQLiteStoresTests {
     func duplicateIsAtomic() async throws {
         // A partial write would leave a session half-scored, which is worse
         // than either outcome.
-        let store = SQLiteSkillXPStore(database: try FitnessXPDatabase.inMemory())
+        let store = SQLiteSkillXPStore(database: try IronroadDatabase.inMemory())
         try await store.append(workoutID: "w1", xpBySkill: [.chest: 100], kind: .earned, occurredAt: date)
 
         _ = try? await store.append(
@@ -1577,10 +1577,10 @@ struct SQLiteStoresTests {
         let path = NSTemporaryDirectory() + "xp-\(UUID().uuidString).sqlite"
         defer { try? FileManager.default.removeItem(atPath: path) }
 
-        let first = SQLiteSkillXPStore(database: try FitnessXPDatabase(path: path))
+        let first = SQLiteSkillXPStore(database: try IronroadDatabase(path: path))
         try await first.append(workoutID: "w1", xpBySkill: [.chest: 1_000], kind: .earned, occurredAt: date)
 
-        let second = SQLiteSkillXPStore(database: try FitnessXPDatabase(path: path))
+        let second = SQLiteSkillXPStore(database: try IronroadDatabase(path: path))
         #expect(try await second.totals().first { $0.skill == .chest }?.earned == 1_000)
     }
 }
@@ -1594,15 +1594,15 @@ Expected: FAIL — `cannot find 'SQLiteRollingBestStore' in scope`.
 - [ ] **Step 3: Write the implementation**
 
 ```swift
-import FitnessXPCore
-import FitnessXPServer
+import IronroadCore
+import IronroadServer
 import Foundation
 import GRDB
 
 public struct SQLiteRollingBestStore: RollingBestStore {
-    private let database: FitnessXPDatabase
+    private let database: IronroadDatabase
 
-    public init(database: FitnessXPDatabase) {
+    public init(database: IronroadDatabase) {
         self.database = database
     }
 
@@ -1649,9 +1649,9 @@ public struct SQLiteRollingBestStore: RollingBestStore {
 }
 
 public struct SQLiteSkillXPStore: SkillXPStore {
-    private let database: FitnessXPDatabase
+    private let database: IronroadDatabase
 
-    public init(database: FitnessXPDatabase) {
+    public init(database: IronroadDatabase) {
         self.database = database
     }
 
@@ -1722,7 +1722,7 @@ Expected: PASS.
 - [ ] **Step 5: Commit**
 
 ```bash
-git add Sources/FitnessXPPersistence/SQLiteStores.swift Tests/FitnessXPPersistenceTests/SQLiteStoresTests.swift
+git add Sources/IronroadPersistence/SQLiteStores.swift Tests/IronroadPersistenceTests/SQLiteStoresTests.swift
 git commit -m "Persist rolling bests and the append-only XP ledger"
 ```
 
@@ -1733,22 +1733,22 @@ git commit -m "Persist rolling bests and the append-only XP ledger"
 A workout touching eight exercises must not cost eight round trips inside the five-second acknowledgement budget.
 
 **Files:**
-- Create: `Sources/FitnessXPPersistence/SQLiteExerciseTemplateCache.swift`
-- Test: `Tests/FitnessXPPersistenceTests/ExerciseTemplateCacheTests.swift`
+- Create: `Sources/IronroadPersistence/SQLiteExerciseTemplateCache.swift`
+- Test: `Tests/IronroadPersistenceTests/ExerciseTemplateCacheTests.swift`
 
 **Interfaces:**
-- Consumes: `FitnessXPDatabase`, `ExerciseTemplateProviding`, `HevyKit.HevyExerciseTemplate`, `HevyKit.HevyMuscleGroup`.
+- Consumes: `IronroadDatabase`, `ExerciseTemplateProviding`, `HevyKit.HevyExerciseTemplate`, `HevyKit.HevyMuscleGroup`.
 - Produces: `public struct SQLiteExerciseTemplateCache: ExerciseTemplateProviding` with `init(database:refresh:)` where `refresh` is `@Sendable () async throws -> [HevyExerciseTemplate]`.
 
 - [ ] **Step 1: Write the failing test**
 
 ```swift
-import FitnessXPServer
+import IronroadServer
 import Foundation
 import HevyKit
 import Testing
 
-@testable import FitnessXPPersistence
+@testable import IronroadPersistence
 
 @Suite("Exercise template cache")
 struct ExerciseTemplateCacheTests {
@@ -1767,7 +1767,7 @@ struct ExerciseTemplateCacheTests {
     func missRefreshes() async throws {
         let calls = Counter()
         let cache = SQLiteExerciseTemplateCache(
-            database: try FitnessXPDatabase.inMemory(),
+            database: try IronroadDatabase.inMemory(),
             refresh: { await calls.increment(); return [self.template("t1")] }
         )
 
@@ -1784,7 +1784,7 @@ struct ExerciseTemplateCacheTests {
         // cache exists.
         let calls = Counter()
         let cache = SQLiteExerciseTemplateCache(
-            database: try FitnessXPDatabase.inMemory(),
+            database: try IronroadDatabase.inMemory(),
             refresh: { await calls.increment(); return [self.template("t1")] }
         )
 
@@ -1797,7 +1797,7 @@ struct ExerciseTemplateCacheTests {
     func partialMiss() async throws {
         let calls = Counter()
         let cache = SQLiteExerciseTemplateCache(
-            database: try FitnessXPDatabase.inMemory(),
+            database: try IronroadDatabase.inMemory(),
             refresh: {
                 await calls.increment()
                 return [self.template("t1"), self.template("t2")]
@@ -1815,7 +1815,7 @@ struct ExerciseTemplateCacheTests {
         // The adapter already skips exercises with no template and reports
         // them, so failing here would lose the rest of the session too.
         let cache = SQLiteExerciseTemplateCache(
-            database: try FitnessXPDatabase.inMemory(),
+            database: try IronroadDatabase.inMemory(),
             refresh: { [self.template("t1")] }
         )
         let result = try await cache.templates(forIDs: ["t9"])
@@ -1837,7 +1837,7 @@ Expected: FAIL — `cannot find 'SQLiteExerciseTemplateCache' in scope`.
 - [ ] **Step 3: Write the implementation**
 
 ```swift
-import FitnessXPServer
+import IronroadServer
 import Foundation
 import GRDB
 import HevyKit
@@ -1849,11 +1849,11 @@ import HevyKit
 /// round trip per exercise inside a five-second budget; the whole library is
 /// small and changes rarely, so it is fetched wholesale on a miss.
 public struct SQLiteExerciseTemplateCache: ExerciseTemplateProviding {
-    private let database: FitnessXPDatabase
+    private let database: IronroadDatabase
     private let refresh: @Sendable () async throws -> [HevyExerciseTemplate]
 
     public init(
-        database: FitnessXPDatabase,
+        database: IronroadDatabase,
         refresh: @escaping @Sendable () async throws -> [HevyExerciseTemplate]
     ) {
         self.database = database
@@ -1943,7 +1943,7 @@ Expected: PASS.
 - [ ] **Step 5: Commit**
 
 ```bash
-git add Sources/FitnessXPPersistence/SQLiteExerciseTemplateCache.swift Tests/FitnessXPPersistenceTests/ExerciseTemplateCacheTests.swift
+git add Sources/IronroadPersistence/SQLiteExerciseTemplateCache.swift Tests/IronroadPersistenceTests/ExerciseTemplateCacheTests.swift
 git commit -m "Cache exercise templates so ingest stays inside its budget"
 ```
 
@@ -1954,22 +1954,22 @@ git commit -m "Cache exercise templates so ingest stays inside its budget"
 Replaces the logging processor in `Entrypoint.swift`. This is the task where a workout finally becomes XP.
 
 **Files:**
-- Create: `Sources/FitnessXPServer/ScoringWorkoutProcessor.swift`
-- Test: `Tests/FitnessXPServerTests/ScoringWorkoutProcessorTests.swift`
+- Create: `Sources/IronroadServer/ScoringWorkoutProcessor.swift`
+- Test: `Tests/IronroadServerTests/ScoringWorkoutProcessorTests.swift`
 
 **Interfaces:**
-- Consumes: `HevyKit.WorkoutAdapter`, `FitnessXPCore.LiftingXP`, `RollingBestStore`, `SkillXPStore`, `ExerciseTemplateProviding`, `BodyweightConfiguration`.
+- Consumes: `HevyKit.WorkoutAdapter`, `IronroadCore.LiftingXP`, `RollingBestStore`, `SkillXPStore`, `ExerciseTemplateProviding`, `BodyweightConfiguration`.
 - Produces: `public struct ScoringWorkoutProcessor: WorkoutProcessor` with `init(fetchWorkout:templates:rollingBests:xpStore:configuration:logger:)`, where `fetchWorkout` is `@Sendable (String) async throws -> HevyWorkout`.
 
 - [ ] **Step 1: Write the failing test**
 
 ```swift
-import FitnessXPCore
+import IronroadCore
 import Foundation
 import HevyKit
 import Testing
 
-@testable import FitnessXPServer
+@testable import IronroadServer
 
 private let config = BodyweightConfiguration(bodyMassKilograms: 80)
 
@@ -2123,7 +2123,7 @@ Expected: FAIL — `cannot find 'ScoringWorkoutProcessor' in scope`.
 - [ ] **Step 3: Write the implementation**
 
 ```swift
-import FitnessXPCore
+import IronroadCore
 import Foundation
 import HevyKit
 import Logging
@@ -2145,7 +2145,7 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
         xpStore: any SkillXPStore,
         configuration: BodyweightConfiguration,
         liftingConstants: LiftingXP.Constants = .default,
-        logger: Logger = Logger(label: "fitness-xp.scoring")
+        logger: Logger = Logger(label: "ironroad.scoring")
     ) {
         self.fetchWorkout = fetchWorkout
         self.templates = templates
@@ -2244,7 +2244,7 @@ Expected: PASS.
 - [ ] **Step 5: Commit**
 
 ```bash
-git add Sources/FitnessXPServer/ScoringWorkoutProcessor.swift Tests/FitnessXPServerTests/ScoringWorkoutProcessorTests.swift
+git add Sources/IronroadServer/ScoringWorkoutProcessor.swift Tests/IronroadServerTests/ScoringWorkoutProcessorTests.swift
 git commit -m "Score ingested workouts into the XP ledger"
 ```
 
@@ -2255,12 +2255,12 @@ git commit -m "Score ingested workouts into the XP ledger"
 The app's read path. Without this the XP is invisible.
 
 **Files:**
-- Modify: `Sources/FitnessXPServer/WebhookRouter.swift`
-- Create: `Sources/FitnessXPServer/SkillsResponse.swift`
-- Test: `Tests/FitnessXPServerTests/SkillsRouteTests.swift`
+- Modify: `Sources/IronroadServer/WebhookRouter.swift`
+- Create: `Sources/IronroadServer/SkillsResponse.swift`
+- Test: `Tests/IronroadServerTests/SkillsRouteTests.swift`
 
 **Interfaces:**
-- Consumes: `SkillXPStore`, `SkillTotals`, `FitnessXPCore.LevelCurve`.
+- Consumes: `SkillXPStore`, `SkillTotals`, `IronroadCore.LevelCurve`.
 - Produces:
   - `public struct SkillResponse: Codable, Sendable` with `skill`, `displayName`, `level`, `earnedXP`, `grantedXP`, `totalXP`, `xpToNextLevel`, `progress`.
   - `public struct SkillsResponse: Codable, Sendable` with `skills: [SkillResponse]`, `totalLevel: Int`.
@@ -2269,13 +2269,13 @@ The app's read path. Without this the XP is invisible.
 - [ ] **Step 1: Write the failing test**
 
 ```swift
-import FitnessXPCore
+import IronroadCore
 import Foundation
 import Hummingbird
 import HummingbirdTesting
 import Testing
 
-@testable import FitnessXPServer
+@testable import IronroadServer
 
 @Suite("Skills route")
 struct SkillsRouteTests {
@@ -2384,7 +2384,7 @@ Expected: FAIL — extra arguments `xpStore`, `readAPIKey`.
 - [ ] **Step 3: Write `SkillsResponse.swift`**
 
 ```swift
-import FitnessXPCore
+import IronroadCore
 import Foundation
 
 public struct SkillResponse: Codable, Sendable, Equatable {
@@ -2435,7 +2435,7 @@ public static func build(
     webhookPath: String,
     xpStore: any SkillXPStore,
     readAPIKey: String,
-    logger: Logger = Logger(label: "fitness-xp.http")
+    logger: Logger = Logger(label: "ironroad.http")
 ) -> Router<BasicRequestContext> {
 ```
 
@@ -2467,7 +2467,7 @@ Expected: PASS. Existing `WebhookRouteTests` will need the two new arguments add
 - [ ] **Step 6: Commit**
 
 ```bash
-git add Sources/FitnessXPServer Tests/FitnessXPServerTests
+git add Sources/IronroadServer Tests/IronroadServerTests
 git commit -m "Expose current levels over HTTP for the app to read"
 ```
 
@@ -2476,12 +2476,12 @@ git commit -m "Expose current levels over HTTP for the app to read"
 ### Task 10: Wire the executable and deploy
 
 **Files:**
-- Modify: `Sources/fitness-xp-server/Entrypoint.swift`
-- Modify: `Sources/FitnessXPServer/ServerConfiguration.swift`
+- Modify: `Sources/ironroad-server/Entrypoint.swift`
+- Modify: `Sources/IronroadServer/ServerConfiguration.swift`
 - Create: `Dockerfile`
 - Create: `fly.toml`
 - Modify: `README.md`
-- Test: `Tests/FitnessXPServerTests/ServerConfigurationTests.swift` (extend)
+- Test: `Tests/IronroadServerTests/ServerConfigurationTests.swift` (extend)
 
 **Interfaces:**
 - Consumes: everything above.
@@ -2512,10 +2512,10 @@ func bodyMassAndReadKey() throws {
     let configuration = try ServerConfiguration.fromEnvironment(environment(extra: [
         "BODY_MASS_KG": "82.5",
         "READ_API_KEY": "read-key-8f2b41c07e9d4a6583ba1e7c9d05f3a2",
-        "DATABASE_PATH": "/data/fitnessxp.sqlite"
+        "DATABASE_PATH": "/data/ironroad.sqlite"
     ]))
     #expect(configuration.bodyMassKilograms == 82.5)
-    #expect(configuration.databasePath == "/data/fitnessxp.sqlite")
+    #expect(configuration.databasePath == "/data/ironroad.sqlite")
 }
 ```
 
@@ -2575,16 +2575,16 @@ let readKey = try required(
 )
 ```
 
-and pass `bodyMassKilograms: bodyMass`, `readAPIKey: readKey`, `databasePath: environment["DATABASE_PATH"] ?? "./fitnessxp.sqlite"` to the initialiser.
+and pass `bodyMassKilograms: bodyMass`, `readAPIKey: readKey`, `databasePath: environment["DATABASE_PATH"] ?? "./ironroad.sqlite"` to the initialiser.
 
 - [ ] **Step 4: Rewrite the executable's wiring**
 
 Replace the `HevyWorkoutProcessor` block in `Entrypoint.swift` with:
 
 ```swift
-let database: FitnessXPDatabase
+let database: IronroadDatabase
 do {
-    database = try FitnessXPDatabase(path: configuration.databasePath)
+    database = try IronroadDatabase(path: configuration.databasePath)
 } catch {
     logger.critical("Cannot open the database at \(configuration.databasePath): \(error)")
     exit(74) // EX_IOERR
@@ -2604,7 +2604,7 @@ let processor = ScoringWorkoutProcessor(
 )
 ```
 
-Delete the `InMemoryIngestLedger` line, add `import FitnessXPPersistence`, and pass `xpStore: SQLiteSkillXPStore(database: database)` and `readAPIKey: configuration.readAPIKey` to `WebhookRouter.build`.
+Delete the `InMemoryIngestLedger` line, add `import IronroadPersistence`, and pass `xpStore: SQLiteSkillXPStore(database: database)` and `readAPIKey: configuration.readAPIKey` to `WebhookRouter.build`.
 
 - [ ] **Step 5: Verify the whole suite and a real boot**
 
@@ -2614,8 +2614,8 @@ HEVY_API_KEY=dummy \
 HEVY_WEBHOOK_SECRET='Bearer 6f2a9c31d84b47e5af0c8b1e5d3746a29e7c05b8' \
 BODY_MASS_KG=80 \
 READ_API_KEY='read-key-8f2b41c07e9d4a6583ba1e7c9d05f3a2' \
-DATABASE_PATH=/tmp/fitnessxp-smoke.sqlite \
-PORT=8129 swift run fitness-xp-server &
+DATABASE_PATH=/tmp/ironroad-smoke.sqlite \
+PORT=8129 swift run ironroad-server &
 sleep 3
 curl -s -o /dev/null -w 'health %{http_code}\n' http://127.0.0.1:8129/health
 curl -s -o /dev/null -w 'skills-noauth %{http_code}\n' http://127.0.0.1:8129/skills
@@ -2636,26 +2636,26 @@ RUN apt-get update && apt-get install -y libsqlite3-dev && rm -rf /var/lib/apt/l
 COPY Package.swift Package.resolved ./
 RUN swift package resolve
 COPY Sources ./Sources
-RUN swift build -c release --product fitness-xp-server
+RUN swift build -c release --product ironroad-server
 
 # Run
 FROM swift:6.2.4-jammy-slim
 RUN apt-get update && apt-get install -y libsqlite3-0 ca-certificates \
     && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
-COPY --from=build /build/.build/release/fitness-xp-server .
+COPY --from=build /build/.build/release/ironroad-server .
 # The volume is mounted here; the database must live on it or every deploy
 # would lose all training history.
-ENV DATABASE_PATH=/data/fitnessxp.sqlite
+ENV DATABASE_PATH=/data/ironroad.sqlite
 ENV WEBHOOK_ARCHIVE_DIR=/data/webhook-archive
 EXPOSE 8080
-CMD ["./fitness-xp-server"]
+CMD ["./ironroad-server"]
 ```
 
 - [ ] **Step 7: Write `fly.toml`**
 
 ```toml
-app = "fitness-xp"
+app = "ironroad"
 primary_region = "lhr"
 kill_signal = "SIGTERM"
 kill_timeout = 300
@@ -2690,7 +2690,7 @@ kill_timeout = 300
 - [ ] **Step 8: Deploy**
 
 ```bash
-fly launch --no-deploy --name fitness-xp
+fly launch --no-deploy --name ironroad
 fly volumes create fitness_xp_data --size 1 --region lhr
 fly secrets set \
   HEVY_API_KEY='…' \
@@ -2702,7 +2702,7 @@ fly logs
 ```
 
 Then register the webhook at `hevy.com/settings?developer` with URL
-`https://fitness-xp.fly.dev/webhooks/hevy` and the authorization header set to
+`https://ironroad.fly.dev/webhooks/hevy` and the authorization header set to
 the exact `HEVY_WEBHOOK_SECRET` value.
 
 - [ ] **Step 9: Verify against a real workout**
@@ -2711,7 +2711,7 @@ Log a short real workout in Hevy. Expected in `fly logs`: `Workout scored` with
 a non-zero `totalXP`. Then:
 
 ```bash
-curl -s -H 'Authorization: <READ_API_KEY>' https://fitness-xp.fly.dev/skills | jq '.totalLevel'
+curl -s -H 'Authorization: <READ_API_KEY>' https://ironroad.fly.dev/skills | jq '.totalLevel'
 ```
 
 Expected: greater than 15.

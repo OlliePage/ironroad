@@ -1,4 +1,4 @@
-import FitnessXPCore
+import IronroadCore
 import Foundation
 import SwiftUI
 
@@ -72,10 +72,10 @@ struct RecoveryEnergySourceIcon: View {
 extension RecoveryEnergyBand {
     var colour: Color {
         switch self {
-        case .energized: FitnessXPStyle.progress
-        case .ready: FitnessXPStyle.levelUp
-        case .recovering: FitnessXPStyle.lagging
-        case .low: FitnessXPStyle.decay
+        case .energized: IronroadStyle.progress
+        case .ready: IronroadStyle.levelUp
+        case .recovering: IronroadStyle.lagging
+        case .low: IronroadStyle.decay
         }
     }
 }
@@ -113,11 +113,11 @@ extension RecoveryEnergyXPOutcomePayload {
 
     var colour: Color {
         switch tier {
-        case .freshLegs: FitnessXPStyle.progress
-        case .normal: FitnessXPStyle.cream
-        case .lowEnergy: FitnessXPStyle.lagging
-        case .exhausted: FitnessXPStyle.decay
-        case nil: FitnessXPStyle.muted
+        case .freshLegs: IronroadStyle.progress
+        case .normal: IronroadStyle.cream
+        case .lowEnergy: IronroadStyle.lagging
+        case .exhausted: IronroadStyle.decay
+        case nil: IronroadStyle.muted
         }
     }
 
@@ -152,10 +152,10 @@ extension RecoveryEnergyXPTier {
 
     var colour: Color {
         switch self {
-        case .freshLegs: FitnessXPStyle.progress
-        case .normal: FitnessXPStyle.cream
-        case .lowEnergy: FitnessXPStyle.lagging
-        case .exhausted: FitnessXPStyle.decay
+        case .freshLegs: IronroadStyle.progress
+        case .normal: IronroadStyle.cream
+        case .lowEnergy: IronroadStyle.lagging
+        case .exhausted: IronroadStyle.decay
         }
     }
 }

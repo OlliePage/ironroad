@@ -1,4 +1,4 @@
-import FitnessXPCore
+import IronroadCore
 import Foundation
 import HealthKit
 import UIKit
@@ -13,7 +13,7 @@ struct HealthKitSleepChanges: Sendable {
 final class HealthKitSleepClient {
     static let shared = HealthKitSleepClient()
 
-    private static let enabledPreferenceKey = "fitnessxp.sleepRecoveryEnabled"
+    private static let enabledPreferenceKey = "ironroad.sleepRecoveryEnabled"
 
     var changeHandler: (() async -> Void)?
 
@@ -244,7 +244,7 @@ private final class HealthKitObserverCompletion: @unchecked Sendable {
     func call() { block() }
 }
 
-final class FitnessXPAppDelegate: NSObject, UIApplicationDelegate {
+final class IronroadAppDelegate: NSObject, UIApplicationDelegate {
     func application(
         _ application: UIApplication,
         didFinishLaunchingWithOptions launchOptions: [
@@ -253,7 +253,7 @@ final class FitnessXPAppDelegate: NSObject, UIApplicationDelegate {
     ) -> Bool {
         #if DEBUG
             guard !ProcessInfo.processInfo.arguments.contains(
-                "--fitnessxp-ui-smoke"
+                "--ironroad-ui-smoke"
             ) else { return true }
         #endif
         Task { @MainActor in

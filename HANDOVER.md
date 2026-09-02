@@ -1,16 +1,53 @@
-# Fitness XP — handover
+# Ironroad — handover
 
-Paste this, or point Claude at it: *"Read HANDOVER.md and fitness-xp-app-spec.md, then continue."*
+Paste this, or point Claude at it: *"Read HANDOVER.md and ironroad-app-spec.md, then continue."*
 
-You are continuing work on **Fitness XP**: a personal iOS + watchOS app that turns
+You are continuing work on **Ironroad**: a personal iOS + watchOS app that turns
 logged training into RuneScape-style skill levels. Single user, no accounts, no
 sharing, not shipping to the App Store.
 
-`fitness-xp-app-spec.md` in the repo root is the authority on mechanics, formulas
+`ironroad-app-spec.md` in the repo root is the authority on mechanics, formulas
 and constants. `design/` holds the Claude Design bundle and is the authority on
 appearance. Where they disagree, the spec wins on behaviour and the design wins
 on appearance. Read both before writing anything. They are current — do not go
 looking for newer versions.
+
+---
+
+> **OUTSTANDING — read before deploying.** The repo was renamed to Ironroad on
+> 2026-09-02. Production is still Fly app `fitness-xp` at `fitness-xp.fly.dev`
+> serving `/data/fitnessxp.sqlite`; the repo says `ironroad` everywhere. A
+> `fly deploy` before the migration in `docs/operations/production-runbook.md`
+> section 0 will start against an empty database and serve level 1 in every
+> skill, without failing loudly.
+
+---
+
+## Multi-user seams
+
+Rows, stores and routes are scoped by a `UserID`. `SingleOwnerUserResolver` in
+`Sources/IronroadServer/CurrentUser.swift` is the **only** place that decides
+which account a request belongs to, and it ignores the request entirely - the
+read key authenticates the deployment rather than a person. Migration
+`v9-user-scoping` added `user_id` to every user-owned table.
+
+Two mechanical checks keep the seam honest, and both currently pass:
+
+```sh
+# Exactly one hit: the v9 backfill, where historical ownership is decided.
+grep -rn "\.owner\b" Sources/ --include="*.swift" | grep -v CurrentUser.swift | grep -v UserID.swift
+
+# Exactly one file: the exercise template cache, shared by design.
+grep -L "user_id" Sources/IronroadPersistence/SQLite*.swift
+```
+
+`WorkoutEnergyXPTimeoutStore` is deliberately unscoped - it is a background
+sweep that must finalise every account's expired outcomes.
+
+**Accounts themselves are an explicit non-goal.** Authentication, registration,
+per-user Hevy keys and routing a webhook to a user all need a product design
+document that does not exist. Adding a second user today would be a change to
+the resolver, not to the persistence layer - which was the entire point.
 
 ---
 
@@ -88,17 +125,17 @@ production-live until those separate steps pass and deployment is authorised.
 `swift test` from the root and both generic Apple simulator compile gates pass.
 
 The canonical GitHub remote is the private repository
-`git@github.com:OlliePage/fitscape.git`. The local primary branch is named
+`git@github.com:OlliePage/ironroad.git`. The local primary branch is named
 `master` (there is no separate `main`) and tracks `origin/master` after the
 2026-09-02 consolidation.
 
 | Target | Status |
 |---|---|
-| `FitnessXPCore` | `Skill` (15, fixed grid order), XP maths, shared wire payloads, and dependency-free Recovery Energy ledger/sleep reconciliation. Shared server + app, no dependencies. |
+| `IronroadCore` | `Skill` (15, fixed grid order), XP maths, shared wire payloads, and dependency-free Recovery Energy ledger/sleep reconciliation. Shared server + app, no dependencies. |
 | `HevyKit` | Models, client, live exercise-type mapping, muscle attribution and the fail-closed workout adapter. Server only — the server holds the Hevy key. |
-| `FitnessXPServer` | Authenticated webhook ingest, durable recovery, scoring processor, store protocols, read APIs, Energy debit/challenge reads, the iPhone-only XP-finalisation write, and the neutral-deadline service. |
-| `FitnessXPPersistence` | GRDB-backed SQLite ingest ledger, atomic base-XP + rolling-best + workout-trace + Energy-debit/pending-outcome store, rational terminal projections, and expiring exercise-template cache. |
-| `fitness-xp-server` | Thin deployable executable that wires the complete production path. |
+| `IronroadServer` | Authenticated webhook ingest, durable recovery, scoring processor, store protocols, read APIs, Energy debit/challenge reads, the iPhone-only XP-finalisation write, and the neutral-deadline service. |
+| `IronroadPersistence` | GRDB-backed SQLite ingest ledger, atomic base-XP + rolling-best + workout-trace + Energy-debit/pending-outcome store, rational terminal projections, and expiring exercise-template cache. |
+| `ironroad-server` | Thin deployable executable that wires the complete production path. |
 | `Apps/` | Live iPhone + Watch skill/log surfaces plus locally implemented Energy home/detail/HUD/history, optional iPhone-only HealthKit sleep reconciliation, protected Energy persistence, settings, HTTPS client, Keychain and bounded WatchConnectivity transfer. |
 
 Both generic app-target builds succeed for iOS and watchOS Simulator. Xcode may
@@ -134,8 +171,8 @@ explicit sleep opt-out makes the non-sleep ledger authoritative; when enabled,
 sleep evidence older than 20 hours at workout start is incomplete and can only
 receive the neutral server fallback.
 
-The production server is live at `https://fitness-xp.fly.dev` as Fly app
-`fitness-xp` in `lhr`. It is configured as one always-on `shared-cpu-1x` 256 MB
+The production server is live at `https://ironroad.fly.dev` as Fly app
+`ironroad` in `lhr`. It is configured as one always-on `shared-cpu-1x` 256 MB
 machine (`auto_stop_machines = "off"`, `min_machines_running = 1`) with an
 encrypted 1 GB `fitness_xp_data` volume mounted at `/data`. A live check on
 2026-09-02 returned `/health` 200, unauthenticated `/skills` and
@@ -211,7 +248,7 @@ from Hevy on a bad key.
 - **Swift end to end, one artifact, Hummingbird 2, hosted on Fly.io.** Because XP
   is append-only, any drift between two implementations of the level curve or the
   decay maths is permanently baked into training history. One language removes
-  that risk — the shared maths lives in `FitnessXPCore`, compiled into both.
+  that risk — the shared maths lives in `IronroadCore`, compiled into both.
   Cloudflare Workers was considered and rejected: Swift can't run there, so it
   would have meant a second artifact or a second implementation of the maths.
 
@@ -248,8 +285,8 @@ Ollie's to decide. If you hit one, stop and ask.
 because the server needs the per-exercise rolling e1RM *at ingest time, in the
 gym*, before any device has synced, and because a durable ingest ledger is
 needed regardless. It is scoped to the MVP rather than settled forever: every
-store sits behind a protocol in `FitnessXPServer` with the GRDB implementation
-isolated in `FitnessXPPersistence`, so moving to CloudKit later touches one
+store sits behind a protocol in `IronroadServer` with the GRDB implementation
+isolated in `IronroadPersistence`, so moving to CloudKit later touches one
 target. Revisit once the watch needs data the phone has not fetched.
 
 **Bodyweight exercises are scored against a configured body mass.** Hevy sends
@@ -491,9 +528,9 @@ These cost real time to establish. Don't rediscover them.
 ```sh
 swift build
 swift test
-xcodebuild -project FitnessXP.xcodeproj -scheme FitnessXP \
+xcodebuild -project Ironroad.xcodeproj -scheme Ironroad \
   -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
-xcodebuild -project FitnessXP.xcodeproj -scheme FitnessXPWatch \
+xcodebuild -project Ironroad.xcodeproj -scheme IronroadWatch \
   -destination 'generic/platform=watchOS Simulator' CODE_SIGNING_ALLOWED=NO build
 ```
 
@@ -521,7 +558,7 @@ HEVY_WEBHOOK_SECRET='Bearer …' \
 BODY_MASS_KG=… \
 READ_API_KEY=… \
 APP_WRITE_API_KEY=… \
-swift run fitness-xp-server
+swift run ironroad-server
 ```
 
 All five are required and the server refuses to boot without them. The webhook,
@@ -543,17 +580,17 @@ and accepts 60...604,800. See README for the full variable table.
   above and pinned in tests. Re-run `./scripts/verify-hevy.sh` after a material
   Hevy schema change; it reads `HEVY_API_KEY` from the environment and never
   prints it.
-- **The pre-Energy production build is live.** Fly app `fitness-xp` is configured in London with one
+- **The pre-Energy production build is live.** Fly app `ironroad` is configured in London with one
   always-on 256 MB machine, the encrypted 1 GB `fitness_xp_data` volume, and
   `BODY_MASS_KG=109`. Its original four values are installed as Fly secrets;
   the new server binary will also require a distinct `APP_WRITE_API_KEY` before
   an authorised Energy deployment.
 - **Register the Hevy webhook manually.** In Hevy developer settings, use
-  `https://fitness-xp.fly.dev/webhooks/hevy` and the exact
+  `https://ironroad.fly.dev/webhooks/hevy` and the exact
   `HEVY_WEBHOOK_SECRET` value from the ignored local `.env`. The public API has
   no endpoint for creating this subscription.
 - **Configure the phone if needed.** Set the server URL to
-  `https://fitness-xp.fly.dev` and use `READ_API_KEY` from the ignored local
+  `https://ironroad.fly.dev` and use `READ_API_KEY` from the ignored local
   `.env` in a normally signed build. The watch receives that configuration
   through WatchConnectivity.
 - **WatchConnectivity still needs a paired physical-device check.** Immediate

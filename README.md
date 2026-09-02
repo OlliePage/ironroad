@@ -1,9 +1,9 @@
-# Fitness XP
+# Ironroad
 
 A personal iOS + watchOS app that turns logged training into RuneScape-style skill levels.
 Single user, no accounts, no sharing, not shipping to the App Store.
 
-`fitness-xp-app-spec.md` is the authority on mechanics, formulas and constants.
+`ironroad-app-spec.md` is the authority on mechanics, formulas and constants.
 The Claude Design bundle is the authority on appearance. Where they disagree,
 the spec wins on behaviour and the design wins on appearance.
 
@@ -29,9 +29,9 @@ which Xcode does not install by default:
 ```sh
 xcodebuild -downloadPlatform iOS
 xcodegen generate
-xcodebuild -project FitnessXP.xcodeproj -scheme FitnessXP \
+xcodebuild -project Ironroad.xcodeproj -scheme Ironroad \
     -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
-xcodebuild -project FitnessXP.xcodeproj -scheme FitnessXPWatch \
+xcodebuild -project Ironroad.xcodeproj -scheme IronroadWatch \
     -destination 'generic/platform=watchOS Simulator' CODE_SIGNING_ALLOWED=NO build
 ```
 
@@ -62,7 +62,7 @@ HEVY_WEBHOOK_SECRET='Bearer …' \
 BODY_MASS_KG=… \
 READ_API_KEY=… \
 APP_WRITE_API_KEY=… \
-swift run fitness-xp-server
+swift run ironroad-server
 ```
 
 All five variables are required and the server refuses to boot without them —
@@ -76,10 +76,10 @@ webhook-secret check locally.
 |---|---|---|
 | `HEVY_API_KEY` | *required* | Hevy Pro API key, from `hevy.com/settings?developer` |
 | `HEVY_WEBHOOK_SECRET` | *required* | Exact authorization header value configured alongside the webhook URL in Hevy |
-| `BODY_MASS_KG` | *required* | Positive body mass in kilograms, used to resolve bodyweight exercise loads |
+| `BODY_MASS_KG` | *required* | The owner's body mass in kilograms, used to resolve bodyweight exercise loads. Read through `bodyMassKilograms(for:)`, which is the seam where a per-user store replaces this single value. |
 | `READ_API_KEY` | *required* | Separate credential sent by the app to authenticated read endpoints |
 | `APP_WRITE_API_KEY` | *required* | iPhone-only credential accepted by bounded Energy-XP finalisation and equipment-slot mutation routes |
-| `DATABASE_PATH` | `./fitnessxp.sqlite` | SQLite database; set to `/data/fitnessxp.sqlite` on Fly |
+| `DATABASE_PATH` | `./ironroad.sqlite` | SQLite database; set to `/data/ironroad.sqlite` on Fly |
 | `FAILED_INGEST_RETRY_INTERVAL_SECONDS` | `300` | How often failed post-acknowledgement workout jobs are retried; accepted range 30–86,400 seconds |
 | `ENERGY_XP_GRACE_PERIOD_SECONDS` | `86400` | Server-clock window for complete phone evidence before neutral `1.00x` finalisation; accepted range 60–604,800 seconds |
 | `PORT` | `8080` | Fly.io sets this |
@@ -231,8 +231,8 @@ fly secrets set HEVY_API_KEY=… HEVY_WEBHOOK_SECRET='Bearer …' \
 fly deploy
 ```
 
-The current production deployment is `https://fitness-xp.fly.dev`: app
-`fitness-xp` in `lhr`, configured for one always-on `shared-cpu-1x` 256 MB
+The current production deployment is `https://ironroad.fly.dev`: app
+`ironroad` in `lhr`, configured for one always-on `shared-cpu-1x` 256 MB
 machine, and an encrypted 1 GB `fitness_xp_data` volume mounted at `/data`. Its health check is
 passing, unauthenticated skill reads return 401, the authenticated per-skill
 ledger is live, and posting a real Hevy workout to the production webhook moved
@@ -252,7 +252,7 @@ audited in `docs/product/2026-09-02-privacy-manifest-audit.md`.
 Do not scale the app horizontally or allow it to scale to zero while SQLite is
 the canonical store: a single database file has one writer, and a cold start
 would consume Hevy's five-second webhook acknowledgement budget. Register the
-deployed `https://fitness-xp.fly.dev/webhooks/hevy` URL and the exact
+deployed `https://ironroad.fly.dev/webhooks/hevy` URL and the exact
 `HEVY_WEBHOOK_SECRET` from the ignored local `.env` manually in Hevy's developer
 settings. The app never pulls workouts: Hevy calls this server webhook, the
 server fetches the workout details, and the app reads the scored result from
@@ -263,10 +263,10 @@ server fetches the workout details, and the app reads the scored result from
 | Target | Runs on | Holds |
 |---|---|---|
 | `HevyKit` | Server only | Hevy API models and client. Server-side because the server holds the API key, so it never reaches the device. |
-| `FitnessXPCore` | Server and app | Shared maths plus skill, workout-history, skill-ledger and Recovery Energy contracts, deterministic ledger replay and sleep reconciliation. |
-| `FitnessXPServer` | Server only | Hummingbird receiver, scoring processor, persistence protocols, authenticated skills, ledger, workout and Energy-debit read routes, and configuration. |
-| `FitnessXPPersistence` | Server only | GRDB-backed SQLite ingest, rolling-best, exercise-template, append-only XP, immutable workout-history, per-skill ledger and atomic workout-Energy debit stores. |
-| `fitness-xp-server` | Server only | The deployable executable. Deliberately thin — it reads the environment and starts the receiver. |
+| `IronroadCore` | Server and app | Shared maths plus skill, workout-history, skill-ledger and Recovery Energy contracts, deterministic ledger replay and sleep reconciliation. |
+| `IronroadServer` | Server only | Hummingbird receiver, scoring processor, persistence protocols, authenticated skills, ledger, workout and Energy-debit read routes, and configuration. |
+| `IronroadPersistence` | Server only | GRDB-backed SQLite ingest, rolling-best, exercise-template, append-only XP, immutable workout-history, per-skill ledger and atomic workout-Energy debit stores. |
+| `ironroad-server` | Server only | The deployable executable. Deliberately thin — it reads the environment and starts the receiver. |
 
 ## Settled
 
@@ -297,7 +297,7 @@ These were argued through. They are not open for relitigation.
 risk is that XP is append-only: any drift between two implementations of the
 level curve or the decay maths is permanently baked into training history and
 cannot be corrected afterwards. One language removes that risk — the shared
-maths lives in `FitnessXPCore`, compiled into both the server and the app.
+maths lives in `IronroadCore`, compiled into both the server and the app.
 
 Cloudflare Workers was considered and rejected: it runs JavaScript, TypeScript,
 Python and Rust, and Swift cannot run there (SwiftWasm exists, but Hummingbird
@@ -325,8 +325,8 @@ Deliberately undecided. Flag them; do not pick one and move on.
 
 **SQLite on a Fly volume is the MVP canonical store.** It supplies durable
 webhook idempotency and the rolling e1RM state needed during ingest. Store
-protocols remain in `FitnessXPServer` and GRDB stays isolated in
-`FitnessXPPersistence`, keeping a later CloudKit move contained.
+protocols remain in `IronroadServer` and GRDB stays isolated in
+`IronroadPersistence`, keeping a later CloudKit move contained.
 
 **Bodyweight loads use configured body mass.** Plain bodyweight movements use
 `BODY_MASS_KG`, weighted variants add logged weight, and assisted variants

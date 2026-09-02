@@ -53,7 +53,7 @@ struct WorldMapNodeMarker: View {
     var body: some View {
         ZStack {
             Circle()
-                .fill(isReached ? FitnessXPStyle.levelUp : FitnessXPStyle.subdued)
+                .fill(isReached ? IronroadStyle.levelUp : IronroadStyle.subdued)
                 .frame(width: diameter, height: diameter)
 
             if node.kind != .waypoint {
@@ -64,14 +64,14 @@ struct WorldMapNodeMarker: View {
                             weight: .black
                         )
                     )
-                    .foregroundStyle(FitnessXPStyle.darkLabel)
+                    .foregroundStyle(IronroadStyle.darkLabel)
                     .accessibilityHidden(true)
             }
         }
         .overlay {
             Circle()
                 .stroke(
-                    FitnessXPStyle.phoneBevelDark,
+                    IronroadStyle.phoneBevelDark,
                     style: outlineStyle
                 )
         }

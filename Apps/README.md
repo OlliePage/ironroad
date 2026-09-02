@@ -1,10 +1,10 @@
 # iPhone and watch apps
 
-`FitnessXP.xcodeproj` contains two runnable SwiftUI targets:
+`Ironroad.xcodeproj` contains two runnable SwiftUI targets:
 
-- `FitnessXP` — the companion iPhone app. Its preview and reference simulator
+- `Ironroad` — the companion iPhone app. Its preview and reference simulator
   are configured for iPhone 17 Pro.
-- `FitnessXPWatch` — the single-target watchOS app embedded in the iPhone app.
+- `IronroadWatch` — the single-target watchOS app embedded in the iPhone app.
 
 Open the project in Xcode 26 or later, choose either shared scheme, select a
 matching simulator and press Run. The iPhone shell uses an OSRS-style frame:
@@ -111,9 +111,9 @@ gates:
 
 ```sh
 xcodegen generate
-xcodebuild -project FitnessXP.xcodeproj -scheme FitnessXP \
+xcodebuild -project Ironroad.xcodeproj -scheme Ironroad \
   -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
-xcodebuild -project FitnessXP.xcodeproj -scheme FitnessXPWatch \
+xcodebuild -project Ironroad.xcodeproj -scheme IronroadWatch \
   -destination 'generic/platform=watchOS Simulator' CODE_SIGNING_ALLOWED=NO build
 ```
 

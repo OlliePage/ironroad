@@ -13,7 +13,7 @@ committed Energy/equipment baseline named in the companion plan.
 
 **Companion plan:** `docs/superpowers/plans/2026-09-02-live-workout-notifications.md`
 
-**Binding product sources:** `fitness-xp-app-spec.md`, especially Notifications, Drops, Screens, and Architecture; `design/Fitness XP Mockups.dc.html` sections `4a`–`4c`, `5c`, and `5e`.
+**Binding product sources:** `ironroad-app-spec.md`, especially Notifications, Drops, Screens, and Architecture; `design/Ironroad Mockups.dc.html` sections `4a`–`4c`, `5c`, and `5e`.
 **Platform references:** [APNs registration](https://developer.apple.com/documentation/usernotifications/registering-your-app-with-apns), [watchOS notification delivery](https://developer.apple.com/documentation/watchos-apps/enabling-and-receiving-notifications), [iPhone/Watch forwarding](https://developer.apple.com/documentation/watchos-apps/taking-advantage-of-notification-forwarding), [Watch presentation](https://developer.apple.com/documentation/watchos-apps/presenting-notifications-on-apple-watch), [APNs requests](https://developer.apple.com/documentation/usernotifications/sending-notification-requests-to-apns), [remote payloads](https://developer.apple.com/documentation/usernotifications/generating-a-remote-notification), and [HealthKit observer delivery](https://developer.apple.com/documentation/healthkit/executing-observer-queries).
 
 ## Plain-English outcome
@@ -34,7 +34,7 @@ label; the canonical presenter owns category and route. A new catalogue version
 changes content for future outcomes without changing XP, Energy finalisation,
 persistence ordering, APNs transport, or view code.
 
-For Apple Health workouts, Fitness XP listens for new completed workouts through HealthKit. Apple does not expose a guaranteed “ring closed” webhook to third-party apps. HealthKit background delivery is a best-effort wake-up signal, so these outcomes use the same reveal system but are allowed to arrive later. Raw heart-rate, route, and HealthKit samples remain on the phone.
+For Apple Health workouts, Ironroad listens for new completed workouts through HealthKit. Apple does not expose a guaranteed “ring closed” webhook to third-party apps. HealthKit background delivery is a best-effort wake-up signal, so these outcomes use the same reveal system but are allowed to arrive later. Raw heart-rate, route, and HealthKit samples remain on the phone.
 
 The durable outcome ledger, not APNs, is the source of truth. If a push is delayed, coalesced, or missed, the XP, level-up card, and unopened loot remain waiting in the app.
 
@@ -55,7 +55,7 @@ Create one durable, replayable terminal “workout outcome” model that drives:
 
 - one system notification after the workout becomes terminal, at the best
   available device;
-- a foreground in-app banner when Fitness XP is already open;
+- a foreground in-app banner when Ironroad is already open;
 - a persistent queue of unseen outcomes;
 - an iPhone and Apple Watch XP/level-up reveal;
 - a versioned, frozen presentation snapshot whose catalogue can be replaced
@@ -67,9 +67,9 @@ Create one durable, replayable terminal “workout outcome” model that drives:
 
 The finished experience must satisfy all of these observable properties:
 
-1. The user finishes a Hevy workout with Fitness XP closed and receives a
+1. The user finishes a Hevy workout with Ironroad closed and receives a
    notification after its Recovery Energy outcome terminalises, without opening
-   Fitness XP merely to poll Hevy.
+   Ironroad merely to poll Hevy.
 2. The notification names the workout, whole XP earned, and the most important level-up state in concise system-native copy.
 3. The user receives at most one visible notification for one workout, even when several skills level and both paired devices have tokens.
 4. The same outcome is waiting inside the app even if APNs never displays the alert.
@@ -102,7 +102,7 @@ The finished experience must satisfy all of these observable properties:
 - No app-side Hevy polling, background refresh loop, or direct Hevy credential on either device.
 - No Live Activity. The current Hevy path supplies completion only, not a
   trustworthy start or changing live state. A future Live Activity requires a
-  separately designed FitScape-owned `HKWorkoutSession` or equivalent tracker.
+  separately designed Ironroad-owned `HKWorkoutSession` or equivalent tracker.
 - No critical-alert or time-sensitive-notification entitlement.
 - No arbitrary custom animation in Apple's short-look notification. The system owns that surface.
 - No loot-table probabilities, item balance, equipment bonuses, luck formula, lamp stacking rule, bag implementation, or pet art in Phase 1.
@@ -124,7 +124,7 @@ The finished experience must satisfy all of these observable properties:
 | Client refresh | `PhoneRootScreen` and `SkillGridViewModel` refresh on task/foreground; `SkillsAPIClient` only supports GET | There is no server-to-device wake-up, token registration, event feed, or acknowledgement |
 | Watch sync | `ConnectionSettings` transfers only URL/key latest-state through `WCSession.updateApplicationContext` | WatchConnectivity is not a Fly-to-Watch push channel and is not a queued event ledger |
 | Project capabilities | `project.yml` has no push capabilities, entitlements, background modes, or app test targets | Remote notification registration cannot currently succeed |
-| App lifecycle | `FitnessXPApp` and `FitnessXPWatchApp` have no notification delegates | Foreground presentation and tap routing do not exist |
+| App lifecycle | `IronroadApp` and `IronroadWatchApp` have no notification delegates | Foreground presentation and tap routing do not exist |
 | Preferences | `SettingsScreen` only contains the server URL and access key | OS status and category preferences need explicit UI |
 | Rewards | Inventory and Worn Equipment are honest empty-state shells; no drop table or persisted ownership exists | Notification transport must not invent loot |
 | Skill count | `Skill.allCases` contains fifteen skills, including Forearms, while old prose still says fourteen in places | New contracts use the code's canonical fifteen-skill set |
@@ -142,7 +142,7 @@ The finished experience must satisfy all of these observable properties:
 | Apple Watch's short look is system-owned | Put character in the app icon, copy, long look, and opened-app reveal—not a fake custom lock-screen shell |
 | HealthKit observer delivery wakes an app as a signal, then the app must query changes | Pair `HKObserverQuery` with an anchored query and persist the anchor; do not assume the callback contains the workout |
 | HealthKit background server queries do not work in Simulator | HealthKit completion timing has a required real-device gate |
-| Live workout data is exposed through an `HKWorkoutSession` created and owned by the app running it | There is no current public, general-purpose “Apple Workout just started” feed for FitScape to subscribe to; an active-workout Live Activity is a separate tracking product |
+| Live workout data is exposed through an `HKWorkoutSession` created and owned by the app running it | There is no current public, general-purpose “Apple Workout just started” feed for Ironroad to subscribe to; an active-workout Live Activity is a separate tracking product |
 
 ## Delivery latency boundary
 
@@ -174,7 +174,7 @@ reference to a sealed reward when the reward system exists. System notification
 copy, the in-app banner, the outcome inbox, and Watch consume this same stored
 snapshot.
 
-The shared source of truth is `FitnessXPCore.WorkoutOutcomePayload` plus its
+The shared source of truth is `IronroadCore.WorkoutOutcomePayload` plus its
 embedded `WorkoutOutcomePresentationPayload`. `validateWorkoutOutcome(_:)`
 rejects malformed or internally inconsistent values at persistence and decoding
 boundaries. No UI maintains its own list of level-ups or copy ladder.
@@ -235,7 +235,7 @@ Both app credentials are stored using Keychain accessibility `AfterFirstUnlockTh
 
 `Skill.allCases` is the boundary authority: Chest, Back, Shoulders, Biceps, Triceps, Forearms, Quads, Hamstrings, Glutes, Calves, Core, Endurance, Conditioning, Flexibility, and Prayer. Outcome validation accepts each at most once and sorts by this order.
 
-Future reward work therefore has fifteen possible skill pets, including Forearms. It must update stale fourteen-skill prose in `fitness-xp-app-spec.md` as part of its own workstream.
+Future reward work therefore has fifteen possible skill pets, including Forearms. It must update stale fourteen-skill prose in `ironroad-app-spec.md` as part of its own workstream.
 
 ### 9. HealthKit stays on-device until it becomes a derived award
 
@@ -255,7 +255,7 @@ Counters, sparks, tile flashes, haptics, and chest opening render facts already 
 
 ### 11. Copy is injected, versioned, and frozen per outcome
 
-`WorkoutOutcomeContentProviding` is a pure `FitnessXPCore` boundary. It accepts
+`WorkoutOutcomeContentProviding` is a pure `IronroadCore` boundary. It accepts
 typed presentation facts and returns bounded plain text plus closed icon/action
 tokens. The canonical presenter combines that with its category/route rules to
 produce `WorkoutOutcomePresentationPayload`. The production server injects an
@@ -348,7 +348,7 @@ The exact Swift spelling can evolve during implementation, but the JSON keys and
   "presentation": {
     "contentVersion": 1,
     "category": "levelUp",
-    "categoryIdentifier": "FITNESS_XP_LEVEL_UP_V1",
+    "categoryIdentifier": "IRONROAD_LEVEL_UP_V1",
     "title": "4 levels gained!",
     "body": "Chest 1 → 4 · Triceps 1 → 2 · +497 XP.",
     "iconToken": "skill.chest",
@@ -384,7 +384,7 @@ Rules:
 
 ## Canonical presentation and swappable content contract
 
-`WorkoutOutcomePresenter.make(facts:preferences:content:)` in `FitnessXPCore`
+`WorkoutOutcomePresenter.make(facts:preferences:content:)` in `IronroadCore`
 is the only function allowed to choose precedence and construct a
 `WorkoutOutcomePresentationPayload`. Its inputs are terminal typed facts, the
 transaction-snapshot preferences, and an injected
@@ -448,10 +448,10 @@ If more than two skills level, the APNs body names the two with the largest `lev
 
 | Category identifier | First non-destructive action | Default tap route | Used for |
 |---|---|---|---|
-| `FITNESS_XP_WORKOUT_SUMMARY_V1` | `VIEW_WORKOUT` / `View workout` | `.workoutOutcome(eventID)` | XP summary or zero-XP diagnostic |
-| `FITNESS_XP_LEVEL_UP_V1` | `VIEW_LEVELS` / `View levels` | `.workoutOutcome(eventID)` | Any level transition |
-| `FITNESS_XP_REWARD_READY_V1` | `OPEN_LOOT` / `Open loot` | `.workoutOutcome(eventID)` | Sealed reward without an enabled level-up headline |
-| `FITNESS_XP_DECAY_WARNING_V1` | `VIEW_SKILL` / `View skill` | `.skill(skill)` | Later decay work, reserved now but not emitted by Phase 1 |
+| `IRONROAD_WORKOUT_SUMMARY_V1` | `VIEW_WORKOUT` / `View workout` | `.workoutOutcome(eventID)` | XP summary or zero-XP diagnostic |
+| `IRONROAD_LEVEL_UP_V1` | `VIEW_LEVELS` / `View levels` | `.workoutOutcome(eventID)` | Any level transition |
+| `IRONROAD_REWARD_READY_V1` | `OPEN_LOOT` / `Open loot` | `.workoutOutcome(eventID)` | Sealed reward without an enabled level-up headline |
+| `IRONROAD_DECAY_WARNING_V1` | `VIEW_SKILL` / `View skill` | `.skill(skill)` | Later decay work, reserved now but not emitted by Phase 1 |
 
 Every category is registered at launch on both targets. The APNs custom dictionary contains only:
 
@@ -536,7 +536,7 @@ The global server preference document has exactly these schema-v1 keys:
 | `decayWarnings` | `true` | Reserved for the later 48-hour decay-warning workstream |
 | `bonusEvents` | `true` | Reserved for later bonus-weekend announcements |
 
-`NotificationPreferenceSet` in `FitnessXPCore` owns the key set, defaults, labels, and ordering. Its decoder rejects missing, duplicate, or unknown keys rather than silently choosing defaults for a newer schema. Settings renders this model; the server persists it as columns or validated JSON but never carries a second handwritten list.
+`NotificationPreferenceSet` in `IronroadCore` owns the key set, defaults, labels, and ordering. Its decoder rejects missing, duplicate, or unknown keys rather than silently choosing defaults for a newer schema. Settings renders this model; the server persists it as columns or validated JSON but never carries a second handwritten list.
 
 OS permission is per device. Product preferences are account-global for this single-user server and therefore apply to both phone and watch deliveries.
 
@@ -563,14 +563,14 @@ All routes use JSON, HTTPS in production, an 8 KiB request-body cap for registra
   "schemaVersion": 1,
   "platform": "watchos",
   "environment": "sandbox",
-  "topic": "uk.co.ollie.fitnessxp.watch",
+  "topic": "uk.co.ollie.ironroad.watch",
   "token": "<lowercase hexadecimal token>",
   "expectedRevision": 3,
   "appVersion": "0.1.0"
 }
 ```
 
-The server maps `ios` to `uk.co.ollie.fitnessxp` and `watchos` to `uk.co.ollie.fitnessxp.watch`; it rejects any caller-supplied mismatch. It validates token syntax and a bounded length but never assumes Apple's token has a fixed byte length. The response supplies the new monotonically increasing revision. Token bytes and app-write credentials are redacted from all logs.
+The server maps `ios` to `uk.co.ollie.ironroad` and `watchos` to `uk.co.ollie.ironroad.watch`; it rejects any caller-supplied mismatch. It validates token syntax and a bounded length but never assumes Apple's token has a fixed byte length. The response supplies the new monotonically increasing revision. Token bytes and app-write credentials are redacted from all logs.
 
 ## Persistence contract
 
@@ -665,7 +665,7 @@ leased --lease expires after crash--> pending/reclaimable
 | APNs invalid token/410 | delivery registration revision still current | none | Dead-letter delivery and conditional soft-disable registration | delivery key; `(installationID, platform, tokenRevision)` | CAS token bytes/revision from claim | Rotated token remains active; old delivery terminates | Per claimed batch | `testOld410CannotDisableNewTokenRevision` |
 | Outcome screen renders facts | unseen receipt | No separate prompt; rendering is the action described by notification tap | `POST /outcomes/:eventID/seen` sets `seen_at` | event ID; monotonic null → timestamp | Event must exist; later timestamps cannot erase/rewind | Client retries; duplicate response returns same event | No | `testSeenAcknowledgementIsIdempotentAndMonotonic` |
 | User taps sealed box (later) | stored hidden drop; not opened; bag/quest destination valid | Button says `Open loot`; item is not named | `POST /drops/:dropID/open` creates reveal and ownership/effect records | drop ID; ownership/effect source drop ID | Re-read current bag capacity and ownership; exact future allocation rule | Transaction rolls all reveal/ownership/effects back; retry returns stored result | No | `testOpenRetryReturnsStoredDropWithoutReroll` |
-| HealthKit derived submission (later) | source UUID unseen | Health access and Fitness XP progression consent were granted in-app | `POST /health-outcomes` appends derived XP/outcome/deliveries | `(healthkit, sampleUUID, scoringVersion)` plus event/delivery keys | Exact skill/source validator; exclude strength activities; raw samples prohibited | Durable local queue retries; contradictory duplicate is `409`, byte-equivalent retry returns original | Submission batch may contain bounded independent items only when later plan specifies it | `testHealthRetryCreatesOneAwardAndNoRawHealthFields` |
+| HealthKit derived submission (later) | source UUID unseen | Health access and Ironroad progression consent were granted in-app | `POST /health-outcomes` appends derived XP/outcome/deliveries | `(healthkit, sampleUUID, scoringVersion)` plus event/delivery keys | Exact skill/source validator; exclude strength activities; raw samples prohibited | Durable local queue retries; contradictory duplicate is `409`, byte-equivalent retry returns original | Submission batch may contain bounded independent items only when later plan specifies it | `testHealthRetryCreatesOneAwardAndNoRawHealthFields` |
 
 ## Safety invariants
 
@@ -709,7 +709,7 @@ leased --lease expires after crash--> pending/reclaimable
 | Skill already level 99 gains XP | XP persists, no level transition | Summary may notify; never claim level 100 |
 | APNs accepts then worker crashes | Retry may be transported again with stable identifiers | App/event inbox displays once |
 | Notification tapped without network | Render cached alert facts and connection message | Event remains unseen and sealed; retry button available |
-| Read credential missing on Watch | Do not mark seen or invent detail | `Open Fitness XP on iPhone to finish setup.` |
+| Read credential missing on Watch | Do not mark seen or invent detail | `Open Ironroad on iPhone to finish setup.` |
 | Write credential missing | Reads still work; token/seen/open writes do not | Settings shows exact missing-write-key state |
 | Preference write conflict | Return `409` plus current revision/document | UI keeps user's draft, labels conflict, requires explicit reapply |
 | APNs signing configuration missing while push enabled | Server refuses boot with secret names only | Fly deploy fails visibly; no secret content logged |
@@ -766,12 +766,12 @@ locally, and always calls HealthKit's completion handler.
 
 ### Delivery expectation
 
-HealthKit background delivery is explicitly not promised to be instant. When the observer wakes promptly and network submission succeeds, the server may push the outcome to phone/watch. Otherwise the app retries the derived submission on foreground and the outcome appears later. Copy never implies Fitness XP closed an Apple Fitness ring; it only describes the Fitness XP award.
+HealthKit background delivery is explicitly not promised to be instant. When the observer wakes promptly and network submission succeeds, the server may push the outcome to phone/watch. Otherwise the app retries the derived submission on foreground and the outcome appears later. Copy never implies Ironroad closed an Apple Fitness ring; it only describes the Ironroad award.
 
 ## Visual and motion direction
 
 - Lock screen and Watch short look stay native Apple chrome. The stone app icon and RuneScape-style copy provide identity.
-- In-app banner follows `design/Fitness XP Mockups.dc.html#4b`: stone slab, gold reserved for level-up, correct skill art, stacked level treatment, and four-second maximum auto-dismiss.
+- In-app banner follows `design/Ironroad Mockups.dc.html#4b`: stone slab, gold reserved for level-up, correct skill art, stacked level treatment, and four-second maximum auto-dismiss.
 - Milestones follow `#4c`: inset black well, restrained gold glow, mirrored pixel sparks, and “tap to continue.” Milestones are destination levels 10, 20, …, 90, 92, and 99.
 - Common eventual loot uses a quiet reveal. The pet moment follows `#5c`: unique art, gold ring, short spark burst, and `You have a funny feeling you're being followed…` only after open succeeds.
 - Watch adapts the same grammar to one fact per screen. It does not miniaturise the entire phone panel.
@@ -779,7 +779,7 @@ HealthKit background delivery is explicitly not promised to be instant. When the
 
 ## Worked fixture: the current bench test
 
-The contract is pinned to the existing `benchWorkout()` fixture in `Tests/FitnessXPServerTests/ScoringWorkoutProcessorTests.swift`:
+The contract is pinned to the existing `benchWorkout()` fixture in `Tests/IronroadServerTests/ScoringWorkoutProcessorTests.swift`:
 
 - one normal Bench Press set;
 - 100 kg × 5 reps;
@@ -818,7 +818,7 @@ Expected canonical alert for fresh legs under content catalogue v1:
 ```text
 Title: 4 levels gained!
 Body: Chest 1 → 4 · Triceps 1 → 2 · +497 XP.
-Category: FITNESS_XP_LEVEL_UP_V1
+Category: IRONROAD_LEVEL_UP_V1
 Route: workout_outcome / evt_…
 Content version: 1
 ```
@@ -831,11 +831,11 @@ Live production totals are never used as fixtures.
 
 | Module/file area | Owns | Must not own |
 |---|---|---|
-| `FitnessXPCore` | Outcome/preference wire models, validation, typed content-provider boundary, v1 English catalogue, canonical presentation selection, route parsing, pure inbox reducer | APNs, SQLite, UserNotifications, HealthKit, channel layout |
-| `FitnessXPServer` | Store/provider protocols, selection policy, outbox service, route semantics, redacted errors | GRDB SQL or platform UI |
-| `FitnessXPPersistence` | next-baseline migration, initial event shell, shared terminal outcome writer, frozen presentation storage, registration/preference/event/outbox stores, lease CAS | Network calls, prose selection, or channel layout |
+| `IronroadCore` | Outcome/preference wire models, validation, typed content-provider boundary, v1 English catalogue, canonical presentation selection, route parsing, pure inbox reducer | APNs, SQLite, UserNotifications, HealthKit, channel layout |
+| `IronroadServer` | Store/provider protocols, selection policy, outbox service, route semantics, redacted errors | GRDB SQL or platform UI |
+| `IronroadPersistence` | next-baseline migration, initial event shell, shared terminal outcome writer, frozen presentation storage, registration/preference/event/outbox stores, lease CAS | Network calls, prose selection, or channel layout |
 | `APNsKit` | APNSwift adapter and response mapping | Retry/state/product preference decisions |
-| `fitness-xp-server/Entrypoint` | Environment parsing/wiring, service lifecycle | Business logic |
+| `ironroad-server/Entrypoint` | Environment parsing/wiring, service lifecycle | Business logic |
 | `Apps/Shared` | API client write/read calls, installation identity, notification coordinator abstractions | Hevy access, score reconstruction, reward randomness |
 | `Apps/iOS` | Permission explanation, APNs callbacks, settings, data-driven banner/inbox, deep-link navigation, phone reveal | Copy selection, catalogue lookup, or level maths |
 | `Apps/watchOS` | Watch APNs callbacks, long-look configuration, data-driven compact reveal, haptics | Copy selection, iPhone-token reuse, or WatchConnectivity-as-push |
@@ -867,12 +867,12 @@ Live production totals are never used as fixtures.
 ```sh
 swift test
 xcodegen generate
-git diff --exit-code -- FitnessXP.xcodeproj
-xcodebuild -project FitnessXP.xcodeproj -scheme FitnessXP \
+git diff --exit-code -- Ironroad.xcodeproj
+xcodebuild -project Ironroad.xcodeproj -scheme Ironroad \
   -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
-xcodebuild -project FitnessXP.xcodeproj -scheme FitnessXPWatch \
+xcodebuild -project Ironroad.xcodeproj -scheme IronroadWatch \
   -destination 'generic/platform=watchOS Simulator' CODE_SIGNING_ALLOWED=NO build
-swift build -c release --product fitness-xp-server
+swift build -c release --product ironroad-server
 git diff --check
 ```
 

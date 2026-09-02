@@ -1,4 +1,4 @@
-app = "fitness-xp"
+app = "ironroad"
 primary_region = "lhr"
 
 # Fly's default is five seconds, shorter than one Hevy request timeout. Use

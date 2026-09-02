@@ -60,7 +60,7 @@ jobs:
           path: |
             ~/.cache/org.swift.swiftpm
             ~/Library/Caches/org.swift.swiftpm
-            ~/Library/Caches/FitnessXPSourcePackages
+            ~/Library/Caches/IronroadSourcePackages
           key: swiftpm-${{ runner.os }}-${{ runner.arch }}-xcode-${{ env.XCODE_VERSION }}-${{ hashFiles('Package.resolved') }}
           restore-keys: |
             swiftpm-${{ runner.os }}-${{ runner.arch }}-xcode-${{ env.XCODE_VERSION }}-
@@ -70,7 +70,7 @@ jobs:
         run: |
           set -euo pipefail
           xcodegen generate
-          git diff --exit-code -- FitnessXP.xcodeproj
+          git diff --exit-code -- Ironroad.xcodeproj
 
       - name: Run Swift test suite
         run: ./scripts/test.sh
@@ -80,12 +80,12 @@ jobs:
         run: |
           set -euo pipefail
           xcodebuild \
-            -project FitnessXP.xcodeproj \
-            -scheme FitnessXP \
+            -project Ironroad.xcodeproj \
+            -scheme Ironroad \
             -configuration Release \
             -destination 'generic/platform=iOS' \
             -derivedDataPath "$RUNNER_TEMP/DerivedData-iOS-Release" \
-            -clonedSourcePackagesDirPath "$HOME/Library/Caches/FitnessXPSourcePackages" \
+            -clonedSourcePackagesDirPath "$HOME/Library/Caches/IronroadSourcePackages" \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
             COMPILER_INDEX_STORE_ENABLE=NO \
@@ -96,17 +96,17 @@ jobs:
         run: |
           set -euo pipefail
           xcodebuild \
-            -project FitnessXP.xcodeproj \
-            -scheme FitnessXP \
+            -project Ironroad.xcodeproj \
+            -scheme Ironroad \
             -configuration Debug \
             -destination 'platform=iOS Simulator,name=iPhone 17,OS=26.5' \
             -destination-timeout 120 \
             -derivedDataPath "$RUNNER_TEMP/DerivedData-iOS-UI-Tests" \
-            -clonedSourcePackagesDirPath "$HOME/Library/Caches/FitnessXPSourcePackages" \
+            -clonedSourcePackagesDirPath "$HOME/Library/Caches/IronroadSourcePackages" \
             COMPILER_INDEX_STORE_ENABLE=NO \
             -parallel-testing-enabled NO \
             -maximum-concurrent-test-simulator-destinations 1 \
-            -only-testing:FitnessXPUITests/FitnessXPUISmokeTests \
+            -only-testing:IronroadUITests/IronroadUISmokeTests \
             test
 
       - name: Build standalone Release watchOS app
@@ -114,19 +114,19 @@ jobs:
         run: |
           set -euo pipefail
           xcodebuild \
-            -project FitnessXP.xcodeproj \
-            -scheme FitnessXPWatch \
+            -project Ironroad.xcodeproj \
+            -scheme IronroadWatch \
             -configuration Release \
             -destination 'generic/platform=watchOS' \
             -derivedDataPath "$RUNNER_TEMP/DerivedData-watchOS-Release" \
-            -clonedSourcePackagesDirPath "$HOME/Library/Caches/FitnessXPSourcePackages" \
+            -clonedSourcePackagesDirPath "$HOME/Library/Caches/IronroadSourcePackages" \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
             COMPILER_INDEX_STORE_ENABLE=NO \
             build
 
       - name: Build release server
-        run: swift build --configuration release --product fitness-xp-server
+        run: swift build --configuration release --product ironroad-server
 
       - name: Verify clean checkout
         shell: bash
@@ -160,23 +160,23 @@ jobs:
           context: .
           target: build
           load: true
-          tags: fitness-xp-build:ci
-          cache-from: type=gha,scope=fitness-xp-build
-          cache-to: type=gha,scope=fitness-xp-build,mode=max,ignore-error=true
+          tags: ironroad-build:ci
+          cache-from: type=gha,scope=ironroad-build
+          cache-to: type=gha,scope=ironroad-build,mode=max,ignore-error=true
 
       - name: Run tests on Linux
-        run: docker run --rm fitness-xp-build:ci swift test
+        run: docker run --rm ironroad-build:ci swift test
 
       - name: Build production image
         uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6.19.2
         with:
           context: .
           load: true
-          tags: fitness-xp-server:ci
+          tags: ironroad-server:ci
           cache-from: |
-            type=gha,scope=fitness-xp-build
-            type=gha,scope=fitness-xp-runtime
-          cache-to: type=gha,scope=fitness-xp-runtime,mode=max,ignore-error=true
+            type=gha,scope=ironroad-build
+            type=gha,scope=ironroad-runtime
+          cache-to: type=gha,scope=ironroad-runtime,mode=max,ignore-error=true
 
       - name: Smoke-test production image
         shell: bash
@@ -184,28 +184,28 @@ jobs:
           set -euo pipefail
 
           cleanup() {
-            docker logs fitness-xp-ci 2>/dev/null || true
-            docker rm --force fitness-xp-ci >/dev/null 2>&1 || true
+            docker logs ironroad-ci 2>/dev/null || true
+            docker rm --force ironroad-ci >/dev/null 2>&1 || true
           }
           trap cleanup EXIT
 
-          configured_user="$(docker image inspect --format '{{.Config.User}}' fitness-xp-server:ci)"
+          configured_user="$(docker image inspect --format '{{.Config.User}}' ironroad-server:ci)"
           if [[ "$configured_user" != "10001:10001" ]]; then
             echo "Production image must run as UID:GID 10001:10001, got '$configured_user'." >&2
             exit 1
           fi
 
           docker run --detach \
-            --name fitness-xp-ci \
+            --name ironroad-ci \
             --publish 127.0.0.1:18080:8080 \
             --env HEVY_API_KEY=ci-never-used \
             --env HEVY_WEBHOOK_SECRET='Bearer ci-webhook-1a2b3c4d5e6f7g8h9i0jk' \
             --env BODY_MASS_KG=75 \
             --env READ_API_KEY=ci-read-1a2b3c4d5e6f7g8h9i0j0k1l2m3n \
             --env APP_WRITE_API_KEY=ci-write-9z8y7x6w5v4u3t2s1r0q0p9o8n7m \
-            fitness-xp-server:ci
+            ironroad-server:ci
 
-          docker exec fitness-xp-ci sh -c \
+          docker exec ironroad-ci sh -c \
             'test "$(id -u):$(id -g)" = "10001:10001" && test -w /data'
 
           healthy=false
@@ -214,7 +214,7 @@ jobs:
               healthy=true
               break
             fi
-            if [[ "$(docker inspect --format '{{.State.Running}}' fitness-xp-ci)" != "true" ]]; then
+            if [[ "$(docker inspect --format '{{.State.Running}}' ironroad-ci)" != "true" ]]; then
               break
             fi
             sleep 1

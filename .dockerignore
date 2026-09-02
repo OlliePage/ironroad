@@ -9,7 +9,7 @@ Apps/**
 !Apps/Shared/Orchestration/**
 design
 docs
-FitnessXP.xcodeproj
+Ironroad.xcodeproj
 project.yml
 secrets
 *.p8

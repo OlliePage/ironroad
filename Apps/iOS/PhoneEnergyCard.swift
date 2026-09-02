@@ -1,4 +1,4 @@
-import FitnessXPCore
+import IronroadCore
 import SwiftUI
 
 struct PhoneEnergyCard: View {
@@ -14,7 +14,7 @@ struct PhoneEnergyCard: View {
             HStack(spacing: 13) {
                 ZStack {
                     Circle()
-                        .stroke(FitnessXPStyle.inset, lineWidth: 6)
+                        .stroke(IronroadStyle.inset, lineWidth: 6)
                     Circle()
                         .trim(from: 0, to: Double(store.balance) / 100)
                         .stroke(
@@ -31,16 +31,16 @@ struct PhoneEnergyCard: View {
                     Text("ENERGY")
                         .font(.system(size: 9, weight: .bold))
                         .tracking(1.2)
-                        .foregroundStyle(FitnessXPStyle.header)
+                        .foregroundStyle(IronroadStyle.header)
 
                     HStack(alignment: .firstTextBaseline, spacing: 3) {
                         Text(store.balance, format: .number.grouping(.never))
-                            .font(FitnessXPStyle.gameFont(size: 31))
+                            .font(IronroadStyle.gameFont(size: 31))
                             .foregroundStyle(store.band.colour)
                             .contentTransition(.numericText())
                         Text("/100")
-                            .font(FitnessXPStyle.gameFont(size: 14))
-                            .foregroundStyle(FitnessXPStyle.muted)
+                            .font(IronroadStyle.gameFont(size: 14))
+                            .foregroundStyle(IronroadStyle.muted)
                     }
 
                     Text(store.band.displayName.uppercased())
@@ -62,25 +62,25 @@ struct PhoneEnergyCard: View {
                             .frame(width: 25, height: 25)
                         Text(changeText(latest))
                             .font(.system(size: 10, weight: .semibold))
-                            .foregroundStyle(FitnessXPStyle.cream)
+                            .foregroundStyle(IronroadStyle.cream)
                             .multilineTextAlignment(.trailing)
                             .lineLimit(2)
                     } else {
                         Text("REST RESTORES\nWORKOUTS SPEND")
                             .font(.system(size: 9, weight: .bold))
-                            .foregroundStyle(FitnessXPStyle.muted)
+                            .foregroundStyle(IronroadStyle.muted)
                             .multilineTextAlignment(.trailing)
                     }
 
                     Image(systemName: "chevron.right")
                         .font(.system(size: 10, weight: .bold))
-                        .foregroundStyle(FitnessXPStyle.subdued)
+                        .foregroundStyle(IronroadStyle.subdued)
                 }
             }
             .padding(12)
             .frame(maxWidth: .infinity, minHeight: 92)
             .stoneSurface(
-                FitnessXPStyle.phoneRail,
+                IronroadStyle.phoneRail,
                 border: store.band.colour.opacity(0.45),
                 cornerRadius: 4,
                 seed: 4_160,
@@ -158,7 +158,7 @@ struct PhoneEnergyCard: View {
                     }
                     .padding(14)
                 }
-                .background(FitnessXPStyle.background)
+                .background(IronroadStyle.background)
                 .navigationTitle("Energy boundaries")
             }
             .preferredColorScheme(.dark)
@@ -178,7 +178,7 @@ struct PhoneEnergyCard: View {
                 )
             )
             .padding(14)
-            .background(FitnessXPStyle.background)
+            .background(IronroadStyle.background)
         }
         .preferredColorScheme(.dark)
         .previewDevice(PreviewDevice(rawValue: "iPhone 17 Pro"))

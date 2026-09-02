@@ -10,7 +10,7 @@
 
 ## Outcome
 
-Fitness XP gains one descriptive game resource named **Energy**, represented by a golden pixel-art boot. Every supported completed workout spends Energy exactly once; elapsed time restores it; and, when the user explicitly enables Apple Health sleep access, a reconciled night's sleep adds an understandable restoration contribution plus a small same-night top-up when exact automatic Deep data reaches the settled threshold. A moon identifies sleep and restoration but never becomes a skill, balance, streak, or direct XP source.
+Ironroad gains one descriptive game resource named **Energy**, represented by a golden pixel-art boot. Every supported completed workout spends Energy exactly once; elapsed time restores it; and, when the user explicitly enables Apple Health sleep access, a reconciled night's sleep adds an understandable restoration contribution plus a small same-night top-up when exact automatic Deep data reaches the settled threshold. A moon identifies sleep and restoration but never becomes a skill, balance, streak, or direct XP source.
 
 The iPhone owns the combined `0...100` ledger because it is the only process that can combine server-authored workout debits with private, on-device sleep data. The server persists immutable base workout scoring and debit intents, exposes a cursor-complete feed, and uses a two-phase terminal outcome for Energy-aware workout XP. The iPhone may return only its derived pre-workout balance and non-HealthKit freshness/version envelope through an iPhone-only authenticated route. Apple Watch receives only a bounded, revisioned presentation snapshot and never receives the write credential.
 
@@ -60,7 +60,7 @@ This implementation does not include widgets, complications, morning notificatio
 | Existing workout read | `GET /workouts` is capped at 50 | It cannot be the Energy sync primitive after a long offline period |
 | App data boundary | Server credentials live in Keychain and HealthKit is absent | Sleep is introduced as an optional local read capability, not a server upload |
 | Watch sync | `ConnectionSettings` is the sole `WCSession.default.delegate` and replaces the whole application context | Energy must be merged into that complete context; no second delegate is permitted |
-| Xcode source of truth | `project.yml` generates explicit app source references in `FitnessXP.xcodeproj` | Capability and file changes start in `project.yml`, then regenerate the project |
+| Xcode source of truth | `project.yml` generates explicit app source references in `Ironroad.xcodeproj` | Capability and file changes start in `project.yml`, then regenerate the project |
 | Test baseline | The original dirty tree passed 330 Swift tests; the completed local Energy, Deep, and Energy-aware XP implementation passes 459 tests across 64 suites and both generic simulator builds | The automated regression gate is complete; unrelated work must stay intact, while signed physical-device and production gates remain separate |
 
 ## Architecture and authority

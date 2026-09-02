@@ -1,0 +1,637 @@
+import IronroadCore
+import Foundation
+import HevyKit
+import Testing
+
+@testable import IronroadServer
+
+private let scoringConfiguration = BodyweightConfiguration(bodyMassKilograms: 80)
+
+private struct StubTemplates: ExerciseTemplateProviding {
+    let values: [String: HevyExerciseTemplate]
+
+    func templates(forIDs ids: [String]) async throws -> [String: HevyExerciseTemplate] {
+        values.filter { ids.contains($0.key) }
+    }
+}
+
+private func benchTemplate() -> HevyExerciseTemplate {
+    HevyExerciseTemplate(
+        id: "t1",
+        title: "Bench Press",
+        type: "weight_reps",
+        primaryMuscleGroup: .chest,
+        secondaryMuscleGroups: [.triceps],
+        isCustom: false
+    )
+}
+
+private func benchWorkout(id: String = "w1") -> HevyWorkout {
+    HevyWorkout(
+        id: id,
+        startTime: "2026-09-01T10:00:00Z",
+        exercises: [
+            HevyExercise(
+                title: "Bench Press",
+                exerciseTemplateID: "t1",
+                sets: [HevySet(type: .normal, weightKg: 100, reps: 5)]
+            )
+        ]
+    )
+}
+
+private func makeProcessor(
+    workout: HevyWorkout = benchWorkout(),
+    store: RecordingWorkoutScoreStore
+) -> ScoringWorkoutProcessor {
+    ScoringWorkoutProcessor(
+        fetchWorkout: { _ in workout },
+        templates: StubTemplates(values: ["t1": benchTemplate()]),
+        scoreStore: store,
+        configuration: scoringConfiguration
+    )
+}
+
+@Suite("Scoring workout processor")
+struct ScoringWorkoutProcessorTests {
+    @Test("A workout awards the attributed skills")
+    func scoresWorkout() async throws {
+        let store = RecordingWorkoutScoreStore()
+        try await makeProcessor(store: store).process(workoutID: "w1")
+
+        let commit = try #require(await store.commits.first)
+        let chest = try #require(commit.xpBySkill[.chest])
+        let triceps = try #require(commit.xpBySkill[.triceps])
+        #expect(chest > 0)
+        #expect(abs(triceps / chest - 0.33) < 0.001)
+        #expect(commit.kind == .earned)
+    }
+
+    @Test("The immutable workout drill-down comes from the scored set result")
+    func recordsWorkoutDrillDown() async throws {
+        let store = RecordingWorkoutScoreStore()
+        try await makeProcessor(store: store).process(workoutID: "w1")
+
+        let commit = try #require(await store.commits.first)
+        let workout = try #require(commit.workout)
+        #expect(workout.id == "w1")
+        #expect(workout.title == "Workout")
+        #expect(workout.detailsAvailable)
+        #expect(workout.exercises.map(\.title) == ["Bench Press"])
+        let set = try #require(workout.exercises.first?.sets.first)
+        #expect(set.isScored)
+        #expect(set.attributions.map(\.skill) == ["chest", "triceps"])
+        #expect(abs(set.totalXP - commit.xpBySkill.values.reduce(0, +)) < 1e-10)
+        let debit = try #require(commit.recoveryEnergyDebit)
+        #expect(debit == workout.recoveryEnergyDebit)
+        #expect(debit.workoutID == "w1")
+        #expect(debit.title == "Workout")
+        #expect(debit.cost == 15)
+        #expect(debit.formulaVersion == 1)
+    }
+
+    @Test("Repeated templates stay separate in history while sharing scoring state")
+    func repeatedTemplateOccurrences() async throws {
+        let workout = HevyWorkout(
+            id: "w1",
+            title: "Bench Twice",
+            startTime: "2026-09-01T10:00:00Z",
+            exercises: [
+                HevyExercise(
+                    title: "Bench Press — first block",
+                    exerciseTemplateID: "t1",
+                    sets: [HevySet(type: .normal, weightKg: 100, reps: 5)]
+                ),
+                HevyExercise(
+                    title: "Bench Press — second block",
+                    exerciseTemplateID: "t1",
+                    sets: [HevySet(type: .failure, weightKg: 90, reps: 8)]
+                )
+            ]
+        )
+        let store = RecordingWorkoutScoreStore()
+        try await makeProcessor(workout: workout, store: store).process(workoutID: "w1")
+
+        let commit = try #require(await store.commits.first)
+        let detail = try #require(commit.workout)
+        #expect(detail.exercises.map(\.title) == [
+            "Bench Press — first block",
+            "Bench Press — second block"
+        ])
+        #expect(detail.exercises.map { $0.sets.count } == [1, 1])
+        #expect(abs(
+            detail.exercises.reduce(0) { $0 + $1.totalXP }
+                - commit.xpBySkill.values.reduce(0, +)
+        ) < 1e-10)
+    }
+
+    @Test("Unknown sets remain visible with zero XP and their reason")
+    func unknownSetHistory() async throws {
+        let workout = HevyWorkout(
+            id: "w1",
+            startTime: "2026-09-01T10:00:00Z",
+            exercises: [HevyExercise(
+                title: "Bench Press",
+                exerciseTemplateID: "t1",
+                sets: [
+                    HevySet(type: .normal, weightKg: 100, reps: 5),
+                    HevySet(type: .unknown("cluster"), weightKg: 110, reps: 3)
+                ]
+            )]
+        )
+        let store = RecordingWorkoutScoreStore()
+        try await makeProcessor(workout: workout, store: store).process(workoutID: "w1")
+
+        let commit = try #require(await store.commits.first)
+        let sets = try #require(commit.workout?.exercises.first?.sets)
+        #expect(sets.count == 2)
+        #expect(sets[0].isScored)
+        #expect(sets[1].isScored == false)
+        #expect(sets[1].totalXP == 0)
+        #expect(sets[1].message?.contains("cluster") == true)
+        #expect(abs(sets[0].totalXP - commit.xpBySkill.values.reduce(0, +)) < 1e-10)
+    }
+
+    @Test("The updated rolling best is part of the same commit")
+    func commitsRollingBest() async throws {
+        let store = RecordingWorkoutScoreStore()
+        try await makeProcessor(store: store).process(workoutID: "w1")
+
+        let best = try #require(await store.commits.first?.rollingBests["t1"])
+        #expect(abs(best.peak - 116.666) < 0.01)
+    }
+
+    @Test("The equipped weapon boosts Chest only on standard barbell templates")
+    func ironboundBarbellIsScoped() async throws {
+        let templates = StubTemplates(values: [
+            "barbell": HevyExerciseTemplate(
+                id: "barbell",
+                title: "Bench Press (Barbell)",
+                type: "weight_reps",
+                primaryMuscleGroup: .chest,
+                secondaryMuscleGroups: [.triceps],
+                isCustom: false
+            ),
+            "dumbbell": HevyExerciseTemplate(
+                id: "dumbbell",
+                title: "Bench Press (Dumbbell)",
+                type: "weight_reps",
+                primaryMuscleGroup: .chest,
+                secondaryMuscleGroups: [.triceps],
+                isCustom: false
+            )
+        ])
+        let workout = HevyWorkout(
+            id: "equipment-workout",
+            startTime: "2026-09-01T10:00:00Z",
+            exercises: [
+                HevyExercise(
+                    title: "Bench Press (Barbell)",
+                    exerciseTemplateID: "barbell",
+                    sets: [HevySet(type: .normal, weightKg: 100, reps: 5)]
+                ),
+                HevyExercise(
+                    title: "Bench Press (Dumbbell)",
+                    exerciseTemplateID: "dumbbell",
+                    sets: [HevySet(type: .normal, weightKg: 50, reps: 5)]
+                )
+            ]
+        )
+        let equippedState = EquipmentStatePayload(items: [
+            OwnedEquipmentItemPayload(
+                item: EquipmentCatalog.ironboundBarbell,
+                sourceWorkoutID: "drop-workout",
+                acquiredAt: Date(timeIntervalSince1970: 1),
+                isEquipped: true
+            )
+        ])
+        let equipped = RecordingWorkoutScoreStore(equipment: equippedState)
+        let base = RecordingWorkoutScoreStore()
+
+        for store in [equipped, base] {
+            try await ScoringWorkoutProcessor(
+                fetchWorkout: { _ in workout },
+                templates: templates,
+                scoreStore: store,
+                configuration: scoringConfiguration,
+                dropRoll: { 0.999 }
+            ).process(workoutID: "equipment-workout")
+        }
+
+        let equippedExercises = try #require(await equipped.commits.first?.workout?.exercises)
+        let baseExercises = try #require(await base.commits.first?.workout?.exercises)
+        let equippedBarbell = try #require(equippedExercises[0].sets[0].attributions
+            .first { $0.skill == Skill.chest.rawValue }?.xp)
+        let baseBarbell = try #require(baseExercises[0].sets[0].attributions
+            .first { $0.skill == Skill.chest.rawValue }?.xp)
+        let equippedDumbbell = try #require(equippedExercises[1].sets[0].attributions
+            .first { $0.skill == Skill.chest.rawValue }?.xp)
+        let baseDumbbell = try #require(baseExercises[1].sets[0].attributions
+            .first { $0.skill == Skill.chest.rawValue }?.xp)
+        let equippedTriceps = equippedExercises.flatMap(\.attributions)
+            .filter { $0.skill == Skill.triceps.rawValue }.reduce(0) { $0 + $1.xp }
+        let baseTriceps = baseExercises.flatMap(\.attributions)
+            .filter { $0.skill == Skill.triceps.rawValue }.reduce(0) { $0 + $1.xp }
+
+        #expect(abs(equippedBarbell / baseBarbell - 1.05) < 1e-10)
+        #expect(abs(equippedDumbbell - baseDumbbell) < 1e-10)
+        #expect(abs(equippedTriceps - baseTriceps) < 1e-10)
+    }
+
+    @Test("A winning workout roll is carried into the atomic score commit")
+    func dropIsCommitted() async throws {
+        let store = RecordingWorkoutScoreStore()
+        let processor = ScoringWorkoutProcessor(
+            fetchWorkout: { _ in benchWorkout() },
+            templates: StubTemplates(values: ["t1": benchTemplate()]),
+            scoreStore: store,
+            configuration: scoringConfiguration,
+            dropRoll: { 0 }
+        )
+
+        try await processor.process(workoutID: "w1")
+
+        let commit = try #require(await store.commits.first)
+        let drop = try #require(commit.equipmentDrop)
+        #expect(drop.itemID == .ironboundBarbell)
+        #expect(drop.roll == 0)
+        #expect(drop.baseWorkoutXP == commit.xpBySkill.values.reduce(0, +))
+    }
+
+    @Test("Previous bests set the intensity denominator")
+    func previousBestSetsIntensity() async throws {
+        let oldDate = try #require(
+            ISO8601DateFormatter().date(from: "2026-08-01T10:00:00Z")
+        )
+        let withHistory = RecordingWorkoutScoreStore(bests: [
+            "t1": .init(peak: 200, referenceValue: 200, lastObservation: oldDate)
+        ])
+        try await makeProcessor(store: withHistory).process(workoutID: "w1")
+
+        let fresh = RecordingWorkoutScoreStore()
+        try await makeProcessor(store: fresh).process(workoutID: "w1")
+
+        let historyXP = try #require(await withHistory.commits.first?.xpBySkill[.chest])
+        let freshXP = try #require(await fresh.commits.first?.xpBySkill[.chest])
+        #expect(historyXP < freshXP)
+    }
+
+    @Test("A workout scoring nothing still records a completed award")
+    func emptyWorkoutIsRecorded() async throws {
+        let store = RecordingWorkoutScoreStore()
+        let processor = ScoringWorkoutProcessor(
+            fetchWorkout: { _ in
+                HevyWorkout(
+                    id: "w1",
+                    startTime: "2026-09-01T10:00:00Z",
+                    exercises: []
+                )
+            },
+            templates: StubTemplates(values: [:]),
+            scoreStore: store,
+            configuration: scoringConfiguration
+        )
+
+        try await processor.process(workoutID: "w1")
+        let commit = try #require(await store.commits.first)
+        #expect(commit.xpBySkill.isEmpty)
+        #expect(commit.rollingBests.isEmpty)
+        #expect(commit.recoveryEnergyDebit?.cost == 15)
+    }
+
+    @Test("A fetched workout must carry a nonempty matching ID")
+    func validatesFetchedWorkoutID() async {
+        for (workout, expectedError) in [
+            (
+                HevyWorkout(
+                    id: nil,
+                    startTime: "2026-09-01T10:00:00Z",
+                    exercises: []
+                ),
+                ScoringWorkoutProcessorError.missingWorkoutID
+            ),
+            (
+                HevyWorkout(
+                    id: "  ",
+                    startTime: "2026-09-01T10:00:00Z",
+                    exercises: []
+                ),
+                ScoringWorkoutProcessorError.missingWorkoutID
+            ),
+            (
+                HevyWorkout(
+                    id: "w2",
+                    startTime: "2026-09-01T10:00:00Z",
+                    exercises: []
+                ),
+                ScoringWorkoutProcessorError.workoutIDMismatch(
+                    expected: "w1",
+                    actual: "w2"
+                )
+            )
+        ] {
+            let store = RecordingWorkoutScoreStore()
+            let processor = makeProcessor(workout: workout, store: store)
+
+            await #expect(throws: expectedError) {
+                try await processor.process(workoutID: "w1")
+            }
+            #expect(await store.commits.isEmpty)
+        }
+    }
+
+    @Test("The exercises field must be present, but may be empty")
+    func requiresExercisesField() async {
+        let store = RecordingWorkoutScoreStore()
+        let processor = makeProcessor(
+            workout: HevyWorkout(
+                id: "w1",
+                startTime: "2026-09-01T10:00:00Z",
+                exercises: nil
+            ),
+            store: store
+        )
+
+        await #expect(
+            throws: ScoringWorkoutProcessorError.missingExercises(workoutID: "w1")
+        ) {
+            try await processor.process(workoutID: "w1")
+        }
+        #expect(await store.commits.isEmpty)
+    }
+
+    @Test("A workout needs a valid start or end timestamp")
+    func requiresValidTimestamp() async {
+        for workout in [
+            HevyWorkout(id: "w1", exercises: []),
+            HevyWorkout(
+                id: "w1",
+                startTime: "not-a-date",
+                endTime: "also-not-a-date",
+                exercises: []
+            )
+        ] {
+            let store = RecordingWorkoutScoreStore()
+            let processor = makeProcessor(workout: workout, store: store)
+
+            await #expect(
+                throws: ScoringWorkoutProcessorError.missingOrInvalidTimestamp(
+                    workoutID: "w1"
+                )
+            ) {
+                try await processor.process(workoutID: "w1")
+            }
+            #expect(await store.commits.isEmpty)
+        }
+    }
+
+    @Test("The end timestamp is preferred, with a valid start as fallback")
+    func choosesWorkoutTimestamp() async throws {
+        let endStore = RecordingWorkoutScoreStore()
+        let endWorkout = HevyWorkout(
+            id: "w1",
+            startTime: "2026-09-01T10:00:00Z",
+            endTime: "2026-09-01T11:00:00Z",
+            exercises: []
+        )
+        try await makeProcessor(workout: endWorkout, store: endStore)
+            .process(workoutID: "w1")
+        #expect(await endStore.commits.first?.occurredAt == endWorkout.endDate)
+        #expect(
+            await endStore.commits.first?.recoveryEnergyDebit?.occurredAt
+                == endWorkout.endDate
+        )
+        #expect(await endStore.commits.first?.recoveryEnergyDebit?.cost == 20)
+
+        let startStore = RecordingWorkoutScoreStore()
+        let startWorkout = HevyWorkout(
+            id: "w1",
+            startTime: "2026-09-01T10:00:00Z",
+            endTime: "not-a-date",
+            exercises: []
+        )
+        try await makeProcessor(workout: startWorkout, store: startStore)
+            .process(workoutID: "w1")
+        #expect(await startStore.commits.first?.occurredAt == startWorkout.startDate)
+        #expect(
+            await startStore.commits.first?.recoveryEnergyDebit?.occurredAt
+                == startWorkout.startDate
+        )
+        #expect(await startStore.commits.first?.recoveryEnergyDebit?.cost == 15)
+    }
+
+    @Test("Fetch failures propagate to the ingest ledger")
+    func fetchFailurePropagates() async {
+        struct FetchFailure: Error {}
+        let processor = ScoringWorkoutProcessor(
+            fetchWorkout: { _ in throw FetchFailure() },
+            templates: StubTemplates(values: [:]),
+            scoreStore: RecordingWorkoutScoreStore(),
+            configuration: scoringConfiguration
+        )
+
+        await #expect(throws: FetchFailure.self) {
+            try await processor.process(workoutID: "w1")
+        }
+    }
+
+    @Test("Processing the same workout twice is rejected")
+    func duplicateRejected() async throws {
+        let store = RecordingWorkoutScoreStore()
+        let processor = makeProcessor(store: store)
+        try await processor.process(workoutID: "w1")
+
+        await #expect(throws: DuplicateXPAppend.self) {
+            try await processor.process(workoutID: "w1")
+        }
+    }
+
+    @Test("Concurrent workouts serialize rolling-best reads and commits")
+    func concurrentWorkoutsAreSerialized() async throws {
+        let store = ConcurrencyTrackingScoreStore()
+        let processor = ScoringWorkoutProcessor(
+            fetchWorkout: { benchWorkout(id: $0) },
+            templates: StubTemplates(values: ["t1": benchTemplate()]),
+            scoreStore: store,
+            configuration: scoringConfiguration
+        )
+
+        async let first: Void = processor.process(workoutID: "w1")
+        async let second: Void = processor.process(workoutID: "w2")
+        _ = try await (first, second)
+
+        #expect(await store.maximumConcurrentBestReads == 1)
+        let committedWorkoutIDs = await store.committedWorkoutIDs
+        #expect(committedWorkoutIDs == ["w1", "w2"]
+            || committedWorkoutIDs == ["w2", "w1"])
+    }
+}
+
+private struct RecordedWorkoutScore: Sendable {
+    let workoutID: String
+    let xpBySkill: [Skill: Double]
+    let kind: XPKind
+    let occurredAt: Date
+    let rollingBests: [String: LiftingXP.RollingBest]
+    let workout: WorkoutDetailPayload?
+    let recoveryEnergyDebit: RecoveryEnergyWorkoutDebit?
+    let equipmentDrop: WorkoutEquipmentDrop?
+}
+
+private actor RecordingWorkoutScoreStore: WorkoutScoreStore {
+    private var bestValues: [String: LiftingXP.RollingBest]
+    private var awarded: Set<String> = []
+    private var equipment: EquipmentStatePayload
+    private(set) var commits: [RecordedWorkoutScore] = []
+
+    init(
+        bests: [String: LiftingXP.RollingBest] = [:],
+        equipment: EquipmentStatePayload = .empty
+    ) {
+        bestValues = bests
+        self.equipment = equipment
+    }
+
+    func equipmentState() -> EquipmentStatePayload { equipment }
+
+    func bests(
+        forExerciseIDs ids: [String]
+    ) -> [String: LiftingXP.RollingBest] {
+        bestValues.filter { ids.contains($0.key) }
+    }
+
+    func commit(
+        workoutID: String,
+        xpBySkill: [Skill: Double],
+        kind: XPKind,
+        occurredAt: Date,
+        rollingBests: [String: LiftingXP.RollingBest]
+    ) throws {
+        try record(
+            workoutID: workoutID,
+            xpBySkill: xpBySkill,
+            kind: kind,
+            occurredAt: occurredAt,
+            rollingBests: rollingBests,
+            workout: nil,
+            recoveryEnergyDebit: nil
+        )
+    }
+
+    func commit(
+        workoutID: String,
+        xpBySkill: [Skill: Double],
+        kind: XPKind,
+        occurredAt: Date,
+        rollingBests: [String: LiftingXP.RollingBest],
+        workout: WorkoutDetailPayload
+    ) throws {
+        try record(
+            workoutID: workoutID,
+            xpBySkill: xpBySkill,
+            kind: kind,
+            occurredAt: occurredAt,
+            rollingBests: rollingBests,
+            workout: workout,
+            recoveryEnergyDebit: nil
+        )
+    }
+
+    func commit(
+        workoutID: String,
+        xpBySkill: [Skill: Double],
+        kind: XPKind,
+        occurredAt: Date,
+        rollingBests: [String: LiftingXP.RollingBest],
+        workout: WorkoutDetailPayload,
+        recoveryEnergyDebit: RecoveryEnergyWorkoutDebit
+    ) throws {
+        try record(
+            workoutID: workoutID,
+            xpBySkill: xpBySkill,
+            kind: kind,
+            occurredAt: occurredAt,
+            rollingBests: rollingBests,
+            workout: workout,
+            recoveryEnergyDebit: recoveryEnergyDebit
+        )
+    }
+
+    func commit(
+        workoutID: String,
+        xpBySkill: [Skill: Double],
+        kind: XPKind,
+        occurredAt: Date,
+        rollingBests: [String: LiftingXP.RollingBest],
+        workout: WorkoutDetailPayload,
+        recoveryEnergyDebit: RecoveryEnergyWorkoutDebit,
+        equipmentDrop: WorkoutEquipmentDrop?
+    ) throws {
+        try record(
+            workoutID: workoutID,
+            xpBySkill: xpBySkill,
+            kind: kind,
+            occurredAt: occurredAt,
+            rollingBests: rollingBests,
+            workout: workout,
+            recoveryEnergyDebit: recoveryEnergyDebit,
+            equipmentDrop: equipmentDrop
+        )
+    }
+
+    private func record(
+        workoutID: String,
+        xpBySkill: [Skill: Double],
+        kind: XPKind,
+        occurredAt: Date,
+        rollingBests: [String: LiftingXP.RollingBest],
+        workout: WorkoutDetailPayload?,
+        recoveryEnergyDebit: RecoveryEnergyWorkoutDebit?,
+        equipmentDrop: WorkoutEquipmentDrop? = nil
+    ) throws {
+        let awardKey = "\(workoutID)|\(kind.rawValue)"
+        guard awarded.insert(awardKey).inserted else {
+            throw DuplicateXPAppend(workoutID: workoutID, kind: kind)
+        }
+        for (id, best) in rollingBests { bestValues[id] = best }
+        commits.append(RecordedWorkoutScore(
+            workoutID: workoutID,
+            xpBySkill: xpBySkill,
+            kind: kind,
+            occurredAt: occurredAt,
+            rollingBests: rollingBests,
+            workout: workout,
+            recoveryEnergyDebit: recoveryEnergyDebit,
+            equipmentDrop: equipmentDrop
+        ))
+    }
+}
+
+private actor ConcurrencyTrackingScoreStore: WorkoutScoreStore {
+    private var activeBestReads = 0
+    private(set) var maximumConcurrentBestReads = 0
+    private(set) var committedWorkoutIDs: [String] = []
+
+    func bests(
+        forExerciseIDs _: [String]
+    ) async -> [String: LiftingXP.RollingBest] {
+        activeBestReads += 1
+        maximumConcurrentBestReads = max(
+            maximumConcurrentBestReads,
+            activeBestReads
+        )
+        try? await Task.sleep(for: .milliseconds(50))
+        activeBestReads -= 1
+        return [:]
+    }
+
+    func commit(
+        workoutID: String,
+        xpBySkill _: [Skill: Double],
+        kind _: XPKind,
+        occurredAt _: Date,
+        rollingBests _: [String: LiftingXP.RollingBest]
+    ) {
+        committedWorkoutIDs.append(workoutID)
+    }
+}
