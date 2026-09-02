@@ -7,12 +7,12 @@ import SwiftUI
 struct WorldMapAvatarMarker: View {
     private enum Metrics {
         static let glowOpacity = 0.35
-        static let glowWidth: CGFloat = 46
-        static let glowHeight: CGFloat = 16
-        static let glowVerticalOffset: CGFloat = 22
-        static let glowBlurRadius: CGFloat = 4
-        static let avatarFrameWidth: CGFloat = 44
-        static let avatarFrameHeight: CGFloat = 52
+        static let glowWidth: CGFloat = 62
+        static let glowHeight: CGFloat = 18
+        static let glowVerticalOffset: CGFloat = 39
+        static let glowBlurRadius: CGFloat = 4.5
+        static let avatarFrameWidth: CGFloat = 64
+        static let avatarFrameHeight: CGFloat = 96
     }
 
     var body: some View {
