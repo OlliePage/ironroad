@@ -417,22 +417,77 @@ Lamps should pay a fraction of the *next level's* requirement in the skill they
 are spent on, so they stay meaningful for life. The fraction per lamp type, and
 whether an echo lamp keeps any tie to the session that dropped it, are open.
 
-### Equipment multipliers stay garnish
+### PROPOSED: charged XP items are the late-game carrot
 
-Equipment may carry a permanent XP boost. The shipped Ironbound Barbell grants
-**+5% Chest XP** on barbell chest exercises while equipped, applied to the
-immutable per-set trace before the Energy multiplier, so every total still
-reconciles.
+Equipment is not garnish. An earlier draft of this section said it was, and
+bounded XP boosts to "small, single-skill and few". That was too weak, for a
+reason the arithmetic above makes obvious: between 93 and 94 the XP bar barely
+moves, and something has to be worth showing up for. A rare drop that shrinks
+the remaining gap is a better answer than a bar that creeps.
 
-The original compounding concern survives as a bound rather than a ban: these
-stay **small, single-skill, and few**. They are flavour on a system that solves
-the curve elsewhere, and each new one is a deliberate decision rather than a
-category that has been opened.
+The chase is the mechanic. People run a boss five thousand times for a
+one-in-five-thousand drop, and the dice are why they show up. That transfers to
+training directly and it is the strongest carrot this design has.
+
+**Denominate the charge in levels, not XP.** A charged doubler holding half a
+level of bonus XP halves the remaining grind at every level, forever, with no
+rebalancing:
+
+| Level | Sessions to next | With one charged doubler |
+|---:|---:|---:|
+| 70 | 4 | 2 |
+| 85 | 18 | 9 |
+| 90 | 29 | 15 |
+| 94 | 42 | 21 |
+| 98 | 62 | 31 |
+
+**Charges rather than permanence, for one reason.** A permanent doubler is not
+the imbalance risk it looks like — modelled from level 90 it opens only a
+four-level gap after a year and the 99 cap closes it entirely by year two. The
+objection is that a permanent drop *ends the chase it created*. You win it once
+and the dice stop mattering. A charged item is re-winnable, so the carrot
+survives being caught, and it adds a decision worth making: burn it now, or hold
+it for the 97 push.
+
+This is also the more RuneScape-authentic shape. Charged and degrading items are
+everywhere in OSRS precisely because they let an item be powerful without being
+final.
+
+**Which skill it applies to is the player's choice**, as with a focused lamp,
+consistent with the freedom-to-combine principle below. The app does not aim the
+prize at the skill it thinks you should train.
+
+**Rarity should rise with the grind.** The pet curve already solves this exactly,
+and the same construction applies:
+
+```text
+F(x) = min(1, peakXP_for_skill / 13,034,431)
+P(drop this session) = (F(b) - F(a)) / (1 - F(a))
+```
+
+The carrot appears when it is needed, gets no more likely for someone farming
+easy sessions, and needs no pity counter.
+
+Open: the charge size per rarity tier, whether a doubler is 2x or a rarer 3x
+exists, and whether charges are consumed by granted XP as well as earned. Naming
+is open too; something in the forge idiom fits the equipment art.
+
+### Permanent boosts stay small
+
+Permanent, always-on XP boosts remain the *minor* case. The shipped Ironbound
+Barbell grants **+5% Chest XP** on barbell chest exercises while equipped,
+applied to the immutable per-set trace before the Energy multiplier so every
+total still reconciles.
+
+The original compounding concern survives here as a bound: permanent boosts stay
+small and single-skill. The heavy lifting is done by charged items, which cannot
+compound indefinitely because they are spent.
 
 `docs/product/2026-09-02-world-map-and-journey-progression.md` proposes
-separating equipment into three formally distinct stats — appearance, boss
-damage and XP boost — so an item can be desirable without touching the XP
-ledger at all. That remains the preferred direction for making gear matter.
+separating equipment into three formally distinct stats — appearance, boss damage
+and XP boost — so an item can be desirable without touching the XP ledger at
+all. That remains the preferred direction for gear whose appeal is power rather
+than progression.
 
 No consecutive-day streaks. A streak mechanic is an anti-rest-day mechanic, and it contradicts the decay design, which already handles "keep showing up" properly.
 
