@@ -558,7 +558,7 @@ atomic transaction. Inject a stable event-ID generator into this concrete
 store; do not make `ScoringWorkoutProcessor` or test-only split stores pretend
 they have a terminal outcome.
 
-- [ ] **Step 1: Write failing initial-shell shape tests.**
+- [x] **Step 1: Write failing initial-shell shape tests.**
 
 Score the repository bench fixture and prove the initial transaction contains:
 
@@ -575,7 +575,7 @@ public unseen outcome         none
 Required proof:
 `testInitialScoreCommitsPendingShellWithoutOutcomeReceiptOrDelivery`.
 
-- [ ] **Step 2: Add the pending shell to the existing transaction.**
+- [x] **Step 2: Add the pending shell to the existing transaction.**
 
 After the parent workout/Energy rows exist, set that Energy row's
 `event_schema_version=1` and insert one `game_event` using
@@ -586,7 +586,7 @@ or absent. Generate IDs and time through injected dependencies. A successful
 commit fixes the event ID forever; a fully rolled-back attempt may generate a
 new candidate on retry.
 
-- [ ] **Step 3: Add a production-internal rollback failpoint.**
+- [x] **Step 3: Add a production-internal rollback failpoint.**
 
 Add `SQLiteInitialScoreFailpoint.afterEventShell` as an initializer-only test
 seam with production default `.none`; expose no environment switch. Inject a
@@ -596,7 +596,7 @@ rolled back. An exact retry then creates one complete initial state.
 
 Required proof: `testEventShellFailureRollsBackEntireInitialScore`.
 
-- [ ] **Step 4: Pin duplicate and legacy behaviour.**
+- [x] **Step 4: Pin duplicate and legacy behaviour.**
 
 A recovered duplicate after successful commit retains one award and one event
 identity and does not mutate the Energy deadline. A workout awarded before the
@@ -607,7 +607,7 @@ Required proofs:
 - `testRecoveredDuplicateHasOneAwardAndOneEventIdentity`
 - `testMigrationDoesNotBackfillLegacyAwards`
 
-- [ ] **Step 5: Verify and commit.**
+- [x] **Step 5: Verify and commit.**
 
 ```sh
 swift test --filter SQLiteStoresTests

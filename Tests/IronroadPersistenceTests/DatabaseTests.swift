@@ -566,7 +566,7 @@ struct DatabaseTests {
     }
 
     @Test("v9 is additive and fences legacy Energy rows from notifications")
-    func workoutOutcomeMigrationIsAdditive() throws {
+    func testMigrationDoesNotBackfillLegacyAwards() throws {
         let queue = try DatabaseQueue()
         let migrator = IronroadDatabase.migrator
         try migrator.migrate(queue, upTo: "v8-equipment-drops")
