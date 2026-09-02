@@ -1,7 +1,7 @@
-# FitScape notification surface concepts
+# Ironroad notification surface concepts
 
 These boards turn the reference images into a production-shaped notification
-system that uses FitScape's existing stone, gold, pixel-art, app icon, and
+system that uses Ironroad's existing stone, gold, pixel-art, app icon, and
 RuneScape-inspired type. The UI is deterministic HTML/CSS and reuses checked-in
 app assets; no generated text or third-party game artwork is baked into it.
 
@@ -16,10 +16,10 @@ Ship the completed-workout outcome first:
 3. Add Energy and progression widgets next. They are a better home for state
    that remains useful for hours or days.
 4. Do not ship a Live Activity on the current Hevy-completion data path.
-   FitScape receives no trustworthy start or live-state event, and Energy-
+   Ironroad receives no trustworthy start or live-state event, and Energy-
    adjusted XP is not authoritative until phone evidence or the server deadline
    terminalises it. A Live Activity is a separate future architecture in which
-   FitScape starts or owns the workout session.
+   Ironroad starts or owns the workout session.
 
 This is completion-first, not necessarily instant: under the current private
 Recovery Energy protocol, a closed iPhone may not submit evidence until it next
@@ -43,7 +43,7 @@ a single foreground banner.
 | Energy low/exhausted | No | Contextual only | Primary | No |
 | Decay warning | Future opt-in | Yes | At-risk skill | No |
 | Bonus event/challenge | Future opt-in | Yes | Active event | No |
-| FitScape-owned tracked workout | No | Live HUD | No | Future architecture |
+| Ironroad-owned tracked workout | No | Live HUD | No | Future architecture |
 | Connection/fetch failure | No | Factual retry state | Never | No |
 
 ## Copy and behaviour rules

@@ -1,4 +1,4 @@
-import FitnessXPCore
+import IronroadCore
 import Foundation
 
 enum SkillsAPIError: Error, LocalizedError, Equatable {

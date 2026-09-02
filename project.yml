@@ -1,4 +1,4 @@
-name: FitnessXP
+name: Ironroad
 
 options:
   bundleIdPrefix: uk.co.ollie
@@ -10,7 +10,7 @@ options:
   xcodeVersion: "26.0"
 
 packages:
-  FitnessXPPackage:
+  IronroadPackage:
     path: .
 
 settings:
@@ -21,75 +21,75 @@ settings:
     SWIFT_VERSION: 6.0
 
 targets:
-  FitnessXP:
+  Ironroad:
     type: application
     platform: iOS
     sources:
       - path: Apps/Shared
       - path: Apps/iOS
     dependencies:
-      - package: FitnessXPPackage
-        product: FitnessXPCore
+      - package: IronroadPackage
+        product: IronroadCore
       - sdk: HealthKit.framework
       - sdk: Security.framework
       - sdk: WatchConnectivity.framework
-      - target: FitnessXPWatch
+      - target: IronroadWatch
         embed: true
         platformFilter: iOS
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: uk.co.ollie.fitnessxp
-        PRODUCT_NAME: Fitness XP
+        PRODUCT_BUNDLE_IDENTIFIER: uk.co.ollie.ironroad
+        PRODUCT_NAME: Ironroad
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         GENERATE_INFOPLIST_FILE: true
-        INFOPLIST_KEY_CFBundleDisplayName: Fitness XP
-        INFOPLIST_KEY_NSHealthShareUsageDescription: Fitness XP reads your sleep duration from Apple Health to restore the optional Energy game resource. Sleep never earns XP and raw sleep data stays on this iPhone.
+        INFOPLIST_KEY_CFBundleDisplayName: Ironroad
+        INFOPLIST_KEY_NSHealthShareUsageDescription: Ironroad reads your sleep duration from Apple Health to restore the optional Energy game resource. Sleep never earns XP and raw sleep data stays on this iPhone.
         INFOPLIST_KEY_UILaunchScreen_Generation: true
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: true
         INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: UIInterfaceOrientationPortrait
         TARGETED_DEVICE_FAMILY: 1
         CODE_SIGN_STYLE: Automatic
-        CODE_SIGN_ENTITLEMENTS: Apps/iOS/FitnessXP.entitlements
+        CODE_SIGN_ENTITLEMENTS: Apps/iOS/Ironroad.entitlements
         ENABLE_PREVIEWS: true
     scheme:
       gatherCoverageData: false
       testTargets:
-        - FitnessXPUITests
+        - IronroadUITests
 
-  FitnessXPUITests:
+  IronroadUITests:
     type: bundle.ui-testing
     platform: iOS
     sources:
       - path: Tests/iOSUITests
     dependencies:
-      - target: FitnessXP
+      - target: Ironroad
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: uk.co.ollie.fitnessxp.uitests
-        PRODUCT_NAME: FitnessXPUITests
+        PRODUCT_BUNDLE_IDENTIFIER: uk.co.ollie.ironroad.uitests
+        PRODUCT_NAME: IronroadUITests
         GENERATE_INFOPLIST_FILE: true
         TARGETED_DEVICE_FAMILY: 1
         CODE_SIGN_STYLE: Automatic
 
-  FitnessXPWatch:
+  IronroadWatch:
     type: application
     platform: watchOS
     sources:
       - path: Apps/Shared
       - path: Apps/watchOS
     dependencies:
-      - package: FitnessXPPackage
-        product: FitnessXPCore
+      - package: IronroadPackage
+        product: IronroadCore
       - sdk: Security.framework
       - sdk: WatchConnectivity.framework
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: uk.co.ollie.fitnessxp.watch
-        PRODUCT_NAME: Fitness XP
+        PRODUCT_BUNDLE_IDENTIFIER: uk.co.ollie.ironroad.watch
+        PRODUCT_NAME: Ironroad
         ASSETCATALOG_COMPILER_APPICON_NAME: WatchAppIcon
         GENERATE_INFOPLIST_FILE: true
-        INFOPLIST_KEY_CFBundleDisplayName: Fitness XP
-        INFOPLIST_KEY_WKCompanionAppBundleIdentifier: uk.co.ollie.fitnessxp
+        INFOPLIST_KEY_CFBundleDisplayName: Ironroad
+        INFOPLIST_KEY_WKCompanionAppBundleIdentifier: uk.co.ollie.ironroad
         INFOPLIST_KEY_WKRunsIndependentlyOfCompanionApp: true
         TARGETED_DEVICE_FAMILY: 4
         SDKROOT: watchos

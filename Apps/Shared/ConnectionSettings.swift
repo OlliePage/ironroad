@@ -1,5 +1,5 @@
 import Combine
-import FitnessXPCore
+import IronroadCore
 import Foundation
 import Security
 @preconcurrency import WatchConnectivity
@@ -13,24 +13,24 @@ import Security
 @MainActor
 final class ConnectionSettings: NSObject, ObservableObject {
     private enum Keys {
-        static let serverURL = "fitnessxp.serverURL"
-        static let keychainAccount = "fitnessxp.readKey"
-        static let writeKeychainAccount = "fitnessxp.appWriteKey"
-        static let phoneCredentialsKeychainAccount = "fitnessxp.phoneCredentials.v1"
+        static let serverURL = "ironroad.serverURL"
+        static let keychainAccount = "ironroad.readKey"
+        static let writeKeychainAccount = "ironroad.appWriteKey"
+        static let phoneCredentialsKeychainAccount = "ironroad.phoneCredentials.v1"
         static let phoneConnectionProfileKeychainAccount =
-            "fitnessxp.phoneConnectionProfile.v2"
+            "ironroad.phoneConnectionProfile.v2"
         static let watchConnectionProfileKeychainAccount =
-            "fitnessxp.watchConnectionProfile.v1"
+            "ironroad.watchConnectionProfile.v1"
         static let phoneConnectionProfileMigrationComplete =
-            "fitnessxp.phoneConnectionProfile.v2.migrated"
+            "ironroad.phoneConnectionProfile.v2.migrated"
         static let watchConnectionProfileMigrationComplete =
-            "fitnessxp.watchConnectionProfile.v1.migrated"
-        static let keychainService = "fitnessxp"
+            "ironroad.watchConnectionProfile.v1.migrated"
+        static let keychainService = "ironroad"
         static let contextServerURL = "serverURL"
         static let contextReadKey = "readKey"
-        static let connectivityGeneration = "fitnessxp.connectivityGeneration.v1"
+        static let connectivityGeneration = "ironroad.connectivityGeneration.v1"
         static let contextConnectivityGeneration = "connectivityGeneration"
-        static let recoveryEnergySnapshot = "fitnessxp.recoveryEnergySnapshot"
+        static let recoveryEnergySnapshot = "ironroad.recoveryEnergySnapshot"
         static let contextRecoveryEnergySnapshot = "recoveryEnergySnapshot"
     }
 

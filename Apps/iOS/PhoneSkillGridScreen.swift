@@ -1,4 +1,4 @@
-import FitnessXPCore
+import IronroadCore
 import SwiftUI
 
 struct PhoneSkillGridScreen: View {
@@ -15,7 +15,7 @@ struct PhoneSkillGridScreen: View {
 
     var body: some View {
         ZStack {
-            FitnessXPStyle.background.ignoresSafeArea()
+            IronroadStyle.background.ignoresSafeArea()
 
             ScrollView {
                 VStack(spacing: 10) {
@@ -69,7 +69,7 @@ struct PhoneSkillGridScreen: View {
             }
         }
         .padding(5)
-        .background(FitnessXPStyle.skillCanvas)
+        .background(IronroadStyle.skillCanvas)
         .overlay {
             PhoneSkillLatticeJunctions()
         }
@@ -80,14 +80,14 @@ struct PhoneSkillGridScreen: View {
     private var statusLine: some View {
         if let message = statusMessage {
             Text(message)
-                .font(FitnessXPStyle.gameFont(size: 15))
-                .foregroundStyle(FitnessXPStyle.muted)
+                .font(IronroadStyle.gameFont(size: 15))
+                .foregroundStyle(IronroadStyle.muted)
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, 12)
                 .padding(.vertical, 8)
                 .stoneSurface(
-                    FitnessXPStyle.inset,
-                    border: FitnessXPStyle.skillBevelShade,
+                    IronroadStyle.inset,
+                    border: IronroadStyle.skillBevelShade,
                     cornerRadius: 3,
                     seed: 799
                 )
@@ -133,10 +133,10 @@ private struct PhoneSkillLatticeJunctions: View {
                         + (CGFloat(column) - 0.5) * spacing
                     let rect = CGRect(x: x - 4.5, y: y - 4.5, width: 9, height: 9)
                     let junction = Path(ellipseIn: rect)
-                    context.fill(junction, with: .color(FitnessXPStyle.skillCanvas))
+                    context.fill(junction, with: .color(IronroadStyle.skillCanvas))
                     context.stroke(
                         junction,
-                        with: .color(FitnessXPStyle.skillBevelShade),
+                        with: .color(IronroadStyle.skillBevelShade),
                         lineWidth: 1.2
                     )
                 }
@@ -151,12 +151,12 @@ private struct PhoneSkillTile: View {
     let snapshot: SkillSnapshot
 
     private var tileColour: Color {
-        return FitnessXPStyle.skillStone
+        return IronroadStyle.skillStone
     }
 
     private var progressColour: Color {
-        if snapshot.isDecaying { return FitnessXPStyle.decay }
-        return FitnessXPStyle.phoneProgress
+        if snapshot.isDecaying { return IronroadStyle.decay }
+        return IronroadStyle.phoneProgress
     }
 
     var body: some View {
@@ -167,8 +167,8 @@ private struct PhoneSkillTile: View {
 
             VStack(alignment: .trailing, spacing: 0) {
                 Text(snapshot.skill.displayName)
-                    .font(FitnessXPStyle.gameFont(size: 13))
-                    .foregroundStyle(FitnessXPStyle.figure)
+                    .font(IronroadStyle.gameFont(size: 13))
+                    .foregroundStyle(IronroadStyle.figure)
                     .shadow(color: .black, radius: 0, x: 1, y: 1)
                     .lineLimit(1)
                     .minimumScaleFactor(0.75)
@@ -180,8 +180,8 @@ private struct PhoneSkillTile: View {
                 HStack(alignment: .bottom, spacing: 1) {
                     if let days = snapshot.decayDaysRemaining {
                         Text("v\(days)d")
-                            .font(FitnessXPStyle.gameFont(size: 9))
-                            .foregroundStyle(FitnessXPStyle.decayText)
+                            .font(IronroadStyle.gameFont(size: 9))
+                            .foregroundStyle(IronroadStyle.decayText)
                             .shadow(color: .black, radius: 0, x: 1, y: 1)
                     }
 
@@ -248,7 +248,7 @@ private extension View {
 
     func hardInsetSurface(
         cornerCut: CGFloat,
-        colour: Color = FitnessXPStyle.phoneWell
+        colour: Color = IronroadStyle.phoneWell
     ) -> some View {
         background {
             ChamferedTile(cornerCut: cornerCut)
@@ -256,12 +256,12 @@ private extension View {
         }
         .overlay {
             ChamferedTile(cornerCut: cornerCut)
-                .stroke(FitnessXPStyle.phoneBevelDark, lineWidth: 2)
+                .stroke(IronroadStyle.phoneBevelDark, lineWidth: 2)
         }
         .overlay {
             ChamferedTile(cornerCut: cornerCut)
                 .inset(by: 2)
-                .stroke(FitnessXPStyle.phoneTileInset.opacity(0.58), lineWidth: 1)
+                .stroke(IronroadStyle.phoneTileInset.opacity(0.58), lineWidth: 1)
         }
     }
 
@@ -276,12 +276,12 @@ private extension View {
         }
         .overlay {
             ChamferedTile(cornerCut: 5)
-                .stroke(FitnessXPStyle.phoneBevelDark, lineWidth: 1.5)
+                .stroke(IronroadStyle.phoneBevelDark, lineWidth: 1.5)
         }
         .overlay {
             ChamferedTile(cornerCut: 5)
                 .inset(by: 1.5)
-                .stroke(FitnessXPStyle.phoneTileInset.opacity(0.58), lineWidth: 1)
+                .stroke(IronroadStyle.phoneTileInset.opacity(0.58), lineWidth: 1)
         }
     }
 }
@@ -363,33 +363,33 @@ private struct CarvedPanelFrame: View {
 
             ZStack {
                 shape
-                    .fill(FitnessXPStyle.phoneFrame)
+                    .fill(IronroadStyle.phoneFrame)
                     .overlay {
                         LatticeGrain(seed: 700)
                             .clipShape(shape)
                     }
 
                 shape
-                    .stroke(FitnessXPStyle.phoneBevelDark, lineWidth: 4)
+                    .stroke(IronroadStyle.phoneBevelDark, lineWidth: 4)
 
                 shape
                     .inset(by: 1.5)
-                    .stroke(FitnessXPStyle.phoneBevelLight.opacity(0.82), lineWidth: 1)
+                    .stroke(IronroadStyle.phoneBevelLight.opacity(0.82), lineWidth: 1)
 
                 shape
                     .inset(by: 3.5)
-                    .stroke(FitnessXPStyle.phoneBronze.opacity(0.72), lineWidth: 1)
+                    .stroke(IronroadStyle.phoneBronze.opacity(0.72), lineWidth: 1)
 
                 shape
                     .inset(by: 5)
-                    .stroke(FitnessXPStyle.phoneBevelDark.opacity(0.95), lineWidth: 2)
+                    .stroke(IronroadStyle.phoneBevelDark.opacity(0.95), lineWidth: 2)
 
                 Path { path in
                     path.move(to: CGPoint(x: 7, y: proxy.size.height - 7))
                     path.addLine(to: CGPoint(x: 7, y: 7))
                     path.addLine(to: CGPoint(x: proxy.size.width - 7, y: 7))
                 }
-                .stroke(FitnessXPStyle.phoneBevelLight.opacity(0.34), lineWidth: 1)
+                .stroke(IronroadStyle.phoneBevelLight.opacity(0.34), lineWidth: 1)
             }
         }
         .allowsHitTesting(false)
@@ -404,16 +404,16 @@ private struct CarvedSidePillar: View {
         GeometryReader { proxy in
             let colours: [Color] = isTrailing
                 ? [
-                    FitnessXPStyle.phoneBevelDark,
-                    FitnessXPStyle.phoneFrame,
-                    FitnessXPStyle.phoneBevelLight.opacity(0.64),
-                    FitnessXPStyle.phoneBevelDark
+                    IronroadStyle.phoneBevelDark,
+                    IronroadStyle.phoneFrame,
+                    IronroadStyle.phoneBevelLight.opacity(0.64),
+                    IronroadStyle.phoneBevelDark
                 ]
                 : [
-                    FitnessXPStyle.phoneBevelDark,
-                    FitnessXPStyle.phoneBevelLight.opacity(0.64),
-                    FitnessXPStyle.phoneFrame,
-                    FitnessXPStyle.phoneBevelDark
+                    IronroadStyle.phoneBevelDark,
+                    IronroadStyle.phoneBevelLight.opacity(0.64),
+                    IronroadStyle.phoneFrame,
+                    IronroadStyle.phoneBevelDark
                 ]
 
             Rectangle()
@@ -432,12 +432,12 @@ private struct CarvedSidePillar: View {
                             let y = min(CGFloat(groove) * 46, inner.size.height - 1)
 
                             Rectangle()
-                                .fill(FitnessXPStyle.phoneBevelDark.opacity(0.9))
+                                .fill(IronroadStyle.phoneBevelDark.opacity(0.9))
                                 .frame(height: 1)
                                 .position(x: inner.size.width / 2, y: y)
 
                             Rectangle()
-                                .fill(FitnessXPStyle.phoneBevelLight.opacity(0.32))
+                                .fill(IronroadStyle.phoneBevelLight.opacity(0.32))
                                 .frame(height: 1)
                                 .position(x: inner.size.width / 2, y: y + 1)
                         }
@@ -445,11 +445,11 @@ private struct CarvedSidePillar: View {
                 }
                 .overlay {
                     Rectangle()
-                        .stroke(FitnessXPStyle.phoneBevelDark, lineWidth: 1)
+                        .stroke(IronroadStyle.phoneBevelDark, lineWidth: 1)
                 }
                 .overlay(alignment: isTrailing ? .leading : .trailing) {
                     Rectangle()
-                        .fill(FitnessXPStyle.phoneBevelLight.opacity(0.28))
+                        .fill(IronroadStyle.phoneBevelLight.opacity(0.28))
                         .frame(width: 1)
                         .padding(.vertical, 1)
                 }
@@ -466,11 +466,11 @@ private struct PhoneBevel: View {
     var body: some View {
         GeometryReader { proxy in
             let light = inset
-                ? FitnessXPStyle.phoneBevelDark
-                : FitnessXPStyle.phoneBevelLight
+                ? IronroadStyle.phoneBevelDark
+                : IronroadStyle.phoneBevelLight
             let dark = inset
-                ? FitnessXPStyle.phoneBevelLight.opacity(0.65)
-                : FitnessXPStyle.phoneBevelDark
+                ? IronroadStyle.phoneBevelLight.opacity(0.65)
+                : IronroadStyle.phoneBevelDark
             let width = proxy.size.width
             let height = proxy.size.height
 

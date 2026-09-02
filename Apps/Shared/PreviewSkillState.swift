@@ -1,4 +1,4 @@
-import FitnessXPCore
+import IronroadCore
 
 struct SkillSnapshot: Identifiable, Sendable {
     let skill: Skill

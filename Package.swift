@@ -2,10 +2,10 @@
 import PackageDescription
 
 let package = Package(
-    name: "FitnessXP",
+    name: "Ironroad",
     platforms: [.macOS(.v14)],
     products: [
-        .library(name: "FitnessXPCore", targets: ["FitnessXPCore"]),
+        .library(name: "IronroadCore", targets: ["IronroadCore"]),
         .library(name: "HevyKit", targets: ["HevyKit"])
     ],
     dependencies: [
@@ -18,15 +18,15 @@ let package = Package(
     targets: [
         // Shared between server and app. No dependencies, deliberately — this
         // is the maths that must never diverge between the two.
-        .target(name: "FitnessXPCore"),
+        .target(name: "IronroadCore"),
 
         // Small dependency-free policies used by the Apple app's serialized
         // Energy refresh loop. The Xcode targets compile the same shared source
         // directly; this target exists so orchestration regressions run under
         // SwiftPM without requiring HealthKit or a simulator.
         .target(
-            name: "FitnessXPAppOrchestration",
-            dependencies: ["FitnessXPCore"],
+            name: "IronroadAppOrchestration",
+            dependencies: ["IronroadCore"],
             path: "Apps/Shared/Orchestration"
         ),
 
@@ -35,15 +35,15 @@ let package = Package(
         .target(
             name: "HevyKit",
             dependencies: [
-                "FitnessXPCore",
+                "IronroadCore",
                 .product(name: "AsyncHTTPClient", package: "async-http-client")
             ]
         ),
         // Server only. Webhook ingest.
         .target(
-            name: "FitnessXPServer",
+            name: "IronroadServer",
             dependencies: [
-                "FitnessXPCore",
+                "IronroadCore",
                 "HevyKit",
                 .product(name: "Hummingbird", package: "hummingbird"),
                 .product(name: "Logging", package: "swift-log"),
@@ -54,23 +54,23 @@ let package = Package(
         // Server only. SQLite behind the store protocols, isolated in its own
         // target so changing persistence later touches one place.
         .target(
-            name: "FitnessXPPersistence",
+            name: "IronroadPersistence",
             dependencies: [
-                "FitnessXPCore",
-                "FitnessXPServer",
+                "IronroadCore",
+                "IronroadServer",
                 "HevyKit",
                 .product(name: "GRDB", package: "GRDB.swift")
             ]
         ),
 
         // The deployable artifact. Deliberately thin: everything worth testing
-        // lives in `FitnessXPServer`, so this only reads configuration from the
+        // lives in `IronroadServer`, so this only reads configuration from the
         // environment and starts the service.
         .executableTarget(
-            name: "fitness-xp-server",
+            name: "ironroad-server",
             dependencies: [
-                "FitnessXPServer",
-                "FitnessXPPersistence",
+                "IronroadServer",
+                "IronroadPersistence",
                 "HevyKit",
                 .product(name: "AsyncHTTPClient", package: "async-http-client"),
                 .product(name: "Hummingbird", package: "hummingbird"),
@@ -78,23 +78,23 @@ let package = Package(
             ]
         ),
 
-        .testTarget(name: "FitnessXPCoreTests", dependencies: ["FitnessXPCore"]),
+        .testTarget(name: "IronroadCoreTests", dependencies: ["IronroadCore"]),
         .testTarget(
-            name: "FitnessXPAppOrchestrationTests",
-            dependencies: ["FitnessXPAppOrchestration", "FitnessXPCore"]
+            name: "IronroadAppOrchestrationTests",
+            dependencies: ["IronroadAppOrchestration", "IronroadCore"]
         ),
         .testTarget(name: "HevyKitTests", dependencies: ["HevyKit"]),
         .testTarget(
-            name: "FitnessXPPersistenceTests",
+            name: "IronroadPersistenceTests",
             dependencies: [
-                "FitnessXPPersistence",
+                "IronroadPersistence",
                 .product(name: "GRDB", package: "GRDB.swift")
             ]
         ),
         .testTarget(
-            name: "FitnessXPServerTests",
+            name: "IronroadServerTests",
             dependencies: [
-                "FitnessXPServer",
+                "IronroadServer",
                 .product(name: "HummingbirdTesting", package: "hummingbird")
             ]
         )

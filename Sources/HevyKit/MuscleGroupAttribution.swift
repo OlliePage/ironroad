@@ -1,4 +1,4 @@
-import FitnessXPCore
+import IronroadCore
 import Foundation
 
 /// Maps Hevy's twenty muscle groups onto the app's skills, and turns an

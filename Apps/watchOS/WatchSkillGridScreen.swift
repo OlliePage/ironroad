@@ -1,4 +1,4 @@
-import FitnessXPCore
+import IronroadCore
 import SwiftUI
 
 struct WatchHomeScreen: View {
@@ -24,9 +24,9 @@ struct WatchHomeScreen: View {
 
                 launcherCanvas(geometry: geometry)
 
-                Text("FITSCAPE")
-                    .font(FitnessXPStyle.gameFont(size: geometry.titleSize))
-                    .foregroundStyle(FitnessXPStyle.levelUp)
+                Text("IRONROAD")
+                    .font(IronroadStyle.gameFont(size: geometry.titleSize))
+                    .foregroundStyle(IronroadStyle.levelUp)
                     .shadow(color: .black, radius: 0, x: 1, y: 1)
                     .position(x: geometry.titleX, y: geometry.headerY)
                     .allowsHitTesting(false)
@@ -44,7 +44,7 @@ struct WatchHomeScreen: View {
             }
         }
         .ignoresSafeArea()
-        .containerBackground(FitnessXPStyle.background.gradient, for: .navigation)
+        .containerBackground(IronroadStyle.background.gradient, for: .navigation)
         .toolbar(.hidden, for: .navigationBar)
         .task(id: settings.configurationVersion) { await refresh() }
         .onChange(of: scenePhase) { _, phase in
@@ -150,13 +150,13 @@ struct WatchHomeScreen: View {
             Text("HOME • LEVEL")
                 .font(.system(size: geometry.eyebrowSize, weight: .heavy))
                 .tracking(0.35)
-                .foregroundStyle(FitnessXPStyle.header)
+                .foregroundStyle(IronroadStyle.header)
                 .lineLimit(1)
                 .minimumScaleFactor(0.75)
 
             Text(displayedTotalLevel)
-                .font(FitnessXPStyle.gameFont(size: geometry.levelSize))
-                .foregroundStyle(FitnessXPStyle.levelUp)
+                .font(IronroadStyle.gameFont(size: geometry.levelSize))
+                .foregroundStyle(IronroadStyle.levelUp)
                 .minimumScaleFactor(0.55)
                 .lineLimit(1)
                 .contentTransition(.numericText())
@@ -303,10 +303,10 @@ struct WatchHomeScreen: View {
                     )
 
                 Text(destination.compactLabel)
-                    .font(FitnessXPStyle.gameFont(size: geometry.destinationLabelSize))
+                    .font(IronroadStyle.gameFont(size: geometry.destinationLabelSize))
                     .fontWeight(.bold)
                     .tracking(0.08)
-                    .foregroundStyle(FitnessXPStyle.figure)
+                    .foregroundStyle(IronroadStyle.figure)
                     .shadow(color: .black, radius: 0, x: 1, y: 1)
                     .multilineTextAlignment(.center)
                     .lineLimit(1)
@@ -470,8 +470,8 @@ private struct WatchLauncherLevelProgress: View {
                     .fill(
                         LinearGradient(
                             colors: [
-                                FitnessXPStyle.levelUp,
-                                FitnessXPStyle.figure
+                                IronroadStyle.levelUp,
+                                IronroadStyle.figure
                             ],
                             startPoint: .leading,
                             endPoint: .trailing
@@ -540,18 +540,18 @@ private struct WatchLauncherBadge: View {
             switch value {
             case .count(let count, _):
                 Text(count > 99 ? "99+" : String(count))
-                    .font(FitnessXPStyle.gameFont(size: count > 99 ? 7 : 10))
-                    .foregroundStyle(FitnessXPStyle.figure)
+                    .font(IronroadStyle.gameFont(size: count > 99 ? 7 : 10))
+                    .foregroundStyle(IronroadStyle.figure)
                     .lineLimit(1)
                     .minimumScaleFactor(0.65)
             case .locked:
                 Image(systemName: "lock.fill")
                     .font(.system(size: 8, weight: .black))
-                    .foregroundStyle(FitnessXPStyle.header)
+                    .foregroundStyle(IronroadStyle.header)
             case .pending:
                 Image(systemName: "hourglass")
                     .font(.system(size: 8, weight: .black))
-                    .foregroundStyle(FitnessXPStyle.header)
+                    .foregroundStyle(IronroadStyle.header)
             case .status(let colour, _):
                 Circle()
                     .fill(colour)
@@ -607,10 +607,10 @@ private enum WatchConnectionStatus {
 
     var colour: Color {
         switch self {
-        case .live: FitnessXPStyle.progress
-        case .syncing, .stale: FitnessXPStyle.levelUp
-        case .partial: FitnessXPStyle.lagging
-        case .offline: FitnessXPStyle.decay
+        case .live: IronroadStyle.progress
+        case .syncing, .stale: IronroadStyle.levelUp
+        case .partial: IronroadStyle.lagging
+        case .offline: IronroadStyle.decay
         }
     }
 }
@@ -790,7 +790,7 @@ private struct WatchLauncherBackdrop: View {
             RadialGradient(
                 colors: [
                     WatchOSRSStyle.backdropGlow,
-                    FitnessXPStyle.background,
+                    IronroadStyle.background,
                     .black
                 ],
                 center: UnitPoint(x: 0.5, y: 0.46),
@@ -933,7 +933,7 @@ private struct WatchLauncherMetric: View {
     init(
         assetName: String,
         value: String,
-        valueColour: Color = FitnessXPStyle.cream,
+        valueColour: Color = IronroadStyle.cream,
         accessibilityLabel: String
     ) {
         self.assetName = assetName
@@ -946,7 +946,7 @@ private struct WatchLauncherMetric: View {
     init(
         pixelRows: [String],
         value: String,
-        valueColour: Color = FitnessXPStyle.cream,
+        valueColour: Color = IronroadStyle.cream,
         accessibilityLabel: String
     ) {
         assetName = nil
@@ -972,7 +972,7 @@ private struct WatchLauncherMetric: View {
             }
 
             Text(value)
-                .font(FitnessXPStyle.gameFont(size: 12))
+                .font(IronroadStyle.gameFont(size: 12))
                 .foregroundStyle(valueColour)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
@@ -990,7 +990,7 @@ private struct WatchProgressHomeScreen: View {
 
     var body: some View {
         ZStack {
-            FitnessXPStyle.background.ignoresSafeArea()
+            IronroadStyle.background.ignoresSafeArea()
 
             ScrollView {
                 VStack(spacing: 7) {
@@ -1011,7 +1011,7 @@ private struct WatchProgressHomeScreen: View {
         }
         .navigationTitle("Home")
         .toolbar(.visible, for: .navigationBar)
-        .containerBackground(FitnessXPStyle.background.gradient, for: .navigation)
+        .containerBackground(IronroadStyle.background.gradient, for: .navigation)
     }
 
     @ViewBuilder
@@ -1045,7 +1045,7 @@ private struct WatchProgressHomeScreen: View {
         } else {
             WatchLogMessagePanel(
                 title: settings.configuration == nil
-                    ? "CONNECT FITNESS XP" : "SKILLS UNAVAILABLE",
+                    ? "CONNECT IRONROAD" : "SKILLS UNAVAILABLE",
                 message: viewModel.errorMessage ?? "Skill data is unavailable.",
                 iconRows: WatchPixelArt.lock,
                 seed: 1_364
@@ -1083,7 +1083,7 @@ private struct WatchProgressHomeScreen: View {
                 )
                 .font(.system(size: 7, weight: .heavy))
                 .tracking(0.45)
-                .foregroundStyle(FitnessXPStyle.subdued)
+                .foregroundStyle(IronroadStyle.subdued)
             }
 
             if let errorMessage = workoutStore.errorMessage {
@@ -1095,7 +1095,7 @@ private struct WatchProgressHomeScreen: View {
         } else if let errorMessage = workoutStore.errorMessage {
             WatchLogMessagePanel(
                 title: settings.configuration == nil
-                    ? "CONNECT FITNESS XP" : "LOG UNAVAILABLE",
+                    ? "CONNECT IRONROAD" : "LOG UNAVAILABLE",
                 message: errorMessage,
                 iconRows: WatchPixelArt.lock,
                 seed: 1_366
@@ -1222,7 +1222,7 @@ private struct WatchHomeHeadlinePanel: View {
                 Text("YOUR PROGRESS")
                     .font(.system(size: 7, weight: .heavy))
                     .tracking(0.8)
-                    .foregroundStyle(FitnessXPStyle.header)
+                    .foregroundStyle(IronroadStyle.header)
 
                 Spacer(minLength: 2)
 
@@ -1232,7 +1232,7 @@ private struct WatchHomeHeadlinePanel: View {
                         .frame(width: 6, height: 6)
                     Text(connectionLabel)
                         .font(.system(size: 7, weight: .heavy, design: .monospaced))
-                        .foregroundStyle(FitnessXPStyle.cream)
+                        .foregroundStyle(IronroadStyle.cream)
                 }
             }
 
@@ -1271,12 +1271,12 @@ private struct WatchHomeHeadlineValue: View {
             Text(label)
                 .font(.system(size: 6, weight: .heavy))
                 .tracking(0.45)
-                .foregroundStyle(FitnessXPStyle.header)
+                .foregroundStyle(IronroadStyle.header)
                 .lineLimit(1)
                 .minimumScaleFactor(0.65)
             Text(value, format: .number.grouping(.never))
-                .font(FitnessXPStyle.gameFont(size: 25))
-                .foregroundStyle(FitnessXPStyle.figure)
+                .font(IronroadStyle.gameFont(size: 25))
+                .foregroundStyle(IronroadStyle.figure)
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
                 .contentTransition(.numericText())
@@ -1293,15 +1293,15 @@ private struct WatchHomeSectionHeading: View {
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 4) {
             Text(title)
-                .font(FitnessXPStyle.gameFont(size: 12))
-                .foregroundStyle(FitnessXPStyle.cream)
+                .font(IronroadStyle.gameFont(size: 12))
+                .foregroundStyle(IronroadStyle.cream)
                 .lineLimit(1)
                 .minimumScaleFactor(0.75)
             Spacer(minLength: 2)
             Text(detail)
                 .font(.system(size: 6, weight: .heavy))
                 .tracking(0.45)
-                .foregroundStyle(FitnessXPStyle.subdued)
+                .foregroundStyle(IronroadStyle.subdued)
         }
         .padding(.horizontal, 2)
     }
@@ -1316,10 +1316,10 @@ private struct WatchHomeErrorNotice: View {
             Text("\(source) NOT CURRENT")
                 .font(.system(size: 7, weight: .heavy))
                 .tracking(0.45)
-                .foregroundStyle(FitnessXPStyle.lagging)
+                .foregroundStyle(IronroadStyle.lagging)
             Text(message)
                 .font(.system(size: 8, weight: .medium))
-                .foregroundStyle(FitnessXPStyle.muted)
+                .foregroundStyle(IronroadStyle.muted)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .padding(7)
@@ -1344,8 +1344,8 @@ private struct WatchHomeSkillProgressRow: View {
 
             VStack(alignment: .leading, spacing: 1) {
                 Text(item.snapshot.skill.displayName.uppercased())
-                    .font(FitnessXPStyle.gameFont(size: 12))
-                    .foregroundStyle(FitnessXPStyle.figure)
+                    .font(IronroadStyle.gameFont(size: 12))
+                    .foregroundStyle(IronroadStyle.figure)
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
 
@@ -1353,7 +1353,7 @@ private struct WatchHomeSkillProgressRow: View {
                     .font(.system(size: 7, weight: .heavy))
                     .foregroundStyle(
                         item.recentXP == nil
-                            ? FitnessXPStyle.muted : FitnessXPStyle.progress
+                            ? IronroadStyle.muted : IronroadStyle.progress
                     )
                     .lineLimit(1)
 
@@ -1361,7 +1361,7 @@ private struct WatchHomeSkillProgressRow: View {
                     ZStack(alignment: .leading) {
                         Rectangle().fill(.black.opacity(0.48))
                         Rectangle()
-                            .fill(FitnessXPStyle.progress)
+                            .fill(IronroadStyle.progress)
                             .frame(width: proxy.size.width * item.snapshot.progress)
                     }
                 }
@@ -1374,17 +1374,17 @@ private struct WatchHomeSkillProgressRow: View {
                 Text("LVL")
                     .font(.system(size: 6, weight: .heavy))
                     .tracking(0.35)
-                    .foregroundStyle(FitnessXPStyle.header)
+                    .foregroundStyle(IronroadStyle.header)
                 Text(item.snapshot.level, format: .number.grouping(.never))
-                    .font(FitnessXPStyle.gameFont(size: 21))
-                    .foregroundStyle(FitnessXPStyle.cream)
+                    .font(IronroadStyle.gameFont(size: 21))
+                    .foregroundStyle(IronroadStyle.cream)
             }
         }
         .padding(.horizontal, 7)
         .padding(.vertical, 5)
         .frame(maxWidth: .infinity, minHeight: 49, alignment: .leading)
         .skillTileSurface(
-            colour: FitnessXPStyle.skillStone,
+            colour: IronroadStyle.skillStone,
             seed: item.snapshot.skill.designSeed &+ 1_350,
             cornerCut: 5
         )
@@ -1420,7 +1420,7 @@ struct WatchSkillGridScreen: View {
 
     var body: some View {
         ZStack {
-            FitnessXPStyle.background.ignoresSafeArea()
+            IronroadStyle.background.ignoresSafeArea()
 
             ScrollView {
                 VStack(spacing: 6) {
@@ -1443,7 +1443,7 @@ struct WatchSkillGridScreen: View {
                         }
                     }
                     .padding(4)
-                    .background(FitnessXPStyle.skillCanvas)
+                    .background(IronroadStyle.skillCanvas)
 
                     statusLine
                 }
@@ -1454,7 +1454,7 @@ struct WatchSkillGridScreen: View {
         }
         .preferredColorScheme(.dark)
         .navigationTitle("Skills")
-        .containerBackground(FitnessXPStyle.background.gradient, for: .navigation)
+        .containerBackground(IronroadStyle.background.gradient, for: .navigation)
         .task(id: configurationVersion) { await viewModel.refresh() }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active {
@@ -1470,10 +1470,10 @@ struct WatchSkillGridScreen: View {
                 Text("TOTAL LEVEL")
                     .font(.system(size: 7, weight: .bold))
                     .tracking(0.6)
-                    .foregroundStyle(FitnessXPStyle.header)
+                    .foregroundStyle(IronroadStyle.header)
                 Text(viewModel.totalLevel, format: .number.grouping(.never))
-                    .font(FitnessXPStyle.gameFont(size: 28))
-                    .foregroundStyle(FitnessXPStyle.cream)
+                    .font(IronroadStyle.gameFont(size: 28))
+                    .foregroundStyle(IronroadStyle.cream)
                     .shadow(color: .black, radius: 0, x: 1, y: 1)
             }
 
@@ -1483,10 +1483,10 @@ struct WatchSkillGridScreen: View {
                 Text("FITNESS")
                     .font(.system(size: 7, weight: .bold))
                     .tracking(0.5)
-                    .foregroundStyle(FitnessXPStyle.header)
+                    .foregroundStyle(IronroadStyle.header)
                 Text(viewModel.fitnessLevel, format: .number)
-                    .font(FitnessXPStyle.gameFont(size: 22))
-                    .foregroundStyle(FitnessXPStyle.figure)
+                    .font(IronroadStyle.gameFont(size: 22))
+                    .foregroundStyle(IronroadStyle.figure)
                     .shadow(color: .black, radius: 0, x: 1, y: 1)
             }
         }
@@ -1516,8 +1516,8 @@ struct WatchSkillGridScreen: View {
                 Text("NOT CONNECTED")
             }
         }
-        .font(FitnessXPStyle.gameFont(size: 11))
-        .foregroundStyle(FitnessXPStyle.subdued)
+        .font(IronroadStyle.gameFont(size: 11))
+        .foregroundStyle(IronroadStyle.subdued)
         .multilineTextAlignment(.center)
         .padding(.vertical, 3)
     }
@@ -1528,7 +1528,7 @@ private struct WatchSkillDetailScreen: View {
 
     var body: some View {
         ZStack {
-            FitnessXPStyle.background.ignoresSafeArea()
+            IronroadStyle.background.ignoresSafeArea()
 
             ScrollView {
                 VStack(spacing: 6) {
@@ -1542,7 +1542,7 @@ private struct WatchSkillDetailScreen: View {
             .scrollIndicators(.hidden)
         }
         .navigationTitle(snapshot.skill.displayName)
-        .containerBackground(FitnessXPStyle.background.gradient, for: .navigation)
+        .containerBackground(IronroadStyle.background.gradient, for: .navigation)
         .accessibilityIdentifier(
             "watch.skill.\(snapshot.skill.rawValue).detail"
         )
@@ -1555,8 +1555,8 @@ private struct WatchSkillDetailScreen: View {
 
             VStack(alignment: .leading, spacing: 0) {
                 Text(snapshot.skill.displayName.uppercased())
-                    .font(FitnessXPStyle.gameFont(size: 15))
-                    .foregroundStyle(FitnessXPStyle.figure)
+                    .font(IronroadStyle.gameFont(size: 15))
+                    .foregroundStyle(IronroadStyle.figure)
                     .shadow(color: .black, radius: 0, x: 1, y: 1)
                     .lineLimit(1)
                     .minimumScaleFactor(0.65)
@@ -1564,16 +1564,16 @@ private struct WatchSkillDetailScreen: View {
                 Text(snapshot.isAtMaximumLevel ? "MASTERED" : "LEVEL")
                     .font(.system(size: 7, weight: .heavy))
                     .tracking(0.5)
-                    .foregroundStyle(FitnessXPStyle.header)
+                    .foregroundStyle(IronroadStyle.header)
 
                 HStack(alignment: .firstTextBaseline, spacing: 2) {
                     Text(snapshot.level, format: .number.grouping(.never))
                     Text("/")
-                        .foregroundStyle(FitnessXPStyle.muted)
+                        .foregroundStyle(IronroadStyle.muted)
                     Text(LevelCurve.maximumLevel, format: .number.grouping(.never))
                 }
-                .font(FitnessXPStyle.gameFont(size: 24))
-                .foregroundStyle(FitnessXPStyle.figure)
+                .font(IronroadStyle.gameFont(size: 24))
+                .foregroundStyle(IronroadStyle.figure)
                 .shadow(color: .black, radius: 0, x: 1, y: 1)
             }
 
@@ -1582,7 +1582,7 @@ private struct WatchSkillDetailScreen: View {
         .padding(7)
         .frame(maxWidth: .infinity, alignment: .leading)
         .skillTileSurface(
-            colour: FitnessXPStyle.skillStone,
+            colour: IronroadStyle.skillStone,
             seed: snapshot.skill.designSeed &+ 2_500,
             cornerCut: 6
         )
@@ -1599,18 +1599,18 @@ private struct WatchSkillDetailScreen: View {
         VStack(alignment: .leading, spacing: 5) {
             HStack {
                 Text(snapshot.isAtMaximumLevel ? "MAX LEVEL" : "TO LEVEL \(snapshot.level + 1)")
-                    .font(FitnessXPStyle.gameFont(size: 11))
+                    .font(IronroadStyle.gameFont(size: 11))
                     .foregroundStyle(
                         snapshot.isAtMaximumLevel
-                            ? FitnessXPStyle.levelUp
-                            : FitnessXPStyle.cream
+                            ? IronroadStyle.levelUp
+                            : IronroadStyle.cream
                     )
 
                 Spacer(minLength: 3)
 
                 Text(progressText)
                     .font(.system(size: 8, weight: .bold, design: .monospaced))
-                    .foregroundStyle(FitnessXPStyle.muted)
+                    .foregroundStyle(IronroadStyle.muted)
             }
 
             GeometryReader { proxy in
@@ -1619,8 +1619,8 @@ private struct WatchSkillDetailScreen: View {
                     Rectangle()
                         .fill(
                             snapshot.isAtMaximumLevel
-                                ? FitnessXPStyle.levelUp
-                                : FitnessXPStyle.progress
+                                ? IronroadStyle.levelUp
+                                : IronroadStyle.progress
                         )
                         .frame(width: proxy.size.width * clampedProgress)
                 }
@@ -1630,26 +1630,26 @@ private struct WatchSkillDetailScreen: View {
             WatchSkillValueRow(
                 label: "TOTAL XP",
                 value: WatchSkillXPFormat.text(snapshot.totalXP),
-                colour: FitnessXPStyle.figure
+                colour: IronroadStyle.figure
             )
 
             if snapshot.isAtMaximumLevel {
                 Text("XP STILL ACCUMULATES")
                     .font(.system(size: 7, weight: .heavy))
                     .tracking(0.35)
-                    .foregroundStyle(FitnessXPStyle.muted)
+                    .foregroundStyle(IronroadStyle.muted)
             } else {
                 WatchSkillValueRow(
                     label: "NEXT LEVEL",
                     value: WatchSkillXPFormat.text(nextLevelXP),
-                    colour: FitnessXPStyle.cream
+                    colour: IronroadStyle.cream
                 )
                 WatchSkillValueRow(
                     label: "REMAINING",
                     value: snapshot.xpToNextLevel.map {
                         WatchSkillXPFormat.text($0)
                     } ?? "—",
-                    colour: FitnessXPStyle.progress
+                    colour: IronroadStyle.progress
                 )
             }
         }
@@ -1671,18 +1671,18 @@ private struct WatchSkillDetailScreen: View {
     private var ledgerPanel: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text("XP LEDGER")
-                .font(FitnessXPStyle.gameFont(size: 12))
-                .foregroundStyle(FitnessXPStyle.cream)
+                .font(IronroadStyle.gameFont(size: 12))
+                .foregroundStyle(IronroadStyle.cream)
 
             WatchSkillValueRow(
                 label: "EARNED",
                 value: WatchSkillXPFormat.text(snapshot.earnedXP),
-                colour: FitnessXPStyle.progress
+                colour: IronroadStyle.progress
             )
             WatchSkillValueRow(
                 label: "GRANTED",
                 value: WatchSkillXPFormat.text(snapshot.grantedXP),
-                colour: FitnessXPStyle.levelUp
+                colour: IronroadStyle.levelUp
             )
         }
         .padding(7)
@@ -1738,12 +1738,12 @@ private struct WatchSkillValueRow: View {
             Text(label)
                 .font(.system(size: 7, weight: .heavy))
                 .tracking(0.35)
-                .foregroundStyle(FitnessXPStyle.header)
+                .foregroundStyle(IronroadStyle.header)
 
             Spacer(minLength: 3)
 
             Text(value)
-                .font(FitnessXPStyle.gameFont(size: 12))
+                .font(IronroadStyle.gameFont(size: 12))
                 .foregroundStyle(colour)
                 .lineLimit(1)
                 .minimumScaleFactor(0.65)
@@ -1772,12 +1772,12 @@ private struct WatchSkillTile: View {
     let snapshot: SkillSnapshot
 
     private var tileColour: Color {
-        return FitnessXPStyle.skillStone
+        return IronroadStyle.skillStone
     }
 
     private var progressColour: Color {
-        if snapshot.isDecaying { return FitnessXPStyle.decay }
-        return FitnessXPStyle.progress
+        if snapshot.isDecaying { return IronroadStyle.decay }
+        return IronroadStyle.progress
     }
 
     var body: some View {
@@ -1796,9 +1796,9 @@ private struct WatchSkillTile: View {
 
             HStack(spacing: 2) {
                 Text(snapshot.skill.displayName.uppercased())
-                    .font(FitnessXPStyle.gameFont(size: 8))
+                    .font(IronroadStyle.gameFont(size: 8))
                     .tracking(0.05)
-                    .foregroundStyle(FitnessXPStyle.figure)
+                    .foregroundStyle(IronroadStyle.figure)
                     .shadow(color: .black, radius: 0, x: 1, y: 1)
                     .lineLimit(1)
                     .minimumScaleFactor(0.52)
@@ -1807,8 +1807,8 @@ private struct WatchSkillTile: View {
 
                 if let days = snapshot.decayDaysRemaining {
                     Text("v\(days)d")
-                        .font(FitnessXPStyle.gameFont(size: 9))
-                        .foregroundStyle(FitnessXPStyle.decayText)
+                        .font(IronroadStyle.gameFont(size: 9))
+                        .foregroundStyle(IronroadStyle.decayText)
                         .shadow(color: .black, radius: 0, x: 1, y: 1)
                 }
             }
@@ -1886,8 +1886,8 @@ private struct WatchInventoryScreen: View {
             }
 
             Text("NO REWARDS YET")
-                .font(FitnessXPStyle.gameFont(size: 13))
-                .foregroundStyle(FitnessXPStyle.subdued)
+                .font(IronroadStyle.gameFont(size: 13))
+                .foregroundStyle(IronroadStyle.subdued)
                 .multilineTextAlignment(.center)
         }
         .navigationTitle("Inventory")
@@ -1958,8 +1958,8 @@ private struct WatchEquipmentScreen: View {
                 Spacer(minLength: 4)
                 Text("FITNESS \(viewModel.fitnessLevel)")
             }
-            .font(FitnessXPStyle.gameFont(size: 10))
-            .foregroundStyle(FitnessXPStyle.header)
+            .font(IronroadStyle.gameFont(size: 10))
+            .foregroundStyle(IronroadStyle.header)
             .padding(.horizontal, 3)
             .accessibilityElement(children: .combine)
         }
@@ -1986,12 +1986,12 @@ private struct WatchSettingsScreen: View {
 
                 VStack(alignment: .leading, spacing: 0) {
                     Text(connectionLabel)
-                        .font(FitnessXPStyle.gameFont(size: 14))
-                        .foregroundStyle(FitnessXPStyle.cream)
+                        .font(IronroadStyle.gameFont(size: 14))
+                        .foregroundStyle(IronroadStyle.cream)
                     Text("SKILL DATA")
                         .font(.system(size: 7, weight: .heavy))
                         .tracking(0.55)
-                        .foregroundStyle(FitnessXPStyle.header)
+                        .foregroundStyle(IronroadStyle.header)
                 }
 
                 Spacer(minLength: 0)
@@ -2072,8 +2072,8 @@ private struct WatchAdventureLogScreen: View {
 
             if let errorMessage = viewModel.errorMessage {
                 Text(errorMessage.uppercased())
-                    .font(FitnessXPStyle.gameFont(size: 10))
-                    .foregroundStyle(FitnessXPStyle.decayText)
+                    .font(IronroadStyle.gameFont(size: 10))
+                    .foregroundStyle(IronroadStyle.decayText)
                     .multilineTextAlignment(.center)
             }
         }
@@ -2154,22 +2154,22 @@ private struct WatchWorkoutRow: View {
 
             VStack(alignment: .leading, spacing: 1) {
                 Text(workout.title.uppercased())
-                    .font(FitnessXPStyle.gameFont(size: 13))
+                    .font(IronroadStyle.gameFont(size: 13))
                     .fontWeight(.bold)
-                    .foregroundStyle(FitnessXPStyle.figure)
+                    .foregroundStyle(IronroadStyle.figure)
                     .lineLimit(1)
 
                 Text(metadata)
                     .font(.system(size: 7, weight: .bold))
                     .tracking(0.35)
-                    .foregroundStyle(FitnessXPStyle.header)
+                    .foregroundStyle(IronroadStyle.header)
                     .lineLimit(1)
 
                 if !workout.detailsAvailable {
                     Text("SUMMARY ONLY")
                         .font(.system(size: 6, weight: .heavy))
                         .tracking(0.35)
-                        .foregroundStyle(FitnessXPStyle.lagging)
+                        .foregroundStyle(IronroadStyle.lagging)
                 }
             }
 
@@ -2218,7 +2218,7 @@ private struct WatchWorkoutDetailScreen: View {
 
     var body: some View {
         ZStack {
-            FitnessXPStyle.background.ignoresSafeArea()
+            IronroadStyle.background.ignoresSafeArea()
 
             ScrollView {
                 VStack(spacing: 6) {
@@ -2239,7 +2239,7 @@ private struct WatchWorkoutDetailScreen: View {
             .scrollIndicators(.hidden)
         }
         .navigationTitle("Workout")
-        .containerBackground(FitnessXPStyle.background.gradient, for: .navigation)
+        .containerBackground(IronroadStyle.background.gradient, for: .navigation)
         .task(id: settings.configurationVersion) {
             await viewModel.refresh()
         }
@@ -2351,15 +2351,15 @@ private struct WatchExerciseRow: View {
 
             VStack(alignment: .leading, spacing: 1) {
                 Text(exercise.title.uppercased())
-                    .font(FitnessXPStyle.gameFont(size: 12))
+                    .font(IronroadStyle.gameFont(size: 12))
                     .fontWeight(.bold)
-                    .foregroundStyle(FitnessXPStyle.figure)
+                    .foregroundStyle(IronroadStyle.figure)
                     .lineLimit(2)
 
                 Text("\(exercise.sets.count) \(exercise.sets.count == 1 ? "SET" : "SETS")")
                     .font(.system(size: 7, weight: .bold))
                     .tracking(0.4)
-                    .foregroundStyle(FitnessXPStyle.header)
+                    .foregroundStyle(IronroadStyle.header)
             }
 
             Spacer(minLength: 2)
@@ -2383,7 +2383,7 @@ private struct WatchExerciseDetailScreen: View {
 
     var body: some View {
         ZStack {
-            FitnessXPStyle.background.ignoresSafeArea()
+            IronroadStyle.background.ignoresSafeArea()
 
             ScrollView {
                 VStack(spacing: 6) {
@@ -2419,7 +2419,7 @@ private struct WatchExerciseDetailScreen: View {
             .scrollIndicators(.hidden)
         }
         .navigationTitle("Exercise")
-        .containerBackground(FitnessXPStyle.background.gradient, for: .navigation)
+        .containerBackground(IronroadStyle.background.gradient, for: .navigation)
     }
 }
 
@@ -2429,23 +2429,23 @@ private struct WatchSetRow: View {
     var body: some View {
         HStack(spacing: 7) {
             Text(set.index + 1, format: .number)
-                .font(FitnessXPStyle.gameFont(size: 22))
-                .foregroundStyle(set.isScored ? FitnessXPStyle.figure : FitnessXPStyle.subdued)
+                .font(IronroadStyle.gameFont(size: 22))
+                .foregroundStyle(set.isScored ? IronroadStyle.figure : IronroadStyle.subdued)
                 .frame(width: 25, height: 25)
-                .background(FitnessXPStyle.inset)
+                .background(IronroadStyle.inset)
                 .overlay { Rectangle().stroke(.black, lineWidth: 1) }
 
             VStack(alignment: .leading, spacing: 1) {
                 Text(WatchSetFormat.primaryMetric(set))
-                    .font(FitnessXPStyle.gameFont(size: 12))
+                    .font(IronroadStyle.gameFont(size: 12))
                     .fontWeight(.bold)
-                    .foregroundStyle(FitnessXPStyle.cream)
+                    .foregroundStyle(IronroadStyle.cream)
                     .lineLimit(1)
 
                 Text(set.type.uppercased())
                     .font(.system(size: 7, weight: .bold))
                     .tracking(0.35)
-                    .foregroundStyle(FitnessXPStyle.header)
+                    .foregroundStyle(IronroadStyle.header)
             }
 
             Spacer(minLength: 2)
@@ -2470,7 +2470,7 @@ private struct WatchSetDetailScreen: View {
 
     var body: some View {
         ZStack {
-            FitnessXPStyle.background.ignoresSafeArea()
+            IronroadStyle.background.ignoresSafeArea()
 
             ScrollView {
                 VStack(spacing: 6) {
@@ -2506,7 +2506,7 @@ private struct WatchSetDetailScreen: View {
             .scrollIndicators(.hidden)
         }
         .navigationTitle("Set \(set.index + 1)")
-        .containerBackground(FitnessXPStyle.background.gradient, for: .navigation)
+        .containerBackground(IronroadStyle.background.gradient, for: .navigation)
     }
 }
 
@@ -2567,11 +2567,11 @@ private struct WatchMetricRow: View {
             Text(label)
                 .font(.system(size: 7, weight: .bold))
                 .tracking(0.45)
-                .foregroundStyle(FitnessXPStyle.header)
+                .foregroundStyle(IronroadStyle.header)
             Spacer(minLength: 4)
             Text(value)
-                .font(FitnessXPStyle.gameFont(size: 13))
-                .foregroundStyle(FitnessXPStyle.cream)
+                .font(IronroadStyle.gameFont(size: 13))
+                .foregroundStyle(IronroadStyle.cream)
         }
     }
 }
@@ -2593,15 +2593,15 @@ private struct WatchLogHero: View {
                 Text(eyebrow)
                     .font(.system(size: 7, weight: .heavy))
                     .tracking(0.55)
-                    .foregroundStyle(FitnessXPStyle.header)
+                    .foregroundStyle(IronroadStyle.header)
                 Text(title.uppercased())
-                    .font(FitnessXPStyle.gameFont(size: 14))
+                    .font(IronroadStyle.gameFont(size: 14))
                     .fontWeight(.bold)
-                    .foregroundStyle(FitnessXPStyle.figure)
+                    .foregroundStyle(IronroadStyle.figure)
                     .lineLimit(2)
                 Text(metadata)
                     .font(.system(size: 7, weight: .bold))
-                    .foregroundStyle(FitnessXPStyle.muted)
+                    .foregroundStyle(IronroadStyle.muted)
                     .lineLimit(1)
             }
 
@@ -2629,14 +2629,14 @@ private struct WatchXPBadge: View {
     var body: some View {
         VStack(alignment: .trailing, spacing: -2) {
             Text(isScored ? "+\(WatchXPFormat.text(xp))" : "-")
-                .font(FitnessXPStyle.gameFont(size: prominent ? 19 : 15))
-                .foregroundStyle(isScored ? FitnessXPStyle.figure : FitnessXPStyle.subdued)
+                .font(IronroadStyle.gameFont(size: prominent ? 19 : 15))
+                .foregroundStyle(isScored ? IronroadStyle.figure : IronroadStyle.subdued)
                 .lineLimit(1)
                 .minimumScaleFactor(0.65)
             Text("XP")
                 .font(.system(size: 6, weight: .heavy))
                 .tracking(0.45)
-                .foregroundStyle(FitnessXPStyle.header)
+                .foregroundStyle(IronroadStyle.header)
         }
         .accessibilityElement(children: .combine)
         .accessibilityLabel(isScored ? "\(WatchXPFormat.text(xp)) XP gained" : "Not scored")
@@ -2653,14 +2653,14 @@ private struct WatchAttributionPanel: View {
                 Text("XP GAINED")
                     .font(.system(size: 7, weight: .heavy))
                     .tracking(0.55)
-                    .foregroundStyle(FitnessXPStyle.header)
+                    .foregroundStyle(IronroadStyle.header)
                 Spacer()
             }
 
             if attributions.isEmpty {
                 Text("NO SKILL XP")
-                    .font(FitnessXPStyle.gameFont(size: 11))
-                    .foregroundStyle(FitnessXPStyle.subdued)
+                    .font(IronroadStyle.gameFont(size: 11))
+                    .foregroundStyle(IronroadStyle.subdued)
                     .frame(maxWidth: .infinity)
             } else {
                 ForEach(attributions) { attribution in
@@ -2676,14 +2676,14 @@ private struct WatchAttributionPanel: View {
                         Text(attribution.displayName.uppercased())
                             .font(.system(size: 7, weight: .bold))
                             .tracking(0.35)
-                            .foregroundStyle(FitnessXPStyle.cream)
+                            .foregroundStyle(IronroadStyle.cream)
                             .lineLimit(1)
 
                         Spacer(minLength: 2)
 
                         Text("+\(WatchXPFormat.text(attribution.xp))")
-                            .font(FitnessXPStyle.gameFont(size: 13))
-                            .foregroundStyle(FitnessXPStyle.figure)
+                            .font(IronroadStyle.gameFont(size: 13))
+                            .foregroundStyle(IronroadStyle.figure)
                     }
                 }
             }
@@ -2704,10 +2704,10 @@ private struct WatchLoadingPanel: View {
     var body: some View {
         VStack(spacing: 7) {
             ProgressView()
-                .tint(FitnessXPStyle.figure)
+                .tint(IronroadStyle.figure)
             Text(label)
-                .font(FitnessXPStyle.gameFont(size: 11))
-                .foregroundStyle(FitnessXPStyle.subdued)
+                .font(IronroadStyle.gameFont(size: 11))
+                .foregroundStyle(IronroadStyle.subdued)
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 15)
@@ -2726,12 +2726,12 @@ private struct WatchLogMessagePanel: View {
             PixelIcon(rows: iconRows)
                 .frame(width: 30, height: 30)
             Text(title)
-                .font(FitnessXPStyle.gameFont(size: 13))
+                .font(IronroadStyle.gameFont(size: 13))
                 .fontWeight(.bold)
-                .foregroundStyle(FitnessXPStyle.figure)
+                .foregroundStyle(IronroadStyle.figure)
             Text(message)
-                .font(FitnessXPStyle.gameFont(size: 11))
-                .foregroundStyle(FitnessXPStyle.muted)
+                .font(IronroadStyle.gameFont(size: 11))
+                .foregroundStyle(IronroadStyle.muted)
                 .multilineTextAlignment(.center)
         }
         .padding(8)
@@ -2832,7 +2832,7 @@ private struct WatchDestinationScaffold<Content: View>: View {
 
     var body: some View {
         ZStack {
-            FitnessXPStyle.background.ignoresSafeArea()
+            IronroadStyle.background.ignoresSafeArea()
 
             ScrollView {
                 VStack(spacing: 7) {
@@ -2842,13 +2842,13 @@ private struct WatchDestinationScaffold<Content: View>: View {
 
                         VStack(alignment: .leading, spacing: -1) {
                             Text(title)
-                                .font(FitnessXPStyle.gameFont(size: 13))
+                                .font(IronroadStyle.gameFont(size: 13))
                                 .fontWeight(.bold)
                                 .tracking(0.65)
-                                .foregroundStyle(FitnessXPStyle.figure)
+                                .foregroundStyle(IronroadStyle.figure)
                             Text(subtitle)
-                                .font(FitnessXPStyle.gameFont(size: 11))
-                                .foregroundStyle(FitnessXPStyle.header)
+                                .font(IronroadStyle.gameFont(size: 11))
+                                .foregroundStyle(IronroadStyle.header)
                         }
 
                         Spacer(minLength: 0)
@@ -2869,7 +2869,7 @@ private struct WatchDestinationScaffold<Content: View>: View {
             }
             .scrollIndicators(.hidden)
         }
-        .containerBackground(FitnessXPStyle.background.gradient, for: .navigation)
+        .containerBackground(IronroadStyle.background.gradient, for: .navigation)
     }
 }
 
@@ -2885,13 +2885,13 @@ private struct WatchLockedCard: View {
 
             VStack(alignment: .leading, spacing: 0) {
                 Text(title)
-                    .font(FitnessXPStyle.gameFont(size: 12))
+                    .font(IronroadStyle.gameFont(size: 12))
                     .fontWeight(.bold)
                     .tracking(0.45)
-                    .foregroundStyle(FitnessXPStyle.figure)
+                    .foregroundStyle(IronroadStyle.figure)
                 Text(message)
-                    .font(FitnessXPStyle.gameFont(size: 11))
-                    .foregroundStyle(FitnessXPStyle.subdued)
+                    .font(IronroadStyle.gameFont(size: 11))
+                    .foregroundStyle(IronroadStyle.subdued)
                     .lineLimit(2)
             }
 

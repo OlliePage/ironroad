@@ -1,4 +1,4 @@
-import FitnessXPCore
+import IronroadCore
 import SwiftUI
 
 /// Server-backed worn equipment. Empty sockets remain honest; the weapon slot
@@ -73,7 +73,7 @@ struct PhoneEquipmentScreen: View {
                     if let errorMessage = viewModel.errorMessage {
                         Text(errorMessage)
                             .font(.system(size: 11, weight: .semibold))
-                            .foregroundStyle(FitnessXPStyle.decayText)
+                            .foregroundStyle(IronroadStyle.decayText)
                             .multilineTextAlignment(.center)
                             .padding(.horizontal, 18)
                             .padding(.top, 10)
@@ -119,7 +119,7 @@ struct PhoneInventoryScreen: View {
 
     var body: some View {
         ZStack {
-            FitnessXPStyle.background.ignoresSafeArea()
+            IronroadStyle.background.ignoresSafeArea()
 
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
@@ -136,8 +136,8 @@ struct PhoneInventoryScreen: View {
                     }
                     .padding(9)
                     .stoneSurface(
-                        FitnessXPStyle.phoneFrame,
-                        border: FitnessXPStyle.phoneBevelDark,
+                        IronroadStyle.phoneFrame,
+                        border: IronroadStyle.phoneBevelDark,
                         cornerRadius: 6,
                         seed: 5_100,
                         shadow: true
@@ -156,7 +156,7 @@ struct PhoneInventoryScreen: View {
         }
         .navigationTitle("Inventory")
         .navigationBarTitleDisplayMode(.inline)
-        .toolbarBackground(FitnessXPStyle.phoneRail, for: .navigationBar)
+        .toolbarBackground(IronroadStyle.phoneRail, for: .navigationBar)
         .toolbarBackground(.visible, for: .navigationBar)
         .preferredColorScheme(.dark)
         .accessibilityIdentifier("phone.inventory.screen")
@@ -169,21 +169,21 @@ struct PhoneInventoryScreen: View {
 
             VStack(alignment: .leading, spacing: 1) {
                 Text("BACKPACK")
-                    .font(FitnessXPStyle.gameFont(size: 23))
-                    .foregroundStyle(FitnessXPStyle.figure)
+                    .font(IronroadStyle.gameFont(size: 23))
+                    .foregroundStyle(IronroadStyle.figure)
                     .shadow(color: .black, radius: 0, x: 1, y: 1)
                 Text("\(viewModel.state.items.count) OF \(slotCount) SLOTS USED")
                     .font(.system(size: 9, weight: .heavy))
                     .tracking(0.8)
-                    .foregroundStyle(FitnessXPStyle.header)
+                    .foregroundStyle(IronroadStyle.header)
             }
 
             Spacer(minLength: 0)
         }
         .padding(12)
         .stoneSurface(
-            FitnessXPStyle.phoneRail,
-            border: FitnessXPStyle.phoneBronze,
+            IronroadStyle.phoneRail,
+            border: IronroadStyle.phoneBronze,
             cornerRadius: 4,
             seed: 5_110,
             shadow: true
@@ -207,29 +207,29 @@ struct PhoneInventoryScreen: View {
             } else {
                 VStack(spacing: 5) {
                     Text("YOUR BACKPACK IS EMPTY")
-                        .font(FitnessXPStyle.gameFont(size: 17))
-                        .foregroundStyle(FitnessXPStyle.cream)
+                        .font(IronroadStyle.gameFont(size: 17))
+                        .foregroundStyle(IronroadStyle.cream)
                     Text(
                         viewModel.isLoading
                             ? "Checking the server-backed drop ledger…"
                             : "The Ironbound Barbell can drop from scored workouts. Higher base XP improves the roll, up to 25%."
                     )
                     .font(.system(size: 12))
-                    .foregroundStyle(FitnessXPStyle.muted)
+                    .foregroundStyle(IronroadStyle.muted)
                     .multilineTextAlignment(.center)
 
                     if let errorMessage = viewModel.errorMessage {
                         Text(errorMessage)
                             .font(.system(size: 11, weight: .semibold))
-                            .foregroundStyle(FitnessXPStyle.decayText)
+                            .foregroundStyle(IronroadStyle.decayText)
                             .multilineTextAlignment(.center)
                     }
                 }
                 .padding(14)
                 .frame(maxWidth: .infinity)
                 .stoneSurface(
-                    FitnessXPStyle.well,
-                    border: FitnessXPStyle.skillBevelShade,
+                    IronroadStyle.well,
+                    border: IronroadStyle.skillBevelShade,
                     cornerRadius: 4,
                     seed: 5_120
                 )
@@ -271,12 +271,12 @@ struct PhoneAdventurerSummaryCard: View {
                 HStack(alignment: .firstTextBaseline) {
                     VStack(alignment: .leading, spacing: 0) {
                         Text("ADVENTURER")
-                            .font(FitnessXPStyle.gameFont(size: 18))
-                            .foregroundStyle(FitnessXPStyle.cream)
+                            .font(IronroadStyle.gameFont(size: 18))
+                            .foregroundStyle(IronroadStyle.cream)
                         Text("\(skillCount) SKILLS")
                             .font(.system(size: 8, weight: .heavy))
                             .tracking(0.8)
-                            .foregroundStyle(FitnessXPStyle.header)
+                            .foregroundStyle(IronroadStyle.header)
                     }
 
                     Spacer(minLength: 6)
@@ -285,10 +285,10 @@ struct PhoneAdventurerSummaryCard: View {
                         Text("TOTAL LEVEL")
                             .font(.system(size: 8, weight: .heavy))
                             .tracking(0.65)
-                            .foregroundStyle(FitnessXPStyle.header)
+                            .foregroundStyle(IronroadStyle.header)
                         Text(display(totalLevel))
-                            .font(FitnessXPStyle.gameFont(size: 28))
-                            .foregroundStyle(FitnessXPStyle.figure)
+                            .font(IronroadStyle.gameFont(size: 28))
+                            .foregroundStyle(IronroadStyle.figure)
                             .contentTransition(.numericText())
                             .shadow(color: .black, radius: 0, x: 1, y: 1)
                     }
@@ -298,10 +298,10 @@ struct PhoneAdventurerSummaryCard: View {
                     Text("FITNESS")
                         .font(.system(size: 8, weight: .heavy))
                         .tracking(0.7)
-                        .foregroundStyle(FitnessXPStyle.header)
+                        .foregroundStyle(IronroadStyle.header)
                     Text(display(fitnessLevel))
-                        .font(FitnessXPStyle.gameFont(size: 16))
-                        .foregroundStyle(FitnessXPStyle.figure)
+                        .font(IronroadStyle.gameFont(size: 16))
+                        .foregroundStyle(IronroadStyle.figure)
                 }
 
                 Spacer(minLength: 0)
@@ -313,29 +313,29 @@ struct PhoneAdventurerSummaryCard: View {
 
                         VStack(alignment: .leading, spacing: 0) {
                             Text("WORN EQUIPMENT")
-                                .font(FitnessXPStyle.gameFont(size: 13))
-                                .foregroundStyle(FitnessXPStyle.cream)
+                                .font(IronroadStyle.gameFont(size: 13))
+                                .foregroundStyle(IronroadStyle.cream)
                             Text(
                                 equippedWeapon?.item.name.uppercased()
                                     ?? "NO DROPS EQUIPPED"
                             )
                                 .font(.system(size: 7, weight: .heavy))
                                 .tracking(0.45)
-                                .foregroundStyle(FitnessXPStyle.subdued)
+                                .foregroundStyle(IronroadStyle.subdued)
                         }
 
                         Spacer(minLength: 2)
 
                         Image(systemName: "chevron.right")
                             .font(.system(size: 9, weight: .black))
-                            .foregroundStyle(FitnessXPStyle.header)
+                            .foregroundStyle(IronroadStyle.header)
                     }
                     .padding(.horizontal, 8)
                     .frame(maxWidth: .infinity, minHeight: 38)
-                    .background(FitnessXPStyle.inset)
+                    .background(IronroadStyle.inset)
                     .overlay {
                         RoundedRectangle(cornerRadius: 2)
-                            .stroke(FitnessXPStyle.phoneBevelDark, lineWidth: 1)
+                            .stroke(IronroadStyle.phoneBevelDark, lineWidth: 1)
                     }
                     .contentShape(Rectangle())
                 }
@@ -354,8 +354,8 @@ struct PhoneAdventurerSummaryCard: View {
         .frame(maxWidth: .infinity, minHeight: 148, maxHeight: 156)
         .padding(.leading, 8)
         .stoneSurface(
-            FitnessXPStyle.phoneFrame,
-            border: FitnessXPStyle.phoneBronze,
+            IronroadStyle.phoneFrame,
+            border: IronroadStyle.phoneBronze,
             cornerRadius: 6,
             seed: 5_200,
             shadow: true
@@ -426,7 +426,7 @@ private struct PhoneCompactAvatarStage: View {
     var body: some View {
         ZStack(alignment: .bottom) {
             RoundedRectangle(cornerRadius: 4)
-                .fill(FitnessXPStyle.inset)
+                .fill(IronroadStyle.inset)
 
             Ellipse()
                 .fill(.black.opacity(0.55))
@@ -451,12 +451,12 @@ private struct PhoneCompactAvatarStage: View {
         }
         .overlay {
             RoundedRectangle(cornerRadius: 4)
-                .stroke(FitnessXPStyle.phoneBevelDark, lineWidth: 2)
+                .stroke(IronroadStyle.phoneBevelDark, lineWidth: 2)
         }
         .overlay {
             RoundedRectangle(cornerRadius: 4)
                 .inset(by: 2)
-                .stroke(FitnessXPStyle.phoneBronze.opacity(0.4), lineWidth: 1)
+                .stroke(IronroadStyle.phoneBronze.opacity(0.4), lineWidth: 1)
         }
         .overlay(alignment: .bottomTrailing) {
             VStack(spacing: -1) {
@@ -465,8 +465,8 @@ private struct PhoneCompactAvatarStage: View {
                     .opacity(0.18)
                     .frame(width: 20, height: 20)
                 Text("PET")
-                    .font(FitnessXPStyle.gameFont(size: 7))
-                    .foregroundStyle(FitnessXPStyle.subdued.opacity(0.55))
+                    .font(IronroadStyle.gameFont(size: 7))
+                    .foregroundStyle(IronroadStyle.subdued.opacity(0.55))
             }
             .padding(5)
             .accessibilityHidden(true)
@@ -547,7 +547,7 @@ private struct PhoneEquipmentBonusSummary: View {
             PhoneEquipmentCarvedRule()
 
             Text("SKILL XP BOOSTS")
-                .font(FitnessXPStyle.gameFont(size: 16))
+                .font(IronroadStyle.gameFont(size: 16))
                 .foregroundStyle(EquipmentSurfacePalette.bonusHeading)
                 .shadow(color: .black.opacity(0.6), radius: 0, x: 1, y: 1)
                 .lineLimit(1)
@@ -563,7 +563,7 @@ private struct PhoneEquipmentBonusSummary: View {
 
     private var bonusHeading: some View {
         Text("EQUIPMENT BONUSES")
-            .font(FitnessXPStyle.gameFont(size: 21))
+            .font(IronroadStyle.gameFont(size: 21))
             .foregroundStyle(EquipmentSurfacePalette.bonusHeading)
             .shadow(color: .black.opacity(0.72), radius: 0, x: 1, y: 1)
             .lineLimit(2)
@@ -571,7 +571,7 @@ private struct PhoneEquipmentBonusSummary: View {
 
     private var availabilityLabel: some View {
         Text(equippedWeapon == nil ? "NONE ACTIVE" : "1 ACTIVE")
-            .font(FitnessXPStyle.gameFont(size: 10))
+            .font(IronroadStyle.gameFont(size: 10))
             .tracking(0.8)
             .foregroundStyle(EquipmentSurfacePalette.inscription)
             .lineLimit(1)
@@ -653,7 +653,7 @@ private struct PhoneEquipmentSkillBonusRow: View {
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 4) {
             Text("\(skill.displayName.uppercased()):")
-                .font(FitnessXPStyle.gameFont(size: 12))
+                .font(IronroadStyle.gameFont(size: 12))
                 .tracking(0.18)
                 .foregroundStyle(EquipmentSurfacePalette.inscription)
                 .lineLimit(1)
@@ -662,7 +662,7 @@ private struct PhoneEquipmentSkillBonusRow: View {
             Spacer(minLength: 3)
 
             Text(percentage.map { "+\($0)%" } ?? "—")
-                .font(FitnessXPStyle.gameFont(size: 16))
+                .font(IronroadStyle.gameFont(size: 16))
                 .foregroundStyle(EquipmentSurfacePalette.bonusValue)
                 .shadow(color: .black.opacity(0.6), radius: 0, x: 1, y: 1)
                 .frame(minWidth: 21, alignment: .trailing)
@@ -709,24 +709,24 @@ private struct PhoneEquipmentItemPanel: View {
             VStack(alignment: .leading, spacing: 4) {
                 HStack {
                     Text(item.item.name.uppercased())
-                        .font(FitnessXPStyle.gameFont(size: 16))
-                        .foregroundStyle(FitnessXPStyle.figure)
+                        .font(IronroadStyle.gameFont(size: 16))
+                        .foregroundStyle(IronroadStyle.figure)
                         .lineLimit(2)
                     Spacer(minLength: 4)
                     Text(item.item.rarity.rawValue.uppercased())
                         .font(.system(size: 8, weight: .heavy))
                         .tracking(0.7)
-                        .foregroundStyle(FitnessXPStyle.header)
+                        .foregroundStyle(IronroadStyle.header)
                 }
 
                 Text("+5% CHEST XP · BARBELL EXERCISES")
                     .font(.system(size: 9, weight: .heavy))
                     .tracking(0.45)
-                    .foregroundStyle(FitnessXPStyle.progress)
+                    .foregroundStyle(IronroadStyle.progress)
 
                 Text(item.item.lore)
                     .font(.system(size: 10))
-                    .foregroundStyle(FitnessXPStyle.muted)
+                    .foregroundStyle(IronroadStyle.muted)
                     .lineLimit(2)
 
                 Button(action: toggle) {
@@ -735,17 +735,17 @@ private struct PhoneEquipmentItemPanel: View {
                             ? "UPDATING…"
                             : item.isEquipped ? "UNEQUIP" : "PICK UP & EQUIP"
                     )
-                    .font(FitnessXPStyle.gameFont(size: 12))
-                    .foregroundStyle(FitnessXPStyle.cream)
+                    .font(IronroadStyle.gameFont(size: 12))
+                    .foregroundStyle(IronroadStyle.cream)
                     .frame(maxWidth: .infinity, minHeight: 30)
                     .background(
                         item.isEquipped
-                            ? FitnessXPStyle.inset
-                            : FitnessXPStyle.selectedTile
+                            ? IronroadStyle.inset
+                            : IronroadStyle.selectedTile
                     )
                     .overlay {
                         RoundedRectangle(cornerRadius: 2)
-                            .stroke(FitnessXPStyle.phoneBronze, lineWidth: 1)
+                            .stroke(IronroadStyle.phoneBronze, lineWidth: 1)
                     }
                 }
                 .buttonStyle(.plain)
@@ -767,10 +767,10 @@ private struct PhoneEquipmentItemPanel: View {
         .padding(10)
         .frame(maxWidth: .infinity, alignment: .leading)
         .stoneSurface(
-            FitnessXPStyle.phoneWell,
+            IronroadStyle.phoneWell,
             border: item.isEquipped
-                ? FitnessXPStyle.progress
-                : FitnessXPStyle.phoneBronze,
+                ? IronroadStyle.progress
+                : IronroadStyle.phoneBronze,
             cornerRadius: 5,
             seed: 5_125,
             shadow: true
@@ -792,8 +792,8 @@ private struct PhoneInventoryItemSlot: View {
             .aspectRatio(1, contentMode: .fit)
             .skillTileSurface(
                 colour: item.isEquipped
-                    ? FitnessXPStyle.selectedTile
-                    : FitnessXPStyle.well,
+                    ? IronroadStyle.selectedTile
+                    : IronroadStyle.well,
                 seed: 5_299,
                 cornerCut: 6
             )
@@ -801,7 +801,7 @@ private struct PhoneInventoryItemSlot: View {
                 if item.isEquipped {
                     Text("E")
                         .font(.system(size: 9, weight: .black))
-                        .foregroundStyle(FitnessXPStyle.progress)
+                        .foregroundStyle(IronroadStyle.progress)
                         .padding(5)
                 }
             }
@@ -820,15 +820,15 @@ private struct PhoneEmptyInventorySlot: View {
     var body: some View {
         ZStack {
             SkillTileShape(cornerCut: 6)
-                .fill(FitnessXPStyle.inset)
+                .fill(IronroadStyle.inset)
 
             Circle()
-                .stroke(FitnessXPStyle.subdued.opacity(0.14), lineWidth: 1)
+                .stroke(IronroadStyle.subdued.opacity(0.14), lineWidth: 1)
                 .frame(width: 28, height: 28)
         }
         .aspectRatio(1, contentMode: .fit)
         .skillTileSurface(
-            colour: FitnessXPStyle.well,
+            colour: IronroadStyle.well,
             seed: UInt64(5_300 + index),
             cornerCut: 6
         )
@@ -915,7 +915,7 @@ private enum PhoneWornSlot: String, CaseIterable, Identifiable {
 #if canImport(PreviewsMacros)
     #Preview("Adventurer summary") {
         ZStack {
-            FitnessXPStyle.background.ignoresSafeArea()
+            IronroadStyle.background.ignoresSafeArea()
             PhoneAdventurerSummaryCard(
                 totalLevel: PreviewSkillState.totalLevel,
                 fitnessLevel: PreviewSkillState.fitnessLevel,

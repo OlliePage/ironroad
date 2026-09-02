@@ -27,11 +27,11 @@ struct PhoneRootScreen: View {
 
         #if DEBUG
             let initialDestination: PhoneDestination
-            if ProcessInfo.processInfo.arguments.contains("--fitnessxp-demo-equipment") {
+            if ProcessInfo.processInfo.arguments.contains("--ironroad-demo-equipment") {
                 initialDestination = .wornEquipment
-            } else if ProcessInfo.processInfo.arguments.contains("--fitnessxp-demo-skills") {
+            } else if ProcessInfo.processInfo.arguments.contains("--ironroad-demo-skills") {
                 initialDestination = .skills
-            } else if ProcessInfo.processInfo.arguments.contains("--fitnessxp-demo-log") {
+            } else if ProcessInfo.processInfo.arguments.contains("--ironroad-demo-log") {
                 initialDestination = .adventureLog
             } else {
                 initialDestination = .home
@@ -45,7 +45,7 @@ struct PhoneRootScreen: View {
 
     var body: some View {
         ZStack {
-            FitnessXPStyle.background.ignoresSafeArea()
+            IronroadStyle.background.ignoresSafeArea()
 
             GeometryReader { proxy in
                 VStack(spacing: 0) {
@@ -234,9 +234,9 @@ private enum PhoneConnectionState {
 
     var colour: Color {
         switch self {
-        case .live: FitnessXPStyle.progress
-        case .syncing, .cached: FitnessXPStyle.levelUp
-        case .offline: FitnessXPStyle.decay
+        case .live: IronroadStyle.progress
+        case .syncing, .cached: IronroadStyle.levelUp
+        case .offline: IronroadStyle.decay
         }
     }
 }
@@ -266,23 +266,23 @@ private struct PhoneFrameNavigationBar: View {
                         )
 
                         Text(item.compactTitle)
-                            .font(FitnessXPStyle.gameFont(size: edge == .top ? 12 : 13))
+                            .font(IronroadStyle.gameFont(size: edge == .top ? 12 : 13))
                             .tracking(0.15)
                             .lineLimit(1)
                             .minimumScaleFactor(0.70)
                     }
                     .foregroundStyle(
                         destination == item
-                            ? FitnessXPStyle.figure
-                            : FitnessXPStyle.muted
+                            ? IronroadStyle.figure
+                            : IronroadStyle.muted
                     )
                     .frame(maxWidth: .infinity)
                     .frame(height: edge == .top ? 68 : 74)
                     .contentShape(Rectangle())
                     .skillTileSurface(
                         colour: destination == item
-                            ? FitnessXPStyle.selectedTile
-                            : FitnessXPStyle.frame,
+                            ? IronroadStyle.selectedTile
+                            : IronroadStyle.frame,
                         seed: item.seed + (edge == .top ? 20 : 40),
                         cornerCut: 7
                     )
@@ -291,7 +291,7 @@ private struct PhoneFrameNavigationBar: View {
                             SkillTileShape(cornerCut: 7)
                                 .inset(by: 2.5)
                                 .stroke(
-                                    FitnessXPStyle.levelUp.opacity(0.62),
+                                    IronroadStyle.levelUp.opacity(0.62),
                                     lineWidth: 1.2
                                 )
                         }
@@ -323,16 +323,16 @@ private struct PhoneFrameNavigationBar: View {
                             }
 
                         Text("SETTINGS")
-                            .font(FitnessXPStyle.gameFont(size: 13))
+                            .font(IronroadStyle.gameFont(size: 13))
                             .tracking(0.15)
                             .lineLimit(1)
-                            .foregroundStyle(FitnessXPStyle.muted)
+                            .foregroundStyle(IronroadStyle.muted)
                     }
                     .frame(maxWidth: .infinity)
                     .frame(height: 74)
                     .contentShape(Rectangle())
                     .skillTileSurface(
-                        colour: FitnessXPStyle.frame,
+                        colour: IronroadStyle.frame,
                         seed: 2_099,
                         cornerCut: 7
                     )
@@ -349,15 +349,15 @@ private struct PhoneFrameNavigationBar: View {
         .padding(.horizontal, 8)
         .padding(edge == .top ? .top : .bottom, 6)
         .padding(edge == .top ? .bottom : .top, 5)
-        .background(FitnessXPStyle.phoneWell)
+        .background(IronroadStyle.phoneWell)
         .overlay(alignment: edge == .top ? .bottom : .top) {
             Rectangle()
-                .fill(FitnessXPStyle.skillBevel.opacity(0.82))
+                .fill(IronroadStyle.skillBevel.opacity(0.82))
                 .frame(height: 2)
         }
         .overlay {
             Rectangle()
-                .stroke(FitnessXPStyle.phoneBevelDark, lineWidth: 2)
+                .stroke(IronroadStyle.phoneBevelDark, lineWidth: 2)
         }
     }
 }
@@ -385,16 +385,16 @@ private struct PhoneShellPillar: View {
                     LinearGradient(
                         colors: isTrailing
                             ? [
-                                FitnessXPStyle.phoneBevelDark,
-                                FitnessXPStyle.phoneFrame,
-                                FitnessXPStyle.phoneBevelLight.opacity(0.72),
-                                FitnessXPStyle.phoneBevelDark
+                                IronroadStyle.phoneBevelDark,
+                                IronroadStyle.phoneFrame,
+                                IronroadStyle.phoneBevelLight.opacity(0.72),
+                                IronroadStyle.phoneBevelDark
                             ]
                             : [
-                                FitnessXPStyle.phoneBevelDark,
-                                FitnessXPStyle.phoneBevelLight.opacity(0.72),
-                                FitnessXPStyle.phoneFrame,
-                                FitnessXPStyle.phoneBevelDark
+                                IronroadStyle.phoneBevelDark,
+                                IronroadStyle.phoneBevelLight.opacity(0.72),
+                                IronroadStyle.phoneFrame,
+                                IronroadStyle.phoneBevelDark
                             ],
                         startPoint: .leading,
                         endPoint: .trailing
@@ -405,18 +405,18 @@ private struct PhoneShellPillar: View {
                     ForEach(0...grooveCount, id: \.self) { groove in
                         let y = min(CGFloat(groove) * 48, proxy.size.height - 1)
                         Rectangle()
-                            .fill(FitnessXPStyle.phoneBevelDark.opacity(0.92))
+                            .fill(IronroadStyle.phoneBevelDark.opacity(0.92))
                             .frame(height: 1)
                             .position(x: proxy.size.width / 2, y: y)
                         Rectangle()
-                            .fill(FitnessXPStyle.phoneBevelLight.opacity(0.28))
+                            .fill(IronroadStyle.phoneBevelLight.opacity(0.28))
                             .frame(height: 1)
                             .position(x: proxy.size.width / 2, y: y + 1)
                     }
                 }
                 .overlay {
                     Rectangle()
-                        .stroke(FitnessXPStyle.phoneBevelDark, lineWidth: 1.5)
+                        .stroke(IronroadStyle.phoneBevelDark, lineWidth: 1.5)
                 }
         }
         .allowsHitTesting(false)
@@ -456,7 +456,7 @@ private struct PhoneLockedDestinationScreen: View {
 
     var body: some View {
         ZStack {
-            FitnessXPStyle.background.ignoresSafeArea()
+            IronroadStyle.background.ignoresSafeArea()
 
             VStack(spacing: 14) {
                 PhoneNavigationIcon(
@@ -465,26 +465,26 @@ private struct PhoneLockedDestinationScreen: View {
                 )
 
                 Text(destination.title.uppercased())
-                    .font(FitnessXPStyle.gameFont(size: 27))
-                    .foregroundStyle(FitnessXPStyle.figure)
+                    .font(IronroadStyle.gameFont(size: 27))
+                    .foregroundStyle(IronroadStyle.figure)
                     .shadow(color: .black, radius: 0, x: 1, y: 1)
 
                 Text("LOCKED FOR NOW")
                     .font(.system(size: 10, weight: .heavy))
                     .tracking(1.2)
-                    .foregroundStyle(FitnessXPStyle.header)
+                    .foregroundStyle(IronroadStyle.header)
 
                 Text(message)
                     .font(.system(size: 15))
-                    .foregroundStyle(FitnessXPStyle.cream)
+                    .foregroundStyle(IronroadStyle.cream)
                     .multilineTextAlignment(.center)
                     .lineSpacing(3)
                     .frame(maxWidth: 290)
             }
             .padding(24)
             .stoneSurface(
-                FitnessXPStyle.frame,
-                border: FitnessXPStyle.skillBevel,
+                IronroadStyle.frame,
+                border: IronroadStyle.skillBevel,
                 cornerRadius: 7,
                 seed: destination.seed + 100,
                 shadow: true

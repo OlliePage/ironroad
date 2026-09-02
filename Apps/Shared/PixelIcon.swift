@@ -1,4 +1,4 @@
-import FitnessXPCore
+import IronroadCore
 import SwiftUI
 
 struct PixelIcon: View {
@@ -313,8 +313,8 @@ struct StackedLevel: View {
                     )
                     .shadow(color: .black, radius: 0, x: 1, y: 1)
             }
-            .font(FitnessXPStyle.gameFont(size: size))
-            .foregroundStyle(FitnessXPStyle.figure)
+            .font(IronroadStyle.gameFont(size: size))
+            .foregroundStyle(IronroadStyle.figure)
         }
         .accessibilityHidden(true)
     }

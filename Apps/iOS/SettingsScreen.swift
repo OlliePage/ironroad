@@ -28,36 +28,36 @@ struct SettingsScreen: View {
 
                         VStack(alignment: .leading, spacing: 2) {
                             Text(connectionTitle)
-                                .font(FitnessXPStyle.gameFont(size: 18))
+                                .font(IronroadStyle.gameFont(size: 18))
                                 .foregroundStyle(
                                     settings.configuration == nil
-                                        ? FitnessXPStyle.levelUp
-                                        : FitnessXPStyle.progress
+                                        ? IronroadStyle.levelUp
+                                        : IronroadStyle.progress
                                 )
                             Text("Your workouts reach the server through Hevy's webhook.")
                                 .font(.system(size: 12))
-                                .foregroundStyle(FitnessXPStyle.muted)
+                                .foregroundStyle(IronroadStyle.muted)
                         }
                     }
                     .padding(.vertical, 4)
                 }
-                .listRowBackground(FitnessXPStyle.frame)
+                .listRowBackground(IronroadStyle.frame)
 
                 Section {
-                    TextField("https://fitness-xp.fly.dev", text: $serverURLString)
+                    TextField("https://ironroad.fly.dev", text: $serverURLString)
                         .textContentType(.URL)
                         .keyboardType(.URL)
                         .autocorrectionDisabled()
                         .textInputAutocapitalization(.never)
-                        .foregroundStyle(FitnessXPStyle.cream)
+                        .foregroundStyle(IronroadStyle.cream)
 
                     SecureField("Access key", text: $readKey)
                         .textContentType(.password)
-                        .foregroundStyle(FitnessXPStyle.cream)
+                        .foregroundStyle(IronroadStyle.cream)
 
                     SecureField("App write key", text: $appWriteKey)
                         .textContentType(.password)
-                        .foregroundStyle(FitnessXPStyle.cream)
+                        .foregroundStyle(IronroadStyle.cream)
                 } header: {
                     Text("Server")
                 } footer: {
@@ -75,7 +75,7 @@ struct SettingsScreen: View {
                         }
                     }
                 }
-                .listRowBackground(FitnessXPStyle.well)
+                .listRowBackground(IronroadStyle.well)
 
                 Section {
                     Toggle(
@@ -93,14 +93,14 @@ struct SettingsScreen: View {
                                 .frame(width: 30, height: 30)
                             VStack(alignment: .leading, spacing: 2) {
                                 Text("Sleep recovery")
-                                    .foregroundStyle(FitnessXPStyle.cream)
+                                    .foregroundStyle(IronroadStyle.cream)
                                 Text(energyStore.sleepState.title)
                                     .font(.system(size: 11))
-                                    .foregroundStyle(FitnessXPStyle.muted)
+                                    .foregroundStyle(IronroadStyle.muted)
                             }
                         }
                     }
-                    .tint(FitnessXPStyle.progress)
+                    .tint(IronroadStyle.progress)
 
                     if energyStore.sleepRecoveryEnabled {
                         Button("Review Apple Health access") {
@@ -124,13 +124,13 @@ struct SettingsScreen: View {
                         }
                     }
                 }
-                .listRowBackground(FitnessXPStyle.well)
+                .listRowBackground(IronroadStyle.well)
             }
             .scrollContentBackground(.hidden)
-            .background(FitnessXPStyle.background)
-            .tint(FitnessXPStyle.figure)
+            .background(IronroadStyle.background)
+            .tint(IronroadStyle.figure)
             .navigationTitle("Settings")
-            .toolbarBackground(FitnessXPStyle.phoneRail, for: .navigationBar)
+            .toolbarBackground(IronroadStyle.phoneRail, for: .navigationBar)
             .toolbarBackground(.visible, for: .navigationBar)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {

@@ -1,0 +1,427 @@
+import IronroadCore
+import IronroadServer
+import Foundation
+import GRDB
+import Testing
+
+@testable import IronroadPersistence
+
+private let skillLedgerDate = Date(timeIntervalSince1970: 1_788_270_000)
+
+private func detailedSkillLedgerWorkout(
+    id: String,
+    endedAt: Date = skillLedgerDate
+) -> WorkoutDetailPayload {
+    WorkoutDetailPayload(
+        id: id,
+        title: "Arms Day",
+        startedAt: endedAt.addingTimeInterval(-2_700),
+        endedAt: endedAt,
+        attributions: [
+            .init(skill: .biceps, xp: 150),
+            .init(skill: .forearms, xp: 30)
+        ],
+        exercises: [
+            WorkoutExercisePayload(
+                index: 0,
+                title: "Barbell Curl",
+                templateID: "barbell-curl",
+                sets: [
+                    WorkoutSetPayload(
+                        index: 0,
+                        type: "normal",
+                        weightKilograms: 40,
+                        repetitions: 8,
+                        distanceMetres: nil,
+                        durationSeconds: nil,
+                        rpe: 8,
+                        attributions: [
+                            .init(skill: .biceps, xp: 40),
+                            .init(skill: .forearms, xp: 10)
+                        ],
+                        isScored: true,
+                        message: nil
+                    ),
+                    WorkoutSetPayload(
+                        index: 1,
+                        type: "normal",
+                        weightKilograms: 35,
+                        repetitions: 10,
+                        distanceMetres: nil,
+                        durationSeconds: nil,
+                        rpe: 9,
+                        attributions: [.init(skill: .biceps, xp: 60)],
+                        isScored: true,
+                        message: nil
+                    )
+                ]
+            ),
+            WorkoutExercisePayload(
+                index: 1,
+                title: "Hammer Curl",
+                templateID: "hammer-curl",
+                sets: [WorkoutSetPayload(
+                    index: 0,
+                    type: "normal",
+                    weightKilograms: 18,
+                    repetitions: 10,
+                    distanceMetres: nil,
+                    durationSeconds: nil,
+                    rpe: nil,
+                    attributions: [
+                        .init(skill: .biceps, xp: 50),
+                        .init(skill: .forearms, xp: 20)
+                    ],
+                    isScored: true,
+                    message: nil
+                )]
+            )
+        ],
+        detailsAvailable: true,
+        detailMessage: nil
+    )
+}
+
+private func lazySkillLedgerWorkout(id: String) -> WorkoutDetailPayload {
+    WorkoutDetailPayload(
+        id: id,
+        title: "Repeated Curls",
+        startedAt: skillLedgerDate.addingTimeInterval(-1_800),
+        endedAt: skillLedgerDate,
+        attributions: [
+            .init(skill: .biceps, xp: 150),
+            .init(skill: .forearms, xp: 30)
+        ],
+        exercises: [
+            WorkoutExercisePayload(
+                index: 2,
+                title: "Cable Curl",
+                templateID: "cable-curl",
+                sets: [
+                    WorkoutSetPayload(
+                        index: 4,
+                        type: "normal",
+                        weightKilograms: 20,
+                        repetitions: 12,
+                        distanceMetres: nil,
+                        durationSeconds: nil,
+                        rpe: 8,
+                        attributions: [.init(skill: .biceps, xp: 0)],
+                        isScored: true,
+                        message: nil
+                    ),
+                    WorkoutSetPayload(
+                        index: 1,
+                        type: "normal",
+                        weightKilograms: 25,
+                        repetitions: 10,
+                        distanceMetres: nil,
+                        durationSeconds: nil,
+                        rpe: 9,
+                        attributions: [
+                            .init(skill: .biceps, xp: 40),
+                            .init(skill: .forearms, xp: 10)
+                        ],
+                        isScored: true,
+                        message: nil
+                    )
+                ]
+            ),
+            WorkoutExercisePayload(
+                index: 9,
+                title: "Cable Curl",
+                templateID: "cable-curl",
+                sets: [
+                    WorkoutSetPayload(
+                        index: 8,
+                        type: "unknown",
+                        weightKilograms: nil,
+                        repetitions: nil,
+                        distanceMetres: nil,
+                        durationSeconds: nil,
+                        rpe: nil,
+                        attributions: [],
+                        isScored: false,
+                        message: "Unsupported set type."
+                    ),
+                    WorkoutSetPayload(
+                        index: 3,
+                        type: "failure",
+                        weightKilograms: 18,
+                        repetitions: 15,
+                        distanceMetres: nil,
+                        durationSeconds: nil,
+                        rpe: 10,
+                        attributions: [
+                            .init(skill: .biceps, xp: 110),
+                            .init(skill: .forearms, xp: 20)
+                        ],
+                        isScored: true,
+                        message: nil
+                    )
+                ]
+            )
+        ],
+        detailsAvailable: true,
+        detailMessage: nil
+    )
+}
+
+@Suite("SQLite skill ledger")
+struct SQLiteSkillLedgerStoreTests {
+    @Test("An earned award is returned as exact exercise occurrences")
+    func exactExerciseRows() async throws {
+        let database = try IronroadDatabase.inMemory()
+        let scoreStore = SQLiteWorkoutScoreStore(database: database)
+        try await scoreStore.commit(
+            workoutID: "arms-1",
+            xpBySkill: [.biceps: 150, .forearms: 30],
+            kind: .earned,
+            occurredAt: skillLedgerDate,
+            rollingBests: [:],
+            workout: detailedSkillLedgerWorkout(id: "arms-1")
+        )
+
+        let page = try await SQLiteSkillLedgerStore(database: database).entries(
+            for: .biceps,
+            awardLimit: 50
+        )
+
+        #expect(page.hasMore == false)
+        #expect(page.entries.map(\.exerciseIndex) == [0, 1])
+        #expect(page.entries.map(\.exerciseTitle) == ["Barbell Curl", "Hammer Curl"])
+        #expect(page.entries.map(\.setCount) == [2, 1])
+        #expect(page.entries.map(\.xp) == [100, 50])
+        #expect(page.entries.allSatisfy { $0.kind == XPKind.earned.rawValue })
+        #expect(page.entries.allSatisfy { $0.detailsAvailable })
+        #expect(page.entries.allSatisfy { $0.workoutID == "arms-1" })
+        #expect(page.entries.allSatisfy { $0.workoutTitle == "Arms Day" })
+        #expect(page.entries.allSatisfy { $0.occurredAt == skillLedgerDate })
+        #expect(Set(page.entries.map(\.id)).count == 2)
+    }
+
+    @Test("Detailed rows lazily resolve to their exact stored sets")
+    func detailedRowsResolveThroughWorkoutHistory() async throws {
+        let database = try IronroadDatabase.inMemory()
+        let workout = lazySkillLedgerWorkout(id: "repeated-curls")
+        try await SQLiteWorkoutScoreStore(database: database).commit(
+            workoutID: workout.id,
+            xpBySkill: [.biceps: 150, .forearms: 30],
+            kind: .earned,
+            occurredAt: skillLedgerDate,
+            rollingBests: [:],
+            workout: workout
+        )
+
+        let ledger = try await SQLiteSkillLedgerStore(database: database)
+            .entries(for: .biceps, awardLimit: 50)
+        let detail = try #require(
+            try await SQLiteWorkoutHistoryStore(database: database)
+                .workout(id: workout.id)
+        )
+
+        #expect(detail.id == workout.id)
+        #expect(detail.detailsAvailable)
+        #expect(detail.exercises.map(\.index) == [2, 9])
+        #expect(ledger.entries.map(\.exerciseIndex) == [2, 9])
+        #expect(ledger.entries.map(\.exerciseTitle) == ["Cable Curl", "Cable Curl"])
+        #expect(ledger.entries.map(\.setCount) == [2, 1])
+        #expect(ledger.entries.map(\.xp) == [40, 110])
+
+        for entry in ledger.entries {
+            #expect(entry.kind == XPKind.earned.rawValue)
+            #expect(entry.detailsAvailable)
+            #expect(entry.workoutID == detail.id)
+            let exerciseIndex = try #require(entry.exerciseIndex)
+            let exercise = try #require(
+                detail.exercises.first { $0.index == exerciseIndex }
+            )
+            let contributingSets = exercise.sets.filter { set in
+                set.attributions.contains { $0.skill == Skill.biceps.rawValue }
+            }
+            let selectedSkillXP = contributingSets.reduce(0.0) { total, set in
+                total + (set.attributions.first {
+                    $0.skill == Skill.biceps.rawValue
+                }?.xp ?? 0)
+            }
+
+            #expect(exercise.title == entry.exerciseTitle)
+            #expect(contributingSets.count == entry.setCount)
+            #expect(WorkoutHistoryConstants.default.reconciles(
+                selectedSkillXP,
+                entry.xp
+            ))
+        }
+
+        let firstOccurrence = try #require(
+            detail.exercises.first { $0.index == 2 }
+        )
+        #expect(firstOccurrence.sets.map(\.index) == [1, 4])
+        #expect(firstOccurrence.sets[0].totalXP == 50)
+        #expect(firstOccurrence.sets[0].attributions.first {
+            $0.skill == Skill.biceps.rawValue
+        }?.xp == 40)
+        #expect(firstOccurrence.sets[1].attributions.first {
+            $0.skill == Skill.biceps.rawValue
+        }?.xp == 0)
+
+        let secondOccurrence = try #require(
+            detail.exercises.first { $0.index == 9 }
+        )
+        #expect(secondOccurrence.sets.map(\.index) == [3, 8])
+        #expect(secondOccurrence.sets[1].isScored == false)
+        #expect(secondOccurrence.sets[1].attributions.isEmpty)
+    }
+
+    @Test("The bound counts awards and never cuts an exercise trace in half")
+    func boundedByAward() async throws {
+        let database = try IronroadDatabase.inMemory()
+        let scoreStore = SQLiteWorkoutScoreStore(database: database)
+        let xpStore = SQLiteSkillXPStore(database: database)
+        try await xpStore.append(
+            workoutID: "legacy",
+            xpBySkill: [.biceps: 25],
+            kind: .earned,
+            occurredAt: skillLedgerDate.addingTimeInterval(-60)
+        )
+        try await scoreStore.commit(
+            workoutID: "arms-1",
+            xpBySkill: [.biceps: 150, .forearms: 30],
+            kind: .earned,
+            occurredAt: skillLedgerDate,
+            rollingBests: [:],
+            workout: detailedSkillLedgerWorkout(id: "arms-1")
+        )
+
+        let store = SQLiteSkillLedgerStore(database: database)
+        let recent = try await store.entries(for: .biceps, awardLimit: 1)
+        #expect(recent.hasMore)
+        #expect(recent.entries.count == 2)
+        #expect(recent.entries.allSatisfy { $0.workoutID == "arms-1" })
+
+        let complete = try await store.entries(for: .biceps, awardLimit: 50)
+        #expect(complete.hasMore == false)
+        #expect(complete.entries.count == 3)
+        let legacy = try #require(complete.entries.last)
+        #expect(legacy.workoutID == "legacy")
+        #expect(legacy.workoutTitle == "Workout")
+        #expect(legacy.exerciseIndex == nil)
+        #expect(legacy.exerciseTitle == nil)
+        #expect(legacy.setCount == 0)
+        #expect(legacy.xp == 25)
+        #expect(legacy.detailsAvailable == false)
+    }
+
+    @Test("Granted XP remains an aggregate even when its workout has a trace")
+    func grantedFallback() async throws {
+        let database = try IronroadDatabase.inMemory()
+        let scoreStore = SQLiteWorkoutScoreStore(database: database)
+        let xpStore = SQLiteSkillXPStore(database: database)
+        try await scoreStore.commit(
+            workoutID: "arms-1",
+            xpBySkill: [.biceps: 150, .forearms: 30],
+            kind: .earned,
+            occurredAt: skillLedgerDate,
+            rollingBests: [:],
+            workout: detailedSkillLedgerWorkout(id: "arms-1")
+        )
+        try await xpStore.append(
+            workoutID: "arms-1",
+            xpBySkill: [.biceps: 75],
+            kind: .granted,
+            occurredAt: skillLedgerDate.addingTimeInterval(1)
+        )
+
+        let page = try await SQLiteSkillLedgerStore(database: database).entries(
+            for: .biceps,
+            awardLimit: 50
+        )
+        let granted = try #require(page.entries.first)
+
+        #expect(granted.kind == XPKind.granted.rawValue)
+        #expect(granted.workoutTitle == "Arms Day")
+        #expect(granted.xp == 75)
+        #expect(granted.exerciseIndex == nil)
+        #expect(granted.exerciseTitle == nil)
+        #expect(granted.setCount == 0)
+        #expect(granted.detailsAvailable == false)
+    }
+
+    @Test("The selected skill excludes other attributions and reconciles every award kind")
+    func selectedSkillReconcilesToTotals() async throws {
+        let database = try IronroadDatabase.inMemory()
+        let scoreStore = SQLiteWorkoutScoreStore(database: database)
+        let xpStore = SQLiteSkillXPStore(database: database)
+        try await xpStore.append(
+            workoutID: "legacy",
+            xpBySkill: [.biceps: 25, .forearms: 5],
+            kind: .earned,
+            occurredAt: skillLedgerDate.addingTimeInterval(-1)
+        )
+        try await scoreStore.commit(
+            workoutID: "arms-1",
+            xpBySkill: [.biceps: 150, .forearms: 30],
+            kind: .earned,
+            occurredAt: skillLedgerDate,
+            rollingBests: [:],
+            workout: detailedSkillLedgerWorkout(id: "arms-1")
+        )
+        try await xpStore.append(
+            workoutID: "lamp-1",
+            xpBySkill: [.biceps: 75, .forearms: 7],
+            kind: .granted,
+            occurredAt: skillLedgerDate.addingTimeInterval(1)
+        )
+
+        let ledger = SQLiteSkillLedgerStore(database: database)
+        let biceps = try await ledger.entries(for: .biceps, awardLimit: 50)
+        let forearms = try await ledger.entries(for: .forearms, awardLimit: 50)
+        let totals = try await xpStore.totals()
+        let bicepsTotal = try #require(totals.first { $0.skill == .biceps })
+        let forearmsTotal = try #require(totals.first { $0.skill == .forearms })
+
+        #expect(biceps.entries.map(\.xp) == [75, 100, 50, 25])
+        #expect(forearms.entries.map(\.xp) == [7, 10, 20, 5])
+        #expect(biceps.entries.reduce(0) { $0 + $1.xp } == bicepsTotal.total)
+        #expect(forearms.entries.reduce(0) { $0 + $1.xp } == forearmsTotal.total)
+
+        let empty = try await ledger.entries(for: .prayer, awardLimit: 50)
+        #expect(empty.entries.isEmpty)
+        #expect(empty.hasMore == false)
+    }
+
+    @Test("A corrupt exercise split is rejected instead of being reconstructed")
+    func mismatchIsRejected() async throws {
+        let database = try IronroadDatabase.inMemory()
+        try await SQLiteWorkoutScoreStore(database: database).commit(
+            workoutID: "arms-1",
+            xpBySkill: [.biceps: 150, .forearms: 30],
+            kind: .earned,
+            occurredAt: skillLedgerDate,
+            rollingBests: [:],
+            workout: detailedSkillLedgerWorkout(id: "arms-1")
+        )
+        try await database.writer.write { db in
+            try db.execute(
+                sql: """
+                    UPDATE workout_set_xp
+                    SET xp = 1
+                    WHERE workout_id = 'arms-1'
+                      AND exercise_index = 0
+                      AND set_index = 0
+                      AND skill = 'biceps'
+                    """
+            )
+        }
+
+        await #expect(throws: SQLiteSkillLedgerError.attributionMismatch(
+            workoutID: "arms-1",
+            skill: .biceps
+        )) {
+            try await SQLiteSkillLedgerStore(database: database).entries(
+                for: .biceps,
+                awardLimit: 50
+            )
+        }
+    }
+}

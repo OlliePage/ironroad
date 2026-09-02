@@ -4,14 +4,14 @@
 
 **Goal:** The iPhone and watch skill grids show real levels fetched from the server instead of preview data.
 
-**Architecture:** The server owns the canonical store and exposes `GET /skills`. The app is a read-only client: it fetches `SkillsResponse`, maps it to the `SkillSnapshot` the existing grid already renders, and caches the last successful response so the grid is never blank. Fitness level moves out of the preview file into `FitnessXPCore`, because it is shared maths and must not diverge between server and app.
+**Architecture:** The server owns the canonical store and exposes `GET /skills`. The app is a read-only client: it fetches `SkillsResponse`, maps it to the `SkillSnapshot` the existing grid already renders, and caches the last successful response so the grid is never blank. Fitness level moves out of the preview file into `IronroadCore`, because it is shared maths and must not diverge between server and app.
 
 **Tech Stack:** Swift 6, SwiftUI, URLSession, Keychain, swift-testing.
 
-**Spec:** `fitness-xp-app-spec.md` (headline numbers, screens) and `HANDOVER.md`. **Prerequisite:** `docs/superpowers/plans/2026-09-01-mvp-server-ingest.md` must be complete and deployed — this plan consumes the `GET /skills` endpoint it builds.
+**Spec:** `ironroad-app-spec.md` (headline numbers, screens) and `HANDOVER.md`. **Prerequisite:** `docs/superpowers/plans/2026-09-01-mvp-server-ingest.md` must be complete and deployed — this plan consumes the `GET /skills` endpoint it builds.
 
 > **Execution status (2026-09-01):** Implemented; the iPhone and watch targets
-> build cleanly. The server read path is live at `https://fitness-xp.fly.dev`,
+> build cleanly. The server read path is live at `https://ironroad.fly.dev`,
 > where production data reached `totalLevel` 96 in the real-workout
 > verification. The app never pulls workouts from Hevy: Hevy
 > calls the server webhook, the server fetches and scores the workout, and both
@@ -24,7 +24,7 @@
 
 - **Swift 6.1 or later.** App targets build via `xcodebuild`, not `swift build`; the iOS platform SDK must be installed (`xcodebuild -downloadPlatform iOS`).
 - **UK English** in all user-facing copy.
-- **Shared maths lives in `FitnessXPCore`.** Anything the server also computes must not be reimplemented in `Apps/`.
+- **Shared maths lives in `IronroadCore`.** Anything the server also computes must not be reimplemented in `Apps/`.
 - **No sync button anywhere.** The app fetches on appear and on foreground, never behind a user-triggered "sync" control.
 - **Fail loudly, but never blankly.** A failed fetch shows an error *and* the last known levels, because a grid that empties itself on a flaky connection reads as lost progress.
 - **The read key is a credential.** It goes in the Keychain, never `UserDefaults`, never the repository.
@@ -38,9 +38,9 @@
 `PreviewSkillState.fitnessLevel` currently implements a spec formula inside a preview fixture. The server will need the same number, and two implementations of a shared formula is exactly the drift the one-language decision exists to prevent.
 
 **Files:**
-- Create: `Sources/FitnessXPCore/HeadlineNumbers.swift`
+- Create: `Sources/IronroadCore/HeadlineNumbers.swift`
 - Modify: `Apps/Shared/PreviewSkillState.swift`
-- Test: `Tests/FitnessXPCoreTests/HeadlineNumbersTests.swift`
+- Test: `Tests/IronroadCoreTests/HeadlineNumbersTests.swift`
 
 **Interfaces:**
 - Consumes: `Skill`, `Skill.lifting`.
@@ -51,7 +51,7 @@
 ```swift
 import Testing
 
-@testable import FitnessXPCore
+@testable import IronroadCore
 
 private func levels(_ value: Int) -> [Skill: Int] {
     Dictionary(uniqueKeysWithValues: Skill.allCases.map { ($0, value) })
@@ -130,7 +130,7 @@ import Foundation
 
 /// The two numbers at the top of the skill grid.
 ///
-/// In `FitnessXPCore` rather than in the app, because the server computes them
+/// In `IronroadCore` rather than in the app, because the server computes them
 /// too and a second implementation of a shared formula is precisely the drift
 /// that one-language-end-to-end exists to prevent.
 public enum HeadlineNumbers {
@@ -188,7 +188,7 @@ static let fitnessLevel = HeadlineNumbers.fitnessLevel(levelsBySkill: levelsBySk
 
 ```bash
 swift test 2>&1 | tail -3
-xcodebuild -project FitnessXP.xcodeproj -scheme FitnessXP \
+xcodebuild -project Ironroad.xcodeproj -scheme Ironroad \
     -destination 'generic/platform=iOS Simulator' -quiet build
 ```
 
@@ -197,7 +197,7 @@ Expected: tests PASS, build exit 0.
 - [ ] **Step 6: Commit**
 
 ```bash
-git add Sources/FitnessXPCore/HeadlineNumbers.swift Tests/FitnessXPCoreTests/HeadlineNumbersTests.swift Apps/Shared/PreviewSkillState.swift
+git add Sources/IronroadCore/HeadlineNumbers.swift Tests/IronroadCoreTests/HeadlineNumbersTests.swift Apps/Shared/PreviewSkillState.swift
 git commit -m "Move the headline numbers into shared maths"
 ```
 
@@ -206,17 +206,17 @@ git commit -m "Move the headline numbers into shared maths"
 ### Task 2: Skills API client
 
 **Files:**
-- Create: `Sources/FitnessXPCore/SkillsPayload.swift`
+- Create: `Sources/IronroadCore/SkillsPayload.swift`
 - Create: `Apps/Shared/SkillsAPIClient.swift`
-- Test: `Tests/FitnessXPCoreTests/SkillsPayloadTests.swift`
+- Test: `Tests/IronroadCoreTests/SkillsPayloadTests.swift`
 
 **Interfaces:**
 - Consumes: `SkillsResponse` JSON from the server's `GET /skills`.
 - Produces:
-  - In `FitnessXPCore`: `public struct SkillPayload: Codable, Sendable, Equatable` (`skill`, `displayName`, `level`, `earnedXP`, `grantedXP`, `totalXP`, `xpToNextLevel`, `progress`) and `public struct SkillsPayload: Codable, Sendable, Equatable` (`skills`, `totalLevel`).
+  - In `IronroadCore`: `public struct SkillPayload: Codable, Sendable, Equatable` (`skill`, `displayName`, `level`, `earnedXP`, `grantedXP`, `totalXP`, `xpToNextLevel`, `progress`) and `public struct SkillsPayload: Codable, Sendable, Equatable` (`skills`, `totalLevel`).
   - In `Apps/Shared`: `struct SkillsAPIClient` with `init(baseURL:readKey:session:)` and `func skills() async throws -> SkillsPayload`; `enum SkillsAPIError: Error, LocalizedError`.
 
-**Note:** `SkillPayload` deliberately mirrors the server's `SkillResponse` but lives in `FitnessXPCore` so both sides share one definition of the wire format. When implementing, change the server's `SkillsResponse.swift` to typealias these rather than declaring its own copies.
+**Note:** `SkillPayload` deliberately mirrors the server's `SkillResponse` but lives in `IronroadCore` so both sides share one definition of the wire format. When implementing, change the server's `SkillsResponse.swift` to typealias these rather than declaring its own copies.
 
 - [ ] **Step 1: Write the failing test**
 
@@ -224,7 +224,7 @@ git commit -m "Move the headline numbers into shared maths"
 import Foundation
 import Testing
 
-@testable import FitnessXPCore
+@testable import IronroadCore
 
 @Suite("Skills payload")
 struct SkillsPayloadTests {
@@ -346,7 +346,7 @@ public struct SkillsPayload: Codable, Sendable, Equatable {
 - [ ] **Step 4: Write the client**
 
 ```swift
-import FitnessXPCore
+import IronroadCore
 import Foundation
 
 enum SkillsAPIError: Error, LocalizedError, Equatable {
@@ -420,10 +420,10 @@ struct SkillsAPIClient: Sendable {
 
 - [ ] **Step 5: Point the server at the shared payload**
 
-In `Sources/FitnessXPServer/SkillsResponse.swift`, delete the local `SkillResponse` and `SkillsResponse` declarations and replace with builders over the shared types:
+In `Sources/IronroadServer/SkillsResponse.swift`, delete the local `SkillResponse` and `SkillsResponse` declarations and replace with builders over the shared types:
 
 ```swift
-import FitnessXPCore
+import IronroadCore
 
 extension SkillPayload {
     public init(totals: SkillTotals) {
@@ -455,20 +455,20 @@ Update `SkillsRouteTests` to decode `SkillsPayload` instead of `SkillsResponse`,
 
 - [ ] **Step 6: Add the file to the Xcode project**
 
-Add `Apps/Shared/SkillsAPIClient.swift` to both the `FitnessXP` and `FitnessXPWatch` targets in `FitnessXP.xcodeproj`, matching how `PixelIcon.swift` is registered.
+Add `Apps/Shared/SkillsAPIClient.swift` to both the `Ironroad` and `IronroadWatch` targets in `Ironroad.xcodeproj`, matching how `PixelIcon.swift` is registered.
 
 - [ ] **Step 7: Run tests and build**
 
 ```bash
 swift test 2>&1 | tail -3
-xcodebuild -project FitnessXP.xcodeproj -scheme FitnessXP \
+xcodebuild -project Ironroad.xcodeproj -scheme Ironroad \
     -destination 'generic/platform=iOS Simulator' -quiet build
 ```
 
 - [ ] **Step 8: Commit**
 
 ```bash
-git add Sources Apps Tests FitnessXP.xcodeproj
+git add Sources Apps Tests Ironroad.xcodeproj
 git commit -m "Share the skills wire format and add the app's API client"
 ```
 
@@ -499,9 +499,9 @@ import Security
 @MainActor
 final class ConnectionSettings: ObservableObject {
     private enum Keys {
-        static let serverURL = "fitnessxp.serverURL"
-        static let keychainAccount = "fitnessxp.readKey"
-        static let keychainService = "fitnessxp"
+        static let serverURL = "ironroad.serverURL"
+        static let keychainAccount = "ironroad.readKey"
+        static let keychainService = "ironroad"
     }
 
     @Published var serverURLString: String
@@ -574,7 +574,7 @@ struct SettingsScreen: View {
         NavigationStack {
             Form {
                 Section("Server") {
-                    TextField("https://fitness-xp.fly.dev", text: $settings.serverURLString)
+                    TextField("https://ironroad.fly.dev", text: $settings.serverURLString)
                         .textContentType(.URL)
                         .keyboardType(.URL)
                         .autocorrectionDisabled()
@@ -603,7 +603,7 @@ struct SettingsScreen: View {
 - [ ] **Step 3: Add both files to the iOS target and build**
 
 ```bash
-xcodebuild -project FitnessXP.xcodeproj -scheme FitnessXP \
+xcodebuild -project Ironroad.xcodeproj -scheme Ironroad \
     -destination 'generic/platform=iOS Simulator' -quiet build
 ```
 
@@ -612,7 +612,7 @@ Expected: exit 0.
 - [ ] **Step 4: Commit**
 
 ```bash
-git add Apps FitnessXP.xcodeproj
+git add Apps Ironroad.xcodeproj
 git commit -m "Store the server address and access key"
 ```
 
@@ -622,12 +622,12 @@ git commit -m "Store the server address and access key"
 
 **Files:**
 - Create: `Apps/Shared/SkillGridViewModel.swift`
-- Test: `Tests/FitnessXPCoreTests/SnapshotMappingTests.swift`
+- Test: `Tests/IronroadCoreTests/SnapshotMappingTests.swift`
 
 **Interfaces:**
 - Consumes: `SkillsPayload`, `SkillsAPIClient`, `ConnectionSettings`, `HeadlineNumbers`.
 - Produces:
-  - In `FitnessXPCore`: `public struct SkillDisplayState: Sendable, Equatable` (`skill`, `level`, `progress`, `isLagging`) and `public static func displayStates(from payload: SkillsPayload, laggingThreshold: Int) -> [SkillDisplayState]` on `HeadlineNumbers`.
+  - In `IronroadCore`: `public struct SkillDisplayState: Sendable, Equatable` (`skill`, `level`, `progress`, `isLagging`) and `public static func displayStates(from payload: SkillsPayload, laggingThreshold: Int) -> [SkillDisplayState]` on `HeadlineNumbers`.
   - In `Apps/Shared`: `@MainActor final class SkillGridViewModel: ObservableObject` with `@Published private(set) var snapshots: [SkillSnapshot]`, `@Published private(set) var totalLevel: Int`, `@Published private(set) var fitnessLevel: Int`, `@Published private(set) var errorMessage: String?`, `@Published private(set) var isLoading: Bool`, `func refresh() async`.
 
 - [ ] **Step 1: Write the failing test**
@@ -635,7 +635,7 @@ git commit -m "Store the server address and access key"
 ```swift
 import Testing
 
-@testable import FitnessXPCore
+@testable import IronroadCore
 
 private func payload(_ levels: [(String, Int)]) -> SkillsPayload {
     SkillsPayload(
@@ -771,7 +771,7 @@ extension HeadlineNumbers {
 - [ ] **Step 4: Write the view model**
 
 ```swift
-import FitnessXPCore
+import IronroadCore
 import Foundation
 
 @MainActor
@@ -854,14 +854,14 @@ final class SkillGridViewModel: ObservableObject {
 
 ```bash
 swift test 2>&1 | tail -3
-xcodebuild -project FitnessXP.xcodeproj -scheme FitnessXP \
+xcodebuild -project Ironroad.xcodeproj -scheme Ironroad \
     -destination 'generic/platform=iOS Simulator' -quiet build
 ```
 
 - [ ] **Step 6: Commit**
 
 ```bash
-git add Sources Apps Tests FitnessXP.xcodeproj
+git add Sources Apps Tests Ironroad.xcodeproj
 git commit -m "Map server levels into the grid's display state"
 ```
 
@@ -871,7 +871,7 @@ git commit -m "Map server levels into the grid's display state"
 
 **Files:**
 - Modify: `Apps/iOS/PhoneSkillGridScreen.swift`
-- Modify: `Apps/iOS/FitnessXPApp.swift`
+- Modify: `Apps/iOS/IronroadApp.swift`
 - Modify: `Apps/watchOS/WatchSkillGridScreen.swift`
 
 **Interfaces:**
@@ -884,7 +884,7 @@ git commit -m "Map server levels into the grid's display state"
 import SwiftUI
 
 @main
-struct FitnessXPApp: App {
+struct IronroadApp: App {
     @StateObject private var settings = ConnectionSettings()
 
     var body: some Scene {
@@ -920,17 +920,17 @@ private var statusLine: some View {
         if let errorMessage = viewModel.errorMessage {
             // Loud, but over the cached grid rather than instead of it.
             Text(errorMessage.uppercased())
-                .foregroundStyle(FitnessXPStyle.subdued)
+                .foregroundStyle(IronroadStyle.subdued)
         } else if viewModel.isLoading && !viewModel.hasLoadedOnce {
-            Text("LOADING…").foregroundStyle(FitnessXPStyle.subdued)
+            Text("LOADING…").foregroundStyle(IronroadStyle.subdued)
         } else if !viewModel.hasLoadedOnce {
             Text("NOT CONNECTED · OPEN SETTINGS")
-                .foregroundStyle(FitnessXPStyle.subdued)
+                .foregroundStyle(IronroadStyle.subdued)
         } else {
             EmptyView()
         }
     }
-    .font(FitnessXPStyle.gameFont(size: 15))
+    .font(IronroadStyle.gameFont(size: 15))
     .padding(.top, 14)
     .padding(.bottom, 10)
 }
@@ -960,9 +960,9 @@ Update the `#Preview` at the bottom of the file to keep working with sample data
 - [ ] **Step 4: Build both targets**
 
 ```bash
-xcodebuild -project FitnessXP.xcodeproj -scheme FitnessXP \
+xcodebuild -project Ironroad.xcodeproj -scheme Ironroad \
     -destination 'generic/platform=iOS Simulator' -quiet build
-xcodebuild -project FitnessXP.xcodeproj -scheme FitnessXPWatch \
+xcodebuild -project Ironroad.xcodeproj -scheme IronroadWatch \
     -destination 'generic/platform=watchOS Simulator' -quiet build
 ```
 
@@ -970,14 +970,14 @@ Expected: both exit 0.
 
 - [ ] **Step 5: Verify against the live server**
 
-Run the iOS app in the simulator. Enter the Fly URL and the `READ_API_KEY` in Settings. Expected: fifteen tiles showing real levels, total level matching `curl -H 'Authorization: <key>' https://fitness-xp.fly.dev/skills | jq '.totalLevel'`.
+Run the iOS app in the simulator. Enter the Fly URL and the `READ_API_KEY` in Settings. Expected: fifteen tiles showing real levels, total level matching `curl -H 'Authorization: <key>' https://ironroad.fly.dev/skills | jq '.totalLevel'`.
 
 Then check the failure path: change the key to something wrong and reopen. Expected: the grid still shows the last known levels, with `THE SERVER REJECTED THE ACCESS KEY. CHECK IT IN SETTINGS.` beneath it.
 
 - [ ] **Step 6: Commit**
 
 ```bash
-git add Apps FitnessXP.xcodeproj
+git add Apps Ironroad.xcodeproj
 git commit -m "Show real levels in the phone and watch grids"
 ```
 

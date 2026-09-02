@@ -1,0 +1,236 @@
+import Foundation
+import Testing
+
+@testable import IronroadServer
+
+private let strongSecret = "Bearer 6f2a9c31d84b47e5af0c8b1e5d3746a29e7c05b8"
+private let strongReadKey = "read-key-8f2b41c07e9d4a6583ba1e7c9d05f3a2"
+private let strongWriteKey = "write-key-4f9c61a3e28d47b6a05e2c7d91f84b30"
+
+private func environment(
+    key: String? = "hevy-key",
+    secret: String? = strongSecret,
+    extra: [String: String] = [:]
+) -> [String: String] {
+    var environment: [String: String] = [
+        "BODY_MASS_KG": "80",
+        "READ_API_KEY": strongReadKey,
+        "APP_WRITE_API_KEY": strongWriteKey
+    ]
+    environment.merge(extra) { _, new in new }
+    if let key { environment["HEVY_API_KEY"] = key }
+    if let secret { environment["HEVY_WEBHOOK_SECRET"] = secret }
+    return environment
+}
+
+@Suite("Server configuration")
+struct ServerConfigurationTests {
+
+    @Test("A complete environment produces a configuration with sensible defaults")
+    func defaults() throws {
+        let configuration = try ServerConfiguration.fromEnvironment(environment())
+
+        #expect(configuration.hevyAPIKey == "hevy-key")
+        #expect(configuration.webhookSecret == strongSecret)
+        #expect(configuration.bodyMassKilograms == 80)
+        #expect(configuration.readAPIKey == strongReadKey)
+        #expect(configuration.appWriteAPIKey == strongWriteKey)
+        #expect(configuration.databasePath == "./ironroad.sqlite")
+        #expect(configuration.failedIngestRetryIntervalSeconds == 300)
+        #expect(configuration.energyXPGracePeriodSeconds == 86_400)
+        #expect(configuration.port == 8080)
+        #expect(configuration.webhookPath == "/webhooks/hevy")
+        // Loopback would make the server unreachable from outside a container.
+        #expect(configuration.host == "0.0.0.0")
+    }
+
+    @Test("A missing Hevy key refuses to boot")
+    func missingAPIKey() {
+        // The alternative is a server that answers 200 to every delivery and
+        // scores nothing — the silent failure the spec forbids.
+        let error = #expect(throws: ServerConfiguration.ConfigurationError.self) {
+            try ServerConfiguration.fromEnvironment(environment(key: nil))
+        }
+        guard case .missing(let variable, _) = error else {
+            Issue.record("Expected .missing, got \(String(describing: error))")
+            return
+        }
+        #expect(variable == "HEVY_API_KEY")
+    }
+
+    @Test("A missing webhook secret refuses to boot")
+    func missingSecret() {
+        let error = #expect(throws: ServerConfiguration.ConfigurationError.self) {
+            try ServerConfiguration.fromEnvironment(environment(secret: nil))
+        }
+        guard case .missing(let variable, _) = error else {
+            Issue.record("Expected .missing, got \(String(describing: error))")
+            return
+        }
+        #expect(variable == "HEVY_WEBHOOK_SECRET")
+    }
+
+    @Test("A blank value counts as missing")
+    func blankIsMissing() {
+        #expect(throws: ServerConfiguration.ConfigurationError.self) {
+            try ServerConfiguration.fromEnvironment(environment(key: "   "))
+        }
+    }
+
+    @Test("A weak webhook secret refuses to boot")
+    func weakSecretRejected() {
+        // This is the value that gets set to something short during setup and
+        // never revisited, on a public endpoint where forged ingest is
+        // permanent.
+        let error = #expect(throws: ServerConfiguration.ConfigurationError.self) {
+            try ServerConfiguration.fromEnvironment(environment(secret: "Bearer myauthtoken"))
+        }
+        guard case .weakWebhookSecret = error else {
+            Issue.record("Expected .weakWebhookSecret, got \(String(describing: error))")
+            return
+        }
+    }
+
+    @Test("A weak secret can be allowed explicitly, for local work")
+    func weakSecretOverride() throws {
+        let configuration = try ServerConfiguration.fromEnvironment(
+            environment(secret: "Bearer myauthtoken", extra: ["ALLOW_WEAK_WEBHOOK_SECRET": "1"])
+        )
+        #expect(configuration.webhookSecret == "Bearer myauthtoken")
+    }
+
+    @Test("PORT is read when set", arguments: [("3000", 3_000), ("80", 80)])
+    func portIsRead(raw: String, expected: Int) throws {
+        let configuration = try ServerConfiguration.fromEnvironment(
+            environment(extra: ["PORT": raw])
+        )
+        #expect(configuration.port == expected)
+    }
+
+    @Test("A nonsense PORT is rejected", arguments: ["", "eighty", "0", "70000", "-1"])
+    func badPortRejected(raw: String) {
+        #expect(throws: ServerConfiguration.ConfigurationError.self) {
+            try ServerConfiguration.fromEnvironment(environment(extra: ["PORT": raw]))
+        }
+    }
+
+    @Test("The failed-ingest retry interval is configurable and bounded")
+    func failedIngestRetryInterval() throws {
+        let configured = try ServerConfiguration.fromEnvironment(
+            environment(extra: ["FAILED_INGEST_RETRY_INTERVAL_SECONDS": "90"])
+        )
+        #expect(configured.failedIngestRetryIntervalSeconds == 90)
+
+        for value in ["", "quickly", "0", "29", "86401", "-1"] {
+            #expect(throws: ServerConfiguration.ConfigurationError.self) {
+                try ServerConfiguration.fromEnvironment(
+                    environment(extra: ["FAILED_INGEST_RETRY_INTERVAL_SECONDS": value])
+                )
+            }
+        }
+    }
+
+    @Test("The Energy XP grace period is configurable and bounded")
+    func energyXPGracePeriod() throws {
+        let configured = try ServerConfiguration.fromEnvironment(
+            environment(extra: ["ENERGY_XP_GRACE_PERIOD_SECONDS": "7200"])
+        )
+        #expect(configured.energyXPGracePeriodSeconds == 7_200)
+
+        for value in ["", "later", "0", "59", "604801", "-1"] {
+            #expect(throws: ServerConfiguration.ConfigurationError.self) {
+                try ServerConfiguration.fromEnvironment(
+                    environment(extra: ["ENERGY_XP_GRACE_PERIOD_SECONDS": value])
+                )
+            }
+        }
+    }
+
+    @Test("A webhook path must be rooted")
+    func webhookPathMustBeRooted() {
+        #expect(throws: ServerConfiguration.ConfigurationError.self) {
+            try ServerConfiguration.fromEnvironment(
+                environment(extra: ["HEVY_WEBHOOK_PATH": "webhooks/hevy"])
+            )
+        }
+    }
+
+    @Test("The webhook path can be overridden")
+    func webhookPathOverride() throws {
+        let configuration = try ServerConfiguration.fromEnvironment(
+            environment(extra: ["HEVY_WEBHOOK_PATH": "/hooks/x9f2"])
+        )
+        #expect(configuration.webhookPath == "/hooks/x9f2")
+    }
+
+    @Test("Body mass is required and must be a positive weight")
+    func bodyMassRequired() {
+        var withoutBodyMass = environment()
+        withoutBodyMass["BODY_MASS_KG"] = nil
+        #expect(throws: ServerConfiguration.ConfigurationError.self) {
+            try ServerConfiguration.fromEnvironment(withoutBodyMass)
+        }
+
+        for value in ["0", "-1", "heavy", "nan", "infinity"] {
+            #expect(throws: ServerConfiguration.ConfigurationError.self) {
+                try ServerConfiguration.fromEnvironment(environment(extra: ["BODY_MASS_KG": value]))
+            }
+        }
+    }
+
+    @Test("A valid body mass, read key and database path are read")
+    func scoringConfigurationIsRead() throws {
+        let configuration = try ServerConfiguration.fromEnvironment(environment(extra: [
+            "BODY_MASS_KG": "82.5",
+            "READ_API_KEY": strongReadKey,
+            "DATABASE_PATH": "/data/ironroad.sqlite"
+        ]))
+
+        #expect(configuration.bodyMassKilograms == 82.5)
+        #expect(configuration.readAPIKey == strongReadKey)
+        #expect(configuration.databasePath == "/data/ironroad.sqlite")
+    }
+
+    @Test("The read key is required, strong and separate from the webhook secret")
+    func readKeyIsProtected() {
+        var withoutReadKey = environment()
+        withoutReadKey["READ_API_KEY"] = nil
+        #expect(throws: ServerConfiguration.ConfigurationError.self) {
+            try ServerConfiguration.fromEnvironment(withoutReadKey)
+        }
+        #expect(throws: ServerConfiguration.ConfigurationError.self) {
+            try ServerConfiguration.fromEnvironment(environment(extra: ["READ_API_KEY": "short-key"]))
+        }
+        #expect(throws: ServerConfiguration.ConfigurationError.self) {
+            try ServerConfiguration.fromEnvironment(environment(extra: ["READ_API_KEY": strongSecret]))
+        }
+    }
+
+    @Test("The app write key is required, strong, and separate")
+    func appWriteKeyIsProtected() {
+        var missing = environment()
+        missing["APP_WRITE_API_KEY"] = nil
+        #expect(throws: ServerConfiguration.ConfigurationError.self) {
+            try ServerConfiguration.fromEnvironment(missing)
+        }
+        #expect(throws: ServerConfiguration.ConfigurationError.self) {
+            try ServerConfiguration.fromEnvironment(environment(extra: [
+                "APP_WRITE_API_KEY": "short"
+            ]))
+        }
+        for duplicate in [strongReadKey, strongSecret] {
+            #expect(throws: ServerConfiguration.ConfigurationError.self) {
+                try ServerConfiguration.fromEnvironment(environment(extra: [
+                    "APP_WRITE_API_KEY": duplicate
+                ]))
+            }
+        }
+    }
+
+    @Test("An explicitly blank database path is rejected")
+    func blankDatabasePathRejected() {
+        #expect(throws: ServerConfiguration.ConfigurationError.self) {
+            try ServerConfiguration.fromEnvironment(environment(extra: ["DATABASE_PATH": "   "]))
+        }
+    }
+}

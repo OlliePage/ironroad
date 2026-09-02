@@ -1,0 +1,389 @@
+import IronroadCore
+import Foundation
+
+public enum EquipmentSlotUpdateResult: Sendable, Equatable {
+    case updated(EquipmentStatePayload)
+    case itemNotOwned
+    case slotMismatch
+}
+
+/// Server-authoritative inventory and loadout. The iPhone may request a slot
+/// change, but it never invents ownership or calculates progression effects.
+public protocol EquipmentStore: Sendable {
+    func state() async throws -> EquipmentStatePayload
+    func update(
+        slot: EquipmentSlot,
+        itemID: EquipmentItemID?,
+        at date: Date
+    ) async throws -> EquipmentSlotUpdateResult
+}
+import HevyKit
+
+/// Where a skill's XP came from. Earned and granted remain separate because
+/// later mechanics read earned XP, while level calculation uses their sum.
+public enum XPKind: String, Sendable, Codable, CaseIterable, Hashable {
+    case earned
+    case granted
+}
+
+public struct SkillTotals: Sendable, Equatable {
+    public let skill: Skill
+    public let earned: Double
+    public let granted: Double
+
+    public var total: Double { earned + granted }
+
+    public var level: Int {
+        // Avoid converting an arbitrarily large Double to Int. Levels cap at
+        // 99, so values beyond that threshold need no exact conversion.
+        let maximumXP = Double(LevelCurve.xp(forLevel: LevelCurve.maximumLevel))
+        guard total < maximumXP else { return LevelCurve.maximumLevel }
+        return LevelCurve.level(forXP: Int(total.rounded(.down)))
+    }
+
+    public init(skill: Skill, earned: Double, granted: Double) {
+        self.skill = skill
+        self.earned = earned
+        self.granted = granted
+    }
+}
+
+/// Per-exercise rolling e1RM, needed during server-side ingest.
+public protocol RollingBestStore: Sendable {
+    func bests(forExerciseIDs ids: [String]) async throws -> [String: LiftingXP.RollingBest]
+    func save(_ bests: [String: LiftingXP.RollingBest]) async throws
+}
+
+/// Append-only XP storage. There is intentionally no update or delete API.
+public protocol SkillXPStore: Sendable {
+    /// Records one award atomically. A workout and kind may be recorded only
+    /// once, even if a later call contains a disjoint set of skills.
+    func append(
+        workoutID: String,
+        xpBySkill: [Skill: Double],
+        kind: XPKind,
+        occurredAt: Date
+    ) async throws
+
+    /// Every skill in fixed grid order, including untrained skills.
+    func totals() async throws -> [SkillTotals]
+}
+
+public protocol ExerciseTemplateProviding: Sendable {
+    func templates(forIDs ids: [String]) async throws -> [String: HevyExerciseTemplate]
+}
+
+/// Read-only workout history exposed to the app. This is intentionally
+/// separate from `SkillXPStore`: clients can navigate the Adventure Log, but
+/// there is no API for editing immutable awards.
+public protocol WorkoutHistoryStore: Sendable {
+    func recentWorkouts(limit: Int) async throws -> [WorkoutSummaryPayload]
+    func workout(id: String) async throws -> WorkoutDetailPayload?
+}
+
+/// Read-only insertion-ordered workout Energy debits. The sequence cursor is
+/// distinct from each debit's effective date so delayed ingest cannot create a
+/// gap for a client that was offline.
+public protocol WorkoutEnergyDebitStore: Sendable {
+    func debits(
+        after sequence: Int64,
+        limit: Int
+    ) async throws -> RecoveryEnergyWorkoutDebitPagePayload
+}
+
+/// Result of the narrow, idempotent Energy-XP write boundary.
+public enum WorkoutEnergyXPApplyResult: Sendable, Equatable {
+    case applied(RecoveryEnergyXPOutcomePayload)
+    case duplicate(RecoveryEnergyXPOutcomePayload)
+    /// Recovery evidence was unavailable before the server-owned deadline.
+    /// The durable outcome is deliberately still pending.
+    case pending(RecoveryEnergyXPOutcomePayload)
+    case conflict
+    case stale
+    case invalid
+    case notFound
+}
+
+/// Server-owned pending challenges and finalized multiplier outcomes. The
+/// client can submit only a bounded derived Energy attestation; raw health data
+/// has no API or storage path here.
+public protocol WorkoutEnergyXPStore: Sendable {
+    func pendingChallenges(limit: Int) async throws
+        -> RecoveryEnergyXPChallengeListPayload
+
+    func apply(
+        _ attestation: RecoveryEnergyXPAttestationPayload
+    ) async throws -> WorkoutEnergyXPApplyResult
+}
+
+/// Result of one bounded server-side deadline sweep. The scanner needs only a
+/// count and continuation bit; workout identifiers and all device evidence stay
+/// out of service logs.
+public struct WorkoutEnergyXPTimeoutBatch: Sendable, Equatable {
+    public let finalizedCount: Int
+    public let hasMore: Bool
+
+    public init(finalizedCount: Int, hasMore: Bool) {
+        precondition(finalizedCount >= 0)
+        self.finalizedCount = finalizedCount
+        self.hasMore = hasMore
+    }
+}
+
+/// Narrow lifecycle boundary for server-owned neutral fallback. Keeping this
+/// separate from the phone write protocol lets route fakes remain read/write
+/// focused and makes it impossible for a client payload to drive a sweep.
+public protocol WorkoutEnergyXPTimeoutStore: Sendable {
+    func finalizeExpired(
+        at now: Date,
+        limit: Int
+    ) async throws -> WorkoutEnergyXPTimeoutBatch
+}
+
+public struct WorkoutEnergyXPDeadlinePolicy: Sendable, Equatable {
+    public let gracePeriodSeconds: TimeInterval
+    public let scanInterval: Duration
+    public let scanBatchLimit: Int
+
+    public init(
+        gracePeriodSeconds: TimeInterval = 24 * 60 * 60,
+        scanInterval: Duration = .seconds(5 * 60),
+        scanBatchLimit: Int = 100
+    ) {
+        precondition(
+            gracePeriodSeconds.isFinite && gracePeriodSeconds > 0,
+            "Energy XP grace period must be finite and positive."
+        )
+        precondition(
+            scanInterval > .zero,
+            "Energy XP timeout scan interval must be positive."
+        )
+        precondition(
+            (1...100).contains(scanBatchLimit),
+            "Energy XP timeout batch limit must be between 1 and 100."
+        )
+        self.gracePeriodSeconds = gracePeriodSeconds
+        self.scanInterval = scanInterval
+        self.scanBatchLimit = scanBatchLimit
+    }
+
+    public static let `default` = WorkoutEnergyXPDeadlinePolicy()
+}
+
+public struct WorkoutEnergyXPConstants: Sendable, Equatable {
+    public let defaultLimit: Int
+    public let maximumLimit: Int
+    public let maximumBodyBytes: Int
+
+    public init(
+        defaultLimit: Int = 50,
+        maximumLimit: Int = 100,
+        maximumBodyBytes: Int = 8 * 1024
+    ) {
+        precondition(defaultLimit > 0)
+        precondition(maximumLimit >= defaultLimit && maximumLimit <= 100)
+        precondition(maximumBodyBytes >= 1_024 && maximumBodyBytes <= 64 * 1024)
+        self.defaultLimit = defaultLimit
+        self.maximumLimit = maximumLimit
+        self.maximumBodyBytes = maximumBodyBytes
+    }
+
+    public static let `default` = WorkoutEnergyXPConstants()
+}
+
+public struct WorkoutEnergyDebitConstants: Sendable, Equatable {
+    public let defaultLimit: Int
+    public let maximumLimit: Int
+
+    public init(defaultLimit: Int = 50, maximumLimit: Int = 100) {
+        precondition(defaultLimit > 0)
+        precondition(maximumLimit >= defaultLimit)
+        precondition(maximumLimit <= 100)
+        self.defaultLimit = defaultLimit
+        self.maximumLimit = maximumLimit
+    }
+
+    public static let `default` = WorkoutEnergyDebitConstants()
+}
+
+/// One bounded page from the append-only XP ledger. The bound counts awards,
+/// not rendered rows: all exercise occurrences from a selected workout remain
+/// together, so a response never cuts an immutable trace in half.
+public struct SkillLedgerPage: Sendable, Equatable {
+    public let entries: [SkillLedgerEntryPayload]
+    public let hasMore: Bool
+
+    public init(entries: [SkillLedgerEntryPayload], hasMore: Bool) {
+        self.entries = entries
+        self.hasMore = hasMore
+    }
+}
+
+/// Read-only skill history, kept separate from the append-only write protocol.
+public protocol SkillLedgerStore: Sendable {
+    func entries(for skill: Skill, awardLimit: Int) async throws -> SkillLedgerPage
+}
+
+public struct SkillLedgerConstants: Sendable, Equatable {
+    public var defaultAwardLimit: Int
+    public var maximumAwardLimit: Int
+
+    public init(defaultAwardLimit: Int = 50, maximumAwardLimit: Int = 100) {
+        precondition(defaultAwardLimit > 0)
+        precondition(maximumAwardLimit >= defaultAwardLimit)
+        self.defaultAwardLimit = defaultAwardLimit
+        self.maximumAwardLimit = maximumAwardLimit
+    }
+
+    public static let `default` = SkillLedgerConstants()
+}
+
+/// Tunable bounds and numeric tolerance at the workout-history boundary.
+public struct WorkoutHistoryConstants: Sendable, Equatable {
+    public var recentWorkoutLimit: Int
+    public var maximumWorkoutIDLength: Int
+    public var reconciliationAbsoluteTolerance: Double
+    public var reconciliationRelativeTolerance: Double
+
+    public init(
+        recentWorkoutLimit: Int = 50,
+        maximumWorkoutIDLength: Int = 256,
+        reconciliationAbsoluteTolerance: Double = 1e-8,
+        reconciliationRelativeTolerance: Double = 1e-12
+    ) {
+        self.recentWorkoutLimit = recentWorkoutLimit
+        self.maximumWorkoutIDLength = maximumWorkoutIDLength
+        self.reconciliationAbsoluteTolerance = reconciliationAbsoluteTolerance
+        self.reconciliationRelativeTolerance = reconciliationRelativeTolerance
+    }
+
+    public static let `default` = WorkoutHistoryConstants()
+
+    public func reconciles(_ first: Double, _ second: Double) -> Bool {
+        let permitted = max(
+            reconciliationAbsoluteTolerance,
+            max(abs(first), abs(second)) * reconciliationRelativeTolerance
+        )
+        return abs(first - second) <= permitted
+    }
+}
+
+public struct DuplicateXPAppend: Error, Equatable, CustomStringConvertible {
+    public let workoutID: String
+    public let kind: XPKind
+
+    public init(workoutID: String, kind: XPKind) {
+        self.workoutID = workoutID
+        self.kind = kind
+    }
+
+    public var description: String {
+        "XP for workout \(workoutID) (\(kind.rawValue)) has already been recorded."
+    }
+}
+
+/// Rejected before any append is recorded. SQLite implementations should call
+/// the same validator as the in-memory store so test and production boundaries
+/// cannot drift.
+public struct InvalidXPAppend: Error, Equatable, CustomStringConvertible {
+    public let skill: Skill
+    public let xp: Double
+
+    public init(skill: Skill, xp: Double) {
+        self.skill = skill
+        self.xp = xp
+    }
+
+    public var description: String {
+        "XP for \(skill.displayName) must be finite and non-negative; received \(xp)."
+    }
+}
+
+/// Validate values before an append-only boundary is crossed.
+public func validateXPForAppend(_ xpBySkill: [Skill: Double]) throws {
+    for skill in Skill.allCases {
+        guard let xp = xpBySkill[skill] else { continue }
+        guard xp.isFinite, xp >= 0 else {
+            throw InvalidXPAppend(skill: skill, xp: xp)
+        }
+    }
+}
+
+public actor InMemoryRollingBestStore: RollingBestStore {
+    private var storage: [String: LiftingXP.RollingBest] = [:]
+
+    public init() {}
+
+    public func bests(forExerciseIDs ids: [String]) -> [String: LiftingXP.RollingBest] {
+        let requested = Set(ids)
+        return storage.filter { requested.contains($0.key) }
+    }
+
+    public func save(_ bests: [String: LiftingXP.RollingBest]) {
+        for (id, best) in bests {
+            storage[id] = best
+        }
+    }
+}
+
+public actor InMemorySkillXPStore: SkillXPStore {
+    private struct Entry: Sendable {
+        let skill: Skill
+        let xp: Double
+        let kind: XPKind
+    }
+
+    private struct AwardKey: Hashable, Sendable {
+        let workoutID: String
+        let kind: XPKind
+    }
+
+    private var entries: [Entry] = []
+    private var recordedAwards: Set<AwardKey> = []
+
+    public init() {}
+
+    public func append(
+        workoutID: String,
+        xpBySkill: [Skill: Double],
+        kind: XPKind,
+        occurredAt: Date
+    ) throws {
+        try validateXPForAppend(xpBySkill)
+
+        // Ensure adding individually valid values cannot overflow a total and
+        // later make the API's JSON encoding fail.
+        for (skill, xp) in xpBySkill {
+            let existing = entries.lazy
+                .filter { $0.skill == skill }
+                .reduce(0.0) { $0 + $1.xp }
+            guard (existing + xp).isFinite else {
+                throw InvalidXPAppend(skill: skill, xp: xp)
+            }
+        }
+
+        let key = AwardKey(workoutID: workoutID, kind: kind)
+        guard recordedAwards.insert(key).inserted else {
+            throw DuplicateXPAppend(workoutID: workoutID, kind: kind)
+        }
+
+        for (skill, xp) in xpBySkill {
+            entries.append(Entry(skill: skill, xp: xp, kind: kind))
+        }
+    }
+
+    public func totals() -> [SkillTotals] {
+        Skill.allCases.map { skill in
+            let skillEntries = entries.filter { $0.skill == skill }
+            return SkillTotals(
+                skill: skill,
+                earned: skillEntries
+                    .filter { $0.kind == .earned }
+                    .reduce(0) { $0 + $1.xp },
+                granted: skillEntries
+                    .filter { $0.kind == .granted }
+                    .reduce(0) { $0 + $1.xp }
+            )
+        }
+    }
+}

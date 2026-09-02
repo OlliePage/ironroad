@@ -1,5 +1,5 @@
 import Combine
-import FitnessXPCore
+import IronroadCore
 import Foundation
 
 @MainActor
@@ -158,7 +158,7 @@ final class SkillGridViewModel: ObservableObject {
         let root = manager.urls(for: .cachesDirectory, in: .userDomainMask).first
             ?? manager.temporaryDirectory
         return root
-            .appendingPathComponent("FitnessXP", isDirectory: true)
+            .appendingPathComponent("Ironroad", isDirectory: true)
             .appendingPathComponent("skills-\(Self.cacheScope(baseURL)).json")
     }
 

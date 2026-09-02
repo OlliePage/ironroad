@@ -1,4 +1,4 @@
-import FitnessXPCore
+import IronroadCore
 import Foundation
 
 /// Pure policy for the iPhone's serialized Energy refresh loop.

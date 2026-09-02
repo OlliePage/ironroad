@@ -1,7 +1,7 @@
 import SwiftUI
 
 @main
-struct FitnessXPWatchApp: App {
+struct IronroadWatchApp: App {
     @StateObject private var settings: ConnectionSettings
     @StateObject private var viewModel: SkillGridViewModel
 

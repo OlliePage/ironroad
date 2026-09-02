@@ -134,7 +134,7 @@ swift test --package-path "$repository_root" --filter DatabaseTests
 # SwiftPM's REPL dylib contains the package modules without requiring a new
 # operations executable target. The first command builds that dylib and exits;
 # the second imports the persistence module directly, so only
-# FitnessXPDatabase.init/migrations run. No HTTP listener, retry worker, Energy
+# IronroadDatabase.init/migrations run. No HTTP listener, retry worker, Energy
 # timeout service, or external network client is started.
 echo "Building the package migration module..."
 printf ':quit\n' \
@@ -164,20 +164,20 @@ done < <(find "$repository_root/.build/checkouts" "$debug_binary_directory" \
     -name module.modulemap -type f -print)
 
 echo "Applying only the production GRDB migrator to the disposable copy..."
-export FITNESS_XP_REHEARSAL_DATABASE="$database_path"
+export IRONROAD_REHEARSAL_DATABASE="$database_path"
 set +e
 repl_output=$(printf '%s\n' \
     'import Foundation' \
-    'import FitnessXPPersistence' \
-    'do { let path = ProcessInfo.processInfo.environment["FITNESS_XP_REHEARSAL_DATABASE"]!; _ = try FitnessXPDatabase(path: path); print("FITNESS_XP_MIGRATION_OK") }' \
+    'import IronroadPersistence' \
+    'do { let path = ProcessInfo.processInfo.environment["IRONROAD_REHEARSAL_DATABASE"]!; _ = try IronroadDatabase(path: path); print("IRONROAD_MIGRATION_OK") }' \
     ':quit' \
     | swift repl "${repl_arguments[@]}" 2>&1)
 repl_status=$?
 set -e
-unset FITNESS_XP_REHEARSAL_DATABASE
+unset IRONROAD_REHEARSAL_DATABASE
 
 if [[ "$repl_status" -ne 0 ]] \
-    || ! printf '%s\n' "$repl_output" | grep -q 'FITNESS_XP_MIGRATION_OK'
+    || ! printf '%s\n' "$repl_output" | grep -q 'IRONROAD_MIGRATION_OK'
 then
     echo "The package migrator did not complete successfully." >&2
     printf '%s\n' "$repl_output" >&2

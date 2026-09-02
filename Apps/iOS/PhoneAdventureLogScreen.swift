@@ -1,4 +1,4 @@
-import FitnessXPCore
+import IronroadCore
 import SwiftUI
 
 /// The phone's read-only, webhook-backed workout history.
@@ -25,7 +25,7 @@ struct PhoneAdventureLogScreen: View {
     var body: some View {
         NavigationStack {
             ZStack {
-                FitnessXPStyle.background.ignoresSafeArea()
+                IronroadStyle.background.ignoresSafeArea()
 
                 ScrollView {
                     LazyVStack(spacing: 10) {
@@ -40,7 +40,7 @@ struct PhoneAdventureLogScreen: View {
                 .scrollIndicators(.hidden)
                 .refreshable { await viewModel.refresh() }
             }
-            .tint(FitnessXPStyle.figure)
+            .tint(IronroadStyle.figure)
         }
         .preferredColorScheme(.dark)
         .task(id: settings.configurationVersion) {
@@ -84,7 +84,7 @@ struct PhoneAdventureLogScreen: View {
                 PhoneLogStatusBanner(
                     title: "SHOWING LAST LOADED RESULTS",
                     message: errorMessage,
-                    colour: FitnessXPStyle.lagging,
+                    colour: IronroadStyle.lagging,
                     seed: 3_003
                 )
             }
@@ -165,34 +165,34 @@ private struct PhoneAdventureLogHero: View {
 
             VStack(alignment: .leading, spacing: 2) {
                 Text("ADVENTURE LOG")
-                    .font(FitnessXPStyle.gameFont(size: 25))
-                    .foregroundStyle(FitnessXPStyle.figure)
+                    .font(IronroadStyle.gameFont(size: 25))
+                    .foregroundStyle(IronroadStyle.figure)
                     .shadow(color: .black, radius: 0, x: 1, y: 1)
 
                 Text("SERVER-SCORED WORKOUT HISTORY")
                     .font(.system(size: 10, weight: .heavy))
                     .tracking(0.7)
-                    .foregroundStyle(FitnessXPStyle.header)
+                    .foregroundStyle(IronroadStyle.header)
             }
 
             Spacer(minLength: 6)
 
             VStack(spacing: -2) {
                 Text(workoutCount, format: .number)
-                    .font(FitnessXPStyle.gameFont(size: 25))
-                    .foregroundStyle(FitnessXPStyle.cream)
+                    .font(IronroadStyle.gameFont(size: 25))
+                    .foregroundStyle(IronroadStyle.cream)
                 Text(workoutCount == 1 ? "ENTRY" : "ENTRIES")
                     .font(.system(size: 8, weight: .heavy))
                     .tracking(0.5)
-                    .foregroundStyle(FitnessXPStyle.header)
+                    .foregroundStyle(IronroadStyle.header)
             }
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 12)
         .frame(maxWidth: .infinity, alignment: .leading)
         .phoneLogSurface(
-            colour: FitnessXPStyle.phoneRail,
-            border: FitnessXPStyle.phoneBronze,
+            colour: IronroadStyle.phoneRail,
+            border: IronroadStyle.phoneBronze,
             seed: 3_000,
             shadow: true
         )
@@ -214,20 +214,20 @@ private struct PhoneWorkoutRow: View {
 
                 VStack(alignment: .leading, spacing: 3) {
                     Text(workout.title.uppercased())
-                        .font(FitnessXPStyle.gameFont(size: 20))
-                        .foregroundStyle(FitnessXPStyle.figure)
+                        .font(IronroadStyle.gameFont(size: 20))
+                        .foregroundStyle(IronroadStyle.figure)
                         .shadow(color: .black, radius: 0, x: 1, y: 1)
                         .multilineTextAlignment(.leading)
 
                     Text(PhoneLogFormat.workoutDate(workout.endedAt))
                         .font(.system(size: 10, weight: .bold))
                         .tracking(0.3)
-                        .foregroundStyle(FitnessXPStyle.header)
+                        .foregroundStyle(IronroadStyle.header)
                         .multilineTextAlignment(.leading)
 
                     Text(metadata)
                         .font(.system(size: 11, weight: .semibold))
-                        .foregroundStyle(FitnessXPStyle.muted)
+                        .foregroundStyle(IronroadStyle.muted)
                         .multilineTextAlignment(.leading)
                 }
 
@@ -239,14 +239,14 @@ private struct PhoneWorkoutRow: View {
 
                 Image(systemName: "chevron.right")
                     .font(.system(size: 11, weight: .black))
-                    .foregroundStyle(FitnessXPStyle.header)
+                    .foregroundStyle(IronroadStyle.header)
                     .padding(.top, 15)
             }
 
             if !workout.detailsAvailable {
                 PhoneLogRecordFlag(
                     title: "SUMMARY ONLY",
-                    colour: FitnessXPStyle.lagging
+                    colour: IronroadStyle.lagging
                 )
             }
 
@@ -269,8 +269,8 @@ private struct PhoneWorkoutRow: View {
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
         .phoneLogSurface(
-            colour: FitnessXPStyle.phoneRail,
-            border: FitnessXPStyle.phoneBronze.opacity(0.82),
+            colour: IronroadStyle.phoneRail,
+            border: IronroadStyle.phoneBronze.opacity(0.82),
             seed: PhoneLogSeed.value(for: workout.id, base: 3_100)
         )
         .contentShape(Rectangle())
@@ -328,7 +328,7 @@ private struct PhoneWorkoutDetailScreen: View {
 
     var body: some View {
         ZStack {
-            FitnessXPStyle.background.ignoresSafeArea()
+            IronroadStyle.background.ignoresSafeArea()
 
             ScrollView {
                 LazyVStack(spacing: 10) {
@@ -352,7 +352,7 @@ private struct PhoneWorkoutDetailScreen: View {
         }
         .navigationTitle("Workout")
         .navigationBarTitleDisplayMode(.inline)
-        .toolbarBackground(FitnessXPStyle.background, for: .navigationBar)
+        .toolbarBackground(IronroadStyle.background, for: .navigationBar)
         .toolbarBackground(.visible, for: .navigationBar)
         .task(id: settings.configurationVersion) {
             await viewModel.refresh()
@@ -369,7 +369,7 @@ private struct PhoneWorkoutDetailScreen: View {
                 PhoneLogStatusBanner(
                     title: "SHOWING LAST LOADED DETAIL",
                     message: errorMessage,
-                    colour: FitnessXPStyle.lagging,
+                    colour: IronroadStyle.lagging,
                     seed: 3_401
                 )
             }
@@ -429,7 +429,7 @@ private struct PhoneWorkoutDetailScreen: View {
                 PhoneLogStatusBanner(
                     title: "DETAIL CHECK FAILED",
                     message: errorMessage,
-                    colour: FitnessXPStyle.lagging,
+                    colour: IronroadStyle.lagging,
                     seed: 3_406
                 )
             }
@@ -492,10 +492,10 @@ private struct PhoneWorkoutEnergyCost: View {
                 Text("ENERGY COST")
                     .font(.system(size: 8, weight: .heavy))
                     .tracking(0.8)
-                    .foregroundStyle(FitnessXPStyle.header)
+                    .foregroundStyle(IronroadStyle.header)
                 Text("-\(debit.cost) Energy")
-                    .font(FitnessXPStyle.gameFont(size: 15))
-                    .foregroundStyle(FitnessXPStyle.levelUp)
+                    .font(IronroadStyle.gameFont(size: 15))
+                    .foregroundStyle(IronroadStyle.levelUp)
             }
             Spacer(minLength: 4)
             if let resolvedOutcome {
@@ -505,7 +505,7 @@ private struct PhoneWorkoutEnergyCost: View {
                         .foregroundStyle(resolvedOutcome.colour)
                     Text(resolvedOutcome.explanation)
                         .font(.system(size: 8, weight: .semibold))
-                        .foregroundStyle(FitnessXPStyle.muted)
+                        .foregroundStyle(IronroadStyle.muted)
                         .multilineTextAlignment(.trailing)
                 }
             }
@@ -513,8 +513,8 @@ private struct PhoneWorkoutEnergyCost: View {
         .padding(.horizontal, 10)
         .padding(.vertical, 7)
         .phoneLogSurface(
-            colour: FitnessXPStyle.well,
-            border: FitnessXPStyle.phoneBronze.opacity(0.62),
+            colour: IronroadStyle.well,
+            border: IronroadStyle.phoneBronze.opacity(0.62),
             seed: 3_399
         )
         .accessibilityElement(children: .ignore)
@@ -584,8 +584,8 @@ private struct PhoneExerciseRow: View {
 
             VStack(alignment: .leading, spacing: 3) {
                 Text(exercise.title.uppercased())
-                    .font(FitnessXPStyle.gameFont(size: 19))
-                    .foregroundStyle(FitnessXPStyle.figure)
+                    .font(IronroadStyle.gameFont(size: 19))
+                    .foregroundStyle(IronroadStyle.figure)
                     .shadow(color: .black, radius: 0, x: 1, y: 1)
                     .multilineTextAlignment(.leading)
 
@@ -593,7 +593,7 @@ private struct PhoneExerciseRow: View {
                 let scoredCount = exercise.sets.filter(\.isScored).count
                 Text("\(setCount) \(setCount == 1 ? "set" : "sets")  ·  \(scoredCount) scored")
                     .font(.system(size: 11, weight: .semibold))
-                    .foregroundStyle(FitnessXPStyle.muted)
+                    .foregroundStyle(IronroadStyle.muted)
             }
 
             Spacer(minLength: 6)
@@ -603,13 +603,13 @@ private struct PhoneExerciseRow: View {
             )
             Image(systemName: "chevron.right")
                 .font(.system(size: 11, weight: .black))
-                .foregroundStyle(FitnessXPStyle.header)
+                .foregroundStyle(IronroadStyle.header)
         }
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
         .phoneLogSurface(
-            colour: FitnessXPStyle.phoneRail,
-            border: FitnessXPStyle.phoneBronze.opacity(0.82),
+            colour: IronroadStyle.phoneRail,
+            border: IronroadStyle.phoneBronze.opacity(0.82),
             seed: UInt64(3_500 + max(0, exercise.index))
         )
         .contentShape(Rectangle())
@@ -626,7 +626,7 @@ private struct PhoneExerciseDetailScreen: View {
 
     var body: some View {
         ZStack {
-            FitnessXPStyle.background.ignoresSafeArea()
+            IronroadStyle.background.ignoresSafeArea()
 
             ScrollView {
                 LazyVStack(spacing: 10) {
@@ -683,7 +683,7 @@ private struct PhoneExerciseDetailScreen: View {
         }
         .navigationTitle("Exercise")
         .navigationBarTitleDisplayMode(.inline)
-        .toolbarBackground(FitnessXPStyle.background, for: .navigationBar)
+        .toolbarBackground(IronroadStyle.background, for: .navigationBar)
         .toolbarBackground(.visible, for: .navigationBar)
     }
 }
@@ -694,24 +694,24 @@ private struct PhoneSetRow: View {
     var body: some View {
         HStack(spacing: 11) {
             Text(set.index + 1, format: .number)
-                .font(FitnessXPStyle.gameFont(size: 25))
-                .foregroundStyle(set.isScored ? FitnessXPStyle.figure : FitnessXPStyle.subdued)
+                .font(IronroadStyle.gameFont(size: 25))
+                .foregroundStyle(set.isScored ? IronroadStyle.figure : IronroadStyle.subdued)
                 .frame(width: 40, height: 40)
-                .background(FitnessXPStyle.inset)
+                .background(IronroadStyle.inset)
                 .overlay {
-                    Rectangle().stroke(FitnessXPStyle.phoneBronze.opacity(0.55), lineWidth: 1)
+                    Rectangle().stroke(IronroadStyle.phoneBronze.opacity(0.55), lineWidth: 1)
                 }
 
             VStack(alignment: .leading, spacing: 3) {
                 Text(PhoneLogFormat.primaryMetric(set))
-                    .font(FitnessXPStyle.gameFont(size: 18))
-                    .foregroundStyle(FitnessXPStyle.cream)
+                    .font(IronroadStyle.gameFont(size: 18))
+                    .foregroundStyle(IronroadStyle.cream)
                     .multilineTextAlignment(.leading)
 
                 Text(set.type.replacingOccurrences(of: "_", with: " ").uppercased())
                     .font(.system(size: 9, weight: .heavy))
                     .tracking(0.45)
-                    .foregroundStyle(FitnessXPStyle.header)
+                    .foregroundStyle(IronroadStyle.header)
             }
 
             Spacer(minLength: 6)
@@ -723,15 +723,15 @@ private struct PhoneSetRow: View {
             )
             Image(systemName: "chevron.right")
                 .font(.system(size: 11, weight: .black))
-                .foregroundStyle(FitnessXPStyle.header)
+                .foregroundStyle(IronroadStyle.header)
         }
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
         .phoneLogSurface(
-            colour: set.isScored ? FitnessXPStyle.phoneRail : FitnessXPStyle.well,
+            colour: set.isScored ? IronroadStyle.phoneRail : IronroadStyle.well,
             border: set.isScored
-                ? FitnessXPStyle.phoneBronze.opacity(0.82)
-                : FitnessXPStyle.subdued.opacity(0.55),
+                ? IronroadStyle.phoneBronze.opacity(0.82)
+                : IronroadStyle.subdued.opacity(0.55),
             seed: UInt64(3_700 + max(0, set.index))
         )
         .contentShape(Rectangle())
@@ -754,7 +754,7 @@ private struct PhoneSetDetailScreen: View {
 
     var body: some View {
         ZStack {
-            FitnessXPStyle.background.ignoresSafeArea()
+            IronroadStyle.background.ignoresSafeArea()
 
             ScrollView {
                 LazyVStack(spacing: 10) {
@@ -799,7 +799,7 @@ private struct PhoneSetDetailScreen: View {
         }
         .navigationTitle("Set \(set.index + 1)")
         .navigationBarTitleDisplayMode(.inline)
-        .toolbarBackground(FitnessXPStyle.background, for: .navigationBar)
+        .toolbarBackground(IronroadStyle.background, for: .navigationBar)
         .toolbarBackground(.visible, for: .navigationBar)
     }
 }
@@ -842,18 +842,18 @@ private struct PhoneSetMetricPanel: View {
                     Text(metric.label)
                         .font(.system(size: 9, weight: .heavy))
                         .tracking(0.5)
-                        .foregroundStyle(FitnessXPStyle.header)
+                        .foregroundStyle(IronroadStyle.header)
                     Text(metric.value)
-                        .font(FitnessXPStyle.gameFont(size: 19))
-                        .foregroundStyle(FitnessXPStyle.cream)
+                        .font(IronroadStyle.gameFont(size: 19))
+                        .foregroundStyle(IronroadStyle.cream)
                         .lineLimit(1)
                         .minimumScaleFactor(0.75)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(10)
                 .stoneSurface(
-                    FitnessXPStyle.inset,
-                    border: FitnessXPStyle.phoneBronze.opacity(0.56),
+                    IronroadStyle.inset,
+                    border: IronroadStyle.phoneBronze.opacity(0.56),
                     cornerRadius: 3,
                     seed: PhoneLogSeed.value(for: metric.label, base: 3_900)
                 )
@@ -861,8 +861,8 @@ private struct PhoneSetMetricPanel: View {
         }
         .padding(9)
         .phoneLogSurface(
-            colour: FitnessXPStyle.well,
-            border: FitnessXPStyle.phoneBronze.opacity(0.7),
+            colour: IronroadStyle.well,
+            border: IronroadStyle.phoneBronze.opacity(0.7),
             seed: 3_899
         )
     }
@@ -892,15 +892,15 @@ private struct PhoneLogHeroCard: View {
                 Text(eyebrow.uppercased())
                     .font(.system(size: 9, weight: .heavy))
                     .tracking(0.65)
-                    .foregroundStyle(FitnessXPStyle.header)
+                    .foregroundStyle(IronroadStyle.header)
                 Text(title.uppercased())
-                    .font(FitnessXPStyle.gameFont(size: 22))
-                    .foregroundStyle(FitnessXPStyle.figure)
+                    .font(IronroadStyle.gameFont(size: 22))
+                    .foregroundStyle(IronroadStyle.figure)
                     .shadow(color: .black, radius: 0, x: 1, y: 1)
                     .multilineTextAlignment(.leading)
                 Text(metadata)
                     .font(.system(size: 10, weight: .bold))
-                    .foregroundStyle(FitnessXPStyle.muted)
+                    .foregroundStyle(IronroadStyle.muted)
                     .multilineTextAlignment(.leading)
             }
 
@@ -914,8 +914,8 @@ private struct PhoneLogHeroCard: View {
         .padding(13)
         .frame(maxWidth: .infinity, alignment: .leading)
         .phoneLogSurface(
-            colour: FitnessXPStyle.phoneRail,
-            border: FitnessXPStyle.phoneBronze,
+            colour: IronroadStyle.phoneRail,
+            border: IronroadStyle.phoneBronze,
             seed: seed,
             shadow: true
         )
@@ -937,14 +937,14 @@ private struct PhoneXPBadge: View {
     var body: some View {
         VStack(alignment: .trailing, spacing: -2) {
             Text(primaryText)
-                .font(FitnessXPStyle.gameFont(size: prominent ? 25 : 19))
+                .font(IronroadStyle.gameFont(size: prominent ? 25 : 19))
                 .foregroundStyle(valueColour)
                 .lineLimit(1)
                 .minimumScaleFactor(0.65)
             Text(secondaryText)
                 .font(.system(size: 8, weight: .heavy))
                 .tracking(0.55)
-                .foregroundStyle(FitnessXPStyle.header)
+                .foregroundStyle(IronroadStyle.header)
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(accessibilityLabel)
@@ -968,9 +968,9 @@ private struct PhoneXPBadge: View {
 
     private var valueColour: Color {
         switch state {
-        case .awarded: FitnessXPStyle.figure
-        case .noAward: FitnessXPStyle.lagging
-        case .notScored: FitnessXPStyle.subdued
+        case .awarded: IronroadStyle.figure
+        case .noAward: IronroadStyle.lagging
+        case .notScored: IronroadStyle.subdued
         }
     }
 
@@ -995,8 +995,8 @@ private struct PhoneAttributionPanel: View {
         )
         .padding(9)
         .phoneLogSurface(
-            colour: FitnessXPStyle.well,
-            border: FitnessXPStyle.phoneBronze.opacity(0.7),
+            colour: IronroadStyle.well,
+            border: IronroadStyle.phoneBronze.opacity(0.7),
             seed: seed
         )
     }
@@ -1010,7 +1010,7 @@ private struct PhoneAttributionGrid: View {
         if attributions.isEmpty {
             Text(emptyMessage)
                 .font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(FitnessXPStyle.muted)
+                .foregroundStyle(IronroadStyle.muted)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .accessibilityLabel(emptyMessage)
         } else {
@@ -1036,24 +1036,24 @@ private struct PhoneAttributionTile: View {
                     .frame(width: 34, height: 34)
             } else {
                 Text(String(attribution.displayName.prefix(1)).uppercased())
-                    .font(FitnessXPStyle.gameFont(size: 18))
-                    .foregroundStyle(FitnessXPStyle.cream)
+                    .font(IronroadStyle.gameFont(size: 18))
+                    .foregroundStyle(IronroadStyle.cream)
                     .frame(width: 32, height: 32)
-                    .background(FitnessXPStyle.inset)
+                    .background(IronroadStyle.inset)
             }
 
             Text(attribution.displayName.uppercased())
                 .font(.system(size: 9, weight: .heavy))
                 .tracking(0.3)
-                .foregroundStyle(FitnessXPStyle.cream)
+                .foregroundStyle(IronroadStyle.cream)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
 
             Spacer(minLength: 3)
 
             Text("+\(PhoneLogFormat.xp(attribution.xp))")
-                .font(FitnessXPStyle.gameFont(size: 17))
-                .foregroundStyle(FitnessXPStyle.figure)
+                .font(IronroadStyle.gameFont(size: 17))
+                .foregroundStyle(IronroadStyle.figure)
                 .lineLimit(1)
                 .minimumScaleFactor(0.65)
         }
@@ -1061,7 +1061,7 @@ private struct PhoneAttributionTile: View {
         .padding(.vertical, 6)
         .frame(maxWidth: .infinity, alignment: .leading)
         .skillTileSurface(
-            colour: FitnessXPStyle.skillStone,
+            colour: IronroadStyle.skillStone,
             seed: PhoneLogSeed.value(for: attribution.skill, base: 4_000),
             cornerCut: 5
         )
@@ -1079,14 +1079,14 @@ private struct PhoneLogSectionTitle: View {
     var body: some View {
         HStack(alignment: .firstTextBaseline) {
             Text(title)
-                .font(FitnessXPStyle.gameFont(size: 18))
-                .foregroundStyle(FitnessXPStyle.figure)
+                .font(IronroadStyle.gameFont(size: 18))
+                .foregroundStyle(IronroadStyle.figure)
                 .shadow(color: .black, radius: 0, x: 1, y: 1)
             Spacer(minLength: 8)
             Text(detail)
                 .font(.system(size: 9, weight: .heavy))
                 .tracking(0.55)
-                .foregroundStyle(FitnessXPStyle.header)
+                .foregroundStyle(IronroadStyle.header)
         }
         .padding(.horizontal, 3)
         .padding(.top, 4)
@@ -1105,7 +1105,7 @@ private struct PhoneLogRecordFlag: View {
             .foregroundStyle(colour)
             .padding(.horizontal, 7)
             .padding(.vertical, 4)
-            .background(FitnessXPStyle.inset)
+            .background(IronroadStyle.inset)
             .overlay {
                 RoundedRectangle(cornerRadius: 2)
                     .stroke(colour.opacity(0.55), lineWidth: 1)
@@ -1121,16 +1121,16 @@ private struct PhoneLogLoadingPanel: View {
         VStack(spacing: 10) {
             ProgressView()
                 .controlSize(.large)
-                .tint(FitnessXPStyle.figure)
+                .tint(IronroadStyle.figure)
             Text(label)
-                .font(FitnessXPStyle.gameFont(size: 16))
-                .foregroundStyle(FitnessXPStyle.muted)
+                .font(IronroadStyle.gameFont(size: 16))
+                .foregroundStyle(IronroadStyle.muted)
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 28)
         .phoneLogSurface(
-            colour: FitnessXPStyle.well,
-            border: FitnessXPStyle.phoneBronze.opacity(0.65),
+            colour: IronroadStyle.well,
+            border: IronroadStyle.phoneBronze.opacity(0.65),
             seed: 4_100
         )
         .accessibilityElement(children: .combine)
@@ -1151,12 +1151,12 @@ private struct PhoneLogStatusBanner: View {
                 .foregroundStyle(colour)
             Text(message)
                 .font(.system(size: 11, weight: .semibold))
-                .foregroundStyle(FitnessXPStyle.muted)
+                .foregroundStyle(IronroadStyle.muted)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(10)
         .phoneLogSurface(
-            colour: FitnessXPStyle.well,
+            colour: IronroadStyle.well,
             border: colour.opacity(0.7),
             seed: seed
         )
@@ -1193,25 +1193,25 @@ private struct PhoneLogMessagePanel: View {
             PixelIcon(rows: iconRows)
                 .frame(width: 48, height: 48)
             Text(title)
-                .font(FitnessXPStyle.gameFont(size: 20))
-                .foregroundStyle(FitnessXPStyle.figure)
+                .font(IronroadStyle.gameFont(size: 20))
+                .foregroundStyle(IronroadStyle.figure)
                 .shadow(color: .black, radius: 0, x: 1, y: 1)
                 .multilineTextAlignment(.center)
             Text(message)
                 .font(.system(size: 13, weight: .medium))
-                .foregroundStyle(FitnessXPStyle.muted)
+                .foregroundStyle(IronroadStyle.muted)
                 .multilineTextAlignment(.center)
 
             if let actionTitle, let action {
                 Button(action: action) {
                     Text(actionTitle)
-                        .font(FitnessXPStyle.gameFont(size: 16))
-                        .foregroundStyle(FitnessXPStyle.figure)
+                        .font(IronroadStyle.gameFont(size: 16))
+                        .foregroundStyle(IronroadStyle.figure)
                         .padding(.horizontal, 16)
                         .padding(.vertical, 8)
                         .stoneSurface(
-                            FitnessXPStyle.phoneSelectedTile,
-                            border: FitnessXPStyle.phoneBronze,
+                            IronroadStyle.phoneSelectedTile,
+                            border: IronroadStyle.phoneBronze,
                             cornerRadius: 3,
                             seed: seed &+ 1
                         )
@@ -1222,8 +1222,8 @@ private struct PhoneLogMessagePanel: View {
         .frame(maxWidth: .infinity)
         .padding(16)
         .phoneLogSurface(
-            colour: FitnessXPStyle.well,
-            border: FitnessXPStyle.phoneBronze.opacity(0.7),
+            colour: IronroadStyle.well,
+            border: IronroadStyle.phoneBronze.opacity(0.7),
             seed: seed
         )
         .accessibilityElement(children: .contain)
