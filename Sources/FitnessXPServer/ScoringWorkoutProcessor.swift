@@ -32,9 +32,43 @@ public protocol WorkoutScoreStore: Sendable {
         rollingBests: [String: LiftingXP.RollingBest],
         workout: WorkoutDetailPayload
     ) async throws
+
+    /// Commits the immutable Energy debit beside the workout trace. Production
+    /// stores must keep this in the same transaction as XP, history and bests.
+    func commit(
+        workoutID: String,
+        xpBySkill: [Skill: Double],
+        kind: XPKind,
+        occurredAt: Date,
+        rollingBests: [String: LiftingXP.RollingBest],
+        workout: WorkoutDetailPayload,
+        recoveryEnergyDebit: RecoveryEnergyWorkoutDebit
+    ) async throws
+
+    /// Current server-authoritative ownership and loadout. Scoring reads this
+    /// inside its serialization gate so a newly equipped item affects the next
+    /// workout calculation, never a workout already in flight.
+    func equipmentState() async throws -> EquipmentStatePayload
+
+    /// Production persists a successful loot roll beside the award, trace,
+    /// Energy debit and rolling bests. A retry can therefore never mint it twice.
+    func commit(
+        workoutID: String,
+        xpBySkill: [Skill: Double],
+        kind: XPKind,
+        occurredAt: Date,
+        rollingBests: [String: LiftingXP.RollingBest],
+        workout: WorkoutDetailPayload,
+        recoveryEnergyDebit: RecoveryEnergyWorkoutDebit,
+        equipmentDrop: WorkoutEquipmentDrop?
+    ) async throws
 }
 
 public extension WorkoutScoreStore {
+    func equipmentState() async throws -> EquipmentStatePayload {
+        .empty
+    }
+
     /// Source-compatible fallback for test and legacy split stores. Production
     /// SQLite provides its own witness and persists all rows atomically.
     func commit(
@@ -51,6 +85,48 @@ public extension WorkoutScoreStore {
             kind: kind,
             occurredAt: occurredAt,
             rollingBests: rollingBests
+        )
+    }
+
+    /// Source-compatible fallback for non-production stores. The debit remains
+    /// attached to `workout`, while SQLite overrides this to persist it.
+    func commit(
+        workoutID: String,
+        xpBySkill: [Skill: Double],
+        kind: XPKind,
+        occurredAt: Date,
+        rollingBests: [String: LiftingXP.RollingBest],
+        workout: WorkoutDetailPayload,
+        recoveryEnergyDebit _: RecoveryEnergyWorkoutDebit
+    ) async throws {
+        try await commit(
+            workoutID: workoutID,
+            xpBySkill: xpBySkill,
+            kind: kind,
+            occurredAt: occurredAt,
+            rollingBests: rollingBests,
+            workout: workout
+        )
+    }
+
+    func commit(
+        workoutID: String,
+        xpBySkill: [Skill: Double],
+        kind: XPKind,
+        occurredAt: Date,
+        rollingBests: [String: LiftingXP.RollingBest],
+        workout: WorkoutDetailPayload,
+        recoveryEnergyDebit: RecoveryEnergyWorkoutDebit,
+        equipmentDrop _: WorkoutEquipmentDrop?
+    ) async throws {
+        try await commit(
+            workoutID: workoutID,
+            xpBySkill: xpBySkill,
+            kind: kind,
+            occurredAt: occurredAt,
+            rollingBests: rollingBests,
+            workout: workout,
+            recoveryEnergyDebit: recoveryEnergyDebit
         )
     }
 }
@@ -72,6 +148,7 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
     private let scoreStore: any WorkoutScoreStore
     private let configuration: BodyweightConfiguration
     private let liftingConstants: LiftingXP.Constants
+    private let dropRoll: @Sendable () -> Double
     private let logger: Logger
     private let serialization = ScoringSerializationGate()
 
@@ -82,6 +159,9 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
         scoreStore: any WorkoutScoreStore,
         configuration: BodyweightConfiguration,
         liftingConstants: LiftingXP.Constants = .default,
+        dropRoll: @escaping @Sendable () -> Double = {
+            Double.random(in: 0..<1)
+        },
         logger: Logger = Logger(label: "fitness-xp.scoring")
     ) {
         self.fetchWorkout = fetchWorkout
@@ -89,6 +169,7 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
         self.scoreStore = scoreStore
         self.configuration = configuration
         self.liftingConstants = liftingConstants
+        self.dropRoll = dropRoll
         self.logger = logger
     }
 
@@ -101,6 +182,9 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
         xpStore: any SkillXPStore,
         configuration: BodyweightConfiguration,
         liftingConstants: LiftingXP.Constants = .default,
+        dropRoll: @escaping @Sendable () -> Double = {
+            Double.random(in: 0..<1)
+        },
         logger: Logger = Logger(label: "fitness-xp.scoring")
     ) {
         self.init(
@@ -112,6 +196,7 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
             ),
             configuration: configuration,
             liftingConstants: liftingConstants,
+            dropRoll: dropRoll,
             logger: logger
         )
     }
@@ -187,17 +272,45 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
             )
         }
 
-        let result = try LiftingXP.calculate(
+        let baseResult = try LiftingXP.calculate(
             exercises: exercises,
             at: occurredAt,
             constants: liftingConstants
+        )
+        let equipmentState = try await scoreStore.equipmentState()
+        let result = EquipmentXPModifier.applying(
+            equippedItemIDs: equipmentState.equippedItemIDs,
+            taggedExerciseIDs: taggedExerciseIDs(templatesByID: templatesByID),
+            to: baseResult
+        )
+
+        let rawTitle = workout.title?
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        let workoutTitle = rawTitle?.isEmpty == false ? rawTitle! : "Workout"
+        let recoveryEnergyDebit = RecoveryEnergyCalculator.workoutDebit(
+            workoutID: workoutID,
+            title: workoutTitle,
+            startedAt: workout.startDate,
+            endedAt: occurredAt
         )
 
         let workoutHistory = try makeWorkoutHistory(
             workout: workout,
             occurredAt: occurredAt,
             adapted: adapted,
-            result: result
+            result: result,
+            title: workoutTitle,
+            recoveryEnergyDebit: recoveryEnergyDebit
+        )
+        // Loot quality is based on unmodified workout XP. Equipment may make
+        // progression more valuable, but it must never improve its own (or a
+        // future item's) drop odds.
+        let baseWorkoutXP = baseResult.xpBySkill.values.reduce(0, +)
+        let equipmentDrop = WorkoutDropTable.roll(
+            baseWorkoutXP: baseWorkoutXP,
+            unitRoll: dropRoll(),
+            ownedItemIDs: equipmentState.ownedItemIDs,
+            acquiredAt: occurredAt
         )
 
         for unrecognised in result.unrecognisedSets {
@@ -218,7 +331,9 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
             kind: .earned,
             occurredAt: occurredAt,
             rollingBests: result.rollingBestsByExerciseID,
-            workout: workoutHistory
+            workout: workoutHistory,
+            recoveryEnergyDebit: recoveryEnergyDebit,
+            equipmentDrop: equipmentDrop
         )
 
         if result.xpBySkill.isEmpty {
@@ -236,11 +351,30 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
         }
     }
 
+    /// Hevy exposes no equipment field. Its standard template title is the
+    /// narrowest honest signal for "barbell", so the item refuses to guess when
+    /// that word, a Chest primary group, or weighted-repetition type is absent.
+    private func taggedExerciseIDs(
+        templatesByID: [String: HevyExerciseTemplate]
+    ) -> [String: Set<String>] {
+        let barbell = templatesByID.compactMap { templateID, template -> String? in
+            guard template.isCustom == false,
+                  template.primaryMuscleGroup == .chest,
+                  HevyExerciseType(rawValue: template.type) == .weightAndReps,
+                  template.title?.localizedCaseInsensitiveContains("barbell") == true
+            else { return nil }
+            return templateID
+        }
+        return ["barbell": Set(barbell)]
+    }
+
     private func makeWorkoutHistory(
         workout: HevyWorkout,
         occurredAt: Date,
         adapted: AdaptedWorkout,
-        result: LiftingXP.Result
+        result: LiftingXP.Result,
+        title: String,
+        recoveryEnergyDebit: RecoveryEnergyWorkoutDebit
     ) throws -> WorkoutDetailPayload {
         struct SourceKey: Hashable {
             let exerciseIndex: Int
@@ -345,8 +479,6 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
             }
         }
 
-        let title = workout.title?
-            .trimmingCharacters(in: .whitespacesAndNewlines)
         let attributions = Skill.allCases.compactMap { skill in
             result.xpBySkill[skill].map {
                 WorkoutXPAttributionPayload(skill: skill, xp: $0)
@@ -354,13 +486,14 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
         }
         return WorkoutDetailPayload(
             id: workout.id ?? "",
-            title: title?.isEmpty == false ? title! : "Workout",
-            startedAt: workout.startDate,
+            title: title,
+            startedAt: recoveryEnergyDebit.startedAt,
             endedAt: occurredAt,
             attributions: attributions,
             exercises: exercises,
             detailsAvailable: true,
-            detailMessage: nil
+            detailMessage: nil,
+            recoveryEnergyDebit: recoveryEnergyDebit
         )
     }
 }

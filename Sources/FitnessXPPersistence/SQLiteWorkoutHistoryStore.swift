@@ -62,6 +62,12 @@ public struct SQLiteWorkoutHistoryStore: WorkoutHistoryStore {
                         history.title,
                         history.started_at,
                         history.ended_at,
+                        debit.sequence AS energy_debit_sequence,
+                        debit.started_at AS energy_debit_started_at,
+                        debit.occurred_at AS energy_debit_occurred_at,
+                        debit.title AS energy_debit_title,
+                        debit.cost AS energy_debit_cost,
+                        debit.formula_version AS energy_debit_formula_version,
                         CASE WHEN history.workout_id IS NULL THEN 0 ELSE 1 END
                             AS details_available,
                         COALESCE((
@@ -72,6 +78,8 @@ public struct SQLiteWorkoutHistoryStore: WorkoutHistoryStore {
                     FROM xp_award award
                     LEFT JOIN workout_log history
                         ON history.workout_id = award.workout_id
+                    LEFT JOIN recovery_energy_workout_debit debit
+                        ON debit.workout_id = award.workout_id
                     WHERE award.kind = 'earned'
                     ORDER BY award.occurred_at DESC, award.workout_id ASC
                     LIMIT ?
@@ -83,8 +91,12 @@ public struct SQLiteWorkoutHistoryStore: WorkoutHistoryStore {
                 workoutIDs: workoutIDs,
                 from: db
             )
+            let energyXP = try readRecoveryEnergyXPOutcomes(
+                workoutIDs: workoutIDs,
+                from: db
+            )
 
-            return rows.map { row in
+            return try rows.map { row in
                 let workoutID: String = row["workout_id"]
                 let occurredAt: Double = row["occurred_at"]
                 let endedAt: Double? = row["ended_at"]
@@ -92,6 +104,10 @@ public struct SQLiteWorkoutHistoryStore: WorkoutHistoryStore {
                 let title: String? = row["title"]
                 let detailsAvailable: Int = row["details_available"]
                 let exerciseCount: Int = row["exercise_count"]
+                let recoveryEnergyDebit = try readRecoveryEnergyWorkoutDebit(
+                    from: row,
+                    workoutID: workoutID
+                )
                 return WorkoutSummaryPayload(
                     id: workoutID,
                     title: title ?? "Workout",
@@ -99,7 +115,9 @@ public struct SQLiteWorkoutHistoryStore: WorkoutHistoryStore {
                     endedAt: Date(timeIntervalSince1970: endedAt ?? occurredAt),
                     exerciseCount: exerciseCount,
                     attributions: attributions[workoutID] ?? [],
-                    detailsAvailable: detailsAvailable == 1
+                    detailsAvailable: detailsAvailable == 1,
+                    recoveryEnergyDebit: recoveryEnergyDebit,
+                    recoveryEnergyXP: energyXP[workoutID]
                 )
             }
         }
@@ -116,11 +134,19 @@ public struct SQLiteWorkoutHistoryStore: WorkoutHistoryStore {
                         history.title,
                         history.started_at,
                         history.ended_at,
+                        debit.sequence AS energy_debit_sequence,
+                        debit.started_at AS energy_debit_started_at,
+                        debit.occurred_at AS energy_debit_occurred_at,
+                        debit.title AS energy_debit_title,
+                        debit.cost AS energy_debit_cost,
+                        debit.formula_version AS energy_debit_formula_version,
                         CASE WHEN history.workout_id IS NULL THEN 0 ELSE 1 END
                             AS details_available
                     FROM xp_award award
                     LEFT JOIN workout_log history
                         ON history.workout_id = award.workout_id
+                    LEFT JOIN recovery_energy_workout_debit debit
+                        ON debit.workout_id = award.workout_id
                     WHERE award.kind = 'earned' AND award.workout_id = ?
                     """,
                 arguments: [id]
@@ -136,6 +162,14 @@ public struct SQLiteWorkoutHistoryStore: WorkoutHistoryStore {
                 workoutIDs: [workoutID],
                 from: db
             )[workoutID] ?? []
+            let recoveryEnergyDebit = try readRecoveryEnergyWorkoutDebit(
+                from: row,
+                workoutID: workoutID
+            )
+            let energyXP = try readRecoveryEnergyXPOutcome(
+                workoutID: workoutID,
+                from: db
+            )
 
             guard detailsAvailable == 1 else {
                 // This award predates trace persistence. Returning the known
@@ -148,7 +182,9 @@ public struct SQLiteWorkoutHistoryStore: WorkoutHistoryStore {
                     attributions: attributions,
                     exercises: [],
                     detailsAvailable: false,
-                    detailMessage: "Set details weren’t recorded for this earlier workout."
+                    detailMessage: "Set details weren’t recorded for this earlier workout.",
+                    recoveryEnergyDebit: recoveryEnergyDebit,
+                    recoveryEnergyXP: energyXP
                 )
             }
 
@@ -161,11 +197,52 @@ public struct SQLiteWorkoutHistoryStore: WorkoutHistoryStore {
                 attributions: attributions,
                 exercises: exercises,
                 detailsAvailable: true,
-                detailMessage: nil
+                detailMessage: nil,
+                recoveryEnergyDebit: recoveryEnergyDebit,
+                recoveryEnergyXP: energyXP
             )
             try validateReconciliation(detail, constants: constants)
             return detail
         }
+    }
+}
+
+private func readRecoveryEnergyWorkoutDebit(
+    from row: Row,
+    workoutID: String
+) throws -> RecoveryEnergyWorkoutDebit? {
+    let sequence: Int64? = row["energy_debit_sequence"]
+    guard let sequence else { return nil }
+    guard sequence > 0 else {
+        throw SQLiteRecoveryEnergyWorkoutDebitError.invalidStoredDebit(
+            sequence: sequence
+        )
+    }
+    let occurredAt: Double? = row["energy_debit_occurred_at"]
+    let startedAt: Double? = row["energy_debit_started_at"]
+    let title: String? = row["energy_debit_title"]
+    let cost: Int? = row["energy_debit_cost"]
+    let formulaVersion: Int? = row["energy_debit_formula_version"]
+    guard let occurredAt, let title, let cost, let formulaVersion else {
+        throw SQLiteRecoveryEnergyWorkoutDebitError.invalidStoredDebit(
+            sequence: sequence
+        )
+    }
+
+    let debit = RecoveryEnergyWorkoutDebit(
+        workoutID: workoutID,
+        startedAt: startedAt.map(Date.init(timeIntervalSince1970:)),
+        occurredAt: Date(timeIntervalSince1970: occurredAt),
+        title: title,
+        cost: cost,
+        formulaVersion: formulaVersion
+    )
+    do {
+        return try debit.validated()
+    } catch {
+        throw SQLiteRecoveryEnergyWorkoutDebitError.invalidStoredDebit(
+            sequence: sequence
+        )
     }
 }
 
@@ -336,10 +413,14 @@ private func readWorkoutAttributions(
     let rows = try Row.fetchAll(
         db,
         sql: """
-            SELECT workout_id, skill, SUM(xp) AS xp
-            FROM xp_event
-            WHERE kind = 'earned' AND workout_id IN (\(placeholders))
-            GROUP BY workout_id, skill
+            SELECT event.workout_id, event.skill,
+                   SUM(event.xp * (\(recoveryEnergyXPProjectionSQL))) AS xp
+            FROM xp_event event
+            LEFT JOIN recovery_energy_xp_outcome outcome
+              ON outcome.workout_id = event.workout_id
+            WHERE event.kind = 'earned'
+              AND event.workout_id IN (\(placeholders))
+            GROUP BY event.workout_id, event.skill
             """,
         arguments: StatementArguments(workoutIDs)
     )
@@ -388,9 +469,12 @@ private func readExercises(
     let attributionRows = try Row.fetchAll(
         db,
         sql: """
-            SELECT exercise_index, set_index, skill, xp
-            FROM workout_set_xp
-            WHERE workout_id = ?
+            SELECT set_xp.exercise_index, set_xp.set_index, set_xp.skill,
+                   set_xp.xp * (\(recoveryEnergyXPMultiplierSQL)) AS xp
+            FROM workout_set_xp set_xp
+            LEFT JOIN recovery_energy_xp_outcome outcome
+              ON outcome.workout_id = set_xp.workout_id
+            WHERE set_xp.workout_id = ?
             """,
         arguments: [workoutID]
     )

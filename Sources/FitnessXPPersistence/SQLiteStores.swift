@@ -6,6 +6,7 @@ import GRDB
 public enum SQLiteStoreValidationError: Error, Equatable, CustomStringConvertible {
     case invalidRollingBest(exerciseID: String)
     case invalidOccurrenceDate
+    case invalidEnergyXPCommitDate
 
     public var description: String {
         switch self {
@@ -13,6 +14,8 @@ public enum SQLiteStoreValidationError: Error, Equatable, CustomStringConvertibl
             "Rolling-best state for exercise \(exerciseID) is invalid."
         case .invalidOccurrenceDate:
             "The XP occurrence date is invalid."
+        case .invalidEnergyXPCommitDate:
+            "The server commit time cannot produce a valid Energy XP deadline."
         }
     }
 }
@@ -88,15 +91,31 @@ public struct SQLiteSkillXPStore: SkillXPStore {
 /// are committed in one SQLite transaction.
 public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
     let database: FitnessXPDatabase
+    private let energyXPDeadlinePolicy: WorkoutEnergyXPDeadlinePolicy
+    private let now: @Sendable () -> Date
 
-    public init(database: FitnessXPDatabase) {
+    public init(
+        database: FitnessXPDatabase,
+        energyXPDeadlinePolicy: WorkoutEnergyXPDeadlinePolicy = .default,
+        now: @escaping @Sendable () -> Date = Date.init
+    ) {
         self.database = database
+        self.energyXPDeadlinePolicy = energyXPDeadlinePolicy
+        self.now = now
     }
 
     public func bests(
         forExerciseIDs ids: [String]
     ) async throws -> [String: LiftingXP.RollingBest] {
         try await readBests(ids: ids, from: database)
+    }
+
+    public func equipmentState() async throws -> EquipmentStatePayload {
+        try await database.writer.read { db in
+            // Pending drops count as already owned for uniqueness, but cannot be
+            // equipped or returned by the public equipment store yet.
+            try readEquipmentState(from: db, includePending: true)
+        }
     }
 
     public func commit(
@@ -138,6 +157,19 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
         rollingBests: [String: LiftingXP.RollingBest],
         workout: WorkoutDetailPayload
     ) async throws {
+        if let recoveryEnergyDebit = workout.recoveryEnergyDebit {
+            try await commit(
+                workoutID: workoutID,
+                xpBySkill: xpBySkill,
+                kind: kind,
+                occurredAt: occurredAt,
+                rollingBests: rollingBests,
+                workout: workout,
+                recoveryEnergyDebit: recoveryEnergyDebit
+            )
+            return
+        }
+
         try validateXPForAppend(xpBySkill)
         try validate(occurredAt: occurredAt)
         try validate(bests: rollingBests)
@@ -166,6 +198,109 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
                 to: db
             )
             try writeWorkoutHistory(workout, to: db)
+            try write(bests: rollingBests, to: db)
+        }
+    }
+
+    public func commit(
+        workoutID: String,
+        xpBySkill: [Skill: Double],
+        kind: XPKind,
+        occurredAt: Date,
+        rollingBests: [String: LiftingXP.RollingBest],
+        workout: WorkoutDetailPayload,
+        recoveryEnergyDebit: RecoveryEnergyWorkoutDebit
+    ) async throws {
+        try await commit(
+            workoutID: workoutID,
+            xpBySkill: xpBySkill,
+            kind: kind,
+            occurredAt: occurredAt,
+            rollingBests: rollingBests,
+            workout: workout,
+            recoveryEnergyDebit: recoveryEnergyDebit,
+            equipmentDrop: nil
+        )
+    }
+
+    public func commit(
+        workoutID: String,
+        xpBySkill: [Skill: Double],
+        kind: XPKind,
+        occurredAt: Date,
+        rollingBests: [String: LiftingXP.RollingBest],
+        workout: WorkoutDetailPayload,
+        recoveryEnergyDebit: RecoveryEnergyWorkoutDebit,
+        equipmentDrop: WorkoutEquipmentDrop?
+    ) async throws {
+        try validateXPForAppend(xpBySkill)
+        try validate(occurredAt: occurredAt)
+        try validate(bests: rollingBests)
+        try validateWorkoutHistory(
+            workout,
+            workoutID: workoutID,
+            xpBySkill: xpBySkill,
+            occurredAt: occurredAt
+        )
+        try validateRecoveryEnergyWorkoutDebit(
+            recoveryEnergyDebit,
+            workoutID: workoutID,
+            occurredAt: occurredAt,
+            workout: workout
+        )
+        if let equipmentDrop {
+            let expectedChance = WorkoutDropTable.ironboundBarbellChance(
+                baseWorkoutXP: equipmentDrop.baseWorkoutXP
+            )
+            guard WorkoutHistoryConstants.default.reconciles(
+                equipmentDrop.chance,
+                expectedChance
+            ), equipmentDrop.acquiredAt == occurredAt else {
+                throw SQLiteEquipmentStoreError.invalidDrop
+            }
+        }
+
+        try await database.writer.write { db in
+            let committedAt = now()
+            let deadlineAt = committedAt.addingTimeInterval(
+                energyXPDeadlinePolicy.gracePeriodSeconds
+            )
+            guard committedAt.timeIntervalSince1970.isFinite,
+                  deadlineAt.timeIntervalSince1970.isFinite else {
+                throw SQLiteStoreValidationError.invalidEnergyXPCommitDate
+            }
+
+            // Claim first. Any later failure, including the debit insert,
+            // rolls this marker and every other score row back together.
+            try claimAward(
+                workoutID: workoutID,
+                kind: kind,
+                occurredAt: occurredAt,
+                in: db
+            )
+            try validateFiniteTotals(afterAdding: xpBySkill, in: db)
+            try write(
+                xpBySkill: xpBySkill,
+                workoutID: workoutID,
+                kind: kind,
+                occurredAt: occurredAt,
+                to: db
+            )
+            try writeWorkoutHistory(workout, to: db)
+            // The debit's parent history row now exists, but this remains the
+            // same GRDB writer transaction as the award and rolling bests.
+            try writeRecoveryEnergyWorkoutDebit(
+                recoveryEnergyDebit,
+                pendingXPDeadlineAt: deadlineAt,
+                to: db
+            )
+            if let equipmentDrop {
+                try writeEquipmentDrop(
+                    equipmentDrop,
+                    workoutID: workoutID,
+                    to: db
+                )
+            }
             try write(bests: rollingBests, to: db)
         }
     }
@@ -219,9 +354,12 @@ private func readTotals(from database: FitnessXPDatabase) async throws -> [Skill
         try Row.fetchAll(
             db,
             sql: """
-                SELECT skill, kind, SUM(xp) AS total
-                FROM xp_event
-                GROUP BY skill, kind
+                SELECT event.skill, event.kind,
+                       SUM(event.xp * (\(recoveryEnergyXPProgressionProjectionSQL))) AS total
+                FROM xp_event event
+                LEFT JOIN recovery_energy_xp_outcome outcome
+                  ON outcome.workout_id = event.workout_id
+                GROUP BY event.skill, event.kind
                 """
         ).reduce(into: [:]) { result, row in
             let skill: String = row["skill"]

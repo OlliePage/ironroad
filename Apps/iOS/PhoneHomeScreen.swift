@@ -9,12 +9,18 @@ import SwiftUI
 struct PhoneHomeScreen: View {
     @ObservedObject var viewModel: SkillGridViewModel
     @ObservedObject var settings: ConnectionSettings
+    @ObservedObject var energyStore: RecoveryEnergyStore
     @StateObject private var workoutStore: PhoneHomeWorkoutStore
     @Environment(\.scenePhase) private var scenePhase
 
-    init(viewModel: SkillGridViewModel, settings: ConnectionSettings) {
+    init(
+        viewModel: SkillGridViewModel,
+        settings: ConnectionSettings,
+        energyStore: RecoveryEnergyStore
+    ) {
         self.viewModel = viewModel
         self.settings = settings
+        self.energyStore = energyStore
         _workoutStore = StateObject(
             wrappedValue: PhoneHomeWorkoutStore(settings: settings)
         )
@@ -27,6 +33,7 @@ struct PhoneHomeScreen: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
                     headlinePanel
+                    PhoneEnergyCard(store: energyStore)
                     progressPanel
                     latestWorkoutPanel
 
@@ -51,6 +58,13 @@ struct PhoneHomeScreen: View {
             guard phase == .active else { return }
             Task { await refresh() }
         }
+        .onChange(of: energyStore.xpFinalizationRevision) { _, _ in
+            // The initial home refresh and the two-phase XP finalization run
+            // concurrently. Pull the stored workout outcome as soon as the
+            // latter commits so the reward/reduction is visible immediately.
+            Task { await workoutStore.refresh() }
+        }
+        .accessibilityIdentifier("phone.home.screen")
     }
 
     private var headlinePanel: some View {
@@ -222,7 +236,8 @@ struct PhoneHomeScreen: View {
     private func refresh() async {
         async let skills: Void = viewModel.refresh()
         async let workouts: Void = workoutStore.refresh()
-        _ = await (skills, workouts)
+        async let energy: Void = energyStore.refresh()
+        _ = await (skills, workouts, energy)
     }
 }
 
@@ -394,18 +409,53 @@ private struct PhoneHomeLatestWorkoutCard: View {
                 Spacer(minLength: 4)
 
                 VStack(alignment: .trailing, spacing: 0) {
-                    Text("+\(PhoneHomeXPFormat.text(workout.totalXP))")
+                    Text(xpAmountText)
                         .font(FitnessXPStyle.gameFont(size: 25))
-                        .foregroundStyle(FitnessXPStyle.progress)
+                        .foregroundStyle(
+                            workout.recoveryEnergyXP?.colour
+                                ?? FitnessXPStyle.progress
+                        )
                         .shadow(color: .black, radius: 0, x: 1, y: 1)
-                    Text("XP")
+                    Text(xpCaption)
                         .font(.system(size: 8, weight: .bold))
                         .tracking(1)
                         .foregroundStyle(FitnessXPStyle.header)
                 }
             }
 
-            if visibleAttributions.isEmpty {
+            if let debit = workout.recoveryEnergyDebit {
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack(spacing: 6) {
+                        RecoveryEnergyBootIcon()
+                            .frame(width: 23, height: 23)
+                        Text("\(debit.cost) ENERGY COST")
+                            .font(.system(size: 9, weight: .heavy))
+                            .tracking(0.6)
+                            .foregroundStyle(FitnessXPStyle.levelUp)
+                        Spacer(minLength: 0)
+                        if let outcome = workout.recoveryEnergyXP {
+                            Text(outcome.headline)
+                                .font(.system(size: 8, weight: .heavy))
+                                .foregroundStyle(outcome.colour)
+                        }
+                    }
+                    if let outcome = workout.recoveryEnergyXP {
+                        Text(outcome.explanation)
+                            .font(.system(size: 9, weight: .semibold))
+                            .foregroundStyle(FitnessXPStyle.muted)
+                    }
+                }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(
+                    "Workout Energy cost \(debit.cost). \(workout.recoveryEnergyXP.map { "\($0.headline). \($0.explanation)" } ?? "This earlier workout has no Energy XP outcome.")"
+                )
+            }
+
+            if workout.recoveryEnergyXP?.status == .pending {
+                Text("Base XP is recorded and will appear after pre-workout Energy is verified.")
+                    .font(.system(size: 11))
+                    .foregroundStyle(FitnessXPStyle.muted)
+            } else if visibleAttributions.isEmpty {
                 Text("This saved workout does not include a skill breakdown.")
                     .font(.system(size: 11))
                     .foregroundStyle(FitnessXPStyle.muted)
@@ -444,6 +494,15 @@ private struct PhoneHomeLatestWorkoutCard: View {
         workout.attributions
             .max { $0.xp < $1.xp }
             .flatMap { Skill(rawValue: $0.skill) }
+    }
+
+    private var xpAmountText: String {
+        if workout.recoveryEnergyXP?.status == .pending { return "PENDING" }
+        return "+\(PhoneHomeXPFormat.text(workout.totalXP))"
+    }
+
+    private var xpCaption: String {
+        workout.recoveryEnergyXP?.status == .pending ? "XP RECORDED" : "XP"
     }
 
     private var metadata: String {

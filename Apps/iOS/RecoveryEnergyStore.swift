@@ -1,0 +1,1038 @@
+import Combine
+import FitnessXPCore
+import Foundation
+
+@MainActor
+final class RecoveryEnergyStore: ObservableObject {
+    private enum XPSubmissionDisposition {
+        case missing
+        case terminal
+        case pending
+        case retryableFailure
+        case stale
+        case terminalConflict
+        case invalidRequest
+        case fatalFailure
+    }
+
+    @Published private(set) var deviceSnapshot: RecoveryEnergyDeviceSnapshot
+    @Published private(set) var isRefreshing = false
+    @Published private(set) var errorMessage: String?
+    @Published private(set) var sleepRecoveryEnabled = false
+    @Published private(set) var sleepState: SleepRecoveryConnectionState = .notEnabled
+    @Published private(set) var lastXPFinalization: RecoveryEnergyXPOutcomePayload?
+    @Published private(set) var xpFinalizationRevision = 0
+
+    private let settings: ConnectionSettings
+    private let persistence: RecoveryEnergyPersistence
+    private let healthKit: HealthKitSleepClient
+    private let now: @Sendable () -> Date
+
+    private var document: RecoveryEnergyLocalDocument
+    private var activeScope: String?
+    private var hasStarted = false
+    private var refreshOrchestration = RecoveryEnergyRefreshOrchestration()
+    private var operationIsLocked = false
+    private var operationWaiters: [CheckedContinuation<Void, Never>] = []
+
+    init(
+        settings: ConnectionSettings,
+        persistence: RecoveryEnergyPersistence = RecoveryEnergyPersistence(),
+        healthKit: HealthKitSleepClient = .shared,
+        now: @escaping @Sendable () -> Date = Date.init
+    ) {
+        let instant = now()
+        self.settings = settings
+        self.persistence = persistence
+        self.healthKit = healthKit
+        self.now = now
+        document = RecoveryEnergyLocalDocument(activationAt: instant)
+        deviceSnapshot = settings.recoveryEnergySnapshot
+
+        healthKit.changeHandler = { [weak self] in
+            await self?.handleHealthKitChange()
+        }
+    }
+
+    var balance: Int { deviceSnapshot.balance }
+    var band: RecoveryEnergyBand { deviceSnapshot.band }
+    var recentEntries: [RecoveryEnergyLedgerEntry] {
+        Array(deviceSnapshot.entries.reversed())
+    }
+
+    func start() async {
+        guard !hasStarted else {
+            await refresh()
+            return
+        }
+        hasStarted = true
+
+        await acquireOperation()
+        defer { releaseOperation() }
+        guard await switchScopeIfNeeded(force: true) else { return }
+        await runRefreshLoop()
+    }
+
+    func refresh() async {
+        if isRefreshing {
+            refreshOrchestration.queue(.concurrentRequest)
+            return
+        }
+
+        await acquireOperation()
+        defer { releaseOperation() }
+        await runRefreshLoop()
+    }
+
+    func setSleepRecoveryEnabled(_ enabled: Bool) async {
+        await acquireOperation()
+        defer { releaseOperation() }
+        guard await switchScopeIfNeeded() else { return }
+        let previouslyEnabled = document.sleepRecoveryEnabled
+        guard enabled != document.sleepRecoveryEnabled else {
+            if enabled { await runRefreshLoop() }
+            return
+        }
+
+        if enabled {
+            guard healthKit.isHealthDataAvailable else {
+                var candidate = document
+                candidate.sleepPresentationState = .unavailable
+                try? await commitIfChanged(candidate)
+                errorMessage = "Apple Health isn't available on this device. Passive Energy recovery still works."
+                sleepState = .unavailable
+                return
+            }
+            do {
+                try await healthKit.requestSleepReadAuthorization()
+                var candidate = document
+                candidate.sleepRecoveryEnabled = true
+                candidate.healthKitAnchor = nil
+                candidate.sleepAuthoritativeReadPending = true
+                candidate.lastSleepRefreshFailed = false
+                candidate.sleepPresentationState = .enabledNoData
+                try await commit(candidate)
+                HealthKitSleepClient.setRecoveryEnabledPreference(true)
+                await healthKit.startObserving()
+                refreshOrchestration.queueFullRefreshAfterPersistedSleepChange(
+                    from: previouslyEnabled,
+                    to: true
+                )
+                await runRefreshLoop()
+            } catch {
+                var candidate = document
+                candidate.sleepPresentationState = .needsAttention
+                try? await commitIfChanged(candidate)
+                errorMessage = "Apple Health sleep couldn't be enabled. Passive Energy recovery still works."
+                sleepState = .needsAttention
+            }
+        } else {
+            var candidate = document
+            candidate.sleepRecoveryEnabled = false
+            candidate.healthKitAnchor = nil
+            candidate.sleepSamplesByID = [:]
+            candidate.sleepStageBackfillPending = false
+            candidate.sleepAuthoritativeReadPending = true
+            candidate.lastSleepRefreshFailed = false
+            candidate.sleepPresentationState = .notEnabled
+            do {
+                try await commit(candidate)
+                await healthKit.stopObserving()
+                HealthKitSleepClient.setRecoveryEnabledPreference(false)
+                errorMessage = nil
+                refreshOrchestration.queueFullRefreshAfterPersistedSleepChange(
+                    from: previouslyEnabled,
+                    to: false
+                )
+                await runRefreshLoop()
+            } catch {
+                errorMessage = "Sleep recovery was disabled, but its local setting couldn't be saved."
+            }
+        }
+    }
+
+    private func runRefreshLoop() async {
+        isRefreshing = true
+        defer { isRefreshing = false }
+        repeat {
+            refreshOrchestration.beginPass()
+            await performRefresh()
+        } while refreshOrchestration.refreshQueued
+    }
+
+    private func performRefresh() async {
+        let refreshIdentity = RecoveryEnergyRefreshOrchestration.Identity(
+            scope: currentScope,
+            configurationVersion: settings.configurationVersion
+        )
+        guard await switchScopeIfNeeded() else { return }
+        let presentationIsDurable = await synchronizeSleepPresentationState()
+        let passiveRecoveryThrough = now()
+        let passiveRecoveryIsDurable = await materialisePassiveRecovery(
+            through: passiveRecoveryThrough
+        )
+        let workoutFeedIsComplete = await refreshWorkoutDebits()
+        var healthEvidenceIsComplete = true
+        if document.sleepRecoveryEnabled {
+            healthEvidenceIsComplete = await refreshHealthKit()
+        }
+        if presentationIsDurable,
+           passiveRecoveryIsDurable,
+           workoutFeedIsComplete,
+           healthEvidenceIsComplete {
+            await finalizePendingWorkoutXP(
+                refreshIdentity: refreshIdentity,
+                passiveRecoveryThrough: passiveRecoveryThrough
+            )
+        }
+        guard !refreshOrchestration.queueIfIdentityDrifted(
+            refreshIdentity: refreshIdentity,
+            activeScope: activeScope,
+            currentScope: currentScope,
+            currentConfigurationVersion: settings.configurationVersion
+        ) else {
+            return
+        }
+        publishCurrentDocument(at: now())
+    }
+
+    private func switchScopeIfNeeded(force: Bool = false) async -> Bool {
+        let scope = currentScope
+        guard force || activeScope != scope else { return true }
+
+        // Stop all durable writes until the requested scope has been loaded.
+        // A transient protected-file read failure must never redirect new
+        // server or HealthKit events into the previously active document.
+        activeScope = nil
+        do {
+            switch try await persistence.load(scope: scope) {
+            case .loaded(let stored):
+                document = stored
+                errorMessage = nil
+            case .missing:
+                let replacement = RecoveryEnergyLocalDocument(activationAt: now())
+                try await persistence.save(replacement, scope: scope)
+                document = replacement
+                errorMessage = nil
+            case .quarantined:
+                let replacement = RecoveryEnergyLocalDocument(activationAt: now())
+                try await persistence.save(replacement, scope: scope)
+                document = replacement
+                errorMessage = "Energy restarted at 100 because its saved data couldn't be read. The invalid file was preserved."
+            }
+            guard scope == currentScope else {
+                refreshOrchestration.queue(.scopeDrift)
+                return false
+            }
+            activeScope = scope
+
+            let containsLegacyStageDescriptors = document.sleepSamplesByID
+                .values.contains(where: \.requiresStageBackfill)
+            let needsSleepSampleMigration = (document.sleepSampleModelVersion ?? 1)
+                < RecoveryEnergyLocalDocument.currentSleepSampleModelVersion
+                || document.sleepStageBackfillPending == nil
+                || document.sleepAuthoritativeReadPending == nil
+                || (containsLegacyStageDescriptors
+                    && document.sleepStageBackfillPending != true)
+            if needsSleepSampleMigration {
+                var candidate = document
+                candidate.sleepSampleModelVersion = RecoveryEnergyLocalDocument
+                    .currentSleepSampleModelVersion
+                candidate.sleepStageBackfillPending = containsLegacyStageDescriptors
+                candidate.sleepAuthoritativeReadPending =
+                    candidate.sleepAuthoritativeReadPending
+                    ?? (
+                        candidate.sleepRecoveryEnabled
+                            && candidate.sleepSamplesByID.isEmpty
+                            && candidate.events.contains(where: \.isDeepSleepBonus)
+                    )
+                // Existing anchored descriptors have already discarded Core,
+                // Deep and REM identity. Preserve those samples and events as a
+                // safe fallback, but force one complete read so matching UUIDs
+                // can be enriched by the stage-aware adapter.
+                if candidate.sleepStageBackfillPending == true
+                    || candidate.sleepAuthoritativeReadPending == true {
+                    candidate.healthKitAnchor = nil
+                }
+                try await commit(candidate)
+            }
+
+            if let outbox = document.xpAttestationOutboxByWorkoutID,
+               outbox.values.contains(where: \.requiresPersistenceMigration) {
+                var candidate = document
+                candidate.xpAttestationOutboxByWorkoutID = try outbox.mapValues {
+                    try $0.persisted()
+                }
+                // Legacy typed claims acquire one canonical body and reach
+                // protected storage before any retry can begin.
+                try await commit(candidate)
+            }
+
+            let resolvedState = Self.resolvedSleepState(
+                for: document,
+                healthDataAvailable: healthKit.isHealthDataAvailable
+            )
+            if document.sleepPresentationState != resolvedState {
+                var candidate = document
+                candidate.sleepPresentationState = resolvedState
+                try await commit(candidate)
+            }
+        } catch {
+            activeScope = nil
+            errorMessage = "Energy couldn't open its protected local store."
+            publishCurrentDocument(at: now())
+            return false
+        }
+        sleepRecoveryEnabled = document.sleepRecoveryEnabled
+        HealthKitSleepClient.setRecoveryEnabledPreference(
+            document.sleepRecoveryEnabled
+        )
+        if document.sleepRecoveryEnabled {
+            await healthKit.startObserving()
+        } else {
+            await healthKit.stopObserving()
+        }
+        guard activeScope == currentScope else {
+            activeScope = nil
+            refreshOrchestration.queue(.scopeDrift)
+            return false
+        }
+        publishCurrentDocument(at: now())
+        return true
+    }
+
+    private func materialisePassiveRecovery(through instant: Date) async -> Bool {
+        let passiveEvents = RecoveryEnergyCalculator.passiveEvents(
+            activationAt: document.activationAt,
+            after: document.lastPassiveIntervalIndex,
+            through: instant
+        )
+        guard !passiveEvents.isEmpty else { return true }
+
+        do {
+            var candidate = document
+            for event in passiveEvents {
+                candidate.events = try RecoveryEnergyLedger.inserting(
+                    event,
+                    into: candidate.events
+                )
+            }
+            candidate.lastPassiveIntervalIndex =
+                (candidate.lastPassiveIntervalIndex ?? -1) + passiveEvents.count
+            try await commit(candidate)
+            return true
+        } catch {
+            errorMessage = "Passive Energy recovery couldn't be saved."
+            return false
+        }
+    }
+
+    private func refreshWorkoutDebits() async -> Bool {
+        guard let configuration = settings.configuration else { return false }
+
+        do {
+            var hasMore = true
+            while hasMore {
+                let requestedCursor = document.workoutCursor
+                let page = try await SkillsAPIClient(
+                    baseURL: configuration.url,
+                    readKey: configuration.key
+                ).recoveryEnergyWorkoutDebits(
+                    after: requestedCursor,
+                    limit: 50
+                )
+                try page.validated(after: requestedCursor)
+
+                var candidate = document
+                for debit in page.debits where debit.occurredAt >= candidate.activationAt {
+                    candidate.events = try RecoveryEnergyLedger.inserting(
+                        debit.event,
+                        into: candidate.events
+                    )
+                }
+                candidate.workoutCursor = page.nextCursor
+                if candidate != document {
+                    try await commit(candidate)
+                }
+                hasMore = page.hasMore
+            }
+            if errorMessage?.contains("workout") == true {
+                errorMessage = nil
+            }
+            return true
+        } catch let error as SkillsAPIError {
+            errorMessage = error.errorDescription
+            return false
+        } catch {
+            errorMessage = "Workout Energy changes couldn't be refreshed. Your saved balance is unchanged."
+            return false
+        }
+    }
+
+    private func refreshHealthKit() async -> Bool {
+        guard document.sleepRecoveryEnabled else { return true }
+        guard healthKit.isHealthDataAvailable else {
+            var candidate = document
+            candidate.sleepPresentationState = .unavailable
+            do {
+                try await commitIfChanged(candidate)
+            } catch {
+                errorMessage = "Apple Health state couldn't be saved. Existing Energy is unchanged."
+                sleepState = .unavailable
+            }
+            return false
+        }
+
+        do {
+            let changes = try await healthKit.changes(
+                after: document.healthKitAnchor,
+                since: document.activationAt
+            )
+            let hasUsableAsleepAdditions = RecoveryEnergyRefreshOrchestration
+                .hasUsableSleepEvidence(
+                    samples: changes.addedSamples,
+                    activationAt: document.activationAt
+                )
+            let isAuthoritativeFullSnapshot = document.healthKitAnchor == nil
+                && hasUsableAsleepAdditions
+            let reconciliation = SleepRecoveryReconciler.reconcile(
+                existingSamplesByID: document.sleepSamplesByID,
+                additions: changes.addedSamples,
+                deletedSampleIDs: Set(changes.deletedSampleIDs),
+                persistedEvents: document.events,
+                authoritativeFullSnapshot: isAuthoritativeFullSnapshot
+            )
+            let hasUsableAsleepCoverage = RecoveryEnergyRefreshOrchestration
+                .hasUsableSleepEvidence(
+                    samples: Array(reconciliation.sampleIndex.values),
+                    activationAt: document.activationAt
+                )
+
+            var candidate = document
+            let wasStageBackfillPending = document.sleepStageBackfillPending == true
+            let wasAuthoritativeReadPending =
+                document.sleepAuthoritativeReadPending == true
+            let sleepReadDisposition = RecoveryEnergyRefreshOrchestration
+                .authoritativeSleepReadDisposition(
+                    authoritativeEvidencePending: wasStageBackfillPending
+                        || wasAuthoritativeReadPending,
+                    hasUsableAsleepCoverage: hasUsableAsleepCoverage
+                )
+            if sleepReadDisposition == .retryUnanchored {
+                // Empty and awake-only reads cannot establish usable recovery
+                // evidence. Do not consume the full-read cursor: a later sleep
+                // sample must still be able to redeliver the complete snapshot
+                // and enrich any legacy stage descriptors.
+                candidate.healthKitAnchor = nil
+            } else {
+                candidate.healthKitAnchor = changes.anchorData
+                    ?? candidate.healthKitAnchor
+                if wasStageBackfillPending {
+                    candidate.sleepStageBackfillPending = reconciliation.sampleIndex
+                        .values.contains(where: \.requiresStageBackfill)
+                    if candidate.sleepStageBackfillPending == true {
+                        candidate.healthKitAnchor = nil
+                    }
+                }
+                if wasAuthoritativeReadPending {
+                    candidate.sleepAuthoritativeReadPending = false
+                }
+            }
+            candidate.sleepSamplesByID = reconciliation.sampleIndex
+            candidate.lastSleepRefreshFailed = false
+            candidate.sleepPresentationState = Self.containsAsleepSample(
+                reconciliation.sampleIndex
+            )
+                ? .active
+                : .enabledNoData
+            candidate.events.removeAll { reconciliation.removedEventIDs.contains($0.id) }
+            for event in reconciliation.upsertedEvents {
+                candidate.events = try RecoveryEnergyLedger.upsertingSleepEvent(
+                    event,
+                    in: candidate.events
+                )
+            }
+            if candidate != document {
+                try await commit(candidate)
+            } else {
+                publishCurrentDocument(at: now())
+            }
+            if errorMessage?.contains("sleep") == true
+                || errorMessage?.contains("Health") == true {
+                errorMessage = nil
+            }
+            return true
+        } catch HealthKitSleepClientError.invalidSavedAnchor {
+            // The anchor is only a cursor. Preserve known samples/events and
+            // safely rebuild it from an initial anchored read.
+            var candidate = document
+            candidate.healthKitAnchor = nil
+            candidate.sleepAuthoritativeReadPending = true
+            candidate.lastSleepRefreshFailed = false
+            candidate.sleepPresentationState = Self.containsAsleepSample(
+                candidate.sleepSamplesByID
+            )
+                ? .active
+                : .enabledNoData
+            do {
+                try await commit(candidate)
+                return await refreshHealthKit()
+            } catch {
+                errorMessage = "Apple Health sleep couldn't be refreshed. Existing Energy is unchanged."
+                return false
+            }
+        } catch {
+            var candidate = document
+            candidate.lastSleepRefreshFailed = true
+            candidate.sleepPresentationState = .needsAttention
+            try? await commit(candidate)
+            errorMessage = "Apple Health sleep couldn't be refreshed. Existing Energy is unchanged."
+            return false
+        }
+    }
+
+    /// Completes the second phase of workout scoring using only a bounded,
+    /// derived pre-workout balance. Raw HealthKit data never leaves this store.
+    private func finalizePendingWorkoutXP(
+        refreshIdentity: RecoveryEnergyRefreshOrchestration.Identity,
+        passiveRecoveryThrough: Date
+    ) async {
+        let readConfiguration = settings.configuration
+        let writeConfiguration = settings.writeConfiguration
+        let URLsMatch = readConfiguration.map { read in
+            writeConfiguration.map { $0.url == read.url } ?? false
+        } ?? false
+        let configurationDisposition = refreshOrchestration
+            .xpConfigurationDisposition(
+                refreshIdentity: refreshIdentity,
+                activeScope: activeScope,
+                currentScope: currentScope,
+                currentConfigurationVersion: settings.configurationVersion,
+                hasReadConfiguration: readConfiguration != nil,
+                hasWriteConfiguration: writeConfiguration != nil,
+                readAndWriteURLsMatch: URLsMatch
+            )
+        guard configurationDisposition == .proceed,
+              let readConfiguration,
+              let writeConfiguration else {
+            // A stable missing write credential deliberately leaves the claim
+            // for the server's neutral deadline. It must not busy-loop locally.
+            return
+        }
+
+        let client = SkillsAPIClient(
+            baseURL: readConfiguration.url,
+            readKey: readConfiguration.key,
+            appWriteKey: writeConfiguration.key
+        )
+        // Retry a bounded snapshot of durable requests before asking for new
+        // work. A retryable failure stays queued but cannot prevent later
+        // byte-stable requests from reaching the server.
+        let queuedIDs = RecoveryEnergyXPOutboxPolicy.orderedWorkoutIDs(
+            in: document.xpAttestationOutboxByWorkoutID ?? [:]
+        )
+        var encounteredSubmissionFailure = false
+        var observedStaleClaim = false
+        var observedFatalFailure = false
+        existingOutbox: for workoutID in queuedIDs {
+            do {
+                switch try await submitPersistedXPAttestation(
+                    workoutID: workoutID,
+                    using: client
+                ) {
+                case .retryableFailure, .invalidRequest:
+                    encounteredSubmissionFailure = true
+                case .stale:
+                    observedStaleClaim = true
+                case .fatalFailure:
+                    observedFatalFailure = true
+                    break existingOutbox
+                case .missing, .terminal, .pending, .terminalConflict:
+                    continue
+                }
+            } catch {
+                setXPError(
+                    "Energy-adjusted XP couldn't update its protected retry queue. Base XP remains safely recorded."
+                )
+                return
+            }
+        }
+        if observedStaleClaim {
+            // Drain the newer debit high-water in a complete refresh before
+            // rebuilding any stale request that was just removed.
+            refreshOrchestration.queue(.staleXPClaim)
+            return
+        }
+        guard !observedFatalFailure else { return }
+
+        // Applying a page removes it from the pending query. The shared budget
+        // also bounds a continuously advancing debit/challenge race.
+        var pageBudget = RecoveryEnergyXPChallengePageBudget()
+        while pageBudget.beginAttempt() {
+            do {
+                let page = try await client.recoveryEnergyXPChallenges()
+                try page.validated()
+                guard !refreshIdentityHasDrifted(refreshIdentity) else {
+                    return
+                }
+                let challengeWorkoutIDs = Set(page.challenges.map(\.workoutID))
+                guard !page.challenges.isEmpty else {
+                    // A timeout can make the set disappear without a PUT
+                    // response reaching this phone. The empty pending set is
+                    // authoritative, so retire every exact body durably before
+                    // publishing the corresponding history invalidation.
+                    var candidate = document
+                    var outbox = candidate.xpAttestationOutboxByWorkoutID ?? [:]
+                    if RecoveryEnergyXPOutboxPolicy
+                        .clearAfterAuthoritativeEmptyChallengeSet(
+                            challengeWorkoutIDs: challengeWorkoutIDs,
+                            outbox: &outbox
+                        ) {
+                        candidate.xpAttestationOutboxByWorkoutID = outbox
+                        try await commit(candidate)
+                    }
+                    if refreshOrchestration.observeXPChallengeWorkoutIDs(
+                        challengeWorkoutIDs
+                    ) {
+                        signalXPHistoryRefresh()
+                    }
+                    clearXPError()
+                    return
+                }
+                if refreshOrchestration.observeXPChallengeWorkoutIDs(
+                    challengeWorkoutIDs
+                ) {
+                    signalXPHistoryRefresh()
+                }
+
+                let requiredCursor = page.challenges
+                    .map(\.requiredDebitCursor)
+                    .max() ?? document.workoutCursor
+                switch RecoveryEnergyRefreshOrchestration
+                    .challengeCursorDisposition(
+                        localCursor: document.workoutCursor,
+                        requiredCursor: requiredCursor
+                    ) {
+                case .drainWorkoutDebits:
+                    guard await refreshWorkoutDebits() else { return }
+                    guard !refreshIdentityHasDrifted(refreshIdentity) else {
+                        return
+                    }
+                    switch RecoveryEnergyRefreshOrchestration
+                        .challengeCursorDisposition(
+                            localCursor: document.workoutCursor,
+                            requiredCursor: requiredCursor
+                        ) {
+                    case .finalize:
+                        break
+                    case .refetchChallenges:
+                        // A newer debit arrived after the challenge snapshot.
+                        // Re-read both challenge and high-water atomically.
+                        continue
+                    case .drainWorkoutDebits:
+                        setXPError(
+                            "Energy-adjusted XP is waiting for the complete workout history. Base XP remains safely recorded."
+                        )
+                        return
+                    }
+                case .refetchChallenges:
+                    continue
+                case .finalize:
+                    break
+                }
+
+                var finalizedAny = false
+                var pageObservedStaleClaim = false
+                for challenge in page.challenges {
+                    // An existing request may already be committed remotely.
+                    // It is retried only by the bounded queue snapshot above;
+                    // a newer challenge response must never replace its bytes.
+                    guard document.xpAttestationOutboxByWorkoutID?[
+                        challenge.workoutID
+                    ] == nil else { continue }
+                    // Incomplete HealthKit/ledger evidence must keep the
+                    // challenge open for a later retry. The server owns the
+                    // neutral deadline; the phone never closes a potential
+                    // Fresh-legs award merely because one refresh failed.
+                    guard let attestation = try makeXPAttestation(
+                        for: challenge,
+                        passiveRecoveryThrough: passiveRecoveryThrough
+                    ) else { continue }
+                    let queuedRequest = try RecoveryEnergyXPOutboxRequest(
+                        attestation: attestation
+                    )
+                    var candidate = document
+                    var outbox = candidate.xpAttestationOutboxByWorkoutID ?? [:]
+                    guard RecoveryEnergyXPOutboxPolicy.insertIfAbsent(
+                        queuedRequest,
+                        workoutID: challenge.workoutID,
+                        into: &outbox
+                    ) else { continue }
+                    candidate.xpAttestationOutboxByWorkoutID = outbox
+                    // The exact claim reaches durable protected storage before
+                    // URLSession is allowed to begin the mutating request.
+                    try await commit(candidate)
+                    switch try await submitPersistedXPAttestation(
+                        workoutID: challenge.workoutID,
+                        using: client
+                    ) {
+                    case .terminal, .terminalConflict:
+                        finalizedAny = true
+                    case .retryableFailure, .invalidRequest:
+                        encounteredSubmissionFailure = true
+                    case .stale:
+                        pageObservedStaleClaim = true
+                    case .fatalFailure:
+                        return
+                    case .missing, .pending:
+                        break
+                    }
+                }
+                if pageObservedStaleClaim {
+                    refreshOrchestration.queue(.staleXPClaim)
+                    return
+                }
+                if !encounteredSubmissionFailure {
+                    clearXPError()
+                }
+                // If every challenge is waiting on authoritative evidence,
+                // another identical GET in this refresh cannot make progress.
+                guard finalizedAny else { return }
+            } catch SkillsAPIError.stale {
+                // A debit arrived between the challenge read and the server's
+                // transaction. Re-enter the full refresh loop and drain the
+                // new cursor before retrying; a stale balance is never used.
+                refreshOrchestration.queue(.staleXPClaim)
+                return
+            } catch let error as SkillsAPIError {
+                setXPError(
+                    "Energy-adjusted XP couldn't synchronize: \(error.errorDescription ?? "unknown server error")."
+                )
+                return
+            } catch {
+                setXPError(
+                    "Energy-adjusted XP couldn't be finalized yet. Base XP remains safe and a refresh will retry it."
+                )
+                return
+            }
+        }
+        setXPError(
+            "Energy-adjusted XP couldn't synchronize after several moving updates. Base XP remains safe and a later refresh will retry it."
+        )
+    }
+
+    /// Submits the exact durable body. Retryable failures and defensive pending
+    /// responses retain it; only terminal or permanently invalid states remove it.
+    private func submitPersistedXPAttestation(
+        workoutID: String,
+        using client: SkillsAPIClient
+    ) async throws -> XPSubmissionDisposition {
+        guard let queuedRequest = document.xpAttestationOutboxByWorkoutID?[workoutID]
+        else { return .missing }
+
+        let outcome: RecoveryEnergyXPOutcomePayload
+        do {
+            outcome = try await client.applyRecoveryEnergyXP(queuedRequest)
+        } catch let error as SkillsAPIError {
+            switch error {
+            case .stale:
+                // This exact claim cannot become current. Remove it only after
+                // that removal is durable, then rebuild after draining debits.
+                try await removeXPAttestationFromOutbox(workoutID: workoutID)
+                return .stale
+            case .conflict:
+                // The server already has a different terminal fingerprint.
+                // History, not a rewritten local request, is authoritative.
+                try await removeXPAttestationFromOutbox(workoutID: workoutID)
+                signalXPHistoryRefresh()
+                return .terminalConflict
+            case .invalidRequest:
+                try await removeXPAttestationFromOutbox(workoutID: workoutID)
+                setXPError(
+                    "Energy-adjusted XP rejected an invalid local claim. Base XP remains safely recorded."
+                )
+                return .invalidRequest
+            case .server, .transport, .malformedResponse:
+                // Includes a rolling-deploy/terminal-race 404. Keep the exact
+                // body and continue through the bounded queue.
+                setXPError(
+                    "Energy-adjusted XP retry is still pending: \(error.errorDescription ?? "temporary server error")"
+                )
+                return .retryableFailure
+            case .notConfigured, .writeNotConfigured, .unauthorised:
+                setXPError(
+                    "Energy-adjusted XP couldn't authenticate: \(error.errorDescription ?? "check Settings")"
+                )
+                return .fatalFailure
+            }
+        }
+        guard outcome.status != .pending else { return .pending }
+
+        try await removeXPAttestationFromOutbox(workoutID: workoutID)
+        signalXPHistoryRefresh(outcome: outcome)
+        return .terminal
+    }
+
+    private func removeXPAttestationFromOutbox(
+        workoutID: String
+    ) async throws {
+        guard document.xpAttestationOutboxByWorkoutID?[workoutID] != nil else {
+            return
+        }
+        var candidate = document
+        var outbox = candidate.xpAttestationOutboxByWorkoutID ?? [:]
+        outbox.removeValue(forKey: workoutID)
+        candidate.xpAttestationOutboxByWorkoutID = outbox
+        try await commit(candidate)
+    }
+
+    private func signalXPHistoryRefresh(
+        outcome: RecoveryEnergyXPOutcomePayload? = nil
+    ) {
+        if let outcome {
+            lastXPFinalization = outcome
+        }
+        xpFinalizationRevision &+= 1
+    }
+
+    private func setXPError(_ message: String) {
+        errorMessage = message
+    }
+
+    private func clearXPError() {
+        guard errorMessage?.hasPrefix("Energy-adjusted XP") == true else {
+            return
+        }
+        errorMessage = nil
+    }
+
+    private func makeXPAttestation(
+        for challenge: RecoveryEnergyXPChallengePayload,
+        passiveRecoveryThrough: Date
+    ) throws -> RecoveryEnergyXPAttestationPayload? {
+        let targetIsPresent = document.events.contains {
+            $0.id == "workout:\(challenge.workoutID)"
+        }
+        guard targetIsPresent,
+              let startedAt = challenge.startedAt,
+              startedAt >= document.activationAt,
+              let energyRules = RecoveryEnergyRules.supported(
+            schemaVersion: challenge.energyRulesVersion
+        ), RecoveryEnergyXPRules.supported(
+            formulaVersion: challenge.formulaVersion,
+            evidenceVersion: challenge.evidenceVersion
+        ) != nil else {
+            return nil
+        }
+        let sleepEvidenceIsComplete = RecoveryEnergyRefreshOrchestration
+            .hasCompleteSleepEvidence(
+                sleepRecoveryEnabled: document.sleepRecoveryEnabled,
+                lastRefreshFailed: document.lastSleepRefreshFailed,
+                stageBackfillPending: document.sleepStageBackfillPending == true,
+                authoritativeReadPending:
+                    document.sleepAuthoritativeReadPending == true,
+                samples: Array(document.sleepSamplesByID.values),
+                activationAt: document.activationAt,
+                workoutStartedAt: startedAt
+            )
+        let passiveEvidenceIsComplete = RecoveryEnergyRefreshOrchestration
+            .hasCompletePassiveEvidence(
+                activationAt: document.activationAt,
+                lastMaterializedIntervalIndex: document.lastPassiveIntervalIndex,
+                workoutStartedAt: startedAt,
+                materializedThrough: passiveRecoveryThrough,
+                rules: energyRules
+            )
+        guard sleepEvidenceIsComplete, passiveEvidenceIsComplete else {
+            return nil
+        }
+        let balance = try RecoveryEnergyLedger.replayImmediatelyBeforeWorkout(
+            startedAt: startedAt,
+            excludingWorkoutID: challenge.workoutID,
+            events: document.events,
+            rules: energyRules
+        ).balance
+
+        let attestation = RecoveryEnergyXPAttestationPayload(
+            formulaVersion: challenge.formulaVersion,
+            evidenceVersion: challenge.evidenceVersion,
+            workoutID: challenge.workoutID,
+            challenge: challenge.challenge,
+            preWorkoutBalance: balance,
+            energyRulesVersion: challenge.energyRulesVersion,
+            storeInstanceID: document.storeInstanceID,
+            ledgerRevision: document.revision,
+            workoutCursor: document.workoutCursor,
+            computedAt: now(),
+            evidenceStatus: .complete
+        )
+        return try attestation.validated()
+    }
+
+    private func handleHealthKitChange() async {
+        guard document.sleepRecoveryEnabled else { return }
+        // Enter through the same serialized refresh path as foreground and
+        // pull-to-refresh work. An observer callback can arrive while a server
+        // scope or file write is suspended.
+        await refresh()
+    }
+
+    private func refreshIdentityHasDrifted(
+        _ refreshIdentity: RecoveryEnergyRefreshOrchestration.Identity
+    ) -> Bool {
+        refreshOrchestration.queueIfIdentityDrifted(
+            refreshIdentity: refreshIdentity,
+            activeScope: activeScope,
+            currentScope: currentScope,
+            currentConfigurationVersion: settings.configurationVersion
+        )
+    }
+
+    private func commit(_ candidate: RecoveryEnergyLocalDocument) async throws {
+        guard let activeScope,
+              activeScope == currentScope else {
+            refreshOrchestration.queue(.scopeDrift)
+            throw RecoveryEnergyPersistenceError.inactiveScope
+        }
+        var candidate = candidate
+        candidate.revision = document.revision &+ 1
+        _ = try candidate.validated()
+        // The complete document is durably replaced before published state or
+        // the feed cursor moves in memory.
+        try await persistence.save(candidate, scope: activeScope)
+        document = candidate
+        sleepRecoveryEnabled = candidate.sleepRecoveryEnabled
+        publishCurrentDocument(at: now())
+    }
+
+    private func commitIfChanged(
+        _ candidate: RecoveryEnergyLocalDocument
+    ) async throws {
+        if candidate != document {
+            try await commit(candidate)
+        } else {
+            publishCurrentDocument(at: now())
+        }
+    }
+
+    private func publishCurrentDocument(at instant: Date) {
+        let snapshot: RecoveryEnergySnapshot
+        do {
+            snapshot = try RecoveryEnergyLedger.replay(document.events)
+        } catch {
+            snapshot = RecoveryEnergySnapshot(
+                balance: 100,
+                band: .energized,
+                entries: []
+            )
+            errorMessage = "Energy history couldn't be reconciled."
+        }
+
+        sleepState = document.sleepPresentationState
+        let snapshotDate = deviceSnapshot.storeInstanceID == document.storeInstanceID
+            && deviceSnapshot.revision == document.revision
+            ? deviceSnapshot.refreshedAt
+            : instant
+        let replica = RecoveryEnergyDeviceSnapshot(
+            storeInstanceID: document.storeInstanceID,
+            revision: document.revision,
+            balance: snapshot.balance,
+            band: snapshot.band,
+            entries: snapshot.entries,
+            sleepState: sleepState,
+            refreshedAt: snapshotDate
+        )
+        deviceSnapshot = replica
+        settings.publishRecoveryEnergySnapshot(replica)
+    }
+
+    private func synchronizeSleepPresentationState() async -> Bool {
+        let resolvedState = Self.resolvedSleepState(
+            for: document,
+            healthDataAvailable: healthKit.isHealthDataAvailable
+        )
+        guard document.sleepPresentationState != resolvedState else {
+            return true
+        }
+        var candidate = document
+        candidate.sleepPresentationState = resolvedState
+        do {
+            try await commit(candidate)
+            return true
+        } catch {
+            errorMessage = "Apple Health state couldn't be saved. Existing Energy is unchanged."
+            return false
+        }
+    }
+
+    private static func resolvedSleepState(
+        for document: RecoveryEnergyLocalDocument,
+        healthDataAvailable: Bool
+    ) -> SleepRecoveryConnectionState {
+        guard healthDataAvailable else { return .unavailable }
+        guard document.sleepRecoveryEnabled else {
+            return document.sleepPresentationState == .needsAttention
+                ? .needsAttention
+                : .notEnabled
+        }
+        if document.lastSleepRefreshFailed { return .needsAttention }
+        return containsAsleepSample(document.sleepSamplesByID)
+            ? .active
+            : .enabledNoData
+    }
+
+    private static func containsAsleepSample(
+        _ samplesByID: [String: SleepRecoverySample]
+    ) -> Bool {
+        samplesByID.values.contains { $0.value == .asleep }
+    }
+
+    private var currentScope: String {
+        RecoveryEnergyScopeIdentity.make(
+            baseURL: settings.cacheBaseURL,
+            readKey: settings.readKey
+        )
+    }
+
+    private func acquireOperation() async {
+        if !operationIsLocked {
+            operationIsLocked = true
+            return
+        }
+        await withCheckedContinuation { continuation in
+            operationWaiters.append(continuation)
+        }
+    }
+
+    private func releaseOperation() {
+        guard !operationWaiters.isEmpty else {
+            operationIsLocked = false
+            return
+        }
+        operationWaiters.removeFirst().resume()
+    }
+}
+
+#if DEBUG
+    extension RecoveryEnergyStore {
+        /// Presentation-only construction path. It deliberately does not start
+        /// persistence, networking, HealthKit, or WatchConnectivity work.
+        static func preview(
+            snapshot: RecoveryEnergyDeviceSnapshot,
+            errorMessage: String? = nil
+        ) -> RecoveryEnergyStore {
+            let settings = ConnectionSettings.preview(snapshot: snapshot)
+            let store = RecoveryEnergyStore(
+                settings: settings,
+                now: { RecoveryEnergyPreviewFixtures.now }
+            )
+            store.sleepRecoveryEnabled = switch snapshot.sleepState {
+            case .active, .enabledNoData, .needsAttention: true
+            case .notEnabled, .unavailable: false
+            }
+            store.sleepState = snapshot.sleepState
+            store.errorMessage = errorMessage
+            return store
+        }
+    }
+#endif

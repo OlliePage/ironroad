@@ -3,6 +3,9 @@ import SwiftUI
 
 struct PhoneSkillGridScreen: View {
     @ObservedObject var viewModel: SkillGridViewModel
+    @ObservedObject var settings: ConnectionSettings
+    @ObservedObject var equipmentModel: PhoneEquipmentViewModel
+    var xpFinalizationRevision = 0
     var openWornEquipment: () -> Void = {}
 
     private let columns = Array(
@@ -21,6 +24,7 @@ struct PhoneSkillGridScreen: View {
                         totalLevel: viewModel.hasLoadedOnce ? viewModel.totalLevel : nil,
                         fitnessLevel: viewModel.hasLoadedOnce ? viewModel.fitnessLevel : nil,
                         skillCount: viewModel.snapshots.count,
+                        equippedWeapon: equipmentModel.equippedWeapon,
                         openWornEquipment: openWornEquipment
                     )
                     statusLine
@@ -34,6 +38,7 @@ struct PhoneSkillGridScreen: View {
             .refreshable { await viewModel.refresh() }
         }
         .preferredColorScheme(.dark)
+        .accessibilityIdentifier("phone.skills.screen")
     }
 
     private var skillPanel: some View {
@@ -45,11 +50,22 @@ struct PhoneSkillGridScreen: View {
         LazyVGrid(columns: columns, spacing: 3) {
             ForEach(viewModel.snapshots) { snapshot in
                 NavigationLink {
-                    PhoneSkillDetailScreen(snapshot: snapshot)
+                    PhoneSkillDetailScreen(
+                        snapshot: snapshot,
+                        skillGridViewModel: viewModel,
+                        settings: settings,
+                        xpFinalizationRevision: xpFinalizationRevision
+                    )
                 } label: {
                     PhoneSkillTile(snapshot: snapshot)
                 }
                 .buttonStyle(.plain)
+                .accessibilityHint(
+                    "Opens \(snapshot.skill.displayName) progress and XP ledger"
+                )
+                .accessibilityIdentifier(
+                    "phone.skills.\(snapshot.skill.rawValue)"
+                )
             }
         }
         .padding(5)
@@ -482,8 +498,11 @@ private struct PhoneBevel: View {
 
 #if canImport(PreviewsMacros)
     #Preview("iPhone 17 Pro") {
-        PhoneSkillGridScreen(viewModel: .preview())
-            .environmentObject(ConnectionSettings.preview())
+        PhoneSkillGridScreen(
+            viewModel: .preview(),
+            settings: .preview(),
+            equipmentModel: .preview()
+        )
             .previewDevice(PreviewDevice(rawValue: "iPhone 17 Pro"))
     }
 #endif

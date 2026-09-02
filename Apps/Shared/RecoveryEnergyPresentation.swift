@@ -1,0 +1,297 @@
+import FitnessXPCore
+import Foundation
+import SwiftUI
+
+extension SleepRecoveryConnectionState {
+    var title: String {
+        switch self {
+        case .notEnabled: "Not enabled"
+        case .unavailable: "Unavailable"
+        case .enabledNoData: "Enabled — no sleep data yet"
+        case .active: "Using Apple Health sleep"
+        case .needsAttention: "Needs attention"
+        }
+    }
+
+    var detail: String {
+        switch self {
+        case .notEnabled:
+            "Passive recovery still works. Apple Health sleep is optional."
+        case .unavailable:
+            "Apple Health is not available on this device. Passive recovery still works."
+        case .enabledNoData:
+            "No sleep contribution is available yet. This never reduces Energy or XP."
+        case .active:
+            "Sleep duration is reconciled on this iPhone and raw samples stay on-device."
+        case .needsAttention:
+            "Sleep could not be refreshed. Existing Energy and passive recovery are unchanged."
+        }
+    }
+}
+
+/// Shared, art-directed recovery marks extracted from the supplied concept
+/// sheets. Keeping them in the asset catalogue makes every surface render the
+/// same authored sprites instead of approximating them in code.
+struct RecoveryEnergyBootIcon: View {
+    var body: some View {
+        Image("RecoveryEnergyBoot")
+            .resizable()
+            .renderingMode(.original)
+            .interpolation(.none)
+            .antialiased(false)
+            .scaledToFit()
+            .accessibilityHidden(true)
+    }
+}
+
+struct RecoverySleepMoonIcon: View {
+    var body: some View {
+        Image("RecoverySleepMoon")
+            .resizable()
+            .renderingMode(.original)
+            .interpolation(.none)
+            .antialiased(false)
+            .scaledToFit()
+            .accessibilityHidden(true)
+    }
+}
+
+struct RecoveryEnergySourceIcon: View {
+    let kind: RecoveryEnergyEvent.Kind
+
+    @ViewBuilder
+    var body: some View {
+        if kind == .sleep {
+            RecoverySleepMoonIcon()
+        } else {
+            RecoveryEnergyBootIcon()
+        }
+    }
+}
+
+extension RecoveryEnergyBand {
+    var colour: Color {
+        switch self {
+        case .energized: FitnessXPStyle.progress
+        case .ready: FitnessXPStyle.levelUp
+        case .recovering: FitnessXPStyle.lagging
+        case .low: FitnessXPStyle.decay
+        }
+    }
+}
+
+extension RecoveryEnergyLedgerEntry {
+    var signedAppliedChange: String {
+        appliedDelta.formatted(.number.sign(strategy: .always()))
+    }
+
+    var sourceDescription: String {
+        if isDeepSleepBonus { return "Deep sleep bonus" }
+        return switch kind {
+        case .workout: "Workout"
+        case .sleep: "Sleep"
+        case .passiveRest: "Rest"
+        }
+    }
+}
+
+extension RecoveryEnergyXPOutcomePayload {
+    var headline: String {
+        switch status {
+        case .pending: "ENERGY XP PENDING"
+        case .neutralUnavailable: "ENERGY UNAVAILABLE · BASE XP"
+        case .applied:
+            switch tier {
+            case .freshLegs: "FRESH LEGS · 1.10× XP"
+            case .normal: "NORMAL ENERGY · 1.00× XP"
+            case .lowEnergy: "LOW ENERGY · 0.75× XP"
+            case .exhausted: "EXHAUSTED · 0.25× XP"
+            case nil: "ENERGY XP"
+            }
+        }
+    }
+
+    var colour: Color {
+        switch tier {
+        case .freshLegs: FitnessXPStyle.progress
+        case .normal: FitnessXPStyle.cream
+        case .lowEnergy: FitnessXPStyle.lagging
+        case .exhausted: FitnessXPStyle.decay
+        case nil: FitnessXPStyle.muted
+        }
+    }
+
+    var explanation: String {
+        switch status {
+        case .pending:
+            return "Base XP is safe while the iPhone verifies pre-workout Energy."
+        case .neutralUnavailable:
+            return "Recovery evidence was incomplete, so no bonus or reduction was applied."
+        case .applied:
+            let balance = preWorkoutBalance ?? 0
+            return "Started at \(balance)/100 Energy · \(Self.xp(baseXP)) → \(Self.xp(awardedXP)) XP"
+        }
+    }
+
+    private static func xp(_ value: Double) -> String {
+        value.formatted(
+            .number.precision(.fractionLength(0...1))
+        )
+    }
+}
+
+extension RecoveryEnergyXPTier {
+    var nextWorkoutHeadline: String {
+        switch self {
+        case .freshLegs: "FRESH LEGS · 1.10× XP"
+        case .normal: "NEXT WORKOUT · FULL XP"
+        case .lowEnergy: "LOW ENERGY · 0.75× XP"
+        case .exhausted: "EXHAUSTED · 0.25× XP"
+        }
+    }
+
+    var colour: Color {
+        switch self {
+        case .freshLegs: FitnessXPStyle.progress
+        case .normal: FitnessXPStyle.cream
+        case .lowEnergy: FitnessXPStyle.lagging
+        case .exhausted: FitnessXPStyle.decay
+        }
+    }
+}
+
+#if DEBUG
+    /// Deterministic, privacy-bounded snapshots shared by the iPhone and Watch
+    /// preview matrices. Every fixture is built through the production ledger
+    /// replay so boundary previews cannot silently pair a balance with the
+    /// wrong band or an internally inconsistent history.
+    enum RecoveryEnergyPreviewFixtures {
+        static let now = Date(timeIntervalSince1970: 1_788_274_800)
+
+        static let boundaryBalances = [0, 29, 30, 59, 60, 79, 80, 100]
+
+        static let moonRestoration = snapshot(
+            events: [
+                event(
+                    id: "preview:moon:workout",
+                    kind: .workout,
+                    offset: -10_800,
+                    delta: -39,
+                    title: "Upper Body"
+                ),
+                event(
+                    id: "preview:moon:sleep",
+                    kind: .sleep,
+                    offset: -1_800,
+                    delta: 27,
+                    title: "Sleep recovery",
+                    detail: "8h 04m asleep",
+                    sleepDurationSeconds: 29_040
+                )
+            ],
+            sleepState: .active
+        )
+
+        static let missingSleep = snapshot(
+            balance: 59,
+            sleepState: .enabledNoData
+        )
+
+        static let noHistory = snapshot(
+            balance: 100,
+            sleepState: .notEnabled
+        )
+
+        static let offlineSaved = snapshot(
+            balance: 60,
+            sleepState: .needsAttention,
+            refreshedAt: now.addingTimeInterval(-21_600)
+        )
+
+        static let longWorkoutTitle = snapshot(
+            events: [
+                event(
+                    id: "preview:long-title",
+                    kind: .workout,
+                    offset: -3_600,
+                    delta: -21,
+                    title: "Barbell Chest and Triceps Strength Session With Paused Repetitions"
+                )
+            ],
+            sleepState: .active
+        )
+
+        static func boundary(_ balance: Int) -> RecoveryEnergyDeviceSnapshot {
+            snapshot(balance: balance, sleepState: .active)
+        }
+
+        static func snapshot(
+            balance: Int,
+            sleepState: SleepRecoveryConnectionState,
+            refreshedAt: Date = now
+        ) -> RecoveryEnergyDeviceSnapshot {
+            precondition((0...100).contains(balance))
+            let events: [RecoveryEnergyEvent] = balance == 100 ? [] : [
+                event(
+                    id: "preview:boundary:\(balance)",
+                    kind: .workout,
+                    offset: -3_600,
+                    delta: balance - 100,
+                    title: "Boundary workout"
+                )
+            ]
+            return snapshot(
+                events: events,
+                sleepState: sleepState,
+                refreshedAt: refreshedAt
+            )
+        }
+
+        private static func snapshot(
+            events: [RecoveryEnergyEvent],
+            sleepState: SleepRecoveryConnectionState,
+            refreshedAt: Date = now
+        ) -> RecoveryEnergyDeviceSnapshot {
+            let projection: RecoveryEnergySnapshot
+            do {
+                projection = try RecoveryEnergyLedger.replay(events)
+            } catch {
+                preconditionFailure("Invalid Energy preview fixture: \(error)")
+            }
+            let replica = RecoveryEnergyDeviceSnapshot(
+                storeInstanceID: "preview-energy",
+                revision: Int64(1 + projection.entries.count),
+                balance: projection.balance,
+                band: projection.band,
+                entries: projection.entries,
+                sleepState: sleepState,
+                refreshedAt: refreshedAt
+            )
+            do {
+                return try replica.validated()
+            } catch {
+                preconditionFailure("Invalid Energy preview replica: \(error)")
+            }
+        }
+
+        private static func event(
+            id: String,
+            kind: RecoveryEnergyEvent.Kind,
+            offset: TimeInterval,
+            delta: Int,
+            title: String,
+            detail: String? = nil,
+            sleepDurationSeconds: Int? = nil
+        ) -> RecoveryEnergyEvent {
+            RecoveryEnergyEvent(
+                id: id,
+                kind: kind,
+                effectiveAt: now.addingTimeInterval(offset),
+                requestedDelta: delta,
+                title: title,
+                detail: detail,
+                sleepDurationSeconds: sleepDurationSeconds
+            )
+        }
+    }
+#endif

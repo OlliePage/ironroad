@@ -35,10 +35,9 @@ struct WatchHomeScreen: View {
                     fitnessLevel: viewModel.hasLoadedOnce
                         ? viewModel.fitnessLevel : nil,
                     totalXP: viewModel.hasLoadedOnce ? totalXP : nil,
-                    recentWorkoutCount: workoutStore.hasLoadedOnce
-                        ? workoutStore.workouts.count : nil,
                     connectionLabel: connectionLabel,
-                    connectionColour: connectionColour
+                    connectionColour: connectionColour,
+                    settings: settings
                 )
                 .frame(width: geometry.statusWidth, height: geometry.statusHeight)
                 .position(x: geometry.centreX, y: geometry.statusY)
@@ -140,6 +139,7 @@ struct WatchHomeScreen: View {
         .accessibilityLabel(homeAccessibilityLabel)
         .accessibilityValue(homeAccessibilityValue)
         .accessibilityHint("Opens your progress and latest workout")
+        .accessibilityIdentifier("watch.navigation.home")
     }
 
     private func centreMedallion(geometry: WatchLauncherGeometry) -> some View {
@@ -347,6 +347,9 @@ struct WatchHomeScreen: View {
         .accessibilityLabel(destination.title)
         .accessibilityValue(badgeValue(for: destination).accessibilityValue)
         .accessibilityHint("Opens \(destination.title)")
+        .accessibilityIdentifier(
+            "watch.navigation.\(destination.accessibilityIDComponent)"
+        )
     }
 
     private func badgeValue(
@@ -660,6 +663,17 @@ private enum WatchDestination {
         }
     }
 
+    var accessibilityIDComponent: String {
+        switch self {
+        case .inventory: "inventory"
+        case .quests: "quests"
+        case .skills: "skills"
+        case .adventureLog: "adventure-log"
+        case .equipment: "equipment"
+        case .settings: "settings"
+        }
+    }
+
 }
 
 private struct WatchLauncherGeometry {
@@ -818,9 +832,9 @@ private struct WatchLauncherBackdrop: View {
 private struct WatchLauncherStatusStrip: View {
     let fitnessLevel: Int?
     let totalXP: Double?
-    let recentWorkoutCount: Int?
     let connectionLabel: String
     let connectionColour: Color
+    @ObservedObject var settings: ConnectionSettings
 
     var body: some View {
         HStack(spacing: 3) {
@@ -844,13 +858,20 @@ private struct WatchLauncherStatusStrip: View {
 
             divider
 
-            WatchLauncherMetric(
-                assetName: "NavLog",
-                value: recentWorkoutCount.map(String.init) ?? "—",
-                accessibilityLabel: recentWorkoutCount.map {
-                    "\($0) recent workouts"
-                } ?? "Recent workouts updating"
-            )
+            NavigationLink {
+                WatchEnergyDetailScreen(settings: settings)
+            } label: {
+                WatchLauncherMetric(
+                    assetName: "RecoveryEnergyBoot",
+                    value: String(settings.recoveryEnergySnapshot.balance),
+                    valueColour: settings.recoveryEnergySnapshot.band.colour,
+                    accessibilityLabel:
+                        "Energy \(settings.recoveryEnergySnapshot.balance), \(settings.recoveryEnergySnapshot.band.displayName)"
+                )
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint("Opens Energy history")
+            .accessibilityIdentifier("watch.energy.open-detail")
 
             Circle()
                 .fill(connectionColour)
@@ -906,27 +927,32 @@ private struct WatchLauncherMetric: View {
     let assetName: String?
     let pixelRows: [String]?
     let value: String
+    let valueColour: Color
     let accessibilityLabel: String
 
     init(
         assetName: String,
         value: String,
+        valueColour: Color = FitnessXPStyle.cream,
         accessibilityLabel: String
     ) {
         self.assetName = assetName
         pixelRows = nil
         self.value = value
+        self.valueColour = valueColour
         self.accessibilityLabel = accessibilityLabel
     }
 
     init(
         pixelRows: [String],
         value: String,
+        valueColour: Color = FitnessXPStyle.cream,
         accessibilityLabel: String
     ) {
         assetName = nil
         self.pixelRows = pixelRows
         self.value = value
+        self.valueColour = valueColour
         self.accessibilityLabel = accessibilityLabel
     }
 
@@ -947,7 +973,7 @@ private struct WatchLauncherMetric: View {
 
             Text(value)
                 .font(FitnessXPStyle.gameFont(size: 12))
-                .foregroundStyle(FitnessXPStyle.cream)
+                .foregroundStyle(valueColour)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
                 .shadow(color: .black, radius: 0, x: 1, y: 1)
@@ -1408,6 +1434,12 @@ struct WatchSkillGridScreen: View {
                                 WatchSkillTile(snapshot: snapshot)
                             }
                             .buttonStyle(.plain)
+                            .accessibilityHint(
+                                "Opens \(snapshot.skill.displayName) progress and XP ledger"
+                            )
+                            .accessibilityIdentifier(
+                                "watch.skills.\(snapshot.skill.rawValue)"
+                            )
                         }
                     }
                     .padding(4)
@@ -1429,6 +1461,7 @@ struct WatchSkillGridScreen: View {
                 Task { await viewModel.refresh() }
             }
         }
+        .accessibilityIdentifier("watch.skills.screen")
     }
 
     private var header: some View {
@@ -1467,6 +1500,10 @@ struct WatchSkillGridScreen: View {
             shadow: true
         )
         .accessibilityElement(children: .combine)
+        .accessibilityLabel(
+            "Total level \(viewModel.totalLevel), fitness level \(viewModel.fitnessLevel)"
+        )
+        .accessibilityIdentifier("watch.skills.summary")
     }
 
     private var statusLine: some View {
@@ -1506,6 +1543,9 @@ private struct WatchSkillDetailScreen: View {
         }
         .navigationTitle(snapshot.skill.displayName)
         .containerBackground(FitnessXPStyle.background.gradient, for: .navigation)
+        .accessibilityIdentifier(
+            "watch.skill.\(snapshot.skill.rawValue).detail"
+        )
     }
 
     private var hero: some View {
@@ -1549,6 +1589,9 @@ private struct WatchSkillDetailScreen: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(
             "\(snapshot.skill.displayName), level \(snapshot.level) of \(LevelCurve.maximumLevel)"
+        )
+        .accessibilityIdentifier(
+            "watch.skill.\(snapshot.skill.rawValue).hero"
         )
     }
 
@@ -1617,6 +1660,12 @@ private struct WatchSkillDetailScreen: View {
             cornerRadius: 3,
             seed: snapshot.skill.designSeed &+ 2_600
         )
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(snapshot.skill.displayName) level progress")
+        .accessibilityValue(progressAccessibilityValue)
+        .accessibilityIdentifier(
+            "watch.skill.\(snapshot.skill.rawValue).progress"
+        )
     }
 
     private var ledgerPanel: some View {
@@ -1643,6 +1692,16 @@ private struct WatchSkillDetailScreen: View {
             cornerRadius: 3,
             seed: snapshot.skill.designSeed &+ 2_700
         )
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(snapshot.skill.displayName) XP ledger")
+        .accessibilityValue(
+            "\(WatchSkillXPFormat.text(snapshot.earnedXP)) earned XP, "
+                + "\(WatchSkillXPFormat.text(snapshot.grantedXP)) granted XP, "
+                + "\(WatchSkillXPFormat.text(snapshot.totalXP)) total XP"
+        )
+        .accessibilityIdentifier(
+            "watch.skill.\(snapshot.skill.rawValue).xp-ledger"
+        )
     }
 
     private var clampedProgress: Double {
@@ -1653,6 +1712,13 @@ private struct WatchSkillDetailScreen: View {
         snapshot.isAtMaximumLevel
             ? "COMPLETE"
             : clampedProgress.formatted(.percent.precision(.fractionLength(0)))
+    }
+
+    private var progressAccessibilityValue: String {
+        snapshot.isAtMaximumLevel
+            ? "Maximum level reached, \(WatchSkillXPFormat.text(snapshot.totalXP)) total XP"
+            : "\(progressText) to level \(snapshot.level + 1), "
+                + "\(WatchSkillXPFormat.text(snapshot.xpToNextLevel ?? 0)) XP remaining"
     }
 
     private var nextLevelXP: Int {

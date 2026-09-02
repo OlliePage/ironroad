@@ -50,6 +50,13 @@ struct WorkoutPayloadsTests {
     @Test("The public wire contract round-trips concrete dates")
     func codingRoundTrip() throws {
         let date = Date(timeIntervalSince1970: 1_788_270_000)
+        let debit = RecoveryEnergyWorkoutDebit(
+            workoutID: "w1",
+            occurredAt: date,
+            title: "Push Day",
+            cost: 20,
+            formulaVersion: 1
+        )
         let original = WorkoutDetailPayload(
             id: "w1",
             title: "Push Day",
@@ -58,7 +65,8 @@ struct WorkoutPayloadsTests {
             attributions: [.init(skill: .chest, xp: 100)],
             exercises: [],
             detailsAvailable: true,
-            detailMessage: nil
+            detailMessage: nil,
+            recoveryEnergyDebit: debit
         )
 
         let decoded = try JSONDecoder().decode(
@@ -68,5 +76,42 @@ struct WorkoutPayloadsTests {
         #expect(decoded == original)
         #expect(decoded.startedAt != nil)
         #expect(decoded.endedAt == date)
+        #expect(decoded.recoveryEnergyDebit == debit)
+    }
+
+    @Test("Workout payloads encoded before Energy decode without inventing a debit")
+    func legacyCodingCompatibility() throws {
+        let date = Date(timeIntervalSince1970: 1_788_270_000)
+        let detail = WorkoutDetailPayload(
+            id: "legacy",
+            title: "Earlier Workout",
+            startedAt: nil,
+            endedAt: date,
+            attributions: [],
+            exercises: [],
+            detailsAvailable: false,
+            detailMessage: "Set details weren’t recorded."
+        )
+        let summary = WorkoutSummaryPayload(
+            id: "legacy",
+            title: "Earlier Workout",
+            startedAt: nil,
+            endedAt: date,
+            exerciseCount: 0,
+            attributions: [],
+            detailsAvailable: false
+        )
+
+        let decoder = JSONDecoder()
+        let decodedDetail = try decoder.decode(
+            WorkoutDetailPayload.self,
+            from: JSONEncoder().encode(detail)
+        )
+        let decodedSummary = try decoder.decode(
+            WorkoutSummaryPayload.self,
+            from: JSONEncoder().encode(summary)
+        )
+        #expect(decodedDetail.recoveryEnergyDebit == nil)
+        #expect(decodedSummary.recoveryEnergyDebit == nil)
     }
 }

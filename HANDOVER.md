@@ -32,7 +32,7 @@ looking for newer versions.
 
 ## The MVP workstreams
 
-Two task-by-task implementation plans exist. Both workstreams are committed:
+Two original task-by-task implementation plans exist. Both workstreams are committed:
 the server/scoring foundation is `b11cc38` and the live iPhone/Watch read path
 and design surface is `e163c3d`. The server is deployed; keep the plans as the
 acceptance trail and use the remaining setup notes below for external steps.
@@ -45,26 +45,47 @@ acceptance trail and use the remaining setup notes below for external steps.
 Task 0 was run against the real account. Its exact exercise-type counts and API
 shape findings are recorded below and pinned in tests.
 
-Everything outside those two plans — decay, drops, lamps, pets, quests,
-diaries, the collection log, HealthKit-fed cardio, notifications, widgets —
-is deliberately out of MVP scope and still described below.
+Everything outside those two plans — decay, the broader drop table, lamps,
+pets, quests, diaries, the collection log, HealthKit-fed cardio, notifications
+and widgets — is deliberately out of MVP scope and still described below. One
+server-authoritative weapon/drop vertical slice is now present locally as the
+foundation for that later game system.
 
-Notifications now have an approved design and a dispatchable Phase 1 plan:
+Notifications have an approved product direction, but the original Phase 1
+plan is no longer dispatch-ready after Energy became a two-stage XP workflow:
 
 - `docs/superpowers/plans/2026-09-02-live-workout-outcomes-design.md`
 - `docs/superpowers/plans/2026-09-02-live-workout-notifications.md`
+- `docs/superpowers/plans/2026-09-02-live-workout-notifications-energy-rebase.md`
 
-They are plans, not shipped notification code. Phase 1 starts from `e163c3d`
-and covers Hevy outcome → atomic SQLite outbox → APNs → native iPhone/Watch
-XP and level-up presentation. Every Phase 1 outcome has `reward: null`; loot,
-pets and equipment effects are Phase 2, and HealthKit observation/submission is
-Phase 3. XcodeGen must be available before the plan changes project structure.
+They are plans, not shipped notification code. The binding rebase amendment
+requires both iPhone-attested and deadline-neutral Energy terminalisation to
+freeze the final XP, level transitions, unseen receipt and delivery intents in
+one transaction. The task-by-task plan must be rewritten against the eventual
+committed Energy/equipment baseline before it is assigned. Every Phase 1
+outcome remains `reward: null`; broader loot/pets stay later work despite the
+local Ironbound Barbell vertical slice.
+
+Energy and sleep recovery have a separate approved product/design trail and a
+locally implemented plan:
+
+- `docs/product/2026-09-02-energy-and-sleep-recovery.md`
+- `docs/superpowers/plans/2026-09-02-energy-sleep-recovery-design.md`
+- `docs/superpowers/plans/2026-09-02-energy-sleep-recovery.md`
+
+This work is present in the working tree and has not been committed or deployed
+to Fly. A signed isolated Simulator run proved real HealthKit `sleepAnalysis`
+read/anchor/deletion reconciliation against an Apple Health sample, in addition
+to the automated and generic build gates. Physical-iPhone background delivery
+and paired-Watch convergence remain open; do not describe the feature as
+production-live until those separate steps pass and deployment is authorised.
 
 ---
 
 ## Repo state
 
-**317 tests passing across 48 suites.** `swift build && swift test` from the root.
+**479 tests passing across 68 suites**, plus one iPhone shell UI smoke test.
+`swift test` from the root and both generic Apple simulator compile gates pass.
 
 The canonical GitHub remote is the private repository
 `git@github.com:OlliePage/fitscape.git`. The local primary branch is named
@@ -73,27 +94,62 @@ The canonical GitHub remote is the private repository
 
 | Target | Status |
 |---|---|
-| `FitnessXPCore` | `Skill` (15, fixed grid order), `LevelCurve`, `LiftingXP`, `CardioXP`, and shared skill/workout wire payloads. Shared server + app, no dependencies. |
+| `FitnessXPCore` | `Skill` (15, fixed grid order), XP maths, shared wire payloads, and dependency-free Recovery Energy ledger/sleep reconciliation. Shared server + app, no dependencies. |
 | `HevyKit` | Models, client, live exercise-type mapping, muscle attribution and the fail-closed workout adapter. Server only — the server holds the Hevy key. |
-| `FitnessXPServer` | Authenticated webhook ingest, durable recovery, scoring processor, store protocols, `/skills`, `/workouts`, archive and validated configuration. |
-| `FitnessXPPersistence` | GRDB-backed SQLite ingest ledger, atomic XP + rolling-best + workout-trace store, and expiring exercise-template cache. |
+| `FitnessXPServer` | Authenticated webhook ingest, durable recovery, scoring processor, store protocols, read APIs, Energy debit/challenge reads, the iPhone-only XP-finalisation write, and the neutral-deadline service. |
+| `FitnessXPPersistence` | GRDB-backed SQLite ingest ledger, atomic base-XP + rolling-best + workout-trace + Energy-debit/pending-outcome store, rational terminal projections, and expiring exercise-template cache. |
 | `fitness-xp-server` | Thin deployable executable that wires the complete production path. |
-| `Apps/` | Live iPhone + Watch skills/home/log surfaces, full workout drill-down, settings, HTTPS client, URL-scoped cache, device-only Keychain and WatchConnectivity transfer. |
+| `Apps/` | Live iPhone + Watch skill/log surfaces plus locally implemented Energy home/detail/HUD/history, optional iPhone-only HealthKit sleep reconciliation, protected Energy persistence, settings, HTTPS client, Keychain and bounded WatchConnectivity transfer. |
 
 Both generic app-target builds succeed for iOS and watchOS Simulator. Xcode may
 emit a benign AppIntents metadata message because the targets do not use
 AppIntents; do not report that as an application compile failure.
 
+The current Energy rules start at 100. Workout formula v1 is
+`clamp(8, 35, 8 + round(durationMinutes / 5))` with a 15-point invalid-duration
+fallback; complete three-hour intervals request one passive point. Sleep can
+request up to 24 duration points at eight hours plus four continuity points.
+A 60-minute workout costs 20; 7h42 asleep plus 18m awake requests 27, and at
+least 90 minutes of exact automatic Deep sleep adds a separate rounded +3 in
+that fixture. All visible changes report the amount actually applied after the
+`0...100` clamp.
+
+Workout-XP formula v1 reads the complete balance immediately before valid
+`startedAt`: exactly 100 is Fresh legs `1.10x`; 30–99 is normal `1.00x`; 10–29
+is Low Energy `0.75x`; and 0–9 is Exhausted `0.25x`. The debit applies after
+the snapshot, so the first workout from 100 naturally consumes the bonus.
+Energy never blocks ingest. Incomplete evidence cannot produce a tiredness
+penalty: it stays pending until the server-clock deadline, then freezes neutral
+at `1.00x`.
+
+The server is authoritative only for immutable workout debit intents, written
+inside the scoring transaction and read by insertion cursor. The iPhone owns
+the combined event-sourced balance and keeps raw/minimal HealthKit samples and
+the anchored-query cursor locally. Apple Watch receives only a validated,
+revisioned snapshot with at most 20 privacy-bounded history rows; sleep/Deep
+durations stay on iPhone. Sleep is opt-in,
+read-only, and never a skill, XP source, streak, requirement or second balance;
+missing sleep data has no penalty and passive restoration remains active. An
+explicit sleep opt-out makes the non-sleep ledger authoritative; when enabled,
+sleep evidence older than 20 hours at workout start is incomplete and can only
+receive the neutral server fallback.
+
 The production server is live at `https://fitness-xp.fly.dev` as Fly app
 `fitness-xp` in `lhr`. It is configured as one always-on `shared-cpu-1x` 256 MB
 machine (`auto_stop_machines = "off"`, `min_machines_running = 1`) with an
 encrypted 1 GB `fitness_xp_data` volume mounted at `/data`. A live check on
-2026-09-02 returned `/health` 200, unauthenticated `/skills` 401, and an
-authorised fifteen-skill payload at `totalLevel: 96`. `/workouts` currently has
-one pre-history-migration, honestly summary-only row. A real Hevy workout ID
-posted to the production webhook returned 200 and moved `totalLevel` from 15 to
-**96**; automatic delivery from Hevy's developer webhook is not proven until
-the outstanding manual subscription step below is completed.
+2026-09-02 returned `/health` 200, unauthenticated `/skills` and
+`/skills/biceps/ledger` 401, and an authorised fifteen-skill payload at
+`totalLevel: 96`. The authorised Biceps ledger returns the one real 784.22 XP
+award with `activeEffects: []`; like `/workouts`, it correctly marks that
+pre-history-migration workout summary-only. A real Hevy workout ID posted to the
+production webhook returned 200 and moved `totalLevel` from 15 to **96**;
+automatic delivery from Hevy's developer webhook is not proven until the
+outstanding manual subscription step below is completed.
+
+That production description predates the Energy migration. The local Energy
+debit table/route and app integration have not been deployed, and no production
+Energy endpoint or migrated database has been verified.
 
 **`LevelCurve` is verified** against all ten rows of the spec's cumulative XP
 table, exactly. Level 92 lands at 0.49999 of the way to 99, so the halfway
@@ -107,7 +163,8 @@ paths and the awarded figure for all four sessions, plus the derived claims
 
 The app never pulls workouts from Hevy. Hevy sends a workout ID to the server's
 webhook, the server fetches the workout details from Hevy, and the app reads only
-the scored result from `/skills` and the authenticated `/workouts` read path.
+the scored result from `/skills`, `/skills/{skill}/ledger` and the authenticated
+`/workouts` read path.
 `WebhookIngestService` authenticates first,
 then parses, then claims, then acknowledges, then works. Each step is where it is
 because append-only XP gives no second chance: authenticating first keeps an
@@ -123,8 +180,9 @@ from Hevy on a bad key.
    specified; unblocked.
 2. **Muscle memory, comeback/neglect bonuses, bonus weekends** — the last needs
    the multiplier-stacking answer.
-3. **HealthKit reads** — cardio, mindfulness, flexibility. The maths is done and
-   tested; this is the adapter that feeds it.
+3. **HealthKit reads for XP** — cardio, mindfulness and flexibility remain
+   unimplemented. Sleep read/reconciliation now exists locally only for Energy;
+   it never feeds XP and still needs signed physical-device validation.
 4. Bag, collection log, pets, quests, diaries → widgets and complication last.
 5. **Daily step XP.** Deliberately skipped: the spec marks it optional and gives
    no steps-to-energy conversion, so implementing it means inventing the one
@@ -204,15 +262,15 @@ successful, and a negative one raised to a fractional power is NaN. The cost is
 that a stale body mass silently mis-scores; revisit if it needs to track a real
 trend.
 
-**A fifteenth skill: forearms.** Hevy exposes 20 muscle groups against the spec's
-10 lifting skills. Four (`lats`, `upper_back`, `traps`, `lower_back`) collapse
+**A fifteenth skill: forearms.** Hevy exposes 20 muscle groups. Four (`lats`,
+`upper_back`, `traps`, `lower_back`) collapse
 into `back`. Of the six with no home, `forearms` became its own skill; the rest
 score nothing rather than being folded somewhere on a hunch. `cardio` is
 deliberately unmapped — endurance and conditioning are HealthKit's alone.
 
 Consequences, both asserted in tests so they can't be forgotten:
 
-- Maximum total level is **1,485**, not the spec's 1,386.
+- Maximum total level is **1,485**.
 - `fitness` weights `min(lifting levels)`, so forearms can drag it. It accrues
   from secondary attribution on pulling work rather than sitting at level 1.
 
@@ -241,38 +299,70 @@ dot rather than replacing the Settings label.
 The iPhone Home screen shows Total/Fitness level, recent skill progress and the
 latest workout. The Skills footer is a live Adventurer card and links directly
 to Worn Equipment. The neutral avatar is implemented as a permanent base plus
-future transparent equipment and pet layers. Inventory's 28 slots and Worn
-Equipment's 11 sockets are intentionally empty: no item, pet, XP-efficiency or
-luck state should be invented client-side. When drops are built, their roll and
-all scoring effects must be authoritative and idempotent on the server before
-these views render them as active.
+transparent equipment and future pet layers. The first server-backed exception
+to the otherwise-empty Inventory and Worn Equipment is the unique common
+Ironbound Barbell. Its XP-scaled roll is committed atomically with a workout
+score, hidden until that workout's Energy result becomes terminal, and
+surfaced by `GET /equipment`. The iPhone-only write key equips it in the weapon
+socket; the remaining 27 bag slots and ten sockets stay empty rather than
+inventing state.
+
+The iPhone Skill Detail reads `GET /skills/{skill}/ledger` when it opens. Its
+Active Boosts & Buffs panel renders only server-authoritative effects. An
+equipped Ironbound Barbell appears on Chest and adds 5% only to immutable set
+trace XP from standard weighted-repetition Chest templates containing
+`barbell`; other skills report base XP. Lamps, bonus weekends and pet
+attributes remain unimplemented.
+
+The XP Ledger summary card opens a newest-first history for that skill. New
+earned awards are itemised by their original exercise occurrence and show how
+many sets contributed. The response is bounded by awards rather than rendered
+rows, so one workout trace is never cut in half; `hasMore` makes it explicit
+when older XP remains included in the balance. Each detailed earned exercise is
+a second drill-down: the app lazily reads `GET /workouts/{workoutID}`, matches
+the original exercise index, and shows every recorded set in source order with
+its raw metrics, scored state/reason, and exact selected-skill XP. It never uses
+the set's all-skill `totalXP` as though it belonged to one skill. The displayed
+set XP is reconciled to the exercise ledger row before it is shown. The shared
+resolver also verifies workout/exercise identity, attribution shape and the
+invariant that unscored sets contain no XP. Changing server/key discards the
+old Skills navigation stack, so an old ledger row cannot be resolved in a new
+account. Legacy and granted entries never borrow or invent a set trace.
 
 The Watch launcher uses one thumb-pannable 2–3–2 honeycomb rather than
 horizontal paging: Inventory, Quests, Skills, Adventure Log, Equipment and
-Settings surround the avatar-and-total-level Home cell. All seven cells use the
-same 61-point (40 mm) or 78-point (46 mm) regular point-top hexagon. The title
-and status strip remain fixed while every outer cell can be panned to the
-viewport centre. A named Home scroll anchor is reapplied when the launcher
-appears, becomes active or completes its initial zero-size layout pass.
-
-`HoneycombMould` fixes the regular `sqrt(3):2` bounding ratio and places
+Settings surround the avatar-and-total-level centre. All seven cells use the
+same 61-point (40 mm) or 78-point (46 mm) regular point-top hexagon. The grid
+starts centred on Home inside a native two-axis `ScrollView`; the title and
+status strip remain fixed while every outer cell can be panned to the viewport
+centre. A named Home scroll anchor is reapplied whenever the launcher appears
+and after its initial zero-size layout pass, so a prior inspection/pan cannot
+be mistaken for the launch position. `HoneycombMould` fixes the regular
+`sqrt(3):2` bounding ratio and places
 neighbours one tile width apart on exact face normals. This creates twelve
 complete shared seams—six centre-to-ring and six ring-to-ring—with no wedge
-between mismatched edge lengths. Its tests cover equal cell dimensions, equal
-edges, both endpoints of all twelve joins, deliberate viewport overflow, pan
-reachability and the transient zero-size layout pass. Exact hexagonal hit
-regions remain at least 44 points across.
-
-The centre includes a real overall-level completion rail and opens a
-Watch-sized version of the iPhone Home projection. Launcher badges remain
-truthful previews: unavailable systems show a lock, Skills and Adventure Log
-show loaded counts, and Settings shows connection state. The fixed status strip
-shows Fitness level, total XP, the loaded recent-workout count and connection
-state. `design/research/watch-interface.png` is the visual reference for the
-dark bronze treatment, but its combat-style figures remain concept art rather
-than claims that those systems exist. Both Adventure Logs drill from workout to
-exercise to set to the exact skill XP captured during ingest; the current
-production workout predates that trace and therefore remains summary-only.
+between mismatched edge lengths. Per-cell exterior shadows are deliberately
+absent so drawing order cannot make coincident paths look separated. The shared
+mould is covered by `HoneycombMouldTests`, including equal cell dimensions,
+equal edges, both endpoints of all twelve joins, deliberate viewport overflow,
+pan reachability, status-strip clearance and watchOS's transient zero-size
+layout pass. Exact hexagonal hit regions remain at least 44 points across. The
+centre is the Home target, includes an overall-level
+completion rail across the defined level 1...99 range for all fifteen skills,
+and opens a Watch-sized version of the iPhone Home projection: Total/Fitness
+level, the latest workout's real per-skill gains (or strongest skills when there
+is no attributable gain), and the latest workout summary. Launcher badges are
+state previews, not invented notifications: locked systems show a lock, Skills
+shows the loaded trained-skill count, Adventure Log shows the number of recent
+rows returned after loading, and Settings shows connection state. The compact
+status strip shows Fitness level, total XP, the iPhone-owned Energy projection
+and connection state; unavailable skill values render as dashes rather than the
+level-one seed. `design/research/watch-interface.png` is the visual reference
+for the dark bronze treatment, but its combat-style figures remain concept art
+rather than a claim that those systems are implemented. Both Adventure Logs
+drill from workout to exercise to set to the exact skill XP captured during
+ingest; the current production workout predates that trace and therefore
+remains summary-only.
 
 **Settings is intentionally escapable.** It edits a local draft, offers Cancel,
 allows swipe dismissal, and applies Done only after HTTPS/key validation and a
@@ -304,6 +394,9 @@ and per-skill totals but no trustworthy historical set split. They return
 `detailsAvailable: false`, no invented exercises, and a clear summary-only
 message. Exact drill-down begins with the next successfully scored webhook; do
 not backfill it by re-scoring append-only history.
+The same rule applies in the per-skill ledger: pre-trace earned awards remain
+visible as `SUMMARY ONLY` rows, while granted XP remains an explicit aggregate
+award; neither is given an invented exercise title or set split.
 
 **Unrecognised set types become marked, unscored rows.** Hevy's response schema
 declares no enum, so a new label can arrive at any time. It scores nothing, stays
@@ -404,7 +497,8 @@ xcodebuild -project FitnessXP.xcodeproj -scheme FitnessXPWatch \
   -destination 'generic/platform=watchOS Simulator' CODE_SIGNING_ALLOWED=NO build
 ```
 
-Current baseline: 317 tests in 48 suites, plus both generic simulator builds.
+Current baseline: 479 tests in 68 suites, one iPhone shell UI smoke test, and
+both generic simulator builds.
 `CODE_SIGNING_ALLOWED=NO` is a compile gate only. Install a normally signed
 Simulator/device build whenever testing Keychain, WatchConnectivity or future
 push entitlements.
@@ -426,13 +520,15 @@ HEVY_API_KEY=… \
 HEVY_WEBHOOK_SECRET='Bearer …' \
 BODY_MASS_KG=… \
 READ_API_KEY=… \
+APP_WRITE_API_KEY=… \
 swift run fitness-xp-server
 ```
 
-All four are required and the server refuses to boot without them. The webhook
-secret and read key must be distinct strong values of at least 32 characters;
-`ALLOW_WEAK_WEBHOOK_SECRET=1` overrides only the webhook check locally. See
-README for the full variable table.
+All five are required and the server refuses to boot without them. The webhook,
+read, and app-write credentials must be distinct; both app keys are strong
+values of at least 32 characters. `ALLOW_WEAK_WEBHOOK_SECRET=1` overrides only
+the webhook check locally. `ENERGY_XP_GRACE_PERIOD_SECONDS` defaults to 86,400
+and accepts 60...604,800. See README for the full variable table.
 
 ---
 
@@ -447,9 +543,11 @@ README for the full variable table.
   above and pinned in tests. Re-run `./scripts/verify-hevy.sh` after a material
   Hevy schema change; it reads `HEVY_API_KEY` from the environment and never
   prints it.
-- **Production is live.** Fly app `fitness-xp` is configured in London with one
+- **The pre-Energy production build is live.** Fly app `fitness-xp` is configured in London with one
   always-on 256 MB machine, the encrypted 1 GB `fitness_xp_data` volume, and
-  `BODY_MASS_KG=109`. All four required values are installed as Fly secrets.
+  `BODY_MASS_KG=109`. Its original four values are installed as Fly secrets;
+  the new server binary will also require a distinct `APP_WRITE_API_KEY` before
+  an authorised Energy deployment.
 - **Register the Hevy webhook manually.** In Hevy developer settings, use
   `https://fitness-xp.fly.dev/webhooks/hevy` and the exact
   `HEVY_WEBHOOK_SECRET` value from the ignored local `.env`. The public API has
@@ -461,7 +559,8 @@ README for the full variable table.
 - **WatchConnectivity still needs a paired physical-device check.** Immediate
   and durable transfer paths compile, but simulator builds cannot prove
   delivery between physical devices.
-- **Push notifications are not implemented.** The Phase 1 plan additionally
-  requires both Apple App IDs/capabilities, an APNs token-auth key, a new and
-  distinct `APP_WRITE_API_KEY`, Fly secrets/deployment, and a real signed
-  iPhone + paired Watch proof. Those remain explicit operator steps in the plan.
+- **Push notifications are not implemented.** Their original Phase 1 plan must
+  first be rewritten around the binding Energy terminalisation amendment; it
+  then requires Apple App IDs/capabilities and an APNs token-auth key. Energy's
+  distinct `APP_WRITE_API_KEY`, Fly deployment, physical-iPhone background
+  delivery, and paired-Watch proof remain explicit operator steps.

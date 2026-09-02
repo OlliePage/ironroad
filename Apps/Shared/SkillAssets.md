@@ -69,25 +69,46 @@ resolve the artwork from the shared catalogue.
 | Adventure Log | `NavLog` |
 | Settings | `NavSettings` |
 
-## Equipment placeholder artwork
+## Recovery artwork
 
-`SkillAssets.xcassets/Equipment` contains eleven original, label-free
-pixel-art silhouettes for the worn-equipment sockets. They were produced as a
-clean-room contact sheet, then cropped and normalised into 1x, 2x and 3x
-renditions. The source sheet is retained at
-`design/equipment-glyph-contact-sheet.png`; no artwork was copied from the
-OSRS references.
+`SkillAssets.xcassets/Energy` contains the two complementary recovery marks
+from the supplied 2 September 2026 concept sheets. They are extracted artwork,
+not Swift-drawn approximations:
 
-| Slot | Asset name |
-| --- | --- |
-| Head | `EquipmentHead` |
-| Cape | `EquipmentCape` |
-| Neck | `EquipmentNeck` |
-| Ammunition | `EquipmentAmmunition` |
-| Weapon | `EquipmentWeapon` |
-| Body | `EquipmentBody` |
-| Shield | `EquipmentShield` |
-| Legs | `EquipmentLegs` |
-| Hands | `EquipmentHands` |
-| Feet | `EquipmentFeet` |
-| Ring | `EquipmentRing` |
+| Meaning | Asset name | Preserved source |
+| --- | --- | --- |
+| Energy balance and workout cost | `RecoveryEnergyBoot` | `design/recovery-energy-boot-source.png` |
+| Sleep-sourced restoration | `RecoverySleepMoon` | `design/recovery-sleep-moon-source.png` |
+
+Both image sets provide transparent 1x, 2x and 3x PNG renditions. SwiftUI
+renders them with nearest-neighbour interpolation on iPhone and watchOS so the
+same source pixels survive at card, history-row and compact HUD sizes.
+
+## App icon
+
+`AppIcon.appiconset` and `WatchAppIcon.appiconset` contain opaque 1024 x 1024
+masters for the iPhone and Apple Watch targets. Xcode derives each platform's
+installed renditions from those masters. The preserved high-resolution source
+is `design/app-icon-source.png`.
+
+The source artwork supplied on 2 September 2026 was prepared with the built-in
+image editing workflow solely to extend the existing dark stone treatment into
+the extreme square corners. The dumbbell, leather handle, gold `FS` lettering,
+metal frame, composition and material treatment were otherwise retained. The
+masters deliberately contain no transparency or baked platform clipping mask;
+iOS and watchOS apply their own icon masks.
+
+## Equipment artwork
+
+`EquipmentIronboundBarbell.imageset` is the transparent 1x/2x/3x gameplay
+sprite for the first weapon drop. Its preserved high-resolution source is
+`design/items/ironbound-barbell-source.png`.
+
+The source was prepared from the supplied 2 September 2026 icon with the
+built-in image editing workflow in precise-object-edit mode. The requested
+weapon geometry, plates, blue-steel bar, leather grip and loop were preserved;
+only the gold `FS`, metal app frame and stone background were removed. Because
+the edit result encoded a checkerboard rather than real alpha,
+`scripts/extract-checkerboard-alpha.swift` performs the final deterministic
+edge-connected background extraction. The checked-in source and renditions are
+RGBA PNGs with genuine transparent pixels.

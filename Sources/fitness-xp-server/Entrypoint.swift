@@ -44,13 +44,22 @@ struct Entrypoint {
 
         let ledger = SQLiteIngestLedger(database: database)
         let xpStore = SQLiteSkillXPStore(database: database)
+        let energyXPDeadlinePolicy = WorkoutEnergyXPDeadlinePolicy(
+            gracePeriodSeconds: TimeInterval(
+                configuration.energyXPGracePeriodSeconds
+            )
+        )
+        let energyXPStore = SQLiteRecoveryEnergyXPStore(database: database)
         let templateCache = SQLiteExerciseTemplateCache(database: database) {
             try await hevy.allExerciseTemplates()
         }
         let processor = ScoringWorkoutProcessor(
             fetchWorkout: { try await hevy.workout(id: $0) },
             templates: templateCache,
-            scoreStore: SQLiteWorkoutScoreStore(database: database),
+            scoreStore: SQLiteWorkoutScoreStore(
+                database: database,
+                energyXPDeadlinePolicy: energyXPDeadlinePolicy
+            ),
             configuration: BodyweightConfiguration(
                 bodyMassKilograms: configuration.bodyMassKilograms
             ),
@@ -70,6 +79,11 @@ struct Entrypoint {
             interval: .seconds(
                 configuration.failedIngestRetryIntervalSeconds
             ),
+            logger: logger
+        )
+        let energyXPTimeoutService = RecoveryEnergyXPTimeoutService(
+            store: energyXPStore,
+            policy: energyXPDeadlinePolicy,
             logger: logger
         )
 
@@ -93,7 +107,14 @@ struct Entrypoint {
             webhookPath: configuration.webhookPath,
             xpStore: xpStore,
             readAPIKey: configuration.readAPIKey,
+            appWriteAPIKey: configuration.appWriteAPIKey,
             workoutHistory: SQLiteWorkoutHistoryStore(database: database),
+            skillLedger: SQLiteSkillLedgerStore(database: database),
+            equipment: SQLiteEquipmentStore(database: database),
+            workoutEnergyDebits: SQLiteRecoveryEnergyWorkoutDebitStore(
+                database: database
+            ),
+            workoutEnergyXP: energyXPStore,
             logger: logger
         )
 
@@ -103,7 +124,7 @@ struct Entrypoint {
                 address: .hostname(configuration.host, port: configuration.port),
                 serverName: "fitness-xp"
             ),
-            services: [failedRetryService],
+            services: [failedRetryService, energyXPTimeoutService],
             logger: logger
         )
 

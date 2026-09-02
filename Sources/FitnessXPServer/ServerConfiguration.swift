@@ -14,11 +14,17 @@ public struct ServerConfiguration: Sendable, Equatable {
         public var defaultFailedIngestRetryIntervalSeconds: Int
         public var minimumFailedIngestRetryIntervalSeconds: Int
         public var maximumFailedIngestRetryIntervalSeconds: Int
+        public var defaultEnergyXPGracePeriodSeconds: Int
+        public var minimumEnergyXPGracePeriodSeconds: Int
+        public var maximumEnergyXPGracePeriodSeconds: Int
 
         public init(
             defaultFailedIngestRetryIntervalSeconds: Int = 300,
             minimumFailedIngestRetryIntervalSeconds: Int = 30,
-            maximumFailedIngestRetryIntervalSeconds: Int = 86_400
+            maximumFailedIngestRetryIntervalSeconds: Int = 86_400,
+            defaultEnergyXPGracePeriodSeconds: Int = 86_400,
+            minimumEnergyXPGracePeriodSeconds: Int = 60,
+            maximumEnergyXPGracePeriodSeconds: Int = 604_800
         ) {
             self.defaultFailedIngestRetryIntervalSeconds =
                 defaultFailedIngestRetryIntervalSeconds
@@ -26,6 +32,12 @@ public struct ServerConfiguration: Sendable, Equatable {
                 minimumFailedIngestRetryIntervalSeconds
             self.maximumFailedIngestRetryIntervalSeconds =
                 maximumFailedIngestRetryIntervalSeconds
+            self.defaultEnergyXPGracePeriodSeconds =
+                defaultEnergyXPGracePeriodSeconds
+            self.minimumEnergyXPGracePeriodSeconds =
+                minimumEnergyXPGracePeriodSeconds
+            self.maximumEnergyXPGracePeriodSeconds =
+                maximumEnergyXPGracePeriodSeconds
         }
 
         public static let `default` = Constants()
@@ -45,12 +57,20 @@ public struct ServerConfiguration: Sendable, Equatable {
     /// Separate credential for the app's read-only levels endpoint.
     public let readAPIKey: String
 
+    /// iPhone-only credential for narrow idempotent app writes. It must never
+    /// be copied to the Watch or reused for reads/webhooks.
+    public let appWriteAPIKey: String
+
     /// SQLite file on the persistent Fly volume in production.
     public let databasePath: String
 
     /// Cadence for retrying work which failed after its webhook was already
     /// acknowledged. In-flight work is excluded from these periodic passes.
     public let failedIngestRetryIntervalSeconds: Int
+
+    /// Server-clock window in which a phone may complete Energy-aware XP.
+    /// Expiry records the neutral 1.00x fallback, never a tiredness penalty.
+    public let energyXPGracePeriodSeconds: Int
 
     public let host: String
     public let port: Int
@@ -62,8 +82,10 @@ public struct ServerConfiguration: Sendable, Equatable {
         webhookSecret: String,
         bodyMassKilograms: Double,
         readAPIKey: String,
+        appWriteAPIKey: String,
         databasePath: String,
         failedIngestRetryIntervalSeconds: Int,
+        energyXPGracePeriodSeconds: Int,
         host: String,
         port: Int,
         webhookPath: String,
@@ -73,8 +95,10 @@ public struct ServerConfiguration: Sendable, Equatable {
         self.webhookSecret = webhookSecret
         self.bodyMassKilograms = bodyMassKilograms
         self.readAPIKey = readAPIKey
+        self.appWriteAPIKey = appWriteAPIKey
         self.databasePath = databasePath
         self.failedIngestRetryIntervalSeconds = failedIngestRetryIntervalSeconds
+        self.energyXPGracePeriodSeconds = energyXPGracePeriodSeconds
         self.host = host
         self.port = port
         self.webhookPath = webhookPath
@@ -162,6 +186,23 @@ public struct ServerConfiguration: Sendable, Equatable {
             )
         }
 
+        let writeKey = try required(
+            "APP_WRITE_API_KEY",
+            "The iPhone uses it only for bounded idempotent writes. Use a long random value distinct from every other credential."
+        )
+        guard writeKey.count >= 32, Set(writeKey).count >= 8 else {
+            throw ConfigurationError.invalid(
+                variable: "APP_WRITE_API_KEY",
+                reason: "must be a random value of at least 32 characters"
+            )
+        }
+        guard writeKey != secret, writeKey != readKey else {
+            throw ConfigurationError.invalid(
+                variable: "APP_WRITE_API_KEY",
+                reason: "must be different from READ_API_KEY and HEVY_WEBHOOK_SECRET"
+            )
+        }
+
         let databasePath = environment["DATABASE_PATH"] ?? "./fitnessxp.sqlite"
         guard !databasePath.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
             throw ConfigurationError.invalid(variable: "DATABASE_PATH", reason: "must not be blank")
@@ -178,6 +219,20 @@ public struct ServerConfiguration: Sendable, Equatable {
                 reason: "must be a whole number from "
                     + "\(constants.minimumFailedIngestRetryIntervalSeconds) to "
                     + "\(constants.maximumFailedIngestRetryIntervalSeconds) seconds"
+            )
+        }
+
+        let energyXPGraceRaw = environment["ENERGY_XP_GRACE_PERIOD_SECONDS"]
+            ?? String(constants.defaultEnergyXPGracePeriodSeconds)
+        guard let energyXPGrace = Int(energyXPGraceRaw),
+              energyXPGrace >= constants.minimumEnergyXPGracePeriodSeconds,
+              energyXPGrace <= constants.maximumEnergyXPGracePeriodSeconds
+        else {
+            throw ConfigurationError.invalid(
+                variable: "ENERGY_XP_GRACE_PERIOD_SECONDS",
+                reason: "must be a whole number from "
+                    + "\(constants.minimumEnergyXPGracePeriodSeconds) to "
+                    + "\(constants.maximumEnergyXPGracePeriodSeconds) seconds"
             )
         }
 
@@ -203,8 +258,10 @@ public struct ServerConfiguration: Sendable, Equatable {
             webhookSecret: secret,
             bodyMassKilograms: bodyMass,
             readAPIKey: readKey,
+            appWriteAPIKey: writeKey,
             databasePath: databasePath,
             failedIngestRetryIntervalSeconds: retryInterval,
+            energyXPGracePeriodSeconds: energyXPGrace,
             // 0.0.0.0 rather than localhost: inside a container, binding the
             // loopback makes the server unreachable from outside it.
             host: environment["HOST"] ?? "0.0.0.0",

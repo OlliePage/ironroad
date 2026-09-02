@@ -3,11 +3,26 @@ import SwiftUI
 
 @main
 struct FitnessXPApp: App {
+    @UIApplicationDelegateAdaptor(FitnessXPAppDelegate.self)
+    private var appDelegate
     @StateObject private var settings: ConnectionSettings
     @StateObject private var viewModel: SkillGridViewModel
+    @StateObject private var energyStore: RecoveryEnergyStore
+    private let runsLiveRefreshes: Bool
 
     init() {
-        let settings = ConnectionSettings()
+        #if DEBUG
+            let isUISmokeTest = ProcessInfo.processInfo.arguments.contains(
+                "--fitnessxp-ui-smoke"
+            )
+            let settings = isUISmokeTest
+                ? ConnectionSettings.preview()
+                : ConnectionSettings()
+        #else
+            let isUISmokeTest = false
+            let settings = ConnectionSettings()
+        #endif
+        runsLiveRefreshes = !isUISmokeTest
 
         #if DEBUG
             // Developer-only live demo bootstrap. A host-side script places
@@ -43,13 +58,37 @@ struct FitnessXPApp: App {
 
         _settings = StateObject(wrappedValue: settings)
         _viewModel = StateObject(wrappedValue: SkillGridViewModel(settings: settings))
+        _energyStore = StateObject(
+            wrappedValue: RecoveryEnergyStore(settings: settings)
+        )
     }
 
     var body: some Scene {
         WindowGroup {
-            PhoneRootScreen(viewModel: viewModel, settings: settings)
-                .environmentObject(settings)
-                .preferredColorScheme(.dark)
+            #if DEBUG
+                if ProcessInfo.processInfo.arguments.contains(
+                    "--fitnessxp-demo-set-ledger"
+                ) {
+                    PhoneSkillSetLedgerDemoScreen(settings: settings)
+                        .environmentObject(settings)
+                        .preferredColorScheme(.dark)
+                } else {
+                    rootScreen
+                }
+            #else
+                rootScreen
+            #endif
         }
+    }
+
+    private var rootScreen: some View {
+        PhoneRootScreen(
+            viewModel: viewModel,
+            settings: settings,
+            energyStore: energyStore,
+            runsLiveRefreshes: runsLiveRefreshes
+        )
+            .environmentObject(settings)
+            .preferredColorScheme(.dark)
     }
 }

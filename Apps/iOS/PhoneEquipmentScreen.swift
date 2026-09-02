@@ -1,13 +1,10 @@
 import FitnessXPCore
 import SwiftUI
 
-/// The future-facing worn-equipment destination.
-///
-/// The first release has no drop ledger, so every socket is deliberately
-/// empty and no bonuses are calculated. The classic equipment lattice gives
-/// future items a stable home without implying that any have already dropped.
+/// Server-backed worn equipment. Empty sockets remain honest; the weapon slot
+/// becomes live only after the unique drop is terminal and explicitly equipped.
 struct PhoneEquipmentScreen: View {
-    @ObservedObject var viewModel: SkillGridViewModel
+    @ObservedObject var viewModel: PhoneEquipmentViewModel
 
     var body: some View {
         HStack(spacing: 0) {
@@ -35,7 +32,12 @@ struct PhoneEquipmentScreen: View {
                         EquipmentRailLayer(segments: PhoneWornSlot.railSegments)
 
                         ForEach(PhoneWornSlot.allCases) { slot in
-                            PhoneWornSlotCard(slot: slot)
+                            PhoneWornSlotCard(
+                                slot: slot,
+                                item: slot == .weapon
+                                    ? viewModel.equippedWeapon
+                                    : nil
+                            )
                                 .frame(width: slotSide, height: slotSide)
                                 .position(
                                     x: width * slot.position.x,
@@ -46,9 +48,36 @@ struct PhoneEquipmentScreen: View {
                     .frame(height: gridHeight)
                     .accessibilityElement(children: .contain)
 
-                    PhoneEquipmentBonusSummary()
+                    PhoneEquipmentBonusSummary(
+                        equippedWeapon: viewModel.equippedWeapon
+                    )
                         .padding(.horizontal, 18)
                         .padding(.top, 18)
+
+                    if let weapon = viewModel.weapon {
+                        PhoneEquipmentItemPanel(
+                            item: weapon,
+                            isUpdating: viewModel.isUpdating,
+                            toggle: {
+                                Task {
+                                    await viewModel.setWeaponEquipped(
+                                        !weapon.isEquipped
+                                    )
+                                }
+                            }
+                        )
+                        .padding(.horizontal, 18)
+                        .padding(.top, 14)
+                    }
+
+                    if let errorMessage = viewModel.errorMessage {
+                        Text(errorMessage)
+                            .font(.system(size: 11, weight: .semibold))
+                            .foregroundStyle(FitnessXPStyle.decayText)
+                            .multilineTextAlignment(.center)
+                            .padding(.horizontal, 18)
+                            .padding(.top, 10)
+                    }
 
                     Spacer(minLength: 16)
                 }
@@ -63,18 +92,25 @@ struct PhoneEquipmentScreen: View {
             .scrollIndicators(.hidden)
             .scrollBounceBehavior(.basedOnSize)
             .defaultScrollAnchor(.top)
+            .refreshable { await viewModel.refresh() }
         }
         .equipmentBoardSurface(seed: 5_010)
         .accessibilityElement(children: .contain)
-        .accessibilityLabel(
-            "Worn equipment. Zero of eleven slots equipped. "
-                + "Equipment rewards and effects are coming soon."
-        )
+        .accessibilityLabel(equipmentAccessibilityLabel)
+        .accessibilityIdentifier("phone.equipment.screen")
+    }
+
+    private var equipmentAccessibilityLabel: String {
+        guard let item = viewModel.equippedWeapon else {
+            return "Worn equipment. Zero of eleven slots equipped."
+        }
+        return "Worn equipment. One of eleven slots equipped. \(item.item.name), weapon."
     }
 }
 
-/// An honest RuneScape-style backpack while the reward system is absent.
+/// The first server-backed inventory item and the remaining empty bag slots.
 struct PhoneInventoryScreen: View {
+    @ObservedObject var viewModel: PhoneEquipmentViewModel
     private let columns = Array(
         repeating: GridItem(.flexible(), spacing: 6),
         count: 4
@@ -91,7 +127,11 @@ struct PhoneInventoryScreen: View {
 
                     LazyVGrid(columns: columns, spacing: 6) {
                         ForEach(0..<slotCount, id: \.self) { index in
-                            PhoneEmptyInventorySlot(index: index)
+                            if index == 0, let weapon = viewModel.weapon {
+                                PhoneInventoryItemSlot(item: weapon)
+                            } else {
+                                PhoneEmptyInventorySlot(index: index)
+                            }
                         }
                     }
                     .padding(9)
@@ -112,12 +152,14 @@ struct PhoneInventoryScreen: View {
                 .frame(maxWidth: .infinity)
             }
             .scrollIndicators(.hidden)
+            .refreshable { await viewModel.refresh() }
         }
         .navigationTitle("Inventory")
         .navigationBarTitleDisplayMode(.inline)
         .toolbarBackground(FitnessXPStyle.phoneRail, for: .navigationBar)
         .toolbarBackground(.visible, for: .navigationBar)
         .preferredColorScheme(.dark)
+        .accessibilityIdentifier("phone.inventory.screen")
     }
 
     private var inventoryHeading: some View {
@@ -130,7 +172,7 @@ struct PhoneInventoryScreen: View {
                     .font(FitnessXPStyle.gameFont(size: 23))
                     .foregroundStyle(FitnessXPStyle.figure)
                     .shadow(color: .black, radius: 0, x: 1, y: 1)
-                Text("0 OF \(slotCount) SLOTS USED")
+                Text("\(viewModel.state.items.count) OF \(slotCount) SLOTS USED")
                     .font(.system(size: 9, weight: .heavy))
                     .tracking(0.8)
                     .foregroundStyle(FitnessXPStyle.header)
@@ -147,53 +189,82 @@ struct PhoneInventoryScreen: View {
             shadow: true
         )
         .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("phone.inventory.summary")
     }
 
     private var inventoryMessage: some View {
-        VStack(spacing: 5) {
-            Text("YOUR BACKPACK IS EMPTY")
-                .font(FitnessXPStyle.gameFont(size: 17))
-                .foregroundStyle(FitnessXPStyle.cream)
-            Text("No item-drop system is active. Nothing has been lost or hidden.")
-                .font(.system(size: 12))
-                .foregroundStyle(FitnessXPStyle.muted)
-                .multilineTextAlignment(.center)
+        Group {
+            if let weapon = viewModel.weapon {
+                PhoneEquipmentItemPanel(
+                    item: weapon,
+                    isUpdating: viewModel.isUpdating,
+                    toggle: {
+                        Task {
+                            await viewModel.setWeaponEquipped(!weapon.isEquipped)
+                        }
+                    }
+                )
+            } else {
+                VStack(spacing: 5) {
+                    Text("YOUR BACKPACK IS EMPTY")
+                        .font(FitnessXPStyle.gameFont(size: 17))
+                        .foregroundStyle(FitnessXPStyle.cream)
+                    Text(
+                        viewModel.isLoading
+                            ? "Checking the server-backed drop ledger…"
+                            : "The Ironbound Barbell can drop from scored workouts. Higher base XP improves the roll, up to 25%."
+                    )
+                    .font(.system(size: 12))
+                    .foregroundStyle(FitnessXPStyle.muted)
+                    .multilineTextAlignment(.center)
+
+                    if let errorMessage = viewModel.errorMessage {
+                        Text(errorMessage)
+                            .font(.system(size: 11, weight: .semibold))
+                            .foregroundStyle(FitnessXPStyle.decayText)
+                            .multilineTextAlignment(.center)
+                    }
+                }
+                .padding(14)
+                .frame(maxWidth: .infinity)
+                .stoneSurface(
+                    FitnessXPStyle.well,
+                    border: FitnessXPStyle.skillBevelShade,
+                    cornerRadius: 4,
+                    seed: 5_120
+                )
+                .accessibilityElement(children: .combine)
+            }
         }
-        .padding(14)
-        .frame(maxWidth: .infinity)
-        .stoneSurface(
-            FitnessXPStyle.well,
-            border: FitnessXPStyle.skillBevelShade,
-            cornerRadius: 4,
-            seed: 5_120
-        )
-        .accessibilityElement(children: .combine)
     }
 }
 
 /// Compact profile module intended for the space immediately below Skills.
-/// It is fully live for levels but explicit about the absent reward systems.
+/// It is fully live for levels and the server-authoritative weapon loadout.
 struct PhoneAdventurerSummaryCard: View {
     let totalLevel: Int?
     let fitnessLevel: Int?
     let skillCount: Int
+    let equippedWeapon: OwnedEquipmentItemPayload?
     let openWornEquipment: () -> Void
 
     init(
         totalLevel: Int?,
         fitnessLevel: Int?,
         skillCount: Int,
+        equippedWeapon: OwnedEquipmentItemPayload?,
         openWornEquipment: @escaping () -> Void
     ) {
         self.totalLevel = totalLevel
         self.fitnessLevel = fitnessLevel
         self.skillCount = skillCount
+        self.equippedWeapon = equippedWeapon
         self.openWornEquipment = openWornEquipment
     }
 
     var body: some View {
         HStack(spacing: 11) {
-            PhoneCompactAvatarStage()
+            PhoneCompactAvatarStage(equippedWeapon: equippedWeapon)
                 .frame(width: 99, height: 128)
 
             VStack(alignment: .leading, spacing: 5) {
@@ -244,7 +315,10 @@ struct PhoneAdventurerSummaryCard: View {
                             Text("WORN EQUIPMENT")
                                 .font(FitnessXPStyle.gameFont(size: 13))
                                 .foregroundStyle(FitnessXPStyle.cream)
-                            Text("NO DROPS EQUIPPED")
+                            Text(
+                                equippedWeapon?.item.name.uppercased()
+                                    ?? "NO DROPS EQUIPPED"
+                            )
                                 .font(.system(size: 7, weight: .heavy))
                                 .tracking(0.45)
                                 .foregroundStyle(FitnessXPStyle.subdued)
@@ -267,7 +341,12 @@ struct PhoneAdventurerSummaryCard: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Open worn equipment")
-                .accessibilityValue("No drops equipped")
+                .accessibilityValue(
+                    equippedWeapon.map { "\($0.item.name) equipped" }
+                        ?? "No drops equipped"
+                )
+                .accessibilityHint("Opens all worn equipment slots and active bonuses")
+                .accessibilityIdentifier("phone.skills.open-worn-equipment")
             }
             .padding(.vertical, 10)
             .padding(.trailing, 10)
@@ -342,6 +421,8 @@ struct PhoneAdventurerAvatar: View {
 }
 
 private struct PhoneCompactAvatarStage: View {
+    let equippedWeapon: OwnedEquipmentItemPayload?
+
     var body: some View {
         ZStack(alignment: .bottom) {
             RoundedRectangle(cornerRadius: 4)
@@ -356,6 +437,17 @@ private struct PhoneCompactAvatarStage: View {
             PhoneAdventurerAvatar()
                 .frame(width: 72, height: 106)
                 .padding(.bottom, 10)
+
+            if let equippedWeapon {
+                Image(equippedWeapon.item.assetName)
+                    .resizable()
+                    .renderingMode(.original)
+                    .scaledToFit()
+                    .rotationEffect(.degrees(-18))
+                    .frame(width: 90, height: 90)
+                    .offset(x: 10, y: -20)
+                    .accessibilityHidden(true)
+            }
         }
         .overlay {
             RoundedRectangle(cornerRadius: 4)
@@ -384,38 +476,55 @@ private struct PhoneCompactAvatarStage: View {
 
 private struct PhoneWornSlotCard: View {
     let slot: PhoneWornSlot
+    let item: OwnedEquipmentItemPayload?
 
     var body: some View {
-        Image(slot.assetName)
-            .resizable()
-            .interpolation(.none)
-            .antialiased(false)
-            .scaledToFit()
-            .saturation(0)
-            .contrast(1.04)
-            .brightness(-0.05)
-            .opacity(0.56)
-            .padding(10)
-            .shadow(
-                color: EquipmentSurfacePalette.slotGlyphShadow,
-                radius: 0,
-                x: -1,
-                y: -1
-            )
-            .shadow(
-                color: EquipmentSurfacePalette.slotGlyphHighlight.opacity(0.42),
-                radius: 0,
-                x: 1,
-                y: 1
-            )
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .equipmentSlotSurface(seed: slot.seed)
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel("\(slot.fullName) slot, empty")
+        Group {
+            if let item {
+                Image(item.item.assetName)
+                    .resizable()
+                    .renderingMode(.original)
+                    .scaledToFit()
+                    .padding(4)
+            } else {
+                Image(slot.assetName)
+                    .resizable()
+                    .interpolation(.none)
+                    .antialiased(false)
+                    .scaledToFit()
+                    .saturation(0)
+                    .contrast(1.04)
+                    .brightness(-0.05)
+                    .opacity(0.56)
+                    .padding(10)
+                    .shadow(
+                        color: EquipmentSurfacePalette.slotGlyphShadow,
+                        radius: 0,
+                        x: -1,
+                        y: -1
+                    )
+                    .shadow(
+                        color: EquipmentSurfacePalette.slotGlyphHighlight.opacity(0.42),
+                        radius: 0,
+                        x: 1,
+                        y: 1
+                    )
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .equipmentSlotSurface(seed: slot.seed)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(
+            item.map { "\(slot.fullName) slot, \($0.item.name) equipped" }
+                ?? "\(slot.fullName) slot, empty"
+        )
+        .accessibilityIdentifier("phone.equipment.slot.\(slot.rawValue)")
     }
 }
 
 private struct PhoneEquipmentBonusSummary: View {
+    let equippedWeapon: OwnedEquipmentItemPayload?
+
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             ViewThatFits(in: .horizontal) {
@@ -443,14 +552,13 @@ private struct PhoneEquipmentBonusSummary: View {
                 .shadow(color: .black.opacity(0.6), radius: 0, x: 1, y: 1)
                 .lineLimit(1)
 
-            PhoneEquipmentSkillBonusGrid()
+            PhoneEquipmentSkillBonusGrid(
+                hasIronboundBarbell: equippedWeapon?.item.id == .ironboundBarbell
+            )
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(
-            "Equipment skill XP bonuses are not live. "
-                + "No equipment modifiers are applied."
-        )
+        .accessibilityLabel(bonusAccessibilityLabel)
     }
 
     private var bonusHeading: some View {
@@ -462,15 +570,22 @@ private struct PhoneEquipmentBonusSummary: View {
     }
 
     private var availabilityLabel: some View {
-        Text("NOT LIVE")
+        Text(equippedWeapon == nil ? "NONE ACTIVE" : "1 ACTIVE")
             .font(FitnessXPStyle.gameFont(size: 10))
             .tracking(0.8)
             .foregroundStyle(EquipmentSurfacePalette.inscription)
             .lineLimit(1)
     }
+
+    private var bonusAccessibilityLabel: String {
+        equippedWeapon == nil
+            ? "Equipment bonuses. No modifiers are active."
+            : "Equipment bonuses. Ironbound Barbell adds five percent Chest XP to barbell exercises."
+    }
 }
 
 private struct PhoneEquipmentSkillBonusGrid: View {
+    let hasIronboundBarbell: Bool
     private let leftColumn: [Skill] = [
         .chest,
         .shoulders,
@@ -520,7 +635,10 @@ private struct PhoneEquipmentSkillBonusGrid: View {
     private func skillColumn(_ skills: [Skill]) -> some View {
         VStack(spacing: 0) {
             ForEach(skills, id: \.self) { skill in
-                PhoneEquipmentSkillBonusRow(skill: skill)
+                PhoneEquipmentSkillBonusRow(
+                    skill: skill,
+                    percentage: hasIronboundBarbell && skill == .chest ? 5 : nil
+                )
                     .frame(height: 20)
             }
         }
@@ -530,6 +648,7 @@ private struct PhoneEquipmentSkillBonusGrid: View {
 
 private struct PhoneEquipmentSkillBonusRow: View {
     let skill: Skill
+    let percentage: Int?
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 4) {
@@ -542,7 +661,7 @@ private struct PhoneEquipmentSkillBonusRow: View {
 
             Spacer(minLength: 3)
 
-            Text("—")
+            Text(percentage.map { "+\($0)%" } ?? "—")
                 .font(FitnessXPStyle.gameFont(size: 16))
                 .foregroundStyle(EquipmentSurfacePalette.bonusValue)
                 .shadow(color: .black.opacity(0.6), radius: 0, x: 1, y: 1)
@@ -550,7 +669,11 @@ private struct PhoneEquipmentSkillBonusRow: View {
                 .lineLimit(1)
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(skill.displayName) XP boost unavailable")
+        .accessibilityLabel(
+            percentage.map {
+                "\(skill.displayName) XP boost, plus \($0) percent on barbell exercises"
+            } ?? "\(skill.displayName) XP boost unavailable"
+        )
     }
 }
 
@@ -566,6 +689,128 @@ private struct PhoneEquipmentCarvedRule: View {
                     .offset(y: 1)
             }
             .accessibilityHidden(true)
+    }
+}
+
+private struct PhoneEquipmentItemPanel: View {
+    let item: OwnedEquipmentItemPayload
+    let isUpdating: Bool
+    let toggle: () -> Void
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Image(item.item.assetName)
+                .resizable()
+                .renderingMode(.original)
+                .scaledToFit()
+                .frame(width: 82, height: 82)
+                .accessibilityHidden(true)
+
+            VStack(alignment: .leading, spacing: 4) {
+                HStack {
+                    Text(item.item.name.uppercased())
+                        .font(FitnessXPStyle.gameFont(size: 16))
+                        .foregroundStyle(FitnessXPStyle.figure)
+                        .lineLimit(2)
+                    Spacer(minLength: 4)
+                    Text(item.item.rarity.rawValue.uppercased())
+                        .font(.system(size: 8, weight: .heavy))
+                        .tracking(0.7)
+                        .foregroundStyle(FitnessXPStyle.header)
+                }
+
+                Text("+5% CHEST XP · BARBELL EXERCISES")
+                    .font(.system(size: 9, weight: .heavy))
+                    .tracking(0.45)
+                    .foregroundStyle(FitnessXPStyle.progress)
+
+                Text(item.item.lore)
+                    .font(.system(size: 10))
+                    .foregroundStyle(FitnessXPStyle.muted)
+                    .lineLimit(2)
+
+                Button(action: toggle) {
+                    Text(
+                        isUpdating
+                            ? "UPDATING…"
+                            : item.isEquipped ? "UNEQUIP" : "PICK UP & EQUIP"
+                    )
+                    .font(FitnessXPStyle.gameFont(size: 12))
+                    .foregroundStyle(FitnessXPStyle.cream)
+                    .frame(maxWidth: .infinity, minHeight: 30)
+                    .background(
+                        item.isEquipped
+                            ? FitnessXPStyle.inset
+                            : FitnessXPStyle.selectedTile
+                    )
+                    .overlay {
+                        RoundedRectangle(cornerRadius: 2)
+                            .stroke(FitnessXPStyle.phoneBronze, lineWidth: 1)
+                    }
+                }
+                .buttonStyle(.plain)
+                .disabled(isUpdating)
+                .accessibilityLabel(
+                    item.isEquipped
+                        ? "Unequip \(item.item.name)"
+                        : "Equip \(item.item.name)"
+                )
+                .accessibilityValue(isUpdating ? "Updating" : "")
+                .accessibilityHint(
+                    item.isEquipped
+                        ? "Removes the Chest XP bonus"
+                        : "Adds five percent Chest XP on barbell exercises"
+                )
+                .accessibilityIdentifier("phone.equipment.weapon.toggle")
+            }
+        }
+        .padding(10)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .stoneSurface(
+            FitnessXPStyle.phoneWell,
+            border: item.isEquipped
+                ? FitnessXPStyle.progress
+                : FitnessXPStyle.phoneBronze,
+            cornerRadius: 5,
+            seed: 5_125,
+            shadow: true
+        )
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("phone.equipment.weapon.panel")
+    }
+}
+
+private struct PhoneInventoryItemSlot: View {
+    let item: OwnedEquipmentItemPayload
+
+    var body: some View {
+        Image(item.item.assetName)
+            .resizable()
+            .renderingMode(.original)
+            .scaledToFit()
+            .padding(5)
+            .aspectRatio(1, contentMode: .fit)
+            .skillTileSurface(
+                colour: item.isEquipped
+                    ? FitnessXPStyle.selectedTile
+                    : FitnessXPStyle.well,
+                seed: 5_299,
+                cornerCut: 6
+            )
+            .overlay(alignment: .bottomTrailing) {
+                if item.isEquipped {
+                    Text("E")
+                        .font(.system(size: 9, weight: .black))
+                        .foregroundStyle(FitnessXPStyle.progress)
+                        .padding(5)
+                }
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(
+                "Backpack slot 1, \(item.item.name)"
+                    + (item.isEquipped ? ", equipped" : "")
+            )
+            .accessibilityIdentifier("phone.inventory.slot.1.ironbound-barbell")
     }
 }
 
@@ -587,8 +832,7 @@ private struct PhoneEmptyInventorySlot: View {
             seed: UInt64(5_300 + index),
             cornerCut: 6
         )
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Backpack slot \(index + 1), empty")
+        .accessibilityHidden(true)
     }
 }
 
@@ -676,6 +920,7 @@ private enum PhoneWornSlot: String, CaseIterable, Identifiable {
                 totalLevel: PreviewSkillState.totalLevel,
                 fitnessLevel: PreviewSkillState.fitnessLevel,
                 skillCount: PreviewSkillState.skills.count,
+                equippedWeapon: PhoneEquipmentViewModel.preview().equippedWeapon,
                 openWornEquipment: {}
             )
             .padding(14)
@@ -688,9 +933,9 @@ private enum PhoneWornSlot: String, CaseIterable, Identifiable {
         }
     }
 
-    #Preview("Empty inventory") {
+    #Preview("Inventory weapon") {
         NavigationStack {
-            PhoneInventoryScreen()
+            PhoneInventoryScreen(viewModel: .preview(equipped: false))
         }
     }
 #endif

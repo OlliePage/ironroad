@@ -13,9 +13,12 @@ Hevy API notes: key from `hevy.com/settings?developer`, requires Pro. Endpoints 
 
 Only Hevy's standard exercise templates are used, so muscle group attribution comes entirely from their data. No hand-maintained mapping table.
 
-## The fourteen skills
+## The fifteen skills
 
-**Lifting (10):** chest, back, shoulders, biceps, triceps, quads, hamstrings, glutes, calves, core.
+**Lifting (11):** chest, back, shoulders, biceps, triceps, forearms,
+quads, hamstrings, glutes, calves, core. Forearms is a first-class skill because
+Hevy exposes it as a standard muscle group; folding it into Back or Biceps would
+make the server silently disagree with the source attribution.
 
 Attribution comes from the Hevy exercise template's muscle group fields. Primary muscle gets 100% of the set's XP; secondary gets 33%. A set can therefore feed two skills.
 
@@ -25,7 +28,9 @@ Attribution comes from the Hevy exercise template's muscle group fields. Primary
 
 **Prayer (1):** mindful minutes from Health. Trains slowly and passively, like the original.
 
-One skill per muscle group is the right granularity. More skills can be added later if the split turns out wrong; the schema shouldn't assume fourteen is fixed.
+One skill per useful attributable group is the right granularity. More skills
+can be added later if the split turns out wrong; the schema and wire payloads
+must not assume a fixed count.
 
 Anything beyond level 99 is out of scope. Skills cap there and stay there.
 
@@ -139,7 +144,7 @@ Calibration target: a well-trained muscle group at ~200,000 kg annual volume sho
 
 ## Headline numbers
 
-**Total level** — sum of all fourteen skill levels. Max 1,386.
+**Total level** — sum of all fifteen skill levels. Max 1,485.
 
 **Fitness level** — the combat-level analogue. Weighted so that balance matters and your worst skill drags:
 
@@ -169,11 +174,11 @@ Rest days cost nothing but earn nothing. No XP for recovery — that gamifies no
 
 Unlike RuneScape, levels fall. Standing still requires work, which is the whole point.
 
-The rates have to differ by system, because detraining does. Aerobic capacity goes first and fast: Coyle's 1984 detraining study saw VO2 max drop about 7% in the first 12 days, and Mujika and Padilla's reviews put losses at roughly 4–14% after four weeks in trained athletes, much of it plasma volume. Strength is far stickier — most studies find the majority retained across 4–12 weeks of complete inactivity, with losses in the region of 7–12%. A single decay rate across all fourteen skills would be physiologically wrong and would feel wrong.
+The rates have to differ by system, because detraining does. Aerobic capacity goes first and fast: Coyle's 1984 detraining study saw VO2 max drop about 7% in the first 12 days, and Mujika and Padilla's reviews put losses at roughly 4–14% after four weeks in trained athletes, much of it plasma volume. Strength is far stickier — most studies find the majority retained across 4–12 weeks of complete inactivity, with losses in the region of 7–12%. A single decay rate across all fifteen skills would be physiologically wrong and would feel wrong.
 
 | Skill group | Grace period | Decay half-life | Floor |
 |---|---|---|---|
-| Lifting (10) | 21 days | 4 weeks | peak − 12 levels |
+| Lifting (11) | 21 days | 4 weeks | peak − 12 levels |
 | Endurance, conditioning | 7 days | 4 weeks | peak − 25 levels |
 | Flexibility | 7 days | 6 weeks | peak − 20 levels |
 | Prayer | 14 days | 8 weeks | peak − 15 levels |
@@ -274,11 +279,22 @@ Every logged session rolls a loot table. The roll's quality scales with session 
 
 **Cosmetic fragments** (common). Tile frames, alternative skill icons, grid colour palettes. Collect enough of a set to unlock it. Pure prestige, exactly as it should be.
 
+**Ironbound Barbell** (common, unique weapon; first implemented vertical
+slice). Each newly scored workout rolls
+`min(25%, unmodifiedWorkoutXP / 5,000)`. The roll and ownership record are
+server-authoritative, audited and atomic with the workout award, and only
+become visible after that workout's Energy XP result is terminal. Retries never
+reroll or duplicate it. Once picked up and equipped, it adds 5% to Chest XP
+from a standard non-custom Hevy template whose primary group is Chest, whose
+type is weighted repetitions and whose title contains `barbell`. Apply this to
+the immutable per-set trace before the Energy multiplier. It does not boost
+drop chance, other Chest implements, custom exercises or other skills.
+
 **Preservation potion** (uncommon). Pauses decay on one skill for 3 days. Insurance against a holiday, and the drop you'll be glad of in December.
 
 **Clue scroll** (uncommon). A generated micro-challenge with a 7-day expiry — "three sets above 85% on any horizontal push", "a hike with 400 m of ascent", "a session touching four muscle groups you haven't trained this month". Reward is cosmetic. This is the quest system, but earned rather than prescribed, so the app never nags.
 
-**Skill pet** (ultra rare). One per skill, fourteen total. Rather than a flat rate — which is what makes RuneScape's pets broken, since someone can hit 200m XP and never see one — the chance rises with progress and reaches certainty at 99.
+**Skill pet** (ultra rare). One per skill, fifteen total. Rather than a flat rate — which is what makes RuneScape's pets broken, since someone can hit 200m XP and never see one — the chance rises with progress and reaches certainty at 99.
 
 Define cumulative probability of having a skill's pet as a straight fraction of the way to 99 in XP terms:
 
@@ -310,7 +326,7 @@ Level 92 being the coin flip is a nice accident of the curve — the same point 
 
 Use *peak* XP for the skill, not current, so atrophy never rolls back your progress toward the pet or causes a second roll over ground you've already covered. Pets are never lost to decay either.
 
-Pets have no mechanical effect at all: they sit on the skill tile and on the watch complication. All fourteen requires maxing every skill, which is a genuine lifetime achievement rather than a lottery.
+Pets have no mechanical effect at all: they sit on the skill tile and on the watch complication. All fifteen requires maxing every skill, which is a genuine lifetime achievement rather than a lottery.
 
 **Lamps** (uncommon). All lamps pay out in XP based on the session that dropped them, so the reward is set by the work you actually did — an easy session yields a small lamp, a hard one a large lamp. There is no separate size tier; the session is the size.
 
@@ -355,13 +371,13 @@ Skill detail shows both. Decay applies to the total — atrophy doesn't care whe
 
 ## Screens
 
-**Skill grid (main).** Total level and fitness level at the top. Below, a fixed 14-tile grid — order never changes, so muscle memory works the way the RuneScape skill panel does. Each tile: icon, level, thin progress ring to next level.
+**Skill grid (main).** Total level and fitness level at the top. Below, a fixed 15-tile grid — order never changes, so muscle memory works the way the RuneScape skill panel does. Each tile: icon, level, thin progress ring to next level.
 
 Vertical scroll if the grid doesn't fit, never horizontal. Fixed order is the point, and horizontal paging would hide skills behind a gesture.
 
 No imbalance tint. OSRS doesn't colour-code your weak skills and neither does this — the numbers say it. Actively decaying skills still get a downward marker, since that's state rather than judgement.
 
-Icons should be approximate, characterful and fun rather than anatomically correct. Fourteen muscle groups as tiny glyphs won't read literally at any size, so don't try.
+Icons should be approximate, characterful and fun rather than anatomically correct. Fifteen skills as tiny glyphs won't read literally at any size, so don't try.
 
 **Skill detail.** Tap a tile: XP over time, current level and XP to next, earned vs granted XP split, and which exercises have fed it, ranked by contribution.
 
@@ -381,7 +397,7 @@ Tabbed alongside the bag: pets, collection log, quests.
 
 Expired scrolls perish and are shown as perished rather than disappearing. You see what you missed.
 
-**Pets tab.** Fourteen slots, obtained and unobtained. An obtained pet is a piece of art with a border, presented like a Pokémon card — its own creature, not a reskinned skill icon. One can be set active and appears in the header, and optionally on the complication.
+**Pets tab.** Fifteen slots, obtained and unobtained. An obtained pet is a piece of art with a border, presented like a Pokémon card — its own creature, not a reskinned skill icon. One can be set active and appears in the header, and optionally on the complication.
 
 **Diaries tab.** Seven domains, four tiers each, every tier a checklist that ticks automatically. All tiers visible and completable in any order — nothing gates behind a lower tier. Completing a tier unlocks a cosmetic; completing all four in a domain unlocks something better.
 
@@ -398,7 +414,7 @@ Expired scrolls perish and are shown as perished rather than disappearing. You s
 1. Hevy API client, reading muscle group attribution from Hevy's standard exercise templates.
 2. XP engine as a pure function (sets in, per-skill XP out).
 3. HealthKit reads for cardio, mindfulness, flexibility.
-4. SwiftData store, skill grid screen.
+4. Server-authoritative SQLite store and authenticated read API, then the shared iPhone/Watch skill grid.
 5. Collection log — it's mostly a view over data step 1 already gives you.
 6. Widgets last.
 
@@ -419,7 +435,14 @@ Two gaps to design around. Completion-only firing means no mid-workout XP, so th
 
 **HealthKit XP is computed on-device.** Health data never leaves the phone, so cardio, flexibility and prayer are calculated when the app or a background task runs, then written up to the shared store. Those skills won't push instantly the way lifting does — acceptable, since the gym is the case that needs to feel alive.
 
-**Sync via CloudKit.** Watch and phone read the same store rather than each computing independently. Note the tension: with a server as the ingest point for lifting, either the server writes to CloudKit through CloudKit Web Services with a server-to-server key, or the server keeps its own database and CloudKit only syncs the device-computed half. Unresolved.
+**Sync through the server's SQLite authority.** The Fly-hosted server owns
+append-only XP, workout traces, drop ownership and the current loadout. iPhone
+and Watch read the same authenticated API instead of independently computing
+progression. The iPhone owns the privacy-bounded Energy/sleep ledger and sends
+only derived Energy evidence to a narrowly authenticated finalisation route;
+the Watch receives a bounded monotonic replica through WatchConnectivity. Any
+future HealthKit-sourced XP follows the same pattern: compute on-device, retain
+raw Health data on-device, and submit an idempotent derived award to the server.
 
 **No coaching.** The app reports; it does not tell you what to train. Out of scope for now.
 
@@ -434,17 +457,17 @@ Two gaps to design around. Completion-only firing means no mid-workout XP, so th
 >
 > **Aesthetic:** dark mode primary. Not a fantasy pastiche and not a generic fitness app — think the density and legibility of a good stat screen crossed with modern iOS. Deep near-black background, one saturated accent for progress, restrained use of colour. Typography should feel numeric and confident: large tabular figures for levels, tight tracking. Avoid gradients-on-everything and avoid glassmorphism.
 >
-> **Screen 1 — Skill Grid.** Header showing Total Level (large) and Fitness Level (secondary). Below it, a fixed grid of 14 skill tiles: chest, back, shoulders, biceps, triceps, quads, hamstrings, glutes, calves, core, endurance, conditioning, flexibility, prayer. Each tile shows an icon, the level as a large numeral, and a thin circular or linear progress indicator toward the next level. Tile order is fixed and never re-sorts; if the grid overflows it scrolls vertically, never horizontally. Icons should be approximate, characterful and fun rather than anatomically correct — design all fourteen. No colour-coding of weak skills; skills currently decaying show a downward marker and a backwards-running progress ring. Show a realistic state: most skills between 40 and 70, one actively decaying.
+> **Screen 1 — Skill Grid.** Header showing Total Level (large) and Fitness Level (secondary). Below it, a fixed grid of 15 skill tiles: chest, back, shoulders, biceps, triceps, forearms, quads, hamstrings, glutes, calves, core, endurance, conditioning, flexibility, prayer. Each tile shows an icon, the level as a large numeral, and a thin circular or linear progress indicator toward the next level. Tile order is fixed and never re-sorts; if the grid overflows it scrolls vertically, never horizontally. Icons should be approximate, characterful and fun rather than anatomically correct — design all fifteen. No colour-coding of weak skills; skills currently decaying show a downward marker and a backwards-running progress ring. Show a realistic state: most skills between 40 and 70, one actively decaying.
 >
-> **Screen 2 — Skill Detail (quads).** XP-over-time chart, current level with XP remaining to next level, an earned-vs-granted XP split shown as a subtle two-tone bar, and a ranked list of exercises contributing XP with their share. Also design a lamp allocation sheet: the player holds a focused lamp worth one session's XP and picks which of the fourteen skills to spend it on, with each option previewing the resulting level gain.
+> **Screen 2 — Skill Detail (quads).** XP-over-time chart, current level with XP remaining to next level, an earned-vs-granted XP split shown as a subtle two-tone bar, and a ranked list of exercises contributing XP with their share. Also design a lamp allocation sheet: the player holds a focused lamp worth one session's XP and picks which of the fifteen skills to spend it on, with each option previewing the resulting level gain.
 >
 > **Screen 3 — Workout Log.** Reverse-chronological list of sessions with date, name, and total XP earned. One row expanded showing the per-muscle-group XP split as small bars, plus a "2× comeback bonus" badge. Also design the drop-opening flow: an unopened drop sitting on a workout row, the act of opening it, and the result — with distinct treatments for a common cosmetic fragment, a preservation potion, and an ultra-rare skill pet. The pet reveal should feel like an event without being obnoxious.
 >
-> **Screen 4a — Bag.** A 28-slot OSRS-style inventory grid holding lamps, potions and cosmetic fragments, with stacked items showing a count. Tabs across the top for bag, pets, collection log and quests. Show the flow for using a lamp: tap the item, then pick which of the fourteen skills it goes to, with the resulting level gain previewed.
+> **Screen 4a — Bag.** A 28-slot OSRS-style inventory grid holding lamps, potions and cosmetic fragments, with stacked items showing a count. Tabs across the top for bag, pets, collection log and quests. Show the flow for using a lamp: tap the item, then pick which of the fifteen skills it goes to, with the resulting level gain previewed.
 >
 > **Screen 4b — Collection Log.** The RuneScape collection log reimagined for training. Left rail or top segmented control of muscle-group categories, each showing a filled/total count (e.g. "Back 23/61"). Main area is a grid of exercise slots: filled entries show the exercise name and a small tier indicator (1 / 10 / 100 sessions); unfilled entries are greyed placeholders. Include an overall completion percentage. One entry shown in detail: sessions logged, best estimated 1RM, lifetime volume, date first logged. Also show a small strength-standards strip with earned and unearned badges (bodyweight bench, 1.5× squat, 2× deadlift). Filter control: all / obtained / missing.
 >
-> **Screen 4c — Pets, Quests, Diaries.** Three sibling tabs. Pets: a fourteen-slot grid where each obtained pet is an illustrated creature presented like a Pokémon card — art inside a decorative border, with the skill it belongs to named; unobtained slots are silhouettes. Design two example creatures fully. Quests: a list of active clue scrolls with condition, days remaining and countable progress, plus one shown as perished. Diaries: seven domains with four tiers each, all tiers visible and unlocked, tasks ticking automatically.
+> **Screen 4c — Pets, Quests, Diaries.** Three sibling tabs. Pets: a fifteen-slot grid where each obtained pet is an illustrated creature presented like a Pokémon card — art inside a decorative border, with the skill it belongs to named; unobtained slots are silhouettes. Design two example creatures fully. Quests: a list of active clue scrolls with condition, days remaining and countable progress, plus one shown as perished. Diaries: seven domains with four tiers each, all tiers visible and unlocked, tasks ticking automatically.
 >
 > **Screen 5 — Widgets and notifications.** An iPhone medium widget (total level + five lowest skills) and a watchOS circular complication showing a single skill icon and level, with a picker for which skill it tracks. Also design the level-up moment in three places: the push notification on the lock screen, the banner if the app is open, and the in-app level-up card shown next time you open the app.
 >

@@ -178,4 +178,63 @@ struct SQLiteStoresTests {
         let totals = try await SQLiteSkillXPStore(database: database).totals()
         #expect(totals.first { $0.skill == .back }?.earned == 0)
     }
+
+    @Test("An invalid Energy debit is rejected before the award key is claimed")
+    func invalidEnergyDebitDoesNotConsumeAward() async throws {
+        let database = try FitnessXPDatabase.inMemory()
+        let store = SQLiteWorkoutScoreStore(database: database)
+        let validDebit = RecoveryEnergyWorkoutDebit(
+            workoutID: "w-energy",
+            startedAt: storeDate.addingTimeInterval(-3_600),
+            occurredAt: storeDate,
+            title: "Mobility",
+            cost: 20,
+            formulaVersion: 1
+        )
+        let workout = WorkoutDetailPayload(
+            id: "w-energy",
+            title: "Mobility",
+            startedAt: storeDate.addingTimeInterval(-3_600),
+            endedAt: storeDate,
+            attributions: [],
+            exercises: [],
+            detailsAvailable: true,
+            detailMessage: nil,
+            recoveryEnergyDebit: validDebit
+        )
+
+        await #expect(
+            throws: SQLiteRecoveryEnergyWorkoutDebitError.invalidTitle
+        ) {
+            try await store.commit(
+                workoutID: "w-energy",
+                xpBySkill: [:],
+                kind: .earned,
+                occurredAt: storeDate,
+                rollingBests: [:],
+                workout: workout,
+                recoveryEnergyDebit: RecoveryEnergyWorkoutDebit(
+                    workoutID: "w-energy",
+                    startedAt: storeDate.addingTimeInterval(-3_600),
+                    occurredAt: storeDate,
+                    title: "Different title",
+                    cost: 20,
+                    formulaVersion: 1
+                )
+            )
+        }
+
+        try await store.commit(
+            workoutID: "w-energy",
+            xpBySkill: [:],
+            kind: .earned,
+            occurredAt: storeDate,
+            rollingBests: [:],
+            workout: workout
+        )
+        let page = try await SQLiteRecoveryEnergyWorkoutDebitStore(
+            database: database
+        ).debits(after: 0, limit: 50)
+        #expect(page.debits.map(\.debit) == [validDebit])
+    }
 }

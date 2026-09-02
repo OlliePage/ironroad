@@ -82,6 +82,12 @@ struct ScoringWorkoutProcessorTests {
         #expect(set.isScored)
         #expect(set.attributions.map(\.skill) == ["chest", "triceps"])
         #expect(abs(set.totalXP - commit.xpBySkill.values.reduce(0, +)) < 1e-10)
+        let debit = try #require(commit.recoveryEnergyDebit)
+        #expect(debit == workout.recoveryEnergyDebit)
+        #expect(debit.workoutID == "w1")
+        #expect(debit.title == "Workout")
+        #expect(debit.cost == 15)
+        #expect(debit.formulaVersion == 1)
     }
 
     @Test("Repeated templates stay separate in history while sharing scoring state")
@@ -155,6 +161,103 @@ struct ScoringWorkoutProcessorTests {
         #expect(abs(best.peak - 116.666) < 0.01)
     }
 
+    @Test("The equipped weapon boosts Chest only on standard barbell templates")
+    func ironboundBarbellIsScoped() async throws {
+        let templates = StubTemplates(values: [
+            "barbell": HevyExerciseTemplate(
+                id: "barbell",
+                title: "Bench Press (Barbell)",
+                type: "weight_reps",
+                primaryMuscleGroup: .chest,
+                secondaryMuscleGroups: [.triceps],
+                isCustom: false
+            ),
+            "dumbbell": HevyExerciseTemplate(
+                id: "dumbbell",
+                title: "Bench Press (Dumbbell)",
+                type: "weight_reps",
+                primaryMuscleGroup: .chest,
+                secondaryMuscleGroups: [.triceps],
+                isCustom: false
+            )
+        ])
+        let workout = HevyWorkout(
+            id: "equipment-workout",
+            startTime: "2026-09-01T10:00:00Z",
+            exercises: [
+                HevyExercise(
+                    title: "Bench Press (Barbell)",
+                    exerciseTemplateID: "barbell",
+                    sets: [HevySet(type: .normal, weightKg: 100, reps: 5)]
+                ),
+                HevyExercise(
+                    title: "Bench Press (Dumbbell)",
+                    exerciseTemplateID: "dumbbell",
+                    sets: [HevySet(type: .normal, weightKg: 50, reps: 5)]
+                )
+            ]
+        )
+        let equippedState = EquipmentStatePayload(items: [
+            OwnedEquipmentItemPayload(
+                item: EquipmentCatalog.ironboundBarbell,
+                sourceWorkoutID: "drop-workout",
+                acquiredAt: Date(timeIntervalSince1970: 1),
+                isEquipped: true
+            )
+        ])
+        let equipped = RecordingWorkoutScoreStore(equipment: equippedState)
+        let base = RecordingWorkoutScoreStore()
+
+        for store in [equipped, base] {
+            try await ScoringWorkoutProcessor(
+                fetchWorkout: { _ in workout },
+                templates: templates,
+                scoreStore: store,
+                configuration: scoringConfiguration,
+                dropRoll: { 0.999 }
+            ).process(workoutID: "equipment-workout")
+        }
+
+        let equippedExercises = try #require(await equipped.commits.first?.workout?.exercises)
+        let baseExercises = try #require(await base.commits.first?.workout?.exercises)
+        let equippedBarbell = try #require(equippedExercises[0].sets[0].attributions
+            .first { $0.skill == Skill.chest.rawValue }?.xp)
+        let baseBarbell = try #require(baseExercises[0].sets[0].attributions
+            .first { $0.skill == Skill.chest.rawValue }?.xp)
+        let equippedDumbbell = try #require(equippedExercises[1].sets[0].attributions
+            .first { $0.skill == Skill.chest.rawValue }?.xp)
+        let baseDumbbell = try #require(baseExercises[1].sets[0].attributions
+            .first { $0.skill == Skill.chest.rawValue }?.xp)
+        let equippedTriceps = equippedExercises.flatMap(\.attributions)
+            .filter { $0.skill == Skill.triceps.rawValue }.reduce(0) { $0 + $1.xp }
+        let baseTriceps = baseExercises.flatMap(\.attributions)
+            .filter { $0.skill == Skill.triceps.rawValue }.reduce(0) { $0 + $1.xp }
+
+        #expect(abs(equippedBarbell / baseBarbell - 1.05) < 1e-10)
+        #expect(abs(equippedDumbbell - baseDumbbell) < 1e-10)
+        #expect(abs(equippedTriceps - baseTriceps) < 1e-10)
+    }
+
+    @Test("A winning workout roll is carried into the atomic score commit")
+    func dropIsCommitted() async throws {
+        let store = RecordingWorkoutScoreStore()
+        let processor = ScoringWorkoutProcessor(
+            fetchWorkout: { _ in benchWorkout() },
+            templates: StubTemplates(values: ["t1": benchTemplate()]),
+            scoreStore: store,
+            configuration: scoringConfiguration,
+            dropRoll: { 0 }
+        )
+
+        try await processor.process(workoutID: "w1")
+
+        let commit = try #require(await store.commits.first)
+        let drop = try #require(commit.equipmentDrop)
+        #expect(drop.itemID == .ironboundBarbell)
+        #expect(drop.roll == 0)
+        #expect(drop.baseWorkoutXP == commit.xpBySkill.values.reduce(0, +))
+    }
+
     @Test("Previous bests set the intensity denominator")
     func previousBestSetsIntensity() async throws {
         let oldDate = try #require(
@@ -193,6 +296,7 @@ struct ScoringWorkoutProcessorTests {
         let commit = try #require(await store.commits.first)
         #expect(commit.xpBySkill.isEmpty)
         #expect(commit.rollingBests.isEmpty)
+        #expect(commit.recoveryEnergyDebit?.cost == 15)
     }
 
     @Test("A fetched workout must carry a nonempty matching ID")
@@ -293,6 +397,11 @@ struct ScoringWorkoutProcessorTests {
         try await makeProcessor(workout: endWorkout, store: endStore)
             .process(workoutID: "w1")
         #expect(await endStore.commits.first?.occurredAt == endWorkout.endDate)
+        #expect(
+            await endStore.commits.first?.recoveryEnergyDebit?.occurredAt
+                == endWorkout.endDate
+        )
+        #expect(await endStore.commits.first?.recoveryEnergyDebit?.cost == 20)
 
         let startStore = RecordingWorkoutScoreStore()
         let startWorkout = HevyWorkout(
@@ -304,6 +413,11 @@ struct ScoringWorkoutProcessorTests {
         try await makeProcessor(workout: startWorkout, store: startStore)
             .process(workoutID: "w1")
         #expect(await startStore.commits.first?.occurredAt == startWorkout.startDate)
+        #expect(
+            await startStore.commits.first?.recoveryEnergyDebit?.occurredAt
+                == startWorkout.startDate
+        )
+        #expect(await startStore.commits.first?.recoveryEnergyDebit?.cost == 15)
     }
 
     @Test("Fetch failures propagate to the ingest ledger")
@@ -360,16 +474,25 @@ private struct RecordedWorkoutScore: Sendable {
     let occurredAt: Date
     let rollingBests: [String: LiftingXP.RollingBest]
     let workout: WorkoutDetailPayload?
+    let recoveryEnergyDebit: RecoveryEnergyWorkoutDebit?
+    let equipmentDrop: WorkoutEquipmentDrop?
 }
 
 private actor RecordingWorkoutScoreStore: WorkoutScoreStore {
     private var bestValues: [String: LiftingXP.RollingBest]
     private var awarded: Set<String> = []
+    private var equipment: EquipmentStatePayload
     private(set) var commits: [RecordedWorkoutScore] = []
 
-    init(bests: [String: LiftingXP.RollingBest] = [:]) {
+    init(
+        bests: [String: LiftingXP.RollingBest] = [:],
+        equipment: EquipmentStatePayload = .empty
+    ) {
         bestValues = bests
+        self.equipment = equipment
     }
+
+    func equipmentState() -> EquipmentStatePayload { equipment }
 
     func bests(
         forExerciseIDs ids: [String]
@@ -390,7 +513,8 @@ private actor RecordingWorkoutScoreStore: WorkoutScoreStore {
             kind: kind,
             occurredAt: occurredAt,
             rollingBests: rollingBests,
-            workout: nil
+            workout: nil,
+            recoveryEnergyDebit: nil
         )
     }
 
@@ -408,7 +532,50 @@ private actor RecordingWorkoutScoreStore: WorkoutScoreStore {
             kind: kind,
             occurredAt: occurredAt,
             rollingBests: rollingBests,
-            workout: workout
+            workout: workout,
+            recoveryEnergyDebit: nil
+        )
+    }
+
+    func commit(
+        workoutID: String,
+        xpBySkill: [Skill: Double],
+        kind: XPKind,
+        occurredAt: Date,
+        rollingBests: [String: LiftingXP.RollingBest],
+        workout: WorkoutDetailPayload,
+        recoveryEnergyDebit: RecoveryEnergyWorkoutDebit
+    ) throws {
+        try record(
+            workoutID: workoutID,
+            xpBySkill: xpBySkill,
+            kind: kind,
+            occurredAt: occurredAt,
+            rollingBests: rollingBests,
+            workout: workout,
+            recoveryEnergyDebit: recoveryEnergyDebit
+        )
+    }
+
+    func commit(
+        workoutID: String,
+        xpBySkill: [Skill: Double],
+        kind: XPKind,
+        occurredAt: Date,
+        rollingBests: [String: LiftingXP.RollingBest],
+        workout: WorkoutDetailPayload,
+        recoveryEnergyDebit: RecoveryEnergyWorkoutDebit,
+        equipmentDrop: WorkoutEquipmentDrop?
+    ) throws {
+        try record(
+            workoutID: workoutID,
+            xpBySkill: xpBySkill,
+            kind: kind,
+            occurredAt: occurredAt,
+            rollingBests: rollingBests,
+            workout: workout,
+            recoveryEnergyDebit: recoveryEnergyDebit,
+            equipmentDrop: equipmentDrop
         )
     }
 
@@ -418,7 +585,9 @@ private actor RecordingWorkoutScoreStore: WorkoutScoreStore {
         kind: XPKind,
         occurredAt: Date,
         rollingBests: [String: LiftingXP.RollingBest],
-        workout: WorkoutDetailPayload?
+        workout: WorkoutDetailPayload?,
+        recoveryEnergyDebit: RecoveryEnergyWorkoutDebit?,
+        equipmentDrop: WorkoutEquipmentDrop? = nil
     ) throws {
         let awardKey = "\(workoutID)|\(kind.rawValue)"
         guard awarded.insert(awardKey).inserted else {
@@ -431,7 +600,9 @@ private actor RecordingWorkoutScoreStore: WorkoutScoreStore {
             kind: kind,
             occurredAt: occurredAt,
             rollingBests: rollingBests,
-            workout: workout
+            workout: workout,
+            recoveryEnergyDebit: recoveryEnergyDebit,
+            equipmentDrop: equipmentDrop
         ))
     }
 }

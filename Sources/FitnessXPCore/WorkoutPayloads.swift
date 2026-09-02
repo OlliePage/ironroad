@@ -121,6 +121,11 @@ public struct WorkoutSummaryPayload: Codable, Sendable, Equatable, Identifiable 
     public let attributions: [WorkoutXPAttributionPayload]
     /// False for awards written before detailed workout history was deployed.
     public let detailsAvailable: Bool
+    /// Present only for workouts scored after Energy debit persistence shipped.
+    /// Legacy workout payloads intentionally decode this as `nil`.
+    public let recoveryEnergyDebit: RecoveryEnergyWorkoutDebit?
+    /// Server-finalized XP context. Missing on legacy workouts.
+    public let recoveryEnergyXP: RecoveryEnergyXPOutcomePayload?
 
     public init(
         id: String,
@@ -129,7 +134,9 @@ public struct WorkoutSummaryPayload: Codable, Sendable, Equatable, Identifiable 
         endedAt: Date,
         exerciseCount: Int,
         attributions: [WorkoutXPAttributionPayload],
-        detailsAvailable: Bool
+        detailsAvailable: Bool,
+        recoveryEnergyDebit: RecoveryEnergyWorkoutDebit? = nil,
+        recoveryEnergyXP: RecoveryEnergyXPOutcomePayload? = nil
     ) {
         self.id = id
         self.title = title
@@ -139,6 +146,8 @@ public struct WorkoutSummaryPayload: Codable, Sendable, Equatable, Identifiable 
         self.attributions = attributions
         self.totalXP = attributions.reduce(0) { $0 + $1.xp }
         self.detailsAvailable = detailsAvailable
+        self.recoveryEnergyDebit = recoveryEnergyDebit
+        self.recoveryEnergyXP = recoveryEnergyXP
     }
 }
 
@@ -163,6 +172,11 @@ public struct WorkoutDetailPayload: Codable, Sendable, Equatable, Identifiable {
     public let exercises: [WorkoutExercisePayload]
     public let detailsAvailable: Bool
     public let detailMessage: String?
+    /// Present only for workouts scored after Energy debit persistence shipped.
+    /// Legacy workout payloads intentionally decode this as `nil`.
+    public let recoveryEnergyDebit: RecoveryEnergyWorkoutDebit?
+    /// Server-finalized XP context. Missing on legacy workouts.
+    public let recoveryEnergyXP: RecoveryEnergyXPOutcomePayload?
 
     public init(
         id: String,
@@ -172,7 +186,9 @@ public struct WorkoutDetailPayload: Codable, Sendable, Equatable, Identifiable {
         attributions: [WorkoutXPAttributionPayload],
         exercises: [WorkoutExercisePayload],
         detailsAvailable: Bool,
-        detailMessage: String?
+        detailMessage: String?,
+        recoveryEnergyDebit: RecoveryEnergyWorkoutDebit? = nil,
+        recoveryEnergyXP: RecoveryEnergyXPOutcomePayload? = nil
     ) {
         self.id = id
         self.title = title
@@ -183,5 +199,7 @@ public struct WorkoutDetailPayload: Codable, Sendable, Equatable, Identifiable {
         self.exercises = exercises
         self.detailsAvailable = detailsAvailable
         self.detailMessage = detailMessage
+        self.recoveryEnergyDebit = recoveryEnergyDebit
+        self.recoveryEnergyXP = recoveryEnergyXP
     }
 }

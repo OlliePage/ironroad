@@ -1,0 +1,213 @@
+import FitnessXPCore
+import Foundation
+import Hummingbird
+import HummingbirdTesting
+import Testing
+
+@testable import FitnessXPServer
+
+@Suite("Equipment routes")
+struct EquipmentRouteTests {
+    private static let readKey = "read-key-8f2b41c07e9d4a6583ba1e7c9d05f3a2"
+    private static let writeKey = "write-key-4f9c61a3e28d47b6a05e2c7d91f84b30"
+    private static let webhookSecret = "Bearer 6f2a9c31d84b47e5af0c8b1e5d3746a29e7c05b8"
+    private static let acquiredAt = Date(timeIntervalSince1970: 1_788_270_000)
+
+    private struct NoProcessor: WorkoutProcessor {
+        func process(workoutID: String) async throws {}
+    }
+
+    private struct EmptySkillLedger: SkillLedgerStore {
+        func entries(for skill: Skill, awardLimit: Int) -> SkillLedgerPage {
+            SkillLedgerPage(entries: [], hasMore: false)
+        }
+    }
+
+    private actor RecordingEquipmentStore: EquipmentStore {
+        private var value: EquipmentStatePayload
+        private var updates: [(EquipmentSlot, EquipmentItemID?)] = []
+
+        init(equipped: Bool = false) {
+            value = Self.payload(equipped: equipped)
+        }
+
+        func state() -> EquipmentStatePayload { value }
+
+        func update(
+            slot: EquipmentSlot,
+            itemID: EquipmentItemID?,
+            at date: Date
+        ) -> EquipmentSlotUpdateResult {
+            updates.append((slot, itemID))
+            guard itemID == nil || itemID == .ironboundBarbell else {
+                return .itemNotOwned
+            }
+            value = Self.payload(equipped: itemID != nil)
+            return .updated(value)
+        }
+
+        func recordedUpdates() -> [(EquipmentSlot, EquipmentItemID?)] { updates }
+
+        private static func payload(equipped: Bool) -> EquipmentStatePayload {
+            EquipmentStatePayload(items: [OwnedEquipmentItemPayload(
+                item: EquipmentCatalog.ironboundBarbell,
+                sourceWorkoutID: "drop-workout",
+                acquiredAt: EquipmentRouteTests.acquiredAt,
+                isEquipped: equipped
+            )])
+        }
+    }
+
+    private func makeApplication(
+        equipment: (any EquipmentStore)?,
+        writeKey: String? = Self.writeKey
+    ) -> some ApplicationProtocol {
+        let ingest = WebhookIngestService(
+            authenticator: WebhookAuthenticator(expectedHeader: Self.webhookSecret),
+            ledger: InMemoryIngestLedger(),
+            processor: NoProcessor(),
+            archive: InMemoryRawBodyArchive(),
+            runner: ImmediateBackgroundRunner()
+        )
+        return Application(router: WebhookRouter.build(
+            ingest: ingest,
+            webhookPath: "/webhooks/hevy",
+            xpStore: InMemorySkillXPStore(),
+            readAPIKey: Self.readKey,
+            appWriteAPIKey: writeKey,
+            skillLedger: EmptySkillLedger(),
+            equipment: equipment
+        ))
+    }
+
+    @Test("The read key lists inventory while only the write key equips it")
+    func credentialSeparatedLoadout() async throws {
+        let store = RecordingEquipmentStore()
+        try await makeApplication(equipment: store).test(.router) { client in
+            try await client.execute(
+                uri: "/equipment",
+                method: .get,
+                headers: [.authorization: Self.readKey]
+            ) { response in
+                #expect(response.status == .ok)
+                let state = try Self.decode(response.body, as: EquipmentStatePayload.self)
+                #expect(state.items.count == 1)
+                #expect(state.equippedItemIDs.isEmpty)
+            }
+
+            try await client.execute(
+                uri: "/equipment/slots/weapon",
+                method: .put,
+                headers: [
+                    .authorization: Self.readKey,
+                    .contentType: "application/json"
+                ],
+                body: Self.body(EquipmentSlotUpdateRequest(itemID: .ironboundBarbell))
+            ) { response in
+                #expect(response.status == .unauthorized)
+            }
+
+            try await client.execute(
+                uri: "/equipment/slots/weapon",
+                method: .put,
+                headers: [
+                    .authorization: Self.writeKey,
+                    .contentType: "application/json"
+                ],
+                body: Self.body(EquipmentSlotUpdateRequest(itemID: .ironboundBarbell))
+            ) { response in
+                #expect(response.status == .ok)
+                let state = try Self.decode(response.body, as: EquipmentStatePayload.self)
+                #expect(state.equippedItemIDs == [.ironboundBarbell])
+            }
+        }
+
+        let updates = await store.recordedUpdates()
+        #expect(updates.count == 1)
+        #expect(updates.first?.0 == .weapon)
+        #expect(updates.first?.1 == .ironboundBarbell)
+    }
+
+    @Test("An equipped weapon becomes an authoritative Chest active effect")
+    func skillEffect() async throws {
+        let store = RecordingEquipmentStore(equipped: true)
+        try await makeApplication(equipment: store).test(.router) { client in
+            try await client.execute(
+                uri: "/skills/chest/ledger",
+                method: .get,
+                headers: [.authorization: Self.readKey]
+            ) { response in
+                #expect(response.status == .ok)
+                let ledger = try Self.decode(response.body, as: SkillLedgerPayload.self)
+                #expect(ledger.activeEffects.count == 1)
+                #expect(ledger.activeEffects.first?.title == "Ironbound Barbell")
+            }
+        }
+    }
+
+    @Test("Malformed mutations and unavailable stores fail closed")
+    func invalidAndUnavailable() async throws {
+        let store = RecordingEquipmentStore()
+        try await makeApplication(equipment: store).test(.router) { client in
+            for uri in ["/equipment/slots/not-a-slot", "/equipment/slots/weapon"] {
+                try await client.execute(
+                    uri: uri,
+                    method: .put,
+                    headers: [
+                        .authorization: Self.writeKey,
+                        .contentType: "application/json"
+                    ],
+                    body: ByteBuffer(string: "{\"itemID\":\"not-an-item\"}")
+                ) { response in
+                    #expect(
+                        response.status == .notFound
+                            || response.status == .badRequest
+                    )
+                }
+            }
+        }
+
+        try await makeApplication(equipment: nil).test(.router) { client in
+            try await client.execute(
+                uri: "/equipment",
+                method: .get,
+                headers: [.authorization: Self.readKey]
+            ) { response in
+                #expect(response.status == .serviceUnavailable)
+            }
+        }
+    }
+
+    @Test("A missing or misspelled itemID cannot silently unequip the weapon")
+    func missingItemIDFailsClosed() async throws {
+        let store = RecordingEquipmentStore(equipped: true)
+        try await makeApplication(equipment: store).test(.router) { client in
+            for json in ["{}", "{\"itemId\":null}"] {
+                try await client.execute(
+                    uri: "/equipment/slots/weapon",
+                    method: .put,
+                    headers: [
+                        .authorization: Self.writeKey,
+                        .contentType: "application/json"
+                    ],
+                    body: ByteBuffer(string: json)
+                ) { response in
+                    #expect(response.status == .badRequest)
+                }
+            }
+        }
+
+        #expect(await store.recordedUpdates().isEmpty)
+    }
+
+    private static func body<Value: Encodable>(_ value: Value) -> ByteBuffer {
+        ByteBuffer(data: try! JSONEncoder().encode(value))
+    }
+
+    private static func decode<Value: Decodable>(
+        _ body: ByteBuffer,
+        as type: Value.Type
+    ) throws -> Value {
+        try JSONDecoder().decode(type, from: Data(buffer: body))
+    }
+}

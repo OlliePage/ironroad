@@ -7,11 +7,16 @@ import SwiftUI
 /// app never asks Hevy for a workout and never recalculates historical XP.
 struct PhoneAdventureLogScreen: View {
     @ObservedObject var settings: ConnectionSettings
+    let xpFinalizationRevision: Int
     @StateObject private var viewModel: PhoneAdventureLogViewModel
     @Environment(\.scenePhase) private var scenePhase
 
-    init(settings: ConnectionSettings) {
+    init(
+        settings: ConnectionSettings,
+        xpFinalizationRevision: Int = 0
+    ) {
         self.settings = settings
+        self.xpFinalizationRevision = xpFinalizationRevision
         _viewModel = StateObject(
             wrappedValue: PhoneAdventureLogViewModel(settings: settings)
         )
@@ -45,6 +50,10 @@ struct PhoneAdventureLogScreen: View {
             guard phase == .active else { return }
             Task { await viewModel.refresh() }
         }
+        .onChange(of: xpFinalizationRevision) { _, _ in
+            Task { await viewModel.refresh() }
+        }
+        .accessibilityIdentifier("phone.adventure-log.screen")
     }
 
     @ViewBuilder
@@ -84,7 +93,8 @@ struct PhoneAdventureLogScreen: View {
                 NavigationLink {
                     PhoneWorkoutDetailScreen(
                         summary: workout,
-                        settings: settings
+                        settings: settings,
+                        xpFinalizationRevision: xpFinalizationRevision
                     )
                 } label: {
                     PhoneWorkoutRow(workout: workout)
@@ -240,11 +250,20 @@ private struct PhoneWorkoutRow: View {
                 )
             }
 
+            if let debit = workout.recoveryEnergyDebit {
+                PhoneWorkoutEnergyCost(
+                    debit: debit,
+                    outcome: workout.recoveryEnergyXP
+                )
+            }
+
             PhoneAttributionGrid(
                 attributions: workout.attributions,
-                emptyMessage: workout.totalXP > 0
-                    ? "The saved award has no per-skill split."
-                    : "No skill XP was awarded."
+                emptyMessage: workout.recoveryEnergyXP?.status == .pending
+                    ? "Base XP is recorded while Energy finalisation is pending."
+                    : (workout.totalXP > 0
+                        ? "The saved award has no per-skill split."
+                        : "No skill XP was awarded.")
             )
         }
         .padding(12)
@@ -274,6 +293,12 @@ private struct PhoneWorkoutRow: View {
 
     private var accessibilityLabel: String {
         var value = "\(workout.title), \(PhoneLogFormat.xp(workout.totalXP)) XP, \(metadata)"
+        if let debit = workout.recoveryEnergyDebit {
+            value += ", Energy cost \(debit.cost)"
+            if let outcome = workout.recoveryEnergyXP {
+                value += ", \(outcome.headline), \(outcome.explanation)"
+            }
+        }
         if !workout.detailsAvailable { value += ", summary only" }
         return value
     }
@@ -282,11 +307,17 @@ private struct PhoneWorkoutRow: View {
 private struct PhoneWorkoutDetailScreen: View {
     let summary: WorkoutSummaryPayload
     @ObservedObject var settings: ConnectionSettings
+    let xpFinalizationRevision: Int
     @StateObject private var viewModel: PhoneWorkoutDetailViewModel
 
-    init(summary: WorkoutSummaryPayload, settings: ConnectionSettings) {
+    init(
+        summary: WorkoutSummaryPayload,
+        settings: ConnectionSettings,
+        xpFinalizationRevision: Int
+    ) {
         self.summary = summary
         self.settings = settings
+        self.xpFinalizationRevision = xpFinalizationRevision
         _viewModel = StateObject(
             wrappedValue: PhoneWorkoutDetailViewModel(
                 workoutID: summary.id,
@@ -326,6 +357,9 @@ private struct PhoneWorkoutDetailScreen: View {
         .task(id: settings.configurationVersion) {
             await viewModel.refresh()
         }
+        .onChange(of: xpFinalizationRevision) { _, _ in
+            Task { await viewModel.refresh() }
+        }
     }
 
     @ViewBuilder
@@ -340,12 +374,24 @@ private struct PhoneWorkoutDetailScreen: View {
                 )
             }
 
+            if let debit = detail.recoveryEnergyDebit
+                ?? summary.recoveryEnergyDebit {
+                PhoneWorkoutEnergyCost(
+                    debit: debit,
+                    outcome: detail.recoveryEnergyXP
+                        ?? summary.recoveryEnergyXP
+                )
+            }
+
             PhoneLogSectionTitle(title: "XP GAINED", detail: "SKILL SPLIT")
             PhoneAttributionPanel(
                 attributions: detail.attributions,
-                emptyMessage: detail.totalXP > 0
-                    ? "This saved award does not include a per-skill split."
-                    : "No skill XP was awarded for this workout.",
+                emptyMessage: (detail.recoveryEnergyXP
+                    ?? summary.recoveryEnergyXP)?.status == .pending
+                    ? "Base XP is recorded while Energy finalisation is pending."
+                    : (detail.totalXP > 0
+                        ? "This saved award does not include a per-skill split."
+                        : "No skill XP was awarded for this workout."),
                 seed: 3_402
             )
 
@@ -423,6 +469,62 @@ private struct PhoneWorkoutDetailScreen: View {
             parts.append(duration.uppercased())
         }
         return parts.joined(separator: "  ·  ")
+    }
+}
+
+private struct PhoneWorkoutEnergyCost: View {
+    let debit: RecoveryEnergyWorkoutDebit
+    var outcome: RecoveryEnergyXPOutcomePayload?
+
+    init(
+        debit: RecoveryEnergyWorkoutDebit,
+        outcome: RecoveryEnergyXPOutcomePayload? = nil
+    ) {
+        self.debit = debit
+        self.outcome = outcome
+    }
+
+    var body: some View {
+        HStack(spacing: 9) {
+            RecoveryEnergyBootIcon()
+                .frame(width: 29, height: 29)
+            VStack(alignment: .leading, spacing: 2) {
+                Text("ENERGY COST")
+                    .font(.system(size: 8, weight: .heavy))
+                    .tracking(0.8)
+                    .foregroundStyle(FitnessXPStyle.header)
+                Text("-\(debit.cost) Energy")
+                    .font(FitnessXPStyle.gameFont(size: 15))
+                    .foregroundStyle(FitnessXPStyle.levelUp)
+            }
+            Spacer(minLength: 4)
+            if let resolvedOutcome {
+                VStack(alignment: .trailing, spacing: 2) {
+                    Text(resolvedOutcome.headline)
+                        .font(.system(size: 8, weight: .heavy))
+                        .foregroundStyle(resolvedOutcome.colour)
+                    Text(resolvedOutcome.explanation)
+                        .font(.system(size: 8, weight: .semibold))
+                        .foregroundStyle(FitnessXPStyle.muted)
+                        .multilineTextAlignment(.trailing)
+                }
+            }
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 7)
+        .phoneLogSurface(
+            colour: FitnessXPStyle.well,
+            border: FitnessXPStyle.phoneBronze.opacity(0.62),
+            seed: 3_399
+        )
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(
+            "Workout Energy cost \(debit.cost). \(resolvedOutcome.map { "\($0.headline). \($0.explanation)" } ?? "This earlier workout has no Energy XP outcome.")"
+        )
+    }
+
+    private var resolvedOutcome: RecoveryEnergyXPOutcomePayload? {
+        outcome
     }
 }
 

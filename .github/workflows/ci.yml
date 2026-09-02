@@ -1,0 +1,226 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  XCODE_VERSION: "26.6"
+  XCODEGEN_VERSION: "2.46.0"
+
+jobs:
+  apple:
+    name: Tests and Apple builds
+    runs-on: macos-26
+    timeout-minutes: 45
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Select Xcode
+        shell: bash
+        run: |
+          set -euo pipefail
+          developer_dir="/Applications/Xcode_${XCODE_VERSION}.app/Contents/Developer"
+          test -d "$developer_dir"
+          sudo xcode-select --switch "$developer_dir"
+          xcodebuild -version
+          swift --version
+          xcrun --sdk iphoneos --show-sdk-version
+          xcrun --sdk watchos --show-sdk-version
+
+      - name: Install pinned XcodeGen
+        shell: bash
+        run: |
+          set -euo pipefail
+          archive="$RUNNER_TEMP/xcodegen.zip"
+          install_root="$RUNNER_TEMP/xcodegen-install"
+          curl --fail --location --retry 5 --retry-all-errors \
+            --output "$archive" \
+            "https://github.com/yonaskolb/XcodeGen/releases/download/${XCODEGEN_VERSION}/xcodegen.zip"
+          echo "4d9e34b62172d645eed6457cac13fc222569974098ef4ee9c3368bedf0196806  $archive" \
+            | shasum --algorithm 256 --check
+          mkdir -p "$install_root"
+          ditto -x -k "$archive" "$install_root"
+          echo "$install_root/xcodegen/bin" >> "$GITHUB_PATH"
+          "$install_root/xcodegen/bin/xcodegen" --version
+
+      - name: Restore Swift package caches
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: |
+            ~/.cache/org.swift.swiftpm
+            ~/Library/Caches/org.swift.swiftpm
+            ~/Library/Caches/FitnessXPSourcePackages
+          key: swiftpm-${{ runner.os }}-${{ runner.arch }}-xcode-${{ env.XCODE_VERSION }}-${{ hashFiles('Package.resolved') }}
+          restore-keys: |
+            swiftpm-${{ runner.os }}-${{ runner.arch }}-xcode-${{ env.XCODE_VERSION }}-
+
+      - name: Verify generated Xcode project
+        shell: bash
+        run: |
+          set -euo pipefail
+          xcodegen generate
+          git diff --exit-code -- FitnessXP.xcodeproj
+
+      - name: Run Swift test suite
+        run: ./scripts/test.sh
+
+      - name: Build Release iOS app with embedded Watch app
+        shell: bash
+        run: |
+          set -euo pipefail
+          xcodebuild \
+            -project FitnessXP.xcodeproj \
+            -scheme FitnessXP \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath "$RUNNER_TEMP/DerivedData-iOS-Release" \
+            -clonedSourcePackagesDirPath "$HOME/Library/Caches/FitnessXPSourcePackages" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            COMPILER_INDEX_STORE_ENABLE=NO \
+            build
+
+      - name: Run iOS UI smoke test
+        shell: bash
+        run: |
+          set -euo pipefail
+          xcodebuild \
+            -project FitnessXP.xcodeproj \
+            -scheme FitnessXP \
+            -configuration Debug \
+            -destination 'platform=iOS Simulator,name=iPhone 17,OS=26.5' \
+            -destination-timeout 120 \
+            -derivedDataPath "$RUNNER_TEMP/DerivedData-iOS-UI-Tests" \
+            -clonedSourcePackagesDirPath "$HOME/Library/Caches/FitnessXPSourcePackages" \
+            COMPILER_INDEX_STORE_ENABLE=NO \
+            -parallel-testing-enabled NO \
+            -maximum-concurrent-test-simulator-destinations 1 \
+            -only-testing:FitnessXPUITests/FitnessXPUISmokeTests \
+            test
+
+      - name: Build standalone Release watchOS app
+        shell: bash
+        run: |
+          set -euo pipefail
+          xcodebuild \
+            -project FitnessXP.xcodeproj \
+            -scheme FitnessXPWatch \
+            -configuration Release \
+            -destination 'generic/platform=watchOS' \
+            -derivedDataPath "$RUNNER_TEMP/DerivedData-watchOS-Release" \
+            -clonedSourcePackagesDirPath "$HOME/Library/Caches/FitnessXPSourcePackages" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            COMPILER_INDEX_STORE_ENABLE=NO \
+            build
+
+      - name: Build release server
+        run: swift build --configuration release --product fitness-xp-server
+
+      - name: Verify clean checkout
+        shell: bash
+        run: |
+          set -euo pipefail
+          git diff --check
+          git diff --exit-code
+
+          status="$(git status --porcelain=v1 --untracked-files=all)"
+          if [[ -n "$status" ]]; then
+            echo "CI commands left the checkout dirty:" >&2
+            echo "$status" >&2
+            exit 1
+          fi
+
+  server-linux:
+    name: Linux tests and production image
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
+
+      - name: Build Linux test image
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6.19.2
+        with:
+          context: .
+          target: build
+          load: true
+          tags: fitness-xp-build:ci
+          cache-from: type=gha,scope=fitness-xp-build
+          cache-to: type=gha,scope=fitness-xp-build,mode=max,ignore-error=true
+
+      - name: Run tests on Linux
+        run: docker run --rm fitness-xp-build:ci swift test
+
+      - name: Build production image
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6.19.2
+        with:
+          context: .
+          load: true
+          tags: fitness-xp-server:ci
+          cache-from: |
+            type=gha,scope=fitness-xp-build
+            type=gha,scope=fitness-xp-runtime
+          cache-to: type=gha,scope=fitness-xp-runtime,mode=max,ignore-error=true
+
+      - name: Smoke-test production image
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          cleanup() {
+            docker logs fitness-xp-ci 2>/dev/null || true
+            docker rm --force fitness-xp-ci >/dev/null 2>&1 || true
+          }
+          trap cleanup EXIT
+
+          configured_user="$(docker image inspect --format '{{.Config.User}}' fitness-xp-server:ci)"
+          if [[ "$configured_user" != "10001:10001" ]]; then
+            echo "Production image must run as UID:GID 10001:10001, got '$configured_user'." >&2
+            exit 1
+          fi
+
+          docker run --detach \
+            --name fitness-xp-ci \
+            --publish 127.0.0.1:18080:8080 \
+            --env HEVY_API_KEY=ci-never-used \
+            --env HEVY_WEBHOOK_SECRET='Bearer ci-webhook-1a2b3c4d5e6f7g8h9i0jk' \
+            --env BODY_MASS_KG=75 \
+            --env READ_API_KEY=ci-read-1a2b3c4d5e6f7g8h9i0j0k1l2m3n \
+            --env APP_WRITE_API_KEY=ci-write-9z8y7x6w5v4u3t2s1r0q0p9o8n7m \
+            fitness-xp-server:ci
+
+          docker exec fitness-xp-ci sh -c \
+            'test "$(id -u):$(id -g)" = "10001:10001" && test -w /data'
+
+          healthy=false
+          for _ in $(seq 1 30); do
+            if curl --fail --silent --show-error http://127.0.0.1:18080/health; then
+              healthy=true
+              break
+            fi
+            if [[ "$(docker inspect --format '{{.State.Running}}' fitness-xp-ci)" != "true" ]]; then
+              break
+            fi
+            sleep 1
+          done
+
+          if [[ "$healthy" != "true" ]]; then
+            echo "Production container did not become healthy." >&2
+            exit 1
+          fi

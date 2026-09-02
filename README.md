@@ -28,9 +28,24 @@ which Xcode does not install by default:
 
 ```sh
 xcodebuild -downloadPlatform iOS
+xcodegen generate
 xcodebuild -project FitnessXP.xcodeproj -scheme FitnessXP \
-    -destination 'generic/platform=iOS Simulator' build
+    -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
+xcodebuild -project FitnessXP.xcodeproj -scheme FitnessXPWatch \
+    -destination 'generic/platform=watchOS Simulator' CODE_SIGNING_ALLOWED=NO build
 ```
+
+The checked-in project is generated from `project.yml` with XcodeGen 2.46.0.
+Run `xcodegen generate` after changing app files, frameworks, capabilities or
+build settings; do not hand-edit project structure. Unsigned generic builds are
+compile gates only. Use a normally signed iPhone build and a paired Apple Watch
+to verify Keychain, HealthKit and WatchConnectivity behaviour.
+
+`.github/workflows/ci.yml` pins the GitHub macOS 26/Xcode 26.6 and XcodeGen
+toolchain, runs all 479 Swift tests, builds both Apple targets in Release, executes the
+credential-free iPhone shell UI smoke test, builds the release server, and
+tests/smokes the production image on Linux. The current local baseline is 479
+tests across 68 suites plus one passing UI smoke test.
 
 On a filesystem that disallows git lockfile operations (some network and
 container mounts), pass `--scratch-path` somewhere local:
@@ -46,15 +61,16 @@ HEVY_API_KEY=… \
 HEVY_WEBHOOK_SECRET='Bearer …' \
 BODY_MASS_KG=… \
 READ_API_KEY=… \
+APP_WRITE_API_KEY=… \
 swift run fitness-xp-server
 ```
 
-All four variables are required and the server refuses to boot without them —
+All five variables are required and the server refuses to boot without them —
 a receiver that starts without a Hevy key would answer 200 to every delivery
 and score nothing. The webhook secret and read key must be distinct, strong
-values of at least 32 characters. Set `ALLOW_WEAK_WEBHOOK_SECRET=1` to override
-the webhook-secret check locally; there is deliberately no production override
-for an unsafe read key or body mass.
+values of at least 32 characters; the app write key must be equally strong and
+different from both. Set `ALLOW_WEAK_WEBHOOK_SECRET=1` to override only the
+webhook-secret check locally.
 
 | Variable | Default | Purpose |
 |---|---|---|
@@ -62,8 +78,10 @@ for an unsafe read key or body mass.
 | `HEVY_WEBHOOK_SECRET` | *required* | Exact authorization header value configured alongside the webhook URL in Hevy |
 | `BODY_MASS_KG` | *required* | Positive body mass in kilograms, used to resolve bodyweight exercise loads |
 | `READ_API_KEY` | *required* | Separate credential sent by the app to authenticated read endpoints |
+| `APP_WRITE_API_KEY` | *required* | iPhone-only credential accepted by bounded Energy-XP finalisation and equipment-slot mutation routes |
 | `DATABASE_PATH` | `./fitnessxp.sqlite` | SQLite database; set to `/data/fitnessxp.sqlite` on Fly |
 | `FAILED_INGEST_RETRY_INTERVAL_SECONDS` | `300` | How often failed post-acknowledgement workout jobs are retried; accepted range 30–86,400 seconds |
+| `ENERGY_XP_GRACE_PERIOD_SECONDS` | `86400` | Server-clock window for complete phone evidence before neutral `1.00x` finalisation; accepted range 60–604,800 seconds |
 | `PORT` | `8080` | Fly.io sets this |
 | `HOST` | `0.0.0.0` | Loopback would be unreachable from outside a container |
 | `HEVY_WEBHOOK_PATH` | `/webhooks/hevy` | |
@@ -82,6 +100,20 @@ requires the read key verbatim in the `Authorization` header:
 curl -H "Authorization: $READ_API_KEY" http://127.0.0.1:8080/skills
 ```
 
+`GET /skills/{skill}/ledger` returns one skill's newest XP history and its
+current server-authoritative effects using the same read key. Its optional
+`limit` counts awards rather than rendered exercise rows (50 by default, capped
+at 100), so an included workout is never cut in half. New earned awards use the
+immutable scoring trace and appear as exercise occurrences; granted XP and
+awards created before trace persistence remain honest summary-only rows.
+`activeEffects` remains empty unless an owned item with a matching effect is
+equipped. The first live effect is the Ironbound Barbell's Chest/barbell boost.
+
+```sh
+curl -H "Authorization: $READ_API_KEY" \
+  "http://127.0.0.1:8080/skills/biceps/ledger?limit=100"
+```
+
 `GET /workouts` returns the latest workouts in deterministic reverse-date
 order. `GET /workouts/{id}` returns that workout's exercise occurrences, sets,
 and exact per-skill XP attribution. Both use the same read-key authentication as
@@ -90,6 +122,96 @@ captured from the original scoring pass and committed atomically with its
 append-only award, so it reconciles with exercise and workout totals. Awards
 created before workout trace persistence remain visible with
 `detailsAvailable: false`; their historical set XP is not guessed or re-scored.
+The iPhone skill ledger uses this route lazily when a detailed exercise is
+tapped. It matches by the immutable workout/exercise indexes and displays the
+selected skill's attribution for every recorded set—not the set's combined XP
+across all skills.
+
+### Equipment and the first workout drop
+
+The Ironbound Barbell is the first server-authoritative item. Every newly
+scored workout rolls for this unique common weapon using unmodified workout XP:
+
+```text
+chance = min(25%, baseWorkoutXP / 5,000)
+```
+
+The successful roll is audited and committed in the same SQLite transaction as
+the award, immutable set trace, Energy challenge/debit and rolling bests. It is
+hidden while the workout's Energy result is pending, becomes visible in the
+28-slot iPhone Inventory once that result is terminal, and cannot be minted
+again by a retry. `GET /equipment` uses `READ_API_KEY`; the bounded
+`PUT /equipment/slots/weapon` route uses `APP_WRITE_API_KEY` to equip or
+unequip an owned weapon.
+
+While equipped, the weapon gives **+5% Chest XP** only to standard, non-custom
+Hevy templates whose primary group is Chest, type is weighted repetitions and
+title contains `barbell`. The modifier is applied to the immutable per-set
+trace before the Energy multiplier, so set, exercise, workout and skill totals
+continue to reconcile. The Chest skill detail reports the equipped item as an
+active effect; no client invents ownership, rolls or XP.
+
+### Energy and sleep recovery
+
+Energy is one app-derived `0...100` resource. A golden boot represents the
+balance; a moon identifies sleep restoration. Sleep is not a skill, never earns
+XP or a streak. Energy never blocks a workout, but the complete balance just
+before workout start now finalises that workout's existing base XP:
+
+- exactly `100`: **Fresh legs**, `1.10x`;
+- `30...99`: **Normal Energy**, `1.00x`;
+- `10...29`: **Low Energy**, `0.75x`;
+- `0...9`: **Exhausted**, `0.25x`.
+
+The cost is applied after this snapshot, so only the first workout on fully
+restored legs gets the bonus unless Energy reaches 100 again.
+
+Formula version 1 starts a local profile at 100 and uses:
+
+- workout cost `clamp(8, 35, 8 + round(durationMinutes / 5))`, with halves
+  rounded away from zero and a cost of 15 for missing or invalid duration;
+- one passive-rest point for each complete three-hour interval;
+- up to 24 sleep-duration points at eight hours, plus up to four continuity
+  points when trustworthy awake intervals are present.
+
+For example, a 60-minute workout costs 20 Energy. A night with 7h42 asleep and
+18 minutes awake requests 27 points. The event ledger clamps every applied
+change to `0...100`, so a request for +27 at 88 is displayed as +12 and ends at
+100. Passive recovery remains active whether or not sleep recovery is enabled.
+
+The server writes a versioned debit intent in the same transaction as a newly
+scored workout. The authenticated insertion-ordered feed is:
+
+```sh
+curl -H "Authorization: $READ_API_KEY" \
+  "http://127.0.0.1:8080/energy/workout-debits?after=0&limit=50"
+```
+
+`after` defaults to 0 and must be non-negative; `limit` defaults to 50 and must
+be 1...100. The response includes `debits`, `nextCursor` and `hasMore`. Legacy
+workouts are not backfilled. The iPhone owns the combined ledger because it
+merges server-authored debits with local passive and sleep restoration. Apple
+Watch receives only a validated, revisioned snapshot containing the balance,
+state and at most 20 privacy-bounded history rows.
+
+New workout XP stays out of progression totals until the iPhone has durably
+drained the debit feed and submitted its derived pre-workout balance to
+`PUT /energy/workouts/{id}/xp-finalisation` with `APP_WRITE_API_KEY`. The server
+chooses the tier and stores one immutable terminal outcome. Missing or stale
+evidence stays pending for the configured grace period, then becomes neutral
+`1.00x`; it is never interpreted as zero or exhausted Energy.
+
+Apple Health sleep recovery is optional and enabled explicitly in Settings.
+The iPhone requests read access only to `sleepAnalysis`; it requests no Health
+writes and the Watch target has no HealthKit capability. Raw intervals, stages,
+source identifiers, sample UUIDs and the anchored-query cursor remain on the
+iPhone and are never sent to the server or Watch. When sleep recovery is
+enabled, missing, denied, revoked, stale or late sleep data cannot cause an XP
+reduction: the workout waits for evidence and ultimately receives neutral
+`1.00x`. When the user explicitly leaves sleep recovery off, the workout and
+passive-rest ledger is complete on its own. Passive recovery always continues.
+Disabling the connection removes the local sample index and query anchor while
+retaining already-derived Energy history.
 
 ### Deploying to Fly
 
@@ -99,20 +221,33 @@ worker retries failed post-acknowledgement jobs every five minutes without
 restarting the machine; it atomically claims only `failed` rows and can never
 steal active work. If a machine is forced down, startup recovery separately
 reclaims failed and in-flight SQLite rows before the next process opens its HTTP
-listener. Create the volume once, set the four required secrets, and deploy:
+listener. Create the volume once, set the five required values as deployment
+secrets, and deploy:
 
 ```sh
 fly volumes create fitness_xp_data --size 1 --region lhr
 fly secrets set HEVY_API_KEY=… HEVY_WEBHOOK_SECRET='Bearer …' \
-  READ_API_KEY=… BODY_MASS_KG=…
+  READ_API_KEY=… APP_WRITE_API_KEY=… BODY_MASS_KG=…
 fly deploy
 ```
 
 The current production deployment is `https://fitness-xp.fly.dev`: app
 `fitness-xp` in `lhr`, configured for one always-on `shared-cpu-1x` 256 MB
 machine, and an encrypted 1 GB `fitness_xp_data` volume mounted at `/data`. Its health check is
-passing, unauthenticated `/skills` returns 401, and posting a real Hevy workout
-to the production webhook moved `totalLevel` from 15 to 96.
+passing, unauthenticated skill reads return 401, the authenticated per-skill
+ledger is live, and posting a real Hevy workout to the production webhook moved
+`totalLevel` from 15 to 96.
+
+The Energy migration, debit feed and HealthKit-backed app changes are currently
+implemented and verified locally only. They have not been deployed to the Fly
+production server, so the production URL must not be assumed to expose
+`/energy/workout-debits` until a separate deployment is authorised and checked.
+
+Before any authorised deployment, follow
+`docs/operations/production-runbook.md`. It covers snapshot-backed migration
+rehearsal, deployment order, authentication/data checks, rollback and restore.
+The bundled iOS/watchOS privacy manifests and remaining operator decisions are
+audited in `docs/product/2026-09-02-privacy-manifest-audit.md`.
 
 Do not scale the app horizontally or allow it to scale to zero while SQLite is
 the canonical store: a single database file has one writer, and a cold start
@@ -121,16 +256,16 @@ deployed `https://fitness-xp.fly.dev/webhooks/hevy` URL and the exact
 `HEVY_WEBHOOK_SECRET` from the ignored local `.env` manually in Hevy's developer
 settings. The app never pulls workouts: Hevy calls this server webhook, the
 server fetches the workout details, and the app reads the scored result from
-`/skills`.
+`/skills`, `/skills/{skill}/ledger` and the authenticated `/workouts` path.
 
 ## Layout
 
 | Target | Runs on | Holds |
 |---|---|---|
 | `HevyKit` | Server only | Hevy API models and client. Server-side because the server holds the API key, so it never reaches the device. |
-| `FitnessXPCore` | Server and app | Shared maths plus skill and workout-history wire payloads: `Skill`, `LevelCurve`, `LiftingXP`, headline numbers. |
-| `FitnessXPServer` | Server only | Hummingbird receiver, scoring processor, persistence protocols, authenticated read routes and configuration. |
-| `FitnessXPPersistence` | Server only | GRDB-backed SQLite ingest, rolling-best, exercise-template, append-only XP and immutable workout-history stores. |
+| `FitnessXPCore` | Server and app | Shared maths plus skill, workout-history, skill-ledger and Recovery Energy contracts, deterministic ledger replay and sleep reconciliation. |
+| `FitnessXPServer` | Server only | Hummingbird receiver, scoring processor, persistence protocols, authenticated skills, ledger, workout and Energy-debit read routes, and configuration. |
+| `FitnessXPPersistence` | Server only | GRDB-backed SQLite ingest, rolling-best, exercise-template, append-only XP, immutable workout-history, per-skill ledger and atomic workout-Energy debit stores. |
 | `fitness-xp-server` | Server only | The deployable executable. Deliberately thin — it reads the environment and starts the receiver. |
 
 ## Settled
@@ -152,6 +287,9 @@ These were argued through. They are not open for relitigation.
   error. Silent failure means levels quietly stop moving.
 - **Skills cap at 99.** Nothing beyond that is in scope.
 - **No coaching.** The app reports; it never says what to train.
+- **Energy is recovery, not progression.** Workouts spend the golden-boot
+  balance; elapsed rest and optional sleep restore it. The moon is a restoration
+  source, never a skill, XP source or second balance.
 
 ## Architecture decisions taken here
 
@@ -201,17 +339,17 @@ the reversed spellings are deliberately not accepted.
 from both XP and the rolling e1RM denominator rather than silently defaulting
 to a normal working set.
 
-**A fifteenth skill: forearms.** Hevy exposes twenty muscle groups against the
-spec's ten lifting skills. Four (`lats`, `upper_back`, `traps`, `lower_back`)
+**A fifteenth skill: forearms.** Hevy exposes twenty muscle groups. Four
+(`lats`, `upper_back`, `traps`, `lower_back`)
 collapse into `back`. Of the six with no home, `forearms` became a skill in its
 own right; `abductors`, `adductors`, `neck`, `full_body` and `other` score
 nothing rather than being folded somewhere on a hunch. `cardio` is deliberately
 unmapped too — endurance and conditioning are HealthKit's alone, and a
 cardio-tagged lift must not create lifting-sourced cardio XP.
 
-Two consequences, recorded because they contradict the spec as written:
+Two consequences are now recorded in the canonical spec and pinned in tests:
 
-- **Maximum total level is 1,485, not 1,386.** Asserted in `SkillTests` so it
+- **Maximum total level is 1,485.** Asserted in `SkillTests` so it
   cannot be quietly forgotten when the header is built.
 - **The skill grid needs fifteen tiles.** The supplied artwork and both live
   grids now cover all fifteen, including forearms.

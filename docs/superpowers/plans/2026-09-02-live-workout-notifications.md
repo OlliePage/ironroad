@@ -1,35 +1,76 @@
-# [Size L] Live Workout Notifications — Phase 1 Implementation Plan
+# [Size L] Completed Workout Notifications — Phase 1 Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: use the repository's plan-execution workflow and implement this plan task by task. Mark each checkbox only after its named proof passes. Keep production and test changes in the same commit.
 
-**Status:** Ready for implementation on the committed MVP baseline. XcodeGen remains a declared tool prerequisite before Task 8.
+**Status:** Architecture and task sequence rebased on 2026-09-02. **Execution
+blocked on repository baseline only:** replace
+`<ENERGY_EQUIPMENT_BASELINE_SHA>` after the owner commits the existing
+Energy/equipment worktree, re-check the next migration number, and run the
+readiness audit before dispatch.
 
 **Date:** 2026-09-02
 
 **Design authority:** `docs/superpowers/plans/2026-09-02-live-workout-outcomes-design.md`
 
-**Prerequisites:** `Depends on: e163c3d` (`Build the live iPhone and Watch experience`), which includes server commit `b11cc38`.
+**Required prerequisite:** `<ENERGY_EQUIPMENT_BASELINE_SHA>` — the future
+commit containing the currently uncommitted Recovery Energy and equipment
+implementation. `320a2e5` is only the current checked-in HEAD and is not a
+sufficient notification baseline.
 
-**Goal:** A confirmed Hevy completion payload containing `{"workoutId":"…"}` creates one durable workout outcome in the same transaction as XP, then gives the user a reliable, game-styled XP/level-up notification and reveal on iPhone and Apple Watch without either app polling Hevy.
+**Goal:** A confirmed Hevy completion payload containing
+`{"workoutId":"…"}` creates one durable pending event identity beside the
+base score. When Recovery Energy later terminalises, one atomic writer freezes
+the effective XP, exact level transition, and versioned presentation, then
+gives the user a reliable game-styled notification and reveal on iPhone and
+Apple Watch without either app polling Hevy.
 
-**Architecture:** Extend the existing authoritative SQLite score commit into a transactional outcome/outbox commit. A lifecycle-managed worker sends small APNs alerts after the transaction and retries independently of workout ingest. Both Apple targets register their own device tokens. A shared event feed remains the source of truth when APNs is late or absent, and clients fetch the exact immutable outcome before presenting or acknowledging it.
+**Architecture:** Extend the initial authoritative SQLite score commit with a
+pending `game_event` shell only. Extract one shared terminal outcome writer used
+by both `SQLiteRecoveryEnergyXPStore.apply` and the neutral timeout path inside
+their GRDB transactions. That writer reads serial effective totals, finalises
+the event, invokes one injected/versioned content catalogue, freezes its
+presentation, creates the unseen receipt, and creates eligible delivery
+intents. A lifecycle-managed worker sends APNs after commit. Both Apple targets
+register their own tokens; all surfaces consume the stored presentation.
 
 **Tech stack:** Swift 6, Hummingbird 2.26, GRDB 7.11, ServiceLifecycle, APNSwift 7.x, SwiftUI, UserNotifications, WatchConnectivity, swift-testing, XcodeGen, Fly.io.
 
 ## Baseline dependency and execution wave
 
-**Wave 1 — dependency resolved.** Start from `e163c3d` or a primary branch containing it. That commit contains the live iPhone/watch read path and follows `b11cc38`, which contains the server-ingest, persistence, and workout scoring foundation. Baseline evidence is 317 passing tests across 48 suites plus successful generic iOS/watchOS simulator builds.
+**Wave 0 — owner baseline, blocking.** The current worktree contains Recovery
+Energy, equipment, app, server, persistence, project, and test changes on top of
+`320a2e5`. Those pre-existing edits must be reviewed and committed by the owner
+as one known baseline. Do not sweep them into a notification commit. Replace
+`<ENERGY_EQUIPMENT_BASELINE_SHA>` everywhere below and verify the migration
+sequence still ends at `v8-equipment-drops`.
 
-**Tool prerequisite:** XcodeGen is not installed in the authoring environment. Before the first project-generation task, the operator must make `xcodegen` available or document the repository-approved invocation. The builder must not hand-edit the generated project and claim it is synchronised with `project.yml`.
+**Wave 1 — notification implementation.** Branch from that exact commit and
+execute Tasks 1–12 in order. Tasks 1–4 establish the terminal truth; no APNs or
+UI task may start before they pass.
+
+**Tool prerequisite:** XcodeGen is available at `/opt/homebrew/bin/xcodegen` in
+the authoring environment. The builder must update `project.yml`, regenerate,
+and prove the generated project has no residual diff; hand-editing the project
+is forbidden.
 
 ## Phase boundary
 
 This plan implements notification transport and XP/level presentation for existing Hevy webhook scoring only.
 
+It does not promise an immediate closed-app alert. The iPhone currently submits
+Recovery Energy evidence on launch/foreground or a relevant best-effort
+HealthKit reconciliation; otherwise the server terminalises neutral at the
+existing 86,400-second deadline. A content-available wake hint is a separate
+follow-up because it adds background capability and remains non-guaranteed.
+
 It must ship all of the following:
 
-- one immutable `WorkoutOutcomePayload` per newly scored Hevy workout;
-- exact server-computed before/after levels for all awarded skills;
+- one stable pending event shell per newly scored Hevy workout;
+- one immutable public `WorkoutOutcomePayload` only after Energy terminality;
+- exact server-computed effective XP and before/after levels in
+  terminalisation order;
+- one frozen `WorkoutOutcomePresentationPayload` created through an injected,
+  versioned content catalogue and shared by every channel;
 - one durable unseen-event receipt and zero or more per-installation delivery rows;
 - APNs registration for the iPhone app and independent watch app;
 - a retrying server outbox worker;
@@ -50,23 +91,55 @@ Every Phase 1 outcome has `reward: null`. The data model is reward-ready, but th
 
 ## Product acceptance criteria
 
-1. Finish a new workout in Hevy with Fitness XP closed. Hevy calls the existing Fly webhook; neither Apple app initiates a Hevy request.
-2. XP, workout drill-down, rolling bests, the outcome, its unseen receipt, and any initial push intents either all commit or all roll back.
-3. The webhook still acknowledges valid deliveries within its existing five-second contract; APNs is never called on that request path.
-4. A notification states the workout's whole XP and the highest-priority enabled level-up fact. One workout never fans out into several visible skill alerts.
-5. Tapping it opens the exact outcome. A malformed or unknown route opens a safe inbox and acknowledges nothing.
-6. With Fitness XP foregrounded, the app shows one in-app stone banner and suppresses the duplicate system banner.
-7. If APNs fails or notification permission is denied, progression remains committed and the unseen outcome appears on the next app foreground.
-8. The iPhone and watch register distinct tokens/topics. A stale APNs rejection cannot disable a newer token revision.
-9. The current bench fixture remains exact: Chest `1 -> 4`, Triceps `1 -> 2`, total level `15 -> 19`, notification `+452 XP`.
-10. A real iPhone plus paired Apple Watch receives and opens a sandbox notification from the deployed Fly service before this phase is considered operationally complete.
+1. Finish a new workout in Hevy with Fitness XP closed. Hevy calls the existing
+   Fly webhook; neither Apple app initiates a Hevy request. The event stays
+   pending until phone evidence or the existing server deadline wins.
+2. Base XP, workout drill-down, rolling bests, Energy pending state, optional
+   hidden equipment drop, and the pending event shell either all commit or all
+   roll back. No public outcome, receipt, copy, or delivery exists yet.
+3. Complete phone evidence or neutral timeout atomically finalises Energy,
+   effective XP, exact before/after levels, the frozen presentation, unseen
+   receipt, and eligible delivery intents; any failure restores the entire
+   workout to pending.
+4. The webhook still acknowledges valid deliveries within its existing
+   five-second contract; APNs is never called on that request path or inside an
+   Energy transaction.
+5. A notification states the terminal workout's whole effective XP and the
+   highest-priority enabled level-up fact. One workout never fans out into
+   several visible skill alerts.
+6. Replacing the injected catalogue changes future outcome copy without edits
+   to scoring, Energy, persistence, APNs, banner, inbox, or Watch code; existing
+   outcomes retain their stored version and prose.
+7. Tapping it opens the exact outcome. A malformed or unknown route opens a
+   safe inbox and acknowledges nothing.
+8. With Fitness XP foregrounded, the app shows one in-app stone banner and
+   suppresses the duplicate system banner.
+9. If APNs fails or permission is denied, progression remains committed and the
+   unseen outcome appears on next foreground.
+10. iPhone and Watch register distinct tokens/topics. A stale APNs rejection
+    cannot disable a newer token revision.
+11. The bench fixture is proven at all four Energy multipliers: whole
+    notification XP `497`, `452`, `339`, and `113`; transitions derive from
+    each effective total, never the base trace.
+12. A real iPhone plus paired Apple Watch receives and opens a sandbox
+    notification from deployed Fly before operational completion.
 
 ## Global implementation constraints
 
 - Read `HANDOVER.md`, both completed MVP plans, and the design authority before editing.
 - Preserve append-only XP. Never update/delete `xp_event` or recompute an old award.
 - Preserve webhook idempotency on `(workoutID, kind)`. A recovered duplicate must not create a second outcome or delivery.
-- Persist push intent in the score transaction; perform APNs network I/O only after it commits.
+- Persist only the stable event shell in the initial score transaction. Persist
+  the final outcome, frozen presentation, receipt, and push intent in the Energy
+  terminal transaction. Perform APNs network I/O only after it commits.
+- Pending Energy contributes zero progression and is invisible to outcome APIs,
+  unseen badges, banners, Watch, and APNs.
+- Before/after totals use terminalisation order and the existing persistence
+  projection SQL. Never reconstruct the Energy multiplier or transition in a
+  client or presenter.
+- User-facing prose may exist only in a versioned
+  `WorkoutOutcomeContentProviding` implementation. Store its output with the
+  event; channel renderers are data-driven.
 - APNs is at-least-once transport. Event identity and receipts provide deduplication; do not promise exactly-once display.
 - `READ_API_KEY` remains read-only. All PUT/POST/DELETE routes in this plan require a separately generated `APP_WRITE_API_KEY`.
 - Never log an APNs token, read/write key, Hevy key, webhook secret, or APNs private key. Tests must inspect emitted log metadata.
@@ -78,21 +151,33 @@ Every Phase 1 outcome has `reward: null`. The data model is reward-ready, but th
 - Use injected clock, jitter, UUID/event-ID generation, and provider clients in tests. Do not sleep or contact APNs in a test.
 - New SQLite mutations need explicit transaction boundaries, uniqueness constraints, and restart proofs.
 - Update `project.yml` first for Xcode target/capability changes, regenerate the `.xcodeproj`, and keep both files in the same commit.
+- In this plan, an “eligible delivery” means: the canonical presenter selected
+  a category enabled by the transaction-snapshot preference document;
+  `PUSH_ENABLED=true`; and a registration row has `enabled=true`, a supported
+  `ios`/`watchos` platform, derived exact topic, `sandbox`/`production`
+  environment, valid token, and current revision. Insert one intent for each
+  such installation/platform/revision and no others.
 - Keep the canonical gates green after every task:
 
 ```sh
 swift test
+xcodegen generate
+git diff --exit-code -- FitnessXP.xcodeproj
 xcodebuild -project FitnessXP.xcodeproj -scheme FitnessXP \
   -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
 xcodebuild -project FitnessXP.xcodeproj -scheme FitnessXPWatch \
   -destination 'generic/platform=watchOS Simulator' CODE_SIGNING_ALLOWED=NO build
+swift build -c release --product fitness-xp-server
+git diff --check
 ```
 
 ## Binding write and failure rules
 
 | Boundary | Must commit together | Must remain outside | Idempotency / stale guard | Required proof |
 |---|---|---|---|---|
-| Hevy score | XP marker/rows, workout history, rolling bests, outcome, skill awards, unseen receipt, eligible delivery intents | APNs requests | award key, event source key, delivery unique key | injected insert failure rolls every row back |
+| Hevy initial score | base XP marker/rows, workout history, rolling bests, Energy debit/pending row, optional hidden equipment drop, pending event shell | effective totals, level transitions, presentation, receipt, delivery, APNs | award key and event source key | event-shell failpoint rolls every initial row back; exact retry succeeds once |
+| Complete Energy evidence | terminal Energy facts, effective outcome/skill transitions, frozen presentation, unseen receipt, eligible delivery intents | APNs requests | Energy challenge/version/fingerprint CAS, stable event ID, delivery registration revision | failpoint after every terminal write restores Energy to pending and leaves no public event |
+| Neutral Energy timeout/boundary | neutral Energy facts plus the identical terminal outcome write set | APNs requests | pending-to-neutral CAS, `serverNow >= deadline`, stable event ID | race has one winner; failure keeps pending state and is retryable |
 | Device token upload | current token, topic/environment, monotonic revision | OS permission request | expected revision and exact token revision | old callback/410 cannot overwrite or disable current token |
 | Preference save | complete exact preference document and revision | OS authorisation state | compare-and-swap revision | stale/unknown-key write is rejected |
 | Delivery claim | lease ID, expiry, attempt number | provider network call | lease compare-and-swap | expired lease reclaims after database reopen |
@@ -114,7 +199,10 @@ Identifiers and bounds:
 | app version | printable ASCII, 1...64 characters |
 | list limit | integer 1...50, default 20 |
 
-`GET /outcomes?state=unseen&limit=20` supports only `state=unseen` in schema v1. It sorts by `(occurredAt ASC, eventID ASC)` and returns:
+`GET /outcomes?state=unseen&limit=20` supports only `state=unseen` in schema
+v1. It excludes pending shells and sorts by
+`(finalizedAt ASC, eventID ASC)` so delayed evidence cannot reorder an already
+presented terminal stream. It returns:
 
 ```json
 {
@@ -171,8 +259,8 @@ The response is `{"schemaVersion":1,"installationID":"…","platform":"ios","env
 
 | `PUSH_ENABLED` | APNs signing values | Startup | Score transaction | Worker |
 |---:|---|---|---|---|
-| `false` | absent or present | succeeds without parsing private-key material | outcome/receipt yes; delivery rows zero even when registrations exist | not constructed; pre-existing rows remain durable |
-| `true` | all valid | succeeds | outcome/receipt plus eligible delivery rows | sandbox and production provider clients start |
+| `false` | absent or present | succeeds without parsing private-key material | initial shell always; terminal outcome/receipt yes; delivery rows zero even when registrations exist | not constructed; pre-existing rows remain durable |
+| `true` | all valid | succeeds | initial shell always; terminal outcome/receipt plus eligible delivery rows | sandbox and production provider clients start |
 | `true` | any missing/invalid | fails before binding HTTP | no write | not started |
 
 Pin these defaults and accepted ranges: batch size 20 (`1...100`), poll interval 2 s (`0.25...60`), lease TTL 30 s (`5...300`), maximum concurrency 4 (`1...16`), maximum attempts 20 (`1...100`), shutdown timeout 10 s (`1...60`). The same token-auth key may back two APNs clients, but sandbox and production base URLs/connections remain distinct and delivery dispatch selects by the persisted environment.
@@ -183,9 +271,11 @@ Pin these defaults and accepted ranges: batch size 20 (`1...100`), poll interval
 
 - Create: `Sources/FitnessXPCore/WorkoutOutcome.swift`
 - Create: `Sources/FitnessXPCore/WorkoutOutcomePresentation.swift`
+- Create: `Sources/FitnessXPCore/WorkoutOutcomeContent.swift`
 - Create: `Sources/FitnessXPCore/APIJSONCoding.swift`
 - Test: `Tests/FitnessXPCoreTests/WorkoutOutcomeTests.swift`
 - Test: `Tests/FitnessXPCoreTests/WorkoutOutcomePresentationTests.swift`
+- Test: `Tests/FitnessXPCoreTests/WorkoutOutcomeContentTests.swift`
 - Test: `Tests/FitnessXPCoreTests/APIJSONCodingTests.swift`
 
 **Interfaces:**
@@ -193,20 +283,37 @@ Pin these defaults and accepted ranges: batch size 20 (`1...100`), poll interval
 ```swift
 public struct WorkoutOutcomePayload: Codable, Sendable, Equatable
 public struct WorkoutOutcomeSkillAward: Codable, Sendable, Equatable
+public struct WorkoutOutcomeEnergyXP: Codable, Sendable, Equatable
 public enum WorkoutOutcomeSource: String, Codable, Sendable
 public enum WorkoutOutcomeReward: Codable, Sendable, Equatable
 public struct NotificationPreferenceSet: Codable, Sendable, Equatable
 public struct NotificationPreferencesPayload: Codable, Sendable, Equatable
 public enum WorkoutOutcomeRoute: Sendable, Equatable
-public struct WorkoutOutcomePresentation: Sendable, Equatable
+public struct WorkoutOutcomePresentationPayload: Codable, Sendable, Equatable
+public enum WorkoutOutcomeContentKey: Sendable, Equatable
+public struct WorkoutOutcomeContentArguments: Sendable, Equatable
+public struct WorkoutOutcomeContent: Sendable, Equatable
+public protocol WorkoutOutcomeContentProviding: Sendable
+public enum WorkoutOutcomePresenter
 public func validateWorkoutOutcome(_ outcome: WorkoutOutcomePayload) throws
 ```
 
-The exact JSON keys and presentation precedence are binding in the design authority. `WorkoutOutcomeReward` may reserve/decode a `.sealed(dropID:)` wire shape for future compatibility, but the Phase 1 production resolver rejects or never constructs it and every persisted production outcome is `reward: null`. Add a negative production-factory test. Do not add opened-item fields or emit the reward-ready category.
+The exact JSON keys, Energy reconciliation, and presentation precedence are
+binding in the design authority. `WorkoutOutcomeReward` may reserve/decode a
+`.sealed(dropID:)` wire shape for future compatibility, but the Phase 1
+production resolver never constructs it and every production outcome is
+`reward: null`. Do not add opened-item fields or emit the reward-ready category.
 
 - [ ] **Step 1: Write failing wire-validation tests.**
 
-Cover round-trip encoding, schema version 1, stable camel-case keys, unknown source/version, invalid IDs/timestamps, non-finite or negative XP, duplicate/out-of-order skills, total-XP reconciliation, inconsistent level/XP transitions, a decreasing total level, and the exact `reward: null` Phase 1 encoding. Prove every `Skill.allCases` value is accepted once and Forearms is in canonical order. Add golden codec tests for millisecond/whole-second RFC 3339 decode, canonical millisecond encode, Linux/Darwin equivalence, and rejection of numeric or locale-dependent dates.
+Cover round-trip encoding, schema version 1, stable camel-case keys, unknown
+source/version, invalid IDs/timestamps, `finalizedAt < occurredAt`, pending
+Energy in a public payload, invalid rational multipliers, non-finite/negative
+XP, duplicate/out-of-order skills, effective-total reconciliation, inconsistent
+level/XP transitions, decreasing total level, invalid presentation tokens or
+plain-text bounds, and exact `reward: null`. Prove every `Skill.allCases` value
+is accepted once and Forearms is canonical. Add golden codec tests for the
+bound RFC 3339 forms and rejection of numeric/locale-dependent dates.
 
 Run:
 
@@ -218,18 +325,28 @@ Expected failure: missing outcome types and validator.
 
 - [ ] **Step 2: Implement immutable wire models and validation.**
 
-Use the existing `LevelCurve` and `WorkoutHistoryConstants` tolerance rather than copying maths. Implement the exact `APIJSONCoding` contract above and use it explicitly in every new server route and app client; there is no pre-existing ISO-8601 codec to reuse. Level transitions store cumulative `totalXPBefore/After` and `levelBefore/After`; they do not infer a historical transition on-device.
+Use existing `LevelCurve`, `RecoveryEnergyXPMultiplier`, and
+`WorkoutHistoryConstants` rather than copying maths. Level transitions store
+cumulative `totalXPBefore/After` and `levelBefore/After`; no client infers a
+historical transition. `WorkoutOutcomePresentationPayload` accepts only closed
+category/icon/action/route tokens and bounded plain text.
 
-- [ ] **Step 3: Write failing presentation, preference, and route tests.**
+- [ ] **Step 3: Write failing content-provider, presentation, preference, and route tests.**
 
 Pin:
 
-- the bench fixture title `4 levels gained!` and body `Chest 1 → 4 · Triceps 1 → 2 · +452 XP.`;
+- all four Energy projections of the bench fixture, including v1 fresh copy
+  `4 levels gained!` / `Chest 1 → 4 · Triceps 1 → 2 · +497 XP.`;
 - ordinary summary, single level, multiple skills, milestones 10/20/.../90/92/99, exact zero-XP diagnostics, and level-99 XP;
 - preference precedence and no-push when every eligible category is disabled;
 - whole-XP flooring and en-GB grouping;
 - two-skill truncation with canonical tie-breaking;
-- valid `fitnessxp://outcomes/<eventID>` parsing and safe fallback for malformed/unknown routes.
+- valid `fitnessxp://outcomes/<eventID>` parsing and safe fallback for malformed/unknown routes;
+- a fixture provider proving presenter logic has no hard-coded prose;
+- content version `1`, typed arguments, plain-text/length validation, and
+  rejection of catalogue attempts to supply unknown icon/action identifiers;
+- existing stored v1 presentation remaining byte-equivalent when a v2 fixture
+  provider is injected for a later outcome.
 
 Run:
 
@@ -237,16 +354,24 @@ Run:
 swift test --filter WorkoutOutcomePresentationTests
 ```
 
-Expected failure: presentation and route functions do not exist.
+Expected failure: content provider, presentation, and route functions do not exist.
 
-- [ ] **Step 4: Implement the one canonical presenter.**
+- [ ] **Step 4: Implement the content boundary, v1 catalogue, and one canonical presenter.**
 
-Only `WorkoutOutcomePresentation.make(outcome:preferences:)` may select category, title, body, or route. Server, iPhone, and watch consume its result. Add category/action constants here so the three consumers cannot drift.
+`WorkoutOutcomePresenter.make(facts:preferences:content:)` owns precedence and
+passes one closed `WorkoutOutcomeContentKey` plus typed arguments into the
+injected provider. `EnglishWorkoutOutcomeContentV1` is the only Phase 1 prose
+source. The catalogue may select icon and action from closed core enums;
+category and route remain canonical presenter decisions, and no identifier is
+an arbitrary string. The result is a codable snapshot;
+server, iPhone, and Watch consume that snapshot rather than rerunning the
+catalogue.
 
 - [ ] **Step 5: Run the focused and full core suites.**
 
 ```sh
 swift test --filter WorkoutOutcome
+swift test --filter WorkoutOutcomeContent
 swift test
 ```
 
@@ -254,7 +379,7 @@ swift test
 
 ```sh
 git add Sources/FitnessXPCore Tests/FitnessXPCoreTests
-git commit -m "Add the canonical workout outcome contract"
+git commit -m "Add terminal workout outcome and content contracts"
 ```
 
 ## Task 2: Add the notification persistence migration and server protocols
@@ -268,14 +393,23 @@ git commit -m "Add the canonical workout outcome contract"
 - Modify: `Tests/FitnessXPPersistenceTests/DatabaseTests.swift`
 - Modify: `Tests/FitnessXPServerTests/StoresTests.swift`
 
-**Migration:** `v3-workout-outcomes-and-push` creates the six Phase 1 tables from the design:
+**Migration:** assuming the required baseline still ends at
+`v8-equipment-drops`, `v9-workout-outcomes-and-push` creates seven Phase 1
+tables:
 
 - `game_event`;
 - `game_event_skill_award`;
+- `game_event_presentation`;
 - `event_receipt`;
 - `notification_preference`;
 - `device_push_registration`;
 - `push_delivery`.
+
+It also adds nullable checked
+`recovery_energy_xp_outcome.event_schema_version`. Existing rows migrate as
+`NULL` and remain notification-ineligible; every new initial score writes `1`
+in the same transaction as its schema-v1 event shell. This is the explicit
+legacy fence—timestamps are not used to guess eligibility.
 
 Do not create `loot_drop`, `loot_reveal`, inventory, pet, or HealthKit tables in this phase.
 
@@ -283,21 +417,34 @@ The migration is fully additive and uses these exact logical columns (SQLite nam
 
 | Table | Columns and constraints |
 |---|---|
-| `game_event` | `event_id` PK, `schema_version=1`, `source='hevy'`, `source_workout_id`, nullable `workout_id` FK to `workout_log`, `workout_title`, `occurred_at`, `total_xp>=0`, `total_level_before/after` in `15...1485`, `created_at`; unique `(source,source_workout_id,schema_version)` |
+| `game_event` | `event_id` PK, `schema_version=1`, `source='hevy'`, unique source key, non-null `workout_id` FK and base metadata, checked `state` in `pending/terminal`, nullable terminal `finalized_at`, Energy status/tier/rational, `total_xp`, and total levels; one shape check requires every terminal column null while pending and a complete internally valid set while terminal |
 | `game_event_skill_award` | `event_id` FK restrict, `ordinal` in `0..<15`, checked `skill`, `xp_awarded>0`, `total_xp_before>=0`, `total_xp_after>=total_xp_before`, `level_before/after` in `1...99`; PK `(event_id,skill)`, unique `(event_id,ordinal)` |
+| `game_event_presentation` | `event_id` PK/FK restrict, `content_version>0`, checked closed `category`, `category_identifier`, `icon_token`, `action_identifier`, `route`, bounded non-empty plain-text `title`, `body`, and `action_title`; no HTML/Markdown or arbitrary JSON |
 | `event_receipt` | `event_id` PK/FK restrict, nullable `seen_at`, `created_at`; store API exposes only null -> first timestamp |
 | `notification_preference` | singleton PK checked to 1, `schema_version=1`, six checked Boolean columns, `revision>=1`, `updated_at` |
 | `device_push_registration` | `installation_id`, checked `platform`, checked `environment`, derived checked `topic`, token BLOB, `revision>=1`, `app_version`, `enabled` Boolean, `updated_at`; PK `(installation_id,platform)`, partial unique active `(environment,topic,token)` |
-| `push_delivery` | `delivery_id` PK, `event_id` FK, registration composite FK plus `registration_revision`, selected `category/title/body/custom_payload_json`, stable UUID `apns_id`, <=64-byte `collapse_id`, checked state, `attempts>=0`, `due_at`, nullable `lease_id/lease_expires_at/accepted_at/failure_code`, `created_at`, `expires_at`; unique `(event_id,installation_id,platform)` |
+| `push_delivery` | `delivery_id` PK, `event_id` FK, installation/platform plus pinned `registration_revision`, stable UUID `apns_id`, <=64-byte `collapse_id`, checked state, `attempts>=0`, due/lease/result timestamps, failure classification, and terminal-outcome-based expiry; unique `(event_id,installation_id,registration_revision)`. Copy is joined from the one presentation row and is not duplicated here |
 
-Add due-work index `(state,due_at,expires_at)`, event-order index `(occurred_at,event_id)`, unseen index through `event_receipt(seen_at,event_id)`, and registration active index `(enabled,environment,platform)`. Migration tests inspect the actual SQL constraints and query plans rather than only checking table names.
+Presentation bounds are UTF-8 bytes after normal Swift JSON string decoding:
+title `1...128`, body `1...512`, action title `1...64`; none may contain C0
+control characters or line breaks. Phase 1 icon tokens are
+`adventureLog` or `skill.<Skill.rawValue>`; actions are `viewWorkout` or
+`viewLevels`; categories are `workoutSummary` or `levelUp`; route is exactly
+`workoutOutcome`. Reserved reward/decay cases may exist in core enums but the
+Phase 1 terminal factory rejects them.
+
+Add due-work index `(state,due_at,expires_at)`, terminal event-order index
+`(state,finalized_at,event_id)`, unseen index through
+`event_receipt(seen_at,event_id)`, and registration active index
+`(enabled,environment,platform)`. Migration tests inspect actual SQL constraints
+and query plans rather than only checking table names.
 
 **Required protocols and values:**
 
 ```swift
-public struct ScoredWorkoutCommit: Sendable
+public struct WorkoutEventShell: Sendable, Equatable
+public struct TerminalWorkoutOutcomeFacts: Sendable, Equatable
 public struct CommittedWorkoutOutcome: Sendable, Equatable
-public protocol WorkoutOutcomeResolving: Sendable
 public protocol WorkoutOutcomeStore: Sendable
 public protocol NotificationPreferenceStore: Sendable
 public protocol DevicePushRegistrationStore: Sendable
@@ -309,7 +456,14 @@ public enum PushDeliveryResult: Sendable, Equatable
 
 - [ ] **Step 1: Write failing migration tests.**
 
-Open a database at v2, migrate it, and assert all columns, foreign keys, checks, indexes, and unique constraints. Assert old XP/history rows remain byte-equivalent and have no synthetic events. Assert the singleton default preference document is version 1 with the six keys defined by the design.
+Open a database at the named Energy/equipment baseline with both pending and
+terminal Energy rows, migrate it, and assert
+all columns, foreign keys, pending/terminal shape checks, indexes, and unique
+constraints. Assert old XP/history/Energy/equipment rows remain byte-equivalent
+apart from the new null eligibility marker and have no synthetic events. Assert
+a pending shell cannot gain a skill,
+presentation, receipt, or delivery through any public store API. Pin singleton
+preference defaults.
 
 Run:
 
@@ -321,11 +475,20 @@ Expected failure: migration/table lookup fails.
 
 - [ ] **Step 2: Add the migration.**
 
-Store immutable outcome fields relationally, with skill awards in canonical rows. Keep receipt state separate. `push_delivery` must store a stable APNs UUID, collapse ID, selected category/title/body, registration revision, attempts, due/lease timestamps, state, and redacted failure classification. Enforce legal state/platform/environment values with checks.
+Store the pending-to-terminal header relationally, with effective skill awards
+and the frozen presentation in immutable child rows. Keep receipt state
+separate. `push_delivery` stores identity/transport state and loads copy only by
+joining the presentation row. Enforce legal event, Energy, content,
+state/platform/environment values with checks. Migration must not backfill
+event shells for pre-v9 awards.
 
 - [ ] **Step 3: Write failing protocol/in-memory-double tests.**
 
-Exercise exact-key preference replacement, monotonic seen acknowledgement, token revision conflicts, delivery uniqueness, and lease compare-and-swap semantics through server-owned protocols. No test outside `FitnessXPPersistenceTests` may import GRDB.
+Exercise pending-shell creation, terminal-only public reads, exact-key
+preference replacement, monotonic seen acknowledgement, token revision
+conflicts, delivery uniqueness, presentation rehydration, and lease CAS through
+server-owned protocols. No test outside `FitnessXPPersistenceTests` imports
+GRDB.
 
 - [ ] **Step 4: Add domain values, errors, and protocols.**
 
@@ -341,79 +504,205 @@ git add Sources/FitnessXPServer Sources/FitnessXPPersistence Tests
 git commit -m "Define workout outcome and push persistence boundaries"
 ```
 
-## Task 3: Extend the score commit into one atomic outcome/outbox transaction
+## Task 3: Create only the stable event shell in the initial score transaction
 
 **Files:**
 
-- Modify: `Sources/FitnessXPServer/ScoringWorkoutProcessor.swift`
 - Modify: `Sources/FitnessXPPersistence/SQLiteStores.swift`
-- Modify: `Tests/FitnessXPServerTests/ScoringWorkoutProcessorTests.swift`
 - Modify: `Tests/FitnessXPPersistenceTests/SQLiteStoresTests.swift`
 - Modify: `Tests/FitnessXPPersistenceTests/ScoringPersistenceIntegrationTests.swift`
 
-**Production write owner:** `ScoringWorkoutProcessor.processSerially(workoutID:)` constructs one `ScoredWorkoutCommit`; the existing `SQLiteWorkoutScoreStore.commit(_:)` in `SQLiteStores.swift` remains the one and only production writer that crosses the award/outcome boundary. `SQLiteGameEventStore` from Task 4 is read/acknowledgement-only and must not create an outcome. Update `SplitWorkoutScoreStore`, all in-memory/test conformers, `ScoringWorkoutProcessorTests`, `SQLiteStoresTests`, and `ScoringPersistenceIntegrationTests` for the new signature in this same task.
+**Production write owner:** keep the existing full
+`SQLiteWorkoutScoreStore.commit(...recoveryEnergyDebit:equipmentDrop:)` path as
+the one initial writer. Do not replace or bypass the current Energy/equipment
+atomic transaction. Inject a stable event-ID generator into this concrete
+store; do not make `ScoringWorkoutProcessor` or test-only split stores pretend
+they have a terminal outcome.
 
-- [ ] **Step 1: Pin the failing bench transition test.**
+- [ ] **Step 1: Write failing initial-shell shape tests.**
 
-Start all fifteen skills at level 1, score the repository's existing `100 kg × 5` bench fixture, and expect:
+Score the repository bench fixture and prove the initial transaction contains:
 
 ```text
-Chest       0 -> 340.09717950828417 XP, level 1 -> 4
-Triceps     0 -> 112.23206923773378 XP, level 1 -> 2
-Total level 15 -> 19
-Outcome XP  452.32924874601795
-Push XP     452
+immutable base Chest XP       340.09717950828417
+immutable base Triceps XP     112.23206923773378
+Recovery Energy               pending
+game_event                    pending, stable event ID/source/workout metadata
+skill awards/presentation     none
+event receipt/deliveries      none
+public unseen outcome         none
 ```
 
-Expected failure: score commit returns no outcome and persists no event.
+Required proof:
+`testInitialScoreCommitsPendingShellWithoutOutcomeReceiptOrDelivery`.
 
-- [ ] **Step 2: Replace the multi-argument score write with `ScoredWorkoutCommit`.**
+- [ ] **Step 2: Add the pending shell to the existing transaction.**
 
-It carries workout display/history, awarded XP, occurrence time, kind, and rolling bests. Change `WorkoutScoreStore.commit` to return `CommittedWorkoutOutcome`; test-only split stores may return a deterministic in-memory outcome but must not be used in production.
+After the parent workout/Energy rows exist, set that Energy row's
+`event_schema_version=1` and insert one `game_event` using
+`(hevy, workoutID, schemaVersion: 1)`. Populate only source/workout metadata,
+`state=pending`, and creation time. Every effective XP, Energy terminal,
+level-transition, presentation, receipt, and delivery column/row remains null
+or absent. Generate IDs and time through injected dependencies. A successful
+commit fixes the event ID forever; a fully rolled-back attempt may generate a
+new candidate on retry.
 
-- [ ] **Step 3: Implement the production transaction.**
+- [ ] **Step 3: Add a production-internal rollback failpoint.**
 
-Inside one `database.writer.write`:
+Add `SQLiteInitialScoreFailpoint.afterEventShell` as an initializer-only test
+seam with production default `.none`; expose no environment switch. Inject a
+failure after shell insertion, reopen the database, and prove the award, base
+XP, history, bests, Energy debit/outcome, equipment drop, and event shell all
+rolled back. An exact retry then creates one complete initial state.
 
-1. claim `(workoutID, kind)`;
-2. read all fifteen pre-award earned/granted totals;
-3. validate and write XP rows;
-4. write immutable workout drill-down and rolling bests;
-5. calculate exact post-award totals/levels through the pure resolver;
-6. insert one `game_event`, canonical skill rows, and unseen receipt;
-7. read the current preference revision and active compatible registrations;
-8. call the canonical presenter once;
-9. insert at most one `push_delivery` per active installation/platform when presentation is enabled;
-10. return the rehydrated committed outcome after the transaction succeeds.
+Required proof: `testEventShellFailureRollsBackEntireInitialScore`.
 
-Generate event/APNs identifiers through injected closures. Inject `deliveryCreationEnabled` from validated `PUSH_ENABLED` configuration into this writer: when false, active registrations still yield zero delivery rows while the event/receipt commits. A duplicate award throws the existing `DuplicateXPAppend`; it does not insert anything new. Existing pre-v3 awards remain legacy and are not synthesised.
+- [ ] **Step 4: Pin duplicate and legacy behaviour.**
 
-- [ ] **Step 4: Add failpoint rollback tests.**
+A recovered duplicate after successful commit retains one award and one event
+identity and does not mutate the Energy deadline. A workout awarded before the
+v9 migration has no shell and is not synthesised, surfaced, or notified.
 
-Add an internal test seam `SQLiteScoreCommitFailpoint` with named phases after award claim, XP rows, history, bests, event, skill rows, receipt, and delivery rows. For each injected failure, reopen the database and prove none of those rows committed. The default production value is `.none` and no environment variable exposes it. Also prove a crash/retry after a successful commit leaves exactly one award, outcome, receipt, and delivery.
+Required proofs:
 
-Required named proofs:
-
-- `testScoreCommitRollsBackXPOutcomeAndOutboxTogether`
-- `testRecoveredDuplicateHasOneAwardEventAndDelivery`
-- `testPairedDevicesShareOneEventAndPayload`
-- `testNoRegisteredDeviceStillCreatesUnseenOutcome`
-- `testDisabledPreferencesCreateNoDeliveryButKeepOutcome`
-- `testPushDisabledCreatesOutcomeAndNoDeliveryForActiveDevice`
-- `testPhaseOneResolverAlwaysPersistsRewardNull`
+- `testRecoveredDuplicateHasOneAwardAndOneEventIdentity`
+- `testMigrationDoesNotBackfillLegacyAwards`
 
 - [ ] **Step 5: Verify and commit.**
 
 ```sh
-swift test --filter ScoringWorkoutProcessorTests
 swift test --filter SQLiteStoresTests
 swift test --filter ScoringPersistenceIntegrationTests
 swift test
-git add Sources Tests
-git commit -m "Commit workout outcomes with scored XP"
+git add Sources/FitnessXPPersistence Tests/FitnessXPPersistenceTests
+git commit -m "Create pending event identities with base scores"
 ```
 
-## Task 4: Implement SQLite event, preference, registration, and outbox stores
+## Task 4: Finalise Energy and the public outcome through one atomic writer
+
+**Files:**
+
+- Create: `Sources/FitnessXPPersistence/SQLiteWorkoutOutcomeFinalizer.swift`
+- Modify: `Sources/FitnessXPPersistence/SQLiteRecoveryEnergyXPStore.swift`
+- Modify: `Sources/FitnessXPPersistence/SQLiteStores.swift`
+- Create: `Tests/FitnessXPPersistenceTests/SQLiteWorkoutOutcomeFinalizerTests.swift`
+- Modify: `Tests/FitnessXPPersistenceTests/SQLiteRecoveryEnergyXPStoreTests.swift`
+- Modify: `Tests/FitnessXPPersistenceTests/ScoringPersistenceIntegrationTests.swift`
+
+**One production boundary:**
+
+```swift
+func finalizeWorkoutOutcome(
+    workoutID: String,
+    terminalEnergy: RecoveryEnergyXPOutcomePayload,
+    finalizedAt: Date,
+    content: any WorkoutOutcomeContentProviding,
+    deliveryCreationEnabled: Bool,
+    in db: GRDB.Database
+) throws -> WorkoutOutcomePayload?
+```
+
+The concrete spelling may move behind an internal type, but there must be one
+implementation and both Energy winners must call it inside the same GRDB writer
+transaction that changes `recovery_energy_xp_outcome.status`. It is not a
+second `database.writer.write`, and no server/app layer may reproduce it.
+It returns `nil` only when `event_schema_version` is null **and** no shell
+exists. A marker of `1` without a shell, or a shell beside a null marker, is
+corruption and throws, rolling Energy back.
+
+- [ ] **Step 1: Write failing terminalisation-order tests.**
+
+Using two pending workouts that finish and receive evidence out of chronological
+order, prove `before` is the current effective total of every terminal workout
+except the target, while `after` adds only the target's stored rational award.
+Pending workouts contribute zero. Assert all fifteen skill levels and total
+levels. Pin the bench fixture at:
+
+| Energy rational | Effective total | Whole alert XP |
+|---|---:|---:|
+| `11/10` | `497.5621736206198` | `497` |
+| `1/1` | `452.3292487460179` | `452` |
+| `3/4` | `339.2469365595134` | `339` |
+| `1/4` | `113.08231218650448` | `113` |
+
+Required proofs:
+
+- `testTerminalisationOrderExcludesPendingWorkoutsFromBeforeTotals`
+- `testBenchOutcomeUsesStoredEnergyRationalForAwardsLevelsAndCopy`
+
+- [ ] **Step 2: Implement the shared terminal writer.**
+
+For a matching pending shell and already-selected terminal Energy facts, in one
+transaction:
+
+1. read effective earned and granted totals for all fifteen skills excluding
+   the target workout, using the existing persistence projection SQL;
+2. apply the target's stored rational exactly once to its immutable earned
+   base rows and reject non-finite/reconciliation failure;
+3. derive canonical skill awards and exact before/after levels;
+4. create `TerminalWorkoutOutcomeFacts` with `reward: null`;
+5. snapshot current preferences and call
+   `WorkoutOutcomePresenter.make(...content:)` once;
+6. change the shell from pending to terminal and insert skill/presentation rows;
+7. insert one unseen receipt;
+8. when delivery creation is enabled, snapshot active registrations and insert
+   at most one intent per installation/platform/revision;
+9. rehydrate and return the stored outcome.
+
+No copy is chosen before step 5, no mutable totals are read after commit, and no
+APNs call occurs here. The content provider, clock, ID generators, and
+failpoint are injected when constructing the concrete Energy store/finalizer.
+
+For `event_schema_version IS NULL` with no shell, perform none of steps 1–9 and
+return nil; the enclosing Energy transaction still completes its existing
+legacy terminal transition. Never infer legacy status from `occurredAt` or
+server time. Any marker/shell mismatch is an error.
+
+- [ ] **Step 3: Route both Energy winners through it.**
+
+In `apply`, call the writer after a valid complete claim updates Energy. At the
+exact `now >= deadline` boundary, write neutral terminal Energy then call the
+same writer. Refactor `finalizeExpired` to select a deterministic bounded list,
+then terminalise each workout in its own writer transaction so one corrupt row
+does not roll back successful siblings. `finalizeNeutralUnavailable` must never
+be callable without the outcome writer.
+
+- [ ] **Step 4: Add failpoint and race proofs.**
+
+Create internal `SQLiteTerminalOutcomeFailpoint` cases after Energy update,
+event header, skill rows, presentation, receipt, and deliveries. For each,
+reopen and prove Energy/shell remain pending with zero public child rows. Exact
+retry succeeds once. Race complete evidence against timeout and prove one
+terminal result, one frozen presentation, one receipt, and no duplicate
+delivery.
+
+Required proofs:
+
+- `testCompleteEvidenceAtomicallyFinalizesEnergyOutcomePresentationReceiptAndDeliveries`
+- `testClaimAtDeadlineUsesNeutralOutcomeAndSharedTerminalWriter`
+- `testTimeoutFinalizesSameOutcomeShapeAndRestartsAfterFailure`
+- `testTerminalWriterFailpointsRollBackEnergyAndOutcomeTogether`
+- `testTerminalRetryAfterReopenPreservesFrozenPresentationAndSingleDelivery`
+- `testRejectedEnergyClaimsCannotMutateEventShellOrTerminalOutcome`
+- `testPhoneTimeoutRaceHasOneTerminalOutcome`
+- `testLegacyPendingEnergyTerminalizesWithoutRetroactiveEvent`
+- `testMarkedEnergyWithoutEventShellRollsBackAsCorruption`
+- `testUnmarkedEnergyWithEventShellRollsBackAsCorruption`
+- `testPhaseOneTerminalOutcomeAlwaysPersistsRewardNull`
+- `testStoredPresentationDoesNotChangeWhenCatalogueChanges`
+
+- [ ] **Step 5: Verify and commit.**
+
+```sh
+swift test --filter SQLiteWorkoutOutcomeFinalizerTests
+swift test --filter SQLiteRecoveryEnergyXPStoreTests
+swift test --filter ScoringPersistenceIntegrationTests
+swift test
+git add Sources/FitnessXPPersistence Tests/FitnessXPPersistenceTests
+git commit -m "Finalize Energy workout outcomes atomically"
+```
+
+## Task 5: Implement SQLite event, preference, registration, and outbox stores
 
 **Files:**
 
@@ -428,11 +717,19 @@ git commit -m "Commit workout outcomes with scored XP"
 
 - [ ] **Step 1: Write failing event/receipt tests.**
 
-Cover oldest-first unseen pagination with a hard maximum, exact ID lookup, unknown ID, relational rehydration in `Skill.allCases` order, idempotent/monotonic seen acknowledgement, database reopen, and corruption rejection.
+Cover oldest-terminalisation-first unseen pagination with a hard maximum, exact
+terminal ID lookup, pending-shell exclusion, unknown ID, relational
+rehydration in `Skill.allCases` order, exact stored presentation rehydration,
+idempotent/monotonic seen acknowledgement, database reopen, and corruption
+rejection.
 
 - [ ] **Step 2: Implement `SQLiteGameEventStore`.**
 
-Return immutable payloads. `markSeen` may only move `seen_at` from null to the first valid timestamp. It returns the stored event and never mutates score rows.
+Return immutable terminal payloads with the stored content version and copy.
+Pending shells are an internal persistence concern and must never appear in
+list/get results. `markSeen` may move `seen_at` only from null to the first
+valid timestamp. It returns the stored event and never mutates score, Energy,
+or presentation rows.
 
 - [ ] **Step 3: Write failing preference and registration tests.**
 
@@ -451,11 +748,20 @@ Never persist plaintext application keys. Token values are required for APNs but
 
 - [ ] **Step 5: Write failing lease/state-machine tests.**
 
-Cover due ordering, bounded batch size, atomic non-overlapping concurrent claims, lease expiry/reclaim after reopen, stale-worker CAS protection, accepted terminal state, transient retry scheduling, permanent dead letter, cancellation, notification expiry, and old-410/new-token revision safety.
+Cover due ordering, bounded batch size, atomic non-overlapping concurrent
+claims, joining the exact frozen presentation without duplicating prose in
+`push_delivery`, lease expiry/reclaim after reopen, stale-worker CAS protection,
+accepted terminal state, transient retry scheduling, permanent dead letter,
+cancellation, terminal-time notification expiry, and old-410/new-token
+revision safety.
 
 - [ ] **Step 6: Implement `SQLiteNotificationOutbox`.**
 
-Claim in one short SQLite transaction. Send outside it. Store attempts exactly once per lease and use an injected retry policy with equal-jitter backoff capped at 900 seconds. No outbox method may touch `ingest`, `xp_award`, `xp_event`, or workout history.
+Claim in one short SQLite transaction and join the immutable event presentation
+into `ClaimedPushDelivery`. Send outside it. Store attempts exactly once per
+lease and use an injected retry policy with equal-jitter backoff capped at 900
+seconds. No outbox method may touch ingest, XP, Energy, workout history, or
+presentation content.
 
 - [ ] **Step 7: Verify and commit.**
 
@@ -469,7 +775,7 @@ git add Sources/FitnessXPPersistence Tests/FitnessXPPersistenceTests
 git commit -m "Persist events device registrations and push delivery"
 ```
 
-## Task 5: Expose authenticated outcome, preference, and device routes
+## Task 6: Expose authenticated outcome, preference, and device routes
 
 **Files:**
 
@@ -495,7 +801,7 @@ DELETE /devices/:installationID/push          APP_WRITE_API_KEY
 
 - [ ] **Step 1: Write failing auth/configuration tests.**
 
-`APP_WRITE_API_KEY` is mandatory for Phase 1, independently validated from `READ_API_KEY`, never equal to the Hevy key/webhook secret, and redacted from errors. Implement the complete startup truth table and numeric defaults/ranges above. `PUSH_ENABLED=false` records outcomes without delivery rows or APNs configuration.
+`APP_WRITE_API_KEY` is mandatory for Phase 1, independently validated from `READ_API_KEY`, never equal to the Hevy key/webhook secret, and redacted from errors. Implement the complete startup truth table and numeric defaults/ranges above. `PUSH_ENABLED=false` still creates pending shells and terminal outcomes, but no delivery rows or APNs configuration.
 
 - [ ] **Step 2: Add constant-time app authentication.**
 
@@ -503,7 +809,13 @@ Reuse the established bearer/API-key header grammar where sensible but give read
 
 - [ ] **Step 3: Write failing route matrices.**
 
-For each route cover allowed method, the exact JSON/ID/query contract above, `401`, `404`, `409`, and `503`. Pin the request cap at 8 KiB. After the first server-timestamped acknowledgement, repeated seen requests return a value-equivalent outcome with the same stored `seenAt`; they cannot equal the pre-seen response. A stale preference or token revision returns conflict without mutation. Use `APIJSONCoding` explicitly and add golden HTTP bytes for one outcome and error.
+For each route cover allowed method, exact JSON/ID/query contract, `401`,
+`404`, `409`, and `503`. A pending shell is absent from lists and direct GET
+returns `404`. Pin the request cap at 8 KiB. After first server-timestamped
+acknowledgement, repeated seen requests return a value-equivalent outcome with
+the same stored `seenAt`. A stale preference/token revision returns conflict
+without mutation. Use `APIJSONCoding` explicitly and add golden HTTP bytes for
+one terminal outcome—including frozen presentation—and one error.
 
 - [ ] **Step 4: Implement handlers and DTO mapping.**
 
@@ -521,7 +833,7 @@ git add Sources/FitnessXPServer Tests/FitnessXPServerTests
 git commit -m "Expose authenticated workout outcome APIs"
 ```
 
-## Task 6: Add the APNs provider behind a narrow server-only adapter
+## Task 7: Add the APNs provider behind a narrow server-only adapter
 
 **Files:**
 
@@ -541,9 +853,11 @@ git commit -m "Expose authenticated workout outcome APIs"
 Use an injected transport/client seam so tests never contact Apple. Pin:
 
 - `POST /3/device/<token>` request mapping;
-- exact `apns-topic`, `alert` push type, normal alert priority, event+24h expiration;
+- exact `apns-topic`, `alert` push type, normal alert priority, terminal outcome
+  time + 24h expiration;
 - stored stable `apns-id` and <=64-byte collapse ID;
-- canonical `aps.alert`, sound/category, and only `schema_version`, `event_id`, `route` custom keys;
+- `aps.alert` title/body and category verbatim from the frozen presentation,
+  plus only `schema_version`, `event_id`, `route` custom keys;
 - local rejection before send at >4,096 encoded bytes;
 - sandbox/production environment selection through distinct clients/connections;
 - response classification for success, transient/network, rate limit, provider-token expiry, unregistered token, token/topic mismatch, and permanent payload/configuration errors;
@@ -555,7 +869,12 @@ Read `APNS_TEAM_ID`, `APNS_KEY_ID`, and base64 private-key material at boot. Dec
 
 - [ ] **Step 3: Implement `APNsPushProvider`.**
 
-Translate only between repository-owned `ClaimedPushDelivery`/`PushDeliveryResult` and APNSwift. Build a two-client `APNsProviderPool` keyed by the persisted environment; never send a sandbox token to the production host or vice versa. Provider-auth expiry permits one immediate credential refresh/retry; all later retry policy belongs to `PushDeliveryService`.
+Translate only between repository-owned
+`ClaimedPushDelivery`/`PushDeliveryResult` and APNSwift. Do not invoke the
+content catalogue or modify stored title/body/category. Build a two-client
+`APNsProviderPool` keyed by persisted environment; never cross sandbox and
+production. Provider-auth expiry permits one immediate credential
+refresh/retry; later policy belongs to `PushDeliveryService`.
 
 - [ ] **Step 4: Verify dependency isolation and commit.**
 
@@ -567,7 +886,7 @@ git add Package.swift Package.resolved Sources/APNsKit Tests/APNsKitTests Source
 git commit -m "Add a redacted APNs provider adapter"
 ```
 
-## Task 7: Run durable deliveries as a lifecycle-managed background service
+## Task 8: Run durable deliveries as a lifecycle-managed background service
 
 **Files:**
 
@@ -591,7 +910,7 @@ Prove success, transient backoff/jitter, rate limit, one auth refresh, permanent
 
 Required named proofs:
 
-- `testPendingDeliverySurvivesDatabaseReopen`
+- `testPendingDeliverySurvivesDatabaseReopenWithFrozenPresentation`
 - `testTransientFailureUsesPinnedBackoffAndSurvivesRestart`
 - `testStaleWorkerCannotMarkReclaimedDeliveryAccepted`
 - `testOld410CannotDisableNewTokenRevision`
@@ -603,7 +922,14 @@ The loop atomically claims a configured batch, sends with bounded concurrency ou
 
 - [ ] **Step 3: Wire service lifecycle in `Entrypoint`.**
 
-Construct one provider pool (separate sandbox and production clients sharing only validated signing material) and one outbox service beside `FailedWorkoutRetryService`. `PUSH_ENABLED=false` injects `deliveryCreationEnabled=false`, omits provider/worker construction, and leaves event persistence/read APIs available. Server startup must fail before binding when enabled configuration is incomplete.
+At composition, inject `EnglishWorkoutOutcomeContentV1` into the Energy outcome
+finalizer; no other production object constructs it. Construct one provider
+pool (separate sandbox and production clients sharing only validated signing
+material) and one outbox service beside `FailedWorkoutRetryService`.
+`PUSH_ENABLED=false` injects `deliveryCreationEnabled=false`, omits
+provider/worker construction, and leaves shell/final outcome persistence and
+read APIs available. Startup fails before binding when enabled configuration is
+incomplete.
 
 - [ ] **Step 4: Add Fly-safe defaults.**
 
@@ -619,7 +945,7 @@ git add Sources Tests fly.toml
 git commit -m "Deliver workout notifications from a durable outbox"
 ```
 
-## Task 8: Extend the shared app client and secure configuration
+## Task 9: Extend the shared app client and secure configuration
 
 **Files:**
 
@@ -635,7 +961,11 @@ git commit -m "Deliver workout notifications from a durable outbox"
 
 - [ ] **Step 1: Add `FitnessXPTests` through XcodeGen, add it to the `FitnessXP` scheme's testables, and write failing client tests.**
 
-Use an injected `URLSession`/transport. Cover GET unseen/exact outcome with the read key and PUT/POST/DELETE calls with the app-write key, 15-second timeout, HTTPS-origin enforcement, body bounds, all response mappings, ISO dates, malformed contracts, and no credentials in errors.
+Use an injected `URLSession`/transport. Cover GET unseen/exact terminal outcome
+with the read key, including the frozen content version/title/body/tokens, and
+PUT/POST/DELETE with the app-write key. Cover 15-second timeout, HTTPS-origin
+enforcement, body bounds, pending direct-event `404`, all response mappings,
+RFC 3339 dates, malformed contracts, and secret-free errors.
 
 - [ ] **Step 2: Add a stable installation identity and pending-token state.**
 
@@ -661,7 +991,7 @@ git add Apps AppsTests project.yml FitnessXP.xcodeproj
 git commit -m "Add secure workout outcome app clients"
 ```
 
-## Task 9: Register iPhone notifications and route foreground/tap events
+## Task 10: Register iPhone notifications and route foreground/tap events
 
 **Files:**
 
@@ -683,7 +1013,16 @@ git commit -m "Add secure workout outcome app clients"
 
 - [ ] **Step 1: Write failing pure coordinator/inbox tests.**
 
-Abstract `UNUserNotificationCenter`, app lifecycle, and API calls. Cover all permission states, user-initiated prompt only, launch/foreground registration retry, token rotation, foreground suppression plus exactly one in-app banner, repeated event-ID deduplication, unseen ordering, one/2–3/4+ automatic presentation rules, malformed route fallback, fetch failure, already-seen explicit tap, and denied-permission progression. Also prove that `aps.alert` title/body from a foreground or tapped notification is captured in a bounded in-memory `CachedNotificationEnvelope` keyed by event ID and is never mistaken for canonical workout detail.
+Abstract `UNUserNotificationCenter`, app lifecycle, and API calls. Cover all
+permission states, user-initiated prompt only, registration retry/token
+rotation, foreground suppression plus one banner, repeated event-ID
+deduplication, unseen ordering, one/2–3/4+ presentation rules, malformed route
+fallback, fetch failure, already-seen explicit tap, and denied-permission
+progression. Prove the banner/inbox/reveal render arbitrary valid stored
+presentation fixtures without selecting or rewriting copy. Also prove
+`aps.alert` title/body from a foreground or tapped notification is captured in
+a bounded in-memory `CachedNotificationEnvelope` and never treated as outcome
+authority.
 
 - [ ] **Step 2: Add capability and delegate plumbing.**
 
@@ -693,7 +1032,7 @@ Configure `aps-environment` through Xcode signing for the iPhone target. Registe
 
 Use repository style primitives and supplied pixel assets:
 
-- foreground stone banner with canonical title/body and one factual action;
+- foreground stone banner with the stored title/body/icon/action tokens;
 - durable outcome inbox/badge driven by server unseen count;
 - exact-event navigation from push/action;
 - short reveal of workout XP, per-skill XP, level transitions, then final facts;
@@ -726,7 +1065,7 @@ git add Apps AppsTests project.yml FitnessXP.xcodeproj
 git commit -m "Present workout outcomes on iPhone"
 ```
 
-## Task 10: Register the independent Watch app and add the compact reveal
+## Task 11: Register the independent Watch app and add the compact reveal
 
 **Files:**
 
@@ -750,7 +1089,11 @@ Register the watch target with APNs under `uk.co.ollie.fitnessxp.watch`. Upload 
 
 - [ ] **Step 3: Add system long-look and opened-app reveal.**
 
-The short look remains Apple-controlled. Use canonical copy/category in the notification and a native long-look/opened-app route. The reveal is glanceable: workout/whole XP, skill split, level transitions, final summary. It never miniaturises the full phone panel and never renders Phase 2 loot UI.
+The short look remains Apple-controlled. Use the stored copy/category in the
+notification and a data-driven native long-look/opened-app route. The Watch
+contains no content catalogue and no copy-selection branches. The reveal is
+glanceable: workout/whole XP, skill split, level transitions, final summary. It
+never miniaturises the full phone panel or renders Phase 2 loot UI.
 
 - [ ] **Step 4: Verify simulator and build gates.**
 
@@ -774,7 +1117,7 @@ git add Apps AppsTests project.yml FitnessXP.xcodeproj
 git commit -m "Present workout outcomes on Apple Watch"
 ```
 
-## Task 11: Deploy, prove the real workout path, and document operations
+## Task 12: Deploy, prove the real workout path, and document operations
 
 **Files:**
 
@@ -809,6 +1152,8 @@ Document, without values:
 
 ```sh
 swift test
+xcodegen generate
+git diff --exit-code -- FitnessXP.xcodeproj
 xcodebuild -project FitnessXP.xcodeproj -scheme FitnessXP \
   -destination 'platform=iOS Simulator,name=iPhone 17 Pro' test
 xcodebuild -project FitnessXP.xcodeproj -scheme FitnessXPWatch \
@@ -817,14 +1162,20 @@ xcodebuild -project FitnessXP.xcodeproj -scheme FitnessXP \
   -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
 xcodebuild -project FitnessXP.xcodeproj -scheme FitnessXPWatch \
   -destination 'generic/platform=watchOS Simulator' CODE_SIGNING_ALLOWED=NO build
+swift build -c release --product fitness-xp-server
 docker build -t fitness-xp-server:local .
+git diff --check
 ```
 
 Record counts and outputs in `HANDOVER.md`; do not paste secrets, device tokens, or signing-key material.
 
 - [ ] **Step 4 — OPERATOR TODO: Perform the Fly migration with push disabled.**
 
-Deploy the additive schema and outcome routes with `PUSH_ENABLED=false`. Verify existing totals/history are unchanged, the server is healthy, unauthorised routes are `401`, and a controlled new webhook fixture atomically creates one outcome without a delivery.
+Deploy the additive schema and outcome routes with `PUSH_ENABLED=false`.
+Verify existing totals/history/Energy/equipment are unchanged, the server is
+healthy, unauthorised routes are `401`, and a controlled new webhook atomically
+creates only a pending shell. Submit matching Energy evidence (or use a bounded
+test deadline) and verify one terminal outcome/receipt with zero delivery rows.
 
 - [ ] **Step 5 — OPERATOR TODO: Configure sandbox APNs and register real devices.**
 
@@ -835,12 +1186,18 @@ Set secrets using Fly's secret mechanism, enable push, install a normally signed
 With both apps closed:
 
 1. finish the workout in Hevy;
-2. observe one logical system alert at the device Apple chooses;
-3. verify copy uses server XP/level facts and no loot claim;
-4. tap it and confirm exact workout outcome/drill-down;
-5. confirm it becomes seen once on both clients;
-6. replay the Hevy webhook and prove no second XP, event, or delivery;
-7. temporarily disable provider networking, complete a controlled fixture, restore it, and prove queued delivery resumes without rescoring.
+2. prove no alert exists while Recovery Energy is pending;
+3. allow phone evidence or deadline fallback to terminalise it;
+4. observe one logical system alert at the device Apple chooses;
+5. verify copy uses terminal effective XP/levels, stored content version, and no
+   loot claim;
+6. tap it and confirm exact workout outcome/drill-down;
+7. confirm it becomes seen once on both clients;
+8. replay the Hevy webhook and Energy submission and prove no second XP, event,
+   presentation, receipt, or delivery;
+9. temporarily disable provider networking, complete and terminalise a
+   controlled fixture, restore it, and prove queued delivery resumes without
+   rescoring or regenerating copy.
 
 - [ ] **Step 7: Final handoff and commit.**
 
@@ -858,7 +1215,7 @@ The implementation worker records Steps 4–6 as pending `OPERATOR TODO` unless 
 
 ```sh
 git add README.md Apps/README.md HANDOVER.md docs/operations scripts/verify-notifications.sh fly.toml
-git commit -m "Document live workout notification operations"
+git commit -m "Document completed workout notification operations"
 ```
 
 ## Required final safety audit
@@ -867,12 +1224,15 @@ Before declaring the workstream complete, a reviewer who did not implement the r
 
 | Scenario | Pass condition |
 |---|---|
-| XP commit fails anywhere | no outcome, receipt, or delivery exists |
-| Outcome insertion fails | no XP/history/best change exists |
-| Server crashes after commit/before APNs | pending delivery survives and XP is not rescored |
+| Initial score fails at event shell | no award/base XP/history/best/Energy/equipment/event state exists |
+| Initial score succeeds | one pending shell; no public outcome/presentation/receipt/delivery exists |
+| Terminal write fails after Energy update | Energy and shell remain pending; no partial public rows exist |
+| Complete evidence and timeout race | one terminal Energy winner, outcome, presentation, and receipt |
+| Server crashes after terminal commit/before APNs | pending delivery survives; XP is not rescored and copy is not regenerated |
 | APNs accepts then server crashes | a transport retry may occur, but clients display one event ID |
 | APNs is unavailable | webhook/XP/log remain successful and outcome remains readable |
-| Same Hevy webhook repeats | one award, event, receipt, and per-installation delivery |
+| Same Hevy webhook/Energy submission repeats | one award, event identity, terminal outcome, presentation, receipt, and per-registration delivery |
+| Content catalogue is replaced | old outcomes/push retries retain stored copy; new outcomes use new version |
 | Both device tokens exist | distinct token/topic rows share one logical event/copy |
 | Token rotates during a lease | old failure cannot disable the new revision |
 | User denies permission | no repeat prompt; unseen outcomes and progression continue |
@@ -881,34 +1241,44 @@ Before declaring the workstream complete, a reviewer who did not implement the r
 | Payload exceeds 4,096 bytes | rejected locally before network; redacted dead letter |
 | Logs are inspected | no key, token, or private-key material appears |
 | Reduce Motion is on | final facts appear immediately with restrained/no animation |
-| Phase boundary is searched | no Hevy app polling, loot/drop/pet, HealthKit, or background-push production code exists |
+| Phase boundary is searched | no active-workout Live Activity, Hevy app polling, reward reveal, HealthKit ingestion, or background-push production code exists |
 
 ## RUNBOOK DELTA
 
-Disposition: required. Task 11 must add `docs/operations/push-notifications.md` and update both READMEs/HANDOVER before code-complete handoff. It must name secret variables only, include the exact redacted inspection and rollback procedures, and leave Apple portal, Fly secret mutation, deploy, and physical-device proof visibly marked `OPERATOR TODO` until separately authorised.
+Disposition: required. Task 12 must add `docs/operations/push-notifications.md` and update both READMEs/HANDOVER before code-complete handoff. It must name secret variables only, include the exact redacted inspection and rollback procedures, and leave Apple portal, Fly secret mutation, deploy, and physical-device proof visibly marked `OPERATOR TODO` until separately authorised.
 
 ## Definition of done
 
 ### Code-complete handoff
 
-- All eleven task commits exist and contain their production call site plus tests.
+- All twelve task commits exist and contain their production call site plus tests.
 - All canonical gates pass from a clean checkout.
-- Migration works both on an empty database and a copy of the deployed v2 database.
-- The bench fixture produces the exact `15 -> 19`, `+452 XP` outcome.
+- Migration works both on an empty database and a copy of the named
+  Energy/equipment baseline database.
+- The bench fixture produces effective whole alert XP `497`, `452`, `339`, and
+  `113` at the four stored Energy rationals, with exact level transitions for
+  each case.
+- Pending Energy exposes no outcome, receipt, copy, badge, banner, or delivery.
+- A replacement test catalogue changes future copy only; existing outcomes and
+  retries retain their frozen presentation.
 - The server records and retries push intent without coupling delivery to ingest success.
 - The app never polls Hevy and Phase 1 never fabricates loot.
 - The runbook permits another operator to rotate credentials, inspect redacted failures, disable push safely, and repeat the proof.
 
 ### Operationally complete
 
-- The baseline dependency and XcodeGen prerequisite are resolved.
-- The separately authorised operator completes Task 11 Steps 4–6.
+- `<ENERGY_EQUIPMENT_BASELINE_SHA>` is replaced by the owner-approved commit,
+  the next migration number is verified, and XcodeGen remains available.
+- The separately authorised operator completes Task 12 Steps 4–6.
 - A normally signed physical iPhone and paired Apple Watch complete the end-to-end proof.
 - Fly release/event/delivery evidence and rollback state are recorded without secrets.
 
 ## HANDOFF NOTES
 
-Phase 2 may add hidden `loot_drop` and idempotent open/reveal/ownership transactions, then populate `WorkoutOutcomePayload.reward` with a sealed reference. It must not change APNs identity, event receipt, or reroll on open.
+Phase 2 may map the baseline's already-decided hidden `equipment_drop` into an
+idempotent sealed open/reveal contract, then populate
+`WorkoutOutcomePayload.reward`. It must not change Energy finality, APNs
+identity, event receipt, frozen historical copy, or reroll on open.
 
 Phase 3 may add HealthKit observers, anchored queries, a local derived-award queue, and `POST /health-outcomes`. It must exclude strength workouts that Hevy can mirror into Apple Health, upload no raw samples/routes/body mass, and reuse the same server outcome/outbox and client reveal path.
 

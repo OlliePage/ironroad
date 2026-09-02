@@ -3,14 +3,27 @@ import SwiftUI
 struct PhoneRootScreen: View {
     @ObservedObject var viewModel: SkillGridViewModel
     @ObservedObject var settings: ConnectionSettings
+    @ObservedObject var energyStore: RecoveryEnergyStore
+    @StateObject private var equipmentModel: PhoneEquipmentViewModel
+    private let runsLiveRefreshes: Bool
     @Environment(\.scenePhase) private var scenePhase
 
     @State private var destination: PhoneDestination
     @State private var isShowingSettings = false
 
-    init(viewModel: SkillGridViewModel, settings: ConnectionSettings) {
+    init(
+        viewModel: SkillGridViewModel,
+        settings: ConnectionSettings,
+        energyStore: RecoveryEnergyStore,
+        runsLiveRefreshes: Bool = true
+    ) {
         self.viewModel = viewModel
         self.settings = settings
+        self.energyStore = energyStore
+        self.runsLiveRefreshes = runsLiveRefreshes
+        _equipmentModel = StateObject(
+            wrappedValue: PhoneEquipmentViewModel(settings: settings)
+        )
 
         #if DEBUG
             let initialDestination: PhoneDestination
@@ -71,17 +84,31 @@ struct PhoneRootScreen: View {
             }
         }
         .sheet(isPresented: $isShowingSettings, onDismiss: {
+            guard runsLiveRefreshes else { return }
             Task { await viewModel.refresh() }
         }) {
-            SettingsScreen(settings: settings)
+            SettingsScreen(settings: settings, energyStore: energyStore)
         }
         .task(id: settings.configurationVersion) {
-            await viewModel.refresh()
+            guard runsLiveRefreshes else { return }
+            async let skills: Void = viewModel.refresh()
+            async let energy: Void = energyStore.start()
+            async let equipment: Void = equipmentModel.refresh()
+            _ = await (skills, energy, equipment)
         }
         .onChange(of: scenePhase) { _, phase in
-            if phase == .active {
-                Task { await viewModel.refresh() }
+            if runsLiveRefreshes, phase == .active {
+                Task {
+                    async let skills: Void = viewModel.refresh()
+                    async let energy: Void = energyStore.refresh()
+                    async let equipment: Void = equipmentModel.refresh()
+                    _ = await (skills, energy, equipment)
+                }
             }
+        }
+        .onChange(of: energyStore.xpFinalizationRevision) { _, _ in
+            guard runsLiveRefreshes else { return }
+            Task { await viewModel.refresh() }
         }
         .preferredColorScheme(.dark)
     }
@@ -90,25 +117,42 @@ struct PhoneRootScreen: View {
     private var destinationContent: some View {
         switch destination {
         case .home:
-            PhoneHomeScreen(viewModel: viewModel, settings: settings)
+            NavigationStack {
+                PhoneHomeScreen(
+                    viewModel: viewModel,
+                    settings: settings,
+                    energyStore: energyStore
+                )
+                    .toolbar(.hidden, for: .navigationBar)
+            }
         case .skills:
             NavigationStack {
                 PhoneSkillGridScreen(
                     viewModel: viewModel,
+                    settings: settings,
+                    equipmentModel: equipmentModel,
+                    xpFinalizationRevision: energyStore.xpFinalizationRevision,
                     openWornEquipment: {
                         destination = .wornEquipment
                     }
                 )
                     .toolbar(.hidden, for: .navigationBar)
             }
+            // Ledger destinations contain immutable rows from one account.
+            // Changing the server or read key must discard that navigation
+            // stack rather than resolving an old workout ID in a new account.
+            .id(settings.configurationVersion)
         case .adventureLog:
-            PhoneAdventureLogScreen(settings: settings)
+            PhoneAdventureLogScreen(
+                settings: settings,
+                xpFinalizationRevision: energyStore.xpFinalizationRevision
+            )
         case .quests:
             PhoneLockedDestinationScreen(destination: .quests)
         case .inventory:
-            PhoneInventoryScreen()
+            PhoneInventoryScreen(viewModel: equipmentModel)
         case .wornEquipment:
-            PhoneEquipmentScreen(viewModel: viewModel)
+            PhoneEquipmentScreen(viewModel: equipmentModel)
         }
     }
 
@@ -258,6 +302,10 @@ private struct PhoneFrameNavigationBar: View {
                 .accessibilityLabel(item.title)
                 .accessibilityValue(destination == item ? "Selected" : "")
                 .accessibilityAddTraits(destination == item ? .isSelected : [])
+                .accessibilityHint(
+                    destination == item ? "Current section" : "Opens \(item.title)"
+                )
+                .accessibilityIdentifier("phone.navigation.\(item.accessibilityIDComponent)")
             }
 
             if let connectionState, let openSettings {
@@ -294,6 +342,8 @@ private struct PhoneFrameNavigationBar: View {
                 .accessibilityLabel(
                     "Settings. Connection \(connectionState.label.lowercased())"
                 )
+                .accessibilityHint("Opens connection and recovery settings")
+                .accessibilityIdentifier("phone.navigation.settings")
             }
         }
         .padding(.horizontal, 8)
@@ -308,6 +358,19 @@ private struct PhoneFrameNavigationBar: View {
         .overlay {
             Rectangle()
                 .stroke(FitnessXPStyle.phoneBevelDark, lineWidth: 2)
+        }
+    }
+}
+
+private extension PhoneDestination {
+    var accessibilityIDComponent: String {
+        switch self {
+        case .home: "home"
+        case .skills: "skills"
+        case .adventureLog: "adventure-log"
+        case .quests: "quests"
+        case .inventory: "inventory"
+        case .wornEquipment: "worn-equipment"
         }
     }
 }

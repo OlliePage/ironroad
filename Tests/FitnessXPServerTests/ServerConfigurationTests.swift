@@ -5,6 +5,7 @@ import Testing
 
 private let strongSecret = "Bearer 6f2a9c31d84b47e5af0c8b1e5d3746a29e7c05b8"
 private let strongReadKey = "read-key-8f2b41c07e9d4a6583ba1e7c9d05f3a2"
+private let strongWriteKey = "write-key-4f9c61a3e28d47b6a05e2c7d91f84b30"
 
 private func environment(
     key: String? = "hevy-key",
@@ -13,7 +14,8 @@ private func environment(
 ) -> [String: String] {
     var environment: [String: String] = [
         "BODY_MASS_KG": "80",
-        "READ_API_KEY": strongReadKey
+        "READ_API_KEY": strongReadKey,
+        "APP_WRITE_API_KEY": strongWriteKey
     ]
     environment.merge(extra) { _, new in new }
     if let key { environment["HEVY_API_KEY"] = key }
@@ -32,8 +34,10 @@ struct ServerConfigurationTests {
         #expect(configuration.webhookSecret == strongSecret)
         #expect(configuration.bodyMassKilograms == 80)
         #expect(configuration.readAPIKey == strongReadKey)
+        #expect(configuration.appWriteAPIKey == strongWriteKey)
         #expect(configuration.databasePath == "./fitnessxp.sqlite")
         #expect(configuration.failedIngestRetryIntervalSeconds == 300)
+        #expect(configuration.energyXPGracePeriodSeconds == 86_400)
         #expect(configuration.port == 8080)
         #expect(configuration.webhookPath == "/webhooks/hevy")
         // Loopback would make the server unreachable from outside a container.
@@ -126,6 +130,22 @@ struct ServerConfigurationTests {
         }
     }
 
+    @Test("The Energy XP grace period is configurable and bounded")
+    func energyXPGracePeriod() throws {
+        let configured = try ServerConfiguration.fromEnvironment(
+            environment(extra: ["ENERGY_XP_GRACE_PERIOD_SECONDS": "7200"])
+        )
+        #expect(configured.energyXPGracePeriodSeconds == 7_200)
+
+        for value in ["", "later", "0", "59", "604801", "-1"] {
+            #expect(throws: ServerConfiguration.ConfigurationError.self) {
+                try ServerConfiguration.fromEnvironment(
+                    environment(extra: ["ENERGY_XP_GRACE_PERIOD_SECONDS": value])
+                )
+            }
+        }
+    }
+
     @Test("A webhook path must be rooted")
     func webhookPathMustBeRooted() {
         #expect(throws: ServerConfiguration.ConfigurationError.self) {
@@ -183,6 +203,27 @@ struct ServerConfigurationTests {
         }
         #expect(throws: ServerConfiguration.ConfigurationError.self) {
             try ServerConfiguration.fromEnvironment(environment(extra: ["READ_API_KEY": strongSecret]))
+        }
+    }
+
+    @Test("The app write key is required, strong, and separate")
+    func appWriteKeyIsProtected() {
+        var missing = environment()
+        missing["APP_WRITE_API_KEY"] = nil
+        #expect(throws: ServerConfiguration.ConfigurationError.self) {
+            try ServerConfiguration.fromEnvironment(missing)
+        }
+        #expect(throws: ServerConfiguration.ConfigurationError.self) {
+            try ServerConfiguration.fromEnvironment(environment(extra: [
+                "APP_WRITE_API_KEY": "short"
+            ]))
+        }
+        for duplicate in [strongReadKey, strongSecret] {
+            #expect(throws: ServerConfiguration.ConfigurationError.self) {
+                try ServerConfiguration.fromEnvironment(environment(extra: [
+                    "APP_WRITE_API_KEY": duplicate
+                ]))
+            }
         }
     }
 

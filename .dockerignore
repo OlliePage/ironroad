@@ -3,7 +3,10 @@
 .swiftpm
 .env
 DerivedData
-Apps
+Apps/**
+!Apps/Shared
+!Apps/Shared/Orchestration
+!Apps/Shared/Orchestration/**
 design
 docs
 FitnessXP.xcodeproj

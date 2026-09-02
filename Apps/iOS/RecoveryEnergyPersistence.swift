@@ -1,0 +1,203 @@
+import FitnessXPCore
+import Foundation
+
+struct RecoveryEnergyLocalDocument: Codable, Sendable, Equatable {
+    static let currentSchemaVersion = 1
+    static let currentSleepSampleModelVersion = 2
+
+    var schemaVersion: Int
+    var storeInstanceID: String
+    var revision: Int64
+    var activationAt: Date
+    var workoutCursor: Int64
+    var lastPassiveIntervalIndex: Int?
+    var events: [RecoveryEnergyEvent]
+    var sleepRecoveryEnabled: Bool
+    var sleepPresentationState: SleepRecoveryConnectionState
+    var healthKitAnchor: Data?
+    var sleepSamplesByID: [String: SleepRecoverySample]
+    var lastSleepRefreshFailed: Bool
+    /// Missing means the legacy coarse-only sample model. This optional marker
+    /// lets old protected documents decode without changing the shared wire
+    /// schema or quarantining valid Energy history.
+    var sleepSampleModelVersion: Int?
+    /// A legacy staged descriptor has no exact Core/Deep/REM identity. Keep
+    /// retrying an unanchored read until HealthKit samples are actually
+    /// returned; an empty result may only mean that read access is hidden.
+    var sleepStageBackfillPending: Bool?
+    /// A privacy reset clears raw descriptors but deliberately retains derived
+    /// history. Missing keeps older documents decodable; `true` requires a
+    /// nonempty unanchored read before that history may be reconciled.
+    var sleepAuthoritativeReadPending: Bool?
+    /// Durable, privacy-bounded second-phase requests, including their exact
+    /// sorted-key HTTP bodies. The value decoder accepts the legacy typed-only
+    /// shape; optional keeps pre-Energy-XP documents source-compatible.
+    var xpAttestationOutboxByWorkoutID:
+        [String: RecoveryEnergyXPOutboxRequest]?
+
+    init(activationAt: Date) {
+        schemaVersion = Self.currentSchemaVersion
+        storeInstanceID = UUID().uuidString.lowercased()
+        revision = 0
+        self.activationAt = activationAt
+        workoutCursor = 0
+        lastPassiveIntervalIndex = nil
+        events = []
+        sleepRecoveryEnabled = false
+        sleepPresentationState = .notEnabled
+        healthKitAnchor = nil
+        sleepSamplesByID = [:]
+        lastSleepRefreshFailed = false
+        sleepSampleModelVersion = Self.currentSleepSampleModelVersion
+        sleepStageBackfillPending = false
+        sleepAuthoritativeReadPending = false
+        xpAttestationOutboxByWorkoutID = [:]
+    }
+
+    func validated() throws -> Self {
+        guard schemaVersion == Self.currentSchemaVersion,
+              !storeInstanceID.isEmpty,
+              revision >= 0,
+              activationAt.timeIntervalSince1970.isFinite,
+              workoutCursor >= 0,
+              (lastPassiveIntervalIndex ?? -1) >= -1,
+              (1...Self.currentSleepSampleModelVersion).contains(
+                  sleepSampleModelVersion ?? 1
+              )
+        else {
+            throw RecoveryEnergyPersistenceError.invalidDocument
+        }
+        _ = try RecoveryEnergyLedger.replay(events)
+        let outbox = xpAttestationOutboxByWorkoutID ?? [:]
+        guard outbox.count <= 1_000 else {
+            throw RecoveryEnergyPersistenceError.invalidDocument
+        }
+        for (workoutID, request) in outbox {
+            let attestation = request.attestation
+            guard workoutID == attestation.workoutID,
+                  attestation.storeInstanceID == storeInstanceID,
+                  RecoveryEnergyRules.supported(
+                    schemaVersion: attestation.energyRulesVersion
+                  ) != nil,
+                  RecoveryEnergyXPRules.supported(
+                    formulaVersion: attestation.formulaVersion,
+                    evidenceVersion: attestation.evidenceVersion
+                  ) != nil,
+                  attestation.ledgerRevision <= revision,
+                  attestation.workoutCursor <= workoutCursor,
+                  attestation.evidenceStatus == .complete
+            else {
+                throw RecoveryEnergyPersistenceError.invalidDocument
+            }
+            do {
+                try request.validated()
+                try attestation.validated()
+            } catch {
+                throw RecoveryEnergyPersistenceError.invalidDocument
+            }
+        }
+        return self
+    }
+}
+
+enum RecoveryEnergyPersistenceError: Error {
+    case invalidDocument
+    case inactiveScope
+    case missingApplicationSupportDirectory
+}
+
+actor RecoveryEnergyPersistence {
+    enum LoadResult: Sendable {
+        case missing
+        case loaded(RecoveryEnergyLocalDocument)
+        case quarantined
+    }
+
+    private let fileManager: FileManager
+    private let rootOverride: URL?
+
+    init(fileManager: FileManager = .default, rootOverride: URL? = nil) {
+        self.fileManager = fileManager
+        self.rootOverride = rootOverride
+    }
+
+    func load(scope: String) throws -> LoadResult {
+        let url = try fileURL(scope: scope)
+        guard fileManager.fileExists(atPath: url.path) else { return .missing }
+
+        // A protected file can be temporarily unreadable before first unlock.
+        // That is an I/O failure to retry, not evidence of corrupt contents.
+        let data = try Data(contentsOf: url)
+        do {
+            let document = try JSONDecoder().decode(
+                RecoveryEnergyLocalDocument.self,
+                from: data
+            )
+            return .loaded(try document.validated())
+        } catch {
+            let quarantine = url
+                .deletingPathExtension()
+                .appendingPathExtension(
+                    "invalid-\(Int(Date().timeIntervalSince1970))-\(UUID().uuidString.lowercased()).json"
+                )
+            // Only report quarantine after the invalid bytes are safely moved.
+            // A move failure propagates so a later save cannot overwrite them.
+            try fileManager.moveItem(at: url, to: quarantine)
+            return .quarantined
+        }
+    }
+
+    func save(_ document: RecoveryEnergyLocalDocument, scope: String) throws {
+        let document = try document.validated()
+        let url = try fileURL(scope: scope)
+        let directory = url.deletingLastPathComponent()
+        try fileManager.createDirectory(
+            at: directory,
+            withIntermediateDirectories: true,
+            attributes: [
+                .protectionKey:
+                    FileProtectionType.completeUntilFirstUserAuthentication
+            ]
+        )
+        var protectedDirectory = directory
+        var directoryValues = URLResourceValues()
+        directoryValues.isExcludedFromBackup = true
+        try protectedDirectory.setResourceValues(directoryValues)
+
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys]
+        let data = try encoder.encode(document)
+        try data.write(
+            to: url,
+            options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication]
+        )
+    }
+
+    private func fileURL(scope: String) throws -> URL {
+        let root: URL
+        if let rootOverride {
+            root = rootOverride
+        } else if let applicationSupport = fileManager.urls(
+            for: .applicationSupportDirectory,
+            in: .userDomainMask
+        ).first {
+            root = applicationSupport
+        } else {
+            throw RecoveryEnergyPersistenceError.missingApplicationSupportDirectory
+        }
+
+        return root
+            .appendingPathComponent("FitnessXP", isDirectory: true)
+            .appendingPathComponent("RecoveryEnergy", isDirectory: true)
+            .appendingPathComponent("energy-\(Self.scopeToken(scope)).json")
+    }
+
+    static func scopeToken(_ value: String) -> String {
+        var hash: UInt64 = 14_695_981_039_346_656_037
+        for byte in value.utf8 {
+            hash ^= UInt64(byte)
+            hash &*= 1_099_511_628_211
+        }
+        return String(hash, radix: 16)
+    }
+}

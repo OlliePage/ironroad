@@ -1,13 +1,36 @@
 import FitnessXPCore
+import Foundation
 import SwiftUI
 
-/// The ledger view behind one skill tile.
+/// The server-backed detail behind one skill tile.
 ///
-/// It deliberately presents only values the server has already committed.
-/// Workout history can be layered below this later without reconstructing or
-/// implying an XP source that is not in the payload.
+/// Totals remain visible immediately from the grid snapshot. The active-effect
+/// state and individual ledger rows arrive from a separate immutable read so
+/// this screen never reconstructs historical XP on-device.
 struct PhoneSkillDetailScreen: View {
-    let snapshot: SkillSnapshot
+    private let initialSnapshot: SkillSnapshot
+    @ObservedObject var skillGridViewModel: SkillGridViewModel
+    @ObservedObject var settings: ConnectionSettings
+    let xpFinalizationRevision: Int
+    @StateObject private var ledgerModel: PhoneSkillLedgerViewModel
+
+    init(
+        snapshot: SkillSnapshot,
+        skillGridViewModel: SkillGridViewModel,
+        settings: ConnectionSettings,
+        xpFinalizationRevision: Int = 0
+    ) {
+        initialSnapshot = snapshot
+        self.skillGridViewModel = skillGridViewModel
+        self.settings = settings
+        self.xpFinalizationRevision = xpFinalizationRevision
+        _ledgerModel = StateObject(
+            wrappedValue: PhoneSkillLedgerViewModel(
+                skill: snapshot.skill,
+                settings: settings
+            )
+        )
+    }
 
     var body: some View {
         ZStack {
@@ -17,6 +40,7 @@ struct PhoneSkillDetailScreen: View {
                 VStack(spacing: 12) {
                     hero
                     levelProgress
+                    activeEffects
                     xpLedger
                 }
                 .frame(maxWidth: 560)
@@ -24,12 +48,31 @@ struct PhoneSkillDetailScreen: View {
                 .padding(.vertical, 12)
             }
             .scrollIndicators(.hidden)
+            .refreshable {
+                await skillGridViewModel.refresh()
+                await ledgerModel.refresh()
+            }
         }
         .preferredColorScheme(.dark)
         .navigationTitle(snapshot.skill.displayName)
         .navigationBarTitleDisplayMode(.inline)
         .toolbarBackground(FitnessXPStyle.phoneRail, for: .navigationBar)
         .toolbarBackground(.visible, for: .navigationBar)
+        .task(id: settings.configurationVersion) {
+            await ledgerModel.refresh()
+        }
+        .onChange(of: xpFinalizationRevision) { _, _ in
+            Task { await ledgerModel.refresh() }
+        }
+        .accessibilityIdentifier(
+            "phone.skill.\(snapshot.skill.rawValue).detail"
+        )
+    }
+
+    private var snapshot: SkillSnapshot {
+        skillGridViewModel.snapshots.first {
+            $0.skill == initialSnapshot.skill
+        } ?? initialSnapshot
     }
 
     private var hero: some View {
@@ -83,6 +126,13 @@ struct PhoneSkillDetailScreen: View {
             cornerRadius: 5,
             seed: snapshot.skill.designSeed &+ 2_000,
             shadow: true
+        )
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(
+            "\(snapshot.skill.displayName), level \(snapshot.level) of \(LevelCurve.maximumLevel)"
+        )
+        .accessibilityIdentifier(
+            "phone.skill.\(snapshot.skill.rawValue).hero"
         )
     }
 
@@ -156,49 +206,111 @@ struct PhoneSkillDetailScreen: View {
             cornerRadius: 4,
             seed: snapshot.skill.designSeed &+ 2_200
         )
+        .accessibilityIdentifier(
+            "phone.skill.\(snapshot.skill.rawValue).progress"
+        )
+    }
+
+    private var activeEffects: some View {
+        PhoneSkillActiveEffectsPanel(
+            skill: snapshot.skill,
+            effects: ledgerModel.payload?.activeEffects ?? [],
+            isLoading: ledgerModel.isLoading && ledgerModel.payload == nil,
+            errorMessage: ledgerModel.payload == nil
+                ? ledgerModel.errorMessage
+                : nil,
+            retry: {
+                Task { await ledgerModel.refresh() }
+            }
+        )
+        .accessibilityIdentifier(
+            "phone.skill.\(snapshot.skill.rawValue).active-effects"
+        )
     }
 
     private var xpLedger: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Text("XP LEDGER")
-                .font(FitnessXPStyle.gameFont(size: 18))
-                .foregroundStyle(FitnessXPStyle.cream)
+        NavigationLink {
+            PhoneSkillXPLedgerScreen(
+                snapshot: snapshot,
+                settings: settings,
+                viewModel: ledgerModel
+            )
+        } label: {
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Text("XP LEDGER")
+                        .font(FitnessXPStyle.gameFont(size: 18))
+                        .foregroundStyle(FitnessXPStyle.cream)
+
+                    Spacer(minLength: 8)
+
+                    Text(ledgerActionLabel)
+                        .font(.system(size: 9, weight: .heavy))
+                        .tracking(0.55)
+                        .foregroundStyle(FitnessXPStyle.header)
+
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 10, weight: .black))
+                        .foregroundStyle(FitnessXPStyle.figure)
+                        .accessibilityHidden(true)
+                }
                 .padding(.bottom, 10)
 
-            PhoneSkillLedgerRow(
-                title: "Earned XP",
-                explanation: "Scored from completed training",
-                value: snapshot.earnedXP,
-                colour: FitnessXPStyle.progress
+                PhoneSkillLedgerRow(
+                    title: "Earned XP",
+                    explanation: "Scored from completed training",
+                    value: snapshot.earnedXP,
+                    colour: FitnessXPStyle.progress
+                )
+
+                Divider().overlay(FitnessXPStyle.phoneBronze.opacity(0.55))
+
+                PhoneSkillLedgerRow(
+                    title: "Granted XP",
+                    explanation: "Lamps, bonuses and explicit awards",
+                    value: snapshot.grantedXP,
+                    colour: FitnessXPStyle.levelUp
+                )
+
+                Divider().overlay(FitnessXPStyle.phoneBronze.opacity(0.55))
+
+                PhoneSkillLedgerRow(
+                    title: "Total XP",
+                    explanation: "The complete append-only balance",
+                    value: snapshot.totalXP,
+                    colour: FitnessXPStyle.figure,
+                    emphasised: true
+                )
+            }
+            .padding(14)
+            .stoneSurface(
+                FitnessXPStyle.phoneRail,
+                border: FitnessXPStyle.phoneBronze,
+                cornerRadius: 4,
+                seed: snapshot.skill.designSeed &+ 2_300
             )
-
-            Divider().overlay(FitnessXPStyle.phoneBronze.opacity(0.55))
-
-            PhoneSkillLedgerRow(
-                title: "Granted XP",
-                explanation: "Lamps, bonuses and explicit awards",
-                value: snapshot.grantedXP,
-                colour: FitnessXPStyle.levelUp
-            )
-
-            Divider().overlay(FitnessXPStyle.phoneBronze.opacity(0.55))
-
-            PhoneSkillLedgerRow(
-                title: "Total XP",
-                explanation: "The complete append-only balance",
-                value: snapshot.totalXP,
-                colour: FitnessXPStyle.figure,
-                emphasised: true
-            )
+            .contentShape(Rectangle())
         }
-        .padding(14)
-        .stoneSurface(
-            FitnessXPStyle.phoneRail,
-            border: FitnessXPStyle.phoneBronze,
-            cornerRadius: 4,
-            seed: snapshot.skill.designSeed &+ 2_300
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(snapshot.skill.displayName) XP ledger")
+        .accessibilityValue(
+            "\(PhoneSkillXPFormat.text(snapshot.earnedXP)) earned XP, "
+                + "\(PhoneSkillXPFormat.text(snapshot.grantedXP)) granted XP, "
+                + "\(PhoneSkillXPFormat.text(snapshot.totalXP)) total XP"
         )
-        .accessibilityElement(children: .contain)
+        .accessibilityHint("Opens individual XP history for \(snapshot.skill.displayName)")
+        .accessibilityIdentifier(
+            "phone.skill.\(snapshot.skill.rawValue).xp-ledger"
+        )
+    }
+
+    private var ledgerActionLabel: String {
+        guard let payload = ledgerModel.payload else {
+            return ledgerModel.isLoading ? "LOADING" : "VIEW HISTORY"
+        }
+        let count = payload.entries.count
+        return "\(count) \(count == 1 ? "ENTRY" : "ENTRIES")"
     }
 
     private var clampedProgress: Double {
@@ -221,6 +333,1216 @@ struct PhoneSkillDetailScreen: View {
         LevelCurve.xp(
             forLevel: min(snapshot.level + 1, LevelCurve.maximumLevel)
         )
+    }
+}
+
+@MainActor
+private final class PhoneSkillLedgerViewModel: ObservableObject {
+    @Published private(set) var payload: SkillLedgerPayload?
+    @Published private(set) var payloadConfigurationVersion: Int?
+    @Published private(set) var isLoading = false
+    @Published private(set) var errorMessage: String?
+
+    private let skill: Skill
+    private let settings: ConnectionSettings
+    private var refreshGeneration = 0
+    private var activeConfigurationVersion: Int?
+
+    init(skill: Skill, settings: ConnectionSettings) {
+        self.skill = skill
+        self.settings = settings
+    }
+
+    func refresh() async {
+        refreshGeneration &+= 1
+        let generation = refreshGeneration
+        let configurationVersion = settings.configurationVersion
+
+        if activeConfigurationVersion != configurationVersion {
+            payload = nil
+            payloadConfigurationVersion = nil
+            errorMessage = nil
+            activeConfigurationVersion = configurationVersion
+        }
+
+        guard let configuration = settings.configuration else {
+            errorMessage = SkillsAPIError.notConfigured.errorDescription
+            isLoading = false
+            return
+        }
+
+        isLoading = true
+        do {
+            let response = try await SkillsAPIClient(
+                baseURL: configuration.url,
+                readKey: configuration.key
+            ).ledger(for: skill)
+            guard generation == refreshGeneration,
+                  configurationVersion == settings.configurationVersion
+            else { return }
+            guard response.skill == skill.rawValue else {
+                throw SkillsAPIError.malformedResponse
+            }
+            payload = response
+            payloadConfigurationVersion = configurationVersion
+            errorMessage = nil
+        } catch {
+            guard generation == refreshGeneration else { return }
+            errorMessage = (error as? SkillsAPIError)?.errorDescription
+                ?? error.localizedDescription
+        }
+
+        if generation == refreshGeneration {
+            isLoading = false
+        }
+    }
+
+    func refreshIfNeeded() async {
+        let version = settings.configurationVersion
+        if activeConfigurationVersion == version,
+           isLoading || payload != nil
+        {
+            return
+        }
+        await refresh()
+    }
+}
+
+private struct PhoneSkillActiveEffectsPanel: View {
+    let skill: Skill
+    let effects: [SkillActiveEffectPayload]
+    let isLoading: Bool
+    let errorMessage: String?
+    let retry: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Text("ACTIVE BOOSTS & BUFFS")
+                    .font(FitnessXPStyle.gameFont(size: 18))
+                    .foregroundStyle(FitnessXPStyle.cream)
+
+                Spacer(minLength: 8)
+
+                Text(statusLabel)
+                    .font(.system(size: 9, weight: .heavy))
+                    .tracking(0.55)
+                    .foregroundStyle(statusColour)
+            }
+
+            if isLoading {
+                HStack(spacing: 9) {
+                    ProgressView()
+                        .controlSize(.small)
+                        .tint(FitnessXPStyle.figure)
+                    Text("CHECKING ACTIVE EFFECTS...")
+                        .font(.system(size: 10, weight: .heavy))
+                        .tracking(0.45)
+                        .foregroundStyle(FitnessXPStyle.muted)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.vertical, 7)
+            } else if let errorMessage {
+                VStack(alignment: .leading, spacing: 7) {
+                    Text("BOOST STATUS UNAVAILABLE")
+                        .font(.system(size: 10, weight: .heavy))
+                        .tracking(0.5)
+                        .foregroundStyle(FitnessXPStyle.lagging)
+                    Text(errorMessage)
+                        .font(.system(size: 11, weight: .medium))
+                        .foregroundStyle(FitnessXPStyle.muted)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Button(action: retry) {
+                        Text("TRY AGAIN")
+                            .font(FitnessXPStyle.gameFont(size: 14))
+                            .foregroundStyle(FitnessXPStyle.figure)
+                            .padding(.horizontal, 12)
+                            .frame(minHeight: 44)
+                            .stoneSurface(
+                                FitnessXPStyle.phoneSelectedTile,
+                                border: FitnessXPStyle.phoneBronze,
+                                cornerRadius: 3,
+                                seed: skill.designSeed &+ 2_520
+                            )
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Try loading active effects again")
+                }
+            } else if effects.isEmpty {
+                HStack(spacing: 10) {
+                    Text("1×")
+                        .font(FitnessXPStyle.gameFont(size: 20))
+                        .foregroundStyle(FitnessXPStyle.figure)
+                        .frame(width: 42, height: 34)
+                        .skillTileSurface(
+                            colour: FitnessXPStyle.skillStone,
+                            seed: skill.designSeed &+ 2_510,
+                            cornerCut: 5
+                        )
+
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("NO ACTIVE EFFECTS")
+                            .font(FitnessXPStyle.gameFont(size: 16))
+                            .foregroundStyle(FitnessXPStyle.cream)
+                        Text("Base XP rates apply. Server-approved boosts will appear here when active.")
+                            .font(.system(size: 10, weight: .medium))
+                            .foregroundStyle(FitnessXPStyle.muted)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+            } else {
+                ForEach(Array(effects.enumerated()), id: \.element.id) { index, effect in
+                    if index > 0 {
+                        Divider().overlay(FitnessXPStyle.phoneBronze.opacity(0.48))
+                    }
+                    PhoneSkillActiveEffectRow(effect: effect)
+                }
+            }
+        }
+        .padding(14)
+        .stoneSurface(
+            FitnessXPStyle.phoneWell,
+            border: effects.isEmpty
+                ? FitnessXPStyle.phoneBronze.opacity(0.76)
+                : FitnessXPStyle.progress.opacity(0.8),
+            cornerRadius: 4,
+            seed: skill.designSeed &+ 2_500
+        )
+        .accessibilityElement(children: .contain)
+    }
+
+    private var statusLabel: String {
+        if isLoading { return "CHECKING" }
+        if errorMessage != nil { return "UNKNOWN" }
+        return effects.isEmpty ? "BASE XP" : "\(effects.count) ACTIVE"
+    }
+
+    private var statusColour: Color {
+        if errorMessage != nil { return FitnessXPStyle.lagging }
+        return effects.isEmpty ? FitnessXPStyle.header : FitnessXPStyle.progress
+    }
+}
+
+private struct PhoneSkillActiveEffectRow: View {
+    let effect: SkillActiveEffectPayload
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 10) {
+            Text(sourceInitials)
+                .font(FitnessXPStyle.gameFont(size: 14))
+                .foregroundStyle(FitnessXPStyle.figure)
+                .frame(width: 42, height: 38)
+                .skillTileSurface(
+                    colour: FitnessXPStyle.skillStone,
+                    seed: PhoneSkillXPFormat.seed(for: effect.id),
+                    cornerCut: 4
+                )
+                .accessibilityHidden(true)
+
+            VStack(alignment: .leading, spacing: 2) {
+                Text(effect.title.uppercased())
+                    .font(FitnessXPStyle.gameFont(size: 16))
+                    .foregroundStyle(FitnessXPStyle.cream)
+                Text(effect.detail)
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundStyle(FitnessXPStyle.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+                Text(effectMetadata)
+                    .font(.system(size: 8, weight: .heavy))
+                    .tracking(0.45)
+                    .foregroundStyle(FitnessXPStyle.progress)
+            }
+
+            Spacer(minLength: 0)
+        }
+        .padding(.vertical, 3)
+        .accessibilityElement(children: .combine)
+    }
+
+    private var sourceInitials: String {
+        let words = effect.sourceKind
+            .split(whereSeparator: { $0 == "_" || $0 == "-" || $0 == " " })
+        let initials = words.prefix(2).compactMap(\.first)
+        let value = String(initials).uppercased()
+        return value.isEmpty ? "FX" : value
+    }
+
+    private var effectMetadata: String {
+        var values = [effect.sourceKind.replacingOccurrences(of: "_", with: " ")]
+        if let expiresAt = effect.expiresAt {
+            values.append("ENDS \(PhoneSkillXPFormat.shortDate(expiresAt))")
+        }
+        return values.joined(separator: "  ·  ").uppercased()
+    }
+}
+
+private struct PhoneSkillXPLedgerScreen: View {
+    let snapshot: SkillSnapshot
+    @ObservedObject var settings: ConnectionSettings
+    @ObservedObject var viewModel: PhoneSkillLedgerViewModel
+
+    var body: some View {
+        ZStack {
+            FitnessXPStyle.background.ignoresSafeArea()
+
+            ScrollView {
+                LazyVStack(spacing: 10) {
+                    ledgerHero
+                    ledgerContent
+                }
+                .frame(maxWidth: 560)
+                .padding(.horizontal, 14)
+                .padding(.vertical, 12)
+            }
+            .scrollIndicators(.hidden)
+            .refreshable { await viewModel.refresh() }
+        }
+        .preferredColorScheme(.dark)
+        .navigationTitle("\(snapshot.skill.displayName) XP")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbarBackground(FitnessXPStyle.phoneRail, for: .navigationBar)
+        .toolbarBackground(.visible, for: .navigationBar)
+        .task(id: settings.configurationVersion) {
+            await viewModel.refreshIfNeeded()
+        }
+    }
+
+    private var ledgerHero: some View {
+        HStack(spacing: 12) {
+            SkillIcon(skill: snapshot.skill)
+                .frame(width: 62, height: 62)
+
+            VStack(alignment: .leading, spacing: 2) {
+                Text("\(snapshot.skill.displayName.uppercased()) XP LEDGER")
+                    .font(FitnessXPStyle.gameFont(size: 22))
+                    .foregroundStyle(FitnessXPStyle.figure)
+                    .shadow(color: .black, radius: 0, x: 1, y: 1)
+                Text("APPEND-ONLY XP HISTORY")
+                    .font(.system(size: 9, weight: .heavy))
+                    .tracking(0.65)
+                    .foregroundStyle(FitnessXPStyle.header)
+            }
+
+            Spacer(minLength: 6)
+
+            VStack(alignment: .trailing, spacing: -2) {
+                Text(PhoneSkillXPFormat.text(snapshot.totalXP))
+                    .font(FitnessXPStyle.gameFont(size: 23))
+                    .foregroundStyle(FitnessXPStyle.cream)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.65)
+                Text("TOTAL XP")
+                    .font(.system(size: 8, weight: .heavy))
+                    .tracking(0.55)
+                    .foregroundStyle(FitnessXPStyle.header)
+            }
+        }
+        .padding(13)
+        .stoneSurface(
+            FitnessXPStyle.phoneRail,
+            border: FitnessXPStyle.phoneBronze,
+            cornerRadius: 5,
+            seed: snapshot.skill.designSeed &+ 2_600,
+            shadow: true
+        )
+        .accessibilityElement(children: .combine)
+    }
+
+    @ViewBuilder
+    private var ledgerContent: some View {
+        if viewModel.isLoading, viewModel.payload == nil {
+            PhoneSkillLedgerMessagePanel(
+                title: "READING THE LEDGER...",
+                message: "Loading each saved \(snapshot.skill.displayName) XP contribution.",
+                isLoading: true,
+                seed: snapshot.skill.designSeed &+ 2_610
+            )
+        } else if let payload = viewModel.payload {
+            if let errorMessage = viewModel.errorMessage {
+                PhoneSkillLedgerMessagePanel(
+                    title: "SHOWING LAST LOADED LEDGER",
+                    message: errorMessage,
+                    colour: FitnessXPStyle.lagging,
+                    seed: snapshot.skill.designSeed &+ 2_611,
+                    retry: { Task { await viewModel.refresh() } }
+                )
+            }
+
+            if payload.entries.isEmpty {
+                PhoneSkillLedgerMessagePanel(
+                    title: snapshot.totalXP > 0 ? "NO ITEMISED HISTORY" : "NO XP ENTRIES YET",
+                    message: snapshot.totalXP > 0
+                        ? "The balance is real, but no individual exercise rows are available for this skill."
+                        : "Complete a scored workout that trains \(snapshot.skill.displayName) and its exercise XP will appear here.",
+                    seed: snapshot.skill.designSeed &+ 2_612
+                )
+            } else {
+                HStack(alignment: .firstTextBaseline) {
+                    Text("RECENT XP ENTRIES")
+                        .font(FitnessXPStyle.gameFont(size: 18))
+                        .foregroundStyle(FitnessXPStyle.figure)
+                    Spacer()
+                    Text("NEWEST FIRST")
+                        .font(.system(size: 9, weight: .heavy))
+                        .tracking(0.55)
+                        .foregroundStyle(FitnessXPStyle.header)
+                }
+                .padding(.horizontal, 3)
+                .padding(.top, 4)
+
+                ForEach(payload.entries) { entry in
+                    if canOpenSetLedger(entry),
+                       let sourceConfigurationVersion = viewModel.payloadConfigurationVersion
+                    {
+                        NavigationLink {
+                            PhoneSkillSetLedgerScreen(
+                                entry: entry,
+                                skill: snapshot.skill,
+                                settings: settings,
+                                sourceConfigurationVersion: sourceConfigurationVersion
+                            )
+                        } label: {
+                            PhoneSkillLedgerEntryRow(
+                                entry: entry,
+                                skill: snapshot.skill,
+                                showsSetDisclosure: true
+                            )
+                        }
+                        .buttonStyle(.plain)
+                    } else {
+                        PhoneSkillLedgerEntryRow(
+                            entry: entry,
+                            skill: snapshot.skill
+                        )
+                    }
+                }
+
+                if payload.hasMore {
+                    PhoneSkillLedgerMessagePanel(
+                        title: "OLDER ENTRIES REMAIN",
+                        message: "This view shows the latest saved awards. Older XP remains safely included in your total balance.",
+                        colour: FitnessXPStyle.header,
+                        seed: snapshot.skill.designSeed &+ 2_613
+                    )
+                }
+            }
+        } else if let errorMessage = viewModel.errorMessage {
+            PhoneSkillLedgerMessagePanel(
+                title: "LEDGER UNAVAILABLE",
+                message: errorMessage,
+                colour: FitnessXPStyle.lagging,
+                seed: snapshot.skill.designSeed &+ 2_614,
+                retry: { Task { await viewModel.refresh() } }
+            )
+        }
+    }
+
+    private func canOpenSetLedger(_ entry: SkillLedgerEntryPayload) -> Bool {
+        SkillSetLedgerResolver.isEligible(entry)
+    }
+}
+
+private struct PhoneSkillLedgerEntryRow: View {
+    let entry: SkillLedgerEntryPayload
+    let skill: Skill
+    var showsSetDisclosure = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(alignment: .top, spacing: 10) {
+                Text(entryMarker)
+                    .font(FitnessXPStyle.gameFont(size: 15))
+                    .foregroundStyle(FitnessXPStyle.figure)
+                    .frame(width: 42, height: 42)
+                    .skillTileSurface(
+                        colour: FitnessXPStyle.skillStone,
+                        seed: PhoneSkillXPFormat.seed(for: entry.id) &+ 1,
+                        cornerCut: 5
+                    )
+                    .accessibilityHidden(true)
+
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(entryTitle.uppercased())
+                        .font(FitnessXPStyle.gameFont(size: 18))
+                        .foregroundStyle(FitnessXPStyle.cream)
+                        .multilineTextAlignment(.leading)
+
+                    Text(entry.workoutTitle.uppercased())
+                        .font(.system(size: 9, weight: .heavy))
+                        .tracking(0.35)
+                        .foregroundStyle(FitnessXPStyle.header)
+                        .multilineTextAlignment(.leading)
+
+                    Text(PhoneSkillXPFormat.ledgerDate(entry.occurredAt))
+                        .font(.system(size: 10, weight: .semibold))
+                        .foregroundStyle(FitnessXPStyle.muted)
+                }
+
+                Spacer(minLength: 6)
+
+                VStack(alignment: .trailing, spacing: -2) {
+                    Text("+\(PhoneSkillXPFormat.text(entry.xp))")
+                        .font(FitnessXPStyle.gameFont(size: 23))
+                        .foregroundStyle(entryColour)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.65)
+                    Text("\(skill.displayName.uppercased()) XP")
+                        .font(.system(size: 8, weight: .heavy))
+                        .tracking(0.45)
+                        .foregroundStyle(FitnessXPStyle.header)
+                }
+            }
+
+            HStack(spacing: 6) {
+                Text(kindLabel)
+                    .font(.system(size: 8, weight: .heavy))
+                    .tracking(0.55)
+                    .foregroundStyle(entryColour)
+
+                Rectangle()
+                    .fill(FitnessXPStyle.phoneBronze.opacity(0.6))
+                    .frame(width: 1, height: 10)
+
+                Text(entryDetail)
+                    .font(.system(size: 9, weight: .bold))
+                    .foregroundStyle(FitnessXPStyle.muted)
+
+                Spacer(minLength: 0)
+
+                if let statusLabel {
+                    Text(statusLabel)
+                        .font(.system(size: 8, weight: .heavy))
+                        .tracking(0.45)
+                        .foregroundStyle(
+                            showsSetDisclosure
+                                ? FitnessXPStyle.figure
+                                : awardKind == "granted"
+                                    ? FitnessXPStyle.levelUp
+                                    : FitnessXPStyle.lagging
+                        )
+
+                    if showsSetDisclosure {
+                        Image(systemName: "chevron.right")
+                            .font(.system(size: 9, weight: .black))
+                            .foregroundStyle(FitnessXPStyle.figure)
+                            .accessibilityHidden(true)
+                    }
+                }
+            }
+        }
+        .padding(12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .stoneSurface(
+            FitnessXPStyle.phoneRail,
+            border: FitnessXPStyle.phoneBronze.opacity(0.82),
+            cornerRadius: 4,
+            seed: PhoneSkillXPFormat.seed(for: entry.id)
+        )
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(accessibilityLabel)
+        .accessibilityHint(
+            showsSetDisclosure
+                ? "Opens every recorded set and its exact \(skill.displayName) XP"
+                : ""
+        )
+    }
+
+    private var entryTitle: String {
+        if let exerciseTitle = entry.exerciseTitle { return exerciseTitle }
+        return awardKind == "granted" ? "Granted XP" : "Workout XP"
+    }
+
+    private var entryDetail: String {
+        if awardKind == "granted" {
+            return "Explicit award, not tied to an exercise"
+        }
+        guard entry.detailsAvailable else {
+            return awardKind == "earned"
+                ? "Exercise detail wasn’t recorded"
+                : "No exercise detail"
+        }
+        let noun = entry.setCount == 1 ? "SET" : "SETS"
+        return "\(entry.setCount) CONTRIBUTING \(noun)"
+    }
+
+    private var accessibilityLabel: String {
+        "\(kindLabel), \(entryTitle), \(PhoneSkillXPFormat.text(entry.xp)) "
+            + "\(skill.displayName) XP, \(entry.workoutTitle), "
+            + "\(PhoneSkillXPFormat.ledgerDate(entry.occurredAt)), \(entryDetail)"
+    }
+
+    private var awardKind: String {
+        entry.kind.lowercased()
+    }
+
+    private var kindLabel: String {
+        switch awardKind {
+        case "earned": "EARNED"
+        case "granted": "GRANTED"
+        default:
+            entry.kind
+                .replacingOccurrences(of: "_", with: " ")
+                .uppercased()
+        }
+    }
+
+    private var entryColour: Color {
+        switch awardKind {
+        case "earned": FitnessXPStyle.progress
+        case "granted": FitnessXPStyle.levelUp
+        default: FitnessXPStyle.cream
+        }
+    }
+
+    private var entryMarker: String {
+        if let index = entry.exerciseIndex { return "#\(index + 1)" }
+        return awardKind == "granted" ? "XP" : "?"
+    }
+
+    private var statusLabel: String? {
+        if showsSetDisclosure { return "VIEW SETS" }
+        if awardKind == "granted" { return "EXPLICIT AWARD" }
+        if !entry.detailsAvailable { return "SUMMARY ONLY" }
+        return nil
+    }
+}
+
+/// The final drill-down from one skill-ledger exercise to the immutable set
+/// evidence saved when that workout was scored.
+private struct PhoneSkillSetLedgerScreen: View {
+    let entry: SkillLedgerEntryPayload
+    let skill: Skill
+    @ObservedObject var settings: ConnectionSettings
+    let sourceConfigurationVersion: Int
+    let preloadedWorkout: WorkoutDetailPayload?
+    @Environment(\.dismiss) private var dismiss
+    @StateObject private var viewModel: PhoneSkillSetLedgerViewModel
+
+    init(
+        entry: SkillLedgerEntryPayload,
+        skill: Skill,
+        settings: ConnectionSettings,
+        sourceConfigurationVersion: Int,
+        preloadedWorkout: WorkoutDetailPayload? = nil
+    ) {
+        self.entry = entry
+        self.skill = skill
+        self.settings = settings
+        self.sourceConfigurationVersion = sourceConfigurationVersion
+        self.preloadedWorkout = preloadedWorkout
+        _viewModel = StateObject(
+            wrappedValue: PhoneSkillSetLedgerViewModel(
+                entry: entry,
+                skill: skill,
+                settings: settings,
+                sourceConfigurationVersion: sourceConfigurationVersion,
+                preloadedWorkout: preloadedWorkout
+            )
+        )
+    }
+
+    var body: some View {
+        ZStack {
+            FitnessXPStyle.background.ignoresSafeArea()
+
+            ScrollView {
+                LazyVStack(spacing: 10) {
+                    content
+                }
+                .frame(maxWidth: 560)
+                .padding(.horizontal, 14)
+                .padding(.vertical, 12)
+            }
+            .scrollIndicators(.hidden)
+            .refreshable { await viewModel.refresh() }
+        }
+        .preferredColorScheme(.dark)
+        .navigationTitle("Set XP")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbarBackground(FitnessXPStyle.phoneRail, for: .navigationBar)
+        .toolbarBackground(.visible, for: .navigationBar)
+        .task(id: settings.configurationVersion) {
+            guard settings.configurationVersion == sourceConfigurationVersion else {
+                viewModel.invalidateForConfigurationChange()
+                dismiss()
+                return
+            }
+            await viewModel.refreshIfNeeded()
+        }
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        if viewModel.isLoading, viewModel.exercise == nil {
+            PhoneSkillLedgerMessagePanel(
+                title: "READING THE SETS...",
+                message: "Loading the saved set-by-set XP evidence.",
+                isLoading: true,
+                seed: PhoneSkillXPFormat.seed(for: entry.id) &+ 100
+            )
+        } else if let exercise = viewModel.exercise {
+            exerciseHero(exercise)
+
+            if let errorMessage = viewModel.errorMessage {
+                PhoneSkillLedgerMessagePanel(
+                    title: "SHOWING LAST LOADED SETS",
+                    message: errorMessage,
+                    colour: FitnessXPStyle.lagging,
+                    seed: PhoneSkillXPFormat.seed(for: entry.id) &+ 101,
+                    retry: { Task { await viewModel.refresh() } }
+                )
+            }
+
+            sourceExplanation
+            setSectionHeader(exercise)
+
+            if exercise.sets.isEmpty {
+                PhoneSkillLedgerMessagePanel(
+                    title: "NO SET DETAIL",
+                    message: "No recorded sets were found for this exercise.",
+                    seed: PhoneSkillXPFormat.seed(for: entry.id) &+ 102
+                )
+            } else {
+                ForEach(exercise.sets.sorted(by: { $0.index < $1.index })) { set in
+                    PhoneSkillLedgerSetRow(set: set, skill: skill)
+                }
+                checksum(exercise)
+            }
+        } else if let errorMessage = viewModel.errorMessage {
+            PhoneSkillLedgerMessagePanel(
+                title: "SET LEDGER UNAVAILABLE",
+                message: errorMessage,
+                colour: FitnessXPStyle.lagging,
+                seed: PhoneSkillXPFormat.seed(for: entry.id) &+ 103,
+                retry: { Task { await viewModel.refresh() } }
+            )
+        }
+    }
+
+    private func exerciseHero(_ exercise: WorkoutExercisePayload) -> some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 12) {
+                exerciseIcon
+                exerciseIdentity(exercise)
+                Spacer(minLength: 6)
+                exerciseXPColumn
+            }
+            .fixedSize(horizontal: true, vertical: false)
+
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(spacing: 10) {
+                    exerciseIcon
+                    exerciseIdentity(exercise)
+                    Spacer(minLength: 0)
+                }
+
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Text("\(skill.displayName.uppercased()) XP")
+                        .font(.system(size: 9, weight: .heavy))
+                        .tracking(0.45)
+                        .foregroundStyle(FitnessXPStyle.header)
+                    Spacer(minLength: 8)
+                    Text("+\(PhoneSkillXPFormat.text(entry.xp))")
+                        .font(FitnessXPStyle.gameFont(size: 24))
+                        .foregroundStyle(FitnessXPStyle.progress)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                }
+            }
+        }
+        .padding(13)
+        .stoneSurface(
+            FitnessXPStyle.phoneRail,
+            border: FitnessXPStyle.phoneBronze,
+            cornerRadius: 5,
+            seed: PhoneSkillXPFormat.seed(for: entry.id) &+ 105,
+            shadow: true
+        )
+        .accessibilityElement(children: .combine)
+    }
+
+    private var exerciseIcon: some View {
+        SkillIcon(skill: skill)
+            .frame(width: 66, height: 66)
+            .padding(5)
+            .frame(width: 78, height: 78)
+            .skillTileSurface(
+                colour: FitnessXPStyle.skillStone,
+                seed: PhoneSkillXPFormat.seed(for: entry.id) &+ 104,
+                cornerCut: 6
+            )
+    }
+
+    private func exerciseIdentity(_ exercise: WorkoutExercisePayload) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text("EXERCISE \((entry.exerciseIndex ?? 0) + 1)")
+                .font(.system(size: 9, weight: .heavy))
+                .tracking(0.6)
+                .foregroundStyle(FitnessXPStyle.header)
+
+            Text(exercise.title.uppercased())
+                .font(FitnessXPStyle.gameFont(size: 21))
+                .foregroundStyle(FitnessXPStyle.cream)
+                .lineLimit(2)
+                .minimumScaleFactor(0.75)
+
+            Text(entry.workoutTitle.uppercased())
+                .font(.system(size: 8, weight: .heavy))
+                .tracking(0.35)
+                .foregroundStyle(FitnessXPStyle.muted)
+                .lineLimit(1)
+
+            Text(PhoneSkillXPFormat.ledgerDate(entry.occurredAt))
+                .font(.system(size: 9, weight: .semibold))
+                .foregroundStyle(FitnessXPStyle.muted)
+        }
+    }
+
+    private var exerciseXPColumn: some View {
+        VStack(alignment: .trailing, spacing: -2) {
+            Text("+\(PhoneSkillXPFormat.text(entry.xp))")
+                .font(FitnessXPStyle.gameFont(size: 24))
+                .foregroundStyle(FitnessXPStyle.progress)
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+            Text("\(skill.displayName.uppercased()) XP")
+                .font(.system(size: 8, weight: .heavy))
+                .tracking(0.45)
+                .foregroundStyle(FitnessXPStyle.header)
+        }
+    }
+
+    private var sourceExplanation: some View {
+        VStack(alignment: .leading, spacing: 7) {
+            Text("SET KEY")
+                .font(FitnessXPStyle.gameFont(size: 15))
+                .foregroundStyle(FitnessXPStyle.figure)
+
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 13) {
+                    setLegend(colour: FitnessXPStyle.progress, title: "SKILL XP")
+                    setLegend(colour: FitnessXPStyle.muted, title: "SCORED · 0 XP")
+                    setLegend(colour: FitnessXPStyle.lagging, title: "UNSCORED")
+                }
+                .fixedSize(horizontal: true, vertical: false)
+
+                VStack(alignment: .leading, spacing: 5) {
+                    setLegend(colour: FitnessXPStyle.progress, title: "SKILL XP")
+                    setLegend(colour: FitnessXPStyle.muted, title: "SCORED · 0 XP")
+                    setLegend(colour: FitnessXPStyle.lagging, title: "UNSCORED")
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(12)
+        .stoneSurface(
+            FitnessXPStyle.phoneWell,
+            border: FitnessXPStyle.phoneBronze.opacity(0.72),
+            cornerRadius: 4,
+            seed: PhoneSkillXPFormat.seed(for: entry.id) &+ 107
+        )
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(
+            "Set key. Green means exact \(skill.displayName) XP. "
+                + "Grey means a scored set with zero \(skill.displayName) XP. "
+                + "Amber means the set was not scored."
+        )
+    }
+
+    private func setLegend(colour: Color, title: String) -> some View {
+        HStack(spacing: 5) {
+            Circle()
+                .fill(colour)
+                .frame(width: 6, height: 6)
+            Text(title)
+                .font(.system(size: 8, weight: .heavy))
+                .tracking(0.45)
+                .foregroundStyle(colour)
+        }
+    }
+
+    private func setSectionHeader(_ exercise: WorkoutExercisePayload) -> some View {
+        HStack(alignment: .firstTextBaseline) {
+            Text("SET-BY-SET XP")
+                .font(FitnessXPStyle.gameFont(size: 18))
+                .foregroundStyle(FitnessXPStyle.figure)
+            Spacer()
+            Text(setCountLabel(exercise))
+                .font(.system(size: 9, weight: .heavy))
+                .tracking(0.5)
+                .foregroundStyle(FitnessXPStyle.header)
+        }
+        .padding(.horizontal, 3)
+        .padding(.top, 4)
+    }
+
+    private func checksum(_ exercise: WorkoutExercisePayload) -> some View {
+        HStack(spacing: 10) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("TOTAL \(skill.displayName.uppercased()) XP")
+                    .font(FitnessXPStyle.gameFont(size: 16))
+                    .foregroundStyle(FitnessXPStyle.cream)
+                Label("VERIFIED AGAINST LEDGER", systemImage: "checkmark.seal.fill")
+                    .font(.system(size: 8, weight: .heavy))
+                    .tracking(0.45)
+                    .foregroundStyle(FitnessXPStyle.progress)
+            }
+            Spacer(minLength: 8)
+            Text("+\(PhoneSkillXPFormat.text(selectedXP(in: exercise)))")
+                .font(FitnessXPStyle.gameFont(size: 22))
+                .foregroundStyle(FitnessXPStyle.progress)
+                .lineLimit(1)
+                .minimumScaleFactor(0.65)
+        }
+        .padding(12)
+        .stoneSurface(
+            FitnessXPStyle.phoneWell,
+            border: FitnessXPStyle.progress.opacity(0.7),
+            cornerRadius: 4,
+            seed: PhoneSkillXPFormat.seed(for: entry.id) &+ 108
+        )
+        .accessibilityElement(children: .combine)
+    }
+
+    private func selectedXP(in exercise: WorkoutExercisePayload) -> Double {
+        exercise.sets.reduce(0) {
+            $0 + PhoneSkillSetLedgerMath.xp(in: $1, for: skill)
+        }
+    }
+
+    private func setCountLabel(_ exercise: WorkoutExercisePayload) -> String {
+        let count = exercise.sets.count
+        return "\(count) RECORDED \(count == 1 ? "SET" : "SETS")"
+    }
+}
+
+@MainActor
+private final class PhoneSkillSetLedgerViewModel: ObservableObject {
+    @Published private(set) var exercise: WorkoutExercisePayload?
+    @Published private(set) var isLoading = false
+    @Published private(set) var errorMessage: String?
+
+    private let entry: SkillLedgerEntryPayload
+    private let skill: Skill
+    private let settings: ConnectionSettings
+    private let sourceConfigurationVersion: Int
+    private let preloadedWorkout: WorkoutDetailPayload?
+    private var refreshGeneration = 0
+
+    init(
+        entry: SkillLedgerEntryPayload,
+        skill: Skill,
+        settings: ConnectionSettings,
+        sourceConfigurationVersion: Int,
+        preloadedWorkout: WorkoutDetailPayload?
+    ) {
+        self.entry = entry
+        self.skill = skill
+        self.settings = settings
+        self.sourceConfigurationVersion = sourceConfigurationVersion
+        self.preloadedWorkout = preloadedWorkout
+    }
+
+    func refresh() async {
+        refreshGeneration &+= 1
+        let generation = refreshGeneration
+        guard settings.configurationVersion == sourceConfigurationVersion else {
+            exercise = nil
+            errorMessage = PhoneSkillSetLedgerError.configurationChanged.errorDescription
+            isLoading = false
+            return
+        }
+
+        isLoading = true
+        do {
+            let workout: WorkoutDetailPayload
+            if let preloadedWorkout {
+                workout = preloadedWorkout
+            } else {
+                guard let configuration = settings.configuration else {
+                    throw SkillsAPIError.notConfigured
+                }
+                workout = try await SkillsAPIClient(
+                    baseURL: configuration.url,
+                    readKey: configuration.key
+                ).workout(id: entry.workoutID)
+            }
+            guard generation == refreshGeneration,
+                  sourceConfigurationVersion == settings.configurationVersion
+            else { return }
+            let result = try SkillSetLedgerResolver.resolve(
+                entry: entry,
+                skill: skill,
+                workout: workout
+            )
+
+            exercise = result
+            errorMessage = nil
+        } catch {
+            guard generation == refreshGeneration else { return }
+            errorMessage = (error as? LocalizedError)?.errorDescription
+                ?? error.localizedDescription
+        }
+
+        if generation == refreshGeneration {
+            isLoading = false
+        }
+    }
+
+    func refreshIfNeeded() async {
+        guard settings.configurationVersion == sourceConfigurationVersion else {
+            invalidateForConfigurationChange()
+            return
+        }
+        if isLoading || exercise != nil {
+            return
+        }
+        await refresh()
+    }
+
+    func invalidateForConfigurationChange() {
+        refreshGeneration &+= 1
+        exercise = nil
+        errorMessage = PhoneSkillSetLedgerError.configurationChanged.errorDescription
+        isLoading = false
+    }
+}
+
+private struct PhoneSkillLedgerSetRow: View {
+    let set: WorkoutSetPayload
+    let skill: Skill
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 11) {
+                    setMarker
+                    setIdentity
+                    Spacer(minLength: 6)
+                    setXPColumn
+                }
+                .fixedSize(horizontal: true, vertical: false)
+
+                VStack(alignment: .leading, spacing: 7) {
+                    HStack(spacing: 10) {
+                        setMarker
+                        setIdentity
+                        Spacer(minLength: 0)
+                    }
+
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        Text("\(skill.displayName.uppercased()) XP")
+                            .font(.system(size: 8, weight: .heavy))
+                            .tracking(0.4)
+                            .foregroundStyle(FitnessXPStyle.header)
+                        Spacer(minLength: 8)
+                        Text(xpValueText)
+                            .font(FitnessXPStyle.gameFont(size: 22))
+                            .foregroundStyle(statusColour)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.7)
+                    }
+                }
+            }
+
+            HStack(spacing: 7) {
+                Circle()
+                    .fill(statusColour)
+                    .frame(width: 6, height: 6)
+                Text(statusLabel)
+                    .font(.system(size: 8, weight: .heavy))
+                    .tracking(0.5)
+                    .foregroundStyle(statusColour)
+
+                Spacer(minLength: 4)
+
+                if let rpe = set.rpe {
+                    Text("RPE \(PhoneSkillXPFormat.number(rpe))")
+                        .font(.system(size: 9, weight: .heavy))
+                        .tracking(0.35)
+                        .foregroundStyle(FitnessXPStyle.muted)
+                }
+            }
+
+            if !set.isScored, let message = set.message {
+                Text(message)
+                    .font(.system(size: 10, weight: .medium))
+                    .foregroundStyle(FitnessXPStyle.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .padding(12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .stoneSurface(
+            set.isScored ? FitnessXPStyle.phoneRail : FitnessXPStyle.well,
+            border: set.isScored
+                ? FitnessXPStyle.phoneBronze.opacity(0.82)
+                : FitnessXPStyle.subdued.opacity(0.55),
+            cornerRadius: 4,
+            seed: UInt64(4_000 + max(0, set.index))
+        )
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(accessibilityLabel)
+    }
+
+    private var setMarker: some View {
+        Text(set.index + 1, format: .number)
+            .font(FitnessXPStyle.gameFont(size: 25))
+            .foregroundStyle(
+                set.isScored ? FitnessXPStyle.figure : FitnessXPStyle.subdued
+            )
+            .frame(width: 42, height: 42)
+            .background(FitnessXPStyle.inset)
+            .overlay {
+                Rectangle().stroke(
+                    FitnessXPStyle.phoneBronze.opacity(0.55),
+                    lineWidth: 1
+                )
+            }
+            .accessibilityHidden(true)
+    }
+
+    private var setIdentity: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(PhoneSkillXPFormat.setMetric(set))
+                .font(FitnessXPStyle.gameFont(size: 18))
+                .foregroundStyle(FitnessXPStyle.cream)
+                .lineLimit(2)
+                .minimumScaleFactor(0.75)
+
+            Text(PhoneSkillXPFormat.setType(set.type))
+                .font(.system(size: 9, weight: .heavy))
+                .tracking(0.45)
+                .foregroundStyle(FitnessXPStyle.header)
+        }
+    }
+
+    private var setXPColumn: some View {
+        VStack(alignment: .trailing, spacing: -2) {
+            Text(xpValueText)
+                .font(FitnessXPStyle.gameFont(size: 22))
+                .foregroundStyle(statusColour)
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+            Text("\(skill.displayName.uppercased()) XP")
+                .font(.system(size: 8, weight: .heavy))
+                .tracking(0.4)
+                .foregroundStyle(FitnessXPStyle.header)
+        }
+    }
+
+    private var skillXP: Double {
+        PhoneSkillSetLedgerMath.xp(in: set, for: skill)
+    }
+
+    private var xpValueText: String {
+        return set.isScored ? "+\(PhoneSkillXPFormat.text(skillXP))" : "—"
+    }
+
+    private var statusLabel: String {
+        if !set.isScored { return "NOT SCORED" }
+        return skillXP > 0
+            ? "CONTRIBUTED XP"
+            : "NO \(skill.displayName.uppercased()) XP"
+    }
+
+    private var statusColour: Color {
+        if !set.isScored { return FitnessXPStyle.lagging }
+        return skillXP > 0 ? FitnessXPStyle.progress : FitnessXPStyle.muted
+    }
+
+    private var accessibilityLabel: String {
+        var value = "Set \(set.index + 1), \(PhoneSkillXPFormat.setMetric(set)), "
+            + "\(PhoneSkillXPFormat.setType(set.type)), "
+        if set.isScored {
+            value += "\(PhoneSkillXPFormat.text(skillXP)) \(skill.displayName) XP, "
+        } else {
+            value += "no XP, "
+        }
+        value += statusLabel.lowercased()
+        if let rpe = set.rpe {
+            value += ", RPE \(PhoneSkillXPFormat.number(rpe))"
+        }
+        if !set.isScored, let message = set.message {
+            value += ", \(message)"
+        }
+        return value
+    }
+}
+
+private enum PhoneSkillSetLedgerMath {
+    static func xp(in set: WorkoutSetPayload, for skill: Skill) -> Double {
+        set.attributions.reduce(0) { total, attribution in
+            attribution.skill == skill.rawValue ? total + attribution.xp : total
+        }
+    }
+}
+
+private enum PhoneSkillSetLedgerError: LocalizedError {
+    case configurationChanged
+
+    var errorDescription: String? {
+        switch self {
+        case .configurationChanged:
+            "Connection settings changed. Reopen the ledger from the refreshed account."
+        }
+    }
+}
+
+private struct PhoneSkillLedgerMessagePanel: View {
+    let title: String
+    let message: String
+    var colour: Color = FitnessXPStyle.cream
+    var isLoading = false
+    let seed: UInt64
+    var retry: (() -> Void)?
+
+    var body: some View {
+        VStack(spacing: 8) {
+            if isLoading {
+                ProgressView()
+                    .controlSize(.large)
+                    .tint(FitnessXPStyle.figure)
+            }
+
+            Text(title)
+                .font(FitnessXPStyle.gameFont(size: 18))
+                .foregroundStyle(colour)
+                .multilineTextAlignment(.center)
+            Text(message)
+                .font(.system(size: 12, weight: .medium))
+                .foregroundStyle(FitnessXPStyle.muted)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+
+            if let retry {
+                Button(action: retry) {
+                    Text("TRY AGAIN")
+                        .font(FitnessXPStyle.gameFont(size: 15))
+                        .foregroundStyle(FitnessXPStyle.figure)
+                        .padding(.horizontal, 14)
+                        .frame(minHeight: 44)
+                        .stoneSurface(
+                            FitnessXPStyle.phoneSelectedTile,
+                            border: FitnessXPStyle.phoneBronze,
+                            cornerRadius: 3,
+                            seed: seed &+ 1
+                        )
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Try again")
+                .padding(.top, 3)
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .padding(16)
+        .stoneSurface(
+            FitnessXPStyle.phoneWell,
+            border: colour.opacity(0.65),
+            cornerRadius: 4,
+            seed: seed
+        )
+        .accessibilityElement(children: .contain)
     }
 }
 
@@ -306,15 +1628,265 @@ private enum PhoneSkillXPFormat {
         max(0, value).formatted(.number.grouping(.automatic))
     }
 
+    static func ledgerDate(_ date: Date) -> String {
+        date.formatted(
+            .dateTime
+                .weekday(.abbreviated)
+                .day()
+                .month(.abbreviated)
+                .year()
+                .hour()
+                .minute()
+        ).uppercased()
+    }
+
+    static func shortDate(_ date: Date) -> String {
+        date.formatted(
+            .dateTime
+                .day()
+                .month(.abbreviated)
+                .hour()
+                .minute()
+        )
+    }
+
+    static func number(_ value: Double) -> String {
+        guard value.isFinite else { return "—" }
+        return value.formatted(
+            .number
+                .grouping(.automatic)
+                .precision(.fractionLength(0...2))
+        )
+    }
+
+    static func duration(_ seconds: Double) -> String {
+        guard seconds.isFinite else { return "—" }
+        let totalSeconds = max(0, Int(seconds.rounded()))
+        let hours = totalSeconds / 3_600
+        let minutes = (totalSeconds % 3_600) / 60
+        let remainder = totalSeconds % 60
+        if hours > 0 {
+            return "\(hours):\(twoDigits(minutes)):\(twoDigits(remainder))"
+        }
+        return "\(minutes):\(twoDigits(remainder))"
+    }
+
+    static func setMetric(_ set: WorkoutSetPayload) -> String {
+        if let weight = set.weightKilograms, let repetitions = set.repetitions {
+            return "\(number(weight)) kg  ×  \(number(repetitions)) reps"
+        }
+        if let weight = set.weightKilograms {
+            return "\(number(weight)) kg"
+        }
+        if let repetitions = set.repetitions {
+            return "\(number(repetitions)) reps"
+        }
+        if let distance = set.distanceMetres, let seconds = set.durationSeconds {
+            return "\(number(distance)) m  ·  \(duration(seconds))"
+        }
+        if let distance = set.distanceMetres {
+            return "\(number(distance)) m"
+        }
+        if let seconds = set.durationSeconds {
+            return duration(seconds)
+        }
+        return "No recorded metrics"
+    }
+
+    static func setType(_ rawValue: String) -> String {
+        let value = rawValue
+            .replacingOccurrences(of: "_", with: " ")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        return (value.isEmpty ? "UNKNOWN SET TYPE" : value).uppercased()
+    }
+
     static func seed(for string: String) -> UInt64 {
         string.utf8.reduce(2_400) { value, byte in
             (value ^ UInt64(byte)) &* 1_099_511_628_211
         }
     }
+
+    private static func twoDigits(_ value: Int) -> String {
+        value < 10 ? "0\(value)" : "\(value)"
+    }
 }
+
+#if DEBUG
+    /// Launch with `--fitnessxp-demo-set-ledger` to inspect the complete final
+    /// drill-down without writing a synthetic award to production.
+    struct PhoneSkillSetLedgerDemoScreen: View {
+        @ObservedObject var settings: ConnectionSettings
+
+        var body: some View {
+            VStack(spacing: 0) {
+                HStack(spacing: 9) {
+                    Circle()
+                        .fill(FitnessXPStyle.levelUp)
+                        .frame(width: 8, height: 8)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text("SET LEDGER · DEMO DATA")
+                            .font(FitnessXPStyle.gameFont(size: 15))
+                            .foregroundStyle(FitnessXPStyle.figure)
+                        Text("PRODUCTION XP IS UNCHANGED")
+                            .font(.system(size: 8, weight: .heavy))
+                            .tracking(0.6)
+                            .foregroundStyle(FitnessXPStyle.header)
+                    }
+                    Spacer(minLength: 8)
+                    Text("DEBUG")
+                        .font(.system(size: 8, weight: .black))
+                        .tracking(0.6)
+                        .foregroundStyle(FitnessXPStyle.levelUp)
+                }
+                .padding(.horizontal, 16)
+                .frame(maxWidth: .infinity, minHeight: 48)
+                .background(FitnessXPStyle.phoneFrame)
+                .overlay(alignment: .bottom) {
+                    Rectangle()
+                        .fill(FitnessXPStyle.phoneBronze)
+                        .frame(height: 1)
+                }
+                .accessibilityElement(children: .combine)
+
+                NavigationStack {
+                    PhoneSkillSetLedgerScreen(
+                        entry: PhoneSkillSetLedgerDemoFixture.entry,
+                        skill: .biceps,
+                        settings: settings,
+                        sourceConfigurationVersion: settings.configurationVersion,
+                        preloadedWorkout: PhoneSkillSetLedgerDemoFixture.workout
+                    )
+                }
+            }
+            .background(FitnessXPStyle.background.ignoresSafeArea())
+            .preferredColorScheme(.dark)
+        }
+    }
+
+    private enum PhoneSkillSetLedgerDemoFixture {
+        static let workoutID = "debug-set-ledger-workout"
+        static let endedAt = Date(timeIntervalSince1970: 1_788_333_720)
+
+        static let exercise = WorkoutExercisePayload(
+            index: 2,
+            title: "Cable Curl",
+            templateID: "debug-cable-curl",
+            sets: [
+                scoredSet(
+                    index: 0,
+                    type: "warmup",
+                    weight: 12,
+                    repetitions: 15,
+                    rpe: 6,
+                    bicepsXP: 32.4,
+                    forearmsXP: 7.2
+                ),
+                scoredSet(
+                    index: 1,
+                    weight: 16,
+                    repetitions: 12,
+                    rpe: 7.5,
+                    bicepsXP: 37.8,
+                    forearmsXP: 8.4
+                ),
+                scoredSet(
+                    index: 2,
+                    weight: 18,
+                    repetitions: 10,
+                    rpe: 8.5,
+                    bicepsXP: 41.25,
+                    forearmsXP: 9.1
+                ),
+                scoredSet(
+                    index: 3,
+                    type: "drop_set",
+                    weight: 14,
+                    repetitions: 12,
+                    rpe: 9,
+                    bicepsXP: 29.55,
+                    forearmsXP: 6.7
+                ),
+                scoredSet(
+                    index: 4,
+                    weight: 12,
+                    repetitions: 8,
+                    rpe: 9.5,
+                    bicepsXP: 0,
+                    forearmsXP: 6.1
+                ),
+                WorkoutSetPayload(
+                    index: 5,
+                    type: "normal",
+                    weightKilograms: 20,
+                    repetitions: nil,
+                    distanceMetres: nil,
+                    durationSeconds: nil,
+                    rpe: nil,
+                    attributions: [],
+                    isScored: false,
+                    message: "No repetitions were recorded, so this set earned no XP."
+                )
+            ]
+        )
+
+        static let workout = WorkoutDetailPayload(
+            id: workoutID,
+            title: "Arms at Varrock Gym",
+            startedAt: endedAt.addingTimeInterval(-3_480),
+            endedAt: endedAt,
+            attributions: exercise.attributions,
+            exercises: [exercise],
+            detailsAvailable: true,
+            detailMessage: nil
+        )
+
+        static let entry = SkillLedgerEntryPayload(
+            id: "debug-biceps-exercise-2",
+            workoutID: workoutID,
+            workoutTitle: "Arms at Varrock Gym",
+            occurredAt: endedAt,
+            exerciseIndex: 2,
+            exerciseTitle: "Cable Curl",
+            setCount: 5,
+            xp: 141,
+            kind: "earned",
+            detailsAvailable: true
+        )
+
+        private static func scoredSet(
+            index: Int,
+            type: String = "normal",
+            weight: Double,
+            repetitions: Double,
+            rpe: Double,
+            bicepsXP: Double,
+            forearmsXP: Double
+        ) -> WorkoutSetPayload {
+            WorkoutSetPayload(
+                index: index,
+                type: type,
+                weightKilograms: weight,
+                repetitions: repetitions,
+                distanceMetres: nil,
+                durationSeconds: nil,
+                rpe: rpe,
+                attributions: [
+                    WorkoutXPAttributionPayload(skill: .biceps, xp: bicepsXP),
+                    WorkoutXPAttributionPayload(skill: .forearms, xp: forearmsXP)
+                ],
+                isScored: true,
+                message: nil
+            )
+        }
+    }
+#endif
 
 #Preview("Skill detail") {
     NavigationStack {
-        PhoneSkillDetailScreen(snapshot: PreviewSkillState.skills[0])
+        PhoneSkillDetailScreen(
+            snapshot: PreviewSkillState.skills[0],
+            skillGridViewModel: .preview(),
+            settings: .preview()
+        )
     }
 }

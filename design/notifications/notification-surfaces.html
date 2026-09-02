@@ -1,0 +1,1236 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FitScape notification surfaces</title>
+  <style>
+    @font-face {
+      font-family: "Rune";
+      src: url("../../Apps/Shared/Fonts/runescape_uf.ttf") format("truetype");
+      font-display: swap;
+    }
+
+    :root {
+      --ink: #070705;
+      --coal: #11110e;
+      --stone-0: #181713;
+      --stone-1: #24231d;
+      --stone-2: #34332b;
+      --stone-3: #4a483d;
+      --edge: #766c58;
+      --cream: #f2e6c9;
+      --muted: #aaa084;
+      --subdued: #736b58;
+      --gold: #f2c94c;
+      --gold-hi: #ffe977;
+      --amber: #e8a33d;
+      --green: #4ce887;
+      --green-dark: #238e50;
+      --red: #f05b4f;
+      --blue: #76bde8;
+      --purple: #c69aef;
+      --ios-text: #f7f7fa;
+      --ios-secondary: #d8d8de;
+      --ios-tertiary: #a6a6af;
+      --noise: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.72' numOctaves='3' seed='8' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='.26'/%3E%3C/svg%3E");
+    }
+
+    * { box-sizing: border-box; }
+    html { background: #050504; }
+    body {
+      margin: 0;
+      min-width: 1600px;
+      background: #050504;
+      color: var(--cream);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", Inter, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body[data-solo] {
+      position: fixed;
+      inset: 0;
+      width: 1600px;
+      height: 1000px;
+      overflow: hidden;
+    }
+    body[data-solo] .board { display: none; }
+    body[data-solo="level-up"] #level-up,
+    body[data-solo="live"] #live,
+    body[data-solo="push"] #push { display: block; }
+
+    .board {
+      width: 1600px;
+      height: 1000px;
+      position: relative;
+      overflow: hidden;
+      padding: 50px 58px 46px;
+      background:
+        radial-gradient(circle at 80% 6%, rgba(242, 201, 76, .06), transparent 24%),
+        radial-gradient(circle at 8% 92%, rgba(76, 232, 135, .035), transparent 26%),
+        linear-gradient(145deg, #12120f 0%, #080806 56%, #11100c 100%);
+      border-bottom: 1px solid #302c22;
+    }
+
+    .board::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background-image: var(--noise);
+      mix-blend-mode: soft-light;
+      opacity: .34;
+      pointer-events: none;
+    }
+
+    .board::after {
+      content: "";
+      position: absolute;
+      inset: 18px;
+      border: 1px solid rgba(154, 137, 100, .14);
+      border-radius: 18px;
+      pointer-events: none;
+    }
+
+    .board > * { position: relative; z-index: 1; }
+
+    .board-head {
+      height: 96px;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      align-items: start;
+    }
+
+    .eyebrow {
+      color: var(--gold);
+      font: 700 12px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+      letter-spacing: .18em;
+      text-transform: uppercase;
+      margin-bottom: 12px;
+    }
+
+    h1 {
+      margin: 0;
+      color: var(--cream);
+      font: 400 38px/.95 Rune, ui-monospace, monospace;
+      letter-spacing: .035em;
+      text-shadow: 2px 2px 0 #000;
+    }
+
+    .board-intro {
+      width: 470px;
+      color: var(--muted);
+      font: 500 14px/1.5 -apple-system, BlinkMacSystemFont, sans-serif;
+      text-align: right;
+      padding-top: 3px;
+    }
+
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      min-height: 25px;
+      padding: 4px 9px;
+      border: 1px solid #665a3e;
+      border-radius: 999px;
+      background: rgba(35, 31, 22, .8);
+      color: var(--gold-hi);
+      font: 700 10px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+    }
+
+    .tag::before {
+      content: "";
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: currentColor;
+      box-shadow: 0 0 8px currentColor;
+    }
+
+    .tag.green { color: var(--green); border-color: rgba(76, 232, 135, .42); }
+    .tag.blue { color: var(--blue); border-color: rgba(118, 189, 232, .42); }
+    .tag.muted { color: #b6ae9c; border-color: rgba(182, 174, 156, .28); }
+
+    .section-label {
+      color: #8f856e;
+      font: 700 10px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+      letter-spacing: .16em;
+      text-transform: uppercase;
+    }
+
+    .rune { font-family: Rune, ui-monospace, monospace; }
+
+    .stone {
+      position: relative;
+      background:
+        linear-gradient(135deg, rgba(255,255,255,.055), transparent 27%),
+        linear-gradient(180deg, #343129, #222019 65%, #1a1814);
+      border: 1px solid #0b0a07;
+      box-shadow:
+        0 0 0 1px #6c624f,
+        0 0 0 3px #17140f,
+        inset 1px 1px 0 rgba(255,255,255,.11),
+        inset -2px -2px 0 rgba(0,0,0,.58),
+        0 16px 35px rgba(0,0,0,.46);
+    }
+
+    .stone::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background-image: var(--noise);
+      opacity: .12;
+      pointer-events: none;
+      border-radius: inherit;
+      mix-blend-mode: overlay;
+    }
+
+    .icon-img {
+      display: block;
+      object-fit: contain;
+      image-rendering: pixelated;
+      filter: drop-shadow(0 3px 2px rgba(0,0,0,.72));
+    }
+
+    /* Board 1 — level-up moments */
+    .level-layout {
+      height: 798px;
+      display: grid;
+      grid-template-rows: 390px 360px;
+      gap: 28px;
+    }
+
+    .level-stage {
+      position: relative;
+      padding: 47px 76px 42px;
+      overflow: hidden;
+      border: 1px solid #28251d;
+      border-radius: 14px;
+      background:
+        linear-gradient(rgba(8,8,6,.52), rgba(8,8,6,.76)),
+        radial-gradient(circle at 26% 30%, rgba(242,201,76,.1), transparent 27%),
+        repeating-linear-gradient(90deg, #181713 0, #181713 132px, #11100d 133px, #11100d 138px);
+    }
+
+    .ghost-grid {
+      position: absolute;
+      inset: 20px;
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 8px;
+      opacity: .17;
+      filter: blur(.4px);
+    }
+
+    .ghost-grid span {
+      border-radius: 5px;
+      background: linear-gradient(145deg, #706b5d, #34322b);
+      border: 1px solid #9b8b6e;
+    }
+
+    .banner {
+      position: relative;
+      z-index: 2;
+      min-height: 148px;
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      align-items: center;
+      gap: 24px;
+      border-radius: 7px;
+      padding: 17px 22px 17px 18px;
+    }
+
+    .banner.gold {
+      box-shadow:
+        0 0 0 1px #9f8031,
+        0 0 0 4px #17130b,
+        inset 0 0 35px rgba(242,201,76,.07),
+        inset 1px 1px 0 rgba(255,255,255,.15),
+        0 18px 44px rgba(0,0,0,.66),
+        0 0 34px rgba(242,201,76,.11);
+    }
+
+    .banner-medallion {
+      width: 104px;
+      height: 104px;
+      position: relative;
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+      background:
+        radial-gradient(circle, #29251b 49%, #0d0b08 51% 57%, #8d753e 58% 62%, #1a1711 63%);
+      box-shadow: inset 0 0 18px #000, 0 4px 10px #000;
+    }
+
+    .banner-medallion::before,
+    .banner-medallion::after {
+      content: "";
+      position: absolute;
+      inset: -8px;
+      border-radius: 50%;
+      border: 1px solid rgba(242,201,76,.38);
+    }
+
+    .banner-medallion::after {
+      inset: -15px;
+      border-color: rgba(242,201,76,.13);
+    }
+
+    .banner-medallion img { width: 76px; height: 76px; }
+
+    .double-icon {
+      width: 111px;
+      height: 94px;
+      position: relative;
+    }
+
+    .double-icon .coin {
+      position: absolute;
+      width: 78px;
+      height: 78px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      background: radial-gradient(circle, #29251b 47%, #0c0b08 49% 56%, #8d753e 57% 61%, #18150e 62%);
+      box-shadow: 0 5px 10px rgba(0,0,0,.8), inset 0 0 12px #000;
+    }
+
+    .double-icon .coin:first-child { left: 2px; top: 1px; z-index: 2; }
+    .double-icon .coin:last-child { right: 1px; bottom: 0; }
+    .double-icon img { width: 54px; height: 54px; }
+
+    .banner-copy h2 {
+      margin: 0;
+      font: 400 34px/.95 Rune, ui-monospace, monospace;
+      color: var(--gold-hi);
+      letter-spacing: .045em;
+      text-shadow: 2px 2px 0 #000, 0 0 14px rgba(242,201,76,.18);
+    }
+
+    .banner-copy p {
+      margin: 10px 0 0;
+      color: var(--cream);
+      font: 400 20px/1.2 Rune, ui-monospace, monospace;
+      letter-spacing: .015em;
+      text-shadow: 1px 1px 0 #000;
+    }
+
+    .banner-copy small {
+      display: block;
+      margin-top: 7px;
+      color: var(--muted);
+      font: 650 11px/1.2 -apple-system, BlinkMacSystemFont, sans-serif;
+      letter-spacing: .02em;
+    }
+
+    .banner-result {
+      min-width: 174px;
+      padding-left: 23px;
+      border-left: 1px solid rgba(242,201,76,.2);
+      text-align: right;
+    }
+
+    .banner-result strong {
+      display: block;
+      color: var(--gold-hi);
+      font: 400 31px/1 Rune, ui-monospace, monospace;
+      text-shadow: 2px 2px 0 #000;
+    }
+
+    .banner-result span {
+      display: block;
+      margin-top: 7px;
+      color: var(--muted);
+      font: 700 10px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+      letter-spacing: .11em;
+      text-transform: uppercase;
+    }
+
+    .confetti { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+    .confetti i { position: absolute; width: 6px; height: 6px; transform: rotate(18deg); opacity: .8; }
+    .confetti i:nth-child(1) { background: var(--gold); left: 19%; top: 18%; }
+    .confetti i:nth-child(2) { background: #d85b45; left: 25%; top: 72%; transform: rotate(45deg); }
+    .confetti i:nth-child(3) { background: var(--green); right: 18%; top: 16%; }
+    .confetti i:nth-child(4) { background: #8b6fd1; right: 26%; top: 76%; }
+    .confetti i:nth-child(5) { background: #74a8d8; left: 12%; top: 50%; }
+    .confetti i:nth-child(6) { background: #d6bb61; right: 10%; top: 52%; }
+
+    .level-caption {
+      position: relative;
+      z-index: 2;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      align-items: end;
+      margin-top: 31px;
+    }
+
+    .level-caption strong {
+      color: var(--cream);
+      font: 400 21px/1 Rune, ui-monospace, monospace;
+    }
+
+    .level-caption span:not(.tag) {
+      display: block;
+      color: var(--subdued);
+      font: 600 12px/1.4 -apple-system, BlinkMacSystemFont, sans-serif;
+      margin-top: 7px;
+    }
+
+    .variant-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 24px;
+    }
+
+    .variant-card {
+      min-width: 0;
+      border: 1px solid #2a271f;
+      border-radius: 12px;
+      background: rgba(18,17,14,.72);
+      padding: 20px;
+    }
+
+    .variant-card .section-label { margin-bottom: 17px; }
+
+    .mini-banner {
+      min-height: 134px;
+      display: grid;
+      grid-template-columns: 66px 1fr;
+      gap: 15px;
+      align-items: center;
+      border-radius: 6px;
+      padding: 15px;
+      background: linear-gradient(180deg, #302d25, #1e1c17);
+      border: 1px solid #776641;
+      box-shadow: inset 1px 1px 0 rgba(255,255,255,.1), inset -1px -1px 0 #090806;
+    }
+
+    .mini-banner.neutral { border-color: #4d493e; }
+    .mini-banner.milestone {
+      background: linear-gradient(155deg, #3c321b, #201c13 68%);
+      border-color: #a98831;
+      box-shadow: inset 0 0 28px rgba(242,201,76,.08), 0 0 18px rgba(242,201,76,.06);
+    }
+
+    .mini-medal {
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      background: radial-gradient(circle, #2a271e 47%, #0a0906 50% 58%, #6d5b36 60%);
+      box-shadow: inset 0 0 10px #000;
+    }
+
+    .mini-medal img { width: 48px; height: 48px; }
+    .mini-medal .number { color: var(--gold-hi); font: 400 31px/1 Rune, monospace; text-shadow: 2px 2px #000; }
+
+    .mini-copy strong {
+      display: block;
+      color: var(--gold);
+      font: 400 23px/1 Rune, monospace;
+      letter-spacing: .025em;
+      text-shadow: 1px 1px #000;
+    }
+
+    .mini-copy span {
+      display: block;
+      color: var(--cream);
+      font: 400 17px/1.15 Rune, monospace;
+      margin-top: 7px;
+    }
+
+    .mini-copy em {
+      display: block;
+      color: var(--subdued);
+      font: 600 10px/1.25 -apple-system, BlinkMacSystemFont, sans-serif;
+      font-style: normal;
+      margin-top: 8px;
+    }
+
+    .variant-note {
+      margin: 16px 2px 0;
+      color: #827a67;
+      font: 600 12px/1.45 -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    /* Board 2 — completion pipeline and widgets */
+    .live-layout {
+      height: 798px;
+      display: grid;
+      grid-template-columns: 880px 1fr;
+      gap: 34px;
+    }
+
+    .live-panel,
+    .widget-panel {
+      border: 1px solid #28251d;
+      border-radius: 14px;
+      background: rgba(12,12,10,.68);
+      overflow: hidden;
+    }
+
+    .live-panel { padding: 18px 20px 20px; }
+    .widget-panel { padding: 22px; }
+
+    .panel-title {
+      height: 34px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .pipeline-stage {
+      height: 596px;
+      padding: 22px;
+      border: 1px solid #393428;
+      border-radius: 18px;
+      background:
+        radial-gradient(circle at 50% 52%, rgba(242,201,76,.055), transparent 33%),
+        linear-gradient(160deg, #191814, #0d0d0b 72%);
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,.025);
+    }
+
+    .pipeline-source,
+    .pipeline-pending,
+    .pipeline-terminal {
+      position: relative;
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      align-items: center;
+      gap: 16px;
+      border-radius: 11px;
+      padding: 14px 16px;
+    }
+
+    .pipeline-source {
+      min-height: 82px;
+      border: 1px solid #464239;
+      background: linear-gradient(145deg, #292720, #171612);
+    }
+
+    .pipeline-pending {
+      min-height: 89px;
+      border: 1px solid #6e5932;
+      background: linear-gradient(145deg, #302817, #17140e);
+    }
+
+    .pipeline-terminal {
+      min-height: 112px;
+      border: 1px solid #8e7232;
+      background:
+        radial-gradient(circle at 84% 20%, rgba(242,201,76,.13), transparent 30%),
+        linear-gradient(145deg, #39301b, #1b1811 72%);
+      box-shadow: inset 0 0 26px rgba(242,201,76,.045), 0 9px 20px rgba(0,0,0,.3);
+    }
+
+    .pipeline-icon {
+      width: 54px;
+      height: 54px;
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+      background: radial-gradient(circle, #27231a 46%, #0c0b08 49% 58%, #6f5d36 60%);
+      box-shadow: inset 0 0 10px #000;
+    }
+
+    .pipeline-icon img { width: 39px; height: 39px; }
+    .pipeline-copy small {
+      display: block;
+      color: var(--gold);
+      font: 750 9px/1 ui-monospace, Menlo, monospace;
+      letter-spacing: .14em;
+      text-transform: uppercase;
+    }
+    .pipeline-copy strong {
+      display: block;
+      margin-top: 7px;
+      color: var(--cream);
+      font: 400 23px/1 Rune, monospace;
+      letter-spacing: .025em;
+      text-shadow: 1px 1px #000;
+    }
+    .pipeline-copy span {
+      display: block;
+      margin-top: 6px;
+      color: var(--muted);
+      font: 600 11px/1.25 -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+    .pipeline-state {
+      color: #a79d86;
+      font: 750 9px/1 ui-monospace, Menlo, monospace;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+      text-align: right;
+    }
+    .pipeline-state.good { color: var(--green); }
+
+    .pipeline-arrow {
+      height: 26px;
+      display: grid;
+      place-items: center;
+      color: #806f46;
+      font: 700 17px/1 ui-monospace, Menlo, monospace;
+    }
+
+    .terminal-result { text-align: right; }
+    .terminal-result strong {
+      display: block;
+      color: var(--gold-hi);
+      font: 400 31px/1 Rune, monospace;
+      text-shadow: 2px 2px #000;
+    }
+    .terminal-result span {
+      display: block;
+      margin-top: 7px;
+      color: var(--green);
+      font: 750 9px/1 ui-monospace, Menlo, monospace;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+    }
+
+    .resolution-row {
+      height: 31px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      color: #827966;
+      font: 700 9px/1 ui-monospace, Menlo, monospace;
+      letter-spacing: .075em;
+      text-transform: uppercase;
+    }
+    .resolution-row i { width: 25px; height: 1px; background: #514a3a; }
+
+    .delivery-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-top: 13px;
+    }
+    .delivery-card {
+      min-height: 72px;
+      padding: 12px;
+      border: 1px solid #3d392f;
+      border-radius: 9px;
+      background: #181713;
+    }
+    .delivery-card small {
+      display: block;
+      color: #827967;
+      font: 750 8px/1 ui-monospace, Menlo, monospace;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+    }
+    .delivery-card strong {
+      display: block;
+      margin-top: 9px;
+      color: var(--cream);
+      font: 700 12px/1.15 -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+    .delivery-card span {
+      display: block;
+      margin-top: 5px;
+      color: var(--muted);
+      font: 600 9px/1.2 -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    .content-contract {
+      min-height: 74px;
+      margin-top: 13px;
+      padding: 13px 15px;
+      display: grid;
+      grid-template-columns: 150px 1fr auto;
+      align-items: center;
+      gap: 15px;
+      border: 1px dashed #66593b;
+      border-radius: 9px;
+      background: rgba(32,28,18,.62);
+    }
+    .content-contract strong { color: var(--gold); font: 400 16px/1 Rune, monospace; }
+    .content-contract span { color: #968c75; font: 600 10px/1.35 -apple-system, BlinkMacSystemFont, sans-serif; }
+
+    .activity-gate {
+      height: 103px;
+      margin-top: 16px;
+      padding: 16px 18px;
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      align-items: center;
+      gap: 16px;
+      border: 1px solid #3d3930;
+      border-radius: 12px;
+      background: linear-gradient(145deg, #201f1b, #141310);
+    }
+    .activity-gate-icon {
+      width: 54px;
+      height: 54px;
+      display: grid;
+      place-items: center;
+      border-radius: 17px;
+      color: #746d5e;
+      background: #11110f;
+      border: 1px solid #35322a;
+      font-size: 24px;
+    }
+    .activity-gate strong { display: block; color: #b9b09e; font: 400 18px/1 Rune, monospace; }
+    .activity-gate span { display: block; margin-top: 7px; color: #736c5e; font: 600 10px/1.3 -apple-system, BlinkMacSystemFont, sans-serif; }
+
+    .widget-panel .panel-title { margin-bottom: 15px; }
+    .widget-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+
+    .widget {
+      position: relative;
+      overflow: hidden;
+      border-radius: 30px;
+      background:
+        linear-gradient(145deg, rgba(255,255,255,.055), transparent 35%),
+        linear-gradient(160deg, #302c21, #171611 72%);
+      border: 1px solid #5b513d;
+      box-shadow: inset 1px 1px 0 rgba(255,255,255,.1), 0 12px 24px rgba(0,0,0,.35);
+    }
+
+    .widget::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background-image: var(--noise);
+      opacity: .13;
+      pointer-events: none;
+    }
+
+    .widget.small { height: 224px; padding: 20px; }
+    .widget.medium { grid-column: 1 / -1; height: 210px; padding: 20px 22px; }
+
+    .widget-kicker {
+      position: relative;
+      z-index: 1;
+      color: #a99f82;
+      font: 750 10px/1 -apple-system, BlinkMacSystemFont, sans-serif;
+      letter-spacing: .13em;
+      text-transform: uppercase;
+    }
+
+    .energy-orbit {
+      position: relative;
+      z-index: 1;
+      width: 95px;
+      height: 95px;
+      margin-top: 16px;
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+      background: conic-gradient(var(--green) 0 84%, #171813 84%);
+      box-shadow: 0 0 16px rgba(76,232,135,.12);
+    }
+
+    .energy-orbit::before {
+      content: "";
+      position: absolute;
+      inset: 8px;
+      border-radius: 50%;
+      background: #17150f;
+      border: 1px solid #29251a;
+    }
+
+    .energy-orbit img { width: 58px; height: 58px; position: relative; z-index: 1; }
+    .energy-number { position: absolute; right: 17px; bottom: 58px; color: var(--green); font: 400 42px/1 Rune, monospace; text-shadow: 2px 2px #000; }
+    .energy-state { position: absolute; left: 20px; right: 20px; bottom: 20px; z-index: 1; color: var(--green); font: 400 16px/1 Rune, monospace; }
+
+    .level-widget-main {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-top: 23px;
+    }
+
+    .level-widget-main img { width: 78px; height: 78px; }
+    .level-widget-main strong { display: block; color: var(--gold-hi); font: 400 47px/1 Rune, monospace; text-shadow: 2px 2px #000; }
+    .level-widget-main span { display: block; color: var(--muted); font: 400 17px/1 Rune, monospace; margin-top: 3px; }
+    .widget-progress { position: absolute; left: 20px; right: 20px; bottom: 24px; height: 5px; border-radius: 4px; overflow: hidden; background: #10100d; border: 1px solid #090907; }
+    .widget-progress::after { content: ""; display: block; width: 64%; height: 100%; background: var(--gold); }
+
+    .medium-head { position: relative; z-index: 1; display: flex; align-items: center; justify-content: space-between; }
+    .medium-head strong { color: var(--cream); font: 400 23px/1 Rune, monospace; }
+    .medium-head span { color: var(--gold); font: 700 10px/1 ui-monospace, Menlo, monospace; letter-spacing: .1em; }
+
+    .status-columns {
+      position: relative;
+      z-index: 1;
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      margin-top: 24px;
+    }
+
+    .status-cell { min-width: 0; padding-right: 16px; }
+    .status-cell + .status-cell { padding-left: 17px; border-left: 1px solid rgba(169,159,130,.18); }
+    .status-cell small { display: block; color: var(--subdued); font: 750 9px/1 -apple-system, BlinkMacSystemFont, sans-serif; letter-spacing: .11em; text-transform: uppercase; }
+    .status-cell strong { display: block; margin-top: 9px; color: var(--cream); font: 400 21px/1 Rune, monospace; white-space: nowrap; }
+    .status-cell span { display: block; color: var(--muted); font: 600 11px/1.3 -apple-system, BlinkMacSystemFont, sans-serif; margin-top: 8px; }
+    .status-cell .good { color: var(--green); }
+    .status-cell .gold { color: var(--gold); }
+
+    .accessories {
+      grid-column: 1 / -1;
+      display: grid;
+      grid-template-columns: 1fr 1.4fr 1fr;
+      gap: 12px;
+      margin-top: 0;
+    }
+
+    .accessory {
+      height: 67px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      border-radius: 20px;
+      border: 2px solid #8c8c90;
+      color: white;
+      font: 700 14px/1 -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    .accessory img { width: 29px; height: 29px; filter: grayscale(1) brightness(2.2); }
+    .accessory strong { font: 400 22px/1 Rune, monospace; }
+
+    /* Board 3 — push and banner catalogue */
+    .push-layout {
+      height: 798px;
+      display: grid;
+      grid-template-columns: 620px 1fr;
+      gap: 34px;
+    }
+
+    .push-phone {
+      position: relative;
+      overflow: hidden;
+      border-radius: 45px;
+      border: 6px solid #282826;
+      background:
+        radial-gradient(circle at 50% 8%, rgba(91,78,57,.26), transparent 28%),
+        linear-gradient(180deg, #15161a, #111113 45%, #19150f);
+      box-shadow: inset 0 0 0 1px #4a4a47, 0 18px 36px rgba(0,0,0,.45);
+      padding: 28px 18px 24px;
+    }
+
+    .phone-island {
+      width: 124px;
+      height: 34px;
+      border-radius: 20px;
+      background: black;
+      margin: -14px auto 12px;
+    }
+
+    .push-time { text-align: center; color: white; font: 300 61px/.95 -apple-system, BlinkMacSystemFont, sans-serif; letter-spacing: -.055em; }
+    .push-date { text-align: center; color: #d1d1d7; font: 600 13px/1 -apple-system, BlinkMacSystemFont, sans-serif; margin: 8px 0 25px; }
+    .push-stack { display: flex; flex-direction: column; gap: 10px; }
+
+    .push-note {
+      display: grid;
+      grid-template-columns: 46px 1fr;
+      gap: 12px;
+      min-height: 101px;
+      padding: 12px 14px;
+      border-radius: 24px;
+      color: var(--ios-text);
+      background: rgba(51,51,56,.91);
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,.055), 0 5px 12px rgba(0,0,0,.2);
+    }
+
+    .push-app-icon {
+      width: 46px;
+      height: 46px;
+      overflow: hidden;
+      border-radius: 11px;
+      box-shadow: 0 2px 5px rgba(0,0,0,.38);
+    }
+
+    .push-app-icon img { width: 100%; height: 100%; object-fit: cover; }
+    .push-copy { min-width: 0; }
+    .push-meta { display: flex; align-items: center; color: var(--ios-tertiary); font: 650 10px/1 -apple-system, BlinkMacSystemFont, sans-serif; letter-spacing: .025em; text-transform: uppercase; }
+    .push-meta time { margin-left: auto; text-transform: none; letter-spacing: 0; }
+    .push-copy strong { display: block; color: var(--ios-text); font: 700 15px/1.15 -apple-system, BlinkMacSystemFont, sans-serif; margin-top: 5px; }
+    .push-copy p { margin: 5px 0 0; color: var(--ios-secondary); font: 500 13px/1.28 -apple-system, BlinkMacSystemFont, sans-serif; }
+
+    .catalogue {
+      display: grid;
+      grid-template-rows: 34px 1fr 138px;
+      gap: 15px;
+      border: 1px solid #28251d;
+      border-radius: 14px;
+      background: rgba(12,12,10,.68);
+      padding: 20px;
+    }
+
+    .catalogue-grid { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: repeat(3, 1fr); gap: 14px; }
+
+    .toast {
+      position: relative;
+      display: grid;
+      grid-template-columns: 60px 1fr auto;
+      gap: 14px;
+      align-items: center;
+      min-width: 0;
+      border-radius: 8px;
+      padding: 13px 14px;
+      overflow: hidden;
+      background: linear-gradient(160deg, #302d25, #1d1b17 75%);
+      border: 1px solid #595347;
+      box-shadow: inset 1px 1px 0 rgba(255,255,255,.08), inset -1px -1px 0 #080806;
+    }
+
+    .toast::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background-image: var(--noise);
+      opacity: .1;
+    }
+
+    .toast.blue { background: linear-gradient(160deg, #263340, #172027 75%); border-color: #486a82; }
+    .toast.red { background: linear-gradient(160deg, #3a231e, #211613 75%); border-color: #754139; }
+    .toast.purple { background: linear-gradient(160deg, #30243a, #1d1722 75%); border-color: #5d456d; }
+    .toast.green { background: linear-gradient(160deg, #22352a, #151e18 75%); border-color: #3c694d; }
+    .toast.gold { background: linear-gradient(160deg, #3b3019, #201a11 75%); border-color: #8b7030; }
+
+    .toast-icon {
+      width: 58px;
+      height: 58px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      background: rgba(5,5,4,.62);
+      border: 1px solid rgba(255,255,255,.14);
+      box-shadow: inset 0 0 12px #000;
+    }
+
+    .toast-icon img { width: 43px; height: 43px; }
+    .toast-icon .glyph { color: currentColor; font: 700 27px/1 -apple-system, BlinkMacSystemFont, sans-serif; }
+    .toast-copy { min-width: 0; position: relative; z-index: 1; }
+    .toast-copy strong { display: block; color: var(--cream); font: 400 18px/1.05 Rune, monospace; white-space: nowrap; }
+    .toast-copy span { display: block; color: var(--muted); font: 600 11px/1.3 -apple-system, BlinkMacSystemFont, sans-serif; margin-top: 7px; }
+    .toast-value { position: relative; z-index: 1; color: var(--gold); font: 400 21px/1 Rune, monospace; text-align: right; }
+    .toast-value small { display: block; color: var(--subdued); font: 700 8px/1 ui-monospace, Menlo, monospace; letter-spacing: .08em; margin-top: 7px; }
+
+    .policy {
+      display: grid;
+      grid-template-columns: 1.1fr 1fr 1fr;
+      gap: 16px;
+      padding: 16px 18px;
+      border-radius: 10px;
+      border: 1px solid #2d2a22;
+      background: #11100d;
+    }
+
+    .policy strong { display: block; color: var(--cream); font: 400 17px/1 Rune, monospace; }
+    .policy span { display: block; color: #817965; font: 600 11px/1.35 -apple-system, BlinkMacSystemFont, sans-serif; margin-top: 7px; }
+    .policy .launch strong { color: var(--green); }
+    .policy .quiet strong { color: var(--blue); }
+    .policy .later strong { color: var(--gold); }
+  </style>
+</head>
+<body>
+  <section class="board" id="level-up">
+    <header class="board-head">
+      <div>
+        <div class="eyebrow">FitScape · Notification surfaces · 01</div>
+        <h1>THE LEVEL-UP MOMENT</h1>
+      </div>
+      <div class="board-intro">A RuneScape-flavoured reward inside the app, built from FitScape’s existing stone, pixel-art and gold tokens. One outcome, one banner, one exact destination.</div>
+    </header>
+
+    <main class="level-layout">
+      <section class="level-stage">
+        <div class="ghost-grid" aria-hidden="true">
+          <span></span><span></span><span></span><span></span><span></span><span></span>
+          <span></span><span></span><span></span><span></span><span></span><span></span>
+        </div>
+
+        <div class="banner stone gold">
+          <div class="double-icon" aria-hidden="true">
+            <div class="coin"><img class="icon-img" src="../../Apps/Shared/SkillAssets.xcassets/SkillChest.imageset/SkillChest.png" alt=""></div>
+            <div class="coin"><img class="icon-img" src="../../Apps/Shared/SkillAssets.xcassets/SkillTriceps.imageset/SkillTriceps.png" alt=""></div>
+          </div>
+          <div class="banner-copy">
+            <h2>4 LEVELS GAINED!</h2>
+            <p>Chest 1 → 4 · Triceps 1 → 2</p>
+            <small>Push Day scored · tap to view the exact workout result</small>
+          </div>
+          <div class="banner-result">
+            <strong>+452 XP</strong>
+            <span>Total level 15 → 19</span>
+          </div>
+          <div class="confetti" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        </div>
+
+        <div class="level-caption">
+          <div>
+            <strong>Canonical multi-skill result</strong>
+            <span>Drops below the safe area, settles with one success haptic, then dismisses after four seconds. Tap opens this outcome—not a generic home screen.</span>
+          </div>
+          <span class="tag green">Phase 1 hero</span>
+        </div>
+      </section>
+
+      <section class="variant-grid">
+        <article class="variant-card">
+          <div class="section-label">A · Ordinary skill level</div>
+          <div class="mini-banner">
+            <div class="mini-medal"><img class="icon-img" src="../../Apps/Shared/SkillAssets.xcassets/SkillBiceps.imageset/SkillBiceps.png" alt="Biceps"></div>
+            <div class="mini-copy">
+              <strong>LEVEL UP!</strong>
+              <span>Biceps is now level 42.</span>
+              <em>+286 XP · tap to view result</em>
+            </div>
+          </div>
+          <p class="variant-note">The everyday reward. Gold appears only on the icon, headline and new level so it retains meaning.</p>
+        </article>
+
+        <article class="variant-card">
+          <div class="section-label">B · Milestone</div>
+          <div class="mini-banner milestone">
+            <div class="mini-medal"><span class="number">92</span></div>
+            <div class="mini-copy">
+              <strong>HALFWAY TO 99</strong>
+              <span>Biceps reached level 92.</span>
+              <em>Milestones can hold for a skippable reveal</em>
+            </div>
+          </div>
+          <p class="variant-note">Levels 10, 20…90, 92 and 99 earn the larger moment. The stored result is visible immediately even if animation is skipped.</p>
+        </article>
+
+        <article class="variant-card">
+          <div class="section-label">C · No level gained</div>
+          <div class="mini-banner neutral">
+            <div class="mini-medal"><img class="icon-img" src="../../Apps/Shared/SkillAssets.xcassets/Navigation/NavLog.imageset/NavLog@3x.png" alt="Adventure log"></div>
+            <div class="mini-copy">
+              <strong>WORKOUT SCORED</strong>
+              <span>+184 XP banked.</span>
+              <em>Chest +120 · Triceps +64</em>
+            </div>
+          </div>
+          <p class="variant-note">A quieter stone treatment for normal progress. No confetti, no fake reward, and no competition with a real level-up.</p>
+        </article>
+      </section>
+    </main>
+  </section>
+
+  <section class="board" id="live">
+    <header class="board-head">
+      <div>
+        <div class="eyebrow">FitScape · Notification surfaces · 02</div>
+        <h1>COMPLETION PIPELINE + WIDGET FAMILY</h1>
+      </div>
+      <div class="board-intro">Today FitScape learns about a workout after it ends. Finalise Energy-adjusted XP once, freeze the presentation, then fan that same outcome into push, banner and inbox.</div>
+    </header>
+
+    <main class="live-layout">
+      <section class="live-panel">
+        <div class="panel-title">
+          <span class="section-label">Production · completed-workout event</span>
+          <span class="tag green">Matches current data path</span>
+        </div>
+
+        <div class="pipeline-stage">
+          <div class="pipeline-source">
+            <div class="pipeline-icon"><img class="icon-img" src="../../Apps/Shared/SkillAssets.xcassets/Navigation/NavLog.imageset/NavLog@3x.png" alt="Workout log"></div>
+            <div class="pipeline-copy"><small>1 · Hevy webhook</small><strong>WORKOUT COMPLETE</strong><span>The first trustworthy event FitScape receives.</span></div>
+            <div class="pipeline-state">BASE TRACE<br>COMMITTED</div>
+          </div>
+          <div class="pipeline-arrow">↓</div>
+          <div class="pipeline-pending">
+            <div class="pipeline-icon"><img class="icon-img" src="../../Apps/Shared/SkillAssets.xcassets/Energy/RecoveryEnergyBoot.imageset/RecoveryEnergyBoot@3x.png" alt="Run Energy"></div>
+            <div class="pipeline-copy"><small>2 · Pending Energy evidence</small><strong>NO ALERT YET</strong><span>Base XP is stored, but progression and copy are not final.</span></div>
+            <div class="pipeline-state">PENDING<br>PRIVATE INPUT</div>
+          </div>
+          <div class="resolution-row"><span>phone evidence</span><i></i><span>or deadline fallback</span></div>
+          <div class="pipeline-terminal">
+            <div class="pipeline-icon"><img class="icon-img" src="../../Apps/Shared/SkillAssets.xcassets/SkillChest.imageset/SkillChest.png" alt="Chest skill"></div>
+            <div class="pipeline-copy"><small>3 · One atomic terminal outcome</small><strong>4 LEVELS GAINED!</strong><span>Chest 1 → 4 · Triceps 1 → 2</span></div>
+            <div class="terminal-result"><strong>+497 XP</strong><span>Fresh · 1.10×</span></div>
+          </div>
+
+          <div class="delivery-row">
+            <div class="delivery-card"><small>Native push</small><strong>4 levels gained!</strong><span>Tap opens this outcome.</span></div>
+            <div class="delivery-card"><small>In-app banner</small><strong>4 LEVELS GAINED!</strong><span>RuneScape reveal treatment.</span></div>
+            <div class="delivery-card"><small>Outcome inbox</small><strong>Chest +374 XP</strong><span>Durable, seen or unseen.</span></div>
+          </div>
+
+          <div class="content-contract">
+            <strong>CONTENT CATALOGUE · v1</strong>
+            <span>Typed tokens in; title, body, icon and action out. Swap the catalogue without touching scoring, persistence or channel renderers.</span>
+            <span class="tag">Injected</span>
+          </div>
+        </div>
+
+        <div class="activity-gate">
+          <div class="activity-gate-icon">◌</div>
+          <div><strong>LIVE ACTIVITY · DEFERRED</strong><span>Revisit only if FitScape starts or owns the workout session and receives trustworthy live state. It is not part of this delivery architecture.</span></div>
+          <span class="tag muted">Separate track</span>
+        </div>
+      </section>
+
+      <section class="widget-panel">
+        <div class="panel-title">
+          <span class="section-label">WidgetKit · ambient progression</span>
+          <span class="tag green">Best next surface</span>
+        </div>
+
+        <div class="widget-grid">
+          <article class="widget small">
+            <div class="widget-kicker">Run Energy</div>
+            <div class="energy-orbit"><img class="icon-img" src="../../Apps/Shared/SkillAssets.xcassets/Energy/RecoveryEnergyBoot.imageset/RecoveryEnergyBoot@3x.png" alt="Run Energy"></div>
+            <div class="energy-number">84</div>
+            <div class="energy-state">NORMAL · 1.00× XP</div>
+          </article>
+
+          <article class="widget small">
+            <div class="widget-kicker">Total level · 782</div>
+            <div class="level-widget-main">
+              <img class="icon-img" src="../../Apps/Shared/SkillAssets.xcassets/SkillBiceps.imageset/SkillBiceps.png" alt="Biceps">
+              <div><strong>41</strong><span>Biceps</span></div>
+            </div>
+            <div class="widget-progress"></div>
+          </article>
+
+          <article class="widget medium">
+            <div class="medium-head"><strong>ADVENTURE STATUS</strong><span>UPDATED 9:38</span></div>
+            <div class="status-columns">
+              <div class="status-cell"><small>Last workout</small><strong class="gold">+452 XP</strong><span>4 levels gained</span></div>
+              <div class="status-cell"><small>Run Energy</small><strong class="good">84 / 100</strong><span>Normal · 1.00× XP</span></div>
+              <div class="status-cell"><small>Watch next</small><strong>Endurance 66</strong><span>Decay in 2 days</span></div>
+            </div>
+          </article>
+
+          <div class="accessories">
+            <div class="accessory"><img class="icon-img" src="../../Apps/Shared/SkillAssets.xcassets/Energy/RecoveryEnergyBoot.imageset/RecoveryEnergyBoot@3x.png" alt=""><strong>84</strong></div>
+            <div class="accessory"><span style="color:#ddd;font-size:20px">✦</span><span>Total level 782</span></div>
+            <div class="accessory"><span style="font-size:17px">⌛</span><strong>2d</strong></div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </section>
+
+  <section class="board" id="push">
+    <header class="board-head">
+      <div>
+        <div class="eyebrow">FitScape · Notification surfaces · 03</div>
+        <h1>PUSH + IN-APP BANNER CATALOGUE</h1>
+      </div>
+      <div class="board-intro">System notifications stay native and readable. Inside FitScape, the same frozen content can use stone, colour and pixel art. Copy comes from a versioned catalogue; layout stays channel-native.</div>
+    </header>
+
+    <main class="push-layout">
+      <section class="push-phone">
+        <div class="phone-island"></div>
+        <div class="push-time">9:41</div>
+        <div class="push-date">Wednesday, 2 September</div>
+
+        <div class="push-stack">
+          <article class="push-note">
+            <div class="push-app-icon"><img src="../../Apps/Shared/SkillAssets.xcassets/AppIcon.appiconset/AppIcon.png" alt="FitScape"></div>
+            <div class="push-copy">
+              <div class="push-meta"><span>FitScape</span><time>now</time></div>
+              <strong>4 levels gained!</strong>
+              <p>Chest 1 → 4 · Triceps 1 → 2 · +452 XP.</p>
+            </div>
+          </article>
+
+          <article class="push-note">
+            <div class="push-app-icon"><img src="../../Apps/Shared/SkillAssets.xcassets/AppIcon.appiconset/AppIcon.png" alt="FitScape"></div>
+            <div class="push-copy">
+              <div class="push-meta"><span>FitScape</span><time>8:56</time></div>
+              <strong>Workout scored · +184 XP</strong>
+              <p>Chest +120 · Triceps +64. Your progress is banked.</p>
+            </div>
+          </article>
+
+          <article class="push-note">
+            <div class="push-app-icon"><img src="../../Apps/Shared/SkillAssets.xcassets/AppIcon.appiconset/AppIcon.png" alt="FitScape"></div>
+            <div class="push-copy">
+              <div class="push-meta"><span>FitScape</span><time>7:30</time></div>
+              <strong>Energy restored to 84</strong>
+              <p>Sleep restored +23. Your next workout earns normal XP.</p>
+            </div>
+          </article>
+
+          <article class="push-note">
+            <div class="push-app-icon"><img src="../../Apps/Shared/SkillAssets.xcassets/AppIcon.appiconset/AppIcon.png" alt="FitScape"></div>
+            <div class="push-copy">
+              <div class="push-meta"><span>FitScape</span><time>Tue 9:00</time></div>
+              <strong>Endurance drops to 65 in 2 days</strong>
+              <p>Any easy session resets the clock—a walk counts in full.</p>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section class="catalogue">
+        <div class="panel-title">
+          <span class="section-label">Foreground banner system</span>
+          <span class="tag muted">Content v1 · same event IDs</span>
+        </div>
+
+        <div class="catalogue-grid">
+          <article class="toast blue">
+            <div class="toast-icon"><img class="icon-img" src="../../Apps/Shared/SkillAssets.xcassets/SkillBiceps.imageset/SkillBiceps.png" alt=""></div>
+            <div class="toast-copy"><strong>PEAK PERFORMANCE</strong><span>Bench press hit a new estimated 1RM.</span></div>
+            <div class="toast-value">82.5 kg<small>NEW BEST</small></div>
+          </article>
+
+          <article class="toast red">
+            <div class="toast-icon"><img class="icon-img" src="../../Apps/Shared/SkillAssets.xcassets/Energy/RecoveryEnergyBoot.imageset/RecoveryEnergyBoot@3x.png" alt=""></div>
+            <div class="toast-copy"><strong>ENERGY LOW</strong><span>Run Energy is exhausted. Recovery continues automatically.</span></div>
+            <div class="toast-value" style="color:var(--red)">5 / 100<small>IN APP ONLY</small></div>
+          </article>
+
+          <article class="toast purple">
+            <div class="toast-icon"><span class="glyph" style="color:var(--purple)">★</span></div>
+            <div class="toast-copy"><strong>DAILY GOAL ACHIEVED</strong><span>Today’s Run Energy goal is complete.</span></div>
+            <div class="toast-value" style="color:var(--purple)">3 / 3<small>QUIET WIN</small></div>
+          </article>
+
+          <article class="toast green">
+            <div class="toast-icon"><img class="icon-img" src="../../Apps/Shared/SkillAssets.xcassets/Navigation/NavLog.imageset/NavLog@3x.png" alt=""></div>
+            <div class="toast-copy"><strong>ADVENTURE AWAITS</strong><span>Your next quest is ready to begin.</span></div>
+            <div class="toast-value" style="color:var(--green)">VIEW<small>QUESTS</small></div>
+          </article>
+
+          <article class="toast gold">
+            <div class="toast-icon"><span class="glyph" style="color:var(--gold)">2×</span></div>
+            <div class="toast-copy"><strong>BONUS XP IS LIVE</strong><span>1.5× XP applies through Sunday.</span></div>
+            <div class="toast-value">1.5×<small>OPT-IN EVENT</small></div>
+          </article>
+
+          <article class="toast">
+            <div class="toast-icon"><span class="glyph" style="color:#aaa">↻</span></div>
+            <div class="toast-copy"><strong>RESULT SAVED</strong><span>Connect to load the full workout breakdown.</span></div>
+            <div class="toast-value" style="color:#aaa">OFFLINE<small>RETRYING</small></div>
+          </article>
+        </div>
+
+        <div class="policy">
+          <div class="launch"><strong>Launch defaults</strong><span>Workout result and level-up pushes. Foreground receives exactly one matching in-app banner.</span></div>
+          <div class="quiet"><strong>Ambient, not alarming</strong><span>Energy low, goals and personal bests live inside the app or widgets unless explicitly enabled.</span></div>
+          <div class="later"><strong>Future opt-in</strong><span>Decay warnings, Energy morning summaries, challenges and bonus events each get a separate preference.</span></div>
+        </div>
+      </section>
+    </main>
+  </section>
+
+  <script>
+    history.scrollRestoration = "manual";
+    const board = new URLSearchParams(location.search).get("board");
+    if (["level-up", "live", "push"].includes(board)) {
+      document.body.dataset.solo = board;
+      scrollTo(0, 0);
+      addEventListener("load", () => scrollTo(0, 0));
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,192 @@
+import FitnessXPCore
+import Foundation
+
+@MainActor
+final class PhoneEquipmentViewModel: ObservableObject {
+    @Published private(set) var state: EquipmentStatePayload
+    @Published private(set) var isLoading = false
+    @Published private(set) var isUpdating = false
+    @Published private(set) var errorMessage: String?
+
+    private let settings: ConnectionSettings?
+    private var generation = 0
+    private var loadedConfigurationVersion: Int?
+    private var activeMutationConfigurationVersion: Int?
+
+    init(settings: ConnectionSettings) {
+        self.settings = settings
+        state = .empty
+    }
+
+    private init(state: EquipmentStatePayload) {
+        settings = nil
+        self.state = state
+    }
+
+    static func preview(equipped: Bool = true) -> PhoneEquipmentViewModel {
+        PhoneEquipmentViewModel(state: EquipmentStatePayload(items: [
+            OwnedEquipmentItemPayload(
+                item: EquipmentCatalog.ironboundBarbell,
+                sourceWorkoutID: "preview-workout",
+                acquiredAt: Date(timeIntervalSince1970: 1_788_000_000),
+                isEquipped: equipped
+            )
+        ]))
+    }
+
+    var weapon: OwnedEquipmentItemPayload? {
+        state.items.first { $0.item.slot == .weapon }
+    }
+
+    var equippedWeapon: OwnedEquipmentItemPayload? {
+        state.equippedItem(in: .weapon)
+    }
+
+    func refresh() async {
+        guard let settings else { return }
+        let configurationVersion = settings.configurationVersion
+
+        // A configuration transition takes priority over an in-flight write.
+        // A same-configuration lifecycle refresh waits for that write so an
+        // earlier GET cannot visually undo a successful equip response.
+        if isUpdating {
+            guard activeMutationConfigurationVersion != configurationVersion
+            else { return }
+            generation &+= 1
+            isUpdating = false
+            activeMutationConfigurationVersion = nil
+        }
+
+        generation &+= 1
+        let currentGeneration = generation
+        if loadedConfigurationVersion != configurationVersion {
+            state = .empty
+            errorMessage = nil
+            loadedConfigurationVersion = configurationVersion
+        }
+        guard let configuration = settings.configuration else {
+            state = .empty
+            errorMessage = SkillsAPIError.notConfigured.errorDescription
+            isLoading = false
+            return
+        }
+        isLoading = true
+        defer {
+            if currentGeneration == generation { isLoading = false }
+        }
+        do {
+            let payload = try await client(
+                url: configuration.url,
+                readKey: configuration.key,
+                appWriteKey: nil
+            ).equipment()
+            guard currentGeneration == generation,
+                  configurationVersion == settings.configurationVersion,
+                  Self.matches(
+                    settings.configuration,
+                    url: configuration.url,
+                    key: configuration.key
+                  )
+            else { return }
+            state = payload
+            errorMessage = nil
+        } catch {
+            guard currentGeneration == generation,
+                  configurationVersion == settings.configurationVersion
+            else { return }
+            errorMessage = message(for: error)
+        }
+    }
+
+    func setWeaponEquipped(_ equipped: Bool) async {
+        guard let settings else { return }
+        guard !isUpdating else { return }
+        let configurationVersion = settings.configurationVersion
+        guard loadedConfigurationVersion == configurationVersion else {
+            state = .empty
+            await refresh()
+            return
+        }
+        guard let readConfiguration = settings.configuration else {
+            generation &+= 1
+            state = .empty
+            errorMessage = SkillsAPIError.notConfigured.errorDescription
+            return
+        }
+        guard let writeConfiguration = settings.writeConfiguration,
+              writeConfiguration.url == readConfiguration.url else {
+            errorMessage = SkillsAPIError.writeNotConfigured.errorDescription
+            return
+        }
+        if equipped, weapon == nil {
+            errorMessage = "The Ironbound Barbell hasn't dropped yet."
+            return
+        }
+
+        generation &+= 1
+        let currentGeneration = generation
+        isLoading = false
+        isUpdating = true
+        activeMutationConfigurationVersion = configurationVersion
+        defer {
+            if currentGeneration == generation {
+                isUpdating = false
+                activeMutationConfigurationVersion = nil
+            }
+        }
+        do {
+            let payload = try await client(
+                url: readConfiguration.url,
+                readKey: readConfiguration.key,
+                appWriteKey: writeConfiguration.key
+            ).updateEquipment(
+                slot: .weapon,
+                itemID: equipped ? .ironboundBarbell : nil
+            )
+            guard currentGeneration == generation,
+                  configurationVersion == settings.configurationVersion,
+                  Self.matches(
+                    settings.configuration,
+                    url: readConfiguration.url,
+                    key: readConfiguration.key
+                  ),
+                  Self.matches(
+                    settings.writeConfiguration,
+                    url: writeConfiguration.url,
+                    key: writeConfiguration.key
+                  )
+            else { return }
+            state = payload
+            errorMessage = nil
+        } catch {
+            guard currentGeneration == generation,
+                  configurationVersion == settings.configurationVersion
+            else { return }
+            errorMessage = message(for: error)
+        }
+    }
+
+    private func client(
+        url: URL,
+        readKey: String,
+        appWriteKey: String?
+    ) -> SkillsAPIClient {
+        SkillsAPIClient(
+            baseURL: url,
+            readKey: readKey,
+            appWriteKey: appWriteKey
+        )
+    }
+
+    private static func matches(
+        _ configuration: (url: URL, key: String)?,
+        url: URL,
+        key: String
+    ) -> Bool {
+        configuration?.url == url && configuration?.key == key
+    }
+
+    private func message(for error: Error) -> String {
+        (error as? SkillsAPIError)?.errorDescription ?? error.localizedDescription
+    }
+}

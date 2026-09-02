@@ -11,9 +11,10 @@ matching simulator and press Run. The iPhone shell uses an OSRS-style frame:
 Skills, Quests, Inventory and Worn Equipment sit across the upper rail; Home,
 Adventure Log and the live/settings control sit across the lower rail; carved
 pillars join them around every destination. Open Settings from that lower-right
-control and enter the deployed server's HTTPS URL and `READ_API_KEY`. The key is
-kept in the device-only Keychain and the latest saved connection is securely
-transferred to the paired watch with WatchConnectivity. Both grids retain a
+control and enter the deployed server's HTTPS URL, `READ_API_KEY`, and the
+iPhone-only `APP_WRITE_API_KEY`. The logically distinct read/write values are
+stored atomically in one device-only iPhone Keychain record; only the read key
+is included in the versioned context transferred to the paired watch. Both grids retain a
 URL-scoped cache of the last successful response; `PreviewSkillState.swift` is
 used only by Xcode previews.
 
@@ -39,13 +40,98 @@ exists only for workouts scored after the server's additive workout-history
 migration. Earlier awards remain honest summary-only rows; the app does not ask
 the server to fetch or re-score old Hevy data.
 
+Each iPhone Skill Detail also reads `GET /skills/{skill}/ledger`. Its Active
+Boosts & Buffs panel renders only server-provided effects. It reports the
+equipped Ironbound Barbell's +5% effect on qualifying Chest/barbell exercise XP
+and otherwise reports base XP; no lamp, event or pet bonus is inferred
+on-device. Tapping the XP Ledger card opens newest-first entries.
+Post-migration earned XP is itemised by exercise occurrence with its
+contributing-set count. Tapping one of those exercises lazily reads the saved
+workout trace and shows every original set in source order: recorded weight,
+reps, distance or duration, RPE, scored status and the exact selected-skill XP.
+Zero-XP and unscored sets remain visible with the server's reason. Granted XP
+and pre-migration awards remain clearly identified aggregate rows with no false
+drill-down affordance.
+
 The Skills footer contains a live Adventurer card with Total Level and Fitness
-Level. Its avatar is rendered as a permanent base plus independent future
-equipment and pet layers, and opens the dedicated Worn Equipment tab. That tab
-currently shows eleven honest empty sockets plus a separate aggregate XP-boost
-row for each of the fifteen skills; Inventory shows 28 empty backpack slots.
-Every equipment value remains a dash and does not alter scoring until a
-server-authoritative, idempotent drop and modifier system is implemented.
+Level. Its avatar is rendered as a permanent base plus independent equipment
+and future pet layers, and opens the dedicated Worn Equipment tab. Inventory
+and Worn Equipment read `GET /equipment`; the first slot can hold the unique
+common Ironbound Barbell after it drops from a terminal scored workout.
+Equipping it through the iPhone-only write route fills the weapon socket and
+avatar layer and activates +5% Chest XP on standard Chest/barbell Hevy
+templates. The other ten sockets and 27 backpack slots remain honest empty
+extension points.
 
 The checked-in project is generated from `project.yml` with XcodeGen 2.46.0.
 You only need XcodeGen when changing project structure, not to open or run it.
+
+## Energy and Apple Health sleep
+
+The iPhone Home screen includes the golden-boot Energy card and an Energy
+detail/history screen. Completed workouts spend Energy, complete three-hour
+rest intervals restore it, and an optional Apple Health sleep connection can
+add a moon-labelled restoration event. Workout results also show the persisted
+Energy cost. Sleep never earns XP and Energy never blocks workout ingestion.
+The complete balance immediately before workout start finalises the existing
+base XP at `1.10x` when exactly 100 (Fresh legs), `1.00x` at 30–99, `0.75x` at
+10–29, or `0.25x` below 10 (Exhausted).
+The boot and moon are transparent shared assets extracted from the supplied
+concept sheets; their source files and provenance are recorded in
+`Apps/Shared/SkillAssets.md`.
+
+The iPhone is the owner of the combined `0...100` ledger. It fetches immutable
+workout debit intents from `GET /energy/workout-debits`, then folds them with
+local passive-rest and sleep events. The per-server document is stored under
+Application Support with atomic replacement, backup exclusion and data
+protection. The Watch HUD and tap-through history render a monotonic replica:
+one versioned WatchConnectivity generation carries the server URL/read key plus
+the balance, state and at most 20 privacy-bounded ledger rows. Sleep rows retain
+only a generic cause and applied Energy delta—never sleep or Deep duration. No
+raw sample, stage, source, UUID, or HealthKit cursor crosses that boundary, and
+the last accepted Watch snapshot remains available offline.
+
+Sleep recovery is off by default. Enabling it in Settings asks for read access
+only to Apple Health `sleepAnalysis`. The app does not request write access and
+the Watch target has no HealthKit capability. Its observer/background delivery
+is best-effort, so launch and foreground refresh also run an anchored
+reconciliation. Duplicate and overlapping samples are unioned, tracker sources
+are selected deterministically, and explicit additions/deletions correct the
+same stable night event rather than crediting it twice. At least 90 minutes of
+exact automatic Deep sleep creates a separate visible top-up (for example,
+`+27`, then `+3`). When sleep is enabled, missing or stale evidence keeps XP
+pending and can only fall back to neutral `1.00x`; it is never treated as Low or
+Exhausted. Explicitly disabling sleep makes the non-sleep ledger authoritative,
+and passive recovery always continues. Disabling the feature stops
+observation and removes the local sample index and anchor while retaining the
+derived Energy ledger.
+
+After changing app structure or capabilities, regenerate and run both compile
+gates:
+
+```sh
+xcodegen generate
+xcodebuild -project FitnessXP.xcodeproj -scheme FitnessXP \
+  -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
+xcodebuild -project FitnessXP.xcodeproj -scheme FitnessXPWatch \
+  -destination 'generic/platform=watchOS Simulator' CODE_SIGNING_ALLOWED=NO build
+```
+
+Those builds compile the HealthKit and WatchConnectivity paths but cannot prove
+them. Before treating the feature as device-verified, install normally signed
+builds on a physical iPhone and its paired Watch, then:
+
+1. Confirm launch starts at 100 without prompting for sleep access.
+2. Enable sleep recovery, grant Apple Health sleep read access, and reconcile a
+   known night containing overlapping intervals.
+3. Redeliver, correct and delete samples; confirm one moon event is updated
+   rather than duplicated, including after a background observer wake-up.
+4. Confirm the Watch converges to the phone's balance, retains it offline and
+   rejects an older snapshot.
+5. Disable sleep recovery; confirm passive recovery and derived history remain
+   while locally retained sample/anchor data is purged.
+
+The implementation and generic simulator builds pass locally. Physical
+iPhone/Watch HealthKit authorisation, background delivery, correction/deletion
+and paired-device convergence remain pending. No Energy server changes have
+been deployed to production.

@@ -20,6 +20,16 @@ let package = Package(
         // is the maths that must never diverge between the two.
         .target(name: "FitnessXPCore"),
 
+        // Small dependency-free policies used by the Apple app's serialized
+        // Energy refresh loop. The Xcode targets compile the same shared source
+        // directly; this target exists so orchestration regressions run under
+        // SwiftPM without requiring HealthKit or a simulator.
+        .target(
+            name: "FitnessXPAppOrchestration",
+            dependencies: ["FitnessXPCore"],
+            path: "Apps/Shared/Orchestration"
+        ),
+
         // Server only. The server holds the Hevy key so it never reaches the
         // device.
         .target(
@@ -69,6 +79,10 @@ let package = Package(
         ),
 
         .testTarget(name: "FitnessXPCoreTests", dependencies: ["FitnessXPCore"]),
+        .testTarget(
+            name: "FitnessXPAppOrchestrationTests",
+            dependencies: ["FitnessXPAppOrchestration", "FitnessXPCore"]
+        ),
         .testTarget(name: "HevyKitTests", dependencies: ["HevyKit"]),
         .testTarget(
             name: "FitnessXPPersistenceTests",

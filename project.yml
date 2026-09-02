@@ -16,6 +16,7 @@ packages:
 settings:
   base:
     CURRENT_PROJECT_VERSION: 1
+    DEVELOPMENT_TEAM: 4YXXQUP56L
     MARKETING_VERSION: 0.1.0
     SWIFT_VERSION: 6.0
 
@@ -29,6 +30,7 @@ targets:
     dependencies:
       - package: FitnessXPPackage
         product: FitnessXPCore
+      - sdk: HealthKit.framework
       - sdk: Security.framework
       - sdk: WatchConnectivity.framework
       - target: FitnessXPWatch
@@ -38,17 +40,36 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: uk.co.ollie.fitnessxp
         PRODUCT_NAME: Fitness XP
-        ASSETCATALOG_COMPILER_APPICON_NAME: ""
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         GENERATE_INFOPLIST_FILE: true
         INFOPLIST_KEY_CFBundleDisplayName: Fitness XP
+        INFOPLIST_KEY_NSHealthShareUsageDescription: Fitness XP reads your sleep duration from Apple Health to restore the optional Energy game resource. Sleep never earns XP and raw sleep data stays on this iPhone.
         INFOPLIST_KEY_UILaunchScreen_Generation: true
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: true
         INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: UIInterfaceOrientationPortrait
         TARGETED_DEVICE_FAMILY: 1
         CODE_SIGN_STYLE: Automatic
+        CODE_SIGN_ENTITLEMENTS: Apps/iOS/FitnessXP.entitlements
         ENABLE_PREVIEWS: true
     scheme:
       gatherCoverageData: false
+      testTargets:
+        - FitnessXPUITests
+
+  FitnessXPUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: Tests/iOSUITests
+    dependencies:
+      - target: FitnessXP
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: uk.co.ollie.fitnessxp.uitests
+        PRODUCT_NAME: FitnessXPUITests
+        GENERATE_INFOPLIST_FILE: true
+        TARGETED_DEVICE_FAMILY: 1
+        CODE_SIGN_STYLE: Automatic
 
   FitnessXPWatch:
     type: application
@@ -65,7 +86,7 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: uk.co.ollie.fitnessxp.watch
         PRODUCT_NAME: Fitness XP
-        ASSETCATALOG_COMPILER_APPICON_NAME: ""
+        ASSETCATALOG_COMPILER_APPICON_NAME: WatchAppIcon
         GENERATE_INFOPLIST_FILE: true
         INFOPLIST_KEY_CFBundleDisplayName: Fitness XP
         INFOPLIST_KEY_WKCompanionAppBundleIdentifier: uk.co.ollie.fitnessxp

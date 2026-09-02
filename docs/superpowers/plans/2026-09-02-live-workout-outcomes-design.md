@@ -1,10 +1,15 @@
-# Live Workout Outcomes and Notifications — Product and Technical Design
+# Completed Workout Outcomes and Notifications — Product and Technical Design
 
 **Date:** 2026-09-02
 
-**Status:** Approved product/technical direction. The Phase 1 companion is ready on committed MVP baseline `e163c3d`. Reward reveal and HealthKit ingestion remain later workstreams with explicit prerequisites below.
+**Status:** Canonical product and architecture contract, rebased onto the
+two-phase Recovery Energy flow on 2026-09-02. Implementation remains blocked
+until the current Energy/equipment worktree is committed and its baseline SHA
+is named in the companion plan. Reward reveal, HealthKit ingestion, and active
+workout tracking remain separate later workstreams.
 
-**Implementation branch:** create `codex/live-workout-notifications` from a primary branch containing `e163c3d` when work begins.
+**Implementation branch:** create `codex/live-workout-notifications` from the
+committed Energy/equipment baseline named in the companion plan.
 
 **Companion plan:** `docs/superpowers/plans/2026-09-02-live-workout-notifications.md`
 
@@ -15,7 +20,19 @@
 
 Finishing a workout should feel like finishing a RuneScape activity, not like refreshing a spreadsheet.
 
-For lifting, Hevy tells the Fly server that the workout is complete. The server scores it once, records the result, and sends one logical notification to the user's iPhone and Apple Watch. The notification says how much XP was earned and whether any skills levelled up. If the workout produced loot, it says that a sealed box is waiting but does not spoil what is inside. Opening the notification takes the user to a short, skippable reveal sequence: XP, level-ups, then the loot box. A pet is the rare climax of that sequence.
+For lifting, Hevy tells the Fly server that the workout is complete. The server
+scores the immutable base trace once, then waits for Recovery Energy evidence
+from the iPhone or for the bounded server deadline. Only that terminal step
+knows awarded XP and exact before/after levels. In the same SQLite transaction,
+it freezes one outcome plus one versioned presentation snapshot and creates any
+eligible delivery intents. That single snapshot drives native push, the
+foreground RuneScape-style banner, the outcome inbox, and Apple Watch.
+
+Scoring never owns prose. An injected `WorkoutOutcomeContentProviding`
+catalogue maps typed outcome facts to title, body, safe icon token, and action
+label; the canonical presenter owns category and route. A new catalogue version
+changes content for future outcomes without changing XP, Energy finalisation,
+persistence ordering, APNs transport, or view code.
 
 For Apple Health workouts, Fitness XP listens for new completed workouts through HealthKit. Apple does not expose a guaranteed “ring closed” webhook to third-party apps. HealthKit background delivery is a best-effort wake-up signal, so these outcomes use the same reveal system but are allowed to arrive later. Raw heart-rate, route, and HealthKit samples remain on the phone.
 
@@ -25,16 +42,24 @@ The durable outcome ledger, not APNs, is the source of truth. If a push is delay
 
 The current product can score a Hevy workout through a webhook and can read the resulting skill and workout data on iPhone and watchOS. It cannot tell the user that anything happened unless they open the app and refresh it. That makes the most emotionally useful moment—the seconds after tapping “Finish” in the gym—feel dead.
 
-A naive implementation would send APNs after the existing XP commit. That has a permanent-loss window: XP can commit, the process can crash before the push is recorded, and webhook recovery can then hit `DuplicateXPAppend` without recreating the missing notification. A second naive implementation would put the loot item in the push payload, defeating the established “drops are opened, not revealed” design.
+A naive implementation would send APNs after the initial score commit. Besides
+the permanent-loss window, that commit contains only base XP while Recovery
+Energy is pending. Such a notification could state the wrong awarded XP and
+wrong level transition. A second naive implementation would let each surface
+write its own prose, causing push, banner, inbox, and Watch to drift as copy is
+changed.
 
 ## Goal
 
-Create one durable, replayable “workout outcome” model that drives:
+Create one durable, replayable terminal “workout outcome” model that drives:
 
-- one timely system notification at the best available device;
+- one system notification after the workout becomes terminal, at the best
+  available device;
 - a foreground in-app banner when Fitness XP is already open;
 - a persistent queue of unseen outcomes;
 - an iPhone and Apple Watch XP/level-up reveal;
+- a versioned, frozen presentation snapshot whose catalogue can be replaced
+  independently of scoring and delivery;
 - a sealed loot-box entry point that later reward work can populate without changing notification transport;
 - the same eventual experience for supported HealthKit workouts without sending raw health data to the server.
 
@@ -42,7 +67,9 @@ Create one durable, replayable “workout outcome” model that drives:
 
 The finished experience must satisfy all of these observable properties:
 
-1. The user finishes a Hevy workout with Fitness XP closed and receives a notification without opening Fitness XP or asking it to poll Hevy.
+1. The user finishes a Hevy workout with Fitness XP closed and receives a
+   notification after its Recovery Energy outcome terminalises, without opening
+   Fitness XP merely to poll Hevy.
 2. The notification names the workout, whole XP earned, and the most important level-up state in concise system-native copy.
 3. The user receives at most one visible notification for one workout, even when several skills level and both paired devices have tokens.
 4. The same outcome is waiting inside the app even if APNs never displays the alert.
@@ -56,7 +83,9 @@ The finished experience must satisfy all of these observable properties:
 ## Goals
 
 - Build on the existing Hevy webhook rather than introducing device-side Hevy polling.
-- Persist outcome creation in the same SQLite transaction as append-only XP and workout history.
+- Persist a stable pending event shell with the initial base trace, then persist
+  the final outcome, receipt, presentation snapshot, and delivery intents inside
+  the same SQLite transaction that terminalises Recovery Energy.
 - Treat APNs as an at-least-once delivery channel and the server event feed as the durable queue.
 - Register both the independent watch app and iPhone app with APNs and send the same logical notification to both topics, allowing the operating system to choose the best visible destination.
 - Give the app exact server-computed before/after levels; clients do not reconstruct historical transitions from current totals.
@@ -64,12 +93,16 @@ The finished experience must satisfy all of these observable properties:
 - Keep all ordinary outcome animation under a few seconds and make every animation skippable.
 - Add global, per-type notification preferences without pretending they override the operating system's permission state.
 - Make every write and retry idempotent.
+- Keep all user-facing wording behind one injected, versioned content provider;
+  channel renderers consume data and never choose copy.
 
 ## Non-goals
 
 - No mid-set or mid-workout XP. Hevy completion remains the lifting trigger.
 - No app-side Hevy polling, background refresh loop, or direct Hevy credential on either device.
-- No Live Activity. A completed workout is an event, not an ongoing activity.
+- No Live Activity. The current Hevy path supplies completion only, not a
+  trustworthy start or changing live state. A future Live Activity requires a
+  separately designed FitScape-owned `HKWorkoutSession` or equivalent tracker.
 - No critical-alert or time-sensitive-notification entitlement.
 - No arbitrary custom animation in Apple's short-look notification. The system owns that surface.
 - No loot-table probabilities, item balance, equipment bonuses, luck formula, lamp stacking rule, bag implementation, or pet art in Phase 1.
@@ -83,8 +116,10 @@ The finished experience must satisfy all of these observable properties:
 | Area | Evidence in the current repository | Consequence |
 |---|---|---|
 | Hevy completion | `WebhookIngestService.receive` durably claims the workout and schedules `ScoringWorkoutProcessor.process` | The correct lifting trigger already exists and must remain server-side |
-| Atomic score write | `SQLiteWorkoutScoreStore.commit(...workout:)` in `Sources/FitnessXPPersistence/SQLiteStores.swift` writes the award, XP rows, drill-down, and rolling bests inside one `database.writer.write` | Outcome and push intent belong inside this transaction |
-| Crash recovery | `WebhookIngestService.process` treats `DuplicateXPAppend` as already processed after a crash between score commit and ingest completion | Sending APNs only after the commit can permanently lose the notification |
+| Initial score write | `SQLiteWorkoutScoreStore.commit(...recoveryEnergyDebit:equipmentDrop:)` writes the base award, history, bests, Energy debit/pending challenge, and possible pending equipment drop inside one `database.writer.write` | This transaction may create only a stable event shell; it cannot freeze awarded XP, levels, copy, receipt, or deliveries |
+| Terminal Energy write | `SQLiteRecoveryEnergyXPStore.apply` and `finalizeExpired` are the two paths that move a pending Energy row to a terminal multiplier | Both paths must call one shared terminal outcome writer inside their existing GRDB writer transaction |
+| Progression projection | `recoveryEnergyXPProgressionProjectionSQL` contributes zero earned XP while Energy is pending | Before/after totals must be read and final outcome created only at terminalisation |
+| Crash recovery | `WebhookIngestService.process` treats `DuplicateXPAppend` as already processed after a crash between score commit and ingest completion | A shell inserted atomically with the base trace closes the legacy missing-event window; APNs still occurs only from a durable outbox |
 | Read API | `WebhookRouter.build` exposes authenticated `GET /skills`, `GET /workouts`, and `GET /workouts/:workoutID` | Outcomes can follow the established server-owned read path |
 | Client refresh | `PhoneRootScreen` and `SkillGridViewModel` refresh on task/foreground; `SkillsAPIClient` only supports GET | There is no server-to-device wake-up, token registration, event feed, or acknowledgement |
 | Watch sync | `ConnectionSettings` transfers only URL/key latest-state through `WCSession.updateApplicationContext` | WatchConnectivity is not a Fly-to-Watch push channel and is not a queued event ledger |
@@ -107,18 +142,56 @@ The finished experience must satisfy all of these observable properties:
 | Apple Watch's short look is system-owned | Put character in the app icon, copy, long look, and opened-app reveal—not a fake custom lock-screen shell |
 | HealthKit observer delivery wakes an app as a signal, then the app must query changes | Pair `HKObserverQuery` with an anchored query and persist the anchor; do not assume the callback contains the workout |
 | HealthKit background server queries do not work in Simulator | HealthKit completion timing has a required real-device gate |
+| Live workout data is exposed through an `HKWorkoutSession` created and owned by the app running it | There is no current public, general-purpose “Apple Workout just started” feed for FitScape to subscribe to; an active-workout Live Activity is a separate tracking product |
+
+## Delivery latency boundary
+
+The current privacy model keeps Recovery Energy authority on iPhone. Its
+challenge reconciliation runs on app launch/foreground and after relevant
+best-effort HealthKit reconciliation; the Hevy webhook does not itself wake the
+phone. If no complete claim arrives, the current server policy keeps the award
+pending until its 86,400-second neutral fallback deadline. Phase 1 therefore
+promises correctness and eventual delivery after terminality, not a
+seconds-after-Hevy-finish SLA.
+
+If prompt delivery while the app remains closed becomes a product requirement,
+it needs a separate design. The narrowest candidate is a content-available APNs
+hint that asks the iPhone to run the existing bounded Energy reconciliation,
+while retaining the deadline because background wakes are best-effort. That
+work requires a background-mode/capability change, a distinct durable wake
+intent, power/throttling tests, and a user-visible fallback policy. It is not a
+Live Activity and is not silently included in this phase.
 
 ## Binding decisions
 
-### 1. One canonical workout outcome
+### 1. One canonical terminal workout outcome
 
-Every scored session may create exactly one `WorkoutOutcomePayload`. It contains the immutable score result, exact level transitions, and a reference to a sealed reward when the reward system exists. System notification copy, the in-app banner, the outcome inbox, and watch reveal all consume this same payload.
+Every scored session creates exactly one stable pending event shell. It becomes
+exactly one `WorkoutOutcomePayload` only when Recovery Energy reaches
+`applied` or `neutralUnavailable`. The payload contains the immutable effective
+score result, exact level transitions, a frozen presentation snapshot, and a
+reference to a sealed reward when the reward system exists. System notification
+copy, the in-app banner, the outcome inbox, and Watch consume this same stored
+snapshot.
 
-The shared source of truth is `FitnessXPCore.WorkoutOutcomePayload`. `validateWorkoutOutcome(_:)` rejects malformed or internally inconsistent values at the persistence and decoding boundaries. No UI maintains its own list of level-ups.
+The shared source of truth is `FitnessXPCore.WorkoutOutcomePayload` plus its
+embedded `WorkoutOutcomePresentationPayload`. `validateWorkoutOutcome(_:)`
+rejects malformed or internally inconsistent values at persistence and decoding
+boundaries. No UI maintains its own list of level-ups or copy ladder.
 
-### 2. XP now; loot later and sealed
+Transitions use terminalisation order, not workout timestamps: `before` is the
+current effective total of already-terminal workouts with the target excluded;
+`after` adds the target's stored rational award. Pending workouts contribute
+zero. This gives late webhooks and out-of-order phone evidence one monotonic,
+reproducible result.
 
-XP and level transitions are visible immediately. The notification may say “A loot box is waiting,” but it never contains the item name, pet name, rarity, sprite, equipment stats, or roll.
+### 2. XP after Energy finality; loot remains sealed
+
+XP and level transitions become visible only after Energy finality. Phase 1
+always publishes `reward: null`, even if the current equipment code has a
+pending Ironbound Barbell drop. Later reward work may say “A loot box is
+waiting,” but never includes item name, pet name, rarity, sprite, stats, or roll
+before an explicit open.
 
 When reward work lands, the server decides the drop during the same authoritative workout transaction and stores the result before any notification exists. `POST /drops/:dropID/open` changes only reveal/ownership state and returns the stored result. It never invokes randomness.
 
@@ -133,6 +206,12 @@ One workout can cross many levels and earn a box, but it produces one logical al
 5. zero-XP diagnostic.
 
 Preferences can remove a candidate from this ladder. The first enabled candidate wins. If none is enabled, the outcome stays in the event feed with no APNs delivery rows.
+
+An eligible Phase 1 delivery exists only when that selected category is enabled,
+server push creation is enabled, and the target registration is enabled with a
+supported platform, server-derived exact topic, recognised APNs environment,
+valid token, and current revision. The terminal writer inserts one intent per
+such installation/platform/revision and none for any other row.
 
 ### 4. The event feed is durable; APNs is a hint
 
@@ -174,6 +253,22 @@ The server validates and appends that derived award exactly once, then creates t
 
 Counters, sparks, tile flashes, haptics, and chest opening render facts already committed on the server. Cancelling or skipping animation changes no XP. `seenAt` means the summary rendered; `openedAt` means the server confirmed the stored reward reveal.
 
+### 11. Copy is injected, versioned, and frozen per outcome
+
+`WorkoutOutcomeContentProviding` is a pure `FitnessXPCore` boundary. It accepts
+typed presentation facts and returns bounded plain text plus closed icon/action
+tokens. The canonical presenter combines that with its category/route rules to
+produce `WorkoutOutcomePresentationPayload`. The production server injects an
+explicit catalogue such as `EnglishWorkoutOutcomeContentV1`; tests inject
+fixtures.
+
+The terminal writer stores both `contentVersion` and the resulting category,
+title, body, icon token, action, and route. All clients render those stored
+fields. They do not rerun the current catalogue for historical events. Replacing
+the production catalogue therefore affects future outcomes only and can be
+rolled back without rewriting existing events. Runtime remote-configured prose
+and arbitrary HTML/Markdown are out of scope for Phase 1.
+
 ## End-to-end data flow
 
 ```text
@@ -181,10 +276,17 @@ LIFTING
 Hevy Finish
     -> Hevy webhook to Fly
     -> fetch workout detail
-    -> score once
-    -> one SQLite transaction:
-         XP + workout drill-down + rolling bests
-         + immutable workout outcome + push intent
+    -> score immutable base trace once
+    -> initial SQLite transaction:
+         base XP + workout drill-down + rolling bests
+         + Energy debit/challenge + pending event shell
+         + optional pending equipment drop
+    -> iPhone Energy evidence OR server grace deadline
+    -> one shared terminal writer inside that Energy transaction:
+         choose effective rational multiplier
+         + read serial before totals / compute exact after totals
+         + freeze outcome + content catalogue snapshot
+         + create unseen receipt + eligible push intents
     -> retrying APNs outbox
     -> identical logical alert to iPhone topic and Watch topic
     -> Apple presents at the best destination
@@ -197,7 +299,8 @@ Apple Health stores completed workout/sample
     -> score locally; raw samples remain on phone
     -> durable local submission queue
     -> POST derived award once
-    -> same SQLite outcome + APNs path as lifting
+    -> a later-phase finalisation path using the same terminal outcome contract
+       and APNs outbox
 ```
 
 ## Shared wire contract
@@ -213,28 +316,46 @@ The exact Swift spelling can evolve during implementation, but the JSON keys and
   "workoutID": "w1",
   "workoutTitle": "Workout",
   "occurredAt": "2026-09-01T10:00:00Z",
-  "totalXP": 452.329248746018,
+  "finalizedAt": "2026-09-01T10:00:09Z",
+  "energyXP": {
+    "status": "applied",
+    "tier": "freshLegs",
+    "multiplierNumerator": 11,
+    "multiplierDenominator": 10
+  },
+  "totalXP": 497.5621736206198,
   "totalLevelBefore": 15,
   "totalLevelAfter": 19,
   "skillAwards": [
     {
       "skill": "chest",
-      "xpAwarded": 340.09717950828417,
+      "xpAwarded": 374.10689745911264,
       "totalXPBefore": 0,
-      "totalXPAfter": 340.09717950828417,
+      "totalXPAfter": 374.10689745911264,
       "levelBefore": 1,
       "levelAfter": 4
     },
     {
       "skill": "triceps",
-      "xpAwarded": 112.23206923773378,
+      "xpAwarded": 123.45527616150717,
       "totalXPBefore": 0,
-      "totalXPAfter": 112.23206923773378,
+      "totalXPAfter": 123.45527616150717,
       "levelBefore": 1,
       "levelAfter": 2
     }
   ],
   "reward": null,
+  "presentation": {
+    "contentVersion": 1,
+    "category": "levelUp",
+    "categoryIdentifier": "FITNESS_XP_LEVEL_UP_V1",
+    "title": "4 levels gained!",
+    "body": "Chest 1 → 4 · Triceps 1 → 2 · +497 XP.",
+    "iconToken": "skill.chest",
+    "actionIdentifier": "VIEW_LEVELS",
+    "actionTitle": "View levels",
+    "route": "workout_outcome"
+  },
   "seenAt": null
 }
 ```
@@ -242,28 +363,79 @@ The exact Swift spelling can evolve during implementation, but the JSON keys and
 Rules:
 
 - `id` is an opaque stable event identifier. Clients never derive it.
-- `(source, sourceWorkoutID, schemaVersion)` is the outcome-creation idempotency key.
+- `(source, sourceWorkoutID, schemaVersion)` creates the pending shell and is
+  the outcome identity/idempotency key across both phases.
+- `occurredAt` is workout completion; `finalizedAt` is the Energy terminal time
+  and defines transition ordering.
 - `workoutID` is present when an Adventure Log detail route exists.
 - `skillAwards` contains only positive awarded skills, in `Skill.allCases` order.
 - Levels derive from floored cumulative XP exactly as `SkillTotals.level` does.
 - `totalXP` must reconcile with `sum(skillAwards.xpAwarded)` using `WorkoutHistoryConstants` tolerance.
 - `totalLevelBefore` and `totalLevelAfter` cover all fifteen skills, including unaffected skills.
+- `energyXP` repeats the stored terminal rational and must reconcile every
+  effective award with the immutable base trace; a pending Energy status can
+  never be encoded as a public outcome.
 - `reward == null` means the reward system was not active for this outcome; it does not mean the client should invent an empty box.
+- `presentation` is a bounded immutable snapshot created by the named content
+  catalogue version. Its route/category/action tokens are validated against the
+  outcome; clients display its prose but never treat prose as authority.
 - When reward work lands, an unopened outcome exposes only `{"state":"sealed","dropID":"…"}`. The opened representation is returned only after the open endpoint succeeds.
 - Unknown `schemaVersion`, source, skill, reward state, duplicate skill, non-finite/negative XP, reversed timestamps, invalid level, or inconsistent transition is a hard decode/validation failure.
 
-## Canonical presentation contract
+## Canonical presentation and swappable content contract
 
-`WorkoutOutcomePresentation.make(outcome:preferences:)` in `FitnessXPCore` is the only function allowed to choose notification category, title, body, whole-XP formatting, and deep-link route. The server uses it to create APNs payloads; iPhone and watchOS use it for foreground banners and fallback cards.
+`WorkoutOutcomePresenter.make(facts:preferences:content:)` in `FitnessXPCore`
+is the only function allowed to choose precedence and construct a
+`WorkoutOutcomePresentationPayload`. Its inputs are terminal typed facts, the
+transaction-snapshot preferences, and an injected
+`WorkoutOutcomeContentProviding` catalogue. The production catalogue is
+selected explicitly at server composition; views and APNs never instantiate a
+catalogue or contain prose-selection branches.
 
-Whole notification XP is `floor(totalXP)` and uses locale-aware grouping in the visible app. APNs English copy is generated server-side using `en_GB` grouping. Fractional XP remains intact in the payload and ledger.
+The terminal writer freezes the returned payload beside the outcome. The APNs
+provider, iPhone, watchOS, foreground banner, and inbox all consume that stored
+snapshot. Presentation code may adapt typography, truncation, motion, and
+layout to its surface, but it may not replace title/body or infer a different
+category. Existing events therefore never change when a new catalogue ships.
+
+The provider API is deliberately data-only and synchronous:
+
+```swift
+public protocol WorkoutOutcomeContentProviding: Sendable {
+    var contentVersion: Int { get }
+    func content(
+        for key: WorkoutOutcomeContentKey,
+        arguments: WorkoutOutcomeContentArguments
+    ) throws -> WorkoutOutcomeContent
+}
+```
+
+`WorkoutOutcomeContentKey` is a closed enum (`summary`, `zeroXP`,
+`singleLevel`, `multiLevel`, and the explicitly reserved later keys).
+`WorkoutOutcomeContentArguments` contains typed, preformatted-safe facts rather
+than a string dictionary. `WorkoutOutcomeContent` contains plain text plus
+closed icon/action enum values; Markdown, HTML, format-string evaluation,
+remote code, and arbitrary route/category/action identifiers are rejected.
+Phase 1 ships one compile-time
+`EnglishWorkoutOutcomeContentV1`. A later localisation/remote-content project
+may implement the same protocol only after adding signed-document, fallback,
+and rollout semantics.
+
+V1 bounds encoded UTF-8 title to `1...128` bytes, body to `1...512`, and action
+label to `1...64`; line breaks and C0 controls are invalid. Icons and actions
+are closed core enums. Phase 1 permits `adventureLog` or a canonical skill icon,
+`viewWorkout` or `viewLevels`, the summary/level-up categories, and only the
+workout-outcome route.
+
+Whole notification XP is `floor(totalXP)`. The v1 catalogue uses `en_GB`
+grouping. Fractional XP remains intact in the payload and ledger.
 
 | Outcome and enabled preference | APNs title | APNs body | Opened-app treatment |
 |---|---|---|---|
-| XP > 0; no level; no sealed reward; summaries on | `Workout scored` | `+452 XP from Workout.` | Compact XP count, skill split, View workout |
-| XP > 0; no level; sealed reward; loot on | `Loot found` | `+452 XP from Workout. A loot box is waiting.` | XP count, then closed box |
-| One affected skill levels; level-ups on | `Level up!` | `Chest is now level 4. +452 XP from Workout.` | Skill icon, `1 / 4` stack, all crossed levels retained in detail |
-| Several skills level; level-ups on | `4 levels gained!` | `Chest 1 → 4 · Triceps 1 → 2 · +452 XP.` | Ordered per-skill cards, then total-level change |
+| XP > 0; no level; no sealed reward; summaries on | `Workout scored` | `+497 XP from Workout.` | Compact XP count, skill split, View workout |
+| XP > 0; no level; sealed reward; loot on (later) | `Loot found` | `+497 XP from Workout. A loot box is waiting.` | XP count, then closed box |
+| One affected skill levels; level-ups on | `Level up!` | `Chest is now level 4. +497 XP from Workout.` | Skill icon, `1 / 4` stack, all crossed levels retained in detail |
+| Several skills level; level-ups on | `4 levels gained!` | `Chest 1 → 4 · Triceps 1 → 2 · +497 XP.` | Ordered per-skill cards, then total-level change |
 | A crossed destination is 10, 20, …, 90, 92, or 99 | `<N> levels gained!` or `Level up!` | Same factual form as above | Milestone dialog after ordinary counter; 92 and 99 get distinct copy |
 | XP == 0; zero-XP diagnostics on | `Workout checked` | `No XP was awarded for Workout. Open the log to see why.` | Skipped-set explanations; no celebration haptic |
 | Sealed reward exists but loot preference off; summaries on | `Workout scored` | XP summary only; no loot hint | Outcome screen may still show its sealed box |
@@ -402,20 +574,54 @@ The server maps `ios` to `uk.co.ollie.fitnessxp` and `watchos` to `uk.co.ollie.f
 
 ## Persistence contract
 
-The proposed additive migration is `v3-workout-outcomes-and-push`.
+Against the current uncommitted migration sequence (`v8-equipment-drops`), the
+next proposed additive migration is `v9-workout-outcomes-and-push`. The
+companion plan must re-verify and rename this migration if the baseline changes
+before it is committed.
+
+That migration adds nullable checked
+`recovery_energy_xp_outcome.event_schema_version`. Existing rows remain null
+and terminalise under the existing Energy rules without an event. New initial
+scores atomically set `1` and create a schema-v1 shell. This explicit generation
+marker prevents both retroactive notifications and timestamp-based guessing.
 
 | Table | Mutable? | Key/constraint | Purpose |
 |---|---|---|---|
-| `game_event` | immutable payload; mutable receipt is elsewhere | primary `event_id`; unique `(source, source_workout_id, schema_version)` | One canonical workout outcome |
-| `game_event_skill_award` | immutable | `(event_id, skill)`; known skill check | Exact before/after XP and level transition |
+| `game_event` | pending shell becomes terminal once; immutable thereafter | primary `event_id`; unique `(source, source_workout_id, schema_version)`; state shape check | Stable identity at base scoring, then canonical terminal outcome header |
+| `game_event_skill_award` | terminal insert only; immutable | `(event_id, skill)`; known skill check | Effective XP and exact serial before/after transition |
+| `game_event_presentation` | terminal insert only; immutable | one row per `event_id`; positive content version; closed category/action/route/icon tokens; bounded plain text | Frozen cross-channel copy snapshot |
 | `event_receipt` | monotonic timestamps only | one row per `event_id`; `seen_at` may move only null → time | Durable queue state |
 | `notification_preference` | replace-by-revision | singleton row; exact schema/version | Global preference source |
 | `device_push_registration` | token rotates; soft-disabled | primary `(installation_id, platform)`; unique active `(environment, topic, token)`; monotonic revision | Current target address without token history leakage |
-| `push_delivery` | state machine | unique `(event_id, installation_id, platform)`; stable APNs/collapse IDs | Transactional outbox and retry ledger |
+| `push_delivery` | state machine | unique `(event_id, installation_id, registration_revision)`; stable APNs/collapse IDs | Transactional outbox and retry ledger pinned to the exact token revision |
 | `loot_drop` | later phase; hidden immutable result | unique `(source, source_workout_id, roll_index, table_version)` | Decide reward once |
 | `loot_reveal` | later phase; create once | unique `drop_id` | Record opened result without reroll |
 
-`game_event`, its skill rows, `event_receipt`, and initial `push_delivery` rows are committed in the same transaction as `xp_award`, `xp_event`, workout history, and rolling bests. APNs network calls never occur inside SQLite transactions.
+Initial scoring inserts only the pending `game_event` shell in the transaction
+that writes `xp_award`, immutable base `xp_event` rows, workout history, rolling
+bests, the Energy debit/challenge marked `event_schema_version=1`, and any
+hidden pending equipment drop. It must leave effective totals, skill
+transitions, presentation, receipt, and delivery absent.
+
+`game_event` terminal fields, skill rows, `game_event_presentation`,
+`event_receipt`, and initial `push_delivery` rows are committed by one shared
+terminal writer in the same transaction that changes Recovery Energy from
+pending to `applied` or `neutralUnavailable`. APNs network calls never occur
+inside SQLite transactions.
+
+## Recovery Energy outcome state matrix
+
+| Stored Energy state | Public outcome/presentation | Receipt/delivery | User-visible XP |
+|---|---|---|---|
+| `pending` | none; internal shell only | none | none |
+| `applied/freshLegs` (`11/10`) | one frozen terminal payload | one unseen receipt; zero or more exactly eligible intents | final effective XP |
+| `applied/normal` (`1/1`) | same | same | final effective XP |
+| `applied/lowEnergy` (`3/4`) | same | same | final effective XP |
+| `applied/exhausted` (`1/4`) | same | same | final effective XP |
+| `neutralUnavailable` (`1/1`) | same; detail retains the neutral diagnostic | same | final effective XP; alert copy need not expose diagnostic |
+| legacy row with `event_schema_version = NULL` | none, even when Energy terminalises | none | existing progression surfaces update; no retroactive outcome or alert |
+| exact retry of terminal state | byte-equivalent existing payload and content version | unchanged | unchanged |
+| stale/invalid/conflicting claim | none while pending; existing payload if already terminal | unchanged | nothing newly emitted |
 
 ## Push delivery state machine
 
@@ -443,8 +649,13 @@ leased --lease expires after crash--> pending/reclaimable
 
 | Trigger | Live state/bucket | Visible consent/copy | Model/API action and write endpoint | Primary / secondary idempotency keys | Stale/live guard and allocation | Partial failure/orphan path | Batchable? | Proof test |
 |---|---|---|---|---|---|---|---|---|
-| Hevy scorer commits workout | no `xp_award(workoutID, earned)` | N/A; automatic consequence of configured Hevy webhook | `ScoredWorkoutCommit` through `SQLiteWorkoutScoreStore.commit` creates XP/history/outcome/receipt/deliveries | Primary `(workoutID, earned)`; event `(hevy, workoutID, v1)`; delivery `(eventID, installationID, platform)` | Read pre-award totals and live preferences/registrations inside same writer transaction; XP cap N/A | Any SQLite error rolls all rows back; ingest retry may safely repeat | One workout per commit; no cross-workout batch | `testScoreCommitRollsBackXPOutcomeAndOutboxTogether` |
-| Duplicate/recovered Hevy webhook | existing award and event | none | Return existing committed outcome; do not recreate/reroll | Same stable keys as original | Unique constraints plus existing duplicate recovery | Missing event beside an existing pre-v3 award is treated as legacy, not synthesized | No | `testRecoveredDuplicateHasOneAwardEventAndDelivery` |
+| Hevy scorer commits base workout | no `xp_award(workoutID, earned)` | none; this state is intentionally invisible | `ScoredWorkoutCommit` through `SQLiteWorkoutScoreStore.commit` creates base XP/history/Energy pending state/equipment pending drop/event shell only | Primary `(workoutID, earned)`; event `(hevy, workoutID, v1)` | Existing serial score gate; event shell state must be `pending` with all terminal columns null | Any SQLite error, including shell failpoint, rolls every score row back; exact retry succeeds once | One workout per commit | `testInitialScoreCommitsPendingShellWithoutOutcomeReceiptOrDelivery` and `testEventShellFailureRollsBackEntireInitialScore` |
+| Complete Energy evidence before deadline | pending Energy and matching shell | none beyond configured notification preferences | `SQLiteRecoveryEnergyXPStore.apply` updates Energy then calls `finalizeWorkoutOutcome` in the same writer transaction | Energy challenge/version/fingerprint CAS; event ID; unique receipt; delivery `(eventID, installationID, registrationRevision)` | Read current effective terminal totals excluding target, apply stored rational once, snapshot preferences/registrations/content v1 | Any failure after Energy update rolls Energy and every outcome write back to pending; exact request retries | No | `testCompleteEvidenceAtomicallyFinalizesEnergyOutcomePresentationReceiptAndDeliveries` |
+| Phone evidence at/after deadline | pending Energy, server clock at boundary | same | Same shared writer with neutral fallback facts; no phone fingerprint replaces timeout | pending-to-neutral CAS plus stable event key | Server clock owns `>= deadline`; serial totals read in transaction | Full rollback to pending on any failpoint | No | `testClaimAtDeadlineUsesNeutralOutcomeAndSharedTerminalWriter` |
+| Timeout sweep | pending Energy with `deadline_at <= now` | same | `finalizeExpired` processes deterministic oldest-first IDs; each uses the same terminal writer | pending-to-neutral CAS; stable event key | Bounded limit; one workout terminal transaction at a time | A failing workout stays pending and cannot fabricate receipt/delivery; later sweep retries | Bounded IDs, independently atomic | `testTimeoutFinalizesSameOutcomeShapeAndRestartsAfterFailure` |
+| Exact terminal retry | terminal Energy and event | existing frozen copy | Return existing Energy/outcome; perform no presentation or delivery write | stored fingerprint/terminal status and uniqueness constraints | Never rerun current content catalogue | Database reopen yields byte-equivalent stored outcome | No | `testTerminalRetryAfterReopenPreservesFrozenPresentationAndSingleDelivery` |
+| Stale/invalid/conflicting Energy claim | pending or terminal | none newly generated | Existing explicit result; zero event mutation | challenge/version/cursor/fingerprint validation | Existing terminal winner cannot be replaced | No partial event state | No | `testRejectedEnergyClaimsCannotMutateEventShellOrTerminalOutcome` |
+| Duplicate/recovered Hevy webhook | existing award and pending or terminal event | none | Return duplicate handling path; do not recreate shell/outcome/copy/delivery | Same stable keys as original | Unique constraints plus existing duplicate recovery | A pre-v9 award with no shell is legacy and is never backfilled or notified | No | `testRecoveredDuplicateHasOneAwardAndOneEventIdentity` |
 | APNs token callback | matching or absent installation registration | User previously tapped `Enable workout notifications` and accepted OS prompt | `PUT /devices/:installationID/push` upserts registration | Primary `(installationID, platform)`; secondary unique active `(environment, topic, token)` | `expectedRevision`; exact platform/topic validator; no allocation | Local client retains token and retries if request fails; server keeps prior revision | No | `testTokenRotationRequiresCurrentRevisionAndNeverDuplicatesToken` |
 | User turns system notification permission off | current matching token/revision | OS Settings is the authority; app shows `Notifications off in iOS Settings` | Conditional `DELETE /devices/:installationID/push` soft-disables | `(installationID, platform, expectedRevision, tokenHash)` | Disable only matching current revision/token | Failure leaves registration active until APNs rejection or next retry; UI shows attention state | No | `testStaleDisableCannotDisableRotatedToken` |
 | User saves category toggles | loaded preference revision | Toggle labels show all six affected categories before Save | `PUT /notification-preferences` replaces exact set | Primary singleton schema version; secondary monotonic revision | Compare-and-swap `expectedRevision`; exact keyset validator | `409` returns current document; UI reloads and asks user to apply again | Whole set only | `testPreferenceCASRejectsStaleAndUnknownKeys` |
@@ -460,10 +671,15 @@ leased --lease expires after crash--> pending/reclaimable
 
 | Concrete state | Required behaviour | Bound test |
 |---|---|---|
-| XP/history/bests succeed but outcome insert fails inside transaction | No XP, history, best, event, receipt, or delivery row commits | `testScoreCommitRollsBackXPOutcomeAndOutboxTogether` |
-| Outcome commits and process crashes before APNs | On restart, pending delivery remains claimable; XP is not rescored | `testPendingDeliverySurvivesDatabaseReopen` |
+| Initial base rows are written but pending event-shell insert fails | No XP, history, best, Energy, equipment drop, or event row commits | `testEventShellFailureRollsBackEntireInitialScore` |
+| Energy state update succeeds but a terminal outcome/presentation/receipt/delivery insert fails | The transaction rolls back to Energy `pending`; no partial public outcome exists | `testTerminalWriterFailpointsRollBackEnergyAndOutcomeTogether` |
+| Pre-migration pending Energy later terminalises | Energy/progression complete normally; no event, copy, receipt, or push is synthesised | `testLegacyPendingEnergyTerminalizesWithoutRetroactiveEvent` |
+| A row marked event schema 1 has no shell | Treat as corruption and roll the Energy winner back; do not silently downgrade it to legacy | `testMarkedEnergyWithoutEventShellRollsBackAsCorruption` |
+| An unmarked Energy row unexpectedly has a shell | Treat as corruption and roll back; legacy means both marker and shell are absent | `testUnmarkedEnergyWithEventShellRollsBackAsCorruption` |
+| Terminal outcome commits and process crashes before APNs | On restart, pending delivery remains claimable; XP is not rescored and copy is not regenerated | `testPendingDeliverySurvivesDatabaseReopenWithFrozenPresentation` |
 | APNs unavailable for hours | XP and Adventure Log remain committed and readable; delivery retries until expiry | `testAPNsOutageCannotFailCommittedIngest` |
-| Same Hevy webhook delivered or recovered repeatedly | Exactly one earned award, one outcome, and at most one delivery per active installation | `testRecoveredDuplicateHasOneAwardEventAndDelivery` |
+| Same Hevy webhook delivered or recovered repeatedly | Exactly one earned award and stable event identity; terminalisation creates one outcome and at most one delivery per eligible registration revision | `testRecoveredDuplicateHasOneAwardAndOneEventIdentity` |
+| Content catalogue changes after an event terminalises | Existing API, push retry, inbox, banner, and Watch retain stored version/title/body/action/route | `testStoredPresentationDoesNotChangeWhenCatalogueChanges` |
 | Same event reaches iPhone twice | One inbox row/banner/reveal keyed by event ID | `testInboxDeduplicatesRepeatedRemoteEvent` |
 | Both phone and watch tokens exist | Two APNs transport rows with identical logical payload, at most one in-product unseen event | `testPairedDevicesShareOneEventAndPayload` |
 | Token rotates while old delivery is leased | Old 410/rejection cannot disable or overwrite new registration revision | `testOld410CannotDisableNewTokenRevision` |
@@ -483,6 +699,7 @@ leased --lease expires after crash--> pending/reclaimable
 
 | Condition | Server action | User-visible result |
 |---|---|---|
+| Recovery Energy is `pending` | Keep the event shell internal; `GET /outcomes` excludes it and direct event fetch behaves as not found | No push, banner, unseen badge, or provisional XP/level copy |
 | No registered devices | Create outcome and receipt, no delivery rows | Outcome appears next app open; Settings offers notifications |
 | Preferences disable all candidates | Create outcome, no delivery rows | Outcome remains in log/inbox without interruption |
 | Workout scores fractional positive XP below 1 | Store exact XP; headline whole XP is `+0 XP` only if no clearer copy exists | Outcome detail shows fractional XP; zero-XP diagnostic is reserved for exact score 0 |
@@ -511,10 +728,11 @@ Required request properties:
 - `apns-topic`: exact registered bundle ID for the target row.
 - `apns-push-type`: `alert`.
 - `apns-priority`: the normal user-visible alert priority; no critical/time-sensitive entitlement.
-- `apns-expiration`: event creation plus 24 hours.
+- `apns-expiration`: terminal outcome creation plus 24 hours.
 - `apns-id`: stable UUID stored on `push_delivery` before first send.
 - `apns-collapse-id`: stable event digest no longer than 64 bytes; reused only for retries of that event/device notification.
-- JSON payload under 4,096 bytes before calling the client.
+- JSON payload under 4,096 bytes before calling the client; `aps.alert` title
+  and body come verbatim from the frozen presentation snapshot.
 - No token, credential, full workout drill-down, raw Hevy body, or hidden reward in the payload.
 
 The provider authentication key is held only as a Fly secret. `APNS_PRIVATE_KEY_BASE64` decodes in memory at boot; it is never written to the volume. Configuration also requires `APNS_TEAM_ID` and `APNS_KEY_ID`. Provider client lifecycle belongs to `Entrypoint`; graceful shutdown waits for in-flight outbox calls without tying them to the webhook's five-second acknowledgement.
@@ -529,7 +747,11 @@ The iPhone app registers observer queries during launch for:
 - mindful-session category samples for Prayer;
 - supporting types already authorised by the scoring adapter, such as heart rate and active energy, queried only after a candidate workout is found.
 
-An observer callback is only a wake-up signal. The app runs an anchored query, processes added samples in stable `(endDate, UUID)` order, records the returned anchor only after every derived submission is durably enqueued locally, and always calls HealthKit's completion handler.
+An observer callback is only a wake-up signal after matching HealthKit data is
+saved; it is not a general live-workout-start event. The app runs an anchored
+query, processes added samples in stable `(endDate, UUID)` order, records the
+returned anchor only after every derived submission is durably enqueued
+locally, and always calls HealthKit's completion handler.
 
 ### Inclusion matrix
 
@@ -574,8 +796,7 @@ intensity    = 100 / 116.666666… = 0.857142857…
 base set XP  = 5 × 100 × intensity^2.5 = 340.09717950828417
 Chest XP     = 340.09717950828417 × 1.00 = 340.09717950828417
 Triceps XP   = 340.09717950828417 × 0.33 = 112.23206923773378
-workout XP   = 452.32924874601795 (stored reconciliation tolerance applies)
-push XP      = floor(workout XP) = 452
+base XP      = 452.32924874601795 (stored reconciliation tolerance applies)
 
 LevelCurve thresholds: L2 83, L3 174, L4 276, L5 388.
 Chest: 0 -> 340.097… XP, level 1 -> 4 (three levels)
@@ -583,29 +804,41 @@ Triceps: 0 -> 112.232… XP, level 1 -> 2 (one level)
 Total level: 15 -> 19
 ```
 
-Expected canonical alert:
+The terminal payload uses the one stored rational projection:
+
+| Terminal tier | Chest | Triceps | Outcome total | Whole alert XP |
+|---|---:|---:|---:|---:|
+| Fresh legs `11/10` | `374.10689745911264` | `123.45527616150717` | `497.5621736206198` | `497` |
+| Normal `1/1` | `340.09717950828417` | `112.23206923773378` | `452.3292487460179` | `452` |
+| Low Energy `3/4` | `255.07288463121313` | `84.17405192830034` | `339.2469365595134` | `339` |
+| Exhausted `1/4` | `85.02429487707104` | `28.058017309433446` | `113.08231218650448` | `113` |
+
+Expected canonical alert for fresh legs under content catalogue v1:
 
 ```text
 Title: 4 levels gained!
-Body: Chest 1 → 4 · Triceps 1 → 2 · +452 XP.
+Body: Chest 1 → 4 · Triceps 1 → 2 · +497 XP.
 Category: FITNESS_XP_LEVEL_UP_V1
 Route: workout_outcome / evt_…
+Content version: 1
 ```
 
-This fixture must drive core presentation tests, atomic persistence tests, APNs payload tests, and app fallback-card tests. Live production totals are never used as test fixtures.
+This fixture must drive content-provider, presentation-freeze, Energy
+terminalisation, atomic persistence, APNs payload, and app fallback-card tests.
+Live production totals are never used as fixtures.
 
 ## Architecture ownership
 
 | Module/file area | Owns | Must not own |
 |---|---|---|
-| `FitnessXPCore` | Outcome/preference wire models, validation, canonical presentation, route parsing, pure inbox reducer | APNs, SQLite, UserNotifications, HealthKit |
+| `FitnessXPCore` | Outcome/preference wire models, validation, typed content-provider boundary, v1 English catalogue, canonical presentation selection, route parsing, pure inbox reducer | APNs, SQLite, UserNotifications, HealthKit, channel layout |
 | `FitnessXPServer` | Store/provider protocols, selection policy, outbox service, route semantics, redacted errors | GRDB SQL or platform UI |
-| `FitnessXPPersistence` | v3 schema, atomic outcome write, registration/preference/event/outbox stores, lease CAS | Network calls or notification copy |
+| `FitnessXPPersistence` | next-baseline migration, initial event shell, shared terminal outcome writer, frozen presentation storage, registration/preference/event/outbox stores, lease CAS | Network calls, prose selection, or channel layout |
 | `APNsKit` | APNSwift adapter and response mapping | Retry/state/product preference decisions |
 | `fitness-xp-server/Entrypoint` | Environment parsing/wiring, service lifecycle | Business logic |
 | `Apps/Shared` | API client write/read calls, installation identity, notification coordinator abstractions | Hevy access, score reconstruction, reward randomness |
-| `Apps/iOS` | Permission explanation, APNs callbacks, settings, banner, inbox, deep-link navigation, phone reveal | Canonical copy or level maths |
-| `Apps/watchOS` | Watch APNs callbacks, long-look configuration, compact reveal, haptics | iPhone-token reuse or WatchConnectivity-as-push |
+| `Apps/iOS` | Permission explanation, APNs callbacks, settings, data-driven banner/inbox, deep-link navigation, phone reveal | Copy selection, catalogue lookup, or level maths |
+| `Apps/watchOS` | Watch APNs callbacks, long-look configuration, data-driven compact reveal, haptics | Copy selection, iPhone-token reuse, or WatchConnectivity-as-push |
 | Later HealthKit adapter | Observer/anchor/sample reads, local pure scoring, derived submission queue | Raw health upload or Hevy lifting scoring |
 
 ## Testing strategy
@@ -613,7 +846,10 @@ This fixture must drive core presentation tests, atomic persistence tests, APNs 
 ### Automated
 
 - SwiftPM unit tests for outcome validation, presentation precedence/copy, preference exact-key decoding, route parsing, retry policy, and redaction.
-- GRDB tests for additive migration, constraints, all-or-nothing score/outcome/outbox commits, registration revisions, preference CAS, lease/restart behaviour, and monotonic receipts.
+- GRDB tests for additive migration, pending-shell shape, initial-score rollback,
+  all-or-nothing Energy/outcome/presentation/outbox terminalisation,
+  registration revisions, preference CAS, lease/restart behaviour, and
+  monotonic receipts.
 - Server route tests for authentication, method/body limits, all named response codes, value-equivalent seen retries after the first stored server timestamp, and byte-equivalent retries only where the underlying immutable payload cannot change.
 - Provider tests against a mock HTTP client for headers, environments/topics, response classification, stable IDs, signing refresh, and the 4,096-byte limit.
 - App reducer/coordinator tests behind protocols for permission states, token retry, foreground suppression, route fallback, deduplication, queue ordering, and Reduce Motion.
@@ -630,10 +866,14 @@ This fixture must drive core presentation tests, atomic persistence tests, APNs 
 
 ```sh
 swift test
+xcodegen generate
+git diff --exit-code -- FitnessXP.xcodeproj
 xcodebuild -project FitnessXP.xcodeproj -scheme FitnessXP \
   -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
 xcodebuild -project FitnessXP.xcodeproj -scheme FitnessXPWatch \
   -destination 'generic/platform=watchOS Simulator' CODE_SIGNING_ALLOWED=NO build
+swift build -c release --product fitness-xp-server
+git diff --check
 ```
 
 The implementation plan adds focused app-test commands if it creates runnable app test targets. Code signing and real APNs delivery remain separate device gates.
@@ -644,9 +884,13 @@ The implementation plan adds focused app-test commands if it creates runnable ap
 
 Covered by `2026-09-02-live-workout-notifications.md`:
 
-- shared outcome/copy contract;
-- v3 event, receipt, registration, preference, and delivery persistence;
-- atomic outcome/outbox creation alongside the existing Hevy score;
+- shared terminal outcome, versioned content-provider, frozen presentation, and
+  route contracts;
+- next-baseline event-shell, outcome, presentation, receipt, registration,
+  preference, and delivery persistence;
+- pending event identity alongside the initial Hevy base score;
+- one shared outcome/outbox terminal writer called by complete evidence and
+  neutral timeout paths;
 - authenticated registration/preference/outcome APIs;
 - APNSwift provider and durable retry worker;
 - iPhone and independent Watch registration;
@@ -655,19 +899,21 @@ Covered by `2026-09-02-live-workout-notifications.md`:
 
 This phase emits `reward: null`. It does not show a fake loot box.
 
-### Phase 2 — Sealed rewards, equipment, and pets
+### Phase 2 — Sealed reward notification and reveal
 
-Requires a separate dispatchable plan that first binds:
+The Energy/equipment baseline already decides and persists its first hidden
+equipment drop. Phase 1 deliberately exposes none of that state in an outcome.
+A separate dispatchable plan must bind:
 
-- loot table entries, versions, weights, and session-XP quality bands;
-- deterministic server-secret entropy and audit model;
 - 28-slot bag/full-bag behaviour;
-- equipment slots, equip/unequip writes, XP-efficiency and luck modifiers;
-- whether/how modifiers snapshot at workout completion;
 - item instance and lamp stacking semantics;
 - fifteen pet identities and art assets.
 
-It then extends the existing outcome transaction with hidden `loot_drop`, exposes only a sealed reference, implements open/reveal/ownership, and activates the fourth reveal beat. Transport, event identity, and notification preference semantics do not change.
+It then maps an already-finalised hidden drop into a sealed outcome reference,
+implements idempotent open/reveal semantics, and activates the fourth reveal
+beat. It must never reroll an existing equipment result. Transport, event
+identity, Energy finality, frozen content, and notification preferences do not
+change.
 
 ### Phase 3 — HealthKit-derived outcomes
 
@@ -706,4 +952,13 @@ These do not block Phase 1 because that phase emits no reward and no HealthKit a
 
 ## Readiness verdict
 
-The whole multi-phase programme is intentionally not one Foundry unit: reward generation and HealthKit ingestion each contain unsettled mechanics and deserve their own QA contracts. Phase 1 is independently dispatchable through the companion implementation plan, has no dependency on those future mechanics, and leaves no dead reward or HealthKit production code behind.
+The architecture is resolved around completed-workout input, Recovery Energy
+terminalisation, and swappable versioned content. Live Activity, reward reveal,
+and HealthKit ingestion are intentionally separate workstreams.
+
+Phase 1 is not yet dispatchable for one repository-state reason: the current
+Energy/equipment changes are uncommitted, so no immutable baseline SHA or final
+migration number can be named. Once that existing work is committed, the
+companion plan must substitute the SHA, re-check the next migration number, and
+pass its readiness audit. No implementation agent may bundle or commit that
+pre-existing work on the notification branch without owner direction.
