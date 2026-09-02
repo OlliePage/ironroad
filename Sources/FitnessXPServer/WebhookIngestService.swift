@@ -28,6 +28,9 @@ public struct WebhookIngestService: Sendable {
         case rejected(WebhookAuthenticator.Result)
         /// Parsed as neither JSON nor any known shape. Body archived.
         case unparseable(reason: String)
+        /// The body was unparseable and could not be archived. Deliberately
+        /// not acknowledged: without the archive there is no recovery route.
+        case archiveUnavailable(reason: String)
         /// The ledger could not be reached, so idempotency cannot be
         /// guaranteed. Deliberately not acknowledged.
         case ledgerUnavailable(reason: String)
@@ -36,13 +39,13 @@ public struct WebhookIngestService: Sendable {
         ///
         /// `unparseable` acknowledges on purpose. Hevy would otherwise resend
         /// a shape this server has already proved it cannot read, forever, and
-        /// the archived body is the recovery route instead. `ledgerUnavailable`
-        /// does not acknowledge, because there a retry is exactly what should
+        /// the archived body is the recovery route instead. Storage failures
+        /// do not acknowledge, because there a retry is exactly what should
         /// happen.
         public var isAcknowledged: Bool {
             switch self {
             case .accepted, .duplicate, .unparseable: true
-            case .rejected, .ledgerUnavailable: false
+            case .rejected, .archiveUnavailable, .ledgerUnavailable: false
             }
         }
     }
@@ -95,14 +98,23 @@ public struct WebhookIngestService: Sendable {
             payload = try WebhookPayload.decode(from: body)
         } catch {
             let reason = (error as? WebhookPayloadError)?.description ?? String(describing: error)
-            await archive.archive(
-                ArchivedBody(
-                    receivedAt: now(),
-                    reason: reason,
-                    body: body,
-                    headers: InMemoryRawBodyArchive.safeHeaders(from: headers)
+            do {
+                try await archive.archive(
+                    ArchivedBody(
+                        receivedAt: now(),
+                        reason: reason,
+                        body: body,
+                        headers: InMemoryRawBodyArchive.safeHeaders(from: headers)
+                    )
                 )
-            )
+            } catch {
+                let archiveError = String(describing: error)
+                logger.critical("Unparseable webhook body could not be archived", metadata: [
+                    "reason": .string(reason),
+                    "error": .string(archiveError)
+                ])
+                return .archiveUnavailable(reason: archiveError)
+            }
             logger.error("Unparseable webhook body — archived for replay", metadata: [
                 "reason": .string(reason)
             ])
@@ -145,21 +157,84 @@ public struct WebhookIngestService: Sendable {
         return .accepted(workoutID: workoutID)
     }
 
-    private func process(workoutID: String) async {
+    /// Resume acknowledged work left behind by an earlier process.
+    ///
+    /// Call this once during boot, before accepting HTTP traffic. Enumeration
+    /// is followed by a zero-window claim so each row crosses the same atomic
+    /// ownership boundary as a webhook delivery. Claim every row before
+    /// scheduling any work: if SQLite becomes unavailable part-way through,
+    /// the process can fail boot without having launched a partial batch.
+    @discardableResult
+    public func recoverPendingWorkouts() async throws -> [String] {
+        let candidates = try await ledger.recoverableWorkoutIDs()
+        var claimed: [String] = []
+        claimed.reserveCapacity(candidates.count)
+
+        for workoutID in candidates {
+            if try await ledger.claim(workoutID: workoutID, staleAfter: 0) {
+                claimed.append(workoutID)
+            }
+        }
+
+        await scheduleRecovery(
+            claimed,
+            logMessage: "Recovering interrupted workout ingest"
+        )
+
+        return claimed
+    }
+
+    /// Retry work which failed after its webhook had already been answered.
+    ///
+    /// This deliberately excludes every in-flight row, however old it is. A
+    /// running process cannot distinguish abandoned work from a slow Hevy
+    /// request safely; forced in-flight recovery remains a startup-only act,
+    /// when the previous owner is known to be gone.
+    @discardableResult
+    public func retryFailedWorkouts() async throws -> [String] {
+        let claimed = try await ledger.claimFailedWorkoutIDs()
+
+        await scheduleRecovery(
+            claimed,
+            logMessage: "Retrying failed workout ingest"
+        )
+        return claimed
+    }
+
+    private func scheduleRecovery(
+        _ workoutIDs: [String],
+        logMessage: String
+    ) async {
+        guard !workoutIDs.isEmpty else { return }
+
+        // One ordered job avoids launching an unbounded detached-task herd
+        // after an outage and preserves the ledger's oldest-first ordering.
+        await runner.run {
+            for workoutID in workoutIDs {
+                logger.warning("\(logMessage)", metadata: [
+                    "workoutID": .string(workoutID)
+                ])
+                await process(workoutID: workoutID, isRecovery: true)
+            }
+        }
+    }
+
+    private func process(workoutID: String, isRecovery: Bool = false) async {
         do {
             try await processor.process(workoutID: workoutID)
-            do {
-                try await ledger.markCompleted(workoutID: workoutID)
-                logger.info("Workout ingested", metadata: ["workoutID": .string(workoutID)])
-            } catch {
-                // The work is done and the XP is written, but the ledger does
-                // not know it. Loud, because the record and the reality have
-                // diverged and only the ledger prevents a second award.
-                logger.critical("XP written but ledger not updated", metadata: [
-                    "workoutID": .string(workoutID),
-                    "error": .string(String(describing: error))
-                ])
-            }
+            await complete(workoutID: workoutID)
+        } catch let duplicate as DuplicateXPAppend
+            where isRecovery
+                && duplicate.workoutID == workoutID
+                && duplicate.kind == .earned {
+            // The atomic score commit landed before the old process could
+            // mark its ledger row completed. The duplicate award is proof the
+            // append-only side already succeeded, so repair only this exact
+            // earned-workout marker instead of leaving it in a retry loop.
+            logger.warning("Recovered workout was already scored; repairing ingest ledger", metadata: [
+                "workoutID": .string(workoutID)
+            ])
+            await complete(workoutID: workoutID)
         } catch {
             let description = String(describing: error)
             logger.error("Workout ingest failed", metadata: [
@@ -176,6 +251,21 @@ public struct WebhookIngestService: Sendable {
                     "error": .string(String(describing: error))
                 ])
             }
+        }
+    }
+
+    private func complete(workoutID: String) async {
+        do {
+            try await ledger.markCompleted(workoutID: workoutID)
+            logger.info("Workout ingested", metadata: ["workoutID": .string(workoutID)])
+        } catch {
+            // The work is done and the XP is written, but the ledger does not
+            // know it. Startup recovery will retry the work; the append-only
+            // store's duplicate marker then lets it repair this row safely.
+            logger.critical("XP written but ledger not updated", metadata: [
+                "workoutID": .string(workoutID),
+                "error": .string(String(describing: error))
+            ])
         }
     }
 }

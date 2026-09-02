@@ -1,0 +1,181 @@
+import FitnessXPCore
+import FitnessXPServer
+import Foundation
+import Testing
+
+@testable import FitnessXPPersistence
+
+private let storeDate = Date(timeIntervalSince1970: 1_700_000_000)
+
+@Suite("SQLite stores")
+struct SQLiteStoresTests {
+    @Test("Rolling bests round-trip and overwrite")
+    func rollingBestsRoundTrip() async throws {
+        let store = SQLiteRollingBestStore(database: try FitnessXPDatabase.inMemory())
+        try await store.save([
+            "bench": .init(peak: 120, referenceValue: 118, lastObservation: storeDate)
+        ])
+        try await store.save([
+            "bench": .init(peak: 125, referenceValue: 125, lastObservation: storeDate)
+        ])
+
+        let best = try #require(try await store.bests(forExerciseIDs: ["bench"])["bench"])
+        #expect(best.peak == 125)
+        #expect(best.referenceValue == 125)
+        #expect(best.lastObservation == storeDate)
+    }
+
+    @Test("XP totals accumulate in fixed skill order")
+    func xpAccumulates() async throws {
+        let store = SQLiteSkillXPStore(database: try FitnessXPDatabase.inMemory())
+        try await store.append(
+            workoutID: "w1",
+            xpBySkill: [.chest: 1_000, .triceps: 330],
+            kind: .earned,
+            occurredAt: storeDate
+        )
+        try await store.append(
+            workoutID: "w2",
+            xpBySkill: [.chest: 500],
+            kind: .earned,
+            occurredAt: storeDate
+        )
+
+        let totals = try await store.totals()
+        #expect(totals.map(\.skill) == Skill.allCases)
+        #expect(totals.first { $0.skill == .chest }?.earned == 1_500)
+        #expect(totals.first { $0.skill == .triceps }?.earned == 330)
+    }
+
+    @Test("A disjoint-skill retry is rejected by the award marker")
+    func disjointDuplicateIsRejected() async throws {
+        let store = SQLiteSkillXPStore(database: try FitnessXPDatabase.inMemory())
+        try await store.append(
+            workoutID: "w1",
+            xpBySkill: [.chest: 100],
+            kind: .earned,
+            occurredAt: storeDate
+        )
+
+        await #expect(throws: DuplicateXPAppend.self) {
+            try await store.append(
+                workoutID: "w1",
+                xpBySkill: [.back: 999],
+                kind: .earned,
+                occurredAt: storeDate
+            )
+        }
+        #expect(try await store.totals().first { $0.skill == .back }?.earned == 0)
+    }
+
+    @Test("An empty append is recorded and rejects a retry")
+    func emptyAppendIsRecorded() async throws {
+        let store = SQLiteSkillXPStore(database: try FitnessXPDatabase.inMemory())
+        try await store.append(
+            workoutID: "w1",
+            xpBySkill: [:],
+            kind: .earned,
+            occurredAt: storeDate
+        )
+
+        await #expect(throws: DuplicateXPAppend.self) {
+            try await store.append(
+                workoutID: "w1",
+                xpBySkill: [.chest: 100],
+                kind: .earned,
+                occurredAt: storeDate
+            )
+        }
+    }
+
+    @Test("Earned and granted awards remain distinct")
+    func kindsAreDistinct() async throws {
+        let store = SQLiteSkillXPStore(database: try FitnessXPDatabase.inMemory())
+        try await store.append(
+            workoutID: "w1",
+            xpBySkill: [.quads: 100],
+            kind: .earned,
+            occurredAt: storeDate
+        )
+        try await store.append(
+            workoutID: "w1",
+            xpBySkill: [.quads: 50],
+            kind: .granted,
+            occurredAt: storeDate
+        )
+
+        let quads = try #require(try await store.totals().first { $0.skill == .quads })
+        #expect(quads.earned == 100)
+        #expect(quads.granted == 50)
+    }
+
+    @Test("Invalid XP is rejected before claiming the award")
+    func invalidXPIsRejected() async throws {
+        let store = SQLiteSkillXPStore(database: try FitnessXPDatabase.inMemory())
+        await #expect(throws: InvalidXPAppend.self) {
+            try await store.append(
+                workoutID: "w1",
+                xpBySkill: [.chest: -.infinity],
+                kind: .earned,
+                occurredAt: storeDate
+            )
+        }
+
+        // The invalid attempt did not consume the immutable award key.
+        try await store.append(
+            workoutID: "w1",
+            xpBySkill: [.chest: 100],
+            kind: .earned,
+            occurredAt: storeDate
+        )
+    }
+
+    @Test("XP survives reopening the database")
+    func xpPersists() async throws {
+        let path = NSTemporaryDirectory() + "xp-\(UUID().uuidString).sqlite"
+        defer { try? FileManager.default.removeItem(atPath: path) }
+
+        let first = SQLiteSkillXPStore(database: try FitnessXPDatabase(path: path))
+        try await first.append(
+            workoutID: "w1",
+            xpBySkill: [.chest: 1_000],
+            kind: .earned,
+            occurredAt: storeDate
+        )
+
+        let second = SQLiteSkillXPStore(database: try FitnessXPDatabase(path: path))
+        #expect(try await second.totals().first { $0.skill == .chest }?.earned == 1_000)
+    }
+
+    @Test("Atomic score commit cannot move bests on a duplicate")
+    func scoreCommitIsAtomic() async throws {
+        let database = try FitnessXPDatabase.inMemory()
+        let store = SQLiteWorkoutScoreStore(database: database)
+        try await store.commit(
+            workoutID: "w1",
+            xpBySkill: [.chest: 100],
+            kind: .earned,
+            occurredAt: storeDate,
+            rollingBests: [
+                "bench": .init(peak: 120, referenceValue: 120, lastObservation: storeDate)
+            ]
+        )
+
+        await #expect(throws: DuplicateXPAppend.self) {
+            try await store.commit(
+                workoutID: "w1",
+                xpBySkill: [.back: 999],
+                kind: .earned,
+                occurredAt: storeDate,
+                rollingBests: [
+                    "bench": .init(peak: 999, referenceValue: 999, lastObservation: storeDate)
+                ]
+            )
+        }
+
+        let best = try #require(try await store.bests(forExerciseIDs: ["bench"])["bench"])
+        #expect(best.peak == 120)
+        let totals = try await SQLiteSkillXPStore(database: database).totals()
+        #expect(totals.first { $0.skill == .back }?.earned == 0)
+    }
+}

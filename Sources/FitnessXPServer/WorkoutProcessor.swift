@@ -8,10 +8,9 @@ import HevyKit
 /// Everything slow lives here: fetching the workout, fetching exercise
 /// templates, attributing muscle groups, scoring, and writing XP.
 ///
-/// It is a protocol because what happens at the end of that chain is still
-/// undecided. Where XP is written — CloudKit or a server-side database — is an
-/// open question, and so is how an unrecognised Hevy set type should score.
-/// Both sit behind this seam rather than being guessed at here.
+/// The protocol keeps transport and background execution independent from the
+/// concrete scoring pipeline. Production uses `ScoringWorkoutProcessor`; the
+/// smaller processor below remains useful for focused fetch-path tests.
 public protocol WorkoutProcessor: Sendable {
     /// Throwing is how a workout gets marked failed and re-claimable, so throw
     /// on anything that a later retry could plausibly fix.
@@ -26,9 +25,8 @@ public protocol WorkoutProcessor: Sendable {
 /// latter, so letting its error propagate is what makes the failure loud
 /// rather than silent.
 ///
-/// Scoring is deliberately not done here. It is passed to `sink` so the
-/// fetch-and-fail-loudly path can be finished, deployed and observed while the
-/// XP-writing decisions are still open.
+/// Scoring is deliberately not done here. It is passed to `sink`, making this
+/// a narrow adapter for callers that need the fetched workout itself.
 public struct HevyWorkoutProcessor: WorkoutProcessor {
     private let client: HevyClient
     private let sink: @Sendable (HevyWorkout) async throws -> Void

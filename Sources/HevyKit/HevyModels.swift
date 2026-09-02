@@ -67,15 +67,19 @@ public struct HevyExercise: Codable, Sendable, Equatable {
     public let title: String?
     public let notes: String?
     public let exerciseTemplateID: String?
-    /// Plural on read, singular (`superset_id`) on write. The asymmetry is in
-    /// the API, not a typo here.
+    /// Superset identifier. The public name retains the plural spelling used
+    /// by earlier builds for source compatibility; real responses use the
+    /// singular `superset_id` key.
     public let supersetsID: Double?
+    /// Canonically named view of `supersetsID` for new call sites.
+    public var supersetID: Double? { supersetsID }
     public let sets: [HevySet]?
 
-    enum CodingKeys: String, CodingKey {
+    private enum CodingKeys: String, CodingKey {
         case index, title, notes, sets
         case exerciseTemplateID = "exercise_template_id"
-        case supersetsID = "supersets_id"
+        case supersetID = "superset_id"
+        case legacySupersetsID = "supersets_id"
     }
 
     public init(
@@ -92,6 +96,33 @@ public struct HevyExercise: Codable, Sendable, Equatable {
         self.exerciseTemplateID = exerciseTemplateID
         self.supersetsID = supersetsID
         self.sets = sets
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.index = try container.decodeIfPresent(Double.self, forKey: .index)
+        self.title = try container.decodeIfPresent(String.self, forKey: .title)
+        self.notes = try container.decodeIfPresent(String.self, forKey: .notes)
+        self.exerciseTemplateID = try container.decodeIfPresent(
+            String.self,
+            forKey: .exerciseTemplateID
+        )
+
+        let observed = try container.decodeIfPresent(Double.self, forKey: .supersetID)
+        let legacy = try container.decodeIfPresent(Double.self, forKey: .legacySupersetsID)
+        // Prefer the real observed key if a transitional payload carries both.
+        self.supersetsID = observed ?? legacy
+        self.sets = try container.decodeIfPresent([HevySet].self, forKey: .sets)
+    }
+
+    public func encode(to encoder: any Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encodeIfPresent(index, forKey: .index)
+        try container.encodeIfPresent(title, forKey: .title)
+        try container.encodeIfPresent(notes, forKey: .notes)
+        try container.encodeIfPresent(exerciseTemplateID, forKey: .exerciseTemplateID)
+        try container.encodeIfPresent(supersetsID, forKey: .supersetID)
+        try container.encodeIfPresent(sets, forKey: .sets)
     }
 }
 
@@ -223,9 +254,8 @@ public struct HevyExerciseTemplate: Codable, Sendable, Equatable {
 /// the response schema declares these as bare strings with no enum, so the
 /// twenty below are the documented domain rather than a guarantee.
 ///
-/// Deliberately *not* mapped onto the app's ten lifting skills here — that
-/// mapping is an open decision, and several of these values have no obvious
-/// home among the fourteen skills.
+/// Deliberately *not* mapped onto the app's lifting skills at the wire-model
+/// layer. `WorkoutAdapter` owns that policy and reports groups it cannot map.
 public enum HevyMuscleGroup: Sendable, Equatable, Hashable, Codable {
     case abdominals, shoulders, biceps, triceps, forearms
     case quadriceps, hamstrings, calves, glutes, abductors

@@ -1,4 +1,5 @@
 import Foundation
+import FitnessXPCore
 import Hummingbird
 import Logging
 
@@ -21,6 +22,10 @@ public enum WebhookRouter {
     public static func build(
         ingest: WebhookIngestService,
         webhookPath: String,
+        xpStore: any SkillXPStore,
+        readAPIKey: String,
+        workoutHistory: (any WorkoutHistoryStore)? = nil,
+        workoutHistoryConstants: WorkoutHistoryConstants = .default,
         logger: Logger = Logger(label: "fitness-xp.http")
     ) -> Router<BasicRequestContext> {
         let router = Router()
@@ -57,6 +62,93 @@ public enum WebhookRouter {
             return Response(status: status(for: outcome))
         }
 
+        // Hevy knows the webhook credential and must not thereby gain read
+        // access to personal training history. The app uses a separate key.
+        let readAuthenticator = WebhookAuthenticator(expectedHeader: readAPIKey)
+        router.get("/skills") { request, _ -> Response in
+            guard readAuthenticator.verify(header: request.headers[.authorization]) == .authenticated else {
+                return Response(status: .unauthorized)
+            }
+
+            let totals: [SkillTotals]
+            do {
+                totals = try await xpStore.totals()
+            } catch {
+                logger.error("Could not read skill totals", metadata: [
+                    "error": .string(String(describing: error))
+                ])
+                return Response(status: .serviceUnavailable)
+            }
+
+            var buffer = ByteBuffer()
+            try buffer.writeJSONEncodable(SkillsPayload(totals: totals))
+            return Response(
+                status: .ok,
+                headers: [.contentType: "application/json"],
+                body: .init(byteBuffer: buffer)
+            )
+        }
+
+        router.get("/workouts") { request, _ -> Response in
+            guard readAuthenticator.verify(header: request.headers[.authorization]) == .authenticated else {
+                return Response(status: .unauthorized)
+            }
+            guard let workoutHistory else {
+                return Response(status: .serviceUnavailable)
+            }
+
+            do {
+                let workouts = try await workoutHistory.recentWorkouts(
+                    limit: workoutHistoryConstants.recentWorkoutLimit
+                )
+                var buffer = ByteBuffer()
+                try buffer.writeJSONEncodable(WorkoutListPayload(workouts: workouts))
+                return Response(
+                    status: .ok,
+                    headers: [.contentType: "application/json"],
+                    body: .init(byteBuffer: buffer)
+                )
+            } catch {
+                logger.error("Could not read workout history", metadata: [
+                    "error": .string(String(describing: error))
+                ])
+                return Response(status: .serviceUnavailable)
+            }
+        }
+
+        router.get("/workouts/:workoutID") { request, context -> Response in
+            guard readAuthenticator.verify(header: request.headers[.authorization]) == .authenticated else {
+                return Response(status: .unauthorized)
+            }
+            guard let workoutHistory else {
+                return Response(status: .serviceUnavailable)
+            }
+            guard let workoutID = context.parameters.get("workoutID"),
+                  !workoutID.isEmpty,
+                  workoutID.utf8.count <= workoutHistoryConstants.maximumWorkoutIDLength
+            else {
+                return Response(status: .badRequest)
+            }
+
+            do {
+                guard let workout = try await workoutHistory.workout(id: workoutID) else {
+                    return Response(status: .notFound)
+                }
+                var buffer = ByteBuffer()
+                try buffer.writeJSONEncodable(workout)
+                return Response(
+                    status: .ok,
+                    headers: [.contentType: "application/json"],
+                    body: .init(byteBuffer: buffer)
+                )
+            } catch {
+                logger.error("Could not read workout detail", metadata: [
+                    "error": .string(String(describing: error))
+                ])
+                return Response(status: .serviceUnavailable)
+            }
+        }
+
         return router
     }
 
@@ -71,8 +163,9 @@ public enum WebhookRouter {
             .ok
         case .rejected:
             .unauthorized
-        case .ledgerUnavailable:
-            // The one case where a Hevy retry is genuinely wanted.
+        case .archiveUnavailable, .ledgerUnavailable:
+            // Persistence failed before the delivery had a durable recovery
+            // route, so a Hevy retry is genuinely wanted.
             .serviceUnavailable
         }
     }

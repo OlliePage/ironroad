@@ -123,6 +123,26 @@ struct IngestLedgerTests {
         #expect(try await ledger.claim(workoutID: "w1") == true)
     }
 
+    @Test("A periodic retry claim never steals in-flight work")
+    func failedOnlyClaimDoesNotStealInFlightWork() async throws {
+        let clock = MutableClock(now: Date(timeIntervalSince1970: 1_000))
+        let ledger = InMemoryIngestLedger(now: { clock.value })
+
+        _ = try await ledger.claim(workoutID: "active")
+        _ = try await ledger.claim(workoutID: "failed")
+        await ledger.markFailed(workoutID: "failed", error: "Hevy 503")
+
+        // Move far beyond the ordinary stale-claim window. Periodic recovery
+        // still must not take work which is merely long-running; only startup
+        // recovery is allowed to force an in-flight claim.
+        clock.value = Date(timeIntervalSince1970: 100_000)
+
+        #expect(try await ledger.claimFailedWorkoutIDs() == ["failed"])
+        if case .inFlight = await ledger.status(workoutID: "active") {} else {
+            Issue.record("The active workout must remain in flight")
+        }
+    }
+
     @Test("A stale in-flight claim is recoverable")
     func staleInFlightIsReclaimable() async throws {
         // Otherwise a crash mid-ingest strands that workout permanently and
@@ -139,6 +159,17 @@ struct IngestLedgerTests {
         clock.value = Date(timeIntervalSince1970: 1_400)
         #expect(try await ledger.claim(workoutID: "w1", staleAfter: 300) == true,
                 "400s in, past the window")
+    }
+
+    @Test("A zero staleness window forcibly reclaims during startup")
+    func zeroWindowForcesReclaim() async throws {
+        let clock = MutableClock(now: Date(timeIntervalSince1970: 1_000))
+        let ledger = InMemoryIngestLedger(now: { clock.value })
+
+        #expect(try await ledger.claim(workoutID: "w1"))
+        #expect(try await ledger.claim(workoutID: "w1", staleAfter: 0),
+                "Startup recovery must not need a clock tick or a sleep")
+        #expect(try await ledger.claim(workoutID: "w1") == false)
     }
 
     @Test("Concurrent claims yield exactly one winner")
@@ -182,6 +213,22 @@ struct IngestLedgerTests {
         let failures = await ledger.failures()
         #expect(failures.map(\.workoutID) == ["w2", "w1"])
         #expect(failures.first?.error == "Hevy 503")
+    }
+
+    @Test("Recovery lists failed and in-flight workouts oldest first")
+    func recoverableWorkouts() async throws {
+        let clock = MutableClock(now: Date(timeIntervalSince1970: 1_000))
+        let ledger = InMemoryIngestLedger(now: { clock.value })
+
+        _ = try await ledger.claim(workoutID: "in-flight")
+        clock.value = Date(timeIntervalSince1970: 2_000)
+        _ = try await ledger.claim(workoutID: "failed")
+        await ledger.markFailed(workoutID: "failed", error: "Hevy 503")
+        clock.value = Date(timeIntervalSince1970: 3_000)
+        _ = try await ledger.claim(workoutID: "completed")
+        await ledger.markCompleted(workoutID: "completed")
+
+        #expect(try await ledger.recoverableWorkoutIDs() == ["in-flight", "failed"])
     }
 }
 

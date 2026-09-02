@@ -20,8 +20,9 @@ public enum IngestStatus: Sendable, Equatable {
 /// two retries racing each other award XP twice, and since XP is append-only
 /// that cannot be corrected afterwards.
 ///
-/// Behind a protocol because the canonical store — CloudKit or a server-side
-/// database — is still undecided. The ledger is needed either way.
+/// The MVP's production implementation is SQLite. Keeping the boundary as a
+/// protocol makes claim and recovery behaviour deterministic in focused tests
+/// without weakening the durable production path.
 public protocol IngestLedger: Sendable {
     /// Atomically claim a workout for processing.
     ///
@@ -30,26 +31,39 @@ public protocol IngestLedger: Sendable {
     /// not gone stale.
     func claim(workoutID: String, staleAfter: TimeInterval) async throws -> Bool
 
+    /// Work which was acknowledged but did not reach the terminal state.
+    ///
+    /// Implementations return failed and in-flight workouts oldest first, so
+    /// startup recovery gives the longest-stranded session priority. A caller
+    /// must still `claim` each ID: enumeration is deliberately read-only and
+    /// is not an ownership boundary.
+    func recoverableWorkoutIDs() async throws -> [String]
+
+    /// Atomically move every failed row back to in-flight, oldest first.
+    ///
+    /// This is the periodic-retry ownership boundary. It must never claim an
+    /// in-flight row, regardless of age; only startup recovery can do that.
+    func claimFailedWorkoutIDs() async throws -> [String]
+
     func markCompleted(workoutID: String) async throws
     func markFailed(workoutID: String, error: String) async throws
     func status(workoutID: String) async throws -> IngestStatus?
 }
 
 extension IngestLedger {
-    /// Default staleness window: comfortably longer than any real ingest, and
-    /// short enough that a crash does not strand a workout for long.
+    /// Default window for suppressing retries while a live process owns the
+    /// work. Startup recovery uses zero explicitly after the old owner is gone.
     public func claim(workoutID: String) async throws -> Bool {
         try await claim(workoutID: workoutID, staleAfter: 300)
     }
+
 }
 
 /// In-memory ledger. An actor, because the atomicity of `claim` is the whole
 /// point — a check-then-write across an await would let two retries both pass.
 ///
-/// Loses state on restart, so a workout mid-flight when the process dies will
-/// be re-ingested on the next delivery. That is the safe direction to fail
-/// while the durable store is undecided: a duplicate is visible and fixable,
-/// a silently skipped session is neither.
+/// Loses state on restart, so production uses the SQLite implementation. This
+/// remains useful for focused tests and ephemeral callers.
 public actor InMemoryIngestLedger: IngestLedger {
     private var entries: [String: IngestStatus] = [:]
     private let now: @Sendable () -> Date
@@ -65,7 +79,12 @@ public actor InMemoryIngestLedger: IngestLedger {
             return false
 
         case .inFlight(let since):
-            guard now().timeIntervalSince(since) > staleAfter else { return false }
+            // Zero is an explicit forced reclaim for startup recovery. That
+            // method runs before the server accepts deliveries, so it cannot
+            // steal work from a live request.
+            guard staleAfter <= 0 || now().timeIntervalSince(since) > staleAfter else {
+                return false
+            }
             entries[workoutID] = .inFlight(since: now())
             return true
 
@@ -73,6 +92,42 @@ public actor InMemoryIngestLedger: IngestLedger {
             entries[workoutID] = .inFlight(since: now())
             return true
         }
+    }
+
+    public func recoverableWorkoutIDs() -> [String] {
+        entries.compactMap { workoutID, status -> (workoutID: String, at: Date)? in
+            switch status {
+            case .inFlight(let since):
+                (workoutID, since)
+            case .failed(let at, _):
+                (workoutID, at)
+            case .completed:
+                nil
+            }
+        }
+        .sorted {
+            if $0.at == $1.at { return $0.workoutID < $1.workoutID }
+            return $0.at < $1.at
+        }
+        .map(\.workoutID)
+    }
+
+    public func claimFailedWorkoutIDs() -> [String] {
+        let failed = entries.compactMap { workoutID, status -> (String, Date)? in
+            guard case .failed(let at, _) = status else { return nil }
+            return (workoutID, at)
+        }
+        .sorted {
+            if $0.1 == $1.1 { return $0.0 < $1.0 }
+            return $0.1 < $1.1
+        }
+        .map(\.0)
+
+        let claimedAt = now()
+        for workoutID in failed {
+            entries[workoutID] = .inFlight(since: claimedAt)
+        }
+        return failed
     }
 
     public func markCompleted(workoutID: String) {

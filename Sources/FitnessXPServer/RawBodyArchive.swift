@@ -31,7 +31,7 @@ public struct ArchivedBody: Sendable, Equatable {
 /// session: it holds the workout ID in whatever new shape Hevy has moved to,
 /// so the delivery can be replayed by hand once the decoder is updated.
 public protocol RawBodyArchive: Sendable {
-    func archive(_ entry: ArchivedBody) async
+    func archive(_ entry: ArchivedBody) async throws
 }
 
 extension RawBodyArchive {
@@ -82,7 +82,7 @@ public struct FileRawBodyArchive: RawBodyArchive {
         self.now = now
     }
 
-    public func archive(_ entry: ArchivedBody) async {
+    public func archive(_ entry: ArchivedBody) async throws {
         let formatter = ISO8601DateFormatter()
         formatter.formatOptions = [.withInternetDateTime]
         // Colons are legal on APFS but awkward in shell arguments, and these
@@ -96,22 +96,17 @@ public struct FileRawBodyArchive: RawBodyArchive {
             "body": entry.bodyText
         ]
 
-        do {
-            try FileManager.default.createDirectory(
-                at: directory,
-                withIntermediateDirectories: true
-            )
-            let data = try JSONSerialization.data(
-                withJSONObject: payload,
-                options: [.prettyPrinted, .sortedKeys]
-            )
-            try data.write(to: directory.appendingPathComponent("\(stamp)-\(UUID().uuidString).json"))
-        } catch {
-            // Deliberately swallowed. This runs on the failure path of a
-            // request that is already being answered, and a filesystem fault
-            // here must not also take down the receiver — that would turn one
-            // lost session into every session. The failure is still loud via
-            // the ingest ledger and the log.
-        }
+        try FileManager.default.createDirectory(
+            at: directory,
+            withIntermediateDirectories: true
+        )
+        let data = try JSONSerialization.data(
+            withJSONObject: payload,
+            options: [.prettyPrinted, .sortedKeys]
+        )
+        try data.write(
+            to: directory.appendingPathComponent("\(stamp)-\(UUID().uuidString).json"),
+            options: .atomic
+        )
     }
 }

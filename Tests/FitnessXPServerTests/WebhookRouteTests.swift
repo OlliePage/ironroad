@@ -18,6 +18,11 @@ struct WebhookRouteTests {
         func process(workoutID: String) async throws { processed.append(workoutID) }
     }
 
+    private struct UnavailableArchive: RawBodyArchive {
+        struct Unavailable: Error {}
+        func archive(_ entry: ArchivedBody) async throws { throw Unavailable() }
+    }
+
     private func makeApplication(
         processor: any WorkoutProcessor,
         ledger: any IngestLedger = InMemoryIngestLedger(),
@@ -31,7 +36,12 @@ struct WebhookRouteTests {
             // Inline, so the assertion after the response sees finished work.
             runner: ImmediateBackgroundRunner()
         )
-        return Application(router: WebhookRouter.build(ingest: ingest, webhookPath: Self.path))
+        return Application(router: WebhookRouter.build(
+            ingest: ingest,
+            webhookPath: Self.path,
+            xpStore: InMemorySkillXPStore(),
+            readAPIKey: "test-read-key-at-least-32-characters"
+        ))
     }
 
     @Test("A signed delivery is accepted and processed")
@@ -115,6 +125,25 @@ struct WebhookRouteTests {
         }
         #expect(await processor.processed.isEmpty)
         #expect(await archive.entries.count == 1)
+    }
+
+    @Test("An unreadable body gets 503 when it cannot be archived")
+    func unparseableBodyArchiveFailure() async throws {
+        let processor = Recorder()
+        try await makeApplication(
+            processor: processor,
+            archive: UnavailableArchive()
+        ).test(.router) { client in
+            try await client.execute(
+                uri: Self.path,
+                method: .post,
+                headers: [.authorization: Self.secret],
+                body: ByteBuffer(string: "not json")
+            ) { response in
+                #expect(response.status == .serviceUnavailable)
+            }
+        }
+        #expect(await processor.processed.isEmpty)
     }
 
     @Test("An oversized body is refused before it is buffered")

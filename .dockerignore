@@ -1,0 +1,12 @@
+.build
+.git
+.swiftpm
+.env
+DerivedData
+Apps
+design
+docs
+FitnessXP.xcodeproj
+project.yml
+secrets
+*.p8

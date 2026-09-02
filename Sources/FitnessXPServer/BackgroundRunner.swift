@@ -18,10 +18,9 @@ public protocol BackgroundRunner: Sendable {
 /// exits, and the session is never scored — and because the receiver already
 /// answered 200, Hevy will not send it again.
 ///
-/// That closes the shutdown window, not the crash window. A hard crash still
-/// loses in-flight work, and the ledger's stale-claim recovery cannot help,
-/// because nothing will re-deliver the webhook. Closing it properly needs a
-/// durable queue, which is bound up with the canonical-store decision.
+/// A hard crash leaves the durable ledger row in flight. On the next boot,
+/// `WebhookIngestService.recoverPendingWorkouts()` reclaims and schedules it;
+/// draining here remains useful because graceful deploys need no replay.
 public actor DetachedBackgroundRunner: BackgroundRunner {
     private var inFlight: [UUID: Task<Void, Never>] = [:]
 

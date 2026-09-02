@@ -197,14 +197,45 @@ public enum LiftingXP {
         /// shipped a new set type and this needs a code change.
         public let unrecognisedSets: [UnrecognisedSet]
 
+        /// The exact set-level result produced in the same pass as
+        /// `xpBySkill`. Consumers can persist a drill-down without copying the
+        /// formula or trying to reconstruct an old award from provider data.
+        public let setResults: [SetResult]
+
         public init(
             xpBySkill: [Skill: Double],
             rollingBestsByExerciseID: [String: RollingBest],
-            unrecognisedSets: [UnrecognisedSet] = []
+            unrecognisedSets: [UnrecognisedSet] = [],
+            setResults: [SetResult] = []
         ) {
             self.xpBySkill = xpBySkill
             self.rollingBestsByExerciseID = rollingBestsByExerciseID
             self.unrecognisedSets = unrecognisedSets
+            self.setResults = setResults
+        }
+    }
+
+    public struct SetResult: Sendable, Equatable {
+        public let exerciseID: String
+        /// Position in the adapted exercise. `WorkoutAdapter` retains a trace
+        /// from this value back to the original exercise occurrence and row.
+        public let setIndex: Int
+        public let xpBySkill: [Skill: Double]
+        public let isScored: Bool
+        public let message: String?
+
+        public init(
+            exerciseID: String,
+            setIndex: Int,
+            xpBySkill: [Skill: Double],
+            isScored: Bool,
+            message: String?
+        ) {
+            self.exerciseID = exerciseID
+            self.setIndex = setIndex
+            self.xpBySkill = xpBySkill
+            self.isScored = isScored
+            self.message = message
         }
     }
 
@@ -250,6 +281,7 @@ public enum LiftingXP {
         var xpBySkill: [Skill: Double] = [:]
         var updatedBests: [String: RollingBest] = [:]
         var unrecognisedSets: [UnrecognisedSet] = []
+        var setResults: [SetResult] = []
 
         for exercise in exercises {
             guard seenExerciseIDs.insert(exercise.id).inserted else {
@@ -311,13 +343,19 @@ public enum LiftingXP {
                     // label, and scoring it would write permanent XP on a
                     // guess. Neither is acceptable, so the set survives as a
                     // marked, unscored row carrying its raw label.
-                    unrecognisedSets.append(
-                        UnrecognisedSet(
-                            exerciseID: exercise.id,
-                            setIndex: index,
-                            rawType: rawType
-                        )
+                    let unrecognised = UnrecognisedSet(
+                        exerciseID: exercise.id,
+                        setIndex: index,
+                        rawType: rawType
                     )
+                    unrecognisedSets.append(unrecognised)
+                    setResults.append(SetResult(
+                        exerciseID: exercise.id,
+                        setIndex: index,
+                        xpBySkill: [:],
+                        isScored: false,
+                        message: unrecognised.message
+                    ))
                     continue
                 }
 
@@ -331,6 +369,13 @@ public enum LiftingXP {
                         throw Error.invalidWeight
                     }
                     guard scoredWarmups < constants.maximumWarmupSetsPerExercise else {
+                        setResults.append(SetResult(
+                            exerciseID: exercise.id,
+                            setIndex: index,
+                            xpBySkill: [:],
+                            isScored: false,
+                            message: "Only the first \(constants.maximumWarmupSetsPerExercise) warm-up sets per exercise earn XP."
+                        ))
                         continue
                     }
                     scoredWarmups += 1
@@ -349,16 +394,27 @@ public enum LiftingXP {
                     setXP *= constants.failureMultiplier
                 }
 
+                var setXPBySkill: [Skill: Double] = [:]
                 for attribution in exercise.attribution {
-                    xpBySkill[attribution.skill, default: 0] += setXP * attribution.share
+                    let attributedXP = setXP * attribution.share
+                    setXPBySkill[attribution.skill, default: 0] += attributedXP
+                    xpBySkill[attribution.skill, default: 0] += attributedXP
                 }
+                setResults.append(SetResult(
+                    exerciseID: exercise.id,
+                    setIndex: index,
+                    xpBySkill: setXPBySkill,
+                    isScored: true,
+                    message: nil
+                ))
             }
         }
 
         return Result(
             xpBySkill: xpBySkill,
             rollingBestsByExerciseID: updatedBests,
-            unrecognisedSets: unrecognisedSets
+            unrecognisedSets: unrecognisedSets,
+            setResults: setResults
         )
     }
 

@@ -1,0 +1,241 @@
+import FitnessXPCore
+import Foundation
+
+/// An exercise that could not be scored, and why.
+///
+/// Surfaced rather than silently dropped: append-only XP means the session is
+/// not revisited after an adapter mistake is discovered.
+public struct SkippedExercise: Sendable, Equatable {
+    public let exerciseTitle: String
+    public let templateID: String?
+    public let reason: String
+    public let sourceExerciseIndex: Int?
+    public let sourceSetIndex: Int?
+
+    public init(
+        exerciseTitle: String,
+        templateID: String?,
+        reason: String,
+        sourceExerciseIndex: Int? = nil,
+        sourceSetIndex: Int? = nil
+    ) {
+        self.exerciseTitle = exerciseTitle
+        self.templateID = templateID
+        self.reason = reason
+        self.sourceExerciseIndex = sourceExerciseIndex
+        self.sourceSetIndex = sourceSetIndex
+    }
+}
+
+/// Trace from an adapted row back to the exact source occurrence. Repeated
+/// uses of one template are merged for rolling-best maths, but must remain
+/// separate in the Adventure Log.
+public struct AdaptedSetSource: Sendable, Equatable {
+    public let sourceExerciseIndex: Int
+    public let sourceSetIndex: Int
+
+    public init(sourceExerciseIndex: Int, sourceSetIndex: Int) {
+        self.sourceExerciseIndex = sourceExerciseIndex
+        self.sourceSetIndex = sourceSetIndex
+    }
+}
+
+public struct AdaptedWorkout: Sendable, Equatable {
+    public let exercises: [LiftingXP.Exercise]
+    public let skipped: [SkippedExercise]
+    public let unmappedMuscleGroups: [HevyMuscleGroup]
+    public let setSourcesByExerciseID: [String: [AdaptedSetSource]]
+
+    public init(
+        exercises: [LiftingXP.Exercise],
+        skipped: [SkippedExercise],
+        unmappedMuscleGroups: [HevyMuscleGroup],
+        setSourcesByExerciseID: [String: [AdaptedSetSource]] = [:]
+    ) {
+        self.exercises = exercises
+        self.skipped = skipped
+        self.unmappedMuscleGroups = unmappedMuscleGroups
+        self.setSourcesByExerciseID = setSourcesByExerciseID
+    }
+}
+
+/// Translates Hevy's vocabulary into the pure lifting engine's input.
+///
+/// This remains synchronous and side-effect free. Stored rolling-best state is
+/// attached by the scoring processor after adaptation.
+public enum WorkoutAdapter {
+    /// The diagnostic raw label used when Hevy omitted the optional set type.
+    /// It is deliberately not `.normal`: absence is not evidence of a normal
+    /// working set, and guessing would write permanent XP.
+    public static let missingSetTypeLabel = "<missing>"
+
+    public static func adapt(
+        workout: HevyWorkout,
+        templates: [String: HevyExerciseTemplate],
+        configuration: BodyweightConfiguration,
+        attributionConstants: MuscleGroupAttribution.Constants = .default
+    ) -> AdaptedWorkout {
+        var setsByTemplateID: [String: [LiftingXP.Set]] = [:]
+        var templateOrder: [String] = []
+        var attributionByTemplateID: [String: [LiftingXP.Attribution]] = [:]
+        var sourcesByTemplateID: [String: [AdaptedSetSource]] = [:]
+        var skipped: [SkippedExercise] = []
+        var unmapped: [HevyMuscleGroup] = []
+
+        for (sourceExerciseIndex, exercise) in (workout.exercises ?? []).enumerated() {
+            let title = exercise.title ?? "Untitled exercise"
+
+            guard let templateID = exercise.exerciseTemplateID,
+                  let template = templates[templateID]
+            else {
+                skipped.append(SkippedExercise(
+                    exerciseTitle: title,
+                    templateID: exercise.exerciseTemplateID,
+                    reason: "No exercise template was available, so there is nothing to attribute it to.",
+                    sourceExerciseIndex: sourceExerciseIndex
+                ))
+                continue
+            }
+
+            // The spec deliberately relies only on Hevy's standard library.
+            // A custom template may look attributable, but scoring it would
+            // quietly broaden that settled input domain.
+            guard template.isCustom == false else {
+                skipped.append(SkippedExercise(
+                    exerciseTitle: title,
+                    templateID: templateID,
+                    reason: template.isCustom == true
+                        ? "Custom exercise templates are not scored."
+                        : "The template did not say whether it is custom, so it was not scored.",
+                    sourceExerciseIndex: sourceExerciseIndex
+                ))
+                continue
+            }
+
+            let type = HevyExerciseType(rawValue: template.type)
+            if type == .timeOrDistance {
+                skipped.append(SkippedExercise(
+                    exerciseTitle: title,
+                    templateID: templateID,
+                    reason: "Timed or measured work is not scored as lifting.",
+                    sourceExerciseIndex: sourceExerciseIndex
+                ))
+                continue
+            }
+            if case .unrecognised(let raw) = type {
+                skipped.append(SkippedExercise(
+                    exerciseTitle: title,
+                    templateID: templateID,
+                    reason: "Unrecognised exercise type ‘\(raw)’ was not scored.",
+                    sourceExerciseIndex: sourceExerciseIndex
+                ))
+                continue
+            }
+
+            let attributed = MuscleGroupAttribution.attribution(
+                for: template,
+                constants: attributionConstants
+            )
+            unmapped.append(contentsOf: attributed.unmapped)
+
+            guard !attributed.isEmpty else {
+                skipped.append(SkippedExercise(
+                    exerciseTitle: title,
+                    templateID: templateID,
+                    reason: "None of its muscle groups map to a skill.",
+                    sourceExerciseIndex: sourceExerciseIndex
+                ))
+                continue
+            }
+
+            var adaptedSets: [LiftingXP.Set] = []
+            for (sourceSetIndex, set) in (exercise.sets ?? []).enumerated() {
+                let kind = set.type?.liftingSetKind
+                    ?? .unrecognised(Self.missingSetTypeLabel)
+
+                // Preserve unknown and missing set types as marked rows. The
+                // core engine skips them before validating load or reps, so
+                // placeholder zeroes cannot score or affect rolling e1RM.
+                if case .unrecognised = kind {
+                    adaptedSets.append(LiftingXP.Set(
+                        weightKilograms: set.weightKg ?? 0,
+                        repetitions: set.reps ?? 0,
+                        kind: kind
+                    ))
+                    sourcesByTemplateID[templateID, default: []].append(
+                        AdaptedSetSource(
+                            sourceExerciseIndex: sourceExerciseIndex,
+                            sourceSetIndex: sourceSetIndex
+                        )
+                    )
+                    continue
+                }
+
+                guard let reps = set.reps, reps.isFinite, reps > 0 else {
+                    skipped.append(SkippedExercise(
+                        exerciseTitle: title,
+                        templateID: templateID,
+                        reason: "Missing or invalid repetitions. This set hasn’t been scored.",
+                        sourceExerciseIndex: sourceExerciseIndex,
+                        sourceSetIndex: sourceSetIndex
+                    ))
+                    continue
+                }
+
+                switch resolveLoad(
+                    type: type,
+                    setWeightKilograms: set.weightKg,
+                    configuration: configuration
+                ) {
+                case .load(let load):
+                    adaptedSets.append(LiftingXP.Set(
+                        weightKilograms: load,
+                        repetitions: reps,
+                        kind: kind
+                    ))
+                    sourcesByTemplateID[templateID, default: []].append(
+                        AdaptedSetSource(
+                            sourceExerciseIndex: sourceExerciseIndex,
+                            sourceSetIndex: sourceSetIndex
+                        )
+                    )
+                case .notLifting:
+                    continue
+                case .unscorable(let reason):
+                    skipped.append(SkippedExercise(
+                        exerciseTitle: title,
+                        templateID: templateID,
+                        reason: reason,
+                        sourceExerciseIndex: sourceExerciseIndex,
+                        sourceSetIndex: sourceSetIndex
+                    ))
+                }
+            }
+
+            guard !adaptedSets.isEmpty else { continue }
+
+            if setsByTemplateID[templateID] == nil {
+                templateOrder.append(templateID)
+                attributionByTemplateID[templateID] = attributed.shares.map {
+                    LiftingXP.Attribution(skill: $0.skill, share: $0.share)
+                }
+            }
+            setsByTemplateID[templateID, default: []].append(contentsOf: adaptedSets)
+        }
+
+        let exercises = templateOrder.map { templateID in
+            LiftingXP.Exercise(
+                id: templateID,
+                sets: setsByTemplateID[templateID] ?? [],
+                attribution: attributionByTemplateID[templateID] ?? []
+            )
+        }
+
+        return AdaptedWorkout(
+            exercises: exercises,
+            skipped: skipped,
+            unmappedMuscleGroups: unmapped,
+            setSourcesByExerciseID: sourcesByTemplateID
+        )
+    }
+}

@@ -1,9 +1,10 @@
 import AsyncHTTPClient
+import FitnessXPPersistence
 import FitnessXPServer
+import Foundation
 import HevyKit
 import Hummingbird
 import Logging
-import Foundation
 
 /// Reads configuration, wires the receiver, runs it. Nothing else belongs here
 /// — everything worth testing lives in `FitnessXPServer`.
@@ -31,30 +32,30 @@ struct Entrypoint {
         // `.shared` rather than an owned client: it needs no shutdown, which
         // removes the one thing in this file that could block process exit.
         let hevy = HevyClient(apiKey: configuration.hevyAPIKey, httpClient: .shared)
-        let ledger = InMemoryIngestLedger()
         let runner = DetachedBackgroundRunner()
 
-        let processor = HevyWorkoutProcessor(client: hevy) { workout in
-            // Scoring stops here on purpose.
-            //
-            // Turning this workout into per-skill XP needs two decisions that
-            // are still open: where the canonical store lives (CloudKit or a
-            // server-side database), and how an unrecognised Hevy set type
-            // should score. Guessing either would write permanent XP on an
-            // assumption, and append-only means there is no correcting it.
-            //
-            // Until then the pipeline runs end to end and proves itself: the
-            // webhook is authenticated, the workout is fetched, and a bad key
-            // or a Hevy outage fails loudly right here.
-            let exercises = workout.exercises?.count ?? 0
-            let sets = workout.exercises?.reduce(0) { $0 + ($1.sets?.count ?? 0) } ?? 0
-            logger.info("Fetched workout, scoring not yet wired", metadata: [
-                "workoutID": .string(workout.id ?? "unknown"),
-                "title": .string(workout.title ?? "untitled"),
-                "exercises": .stringConvertible(exercises),
-                "sets": .stringConvertible(sets)
-            ])
+        let database: FitnessXPDatabase
+        do {
+            database = try FitnessXPDatabase(path: configuration.databasePath)
+        } catch {
+            logger.critical("Cannot open the database at \(configuration.databasePath): \(error)")
+            exit(74) // EX_IOERR
         }
+
+        let ledger = SQLiteIngestLedger(database: database)
+        let xpStore = SQLiteSkillXPStore(database: database)
+        let templateCache = SQLiteExerciseTemplateCache(database: database) {
+            try await hevy.allExerciseTemplates()
+        }
+        let processor = ScoringWorkoutProcessor(
+            fetchWorkout: { try await hevy.workout(id: $0) },
+            templates: templateCache,
+            scoreStore: SQLiteWorkoutScoreStore(database: database),
+            configuration: BodyweightConfiguration(
+                bodyMassKilograms: configuration.bodyMassKilograms
+            ),
+            logger: logger
+        )
 
         let ingest = WebhookIngestService(
             authenticator: WebhookAuthenticator(expectedHeader: configuration.webhookSecret),
@@ -64,10 +65,35 @@ struct Entrypoint {
             runner: runner,
             logger: logger
         )
+        let failedRetryService = FailedWorkoutRetryService(
+            ingest: ingest,
+            interval: .seconds(
+                configuration.failedIngestRetryIntervalSeconds
+            ),
+            logger: logger
+        )
+
+        // Hevy has already received a 200 for these rows, so it will not
+        // redeliver them. Reclaim and schedule them before opening the HTTP
+        // listener; a simultaneous webhook can then only see `inFlight`.
+        do {
+            let recovered = try await ingest.recoverPendingWorkouts()
+            if !recovered.isEmpty {
+                logger.warning("Scheduled interrupted workout ingests", metadata: [
+                    "count": .stringConvertible(recovered.count)
+                ])
+            }
+        } catch {
+            logger.critical("Cannot recover interrupted workout ingests: \(error)")
+            exit(74) // EX_IOERR
+        }
 
         let router = WebhookRouter.build(
             ingest: ingest,
             webhookPath: configuration.webhookPath,
+            xpStore: xpStore,
+            readAPIKey: configuration.readAPIKey,
+            workoutHistory: SQLiteWorkoutHistoryStore(database: database),
             logger: logger
         )
 
@@ -77,6 +103,7 @@ struct Entrypoint {
                 address: .hostname(configuration.host, port: configuration.port),
                 serverName: "fitness-xp"
             ),
+            services: [failedRetryService],
             logger: logger
         )
 
@@ -84,15 +111,22 @@ struct Entrypoint {
             "host": .string(configuration.host),
             "port": .stringConvertible(configuration.port),
             "webhookPath": .string(configuration.webhookPath),
+            "database": .string(configuration.databasePath),
             "archive": .string(configuration.archiveDirectory.path)
         ])
 
-        try await application.runService()
+        do {
+            try await application.runService()
+        } catch {
+            // The retry service has stopped before `runService` returns or
+            // throws, so no new producer can enqueue work while this drains.
+            await runner.drain()
+            throw error
+        }
 
         // `runService` returns once the server has stopped accepting
-        // connections on SIGTERM. Draining here means a deploy waits for
-        // in-flight ingest rather than abandoning it — and abandoned work is
-        // never retried, because Hevy has already had its 200.
+        // connections on SIGTERM. Draining avoids needless replay on the next
+        // boot; SQLite startup recovery is the crash-safe fallback.
         await runner.drain()
         logger.info("Shut down cleanly")
     }

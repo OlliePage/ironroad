@@ -35,7 +35,7 @@ struct WorkoutDecodingTests {
               "title": "Bench Press (Barbell)",
               "notes": null,
               "exercise_template_id": "05293BCA",
-              "supersets_id": null,
+              "superset_id": 7,
               "sets": [
                 { "index": 0, "type": "warmup", "weight_kg": 60, "reps": 10,
                   "distance_meters": null, "duration_seconds": null,
@@ -55,7 +55,8 @@ struct WorkoutDecodingTests {
 
         let exercise = try #require(workout.exercises?.first)
         #expect(exercise.exerciseTemplateID == "05293BCA")
-        #expect(exercise.supersetsID == nil)
+        #expect(exercise.supersetsID == 7)
+        #expect(exercise.supersetID == 7)
         #expect(exercise.sets?.count == 2)
 
         let sets = try #require(exercise.sets)
@@ -64,6 +65,34 @@ struct WorkoutDecodingTests {
         #expect(sets[1].weightKg == 100)
         #expect(sets[1].reps == 5)
         #expect(sets[1].rpe == 9.5)
+    }
+
+    @Test("Superset IDs accept legacy plural payloads but encode the observed singular key")
+    func supersetKeyCompatibility() throws {
+        let legacy = try decode(
+            HevyExercise.self,
+            #"{"supersets_id":9}"#
+        )
+        #expect(legacy.supersetsID == 9)
+        #expect(legacy.supersetID == 9)
+
+        let transitional = try decode(
+            HevyExercise.self,
+            #"{"superset_id":7,"supersets_id":9}"#
+        )
+        #expect(transitional.supersetID == 7)
+
+        // The existing initializer label remains valid for source
+        // compatibility, while new reads can use the canonical property.
+        let sourceCompatible = HevyExercise(supersetsID: 11)
+        #expect(sourceCompatible.supersetID == 11)
+
+        let encoded = try JSONEncoder().encode(sourceCompatible)
+        let object = try #require(
+            JSONSerialization.jsonObject(with: encoded) as? [String: Any]
+        )
+        #expect((object["superset_id"] as? NSNumber)?.doubleValue == 11)
+        #expect(object["supersets_id"] == nil)
     }
 
     @Test("Survives a workout with every optional field absent")

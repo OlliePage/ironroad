@@ -4,13 +4,18 @@ import Testing
 @testable import FitnessXPServer
 
 private let strongSecret = "Bearer 6f2a9c31d84b47e5af0c8b1e5d3746a29e7c05b8"
+private let strongReadKey = "read-key-8f2b41c07e9d4a6583ba1e7c9d05f3a2"
 
 private func environment(
     key: String? = "hevy-key",
     secret: String? = strongSecret,
     extra: [String: String] = [:]
 ) -> [String: String] {
-    var environment = extra
+    var environment: [String: String] = [
+        "BODY_MASS_KG": "80",
+        "READ_API_KEY": strongReadKey
+    ]
+    environment.merge(extra) { _, new in new }
     if let key { environment["HEVY_API_KEY"] = key }
     if let secret { environment["HEVY_WEBHOOK_SECRET"] = secret }
     return environment
@@ -25,6 +30,10 @@ struct ServerConfigurationTests {
 
         #expect(configuration.hevyAPIKey == "hevy-key")
         #expect(configuration.webhookSecret == strongSecret)
+        #expect(configuration.bodyMassKilograms == 80)
+        #expect(configuration.readAPIKey == strongReadKey)
+        #expect(configuration.databasePath == "./fitnessxp.sqlite")
+        #expect(configuration.failedIngestRetryIntervalSeconds == 300)
         #expect(configuration.port == 8080)
         #expect(configuration.webhookPath == "/webhooks/hevy")
         // Loopback would make the server unreachable from outside a container.
@@ -101,6 +110,22 @@ struct ServerConfigurationTests {
         }
     }
 
+    @Test("The failed-ingest retry interval is configurable and bounded")
+    func failedIngestRetryInterval() throws {
+        let configured = try ServerConfiguration.fromEnvironment(
+            environment(extra: ["FAILED_INGEST_RETRY_INTERVAL_SECONDS": "90"])
+        )
+        #expect(configured.failedIngestRetryIntervalSeconds == 90)
+
+        for value in ["", "quickly", "0", "29", "86401", "-1"] {
+            #expect(throws: ServerConfiguration.ConfigurationError.self) {
+                try ServerConfiguration.fromEnvironment(
+                    environment(extra: ["FAILED_INGEST_RETRY_INTERVAL_SECONDS": value])
+                )
+            }
+        }
+    }
+
     @Test("A webhook path must be rooted")
     func webhookPathMustBeRooted() {
         #expect(throws: ServerConfiguration.ConfigurationError.self) {
@@ -116,5 +141,55 @@ struct ServerConfigurationTests {
             environment(extra: ["HEVY_WEBHOOK_PATH": "/hooks/x9f2"])
         )
         #expect(configuration.webhookPath == "/hooks/x9f2")
+    }
+
+    @Test("Body mass is required and must be a positive weight")
+    func bodyMassRequired() {
+        var withoutBodyMass = environment()
+        withoutBodyMass["BODY_MASS_KG"] = nil
+        #expect(throws: ServerConfiguration.ConfigurationError.self) {
+            try ServerConfiguration.fromEnvironment(withoutBodyMass)
+        }
+
+        for value in ["0", "-1", "heavy", "nan", "infinity"] {
+            #expect(throws: ServerConfiguration.ConfigurationError.self) {
+                try ServerConfiguration.fromEnvironment(environment(extra: ["BODY_MASS_KG": value]))
+            }
+        }
+    }
+
+    @Test("A valid body mass, read key and database path are read")
+    func scoringConfigurationIsRead() throws {
+        let configuration = try ServerConfiguration.fromEnvironment(environment(extra: [
+            "BODY_MASS_KG": "82.5",
+            "READ_API_KEY": strongReadKey,
+            "DATABASE_PATH": "/data/fitnessxp.sqlite"
+        ]))
+
+        #expect(configuration.bodyMassKilograms == 82.5)
+        #expect(configuration.readAPIKey == strongReadKey)
+        #expect(configuration.databasePath == "/data/fitnessxp.sqlite")
+    }
+
+    @Test("The read key is required, strong and separate from the webhook secret")
+    func readKeyIsProtected() {
+        var withoutReadKey = environment()
+        withoutReadKey["READ_API_KEY"] = nil
+        #expect(throws: ServerConfiguration.ConfigurationError.self) {
+            try ServerConfiguration.fromEnvironment(withoutReadKey)
+        }
+        #expect(throws: ServerConfiguration.ConfigurationError.self) {
+            try ServerConfiguration.fromEnvironment(environment(extra: ["READ_API_KEY": "short-key"]))
+        }
+        #expect(throws: ServerConfiguration.ConfigurationError.self) {
+            try ServerConfiguration.fromEnvironment(environment(extra: ["READ_API_KEY": strongSecret]))
+        }
+    }
+
+    @Test("An explicitly blank database path is rejected")
+    func blankDatabasePathRejected() {
+        #expect(throws: ServerConfiguration.ConfigurationError.self) {
+            try ServerConfiguration.fromEnvironment(environment(extra: ["DATABASE_PATH": "   "]))
+        }
     }
 }

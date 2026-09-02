@@ -8,11 +8,24 @@
 
 **Tech Stack:** Swift 6, Hummingbird 2.26, GRDB 7.11 (SQLite), AsyncHTTPClient, swift-testing, Fly.io.
 
+> **Execution status (2026-09-01):** Implemented and deployed at
+> `https://fitness-xp.fly.dev` as Fly app `fitness-xp` in `lhr`: one always-on
+> `shared-cpu-1x` 256 MB machine and an encrypted 1 GB `fitness_xp_data` volume
+> mounted at `/data`. Health checks pass, unauthenticated `/skills` returns 401,
+> and a real Hevy workout posted to the production webhook moved `totalLevel`
+> from 15 to 96. The remaining external step is registering
+> `https://fitness-xp.fly.dev/webhooks/hevy` in Hevy developer settings with the
+> `HEVY_WEBHOOK_SECRET` stored in the ignored local `.env`. The checkboxes below
+> are retained as the original implementation trail, not live status.
+> Post-acknowledgement failures are retried every five minutes by a
+> lifecycle-managed worker. Its SQLite ownership operation atomically claims
+> failed rows only; the zero-window in-flight recovery remains startup-only.
+
 **Spec:** `fitness-xp-app-spec.md` (mechanics, formulas, constants) and `HANDOVER.md` (settled decisions, open questions, Hevy API details). Read both before starting.
 
 ## Global Constraints
 
-- **Swift 6.0 or later.** Package platform floor is `.macOS(.v14)`; the deploy target is Linux, so nothing may use Apple-only frameworks outside `Apps/`.
+- **Swift 6.1 or later.** Package platform floor is `.macOS(.v14)`; the deploy target is Linux, so nothing may use Apple-only frameworks outside `Apps/`.
 - **XP is appended, never recomputed.** Never write an `UPDATE` against an XP row, and never recalculate a past session. Changing a constant affects only future sessions.
 - **Ingest is idempotent on workout ID.** Hevy expects HTTP 200 within 5 seconds and resends otherwise.
 - **Fail loudly.** Surface errors; never swallow one so that levels quietly stop moving.
@@ -28,7 +41,15 @@
 
 ### Task 0: Establish the real Hevy exercise types
 
-The mapping in Task 1 keys off `HevyExerciseTemplate.type`, a bare string. The values below are believed correct but have never been checked against a real account, and guessing them wrongly would silently mis-score bodyweight work. This task replaces belief with evidence before any scoring code is written.
+The mapping in Task 1 keys off `HevyExerciseTemplate.type`, a bare string.
+Guessing it wrongly would silently mis-score bodyweight work, so this task was
+run against the live account before scoring was enabled.
+
+**Observed 2026-09-01:** `weight_reps` (292), `reps_only` (112), `duration`
+(24), `distance_duration` (14), `bodyweight_weighted` (10),
+`short_distance_weight` (5), `bodyweight_assisted` (5), `steps_duration` (1),
+and `floors_duration` (1). Thirteen custom templates were also found (eight
+`reps_only`, five `weight_reps`) and are skipped by the adapter.
 
 **Files:**
 - Create: `scripts/list-exercise-types.sh`
@@ -59,7 +80,8 @@ tmp="$(mktemp)"
 trap 'rm -f "$tmp"' EXIT
 
 while [ "$page" -le "$pages" ]; do
-    response="$(curl -sS -H "api-key: ${HEVY_API_KEY}" \
+    response="$(printf 'api-key: %s\n' "$HEVY_API_KEY" | \
+        curl -sS --header @- \
         "https://api.hevyapp.com/v1/exercise_templates?page=${page}&pageSize=100")"
     pages="$(printf '%s' "$response" | jq -r '.page_count // 1')"
     printf '%s' "$response" | jq -r '.exercise_templates[]? | .type' >> "$tmp"
@@ -71,7 +93,7 @@ sort "$tmp" | uniq -c | sort -rn
 
 echo
 echo "Custom templates (attribution comes from Hevy's standard library only):"
-echo "  see is_custom in the API; any non-zero count needs raising before scoring."
+echo "  see is_custom in the API; custom or missing status is skipped by the scorer."
 ```
 
 - [ ] **Step 2: Make it executable and run it**
@@ -82,7 +104,8 @@ export HEVY_API_KEY=…
 ./scripts/list-exercise-types.sh
 ```
 
-Expected: a counted list such as `weight_reps`, `reps_only`, `duration`. Record the exact strings — Task 1 uses them verbatim.
+Expected: the counted list recorded above. Record any new string rather than
+mapping it by analogy — Task 1 uses observed values verbatim.
 
 - [ ] **Step 3: Commit**
 
@@ -91,7 +114,10 @@ git add scripts/list-exercise-types.sh
 git commit -m "Add a script to enumerate real Hevy exercise types"
 ```
 
-**If the output disagrees with Task 1's table:** update Task 1's `HevyExerciseType.init(rawValue:)` to match the real strings before writing its tests. Do not change the shape of the enum — the five semantic cases are the design; only the strings that map onto them are in question.
+**If a later run disagrees with Task 1's table:** leave the new value
+unrecognised until its semantics are established, then update
+`HevyExerciseType.init(rawValue:)` and its tests. Do not infer meaning from a
+similar-looking name: append-only XP makes a guess permanent.
 
 ---
 
@@ -129,10 +155,12 @@ struct HevyExerciseTypeTests {
         ("short_distance_weight", .weightAndReps),
         ("reps_only", .bodyweightReps),
         ("bodyweight_reps", .bodyweightReps),
-        ("weighted_bodyweight", .weightedBodyweight),
-        ("assisted_bodyweight", .assistedBodyweight),
+        ("bodyweight_weighted", .weightedBodyweight),
+        ("bodyweight_assisted", .assistedBodyweight),
         ("duration", .timeOrDistance),
-        ("distance_duration", .timeOrDistance)
+        ("distance_duration", .timeOrDistance),
+        ("steps_duration", .timeOrDistance),
+        ("floors_duration", .timeOrDistance)
     ])
     func knownTypes(raw: String, expected: HevyExerciseType) {
         #expect(HevyExerciseType(rawValue: raw) == expected)
@@ -264,9 +292,10 @@ public enum HevyExerciseType: Sendable, Equatable {
         switch rawValue {
         case "weight_reps", "short_distance_weight": self = .weightAndReps
         case "reps_only", "bodyweight_reps": self = .bodyweightReps
-        case "weighted_bodyweight": self = .weightedBodyweight
-        case "assisted_bodyweight": self = .assistedBodyweight
-        case "duration", "distance_duration": self = .timeOrDistance
+        case "bodyweight_weighted": self = .weightedBodyweight
+        case "bodyweight_assisted": self = .assistedBodyweight
+        case "duration", "distance_duration", "steps_duration", "floors_duration":
+            self = .timeOrDistance
         case let other: self = .unrecognised(other ?? "")
         }
     }
@@ -2600,7 +2629,7 @@ Expected: `health 200`, `skills-noauth 401`, and JSON listing fifteen skills at 
 
 ```dockerfile
 # Build
-FROM swift:6.0-jammy AS build
+FROM swift:6.2.4-jammy AS build
 WORKDIR /build
 # libsqlite3-dev is GRDB's only system requirement.
 RUN apt-get update && apt-get install -y libsqlite3-dev && rm -rf /var/lib/apt/lists/*
@@ -2610,7 +2639,7 @@ COPY Sources ./Sources
 RUN swift build -c release --product fitness-xp-server
 
 # Run
-FROM swift:6.0-jammy-slim
+FROM swift:6.2.4-jammy-slim
 RUN apt-get update && apt-get install -y libsqlite3-0 ca-certificates \
     && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
@@ -2628,6 +2657,8 @@ CMD ["./fitness-xp-server"]
 ```toml
 app = "fitness-xp"
 primary_region = "lhr"
+kill_signal = "SIGTERM"
+kill_timeout = 300
 
 [build]
   dockerfile = "Dockerfile"
@@ -2640,7 +2671,7 @@ primary_region = "lhr"
   force_https = true
   # Never scale to zero: a webhook arriving at a stopped machine would wait on
   # a cold start inside Hevy's five-second budget.
-  auto_stop_machines = false
+  auto_stop_machines = "off"
   min_machines_running = 1
 
 [[http_service.checks]]
@@ -2665,7 +2696,7 @@ fly secrets set \
   HEVY_API_KEY='…' \
   HEVY_WEBHOOK_SECRET='Bearer …' \
   READ_API_KEY='…' \
-  BODY_MASS_KG='80'
+  BODY_MASS_KG='109'
 fly deploy
 fly logs
 ```
@@ -2718,7 +2749,7 @@ implemented in Tasks 5–7 and consumed in Task 8. `SkillTotals` (Task 3) is
 consumed in Task 9. `WebhookRouter.build` gains two parameters in Task 9 and
 existing callers are updated in the same task.
 
-**Carried risk.** Task 0's output may contradict Task 1's type strings. The
-mapping is lenient by design — an unknown type is marked unscored rather than
-guessed — so a mismatch degrades to visible skipping rather than silent
-mis-scoring.
+**Resolved evidence risk.** Task 0 contradicted the original guessed bodyweight
+strings, so Task 1 now uses the live account's exact values. The mapping remains
+lenient by design: any future unknown type is visibly unscored rather than
+guessed.

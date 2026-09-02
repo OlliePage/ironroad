@@ -29,7 +29,10 @@ API="https://api.hevyapp.com"
 fetch() {
   local status body
   body=$(mktemp)
-  status=$(curl -sS -o "$body" -w '%{http_code}' -H "api-key: ${HEVY_API_KEY}" "${API}${1}")
+  # Feed the header over stdin so the key is absent from curl's process
+  # arguments while the request is in flight.
+  status=$(printf 'api-key: %s\n' "$HEVY_API_KEY" | \
+    curl -sS -o "$body" -w '%{http_code}' --header @- "${API}${1}")
   if [[ "$status" != "200" ]]; then
     echo "  ✗ HTTP ${status} for ${1}" >&2
     [[ "$status" == "401" || "$status" == "403" ]] && echo "  Key rejected — check hevy.com/settings?developer and that Pro is active." >&2
@@ -53,7 +56,7 @@ echo "$W" | jq -r '
   "  set keys:       \($w.exercises[0].sets[0] // {} | keys | join(", "))"
 '
 echo
-echo "  superset key spelling (expect supersets_id on read):"
+echo "  superset key spelling (observed: superset_id on read):"
 echo "$W" | jq -r '[.workouts[0].exercises[]? | keys[]] | unique | map(select(test("superset"))) | "    \(.)"'
 echo
 echo "  are reps/distance/duration ever fractional? (models decode as Double)"
@@ -75,9 +78,16 @@ T=$(fetch "/v1/exercise_templates?page=1&pageSize=100")
 echo "$T" | jq -r '"  page 1 of \(.page_count) · \(.exercise_templates | length) templates"'
 echo "  template keys: $(echo "$T" | jq -r '.exercise_templates[0] | keys | join(", ")')"
 echo
-echo "  custom exercises present? (spec assumes none):"
-echo "$T" | jq -r '[.exercise_templates[] | select(.is_custom == true) | .title] as $c |
-  if ($c | length) == 0 then "    none ✓" else "    \($c | length) found: \($c | join(", ")) ⚠" end'
+echo "  custom templates on this page? (the scorer reports and skips them):"
+echo "$T" | jq -r '
+  [.exercise_templates[] | select(.is_custom == true)] as $c |
+  if ($c | length) == 0 then
+    "    none"
+  else
+    ($c | sort_by(.type // "<missing>") | group_by(.type // "<missing>") |
+      map("\(length) \(.[0].type // "<missing>")") | join(", ")) as $types |
+    "    \($c | length) found: \($types) (skipped)"
+  end'
 echo
 echo "  distinct primary_muscle_group values:"
 echo "$T" | jq -r '[.exercise_templates[].primary_muscle_group] | unique | .[] | "    \(.)"'

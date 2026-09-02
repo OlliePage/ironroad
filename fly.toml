@@ -1,0 +1,37 @@
+app = "fitness-xp"
+primary_region = "lhr"
+
+# Fly's default is five seconds, shorter than one Hevy request timeout. Use
+# Fly's maximum so a normal retrying ingest can drain during deploy; startup
+# recovery still makes a forced stop safe.
+kill_signal = "SIGTERM"
+kill_timeout = 300
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  PORT = "8080"
+  FAILED_INGEST_RETRY_INTERVAL_SECONDS = "300"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  auto_start_machines = true
+  # A webhook must not spend Hevy's five-second acknowledgement budget on a
+  # cold start.
+  auto_stop_machines = "off"
+  min_machines_running = 1
+
+[[http_service.checks]]
+  interval = "30s"
+  timeout = "5s"
+  grace_period = "10s"
+  method = "GET"
+  path = "/health"
+
+# SQLite has one writer on one persistent volume. Do not scale this service
+# horizontally while it uses this storage backend.
+[[mounts]]
+  source = "fitness_xp_data"
+  destination = "/data"

@@ -27,6 +27,8 @@ private struct UnavailableLedger: IngestLedger {
     func claim(workoutID: String, staleAfter: TimeInterval) async throws -> Bool {
         throw Unavailable()
     }
+    func recoverableWorkoutIDs() async throws -> [String] { throw Unavailable() }
+    func claimFailedWorkoutIDs() async throws -> [String] { throw Unavailable() }
     func markCompleted(workoutID: String) async throws { throw Unavailable() }
     func markFailed(workoutID: String, error: String) async throws { throw Unavailable() }
     func status(workoutID: String) async throws -> IngestStatus? { throw Unavailable() }
@@ -34,6 +36,14 @@ private struct UnavailableLedger: IngestLedger {
 
 private struct ProcessorFailure: Error, Equatable {
     let message: String
+}
+
+private struct UnavailableArchive: RawBodyArchive {
+    struct Unavailable: Error {}
+
+    func archive(_ entry: ArchivedBody) async throws {
+        throw Unavailable()
+    }
 }
 
 private let secret = "Bearer 6f2a9c31d84b47e5af0c8b1e5d3746a29e7c05b8"
@@ -183,6 +193,51 @@ struct WebhookIngestServiceTests {
         #expect(!headers.values.contains(where: { $0.contains("6f2a9c31") }))
     }
 
+    @Test("An archive failure is loud and asks Hevy to retry")
+    func archiveFailureAsksForRetry() async throws {
+        let ledger = InMemoryIngestLedger()
+        let processor = RecordingProcessor()
+        let service = makeService(
+            ledger: ledger,
+            processor: processor,
+            archive: UnavailableArchive()
+        )
+
+        let outcome = await service.receive(
+            authorizationHeader: secret,
+            body: Data("not json".utf8)
+        )
+
+        guard case .archiveUnavailable = outcome else {
+            Issue.record("Expected .archiveUnavailable, got \(outcome)")
+            return
+        }
+        #expect(outcome.isAcknowledged == false)
+        #expect(await processor.processed.isEmpty)
+        #expect(await ledger.status(workoutID: "w1") == nil)
+    }
+
+    @Test("The file archive propagates filesystem failures")
+    func fileArchivePropagatesFilesystemFailure() async throws {
+        let fileURL = FileManager.default.temporaryDirectory
+            .appendingPathComponent(UUID().uuidString)
+        try Data("not a directory".utf8).write(to: fileURL)
+        defer { try? FileManager.default.removeItem(at: fileURL) }
+
+        let archive = FileRawBodyArchive(directory: fileURL)
+        do {
+            try await archive.archive(ArchivedBody(
+                receivedAt: Date(timeIntervalSince1970: 0),
+                reason: "unparseable",
+                body: Data("body".utf8),
+                headers: [:]
+            ))
+            Issue.record("Expected a filesystem error")
+        } catch {
+            // Expected: a regular file cannot be used as the archive directory.
+        }
+    }
+
     @Test("A retry of a completed workout does not process it twice")
     func duplicateDeliveryIsIgnored() async throws {
         // Hevy resends when it does not see a 200 within five seconds, so this
@@ -253,6 +308,102 @@ struct WebhookIngestServiceTests {
         #expect(await processor.processed == ["w1", "w2"])
     }
 
+    @Test("Startup recovery reclaims failed and in-flight work deterministically")
+    func startupRecovery() async throws {
+        let clock = ReceiverClock(now: Date(timeIntervalSince1970: 1_000))
+        let ledger = InMemoryIngestLedger(now: { clock.value })
+        _ = try await ledger.claim(workoutID: "in-flight")
+        clock.value = Date(timeIntervalSince1970: 2_000)
+        _ = try await ledger.claim(workoutID: "failed")
+        await ledger.markFailed(workoutID: "failed", error: "Hevy 503")
+        clock.value = Date(timeIntervalSince1970: 3_000)
+        _ = try await ledger.claim(workoutID: "completed")
+        await ledger.markCompleted(workoutID: "completed")
+
+        let processor = RecordingProcessor()
+        let service = makeService(ledger: ledger, processor: processor)
+
+        let recovered = try await service.recoverPendingWorkouts()
+
+        #expect(recovered == ["in-flight", "failed"])
+        #expect(await processor.processed == recovered)
+        if case .completed = await ledger.status(workoutID: "failed") {} else {
+            Issue.record("Expected the failed workout to complete during recovery")
+        }
+        if case .completed = await ledger.status(workoutID: "in-flight") {} else {
+            Issue.record("Expected the in-flight workout to complete during recovery")
+        }
+        #expect(await processor.processed.contains("completed") == false)
+    }
+
+    @Test("Periodic recovery retries failed work without reclaiming in-flight work")
+    func periodicRecoveryRetriesFailedOnly() async throws {
+        let clock = ReceiverClock(now: Date(timeIntervalSince1970: 1_000))
+        let ledger = InMemoryIngestLedger(now: { clock.value })
+        _ = try await ledger.claim(workoutID: "active")
+        _ = try await ledger.claim(workoutID: "failed")
+        await ledger.markFailed(workoutID: "failed", error: "Hevy 503")
+        clock.value = Date(timeIntervalSince1970: 100_000)
+
+        let processor = RecordingProcessor()
+        let service = makeService(ledger: ledger, processor: processor)
+
+        let retried = try await service.retryFailedWorkouts()
+
+        #expect(retried == ["failed"])
+        #expect(await processor.processed == ["failed"])
+        if case .inFlight = await ledger.status(workoutID: "active") {} else {
+            Issue.record("Periodic recovery must leave active work in flight")
+        }
+        if case .completed = await ledger.status(workoutID: "failed") {} else {
+            Issue.record("Expected the failed workout to complete on retry")
+        }
+    }
+
+    @Test("Recovery repairs the ledger when the earned award already exists")
+    func recoveryRepairsDuplicateAward() async throws {
+        let ledger = InMemoryIngestLedger()
+        _ = try await ledger.claim(workoutID: "w1")
+        let processor = RecordingProcessor(
+            failure: DuplicateXPAppend(workoutID: "w1", kind: .earned)
+        )
+        let service = makeService(ledger: ledger, processor: processor)
+
+        #expect(try await service.recoverPendingWorkouts() == ["w1"])
+        if case .completed = await ledger.status(workoutID: "w1") {} else {
+            Issue.record("A matching persisted award should repair the ingest ledger")
+        }
+    }
+
+    @Test("Recovery does not hide an unrelated duplicate award")
+    func recoveryRejectsUnrelatedDuplicateAward() async throws {
+        let ledger = InMemoryIngestLedger()
+        _ = try await ledger.claim(workoutID: "w1")
+        let processor = RecordingProcessor(
+            failure: DuplicateXPAppend(workoutID: "other", kind: .earned)
+        )
+        let service = makeService(ledger: ledger, processor: processor)
+
+        #expect(try await service.recoverPendingWorkouts() == ["w1"])
+        guard case .failed(_, let error) = await ledger.status(workoutID: "w1") else {
+            Issue.record("An unrelated duplicate must remain a visible failure")
+            return
+        }
+        #expect(error.contains("other"))
+    }
+
+    @Test("Startup fails loudly when recovery state cannot be read")
+    func startupRecoveryRequiresLedger() async {
+        let service = makeService(
+            ledger: UnavailableLedger(),
+            processor: RecordingProcessor()
+        )
+
+        await #expect(throws: UnavailableLedger.Unavailable.self) {
+            try await service.recoverPendingWorkouts()
+        }
+    }
+
     @Test("The production runner processes after the response and drains on shutdown")
     func detachedRunnerCompletesWork() async throws {
         // The ImmediateBackgroundRunner used elsewhere collapses the
@@ -273,6 +424,11 @@ struct WebhookIngestServiceTests {
     }
 }
 
+private final class ReceiverClock: @unchecked Sendable {
+    var value: Date
+    init(now: Date) { value = now }
+}
+
 @Suite("Webhook HTTP status mapping")
 struct WebhookStatusTests {
 
@@ -288,7 +444,7 @@ struct WebhookStatusTests {
         // 401 so a misconfigured secret is loud rather than silently accepted.
         #expect(WebhookRouter.status(for: .rejected(.missing)) == .unauthorized)
         #expect(WebhookRouter.status(for: .rejected(.mismatch)) == .unauthorized)
-        // 503 is the one case where a Hevy retry is genuinely wanted.
+        #expect(WebhookRouter.status(for: .archiveUnavailable(reason: "x")) == .serviceUnavailable)
         #expect(WebhookRouter.status(for: .ledgerUnavailable(reason: "x")) == .serviceUnavailable)
     }
 }
