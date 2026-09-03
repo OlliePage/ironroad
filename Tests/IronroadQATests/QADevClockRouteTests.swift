@@ -245,9 +245,9 @@ struct QADevClockRouteTests {
                 headers: [.authorization: Self.secret, .contentType: "application/json"],
                 body: ByteBuffer(string: #"{"seconds": 3600}"#)
             ) { response in
-                // 502, not the bodyless 503 `respond(toClockError:)` uses
-                // for "nothing moved" — a caller must be able to tell these
-                // apart without reading the server's log.
+                // 502, not one of the bodyless 503s these routes can
+                // answer for "nothing moved" — a caller must be able to
+                // tell these apart without reading the server's log.
                 #expect(response.status == .badGateway)
                 let payload = try QADevJSON.decoder().decode(
                     QAClockPayload.self,
@@ -289,7 +289,7 @@ private actor RecordingTimeoutStore: WorkoutEnergyXPTimeoutStore {
 }
 
 /// Always fails, so a test can prove a sweep error reaches the caller as a
-/// 503 rather than being swallowed behind a reported success.
+/// 502 rather than being swallowed behind a reported success.
 private actor FailingTimeoutStore: WorkoutEnergyXPTimeoutStore {
     private struct AlwaysFails: Error {}
 

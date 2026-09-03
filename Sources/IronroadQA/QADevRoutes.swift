@@ -25,17 +25,30 @@ public enum QADevRoutes {
         public var maximumClockBodyBytes: Int
         public var maximumWorkoutBodyBytes: Int
         public var maximumTemplatesBodyBytes: Int
+        /// A boot-time sanity ceiling on `sweepBatchLimit` — not a promise
+        /// about what any given `WorkoutEnergyXPTimeoutStore` will accept.
+        /// `WorkoutEnergyXPTimeoutStore` itself declares no range at all;
+        /// the one production conformance, `SQLiteRecoveryEnergyXPStore`,
+        /// guards `1...constants.maximumLimit`, and `WorkoutEnergyXPConstants`'s
+        /// own precondition only requires `maximumLimit <= 100`, not that it
+        /// equal 100 — a deployment configured with a lower `maximumLimit`
+        /// still passes this check and can still `502` on every clock move.
+        /// This only catches a `sweepBatchLimit` no conforming store's
+        /// configuration could ever have accepted.
+        public var sweepBatchLimitCeiling: Int
 
         public init(
             pathPrefix: String = "/dev",
             maximumClockBodyBytes: Int = 1_024,
             maximumWorkoutBodyBytes: Int = 1_024 * 1_024,
-            maximumTemplatesBodyBytes: Int = 16 * 1_024 * 1_024
+            maximumTemplatesBodyBytes: Int = 16 * 1_024 * 1_024,
+            sweepBatchLimitCeiling: Int = 100
         ) {
             self.pathPrefix = pathPrefix
             self.maximumClockBodyBytes = maximumClockBodyBytes
             self.maximumWorkoutBodyBytes = maximumWorkoutBodyBytes
             self.maximumTemplatesBodyBytes = maximumTemplatesBodyBytes
+            self.sweepBatchLimitCeiling = sweepBatchLimitCeiling
         }
 
         public static let `default` = Constants()
@@ -43,10 +56,7 @@ public enum QADevRoutes {
 
     /// Mounts the `/dev` routes; every one requires the webhook secret
     /// verbatim in `Authorization`, and anything else is 401 before the body
-    /// is read. (This wording is deliberately route-count-agnostic: this
-    /// task mounts three of the eventual six, and Task 15 adds the rest
-    /// inside this same body without this sentence becoming false either
-    /// before or after that change.)
+    /// is read.
     public static func mount(
         on router: Router<BasicRequestContext>,
         clock: QAClock,
@@ -58,16 +68,15 @@ public enum QADevRoutes {
         constants: Constants = .default,
         logger: Logger = Logger(label: "ironroad.qa.dev")
     ) {
-        // A limit outside the store's accepted range would make every clock
-        // move fail with a 502 the moment the sweep actually ran — fail at
-        // boot instead, where a mis-wired caller (for example a retuned
-        // `WorkoutEnergyXPDeadlinePolicy` whose `scanBatchLimit` moved
-        // outside `1...100`) is caught immediately rather than on the first
-        // `/dev/clock/advance` a human happens to try.
+        // Catches an obviously-wrong sweepBatchLimit (non-positive, or above
+        // the widest range any known store could accept) at boot rather
+        // than as a 502 on the first clock move. See
+        // `Constants.sweepBatchLimitCeiling`'s doc for exactly what this
+        // does and does not guarantee — it is a sanity ceiling, not proof
+        // that the store this is wired to will accept `sweepBatchLimit`.
         precondition(
-            (1...100).contains(sweepBatchLimit),
-            "sweepBatchLimit must be between 1 and 100 to match "
-                + "WorkoutEnergyXPTimeoutStore.finalizeExpired(at:limit:)'s accepted range."
+            (1...constants.sweepBatchLimitCeiling).contains(sweepBatchLimit),
+            "sweepBatchLimit must be between 1 and \(constants.sweepBatchLimitCeiling)."
         )
 
         // `JSONEncoder`/`JSONDecoder` are built fresh at each use rather than
@@ -100,12 +109,14 @@ public enum QADevRoutes {
         /// Runs the sweep at `instant` — the instant *after* the clock has
         /// already moved, never the pre-move one. On failure, answers `502`
         /// carrying the moved clock's own `QAClockPayload`, deliberately
-        /// distinct from the bodyless `503` `respond(toClockError:)` uses for
-        /// "nothing moved": `advance(by:)` is additive, so a caller that
-        /// cannot tell these two failures apart and retries the same
-        /// `advance` on a `502` would move the clock a second time, and
-        /// `QAClock`'s backwards refusal makes that unrecoverable through
-        /// this API.
+        /// distinct from every bodyless `503` these two routes can answer
+        /// for "nothing moved" (`respond(toClockError:)`'s non-backwards
+        /// branch, and the two generic `catch` blocks around
+        /// `advance(by:)`/`set(to:)` below): `advance(by:)` is additive, so
+        /// a caller that cannot tell a "moved" failure from a "did not
+        /// move" one and retries the same `advance` on a `502` would move
+        /// the clock a second time, and `QAClock`'s backwards refusal makes
+        /// that unrecoverable through this API.
         ///
         /// The clock move itself is never undone to make this response
         /// tidier — and not merely because "self-consistent but undrained"
@@ -133,14 +144,13 @@ public enum QADevRoutes {
         }
 
         /// Shared handling for a `ClockError` thrown by `advance(by:)` or
-        /// `set(to:)`: `.wouldMoveBackwards` becomes the documented 409;
-        /// anything else (an unreadable state file, or `.invalidSeconds` —
-        /// unreachable from these two routes today, since `QADevJSON
-        /// .decoder()` already rejects any JSON number that would overflow
-        /// `Double` to a non-finite value before `advance(by:)` is ever
-        /// called) is a server-side problem worth a 503 and a log line, not
-        /// a client error. Bodyless, unlike `drainSweep`'s `502`: nothing
-        /// moved here, so there is no new clock state to report.
+        /// `set(to:)`: `.wouldMoveBackwards` becomes the documented 409. No
+        /// `ClockError` other than `.wouldMoveBackwards` can reach here
+        /// today — this branch is defensive against a future case, not a
+        /// live path with a known cause, and answers a bodyless 503 and a
+        /// log line rather than treating an unrecognised case as success.
+        /// Bodyless, unlike `drainSweep`'s `502`: nothing moved here, so
+        /// there is no new clock state to report.
         @Sendable func respond(toClockError error: QAClock.ClockError, whileVerb: String) throws -> Response {
             guard case .wouldMoveBackwards = error else {
                 logger.error("Could not \(whileVerb) the QA clock", metadata: [
