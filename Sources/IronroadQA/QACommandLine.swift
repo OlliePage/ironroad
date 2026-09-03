@@ -300,7 +300,7 @@ public enum QACommandLine {
                 throw QACommandLineError.invalidValue(
                     option: "clock set",
                     value: dateText,
-                    reason: "is not a valid ISO 8601 date-time"
+                    reason: "must be a valid ISO 8601 date-time"
                 )
             }
             return .clockSet(date)

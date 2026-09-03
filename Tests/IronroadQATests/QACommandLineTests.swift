@@ -309,7 +309,7 @@ struct QACommandLineTests {
     @Test("clock set with an unparseable date is an invalid value")
     func clockSetInvalidDate() {
         #expect(throws: QACommandLineError.invalidValue(
-            option: "clock set", value: "not-a-date", reason: "is not a valid ISO 8601 date-time"
+            option: "clock set", value: "not-a-date", reason: "must be a valid ISO 8601 date-time"
         )) {
             try QACommandLine.parse(["clock", "set", "not-a-date"])
         }
@@ -488,6 +488,25 @@ struct QACommandLineTests {
             option: "--as", value: "", reason: "must not be blank"
         )
         #expect(error.description == "'--as' was given '': must not be blank.")
+    }
+
+    @Test("clock set's own reason — the one call site none of the other description tests covered — composes readably")
+    func invalidValueDescriptionComposesClockSetReason() {
+        // Fix round 2: this exact call site regressed once, unnoticed,
+        // because every description test up to this point exercised either
+        // a "must ..." fragment coined for this task or a wrapped
+        // QADuration.ParseError sentence — never clock set's own reason
+        // text. It had been worded "is not a valid ISO 8601 date-time",
+        // which read fine after the old ", which ..." composition but
+        // produced "was given 'not-a-date': is not a valid ISO 8601
+        // date-time." once the composition switched to a colon — a
+        // dangling predicate with no stated subject. Reworded to the same
+        // "must be ..." imperative shape every other fragment in this file
+        // uses, which reads correctly after a colon.
+        let error = QACommandLineError.invalidValue(
+            option: "clock set", value: "not-a-date", reason: "must be a valid ISO 8601 date-time"
+        )
+        #expect(error.description == "'clock set' was given 'not-a-date': must be a valid ISO 8601 date-time.")
     }
 
     @Test("A wrapped QADuration.ParseError reason — itself a complete sentence — still composes readably")

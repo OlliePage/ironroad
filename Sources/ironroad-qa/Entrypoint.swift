@@ -35,8 +35,8 @@ enum QAExitCode: Int32 {
 /// `IronroadQA` and both unit-tested there — this file only reads the
 /// environment, parses, and dispatches. The HTTP client and every command's
 /// body are added here by Tasks 20–25, one command at a time; until a given
-/// command gains one, it falls to the `default` case below and exits
-/// `.software` with "not implemented yet".
+/// command gains one, it falls through to the final two lines below and
+/// exits `.software` with "not implemented yet".
 @main
 struct Entrypoint {
     static func main() {
@@ -69,14 +69,18 @@ struct Entrypoint {
             exit(QAExitCode.ok.rawValue)
         }
 
-        // Every command from here on but `help` (already handled above)
-        // needs qa.env, so it is loaded once parsing has succeeded and we
-        // know the invocation is not `help`. `QAEnvironmentFile.load`'s own
-        // contract is "real environment wins": a key already present in
-        // `realEnvironment` — blank or not — is left untouched; only a key
-        // missing from it altogether is filled in from the file. No command
-        // body consumes the merged result yet, so it is validated and
-        // discarded rather than bound.
+        // Only `capture` actually needs a credential out of qa.env (it is
+        // the one command that reaches Hevy); loading it unconditionally
+        // here for every other command too is a simplicity choice, not a
+        // requirement every command shares — it means one load site rather
+        // than each future command body deciding for itself whether to
+        // read qa.env. `help` (already handled above) is the one command
+        // exempted, so it can never be disabled by a malformed file.
+        // `QAEnvironmentFile.load`'s own contract is "real environment
+        // wins": a key already present in `realEnvironment` — blank or not
+        // — is left untouched; only a key missing from it altogether is
+        // filled in from the file. No command body consumes the merged
+        // result yet, so it is validated and discarded rather than bound.
         do {
             _ = try QAEnvironmentFile.load(from: settings.environmentFile, into: realEnvironment)
         } catch {

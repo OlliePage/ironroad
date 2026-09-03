@@ -139,6 +139,45 @@ struct FixtureCodecTests {
         }
     }
 
+    @Test("A name that only becomes blank after path-component reduction is rejected too")
+    func fixtureURLsRejectNamesBlankOnlyAfterReduction() {
+        // Fix round 2, Important 1: the blank check used to run on the raw
+        // `name` before `lastPathComponent` reduced it — so none of these
+        // three (none of them blank as typed) was ever caught:
+        //   "/"    reduces to "/" itself, which is not `.isEmpty` and not
+        //          whitespace, so a check for either misses it.
+        //          `appendingPathComponent("/")` is then a no-op, so
+        //          `.appendingPathExtension("json")` renamed the
+        //          *directory's own* last component — a sibling of the
+        //          fixtures directory, the exact defect Important 3 named.
+        //   "//"   reduces the same way as "/".
+        //   "a/  " reduces to "  " (two spaces) — invisible in a directory
+        //          listing.
+        // The guard now runs on the reduced `base`, so all three throw.
+        let dir = URL(fileURLWithPath: "/tmp/qa-fixtures", isDirectory: true)
+        #expect(throws: FixtureCodecError.blankFixtureName) {
+            try FixtureCodec.fixtureURL(named: "/", in: dir)
+        }
+        #expect(throws: FixtureCodecError.blankFixtureName) {
+            try FixtureCodec.fixtureURL(named: "//", in: dir)
+        }
+        #expect(throws: FixtureCodecError.blankFixtureName) {
+            try FixtureCodec.fixtureURL(named: "a/  ", in: dir)
+        }
+    }
+
+    @Test("checkReservedName: false lets a name FixtureStash's workouts/ subdirectory cannot collide on through")
+    func fixtureURLsCheckReservedNameCanBeDisabled() throws {
+        // Mirrors what FixtureStash.workoutURL(id:) actually passes: with
+        // the guard disabled, "exercise-templates" resolves normally rather
+        // than throwing .reservedFixtureName, because in a `workouts/`
+        // subdirectory this name can never collide with the library file,
+        // which lives one level up.
+        let dir = URL(fileURLWithPath: "/tmp/qa-fixtures/workouts", isDirectory: true)
+        let url = try FixtureCodec.fixtureURL(named: "exercise-templates", in: dir, checkReservedName: false)
+        #expect(url.path == "/tmp/qa-fixtures/workouts/exercise-templates.json")
+    }
+
     @Test("A name reserved for the exercise-template library is rejected")
     func fixtureURLsRejectReservedName() {
         // Unlike FixtureStash, which keeps per-workout fixtures in their own

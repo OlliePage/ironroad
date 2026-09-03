@@ -139,14 +139,26 @@ public struct FixtureStash: Sendable {
         return id
     }
 
-    /// `FixtureCodec.fixtureURL(named:in:)` is itself throwing (it rejects a
-    /// blank or reserved name at the owner, not only at whichever caller
-    /// happens to validate first) — propagated here rather than `try!`,
-    /// even though `validated(workoutID:)` already rules out every input
-    /// this method's own callers can reach, so the two checks are never
-    /// silently allowed to drift out of agreement.
+    /// `FixtureCodec.fixtureURL(named:in:)` is itself throwing, and that is
+    /// not merely defensive here: `validated(workoutID:)` above checks
+    /// `!id.isEmpty`, not blankness, so a whitespace-only ID (`" "`) is
+    /// itself "safe" by that check and reaches this call — it is
+    /// `fixtureURL`'s own blank-after-reduction guard, not `validated`,
+    /// that actually rejects it. (Confirmed: `store(HevyWorkout(id: " "))`
+    /// throws a `FixtureCodecError`, propagated through this method's
+    /// `throws`, rather than succeeding.)
+    ///
+    /// `checkReservedName: false`, because that guard does not apply to
+    /// this call at all, not merely never fire in practice: the
+    /// exercise-template library lives at `directory/exerciseTemplatesFileName`
+    /// (the stash root, via `exerciseTemplatesURL(in:)`), while every
+    /// workout fixture this method addresses lives one level down, inside
+    /// `workoutsDirectory` — the two can never collide for any workout ID,
+    /// by construction, so leaving the guard enabled here would only ever
+    /// produce a false rejection. (Confirmed:
+    /// `store(HevyWorkout(id: "exercise-templates"))` must succeed.)
     private func workoutURL(id: String) throws -> URL {
-        try FixtureCodec.fixtureURL(named: id, in: workoutsDirectory)
+        try FixtureCodec.fixtureURL(named: id, in: workoutsDirectory, checkReservedName: false)
     }
 
     /// Stashes `workout`, replacing any file already stashed under the same

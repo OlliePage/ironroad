@@ -163,6 +163,44 @@ struct FixtureStashTests {
         #expect(try stash.workout(id: "w1") == workout)
     }
 
+    @Test("A workout ID equal to the exercise-template library's base name is stored and read back normally")
+    func idMatchingReservedTemplateNameIsAccepted() throws {
+        // Fix round 2, Important 3: FixtureCodec.fixtureURL's reserved-name
+        // guard exists for the flat CLI fixtures directory, where a
+        // per-workout fixture and "exercise-templates.json" share one
+        // directory. It does not apply here: this stash keeps every
+        // workout fixture inside workoutsDirectory, one level below where
+        // storeExerciseTemplates(_:) actually writes the library
+        // (`directory/exercise-templates.json`), so the two can never
+        // collide for any workout ID. workoutURL(id:) passes
+        // checkReservedName: false for exactly this reason — without it,
+        // this call would incorrectly throw .reservedFixtureName even
+        // though nothing is at risk.
+        let stash = FixtureStash(directory: temporaryStashDirectory())
+        let workout = HevyWorkout(id: "exercise-templates", title: "Leg Day")
+
+        try stash.store(workout)
+
+        #expect(try stash.workout(id: "exercise-templates") == workout)
+    }
+
+    @Test("A whitespace-only ID is rejected by fixtureURL even though validated(workoutID:) lets it through")
+    func whitespaceOnlyIDIsRejectedByFixtureURL() throws {
+        // Fix round 2, Important 3: validated(workoutID:) checks
+        // `!id.isEmpty`, not blankness, so " " passes it. The rejection
+        // that actually stops this ID comes from FixtureCodec.fixtureURL's
+        // own blank-after-reduction guard, propagated through
+        // workoutURL(id:)'s `throws` — proving that comment's claim (this
+        // call cannot actually fail) was false, and that the `throws` it
+        // was attached to is load-bearing, not decorative.
+        let stash = FixtureStash(directory: temporaryStashDirectory())
+        let workout = HevyWorkout(id: "   ", title: "Leg Day")
+
+        #expect(throws: FixtureCodecError.blankFixtureName) {
+            try stash.store(workout)
+        }
+    }
+
     @Test("The closures read from the stash")
     func theClosuresReadFromTheStash() async throws {
         let stash = FixtureStash(directory: temporaryStashDirectory())
