@@ -39,6 +39,17 @@
          </BuildableReference>
       </MacroExpansion>
       <Testables>
+         <TestableReference
+            skipped = "NO"
+            parallelizable = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "859A8C4BD26D02EBECEE8495"
+               BuildableName = "IronroadWatchTests.xctest"
+               BlueprintName = "IronroadWatchTests"
+               ReferencedContainer = "container:Ironroad.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
       </Testables>
       <CommandLineArguments>
       </CommandLineArguments>

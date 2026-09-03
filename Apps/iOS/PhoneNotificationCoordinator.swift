@@ -68,22 +68,22 @@ enum PhoneNotificationCategories {
         .init(
             identifier: .workoutSummary,
             actionIdentifier: .viewWorkout,
-            actionTitle: "View workout"
+            actionTitle: "Open"
         ),
         .init(
             identifier: .levelUp,
             actionIdentifier: .viewLevels,
-            actionTitle: "View levels"
+            actionTitle: "Open"
         ),
         .init(
             identifier: .rewardReady,
             actionIdentifier: .openLoot,
-            actionTitle: "Open loot"
+            actionTitle: "Open"
         ),
         .init(
             identifier: .decayWarning,
             actionIdentifier: .viewSkill,
-            actionTitle: "View skill"
+            actionTitle: "Open"
         )
     ]
 }

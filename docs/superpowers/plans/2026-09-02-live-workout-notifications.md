@@ -1156,7 +1156,7 @@ git commit -m "Present workout outcomes on iPhone"
 - Create: `AppsTests/watchOS/WatchNotificationCoordinatorTests.swift`
 - Create: `AppsTests/watchOS/WatchOutcomeReducerTests.swift`
 
-- [ ] **Step 1: Add `IronroadWatchTests` through XcodeGen, add it to the `IronroadWatch` scheme's testables, and write failing watch coordinator/reducer tests.**
+- [x] **Step 1: Add `IronroadWatchTests` through XcodeGen, add it to the `IronroadWatch` scheme's testables, and write failing watch coordinator/reducer tests.**
 
 Cover the Watch's own `notDetermined`/authorised/provisional/ephemeral/denied
 permission states, user-initiated prompt only, independent installation
@@ -1167,7 +1167,7 @@ acknowledgement, and haptic selection (none for zero XP, success for ordinary,
 level-up for transition). A phone authorisation fixture must not silently mark
 the Watch authorised.
 
-- [ ] **Step 2: Add the watch capability and notification delegate.**
+- [x] **Step 2: Add the watch capability and notification delegate.**
 
 Register the watch target with APNs under `uk.co.ollie.ironroad.watch` using
 the watch app's own delegate/token callbacks. Upload the watch token with
@@ -1180,7 +1180,7 @@ The Watch queries its own notification settings and exposes its own compact
 explanation/enable action in the existing Watch Settings surface. Do not prompt
 at cold launch, infer permission from iPhone state, or re-prompt after denial.
 
-- [ ] **Step 3: Add system long-look and opened-app reveal.**
+- [x] **Step 3: Add system long-look and opened-app reveal.**
 
 The short look remains Apple-controlled. Use the stored copy/category in the
 notification and a data-driven native long-look/opened-app route. The Watch
@@ -1188,7 +1188,7 @@ contains no content catalogue and no copy-selection branches. The reveal is
 glanceable: workout/whole XP, skill split, level transitions, final summary. It
 never miniaturises the full phone panel or renders Phase 2 loot UI.
 
-- [ ] **Step 4: Verify simulator and build gates.**
+- [x] **Step 4: Verify simulator and build gates.**
 
 Send the bench and malformed `.apns` fixtures to the booted watch simulator. Confirm exact route/fallback, legible layout on the supported 46 mm watch, and no duplicate local banner when foregrounded.
 
@@ -1203,7 +1203,7 @@ xcodebuild -project Ironroad.xcodeproj -scheme Ironroad \
 swift test
 ```
 
-- [ ] **Step 5: Commit.**
+- [x] **Step 5: Commit.**
 
 ```sh
 git add Apps AppsTests project.yml Ironroad.xcodeproj

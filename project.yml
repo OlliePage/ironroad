@@ -120,6 +120,35 @@ targets:
         SDKROOT: watchos
         SKIP_INSTALL: true
         CODE_SIGN_STYLE: Automatic
+        CODE_SIGN_ENTITLEMENTS: Apps/watchOS/IronroadWatch.entitlements
         ENABLE_PREVIEWS: true
+        INFOPLIST_KEY_IronroadAPSEnvironment: $(APS_ENVIRONMENT)
+      configs:
+        Debug:
+          APS_ENVIRONMENT: development
+        Release:
+          APS_ENVIRONMENT: production
     scheme:
       gatherCoverageData: false
+      testTargets:
+        - IronroadWatchTests
+
+  IronroadWatchTests:
+    type: bundle.unit-test
+    platform: watchOS
+    sources:
+      - path: AppsTests/watchOS
+    dependencies:
+      - target: IronroadWatch
+      - package: IronroadPackage
+        product: IronroadCore
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: uk.co.ollie.ironroad.watch.tests
+        PRODUCT_NAME: IronroadWatchTests
+        GENERATE_INFOPLIST_FILE: true
+        TARGETED_DEVICE_FAMILY: 4
+        SDKROOT: watchos
+        CODE_SIGN_STYLE: Automatic
+        TEST_HOST: $(BUILT_PRODUCTS_DIR)/Ironroad.app/Ironroad
+        BUNDLE_LOADER: $(TEST_HOST)

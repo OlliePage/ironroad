@@ -75,21 +75,22 @@ struct PhoneWorkoutOutcomeScreen: View {
     }
 
     private func canonical(_ outcome: WorkoutOutcomePayload) -> some View {
-        ScrollView {
+        let displayedPhase = reduceMotion ? 3 : revealPhase
+        return ScrollView {
             VStack(spacing: 14) {
                 presentationHeader(outcome)
 
-                if revealPhase >= 1 {
+                if displayedPhase >= 1 {
                     outcomeTotals(outcome)
                         .transition(.scale.combined(with: .opacity))
                 }
 
-                if revealPhase >= 2 {
+                if displayedPhase >= 2 {
                     skillAwards(outcome.skillAwards)
                         .transition(.move(edge: .bottom).combined(with: .opacity))
                 }
 
-                if revealPhase >= 3 {
+                if displayedPhase >= 3 {
                     finalFacts(outcome)
                         .transition(.opacity)
 
