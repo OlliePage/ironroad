@@ -27,9 +27,13 @@ struct SendIngestPollTests {
         #expect(outcome == .stillWaiting)
     }
 
-    @Test("Not yet claimed, but past the timeout, times out")
+    @Test("Not yet claimed, but comfortably past the timeout, times out")
     func neverHeardOfPastTimeoutTimesOut() {
-        let outcome = SendIngestPoll.evaluate(status: nil, elapsed: Self.timeout, timeout: Self.timeout)
+        // Distinct from `elapsedExactlyAtTimeoutTimesOut` below: this is
+        // "well past", not "exactly at", the boundary — the two used to be
+        // byte-identical inputs and expectations (a review found the
+        // duplicate), so this one is now deliberately not on the boundary.
+        let outcome = SendIngestPoll.evaluate(status: nil, elapsed: Self.timeout + 10, timeout: Self.timeout)
         #expect(outcome == .timedOut)
     }
 

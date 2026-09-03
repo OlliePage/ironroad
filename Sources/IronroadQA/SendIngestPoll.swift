@@ -30,16 +30,21 @@ public enum SendIngestOutcome: Equatable, Sendable {
 /// precedent `QAClockCommandOutcome` and `CaptureOutcomeMessage` already
 /// set for this module's other command bodies (Task 20 review, Important 5).
 ///
-/// This is also where the ordering constraint from the Task 22 brief's
-/// Important 2 actually lives: `SQLiteIngestLedger.claim`'s 300-second
-/// `staleAfter` window is measured on the QA clock, so advancing that clock
-/// while a row is still `.inFlight` would make a row `send` itself just
-/// claimed look stale to a later delivery, which could then reclaim and
-/// re-score it. `evaluate` never reports anything but `.stillWaiting` for an
-/// in-flight (or not-yet-claimed) row until either a terminal state arrives
-/// or `timeout` elapses, and `SendCommands`, the executable-side caller,
-/// only ever calls `QAServerClient.advanceClock(by:)` once this function has
-/// returned `.completed` — never while still polling.
+/// `evaluate` is a pure classifier and does not itself enforce anything: it
+/// has no knowledge of the QA clock and cannot call
+/// `QAServerClient.advanceClock(by:)` or refrain from calling it. The
+/// ordering constraint this exists to serve — never advance the clock while
+/// a row is still `.inFlight`, because `SQLiteIngestLedger.claim`'s
+/// 300-second `staleAfter` window is measured on the QA clock, so advancing
+/// it early would make a row `send` itself just claimed look stale to a
+/// later delivery, which could then reclaim and re-score it (Task 22 brief,
+/// Important 2) — actually lives in `SendCommands.run`'s poll loop
+/// (`Sources/ironroad-qa/SendCommand.swift`): that loop only ever calls
+/// `advanceClock(by:)` after breaking out on a terminal `SendIngestOutcome`,
+/// never on `.stillWaiting`. What lives here, and what this file's own tests
+/// actually prove, is only the classification `evaluate` returns for a given
+/// `(status, elapsed, timeout)` — the enforcement is that loop's job, and is
+/// provable only by reading its control flow, not by a call into this type.
 public enum SendIngestPoll {
 
     /// `status` is the ledger's current view for one workout ID — `nil` for

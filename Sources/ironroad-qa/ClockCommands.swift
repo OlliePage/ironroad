@@ -54,7 +54,20 @@ enum ClockCommands {
     /// driving this CLI can distinguish them — per `QAExitCode`'s own stated
     /// purpose — without parsing the printed prose (Task 20 review, the
     /// Minor on 502 and 503 sharing one code).
-    private static func exitCode(for error: QAServerClient.ClientError) -> QAExitCode {
+    ///
+    /// `static` rather than `private`: `SendCommands` (`SendCommand.swift`)
+    /// calls this directly, since `send` reaches the exact same three clock
+    /// routes through the same `QAClockCommandOutcome` cases
+    /// (`QAServerClient.clock()`, `advanceClock(by:)`) and must report
+    /// identical exit codes for them. A Task 22 review found a second,
+    /// byte-for-byte copy of this function (and of
+    /// `exitCode(forClockOutcome:)` below) inside `SendCommand.swift`,
+    /// justified only by this function's own, now-removed, `private` — two
+    /// untested copies of one script-facing contract, free to drift apart
+    /// silently. `internal` (the default for `static` with no access
+    /// modifier) is the narrowest visibility that still lets another file in
+    /// this same executable target call it.
+    static func exitCode(for error: QAServerClient.ClientError) -> QAExitCode {
         switch error {
         case .unreachable:
             return .unavailable
@@ -67,7 +80,9 @@ enum ClockCommands {
         }
     }
 
-    private static func exitCode(forClockOutcome outcome: QAClockCommandOutcome) -> QAExitCode {
+    /// `static` for the same reason as `exitCode(for:)` above: shared with
+    /// `SendCommands` rather than duplicated.
+    static func exitCode(forClockOutcome outcome: QAClockCommandOutcome) -> QAExitCode {
         switch outcome {
         case .succeeded:
             // Unreachable in practice: `QAServerClient`'s clock methods only

@@ -34,8 +34,17 @@ struct SendPlanTests {
         #expect(SendPlan.schedule(names: ["a", "b", "c"], repeatCount: 3) == ["a", "b", "c"])
     }
 
-    @Test("repeatCount 1 schedules exactly the first name")
+    @Test("repeatCount 1 mechanically schedules exactly the first name, silently dropping the rest")
     func repeatCountOne() {
+        // This is `schedule`'s raw mechanic, proved in isolation — it is NOT
+        // an endorsement of `send a b` (repeat defaulting to 1) as a sound
+        // invocation. A review of this task found exactly that combination
+        // reaching this code path live: both fixtures loaded and
+        // interval-validated, only "a" ever sent, exit 0, no line printed
+        // for "b" at all. `validateRepeatCount` below is the guard that now
+        // refuses this combination before `schedule` is ever called with it
+        // for real; this test exists so `schedule`'s own behaviour for the
+        // refused input stays pinned and inspectable regardless.
         #expect(SendPlan.schedule(names: ["a", "b"], repeatCount: 1) == ["a"])
     }
 
@@ -113,5 +122,53 @@ struct SendPlanTests {
     @Test("No fixtures at all trivially validates")
     func noFixturesValidates() throws {
         try SendPlan.validateInterval(every: QADuration(seconds: 60), durations: [])
+    }
+
+    // MARK: - validateRepeatCount
+
+    @Test("A repeat count equal to the name count validates — every name is reached exactly once")
+    func repeatCountEqualToNameCountValidates() throws {
+        try SendPlan.validateRepeatCount(names: ["a", "b"], repeatCount: 2)
+    }
+
+    @Test("A repeat count greater than the name count validates")
+    func repeatCountGreaterThanNameCountValidates() throws {
+        try SendPlan.validateRepeatCount(names: ["a", "b"], repeatCount: 5)
+    }
+
+    @Test("A single name with repeat count 1 validates — the ordinary single-fixture case")
+    func singleNameSingleRepeatValidates() throws {
+        try SendPlan.validateRepeatCount(names: ["smoke"], repeatCount: 1)
+    }
+
+    @Test("A repeat count fewer than the name count is refused, naming both counts and every fixture")
+    func repeatCountFewerThanNameCountRefused() {
+        #expect(
+            throws: SendPlan.PlanError.insufficientRepeatCount(repeatCount: 1, names: ["a", "b"])
+        ) {
+            try SendPlan.validateRepeatCount(names: ["a", "b"], repeatCount: 1)
+        }
+    }
+
+    @Test("The exact pinned wording for the insufficient-repeat-count message")
+    func insufficientRepeatCountMessageExactText() {
+        let error = SendPlan.PlanError.insufficientRepeatCount(repeatCount: 1, names: ["a", "b"])
+        #expect(
+            "\(error)" == "--repeat 1 is fewer than the 2 fixtures named (a, b); every named "
+                + "fixture must be sent at least once — use --repeat 2 or higher, or name fewer fixtures."
+        )
+    }
+
+    @Test("Duplicate names still count individually — a repeated positional argument must not be silently dropped")
+    func duplicateNamesCountIndividually() {
+        // "send a a --repeat 1" must be refused exactly as "send a b --repeat
+        // 1" is: the second explicit "a" would otherwise be dropped the same
+        // way "b" would, whether or not it names the same fixture as the
+        // first.
+        #expect(
+            throws: SendPlan.PlanError.insufficientRepeatCount(repeatCount: 1, names: ["a", "a"])
+        ) {
+            try SendPlan.validateRepeatCount(names: ["a", "a"], repeatCount: 1)
+        }
     }
 }

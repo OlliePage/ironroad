@@ -29,12 +29,48 @@ public enum SendPlan {
         /// exist at all.
         case intervalTooShort(every: QADuration, name: String, fixtureSeconds: TimeInterval)
 
+        /// `repeatCount` is fewer than `names.count`, so `schedule` below
+        /// would never reach at least one of the fixtures the operator named
+        /// explicitly on the command line — `schedule`'s own cycling only
+        /// ever produces `repeatCount` entries, drawn from `names` in order,
+        /// so a `repeatCount` smaller than `names.count` silently drops the
+        /// tail of `names` before the cycle ever wraps around to them. A
+        /// review of this task found exactly that: `send a b` (repeat
+        /// defaulting to 1) loads both fixtures, validates both, then sends
+        /// only `a` — exit 0, no line printed for `b` at all. The same
+        /// "looks like it worked and moved nothing" shape
+        /// `FixtureReplay`'s own documentation warns about for a repeated
+        /// workout ID, but here for an entire fixture the operator named
+        /// outright.
+        case insufficientRepeatCount(repeatCount: Int, names: [String])
+
         public var description: String {
             switch self {
             case let .intervalTooShort(every, name, fixtureSeconds):
                 return "--every \(every.description) is shorter than \(name), which lasts "
                     + "\(QADuration(seconds: fixtureSeconds).description); two sessions cannot overlap"
+            case let .insufficientRepeatCount(repeatCount, names):
+                return "--repeat \(repeatCount) is fewer than the \(names.count) fixtures named "
+                    + "(\(names.joined(separator: ", "))); every named fixture must be sent at "
+                    + "least once — use --repeat \(names.count) or higher, or name fewer fixtures."
             }
+        }
+    }
+
+    /// Checked once, before anything is loaded from disk: `repeatCount` must
+    /// be at least `names.count`, so every fixture the operator named is
+    /// scheduled at least once by `schedule` below. See
+    /// `PlanError.insufficientRepeatCount`'s own documentation for exactly
+    /// what silently passes without this guard.
+    ///
+    /// `names` need not be distinct — `send a a --repeat 1` is refused by
+    /// this same check (`repeatCount` 1 < `names.count` 2) exactly as `send
+    /// a b --repeat 1` is: the second explicit `a` argument would otherwise
+    /// be silently dropped too, whether or not it happens to name the same
+    /// fixture as the first.
+    public static func validateRepeatCount(names: [String], repeatCount: Int) throws {
+        guard repeatCount >= names.count else {
+            throw PlanError.insufficientRepeatCount(repeatCount: repeatCount, names: names)
         }
     }
 
@@ -42,6 +78,17 @@ public enum SendPlan {
     /// `names` for as long as `repeatCount` demands — `["a", "b"]` repeated
     /// five times becomes `["a", "b", "a", "b", "a"]`. A single name
     /// repeated `n` times is the `n == 1` degenerate case of the same rule.
+    ///
+    /// This function alone does not guarantee every name in `names` is
+    /// actually reached — `schedule(names: ["a", "b"], repeatCount: 1)`
+    /// mechanically produces `["a"]`, dropping `"b"` — that guarantee is
+    /// `validateRepeatCount`'s job, and every live caller
+    /// (`Sources/ironroad-qa/SendCommand.swift`) calls it first and refuses
+    /// to call `schedule` at all when it throws. `schedule` is kept as a
+    /// separate, simpler function regardless, rather than folding the
+    /// refusal into it, so its own mechanics — cycling `repeatCount` entries
+    /// out of `names` — stay independently checkable, including for the
+    /// exact input `validateRepeatCount` would refuse in the live CLI.
     ///
     /// Returns an empty array for a non-positive `repeatCount` or an empty
     /// `names`, rather than trapping or looping forever — neither of which

@@ -62,7 +62,12 @@ struct SendOutcomeMessageTests {
             index: 1, total: 1, name: "smoke", workoutID: "abc-123", error: nil
         )
         #expect(!message.lowercased().contains("nil"))
-        #expect(!message.isEmpty)
+        // Not `!message.isEmpty` — every branch of `replayFailed` interpolates
+        // a literal, so that assertion could never fail regardless of what
+        // this function does (a review finding). Assert the actual fallback
+        // text, and that the nil-error branch still composes the full
+        // `[i/N] name → id` preamble rather than short-circuiting it.
+        #expect(message == "[1/1] smoke → abc-123 failed to ingest: the ledger recorded no reason")
     }
 
     @Test("A timed-out replay line names the configured timeout")

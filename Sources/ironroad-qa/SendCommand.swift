@@ -3,11 +3,21 @@ import HevyKit
 import IronroadCore
 import IronroadQA
 
+#if canImport(Glibc)
+import Glibc
+#elseif canImport(Darwin)
+import Darwin
+#endif
+
 /// Runs `send <name>... [--repeat N] [--every <duration>]` — the speedrun
 /// itself: replay a captured workout `N` times across simulated months,
 /// through the real webhook, watching levels actually move.
 ///
-/// Every step below matches the Task 22 brief's own six-step design exactly:
+/// Every step below matches the Task 22 brief's own six-step design, plus
+/// one precondition a review of this task added ahead of step 1: `--repeat`
+/// must be at least the number of names given (exit 64 otherwise), so every
+/// fixture named on the command line is actually scheduled at least once —
+/// see `SendPlan.PlanError.insufficientRepeatCount`.
 ///
 /// 1. Load every named fixture up front (exit 65 naming the first that is
 ///    missing); load `exercise-templates.json` (exit 65, naming
@@ -74,6 +84,48 @@ enum SendCommands {
             // and `CaptureCommands.run`'s own `preconditionFailure`s already
             // document.
             preconditionFailure("SendCommands.run was called with a non-send command: \(command)")
+        }
+
+        // `send` is the one command in this executable that can run long
+        // enough, and print enough lines, for stdout's default buffering to
+        // matter — `clock` and `capture` each print one or two lines and
+        // exit; a multi-hundred-replay `send` can run for minutes. Under
+        // redirection (a log file, a pipe — never a TTY), C's stdio defaults
+        // to a ~4 KiB full buffer rather than flushing per line, while
+        // `writeStandardError` below writes straight to the unbuffered `fd
+        // 2`. A review of this task caught the result live: with the server
+        // killed mid-run, a progress line was torn exactly at a 4 KiB
+        // boundary, and the unbuffered error line printed by the *next*
+        // request landed inside it and before it in the file — a replay that
+        // completed strictly before the server died was made to read as
+        // having happened after. Worse under SIGINT: the process's default
+        // disposition terminates it immediately with no unwind and no
+        // flush, so whatever sat in that ~4 KiB buffer — up to a dozen or
+        // more completed replays' own progress lines — was lost outright,
+        // not merely delayed. Forcing line buffering here makes every
+        // `print` below (each of which ends its own line) reach the
+        // underlying file descriptor the moment it is written, so stdout and
+        // stderr interleave in true chronological order and neither a kill
+        // nor a Ctrl-C can erase a line already printed.
+        setvbuf(stdout, nil, _IOLBF, 0)
+
+        // Checked before anything is loaded from disk: every fixture named
+        // on the command line must actually be scheduled at least once. A
+        // review of this task found `send a b` (repeat defaulting to 1)
+        // loading and interval-validating both fixtures, then silently
+        // sending only "a" — exit 0, no line printed for "b" at all, the
+        // same "looks like it worked and moved nothing" shape property 1
+        // exists to prevent, but for a fixture named outright rather than
+        // one repeated under the hood. See `SendPlan.PlanError
+        // .insufficientRepeatCount`'s own documentation.
+        do {
+            try SendPlan.validateRepeatCount(names: names, repeatCount: repeatCount)
+        } catch let error as SendPlan.PlanError {
+            writeStandardError(error.description)
+            return .usage
+        } catch {
+            writeStandardError("\(error)")
+            return .software
         }
 
         // Step 1a: load every named fixture up front, in the order given.
@@ -183,7 +235,7 @@ enum SendCommands {
             before = try await client.skills()
         } catch let error as QAServerClient.ClientError {
             writeStandardError(error.description)
-            return exitCode(for: error)
+            return ClockCommands.exitCode(for: error)
         } catch {
             writeStandardError("\(error)")
             return .software
@@ -196,7 +248,7 @@ enum SendCommands {
             _ = try await client.putExerciseTemplates(templates)
         } catch let error as QAServerClient.ClientError {
             writeStandardError(error.description)
-            return exitCode(for: error)
+            return ClockCommands.exitCode(for: error)
         } catch {
             writeStandardError("\(error)")
             return .software
@@ -225,7 +277,7 @@ enum SendCommands {
                 now = try await client.clock().now
             } catch let error as QAServerClient.ClientError {
                 writeStandardError(error.description)
-                return exitCode(for: error)
+                return ClockCommands.exitCode(for: error)
             } catch {
                 writeStandardError("\(error)")
                 return .software
@@ -247,7 +299,7 @@ enum SendCommands {
                 try await client.stashWorkout(rewritten)
             } catch let error as QAServerClient.ClientError {
                 writeStandardError(error.description)
-                return exitCode(for: error)
+                return ClockCommands.exitCode(for: error)
             } catch {
                 writeStandardError("\(error)")
                 return .software
@@ -257,7 +309,7 @@ enum SendCommands {
                 try await client.fireWebhook(workoutID: workoutID)
             } catch let error as QAServerClient.ClientError {
                 writeStandardError(error.description)
-                return exitCode(for: error)
+                return ClockCommands.exitCode(for: error)
             } catch {
                 writeStandardError("\(error)")
                 return .software
@@ -278,7 +330,7 @@ enum SendCommands {
                     status = try await client.ingestStatus(workoutID: workoutID)
                 } catch let error as QAServerClient.ClientError {
                     writeStandardError(error.description)
-                    return exitCode(for: error)
+                    return ClockCommands.exitCode(for: error)
                 } catch {
                     writeStandardError("\(error)")
                     return .software
@@ -334,7 +386,7 @@ enum SendCommands {
                     moved = try await client.advanceClock(by: every)
                 } catch let error as QAServerClient.ClientError {
                     writeStandardError(error.description)
-                    return exitCode(for: error)
+                    return ClockCommands.exitCode(for: error)
                 } catch {
                     writeStandardError("\(error)")
                     return .software
@@ -350,7 +402,7 @@ enum SendCommands {
             after = try await client.skills()
         } catch let error as QAServerClient.ClientError {
             writeStandardError(error.description)
-            return exitCode(for: error)
+            return ClockCommands.exitCode(for: error)
         } catch {
             writeStandardError("\(error)")
             return .software
@@ -377,55 +429,26 @@ enum SendCommands {
         return UInt64(nanoseconds)
     }
 
-    /// Maps a `QAServerClient.ClientError` reachable from any of the five
-    /// non-clock methods `send` calls (`skills`, `putExerciseTemplates`,
-    /// `stashWorkout`, `fireWebhook`, `ingestStatus`) plus the two clock
-    /// methods it also calls (`clock`, `advanceClock(by:)`) to a `QAExitCode`.
-    ///
-    /// The `.clockOutcome` branch restates `ClockCommands.exitCode(for:)`'s
-    /// own mapping rather than calling it: that function is `private` to a
-    /// file this task's brief does not list as one this command may modify,
-    /// and — independent of that — the meaning it encodes belongs to the
-    /// clock routes themselves, not to `ClockCommands`. `send` reaches those
-    /// same three routes through the same `QAClockCommandOutcome` cases
-    /// (`clock()` and `advanceClock(by:)`, `QAServerClient.swift`), so the
-    /// exit code for, say, a 502 sweep failure must mean exactly what
-    /// `clock advance`'s own 502 already promises a script: "the clock
-    /// moved; do not repeat this command" — restating the mapping keeps that
-    /// meaning intact without reaching into another command file's private
-    /// implementation detail.
-    private static func exitCode(for error: QAServerClient.ClientError) -> QAExitCode {
-        switch error {
-        case .unreachable:
-            return .unavailable
-        case .unauthorised:
-            return .configuration
-        case .unexpectedStatus:
-            return .software
-        case .clockOutcome(let outcome):
-            return exitCode(forClockOutcome: outcome)
-        }
-    }
-
-    private static func exitCode(forClockOutcome outcome: QAClockCommandOutcome) -> QAExitCode {
-        switch outcome {
-        case .succeeded:
-            // Unreachable in practice: `QAServerClient`'s `clock()` and
-            // `advanceClock(by:)` only ever throw `.clockOutcome` for a
-            // non-`.succeeded` outcome.
-            return .ok
-        case .refused:
-            return .refused
-        case .sweepFailedAfterMove:
-            return .partialEffectDoNotRepeat
-        case .moveFailed:
-            return .noEffectSafeToRetry
-        case .unauthorised:
-            return .configuration
-        case .malformed, .other:
-            return .software
-        }
-    }
+    // `QAServerClient.ClientError` → `QAExitCode` mapping used to be
+    // restated here in full, including a second copy of
+    // `ClockCommands.exitCode(forClockOutcome:)`'s switch over
+    // `QAClockCommandOutcome` — a review of this task caught it as exactly
+    // the kind of drift risk this rig's own lessons warn about: a
+    // script-facing contract (`partialEffectDoNotRepeat` vs
+    // `noEffectSafeToRetry`) duplicated byte-for-byte across two files
+    // neither of which this rig's own test suite exercises. The blocker this
+    // file's own comment gave for not calling `ClockCommands.exitCode(for:)`
+    // directly — that the function was `private` — was itself the thing to
+    // fix, not a reason to duplicate: `ClockCommands.swift` is already a
+    // file this executable target's own commands share understanding of
+    // (`send` reaches the exact same three clock routes, through the same
+    // `QAClockCommandOutcome` cases, via `QAServerClient.clock()` and
+    // `advanceClock(by:)`), so the meaning a 502 or 503 carries must stay
+    // identical for both callers regardless of which file states it.
+    // `ClockCommands.exitCode(for:)` and `exitCode(forClockOutcome:)` are
+    // now `static` rather than `private` for exactly that reason, and this
+    // file calls them directly — see every `ClockCommands.exitCode(for:
+    // error)` call site above.
 
     private static func writeStandardError(_ message: String) {
         FileHandle.standardError.write(Data("\(message)\n".utf8))
