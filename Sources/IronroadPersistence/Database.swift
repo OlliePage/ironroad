@@ -443,18 +443,25 @@ public struct IronroadDatabase: Sendable {
         }
 
         migrator.registerMigration("v7-recovery-energy-xp-evidence-version") { db in
+            // No CHECK constraints on these two columns, deliberately.
+            //
+            // ALTER TABLE ADD COLUMN with a CHECK that references the column
+            // being added is accepted by the SQLite that ships with macOS
+            // (3.51) and rejected with a bare "SQL logic error" by the older
+            // SQLite in the Ubuntu jammy container the server deploys onto.
+            // Every test passes locally and the server then crash-loops on
+            // boot, which is how this reached a first deploy undetected: the
+            // Energy work had never been deployed until 2026-09-03.
+            //
+            // Both values are already validated in Swift before they reach
+            // SQLite, so the constraint is enforced, just not twice.
             try db.execute(sql: """
                 ALTER TABLE recovery_energy_xp_outcome
                 ADD COLUMN evidence_version INTEGER
-                    CHECK (evidence_version IS NULL OR evidence_version > 0)
                 """)
             try db.execute(sql: """
                 ALTER TABLE recovery_energy_xp_outcome
                 ADD COLUMN issued_energy_rules_version INTEGER
-                    CHECK (
-                        issued_energy_rules_version IS NULL
-                        OR issued_energy_rules_version > 0
-                    )
                 """)
             // Every row was issued under the only formulas that existed before
             // explicit negotiation. This records the expected protocol even
