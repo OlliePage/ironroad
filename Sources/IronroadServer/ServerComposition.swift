@@ -1,0 +1,134 @@
+import Foundation
+import HevyKit
+import Hummingbird
+import Logging
+import ServiceLifecycle
+
+/// Everything `ServerComposition` needs beyond stores: credentials, tunables
+/// and account-specific values that must already be resolved before the
+/// server can be built.
+public struct ServerSettings: Sendable, Equatable {
+    public let webhookSecret: String
+    public let webhookPath: String
+    public let readAPIKey: String
+    public let appWriteAPIKey: String
+    /// Already resolved for the account being served.
+    public let bodyMassKilograms: Double
+    public let failedIngestRetryInterval: Duration
+    public let energyXPDeadlinePolicy: WorkoutEnergyXPDeadlinePolicy
+    public let archiveDirectory: URL
+
+    public init(
+        webhookSecret: String,
+        webhookPath: String,
+        readAPIKey: String,
+        appWriteAPIKey: String,
+        bodyMassKilograms: Double,
+        failedIngestRetryInterval: Duration,
+        energyXPDeadlinePolicy: WorkoutEnergyXPDeadlinePolicy,
+        archiveDirectory: URL
+    ) {
+        self.webhookSecret = webhookSecret
+        self.webhookPath = webhookPath
+        self.readAPIKey = readAPIKey
+        self.appWriteAPIKey = appWriteAPIKey
+        self.bodyMassKilograms = bodyMassKilograms
+        self.failedIngestRetryInterval = failedIngestRetryInterval
+        self.energyXPDeadlinePolicy = energyXPDeadlinePolicy
+        self.archiveDirectory = archiveDirectory
+    }
+}
+
+/// Wires stores and settings into a running server's dependency graph.
+///
+/// This reproduces every line of `Entrypoint.swift`'s wiring, extracted here
+/// so a production entrypoint and a QA entrypoint build the identical graph
+/// from different concrete stores and can never drift apart. Constructing the
+/// `Application` is deliberately not here: address and TLS belong to each
+/// entrypoint, not to the composition they both share.
+///
+/// Not `Sendable`: it holds `router`, a class, and is meant to be consumed
+/// once on the entrypoint's own task.
+public struct ServerComposition {
+    public let router: Router<BasicRequestContext>
+    public let ingest: WebhookIngestService
+    public let services: [any Service]
+    public let runner: DetachedBackgroundRunner
+    public let recoveredWorkoutIDs: [String]
+
+    public static func build(
+        stores: ServerStores,
+        settings: ServerSettings,
+        fetchWorkout: @escaping @Sendable (String) async throws -> HevyWorkout,
+        currentUser: any CurrentUserResolving,
+        now: @escaping @Sendable () -> Date = Date.init,
+        logger: Logger
+    ) async throws -> ServerComposition {
+        let runner = DetachedBackgroundRunner()
+
+        let processor = ScoringWorkoutProcessor(
+            fetchWorkout: fetchWorkout,
+            templates: stores.exerciseTemplates,
+            scoreStore: stores.workoutScores,
+            configuration: BodyweightConfiguration(
+                bodyMassKilograms: settings.bodyMassKilograms
+            ),
+            logger: logger
+        )
+
+        let ingest = WebhookIngestService(
+            authenticator: WebhookAuthenticator(expectedHeader: settings.webhookSecret),
+            ledger: stores.ingestLedger,
+            processor: processor,
+            archive: FileRawBodyArchive(directory: settings.archiveDirectory, now: now),
+            runner: runner,
+            logger: logger,
+            now: now
+        )
+        let failedRetryService = FailedWorkoutRetryService(
+            ingest: ingest,
+            interval: settings.failedIngestRetryInterval,
+            logger: logger
+        )
+        let energyXPTimeoutService = RecoveryEnergyXPTimeoutService(
+            store: stores.workoutEnergyXPTimeouts,
+            policy: settings.energyXPDeadlinePolicy,
+            now: now,
+            logger: logger
+        )
+
+        // Hevy has already received a 200 for these rows, so it will not
+        // redeliver them. Reclaim and schedule them before opening the HTTP
+        // listener; a simultaneous webhook can then only see `inFlight`.
+        let recoveredWorkoutIDs = try await ingest.recoverPendingWorkouts()
+        if !recoveredWorkoutIDs.isEmpty {
+            logger.warning("Scheduled interrupted workout ingests", metadata: [
+                "count": .stringConvertible(recoveredWorkoutIDs.count)
+            ])
+        }
+
+        let router = WebhookRouter.build(
+            ingest: ingest,
+            webhookPath: settings.webhookPath,
+            xpStore: stores.skillXP,
+            readAPIKey: settings.readAPIKey,
+            appWriteAPIKey: settings.appWriteAPIKey,
+            workoutHistory: stores.workoutHistory,
+            skillLedger: stores.skillLedger,
+            equipment: stores.equipment,
+            currentUser: currentUser,
+            workoutEnergyDebits: stores.workoutEnergyDebits,
+            workoutEnergyXP: stores.workoutEnergyXP,
+            now: now,
+            logger: logger
+        )
+
+        return ServerComposition(
+            router: router,
+            ingest: ingest,
+            services: [failedRetryService, energyXPTimeoutService],
+            runner: runner,
+            recoveredWorkoutIDs: recoveredWorkoutIDs
+        )
+    }
+}

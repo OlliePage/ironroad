@@ -1,0 +1,284 @@
+import Foundation
+import HevyKit
+import Hummingbird
+import HummingbirdTesting
+import IronroadCore
+import Logging
+import Testing
+
+@testable import IronroadServer
+
+private let webhookSecret = "Bearer 6f2a9c31d84b47e5af0c8b1e5d3746a29e7c05b8"
+private let webhookPath = "/webhooks/hevy"
+private let readAPIKey = "test-read-key-at-least-32-characters"
+private let appWriteAPIKey = "test-write-key-at-least-32-characters"
+
+private func benchTemplate() -> HevyExerciseTemplate {
+    HevyExerciseTemplate(
+        id: "t1",
+        title: "Bench Press",
+        type: "weight_reps",
+        primaryMuscleGroup: .chest,
+        secondaryMuscleGroups: [.triceps],
+        isCustom: false
+    )
+}
+
+private func benchWorkout(id: String) -> HevyWorkout {
+    HevyWorkout(
+        id: id,
+        startTime: "2026-09-01T10:00:00Z",
+        exercises: [
+            HevyExercise(
+                title: "Bench Press",
+                exerciseTemplateID: "t1",
+                sets: [HevySet(type: .normal, weightKg: 100, reps: 5)]
+            )
+        ]
+    )
+}
+
+private struct StubTemplates: ExerciseTemplateProviding {
+    func templates(forIDs ids: [String]) async throws -> [String: HevyExerciseTemplate] {
+        ids.contains("t1") ? ["t1": benchTemplate()] : [:]
+    }
+}
+
+/// Records only the workoutIDs it is given on the five-parameter `commit`;
+/// the wider overloads come from `WorkoutScoreStore`'s protocol extension.
+private actor RecordingScoreStore: WorkoutScoreStore {
+    private(set) var committedWorkoutIDs: [String] = []
+
+    func bests(forExerciseIDs ids: [String]) async throws -> [String: LiftingXP.RollingBest] {
+        [:]
+    }
+
+    func commit(
+        workoutID: String,
+        xpBySkill: [Skill: Double],
+        kind: XPKind,
+        occurredAt: Date,
+        rollingBests: [String: LiftingXP.RollingBest]
+    ) async throws {
+        committedWorkoutIDs.append(workoutID)
+    }
+}
+
+private struct EmptyWorkoutHistoryStore: WorkoutHistoryStore {
+    func recentWorkouts(limit: Int, for user: UserID) async throws -> [WorkoutSummaryPayload] {
+        []
+    }
+
+    func workout(id: String, for user: UserID) async throws -> WorkoutDetailPayload? {
+        nil
+    }
+}
+
+private struct EmptySkillLedgerStore: SkillLedgerStore {
+    func entries(for skill: Skill, awardLimit: Int, user: UserID) async throws -> SkillLedgerPage {
+        SkillLedgerPage(entries: [], hasMore: false)
+    }
+}
+
+private struct EmptyEquipmentStore: EquipmentStore {
+    func state(for user: UserID) async throws -> EquipmentStatePayload {
+        .empty
+    }
+
+    func update(
+        slot: EquipmentSlot,
+        itemID: EquipmentItemID?,
+        at date: Date,
+        for user: UserID
+    ) async throws -> EquipmentSlotUpdateResult {
+        .itemNotOwned
+    }
+}
+
+private struct EmptyWorkoutEnergyDebitStore: WorkoutEnergyDebitStore {
+    func debits(
+        after sequence: Int64,
+        limit: Int,
+        for user: UserID
+    ) async throws -> RecoveryEnergyWorkoutDebitPagePayload {
+        RecoveryEnergyWorkoutDebitPagePayload(debits: [], nextCursor: 0, hasMore: false)
+    }
+}
+
+private struct EmptyWorkoutEnergyXPStore: WorkoutEnergyXPStore {
+    func pendingChallenges(
+        limit: Int,
+        for user: UserID
+    ) async throws -> RecoveryEnergyXPChallengeListPayload {
+        RecoveryEnergyXPChallengeListPayload(challenges: [])
+    }
+
+    func apply(
+        _ attestation: RecoveryEnergyXPAttestationPayload,
+        for user: UserID
+    ) async throws -> WorkoutEnergyXPApplyResult {
+        .notFound
+    }
+}
+
+private struct EmptyWorkoutEnergyXPTimeoutStore: WorkoutEnergyXPTimeoutStore {
+    func finalizeExpired(at instant: Date, limit: Int) async throws -> WorkoutEnergyXPTimeoutBatch {
+        WorkoutEnergyXPTimeoutBatch(finalizedCount: 0, hasMore: false)
+    }
+}
+
+private func makeTemporaryDirectory() throws -> URL {
+    let url = FileManager.default.temporaryDirectory
+        .appendingPathComponent("server-composition-tests-\(UUID().uuidString)")
+    try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+    return url
+}
+
+private func makeSettings(archiveDirectory: URL) -> ServerSettings {
+    ServerSettings(
+        webhookSecret: webhookSecret,
+        webhookPath: webhookPath,
+        readAPIKey: readAPIKey,
+        appWriteAPIKey: appWriteAPIKey,
+        bodyMassKilograms: 80,
+        failedIngestRetryInterval: .seconds(300),
+        energyXPDeadlinePolicy: .default,
+        archiveDirectory: archiveDirectory
+    )
+}
+
+private func makeStores(
+    ingestLedger: any IngestLedger = InMemoryIngestLedger(),
+    workoutScores: any WorkoutScoreStore = RecordingScoreStore()
+) -> ServerStores {
+    ServerStores(
+        ingestLedger: ingestLedger,
+        skillXP: InMemorySkillXPStore(),
+        workoutScores: workoutScores,
+        exerciseTemplates: StubTemplates(),
+        workoutHistory: EmptyWorkoutHistoryStore(),
+        skillLedger: EmptySkillLedgerStore(),
+        equipment: EmptyEquipmentStore(),
+        workoutEnergyDebits: EmptyWorkoutEnergyDebitStore(),
+        workoutEnergyXP: EmptyWorkoutEnergyXPStore(),
+        workoutEnergyXPTimeouts: EmptyWorkoutEnergyXPTimeoutStore()
+    )
+}
+
+@Suite("Server composition")
+struct ServerCompositionTests {
+    @Test("The composed router serves liveness and the webhook path")
+    func servesLivenessAndWebhook() async throws {
+        let ledger = InMemoryIngestLedger()
+        let scoreStore = RecordingScoreStore()
+        let archiveDirectory = try makeTemporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: archiveDirectory) }
+
+        let composition = try await ServerComposition.build(
+            stores: makeStores(ingestLedger: ledger, workoutScores: scoreStore),
+            settings: makeSettings(archiveDirectory: archiveDirectory),
+            fetchWorkout: { id in benchWorkout(id: id) },
+            currentUser: SingleOwnerUserResolver(),
+            logger: Logger(label: "test.server-composition")
+        )
+
+        try await Application(router: composition.router).test(.router) { client in
+            try await client.execute(uri: "/health", method: .get) { response in
+                #expect(response.status == .ok)
+            }
+            try await client.execute(
+                uri: webhookPath,
+                method: .post,
+                headers: [.authorization: webhookSecret],
+                body: ByteBuffer(string: #"{"workoutId":"w1"}"#)
+            ) { response in
+                #expect(response.status == .ok)
+            }
+        }
+
+        await composition.runner.drain()
+        #expect(await scoreStore.committedWorkoutIDs == ["w1"])
+        if case .completed = await ledger.status(workoutID: "w1") {} else {
+            Issue.record("Expected workout w1 to be marked completed")
+        }
+    }
+
+    @Test("Composition recovers interrupted ingest before returning")
+    func recoversInterruptedIngest() async throws {
+        let ledger = InMemoryIngestLedger()
+        _ = try await ledger.claim(workoutID: "w-old")
+        let archiveDirectory = try makeTemporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: archiveDirectory) }
+
+        let composition = try await ServerComposition.build(
+            stores: makeStores(ingestLedger: ledger),
+            settings: makeSettings(archiveDirectory: archiveDirectory),
+            fetchWorkout: { id in benchWorkout(id: id) },
+            currentUser: SingleOwnerUserResolver(),
+            logger: Logger(label: "test.server-composition")
+        )
+
+        #expect(composition.recoveredWorkoutIDs == ["w-old"])
+        await composition.runner.drain()
+        if case .completed = await ledger.status(workoutID: "w-old") {} else {
+            Issue.record("Expected recovered workout w-old to be marked completed")
+        }
+    }
+
+    @Test("Composition supplies both background services")
+    func suppliesBothBackgroundServices() async throws {
+        let archiveDirectory = try makeTemporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: archiveDirectory) }
+
+        let composition = try await ServerComposition.build(
+            stores: makeStores(),
+            settings: makeSettings(archiveDirectory: archiveDirectory),
+            fetchWorkout: { id in benchWorkout(id: id) },
+            currentUser: SingleOwnerUserResolver(),
+            logger: Logger(label: "test.server-composition")
+        )
+
+        #expect(composition.services.count == 2)
+        #expect(composition.services.contains { $0 is FailedWorkoutRetryService })
+        #expect(composition.services.contains { $0 is RecoveryEnergyXPTimeoutService })
+    }
+
+    @Test("The injected clock stamps the raw-body archive")
+    func injectedClockStampsArchive() async throws {
+        let archiveDirectory = try makeTemporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: archiveDirectory) }
+        let instant = Date(timeIntervalSince1970: 1_000)
+
+        let composition = try await ServerComposition.build(
+            stores: makeStores(),
+            settings: makeSettings(archiveDirectory: archiveDirectory),
+            fetchWorkout: { id in benchWorkout(id: id) },
+            currentUser: SingleOwnerUserResolver(),
+            now: { instant },
+            logger: Logger(label: "test.server-composition")
+        )
+
+        try await Application(router: composition.router).test(.router) { client in
+            try await client.execute(
+                uri: webhookPath,
+                method: .post,
+                headers: [.authorization: webhookSecret],
+                body: ByteBuffer(string: "not json")
+            ) { response in
+                #expect(response.status == .ok)
+            }
+        }
+
+        let files = try FileManager.default.contentsOfDirectory(
+            at: archiveDirectory,
+            includingPropertiesForKeys: nil
+        )
+        #expect(files.count == 1)
+        let fileURL = try #require(files.first)
+        let data = try Data(contentsOf: fileURL)
+        let json = try #require(
+            try JSONSerialization.jsonObject(with: data) as? [String: Any]
+        )
+        #expect(json["receivedAt"] as? String == "1970-01-01T00:16:40Z")
+    }
+}
