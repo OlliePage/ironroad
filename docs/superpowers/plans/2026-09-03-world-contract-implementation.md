@@ -59,7 +59,12 @@ tools/world/
 `contract.py`: every §2 table and Appendix E record as ordered tuples of frozen
 dataclasses, `PARAMS_DEFAULT` from Appendix A, `BANNED`, `LEANS = ("max_hit",
 "accuracy", "defence")`, `KIND_TAILS`, `STAGE_RADIUS_DEFAULT = 4000`, band
-limits, window limits, budgets; `registries_from_markdown(path)` parsing §2.1–
+limits, window limits, budgets, `CLASS_DEFAULT_HEIGHT_MM` and
+`CLASS_MIN_FOOTPRINT_MM` (§11.3), `GENERATOR_PREFIXES = {"1.0.0": {"biomes": 8,
+"weather": 6, "bosses": 9}}` (§10), and the integer tables `SIN_E9` and
+`COS_E9` for θ ∈ [−60, 60] (`round(sin(radians(θ)) × 1e9)` computed once by a
+generator script committed beside them and pasted as literals — the module
+itself never calls `math.sin`); `registries_from_markdown(path)` parsing §2.1–
 §2.11, §5, Appendix A, D and E tables.
 
 `rng.py`:
@@ -96,10 +101,14 @@ schema).
 ## Task 2 — graph.py, road.py, biomes.py, bosses.py, copy.py, stages.py, weather.py, terrain.py
 
 `road.py`: `samples(control_mm) -> (K,3) int` and `arc_table(samples) -> (K,)
-int` per §1.3 (phantom points, centripetal knots with mm distances, 64 steps per
-segment via Barry–Goldman in float64 in the written order, `mm()` per
-coordinate); `frame(leg_samples, arc, s_mm) -> (origin (3,), X, Y, Z)` with the
-horizontal-tangent rule; `chord_frame(a, b)` for §4.4 steps 16–17.
+int` per §1.3 (n = 2 lerp; phantom points; knots via `sqrt(sqrt(d2))`; the
+Barry–Goldman lines exactly as written, per coordinate, left to right, in
+float64; `mm()` per coordinate; integer chord sums); `frame(leg_samples, arc,
+s_mm) -> (origin (3,), X, Y, Z)` for `0 ≤ s ≤ L` with the horizontal-tangent
+rule and `mm()` of the interpolated origin; `left_perp(a, b) -> (3,) float`
+the unit left-perpendicular of an integer XZ chord (§4.4 step 17, used for
+wiggle, branch offsets and shortcut offsets); `heading_step(x, z, L_mm, theta)`
+using `SIN_E9`/`COS_E9` in integer arithmetic (§4.4 step 16).
 
 `graph.py`: dataclasses per Appendix B; `depths`, `paths` (DFS, legs in
 creation order), `forks`, `rejoins`, `is_dag`, `reachable_within(region, node,
@@ -152,10 +161,15 @@ scenarios (respawn before a taken fork; near the boss; shortcut reveal).
 
 ## Task 4 — composer.py, preview.py, app_model.py
 
-`compose(region, leg_id, s_mm, weather, light, node_state) -> dict` (the vista
-document) per §6.1–§6.4 with the exact stream names/ordinals of §6.2; stations
-per leg computed once and cached on the region; W-COMP-01..05 checkable from the
-document alone (props carry `s_mm`, `u_mm`, `footprint_mm`, `height_mm`).
+`compose(region, leg_id, s_mm, weather, light, node_state, gates) -> dict` (the
+vista document) per §6 with the exact composition order (legs by ordinal;
+stations, then stretches; markers, slots, rows), the placed-set rejection rule,
+the continuation path behind and ahead, the framing selection with the
+occlusion test, and every stream name/ordinal of §6.1–§6.2. The whole region's
+props are placed once (`place_region(region) -> per-leg placement`) and cached
+on the region; `compose` then selects by window. W-COMP-01..05 must be checkable
+from the document alone (props carry `kind`, `s_mm`, `u_mm`, `footprint_mm`,
+`height_mm`).
 
 `preview.py`: chart PNG (glyphs by kind and state), top-down vista PNG.
 

@@ -47,9 +47,10 @@ committed outputs are the golden files any other implementation must reproduce
 (W-DET-02).
 
 **Platform scope.** No region document, vista or chart is ever rendered on
-watchOS, and the Swift generator and composer live in an iOS-only target
-(invariant 21). `Apps/Shared` compiles into the Watch; the world's Swift port
-does not go there.
+watchOS (invariant 21). The region-document model, W-GRAPH-01/02 validation and
+the §7 step 5 reveal rule are data and live in `Apps/Shared` (which compiles into
+the Watch but renders nothing there); the generator, road sampler, composer and
+chart layout live in an iOS-only target.
 
 ---
 
@@ -74,7 +75,7 @@ leg's `from` node. Everything in the world is placed in **road coordinates**:
 |---|---|
 | `s` | millimetres along the current leg's centreline from the leg's `from` node |
 | `u` | lateral offset in millimetres; **positive is the character's left** when facing along the road (+X in the road frame) |
-| `h` | height above the road surface at `(s, u)` |
+| `h` | height above the road surface at `(s, 0)`; in world terms `h = y − origin(s).y` |
 
 The **road frame** at `s` is a rotation about +Y: let `T` be the centreline
 tangent (§1.3) and `T_h = normalise(T.x, 0, T.z)`; then `+Z = T_h`,
@@ -94,24 +95,42 @@ A leg's centreline is defined by its integer control points `P_0 … P_{n−1}`
 (`control_mm`, `n ≥ 2`; §3.4) and is **the polyline of road samples** produced by
 this procedure, which every implementation follows exactly:
 
-1. Phantom end points `P_{−1} = 2P_0 − P_1` and `P_n = 2P_{n−1} − P_{n−2}`.
-2. Centripetal Catmull-Rom, α = 0.5: knots `t_0 = 0`,
-   `t_{i+1} = t_i + |P_{i+1} − P_i|^0.5` with `|·|` in millimetres, over the
-   extended sequence.
-3. Segment `k` (`k = 0 … n−2`) runs `P_k → P_{k+1}` using `P_{k−1} … P_{k+2}`
-   and is evaluated at 64 uniform parameter steps `t = t_k + (t_{k+1} − t_k)·i/64`,
-   `i = 0 … 64` (the last sample of one segment is the first of the next), by
-   Barry–Goldman recursive interpolation in `float64`, operations in the order
-   written. For `n = 2` the curve is the straight chord.
+1. For `n = 2` the road samples are `mm(lerp(P_0, P_1, i/64))`, `i = 0 … 64`;
+   skip to step 5.
+2. Phantom end points `P_{−1} = 2P_0 − P_1` and `P_n = 2P_{n−1} − P_{n−2}`
+   (integers). Knot distance `d(A, B) = sqrt(sqrt(dx·dx + dy·dy + dz·dz))` in
+   `float64` (IEEE `sqrt` is correctly rounded on every platform; `pow` is not
+   used). Knots: `t_0 = 0`; `t_{i+1} = t_i + d(P_i, P_{i+1})` for `i = 0 … n−2`;
+   `t_{−1} = 0 − d(P_{−1}, P_0)`; `t_n = t_{n−1} + d(P_{n−1}, P_n)` (the phantom
+   points make these equal to `−d(P_0, P_1)` and `t_{n−1} + d(P_{n−2}, P_{n−1})`).
+3. Segment `k` (`k = 0 … n−2`) runs `P_k → P_{k+1}` using `P_{k−1} … P_{k+2}` and
+   is evaluated at `t = t_k + (t_{k+1} − t_k) · (i / 64)`, `i = 0 … 64` (the last
+   sample of one segment is the first of the next), by the Barry–Goldman
+   recursion, each line evaluated left to right in `float64`, per coordinate:
+
+   ```
+   A1 = ((t1 − t) / (t1 − t0)) · P0 + ((t − t0) / (t1 − t0)) · P1
+   A2 = ((t2 − t) / (t2 − t1)) · P1 + ((t − t1) / (t2 − t1)) · P2
+   A3 = ((t3 − t) / (t3 − t2)) · P2 + ((t − t2) / (t3 − t2)) · P3
+   B1 = ((t2 − t) / (t2 − t0)) · A1 + ((t − t0) / (t2 − t0)) · A2
+   B2 = ((t3 − t) / (t3 − t1)) · A2 + ((t − t1) / (t3 − t1)) · A3
+   C  = ((t2 − t) / (t2 − t1)) · B1 + ((t − t1) / (t2 − t1)) · B2
+   ```
+
+   with `(P0, P1, P2, P3) = (P_{k−1}, P_k, P_{k+1}, P_{k+2})` and
+   `(t0, t1, t2, t3)` their knots.
 4. Each sample is quantised to millimetres (§8.2). The **road samples** are the
    resulting integer points; the road is the polyline through them.
 5. The **arc table** is the cumulative chord length of that polyline in
-   millimetres (integer sums of `round(√(dx²+dy²+dz²))` per chord); its last entry
-   is the leg's **arc length** `L`, stored as `arc_mm`.
+   millimetres (integer sums of `mm(sqrt(dx²+dy²+dz²))` per chord, the sum of
+   squares in integers); its last entry is the leg's **arc length** `L`, stored as
+   `arc_mm`.
 
-`frame(leg, s)`: find the polyline interval containing `s` by the arc table
-(the first interval whose cumulative end ≥ `s`), position by linear
-interpolation between its two samples, tangent `T` the chord of that interval.
+`frame(leg, s)` is defined for `0 ≤ s ≤ L` (callers clamp or reject outside it):
+find the polyline interval containing `s` by the arc table (the first interval
+whose cumulative end ≥ `s`), position `mm()` of the linear interpolation between
+its two samples (`float64`, `p = a + (b − a) · ((s − s_a) / (s_b − s_a))`),
+tangent `T` the integer chord of that interval.
 The road surface is flat across `|u| ≤ 1 200` (the carriageway, 2.4 m wide) and
 follows the terrain (§6.3) beyond it. Grades: consecutive road samples rise or
 fall by at most **0.15 mm per mm** of horizontal distance (W-ROAD-01), and are
@@ -247,8 +266,9 @@ stage places it on purpose (W-COMP-02):
 | far | 40 000–300 000 | [−12 000, +visibility] | silhouettes, the horizon |
 | sky | — | ∞ | light rig, weather |
 
-The window says which props of a band a vista at `s` contains (§6.1) and counts
-for W-COMP-05.
+The window says which props of a band a vista at `s` contains (§6.1); W-COMP-05
+counts table-row props only (§6.2 step 3), since markers, framing slots and
+stations are bounded by construction.
 
 ### 2.7 NPC roles
 
@@ -317,8 +337,10 @@ never by colour alone (invariant 20).
 | 1 | revealed | visible, not yet reached | outline |
 | 2 | reached | the character has stood here | filled |
 | 3 | spent | its interaction is used up | filled with a bar |
-| 4 | respawn | the campfire the player respawns at | filled with a flame |
-| 5 | pile | the boss node while the player's dropped pile lies there | filled with a sack |
+
+Two boolean **overlays** are drawn over the base glyph: `respawn` (a flame; the
+campfire the player respawns at) and `pile` (a sack; the boss node while the
+player's dropped pile lies there).
 
 Shortcut legs draw locked (dashed chord, padlock glyph, gate copy) or unlocked
 (solid chord, no padlock).
@@ -386,8 +408,7 @@ Every region MUST have (W-GRAPH-04):
 - a `campfire` within the first `camp_first_max` (3) legs of the entrance on
   every path, and no stretch of more than `camp_gap_max` (5) road legs without a
   campfire on any path;
-- between 1 and 2 `merchant`, 1 and 3 `treasure`, 1 and 4 `event` nodes (the
-  fourth event can only be a forced branch placement, §4.2);
+- between 1 and 2 `merchant`, 1 and 3 `treasure`, 1 and 3 `event` nodes;
 - between `legs_min` (9) and `legs_max` (15) legs on its longest path;
 - node ids unique, identifiers per the character contract §1.4, generated by
   §9.2.
@@ -414,9 +435,9 @@ order is the `node_ordinal` and `leg_ordinal` every stream uses.
   ],
   "legs": [
     {"id": "moor_gate_grey_cairn", "from": "moor_gate", "to": "grey_cairn", "kind": "road", "cost_mp": 10,
-     "length_m": 120, "arc_mm": 121340, "control_mm": [[0,0,0],[1712,0,39875],[-2130,0,79750],[0,0,119626]]},
-    {"id": "grey_cairn_still_ford_short", "from": "grey_cairn", "to": "still_ford", "kind": "shortcut", "cost_mp": 8,
-     "length_m": 96, "arc_mm": 231000, "gate": {"skill": "quads", "level": 70}, "control_mm": [[0,0,119626],[…]]}
+     "length_m": 120, "arc_mm": 120610, "control_mm": [[0,0,0],[1712,0,40000],[-2130,0,80000],[0,0,120000]]},
+    {"id": "grey_cairn_grey_ford_short", "from": "grey_cairn", "to": "grey_ford", "kind": "shortcut", "cost_mp": 8,
+     "length_m": 96, "arc_mm": 231000, "gate": {"skill": "quads", "level": 70}, "control_mm": [[0,0,120000],[…]]}
   ],
   "boss": {"id": "anvil", "node": "the_anvil"},
   "content_size": {"width": 1024, "height": 1620},
@@ -424,8 +445,11 @@ order is the `node_ordinal` and `leg_ordinal` every stream uses.
 }
 ```
 
-`position` is the route-map chart position (§7) in the app's plate convention:
-origin top-left, `y` down. `road` is the node's world position in millimetres.
+(The example is illustrative — keys are shown in reading order, and the file on
+disk is the committed form of Appendix B; the committed golden files are the
+authority.) `position` is the route-map chart position (§7) in the app's plate
+convention: origin top-left, `y` down. `road` is the node's world position in
+millimetres.
 `control_mm` are the leg's control points in millimetres in world space; the
 first equals the from-node's `road` and the last the to-node's (W-ROAD-02).
 `length_m` is the leg's nominal length in metres (`cost_mp × metres_per_mp`,
@@ -505,82 +529,109 @@ within a stream the order is the order written here.
    `n_event = draw("n_event", 1, 3)`.
 8. **Candidates** are `waypoint` nodes with `2 ≤ depth ≤ n_legs − 2` that are
    neither a fork nor a rejoin node, in ascending `node_ordinal`.
-9. **Forced placements.** For each placed fork in order, for each of its two
-   branches (main-path segment `n_{a+1} … n_{b−1}` first, then the inserted
-   branch): the branch's lowest-depth interior waypoint receives the kind with
-   the largest remaining count (ties in the order merchant, treasure, event);
-   that count is decremented. If every count is zero, the kind is `event` and
-   the event total may reach 4.
-10. **Free placements.** For each kind in the order merchant, treasure, event:
-    while its remaining count > 0 and candidates remain, let `C` be the remaining
-    candidates; the `i`-th free placement of kind `K` (`i` from 0) takes
-    `C[draw("place_K", 0, |C| − 1, i)]`. With `legs_min = 9` the candidate list
-    never empties before each kind has one node (W-GEN-01 proves it).
+9. **Choosing a kind.** Whenever a placement is made, the kind is: a kind with
+   remaining count > 0 that has **no node yet**, in the order merchant, treasure,
+   event; otherwise the kind with the largest remaining count (ties in that
+   order); if every count is zero, `event` (this happens only for counts
+   (1, 1, 1) with four branches and yields a second event, so the event total is
+   never above 3).
+10. **Forced placements.** For each placed fork in order, for each of its two
+    branches (main-path segment `n_{a+1} … n_{b−1}` first, then the inserted
+    branch): if the branch has an interior `waypoint`, its lowest-depth interior
+    waypoint receives the kind of step 9 and that count is decremented (unless it
+    was already zero). If the branch has no interior waypoint (step 5 made its
+    interior campfires), no placement is made and no count is decremented; the
+    campfire already satisfies W-GRAPH-03.
+11. **Free placements.** While some kind has remaining count > 0 and candidates
+    remain: choose the kind `K` by step 9; let `C` be the remaining candidates;
+    the `i`-th free placement of `K` (`i` from 0, counted per kind) takes
+    `C[draw("place_" + K, 0, |C| − 1, i)]` — the stream is literally
+    `place_merchant`, `place_treasure` or `place_event`. Because a kind with no
+    node is always placed first and `legs_min = 9` leaves at least four
+    candidates after campfires, forks and rejoins, every kind receives at least
+    one node (W-GEN-01).
 
 ### 4.3 Biome bands
 
-11. Weights: for each biome `b` in registry order,
-    `w_b = floor_b + (params.affinity_gain × Σ_{s ∈ affinity_b} u(level_s)) // (1000 × |affinity_b|)`
-    with `u(l) = ((l − 1) × 1000) // 98` (the character contract's) and
-    `w_b = floor_b` when `affinity_b` is empty. A fully trained affinity therefore
-    adds exactly `affinity_gain` (default 1000) to any biome.
-12. Bands: `n_bands = draw("bands", 2, 4)`. Cuts: for `j = 0 … n_bands − 2`, let
+12. Weights: for each biome `b` in the registry prefix of this generator version
+    (§10; 1.0.0: #0–#7), `w_b = floor_b + (params.affinity_gain × Σ_{s ∈
+    affinity_b} u(level_s)) // (1000 × |affinity_b|)` with `u(l) = ((l − 1) ×
+    1000) // 98` (the character contract's) and `w_b = floor_b` when
+    `affinity_b` is empty. A fully trained affinity therefore adds exactly
+    `affinity_gain` (default 1000) to any biome.
+13. Bands: `n_bands = draw("bands", 2, 4)`. Cuts: for `j = 0 … n_bands − 2`, let
     `V` be the depths `p` in `2 … n_legs − 2` with `|p − c′| ≥ 2` for every
     accepted cut `c′`, ascending; if `V` is empty, `n_bands = j + 1` and stop;
     else `c_j = V[draw("band_cut", 0, |V| − 1, j)]`. Sort the cuts. With
     `c_{−1} = 0` and `c_last = n_legs`, band `m` is `{from_depth: c_{m−1},
     to_depth: c_m}` and owns the legs whose from-node depth `d` satisfies
     `c_{m−1} ≤ d < c_m` (branch legs by their own from-node depth); a node belongs
-    to the band of its depth (the boss to the last band). Bands have ≥ 2 legs by
-    construction (W-BIO-02).
-13. Biome per band: `w′ = w` with the previous band's biome set to 0 (for
+    to the band of its depth (the boss, at depth `n_legs`, to the last band).
+    Bands have ≥ 2 legs by construction (W-BIO-02).
+14. Biome per band: `w′ = w` with the previous band's biome set to 0 (for
     `m ≥ 1`); band `m`'s biome is `draw_weighted("biome", w′, m)`.
 
 ### 4.4 Costs, lengths and geometry
 
-14. Costs: for each road leg in `leg_ordinal` order,
+15. Costs: for each road leg in `leg_ordinal` order,
     `cost_mp = draw("cost", params.leg_cost_min, params.leg_cost_max, leg_ordinal)`,
     `length_m = cost_mp × params.metres_per_mp`.
-15. **Main-path geometry.** `n_0.road = (0, 0, 0)`; heading `θ_0 = 0`. For
+16. **Main-path geometry.** `n_0.road = (0, 0, 0)`; heading `θ_0 = 0`. For
     main-path leg `j` (`n_j → n_{j+1}`): `θ_{j+1} = clamp(θ_j +
-    draw("heading", −25, 25, j), −60, 60)` degrees about +Y (positive turns
-    toward +X); `n_{j+1}.road = n_j.road + mm(length_m × 1000 × (sin θ_{j+1}, 0,
-    cos θ_{j+1})) + (0, draw("climb", −g, g, j), 0)` with `g = 100 × length_m`
-    (grade ≤ 0.10).
-16. **Branch geometry.** For fork `(a, b)` with `len = b − a` and lane sign
-    `σ`: `br_{a+i}.road = lerp(n_a.road, n_b.road, i / len) + σ · 6000 ·
-    sin(π·i/len) · X_ab` for `i = 1 … len − 1`, where `X_ab = (Z_ab.z, 0, −Z_ab.x)`
-    and `Z_ab = normalise(n_b.road − n_a.road)` with y zeroed; quantised to mm.
-17. **Control points.** For every road leg: `[from.road, P_1, P_2, to.road]`
-    with `P_i = lerp(from.road, to.road, i/3) + draw("wiggle", −3000, 3000,
-    leg_ordinal, i) · X_ft` (`X_ft` as in step 16 for the leg's own chord),
-    quantised. Then compute the road samples and `arc_mm` per §1.3. A main-path
-    road leg's `arc_mm` is within 15 % of `length_m × 1000` (W-ROAD-02); branch
-    legs and shortcuts are exempt from that check.
+    draw("heading", −25, 25, j), −60, 60)`, an integer number of degrees about
+    +Y (positive turns toward +X). With `L = length_m × 1000` and the integer
+    tables `SIN_E9[θ]` and `COS_E9[θ]` of `contract.py` (`round(sin(θ°) × 10⁹)`
+    for `θ ∈ [−60, 60]`, committed and checked by W-REG-01):
+    `x = n_j.x + (L × SIN_E9[θ] + sgn · 500 000 000) // 1 000 000 000`,
+    `z = n_j.z + (L × COS_E9[θ] + 500 000 000) // 1 000 000 000` (`sgn` the sign
+    of `SIN_E9[θ]`, integer arithmetic throughout),
+    `y = n_j.y + draw("climb", −g, g, j)` with `g = 100 × length_m` (grade
+    ≤ 0.10). No trigonometric library function is called.
+17. **Main-path control points and samples.** For main-path leg `j`:
+    `[from.road, P_1, P_2, to.road]` with `P_i = lerp(from.road, to.road, i/3) +
+    draw("wiggle", −3000, 3000, j, i) · X_leg` for `i = 1, 2`, where `X_leg` is
+    the unit left-perpendicular of the leg's chord in XZ (`dx, dz` the chord's
+    integer components, `len = sqrt(dx·dx + dz·dz)` in `float64`,
+    `X_leg = (dz / len, 0, −dx / len)`), each coordinate `mm()`-quantised
+    (`lerp` in `float64`, `p = a + (b − a) · (i / 3)`). Then the road samples and
+    `arc_mm` per §1.3. A main-path road leg's `arc_mm` is within 15 % of
+    `length_m × 1000` (W-ROAD-02).
+18. **Branch geometry.** For fork `(a, b)` with lane sign `σ`, for
+    `i = 1 … b − a − 1`: `br_{a+i}.road = n_{a+i}.road + σ · 12 000 · X_{a+i}`
+    where `X_{a+i}` is the unit left-perpendicular (as in step 17) of the chord
+    `n_{a+i−1}.road → n_{a+i+1}.road`, y unchanged, `mm()`-quantised. The branch
+    runs beside the main path at 12 m, never across it. Branch legs then take
+    control points and samples exactly as step 17 (with their own
+    `leg_ordinal`); they are exempt from the 15 % check. Road samples of two
+    different legs are ≥ 4 000 mm apart in XZ except within 30 000 mm along
+    either leg of a node both legs touch (W-ROAD-04).
 
 ### 4.5 Shortcuts and the boss
 
-18. `n_short = draw("n_shortcut", 0, params.shortcuts_max)`. For `k = 0 …
+19. `n_short = draw("n_shortcut", 0, params.shortcuts_max)`. For `k = 0 …
     n_short − 1`, up to 8 attempts on `("short_len", k)` then `("short_at", k)`:
     `len = draw("short_len", 2, 3, k)`, `d = draw("short_at", 1, n_legs − len − 1, k)`;
     the segment is main-path nodes `n_d … n_{d+len}`. Accept iff every interior
     node is a `waypoint` with exactly one incoming and one outgoing road leg, no
     accepted shortcut shares a node with it (endpoints included), and the reveal
-    guard (step 19) still holds with it added. After 8 rejected attempts the
+    guard (step 20) still holds with it added. After 8 rejected attempts the
     shortcut is skipped. On accept: leg `n_d → n_{d+len}` of kind `shortcut`,
     `cost_mp = max(params.leg_cost_min, (2 × Σ cost + 2) // 5)` over the bypassed
-    road legs, `length_m = cost_mp × params.metres_per_mp`, control points the
-    two endpoints (a straight chord), gate skill index
-    `draw_weighted("gate_skill", params.gate_weights, k)` (weights in character
-    contract §2.1 order), gate level `params.gate_ladder[draw("gate_level", 0,
-    |ladder| − 1, k)]`.
-19. **Reveal guard** (W-GRAPH-06): for every node `v`, every path from `v` over
+    road legs, `length_m = cost_mp × params.metres_per_mp`, control points
+    `[n_d.road, n_{d+1}.road − 20 000 · X_{d+1}, …, n_{d+len−1}.road − 20 000 ·
+    X_{d+len−1}, n_{d+len}.road]` (the bypassed nodes pushed 20 m to the right
+    of the road, `X` as in step 18, y unchanged; a shortcut never crosses the
+    road it bypasses), samples and `arc_mm` per §1.3 (exempt from the 15 %
+    check), gate skill index `draw_weighted("gate_skill", params.gate_weights,
+    k)` (weights in character contract §2.1 order), gate level
+    `params.gate_ladder[draw("gate_level", 0, |ladder| − 1, k)]`.
+20. **Reveal guard** (W-GRAPH-06): for every node `v`, every path from `v` over
     road legs and shortcuts whose total `cost_mp` ≤ `params.largest_single_spend`
     ends at a node with `depth − depth(v) ≤ params.reveal_legs`. Road legs alone
     satisfy it when `reveal_legs > largest_single_spend // leg_cost_min`
     (defaults 4 > 18 // 8 = 2); a shortcut that would break it is rejected in
-    step 18. This is invariant 15 in graph form.
-20. Boss: `lean = [max_hit, accuracy, defence][params.region_index mod 3]`,
+    step 19. This is invariant 15 in graph form.
+21. Boss: `lean = [max_hit, accuracy, defence][params.region_index mod 3]`,
     `tier = min(3, 1 + params.region_index // 3)`; the boss is the lowest-ordinal
     §2.8 boss of that tier with that lean. No draw, no history (W-BOSS-02).
 
@@ -589,7 +640,8 @@ within a stream the order is the order written here.
 Weather is per world day. `day` is the number of civil days from 1970-01-01 to
 the device's local calendar date (Python `date.toordinal() − date(1970,1,1).toordinal()`;
 Swift via `Calendar.current`), ignoring the time of day. Weights, all integers,
-reading the region's recorded `levels`:
+over the weather prefix of this generator version (§10; 1.0.0: #0–#5), reading
+the region's recorded `levels`:
 
 ```
 w[state] = 1000 for every state
@@ -619,18 +671,19 @@ mix, never a switch.
 
 ### 4.8 Names, ids, chart and output
 
-21. Names and ids per §9.2 in `node_ordinal` order; leg ids per §9.2.
-22. Chart positions per §7 with `draw("chart_jitter", −40, 40, node_ordinal)`.
-23. `id = "region_" + seed` (16 lowercase hex, zero-padded); `content_size.width
+22. Names and ids per §9.2 in `node_ordinal` order; leg ids per §9.2.
+23. Chart positions per §7 with `draw("chart_jitter", −40, 40, node_ordinal)`.
+24. `id = "region_" + seed` (16 lowercase hex, zero-padded); `content_size.width
     = 1024`; `generator` the generator version; `params` the values used.
-24. Validate (§12); emit in committed form (Appendix B).
+25. Validate (§12); emit in committed form (Appendix B).
 
 ### 4.9 What generation never does
 
 - It never reads or writes XP, awards or levels other than the recorded input.
 - It never produces a leg, node, branch, biome or copy that depends on a skill
-  except through the additive-over-a-floor biome weights and the gate skill
-  weights; gate **levels** come from a fixed ladder.
+  except through the additive-over-a-floor biome (§4.3) and weather (§4.6)
+  weights, the gate skill weights (§4.5) and the music gains (§4.7); gate
+  **levels** come from a fixed ladder.
 - It never emits a display string containing a banned word (§9.4, W-COPY-01).
 
 ---
@@ -652,20 +705,21 @@ gate stands on the chalk path; it coexists with the node's own stage.
 | stage_waypoint | `marker` | (900, 0, 600) | 0 | a trail stone (`marker`) |
 | stage_campfire | `fire` | (550, 0, 300) | 0 | the fire (= `socket_fire`) |
 | stage_campfire | `bedroll` | (−600, 0, −100) | 0 | the bedroll (= `socket_bedroll`) |
-| stage_campfire | `pack` | (450, 0, −350) | 0 | the pack set down (= `socket_pack_ground`) |
 | stage_campfire | `anvil` | (−1800, 0, 1200) | 90 | the smith's anvil when upgrade is offered |
 | stage_campfire | `npc` | (−2300, 0, 1400) | 90 | the smith, facing the anvil |
 | stage_merchant | `stall` | (−2200, 0, 1600) | 90 | the cart or stall (`structure`, role `stall`) |
-| stage_merchant | `npc` | (−1600, 0, 1300) | 145 | the pedlar, facing the character mark |
+| stage_merchant | `npc` | (−1600, 0, 1300) | 129 | the pedlar, facing the character mark |
 | stage_treasure | `chest` | (800, 0, 1000) | 180 | the chest; opens on `spent` |
 | stage_event | `cairn` | (0, 0, 1800) | 0 | the cairn or sign |
 | stage_event | `npc` | (1200, 0, 1600) | 0 | the pilgrim, facing the road ahead |
 | stage_boss | `boss_mark` | (0, 0, 6000) | 180 | the boss, facing −Z (toward the character) |
 | stage_boss | `pile_mark` | (1200, 0, 4000) | 0 | the dropped pile after a death |
-| stage_boss | `sentry` | (−1500, 0, 2000) | 160 | the gate keeper NPC |
-| stage_shortcut | `gate` | (0, 0, 2000) | 0 | the padlocked gate across the shortcut's start |
+| stage_boss | `sentry` | (−1500, 0, 2000) | 143 | the gate keeper NPC, facing the character mark |
+| stage_shortcut | `gate` | (0, 0, 2000) | 0 | the padlocked gate across the shortcut's start; open or locked per the `gates` input (§6) |
 
-`yaw` is about +Y, right-hand rule, zero = stage +Z. Rules:
+`yaw` is about +Y, right-hand rule, zero = stage +Z; socket yaws in the vista are
+relative to the stage frame. The pack is never a stage prop: it is the
+character's, rendered by camp state (character contract §2.14). Rules:
 
 - A stage's props are placed by the stage, not by the composer; the composer
   keeps its own props out of the stage's **stage radius** (4 000 mm for every
@@ -673,14 +727,15 @@ gate stands on the chalk path; it coexists with the node's own stage.
 - A stage socket takes the lowest-id prop whose `role` (§11.3) matches the
   socket and whose `biomes` includes the band's biome, else the lowest-id such
   prop with empty `biomes`.
-- At a `campfire` node the character's own camp props (`socket_fire`,
-  `socket_bedroll`, `socket_pack_ground` in the character contract §2.14) are
-  **suppressed** and the stage's are used; because the positions coincide
-  (W-STAGE-01: `fire`, `bedroll`, `pack`, `pet_mark` within ±2 mm of the
-  character sockets), the camp animations play unchanged.
-- The stage's state comes from the app: `node_state = {state: §2.10 id,
-  upgrade_offered: bool, pile: bool}` is an input of `compose` (§6) and is
-  recorded in the vista.
+- At a `campfire` node the character's own fire and bedroll (`socket_fire`,
+  `socket_bedroll` in the character contract §2.14) are **suppressed** and the
+  stage's are used; because the positions coincide (W-STAGE-01: `fire`,
+  `bedroll`, `pet_mark` within ±2 mm of the character sockets), the camp
+  animations play unchanged. The pack stays the character's.
+- The stage's state comes from the app: `node_state = {node, state: §2.10 base
+  id, respawn: bool, pile: bool, upgrade_offered: bool}` is an input of
+  `compose` (§6) and is recorded in the vista; so is `gates`, the open/locked
+  state of every shortcut, from the peak-level projection (§2.2).
 - **Decided:** the boss encounter is the journey view at a different bake
   profile — yaw 180 with elevation and pixels-per-metre a product choice — with
   the boss front-facing at `boss_mark`; a yaw-0 profile is not an option for this
@@ -705,40 +760,71 @@ cannot be expressed.
 The world is composed, not painted. The composer is a pure function
 
 ```
-compose(region, leg_id, s_mm, weather, light, node_state) → vista document
+compose(region, leg_id, s_mm, weather, light, node_state, gates) → vista document
 ```
 
-deterministic and continuous in `s`: every prop is **world-fixed** (placed once
-per stretch or station), so a continuously scrolling camera and a
-vista-by-vista camera see the same world (§13.8).
+with `gates` the app's `{shortcut leg id → "open" | "locked"}` from the
+peak-level projection (§2.2). It is deterministic and continuous in `s`: every
+prop is **world-fixed** (placed once per station or stretch), so a continuously
+scrolling camera and a vista-by-vista camera see the same world (§13.8).
+
+**Composition order is contract.** A region's props are placed leg by leg in
+ascending `leg_ordinal`; within a leg, its focal stations first, then stretches
+in ascending `j`; within a stretch, markers, then framing slots, then table rows.
+Every draw is taken whether or not its candidate is kept, so stream consumption
+is a function of the tables alone.
+
+**The continuation path.** Distances along the road beyond the current leg
+follow: ahead, the unique outgoing road leg at a non-fork node, both outgoing
+road legs at a fork (each branch is followed with its own window; shortcuts are
+never followed), and past the boss the **apron** (12 000 mm along the end
+tangent, belonging to the boss's incoming leg); behind `s = 0`, the leg that
+gives the from-node its stage frame (§5: the incoming road leg; at a rejoin its
+main-path incoming leg), and behind the entrance an **entry apron** of 12 000 mm
+along the start tangent belonging to leg 0. The distance ahead of a prop on
+another leg is `(L − s) + Σ arc_mm of the legs between + s_p`; behind,
+`s + (L′ − s_p)` for a prop at `s_p` on the previous leg of arc `L′`. Aprons
+carry no props.
 
 ### 6.1 The vista
 
 The vista at `s` contains:
 
-- **the road**: samples from `s − 12 000` to `s + 60 000` mm at 2 000 mm steps,
-  each carrying its leg id; past a non-fork node the road continues into its
-  unique outgoing leg; past a fork it carries the first 20 000 mm of both
-  outgoing legs; past the boss it extends 12 000 mm along the end tangent as
-  the **apron** (which belongs to the incoming leg for stretch and terrain
-  purposes);
+- **the road**: samples from `s − 12 000` to `s + 60 000` mm at 2 000 mm steps
+  along the continuation path, each carrying its leg id, in ascending distance;
+  past a fork the lower `leg_ordinal` branch's samples come first;
 - **markers**: `marker` props at `|u| = 1 700`, three per stretch: marker `k` of
-  stretch `j` at `s = 20 000·j + 6 000·k + draw("marker", −2000, 2000,
-  leg_ordinal, j, k)`, `k ∈ {0, 1, 2}`, side `(−1)^(j+k)` (left when even);
+  stretch `j` at `s = 20 000·j + 4 000 + 6 000·k + draw("marker", −1500, 1500,
+  leg_ordinal, j, k)`, `k ∈ {0, 1, 2}`, side `(−1)^(j+k)` (left when even),
+  asset `marker_<biome-word>_0[1 + draw("marker_asset", 0, 2, leg_ordinal, j, k)]`,
+  yaw `draw("marker_yaw", 0, 359, leg_ordinal, j, k)`; a marker is subject to the
+  rejection tests of §6.2 (draws taken regardless);
 - **framing**: a selection, never a placement — on each side the nearest
-  near-band `tree` or `rock` stretch prop with `s < s_p ≤ s + 15 000`;
+  near-band `tree` or `rock` framing-slot or table-row prop with `s < s_p ≤ s +
+  15 000` whose footprint disc, extruded to its `height_mm`, does **not**
+  intersect any segment from the §1.4 camera to a road sample with
+  `s′ − s ≤ 15 000`; `null` if none (W-COMP-01 holds by construction);
 - **the focal landmark**: exactly one (W-COMP-04). **Focal stations** are
   world-fixed on each leg at `s_k = 60 000·k` for `k ≥ 1` with `s_k ≤ L −
-  20 000`; station `k` draws its class and asset from the biome's `focal`
-  classes on stream `("focal", leg_ordinal, k)`, its side `draw("focal_side",
-  0, 1, leg_ordinal, k)` and stands at `|u| = 1 200 + r + draw("focal_off", 0,
-  1500, leg_ordinal, k)`, `r` its footprint radius. The vista's focal is the
-  first station with `s_k ≥ s + 20 000`; if the to-node's character mark is
-  nearer than that station (or there is none), the node's stage is the focal
-  (`"focal": {"stage": "<node id>"}`) and no focal prop is used;
-- **stretch props** of every band whose window (§2.6) contains them;
-- **the stage** of the nearest node within 60 000 mm ahead, if any, with its
-  sockets in world millimetres and its frame;
+  20 000`. Station `k` of leg `L` with band biome `B` (stations ignore step-1
+  blending): `class = B.focal[draw("focal_class", 0, |B.focal| − 1,
+  leg_ordinal, k)]`, `asset = assets(B, class)[draw("focal_asset", 0,
+  |assets| − 1, leg_ordinal, k)]`, side `draw("focal_side", 0, 1, leg_ordinal,
+  k)` (0 = left), `|u| = max(band_lo(class), 1 200 + ρ) + draw("focal_off", 0,
+  1500, leg_ordinal, k)` with `ρ` its footprint radius and `band_lo` the lower
+  `|u|` bound of the lowest band §2.6 allows the class (8 000 for `ruin` and
+  `structure`, 1 200 for `tree` and `rock`), yaw `draw("focal_yaw", 0, 359,
+  leg_ordinal, k)` (world yaw). The vista's focal is the first station along
+  the continuation path with distance ≥ 20 000 mm ahead; if the to-node's
+  character mark is nearer than that station (or there is none), the node's
+  stage is the focal (`"focal": {"stage": "<node id>"}`) and no focal prop is
+  used;
+- **stretch props** of every band whose window (§2.6) contains them, by
+  continuation-path distance;
+- **the stage** of the node whose character mark is nearest within
+  `[s − 12 000, s + 60 000]` along the continuation path (distance 0 included;
+  ties to the node ahead), if any, with its sockets in world millimetres and its
+  frame, plus the shortcut stages of every shortcut leaving that node;
 - **terrain** and **sky** (§6.3, §2.4, §2.5).
 
 ### 6.2 Stretch placement
@@ -748,77 +834,92 @@ may be shorter). Each stretch's props are drawn once from streams keyed by
 `(leg_ordinal, j)` and are therefore the same every time the stretch is visible,
 from either direction, on every device (W-DET-03).
 
+**Rejection.** A candidate (marker, framing slot or table row) is rejected —
+skipped, no retry, its draws taken — if any of: its `s` is outside `[0, L]`; in
+world XZ its centre is nearer than `ρ_1 + ρ_2` to the centre of any prop in the
+**placed set**; it intrudes on the carriageway (`|u| − ρ < 1 200`); its centre
+lies within a stage radius of a node's `road` point; or it lies in an apron
+(`0 < Δs ≤ 12 000` along the end tangent and `|u| ≤ 8 000`). A `creature` is
+additionally rejected if `|u| − ρ < 3 000`. The placed set for stretch `j` of leg
+`L` is: `L`'s focal stations; every prop kept so far in stretch `j`; every prop
+of stretch `j − 1` of `L`; for `j = 0`, every prop of the last stretch of the leg
+that gives `L`'s from-node its stage frame (§5); and for `L`'s last stretch,
+every prop of stretch 0 of each road leg leaving `L`'s to-node that has a lower
+`leg_ordinal` (already composed). No stretch ever tests a leg composed later.
+
 Per stretch, in this order:
 
-1. **Band blend.** If the stretch's midpoint is within 40 000 mm along the road
-   of a band-boundary node (the boundary between biome A before and B after),
-   `p_B = clamp(((d + 40 000) × 1000) // 80 000, 0, 1000)` with `d` the signed
-   road distance from the midpoint to the node (negative on A's side); the
-   stretch uses table B iff `draw_weighted("blend", [1000 − p_B, p_B],
-   leg_ordinal, j) = 1`, else A. Otherwise the stretch uses its band's biome.
+1. **Band blend.** If the stretch's midpoint `20 000·j + 10 000` is within
+   40 000 mm along the road of a band-boundary node (the boundary between biome
+   A before and B after), `p_B = clamp(((d + 40 000) × 1000) // 80 000, 0,
+   1000)` with `d` the signed road distance from the midpoint to the node
+   (negative on A's side); the stretch uses biome B's prop table and framing
+   list iff `draw_weighted("blend", [1000 − p_B, p_B], leg_ordinal, j) = 1`,
+   else A's. Otherwise the stretch uses its band's biome.
 2. **Framing slots.** Six slots per stretch, three per side, at `s = 20 000·j +
-   3 000 + 6 000·i` (`i ∈ {0,1,2}`), each a `tree` or `rock` from the biome's
-   `framing` list: asset `draw("frame_asset", 0, |framing| − 1, leg_ordinal, j,
-   side, i)`, `|u| = 1 500 + r + draw("frame_u", 0, 2500, …)`, yaw
-   `draw("frame_yaw", 0, 359, …)`. These guarantee the framing selection of
-   §6.1 always finds a candidate within 15 000 mm.
-3. **Table rows.** For each row `r` of the biome's prop table (Appendix E) in
-   order: `n = (per_100m × 20 + 50) // 100` candidates; for `i = 0 … n − 1`, on
-   streams `("prop_s" | "prop_u" | "prop_side" | "prop_yaw" | "prop_asset",
-   leg_ordinal, j, r, i)` in that order: `s_mm = 20 000·j + draw(0, 19 999)`,
-   `|u| = draw(band_lo, band_hi)`, `side = draw(0, 1)` (0 = left), `yaw =
-   draw(0, 359)`, `asset = row.assets[draw(0, |assets| − 1)]`. The candidate is
-   **rejected** (skipped; no retry) if its footprint disc overlaps the disc of
-   any prop already placed in this stretch or the previous stretch of the same
-   leg, intrudes on the carriageway (`|u| − r < 1 200`), or lies within a stage
-   radius or the apron. A `creature` is additionally rejected if `|u| − r <
-   3 000`.
-
-Every draw is taken whether or not the candidate is rejected, so the stream
-consumption is a function of the table alone.
+   5 000 + 6 000·i` (`i ∈ {0,1,2}`), left side (`side = 0`) first then right,
+   each a `tree` or `rock` from the biome's `framing` list: asset
+   `draw("frame_asset", 0, |framing| − 1, leg_ordinal, j, side, i)`,
+   `|u| = 1 500 + ρ + draw("frame_u", 0, 2500, leg_ordinal, j, side, i)`, yaw
+   `draw("frame_yaw", 0, 359, leg_ordinal, j, side, i)`; subject to rejection.
+   Outside stage radii these guarantee the framing selection of §6.1 a candidate
+   within 15 000 mm; inside one, the stage is the frame and `framing` is null.
+3. **Table rows.** For each row `r` (its index in the concatenation near, mid,
+   far of the biome's Appendix E rows) in order: `n_j = (per_100m × 20 × (j + 1)
+   + 50) // 100 − (per_100m × 20 × j + 50) // 100` candidates (cumulative
+   rounding, so a density of 1 per 100 m places one candidate every fifth
+   stretch); for `i = 0 … n_j − 1`, on streams `("prop_s" | "prop_u" |
+   "prop_side" | "prop_yaw" | "prop_asset", leg_ordinal, j, r, i)` in that
+   order: `s_mm = 20 000·j + draw(0, 19 999)`, `|u| = draw(band_lo, band_hi)`,
+   `side = draw(0, 1)` (0 = left), `yaw = draw(0, 359)` (world yaw), `asset =
+   row.assets[draw(0, |assets| − 1)]`; subject to rejection.
 
 ### 6.3 Terrain
 
-Terrain is a **world-space field**. At world `(x, z)`, let `d` be the distance
-to the nearest road sample of any leg (aprons included) and `(A, base, water,
-side)` the biome numbers of the band that sample belongs to, blended per §6.4.
-Then
+Terrain is a **world-space field**. At world `(x, z)`, let the nearest road
+sample of any leg (aprons included; a shortcut's samples count only within
+8 000 mm of the shortcut) be at height `y_s`, at distance `d`, and let `(A,
+base, water, side)` be the terrain numbers at that sample (§6.4). Then
 
 ```
-h(x, z) = base + A · (2 · noise2(x / 18 000, z / 18 000) − 1) · ramp(d)
+h(x, z) = y_s + base + A · (2 · noise2(x / 18 000, z / 18 000) − 1) · ramp(d)
 ramp(d) = clamp((d − 1 200) / 2 800, 0, 1)
 ```
 
 with `noise2` the exact function of §8.2 on stream `("noise", i, j)` (world
 space needs no leg term and repeats nowhere). Where the biome has a water height
 and `(x, z)` is on the water side of its nearest sample (`both`, or `right` =
-`u < 0`), `h = max(h, water)` and points at `h = water` are water. The road
-surface itself is the centreline's `y`. A prop's ground anchor sits at `h` of its
-`(x, z)`; the vista stores `y_mm = mm(h)`.
+`u < 0`), `h = max(h, y_s + water)` and points at that height are water: the
+water follows the road's height, so it is a plane only locally (grade ≤ 0.10).
+The road surface itself is the centreline's `y`. A prop's ground anchor sits at
+`h` of its `(x, z)`; the vista stores `y_mm = mm(h)`.
 
 ### 6.4 Continuity across bands and legs
 
 At a band boundary node the two biomes' terrain numbers interpolate over
 40 000 mm either side: `A(d) = A_prev + ((A_next − A_prev) × clamp((d + 40 000)
 × 1000 // 80 000, 0, 1000)) // 1000`, likewise `base`, `d` the signed road
-distance from the nearest sample to the node. Prop tables mix per §6.2 step 1.
-At a node the road frame may bend; a node's stage owns its radius, and stretch
-rejection also tests the adjacent leg's end stretch, so no prop belongs to two
-legs and none overlaps across a node.
+distance from the nearest sample to the node. A shortcut's samples interpolate
+linearly along its arc between its endpoints' band numbers (`p = s × 1000 //
+L`). Prop tables and framing lists mix per §6.2 step 1; stations use the leg's
+band biome. At a node the road frame may bend; a node's stage owns its radius,
+and the placed-set rule of §6.2 tests the legs already composed at either end,
+so no prop belongs to two legs and none overlaps across a node.
 
 ### 6.5 What the composer must guarantee
 
 - The carriageway is never obstructed (W-COMP-02).
 - Every vista has exactly one focal, and every vista that selects station `k`
   reports the same world position (W-COMP-04).
-- No framing prop's footprint disc, extruded to its asset's `height_mm`,
-  intersects the segment from the §1.4 camera to any road sample with
+- No framing prop's footprint disc, extruded to its `height_mm`, intersects the
+  segment from the §1.4 camera to any road sample ahead of the character with
   `s′ − s ≤ 15 000` (W-COMP-01).
-- Prop counts per band inside the vista window stay within budget: near ≤ 16,
-  mid ≤ 40, far ≤ 80 (W-COMP-05).
-- Composition is a function of `(region, leg, s, weather, light, node_state)`
-  and of nothing else — not the player's gear, not the time since the last
-  session, not the levels beyond what the region already encodes (W-DET-03).
+- Table-row props per band inside the vista window stay within budget: near
+  ≤ 16, mid ≤ 40, far ≤ 80 (W-COMP-05).
+- Composition is a function of `(region, leg, s, weather, light, node_state,
+  gates)` and of nothing else — not the player's gear, not the time since the
+  last session, not the levels beyond what the region already encodes
+  (W-DET-03).
 
 ---
 
@@ -840,17 +941,18 @@ Layout (`ironroad_world.layout.chart(region) → positions, content_size`):
    reads as drawn, not plotted; the seed makes it stable.
 4. **Shortcuts** are drawn as chords between their endpoints, locked or
    unlocked per §2.10, with the gate glyph and copy at the lower end.
-5. **Reveal.** The player's node is the node last stood at (the `from` node of
-   the leg being travelled). The chart shows (a) every node ever reached or
-   revealed in this region (reveal is monotone: the shown set never shrinks),
-   (b) every node reachable from the player's node over at most `reveal_legs`
-   legs of either kind (a shortcut counts as one leg) through legs that are not
-   foreclosed (§3.2), and (c) every leg whose two ends are shown; a foreclosed
-   branch stays shown only up to the fork. Ahead of the player,
-   `min(reveal_legs, legs remaining to the boss)` legs and every branch within
-   them are always visible (W-MAP-01), which restates the design's requirement
-   in graph terms; with the guard of §4.5 step 19 no single spend can outrun it
-   (invariant 15).
+5. **Reveal.** The player's node is the node the position fold of §8.3 last
+   placed them at. The chart shows (a) every node ever reached, plus every node
+   ever revealed that is still reachable from the player's node without crossing
+   a foreclosed leg (§3.2), (b) every node reachable from the player's node over
+   at most `reveal_legs` legs of either kind (a shortcut counts as one leg)
+   through legs that are not foreclosed, and (c) every leg whose two ends are
+   shown; a foreclosed branch stays shown only up to the fork. The shown set is
+   monotone except that foreclosure removes the untaken branch beyond its fork.
+   Ahead of the player, `min(reveal_legs, legs remaining to the boss)` legs and
+   every branch within them are always visible (W-MAP-01), which restates the
+   design's requirement in graph terms; with the guard of §4.5 step 20 no single
+   spend can outrun it (invariant 15).
 
 For hand-authored regions W-MAP-02 checks only that `y` strictly decreases with
 depth and that every position lies inside the file's own `content_size`; the
@@ -898,7 +1000,11 @@ Wherever this document writes `round(x)` or `mm(x)` it means **half away from
 zero**: `floor(x + 0.5)` for `x ≥ 0` and `−floor(−x + 0.5)` for `x < 0`;
 `mm(v) = round(v)` applied to a value already in millimetres. Integer division
 `//` floors. Implementations MUST be bit-exact for every float operation this
-document specifies, in the order written, with no fused multiply-add.
+document specifies, in the order written, with no fused multiply-add
+(W-DET-02, W-NOISE-01); the only float operations are `+ − × ÷` and `sqrt`,
+which IEEE 754 rounds correctly on every platform — no `sin`, `cos`, `pow` or
+`atan2` is ever called (the trigonometric values the generator needs are the
+committed integer tables of §4.4 step 16).
 
 `noise2(x, y)`: `i = floor(x)`, `j = floor(y)`, `fx = x − i`, `fy = y − j`;
 `q(t) = t·t·t·(t·(t·6 − 15) + 10)`; lattice value `v(i, j) = draw("noise", 0,
@@ -918,12 +1024,15 @@ The world is a projection over the ledger and the spend log (invariant 14):
   performed by the generator version recorded; the app carries every generator
   MINOR version any recorded region references (`generate` dispatches on
   `generator_version`), and a regenerated document whose canonical hash differs
-  from the recorded one is a replay error, never silently used. The seed is
+  from the recorded one is a replay error, never silently used (W-DET-04). The seed is
   derived by the app from the ledger (recommended: `fnv1a64` of the region-start
   event's id as UTF-8); the contract takes it as given.
-- **Position** derives from spends: on a leg with `spent` of `cost_mp` points
-  spent, `s = (arc_mm × spent) // cost_mp`; a fully spent leg ends exactly at the
-  node's character mark.
+- **Position** is a left fold over the app's append-only log of spends and
+  deaths in time order: a spend of `n` on leg `ℓ` sets `(ℓ, spent += n)`;
+  reaching `spent = cost_mp` moves the player to `ℓ.to` with `spent = 0`; a
+  death moves the player to the respawn node with `spent = 0`. On a leg,
+  `s = (arc_mm × spent) // cost_mp`; a fully spent leg ends exactly at the node's
+  character mark (W-DET-04).
 - **Node states** (§2.10) derive from spends and the app's own records of
   interactions.
 - **Unlocks** derive from the ledger's peak-level projection (§2.2).
@@ -999,14 +1108,16 @@ is how the world stays on the right side of the line without a reviewer.
 
 ### 9.5 The compendium reads the registry
 
-Boss cards render §2.8 fields by reveal state:
+Boss cards render §2.8 fields by reveal state. Two constants are the app's, not
+generation parameters (a card spans regions): `reveal_lean_at_encounter`
+(default true, **Decided**, §13.12) and `kill_count_full_table` (default 5).
 
 | state | shows |
 |---|---|
 | undiscovered | the silhouette of `art` |
-| encountered | `art`, `name`, `weakness`, and `lean` if `params.reveal_lean_at_encounter` (default true, **Decided**, §13.12) |
+| encountered | `art`, `name`, `weakness`, and `lean` if `reveal_lean_at_encounter` |
 | killed | plus `tier`, attempts, kills, drops seen |
-| killed ≥ `params.kill_count_full_table` (5) | plus the full `drops` table |
+| killed ≥ `kill_count_full_table` | plus the full `drops` table |
 
 ---
 
@@ -1025,7 +1136,11 @@ Two additions:
   are added under `assets/world/regions/<generator_version>/` and earlier
   versions' files are never modified or deleted (W-DET-02 runs every version's
   files against that version's code path). A region in progress keeps the
-  document it started with (§8.3).
+  document it started with (§8.3). A generator version draws over the
+  **registry prefixes** it shipped with (1.0.0: biomes #0–#7, weather #0–#5,
+  bosses #0–#8), recorded per version in `contract.py` and checked by W-REG-01;
+  appending an entry any draw ranges over is therefore also a generator MINOR,
+  and older code paths keep their prefix lengths.
 - **Region files are forward-readable.** A reader ignores unknown fields.
   Unknown registry ids are an error, never a fallback.
 
@@ -1075,14 +1190,17 @@ writes a vista document.
 
 A prop is a glTF per the character contract's encoding, authored with its
 ground anchor at the origin, +Y up, its front toward +Z, in metres. Its spec
-declares `class`, `role` (`trail_stone | fire | bedroll | pack | anvil | stall |
-chest | cairn | sign | gate | none`), `footprint_mm`, `height_mm`, `bands`,
-`biomes` (empty = any), `silhouette` (`spire | mass | spread | low`) and a
-triangle budget by class: tree 1 500, rock 800, ruin 4 000, structure 3 000,
-marker 200, light 300, creature 1 200, boss 6 000 (W-PROP-01). A biome's prop
-table gives densities per class; a prop's `biomes` gives eligibility; both must
-agree for the prop to be drawn. Props bake like garments, per bake profile, at
-the profile's yaws, once, because they do not deform.
+declares `class`, `role` (`trail_stone | fire | bedroll | anvil | stall | chest
+| cairn | sign | gate | none`), `footprint_mm`, `height_mm`, `bands`, `biomes`
+(empty = any), `silhouette` (`spire | mass | spread | low`) and a triangle
+budget by class: tree 1 500, rock 800, ruin 4 000, structure 3 000, marker 200,
+light 300, creature 1 200, boss 6 000 (W-PROP-01). Until a prop's spec exists
+the composer uses the class defaults `footprint_mm` = the §2.6 minimum and
+`height_mm`: tree 6 000, rock 1 500, ruin 5 000, structure 3 000, marker 800,
+light 1 200, creature 1 200, boss 4 000. A biome's prop table gives densities
+per class; a prop's `biomes` gives eligibility; both must agree for the prop to
+be drawn. Props bake like garments, per bake profile, at the profile's yaws,
+once, because they do not deform.
 
 ### 11.4 Manifests
 
@@ -1100,26 +1218,27 @@ fingerprint by the same definition. A test recomputes them (W-MAN-01).
 | W-ROAD-01 | region | every consecutive road-sample pair has grade ≤ 0.15 |
 | W-ROAD-02 | region | control points start and end on their nodes; `arc_mm` equals the recomputed arc; main-path road legs within 15 % of `length_m` |
 | W-ROAD-03 | region | consecutive road samples ≥ 100 mm apart in XZ |
+| W-ROAD-04 | region | samples of different legs ≥ 4 000 mm apart in XZ except within 30 000 mm of a shared node |
 | W-GRAPH-01 | region | one entrance, one boss sink, all nodes connected both ways, acyclic |
 | W-GRAPH-02 | region | boss has the greatest depth; depths consistent |
 | W-GRAPH-03 | region | ≤ 2 forks, 2 branches each, both interiors contain a non-waypoint, no nesting |
-| W-GRAPH-04 | region | campfire within `camp_first_max` on every path; never `camp_gap_max` legs without one; kind counts; longest path in range |
+| W-GRAPH-04 | region | campfire within `camp_first_max` on every path; never more than `camp_gap_max` legs without one; kind counts; longest path in range |
 | W-GRAPH-05 | region | every shortcut's interior is plain waypoints; never ends at the boss; no shared nodes; costs less than the bypassed path |
-| W-GRAPH-06 | region | the reveal guard of §4.5 step 19 |
+| W-GRAPH-06 | region | the reveal guard of §4.5 step 20 |
 | W-GEN-01 | generator | seeds 0–199 with default params generate and pass every W-* |
 | W-BIO-01 | contract | every biome's floor > 0; from any skill vector every weight > 0; a full affinity adds `affinity_gain` |
 | W-BIO-02 | region | bands partition 0..max_depth, ≥ 2 legs each, no adjacent repeats; leg and node band lookup well-defined |
 | W-BOSS-01 | contract | leans and weaknesses from the closed vocabularies |
 | W-BOSS-02 | generator | any three consecutive `region_index` values yield three distinct leans |
 | W-BOSS-03 | contract | every tier has all three leans |
-| W-STAGE-01 | contract | `fire`, `bedroll`, `pack`, `pet_mark` coincide with the character contract's sockets within ±2 mm |
+| W-STAGE-01 | contract | `fire`, `bedroll`, `pet_mark` coincide with the character contract's sockets within ±2 mm |
 | W-NPC-01 | contract | every registered reaction's inputs and valence are in the closed sets |
-| W-COMP-01 | vista | framing never occludes the road within 15 000 mm of the camera |
+| W-COMP-01 | vista | framing never occludes the road within 15 000 mm ahead of the character |
 | W-COMP-02 | vista | no non-stage footprint on the carriageway |
-| W-COMP-03 | vista | no composer prop inside a stage radius or the apron |
+| W-COMP-03 | vista | no composer prop (marker, slot, row or station) inside a stage radius or an apron |
 | W-COMP-04 | vista | exactly one focal; stations are world-fixed across adjacent `s` |
-| W-COMP-05 | vista | band budgets within the window |
-| W-MAP-01 | chart | reveal ahead is `min(reveal_legs, remaining)`; monotone; foreclosed branches hidden past the fork; respawn cannot reopen a branch |
+| W-COMP-05 | vista | table-row props per band within the window stay within budget |
+| W-MAP-01 | chart | reveal ahead is `min(reveal_legs, remaining)`; monotone except for foreclosure; foreclosed branches hidden past the fork; respawn cannot reopen a branch |
 | W-MAP-02 | chart | generated: rows by depth, lanes, inside `content_size`; hand-authored: `y` decreasing with depth, inside `content_size` |
 | W-APP-01 | region | the linear golden region satisfies the current app validator's rules; a forked golden region satisfies the revised ones |
 | W-COPY-01 | outputs | no banned word in any display string of any golden file |
@@ -1127,6 +1246,7 @@ fingerprint by the same definition. A test recomputes them (W-MAN-01).
 | W-DET-01 | region | every number an integer; committed form re-serialises byte-identically |
 | W-DET-02 | generator, composer | golden files reproduce byte for byte per generator version |
 | W-DET-03 | composer | same inputs → same vista; adjacent `s` share every world-fixed prop both windows contain; inputs outside the signature change nothing |
+| W-DET-04 | replay | the position fold reproduces recorded positions; regenerating a recorded input with its recorded generator version reproduces the recorded canonical hash, and a different version or hash is rejected |
 | W-NOISE-01 | noise | golden lattice and interpolated values match exactly |
 | W-PROP-01 | prop | budget, anchor, spec fields |
 | W-MAN-01 | manifests | hashes recompute; toolchain pinned |
@@ -1225,14 +1345,12 @@ compared; committed form is derived from it).
 | leg_cost_min, leg_cost_max | 8, 15 | min ≥ 1 |
 | metres_per_mp | 12 | |
 | largest_single_spend | 18 | the design's four-hour hike |
-| reveal_legs | 4 | must satisfy §4.5 step 19 with road legs alone |
+| reveal_legs | 4 | must satisfy §4.5 step 20 with road legs alone |
 | gate_ladder | [30, 40, 50, 60, 70, 80, 90] | levels in [1, 99], ascending |
 | gate_weights | [1,1,1,1,1,1,1,1,1,1,3,1,3,3,3] | one per skill in §2.1 order; the design's tilt toward the independent skills |
 | affinity_gain | 1000 | per mille |
 | camp_gap_max | 5 | legs |
 | camp_first_max | 3 | legs |
-| reveal_lean_at_encounter | true | |
-| kill_count_full_table | 5 | |
 
 ## Appendix B. Region document schema and serialisation
 
@@ -1242,7 +1360,8 @@ Fields, all required unless marked:
 - `id`, `name`, `seed` (16 lowercase hex), `levels` (15 ints; absent when
   hand-authored), `params` (absent when hand-authored).
 - `biome_bands`: list of `{from_depth, to_depth, biome}` with `to_depth`
-  exclusive, partitioning `0 … max_depth`.
+  exclusive, partitioning `0 … max_depth − 1` (the boss, at `max_depth`,
+  belongs to the last band).
 - `nodes`: in creation order; `{id, kind, depth, lane, position{x, y}, name,
   road{x_mm, y_mm, z_mm}}`.
 - `legs`: in creation order; `{id, from, to, kind, cost_mp, length_m, arc_mm,
@@ -1264,21 +1383,34 @@ canonical form, so a port needs only a canonical serialiser.
 
 ```json
 {"contract": "1.0.0", "generator": "1.0.0", "region": "…", "leg": "…", "s_mm": 240000,
- "weather": "mist", "light": "dawn", "camera": "journey_1_4",
- "node_state": {"node": "…", "state": "revealed", "upgrade_offered": false, "pile": false} | null,
+ "weather": "mist", "light": "dawn", "camera": "journey",
+ "node_state": {"node": "…", "state": "revealed", "respawn": false, "pile": false, "upgrade_offered": false} | null,
+ "gates": {"<shortcut leg id>": "locked", …},
  "road": [{"leg": "…", "s_mm": 228000, "x_mm": …, "y_mm": …, "z_mm": …, "tx_e6": …, "tz_e6": …}, … every 2 000 mm to s + 60 000],
- "focal": {"station": 4, "class": "ruin", "asset": "…", "s_mm": …, "u_mm": …, "footprint_mm": …, "x_mm": …, "y_mm": …, "z_mm": …, "yaw_mdeg": …} | {"stage": "<node id>"},
- "framing": {"left": "<prop index>" | null, "right": "<prop index>" | null},
- "props": [{"band": "near", "class": "tree", "asset": "…", "leg": "…", "stretch": 12, "s_mm": …, "u_mm": …, "footprint_mm": …, "height_mm": …, "x_mm": …, "y_mm": …, "z_mm": …, "yaw_mdeg": …}, …],
+ "focal": {"station": 5, "class": "ruin", "asset": "…", "leg": "…", "s_mm": …, "u_mm": …, "footprint_mm": …, "height_mm": …, "x_mm": …, "y_mm": …, "z_mm": …, "yaw_mdeg": …} | {"stage": "<node id>"},
+ "framing": {"left": <prop index> | null, "right": <prop index> | null},
+ "props": [{"kind": "row", "band": "near", "class": "tree", "asset": "…", "leg": "…", "stretch": 12, "s_mm": …, "u_mm": …, "footprint_mm": …, "height_mm": …, "x_mm": …, "y_mm": …, "z_mm": …, "yaw_mdeg": …}, …],
  "stage": {"node": "…", "kind": "campfire", "frame": {"x_mm": …, "y_mm": …, "z_mm": …, "tx_e6": …, "tz_e6": …},
            "sockets": {"fire": {"x_mm": …, "y_mm": …, "z_mm": …, "yaw_mdeg": …}, …}} | null,
- "terrain": [{"from_s_mm": …, "biome": "…", "amplitude_mm": …, "base_mm": …, "water_mm": … | null, "water_side": "…"}, …],
+ "shortcut_stages": [{"leg": "…", "state": "locked", "frame": {…}, "sockets": {"gate": {…}}}],
+ "terrain": [{"from_s_mm": …, "leg": "…", "biome": "…", "amplitude_mm": …, "base_mm": …, "water_mm": … | null, "water_side": "…"}, …],
  "sky": {"light": "dawn", "weather": "mist", "visibility_mm": 60000}}
 ```
 
-`tx_e6`, `tz_e6` are the horizontal unit tangent × 10⁶, rounded; `yaw_mdeg` is
-millidegrees about +Y, right-hand rule, zero = world +Z. Serialisation as
-Appendix B.
+Determinism of the arrays: `props` is ordered by `(leg_ordinal, placement
+order)` — a leg's stations by `k`, then per stretch markers `k`, framing slots
+`(side, i)`, table rows `(r, i)` — and each entry's `kind` is `station | marker
+| slot | row`; `framing` holds indices into `props`; `road` is in ascending
+distance along the continuation path, a fork's lower-`leg_ordinal` branch first;
+`terrain` has one entry per stretch whose midpoint lies in `[s − 12 000, s +
+60 000]`, in `road` order, `from_s_mm` the stretch start on its leg, carrying the
+§6.4-blended `amplitude_mm` and `base_mm` at the stretch midpoint and the raw
+`water_mm` and `water_side`. `tx_e6`, `tz_e6` are the horizontal unit tangent ×
+10⁶ (`mm()`-style rounding); a prop's `yaw_mdeg` is `1 000 × draw`, a world yaw
+about +Y (right-hand rule, zero = world +Z); a socket's `yaw_mdeg` and the
+stage's `frame` are relative to the stage frame, which the renderer composes
+with `tx_e6, tz_e6`; `camera` is the bake profile id of the character contract
+§11.4. Serialisation as Appendix B.
 
 ## Appendix D. Hevy muscle-group names (banned in display strings)
 
@@ -1300,14 +1432,16 @@ minimum until the spec exists).
 | lowland_moor | #9aa7b8 #6b7a8c #6f7f5a #7c8a55 #8a7a5a | tree 20, rock 8 | tree 10, rock 6, ruin 1 | tree 5, rock 3 | tree_moor_01, rock_moor_01 | ruin, tree | moor | Moor, Grey, Low, Sedge, Peat, Long | Gate, Cairn, Ford, Hollow, Rise, Ditch |
 | basalt_quarry | #8b8f96 #4a4d55 #55575e #5a5d63 #45474d | rock 24, structure 2 | rock 12, ruin 2, structure 1 | rock 6, ruin 1 | rock_basalt_01, rock_basalt_02 | ruin, structure | quarry | Basalt, Black, Split, Cold, Hewn, Slag | Face, Cut, Tip, Step, Shelf, Pit |
 | pine_scarp | #b7c4d1 #4f6a5f #3e5a4a #4a5b3a #6e5f48 | tree 28, rock 6 | tree 14, rock 5, ruin 1 | tree 8, rock 2 | tree_pine_01, tree_pine_02 | tree, ruin | scarp | Pine, High, Scarp, Needle, Ridge, Far | Path, Ledge, Turn, Stair, Crag, Watch |
-| flooded_causeway | #a9b7c6 #6a7f8c #5f7a7a #566a66 #7a7468 | rock 6, structure 3 | rock 4, ruin 2, water 1 | ruin 1, water 1 | rock_wet_01, post_01 | ruin, structure | causeway | Drowned, Reed, Still, Salt, Grey, Low | Causeway, Ford, Shallows, Stake, Weir, Mere |
-| shingle_coast | #b9c9d6 #7c8b96 #8a8b7c #9a9484 #8f8a7a | rock 12, tree 4 | rock 8, ruin 1, water 1 | rock 4, water 1 | rock_shingle_01, tree_wind_01 | ruin, rock | coast | Shingle, Salt, Wind, Gull, Wrack, Cold | Strand, Head, Point, Stair, Reach, Skerry |
+| flooded_causeway | #a9b7c6 #6a7f8c #5f7a7a #566a66 #7a7468 | rock 6, structure 3 | rock 4, ruin 2 | ruin 1, rock 2 | rock_wet_01, rock_wet_02 | ruin, structure | causeway | Drowned, Reed, Still, Salt, Grey, Low | Causeway, Ford, Shallows, Stake, Weir, Mere |
+| shingle_coast | #b9c9d6 #7c8b96 #8a8b7c #9a9484 #8f8a7a | rock 12, tree 4 | rock 8, ruin 1 | rock 4, ruin 1 | rock_shingle_01, tree_wind_01 | ruin, rock | coast | Shingle, Salt, Wind, Gull, Wrack, Cold | Strand, Head, Point, Stair, Reach, Skerry |
 | still_grove | #c5cfc0 #5f7a5a #4e6a48 #55703f #6d6a4a | tree 26, light 2 | tree 12, ruin 1, structure 1 | tree 6 | tree_grove_01, tree_grove_02 | structure, tree | grove | Still, Green, Quiet, Moss, Deep, Old | Grove, Shrine, Well, Bower, Stone, Yew |
-| forge_road | #8d8378 #5a4e46 #5f5148 #5a5048 #3f3a36 | structure 4, light 3, rock 6 | structure 2, ruin 2, rock 4 | ruin 2, rock 2 | rock_cinder_01, post_iron_01 | structure, ruin | forge | Iron, Ember, Cinder, Black, Hammer, Bell | Road, Yard, Gate, Chimney, Trough, Mile |
+| forge_road | #8d8378 #5a4e46 #5f5148 #5a5048 #3f3a36 | structure 4, light 3, rock 6 | structure 2, ruin 2, rock 4 | ruin 2, rock 2 | rock_cinder_01, rock_cinder_02 | structure, ruin | forge | Iron, Ember, Cinder, Black, Hammer, Bell | Road, Yard, Gate, Chimney, Trough, Mile |
 | high_fell | #c0cbd8 #7d8896 #6d7a6e #6f7d5e #7a7462 | rock 10, tree 4 | rock 8, ruin 1 | rock 5, ruin 1 | rock_fell_01, tree_thorn_01 | ruin, rock | fell | High, Fell, Wind, Bare, Thin, Wide | Top, Saddle, Tarn, Edge, Track, Cairn |
 
-Asset lists per class per biome are `<class>_<biome-word>_01..03` in
-`contract.py`; the record there is the registry W-REG-01 mirrors.
+Water is never a prop-table row: it is the §6.3 plane. Asset lists per class per
+biome are `<class>_<biome-word>_01..03` in `contract.py`, and every biome's
+`marker` assets are `marker_<biome-word>_01..03`; the record there is the
+registry W-REG-01 mirrors, together with the `SIN_E9`/`COS_E9` tables of §4.4.
 
 ## Appendix F. Glossary
 
