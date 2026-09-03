@@ -54,6 +54,59 @@ final class IronroadUISmokeTests: XCTestCase {
         assertVisible("phone.adventure-log.screen")
     }
 
+    func testMapIsTheBaseLayer() {
+        // Launched with --ironroad-demo-skills, so an overlay is already open.
+        assertVisible("phone.skills.screen")
+        // The map is underneath it, not replaced by it.
+        assertVisible("phone.map.screen")
+    }
+
+    func testNavigationButtonTogglesBackToTheMap() {
+        assertVisible("phone.skills.screen")
+
+        app.buttons["phone.navigation.skills"].tap()
+        XCTAssertTrue(
+            element("phone.map.screen").waitForExistence(timeout: 5),
+            "The map should remain after dismissing the overlay"
+        )
+        XCTAssertTrue(
+            element("phone.shell.overlay").waitForNonExistence(timeout: 5),
+            "Tapping the open destination should dismiss its overlay"
+        )
+    }
+
+    func testMapButtonDismissesAnyOpenOverlay() {
+        app.buttons["phone.navigation.inventory"].tap()
+        assertVisible("phone.inventory.screen")
+
+        app.buttons["phone.navigation.map"].tap()
+        XCTAssertTrue(
+            element("phone.shell.overlay").waitForNonExistence(timeout: 5),
+            "The map button should dismiss whatever is open"
+        )
+    }
+
+    func testSwitchingBetweenOverlaysKeepsOneOpen() {
+        app.buttons["phone.navigation.quests"].tap()
+        assertVisible("phone.quests.screen")
+
+        app.buttons["phone.navigation.inventory"].tap()
+        assertVisible("phone.inventory.screen")
+        XCTAssertTrue(
+            element("phone.shell.overlay").exists,
+            "Switching destinations should swap the overlay, not close it"
+        )
+    }
+
+    func testAvatarIsPresentOnTheMap() {
+        app.buttons["phone.navigation.map"].tap()
+        assertLabel("phone.map.avatar", is: "You are here")
+        assertLabel("phone.map.node.gate", is: "Waypoint, reached")
+        assertLabel("phone.map.node.banner", is: "Waypoint, ahead")
+        assertLabel("phone.map.node.hearth", is: "Campfire, ahead")
+        assertLabel("phone.map.node.pedlar", is: "Merchant, ahead")
+    }
+
     private func open(navigation: String, screen: String) {
         let navigationButton = button(navigation)
         XCTAssertTrue(
@@ -81,6 +134,27 @@ final class IronroadUISmokeTests: XCTestCase {
         app.descendants(matching: .any)
             .matching(identifier: identifier)
             .firstMatch
+    }
+
+    private func assertLabel(
+        _ identifier: String,
+        is expectedLabel: String,
+        file: StaticString = #filePath,
+        line: UInt = #line
+    ) {
+        let labelledElement = element(identifier)
+        XCTAssertTrue(
+            labelledElement.waitForExistence(timeout: 5),
+            "Expected labelled element \(identifier)",
+            file: file,
+            line: line
+        )
+        XCTAssertEqual(
+            labelledElement.label,
+            expectedLabel,
+            file: file,
+            line: line
+        )
     }
 
     private func button(_ identifier: String) -> XCUIElement {

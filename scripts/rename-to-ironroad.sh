@@ -126,6 +126,9 @@ fi
 echo
 echo "Residual references to the old names, excluding the files that keep them"
 echo "deliberately and anything generated or user-local:"
+# --exclude=.git as well as --exclude-dir: inside a linked worktree, .git is a
+# FILE containing the absolute path of the main checkout, so it legitimately
+# mentions the old directory name and --exclude-dir does not cover it.
 residual=$(grep -ril "fitnessxp\|fitness-xp\|fitscape\|fitness xp" . \
     --exclude-dir=.git \
     --exclude=.git \

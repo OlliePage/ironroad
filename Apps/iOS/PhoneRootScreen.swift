@@ -8,7 +8,19 @@ struct PhoneRootScreen: View {
     private let runsLiveRefreshes: Bool
     @Environment(\.scenePhase) private var scenePhase
 
-    @State private var destination: PhoneDestination
+    @State private var shell: ShellOverlayPresentation
+    @State private var avatarLegIndex: Int = {
+        #if DEBUG
+            if let raw = ProcessInfo.processInfo.environment["IRONROAD_DEMO_LEG"],
+               let parsed = Int(raw) {
+                return max(
+                    0,
+                    min(WorldMapRegion.lowlands.legCount - 1, parsed)
+                )
+            }
+        #endif
+        return 0
+    }()
     @State private var isShowingSettings = false
 
     init(
@@ -26,21 +38,19 @@ struct PhoneRootScreen: View {
         )
 
         #if DEBUG
-            let initialDestination: PhoneDestination
-            if ProcessInfo.processInfo.arguments.contains("--ironroad-demo-equipment") {
-                initialDestination = .wornEquipment
-            } else if ProcessInfo.processInfo.arguments.contains("--ironroad-demo-skills") {
-                initialDestination = .skills
-            } else if ProcessInfo.processInfo.arguments.contains("--ironroad-demo-log") {
-                initialDestination = .adventureLog
-            } else {
-                initialDestination = .home
+            var initialShell = ShellOverlayPresentation()
+            let arguments = ProcessInfo.processInfo.arguments
+            if arguments.contains("--ironroad-demo-equipment") {
+                initialShell.select(.wornEquipment)
+            } else if arguments.contains("--ironroad-demo-skills") {
+                initialShell.select(.skills)
+            } else if arguments.contains("--ironroad-demo-log") {
+                initialShell.select(.adventureLog)
             }
+            _shell = State(initialValue: initialShell)
         #else
-            let initialDestination: PhoneDestination = .home
+            _shell = State(initialValue: ShellOverlayPresentation())
         #endif
-
-        _destination = State(initialValue: initialDestination)
     }
 
     var body: some View {
@@ -50,8 +60,9 @@ struct PhoneRootScreen: View {
             GeometryReader { proxy in
                 VStack(spacing: 0) {
                     PhoneFrameNavigationBar(
-                        items: PhoneDestination.topRow,
-                        destination: $destination,
+                        items: ShellDestination.topRow,
+                        selected: shell.selectedButton,
+                        select: { shell.select($0) },
                         edge: .top,
                         connectionState: nil,
                         openSettings: nil
@@ -61,9 +72,37 @@ struct PhoneRootScreen: View {
                         PhoneShellPillar()
                             .frame(width: 14)
 
-                        destinationContent
-                            .frame(maxWidth: .infinity, maxHeight: .infinity)
-                            .clipped()
+                        GeometryReader { wellProxy in
+                            ZStack {
+                                WorldMapView(
+                                    region: .lowlands,
+                                    avatarLegIndex: avatarLegIndex,
+                                    obscuredBottomFraction: obscuredBottomFraction(
+                                        viewportHeight: wellProxy.size.height
+                                    )
+                                )
+                                .accessibilityHidden(!shell.mapIsVisible)
+
+                                PhoneShellOverlay(
+                                    coverage: shell.coverage,
+                                    isPresented: !shell.isShowingMap,
+                                    onDismiss: { shell.dismiss() }
+                                ) {
+                                    ZStack {
+                                        // Opacity changes visibility without
+                                        // releasing navigation or scroll state.
+                                        ForEach(
+                                            shell.retainedDestinations
+                                        ) { destination in
+                                            retainedOverlayContent(for: destination)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .contentShape(Rectangle())
+                        .clipped()
 
                         PhoneShellPillar(isTrailing: true)
                             .frame(width: 14)
@@ -71,8 +110,9 @@ struct PhoneRootScreen: View {
                     .frame(maxHeight: .infinity)
 
                     PhoneFrameNavigationBar(
-                        items: PhoneDestination.bottomRow,
-                        destination: $destination,
+                        items: ShellDestination.bottomRow,
+                        selected: shell.selectedButton,
+                        select: { shell.select($0) },
                         edge: .bottom,
                         connectionState: connectionState,
                         openSettings: { isShowingSettings = true }
@@ -114,8 +154,38 @@ struct PhoneRootScreen: View {
     }
 
     @ViewBuilder
-    private var destinationContent: some View {
+    private func retainedOverlayContent(
+        for destination: ShellDestination
+    ) -> some View {
+        overlayContent(for: destination)
+            .onPreferenceChange(
+                PhoneShellNavigationDepthPreferenceKey.self
+            ) { depth in
+                guard shell.depth(for: destination) != depth else { return }
+                shell.setDepth(depth, for: destination)
+            }
+            .opacity(
+                shell.openDestination == destination
+                    ? PhoneShellOverlayLayout.presentedOpacity
+                    : PhoneShellOverlayLayout.hiddenOpacity
+            )
+            .allowsHitTesting(shell.openDestination == destination)
+            .accessibilityHidden(shell.openDestination != destination)
+            .zIndex(
+                shell.openDestination == destination
+                    ? PhoneShellRetainedDestinationLayout.activeZIndex
+                    : PhoneShellRetainedDestinationLayout.inactiveZIndex
+            )
+    }
+
+    @ViewBuilder
+    private func overlayContent(
+        for destination: ShellDestination
+    ) -> some View {
         switch destination {
+        case .map:
+            // The map is the persistent base layer and is never an overlay.
+            EmptyView()
         case .home:
             NavigationStack {
                 PhoneHomeScreen(
@@ -133,7 +203,7 @@ struct PhoneRootScreen: View {
                     equipmentModel: equipmentModel,
                     xpFinalizationRevision: energyStore.xpFinalizationRevision,
                     openWornEquipment: {
-                        destination = .wornEquipment
+                        shell.select(.wornEquipment)
                     }
                 )
                     .toolbar(.hidden, for: .navigationBar)
@@ -156,65 +226,24 @@ struct PhoneRootScreen: View {
         }
     }
 
+    private func obscuredBottomFraction(
+        viewportHeight: CGFloat
+    ) -> Double {
+        guard !shell.isShowingMap else {
+            return PhoneShellOverlayLayout.unobscuredBottomFraction
+        }
+        return PhoneShellOverlayLayout.obscuredBottomFraction(
+            for: shell.coverage,
+            viewportHeight: viewportHeight
+        )
+    }
+
     private var connectionState: PhoneConnectionState {
         if viewModel.isLoading && !viewModel.hasLoadedOnce { return .syncing }
         if viewModel.errorMessage != nil, viewModel.hasLoadedOnce { return .cached }
         if viewModel.errorMessage != nil || !viewModel.hasLoadedOnce { return .offline }
         return .live
     }
-}
-
-private enum PhoneDestination: String, CaseIterable, Identifiable {
-    case home
-    case skills
-    case adventureLog
-    case quests
-    case inventory
-    case wornEquipment
-
-    var id: Self { self }
-
-    var title: String {
-        switch self {
-        case .home: "Home"
-        case .skills: "Skills"
-        case .adventureLog: "Adventure Log"
-        case .quests: "Quests"
-        case .inventory: "Inventory"
-        case .wornEquipment: "Worn Equipment"
-        }
-    }
-
-    var compactTitle: String {
-        switch self {
-        case .adventureLog: "LOG"
-        case .wornEquipment: "EQUIPMENT"
-        default: title.uppercased()
-        }
-    }
-
-    var navigationAssetName: String {
-        switch self {
-        case .home: "NavHome"
-        case .skills: "NavSkills"
-        case .adventureLog: "NavLog"
-        case .quests: "NavQuests"
-        case .inventory: "NavInventory"
-        case .wornEquipment: "NavEquipment"
-        }
-    }
-
-    var seed: UInt64 {
-        UInt64(Self.allCases.firstIndex(of: self) ?? 0) + 2_000
-    }
-
-    static let topRow: [PhoneDestination] = [
-        .skills, .quests, .inventory, .wornEquipment
-    ]
-
-    static let bottomRow: [PhoneDestination] = [
-        .home, .adventureLog
-    ]
 }
 
 private enum PhoneConnectionState {
@@ -247,8 +276,9 @@ private struct PhoneFrameNavigationBar: View {
         case bottom
     }
 
-    let items: [PhoneDestination]
-    @Binding var destination: PhoneDestination
+    let items: [ShellDestination]
+    let selected: ShellDestination
+    let select: (ShellDestination) -> Void
     let edge: Edge
     let connectionState: PhoneConnectionState?
     let openSettings: (() -> Void)?
@@ -257,7 +287,7 @@ private struct PhoneFrameNavigationBar: View {
         HStack(spacing: 5) {
             ForEach(items) { item in
                 Button {
-                    destination = item
+                    select(item)
                 } label: {
                     VStack(spacing: 0) {
                         PhoneNavigationIcon(
@@ -272,7 +302,7 @@ private struct PhoneFrameNavigationBar: View {
                             .minimumScaleFactor(0.70)
                     }
                     .foregroundStyle(
-                        destination == item
+                        selected == item
                             ? IronroadStyle.figure
                             : IronroadStyle.muted
                     )
@@ -280,31 +310,30 @@ private struct PhoneFrameNavigationBar: View {
                     .frame(height: edge == .top ? 68 : 74)
                     .contentShape(Rectangle())
                     .skillTileSurface(
-                        colour: destination == item
+                        colour: selected == item
                             ? IronroadStyle.selectedTile
                             : IronroadStyle.frame,
                         seed: item.seed + (edge == .top ? 20 : 40),
                         cornerCut: 7
                     )
                     .overlay {
-                        if destination == item {
+                        if selected == item {
                             SkillTileShape(cornerCut: 7)
                                 .inset(by: 2.5)
                                 .stroke(
                                     IronroadStyle.levelUp.opacity(0.62),
                                     lineWidth: 1.2
                                 )
+                                .allowsHitTesting(false)
                         }
                     }
                 }
                 .buttonStyle(.plain)
                 .frame(maxWidth: .infinity)
                 .accessibilityLabel(item.title)
-                .accessibilityValue(destination == item ? "Selected" : "")
-                .accessibilityAddTraits(destination == item ? .isSelected : [])
-                .accessibilityHint(
-                    destination == item ? "Current section" : "Opens \(item.title)"
-                )
+                .accessibilityValue(selected == item ? "Selected" : "")
+                .accessibilityAddTraits(selected == item ? .isSelected : [])
+                .accessibilityHint(accessibilityHint(for: item))
                 .accessibilityIdentifier("phone.navigation.\(item.accessibilityIDComponent)")
             }
 
@@ -360,18 +389,12 @@ private struct PhoneFrameNavigationBar: View {
                 .stroke(IronroadStyle.phoneBevelDark, lineWidth: 2)
         }
     }
-}
 
-private extension PhoneDestination {
-    var accessibilityIDComponent: String {
-        switch self {
-        case .home: "home"
-        case .skills: "skills"
-        case .adventureLog: "adventure-log"
-        case .quests: "quests"
-        case .inventory: "inventory"
-        case .wornEquipment: "worn-equipment"
+    private func accessibilityHint(for item: ShellDestination) -> String {
+        if item == .map || selected == item {
+            return "Returns to the map"
         }
+        return "Opens \(item.title) over the map"
     }
 }
 
@@ -441,7 +464,7 @@ private struct PhoneNavigationIcon: View {
 }
 
 private struct PhoneLockedDestinationScreen: View {
-    let destination: PhoneDestination
+    let destination: ShellDestination
 
     private var message: String {
         switch destination {
@@ -492,5 +515,8 @@ private struct PhoneLockedDestinationScreen: View {
             .padding(24)
         }
         .accessibilityElement(children: .combine)
+        .accessibilityIdentifier(
+            "phone.\(destination.accessibilityIDComponent).screen"
+        )
     }
 }

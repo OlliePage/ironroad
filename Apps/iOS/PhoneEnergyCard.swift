@@ -7,6 +7,9 @@ struct PhoneEnergyCard: View {
     var body: some View {
         NavigationLink {
             PhoneEnergyDetailScreen(store: store)
+                .phoneShellNavigationDepth(
+                    PhoneShellNavigationDepth.firstPush
+                )
         } label: {
             HStack(spacing: 13) {
                 ZStack {

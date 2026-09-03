@@ -1,0 +1,306 @@
+@testable import IronroadAppOrchestration
+import Foundation
+import Testing
+
+@Suite("World map region")
+struct WorldMapRegionTests {
+    private func node(
+        _ id: String,
+        _ kind: WorldMapNode.Kind,
+        leg: Int,
+        x: Double = 500,
+        y: Double = 500
+    ) -> WorldMapNode {
+        WorldMapNode(
+            id: id,
+            kind: kind,
+            legIndex: leg,
+            position: MapPoint(x: x, y: y)
+        )
+    }
+
+    private func region(
+        _ nodes: [WorldMapNode],
+        contentSize: MapSize = MapSize(width: 1_024, height: 4_096)
+    ) -> WorldMapRegion {
+        WorldMapRegion(
+            id: "test",
+            name: "Test",
+            contentSize: contentSize,
+            nodes: nodes
+        )
+    }
+
+    private var validNodes: [WorldMapNode] {
+        [
+            node("start", .waypoint, leg: 0),
+            node("fire", .campfire, leg: 1),
+            node("anvil", .boss, leg: 2)
+        ]
+    }
+
+    @Test("A well-formed region validates")
+    func wellFormedRegionValidates() throws {
+        try region(validNodes).validate()
+    }
+
+    @Test("Duplicate node identifiers are rejected")
+    func duplicateIDsAreRejected() {
+        let subject = region([
+            node("same", .waypoint, leg: 0),
+            node("same", .campfire, leg: 1),
+            node("anvil", .boss, leg: 2)
+        ])
+        #expect(throws: WorldMapRegion.ValidationError.duplicateNodeID("same")) {
+            try subject.validate()
+        }
+    }
+
+    @Test("Duplicate leg indexes are rejected")
+    func duplicateLegIndexesAreRejected() {
+        let subject = region([
+            node("start", .waypoint, leg: 0),
+            node("fire", .campfire, leg: 1),
+            node("crossing", .waypoint, leg: 1),
+            node("anvil", .boss, leg: 2)
+        ])
+        #expect(throws: WorldMapRegion.ValidationError.duplicateLegIndex(1)) {
+            try subject.validate()
+        }
+    }
+
+    @Test("A node positioned off the map is rejected")
+    func offMapNodesAreRejected() {
+        let subject = region([
+            node("start", .waypoint, leg: 0),
+            node("fire", .campfire, leg: 1, x: 2_000),
+            node("anvil", .boss, leg: 2)
+        ])
+        #expect(throws: WorldMapRegion.ValidationError.nodeOutsideContent("fire")) {
+            try subject.validate()
+        }
+    }
+
+    @Test("Nodes exactly on every content edge are valid")
+    func exactEdgeCoordinatesAreValid() throws {
+        let subject = region([
+            node("start", .waypoint, leg: 0, x: 0, y: 0),
+            node("fire", .campfire, leg: 1, x: 1_024, y: 4_096),
+            node("anvil", .boss, leg: 2, x: 1_024, y: 0)
+        ])
+        try subject.validate()
+    }
+
+    @Test("Non-finite node coordinates are rejected")
+    func nonFiniteCoordinatesAreRejected() {
+        let coordinates = [
+            MapPoint(x: .nan, y: 500),
+            MapPoint(x: .infinity, y: 500),
+            MapPoint(x: -.infinity, y: 500),
+            MapPoint(x: 500, y: .nan),
+            MapPoint(x: 500, y: .infinity),
+            MapPoint(x: 500, y: -.infinity)
+        ]
+
+        for coordinate in coordinates {
+            let subject = region([
+                node("start", .waypoint, leg: 0),
+                WorldMapNode(
+                    id: "fire",
+                    kind: .campfire,
+                    legIndex: 1,
+                    position: coordinate
+                ),
+                node("anvil", .boss, leg: 2)
+            ])
+            #expect(throws: WorldMapRegion.ValidationError.nodeOutsideContent("fire")) {
+                try subject.validate()
+            }
+        }
+    }
+
+    @Test("A negative leg index is rejected")
+    func negativeLegIndexIsRejected() {
+        let subject = region([
+            node("start", .waypoint, leg: -1),
+            node("anvil", .boss, leg: 0)
+        ])
+        #expect(throws: WorldMapRegion.ValidationError.negativeLegIndex("start")) {
+            try subject.validate()
+        }
+    }
+
+    @Test("A region with no boss is rejected")
+    func missingBossIsRejected() {
+        let subject = region([
+            node("start", .waypoint, leg: 0),
+            node("fire", .campfire, leg: 1)
+        ])
+        #expect(throws: WorldMapRegion.ValidationError.missingBoss) {
+            try subject.validate()
+        }
+    }
+
+    @Test("A region with multiple bosses is rejected even when the final boss is first")
+    func multipleBossesAreRejected() {
+        let subject = region([
+            node("anvil", .boss, leg: 3),
+            node("start", .waypoint, leg: 0),
+            node("pretender", .boss, leg: 1),
+            node("fire", .campfire, leg: 2)
+        ])
+        #expect(throws: WorldMapRegion.ValidationError.multipleBosses) {
+            try subject.validate()
+        }
+    }
+
+    @Test("A boss that is not the furthest node is rejected")
+    func bossMustBeLast() {
+        let subject = region([
+            node("anvil", .boss, leg: 0),
+            node("fire", .campfire, leg: 1)
+        ])
+        #expect(throws: WorldMapRegion.ValidationError.bossIsNotFurthest("anvil")) {
+            try subject.validate()
+        }
+    }
+
+    @Test("A region with no campfire is rejected because death needs a respawn")
+    func campfireIsRequired() {
+        let subject = region([
+            node("start", .waypoint, leg: 0),
+            node("anvil", .boss, leg: 1)
+        ])
+        #expect(throws: WorldMapRegion.ValidationError.noCampfire) {
+            try subject.validate()
+        }
+    }
+
+    @Test("Multiple campfires are valid")
+    func multipleCampfiresAreValid() throws {
+        let subject = region([
+            node("start", .waypoint, leg: 0),
+            node("hearth", .campfire, leg: 1),
+            node("shallows", .campfire, leg: 2),
+            node("anvil", .boss, leg: 3)
+        ])
+        try subject.validate()
+    }
+
+    @Test("Leg indexes must be contiguous from zero")
+    func legIndexesAreContiguous() {
+        let subject = region([
+            node("start", .waypoint, leg: 0),
+            node("fire", .campfire, leg: 1),
+            node("anvil", .boss, leg: 4)
+        ])
+        #expect(throws: WorldMapRegion.ValidationError.legIndexGap(2)) {
+            try subject.validate()
+        }
+    }
+
+    @Test("The first leg index must be zero")
+    func missingLegZeroIsRejected() {
+        let subject = region([
+            node("fire", .campfire, leg: 1),
+            node("anvil", .boss, leg: 2)
+        ])
+        #expect(throws: WorldMapRegion.ValidationError.legIndexGap(0)) {
+            try subject.validate()
+        }
+    }
+
+    @Test("Node storage order does not affect a valid spine")
+    func shuffledValidNodesValidate() throws {
+        let subject = region([
+            node("anvil", .boss, leg: 2),
+            node("start", .waypoint, leg: 0),
+            node("fire", .campfire, leg: 1)
+        ])
+        try subject.validate()
+    }
+
+    @Test("Content size must be finite and positive")
+    func invalidContentSizesAreRejected() {
+        let invalidSizes = [
+            MapSize(width: 0, height: 4_096),
+            MapSize(width: -1, height: 4_096),
+            MapSize(width: 1_024, height: 0),
+            MapSize(width: 1_024, height: -1),
+            MapSize(width: .nan, height: 4_096),
+            MapSize(width: .infinity, height: 4_096),
+            MapSize(width: -.infinity, height: 4_096),
+            MapSize(width: 1_024, height: .nan),
+            MapSize(width: 1_024, height: .infinity),
+            MapSize(width: 1_024, height: -.infinity)
+        ]
+
+        for size in invalidSizes {
+            let subject = region(validNodes, contentSize: size)
+            #expect(throws: WorldMapRegion.ValidationError.invalidContentSize) {
+                try subject.validate()
+            }
+        }
+    }
+
+    @Test("A node can be found by its leg index")
+    func lookupByLegIndex() {
+        let subject = region(validNodes)
+        #expect(subject.node(atLegIndex: 1)?.id == "fire")
+        #expect(subject.node(atLegIndex: 99) == nil)
+    }
+
+    @Test("Leg count is the number of legs, not the number of nodes")
+    func legCountIsDerived() {
+        let subject = region(validNodes)
+        #expect(subject.legCount == 3)
+    }
+
+    @Test("Leg count cannot overflow for a malformed maximum index")
+    func legCountDoesNotOverflow() {
+        let subject = region([
+            node("fire", .campfire, leg: 0),
+            node("anvil", .boss, leg: .max)
+        ])
+
+        #expect(subject.legCount == Int.max)
+        #expect(throws: WorldMapRegion.ValidationError.legIndexGap(1)) {
+            try subject.validate()
+        }
+    }
+
+    @Test("A region round-trips through JSON unchanged")
+    func regionIsCodable() throws {
+        let subject = WorldMapRegion.lowlands
+        let data = try JSONEncoder().encode(subject)
+        let restored = try JSONDecoder().decode(WorldMapRegion.self, from: data)
+        #expect(restored == subject)
+    }
+
+    @Test("The shipped Lowlands region matches its authored spine and is valid")
+    func shippedRegionIsValid() throws {
+        let subject = WorldMapRegion.lowlands
+        let expected = WorldMapRegion(
+            id: "lowlands",
+            name: "The Lowlands",
+            contentSize: MapSize(width: 1_024, height: 1_536),
+            nodes: [
+                node("gate", .waypoint, leg: 0, x: 512, y: 1_360),
+                node("banner", .waypoint, leg: 1, x: 512, y: 1_320),
+                node("hearth", .campfire, leg: 2, x: 486, y: 1_195),
+                node("pedlar", .merchant, leg: 3, x: 548, y: 1_070),
+                node("crossing", .waypoint, leg: 4, x: 512, y: 950),
+                node("cache", .treasure, leg: 5, x: 470, y: 830),
+                node("cairn", .event, leg: 6, x: 524, y: 705),
+                node("scarp", .waypoint, leg: 7, x: 512, y: 580),
+                node("moor", .waypoint, leg: 8, x: 500, y: 450),
+                node("shallows", .campfire, leg: 9, x: 512, y: 330),
+                node("causeway", .waypoint, leg: 10, x: 512, y: 210),
+                node("anvil", .boss, leg: 11, x: 512, y: 95)
+            ]
+        )
+
+        #expect(subject == expected)
+        try subject.validate()
+    }
+}
