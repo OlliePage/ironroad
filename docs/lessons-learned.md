@@ -157,6 +157,43 @@ Linux. Prefer SQL that is uncontroversial across versions — plain `ADD COLUMN`
 or `NOT NULL DEFAULT`, or a full table rebuild with the constraint in
 `CREATE TABLE`. Enforce value constraints in Swift, where they are tested.
 
+> **Amended 2026-09-03, the same day.** This entry was not enough. Migration
+> `v10` shipped the identical construct three migrations later and crash-looped
+> production again. `MigrationPortabilityTests` now fails the build on it. See
+> the entry below.
+
+### A comment on one migration does not protect the next
+*2026-09-03*
+
+**What happened.** The fix for `v7` above removed the `CHECK` and left a long
+comment explaining why. `v10`, written the same day, added
+`ADD COLUMN event_schema_version INTEGER CHECK (…)` and crash-looped the
+server on boot: it rebooted every eight seconds and every route returned no
+connection, minutes after the Hevy webhook had been pointed at it.
+
+It was audited before that deploy and passed. The audit was
+`grep 'ADD COLUMN' Database.swift | grep -i check` — which matches only when
+both words are on one line. The `CHECK` sat on the next line. The grep returned
+nothing and the migrations were reported clean.
+
+**Why it matters.** Three separate defences failed in the same direction. The
+test suite could not see it, because macOS SQLite accepts the statement and 795
+tests passed against the broken migration. A comment could not see it, because
+comments do not run. And a manual grep could not see it, because SQL here spans
+lines and the grep did not.
+
+**What to do.** When a defect recurs, the fix is not a better comment — it is a
+test that fails. This one has to be source-level, since no runtime test on a Mac
+can reach it: `MigrationPortabilityTests` reads `Database.swift`, scans the
+contents of each `"""` SQL literal, and rejects any that contains both
+`ADD COLUMN` and `CHECK`.
+
+Two details of that test are load-bearing, and both were mistakes first. It
+scans *inside* the literals, because the first version flagged the prose
+comments — they contain the words "ADD COLUMN with a CHECK" precisely because
+this keeps happening. And it scans the *whole literal*, not line by line,
+because line-scoped matching is what missed `v10`.
+
 ### Deploy gates rot silently when you do not deploy
 *2026-09-03*
 
@@ -191,6 +228,25 @@ message.
 
 **What to do.** Never use interactive prompts here. Pass values as arguments,
 read them from a file, or run the command in a real terminal.
+
+### A `swift test --filter` that matches nothing exits 0
+*2026-09-03*
+
+**What happened.** `swift test --filter "Migration portability"` printed
+`Executed 0 tests, with 0 failures` and `Test run with 0 tests in 0 suites
+passed`, and exited successfully. The filter takes the *type* name
+(`MigrationPortabilityTests`), not the `@Suite` display name. The test being
+verified had not run at all.
+
+**Why it matters.** A green filtered run is the moment you are most inclined to
+believe a test works. This is the second time in one day that a test reported
+success without exercising anything — the other was
+`#expect(throws: (any Error).self)` passing on Linux with and without the fix.
+
+**What to do.** Read the test count, never just the exit status. If a filtered
+run does not say how many tests ran, it did not tell you anything. And prove a
+new guard by breaking the thing it guards: reintroduce the defect, watch the
+test fail, then restore. A test that has never failed has never been tested.
 
 ### Two secrets with the same digest are two empty strings
 *2026-09-03*
