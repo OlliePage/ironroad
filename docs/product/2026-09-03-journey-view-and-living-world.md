@@ -597,9 +597,9 @@ proposals deep: the spec makes the skill grid the main screen, the world map doc
 proposes the map as base layer, and this document proposes the journey view as home.
 Neither hop is approved.
 
-This document is also **not registered in the spec's precedence table**, which names the
-documents permitted to supersede it. Until it is, it has no standing to override
-anything, and nothing here should be built before the world map doc is settled.
+It is now registered in the spec's precedence table, so it has standing to supersede —
+but standing is not approval. Nothing here should be built before the world map document
+is settled, because this document rests on it.
 
 ### Changes to the binding spec this implies
 
