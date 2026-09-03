@@ -137,8 +137,10 @@ let package = Package(
                 .product(name: "HummingbirdTLS", package: "hummingbird"),
                 .product(name: "Logging", package: "swift-log"),
                 // Only for `reset`'s exclusive-lock probe against qa.sqlite
-                // (ResetCommand.swift) — a raw, throwaway connection opened
-                // and closed for one PRAGMA round trip, never through
+                // (ResetCommand.swift's `attemptDatabaseProbe`) — a raw,
+                // throwaway connection opened for two PRAGMA statements
+                // (switch the journal mode away from WAL to test for a
+                // holder, then back), never through
                 // `IronroadPersistence.IronroadDatabase`, which would run
                 // migrations as a side effect of merely checking liveness.
                 .product(name: "GRDB", package: "GRDB.swift")
