@@ -597,14 +597,19 @@ within a stream the order is the order written here.
     `arc_mm` per §1.3. A main-path road leg's `arc_mm` is within 15 % of
     `length_m × 1000` (W-ROAD-02).
 18. **Branch geometry.** For fork `(a, b)` with lane sign `σ`, for
-    `i = 1 … b − a − 1`: `br_{a+i}.road = n_{a+i}.road + σ · 12 000 · X_{a+i}`
+    `i = 1 … b − a − 1`: `br_{a+i}.road = n_{a+i}.road + σ · 20 000 · X_{a+i}`
     where `X_{a+i}` is the unit left-perpendicular (as in step 17) of the chord
     `n_{a+i−1}.road → n_{a+i+1}.road`, y unchanged, `mm()`-quantised. The branch
-    runs beside the main path at 12 m, never across it. Branch legs then take
-    control points and samples exactly as step 17 (with their own
-    `leg_ordinal`); they are exempt from the 15 % check. Road samples of two
-    different legs are ≥ 4 000 mm apart in XZ except within 30 000 mm along
-    either leg of a node both legs touch (W-ROAD-04).
+    runs beside the main path at 20 m, never across it. A branch leg's control
+    points are `[from.road, lerp(from, to, 1/3), lerp(from, to, 2/3), to.road]`
+    with **no wiggle** (its samples and `arc_mm` per §1.3, exempt from the
+    15 % check), so its separation from the main path is the deterministic
+    offset alone. **Separation rule** (W-ROAD-04): road samples of two
+    different legs are ≥ 4 000 mm apart in XZ, except for a pair of samples
+    that both lie within the half of their own leg (by arc) nearest a node the
+    two legs share. This holds by construction: beyond a leg's midpoint a
+    branch or shortcut sample is at least half its offset from the main path's
+    chord, and the main path's wiggle is ±3 000 mm.
 
 ### 4.5 Shortcuts and the boss
 
@@ -613,18 +618,20 @@ within a stream the order is the order written here.
     `len = draw("short_len", 2, 3, k)`, `d = draw("short_at", 1, n_legs − len − 1, k)`;
     the segment is main-path nodes `n_d … n_{d+len}`. Accept iff every interior
     node is a `waypoint` with exactly one incoming and one outgoing road leg, no
-    accepted shortcut shares a node with it (endpoints included), and the reveal
-    guard (step 20) still holds with it added. After 8 rejected attempts the
-    shortcut is skipped. On accept: leg `n_d → n_{d+len}` of kind `shortcut`,
-    `cost_mp = max(params.leg_cost_min, (2 × Σ cost + 2) // 5)` over the bypassed
-    road legs, `length_m = cost_mp × params.metres_per_mp`, control points
-    `[n_d.road, n_{d+1}.road − 20 000 · X_{d+1}, …, n_{d+len−1}.road − 20 000 ·
-    X_{d+len−1}, n_{d+len}.road]` (the bypassed nodes pushed 20 m to the right
-    of the road, `X` as in step 18, y unchanged; a shortcut never crosses the
-    road it bypasses), samples and `arc_mm` per §1.3 (exempt from the 15 %
-    check), gate skill index `draw_weighted("gate_skill", params.gate_weights,
-    k)` (weights in character contract §2.1 order), gate level
-    `params.gate_ladder[draw("gate_level", 0, |ladder| − 1, k)]`.
+    accepted shortcut shares a node with it (endpoints included), the reveal
+    guard (step 20) still holds with it added, and the separation rule
+    (W-ROAD-04) still holds with its samples added. After 8 rejected attempts
+    the shortcut is skipped. On accept: leg `n_d → n_{d+len}` of kind
+    `shortcut`, `cost_mp = max(params.leg_cost_min, (2 × Σ cost + 2) // 5)` over
+    the bypassed road legs, `length_m = cost_mp × params.metres_per_mp`, control
+    points `[n_d.road, n_{d+1}.road − 36 000 · X_{d+1}, …, n_{d+len−1}.road −
+    36 000 · X_{d+len−1}, n_{d+len}.road]` (the bypassed nodes pushed 36 m to the
+    right of the road, `X` as in step 18, y unchanged, no wiggle; a shortcut
+    never crosses the road it bypasses and clears a right-hand branch by
+    16 m), samples and `arc_mm` per §1.3 (exempt from the 15 % check), gate
+    skill index `draw_weighted("gate_skill", params.gate_weights, k)` (weights in
+    character contract §2.1 order), gate level `params.gate_ladder[draw(
+    "gate_level", 0, |ladder| − 1, k)]`.
 20. **Reveal guard** (W-GRAPH-06): for every node `v`, every path from `v` over
     road legs and shortcuts whose total `cost_mp` ≤ `params.largest_single_spend`
     ends at a node with `depth − depth(v) ≤ params.reveal_legs`. Road legs alone
@@ -1218,7 +1225,7 @@ fingerprint by the same definition. A test recomputes them (W-MAN-01).
 | W-ROAD-01 | region | every consecutive road-sample pair has grade ≤ 0.15 |
 | W-ROAD-02 | region | control points start and end on their nodes; `arc_mm` equals the recomputed arc; main-path road legs within 15 % of `length_m` |
 | W-ROAD-03 | region | consecutive road samples ≥ 100 mm apart in XZ |
-| W-ROAD-04 | region | samples of different legs ≥ 4 000 mm apart in XZ except within 30 000 mm of a shared node |
+| W-ROAD-04 | region | samples of different legs ≥ 4 000 mm apart in XZ, except a pair both within the half of their own leg nearest a node the legs share |
 | W-GRAPH-01 | region | one entrance, one boss sink, all nodes connected both ways, acyclic |
 | W-GRAPH-02 | region | boss has the greatest depth; depths consistent |
 | W-GRAPH-03 | region | ≤ 2 forks, 2 branches each, both interiors contain a non-waypoint, no nesting |
@@ -1323,7 +1330,17 @@ parameter keeps it reversible.
 linear history; persisting and revisiting regions is a different product and
 would need a different document.
 
-**13.14 Rejected.** Storing node states in the region file (they are the app's,
+**13.14 Separation by construction, not by a window.** The first revision kept
+branches and shortcuts 4 m from the main road except within a fixed 30 m of a
+shared node; on 180 m legs a branch ramping from 0 to its offset is still under
+4 m at 30 m, so the rule was unsatisfiable, and the implementer's proposed fix
+— exempting connected legs over their whole length — would have removed the
+guarantee altogether. The rule now exempts only the half of each leg nearest the
+shared node, and the geometry is sized so the other half is always clear: a
+20 m branch offset, a 36 m shortcut offset, no wiggle on either, and ±3 m of
+wiggle on the main path. Nothing needs retrying to satisfy it.
+
+**13.15 Rejected.** Storing node states in the region file (they are the app's,
 derived from spends). A per-branch training requirement (invariant 2). Weather
 from the skill vector alone (it would never change). Float coordinates in region
 files (two implementations would drift). Nested forks (three lanes are the most
