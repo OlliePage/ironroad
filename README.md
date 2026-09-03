@@ -270,7 +270,7 @@ listener. Create the volume once, stage all required values through stdin, and
 deploy only in an authorised window:
 
 ```sh
-fly volumes create fitness_xp_data --size 1 --region lhr
+fly volumes create ironroad_data --size 1 --region lhr
 # Build a mode-600 secrets file using the non-echoing procedure in the
 # notification runbook. Never put secret values in command arguments.
 fly secrets import --app ironroad --stage < '<mode-600-secrets-file>'
@@ -279,8 +279,8 @@ fly deploy
 
 The current production deployment is `https://ironroad.fly.dev`: app
 `ironroad` in `lhr`, configured for one always-on `shared-cpu-1x` 256 MB
-machine, and an encrypted 1 GB `fitness_xp_data` volume mounted at `/data`. Its health check is
-passing, unauthenticated skill reads return 401, the authenticated per-skill
+machine, and an encrypted 1 GB `ironroad_data` volume mounted at `/data`. Its
+health check is passing, unauthenticated skill reads return 401, the authenticated per-skill
 ledger is live, and posting a real Hevy workout to the production webhook moved
 `totalLevel` from 15 to 96.
 
