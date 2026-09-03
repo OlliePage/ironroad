@@ -16,11 +16,40 @@ import IronroadQA
 @Suite("The QA clock under a send-shaped replay")
 struct ReplayClockTests {
 
-    /// Fixed rather than `Date.init`, so every deadline this test computes is
-    /// exact arithmetic on a literal, not a value that drifts with however
-    /// long the test happens to take to run — the same technique
-    /// `QADevClockRouteTests` uses to reconstruct a clock after "restart".
-    private static let wall = Date(timeIntervalSince1970: 1_800_000_000)
+    /// A floor under the derived `wall` below, so a wildly wrong system clock
+    /// (for example a container booting with its clock unset, reading an
+    /// epoch near zero) cannot produce a `wall` implausibly close to, or
+    /// even before, real "now". This is the value this constant used to be
+    /// hard-coded to.
+    private static let minimumEpochSeconds: TimeInterval = 1_800_000_000
+
+    /// How far ahead of real "now" `wall` is placed. Large enough that every
+    /// deadline this test computes — the latest is `wall + 259_200` — stays
+    /// ahead of the real wall clock for the practical lifetime of this
+    /// suite, not just at the moment this file was written. This closes a
+    /// review finding on this test's first round: a `wall` fixed to a
+    /// literal epoch guards the claim/deadline-boundary path (see `t2`,
+    /// `attestationD`, below) only until real time catches up to it — after
+    /// which the unwired-clock scenario this test exists to catch takes the
+    /// same neutral-finalisation branch a correctly wired clock would, and
+    /// every assertion on that branch's outcome passes regardless of the
+    /// wiring. Ten years comfortably outlives that risk.
+    private static let epochLeadSeconds: TimeInterval = 10 * 365 * 24 * 60 * 60
+
+    /// Derived, not a literal — the previous version of this test hard-coded
+    /// `wall` to `1_800_000_000`, and every deadline was exact arithmetic on
+    /// that literal, but a fixed epoch is an expiry date: this test's
+    /// central guard depends on real time staying behind it (see
+    /// `epochLeadSeconds` above). `.rounded(.up)` keeps the result a whole
+    /// number of seconds, so every later `addingTimeInterval` in this file
+    /// remains exact integer arithmetic, exactly as it was against the old
+    /// literal.
+    private static let wall = Date(
+        timeIntervalSince1970: max(
+            Self.minimumEpochSeconds,
+            (Date().timeIntervalSince1970 + Self.epochLeadSeconds).rounded(.up)
+        )
+    )
 
     /// The grace period this test measures every deadline against. Read from
     /// the real production default rather than restated as a bare literal,
@@ -191,11 +220,18 @@ struct ReplayClockTests {
         // read only inside `apply` (`transactionNow = now()` in
         // `SQLiteRecoveryEnergyXPStore.swift`), never by the sweep above —
         // `finalizeExpired(at:limit:)` takes its instant as an explicit
-        // parameter and never touches the store's own clock. No earlier test
-        // submits a claim through a `SQLiteStoreSet`-built store, so deleting
-        // `now: now` from `SQLiteStoreSet.swift` leaves every existing test
-        // green. A fourth, zero-XP replay closes that gap by submitting a
-        // genuine claim through `apply` once its deadline has elapsed.
+        // parameter and never touches the store's own clock. An earlier test
+        // does submit a claim through a `SQLiteStoreSet`-built store —
+        // `FixtureRoundTripTests.resolveEnergyXPChallenge` — but that claim
+        // lands well inside its own deadline, the same as every claim this
+        // repository's other stores tests submit. No earlier test submits a
+        // claim *at or after* its deadline, which is the only shape that
+        // actually exercises `apply`'s `now()`-dependent boundary check
+        // (line ~204 of that file: `if transactionNow >= stored.deadlineAt`).
+        // So deleting `now: now` from `SQLiteStoreSet.swift` leaves every
+        // existing test green. A fourth, zero-XP replay closes that gap by
+        // submitting a genuine claim through `apply` once its deadline has
+        // elapsed.
         let workoutD = try FixtureReplay.rewrite(
             Self.restSample, endingAt: clock2.current(), id: FixtureReplay.mintID()
         )
@@ -212,9 +248,15 @@ struct ReplayClockTests {
         // exactly — both were t1 + grace.
         #expect(challengeD.deadlineAt == challengeB.deadlineAt)
 
-        try clock2.advance(by: 86_400)
+        // Advance by exactly `Self.grace`, not a bare `86_400` restating it:
+        // this step's entire point is to land `t2` exactly on B's and D's
+        // deadline, and both are computed by the store from the same policy
+        // `Self.grace` reads. A bare literal here would only coincidentally
+        // match today and would fail opaquely (a plain date mismatch, not a
+        // clue that the grace period changed) the day it did not.
+        try clock2.advance(by: Self.grace)
         let t2 = clock2.current()
-        #expect(t2 == t0.addingTimeInterval(259_200))
+        #expect(t2 == t0.addingTimeInterval(172_800 + Self.grace))
         // D's (and B's) deadline has now been reached exactly, not merely
         // passed — the `>=` boundary in `apply`, not slack either side of it.
         #expect(t2 == challengeD.deadlineAt)
@@ -240,21 +282,53 @@ struct ReplayClockTests {
                 """)
             return
         }
-        // The assertion the review's gap is about. `apply`'s own `now()` —
-        // not the sweep's explicit `at:` parameter — must see the persisted,
-        // advanced clock (t2 = wall + 259_200) in order to recognise D's
-        // deadline has elapsed and take the neutral-finalisation branch. Were
-        // `SQLiteStoreSet` no longer threading its clock into this store,
-        // `now()` would fall back to the real wall clock instead: as of this
-        // writing (2026-09-03) that reads roughly 1.788e9, comfortably behind
-        // every deadline this test computes (>= 1.8e9), so the boundary check
-        // would never trigger and this claim would instead be scored as an
-        // ordinary in-window submission — `.applied` with `preWorkoutBalance`
-        // 100 scoring `.freshLegs`, not `.neutralUnavailable`.
+        // `apply`'s own `now()` — not the sweep's explicit `at:` parameter —
+        // must see the persisted, advanced clock (t2) in order to recognise
+        // D's deadline has elapsed and take the neutral-finalisation branch.
+        // What actually happens if `now: now` were deleted from
+        // `SQLiteStoreSet`, verified by fault injection (see this task's fix
+        // report) rather than assumed: `apply`'s `now()` would then read the
+        // real wall clock. `epochLeadSeconds` above keeps real time behind
+        // every deadline this test computes, so `transactionNow` would stay
+        // below `stored.deadlineAt` (t2) and this claim would take the
+        // *ordinary*, non-expired branch instead — which stamps
+        // `finalized_at` at real time, before D's own `occurred_at` (t1,
+        // when D was replayed). `game_event`'s own CHECK constraint
+        // (`finalized_at >= occurred_at`, `Database.swift`) rejects that
+        // outright, so `apply` throws before returning anything — exactly
+        // what the fault-injection run observed. That specific failure mode
+        // holds only while real time is behind t1; the four assertions below
+        // would instead just see the ordinary branch's *real* tier (not
+        // neutral) once real time passed t1 while still behind t2. Neither
+        // failure mode is time-bounded within this file's working horizon,
+        // but to make the guard robust to reasoning error rather than only
+        // to today's arithmetic, the `finalizedAt` assertion further below
+        // checks the persisted clock's actual stamped value — which fails
+        // regardless of which branch ran, and does not depend on real time's
+        // position relative to any deadline at all.
         #expect(outcomeD.status == .neutralUnavailable)
         #expect(outcomeD.tier == nil)
         #expect(outcomeD.multiplier == RecoveryEnergyXPMultiplier(numerator: 1, denominator: 1))
         #expect(outcomeD.awardedXP == 0)
+
+        // The stronger, permanent proof: assert the persisted clock's actual
+        // *value*, not merely which branch it caused `apply` to take.
+        // `RecoveryEnergyXPOutcomePayload` (above) carries no `finalizedAt`,
+        // so this reads the workout-outcome surface instead, where
+        // `WorkoutOutcomePayload.finalizedAt` is `finalized_at` as written by
+        // `outcomeFinalizer.finalizeWorkoutOutcome(..., finalizedAt:
+        // transactionNow, ...)` inside `apply` — the exact value `now()`
+        // produced for this call, on *every* branch `apply` can take. An
+        // unwired `now()` stamps real wall-clock time here, which can only
+        // equal the fixed `t2` this test computes by construction if
+        // `now: now` is actually wired through — a coincidence with
+        // probability indistinguishable from zero at any real date, so this
+        // assertion needs no epoch lead to remain a genuine proof.
+        let outcomesAfterD = try await storeSet2.workoutOutcomes.unseen(limit: 50)
+        let outcomeDPayload = try #require(
+            outcomesAfterD.outcomes.first { $0.workoutID == workoutDID }
+        )
+        #expect(outcomeDPayload.finalizedAt == t2)
 
         let historyD = try #require(
             try await storeSet2.workoutHistory.workout(id: workoutDID, for: .owner)
