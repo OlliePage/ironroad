@@ -97,21 +97,73 @@ the gym already tells about itself. It is this product's version of Fable's horn
 **Make the starting state read as eager and unequipped, not unwell.** Low-level
 Luke Skywalker, not a before-photo. Same arc, better character design.
 
-### Growth uses peak XP, never current
+### Growth follows current level, and so does loss
 
-Skills decay. The body does not.
+Skills decay. So does the body.
 
-`ironroad-app-spec.md` already sets this precedent for pets: *"Use peak XP for the
-skill, not current, so atrophy never rolls back your progress."* The same spec
-warns that decay messaging must not be a telling-off — *"A message saying endurance
-drops to 58 in two days is actionable; one saying it already dropped is just a
-telling-off."* An avatar that visibly shrinks is a permanent, visible telling-off.
+Driving the build from peak XP so the avatar never shrinks was considered and
+rejected. A visual that can only ratchet upward stops carrying information — it says
+*you once trained*, not *you train*. Someone who reaches 70 strength, takes a year
+off, decays to level 1 and still looks carved has been paid permanently for temporary
+work, and the mirror this whole design rests on is broken.
 
-It is also physiologically defensible. Muscle memory is real; nobody returns to an
-untrained baseline.
+`ironroad-app-spec.md` settles this in principle already: *"Unlike RuneScape, levels
+fall. Standing still requires work, which is the whole point."* An avatar exempt from
+that is an avatar exempt from the point.
 
-Combat statistics continue to follow **current** levels, so decay keeps its teeth
-exactly where the existing design put them. The body simply does not un-happen.
+### Muscle memory is a bonus, not an exemption
+
+Muscle memory is real, but it is not what an unshrinking avatar models. Retained
+myonuclei make lost tissue **faster to regain**; they do not preserve it. The mechanic
+therefore belongs on the way back up, not on the way down.
+
+**Muscle memory bonus: XP earned in a skill currently below its historical peak
+accrues faster, until that peak is passed.** Named as such in the interface, because
+this is the rare case where the honest mechanic and the encouraging one are the same
+thing.
+
+It beats permanence three ways. It rewards returning rather than having-once-been. It
+gives a lapsed user a concrete reason to come back — the ground is cheaper the second
+time. And it is physiologically true, which permanence is not.
+
+Two implementation cautions. The XP formula is calibrated and the ledger is
+append-only, so the multiplier must apply where it cannot perturb `baseSessionXP` —
+Move Points derive from that figure, and a returning user should not silently travel
+further per session as a side effect. And the bonus depends on historical peak, which
+should be derived from the ledger rather than stored, so replay stays honest.
+
+### Trophies keep what the body loses
+
+The division that falls out is clean, and the spec already runs it:
+
+| | Follows | Why |
+|---|---|---|
+| Body composition, aura | **Current level** | It is a mirror. A mirror that lags is broken |
+| Skillcapes, pets | **Peak** | An achievement records that a thing was done |
+
+*"Pets are never lost to decay either"*, and pet progress already reads peak XP.
+Skillcapes join the pets. The body joins the levels.
+
+Combat statistics follow current levels, as the world map doc already has them.
+
+### Skillcapes
+
+Ninety-nine is the cap, and OSRS's answer to reaching it is lore rather than
+invention: a cape per skill. Fifteen skills, fifteen skillcapes, worn in the cape slot
+the app already defines.
+
+They earn the place on their own merits. A cape is the largest silhouette element at
+journey distance and the thing that moves most in wind and motion — it is legible from
+much further away than any body axis, including from the route map.
+
+Wearing one is a choice rather than an accumulation: there is one cape slot, and a
+skillcape in it means no other cape. Four skills at 99 does not make a character four
+times as decorated.
+
+**Not every skill needs a second mark.** Prayer's halo is a favourite child, and that
+asymmetry is fine — OSRS is itself uneven about which achievements get something
+extra. Fifteen bespoke capstone visuals would be invention for its own sake; fifteen
+capes plus one halo is a system with a favourite.
 
 ### Prayer is light, not mass
 
@@ -157,6 +209,12 @@ register, and is also the correct technical choice: a three-dimensional torus se
 from a low camera behind the character foreshortens to a thin ellipse and clips
 through the skull, failing at exactly the angle this design uses. A billboarded disc
 faces camera always and reads at any distance.
+
+**The halo can be lost. The prayer cape cannot.** The aura tracks current level like
+the body does, so it dims and recedes if prayer decays — it is a mirror, and it says
+what you are. The cape is a trophy and says what you did. Between them a lapsed
+99-prayer character carries the record of having arrived while no longer glowing with
+it, which is exactly the right pair of statements to make about someone who stopped.
 
 Like everything else here, it is never announced. It is on your own character; you
 will notice.
@@ -369,8 +427,12 @@ of truth. Apple Watch never renders the map.
 - How armour is authored so it fits across the full range of body composition.
 - Whether the journey view scrolls continuously or moves through composed vistas. The
   composer above makes continuous scrolling viable, but it is not yet proven.
-- Whether the halo generalises: if prayer at 99 resolves into a nimbus, what do the
-  other fourteen skills resolve into? The spec already runs a fifteen-per-skill pattern
-  with the pets, so fifteen capstone marks would rhyme with something that exists rather
-  than inventing a system. Strength's mark is not a halo — it is whatever a body that
-  has done that much work looks like when it has finished arriving.
+- How the muscle memory bonus is shaped — a flat multiplier below peak, or one that
+  scales with the size of the gap — and where in the scoring pass it applies so that
+  `baseSessionXP` and therefore Move Points are left undisturbed.
+- Whether a skillcape, once earned, is also *lost* below some threshold. The position
+  above is that it never is, on the pets precedent, but a cape worn by a character who
+  has decayed to level 40 is a claim worth examining rather than assuming.
+- Whether armour occupying the body slot obscures body composition, and whether that
+  matters. If plate hides the physique, the growth arc is invisible for exactly the
+  players who have progressed furthest.
