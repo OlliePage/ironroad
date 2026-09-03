@@ -18,14 +18,14 @@ struct QAReviewRegressionTests {
     // MARK: - The canonical-ID guard belongs to the stash, not one route
 
     @Test("The stash itself rejects a non-canonical workout ID", arguments: [
-        "W1",                    // uppercase: APFS folds it onto w1.json
-        "Caf\u{0065}\u{0301}",   // NFD: normalises onto the NFC spelling
+        "W1",                  // uppercase: APFS folds it onto w1.json
+        "cafe\u{0301}",        // lowercase NFD, so it fails ONLY the NFC check
     ])
     func stashRejectsNonCanonicalIDs(id: String) throws {
         let stash = try makeStash()
-        // Enforcing this at the route left it reachable through `capture` and
-        // every other caller of the public `store(_:)`.
-        #expect(throws: (any Error).self) {
+        // Typed, not `(any Error).self`: an untyped assertion would pass for
+        // any throw at all, including ones unrelated to canonicalisation.
+        #expect(throws: FixtureStash.StashError.unsafeWorkoutID(id)) {
             try stash.store(HevyWorkout(id: id, title: "Regression"))
         }
     }
@@ -34,8 +34,12 @@ struct QAReviewRegressionTests {
     func stashRefusesNonCanonicalReads() throws {
         let stash = try makeStash()
         try stash.store(HevyWorkout(id: "w1", title: "Regression"))
-        // Without the guard on the read path this returns w1.json for "W1".
-        #expect(throws: (any Error).self) {
+        // Typed for a reason. `(any Error).self` passed vacuously on a
+        // case-sensitive filesystem, where `workout(id:)` threw `missingWorkout`
+        // before the fix too - so on Linux CI the test was green with or
+        // without the guard, proving the fix only on the platform that has the
+        // bug. Asserting `.unsafeWorkoutID` fails everywhere without the fix.
+        #expect(throws: FixtureStash.StashError.unsafeWorkoutID("W1")) {
             _ = try stash.workout(id: "W1")
         }
     }

@@ -70,21 +70,6 @@ public enum QADevRoutes {
         energyXPTimeouts: any WorkoutEnergyXPTimeoutStore,
         sweepBatchLimit: Int,
         authenticator: WebhookAuthenticator,
-        /// Invoked after a new exercise-template library is stashed, to drop
-        /// whatever the scorer has cached for it.
-        ///
-        /// Required rather than defaulted, because omitting it is silent and
-        /// wrong: `SQLiteExerciseTemplateCache` is upsert-only with a 24-hour
-        /// TTL measured against the QA clock, and `templates(forIDs:)` returns
-        /// cached rows without refetching while every requested id is present
-        /// and fresh. Re-PUT a library that retunes a template's muscle group,
-        /// replay the workout, and the rig scores it against the *previous*
-        /// library for the next 24 simulated hours - answering 200 the whole
-        /// time. A QA rig that reports confidently wrong results is worse than
-        /// no QA rig, so every caller is made to decide.
-        ///
-        /// Pass `{}` only when the scorer genuinely reads through no cache.
-        invalidateTemplateCache: @escaping @Sendable () async throws -> Void,
         constants: Constants = .default,
         logger: Logger = Logger(label: "ironroad.qa.dev")
     ) {
@@ -110,38 +95,6 @@ public enum QADevRoutes {
 
         @Sendable func isAuthenticated(_ request: Request) -> Bool {
             authenticator.verify(header: request.headers[.authorization]) == .authenticated
-        }
-
-        /// Whether `id` is already its own canonical form: every scalar
-        /// lower-case, and Unicode-NFC.
-        ///
-        /// `FixtureStash.validated(workoutID:)` does not case-fold or
-        /// Unicode-normalise its argument, which is safe for the webhook's
-        /// own ASCII UUIDs but not for this type's `POST /hevy/workouts`,
-        /// the one place a human types an id by hand. macOS's default
-        /// volume format (APFS, case-insensitive and
-        /// normalisation-insensitive) resolves two ids differing only by
-        /// case — `"w1"` and `"W1"` — or only by Unicode normalisation form
-        /// to the *same file*: store one, fetch the other, and the pipeline
-        /// silently scores whichever was written last. Two ids that are
-        /// both already lower-case and NFC can never differ *only* by case
-        /// or by normalisation form, so refusing every non-canonical id
-        /// here closes exactly those two folding axes — the two the
-        /// carried finding named — regardless of which of them a given
-        /// filesystem applies; it says nothing about other, unrelated
-        /// folding a filesystem might apply (Turkish dotless-i, German
-        /// ß-to-"ss", and similar locale- or script-specific foldings are
-        /// out of scope here).
-        ///
-        /// The comparison is UTF-8-byte-level, not `String.==`: verified
-        /// directly against this toolchain, Swift's `String.==` already
-        /// treats an NFC/NFD spelling of the same text as equal (Unicode
-        /// canonical equivalence), which would make
-        /// `id == id.precomposedStringWithCanonicalMapping` accept every
-        /// NFD id unchanged and defeat this check entirely.
-        @Sendable func isCanonicalWorkoutID(_ id: String) -> Bool {
-            id.utf8.elementsEqual(id.lowercased().utf8)
-                && id.utf8.elementsEqual(id.precomposedStringWithCanonicalMapping.utf8)
         }
 
         @Sendable func clockPayload() -> QAClockPayload {
@@ -338,11 +291,6 @@ public enum QADevRoutes {
             guard let id = workout.id else {
                 return Response(status: .badRequest)
             }
-            // See `isCanonicalWorkoutID`'s doc comment for what this closes
-            // and why the comparison is byte-level.
-            guard isCanonicalWorkoutID(id) else {
-                return Response(status: .badRequest)
-            }
 
             do {
                 try stash.store(workout)
@@ -368,6 +316,26 @@ public enum QADevRoutes {
             )
         }
 
+        // The QA server MUST construct its stores with
+        // `exerciseTemplateTimeToLive: 0`, which `SQLiteExerciseTemplateCache`
+        // explicitly permits and `SQLiteStoreSet.init` already exposes.
+        //
+        // Without it, re-PUTting a library that retunes a template is silently
+        // ignored: the cache is upsert-only with a 24-hour TTL measured against
+        // the QA clock, and `templates(forIDs:)` returns cached rows without
+        // refetching while every requested id is present and fresh. The route
+        // answers 200 while the scorer keeps using the previous library for the
+        // next 24 simulated hours.
+        //
+        // A TTL of zero makes the cache read-through and the stash the single
+        // source of truth, which deletes the failure rather than delegating it.
+        // An earlier version of this route took an `invalidateTemplateCache`
+        // closure instead; that was wrong, because no public API on
+        // `SQLiteExerciseTemplateCache` can satisfy it, so every caller would
+        // have had to reach around the store with raw SQL - the one thing this
+        // rig's own sweep documentation forbids.
+        //
+        // `QATemplateCacheTTLTests` fails if this stops being true.
         router.put("\(constants.pathPrefix)/hevy/exercise-templates") { request, _ -> Response in
             guard isAuthenticated(request) else {
                 return Response(status: .unauthorized)
@@ -391,18 +359,6 @@ public enum QADevRoutes {
                 try stash.storeExerciseTemplates(templates)
             } catch {
                 logger.error("Could not stash the QA exercise-template library", metadata: [
-                    "error": .string(String(describing: error))
-                ])
-                return Response(status: .serviceUnavailable)
-            }
-
-            // The stash is now ahead of the scorer's cache. Failing loudly is
-            // the only safe outcome: answering 200 here would leave the rig
-            // scoring against the previous library while reporting success.
-            do {
-                try await invalidateTemplateCache()
-            } catch {
-                logger.error("Stashed the QA library but could not drop the cached templates", metadata: [
                     "error": .string(String(describing: error))
                 ])
                 return Response(status: .serviceUnavailable)

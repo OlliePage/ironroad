@@ -53,8 +53,7 @@ struct QADevClockRouteTests {
             ingestLedger: InMemoryIngestLedger(),
             energyXPTimeouts: probe,
             sweepBatchLimit: sweepBatchLimit,
-            authenticator: WebhookAuthenticator(expectedHeader: secret),
-            invalidateTemplateCache: {}
+            authenticator: WebhookAuthenticator(expectedHeader: secret)
         )
 
         return Fixture(router: router, stateFile: stateFile, wall: wall, probe: probe)
@@ -235,8 +234,7 @@ struct QADevClockRouteTests {
             ingestLedger: InMemoryIngestLedger(),
             energyXPTimeouts: FailingTimeoutStore(),
             sweepBatchLimit: Self.sweepBatchLimit,
-            authenticator: WebhookAuthenticator(expectedHeader: Self.secret),
-            invalidateTemplateCache: {}
+            authenticator: WebhookAuthenticator(expectedHeader: Self.secret)
         )
         let application = Application(router: router)
 

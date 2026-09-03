@@ -127,8 +127,7 @@ struct QADevFixtureRouteTests {
             ingestLedger: storeSet.ingestLedger,
             energyXPTimeouts: storeSet.workoutEnergyXP,
             sweepBatchLimit: sweepBatchLimit,
-            authenticator: WebhookAuthenticator(expectedHeader: secret),
-            invalidateTemplateCache: {}
+            authenticator: WebhookAuthenticator(expectedHeader: secret)
         )
 
         return Fixture(
