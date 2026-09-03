@@ -1,0 +1,416 @@
+# Completed-workout notification operations
+
+This runbook operates Ironroad's completed-workout notifications on the
+single-user Fly deployment. It does **not** authorise a deployment, Apple
+Developer account change, secret rotation, or physical-device installation.
+Those steps are labelled **OPERATOR TODO** and require a separate authorised
+maintenance window.
+
+The current handover records that production still runs as Fly app
+`fitness-xp` with the legacy database filename. Complete section 0 of
+`docs/operations/production-runbook.md` before using any `ironroad` app/URL
+command below. Those commands describe the post-cutover target; they are not
+evidence that the rename or notification release has already happened.
+
+The production boundary is deliberate:
+
+- Hevy tells the server only when a workout has ended. Ironroad does not poll
+  Hevy and has no active-workout Live Activity.
+- A scored workout remains private while Recovery Energy is pending. The
+  terminal Energy transaction freezes final XP, level transitions, content,
+  receipt, and (when enabled) one delivery intent per active registration.
+- APNs is transport, not authority. iPhone and Watch fetch the outcome by its
+  event ID, deduplicate that ID, and acknowledge it only after canonical facts
+  render.
+- `PUSH_ENABLED=false` is the safe default in `fly.toml`.
+
+Apple's current token-auth overview is
+[Establishing a token-based connection to APNs](https://developer.apple.com/documentation/usernotifications/establishing-a-token-based-connection-to-apns).
+Fly's stdin-based secret command is documented at
+[`fly secrets import`](https://fly.io/docs/flyctl/secrets-import/).
+
+## Secrets and topics
+
+The server requires three mutually distinct application credentials even when
+push delivery is disabled:
+
+| Name | Holder | Scope |
+|---|---|---|
+| `READ_API_KEY` | iPhone and Watch | Authenticated reads only |
+| `APP_WRITE_API_KEY` | iPhone only | Energy finalisation, equipment, and notification preferences |
+| `NOTIFICATION_WRITE_API_KEY` | iPhone and Watch | Push registration/disable and seen receipts only |
+
+Only `NOTIFICATION_WRITE_API_KEY` may accompany `READ_API_KEY` in the
+WatchConnectivity configuration. Never copy `APP_WRITE_API_KEY`, an APNs
+device token, `HEVY_API_KEY`, `HEVY_WEBHOOK_SECRET`, or Apple signing material
+to Watch.
+
+The APNs provider uses these exact Fly secret names:
+
+- `APNS_TEAM_ID`
+- `APNS_KEY_ID`
+- `APNS_PRIVATE_KEY_BASE64`
+
+The application and provider must agree on both environment and topic:
+
+| Build/registration | APNs host | Topic |
+|---|---|---|
+| Debug, `aps-environment=development` | sandbox | `uk.co.ollie.ironroad` (iPhone) |
+| Debug, `aps-environment=development` | sandbox | `uk.co.ollie.ironroad.watch` (Watch) |
+| Release, `aps-environment=production` | production | `uk.co.ollie.ironroad` (iPhone) |
+| Release, `aps-environment=production` | production | `uk.co.ollie.ironroad.watch` (Watch) |
+
+The client derives `sandbox` or `production` from its signed
+`aps-environment`; operators never type that value into Settings. A token from
+one environment is invalid in the other.
+
+New Apple APNs keys may be environment-scoped. For the initial device proof,
+create one key that the Apple portal explicitly shows as authorised for the
+**sandbox environment and both topics**. Before a production-signed rollout,
+replace it with one explicitly authorised for the **production environment and
+both topics**. If the portal cannot grant one key access to both topics, stop:
+the current single-key server configuration does not support that account
+shape. Do not mix sandbox and production registrations while an
+environment-scoped key is installed.
+
+## 1. OPERATOR TODO — enable both App IDs and sign real devices
+
+1. In Apple Developer Certificates, Identifiers & Profiles, select each
+   explicit App ID and enable Push Notifications:
+
+   - `uk.co.ollie.ironroad`
+   - `uk.co.ollie.ironroad.watch`
+
+2. Open the generated Xcode project. For the `Ironroad` and `IronroadWatch`
+   targets, choose the intended team and keep automatic signing enabled. The
+   repo already declares the Push Notifications entitlement independently for
+   each target; the iPhone target's existing HealthKit entitlements must remain
+   present.
+3. Connect and trust a physical iPhone and its paired Apple Watch. Select the
+   phone as the run destination and allow Xcode to create/install fresh
+   automatic development profiles after the capability change. A profile
+   created before Push Notifications was enabled is not sufficient.
+4. Install a normal Debug build and its embedded Watch app. Do not use a
+   `CODE_SIGNING_ALLOWED=NO` artifact: unsigned compile gates cannot prove
+   Keychain or push entitlements.
+5. Inspect the final signed products locally; do not retain the full profile
+   output in tickets or logs:
+
+   ```sh
+   codesign -d --entitlements :- '<path-to-built-Ironroad.app>' 2>/dev/null \
+     | plutil -extract aps-environment raw -o - -
+   codesign -d --entitlements :- '<path-to-built-Watch/Ironroad.app>' 2>/dev/null \
+     | plutil -extract aps-environment raw -o - -
+   ```
+
+   Both values must be `development` for the sandbox proof. Also confirm the
+   phone output still contains the existing HealthKit entitlements and the
+   Watch output does not acquire HealthKit.
+
+## 2. OPERATOR TODO — create and stage credentials without echo
+
+Create or download one APNs token-auth `.p8` key only through the Apple
+Developer portal. Record its Key ID and the Team ID in the password manager.
+Apple shows the `.p8` private key once; never paste it into a shell command,
+terminal output, issue, screenshot, or repository.
+
+The following preparation keeps values out of shell history and process
+arguments. It generates distinct 256-bit app credentials, reads Apple IDs
+silently, and base64-encodes the key from a file without printing it. Use an
+absolute `.p8` path in the prompt.
+
+```sh
+set +x
+umask 077
+ops_notification_dir="$(mktemp -d "${TMPDIR:-/tmp}/ironroad-push.XXXXXX")"
+chmod 700 "$ops_notification_dir"
+ops_secret_file="$ops_notification_dir/fly-secrets.env"
+ops_app_key_file="$ops_notification_dir/app-write.key"
+ops_notification_key_file="$ops_notification_dir/notification-write.key"
+
+openssl rand -hex 32 > "$ops_app_key_file"
+openssl rand -hex 32 > "$ops_notification_key_file"
+read -rsp 'APNS_TEAM_ID: ' ops_team_id; printf '\n'
+read -rsp 'APNS_KEY_ID: ' ops_key_id; printf '\n'
+read -rp 'Absolute path to AuthKey_*.p8: ' ops_p8_path
+test -f "$ops_p8_path"
+
+printf 'APP_WRITE_API_KEY=' > "$ops_secret_file"
+tr -d '\n' < "$ops_app_key_file" >> "$ops_secret_file"
+printf '\nNOTIFICATION_WRITE_API_KEY=' >> "$ops_secret_file"
+tr -d '\n' < "$ops_notification_key_file" >> "$ops_secret_file"
+printf '\nAPNS_TEAM_ID=%s\nAPNS_KEY_ID=%s\n' \
+  "$ops_team_id" "$ops_key_id" >> "$ops_secret_file"
+printf 'APNS_PRIVATE_KEY_BASE64=' >> "$ops_secret_file"
+base64 < "$ops_p8_path" | tr -d '\n' >> "$ops_secret_file"
+printf '\n' >> "$ops_secret_file"
+unset ops_team_id ops_key_id ops_p8_path
+```
+
+Confirm the file has exactly the five **names** below without printing its
+values. This check emits only field names:
+
+```sh
+cut -d= -f1 "$ops_secret_file"
+```
+
+Expected:
+
+```text
+APP_WRITE_API_KEY
+NOTIFICATION_WRITE_API_KEY
+APNS_TEAM_ID
+APNS_KEY_ID
+APNS_PRIVATE_KEY_BASE64
+```
+
+Stage from stdin. Staging defers the Machine update until the authorised
+deploy; omit `--stage` only during the maintenance window described below.
+
+```sh
+fly secrets import --app ironroad --stage < "$ops_secret_file"
+fly secrets list --app ironroad
+```
+
+`fly secrets list` must show names/digests only. After the new values have been
+saved in the password manager, remove the temporary files by their resolved
+paths and clear the variables:
+
+```sh
+rm -f -- "$ops_secret_file" "$ops_app_key_file" "$ops_notification_key_file"
+rmdir -- "$ops_notification_dir"
+unset ops_secret_file ops_app_key_file ops_notification_key_file ops_notification_dir
+```
+
+Never run `fly secrets set NAME=<secret>` for these values: shell history and
+the process list are the wrong transport.
+
+## 3. Automated preflight and API verification
+
+Run the repository gates from a clean reviewed commit before an authorised
+deployment:
+
+```sh
+swift test
+xcodegen generate
+git diff --exit-code -- Ironroad.xcodeproj
+xcodebuild -project Ironroad.xcodeproj -scheme Ironroad \
+  -destination 'platform=iOS Simulator,name=iPhone 17 Pro' test
+xcodebuild -project Ironroad.xcodeproj -scheme IronroadWatch \
+  -destination 'platform=watchOS Simulator,name=Apple Watch Series 11 (46mm)' test
+xcodebuild -project Ironroad.xcodeproj -scheme Ironroad \
+  -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
+xcodebuild -project Ironroad.xcodeproj -scheme IronroadWatch \
+  -destination 'generic/platform=watchOS Simulator' CODE_SIGNING_ALLOWED=NO build
+swift build -c release --product ironroad-server
+docker build -t ironroad-server:local .
+git diff --check
+```
+
+After deploying the routes with push disabled, load the four verification
+values silently. The script stores authentication headers only in a temporary
+mode-600 directory, never prints them, performs no successful mutation, and
+never sends a fake token to APNs.
+
+```sh
+export IRONROAD_SERVER_URL='https://ironroad.fly.dev'
+read -rsp 'READ_API_KEY: ' READ_API_KEY; printf '\n'; export READ_API_KEY
+read -rsp 'APP_WRITE_API_KEY: ' APP_WRITE_API_KEY; printf '\n'; export APP_WRITE_API_KEY
+read -rsp 'NOTIFICATION_WRITE_API_KEY: ' NOTIFICATION_WRITE_API_KEY; printf '\n'; export NOTIFICATION_WRITE_API_KEY
+./scripts/verify-notifications.sh
+unset READ_API_KEY APP_WRITE_API_KEY NOTIFICATION_WRITE_API_KEY IRONROAD_SERVER_URL
+```
+
+On a fresh migration the verifier requires revision-1 all-enabled default
+preferences. After the user has deliberately changed preferences, set
+`EXPECT_DEFAULT_NOTIFICATION_PREFERENCES=0`; the shape and auth checks still
+run.
+
+## 4. Simulator fixture routing
+
+Simulator injection proves system category/route handling and safe fallback;
+it does not contact APNs and is not evidence of provider delivery. Install and
+launch the app first, resolve each booted device's literal UDID with
+`xcrun simctl list devices booted`, then run:
+
+```sh
+xcrun simctl push '<iphone-udid>' uk.co.ollie.ironroad \
+  Apps/Fixtures/Notifications/workout-summary.apns
+xcrun simctl push '<iphone-udid>' uk.co.ollie.ironroad \
+  Apps/Fixtures/Notifications/multi-level-bench.apns
+xcrun simctl push '<iphone-udid>' uk.co.ollie.ironroad \
+  Apps/Fixtures/Notifications/zero-xp.apns
+xcrun simctl push '<iphone-udid>' uk.co.ollie.ironroad \
+  Apps/Fixtures/Notifications/malformed-metadata.apns
+xcrun simctl push '<iphone-udid>' uk.co.ollie.ironroad \
+  Apps/Fixtures/Notifications/unknown-event.apns
+```
+
+The checked-in fixtures name the iPhone bundle, but the explicit bundle
+argument to `simctl push` selects the Watch target for these commands:
+
+```sh
+xcrun simctl push '<watch-udid>' uk.co.ollie.ironroad.watch \
+  Apps/Fixtures/Notifications/multi-level-bench.apns
+xcrun simctl push '<watch-udid>' uk.co.ollie.ironroad.watch \
+  Apps/Fixtures/Notifications/malformed-metadata.apns
+```
+
+Capture both Watch results: the bench fixture must route to its exact stored
+outcome, while malformed metadata must open the safe inbox fallback without
+acknowledging an injected event identifier.
+
+Valid metadata routes by event ID and fetches canonical server facts when the
+fixture ID exists. Unknown or offline events show bounded fallback copy.
+Malformed metadata opens the safe inbox and must not write a seen receipt.
+With iPhone foregrounded, the system banner is suppressed and one in-app stone
+banner is queued.
+
+## 5. OPERATOR TODO — additive migration with push disabled
+
+Follow `docs/operations/production-runbook.md` for snapshot, migration
+rehearsal, one-Machine topology, deploy, and rollback discipline. Before the
+deploy, confirm `fly.toml` still has `PUSH_ENABLED = "false"` and that
+`APP_WRITE_API_KEY` and `NOTIFICATION_WRITE_API_KEY` are staged.
+
+Deploy the additive schema and outcome routes. Keep all APNs delivery off.
+Verify:
+
+1. `/health` is 200 and `scripts/verify-notifications.sh` passes.
+2. Existing total level, workout history, Energy, and equipment match the
+   pre-deploy snapshot.
+3. A controlled new webhook creates one pending event shell together with its
+   base score, but no public outcome, presentation, receipt, or delivery.
+4. Matching Energy evidence (or the bounded deadline service) produces one
+   terminal outcome and one unseen receipt.
+5. Because push is disabled, it produces zero `push_delivery` rows.
+
+Do not enable push until these assertions and the snapshot-backed rollback
+point are recorded.
+
+## 6. OPERATOR TODO — enable sandbox APNs and register both devices
+
+Apply the APNs secrets from section 2, then set `PUSH_ENABLED=true` only in the
+authorised window. Confirm the installed Debug builds report sandbox and these
+two exact topics. In Settings, explain the benefit before tapping Enable;
+permission is user-initiated and must not be prompted repeatedly after denial.
+
+Verify two active redacted registration rows without selecting installation
+IDs or token blobs:
+
+```sh
+fly ssh console --app ironroad --command \
+  "sqlite3 -readonly /data/ironroad.sqlite \"SELECT platform, environment, topic, revision, enabled, app_version, datetime(updated_at, 'unixepoch') AS updated_utc FROM device_push_registration WHERE enabled = 1 ORDER BY platform;\""
+```
+
+Expected topics are exactly `uk.co.ollie.ironroad` and
+`uk.co.ollie.ironroad.watch`, both in `sandbox`. The Watch application context
+must decode to field names `serverURL`, `readKey`, and
+`notificationWriteKey`. Inspect field presence locally (or stop at a debugger
+before decode); record only the names. Prove `appWriteKey` and any token field
+are absent. The automated boundary is also pinned by
+`NotificationInstallationTests.testWatchNotificationProfileExcludesAppWriteKeyAndTokens`.
+
+## 7. Redacted delivery and dead-letter inspection
+
+Provider logs deliberately contain event/delivery IDs but no credentials,
+device token, request path/body, APNs private key, or raw provider error.
+
+```sh
+fly logs --app ironroad --no-tail \
+  | rg 'push-delivery|Push delivery|deliveryID|eventID'
+```
+
+Inspect only allowlisted columns in SQLite. Never use `SELECT *` on
+`device_push_registration`, because its `token` column is secret.
+
+```sh
+fly ssh console --app ironroad --command \
+  "sqlite3 -readonly /data/ironroad.sqlite \"SELECT event_id, platform, state, attempts, provider_status, failure_kind, failure_reason, datetime(created_at, 'unixepoch') AS created_utc, datetime(completed_at, 'unixepoch') AS completed_utc FROM push_delivery ORDER BY created_at DESC LIMIT 20;\""
+
+fly ssh console --app ironroad --command \
+  "sqlite3 -readonly /data/ironroad.sqlite \"SELECT event_id, platform, attempts, provider_status, failure_kind, failure_reason, datetime(completed_at, 'unixepoch') AS completed_utc FROM push_delivery WHERE state = 'dead_letter' ORDER BY completed_at DESC LIMIT 20;\""
+```
+
+`failure_reason` is a bounded internal classification such as
+`apns_invalid_token`, never Apple's raw body. Stop and disable push if any log
+or selected field contains a credential-shaped value or token-like hex.
+
+## 8. OPERATOR TODO — real closed-app workout proof
+
+With normally signed builds on the physical pair and both apps closed:
+
+1. Finish one real workout in Hevy and record its workout ID privately.
+2. Confirm there is no alert while its Energy result is pending.
+3. Allow phone evidence or the configured neutral deadline to terminalise it.
+4. Observe one logical system alert on the device Apple chooses.
+5. Confirm the alert and reveal use terminal effective XP/levels and frozen
+   content, with no loot claim.
+6. Tap it and confirm the exact outcome and workout drill-down.
+7. Confirm the receipt becomes seen once on both clients.
+8. Replay both Hevy webhook and Energy submission; prove no second award,
+   event, presentation, receipt, or per-registration delivery appears.
+9. Block provider networking for one controlled terminal fixture, restore it,
+   and prove the queued delivery resumes without rescoring or regenerated copy.
+
+Record the Fly release/migration, device and OS versions, event ID, redacted
+delivery states, before/after total level, and screenshots of the system alert,
+iPhone reveal, and Watch reveal. Never capture keys or tokens.
+
+## 9. Rotation and invalidation
+
+### Application credentials
+
+Generate `APP_WRITE_API_KEY` and `NOTIFICATION_WRITE_API_KEY` independently with
+`openssl rand -hex 32`; never reuse or derive one from the other.
+
+- Rotate `APP_WRITE_API_KEY` on Fly, restart, then update the iPhone promptly.
+  Watch must remain unchanged because it never holds that credential.
+- Rotate `NOTIFICATION_WRITE_API_KEY` on Fly, restart, update the iPhone, and
+  allow the versioned WatchConnectivity context to replace it on Watch.
+  Registration and seen writes will fail safely during the short handoff;
+  outcome reads and XP continue.
+- Run `scripts/verify-notifications.sh` with the new values. Do not retire the
+  password-manager record until phone and Watch have both re-registered.
+
+There is currently no dual-key overlap. Treat each rotation as a brief
+maintenance window, not a transparent change.
+
+### APNs signing key
+
+Create the replacement key first. Stage `APNS_KEY_ID` and
+`APNS_PRIVATE_KEY_BASE64` together, restart the server so both APNs pools are
+recreated, and prove an accepted delivery in the intended environment. Revoke
+the old key in Apple Developer only after that proof. If compromise is
+suspected, disable push first, revoke immediately, then install a replacement.
+
+### Device token invalidation
+
+APNs invalid-token responses disable only the exact registration revision that
+failed; a stale leased failure cannot disable a rotated token. Never copy,
+query, or manually repair token blobs. Launch the affected app, confirm OS
+permission remains allowed, and use the Settings retry action. Apple's next
+registration callback persists and uploads the current opaque token. If the
+user has denied permission, do not prompt again: outcomes remain in the
+authenticated inbox and progression continues.
+
+## 10. Emergency rollback — delivery off, data intact
+
+The fastest rollback is to override the non-secret flag through stdin:
+
+```sh
+printf 'PUSH_ENABLED=false\n' | fly secrets import --app ironroad
+```
+
+This restarts the Machine with no APNs worker and prevents new terminal
+transactions from creating delivery intents. It does **not** roll back schema,
+XP, Energy, events, presentations, receipts, registrations, or preferences.
+Already queued deliveries remain durable but paused. Outcomes terminalised
+while the flag is false remain readable in the inbox but intentionally receive
+no retroactive delivery row.
+
+Confirm `/health`, outcome reads, XP totals, Energy, and equipment after the
+restart. Leave the override in place until the fault is understood. To restore
+delivery, deploy a reviewed configuration with `PUSH_ENABLED=true`, remove the
+override deliberately, and repeat the sandbox/production topic and redacted
+delivery checks. Do not downgrade the database or deploy a pre-v9 binary.

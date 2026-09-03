@@ -1,6 +1,17 @@
 import IronroadCore
 import SwiftUI
 
+enum PhoneOutcomeRevealPolicy {
+    static let finalPhase = 3
+
+    static func displayedPhase(
+        storedPhase: Int,
+        reduceMotion: Bool
+    ) -> Int {
+        reduceMotion ? finalPhase : storedPhase
+    }
+}
+
 struct PhoneWorkoutOutcomeScreen: View {
     let detail: PhoneOutcomeDetail
     @ObservedObject var inbox: PhoneOutcomeInbox
@@ -23,9 +34,13 @@ struct PhoneWorkoutOutcomeScreen: View {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Close") { dismiss() }
                 }
-                if case .canonical = detail, !reduceMotion, revealPhase < 3 {
+                if case .canonical = detail,
+                   !reduceMotion,
+                   revealPhase < PhoneOutcomeRevealPolicy.finalPhase {
                     ToolbarItem(placement: .confirmationAction) {
-                        Button("Skip") { revealPhase = 3 }
+                        Button("Skip") {
+                            revealPhase = PhoneOutcomeRevealPolicy.finalPhase
+                        }
                             .fontWeight(.bold)
                     }
                 }
@@ -37,10 +52,10 @@ struct PhoneWorkoutOutcomeScreen: View {
             await Task.yield()
             await inbox.didRenderCanonical(outcome)
             guard !reduceMotion else {
-                revealPhase = 3
+                revealPhase = PhoneOutcomeRevealPolicy.finalPhase
                 return
             }
-            for phase in 1...3 {
+            for phase in 1...PhoneOutcomeRevealPolicy.finalPhase {
                 do {
                     try await Task.sleep(for: .milliseconds(650))
                 } catch {
@@ -63,7 +78,7 @@ struct PhoneWorkoutOutcomeScreen: View {
             fallback(
                 envelope: envelope,
                 heading: "Connect to view the full result",
-                detail: "This alert is a temporary copy. XP, levels, rewards and seen state load only from your Ironroad server."
+                detail: "This alert is a temporary copy. Outcome facts and seen state load only from your Ironroad server."
             )
         case .unavailable(_, let envelope):
             fallback(
@@ -75,7 +90,10 @@ struct PhoneWorkoutOutcomeScreen: View {
     }
 
     private func canonical(_ outcome: WorkoutOutcomePayload) -> some View {
-        let displayedPhase = reduceMotion ? 3 : revealPhase
+        let displayedPhase = PhoneOutcomeRevealPolicy.displayedPhase(
+            storedPhase: revealPhase,
+            reduceMotion: reduceMotion
+        )
         return ScrollView {
             VStack(spacing: 14) {
                 presentationHeader(outcome)
@@ -227,16 +245,6 @@ struct PhoneWorkoutOutcomeScreen: View {
                         .foregroundStyle(IronroadStyle.levelUp)
                 }
                 .font(IronroadStyle.gameFont(size: 19))
-            }
-
-            if outcome.reward != nil {
-                HStack {
-                    Image(systemName: "shippingbox.fill")
-                    Text("A sealed reward is ready.")
-                }
-                .font(IronroadStyle.gameFont(size: 18))
-                .foregroundStyle(IronroadStyle.figure)
-                .accessibilityIdentifier("phone.outcome.reward")
             }
 
             Text(outcome.workoutTitle)

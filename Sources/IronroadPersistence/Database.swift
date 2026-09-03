@@ -773,7 +773,10 @@ public struct IronroadDatabase: Sendable {
                     FOREIGN KEY (installation_id, platform)
                         REFERENCES device_push_registration (installation_id, platform)
                         ON UPDATE RESTRICT ON DELETE RESTRICT,
-                    UNIQUE (event_id, installation_id, registration_revision),
+                    UNIQUE (
+                        event_id, installation_id, platform,
+                        registration_revision
+                    ),
                     CHECK (
                         (state = 'leased' AND lease_id IS NOT NULL AND lease_expires_at IS NOT NULL)
                         OR (state <> 'leased' AND lease_id IS NULL AND lease_expires_at IS NULL)

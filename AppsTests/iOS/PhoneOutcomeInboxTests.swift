@@ -6,6 +6,18 @@ import Testing
 @MainActor
 @Suite("Phone workout outcome inbox")
 struct PhoneOutcomeInboxTests {
+    @Test("Reduce Motion exposes the final factual phase immediately")
+    func reduceMotionRevealPolicy() {
+        #expect(PhoneOutcomeRevealPolicy.displayedPhase(
+            storedPhase: 0,
+            reduceMotion: true
+        ) == PhoneOutcomeRevealPolicy.finalPhase)
+        #expect(PhoneOutcomeRevealPolicy.displayedPhase(
+            storedPhase: 2,
+            reduceMotion: false
+        ) == 2)
+    }
+
     @Test("Unseen counts choose one, short queue, and inbox presentation")
     func presentationRules() {
         #expect(PhoneOutcomeInbox.launchRule(for: 0) == .none)

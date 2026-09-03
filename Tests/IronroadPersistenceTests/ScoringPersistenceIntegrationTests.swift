@@ -128,29 +128,55 @@ struct ScoringPersistenceIntegrationTests {
         #expect(debit.formulaVersion == 1)
         #expect(pendingHistory.recoveryEnergyDebit == debit.debit)
 
+        // The two platform installations are deliberately given the same UUID
+        // and revision. Platform is part of registration identity, so both
+        // must receive the one logical event without a uniqueness collision.
+        try await database.writer.write { db in
+            for registration in [
+                ("ios", "uk.co.ollie.ironroad", Data([0x01, 0x02])),
+                ("watchos", "uk.co.ollie.ironroad.watch", Data([0x03, 0x04]))
+            ] {
+                try db.execute(
+                    sql: """
+                        INSERT INTO device_push_registration (
+                            installation_id, platform, environment, topic,
+                            token, revision, app_version, enabled, updated_at
+                        ) VALUES (?, ?, 'sandbox', ?, ?, 1, '1.0', 1, ?)
+                        """,
+                    arguments: [
+                        "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
+                        registration.0,
+                        registration.1,
+                        registration.2,
+                        committedAt.timeIntervalSince1970
+                    ]
+                )
+            }
+        }
+
         let energyXPStore = SQLiteRecoveryEnergyXPStore(
             database: database,
-            now: { committedAt.addingTimeInterval(1) }
+            now: { committedAt.addingTimeInterval(1) },
+            deliveryCreationEnabled: true
         )
         let challenge = try #require(
             try await energyXPStore.pendingChallenges(limit: 50)
                 .challenges.only
         )
-        let result = try await energyXPStore.apply(
-            RecoveryEnergyXPAttestationPayload(
-                formulaVersion: challenge.formulaVersion,
-                evidenceVersion: challenge.evidenceVersion,
-                workoutID: challenge.workoutID,
-                challenge: challenge.challenge,
-                preWorkoutBalance: 100,
-                energyRulesVersion: challenge.energyRulesVersion,
-                storeInstanceID: "integration-store",
-                ledgerRevision: 1,
-                workoutCursor: challenge.requiredDebitCursor,
-                computedAt: Date(),
-                evidenceStatus: .complete
-            )
+        let attestation = RecoveryEnergyXPAttestationPayload(
+            formulaVersion: challenge.formulaVersion,
+            evidenceVersion: challenge.evidenceVersion,
+            workoutID: challenge.workoutID,
+            challenge: challenge.challenge,
+            preWorkoutBalance: 100,
+            energyRulesVersion: challenge.energyRulesVersion,
+            storeInstanceID: "integration-store",
+            ledgerRevision: 1,
+            workoutCursor: challenge.requiredDebitCursor,
+            computedAt: committedAt.addingTimeInterval(0.5),
+            evidenceStatus: .complete
         )
+        let result = try await energyXPStore.apply(attestation)
         guard case .applied(let outcome) = result else {
             Issue.record("Expected applied Fresh-legs outcome, got \(result)")
             return
@@ -179,11 +205,79 @@ struct ScoringPersistenceIntegrationTests {
             #expect(abs(fromSets - awarded) < 1e-8)
         }
 
+        guard case .duplicate(let duplicateOutcome) = try await energyXPStore
+            .apply(attestation) else {
+            Issue.record("Expected the repeated Energy submission to be a duplicate")
+            return
+        }
+        #expect(duplicateOutcome == outcome)
+
         await #expect(throws: DuplicateXPAppend.self) {
             try await processor.process(workoutID: "realistic-bench-workout")
         }
         #expect(try await xpStore.totals() == beforeRetry)
         #expect(try await debitStore.debits(after: 0, limit: 50) == debitPage)
+
+        try await database.writer.read { db in
+            #expect(try Int.fetchOne(
+                db,
+                sql: "SELECT COUNT(*) FROM xp_award WHERE workout_id = ?",
+                arguments: ["realistic-bench-workout"]
+            ) == 1)
+            #expect(try Int.fetchOne(
+                db,
+                sql: "SELECT COUNT(*) FROM game_event WHERE event_id = ?",
+                arguments: [eventID]
+            ) == 1)
+            #expect(try Int.fetchOne(
+                db,
+                sql: "SELECT COUNT(*) FROM recovery_energy_xp_outcome WHERE workout_id = ?",
+                arguments: ["realistic-bench-workout"]
+            ) == 1)
+            #expect(try Int.fetchOne(
+                db,
+                sql: "SELECT COUNT(*) FROM game_event_presentation WHERE event_id = ?",
+                arguments: [eventID]
+            ) == 1)
+            #expect(try Int.fetchOne(
+                db,
+                sql: "SELECT COUNT(*) FROM event_receipt WHERE event_id = ?",
+                arguments: [eventID]
+            ) == 1)
+
+            let deliveries = try Row.fetchAll(
+                db,
+                sql: """
+                    SELECT delivery.event_id, delivery.platform,
+                           delivery.registration_revision,
+                           registration.environment, registration.topic,
+                           presentation.title, presentation.body
+                    FROM push_delivery delivery
+                    JOIN device_push_registration registration
+                      ON registration.installation_id = delivery.installation_id
+                     AND registration.platform = delivery.platform
+                     AND registration.revision = delivery.registration_revision
+                    JOIN game_event_presentation presentation
+                      ON presentation.event_id = delivery.event_id
+                    WHERE delivery.event_id = ?
+                    ORDER BY delivery.platform
+                    """,
+                arguments: [eventID]
+            )
+            #expect(deliveries.count == 2)
+            #expect(deliveries.map { $0["platform"] as String }
+                == ["ios", "watchos"])
+            #expect(deliveries.map { $0["topic"] as String }
+                == ["uk.co.ollie.ironroad", "uk.co.ollie.ironroad.watch"])
+            #expect(deliveries.allSatisfy {
+                ($0["event_id"] as String) == eventID
+                    && ($0["registration_revision"] as Int) == 1
+                    && ($0["environment"] as String) == "sandbox"
+                    && ($0["title"] as String) == "4 levels gained!"
+                    && ($0["body"] as String)
+                        == "Chest 1 → 4 · Triceps 1 → 2 · +497 XP."
+            })
+        }
     }
 
     @Test("A recovered duplicate retains one award, event identity, and Energy deadline")

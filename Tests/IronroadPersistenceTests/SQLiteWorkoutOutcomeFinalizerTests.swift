@@ -675,6 +675,55 @@ struct SQLiteWorkoutOutcomeFinalizerTests {
         #expect(after.contentVersion == 1)
     }
 
+    @Test("Push disabled still finalises a readable outcome without a delivery")
+    func testPushDisabledFinalizesOutcomeWithActiveRegistrationAndNoDelivery() async throws {
+        let database = try IronroadDatabase.inMemory()
+        let eventID = "evt_44444444444444444444444444444444"
+        let workoutID = "push-disabled"
+        try await score(
+            database: database,
+            workoutID: workoutID,
+            eventID: eventID,
+            xpBySkill: [.chest: 120]
+        )
+        try await insertRegistration(database: database)
+        let store = SQLiteRecoveryEnergyXPStore(
+            database: database,
+            now: { committedAt.addingTimeInterval(60) },
+            deliveryCreationEnabled: false
+        )
+        let pending = try await challenge(workoutID: workoutID, store: store)
+
+        guard case .applied = try await store.apply(
+            attestation(challenge: pending, balance: 100)
+        ) else {
+            Issue.record("Push-disabled finalisation did not apply")
+            return
+        }
+
+        try await database.writer.read { db in
+            let outcome = try #require(
+                try readStoredWorkoutOutcome(eventID: eventID, from: db)
+            )
+            #expect(outcome.presentation.title == "Level up!")
+            #expect(outcome.seenAt == nil)
+            #expect(try Int.fetchOne(
+                db,
+                sql: "SELECT COUNT(*) FROM event_receipt WHERE event_id = ?",
+                arguments: [eventID]
+            ) == 1)
+            #expect(try Int.fetchOne(
+                db,
+                sql: "SELECT COUNT(*) FROM push_delivery WHERE event_id = ?",
+                arguments: [eventID]
+            ) == 0)
+            #expect(try Int.fetchOne(
+                db,
+                sql: "SELECT COUNT(*) FROM device_push_registration WHERE enabled = 1"
+            ) == 1)
+        }
+    }
+
     @Test("Phase one always persists reward as null")
     func testPhaseOneTerminalOutcomeAlwaysPersistsRewardNull() async throws {
         let database = try IronroadDatabase.inMemory()

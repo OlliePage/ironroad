@@ -462,7 +462,7 @@ The migration is fully additive and uses these exact logical columns (SQLite nam
 | `event_receipt` | `event_id` PK/FK restrict, nullable `seen_at`, `created_at`; store API exposes only null -> first timestamp |
 | `notification_preference` | singleton PK checked to 1, `schema_version=1`, six checked Boolean columns, `revision>=1`, `updated_at` |
 | `device_push_registration` | `installation_id`, checked `platform`, checked `environment`, derived checked `topic`, token BLOB, `revision>=1`, `app_version`, `enabled` Boolean, `updated_at`; PK `(installation_id,platform)`, partial unique active `(environment,topic,token)` |
-| `push_delivery` | `delivery_id` PK, `event_id` FK, installation/platform plus pinned `registration_revision`, stable UUID `apns_id`, <=64-byte `collapse_id`, checked state, `attempts>=0`, due/lease/result timestamps, failure classification, and terminal-outcome-based expiry; unique `(event_id,installation_id,registration_revision)`. Copy is joined from the one presentation row and is not duplicated here |
+| `push_delivery` | `delivery_id` PK, `event_id` FK, installation/platform plus pinned `registration_revision`, stable UUID `apns_id`, <=64-byte `collapse_id`, checked state, `attempts>=0`, due/lease/result timestamps, failure classification, and terminal-outcome-based expiry; unique `(event_id,installation_id,platform,registration_revision)`. Copy is joined from the one presentation row and is not duplicated here |
 
 Presentation bounds are UTF-8 bytes after normal Swift JSON string decoding:
 title `1...128`, body `1...512`, action title `1...64`; none may contain C0
@@ -1217,11 +1217,13 @@ git commit -m "Present workout outcomes on Apple Watch"
 - Modify: `README.md`
 - Modify: `Apps/README.md`
 - Modify: `HANDOVER.md`
+- Modify: `.github/workflows/ci.yml`
+- Modify: `docs/operations/production-runbook.md`
 - Modify: `fly.toml` only if verified tuning differs
 - Create: `docs/operations/push-notifications.md`
 - Create: `scripts/verify-notifications.sh`
 
-- [ ] **Step 1: Write the operator runbook before changing production.**
+- [x] **Step 1: Write the operator runbook before changing production.**
 
 Document, without values:
 
@@ -1241,7 +1243,7 @@ Document, without values:
 - token invalidation/re-registration and credential rotation;
 - rollback that disables pushes without rolling back schema or XP.
 
-- [ ] **Step 2: Add a secret-safe verification script.**
+- [x] **Step 2: Add a secret-safe verification script.**
 
 `scripts/verify-notifications.sh` accepts server URL, read key, app-write key,
 and notification-write key through the environment, never prints them, and
@@ -1250,7 +1252,7 @@ validation, and unseen listing. Delivery state is inspected through the
 redacted server logs/runbook command, not an undocumented HTTP endpoint. The
 script must not call APNs with a fake production token.
 
-- [ ] **Step 3: Run all automated gates.**
+- [x] **Step 3: Run all automated gates.**
 
 ```sh
 swift test
@@ -1270,6 +1272,11 @@ git diff --check
 ```
 
 Record counts and outputs in `HANDOVER.md`; do not paste secrets, device tokens, or signing-key material.
+
+Local result on 2026-09-03: every available gate passed. The Docker command
+was attempted but could not run because neither Docker nor an alternate local
+container runtime is installed; CI retains the Linux image build and smoke
+gate. The exact counts and output tails are recorded in `HANDOVER.md`.
 
 - [ ] **Step 4 — OPERATOR TODO: Perform the Fly migration with push disabled.**
 
@@ -1307,7 +1314,7 @@ With both apps closed:
    controlled fixture, restore it, and prove queued delivery resumes without
    rescoring or regenerating copy.
 
-- [ ] **Step 7: Final handoff and commit.**
+- [x] **Step 7: Final handoff and commit.**
 
 Record:
 
@@ -1412,17 +1419,21 @@ Disposition: required. Task 12 must add `docs/operations/push-notifications.md` 
 
 ## HANDOFF NOTES
 
-- **Current phase:** not started; plan-only baseline audit complete.
-- **Next concrete step:** start Task 1 Step 1 on this branch.
+- **Current phase:** Tasks 1–12 are code-complete and independently audited;
+  the feature is not operationally deployed.
+- **Next concrete step:** a separately authorised operator completes Task 12
+  Steps 4–6 using `docs/operations/push-notifications.md`.
 - **Decisions taken:** completed-workout only; terminal Energy owns public
   outcomes; one frozen swappable content snapshot; `APP_WRITE_API_KEY` remains
   iPhone-only; scoped `NOTIFICATION_WRITE_API_KEY` goes to phone and Watch.
-- **Known failing tests:** none on the baseline; notification tests do not exist
-  until their named RED steps are added.
-- **Dependencies/operator TODOs:** no unmerged dependency; rebase the known
-  world-map shell overlap before Task 10 if it lands. Task 12 Apple/Fly setup,
-  deployment, and physical iPhone/Watch proof require separate operator
-  authority.
+- **Verification:** 562 Swift tests across 82 suites, 35 iPhone unit tests plus
+  one UI smoke test, 12 Watch unit tests, both generic compile gates, generated
+  project checks, and the release server build pass. The Docker gate was
+  attempted but no local container runtime is installed; CI owns that gate.
+- **Known failing tests:** none.
+- **Dependencies/operator TODOs:** Task 12 Steps 4–6—Apple App ID/profile work,
+  Fly migration/secrets/deploy, and physical iPhone/Watch proof—require
+  separate operator authority and remain unchecked.
 
 Phase 2 may map the baseline's already-decided hidden `equipment_drop` into an
 idempotent sealed open/reveal contract, then populate

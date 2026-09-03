@@ -55,25 +55,33 @@ Task 0 was run against the real account. Its exact exercise-type counts and API
 shape findings are recorded below and pinned in tests.
 
 Everything outside those two plans — decay, the broader drop table, lamps,
-pets, quests, diaries, the collection log, HealthKit-fed cardio, notifications
-and widgets — is deliberately out of MVP scope and still described below. One
-server-authoritative weapon/drop vertical slice is now present locally as the
-foundation for that later game system.
+pets, quests, diaries, the collection log, HealthKit-fed cardio, active-workout
+Live Activities and widgets — is deliberately outside the original MVP. One
+server-authoritative weapon/drop vertical slice and the completed-workout
+notification workstream are now present locally.
 
-Notifications have an approved product direction, but the original Phase 1
-plan is no longer dispatch-ready after Energy became a two-stage XP workflow:
+Completed-workout notifications have an approved, implemented product and
+architecture trail:
 
 - `docs/superpowers/plans/2026-09-02-live-workout-outcomes-design.md`
 - `docs/superpowers/plans/2026-09-02-live-workout-notifications.md`
 - `docs/superpowers/plans/2026-09-02-live-workout-notifications-energy-rebase.md`
 
-They are plans, not shipped notification code. The binding rebase amendment
-requires both iPhone-attested and deadline-neutral Energy terminalisation to
-freeze the final XP, level transitions, unseen receipt and delivery intents in
-one transaction. The task-by-task plan must be rewritten against the eventual
-committed Energy/equipment baseline before it is assigned. Every Phase 1
-outcome remains `reward: null`; broader loot/pets stay later work despite the
-local Ironbound Barbell vertical slice.
+The twelve-task implementation is committed on
+`codex/live-workout-notifications`. Both iPhone-attested and deadline-neutral
+Energy terminalisation freeze final XP, level transitions, unseen receipt,
+stored copy and per-registration delivery intents in one transaction. Delivery
+then runs from a recoverable outbox independently of ingest. iPhone and Watch
+own separate permissions/tokens and fetch canonical outcomes by event ID;
+iPhone also has the OSRS-style stone banner, server-backed inbox and level-up
+reveal. Every Phase 1 outcome remains `reward: null`; broader loot/pets stay
+later work despite the Ironbound Barbell vertical slice.
+
+This is **code-complete, not operationally deployed**. Task 12 Steps 4–6—the
+Fly migration, Apple/APNs setup on normally signed physical devices, and one
+real closed-app Hevy workout—remain `OPERATOR TODO`. Follow
+`docs/operations/push-notifications.md`; do not describe notifications as live
+until those steps pass.
 
 Energy and sleep recovery have a separate approved product/design trail and a
 locally implemented plan:
@@ -82,19 +90,93 @@ locally implemented plan:
 - `docs/superpowers/plans/2026-09-02-energy-sleep-recovery-design.md`
 - `docs/superpowers/plans/2026-09-02-energy-sleep-recovery.md`
 
-This work is present in the working tree and has not been committed or deployed
-to Fly. A signed isolated Simulator run proved real HealthKit `sleepAnalysis`
-read/anchor/deletion reconciliation against an Apple Health sample, in addition
-to the automated and generic build gates. Physical-iPhone background delivery
-and paired-Watch convergence remain open; do not describe the feature as
-production-live until those separate steps pass and deployment is authorised.
+That baseline is committed into the notification branch but has not been
+deployed to Fly. A signed isolated Simulator run proved real HealthKit
+`sleepAnalysis` read/anchor/deletion reconciliation against an Apple Health
+sample, in addition to the automated and generic build gates. Physical-iPhone
+background delivery and paired-Watch convergence remain open; do not describe
+the feature as production-live until those separate steps pass and deployment
+is authorised.
 
 ---
 
 ## Repo state
 
-**479 tests passing across 68 suites**, plus one iPhone shell UI smoke test.
-`swift test` from the root and both generic Apple simulator compile gates pass.
+**562 Swift tests pass across 82 suites**, plus 35 iPhone unit tests, one
+iPhone shell UI smoke test, and 12 Watch unit tests. The generated-project
+check, both full simulator schemes, both generic Apple compile gates, and the
+release server build pass. Docker is not installed on this workstation, so the
+local image-build gate is recorded as unavailable below; CI remains configured
+to build and smoke the Linux image.
+
+### Completed-workout notification verification — 2026-09-03
+
+Task 12's automated results, run from
+`codex/live-workout-notifications`, are:
+
+| Gate | Result |
+|---|---|
+| `swift test` | PASS — `Test run with 562 tests in 82 suites passed after 0.396 seconds.` |
+| `xcodegen generate` plus generated-project diff | PASS — project generated; `git diff --exit-code -- Ironroad.xcodeproj` returned 0 |
+| Full iPhone 17 Pro scheme | PASS — 35 unit tests in 4 suites and 1 UI smoke test; `** TEST SUCCEEDED **` |
+| Full Apple Watch Series 11 (46mm) scheme | PASS — 12 tests in 2 suites; `** TEST SUCCEEDED **` |
+| Generic iOS Simulator, unsigned | PASS — `** BUILD SUCCEEDED **`; only the expected no-AppIntents metadata warning |
+| Generic watchOS Simulator, unsigned | PASS — `** BUILD SUCCEEDED **` |
+| Release `ironroad-server` | PASS — `Build of product 'ironroad-server' complete! (11.90s)` |
+| Local Docker image | NOT RUN — `docker build -t ironroad-server:local .` returned 127 because `docker` and all checked alternate runtimes are absent |
+| Shell/diff checks | PASS — verifier `bash -n`, `git diff --check`, and generated-project diff; `shellcheck` is not installed |
+
+The verification script also passed all 14 health, response-contract and
+three-scope auth checks against a disposable local v9 server. Its malformed
+validation requests changed no preference, registration, receipt, delivery or
+APNs state. No credential value was printed.
+
+Three independent read-only reviews covered persistence, server/APNs and both
+Apple clients. Their final safety dispositions are:
+
+| Scenario | Result and evidence |
+|---|---|
+| Initial score fails at event shell | PASS — `testEventShellFailureRollsBackEntireInitialScore` leaves no award, base XP, history, best, Energy, equipment or event row; exact retry succeeds once |
+| Initial score succeeds | PASS — `testInitialScoreCommitsPendingShellWithoutOutcomeReceiptOrDelivery` proves one pending shell and no public child/delivery |
+| Terminal write fails after Energy update | PASS — every `SQLiteTerminalOutcomeFailpoint` restores pending Energy/shell and leaves no partial public row |
+| Complete evidence and timeout race | PASS — `testPhoneTimeoutRaceHasOneTerminalOutcome` produces one Energy winner, outcome, presentation and receipt |
+| Crash after terminal commit/before APNs | PASS — pending delivery and frozen joined copy survive database reopen; retry does not rescore or regenerate copy |
+| APNs accepts then server crashes | PASS — expired leases reclaim with the same event/APNs/collapse IDs; stale completion loses, and both clients deduplicate by event ID |
+| APNs is unavailable | PASS — `testAPNsOutageCannotFailCommittedIngest` preserves successful ingest/XP, while the committed outcome remains independently readable |
+| Same Hevy webhook/Energy submission repeats | PASS — the production scoring integration proves one award, event, Energy outcome, presentation and receipt plus one delivery for each platform registration |
+| Content catalogue is replaced | PASS — stored outcomes and retry copy retain content v1 while the injected replacement affects only future outcomes |
+| Both device tokens exist | PASS — same installation UUID/revision produces distinct iOS and watchOS rows/topics sharing one event and frozen copy |
+| Watch configuration is transferred | PASS — the encoded profile contains URL, read key and notification-write key, with no app-write key or APNs token |
+| Token rotates during a lease | PASS — `testOld410CannotDisableNewTokenRevision` keeps the replacement revision enabled |
+| User denies permission | PASS — no repeat prompt; the updated iPhone test still fetches unseen outcomes, and progression remains server-side |
+| App is foreground | PASS — delegates suppress the system banner and the inbox queues one event-ID-deduplicated stone banner |
+| Push metadata is malformed | PASS — iPhone and Watch open the safe inbox fallback with no injected route, haptic or acknowledgement |
+| Payload exceeds 4,096 bytes | PASS — provider rejects before transport with a fixed redacted classification; permanent outbox results become dead letters |
+| Logs are inspected | PASS — token, request, response and APNs configuration descriptions redact sentinels; production push logs contain only event/delivery IDs and fixed classifications |
+| Reduce Motion is on | PASS — iPhone and Watch expose final facts immediately with no staged reveal |
+| Phase boundary is searched | PASS — no active-workout ActivityKit, workout HealthKit session, device Hevy polling, reward claim/reveal or background-push code exists; the pre-existing iPhone-only sleep-to-Energy HealthKit reader remains intentionally unchanged |
+
+The v8-to-v9 migration test uses populated pending and terminal Energy rows and
+proves exact GRDB `DatabaseValue` equality for every scoped pre-v9 XP, workout
+history, Energy and equipment field. It also pins all seven tables' column
+metadata, PKs, FKs, defaults, nullability, checks, unique/index definitions and
+production-shaped unseen/outbox query plans. Because v9 is not deployed and
+the declared production baseline is v8, the corrected per-platform delivery
+constraint belongs in v9; treat that migration as immutable after its first
+authorised deployment.
+
+External evidence is deliberately absent: no Fly release/migration was made,
+no Apple App ID/profile or APNs secret was changed, no physical device/OS pair
+was used, no real notification event/delivery state or before/after level was
+recorded, and no screenshots were captured. Task 12 Steps 4–6 remain
+**OPERATOR TODO**. The delivery-only emergency rollback is:
+
+```sh
+printf 'PUSH_ENABLED=false\n' | fly secrets import --app ironroad
+```
+
+It pauses new and queued push delivery without rolling back v9, XP, Energy,
+events, copy, receipts, registrations or preferences.
 
 The canonical GitHub remote is the private repository
 `git@github.com:OlliePage/ironroad.git`. The local primary branch is named
@@ -103,12 +185,12 @@ The canonical GitHub remote is the private repository
 
 | Target | Status |
 |---|---|
-| `IronroadCore` | `Skill` (15, fixed grid order), XP maths, shared wire payloads, and dependency-free Recovery Energy ledger/sleep reconciliation. Shared server + app, no dependencies. |
+| `IronroadCore` | `Skill` (15, fixed grid order), XP maths, shared wire payloads, dependency-free Recovery Energy ledger/sleep reconciliation, and strict terminal workout outcome/content contracts. Shared server + app, no dependencies. |
 | `HevyKit` | Models, client, live exercise-type mapping, muscle attribution and the fail-closed workout adapter. Server only — the server holds the Hevy key. |
-| `IronroadServer` | Authenticated webhook ingest, durable recovery, scoring processor, store protocols, read APIs, Energy debit/challenge reads, the iPhone-only XP-finalisation write, and the neutral-deadline service. |
-| `IronroadPersistence` | GRDB-backed SQLite ingest ledger, atomic base-XP + rolling-best + workout-trace + Energy-debit/pending-outcome store, rational terminal projections, and expiring exercise-template cache. |
-| `ironroad-server` | Thin deployable executable that wires the complete production path. |
-| `Apps/` | Live iPhone + Watch skill/log surfaces plus locally implemented Energy home/detail/HUD/history, optional iPhone-only HealthKit sleep reconciliation, protected Energy persistence, settings, HTTPS client, Keychain and bounded WatchConnectivity transfer. |
+| `IronroadServer` | Authenticated webhook ingest, durable recovery, scoring processor, scoped app auth, outcome/preference/registration APIs, Energy finalisation/deadline service, push outbox worker and redacted APNs adapter boundary. |
+| `IronroadPersistence` | GRDB-backed SQLite ingest ledger; atomic base-XP/history/Energy pending shells and terminal outcome/content/receipt/delivery writes; revisioned preferences/registrations; recoverable push leases. |
+| `ironroad-server` | Thin deployable executable wiring scoring, terminalisation, APIs and the optional lifecycle-managed APNs worker. |
+| `Apps/` | Live iPhone + Watch skill/log/Energy surfaces, optional iPhone-only HealthKit sleep, protected settings/notification installations, bounded WatchConnectivity, push routing, outcome reveals, inbox/badges and foreground stone banner. |
 
 Both generic app-target builds succeed for iOS and watchOS Simulator. Xcode may
 emit a benign AppIntents metadata message because the targets do not use
@@ -156,9 +238,10 @@ production webhook returned 200 and moved `totalLevel` from 15 to **96**;
 automatic delivery from Hevy's developer webhook is not proven until the
 outstanding manual subscription step below is completed.
 
-That production description predates the Energy migration. The local Energy
-debit table/route and app integration have not been deployed, and no production
-Energy endpoint or migrated database has been verified.
+That production description predates the Energy and notification migrations.
+The local Energy/outcome/push tables and routes have not been deployed, and no
+production Energy endpoint, notification endpoint, APNs registration or v9
+database has been verified.
 
 **`LevelCurve` is verified** against all ten rows of the spec's cumulative XP
 table, exactly. Level 92 lands at 0.49999 of the way to 99, so the halfway
@@ -173,7 +256,9 @@ paths and the awarded figure for all four sessions, plus the derived claims
 The app never pulls workouts from Hevy. Hevy sends a workout ID to the server's
 webhook, the server fetches the workout details from Hevy, and the app reads only
 the scored result from `/skills`, `/skills/{skill}/ledger` and the authenticated
-`/workouts` read path.
+`/workouts` read path. Once Energy is terminal, clients read the frozen public
+result from `/outcomes`; they never poll Hevy or derive XP from notification
+copy.
 `WebhookIngestService` authenticates first,
 then parses, then claims, then acknowledges, then works. Each step is where it is
 because append-only XP gives no second chance: authenticating first keeps an
@@ -205,8 +290,9 @@ from Hevy on a bad key.
   Changing a constant later affects only future sessions. Levels never move
   retroactively. *This constraint drives most other decisions — a mistake at
   ingest is permanent, because there is no recompute to fix it with.*
-- **Lifting XP is computed server-side**, triggered by Hevy webhooks, so a
-  level-up push arrives while Ollie is still in the gym with the app closed.
+- **Lifting XP is computed server-side**, triggered by Hevy's completed-workout
+  webhook. After Recovery Energy terminalises the result, a level-up push can
+  arrive with the app closed. There is no active-workout tracking or Hevy poll.
   **There is no sync button anywhere in the app.**
 - **HealthKit XP is computed on-device**, because Health data can't leave the
   phone. Cardio, flexibility and prayer catch up when the app or a background
@@ -506,11 +592,11 @@ xcodebuild -project Ironroad.xcodeproj -scheme IronroadWatch \
   -destination 'generic/platform=watchOS Simulator' CODE_SIGNING_ALLOWED=NO build
 ```
 
-Current baseline: 479 tests in 68 suites, one iPhone shell UI smoke test, and
-both generic simulator builds.
+Current baseline: 562 Swift tests in 82 suites, 35 iPhone unit tests plus one UI
+smoke test, 12 Watch unit tests, and both generic simulator builds.
 `CODE_SIGNING_ALLOWED=NO` is a compile gate only. Install a normally signed
-Simulator/device build whenever testing Keychain, WatchConnectivity or future
-push entitlements.
+Simulator/device build whenever testing Keychain or WatchConnectivity, and a
+normally signed physical build when testing APNs entitlements/delivery.
 
 Swift 6.1 or later, with Xcode installed. `./scripts/test.sh` is a fallback for
 machines with only the Command Line Tools, where swift-testing ships incomplete
@@ -530,14 +616,17 @@ HEVY_WEBHOOK_SECRET='Bearer …' \
 BODY_MASS_KG=… \
 READ_API_KEY=… \
 APP_WRITE_API_KEY=… \
+NOTIFICATION_WRITE_API_KEY=… \
 swift run ironroad-server
 ```
 
-All five are required and the server refuses to boot without them. The webhook,
-read, and app-write credentials must be distinct; both app keys are strong
-values of at least 32 characters. `ALLOW_WEAK_WEBHOOK_SECRET=1` overrides only
-the webhook check locally. `ENERGY_XP_GRACE_PERIOD_SECONDS` defaults to 86,400
-and accepts 60...604,800. See README for the full variable table.
+All six are required and the server refuses to boot without them. The webhook,
+read, app-write and notification-write credentials must all be distinct; the
+three app credentials are strong values of at least 32 characters.
+`ALLOW_WEAK_WEBHOOK_SECRET=1` overrides only the webhook check locally.
+`ENERGY_XP_GRACE_PERIOD_SECONDS` defaults to 86,400 and accepts
+60...604,800. `PUSH_ENABLED` defaults to false. See README for the full
+variable table.
 
 ---
 
@@ -555,21 +644,23 @@ and accepts 60...604,800. See README for the full variable table.
 - **The pre-Energy production build is live.** Fly app `ironroad` is configured in London with one
   always-on 256 MB machine, the encrypted 1 GB `fitness_xp_data` volume, and
   `BODY_MASS_KG=109`. Its original four values are installed as Fly secrets;
-  the new server binary will also require a distinct `APP_WRITE_API_KEY` before
-  an authorised Energy deployment.
+  the new server binary will also require distinct `APP_WRITE_API_KEY` and
+  `NOTIFICATION_WRITE_API_KEY` values before an authorised Energy/notification
+  deployment.
 - **Register the Hevy webhook manually.** In Hevy developer settings, use
   `https://ironroad.fly.dev/webhooks/hevy` and the exact
   `HEVY_WEBHOOK_SECRET` value from the ignored local `.env`. The public API has
   no endpoint for creating this subscription.
 - **Configure the phone if needed.** Set the server URL to
-  `https://ironroad.fly.dev` and use `READ_API_KEY` from the ignored local
-  `.env` in a normally signed build. The watch receives that configuration
-  through WatchConnectivity.
+  `https://ironroad.fly.dev` and enter the read, app-write and notification-write
+  credentials in a normally signed build. WatchConnectivity transfers only the
+  server URL, read key and notification-write key.
 - **WatchConnectivity still needs a paired physical-device check.** Immediate
   and durable transfer paths compile, but simulator builds cannot prove
   delivery between physical devices.
-- **Push notifications are not implemented.** Their original Phase 1 plan must
-  first be rewritten around the binding Energy terminalisation amendment; it
-  then requires Apple App IDs/capabilities and an APNs token-auth key. Energy's
-  distinct `APP_WRITE_API_KEY`, Fly deployment, physical-iPhone background
-  delivery, and paired-Watch proof remain explicit operator steps.
+- **Completed-workout notifications are implemented locally, not live.** The
+  additive Fly migration must first run with `PUSH_ENABLED=false`; Apple App ID
+  changes, APNs token-auth secrets, independently registered physical iPhone
+  and Watch builds, and a real closed-app workout proof remain operator-only
+  steps. Use `docs/operations/push-notifications.md`. Active-workout Live
+  Activities and widgets remain intentionally unimplemented.

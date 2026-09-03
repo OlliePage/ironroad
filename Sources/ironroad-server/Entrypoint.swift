@@ -178,13 +178,14 @@ struct Entrypoint {
             logger: logger
         )
 
-        var services: [any Service] = [
-            failedRetryService,
-            energyXPTimeoutService
-        ]
+        // ServiceLifecycle shuts services down in reverse order. Keep the
+        // delivery consumer before the Energy producer so terminalisation
+        // stops first and the outbox can drain its last durable intents.
+        var services: [any Service] = [failedRetryService]
         if let pushDeliveryService {
             services.append(pushDeliveryService)
         }
+        services.append(energyXPTimeoutService)
 
         let application = Application(
             router: router,

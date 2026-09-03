@@ -111,8 +111,9 @@ struct PhoneNotificationCoordinatorTests {
 
     @Test("Permission denial conditionally disables an existing server registration")
     func deniedPermissionProgression() async throws {
+        let unseen = try phoneOutcomeFixture(id: phoneEventID(91))
         let api = PhoneOutcomeAPIFake(
-            unseen: try phoneOutcomeList([], unseenCount: 0)
+            unseen: try phoneOutcomeList([unseen], unseenCount: 1)
         )
         let center = PhoneNotificationCenterFake(state: .authorized)
         let application = PhoneRemoteApplicationFake()
@@ -135,6 +136,10 @@ struct PhoneNotificationCoordinatorTests {
             .init(token: token, expectedRevision: 1)
         ])
         #expect(center.permissionRequestCount == 0)
+
+        await coordinator.inbox.refresh()
+        #expect(coordinator.inbox.unseenCount == 1)
+        #expect(coordinator.inbox.outcomes.map(\.id) == [unseen.id])
     }
 
     @Test("Unsigned builds retain the token locally without uploading it")
