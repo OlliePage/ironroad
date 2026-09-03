@@ -272,7 +272,15 @@ public enum QACommandLine {
 
         switch sub {
         case "advance":
-            guard let durationText = remaining.first else {
+            // A missing positional and a flag-shaped one (`clock advance
+            // --force`, the duration left off entirely) are the same
+            // failure, exactly as `capture`'s and `push`'s positionals
+            // already treat it: there is no usable duration text at this
+            // position either way. Without this check, `--force` reaches
+            // `QADuration.parse`, which reports "\"e\" is not a recognised
+            // unit" — a confusing diagnostic for what is really "you left
+            // the duration off".
+            guard let durationText = remaining.first, !durationText.hasPrefix("--") else {
                 throw QACommandLineError.missingArgument(command: "clock advance", argument: "duration")
             }
             let extra = Array(remaining.dropFirst())
@@ -289,7 +297,11 @@ public enum QACommandLine {
                 )
             }
         case "set":
-            guard let dateText = remaining.first else {
+            // Same family as `clock advance` above: a flag-shaped positional
+            // (`clock set --force`) is treated as absent rather than fed to
+            // `parseISO8601`, which would otherwise report "must be a valid
+            // ISO 8601 date-time" for what is really a missing argument.
+            guard let dateText = remaining.first, !dateText.hasPrefix("--") else {
                 throw QACommandLineError.missingArgument(command: "clock set", argument: "iso8601")
             }
             let extra = Array(remaining.dropFirst())

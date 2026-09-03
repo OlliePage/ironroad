@@ -286,6 +286,19 @@ struct QACommandLineTests {
         }
     }
 
+    @Test("clock advance --force does not swallow the flag as if it were the duration")
+    func clockAdvanceFlagShapedDurationRejected() {
+        // Without a `!durationText.hasPrefix("--")` check — the same guard
+        // `capture`'s and `push`'s positionals already use — this reaches
+        // `QADuration.parse("--force")`, which treats "e" as the unit
+        // character and throws "\"e\" is not a recognised unit": a
+        // confusing diagnostic for what is really "you left the duration
+        // off".
+        #expect(throws: QACommandLineError.missingArgument(command: "clock advance", argument: "duration")) {
+            try QACommandLine.parse(["clock", "advance", "--force"])
+        }
+    }
+
     @Test("clock set parses a whole-second ISO 8601 timestamp")
     func clockSetWholeSeconds() throws {
         let command = try QACommandLine.parse(["clock", "set", "2027-01-01T00:00:00Z"])
@@ -319,6 +332,18 @@ struct QACommandLineTests {
     func clockSetMissingDate() {
         #expect(throws: QACommandLineError.missingArgument(command: "clock set", argument: "iso8601")) {
             try QACommandLine.parse(["clock", "set"])
+        }
+    }
+
+    @Test("clock set --force does not swallow the flag as if it were the date")
+    func clockSetFlagShapedDateRejected() {
+        // Same family as `clockAdvanceFlagShapedDurationRejected` above:
+        // without the guard, this reaches `parseISO8601("--force")`, which
+        // fails to parse and throws `invalidValue` with an "ISO 8601"
+        // reason — again the wrong diagnostic for a duration/date that was
+        // simply never given.
+        #expect(throws: QACommandLineError.missingArgument(command: "clock set", argument: "iso8601")) {
+            try QACommandLine.parse(["clock", "set", "--force"])
         }
     }
 
