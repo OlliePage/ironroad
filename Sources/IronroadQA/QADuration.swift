@@ -122,14 +122,18 @@ public struct QADuration: Sendable, Equatable, CustomStringConvertible {
     /// `seconds / unitSeconds` as an `Int`, but only when the division is
     /// exact and the result actually fits in an `Int` — never a
     /// force-conversion that could trap.
+    ///
+    /// `Int(exactly:)` is what makes this safe at the boundary:
+    /// `Double(Int.max)` rounds *up* to 2^63 (`Int.max` is 2^63 - 1, which is
+    /// not exactly representable as a `Double`), so a range check written as
+    /// `divided <= Double(Int.max)` would admit a `divided` of exactly 2^63
+    /// and hand it to a force-converting `Int(divided)`, which traps.
+    /// `Int(exactly:)` returns `nil` for exactly that value instead.
     private static func wholeUnitCount(seconds: TimeInterval, unitSeconds: TimeInterval) -> Int? {
         guard seconds.isFinite, seconds.truncatingRemainder(dividingBy: unitSeconds) == 0 else {
             return nil
         }
         let divided = seconds / unitSeconds
-        guard divided >= Double(Int.min), divided <= Double(Int.max) else {
-            return nil
-        }
-        return Int(divided)
+        return Int(exactly: divided)
     }
 }

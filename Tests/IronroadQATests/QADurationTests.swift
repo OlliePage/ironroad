@@ -131,4 +131,19 @@ struct QADurationTests {
         // stay safe regardless of how the value was built.
         #expect(QADuration(seconds: seconds).description == expected)
     }
+
+    @Test("A whole-second count of exactly 2^63 degrades to plain rendering rather than trapping")
+    func exactly2Pow63SecondsDoesNotTrap() {
+        // `Double(Int.max)` rounds UP to 2^63 (Int.max is 2^63 - 1 and is not
+        // exactly representable as a Double), so a naive
+        // `divided <= Double(Int.max)` guard admits a `divided` of exactly
+        // 2^63 and then `Int(divided)` traps (SIGTRAP) because that value is
+        // one past `Int.max`. This is unreachable through `parse` (capped by
+        // `maximumSeconds`) but reachable through the public
+        // `init(seconds:)` — exactly the path a hand-edited or corrupted
+        // persisted value takes.
+        let seconds = 9_223_372_036_854_775_808.0 // 2^63, exactly representable
+        #expect(seconds == Double(Int.max))
+        #expect(QADuration(seconds: seconds).description == "9.223372036854776e+18s")
+    }
 }
