@@ -110,6 +110,20 @@ let package = Package(
             ]
         ),
 
+        // QA only. Never named by the Dockerfile or CI's release build, so it
+        // is never in the production image. Loopback and TLS only.
+        .executableTarget(
+            name: "ironroad-qa-server",
+            dependencies: [
+                "IronroadQA",
+                "IronroadServer",
+                "IronroadPersistence",
+                .product(name: "Hummingbird", package: "hummingbird"),
+                .product(name: "HummingbirdTLS", package: "hummingbird"),
+                .product(name: "Logging", package: "swift-log")
+            ]
+        ),
+
         .testTarget(name: "IronroadCoreTests", dependencies: ["IronroadCore"]),
         .testTarget(
             name: "IronroadAppOrchestrationTests",
