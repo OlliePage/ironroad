@@ -161,6 +161,8 @@ struct Entrypoint {
                 environment: mergedEnvironment,
                 realEnvironment: realEnvironment
             )
+        case .reset:
+            await runResetCommand(settings: settings, environment: mergedEnvironment)
         default:
             writeStandardError("Not implemented yet.")
             exit(QAExitCode.software.rawValue)
@@ -321,6 +323,46 @@ struct Entrypoint {
         exit(exitCode.rawValue)
     }
 
+    /// Builds a `QAServerClient` and dispatches to `ResetCommand`, shuts the
+    /// `HTTPClient` down, then exits with the `QAExitCode` the command
+    /// decided. Never returns.
+    ///
+    /// Deliberately does **not** go through `makeServerClient`: that helper
+    /// `exit`s outright when `HEVY_WEBHOOK_SECRET` or `READ_API_KEY` is
+    /// missing, but `reset` is the one command whose entire job includes
+    /// *creating* those credentials when qa.env does not exist yet — gating
+    /// it on their presence would make a freshly installed rig unable to
+    /// ever generate its first `qa.env`. The only thing `reset` needs a
+    /// client for is `isReachable()` (`GET /health`), which is unauthenticated
+    /// in both production and the QA server, so the two placeholder strings
+    /// below are never read for that call, or for any other reason — they
+    /// exist only to satisfy `QAServerClient.init`'s signature.
+    private static func runResetCommand(
+        settings: QAToolSettings,
+        environment: [String: String]
+    ) async -> Never {
+        let httpClient = QAServerClient.makeHTTPClient(settings: settings)
+        let client = QAServerClient(
+            settings: settings,
+            webhookSecret: "unused-by-reset-isReachable-check",
+            readAPIKey: "unused-by-reset-isReachable-check",
+            httpClient: httpClient
+        )
+
+        let exitCode = await ResetCommand.run(client: client, settings: settings, environment: environment)
+
+        do {
+            try await httpClient.shutdown()
+        } catch {
+            // Same reasoning as `runClockCommand`'s identical catch: a
+            // cleanup failure is reported but never overrides the exit code
+            // the command itself already decided.
+            writeStandardError("Warning: could not cleanly shut down the HTTP client: \(error)")
+        }
+
+        exit(exitCode.rawValue)
+    }
+
     /// Resolves `HEVY_API_KEY` from the merged environment, dispatches to
     /// `CaptureCommands`, then exits with the `QAExitCode` it decided. Never
     /// returns.
@@ -396,7 +438,15 @@ struct Entrypoint {
     /// (`QAToolSettings.resolved`, `QAText.isBlank` inside `IronroadQA`),
     /// shared here by `requiredCredential` and the `QA_TLS_CERTIFICATE`
     /// check in `runClockCommand` so the two agree on what "set" means.
-    private static func isPresentAndNotBlank(_ value: String?) -> Bool {
+    ///
+    /// `static`, not `private`: `ResetCommand` needs this exact same rule for
+    /// `BODY_MASS_KG` (a present-but-blank value must not be treated as
+    /// "set" there either), and a second, private copy of one line is
+    /// exactly the kind of duplication this rig's own review history has
+    /// flagged repeatedly as free to drift apart silently — see
+    /// `ClockCommands.exitCode(for:)`'s identical reasoning for why that
+    /// function is `static` rather than `private`.
+    static func isPresentAndNotBlank(_ value: String?) -> Bool {
         guard let value else { return false }
         return !value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
