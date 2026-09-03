@@ -241,9 +241,12 @@ skin tone does not.
 Two consequences worth designing for rather than discovering:
 
 **Identical gear looks different on different characters.** Fashionscape becomes
-personal rather than a uniform — two players in the same tunic are not the same
-picture. That is rare even in large games, and it is the property that makes a
-screenshot worth taking.
+personal rather than a uniform. Note the limit, though: the spec is explicit that
+Ironroad *"serves one person today"* with no accounts, no sharing, and none planned.
+The audience for a character's appearance is the person who trained it. That is a
+real reason to care — single-player games have always worked this way — but it is a
+smaller claim than the social one, and this design should not lean on an audience that
+does not exist.
 
 **Early gear stays interesting.** A day-one tunic on a year-three physique reads
 nothing like the day it was issued, so the oldest item in the bag becomes a way to show
@@ -361,10 +364,18 @@ kept.
 | Max hit high | Heavy blow, stagger |
 | Prayer | The blessing, already specified |
 
-**Bosses differ by profile, never by requirement.** An armoured boss shrugs off raw
-power and folds to accuracy; a fast one punishes low defence. Whatever you have
-trained, some bosses suit you and some are a grind — variety, not a gate. The long way
-round is always available: more attempts, or a blessing.
+**Bosses carry no weakness table.** An earlier draft of this document proposed that
+an armoured boss should shrug off raw power and fold to accuracy. That is the design
+the world map doc already recorded as rejected — *"'Armoured against cardio, brittle
+to sets above 85%' is the same objection in a costume"* — and it violates product
+invariant 6: *"No boss is resistant or vulnerable to a kind of training."* Since max
+hit derives from lifting and accuracy from core, forearms and conditioning, any such
+profile is a modality term in disguise. Withdrawn.
+
+Bosses may still differ, on terms that carry no modality: hit points, damage dealt and
+therefore death risk, the number of attempts an encounter is shaped to take, whether a
+blessing is available, and what they drop. That is variety enough, and it treats every
+kind of training identically — which is the point.
 
 ## What this requires
 
@@ -478,6 +489,75 @@ recorded as the landscape.
 
 On Apple's platform: **SceneKit was soft-deprecated at WWDC25** and RealityKit is its
 replacement, non-AR capable on iOS and USD-based. Any real-time 3D goes to RealityKit.
+
+## Conformance with the binding spec
+
+Audited against `ironroad-app-spec.md` end to end, and against the world map document's
+twenty-one product invariants, on 2026-09-03. Recorded here so it is not rediscovered.
+
+### Corrected during the audit
+
+**Boss weakness profiles, withdrawn.** See Combat above. An earlier draft reproduced a
+design the world map doc had already rejected by name, and which invariant 6 forbids.
+
+### This document stands on unapproved ground
+
+It extends `docs/product/2026-09-02-world-map-and-journey-progression.md`, which the
+spec's own precedence table marks **"Proposed, not binding."** The chain is two
+proposals deep: the spec makes the skill grid the main screen, the world map doc
+proposes the map as base layer, and this document proposes the journey view as home.
+Neither hop is approved.
+
+This document is also **not registered in the spec's precedence table**, which names the
+documents permitted to supersede it. Until it is, it has no standing to override
+anything, and nothing here should be built before the world map doc is settled.
+
+### Changes to the binding spec this implies
+
+- **Pets gain a presence they do not have.** The spec is explicit that pets *"have no
+  mechanical effect at all: they sit on the skill tile and on the watch complication."*
+  A pet walking beside the character, breathing, and settling into camp is a change to
+  that, not merely an open question.
+- **The cosmetic economy is redirected.** Drops currently pay out cosmetics that are
+  *interface* objects — *"tile frames, alternative skill icons, grid colour palettes."*
+  Fashionscape aims that economy at a character instead, which is a substantial shift in
+  what a drop is for, and the existing fragments do not obviously survive it.
+- **Energy is unaddressed.** Energy is binding and implemented. This document does not
+  say whether the journey view surfaces it, or deliberately does not.
+
+### Requires a decision
+
+**The proportion axis against "no imbalance tint."** The spec's skill grid refuses to
+colour-code weak skills — *"OSRS doesn't colour-code your weak skills and neither does
+this"* — while permitting a decay marker *"since that's state rather than judgement."*
+A visibly top-heavy character makes an imbalance legible on the body. The case that this
+is state rather than judgement is strong, and the spec is already non-neutral about
+imbalance via the **neglect bonus**, which pays lagging groups at the average's `P`. But
+it sits close enough to a rejected idea to be decided deliberately rather than assumed.
+
+**The camp against the pause toggle.** The pause toggle suspends decay for injury,
+illness or a planned deload. The camp escalation ignores it. A user who has told the app
+they are injured, then watches their character give up hope and make camp, is being
+answered oddly — and the spec warns that recovery is the one subject this product should
+never remark on. A wordless posture is not a surface with copy, but the camp should be
+designed against the pause state rather than blind to it.
+
+### Accessibility, unaddressed
+
+Invariants 19 and 20 bind: state is never communicated by colour alone, and overlays stay
+legible under Reduce Transparency. `WorldMapView` already honours Reduce Motion. This
+document specifies none of that for a growing body, an aura, a camp or a walk cycle, and
+must before implementation.
+
+### Alignments found
+
+- The camp's seven-day beat coincides with the spec's **comeback bonus** — *"first
+  session back after 7+ days of no training: 2× XP"* — so the pack-up lands on a session
+  that already pays double. Unplanned, and worth keeping.
+- **Muscle memory already exists** at 2× toward previously held levels; this design only
+  gives it something visible to do.
+- Movement, legs, the spend log, the ledger-projection rule and the Watch exclusion are
+  untouched by anything proposed here.
 
 ## Still binding from the previous design
 
