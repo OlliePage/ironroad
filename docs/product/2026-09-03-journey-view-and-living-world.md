@@ -364,18 +364,51 @@ kept.
 | Max hit high | Heavy blow, stagger |
 | Prayer | The blessing, already specified |
 
-**Bosses carry no weakness table.** An earlier draft of this document proposed that
-an armoured boss should shrug off raw power and fold to accuracy. That is the design
-the world map doc already recorded as rejected — *"'Armoured against cardio, brittle
-to sets above 85%' is the same objection in a costume"* — and it violates product
-invariant 6: *"No boss is resistant or vulnerable to a kind of training."* Since max
-hit derives from lifting and accuracy from core, forearms and conditioning, any such
-profile is a modality term in disguise. Withdrawn.
+### Bosses have weaknesses
 
-Bosses may still differ, on terms that carry no modality: hit points, damage dealt and
-therefore death risk, the number of attempts an encounter is shaped to take, whether a
-blessing is available, and what they drop. That is variety enough, and it treats every
-kind of training identically — which is the point.
+**Reinstated deliberately, reversing a recorded rejection.** The world map doc rejected
+boss weaknesses — *"'Armoured against cardio, brittle to sets above 85%' is the same
+objection in a costume"* — and product invariant 6 forbade them: *"No boss is resistant
+or vulnerable to a kind of training."* Both are amended here, and both carry notes
+pointing at this section rather than being quietly overwritten.
+
+**Why.** A boss that differs from another only in artwork is a reskin, not an encounter.
+OSRS monsters are interesting because they demand different answers, and a bestiary is
+only worth building if there is something in it to read. The prescriptive risk being
+traded is real but small: the influence of a cosmetic layer in a training app on what a
+person does in a gym is negligible against everything else that governs that decision,
+and designing as though it were large produced a boss roster with nothing to say.
+
+**Two layers of answer.**
+
+*Gear.* A boss is vulnerable to a weapon type — crush, pierce, fire — answered by what
+you bring. **This costs no invariant at all.** It rides the `gearDamage` term the damage
+formula already carries, and the item table already grants gear a boss-damage stat that
+never touches the XP ledger. It is also what OSRS actually does: the weakness is
+tactical, not biographical.
+
+*Combat statistics.* A boss additionally leans toward one of the three statistics, so
+max hit, accuracy or defence matters more against it. **This is the prospective part**,
+since the statistics derive from training, and it is what is being deliberately traded.
+
+**Four constraints keep the trade small.**
+
+1. **Never a blocker.** The lean shifts odds, it never gates. More attempts always work
+   and a blessing is always available. Invariants 7 through 10 are untouched — no map
+   outcome costs XP, a level, a collection log entry, a pet or a strength standard.
+2. **Modest magnitude.** Large enough that a matchup is interesting; never large enough
+   that a boss is impractical for someone trained the other way.
+3. **The roster covers the spread.** Bosses within a region collectively lean on all
+   three statistics, so no training pattern is systematically advantaged across a
+   playthrough. Balance the roster, not the individual boss.
+4. **Surfaces name statistics, never training.** A card may say *"favours accuracy"* or
+   *"vulnerable to crush."* It may never name the skills that feed accuracy, name a
+   muscle group or modality, or suggest a session. Invariant 18 survives intact.
+
+**The bestiary.** Weaknesses, resistances, recommended loadout, drop table, attempts
+made, kill count — a Pokédex for the things that fight back. The loadout half is
+guidance the app is plainly allowed to give: *"bring the maul"* is not training advice,
+and it is the first genuinely actionable thing Ironroad has ever been able to say.
 
 ## What this requires
 
@@ -495,10 +528,13 @@ replacement, non-AR capable on iOS and USD-based. Any real-time 3D goes to Reali
 Audited against `ironroad-app-spec.md` end to end, and against the world map document's
 twenty-one product invariants, on 2026-09-03. Recorded here so it is not rediscovered.
 
-### Corrected during the audit
+### Deliberate amendments
 
-**Boss weakness profiles, withdrawn.** See Combat above. An earlier draft reproduced a
-design the world map doc had already rejected by name, and which invariant 6 forbids.
+**Boss weaknesses, reinstated.** The audit correctly caught that an earlier draft
+reproduced a design the world map doc had rejected by name. That finding was then
+overruled as a product decision: bosses that differ only in artwork are reskins, and a
+bestiary needs something to read. See Combat above for the two layers and the four
+constraints. Invariant 6 and the rejection paragraph both carry notes pointing here.
 
 ### This document stands on unapproved ground
 
@@ -514,10 +550,17 @@ anything, and nothing here should be built before the world map doc is settled.
 
 ### Changes to the binding spec this implies
 
-- **Pets gain a presence they do not have.** The spec is explicit that pets *"have no
-  mechanical effect at all: they sit on the skill tile and on the watch complication."*
-  A pet walking beside the character, breathing, and settling into camp is a change to
-  that, not merely an open question.
+- **Pets, partially.** An earlier version of this audit claimed a pet in the world was a
+  change to the spec. That was wrong: the world map doc already says *"an obtained pet
+  trails one step behind."* Only the behaviour proposed here — breathing, lying down,
+  settling into camp, rising first on the return — is new. The spec's own line that pets
+  *"have no mechanical effect at all"* still holds, since none of this is mechanical.
+- **The paper doll gets deeper.** The world map doc constrains it deliberately: *"head,
+  body, back, weapon... fifteen fiddly slots that all read identically from above would
+  defeat the purpose,"* at a 48-pixel avatar. That reasoning is sound *at bird's-eye
+  distance*. A close journey camera is the thing that relaxes it, and this document
+  should be read as arguing that the camera change is what earns the deeper wardrobe —
+  not as ignoring the constraint.
 - **The cosmetic economy is redirected.** Drops currently pay out cosmetics that are
   *interface* objects — *"tile frames, alternative skill icons, grid colour palettes."*
   Fashionscape aims that economy at a character instead, which is a substantial shift in

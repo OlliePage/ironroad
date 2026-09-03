@@ -93,6 +93,14 @@ chosen for reasons the app knows nothing about.
 **Rejected — boss weaknesses.** "Armoured against cardio, brittle to sets above
 85%" is the same objection in a costume. Rejected for the same reason.
 
+> **Reversed on 2026-09-03** by
+> `docs/product/2026-09-03-journey-view-and-living-world.md`, which reinstates
+> boss weaknesses on two layers: gear matchups, which cost no invariant, and a
+> lean toward one combat statistic, which is the prospective part and is traded
+> deliberately. The reasoning and the four constraints placed on it are recorded
+> there. This paragraph is kept rather than deleted so the original objection
+> stays legible.
+
 **Rejected — a cardio bonus on Move Points.** The intent was that a 10 km run
 should move the user further than an isolated arms session. It already does: a
 50-minute run in zones 3–4 is roughly `175 MEPs × 60 = 10,500 XP` against
@@ -547,8 +555,13 @@ These must survive implementation.
    how much XP a session earns, and no combat statistic is trained directly.
 4. Every shortcut is optional and a longer route always exists.
 5. Shortcuts skip travel, never a reward node and never a boss.
-6. Boss damage contains no modality term. No boss is resistant or vulnerable to
-   a kind of training.
+6. ~~Boss damage contains no modality term. No boss is resistant or vulnerable to
+   a kind of training.~~ **Amended 2026-09-03** by
+   `docs/product/2026-09-03-journey-view-and-living-world.md`: a boss may be
+   vulnerable to a weapon type, and may lean toward one of the three combat
+   statistics. The lean never gates an encounter, stays modest in magnitude, is
+   spread across all three statistics over a region's roster, and is never
+   described to the user in terms of skills, muscle groups or modalities.
 7. **No map outcome — death included — costs XP, a level, a collection log
    entry, a pet or a strength standard. Ever.**
 8. Death occurs only on a committed attempt. Inactivity can never kill, and
