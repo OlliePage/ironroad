@@ -1,3 +1,4 @@
+import AsyncHTTPClient
 import Foundation
 import IronroadQA
 
@@ -153,6 +154,13 @@ struct Entrypoint {
             )
         case .capture, .captureTemplates:
             await runCaptureCommand(command, settings: settings, environment: mergedEnvironment)
+        case .send:
+            await runSendCommand(
+                command,
+                settings: settings,
+                environment: mergedEnvironment,
+                realEnvironment: realEnvironment
+            )
         default:
             writeStandardError("Not implemented yet.")
             exit(QAExitCode.software.rawValue)
@@ -160,9 +168,20 @@ struct Entrypoint {
     }
 
     /// Resolves the two credentials every server-talking command needs,
-    /// builds a `QAServerClient` and its `HTTPClient`, dispatches to
-    /// `ClockCommands`, shuts the `HTTPClient` down, then exits with the
-    /// `QAExitCode` the command decided. Never returns.
+    /// checks the TLS certificate, and builds a `QAServerClient` and the
+    /// `HTTPClient` backing it. Calls `exit(.configuration)` directly on any
+    /// failure — never returns in that case — so a caller can treat this as
+    /// always producing a usable pair.
+    ///
+    /// Shared by `runClockCommand` (Task 20) and `runSendCommand` (Task 22):
+    /// both talk to the same QA server with the same two credentials and the
+    /// same certificate, and duplicating this setup across two functions
+    /// would leave the certificate diagnostics and the credential-missing
+    /// message able to drift apart from each other — exactly the kind of gap
+    /// this rig's own lessons warn about elsewhere. `runCaptureCommand`
+    /// deliberately does *not* share this helper: it needs a different
+    /// credential (`HEVY_API_KEY`) and no `QAServerClient` at all — see its
+    /// own documentation.
     ///
     /// `realEnvironment` is passed separately from `environment` (the
     /// qa.env-merged one) purely so the certificate check below can tell
@@ -171,12 +190,11 @@ struct Entrypoint {
     /// `QAToolSettings.fromEnvironment(realEnvironment)` before this
     /// function is ever called, cannot be asked which of the two it came
     /// from.
-    private static func runClockCommand(
-        _ command: QACommand,
+    private static func makeServerClient(
         settings: QAToolSettings,
         environment: [String: String],
         realEnvironment: [String: String]
-    ) async -> Never {
+    ) async -> (client: QAServerClient, httpClient: HTTPClient) {
         guard let webhookSecret = requiredCredential(named: "HEVY_WEBHOOK_SECRET", from: environment, settings: settings)
         else {
             exit(QAExitCode.configuration.rawValue)
@@ -231,6 +249,21 @@ struct Entrypoint {
             readAPIKey: readAPIKey,
             httpClient: httpClient
         )
+        return (client, httpClient)
+    }
+
+    /// Builds a `QAServerClient` via `makeServerClient`, dispatches to
+    /// `ClockCommands`, shuts the `HTTPClient` down, then exits with the
+    /// `QAExitCode` the command decided. Never returns.
+    private static func runClockCommand(
+        _ command: QACommand,
+        settings: QAToolSettings,
+        environment: [String: String],
+        realEnvironment: [String: String]
+    ) async -> Never {
+        let (client, httpClient) = await makeServerClient(
+            settings: settings, environment: environment, realEnvironment: realEnvironment
+        )
 
         let exitCode = await ClockCommands.run(command, client: client)
 
@@ -243,6 +276,45 @@ struct Entrypoint {
             // exit code the command itself already decided — the command's
             // own outcome, not this cleanup step, is what a caller of this
             // CLI needs reflected in the process's exit status.
+            writeStandardError("Warning: could not cleanly shut down the HTTP client: \(error)")
+        }
+
+        exit(exitCode.rawValue)
+    }
+
+    /// Builds a `QAServerClient` via `makeServerClient`, dispatches to
+    /// `SendCommands`, shuts the `HTTPClient` down, then exits with the
+    /// `QAExitCode` the command decided. Never returns.
+    ///
+    /// `send` needs the same two credentials `runClockCommand` does —
+    /// `HEVY_WEBHOOK_SECRET` for `stashWorkout`/`putExerciseTemplates`/
+    /// `fireWebhook`, `READ_API_KEY` for `skills` — and the same TLS
+    /// certificate, hence sharing `makeServerClient` rather than
+    /// reimplementing the same checks a second time.
+    private static func runSendCommand(
+        _ command: QACommand,
+        settings: QAToolSettings,
+        environment: [String: String],
+        realEnvironment: [String: String]
+    ) async -> Never {
+        let (client, httpClient) = await makeServerClient(
+            settings: settings, environment: environment, realEnvironment: realEnvironment
+        )
+
+        let exitCode = await SendCommands.run(
+            command,
+            client: client,
+            fixturesDirectory: settings.fixturesDirectory,
+            ingestPollInterval: settings.ingestPollInterval,
+            ingestPollTimeout: settings.ingestPollTimeout
+        )
+
+        do {
+            try await httpClient.shutdown()
+        } catch {
+            // Same reasoning as `runClockCommand`'s identical catch: a
+            // cleanup failure is reported but never overrides the exit code
+            // the command itself already decided.
             writeStandardError("Warning: could not cleanly shut down the HTTP client: \(error)")
         }
 
