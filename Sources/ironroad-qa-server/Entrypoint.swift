@@ -7,15 +7,24 @@ import IronroadServer
 import Logging
 
 /// Reads configuration, wires the receiver, runs it — the QA server's own
-/// composition root, following the same steps and the same "fail loudly at
-/// boot with a `sysexits` code" policy as
-/// `Sources/ironroad-server/Entrypoint.swift`. It differs from production in
-/// exactly the ways the rig requires: `QAClock` and `FixtureStash` stand in
-/// for the wall clock and Hevy, `QADevRoutes` mounts the `/dev` routes on
-/// top of the same `ServerComposition` production uses, and this file
-/// terminates TLS itself, because the app refuses any endpoint that is not
-/// `https://` and production's TLS is terminated by a proxy this rig has no
-/// equivalent of.
+/// composition root. Every fallible step below — reading qa.env, reading
+/// configuration, opening the database, reading the clock state, composing
+/// the server, loading the TLS certificate and key, and binding the
+/// listener — is caught here and reported through the logger with a
+/// `sysexits` code (78 `EX_CONFIG` for a configuration-shaped failure, 74
+/// `EX_IOERR` for an I/O one) rather than left to surface as an uncaught
+/// `Fatal error` with neither a timestamp nor a label. The one exception is
+/// `currentUser.user(origin:)`: it is `throws` by protocol shape, but
+/// `SingleOwnerUserResolver`'s body is an unconditional `.owner` that cannot
+/// actually throw, and production's own entrypoint leaves this identical
+/// call uncaught for the same reason.
+///
+/// It differs from production in exactly the ways the rig requires:
+/// `QAClock` and `FixtureStash` stand in for the wall clock and Hevy,
+/// `QADevRoutes` mounts the `/dev` routes on top of the same
+/// `ServerComposition` production uses, and this file terminates TLS
+/// itself, because the app refuses any endpoint that is not `https://` and
+/// production's TLS is terminated by a proxy this rig has no equivalent of.
 ///
 /// This target's *declared* dependencies are `IronroadQA`, `IronroadServer`
 /// and `IronroadPersistence` — never `HevyKit` directly — so nothing written
@@ -96,10 +105,35 @@ struct Entrypoint {
         let environmentFile = dataDirectory.appendingPathComponent(
             QAServerConfiguration.Defaults.default.environmentFileName
         )
-        let environment = try QAEnvironmentFile.load(
-            from: environmentFile,
-            into: ProcessInfo.processInfo.environment
-        )
+        var environment: [String: String]
+        do {
+            environment = try QAEnvironmentFile.load(
+                from: environmentFile,
+                into: ProcessInfo.processInfo.environment
+            )
+        } catch {
+            // A malformed qa.env is the single most likely error this
+            // executable will ever see — this file's own documentation
+            // tells the operator to hand-edit it. `QAEnvironmentFile`
+            // already produces a precise, line-numbered message; deliver it
+            // through the logger with a `sysexits` code rather than letting
+            // it surface as an uncaught fatal error with neither.
+            logger.critical("Cannot read the QA environment file at \(environmentFile.path): \(error)")
+            exit(78) // EX_CONFIG
+        }
+
+        // `QA_DATA_DIR` inside qa.env must never take effect: `dataDirectoryPath`
+        // above is already the value used to find qa.env in the first place
+        // (read from the real environment only, never from the file), and
+        // `QAServerConfiguration.fromEnvironment` below resolves `QA_DATA_DIR`
+        // again from this merged environment. Without this line, a stray
+        // `QA_DATA_DIR=/elsewhere` inside qa.env would leave qa.env read from
+        // `qa/data` while the database, clock, stash and archive all move to
+        // `/elsewhere` — two directories silently in play for one server, and
+        // `qa reset` deletes one of them wholesale. Overwriting the merged
+        // value with the one already used to locate qa.env makes the two
+        // resolutions structurally unable to disagree.
+        environment["QA_DATA_DIR"] = dataDirectoryPath
 
         // Step 2: read configuration.
         let configuration: QAServerConfiguration
@@ -119,9 +153,24 @@ struct Entrypoint {
         // (and applies migrations) when none exists — checking size any
         // later could no longer tell "already had rows in it" apart from
         // "SQLite just created it". This feeds the clock-file warning below.
-        let databaseFileSizeBeforeOpen = (try? FileManager.default.attributesOfItem(
-            atPath: configuration.databasePath
-        ))?[.size] as? Int ?? 0
+        //
+        // The attribute is read as `NSNumber` and converted with `.intValue`
+        // rather than cast straight to `Int` (`... as? Int`): `.size` is
+        // documented to come back as `NSNumber` on both Darwin and
+        // swift-corelibs-foundation, but bridging an `Any` holding an
+        // `NSNumber` straight to `Int` is not guaranteed to succeed on
+        // Linux the way it does on Darwin. A failed bridge there would fall
+        // through `?? 0` and silently disable the non-empty-database check
+        // below on the one platform this suite cannot exercise — exactly
+        // the "assertion that cannot fire" failure mode this branch has hit
+        // three times already.
+        let databaseFileSizeBeforeOpen: Int = {
+            let attributes = try? FileManager.default.attributesOfItem(
+                atPath: configuration.databasePath
+            )
+            let size = attributes?[.size] as? NSNumber
+            return size?.intValue ?? 0
+        }()
 
         let database: IronroadDatabase
         do {
@@ -269,14 +318,42 @@ struct Entrypoint {
         // refuses anything that is not `https://`, so this server
         // terminates TLS itself rather than sitting behind a proxy the way
         // production does.
-        let chain = try NIOSSLCertificate.fromPEMFile(configuration.certificatePath)
-        let key = try NIOSSLPrivateKey(file: configuration.privateKeyPath, format: .pem)
-        var tlsConfiguration = TLSConfiguration.makeServerConfiguration(
-            certificateChain: chain.map { .certificate($0) },
-            privateKey: .privateKey(key)
-        )
-        QATLS.applyMinimumVersion(to: &tlsConfiguration)
+        //
+        // `QAServerConfiguration` only checks that these two paths *exist*
+        // (`.missingTLSFile`, caught above at Step 2 and exiting 78); a
+        // truncated, wrong-format or permission-denied PEM is a distinct
+        // failure this file itself must catch, or it reaches
+        // `fromPEMFile`/`NIOSSLPrivateKey(file:format:)` uncaught and dies
+        // as an untimestamped, unlabelled `Fatal error` with no remedy — in
+        // contrast to the missing-file case, which names the path and
+        // points at `./scripts/make-qa-certificate.sh`. Treated as the same
+        // exit code as that sibling failure, since both are "the TLS
+        // material this server was configured to load is unusable" rather
+        // than an I/O problem with an already-open resource.
+        let tlsConfiguration: TLSConfiguration
+        do {
+            let chain = try NIOSSLCertificate.fromPEMFile(configuration.certificatePath)
+            let key = try NIOSSLPrivateKey(file: configuration.privateKeyPath, format: .pem)
+            var builtConfiguration = TLSConfiguration.makeServerConfiguration(
+                certificateChain: chain.map { .certificate($0) },
+                privateKey: .privateKey(key)
+            )
+            QATLS.applyMinimumVersion(to: &builtConfiguration)
+            tlsConfiguration = builtConfiguration
+        } catch {
+            logger.critical("Cannot load the TLS certificate or private key: \(error)")
+            exit(78) // EX_CONFIG
+        }
 
+        // `.tls(...)` itself is declared `throws`, but only wraps a closure
+        // it does not invoke — the pinned Hummingbird 2.26.0 implementation
+        // never does anything at this call that can fail; the corresponding
+        // real work (parsing the certificate and key, and later binding the
+        // listener) is already caught above and at `runService()` below.
+        // Left inline, matching the shape confirmed to compile against this
+        // package's pinned Hummingbird/NIOSSL versions, and keeping
+        // `HTTPServerBuilder` unnamed (it lives in `HummingbirdCore`, which
+        // `HummingbirdTLS` does not re-export for naming).
         let application = Application(
             router: composition.router,
             server: try .tls(.http1(), tlsConfiguration: tlsConfiguration),
@@ -285,16 +362,24 @@ struct Entrypoint {
                 serverName: "ironroad-qa"
             ),
             services: composition.services,
+            // Logged only once the socket is actually bound, not merely
+            // constructed: a port already in use fails inside
+            // `runService()` below, after this closure. Logging
+            // unconditionally before `runService()` — the previous shape —
+            // would print this exact "Listening" line first and then fail,
+            // so a log reader would see a URL that a different, older
+            // process is still the one actually serving.
+            onServerRunning: { _ in
+                let clockPayload = clock.current()
+                logger.info("Listening", metadata: [
+                    "url": .string("https://localhost:\(configuration.port)"),
+                    "qaInstant": .string(ISO8601DateFormatter().string(from: clockPayload)),
+                    "offsetSeconds": .stringConvertible(clock.offsetSeconds),
+                    "dataDirectory": .string(configuration.dataDirectory.path)
+                ])
+            },
             logger: logger
         )
-
-        let clockPayload = clock.current()
-        logger.info("Listening", metadata: [
-            "url": .string("https://localhost:\(configuration.port)"),
-            "qaInstant": .string(ISO8601DateFormatter().string(from: clockPayload)),
-            "offsetSeconds": .stringConvertible(clock.offsetSeconds),
-            "dataDirectory": .string(configuration.dataDirectory.path)
-        ])
 
         do {
             try await application.runService()
@@ -302,7 +387,15 @@ struct Entrypoint {
             // The retry service has stopped before `runService` returns or
             // throws, so no new producer can enqueue work while this drains.
             await composition.runner.drain()
-            throw error
+            // Most commonly a port already bound by another process.
+            // `runService` binding the listener is this file's last
+            // fallible step; without this catch the failure reached the
+            // caller as an uncaught error and died as an untimestamped,
+            // unlabelled `Fatal error` rather than through the logger with
+            // a `sysexits` code, the same gap the TLS-loading catch above
+            // closes.
+            logger.critical("Cannot run the QA server: \(error)")
+            exit(74) // EX_IOERR
         }
 
         // `runService` returns once the server has stopped accepting
