@@ -8,10 +8,11 @@ import IronroadQA
 /// `EX_DATAERR` 65, `EX_UNAVAILABLE` 69, `EX_SOFTWARE` 70, `EX_IOERR` 74,
 /// `EX_CONFIG` 78); `ok` and `refused` are this tool's own.
 ///
-/// Every command but `help` is unimplemented until a later task fills it in
-/// — see `main()` — so most of these are not reachable yet. They are all
-/// declared now, rather than added one at a time, so a later task never has
-/// to renumber one a script has already started depending on.
+/// `clock`, `clock advance` and `clock set` are implemented (Task 20, via
+/// `ClockCommands`); every other command but `help` is still unimplemented
+/// until a later task fills it in — see `main()`. They are all declared now,
+/// rather than added one at a time, so a later task never has to renumber
+/// one a script has already started depending on.
 enum QAExitCode: Int32 {
     case ok = 0
     /// The QA server refused the request outright — for example, a `clock
@@ -33,13 +34,23 @@ enum QAExitCode: Int32 {
 /// `ironroad-qa`'s composition root. Deliberately thin: the grammar lives in
 /// `QACommandLine` and the settings resolution in `QAToolSettings`, both in
 /// `IronroadQA` and both unit-tested there — this file only reads the
-/// environment, parses, and dispatches. The HTTP client and every command's
-/// body are added here by Tasks 20–25, one command at a time; until a given
-/// command gains one, it falls through to the final two lines below and
-/// exits `.software` with "not implemented yet".
+/// environment, parses, and dispatches. Each command's body is added here by
+/// Tasks 20–25, one at a time; until a given command gains one, it falls
+/// through to the final two lines below and exits `.software` with "not
+/// implemented yet".
+///
+/// Every command that talks to the server follows the same shape, set by
+/// this task: build a `QAServerClient` (and the `HTTPClient` backing it),
+/// hand it and the parsed `QACommand` to that command's own file (this
+/// task's `ClockCommands`; later tasks add their own), then shut the
+/// `HTTPClient` down and `exit` with whatever `QAExitCode` the command
+/// decided. AsyncHTTPClient traps at deinit if a client is released without
+/// being shut down, so that shutdown must run on every exit path a command
+/// can take — which is exactly why the command bodies return a `QAExitCode`
+/// rather than calling `exit` themselves.
 @main
 struct Entrypoint {
-    static func main() {
+    static func main() async {
         let realEnvironment = ProcessInfo.processInfo.environment
         let settings = QAToolSettings.fromEnvironment(realEnvironment)
 
@@ -69,27 +80,98 @@ struct Entrypoint {
             exit(QAExitCode.ok.rawValue)
         }
 
-        // Only `capture` actually needs a credential out of qa.env (it is
-        // the one command that reaches Hevy); loading it unconditionally
-        // here for every other command too is a simplicity choice, not a
-        // requirement every command shares — it means one load site rather
-        // than each future command body deciding for itself whether to
-        // read qa.env. `help` (already handled above) is the one command
-        // exempted, so it can never be disabled by a malformed file.
-        // `QAEnvironmentFile.load`'s own contract is "real environment
-        // wins": a key already present in `realEnvironment` — blank or not
-        // — is left untouched; only a key missing from it altogether is
-        // filled in from the file. No command body consumes the merged
-        // result yet, so it is validated and discarded rather than bound.
+        // Not every command needs a credential out of qa.env (the clock
+        // commands do — see below — and `capture`, Task 21's job, is the
+        // one that reaches Hevy); loading it unconditionally here for every
+        // other command too is a simplicity choice, not a requirement every
+        // command shares — it means one load site rather than each command
+        // body deciding for itself whether to read qa.env. `help` (already
+        // handled above) is the one command exempted, so it can never be
+        // disabled by a malformed file. `QAEnvironmentFile.load`'s own
+        // contract is "real environment wins": a key already present in
+        // `realEnvironment` — blank or not — is left untouched; only a key
+        // missing from it altogether is filled in from the file.
+        let mergedEnvironment: [String: String]
         do {
-            _ = try QAEnvironmentFile.load(from: settings.environmentFile, into: realEnvironment)
+            mergedEnvironment = try QAEnvironmentFile.load(from: settings.environmentFile, into: realEnvironment)
         } catch {
             writeStandardError("\(error)")
             exit(QAExitCode.dataError.rawValue)
         }
 
-        writeStandardError("Not implemented yet.")
-        exit(QAExitCode.software.rawValue)
+        switch command {
+        case .clock, .clockAdvance, .clockSet:
+            await runClockCommand(command, settings: settings, environment: mergedEnvironment)
+        default:
+            writeStandardError("Not implemented yet.")
+            exit(QAExitCode.software.rawValue)
+        }
+    }
+
+    /// Resolves the two credentials every server-talking command needs,
+    /// builds a `QAServerClient` and its `HTTPClient`, dispatches to
+    /// `ClockCommands`, shuts the `HTTPClient` down, then exits with the
+    /// `QAExitCode` the command decided. Never returns.
+    private static func runClockCommand(
+        _ command: QACommand,
+        settings: QAToolSettings,
+        environment: [String: String]
+    ) async -> Never {
+        guard let webhookSecret = requiredCredential(named: "HEVY_WEBHOOK_SECRET", from: environment, settings: settings)
+        else {
+            exit(QAExitCode.configuration.rawValue)
+        }
+        guard let readAPIKey = requiredCredential(named: "READ_API_KEY", from: environment, settings: settings) else {
+            exit(QAExitCode.configuration.rawValue)
+        }
+
+        let httpClient = QAServerClient.makeHTTPClient(settings: settings)
+        let client = QAServerClient(
+            settings: settings,
+            webhookSecret: webhookSecret,
+            readAPIKey: readAPIKey,
+            httpClient: httpClient
+        )
+
+        let exitCode = await ClockCommands.run(command, client: client)
+
+        do {
+            try await httpClient.shutdown()
+        } catch {
+            // AsyncHTTPClient itself traps if a client is released without
+            // an attempted shutdown; a shutdown that runs but does not
+            // complete cleanly is reported here but does not override the
+            // exit code the command itself already decided — the command's
+            // own outcome, not this cleanup step, is what a caller of this
+            // CLI needs reflected in the process's exit status.
+            writeStandardError("Warning: could not cleanly shut down the HTTP client: \(error)")
+        }
+
+        exit(exitCode.rawValue)
+    }
+
+    /// `environment[key]`, trimmed and checked for blankness — the same
+    /// present-but-blank-is-absent rule this rig applies everywhere else
+    /// (`QAToolSettings.resolved`, `QAText.isBlank` inside `IronroadQA`) —
+    /// restated here rather than calling `QAText` directly: that type is
+    /// internal to the `IronroadQA` module, and this executable target
+    /// cannot import it. Prints a message naming both the variable and
+    /// `qa.env`'s path and returns `nil` when absent or blank, so the
+    /// caller can `exit(.configuration)` without repeating that message
+    /// itself.
+    private static func requiredCredential(
+        named key: String,
+        from environment: [String: String],
+        settings: QAToolSettings
+    ) -> String? {
+        guard let value = environment[key], !value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            writeStandardError(
+                "\(key) is not set. Add it to \(settings.environmentFile.path), "
+                    + "or export it in the real environment."
+            )
+            return nil
+        }
+        return value
     }
 
     private static func writeStandardError(_ message: String) {
