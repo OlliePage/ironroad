@@ -204,4 +204,128 @@ struct StoresTests {
             )
         }
     }
+
+    @Test("Outcome reads and seen acknowledgement are monotonic")
+    func outcomeStoreContract() async throws {
+        let outcome = try storeOutcomeFixture().validated()
+        let store = InMemoryWorkoutOutcomeStore(outcomes: [outcome])
+
+        let page = try await store.unseen(limit: 20)
+        #expect(page.outcomes == [outcome])
+        #expect(page.unseenCount == 1)
+
+        let first = try #require(try await store.markSeen(
+            eventID: outcome.id,
+            at: Date(timeIntervalSince1970: 120)
+        ))
+        let retry = try #require(try await store.markSeen(
+            eventID: outcome.id,
+            at: Date(timeIntervalSince1970: 130)
+        ))
+        #expect(first.seenAt == Date(timeIntervalSince1970: 120))
+        #expect(retry.seenAt == first.seenAt)
+        #expect(try await store.unseen(limit: 20).outcomes.isEmpty)
+    }
+
+    @Test("Preference replacement uses a revision compare-and-swap")
+    func notificationPreferenceCAS() async throws {
+        let store = InMemoryNotificationPreferenceStore()
+        let disabled = NotificationPreferenceSet(
+            workoutSummaries: false,
+            levelUps: false,
+            lootReady: false,
+            zeroXPDiagnostics: false,
+            decayWarnings: false,
+            bonusEvents: false
+        )
+
+        let updated = try await store.replace(
+            disabled,
+            expectedRevision: 1,
+            at: storeTestDate
+        )
+        #expect(updated == .updated(.init(revision: 2, preferences: disabled)))
+        let stale = try await store.replace(
+            .defaults,
+            expectedRevision: 1,
+            at: storeTestDate
+        )
+        #expect(stale == .conflict(current: .init(revision: 2, preferences: disabled)))
+    }
+
+    @Test("Push registrations are revisioned and never describe their token")
+    func registrationContract() async throws {
+        let store = InMemoryDevicePushRegistrationStore()
+        let token = try PushToken(hexadecimal: "aabbccdd")
+        let created = try await store.register(
+            installationID: "01234567-89ab-cdef-0123-456789abcdef",
+            platform: .ios,
+            environment: .sandbox,
+            token: token,
+            expectedRevision: nil,
+            appVersion: "0.1.0",
+            at: storeTestDate
+        )
+        guard case .updated(let registration) = created else {
+            Issue.record("Expected registration creation")
+            return
+        }
+        #expect(registration.topic == "uk.co.ollie.ironroad")
+        #expect(registration.revision == 1)
+        #expect(!String(describing: registration).contains("aabbccdd"))
+
+        let conflict = try await store.register(
+            installationID: registration.installationID,
+            platform: .ios,
+            environment: .sandbox,
+            token: token,
+            expectedRevision: nil,
+            appVersion: "0.1.0",
+            at: storeTestDate
+        )
+        #expect(conflict == .conflict(current: registration))
+    }
+}
+
+private func storeOutcomeFixture() -> WorkoutOutcomePayload {
+    let award = WorkoutOutcomeSkillAward(
+        skill: .chest,
+        xpAwarded: 100,
+        totalXPBefore: 0,
+        totalXPAfter: 100,
+        levelBefore: 1,
+        levelAfter: 2
+    )
+    return WorkoutOutcomePayload(
+        id: "evt_0123456789abcdef0123456789abcdef",
+        source: .hevy,
+        sourceWorkoutID: "w1",
+        workoutID: "w1",
+        workoutTitle: "Workout",
+        occurredAt: Date(timeIntervalSince1970: 100),
+        finalizedAt: Date(timeIntervalSince1970: 110),
+        energyXP: .init(
+            status: .applied,
+            tier: .normal,
+            multiplierNumerator: 1,
+            multiplierDenominator: 1
+        ),
+        totalXP: 100,
+        totalLevelBefore: 15,
+        totalLevelAfter: 16,
+        skillAwards: [award],
+        reward: nil,
+        presentation: .init(
+            contentVersion: 1,
+            category: .levelUp,
+            categoryIdentifier: .levelUp,
+            title: "Level up!",
+            body: "Chest is now level 2. +100 XP from Workout.",
+            iconToken: .skill(.chest),
+            actionIdentifier: .viewLevels,
+            actionTitle: "View levels",
+            route: .workoutOutcome
+        ),
+        seenAt: nil
+    )
 }

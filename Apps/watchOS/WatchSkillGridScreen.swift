@@ -4,12 +4,18 @@ import SwiftUI
 struct WatchHomeScreen: View {
     @ObservedObject var viewModel: SkillGridViewModel
     @ObservedObject var settings: ConnectionSettings
+    @ObservedObject var notifications: WatchNotificationCoordinator
     @StateObject private var workoutStore: WatchWorkoutListViewModel
     @Environment(\.scenePhase) private var scenePhase
 
-    init(viewModel: SkillGridViewModel, settings: ConnectionSettings) {
+    init(
+        viewModel: SkillGridViewModel,
+        settings: ConnectionSettings,
+        notifications: WatchNotificationCoordinator
+    ) {
         self.viewModel = viewModel
         self.settings = settings
+        self.notifications = notifications
         _workoutStore = StateObject(
             wrappedValue: WatchWorkoutListViewModel(settings: settings)
         )
@@ -46,10 +52,20 @@ struct WatchHomeScreen: View {
         .ignoresSafeArea()
         .containerBackground(IronroadStyle.background.gradient, for: .navigation)
         .toolbar(.hidden, for: .navigationBar)
-        .task(id: settings.configurationVersion) { await refresh() }
+        .task(id: settings.configurationVersion) {
+            async let content: Void = refresh()
+            async let registration: Void = notifications
+                .refreshAuthorizationAndRegistration()
+            _ = await (content, registration)
+        }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active {
-                Task { await refresh() }
+                Task {
+                    async let content: Void = refresh()
+                    async let registration: Void = notifications
+                        .refreshAuthorizationAndRegistration()
+                    _ = await (content, registration)
+                }
             }
         }
     }
@@ -286,7 +302,8 @@ struct WatchHomeScreen: View {
             case .settings:
                 WatchSettingsScreen(
                     connectionLabel: connectionLabel,
-                    connectionColour: connectionColour
+                    connectionColour: connectionColour,
+                    notifications: notifications
                 )
             }
         } label: {
@@ -1970,6 +1987,7 @@ private struct WatchEquipmentScreen: View {
 private struct WatchSettingsScreen: View {
     let connectionLabel: String
     let connectionColour: Color
+    @ObservedObject var notifications: WatchNotificationCoordinator
 
     var body: some View {
         WatchDestinationScaffold(
@@ -2007,6 +2025,68 @@ private struct WatchSettingsScreen: View {
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("Skill data connection \(connectionLabel.lowercased())")
 
+            VStack(alignment: .leading, spacing: 6) {
+                HStack {
+                    Text("NOTIFICATIONS")
+                        .font(IronroadStyle.gameFont(size: 13))
+                        .foregroundStyle(IronroadStyle.cream)
+                    Spacer(minLength: 2)
+                    Text(notifications.authorizationState.displayName.uppercased())
+                        .font(.system(size: 7, weight: .heavy))
+                        .foregroundStyle(notificationColour)
+                }
+
+                Text(notifications.registrationState.displayName)
+                    .font(.system(size: 9, weight: .semibold))
+                    .foregroundStyle(IronroadStyle.muted)
+
+                if notifications.authorizationState == .notDetermined {
+                    Text(
+                        "Enable alerts after server-scored workouts. Ironroad asks only when you tap."
+                    )
+                    .font(.system(size: 9))
+                    .foregroundStyle(IronroadStyle.muted)
+
+                    Button("Enable alerts") {
+                        Task {
+                            await notifications.requestPermissionFromUser()
+                        }
+                    }
+                    .tint(IronroadStyle.phoneBronze)
+                    .accessibilityIdentifier("watch.settings.notifications.enable")
+                } else if notifications.authorizationState == .denied {
+                    Text("Denied. Review Ironroad in the Watch notification settings on iPhone.")
+                        .font(.system(size: 9))
+                        .foregroundStyle(IronroadStyle.decayText)
+                } else if notifications.authorizationState == .provisional
+                            || notifications.authorizationState == .ephemeral {
+                    Text("Apple is delivering these alerts quietly or temporarily.")
+                        .font(.system(size: 9))
+                        .foregroundStyle(IronroadStyle.levelUp)
+                }
+
+                if notifications.registrationState == .retryRequired
+                    || notifications.registrationState == .missingConfiguration {
+                    Button("Retry registration") {
+                        Task { await notifications.retryRegistration() }
+                    }
+                    .accessibilityIdentifier("watch.settings.notifications.retry")
+                }
+
+                if let message = notifications.statusMessage {
+                    Text(message)
+                        .font(.system(size: 8))
+                        .foregroundStyle(IronroadStyle.muted)
+                }
+            }
+            .padding(8)
+            .stoneSurface(
+                WatchOSRSStyle.darkWell,
+                border: WatchOSRSStyle.darkBronze,
+                cornerRadius: 3,
+                seed: 1_783
+            )
+
             WatchLockedCard(
                 title: "MANAGED ON IPHONE",
                 message: "Server and access key settings sync securely to this Watch",
@@ -2014,6 +2094,18 @@ private struct WatchSettingsScreen: View {
             )
         }
         .navigationTitle("Settings")
+        .task {
+            await notifications.refreshAuthorizationAndRegistration()
+        }
+    }
+
+    private var notificationColour: Color {
+        switch notifications.authorizationState {
+        case .authorized: IronroadStyle.progress
+        case .provisional, .ephemeral: IronroadStyle.levelUp
+        case .notDetermined: IronroadStyle.muted
+        case .denied: IronroadStyle.decayText
+        }
     }
 }
 

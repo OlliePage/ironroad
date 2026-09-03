@@ -611,6 +611,324 @@ public struct IronroadDatabase: Sendable {
                 """)
         }
 
+        // NOTE: the migration below was authored as "v9" on a branch cut
+        // before v9-user-scoping existed, so two branches each added "the
+        // next" migration. It is renumbered to v10 here. GRDB identifies
+        // applied migrations by name, and production has already applied
+        // v9-user-scoping, so leaving both as v9 would have made the ordering
+        // depend on registration order rather than on intent.
+        migrator.registerMigration("v10-workout-outcomes-and-push") { db in
+            let dateLowerBound = -62_135_596_800.0
+            let dateUpperBound = 253_402_300_799.999
+            let skills = Skill.allCases.map { "'\($0.rawValue)'" }.joined(separator: ", ")
+            let iconTokens = (["adventureLog"] + Skill.allCases.map { "skill.\($0.rawValue)" })
+                .map { "'\($0)'" }
+                .joined(separator: ", ")
+
+            func noControls(_ column: String) -> String {
+                (0...31).map { "instr(\(column), char(\($0))) = 0" }
+                    .joined(separator: " AND ")
+            }
+
+            try db.execute(sql: """
+                ALTER TABLE recovery_energy_xp_outcome
+                ADD COLUMN event_schema_version INTEGER
+                    CHECK (event_schema_version IS NULL OR event_schema_version = 1)
+                """)
+
+            try db.execute(sql: """
+                CREATE TABLE game_event (
+                    event_id TEXT PRIMARY KEY NOT NULL
+                        CHECK (
+                            length(CAST(event_id AS BLOB)) = 36
+                            AND substr(event_id, 1, 4) = 'evt_'
+                            AND substr(event_id, 5) = lower(substr(event_id, 5))
+                            AND substr(event_id, 5) NOT GLOB '*[^0-9a-f]*'
+                        ),
+                    schema_version INTEGER NOT NULL CHECK (schema_version = 1),
+                    source TEXT NOT NULL CHECK (source = 'hevy'),
+                    source_workout_id TEXT NOT NULL
+                        CHECK (length(CAST(source_workout_id AS BLOB)) BETWEEN 1 AND 256),
+                    workout_id TEXT NOT NULL
+                        REFERENCES workout_log(workout_id)
+                        ON UPDATE RESTRICT ON DELETE RESTRICT,
+                    workout_title TEXT NOT NULL
+                        CHECK (
+                            length(CAST(workout_title AS BLOB)) BETWEEN 1 AND 128
+                            AND \(noControls("workout_title"))
+                        ),
+                    occurred_at DOUBLE NOT NULL
+                        CHECK (occurred_at BETWEEN \(dateLowerBound) AND \(dateUpperBound)),
+                    created_at DOUBLE NOT NULL
+                        CHECK (created_at BETWEEN \(dateLowerBound) AND \(dateUpperBound)),
+                    state TEXT NOT NULL CHECK (state IN ('pending', 'terminal')),
+                    finalized_at DOUBLE
+                        CHECK (finalized_at BETWEEN \(dateLowerBound) AND \(dateUpperBound)),
+                    energy_status TEXT
+                        CHECK (energy_status IN ('applied', 'neutralUnavailable')),
+                    energy_tier TEXT
+                        CHECK (energy_tier IN ('freshLegs', 'normal', 'lowEnergy', 'exhausted')),
+                    multiplier_numerator INTEGER,
+                    multiplier_denominator INTEGER,
+                    total_xp DOUBLE,
+                    total_level_before INTEGER,
+                    total_level_after INTEGER,
+                    UNIQUE (source, source_workout_id, schema_version),
+                    CHECK (
+                        (state = 'pending'
+                            AND finalized_at IS NULL
+                            AND energy_status IS NULL
+                            AND energy_tier IS NULL
+                            AND multiplier_numerator IS NULL
+                            AND multiplier_denominator IS NULL
+                            AND total_xp IS NULL
+                            AND total_level_before IS NULL
+                            AND total_level_after IS NULL)
+                        OR
+                        (state = 'terminal'
+                            AND finalized_at IS NOT NULL
+                            AND finalized_at >= occurred_at
+                            AND energy_status IS NOT NULL
+                            AND multiplier_numerator > 0
+                            AND multiplier_denominator > 0
+                            AND total_xp >= 0
+                            AND total_xp <= 9.223372036854775e18
+                            AND total_level_before BETWEEN 15 AND 1485
+                            AND total_level_after BETWEEN total_level_before AND 1485
+                            AND (
+                                (energy_status = 'neutralUnavailable'
+                                    AND energy_tier IS NULL
+                                    AND multiplier_numerator = 1
+                                    AND multiplier_denominator = 1)
+                                OR
+                                (energy_status = 'applied' AND (
+                                    (energy_tier = 'freshLegs'
+                                        AND multiplier_numerator = 11
+                                        AND multiplier_denominator = 10)
+                                    OR (energy_tier = 'normal'
+                                        AND multiplier_numerator = 1
+                                        AND multiplier_denominator = 1)
+                                    OR (energy_tier = 'lowEnergy'
+                                        AND multiplier_numerator = 3
+                                        AND multiplier_denominator = 4)
+                                    OR (energy_tier = 'exhausted'
+                                        AND multiplier_numerator = 1
+                                        AND multiplier_denominator = 4)
+                                ))
+                            ))
+                    )
+                )
+                """)
+            try db.execute(sql: """
+                CREATE INDEX idx_game_event_terminal_order
+                ON game_event (state, finalized_at, event_id)
+                """)
+
+            try db.execute(sql: """
+                CREATE TABLE game_event_skill_award (
+                    event_id TEXT NOT NULL
+                        REFERENCES game_event(event_id)
+                        ON UPDATE RESTRICT ON DELETE RESTRICT,
+                    ordinal INTEGER NOT NULL CHECK (ordinal BETWEEN 0 AND 14),
+                    skill TEXT NOT NULL CHECK (skill IN (\(skills))),
+                    xp_awarded DOUBLE NOT NULL
+                        CHECK (xp_awarded > 0 AND xp_awarded <= 9.223372036854775e18),
+                    total_xp_before DOUBLE NOT NULL
+                        CHECK (total_xp_before >= 0 AND total_xp_before <= 9.223372036854775e18),
+                    total_xp_after DOUBLE NOT NULL
+                        CHECK (total_xp_after >= total_xp_before AND total_xp_after <= 9.223372036854775e18),
+                    level_before INTEGER NOT NULL CHECK (level_before BETWEEN 1 AND 99),
+                    level_after INTEGER NOT NULL
+                        CHECK (level_after BETWEEN level_before AND 99),
+                    PRIMARY KEY (event_id, skill),
+                    UNIQUE (event_id, ordinal)
+                )
+                """)
+
+            try db.execute(sql: """
+                CREATE TABLE game_event_presentation (
+                    event_id TEXT PRIMARY KEY NOT NULL
+                        REFERENCES game_event(event_id)
+                        ON UPDATE RESTRICT ON DELETE RESTRICT,
+                    content_version INTEGER NOT NULL CHECK (content_version > 0),
+                    category TEXT NOT NULL CHECK (category IN ('workoutSummary', 'levelUp')),
+                    category_identifier TEXT NOT NULL CHECK (
+                        (category = 'workoutSummary'
+                            AND category_identifier = 'IRONROAD_WORKOUT_SUMMARY_V1')
+                        OR (category = 'levelUp'
+                            AND category_identifier = 'IRONROAD_LEVEL_UP_V1')
+                    ),
+                    title TEXT NOT NULL CHECK (
+                        length(CAST(title AS BLOB)) BETWEEN 1 AND 128
+                        AND \(noControls("title"))
+                    ),
+                    body TEXT NOT NULL CHECK (
+                        length(CAST(body AS BLOB)) BETWEEN 1 AND 512
+                        AND \(noControls("body"))
+                    ),
+                    icon_token TEXT NOT NULL CHECK (icon_token IN (\(iconTokens))),
+                    action_identifier TEXT NOT NULL CHECK (
+                        (category = 'workoutSummary' AND action_identifier = 'VIEW_WORKOUT')
+                        OR (category = 'levelUp' AND action_identifier = 'VIEW_LEVELS')
+                    ),
+                    action_title TEXT NOT NULL CHECK (
+                        length(CAST(action_title AS BLOB)) BETWEEN 1 AND 64
+                        AND \(noControls("action_title"))
+                    ),
+                    route TEXT NOT NULL CHECK (route = 'workout_outcome')
+                )
+                """)
+
+            try db.execute(sql: """
+                CREATE TABLE event_receipt (
+                    event_id TEXT PRIMARY KEY NOT NULL
+                        REFERENCES game_event(event_id)
+                        ON UPDATE RESTRICT ON DELETE RESTRICT,
+                    created_at DOUBLE NOT NULL
+                        CHECK (created_at BETWEEN \(dateLowerBound) AND \(dateUpperBound)),
+                    seen_at DOUBLE
+                        CHECK (seen_at BETWEEN \(dateLowerBound) AND \(dateUpperBound)
+                            AND seen_at >= created_at)
+                )
+                """)
+            try db.execute(sql: """
+                CREATE INDEX idx_event_receipt_unseen
+                ON event_receipt (seen_at, event_id)
+                """)
+
+            try db.execute(sql: """
+                CREATE TABLE notification_preference (
+                    singleton_id INTEGER PRIMARY KEY NOT NULL CHECK (singleton_id = 1),
+                    schema_version INTEGER NOT NULL CHECK (schema_version = 1),
+                    workout_summaries INTEGER NOT NULL CHECK (workout_summaries IN (0, 1)),
+                    level_ups INTEGER NOT NULL CHECK (level_ups IN (0, 1)),
+                    loot_ready INTEGER NOT NULL CHECK (loot_ready IN (0, 1)),
+                    zero_xp_diagnostics INTEGER NOT NULL CHECK (zero_xp_diagnostics IN (0, 1)),
+                    decay_warnings INTEGER NOT NULL CHECK (decay_warnings IN (0, 1)),
+                    bonus_events INTEGER NOT NULL CHECK (bonus_events IN (0, 1)),
+                    revision INTEGER NOT NULL CHECK (revision >= 1),
+                    updated_at DOUBLE NOT NULL
+                        CHECK (updated_at BETWEEN \(dateLowerBound) AND \(dateUpperBound))
+                )
+                """)
+            try db.execute(sql: """
+                INSERT INTO notification_preference (
+                    singleton_id, schema_version, workout_summaries, level_ups,
+                    loot_ready, zero_xp_diagnostics, decay_warnings,
+                    bonus_events, revision, updated_at
+                ) VALUES (1, 1, 1, 1, 1, 1, 1, 1, 1, 0)
+                """)
+
+            try db.execute(sql: """
+                CREATE TABLE device_push_registration (
+                    installation_id TEXT NOT NULL CHECK (
+                        length(installation_id) = 36
+                        AND installation_id = lower(installation_id)
+                    ),
+                    platform TEXT NOT NULL CHECK (platform IN ('ios', 'watchos')),
+                    environment TEXT NOT NULL CHECK (environment IN ('sandbox', 'production')),
+                    topic TEXT NOT NULL CHECK (
+                        (platform = 'ios' AND topic = 'uk.co.ollie.ironroad')
+                        OR (platform = 'watchos' AND topic = 'uk.co.ollie.ironroad.watch')
+                    ),
+                    token BLOB NOT NULL CHECK (typeof(token) = 'blob' AND length(token) BETWEEN 1 AND 256),
+                    revision INTEGER NOT NULL CHECK (revision >= 1),
+                    app_version TEXT NOT NULL CHECK (
+                        length(CAST(app_version AS BLOB)) BETWEEN 1 AND 64
+                        AND app_version NOT GLOB '*[^ -~]*'
+                    ),
+                    enabled INTEGER NOT NULL CHECK (enabled IN (0, 1)),
+                    updated_at DOUBLE NOT NULL
+                        CHECK (updated_at BETWEEN \(dateLowerBound) AND \(dateUpperBound)),
+                    PRIMARY KEY (installation_id, platform)
+                )
+                """)
+            try db.execute(sql: """
+                CREATE UNIQUE INDEX idx_device_push_active_token
+                ON device_push_registration (environment, topic, token)
+                WHERE enabled = 1
+                """)
+            try db.execute(sql: """
+                CREATE INDEX idx_device_push_active
+                ON device_push_registration (enabled, environment, platform)
+                """)
+
+            try db.execute(sql: """
+                CREATE TABLE push_delivery (
+                    delivery_id TEXT PRIMARY KEY NOT NULL
+                        CHECK (length(CAST(delivery_id AS BLOB)) BETWEEN 1 AND 64),
+                    event_id TEXT NOT NULL
+                        REFERENCES game_event(event_id)
+                        ON UPDATE RESTRICT ON DELETE RESTRICT,
+                    installation_id TEXT NOT NULL,
+                    platform TEXT NOT NULL CHECK (platform IN ('ios', 'watchos')),
+                    registration_revision INTEGER NOT NULL CHECK (registration_revision >= 1),
+                    apns_id TEXT NOT NULL UNIQUE CHECK (
+                        length(apns_id) = 36 AND apns_id = lower(apns_id)
+                    ),
+                    collapse_id TEXT NOT NULL
+                        CHECK (length(CAST(collapse_id AS BLOB)) BETWEEN 1 AND 64),
+                    state TEXT NOT NULL CHECK (state IN (
+                        'pending', 'leased', 'retry_wait', 'accepted',
+                        'dead_letter', 'cancelled'
+                    )),
+                    attempts INTEGER NOT NULL DEFAULT 0 CHECK (attempts >= 0),
+                    created_at DOUBLE NOT NULL
+                        CHECK (created_at BETWEEN \(dateLowerBound) AND \(dateUpperBound)),
+                    due_at DOUBLE NOT NULL
+                        CHECK (due_at BETWEEN \(dateLowerBound) AND \(dateUpperBound)),
+                    expires_at DOUBLE NOT NULL
+                        CHECK (expires_at BETWEEN \(dateLowerBound) AND \(dateUpperBound)
+                            AND expires_at >= created_at),
+                    lease_id TEXT,
+                    lease_expires_at DOUBLE
+                        CHECK (lease_expires_at BETWEEN \(dateLowerBound) AND \(dateUpperBound)),
+                    completed_at DOUBLE
+                        CHECK (completed_at BETWEEN \(dateLowerBound) AND \(dateUpperBound)),
+                    provider_status INTEGER,
+                    failure_kind TEXT CHECK (failure_kind IN (
+                        'transient', 'rate_limited', 'invalid_token',
+                        'permanent', 'expired'
+                    )),
+                    failure_reason TEXT CHECK (
+                        failure_reason IS NULL
+                        OR length(CAST(failure_reason AS BLOB)) BETWEEN 1 AND 256
+                    ),
+                    FOREIGN KEY (installation_id, platform)
+                        REFERENCES device_push_registration (installation_id, platform)
+                        ON UPDATE RESTRICT ON DELETE RESTRICT,
+                    UNIQUE (
+                        event_id, installation_id, platform,
+                        registration_revision
+                    ),
+                    CHECK (
+                        (state = 'leased' AND lease_id IS NOT NULL AND lease_expires_at IS NOT NULL)
+                        OR (state <> 'leased' AND lease_id IS NULL AND lease_expires_at IS NULL)
+                    )
+                )
+                """)
+            try db.execute(sql: """
+                CREATE INDEX idx_push_delivery_due
+                ON push_delivery (state, due_at, expires_at)
+                """)
+
+            for table in [
+                "game_event_skill_award",
+                "game_event_presentation",
+                "event_receipt",
+                "push_delivery"
+            ] {
+                try db.execute(sql: """
+                    CREATE TRIGGER prevent_pending_\(table)_insert
+                    BEFORE INSERT ON \(table)
+                    WHEN (SELECT state FROM game_event WHERE event_id = NEW.event_id) <> 'terminal'
+                    BEGIN
+                        SELECT RAISE(ABORT, 'terminal game event required');
+                    END
+                    """)
+            }
+        }
+
         return migrator
     }
 }

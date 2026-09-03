@@ -1,0 +1,13 @@
+{
+  "Simulator Target Bundle": "uk.co.ollie.ironroad",
+  "aps": {
+    "alert": {
+      "title": "Malformed route fixture",
+      "body": "This must open the inbox and must not acknowledge an event."
+    },
+    "category": "IRONROAD_WORKOUT_SUMMARY_V1"
+  },
+  "schema_version": 2,
+  "event_id": "not-an-event-id",
+  "route": "invented_route"
+}

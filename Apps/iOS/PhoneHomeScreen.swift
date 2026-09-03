@@ -1,6 +1,49 @@
 import IronroadCore
 import SwiftUI
 
+private struct PhoneHomeOutcomeCallout: View {
+    let count: Int
+    let open: () -> Void
+
+    var body: some View {
+        Button(action: open) {
+            HStack(spacing: 11) {
+                Image("NavLog")
+                    .resizable()
+                    .interpolation(.none)
+                    .scaledToFit()
+                    .frame(width: 40, height: 40)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("WORKOUT OUTCOMES")
+                        .font(IronroadStyle.gameFont(size: 19))
+                        .foregroundStyle(IronroadStyle.figure)
+                    Text("\(count) unseen \(count == 1 ? "result" : "results")")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(IronroadStyle.cream)
+                }
+                Spacer()
+                PhoneOutcomeCountBadge(count: count)
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 11, weight: .black))
+                    .foregroundStyle(IronroadStyle.header)
+            }
+            .padding(11)
+            .stoneSurface(
+                IronroadStyle.phoneRail,
+                border: IronroadStyle.phoneBronze,
+                cornerRadius: 5,
+                seed: 4_050,
+                shadow: true
+            )
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("\(count) unseen workout outcomes")
+        .accessibilityHint("Opens workout outcome inbox")
+        .accessibilityIdentifier("phone.home.outcomes")
+    }
+}
+
 /// The phone's read-only landing page.
 ///
 /// It deliberately presents only facts the server already knows: current
@@ -10,17 +53,23 @@ struct PhoneHomeScreen: View {
     @ObservedObject var viewModel: SkillGridViewModel
     @ObservedObject var settings: ConnectionSettings
     @ObservedObject var energyStore: RecoveryEnergyStore
+    let unseenOutcomeCount: Int
+    let openOutcomeInbox: () -> Void
     @StateObject private var workoutStore: PhoneHomeWorkoutStore
     @Environment(\.scenePhase) private var scenePhase
 
     init(
         viewModel: SkillGridViewModel,
         settings: ConnectionSettings,
-        energyStore: RecoveryEnergyStore
+        energyStore: RecoveryEnergyStore,
+        unseenOutcomeCount: Int,
+        openOutcomeInbox: @escaping () -> Void
     ) {
         self.viewModel = viewModel
         self.settings = settings
         self.energyStore = energyStore
+        self.unseenOutcomeCount = unseenOutcomeCount
+        self.openOutcomeInbox = openOutcomeInbox
         _workoutStore = StateObject(
             wrappedValue: PhoneHomeWorkoutStore(settings: settings)
         )
@@ -32,6 +81,12 @@ struct PhoneHomeScreen: View {
 
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
+                    if unseenOutcomeCount > 0 {
+                        PhoneHomeOutcomeCallout(
+                            count: unseenOutcomeCount,
+                            open: openOutcomeInbox
+                        )
+                    }
                     headlinePanel
                     PhoneEnergyCard(store: energyStore)
                     progressPanel

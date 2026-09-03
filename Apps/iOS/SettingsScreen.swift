@@ -1,21 +1,30 @@
+import IronroadCore
 import SwiftUI
 import UIKit
 
 struct SettingsScreen: View {
     @ObservedObject var settings: ConnectionSettings
     @ObservedObject var energyStore: RecoveryEnergyStore
+    @ObservedObject var notifications: PhoneNotificationCoordinator
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
     @State private var serverURLString: String
     @State private var readKey: String
     @State private var appWriteKey: String
+    @State private var notificationWriteKey: String
 
-    init(settings: ConnectionSettings, energyStore: RecoveryEnergyStore) {
+    init(
+        settings: ConnectionSettings,
+        energyStore: RecoveryEnergyStore,
+        notifications: PhoneNotificationCoordinator
+    ) {
         self.settings = settings
         self.energyStore = energyStore
+        self.notifications = notifications
         _serverURLString = State(initialValue: settings.serverURLString)
         _readKey = State(initialValue: settings.readKey)
         _appWriteKey = State(initialValue: settings.appWriteKey)
+        _notificationWriteKey = State(initialValue: settings.notificationWriteKey)
     }
 
     var body: some View {
@@ -58,6 +67,10 @@ struct SettingsScreen: View {
                     SecureField("App write key", text: $appWriteKey)
                         .textContentType(.password)
                         .foregroundStyle(IronroadStyle.cream)
+
+                    SecureField("Notification write key", text: $notificationWriteKey)
+                        .textContentType(.password)
+                        .foregroundStyle(IronroadStyle.cream)
                 } header: {
                     Text("Server")
                 } footer: {
@@ -68,10 +81,113 @@ struct SettingsScreen: View {
                         Text(
                             "The separate app write key finalizes Energy-adjusted XP. It stays in the iPhone's device-only Keychain and is never sent to the watch."
                         )
+                        Text(
+                            "The least-privilege notification write key is copied to your watch for registration and outcome receipts."
+                        )
                         Text("The phone never contacts Hevy or downloads workouts from Hevy.")
                         if let error = settings.persistenceErrorMessage {
                             Text(error)
                                 .foregroundStyle(.red)
+                        }
+                    }
+                }
+                .listRowBackground(IronroadStyle.well)
+
+                Section {
+                    LabeledContent("Apple permission") {
+                        Text(notifications.authorizationState.displayName)
+                            .foregroundStyle(notificationStatusColour)
+                    }
+
+                    LabeledContent("This iPhone") {
+                        Text(notifications.registrationState.displayName)
+                            .foregroundStyle(IronroadStyle.cream)
+                    }
+
+                    if notifications.authorizationState == .notDetermined {
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text(
+                                "Enable alerts to see a stored workout summary or level-up after the server finishes scoring a workout. Ironroad will ask Apple only when you tap below."
+                            )
+                            .font(.system(size: 12))
+                            .foregroundStyle(IronroadStyle.muted)
+
+                            Button("Enable workout notifications") {
+                                Task {
+                                    await notifications.requestPermissionFromUser()
+                                }
+                            }
+                            .accessibilityIdentifier("phone.settings.notifications.enable")
+                        }
+                    }
+
+                    if notifications.authorizationState.needsSystemSettings {
+                        Button("Open System Settings") {
+                            guard let url = URL(
+                                string: UIApplication.openSettingsURLString
+                            ) else { return }
+                            openURL(url)
+                        }
+                        .accessibilityIdentifier("phone.settings.notifications.system")
+                    }
+
+                    if notifications.registrationState == .retryRequired {
+                        Button("Retry device registration") {
+                            Task { await notifications.retryRegistration() }
+                        }
+                        .accessibilityIdentifier("phone.settings.notifications.retry")
+                    }
+
+                    ForEach(NotificationPreference.allCases, id: \.self) { preference in
+                        Toggle(
+                            preference.displayName,
+                            isOn: Binding(
+                                get: { notifications.isEnabled(preference) },
+                                set: { notifications.set(preference, enabled: $0) }
+                            )
+                        )
+                        .disabled(notifications.preferenceRevision == nil)
+                    }
+
+                    Button("Save notification preferences") {
+                        Task { await notifications.savePreferences() }
+                    }
+                    .disabled(
+                        notifications.preferenceRevision == nil
+                            || notifications.isLoadingPreferences
+                    )
+                    .accessibilityIdentifier("phone.settings.notifications.save")
+                } header: {
+                    Text("Workout notifications")
+                } footer: {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text(
+                            "These six switches filter what the server sends. They do not override Apple's notification permission or Focus settings."
+                        )
+                        if notifications.authorizationState == .provisional {
+                            Text(
+                                "Apple is delivering notifications quietly. Open System Settings to allow prominent alerts."
+                            )
+                        } else if notifications.authorizationState == .ephemeral {
+                            Text(
+                                "Apple granted temporary delivery. Open System Settings to review it."
+                            )
+                        } else if notifications.authorizationState == .denied {
+                            Text(
+                                "Notifications are denied. Ironroad will not ask again inside the app; change permission in System Settings."
+                            )
+                        }
+                        if let message = notifications.registrationMessage {
+                            Text(message)
+                                .foregroundStyle(IronroadStyle.lagging)
+                        }
+                        if let message = notifications.preferenceMessage {
+                            Text(message)
+                                .foregroundStyle(
+                                    notifications.hasPreferenceConflict
+                                        ? IronroadStyle.levelUp
+                                        : IronroadStyle.muted
+                                )
                         }
                     }
                 }
@@ -145,7 +261,8 @@ struct SettingsScreen: View {
                         if settings.save(
                             serverURLString: serverURLString,
                             readKey: readKey,
-                            appWriteKey: appWriteKey
+                            appWriteKey: appWriteKey,
+                            notificationWriteKey: notificationWriteKey
                         ) {
                             dismiss()
                         }
@@ -156,12 +273,26 @@ struct SettingsScreen: View {
                 }
             }
             .accessibilityIdentifier("phone.settings.screen")
+            .task {
+                await notifications.refreshAuthorizationAndRegistration()
+                await notifications.loadPreferences()
+            }
+        }
+    }
+
+    private var notificationStatusColour: Color {
+        switch notifications.authorizationState {
+        case .authorized: IronroadStyle.progress
+        case .provisional, .ephemeral: IronroadStyle.levelUp
+        case .notDetermined: IronroadStyle.muted
+        case .denied: IronroadStyle.decayText
         }
     }
 
     private var connectionTitle: String {
         guard settings.configuration != nil else { return "NOT CONFIGURED" }
         return settings.writeConfiguration == nil
+            || settings.notificationWriteConfiguration == nil
             ? "READY TO READ"
             : "FULLY CONNECTED"
     }

@@ -91,7 +91,7 @@ jobs:
             COMPILER_INDEX_STORE_ENABLE=NO \
             build
 
-      - name: Run iOS UI smoke test
+      - name: Run iPhone unit and UI tests
         shell: bash
         run: |
           set -euo pipefail
@@ -106,7 +106,23 @@ jobs:
             COMPILER_INDEX_STORE_ENABLE=NO \
             -parallel-testing-enabled NO \
             -maximum-concurrent-test-simulator-destinations 1 \
-            -only-testing:IronroadUITests/IronroadUISmokeTests \
+            test
+
+      - name: Run Watch unit tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          xcodebuild \
+            -project Ironroad.xcodeproj \
+            -scheme IronroadWatch \
+            -configuration Debug \
+            -destination 'platform=watchOS Simulator,name=Apple Watch Series 11 (46mm),OS=26.5' \
+            -destination-timeout 120 \
+            -derivedDataPath "$RUNNER_TEMP/DerivedData-watchOS-Tests" \
+            -clonedSourcePackagesDirPath "$HOME/Library/Caches/IronroadSourcePackages" \
+            COMPILER_INDEX_STORE_ENABLE=NO \
+            -parallel-testing-enabled NO \
+            -maximum-concurrent-test-simulator-destinations 1 \
             test
 
       - name: Build standalone Release watchOS app
@@ -203,6 +219,7 @@ jobs:
             --env BODY_MASS_KG=75 \
             --env READ_API_KEY=ci-read-1a2b3c4d5e6f7g8h9i0j0k1l2m3n \
             --env APP_WRITE_API_KEY=ci-write-9z8y7x6w5v4u3t2s1r0q0p9o8n7m \
+            --env NOTIFICATION_WRITE_API_KEY=ci-notify-3c4d5e6f7g8h9i0j1k2l3m4n5p6q \
             ironroad-server:ci
 
           docker exec ironroad-ci sh -c \

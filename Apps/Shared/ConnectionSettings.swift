@@ -4,12 +4,39 @@ import Foundation
 import Security
 @preconcurrency import WatchConnectivity
 
-/// The endpoint and credential used by the read-only app client.
+/// The exact profile persisted by the independent Watch app. Keeping this
+/// type available to iPhone unit tests makes the least-privilege boundary
+/// directly inspectable: there is no app-write or APNs-token field to encode.
+struct WatchNotificationConnectionProfile: Codable, Equatable {
+    static let currentSchemaVersion = 2
+
+    let schemaVersion: Int
+    let serverURL: String
+    let readKey: String
+    let notificationWriteKey: String
+    let connectivityGeneration: Int64
+
+    init(
+        serverURL: String,
+        readKey: String,
+        notificationWriteKey: String,
+        connectivityGeneration: Int64
+    ) {
+        schemaVersion = Self.currentSchemaVersion
+        self.serverURL = serverURL
+        self.readKey = readKey
+        self.notificationWriteKey = notificationWriteKey
+        self.connectivityGeneration = connectivityGeneration
+    }
+}
+
+/// The endpoint and scoped credentials used by the app clients.
 ///
 /// Each device keeps one crash-consistent endpoint-and-credential profile in
 /// its device-only Keychain. UserDefaults is only a compatibility/presentation
 /// cache. The phone sends the latest saved read configuration to its paired
-/// watch through WatchConnectivity; the write credential has no Watch shape.
+/// watch through WatchConnectivity; the broader app-write credential has no
+/// Watch shape.
 @MainActor
 final class ConnectionSettings: NSObject, ObservableObject {
     private enum Keys {
@@ -18,16 +45,21 @@ final class ConnectionSettings: NSObject, ObservableObject {
         static let writeKeychainAccount = "ironroad.appWriteKey"
         static let phoneCredentialsKeychainAccount = "ironroad.phoneCredentials.v1"
         static let phoneConnectionProfileKeychainAccount =
+            "ironroad.phoneConnectionProfile.v3"
+        static let legacyPhoneConnectionProfileKeychainAccount =
             "ironroad.phoneConnectionProfile.v2"
         static let watchConnectionProfileKeychainAccount =
+            "ironroad.watchConnectionProfile.v2"
+        static let legacyWatchConnectionProfileKeychainAccount =
             "ironroad.watchConnectionProfile.v1"
         static let phoneConnectionProfileMigrationComplete =
-            "ironroad.phoneConnectionProfile.v2.migrated"
+            "ironroad.phoneConnectionProfile.v3.migrated"
         static let watchConnectionProfileMigrationComplete =
-            "ironroad.watchConnectionProfile.v1.migrated"
+            "ironroad.watchConnectionProfile.v2.migrated"
         static let keychainService = "ironroad"
         static let contextServerURL = "serverURL"
         static let contextReadKey = "readKey"
+        static let contextNotificationWriteKey = "notificationWriteKey"
         static let connectivityGeneration = "ironroad.connectivityGeneration.v1"
         static let contextConnectivityGeneration = "connectivityGeneration"
         static let recoveryEnergySnapshot = "ironroad.recoveryEnergySnapshot"
@@ -41,53 +73,49 @@ final class ConnectionSettings: NSObject, ObservableObject {
             let writeKey: String
         }
 
-        /// The server endpoint and both iPhone credentials are one Keychain
+        private struct LegacyPhoneConnectionProfile: Codable, Equatable {
+            let schemaVersion: Int
+            let serverURL: String
+            let readKey: String
+            let appWriteKey: String
+            let connectivityGeneration: Int64
+        }
+
+        /// The server endpoint and all iPhone credentials are one Keychain
         /// value. A process death can therefore expose either the complete old
         /// profile or the complete new profile, never a new secret beside an
         /// old origin.
         private struct PhoneConnectionProfile: Codable, Equatable {
-            static let currentSchemaVersion = 2
+            static let currentSchemaVersion = 3
 
             let schemaVersion: Int
             let serverURL: String
             let readKey: String
             let appWriteKey: String
+            let notificationWriteKey: String
             let connectivityGeneration: Int64
 
             init(
                 serverURL: String,
                 readKey: String,
                 appWriteKey: String,
+                notificationWriteKey: String,
                 connectivityGeneration: Int64
             ) {
                 schemaVersion = Self.currentSchemaVersion
                 self.serverURL = serverURL
                 self.readKey = readKey
                 self.appWriteKey = appWriteKey
+                self.notificationWriteKey = notificationWriteKey
                 self.connectivityGeneration = connectivityGeneration
             }
         }
     #else
-        /// The Watch has its own atomic read-only profile. There is deliberately
-        /// no field capable of storing the iPhone-only write credential.
-        private struct WatchConnectionProfile: Codable, Equatable {
-            static let currentSchemaVersion = 1
-
+        private struct LegacyWatchConnectionProfile: Codable, Equatable {
             let schemaVersion: Int
             let serverURL: String
             let readKey: String
             let connectivityGeneration: Int64
-
-            init(
-                serverURL: String,
-                readKey: String,
-                connectivityGeneration: Int64
-            ) {
-                schemaVersion = Self.currentSchemaVersion
-                self.serverURL = serverURL
-                self.readKey = readKey
-                self.connectivityGeneration = connectivityGeneration
-            }
         }
     #endif
 
@@ -120,6 +148,8 @@ final class ConnectionSettings: NSObject, ObservableObject {
 
     @Published var serverURLString: String
     @Published var readKey: String
+    /// Least-privilege receipt/registration key available to both devices.
+    @Published var notificationWriteKey: String
     /// iPhone-only in normal operation. This value is never included in the
     /// WatchConnectivity application context.
     @Published var appWriteKey: String
@@ -137,6 +167,7 @@ final class ConnectionSettings: NSObject, ObservableObject {
     private var persistedServerURLString: String
     private var persistedReadKey: String
     private var persistedAppWriteKey: String
+    private var persistedNotificationWriteKey: String
     private var hasPersistedConnectionProfile: Bool
     private var persistedConnectivityGeneration: Int64
 
@@ -162,6 +193,7 @@ final class ConnectionSettings: NSObject, ObservableObject {
         var storedServerURLString = legacyServerURLString
         var storedReadKey = ""
         var storedAppWriteKey = ""
+        var storedNotificationWriteKey = ""
         var storedConnectivityGeneration = legacyConnectivityGeneration
         var hasStoredConnectionProfile = false
         var acceptsLegacySnapshot = !loadsStoredValues
@@ -172,8 +204,10 @@ final class ConnectionSettings: NSObject, ObservableObject {
 
         #if os(iOS)
             let profileResult: KeychainDataLoadResult = loadsStoredValues
-                ? Self.loadDataResult(
-                    account: Keys.phoneConnectionProfileKeychainAccount
+                ? Self.loadCurrentPhoneProfileResult(
+                    allowLegacy: !defaults.bool(
+                        forKey: Keys.phoneConnectionProfileMigrationComplete
+                    )
                 )
                 : .missing
             switch profileResult {
@@ -185,8 +219,13 @@ final class ConnectionSettings: NSObject, ObservableObject {
                     storedServerURLString = profile.serverURL
                     storedReadKey = profile.readKey
                     storedAppWriteKey = profile.appWriteKey
+                    storedNotificationWriteKey = profile.notificationWriteKey
                     storedConnectivityGeneration = profile.connectivityGeneration
                     hasStoredConnectionProfile = true
+                    defaults.set(
+                        true,
+                        forKey: Keys.phoneConnectionProfileMigrationComplete
+                    )
                 } else {
                     // Never combine legacy defaults with secrets from an
                     // unreadable new profile. The user can safely save again.
@@ -326,6 +365,7 @@ final class ConnectionSettings: NSObject, ObservableObject {
                             serverURL: normalizedLegacyServerURL,
                             readKey: storedReadKey,
                             appWriteKey: storedAppWriteKey,
+                            notificationWriteKey: storedNotificationWriteKey,
                             connectivityGeneration: storedConnectivityGeneration
                         )
                     )
@@ -345,6 +385,7 @@ final class ConnectionSettings: NSObject, ObservableObject {
                         storedServerURLString = ""
                         storedReadKey = ""
                         storedAppWriteKey = ""
+                        storedNotificationWriteKey = ""
                         acceptsLegacySnapshot = false
                         initialPersistenceErrorMessage =
                             Self.keychainErrorMessage(for: status)
@@ -353,6 +394,7 @@ final class ConnectionSettings: NSObject, ObservableObject {
                     storedServerURLString = ""
                     storedReadKey = ""
                     storedAppWriteKey = ""
+                    storedNotificationWriteKey = ""
                     acceptsLegacySnapshot = false
                     initialPersistenceErrorMessage =
                         "The legacy connection profile couldn't be migrated securely. Save Settings again to repair it."
@@ -360,20 +402,27 @@ final class ConnectionSettings: NSObject, ObservableObject {
             }
         #else
             let profileResult: KeychainDataLoadResult = loadsStoredValues
-                ? Self.loadDataResult(
-                    account: Keys.watchConnectionProfileKeychainAccount
+                ? Self.loadCurrentWatchProfileResult(
+                    allowLegacy: !defaults.bool(
+                        forKey: Keys.watchConnectionProfileMigrationComplete
+                    )
                 )
                 : .missing
             switch profileResult {
             case .found(let data):
                 if let profile = try? JSONDecoder().decode(
-                    WatchConnectionProfile.self,
+                    WatchNotificationConnectionProfile.self,
                     from: data
                 ), Self.isValid(profile) {
                     storedServerURLString = profile.serverURL
                     storedReadKey = profile.readKey
+                    storedNotificationWriteKey = profile.notificationWriteKey
                     storedConnectivityGeneration = profile.connectivityGeneration
                     hasStoredConnectionProfile = true
+                    defaults.set(
+                        true,
+                        forKey: Keys.watchConnectionProfileMigrationComplete
+                    )
                 } else {
                     storedServerURLString = ""
                     initialPersistenceErrorMessage =
@@ -453,9 +502,11 @@ final class ConnectionSettings: NSObject, ObservableObject {
         self.serverURLString = storedServerURLString
         self.readKey = storedReadKey
         appWriteKey = storedAppWriteKey
+        notificationWriteKey = storedNotificationWriteKey
         self.persistedServerURLString = storedServerURLString
         self.persistedReadKey = storedReadKey
         persistedAppWriteKey = storedAppWriteKey
+        persistedNotificationWriteKey = storedNotificationWriteKey
         hasPersistedConnectionProfile = hasStoredConnectionProfile
         persistedConnectivityGeneration = storedConnectivityGeneration
         recoveryEnergySnapshot = storedEnergySnapshot ?? .initial()
@@ -508,6 +559,16 @@ final class ConnectionSettings: NSObject, ObservableObject {
         return (url, key)
     }
 
+    /// The receipt and device-registration boundary shared with the Watch. It
+    /// never falls back to either the read key or the broader app-write key.
+    var notificationWriteConfiguration: (url: URL, key: String)? {
+        let key = notificationWriteKey.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !key.isEmpty,
+              let url = Self.validatedHTTPSURL(from: serverURLString)
+        else { return nil }
+        return (url, key)
+    }
+
     #if os(iOS)
         /// A distinct write configuration for bounded, idempotent Energy XP
         /// attestations. It never falls back to the read credential.
@@ -531,7 +592,8 @@ final class ConnectionSettings: NSObject, ObservableObject {
         save(
             serverURLString: serverURLString,
             readKey: readKey,
-            appWriteKey: appWriteKey
+            appWriteKey: appWriteKey,
+            notificationWriteKey: notificationWriteKey
         )
     }
 
@@ -543,7 +605,22 @@ final class ConnectionSettings: NSObject, ObservableObject {
         save(
             serverURLString: serverURLString,
             readKey: readKey,
-            appWriteKey: appWriteKey
+            appWriteKey: appWriteKey,
+            notificationWriteKey: notificationWriteKey
+        )
+    }
+
+    @discardableResult
+    func save(
+        serverURLString: String,
+        readKey: String,
+        appWriteKey: String
+    ) -> Bool {
+        save(
+            serverURLString: serverURLString,
+            readKey: readKey,
+            appWriteKey: appWriteKey,
+            notificationWriteKey: notificationWriteKey
         )
     }
 
@@ -553,7 +630,8 @@ final class ConnectionSettings: NSObject, ObservableObject {
     func save(
         serverURLString: String,
         readKey: String,
-        appWriteKey: String
+        appWriteKey: String,
+        notificationWriteKey: String
     ) -> Bool {
         let urlString = serverURLString.trimmingCharacters(in: .whitespacesAndNewlines)
         let key = readKey.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -564,6 +642,9 @@ final class ConnectionSettings: NSObject, ObservableObject {
         #else
             let writeKey = ""
         #endif
+        let notificationKey = notificationWriteKey.trimmingCharacters(
+            in: .whitespacesAndNewlines
+        )
 
         guard !key.isEmpty else {
             persistenceErrorMessage = "Enter the access key."
@@ -576,8 +657,10 @@ final class ConnectionSettings: NSObject, ObservableObject {
 
         let watchScopeChanged = self.serverURLString != urlString
             || self.readKey != key
+            || self.notificationWriteKey != notificationKey
             || persistedServerURLString != urlString
             || persistedReadKey != key
+            || persistedNotificationWriteKey != notificationKey
         let didChange = watchScopeChanged
             || self.appWriteKey != writeKey
             || persistedAppWriteKey != writeKey
@@ -610,14 +693,16 @@ final class ConnectionSettings: NSObject, ObservableObject {
                     serverURL: urlString,
                     readKey: key,
                     appWriteKey: writeKey,
+                    notificationWriteKey: notificationKey,
                     connectivityGeneration: nextConnectivityGeneration
                 ))
                 profileAccount = Keys.phoneConnectionProfileKeychainAccount
                 migrationKey = Keys.phoneConnectionProfileMigrationComplete
             #else
-                profileData = try JSONEncoder().encode(WatchConnectionProfile(
+                profileData = try JSONEncoder().encode(WatchNotificationConnectionProfile(
                     serverURL: urlString,
                     readKey: key,
+                    notificationWriteKey: notificationKey,
                     connectivityGeneration: nextConnectivityGeneration
                 ))
                 profileAccount = Keys.watchConnectionProfileKeychainAccount
@@ -643,6 +728,7 @@ final class ConnectionSettings: NSObject, ObservableObject {
             || persistedServerURLString != urlString
             || persistedReadKey != key
             || persistedAppWriteKey != writeKey
+            || persistedNotificationWriteKey != notificationKey
             || persistedConnectivityGeneration != nextConnectivityGeneration
         if profileChanged {
             let status = Self.storeData(profileData, account: profileAccount)
@@ -659,6 +745,7 @@ final class ConnectionSettings: NSObject, ObservableObject {
         self.serverURLString = urlString
         self.readKey = key
         self.appWriteKey = writeKey
+        self.notificationWriteKey = notificationKey
         defaults.set(urlString, forKey: Keys.serverURL)
         defaults.set(
             nextConnectivityGeneration,
@@ -668,6 +755,7 @@ final class ConnectionSettings: NSObject, ObservableObject {
         persistedServerURLString = urlString
         persistedReadKey = key
         persistedAppWriteKey = writeKey
+        persistedNotificationWriteKey = notificationKey
         persistenceErrorMessage = nil
         if didChange {
             configurationVersion &+= 1
@@ -687,6 +775,7 @@ final class ConnectionSettings: NSObject, ObservableObject {
         private func applyTransferredContext(
             serverURL: String,
             readKey: String,
+            notificationWriteKey: String,
             connectivityGeneration: Int64,
             energySnapshot: RecoveryEnergyDeviceSnapshot
         ) {
@@ -695,15 +784,23 @@ final class ConnectionSettings: NSObject, ObservableObject {
             }
             let urlString = serverURL.trimmingCharacters(in: .whitespacesAndNewlines)
             let key = readKey.trimmingCharacters(in: .whitespacesAndNewlines)
+            let notificationKey = notificationWriteKey.trimmingCharacters(
+                in: .whitespacesAndNewlines
+            )
             // A saved invalid or empty phone configuration deliberately clears
             // the Watch credential instead of leaving an old key active.
             let storedKey = Self.validatedHTTPSURL(from: urlString) == nil
                 ? ""
                 : key
+            let storedNotificationKey = Self.validatedHTTPSURL(from: urlString) == nil
+                ? ""
+                : notificationKey
             let configurationChanged = serverURLString != urlString
                 || self.readKey != storedKey
+                || self.notificationWriteKey != storedNotificationKey
                 || persistedServerURLString != urlString
                 || persistedReadKey != storedKey
+                || persistedNotificationWriteKey != storedNotificationKey
             let generationChanged = connectivityGeneration
                 > persistedConnectivityGeneration
             // Generation zero is the one-time migration path for an already-
@@ -719,9 +816,10 @@ final class ConnectionSettings: NSObject, ObservableObject {
                     || energySnapshot.canReplace(recoveryEnergySnapshot)
             else { return }
 
-            let profile = WatchConnectionProfile(
+            let profile = WatchNotificationConnectionProfile(
                 serverURL: urlString,
                 readKey: storedKey,
+                notificationWriteKey: storedNotificationKey,
                 connectivityGeneration: connectivityGeneration
             )
             let scopedSnapshot = ScopedRecoveryEnergySnapshot(
@@ -763,8 +861,10 @@ final class ConnectionSettings: NSObject, ObservableObject {
             defaults.set(snapshotData, forKey: Keys.recoveryEnergySnapshot)
             serverURLString = urlString
             self.readKey = storedKey
+            self.notificationWriteKey = storedNotificationKey
             persistedServerURLString = urlString
             persistedReadKey = storedKey
+            persistedNotificationWriteKey = storedNotificationKey
             if generationChanged || configurationChanged {
                 configurationVersion &+= 1
             }
@@ -777,17 +877,13 @@ final class ConnectionSettings: NSObject, ObservableObject {
     private func sendConfigurationToWatch() {
         #if os(iOS)
             guard let session = connectivitySession else { return }
-            var context: [String: Any] = [
-                Keys.contextServerURL:
-                    serverURLString.trimmingCharacters(in: .whitespacesAndNewlines),
-                Keys.contextReadKey:
-                    readKey.trimmingCharacters(in: .whitespacesAndNewlines),
-                Keys.contextConnectivityGeneration:
-                    persistedConnectivityGeneration
-            ]
-            if let energyData = try? JSONEncoder().encode(recoveryEnergySnapshot) {
-                context[Keys.contextRecoveryEnergySnapshot] = energyData
-            }
+            let context = Self.watchApplicationContext(
+                serverURL: serverURLString,
+                readKey: readKey,
+                notificationWriteKey: notificationWriteKey,
+                connectivityGeneration: persistedConnectivityGeneration,
+                recoveryEnergySnapshot: recoveryEnergySnapshot
+            )
             do {
                 try session.updateApplicationContext(context)
             } catch {
@@ -800,6 +896,30 @@ final class ConnectionSettings: NSObject, ObservableObject {
                 session.sendMessage(context, replyHandler: nil) { _ in }
             }
         #endif
+    }
+
+    /// A pure test seam for the complete latest-state transfer. The argument
+    /// list intentionally makes app-write keys and APNs tokens unrepresentable.
+    nonisolated static func watchApplicationContext(
+        serverURL: String,
+        readKey: String,
+        notificationWriteKey: String,
+        connectivityGeneration: Int64,
+        recoveryEnergySnapshot: RecoveryEnergyDeviceSnapshot
+    ) -> [String: Any] {
+        var context: [String: Any] = [
+            Keys.contextServerURL:
+                serverURL.trimmingCharacters(in: .whitespacesAndNewlines),
+            Keys.contextReadKey:
+                readKey.trimmingCharacters(in: .whitespacesAndNewlines),
+            Keys.contextNotificationWriteKey:
+                notificationWriteKey.trimmingCharacters(in: .whitespacesAndNewlines),
+            Keys.contextConnectivityGeneration: connectivityGeneration
+        ]
+        if let data = try? JSONEncoder().encode(recoveryEnergySnapshot) {
+            context[Keys.contextRecoveryEnergySnapshot] = data
+        }
+        return context
     }
 
     private static func validatedHTTPSURL(from value: String) -> URL? {
@@ -843,13 +963,19 @@ final class ConnectionSettings: NSObject, ObservableObject {
                     == profile.appWriteKey.trimmingCharacters(
                         in: .whitespacesAndNewlines
                     )
+                && profile.notificationWriteKey
+                    == profile.notificationWriteKey.trimmingCharacters(
+                        in: .whitespacesAndNewlines
+                    )
                 && !profile.readKey.isEmpty
                 && validatedHTTPSURL(from: profile.serverURL) != nil
         }
     #else
-        private static func isValid(_ profile: WatchConnectionProfile) -> Bool {
+        private static func isValid(
+            _ profile: WatchNotificationConnectionProfile
+        ) -> Bool {
             guard profile.schemaVersion
-                    == WatchConnectionProfile.currentSchemaVersion,
+                    == WatchNotificationConnectionProfile.currentSchemaVersion,
                   profile.connectivityGeneration >= 0,
                   profile.serverURL
                     == profile.serverURL.trimmingCharacters(
@@ -858,13 +984,116 @@ final class ConnectionSettings: NSObject, ObservableObject {
                   profile.readKey
                     == profile.readKey.trimmingCharacters(
                         in: .whitespacesAndNewlines
+                    ),
+                  profile.notificationWriteKey
+                    == profile.notificationWriteKey.trimmingCharacters(
+                        in: .whitespacesAndNewlines
                     ) else {
                 return false
             }
-            // An invalid/cleared phone configuration is represented without a
-            // credential. A nonempty read key is usable only beside HTTPS.
-            return profile.readKey.isEmpty
-                || validatedHTTPSURL(from: profile.serverURL) != nil
+            // An invalid/cleared phone configuration has no credentials. Any
+            // usable scoped credential must remain bound to the read key and
+            // the same valid HTTPS origin.
+            if profile.readKey.isEmpty && profile.notificationWriteKey.isEmpty {
+                return true
+            }
+            return !profile.readKey.isEmpty
+                && validatedHTTPSURL(from: profile.serverURL) != nil
+        }
+    #endif
+
+    #if os(iOS)
+        /// Migrates the immediately previous atomic profile without combining
+        /// it with any older defaults or Keychain generation.
+        private static func loadCurrentPhoneProfileResult(allowLegacy: Bool)
+            -> KeychainDataLoadResult {
+            let current = loadDataResult(
+                account: Keys.phoneConnectionProfileKeychainAccount
+            )
+            guard case .missing = current else { return current }
+            guard allowLegacy else { return .missing }
+            switch loadDataResult(
+                account: Keys.legacyPhoneConnectionProfileKeychainAccount
+            ) {
+            case .found(let data):
+                guard let legacy = try? JSONDecoder().decode(
+                    LegacyPhoneConnectionProfile.self,
+                    from: data
+                ), legacy.schemaVersion == 2,
+                   legacy.connectivityGeneration >= 0,
+                   legacy.serverURL == legacy.serverURL.trimmingCharacters(
+                    in: .whitespacesAndNewlines
+                   ), legacy.readKey == legacy.readKey.trimmingCharacters(
+                    in: .whitespacesAndNewlines
+                   ), legacy.appWriteKey == legacy.appWriteKey.trimmingCharacters(
+                    in: .whitespacesAndNewlines
+                   ), !legacy.readKey.isEmpty,
+                   validatedHTTPSURL(from: legacy.serverURL) != nil,
+                   let migrated = try? JSONEncoder().encode(
+                    PhoneConnectionProfile(
+                        serverURL: legacy.serverURL,
+                        readKey: legacy.readKey,
+                        appWriteKey: legacy.appWriteKey,
+                        notificationWriteKey: "",
+                        connectivityGeneration: legacy.connectivityGeneration
+                    )
+                   ) else {
+                    return .unavailable(errSecDecode)
+                }
+                let status = storeData(
+                    migrated,
+                    account: Keys.phoneConnectionProfileKeychainAccount
+                )
+                return status == errSecSuccess ? .found(migrated) : .unavailable(status)
+            case .missing:
+                return .missing
+            case .unavailable(let status):
+                return .unavailable(status)
+            }
+        }
+    #else
+        private static func loadCurrentWatchProfileResult(allowLegacy: Bool)
+            -> KeychainDataLoadResult {
+            let current = loadDataResult(
+                account: Keys.watchConnectionProfileKeychainAccount
+            )
+            guard case .missing = current else { return current }
+            guard allowLegacy else { return .missing }
+            switch loadDataResult(
+                account: Keys.legacyWatchConnectionProfileKeychainAccount
+            ) {
+            case .found(let data):
+                guard let legacy = try? JSONDecoder().decode(
+                    LegacyWatchConnectionProfile.self,
+                    from: data
+                ), legacy.schemaVersion == 1,
+                   legacy.connectivityGeneration >= 0,
+                   legacy.serverURL == legacy.serverURL.trimmingCharacters(
+                    in: .whitespacesAndNewlines
+                   ), legacy.readKey == legacy.readKey.trimmingCharacters(
+                    in: .whitespacesAndNewlines
+                   ), legacy.readKey.isEmpty
+                    || validatedHTTPSURL(from: legacy.serverURL) != nil,
+                   let migrated = try? JSONEncoder().encode(
+                    WatchNotificationConnectionProfile(
+                        serverURL: legacy.serverURL,
+                        readKey: legacy.readKey,
+                        notificationWriteKey: "",
+                        connectivityGeneration: legacy.connectivityGeneration
+                    )
+                   ) else {
+                    return .unavailable(errSecDecode)
+                }
+                let status = storeData(
+                    migrated,
+                    account: Keys.watchConnectionProfileKeychainAccount
+                )
+                return status == errSecSuccess ? .found(migrated) : .unavailable(status)
+            case .missing:
+                return .missing
+            case .unavailable(let status):
+                return .unavailable(status)
+            }
         }
     #endif
 
@@ -989,6 +1218,9 @@ extension ConnectionSettings: WCSessionDelegate {
             guard let serverURL = applicationContext[Keys.contextServerURL]
                     as? String,
                   let readKey = applicationContext[Keys.contextReadKey] as? String,
+                  let notificationWriteKey = applicationContext[
+                    Keys.contextNotificationWriteKey
+                  ] as? String,
                   generation >= 0,
                   let energyData = applicationContext[
                     Keys.contextRecoveryEnergySnapshot
@@ -1005,6 +1237,7 @@ extension ConnectionSettings: WCSessionDelegate {
                 applyTransferredContext(
                     serverURL: serverURL,
                     readKey: readKey,
+                    notificationWriteKey: notificationWriteKey,
                     connectivityGeneration: generation,
                     energySnapshot: incoming
                 )

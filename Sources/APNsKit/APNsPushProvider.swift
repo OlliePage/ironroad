@@ -1,0 +1,262 @@
+import APNS
+import APNSCore
+import Foundation
+import IronroadCore
+import IronroadServer
+
+public struct APNsTransportRequest: Sendable, Equatable,
+    CustomStringConvertible, CustomDebugStringConvertible {
+    public let method: String
+    public let path: String
+    public let headers: [String: String]
+    public let body: Data
+
+    let deviceToken: String
+    let topic: String
+    let expiration: Int
+    let priority: Int
+    let apnsID: UUID
+    let collapseID: String
+    let message: APNsWireMessage
+
+    public var description: String {
+        "APNsTransportRequest(method: POST, path: /3/device/<redacted>, body: <redacted>)"
+    }
+    public var debugDescription: String { description }
+}
+
+struct APNsWireMessage: APNSMessage, Equatable {
+    struct APS: Encodable, Sendable, Equatable {
+        struct Alert: Encodable, Sendable, Equatable {
+            let title: String
+            let body: String
+        }
+
+        let alert: Alert
+        let category: String
+    }
+
+    let aps: APS
+    let schemaVersion: Int
+    let eventID: String
+    let route: String
+
+    enum CodingKeys: String, CodingKey {
+        case aps
+        case schemaVersion = "schema_version"
+        case eventID = "event_id"
+        case route
+    }
+}
+
+/// Maps immutable, persisted delivery facts to one visible APNs alert. It has
+/// no content policy: title, body, category, route and identifiers are copied
+/// verbatim from the frozen outcome snapshot.
+public struct APNsPushProvider: PushProvider, Sendable {
+    public static let maximumPayloadBytes = 4_096
+    public static let normalAlertPriority = 10
+    public static let deliveryLifetime: TimeInterval = 24 * 60 * 60
+
+    private let pool: APNsProviderPool
+
+    public init(pool: APNsProviderPool) {
+        self.pool = pool
+    }
+
+    public func send(_ delivery: ClaimedPushDelivery) async -> PushDeliveryResult {
+        let request: APNsTransportRequest
+        do {
+            request = try Self.makeRequest(delivery)
+        } catch APNsProviderRequestError.payloadTooLarge {
+            return .permanentFailure(reason: "apns_payload_too_large")
+        } catch {
+            return .permanentFailure(reason: "apns_invalid_delivery")
+        }
+
+        do {
+            let first = try await pool.send(
+                request,
+                environment: delivery.environment
+            )
+            if Self.requiresProviderRefresh(first) {
+                do {
+                    try await pool.refresh(environment: delivery.environment)
+                    let second = try await pool.send(
+                        request,
+                        environment: delivery.environment
+                    )
+                    if Self.requiresProviderRefresh(second) {
+                        return .retryable(
+                            reason: "apns_provider_authentication",
+                            retryAfter: nil
+                        )
+                    }
+                    return Self.classify(second)
+                } catch {
+                    return .retryable(
+                        reason: "apns_provider_authentication",
+                        retryAfter: nil
+                    )
+                }
+            }
+            return Self.classify(first)
+        } catch {
+            return .retryable(reason: "apns_network", retryAfter: nil)
+        }
+    }
+
+    static func makeRequest(
+        _ delivery: ClaimedPushDelivery
+    ) throws -> APNsTransportRequest {
+        guard WorkoutOutcomeIdentifiers.isValidEventID(delivery.eventID),
+              delivery.topic == delivery.platform.topic,
+              (1...64).contains(delivery.collapseID.utf8.count),
+              delivery.terminalAt.timeIntervalSince1970.isFinite,
+              delivery.expiresAt.timeIntervalSince1970.isFinite,
+              abs(delivery.expiresAt.timeIntervalSince(delivery.terminalAt)
+                    - deliveryLifetime) < 0.001 else {
+            throw APNsProviderRequestError.invalidDelivery
+        }
+
+        let message = APNsWireMessage(
+            aps: .init(
+                alert: .init(
+                    title: delivery.presentation.title,
+                    body: delivery.presentation.body
+                ),
+                category: delivery.presentation.categoryIdentifier.rawValue
+            ),
+            schemaVersion: 1,
+            eventID: delivery.eventID,
+            route: delivery.presentation.route.rawValue
+        )
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
+        let body = try encoder.encode(message)
+        guard body.count <= maximumPayloadBytes else {
+            throw APNsProviderRequestError.payloadTooLarge
+        }
+        try delivery.presentation.validated()
+
+        let expiration = Int(delivery.expiresAt.timeIntervalSince1970.rounded(.down))
+        let token = delivery.token.hexadecimal
+        let headers = [
+            "apns-topic": delivery.topic,
+            "apns-push-type": "alert",
+            "apns-priority": String(normalAlertPriority),
+            "apns-expiration": String(expiration),
+            "apns-id": delivery.apnsID.uuidString.lowercased(),
+            "apns-collapse-id": delivery.collapseID
+        ]
+        return APNsTransportRequest(
+            method: "POST",
+            path: "/3/device/\(token)",
+            headers: headers,
+            body: body,
+            deviceToken: token,
+            topic: delivery.topic,
+            expiration: expiration,
+            priority: normalAlertPriority,
+            apnsID: delivery.apnsID,
+            collapseID: delivery.collapseID,
+            message: message
+        )
+    }
+
+    private static func requiresProviderRefresh(
+        _ response: APNsTransportResponse
+    ) -> Bool {
+        response.reason == "ExpiredProviderToken"
+    }
+
+    private static func classify(
+        _ response: APNsTransportResponse
+    ) -> PushDeliveryResult {
+        if response.status == 200 {
+            return .accepted
+        }
+
+        switch response.reason {
+        case "BadDeviceToken", "DeviceTokenNotForTopic", "ExpiredToken",
+             "Unregistered":
+            return .invalidToken(reason: "apns_invalid_token")
+        case "TooManyRequests":
+            return .retryable(
+                reason: "apns_rate_limited",
+                retryAfter: response.retryAfter
+            )
+        case "IdleTimeout", "InternalServerError", "ServiceUnavailable",
+             "Shutdown":
+            return .retryable(reason: "apns_transient", retryAfter: nil)
+        case "TooManyProviderTokenUpdates":
+            return .retryable(
+                reason: "apns_provider_rate_limited",
+                retryAfter: response.retryAfter
+            )
+        case "InvalidProviderToken", "MissingProviderToken",
+             "UnrelatedKeyIdInToken", "BadEnvironmentKeyIdInToken":
+            return .permanentFailure(reason: "apns_provider_configuration")
+        default:
+            break
+        }
+
+        if response.status == 410 {
+            return .invalidToken(reason: "apns_invalid_token")
+        }
+        if response.status == 408 || response.status == 429
+            || (500...599).contains(response.status) {
+            return .retryable(
+                reason: response.status == 429
+                    ? "apns_rate_limited" : "apns_transient",
+                retryAfter: response.retryAfter
+            )
+        }
+        return .permanentFailure(reason: "apns_payload_or_configuration")
+    }
+}
+
+enum APNsProviderRequestError: Error, Sendable, Equatable {
+    case invalidDelivery
+    case payloadTooLarge
+}
+
+final class APNSwiftTransport: APNsTransport, Sendable {
+    private let client: APNSClient<JSONDecoder, JSONEncoder>
+
+    init(configuration: APNSClientConfiguration) {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
+        client = APNSClient(
+            configuration: configuration,
+            eventLoopGroupProvider: .createNew,
+            responseDecoder: JSONDecoder(),
+            requestEncoder: encoder
+        )
+    }
+
+    func send(_ request: APNsTransportRequest) async throws -> APNsTransportResponse {
+        let wireRequest = APNSRequest(
+            message: request.message,
+            deviceToken: request.deviceToken,
+            pushType: .alert,
+            expiration: .timeIntervalSince1970InSeconds(request.expiration),
+            priority: request.priority == 10 ? .immediately : .consideringDevicePower,
+            apnsID: request.apnsID,
+            topic: request.topic,
+            collapseID: request.collapseID
+        )
+        do {
+            _ = try await client.send(wireRequest)
+            return APNsTransportResponse(status: 200)
+        } catch let error as APNSError {
+            return APNsTransportResponse(
+                status: error.responseStatus,
+                reason: error.reason?.reason
+            )
+        }
+    }
+
+    func shutdown() async throws {
+        try await client.shutdown()
+    }
+}

@@ -3,13 +3,12 @@
 **Date:** 2026-09-02
 
 **Status:** Canonical product and architecture contract, rebased onto the
-two-phase Recovery Energy flow on 2026-09-02. Implementation remains blocked
-until the current Energy/equipment worktree is committed and its baseline SHA
-is named in the companion plan. Reward reveal, HealthKit ingestion, and active
-workout tracking remain separate later workstreams.
+two-phase Recovery Energy flow and dispatch-ready against committed baseline
+`4aa289cb38df059ad66b30160d32e831c3012b9b`. Reward reveal, HealthKit
+ingestion, and active workout tracking remain separate later workstreams.
 
-**Implementation branch:** create `codex/live-workout-notifications` from the
-committed Energy/equipment baseline named in the companion plan.
+**Implementation branch:** `codex/live-workout-notifications`, created from
+`4aa289cb38df059ad66b30160d32e831c3012b9b`.
 
 **Companion plan:** `docs/superpowers/plans/2026-09-02-live-workout-notifications.md`
 
@@ -121,12 +120,12 @@ The finished experience must satisfy all of these observable properties:
 | Progression projection | `recoveryEnergyXPProgressionProjectionSQL` contributes zero earned XP while Energy is pending | Before/after totals must be read and final outcome created only at terminalisation |
 | Crash recovery | `WebhookIngestService.process` treats `DuplicateXPAppend` as already processed after a crash between score commit and ingest completion | A shell inserted atomically with the base trace closes the legacy missing-event window; APNs still occurs only from a durable outbox |
 | Read API | `WebhookRouter.build` exposes authenticated `GET /skills`, `GET /workouts`, and `GET /workouts/:workoutID` | Outcomes can follow the established server-owned read path |
-| Client refresh | `PhoneRootScreen` and `SkillGridViewModel` refresh on task/foreground; `SkillsAPIClient` only supports GET | There is no server-to-device wake-up, token registration, event feed, or acknowledgement |
-| Watch sync | `ConnectionSettings` transfers only URL/key latest-state through `WCSession.updateApplicationContext` | WatchConnectivity is not a Fly-to-Watch push channel and is not a queued event ledger |
-| Project capabilities | `project.yml` has no push capabilities, entitlements, background modes, or app test targets | Remote notification registration cannot currently succeed |
-| App lifecycle | `IronroadApp` and `IronroadWatchApp` have no notification delegates | Foreground presentation and tap routing do not exist |
-| Preferences | `SettingsScreen` only contains the server URL and access key | OS status and category preferences need explicit UI |
-| Rewards | Inventory and Worn Equipment are honest empty-state shells; no drop table or persisted ownership exists | Notification transport must not invent loot |
+| Client refresh | `PhoneRootScreen` and `SkillGridViewModel` refresh on task/foreground; `SkillsAPIClient` supports reads plus the existing iPhone-only Energy/equipment writes | There is no server-to-device wake-up, token registration, event feed, or acknowledgement |
+| Watch sync | `ConnectionSettings` transfers only the URL/read-key profile through `WCSession.updateApplicationContext`; it intentionally withholds `APP_WRITE_API_KEY` | WatchConnectivity is not a Fly-to-Watch push channel, and notification writes need a separate least-privilege credential rather than weakening the existing iPhone-only key boundary |
+| Project capabilities | `project.yml` already has the iPhone HealthKit entitlement and `IronroadUITests`, but neither Apple target has Push Notifications capability, the Watch has no entitlement file, and there are no app unit-test targets | Add push capability without removing HealthKit, create the Watch entitlement file, and add generated app unit-test targets before registration can be proved |
+| App lifecycle | `IronroadApp` adapts an existing `IronroadAppDelegate` declared inside `HealthKitSleepClient.swift` for sleep-observer launch work; `IronroadWatchApp` has no delegate, and neither has notification callbacks | Preserve the HealthKit launch call while extracting/extending the phone delegate; add a distinct Watch delegate for token and notification routing |
+| Preferences | `SettingsScreen` already stores server URL, read key, and the iPhone-only app-write key | Add a notification-scoped write key plus OS status and category-preference UI without sending the broader app-write key to Watch |
+| Rewards | `equipment_drop` and `SQLiteEquipmentStore` already persist and reveal the unique Ironbound Barbell after terminal Energy; Inventory and Worn Equipment are live | Phase 1 outcomes still persist `reward: null`; notification transport must not leak or reinterpret the existing hidden drop |
 | Skill count | `Skill.allCases` contains fifteen skills, including Forearms, while old prose still says fourteen in places | New contracts use the code's canonical fifteen-skill set |
 
 ## Platform facts that bind the design
@@ -225,11 +224,20 @@ The server creates a delivery for every active, compatible iOS and watchOS insta
 
 The visible alert carries enough metadata to route after a tap. Detail is fetched after launch. The app also fetches unseen outcomes on foreground. Silent push is neither required nor enabled for Phase 1 because it is throttled and not a reliable queue.
 
-### 7. A separate app-write credential
+### 7. Preserve the app-write boundary and add a notification-write credential
 
-`READ_API_KEY` remains read-only. Device registration, preference writes, outcome acknowledgements, HealthKit submissions, and later loot-opening calls use a distinct `APP_WRITE_API_KEY`. Neither credential is ever the Hevy API key or Hevy webhook secret.
+`READ_API_KEY` remains read-only. The existing `APP_WRITE_API_KEY` remains
+iPhone-only and continues to authorise Energy finalisation, equipment writes,
+notification-preference replacement, future HealthKit submissions, and later
+loot opening. It is never copied to Apple Watch.
 
-Both app credentials are stored using Keychain accessibility `AfterFirstUnlockThisDeviceOnly` and sent only to the configured HTTPS origin. The watch receives them through the existing paired-device configuration path.
+A new `NOTIFICATION_WRITE_API_KEY`, distinct from every existing credential,
+authorises only device push registration/disable and outcome-seen
+acknowledgement. The iPhone stores it in the same atomic device-only Keychain
+profile and copies only the read key plus this least-privilege notification key
+to the paired Watch through the versioned configuration path. All credentials
+are sent only to the configured HTTPS origin. This keeps a compromised Watch
+credential unable to finalise Energy or mutate equipment/preferences.
 
 ### 8. Fifteen skills are canonical
 
@@ -478,7 +486,12 @@ The app validates all three fields before routing. Missing or malformed metadata
 | `denied` | `Notifications off in iOS Settings` and `Open Settings` | Do not re-prompt; soft-disable this installation when possible | No new delivery rows for disabled installation |
 | API registration fails | `Notifications need attention` while OS status stays visible | Persist latest token locally and retry on next launch/foreground | Previous server revision remains active; no fabricated success |
 
-The permission prompt is never shown on first cold launch without context. The user triggers it from Settings or from an explanatory card after the first successfully loaded workout.
+Each target queries its own `UNUserNotificationCenter` status; the phone never
+copies or assumes Watch authorisation. The same matrix applies to the Watch's
+compact Settings surface, with Watch-native system-settings wording. Neither
+target shows the permission prompt on first cold launch without context. The
+user triggers it from that target's Settings or from an explanatory card after
+the first successfully loaded workout.
 
 ### App lifecycle and presentation
 
@@ -542,15 +555,15 @@ OS permission is per device. Product preferences are account-global for this sin
 
 ## API contract
 
-All routes use JSON, HTTPS in production, an 8 KiB request-body cap for registration/preferences/acknowledgement, and the existing 15-second client timeout. `READ_API_KEY` authorises GET routes. `APP_WRITE_API_KEY` authorises PUT/POST/DELETE routes below. The companion plan binds exact identifier grammar, request/response JSON, revision semantics, ordering, limits, and the shared RFC 3339 codec; implementations may not fall back to Foundation's default numeric `Date` coding.
+All routes use JSON, HTTPS in production, an 8 KiB request-body cap for registration/preferences/acknowledgement, and the existing 15-second client timeout. `READ_API_KEY` authorises GET routes. `NOTIFICATION_WRITE_API_KEY` authorises device registration/disable and outcome-seen acknowledgement; `APP_WRITE_API_KEY` authorises preference replacement and the existing/future broader product writes. The companion plan binds exact identifier grammar, request/response JSON, revision semantics, ordering, limits, and the shared RFC 3339 codec; implementations may not fall back to Foundation's default numeric `Date` coding.
 
 | Method and route | Auth | Success | Error contract | Purpose |
 |---|---|---|---|---|
 | `GET /outcomes?state=unseen&limit=20` | read | `200 OutcomeListPayload` | `400` invalid query, `401`, `503` store | Durable unseen queue, oldest first |
 | `GET /outcomes/:eventID` | read | `200 WorkoutOutcomePayload` | `400` invalid ID, `401`, `404`, `503` | Exact notification/deep-link fetch |
-| `POST /outcomes/:eventID/seen` | app-write | `200 WorkoutOutcomePayload` | `400`, `401`, `404`, `503` | Idempotent factual-render acknowledgement |
-| `PUT /devices/:installationID/push` | app-write | `200 DeviceRegistrationPayload` | `400` invalid body/topic/token, `401`, `409` stale revision, `503` | Token registration/rotation |
-| `DELETE /devices/:installationID/push` | app-write | `204` | `400`, `401`, `409` token/revision mismatch, `503` | Conditional soft-disable |
+| `POST /outcomes/:eventID/seen` | notification-write | `200 WorkoutOutcomePayload` | `400`, `401`, `404`, `503` | Idempotent factual-render acknowledgement |
+| `PUT /devices/:installationID/push` | notification-write | `200 DeviceRegistrationPayload` | `400` invalid body/topic/token, `401`, `409` stale revision, `503` | Token registration/rotation |
+| `DELETE /devices/:installationID/push` | notification-write | `204` | `400`, `401`, `409` token/revision mismatch, `503` | Conditional soft-disable |
 | `GET /notification-preferences` | read | `200 NotificationPreferencesPayload` | `401`, `503` | Load global preferences |
 | `PUT /notification-preferences` | app-write | `200 NotificationPreferencesPayload` | `400` invalid exact keyset, `401`, `409` stale revision, `503` | Compare-and-swap preference replacement |
 | `POST /drops/:dropID/open` | app-write | `200 OpenedRewardPayload` | `400`, `401`, `404`, `409` unavailable/bag state, `503` | Later reward phase; never present in Phase 1 router |
@@ -570,14 +583,13 @@ All routes use JSON, HTTPS in production, an 8 KiB request-body cap for registra
 }
 ```
 
-The server maps `ios` to `uk.co.ollie.ironroad` and `watchos` to `uk.co.ollie.ironroad.watch`; it rejects any caller-supplied mismatch. It validates token syntax and a bounded length but never assumes Apple's token has a fixed byte length. The response supplies the new monotonically increasing revision. Token bytes and app-write credentials are redacted from all logs.
+The server maps `ios` to `uk.co.ollie.ironroad` and `watchos` to `uk.co.ollie.ironroad.watch`; it rejects any caller-supplied mismatch. It validates token syntax and a bounded length but never assumes Apple's token has a fixed byte length. The response supplies the new monotonically increasing revision. Token bytes and all read/write credentials are redacted from all logs.
 
 ## Persistence contract
 
-Against the current uncommitted migration sequence (`v8-equipment-drops`), the
-next proposed additive migration is `v9-workout-outcomes-and-push`. The
-companion plan must re-verify and rename this migration if the baseline changes
-before it is committed.
+Committed baseline `4aa289cb38df059ad66b30160d32e831c3012b9b` ends at
+`v8-equipment-drops`, so the next additive migration is
+`v9-workout-outcomes-and-push`.
 
 That migration adds nullable checked
 `recovery_energy_xp_outcome.event_schema_version`. Existing rows remain null
@@ -682,12 +694,13 @@ leased --lease expires after crash--> pending/reclaimable
 | Content catalogue changes after an event terminalises | Existing API, push retry, inbox, banner, and Watch retain stored version/title/body/action/route | `testStoredPresentationDoesNotChangeWhenCatalogueChanges` |
 | Same event reaches iPhone twice | One inbox row/banner/reveal keyed by event ID | `testInboxDeduplicatesRepeatedRemoteEvent` |
 | Both phone and watch tokens exist | Two APNs transport rows with identical logical payload, at most one in-product unseen event | `testPairedDevicesShareOneEventAndPayload` |
+| Watch configuration is encoded or transferred | It contains server URL, read key, and notification-write key only; `APP_WRITE_API_KEY`, workout events, and APNs tokens are absent | `testWatchNotificationProfileExcludesAppWriteKeyAndTokens` |
 | Token rotates while old delivery is leased | Old 410/rejection cannot disable or overwrite new registration revision | `testOld410CannotDisableNewTokenRevision` |
 | User denies notification permission | No repeat prompt; progression and event feed continue | `testDeniedPermissionStillFetchesOutcomes` |
 | App is foreground | System banner is suppressed and exactly one in-app banner is queued | `testForegroundDeliveryUsesGameBannerOnly` |
 | Push metadata malformed or has unknown schema | No arbitrary route, no acknowledgement; open safe Outcome Inbox fallback | `testMalformedPushNeverRoutesOrAcknowledges` |
 | APNs payload serializes above 4,096 bytes | Provider refuses locally before network send and delivery dead-letters visibly | `testProviderRejectsOversizePayloadBeforeSend` |
-| Logs include registration/provider failure | Device token, app-write key, read key, Hevy key, and private signing key are absent/redacted | `testPushLogsRedactCredentialsAndTokens` |
+| Logs include registration/provider failure | Device token, notification-write key, app-write key, read key, Hevy key, and private signing key are absent/redacted | `testPushLogsRedactCredentialsAndTokens` |
 | Sealed drop is queried before opening | Exact item/pet/rarity/stat fields are absent | `testSealedOutcomeCannotLeakRewardIdentity` |
 | Open request is repeated across devices | Byte-equivalent stored reward; no second inventory/pet/effect write | `testOpenRetryReturnsStoredDropWithoutReroll` |
 | Reduce Motion is enabled | Final facts render immediately; particles/count-up/parallax do not run | `testReduceMotionRevealUsesFinalState` |
@@ -710,7 +723,8 @@ leased --lease expires after crash--> pending/reclaimable
 | APNs accepts then worker crashes | Retry may be transported again with stable identifiers | App/event inbox displays once |
 | Notification tapped without network | Render cached alert facts and connection message | Event remains unseen and sealed; retry button available |
 | Read credential missing on Watch | Do not mark seen or invent detail | `Open Ironroad on iPhone to finish setup.` |
-| Write credential missing | Reads still work; token/seen/open writes do not | Settings shows exact missing-write-key state |
+| Notification-write credential missing | Reads and existing iPhone Energy/equipment writes still work; token and seen writes do not | iPhone Settings names the missing notification key; Watch says `Open Ironroad on iPhone to finish setup.` |
+| App-write credential missing on iPhone | Reads and notification registration/seen writes still work; Energy/equipment/preference writes do not | Settings names the missing app-write key without exposing it |
 | Preference write conflict | Return `409` plus current revision/document | UI keeps user's draft, labels conflict, requires explicit reapply |
 | APNs signing configuration missing while push enabled | Server refuses boot with secret names only | Fly deploy fails visibly; no secret content logged |
 | APNs signing configuration missing while push disabled | Server boots, records events, creates no deliveries | Redacted startup log says disabled; app inbox still works |
@@ -931,6 +945,8 @@ The implementation PR must update `README.md` with:
 - how automatic signing/profiles are expected to work for physical devices;
 - how to create one APNs token-auth key and convert/store it as the exact Fly secrets without printing it;
 - required `APP_WRITE_API_KEY` generation and rotation;
+- required `NOTIFICATION_WRITE_API_KEY` generation, Watch transfer boundary,
+  and independent rotation;
 - `fly secrets set` variable names, never values;
 - sandbox vs production token/topic verification;
 - how to enable/disable the push worker without losing outcomes;
@@ -956,9 +972,10 @@ The architecture is resolved around completed-workout input, Recovery Energy
 terminalisation, and swappable versioned content. Live Activity, reward reveal,
 and HealthKit ingestion are intentionally separate workstreams.
 
-Phase 1 is not yet dispatchable for one repository-state reason: the current
-Energy/equipment changes are uncommitted, so no immutable baseline SHA or final
-migration number can be named. Once that existing work is committed, the
-companion plan must substitute the SHA, re-check the next migration number, and
-pass its readiness audit. No implementation agent may bundle or commit that
-pre-existing work on the notification branch without owner direction.
+Phase 1 is dispatch-ready against immutable baseline
+`4aa289cb38df059ad66b30160d32e831c3012b9b`; its migration sequence has been
+verified to end at `v8-equipment-drops`, making
+`v9-workout-outcomes-and-push` the next additive migration. It has no unmerged
+code dependency and therefore needs no wave tag. The companion plan is the
+binding task-by-task work order; implementation must start from the named SHA
+so later unrelated commits cannot silently change this contract.

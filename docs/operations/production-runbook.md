@@ -11,6 +11,12 @@ applied migrations, and recovered interrupted ingest claims. Migrations run in
 the application process; there is no Fly release command because release
 Machines do not mount the production volume.
 
+The completed-workout notification branch adds
+`v9-workout-outcomes-and-push`. Its mandatory deployment delta is
+`docs/operations/push-notifications.md`: the server now requires a distinct
+`NOTIFICATION_WRITE_API_KEY` even with push disabled, and the first v9 deploy
+must keep `PUSH_ENABLED=false`. Read both runbooks before operating this tree.
+
 Commands are labelled as follows:
 
 - **READ-ONLY** inspects local or Fly state.
@@ -23,63 +29,111 @@ argument, a screenshot, or a log. `fly secrets list` displays names and digests
 and is safe to retain; `env`, `printenv`, shell tracing and raw HTTP headers are
 not.
 
-## 0. OUTSTANDING: cut production over to Ironroad
+## 0. OUTSTANDING: the Ironroad rename has not been deployed
 
-**Read before any `fly deploy`.** The repository was renamed to Ironroad on
-2026-09-02 and says `ironroad` everywhere. Production does not: it is still Fly
-app `fitness-xp` at `fitness-xp.fly.dev` serving `/data/fitnessxp.sqlite`.
+**Read this before any `fly deploy`.** The repository was renamed from Fitness
+XP / FitScape to Ironroad on 2026-09-02. The code, `fly.toml` and this runbook
+all now say `ironroad`. **Production does not.** It is still Fly app
+`fitness-xp` at `fitness-xp.fly.dev`, serving from `/data/fitnessxp.sqlite`.
 
-Fly cannot rename an application, so the cutover is a new app.
+Deploying the current tree without performing the migration below will not fail
+loudly. It will start against `/data/ironroad.sqlite`, find nothing, run every
+migration from scratch, and serve an empty account. Every XP award, workout
+trace, rolling best, Energy debit and equipment roll would still be on the
+volume under the old filename, unread. The app would show level 1 in every
+skill.
 
-### This deployment is R&D and its data is disposable
+Fly cannot rename an application. The migration is therefore a new app, a new
+volume, and a copied database.
 
-Decided 2026-09-02. The stored XP, workouts, rolling bests and equipment on
-`fitness-xp` are **not** being migrated. The new app starts empty and rescores
-from whatever Hevy sends next.
+### Migration procedure
 
-That decision removes the whole reason this section used to be twelve steps.
-There is no backup to verify, no volume to copy, no equivalence to prove.
+Do this in one sitting, and not immediately before or after training — Hevy
+webhook deliveries during the cutover are the thing most likely to be lost.
 
-**It also removes the need to rehearse v9 against a production copy.** The
-rehearsal in section 3 exists to prove a migration survives contact with real
-data. A fresh deploy never touches real data — it runs v1 through v9 against an
-empty file, which is the single most exercised path in the codebase: all 504
-tests do exactly that through `IronroadDatabase.inMemory()` on every run. It is
-rehearsed continuously, in CI, and needs nothing extra here.
+1. **Take a verified backup of the live database.** Follow section 2 in full,
+   including `scripts/verify-sqlite-backup.sh`. Do not proceed on an unverified
+   copy. Capture `-wal` and `-shm` alongside the main file as section 2
+   describes; a main file alone can be missing committed transactions.
 
-Section 3 stays for the day this deployment stops being disposable. Until then
-it does not gate a deploy.
+2. **Record the current state**, so the new app can be proven equivalent:
 
-### Cutover
+   ```sh
+   curl -H "Authorization: $READ_API_KEY" https://fitness-xp.fly.dev/skills \
+     > ./cutover/skills-before.json
+   curl -H "Authorization: $READ_API_KEY" https://fitness-xp.fly.dev/workouts \
+     > ./cutover/workouts-before.json
+   ```
 
-```sh
-fly apps create ironroad
-fly volumes create data --app ironroad --region lhr --size 1 --yes
+3. **Disable the Hevy webhook** at `hevy.com/settings?developer`, so no
+   delivery is accepted by either app mid-cutover. Note the exact time.
 
-# Values come from your password manager, never from the old app.
-fly secrets set --app ironroad \
-  HEVY_API_KEY=... HEVY_WEBHOOK_SECRET=... BODY_MASS_KG=... \
-  READ_API_KEY=... APP_WRITE_API_KEY=...
+4. **Create the new app and volume**, matching the existing sizing exactly —
+   one always-on `shared-cpu-1x` 256 MB Machine in `lhr`:
 
-fly deploy --app ironroad
-curl https://ironroad.fly.dev/health
-```
+   ```sh
+   fly apps create ironroad
+   fly volumes create data --app ironroad --region lhr --size 1 --encrypted
+   ```
 
-Then:
+5. **Copy every secret across.** `fly secrets list` on the old app names them;
+   the values must come from your password manager, never from the old app.
+   `HEVY_API_KEY`, `HEVY_WEBHOOK_SECRET`, `BODY_MASS_KG`, `READ_API_KEY`,
+   `APP_WRITE_API_KEY` and `NOTIFICATION_WRITE_API_KEY` are all required, and
+   the server refuses to boot without any one of them.
 
-1. **Re-point the Hevy webhook** to `https://ironroad.fly.dev/webhooks/hevy`
-   at `hevy.com/settings?developer`, same authorization header value. Follow
-   section 6 to prove a real delivery scores and is idempotent.
-2. **Re-pair the iPhone.** The bundle identifier changed to
-   `uk.co.ollie.ironroad`, so iOS installs Ironroad as a new application: the
-   Keychain record and the local Energy ledger are gone either way. Enter the
-   new origin and both keys, and re-grant HealthKit sleep permission.
-3. **Re-pair the Apple Watch**, which takes the read key from the phone.
-4. **Destroy `fitness-xp`** once Ironroad has scored a real workout:
-   `fly apps destroy fitness-xp`. Leaving it running costs money and gives a
-   stale webhook target something to answer.
+6. **Deploy, then immediately stop the Machine** so nothing writes to the fresh
+   empty database before the real one is in place:
 
-Delete this section once the cutover is done.
+   ```sh
+   fly deploy --app ironroad
+   fly machine stop --app ironroad <machine-id>
+   ```
+
+7. **Upload the backup under the new filename.** The rename of the file is
+   deliberate and is the whole reason this step is not a no-op:
+
+   ```sh
+   fly ssh sftp shell --app ironroad
+   put ./backup/fitnessxp.sqlite /data/ironroad.sqlite
+   put ./backup/fitnessxp.sqlite-wal /data/ironroad.sqlite-wal
+   put ./backup/fitnessxp.sqlite-shm /data/ironroad.sqlite-shm
+   ```
+
+   Then confirm ownership and permissions match what section 5 expects; a file
+   uploaded as root is unreadable by the service user and the app will fail to
+   open it.
+
+8. **Start the Machine and prove equivalence.** Re-run the two commands from
+   step 2 against `https://ironroad.fly.dev` and diff them against the captured
+   files. Every skill level and every workout must match exactly. If they do
+   not, stop and do not proceed — the old app is still intact and is still the
+   source of truth.
+
+9. **Re-point the Hevy webhook** to `https://ironroad.fly.dev/webhooks/hevy`
+   with the same authorization header value, then follow section 6 to prove a
+   real delivery scores and is idempotent.
+
+10. **Re-pair the iPhone.** The bundle identifier changed to
+    `uk.co.ollie.ironroad`, so iOS installs Ironroad as a new application. The
+    Keychain record holding the server origin and both API credentials is gone,
+    and so is the on-device Energy ledger and its HealthKit anchor. Enter the
+    new origin and both keys in Settings, re-grant HealthKit sleep permission,
+    and expect Energy to restart from its initial value. Server-held XP, levels,
+    workouts and equipment are unaffected — only local Energy history is lost.
+
+11. **Re-pair the Apple Watch**, which receives the read key from the phone.
+
+12. **Leave the old app running and untouched for at least a fortnight.** It
+    costs almost nothing and it is the only rollback that does not depend on a
+    backup being good. Destroy it only after a full backup drill has passed
+    against the new app.
+
+### Until this is done
+
+`fly.toml`, the `DATABASE_PATH` default and every URL in this repository refer
+to an app that does not exist yet. Treat the repository as ahead of production.
+Delete this section once the migration is complete and verified.
 
 ## Recovery objectives and invariants
 
@@ -148,9 +202,10 @@ Do this from the repository root. Stop if any gate fails.
    `fitness_xp_data` volume mounted at `/data`, `auto_stop_machines = "off"`,
    `min_machines_running = 1`, and a passing `/health` check. The pre-Energy
    service requires `HEVY_API_KEY`, `HEVY_WEBHOOK_SECRET`, `BODY_MASS_KG`, and
-   `READ_API_KEY`. The Energy-capable image additionally requires
-   `APP_WRITE_API_KEY`; it may be absent at this initial inventory, but section
-   4 must show it staged before deploy. Values must not be displayed.
+   `READ_API_KEY`. The Energy/notification-capable image additionally requires
+   distinct `APP_WRITE_API_KEY` and `NOTIFICATION_WRITE_API_KEY` values; they
+   may be absent at this initial inventory, but section 4 and the notification
+   runbook must show them staged before deploy. Values must not be displayed.
 
 4. **READ-ONLY:** take a redacted baseline. Read keys are entered silently and
    sent through stdin so they do not appear in the process list.
@@ -219,41 +274,6 @@ ironroad`; do not assume the update succeeded.
 
 ## 3. Rehearse v1 through v9 on a copy
 
-### What v9 does, and the two things to check
-
-`v9-user-scoping` gives every user-owned table a `user_id` and backfills it to
-`owner`. Most tables take a plain `ALTER TABLE ADD COLUMN`, because they are
-keyed on a Hevy workout identifier and those are globally unique.
-
-**Two tables are rebuilt rather than altered**, and a rebuild is where rows go
-missing. `rolling_best` is keyed on `exercise_id` and `equipment_drop` on
-`item_id` — both catalogue identifiers, so their primary keys were wrong for
-more than one user, and SQLite cannot widen a primary key in place.
-`exercise_template` is deliberately untouched: it caches Hevy's global library
-and is shared.
-
-After rehearsing against a production copy, check both:
-
-```sh
-# 1. Nothing is unowned. Every count must be zero.
-sqlite3 COPY.rehearsal.sqlite "
-  SELECT 'ingest', COUNT(*) FROM ingest WHERE user_id <> 'owner'
-  UNION ALL SELECT 'rolling_best', COUNT(*) FROM rolling_best WHERE user_id <> 'owner'
-  UNION ALL SELECT 'xp_award', COUNT(*) FROM xp_award WHERE user_id <> 'owner'
-  UNION ALL SELECT 'xp_event', COUNT(*) FROM xp_event WHERE user_id <> 'owner'
-  UNION ALL SELECT 'equipment_drop', COUNT(*) FROM equipment_drop WHERE user_id <> 'owner';"
-
-# 2. The two rebuilt tables kept every row. Compare against the counts you
-#    took from the same copy BEFORE rehearsing.
-sqlite3 COPY.rehearsal.sqlite "
-  SELECT 'rolling_best', COUNT(*) FROM rolling_best
-  UNION ALL SELECT 'equipment_drop', COUNT(*) FROM equipment_drop;"
-```
-
-A row-count drop on either rebuilt table means stop and investigate; nothing
-else in this migration can lose data.
-
-
 The migration ledger must end in this order:
 
 1. `v1`
@@ -264,11 +284,14 @@ The migration ledger must end in this order:
 6. `v6-recovery-energy-xp-deadline`
 7. `v7-recovery-energy-xp-evidence-version`
 8. `v8-equipment-drops`
+9. `v9-workout-outcomes-and-push`
 
 `v6` intentionally removes only the obsolete prototype-shaped, lowercase
 48-hex pending challenges identified in its migration test. It does not change
 base XP. `v7` stamps retained outcome rows with evidence/rules version 1. `v8`
-adds the equipment table and partial unique equipped-slot index. A direct
+adds the equipment table and partial unique equipped-slot index. `v9` adds the
+pending/terminal event boundary, frozen presentations, unseen receipts,
+revisioned preferences/registrations and durable delivery outbox. A direct
 production upgrade from the currently deployed pre-Energy schema is expected
 to have no v5 prototype outcomes to remove.
 
@@ -361,16 +384,19 @@ Local database copies contain private workout history. Keep them only on
 encrypted storage with mode `0600`; never upload a plaintext copy to a ticket,
 chat, source control or generic cloud drive.
 
-## 4. Energy and equipment deployment order
+## 4. Energy, equipment and notification deployment order
 
 Use a short no-workout maintenance window. The correct mixed-version order is
 server schema/read compatibility first, then the iPhone writer, then Watch.
 
 1. Complete preflight, baseline, snapshot and snapshot-backed rehearsal.
-2. Ensure `APP_WRITE_API_KEY` is staged before the new server boots. Generate a
-   random value of at least 32 characters, distinct from the webhook and read
-   keys. Enter it silently and stream it to Fly over stdin so it is absent from
-   shell history and process arguments:
+2. Ensure both `APP_WRITE_API_KEY` and `NOTIFICATION_WRITE_API_KEY` are staged
+   before the new server boots. Generate independent random values of at least
+   32 characters, each distinct from every other credential. Use the mode-600
+   file procedure in `docs/operations/push-notifications.md`; it keeps both
+   values out of shell history and process arguments. If staging only the
+   app-write key during an earlier Energy-only release, the original procedure
+   was:
 
    ```sh
    set +x
@@ -427,8 +453,9 @@ server schema/read compatibility first, then the iPhone writer, then Watch.
    fly deploy -a ironroad --ha=false --strategy immediate
    ```
 
-   At startup the server atomically applies v4–v8 as needed. Do not add a
-   separate migration command and do not scale to two.
+   At startup the server atomically applies v4–v9 as needed. Keep
+   `PUSH_ENABLED=false` for this first migration. Do not add a separate
+   migration command and do not scale to two.
 
 5. Run all server checks in the next section. If any fail, execute the rollback
    decision tree before installing a new client.
@@ -572,10 +599,12 @@ that it is safe.
 
 Once the canonical migration ledger contains `v8-equipment-drops`, or once any
 workout has an Energy debit/outcome, **never attach a pre-Energy image to that
-canonical volume**. The normal recovery is a forward-fix image that understands
-v1 through v9. The only pre-Energy recovery is a maintenance restoration of the
-tested pre-migration snapshot, with explicit acceptance that every canonical
-change after that snapshot will be lost.
+canonical volume**. Once it contains `v9-workout-outcomes-and-push`, never
+attach a pre-v9 image: it could accept a new workout without its required event
+shell. The normal recovery is a forward-fix image that understands v1 through
+v9. The only older-image recovery is a maintenance restoration of a tested
+snapshot from before that compatibility boundary, with explicit acceptance
+that every canonical change after the snapshot will be lost.
 
 ### Server is unhealthy before migration completes
 
@@ -605,13 +634,14 @@ by hand.
 
 Do not restore the database or roll the server back to a pre-Energy image.
 Restoring would discard legitimate post-snapshot workouts, while old server
-code would misread the v8 base-XP/outcome model.
+code would misread the v8 Energy model or omit the v9 event boundary.
 
 1. Stop distributing the new client build.
 2. Leave the Energy-capable server running so pending rows retain their
    pending-as-zero projection and can reach the neutral timeout.
-3. If server behaviour is implicated, deploy a reviewed forward fix based on
-   the Energy/v8 server; do not deploy the pre-Energy image.
+3. If server behaviour is implicated, first use the notification runbook's
+   `PUSH_ENABLED=false` rollback. If code must change, deploy a reviewed
+   forward fix based on the v9 server; do not deploy a pre-v9 image.
 4. Reinstall the last signed iPhone/Watch build and restore its matching
    Keychain profile.
 5. Leave pending Energy rows alone. The Energy-capable server's neutral timeout
@@ -636,8 +666,8 @@ selected snapshot.
    restore drill from section 3. Confirm integrity, migrations, baseline XP and
    the latest expected workout.
 4. Select an image that is compatible with the restored snapshot's migration
-   ledger. A v8 snapshot requires an Energy-capable v1-through-v8 image; never
-   pair it with the pre-Energy image.
+   ledger. A v8 snapshot may move forward through v9; a v9 snapshot requires a
+   v1-through-v9 image. Never pair either with the pre-Energy image.
 5. **PRODUCTION MUTATION:** clone the stopped source configuration while
    explicitly attaching the tested restored volume. Keep it out of service
    discovery during validation:
@@ -793,8 +823,8 @@ Only one value is accepted, and Hevy and Fly must match exactly, including any
 4. Snapshot before any restart or recovery deployment if the database opened at
    all.
 5. Prefer a schema-compatible forward fix. Never deploy a pre-Energy image
-   against a v8/Energy-era canonical volume; use the section 7 decision tree if
-   restoration is being considered.
+   against a v8/Energy-era canonical volume or a pre-v9 image against a v9
+   volume; use the section 7 decision tree if restoration is being considered.
 
 ### Reads return `401`
 
@@ -856,7 +886,7 @@ Canonical volume ID / size / use:
 Volume ownership 10001:10001 / permissions-ok proof:
 Pre-deploy snapshot ID / timestamp:
 Rehearsal volume + isolated Machine IDs:
-Migration ledger v1...v8 verified:
+Migration ledger v1...v9 verified:
 integrity_check / foreign_key_check:
 Baseline total level / latest workout ID:
 Post-deploy total level / latest workout ID:

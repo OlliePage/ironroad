@@ -8,15 +8,21 @@ import SwiftUI
 struct PhoneAdventureLogScreen: View {
     @ObservedObject var settings: ConnectionSettings
     let xpFinalizationRevision: Int
+    let unseenOutcomeCount: Int
+    let openOutcomeInbox: () -> Void
     @StateObject private var viewModel: PhoneAdventureLogViewModel
     @Environment(\.scenePhase) private var scenePhase
 
     init(
         settings: ConnectionSettings,
-        xpFinalizationRevision: Int = 0
+        xpFinalizationRevision: Int = 0,
+        unseenOutcomeCount: Int,
+        openOutcomeInbox: @escaping () -> Void
     ) {
         self.settings = settings
         self.xpFinalizationRevision = xpFinalizationRevision
+        self.unseenOutcomeCount = unseenOutcomeCount
+        self.openOutcomeInbox = openOutcomeInbox
         _viewModel = StateObject(
             wrappedValue: PhoneAdventureLogViewModel(settings: settings)
         )
@@ -30,6 +36,12 @@ struct PhoneAdventureLogScreen: View {
                 ScrollView {
                     LazyVStack(spacing: 10) {
                         PhoneAdventureLogHero(workoutCount: viewModel.workouts.count)
+                        if unseenOutcomeCount > 0 {
+                            PhoneAdventureOutcomeCallout(
+                                count: unseenOutcomeCount,
+                                open: openOutcomeInbox
+                            )
+                        }
                         content
                     }
                     .frame(maxWidth: 700)
@@ -105,6 +117,41 @@ struct PhoneAdventureLogScreen: View {
                 .buttonStyle(.plain)
             }
         }
+    }
+}
+
+private struct PhoneAdventureOutcomeCallout: View {
+    let count: Int
+    let open: () -> Void
+
+    var body: some View {
+        Button(action: open) {
+            HStack(spacing: 10) {
+                PhoneOutcomeCountBadge(count: count)
+                Text("\(count) UNSEEN WORKOUT \(count == 1 ? "OUTCOME" : "OUTCOMES")")
+                    .font(IronroadStyle.gameFont(size: 18))
+                    .foregroundStyle(IronroadStyle.figure)
+                    .minimumScaleFactor(0.72)
+                Spacer()
+                Text("OPEN INBOX")
+                    .font(.system(size: 9, weight: .heavy))
+                    .tracking(0.6)
+                    .foregroundStyle(IronroadStyle.header)
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 10, weight: .black))
+                    .foregroundStyle(IronroadStyle.header)
+            }
+            .padding(11)
+            .phoneLogSurface(
+                colour: IronroadStyle.phoneSelectedTile,
+                border: IronroadStyle.levelUp.opacity(0.72),
+                seed: 2_999,
+                shadow: true
+            )
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("\(count) unseen workout outcomes")
+        .accessibilityIdentifier("phone.adventure-log.outcomes")
     }
 }
 

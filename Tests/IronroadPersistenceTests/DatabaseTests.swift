@@ -28,6 +28,13 @@ struct DatabaseTests {
         #expect(tables.contains("workout_set_xp"))
         #expect(tables.contains("recovery_energy_workout_debit"))
         #expect(tables.contains("equipment_drop"))
+        #expect(tables.contains("game_event"))
+        #expect(tables.contains("game_event_skill_award"))
+        #expect(tables.contains("game_event_presentation"))
+        #expect(tables.contains("event_receipt"))
+        #expect(tables.contains("notification_preference"))
+        #expect(tables.contains("device_push_registration"))
+        #expect(tables.contains("push_delivery"))
     }
 
     @Test("The skill ledger has a reverse-chronological lookup index")
@@ -575,6 +582,570 @@ struct DatabaseTests {
             return
         }
     }
+
+    @Test("v9 is additive and fences legacy Energy rows from notifications")
+    func testMigrationDoesNotBackfillLegacyAwards() throws {
+        let queue = try DatabaseQueue()
+        let migrator = IronroadDatabase.migrator
+        try migrator.migrate(queue, upTo: "v8-equipment-drops")
+        try queue.write { db in
+            try db.execute(sql: """
+                INSERT INTO xp_award (workout_id, kind, occurred_at) VALUES
+                    ('legacy-pending', 'earned', 100),
+                    ('legacy-terminal', 'earned', 200)
+                """)
+            try db.execute(sql: """
+                INSERT INTO xp_event
+                    (workout_id, skill, xp, kind, occurred_at) VALUES
+                    ('legacy-pending', 'chest', 100.25, 'earned', 100),
+                    ('legacy-terminal', 'triceps', 75.5, 'earned', 200)
+                """)
+            try db.execute(sql: """
+                INSERT INTO workout_log
+                    (workout_id, title, started_at, ended_at) VALUES
+                    ('legacy-pending', 'Legacy pending', 40, 100),
+                    ('legacy-terminal', 'Legacy terminal', 140, 200)
+                """)
+            try db.execute(sql: """
+                INSERT INTO workout_exercise
+                    (workout_id, exercise_index, title, template_id) VALUES
+                    ('legacy-pending', 0, 'Bench press', 'bench'),
+                    ('legacy-terminal', 0, 'Cable press', 'cable')
+                """)
+            try db.execute(sql: """
+                INSERT INTO workout_set (
+                    workout_id, exercise_index, set_index, set_type,
+                    weight_kg, repetitions, is_scored, message
+                ) VALUES
+                    ('legacy-pending', 0, 0, 'normal', 100, 5, 1, NULL),
+                    ('legacy-terminal', 0, 0, 'normal', 25, 12, 1, 'clean')
+                """)
+            try db.execute(sql: """
+                INSERT INTO workout_set_xp (
+                    workout_id, exercise_index, set_index, skill, xp
+                ) VALUES
+                    ('legacy-pending', 0, 0, 'chest', 100.25),
+                    ('legacy-terminal', 0, 0, 'triceps', 75.5)
+                """)
+            try db.execute(sql: """
+                INSERT INTO recovery_energy_workout_debit
+                    (workout_id, started_at, occurred_at, title, cost,
+                     formula_version) VALUES
+                    ('legacy-pending', 40, 100, 'Legacy pending', 20, 1),
+                    ('legacy-terminal', 140, 200, 'Legacy terminal', 30, 1)
+                """)
+            try db.execute(sql: """
+                INSERT INTO recovery_energy_xp_outcome (
+                    workout_id, challenge, status, deadline_at,
+                    pre_workout_balance, tier,
+                    multiplier_numerator, multiplier_denominator,
+                    formula_version, energy_rules_version, store_instance_id,
+                    ledger_revision, workout_cursor, computed_at,
+                    evidence_status, finalized_at, evidence_version,
+                    issued_energy_rules_version
+                ) VALUES
+                    ('legacy-pending', 'legacy-pending-challenge', 'pending',
+                     300, NULL, NULL, 1, 1, 1, NULL, NULL, NULL, NULL, NULL,
+                     NULL, NULL, 1, 1),
+                    ('legacy-terminal', 'legacy-terminal-challenge', 'applied',
+                     300, 90, 'freshLegs', 11, 10, 1, 1, 'legacy-store', 7,
+                     2, 190, 'complete', 200, 1, 1)
+                """)
+            try db.execute(sql: """
+                INSERT INTO equipment_drop (
+                    item_id, slot, source_workout_id, base_workout_xp,
+                    roll, chance, acquired_at, equipped_at
+                ) VALUES
+                    ('legacy-pending-item', 'head', 'legacy-pending', 100.25,
+                     0.25, 0.5, 100, NULL),
+                    ('legacy-terminal-item', 'hands', 'legacy-terminal', 75.5,
+                     0.75, 0.8, 200, 205)
+                """)
+        }
+
+        let before = try queue.read(snapshotV8WorkoutState)
+
+        try migrator.migrate(queue)
+
+        let facts = try queue.read { db -> ([String: [[DatabaseValue]]], [Int?], Int, Int, Int) in
+            let markers = try Row.fetchAll(
+                db,
+                sql: """
+                    SELECT event_schema_version
+                    FROM recovery_energy_xp_outcome
+                    ORDER BY workout_id
+                    """
+            ).map { $0["event_schema_version"] as Int? }
+            let events = try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM game_event") ?? -1
+            let revision = try Int.fetchOne(db, sql: "SELECT revision FROM notification_preference WHERE singleton_id = 1") ?? -1
+            let enabledCount = try Int.fetchOne(db, sql: """
+                SELECT workout_summaries + level_ups + loot_ready
+                     + zero_xp_diagnostics + decay_warnings + bonus_events
+                FROM notification_preference WHERE singleton_id = 1
+                """) ?? -1
+            return (
+                try snapshotV8WorkoutState(db), markers, events,
+                revision, enabledCount
+            )
+        }
+        #expect(facts.0 == before)
+        #expect(facts.1 == [nil, nil])
+        #expect(facts.2 == 0)
+        #expect(facts.3 == 1)
+        #expect(facts.4 == 6)
+    }
+
+    @Test("v9 declares its complete relational shape and indexed read paths")
+    func workoutOutcomeSchemaAndQueryPlans() throws {
+        let database = try IronroadDatabase.inMemory()
+        let expectedColumns: [String: [String]] = [
+            "game_event": [
+                "event_id", "schema_version", "source", "source_workout_id",
+                "workout_id", "workout_title", "occurred_at", "created_at",
+                "state", "finalized_at", "energy_status", "energy_tier",
+                "multiplier_numerator", "multiplier_denominator", "total_xp",
+                "total_level_before", "total_level_after"
+            ],
+            "game_event_skill_award": [
+                "event_id", "ordinal", "skill", "xp_awarded",
+                "total_xp_before", "total_xp_after", "level_before",
+                "level_after"
+            ],
+            "game_event_presentation": [
+                "event_id", "content_version", "category",
+                "category_identifier", "title", "body", "icon_token",
+                "action_identifier", "action_title", "route"
+            ],
+            "event_receipt": ["event_id", "created_at", "seen_at"],
+            "notification_preference": [
+                "singleton_id", "schema_version", "workout_summaries",
+                "level_ups", "loot_ready", "zero_xp_diagnostics",
+                "decay_warnings", "bonus_events", "revision", "updated_at"
+            ],
+            "device_push_registration": [
+                "installation_id", "platform", "environment", "topic",
+                "token", "revision", "app_version", "enabled", "updated_at"
+            ],
+            "push_delivery": [
+                "delivery_id", "event_id", "installation_id", "platform",
+                "registration_revision", "apns_id", "collapse_id", "state",
+                "attempts", "created_at", "due_at", "expires_at", "lease_id",
+                "lease_expires_at", "completed_at", "provider_status",
+                "failure_kind", "failure_reason"
+            ]
+        ]
+        let expectedTypes: [String: [String]] = [
+            "game_event": [
+                "TEXT", "INTEGER", "TEXT", "TEXT", "TEXT", "TEXT",
+                "DOUBLE", "DOUBLE", "TEXT", "DOUBLE", "TEXT", "TEXT",
+                "INTEGER", "INTEGER", "DOUBLE", "INTEGER", "INTEGER"
+            ],
+            "game_event_skill_award": [
+                "TEXT", "INTEGER", "TEXT", "DOUBLE", "DOUBLE", "DOUBLE",
+                "INTEGER", "INTEGER"
+            ],
+            "game_event_presentation": [
+                "TEXT", "INTEGER", "TEXT", "TEXT", "TEXT", "TEXT", "TEXT",
+                "TEXT", "TEXT", "TEXT"
+            ],
+            "event_receipt": ["TEXT", "DOUBLE", "DOUBLE"],
+            "notification_preference": [
+                "INTEGER", "INTEGER", "INTEGER", "INTEGER", "INTEGER",
+                "INTEGER", "INTEGER", "INTEGER", "INTEGER", "DOUBLE"
+            ],
+            "device_push_registration": [
+                "TEXT", "TEXT", "TEXT", "TEXT", "BLOB", "INTEGER", "TEXT",
+                "INTEGER", "DOUBLE"
+            ],
+            "push_delivery": [
+                "TEXT", "TEXT", "TEXT", "TEXT", "INTEGER", "TEXT", "TEXT",
+                "TEXT", "INTEGER", "DOUBLE", "DOUBLE", "DOUBLE", "TEXT",
+                "DOUBLE", "DOUBLE", "INTEGER", "TEXT", "TEXT"
+            ]
+        ]
+        let nullableColumns: [String: Set<String>] = [
+            "game_event": [
+                "finalized_at", "energy_status", "energy_tier",
+                "multiplier_numerator", "multiplier_denominator", "total_xp",
+                "total_level_before", "total_level_after"
+            ],
+            "event_receipt": ["seen_at"],
+            "push_delivery": [
+                "lease_id", "lease_expires_at", "completed_at",
+                "provider_status", "failure_kind", "failure_reason"
+            ]
+        ]
+        let primaryKeys: [String: [String: Int]] = [
+            "game_event": ["event_id": 1],
+            "game_event_skill_award": ["event_id": 1, "skill": 2],
+            "game_event_presentation": ["event_id": 1],
+            "event_receipt": ["event_id": 1],
+            "notification_preference": ["singleton_id": 1],
+            "device_push_registration": [
+                "installation_id": 1, "platform": 2
+            ],
+            "push_delivery": ["delivery_id": 1]
+        ]
+
+        try database.writer.read { db in
+            for (table, expected) in expectedColumns {
+                let rows = try Row.fetchAll(
+                    db,
+                    sql: "SELECT * FROM pragma_table_info('\(table)') ORDER BY cid"
+                )
+                #expect(rows.map { $0["name"] as String } == expected)
+                #expect(rows.map { $0["type"] as String } == expectedTypes[table])
+                for row in rows {
+                    let name: String = row["name"]
+                    let expectedNotNull = !(nullableColumns[table] ?? []).contains(name)
+                    #expect((row["notnull"] as Int == 1) == expectedNotNull)
+                    let defaultValue: String? = row["dflt_value"]
+                    #expect(defaultValue == (
+                        table == "push_delivery" && name == "attempts" ? "0" : nil
+                    ))
+                    let expectedPrimaryKey = primaryKeys[table]?[name] ?? 0
+                    #expect(row["pk"] as Int == expectedPrimaryKey)
+                }
+            }
+            #expect(try String.fetchAll(
+                db,
+                sql: """
+                    SELECT name
+                    FROM pragma_table_info('recovery_energy_xp_outcome')
+                    ORDER BY cid
+                    """
+            ).last == "event_schema_version")
+
+            #expect(try foreignKeyShape(table: "game_event", in: db) == [
+                "workout_id->workout_log.workout_id|RESTRICT|RESTRICT"
+            ])
+            let terminalChildren = [
+                "game_event_skill_award", "game_event_presentation",
+                "event_receipt"
+            ]
+            for table in terminalChildren {
+                #expect(try foreignKeyShape(table: table, in: db) == [
+                    "event_id->game_event.event_id|RESTRICT|RESTRICT"
+                ])
+            }
+            #expect(try foreignKeyShape(table: "push_delivery", in: db) == [
+                "event_id->game_event.event_id|RESTRICT|RESTRICT",
+                "installation_id->device_push_registration.installation_id|RESTRICT|RESTRICT",
+                "platform->device_push_registration.platform|RESTRICT|RESTRICT"
+            ])
+
+            let indexes: [String: [String]] = [
+                "idx_game_event_terminal_order": [
+                    "state", "finalized_at", "event_id"
+                ],
+                "idx_event_receipt_unseen": ["seen_at", "event_id"],
+                "idx_device_push_active_token": [
+                    "environment", "topic", "token"
+                ],
+                "idx_device_push_active": [
+                    "enabled", "environment", "platform"
+                ],
+                "idx_push_delivery_due": ["state", "due_at", "expires_at"]
+            ]
+            for (index, expected) in indexes {
+                let actual = try String.fetchAll(
+                    db,
+                    sql: "SELECT name FROM pragma_index_info('\(index)') ORDER BY seqno"
+                )
+                #expect(actual == expected)
+            }
+            let activeToken = try #require(try Row.fetchOne(
+                db,
+                sql: """
+                    SELECT `unique`, partial
+                    FROM pragma_index_list('device_push_registration')
+                    WHERE name = 'idx_device_push_active_token'
+                    """
+            ))
+            #expect(activeToken["unique"] as Int == 1)
+            #expect(activeToken["partial"] as Int == 1)
+
+            let eventSQL = normalisedSchemaSQL(try #require(try String.fetchOne(
+                db,
+                sql: "SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'game_event'"
+            )))
+            #expect(eventSQL.contains(
+                "unique (source, source_workout_id, schema_version)"
+            ))
+            #expect(eventSQL.contains("state = 'pending'"))
+            #expect(eventSQL.contains("state = 'terminal'"))
+            let awardSQL = normalisedSchemaSQL(try #require(try String.fetchOne(
+                db,
+                sql: "SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'game_event_skill_award'"
+            )))
+            #expect(awardSQL.contains("primary key (event_id, skill)"))
+            #expect(awardSQL.contains("unique (event_id, ordinal)"))
+            let deliverySQL = normalisedSchemaSQL(try #require(try String.fetchOne(
+                db,
+                sql: "SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'push_delivery'"
+            )))
+            #expect(deliverySQL.contains("apns_id text not null unique"))
+            #expect(deliverySQL.contains(
+                "unique ( event_id, installation_id, platform, registration_revision )"
+            ))
+            #expect(deliverySQL.contains(
+                "state = 'leased' and lease_id is not null"
+            ))
+
+            let plans: [(String, String)] = [
+                ("idx_game_event_terminal_order", """
+                    SELECT event.event_id
+                    FROM game_event event
+                    JOIN event_receipt receipt
+                      ON receipt.event_id = event.event_id
+                    WHERE event.state = 'terminal'
+                      AND receipt.seen_at IS NULL
+                    ORDER BY event.finalized_at ASC, event.event_id ASC
+                    LIMIT 21
+                    """),
+                ("idx_event_receipt_unseen", """
+                    SELECT COUNT(*)
+                    FROM game_event event
+                    JOIN event_receipt receipt
+                      ON receipt.event_id = event.event_id
+                    WHERE event.state = 'terminal'
+                      AND receipt.seen_at IS NULL
+                    """),
+                ("idx_device_push_active", """
+                    SELECT installation_id FROM device_push_registration
+                    WHERE enabled = 1 AND environment = 'sandbox'
+                      AND platform = 'ios'
+                    """),
+                ("idx_push_delivery_due", """
+                    SELECT delivery.delivery_id
+                    FROM push_delivery delivery
+                    JOIN device_push_registration registration
+                      ON registration.installation_id = delivery.installation_id
+                     AND registration.platform = delivery.platform
+                     AND registration.revision = delivery.registration_revision
+                     AND registration.enabled = 1
+                    WHERE delivery.expires_at > 100
+                      AND (
+                        (delivery.state IN ('pending', 'retry_wait')
+                            AND delivery.due_at <= 100)
+                        OR (delivery.state = 'leased'
+                            AND delivery.lease_expires_at <= 100)
+                      )
+                    ORDER BY delivery.due_at ASC,
+                             delivery.created_at ASC,
+                             delivery.delivery_id ASC
+                    LIMIT 20
+                    """)
+            ]
+            for (index, query) in plans {
+                let plan = try queryPlan(query, in: db)
+                #expect(plan.contains(index))
+            }
+        }
+    }
+
+    @Test("v9 constraints reject partial terminal and unsafe presentation rows")
+    func workoutOutcomeConstraints() throws {
+        let database = try IronroadDatabase.inMemory()
+        try database.writer.write { db in
+            try db.execute(sql: """
+                INSERT INTO xp_award (workout_id, kind, occurred_at)
+                VALUES ('w-v9', 'earned', 100)
+                """)
+            try db.execute(sql: """
+                INSERT INTO workout_log (workout_id, title, started_at, ended_at)
+                VALUES ('w-v9', 'Workout', 40, 100)
+                """)
+        }
+
+        #expect(throws: (any Error).self) {
+            try database.writer.write { db in
+                try db.execute(sql: """
+                    INSERT INTO game_event (
+                        event_id, schema_version, source, source_workout_id,
+                        workout_id, workout_title, occurred_at, created_at,
+                        state, finalized_at
+                    ) VALUES (
+                        'evt_0123456789abcdef0123456789abcdef', 1, 'hevy',
+                        'w-v9', 'w-v9', 'Workout', 100, 100, 'terminal', 101
+                    )
+                    """)
+            }
+        }
+
+        try database.writer.write { db in
+            try db.execute(sql: """
+                INSERT INTO game_event (
+                    event_id, schema_version, source, source_workout_id,
+                    workout_id, workout_title, occurred_at, created_at, state
+                ) VALUES (
+                    'evt_0123456789abcdef0123456789abcdef', 1, 'hevy',
+                    'w-v9', 'w-v9', 'Workout', 100, 100, 'pending'
+                )
+                """)
+        }
+
+        #expect(throws: (any Error).self) {
+            try database.writer.write { db in
+                try db.execute(sql: """
+                    UPDATE game_event SET finalized_at = 101
+                    WHERE event_id = 'evt_0123456789abcdef0123456789abcdef'
+                    """)
+            }
+        }
+
+        // Even a structurally valid child is forbidden while the event is
+        // pending; the trigger is independent of presentation validation.
+        #expect(throws: (any Error).self) {
+            try database.writer.write { db in
+                try db.execute(sql: """
+                    INSERT INTO game_event_presentation (
+                        event_id, content_version, category,
+                        category_identifier, title, body, icon_token,
+                        action_identifier, action_title, route
+                    ) VALUES (
+                        'evt_0123456789abcdef0123456789abcdef', 1,
+                        'workoutSummary', 'IRONROAD_WORKOUT_SUMMARY_V1',
+                        'Pending title', 'Body', 'adventureLog',
+                        'VIEW_WORKOUT', 'View workout', 'workout_outcome'
+                    )
+                    """)
+            }
+        }
+
+        try database.writer.write { db in
+            try db.execute(sql: """
+                UPDATE game_event
+                SET state = 'terminal', finalized_at = 101,
+                    energy_status = 'applied', energy_tier = 'normal',
+                    multiplier_numerator = 1, multiplier_denominator = 1,
+                    total_xp = 100, total_level_before = 15,
+                    total_level_after = 16
+                WHERE event_id = 'evt_0123456789abcdef0123456789abcdef'
+                """)
+        }
+        let completeTerminal = try database.writer.read { db in
+            try Row.fetchOne(
+                db,
+                sql: """
+                    SELECT state, finalized_at, energy_status, energy_tier,
+                           multiplier_numerator, multiplier_denominator,
+                           total_xp, total_level_before, total_level_after
+                    FROM game_event
+                    WHERE event_id = 'evt_0123456789abcdef0123456789abcdef'
+                    """
+            )
+        }
+        #expect(completeTerminal?["state"] as String? == "terminal")
+        #expect(completeTerminal?["total_level_after"] as Int? == 16)
+
+        #expect(throws: (any Error).self) {
+            try database.writer.write { db in
+                try db.execute(sql: """
+                    INSERT INTO game_event_presentation (
+                        event_id, content_version, category,
+                        category_identifier, title, body, icon_token,
+                        action_identifier, action_title, route
+                    ) VALUES (
+                        'evt_0123456789abcdef0123456789abcdef', 1,
+                        'workoutSummary', 'IRONROAD_WORKOUT_SUMMARY_V1',
+                        'Bad' || char(10) || 'title', 'Body', 'adventureLog',
+                        'VIEW_WORKOUT', 'View workout', 'workout_outcome'
+                    )
+                    """)
+            }
+        }
+    }
+}
+
+private func snapshotV8WorkoutState(
+    _ db: Database
+) throws -> [String: [[DatabaseValue]]] {
+    let queries: [String: String] = [
+        "xp_award": """
+            SELECT workout_id, kind, occurred_at
+            FROM xp_award ORDER BY workout_id, kind
+            """,
+        "xp_event": """
+            SELECT id, workout_id, skill, xp, kind, occurred_at
+            FROM xp_event ORDER BY id
+            """,
+        "workout_log": """
+            SELECT workout_id, kind, title, started_at, ended_at
+            FROM workout_log ORDER BY workout_id
+            """,
+        "workout_exercise": """
+            SELECT workout_id, exercise_index, title, template_id
+            FROM workout_exercise ORDER BY workout_id, exercise_index
+            """,
+        "workout_set": """
+            SELECT workout_id, exercise_index, set_index, set_type,
+                   weight_kg, repetitions, distance_metres, duration_seconds,
+                   rpe, is_scored, message
+            FROM workout_set
+            ORDER BY workout_id, exercise_index, set_index
+            """,
+        "workout_set_xp": """
+            SELECT workout_id, exercise_index, set_index, skill, xp
+            FROM workout_set_xp
+            ORDER BY workout_id, exercise_index, set_index, skill
+            """,
+        "recovery_energy_workout_debit": """
+            SELECT sequence, workout_id, occurred_at, title, cost,
+                   formula_version, started_at
+            FROM recovery_energy_workout_debit ORDER BY sequence
+            """,
+        "recovery_energy_xp_outcome": """
+            SELECT workout_id, challenge, status, deadline_at,
+                   pre_workout_balance, tier, multiplier_numerator,
+                   multiplier_denominator, formula_version,
+                   energy_rules_version, store_instance_id, ledger_revision,
+                   workout_cursor, computed_at, evidence_status, finalized_at,
+                   evidence_version, issued_energy_rules_version
+            FROM recovery_energy_xp_outcome ORDER BY workout_id
+            """,
+        "equipment_drop": """
+            SELECT item_id, slot, source_workout_id, base_workout_xp, roll,
+                   chance, acquired_at, equipped_at
+            FROM equipment_drop ORDER BY item_id
+            """
+    ]
+    var snapshot: [String: [[DatabaseValue]]] = [:]
+    for (table, sql) in queries {
+        snapshot[table] = try Row.fetchAll(db, sql: sql).map {
+            Array($0.databaseValues)
+        }
+    }
+    return snapshot
+}
+
+private func foreignKeyShape(
+    table: String,
+    in db: Database
+) throws -> Set<String> {
+    try Set(Row.fetchAll(
+        db,
+        sql: "SELECT * FROM pragma_foreign_key_list('\(table)')"
+    ).map { row in
+        let from: String = row["from"]
+        let parent: String = row["table"]
+        let to: String = row["to"]
+        let onUpdate: String = row["on_update"]
+        let onDelete: String = row["on_delete"]
+        return "\(from)->\(parent).\(to)|\(onUpdate)|\(onDelete)"
+    })
+}
+
+private func normalisedSchemaSQL(_ sql: String) -> String {
+    sql.split(whereSeparator: { $0.isWhitespace })
+        .joined(separator: " ")
+        .lowercased()
+}
+
+private func queryPlan(_ query: String, in db: Database) throws -> String {
+    try Row.fetchAll(db, sql: "EXPLAIN QUERY PLAN \(query)")
+        .map { $0["detail"] as String }
+        .joined(separator: " ")
 }
 
 private func removeDatabaseFiles(at path: String) {

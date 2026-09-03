@@ -18,6 +18,12 @@ public struct ServerConfiguration: Sendable, Equatable {
         public var defaultEnergyXPGracePeriodSeconds: Int
         public var minimumEnergyXPGracePeriodSeconds: Int
         public var maximumEnergyXPGracePeriodSeconds: Int
+        public var defaultPushBatchSize: Int
+        public var defaultPushPollIntervalSeconds: Double
+        public var defaultPushLeaseTTLSeconds: Double
+        public var defaultPushMaximumConcurrency: Int
+        public var defaultPushMaximumAttempts: Int
+        public var defaultPushShutdownTimeoutSeconds: Double
 
         public init(
             defaultFailedIngestRetryIntervalSeconds: Int = 300,
@@ -25,7 +31,13 @@ public struct ServerConfiguration: Sendable, Equatable {
             maximumFailedIngestRetryIntervalSeconds: Int = 86_400,
             defaultEnergyXPGracePeriodSeconds: Int = 86_400,
             minimumEnergyXPGracePeriodSeconds: Int = 60,
-            maximumEnergyXPGracePeriodSeconds: Int = 604_800
+            maximumEnergyXPGracePeriodSeconds: Int = 604_800,
+            defaultPushBatchSize: Int = 20,
+            defaultPushPollIntervalSeconds: Double = 2,
+            defaultPushLeaseTTLSeconds: Double = 30,
+            defaultPushMaximumConcurrency: Int = 4,
+            defaultPushMaximumAttempts: Int = 20,
+            defaultPushShutdownTimeoutSeconds: Double = 10
         ) {
             self.defaultFailedIngestRetryIntervalSeconds =
                 defaultFailedIngestRetryIntervalSeconds
@@ -39,6 +51,12 @@ public struct ServerConfiguration: Sendable, Equatable {
                 minimumEnergyXPGracePeriodSeconds
             self.maximumEnergyXPGracePeriodSeconds =
                 maximumEnergyXPGracePeriodSeconds
+            self.defaultPushBatchSize = defaultPushBatchSize
+            self.defaultPushPollIntervalSeconds = defaultPushPollIntervalSeconds
+            self.defaultPushLeaseTTLSeconds = defaultPushLeaseTTLSeconds
+            self.defaultPushMaximumConcurrency = defaultPushMaximumConcurrency
+            self.defaultPushMaximumAttempts = defaultPushMaximumAttempts
+            self.defaultPushShutdownTimeoutSeconds = defaultPushShutdownTimeoutSeconds
         }
 
         public static let `default` = Constants()
@@ -79,6 +97,23 @@ public struct ServerConfiguration: Sendable, Equatable {
     /// be copied to the Watch or reused for reads/webhooks.
     public let appWriteAPIKey: String
 
+    /// Least-privilege credential shared with iPhone and Watch for outcome
+    /// receipts and APNs token registration only.
+    public let notificationWriteAPIKey: String
+
+    public let pushEnabled: Bool
+    public let apnsTeamID: String?
+    public let apnsKeyID: String?
+    /// UTF-8 PEM bytes decoded from `APNS_PRIVATE_KEY_BASE64` at boot. The
+    /// encoded environment value is never retained or written to storage.
+    public let apnsPrivateKeyPEM: String?
+    public let pushBatchSize: Int
+    public let pushPollIntervalSeconds: Double
+    public let pushLeaseTTLSeconds: Double
+    public let pushMaximumConcurrency: Int
+    public let pushMaximumAttempts: Int
+    public let pushShutdownTimeoutSeconds: Double
+
     /// SQLite file on the persistent Fly volume in production.
     public let databasePath: String
 
@@ -101,6 +136,17 @@ public struct ServerConfiguration: Sendable, Equatable {
         bodyMassKilograms: Double,
         readAPIKey: String,
         appWriteAPIKey: String,
+        notificationWriteAPIKey: String,
+        pushEnabled: Bool,
+        apnsTeamID: String?,
+        apnsKeyID: String?,
+        apnsPrivateKeyPEM: String?,
+        pushBatchSize: Int,
+        pushPollIntervalSeconds: Double,
+        pushLeaseTTLSeconds: Double,
+        pushMaximumConcurrency: Int,
+        pushMaximumAttempts: Int,
+        pushShutdownTimeoutSeconds: Double,
         databasePath: String,
         failedIngestRetryIntervalSeconds: Int,
         energyXPGracePeriodSeconds: Int,
@@ -114,6 +160,17 @@ public struct ServerConfiguration: Sendable, Equatable {
         self.bodyMassKilograms = bodyMassKilograms
         self.readAPIKey = readAPIKey
         self.appWriteAPIKey = appWriteAPIKey
+        self.notificationWriteAPIKey = notificationWriteAPIKey
+        self.pushEnabled = pushEnabled
+        self.apnsTeamID = apnsTeamID
+        self.apnsKeyID = apnsKeyID
+        self.apnsPrivateKeyPEM = apnsPrivateKeyPEM
+        self.pushBatchSize = pushBatchSize
+        self.pushPollIntervalSeconds = pushPollIntervalSeconds
+        self.pushLeaseTTLSeconds = pushLeaseTTLSeconds
+        self.pushMaximumConcurrency = pushMaximumConcurrency
+        self.pushMaximumAttempts = pushMaximumAttempts
+        self.pushShutdownTimeoutSeconds = pushShutdownTimeoutSeconds
         self.databasePath = databasePath
         self.failedIngestRetryIntervalSeconds = failedIngestRetryIntervalSeconds
         self.energyXPGracePeriodSeconds = energyXPGracePeriodSeconds
@@ -221,6 +278,139 @@ public struct ServerConfiguration: Sendable, Equatable {
             )
         }
 
+        let notificationWriteKey = try required(
+            "NOTIFICATION_WRITE_API_KEY",
+            "The iPhone and Watch use it only for notification receipts and device registration. Use a long random value distinct from every other credential."
+        )
+        guard notificationWriteKey.count >= 32,
+              Set(notificationWriteKey).count >= 8 else {
+            throw ConfigurationError.invalid(
+                variable: "NOTIFICATION_WRITE_API_KEY",
+                reason: "must be a random value of at least 32 characters"
+            )
+        }
+
+        let scopedCredentials: [(String, String)] = [
+            ("READ_API_KEY", readKey),
+            ("APP_WRITE_API_KEY", writeKey),
+            ("NOTIFICATION_WRITE_API_KEY", notificationWriteKey)
+        ]
+        for (index, credential) in scopedCredentials.enumerated() {
+            let conflicts = scopedCredentials.dropFirst(index + 1).contains {
+                $0.1 == credential.1
+            } || credential.1 == secret || credential.1 == apiKey
+            guard !conflicts else {
+                throw ConfigurationError.invalid(
+                    variable: credential.0,
+                    reason: "must be different from every other configured credential"
+                )
+            }
+        }
+
+        let pushEnabled: Bool
+        switch environment["PUSH_ENABLED"]?.lowercased() ?? "false" {
+        case "true", "1": pushEnabled = true
+        case "false", "0": pushEnabled = false
+        default:
+            throw ConfigurationError.invalid(
+                variable: "PUSH_ENABLED",
+                reason: "must be true or false"
+            )
+        }
+
+        func boundedInt(
+            _ key: String,
+            default defaultValue: Int,
+            range: ClosedRange<Int>
+        ) throws -> Int {
+            let raw = environment[key] ?? String(defaultValue)
+            guard let value = Int(raw), range.contains(value) else {
+                throw ConfigurationError.invalid(
+                    variable: key,
+                    reason: "must be a whole number from \(range.lowerBound) to \(range.upperBound)"
+                )
+            }
+            return value
+        }
+
+        func boundedDouble(
+            _ key: String,
+            default defaultValue: Double,
+            range: ClosedRange<Double>
+        ) throws -> Double {
+            let raw = environment[key] ?? String(defaultValue)
+            guard let value = Double(raw), value.isFinite,
+                  range.contains(value) else {
+                throw ConfigurationError.invalid(
+                    variable: key,
+                    reason: "must be a number from \(range.lowerBound) to \(range.upperBound)"
+                )
+            }
+            return value
+        }
+
+        let pushBatchSize = try boundedInt(
+            "PUSH_BATCH_SIZE",
+            default: constants.defaultPushBatchSize,
+            range: 1...100
+        )
+        let pushPollInterval = try boundedDouble(
+            "PUSH_POLL_INTERVAL_SECONDS",
+            default: constants.defaultPushPollIntervalSeconds,
+            range: 0.25...60
+        )
+        let pushLeaseTTL = try boundedDouble(
+            "PUSH_LEASE_TTL_SECONDS",
+            default: constants.defaultPushLeaseTTLSeconds,
+            range: 5...300
+        )
+        let pushConcurrency = try boundedInt(
+            "PUSH_MAX_CONCURRENCY",
+            default: constants.defaultPushMaximumConcurrency,
+            range: 1...16
+        )
+        let pushAttempts = try boundedInt(
+            "PUSH_MAX_ATTEMPTS",
+            default: constants.defaultPushMaximumAttempts,
+            range: 1...100
+        )
+        let pushShutdown = try boundedDouble(
+            "PUSH_SHUTDOWN_TIMEOUT_SECONDS",
+            default: constants.defaultPushShutdownTimeoutSeconds,
+            range: 1...60
+        )
+
+        let apnsTeamID: String?
+        let apnsKeyID: String?
+        let apnsPrivateKeyPEM: String?
+        if pushEnabled {
+            apnsTeamID = try required(
+                "APNS_TEAM_ID",
+                "It is required when PUSH_ENABLED is true."
+            )
+            apnsKeyID = try required(
+                "APNS_KEY_ID",
+                "It is required when PUSH_ENABLED is true."
+            )
+            let encodedPrivateKey = try required(
+                "APNS_PRIVATE_KEY_BASE64",
+                "Base64-encode the APNs signing key and configure it as a deployment secret."
+            )
+            guard let privateKeyData = Data(base64Encoded: encodedPrivateKey),
+                  let privateKeyPEM = String(data: privateKeyData, encoding: .utf8),
+                  !privateKeyPEM.isEmpty else {
+                throw ConfigurationError.invalid(
+                    variable: "APNS_PRIVATE_KEY_BASE64",
+                    reason: "must contain base64-encoded UTF-8 PEM data"
+                )
+            }
+            apnsPrivateKeyPEM = privateKeyPEM
+        } else {
+            apnsTeamID = nil
+            apnsKeyID = nil
+            apnsPrivateKeyPEM = nil
+        }
+
         let databasePath = environment["DATABASE_PATH"] ?? "./ironroad.sqlite"
         guard !databasePath.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
             throw ConfigurationError.invalid(variable: "DATABASE_PATH", reason: "must not be blank")
@@ -277,6 +467,17 @@ public struct ServerConfiguration: Sendable, Equatable {
             bodyMassKilograms: bodyMass,
             readAPIKey: readKey,
             appWriteAPIKey: writeKey,
+            notificationWriteAPIKey: notificationWriteKey,
+            pushEnabled: pushEnabled,
+            apnsTeamID: apnsTeamID,
+            apnsKeyID: apnsKeyID,
+            apnsPrivateKeyPEM: apnsPrivateKeyPEM,
+            pushBatchSize: pushBatchSize,
+            pushPollIntervalSeconds: pushPollInterval,
+            pushLeaseTTLSeconds: pushLeaseTTL,
+            pushMaximumConcurrency: pushConcurrency,
+            pushMaximumAttempts: pushAttempts,
+            pushShutdownTimeoutSeconds: pushShutdown,
             databasePath: databasePath,
             failedIngestRetryIntervalSeconds: retryInterval,
             energyXPGracePeriodSeconds: energyXPGrace,

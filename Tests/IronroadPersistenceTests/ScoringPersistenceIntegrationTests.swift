@@ -9,17 +9,24 @@ import Testing
 
 @Suite("Production scoring persistence")
 struct ScoringPersistenceIntegrationTests {
-    @Test("A realistic bench workout stays pending, finalises, and a retry cannot change it")
-    func benchWorkoutScoresExactlyOnce() async throws {
+    @Test("Initial scoring commits only a pending event shell before Energy finalisation")
+    func testInitialScoreCommitsPendingShellWithoutOutcomeReceiptOrDelivery() async throws {
         let database = try IronroadDatabase.inMemory()
-        let scoreStore = SQLiteWorkoutScoreStore(database: database, user: .owner)
+        let eventID = "evt_0123456789abcdef0123456789abcdef"
+        let committedAt = Date(timeIntervalSince1970: 1_788_270_100)
+        let scoreStore = SQLiteWorkoutScoreStore(
+            database: database,
+            now: { committedAt },
+            user: .owner,
+            eventIDGenerator: { eventID }
+        )
         let xpStore = SQLiteSkillXPStore(database: database)
         let template = HevyExerciseTemplate(
             id: "bench-template",
             title: "Barbell Bench Press",
             type: "weight_reps",
             primaryMuscleGroup: .chest,
-            secondaryMuscleGroups: [.triceps, .shoulders],
+            secondaryMuscleGroups: [.triceps],
             isCustom: false
         )
         let workout = HevyWorkout(
@@ -31,10 +38,7 @@ struct ScoringPersistenceIntegrationTests {
                     title: "Barbell Bench Press",
                     exerciseTemplateID: "bench-template",
                     sets: [
-                        HevySet(type: .warmup, weightKg: 60, reps: 10),
-                        HevySet(type: .normal, weightKg: 100, reps: 5),
-                        HevySet(type: .normal, weightKg: 95, reps: 7),
-                        HevySet(type: .failure, weightKg: 90, reps: 9)
+                        HevySet(type: .normal, weightKg: 100, reps: 5)
                     ]
                 )
             ]
@@ -64,9 +68,56 @@ struct ScoringPersistenceIntegrationTests {
         #expect(pendingHistory.detailsAvailable)
         #expect(pendingHistory.recoveryEnergyXP?.status == .pending)
         #expect(pendingHistory.exercises.map(\.title) == ["Barbell Bench Press"])
-        #expect(pendingHistory.exercises[0].sets.count == 4)
+        #expect(pendingHistory.exercises[0].sets.count == 1)
         #expect(pendingHistory.exercises.flatMap(\.sets)
             .flatMap(\.attributions).reduce(0) { $0 + $1.xp } > 0)
+
+        let workoutEndDate = try #require(workout.endDate)
+        try await database.writer.read { db in
+            let baseXP = try Row.fetchAll(
+                db,
+                sql: """
+                    SELECT skill, xp FROM xp_event
+                    WHERE workout_id = ? AND kind = 'earned'
+                    ORDER BY skill
+                    """,
+                arguments: ["realistic-bench-workout"]
+            )
+            let bySkill = Dictionary(uniqueKeysWithValues: baseXP.map {
+                ($0["skill"] as String, $0["xp"] as Double)
+            })
+            #expect(abs((bySkill[Skill.chest.rawValue] ?? 0) - 340.09717950828417) < 1e-10)
+            #expect(abs((bySkill[Skill.triceps.rawValue] ?? 0) - 112.23206923773378) < 1e-10)
+
+            let fetchedShell = try Row.fetchOne(
+                db,
+                sql: "SELECT * FROM game_event WHERE event_id = ?",
+                arguments: [eventID]
+            )
+            let shell = try #require(fetchedShell)
+            #expect(shell["source"] as String == "hevy")
+            #expect(shell["source_workout_id"] as String == "realistic-bench-workout")
+            #expect(shell["workout_id"] as String == "realistic-bench-workout")
+            #expect(shell["workout_title"] as String == "Workout")
+            #expect(shell["state"] as String == "pending")
+            #expect(shell["occurred_at"] as Double == workoutEndDate.timeIntervalSince1970)
+            #expect(shell["created_at"] as Double == committedAt.timeIntervalSince1970)
+            #expect(shell["finalized_at"] as Double? == nil)
+            #expect(shell["total_xp"] as Double? == nil)
+            #expect(try Int.fetchOne(
+                db,
+                sql: "SELECT event_schema_version FROM recovery_energy_xp_outcome WHERE workout_id = ?",
+                arguments: ["realistic-bench-workout"]
+            ) == 1)
+            #expect(try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM game_event_skill_award") == 0)
+            #expect(try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM game_event_presentation") == 0)
+            #expect(try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM event_receipt") == 0)
+            #expect(try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM push_delivery") == 0)
+            #expect(try Int.fetchOne(
+                db,
+                sql: "SELECT COUNT(*) FROM game_event WHERE state = 'terminal'"
+            ) == 0)
+        }
 
         let debitStore = SQLiteRecoveryEnergyWorkoutDebitStore(database: database)
         let debitPage = try await debitStore.debits(after: 0, limit: 50, for: .owner)
@@ -78,27 +129,55 @@ struct ScoringPersistenceIntegrationTests {
         #expect(debit.formulaVersion == 1)
         #expect(pendingHistory.recoveryEnergyDebit == debit.debit)
 
-        let energyXPStore = SQLiteRecoveryEnergyXPStore(database: database)
+        // The two platform installations are deliberately given the same UUID
+        // and revision. Platform is part of registration identity, so both
+        // must receive the one logical event without a uniqueness collision.
+        try await database.writer.write { db in
+            for registration in [
+                ("ios", "uk.co.ollie.ironroad", Data([0x01, 0x02])),
+                ("watchos", "uk.co.ollie.ironroad.watch", Data([0x03, 0x04]))
+            ] {
+                try db.execute(
+                    sql: """
+                        INSERT INTO device_push_registration (
+                            installation_id, platform, environment, topic,
+                            token, revision, app_version, enabled, updated_at
+                        ) VALUES (?, ?, 'sandbox', ?, ?, 1, '1.0', 1, ?)
+                        """,
+                    arguments: [
+                        "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
+                        registration.0,
+                        registration.1,
+                        registration.2,
+                        committedAt.timeIntervalSince1970
+                    ]
+                )
+            }
+        }
+
+        let energyXPStore = SQLiteRecoveryEnergyXPStore(
+            database: database,
+            now: { committedAt.addingTimeInterval(1) },
+            deliveryCreationEnabled: true
+        )
         let challenge = try #require(
             try await energyXPStore.pendingChallenges(limit: 50, for: .owner)
                 .challenges.only
         )
-        let result = try await energyXPStore.apply(
-            RecoveryEnergyXPAttestationPayload(
-                formulaVersion: challenge.formulaVersion,
-                evidenceVersion: challenge.evidenceVersion,
-                workoutID: challenge.workoutID,
-                challenge: challenge.challenge,
-                preWorkoutBalance: 100,
-                energyRulesVersion: challenge.energyRulesVersion,
-                storeInstanceID: "integration-store",
-                ledgerRevision: 1,
-                workoutCursor: challenge.requiredDebitCursor,
-                computedAt: Date(),
-                evidenceStatus: .complete
-            ),
-            for: .owner
+        let attestation = RecoveryEnergyXPAttestationPayload(
+            formulaVersion: challenge.formulaVersion,
+            evidenceVersion: challenge.evidenceVersion,
+            workoutID: challenge.workoutID,
+            challenge: challenge.challenge,
+            preWorkoutBalance: 100,
+            energyRulesVersion: challenge.energyRulesVersion,
+            storeInstanceID: "integration-store",
+            ledgerRevision: 1,
+            workoutCursor: challenge.requiredDebitCursor,
+            computedAt: committedAt.addingTimeInterval(0.5),
+            evidenceStatus: .complete
         )
+        let result = try await energyXPStore.apply(attestation, for: .owner)
         guard case .applied(let outcome) = result else {
             Issue.record("Expected applied Fresh-legs outcome, got \(result)")
             return
@@ -127,11 +206,149 @@ struct ScoringPersistenceIntegrationTests {
             #expect(abs(fromSets - awarded) < 1e-8)
         }
 
+        guard case .duplicate(let duplicateOutcome) = try await energyXPStore
+            .apply(attestation, for: .owner) else {
+            Issue.record("Expected the repeated Energy submission to be a duplicate")
+            return
+        }
+        #expect(duplicateOutcome == outcome)
+
         await #expect(throws: DuplicateXPAppend.self) {
             try await processor.process(workoutID: "realistic-bench-workout")
         }
         #expect(try await xpStore.totals(for: .owner) == beforeRetry)
         #expect(try await debitStore.debits(after: 0, limit: 50, for: .owner) == debitPage)
+
+        try await database.writer.read { db in
+            #expect(try Int.fetchOne(
+                db,
+                sql: "SELECT COUNT(*) FROM xp_award WHERE workout_id = ?",
+                arguments: ["realistic-bench-workout"]
+            ) == 1)
+            #expect(try Int.fetchOne(
+                db,
+                sql: "SELECT COUNT(*) FROM game_event WHERE event_id = ?",
+                arguments: [eventID]
+            ) == 1)
+            #expect(try Int.fetchOne(
+                db,
+                sql: "SELECT COUNT(*) FROM recovery_energy_xp_outcome WHERE workout_id = ?",
+                arguments: ["realistic-bench-workout"]
+            ) == 1)
+            #expect(try Int.fetchOne(
+                db,
+                sql: "SELECT COUNT(*) FROM game_event_presentation WHERE event_id = ?",
+                arguments: [eventID]
+            ) == 1)
+            #expect(try Int.fetchOne(
+                db,
+                sql: "SELECT COUNT(*) FROM event_receipt WHERE event_id = ?",
+                arguments: [eventID]
+            ) == 1)
+
+            let deliveries = try Row.fetchAll(
+                db,
+                sql: """
+                    SELECT delivery.event_id, delivery.platform,
+                           delivery.registration_revision,
+                           registration.environment, registration.topic,
+                           presentation.title, presentation.body
+                    FROM push_delivery delivery
+                    JOIN device_push_registration registration
+                      ON registration.installation_id = delivery.installation_id
+                     AND registration.platform = delivery.platform
+                     AND registration.revision = delivery.registration_revision
+                    JOIN game_event_presentation presentation
+                      ON presentation.event_id = delivery.event_id
+                    WHERE delivery.event_id = ?
+                    ORDER BY delivery.platform
+                    """,
+                arguments: [eventID]
+            )
+            #expect(deliveries.count == 2)
+            #expect(deliveries.map { $0["platform"] as String }
+                == ["ios", "watchos"])
+            #expect(deliveries.map { $0["topic"] as String }
+                == ["uk.co.ollie.ironroad", "uk.co.ollie.ironroad.watch"])
+            #expect(deliveries.allSatisfy {
+                ($0["event_id"] as String) == eventID
+                    && ($0["registration_revision"] as Int) == 1
+                    && ($0["environment"] as String) == "sandbox"
+                    && ($0["title"] as String) == "4 levels gained!"
+                    && ($0["body"] as String)
+                        == "Chest 1 → 4 · Triceps 1 → 2 · +497 XP."
+            })
+        }
+    }
+
+    @Test("A recovered duplicate retains one award, event identity, and Energy deadline")
+    func testRecoveredDuplicateHasOneAwardAndOneEventIdentity() async throws {
+        let database = try IronroadDatabase.inMemory()
+        let occurredAt = Date(timeIntervalSince1970: 1_788_270_000)
+        let eventID = "evt_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        let store = SQLiteWorkoutScoreStore(
+            database: database,
+            now: { Date(timeIntervalSince1970: 1_788_270_100) },
+            user: .owner,
+            eventIDGenerator: { eventID }
+        )
+        let workout = Self.singleSkillWorkout(id: "duplicate-workout", at: occurredAt)
+
+        try await store.commit(
+            workoutID: workout.id,
+            xpBySkill: [.chest: 100],
+            kind: .earned,
+            occurredAt: occurredAt,
+            rollingBests: [:],
+            workout: workout,
+            recoveryEnergyDebit: try #require(workout.recoveryEnergyDebit)
+        )
+        let originalDeadline = try await database.writer.read { db in
+            try Double.fetchOne(
+                db,
+                sql: "SELECT deadline_at FROM recovery_energy_xp_outcome WHERE workout_id = ?",
+                arguments: [workout.id]
+            )
+        }
+
+        await #expect(throws: DuplicateXPAppend.self) {
+            try await store.commit(
+                workoutID: workout.id,
+                xpBySkill: [.chest: 100],
+                kind: .earned,
+                occurredAt: occurredAt,
+                rollingBests: [:],
+                workout: workout,
+                recoveryEnergyDebit: try #require(workout.recoveryEnergyDebit)
+            )
+        }
+
+        try await database.writer.read { db in
+            let awardCount = try Int.fetchOne(
+                db,
+                sql: "SELECT COUNT(*) FROM xp_award WHERE workout_id = ?",
+                arguments: [workout.id]
+            )
+            let storedEventID = try String.fetchOne(
+                db,
+                sql: "SELECT event_id FROM game_event WHERE workout_id = ?",
+                arguments: [workout.id]
+            )
+            let eventCount = try Int.fetchOne(
+                db,
+                sql: "SELECT COUNT(*) FROM game_event WHERE workout_id = ?",
+                arguments: [workout.id]
+            )
+            let deadline = try Double.fetchOne(
+                db,
+                sql: "SELECT deadline_at FROM recovery_energy_xp_outcome WHERE workout_id = ?",
+                arguments: [workout.id]
+            )
+            #expect(awardCount == 1)
+            #expect(storedEventID == eventID)
+            #expect(eventCount == 1)
+            #expect(deadline == originalDeadline)
+        }
     }
 
     @Test("A zero-XP workout still commits one duration-based Energy debit")
@@ -221,6 +438,44 @@ struct ScoringPersistenceIntegrationTests {
         try await processor.process(workoutID: "rollback-workout")
         #expect(try await SQLiteRecoveryEnergyWorkoutDebitStore(database: database)
             .debits(after: 0, limit: 50, for: .owner).debits.count == 1)
+    }
+
+    private static func singleSkillWorkout(id: String, at occurredAt: Date) -> WorkoutDetailPayload {
+        let debit = RecoveryEnergyWorkoutDebit(
+            workoutID: id,
+            startedAt: occurredAt.addingTimeInterval(-3_600),
+            occurredAt: occurredAt,
+            title: "Chest Day",
+            cost: 20,
+            formulaVersion: 1
+        )
+        return WorkoutDetailPayload(
+            id: id,
+            title: "Chest Day",
+            startedAt: debit.startedAt,
+            endedAt: occurredAt,
+            attributions: [.init(skill: .chest, xp: 100)],
+            exercises: [.init(
+                index: 0,
+                title: "Bench Press",
+                templateID: "bench",
+                sets: [.init(
+                    index: 0,
+                    type: "normal",
+                    weightKilograms: 100,
+                    repetitions: 5,
+                    distanceMetres: nil,
+                    durationSeconds: nil,
+                    rpe: nil,
+                    attributions: [.init(skill: .chest, xp: 100)],
+                    isScored: true,
+                    message: nil
+                )]
+            )],
+            detailsAvailable: true,
+            detailMessage: nil,
+            recoveryEnergyDebit: debit
+        )
     }
 }
 

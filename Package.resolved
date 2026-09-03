@@ -1,6 +1,15 @@
 {
-  "originHash" : "8649f11526001f36187d183009e9bcc9f8501aba2ffd836522e33e7a10c1c75b",
+  "originHash" : "228a90b6ce289852705d83ef99cbcde74a949147af83206124e45e963d72f3ab",
   "pins" : [
+    {
+      "identity" : "apnswift",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/kylebrowning/APNSwift.git",
+      "state" : {
+        "revision" : "ff8a4fc1b7c76d81d83bcb9fe5c9b0ed3036c01c",
+        "version" : "7.0.1"
+      }
+    },
     {
       "identity" : "async-http-client",
       "kind" : "remoteSourceControl",
