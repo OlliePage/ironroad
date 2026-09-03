@@ -1,4 +1,5 @@
 import Foundation
+import HevyKit
 import Hummingbird
 import IronroadServer
 import Logging
@@ -10,10 +11,14 @@ import Logging
 /// this type is what makes them reachable at all, and only where a QA
 /// server's own composition calls `mount`.
 ///
-/// This task mounts the three clock routes. Task 15 mounts the fixture-stash
-/// and ingest-status routes inside the same `mount` call, which is why the
-/// signature already carries `stash` and `ingestLedger` even though this
-/// task's three routes do not read them.
+/// Mounts six routes from one call site: the three clock routes
+/// (`GET /clock`, `POST /clock/advance`, `POST /clock/set`) and the three
+/// fixture-and-ingest routes (`POST /hevy/workouts`,
+/// `PUT /hevy/exercise-templates`, `GET /ingest/:workoutID`). The latter
+/// three write only through `FixtureStash` and read only through
+/// `IngestLedger.status(workoutID:)` — a stashed workout still reaches XP,
+/// awards and the set trace exclusively through the webhook, the scorer and
+/// the ledger, the same as a live Hevy delivery would.
 public enum QADevRoutes {
 
     /// Every constant these routes use, so a caller can retune paths, batch
@@ -90,6 +95,38 @@ public enum QADevRoutes {
 
         @Sendable func isAuthenticated(_ request: Request) -> Bool {
             authenticator.verify(header: request.headers[.authorization]) == .authenticated
+        }
+
+        /// Whether `id` is already its own canonical form: every scalar
+        /// lower-case, and Unicode-NFC.
+        ///
+        /// `FixtureStash.validated(workoutID:)` does not case-fold or
+        /// Unicode-normalise its argument, which is safe for the webhook's
+        /// own ASCII UUIDs but not for this type's `POST /hevy/workouts`,
+        /// the one place a human types an id by hand. macOS's default
+        /// volume format (APFS, case-insensitive and
+        /// normalisation-insensitive) resolves two ids differing only by
+        /// case — `"w1"` and `"W1"` — or only by Unicode normalisation form
+        /// to the *same file*: store one, fetch the other, and the pipeline
+        /// silently scores whichever was written last. Two ids that are
+        /// both already lower-case and NFC can never differ *only* by case
+        /// or by normalisation form, so refusing every non-canonical id
+        /// here closes exactly those two folding axes — the two the
+        /// carried finding named — regardless of which of them a given
+        /// filesystem applies; it says nothing about other, unrelated
+        /// folding a filesystem might apply (Turkish dotless-i, German
+        /// ß-to-"ss", and similar locale- or script-specific foldings are
+        /// out of scope here).
+        ///
+        /// The comparison is UTF-8-byte-level, not `String.==`: verified
+        /// directly against this toolchain, Swift's `String.==` already
+        /// treats an NFC/NFD spelling of the same text as equal (Unicode
+        /// canonical equivalence), which would make
+        /// `id == id.precomposedStringWithCanonicalMapping` accept every
+        /// NFD id unchanged and defeat this check entirely.
+        @Sendable func isCanonicalWorkoutID(_ id: String) -> Bool {
+            id.utf8.elementsEqual(id.lowercased().utf8)
+                && id.utf8.elementsEqual(id.precomposedStringWithCanonicalMapping.utf8)
         }
 
         @Sendable func clockPayload() -> QAClockPayload {
@@ -260,6 +297,137 @@ public enum QADevRoutes {
             }
 
             return try clockResponse(status: .ok)
+        }
+
+        router.post("\(constants.pathPrefix)/hevy/workouts") { request, _ -> Response in
+            guard isAuthenticated(request) else {
+                return Response(status: .unauthorized)
+            }
+
+            let buffer: ByteBuffer
+            do {
+                buffer = try await request.body.collect(upTo: constants.maximumWorkoutBodyBytes)
+            } catch {
+                return Response(status: .contentTooLarge)
+            }
+
+            let workout: HevyWorkout
+            do {
+                workout = try FixtureCodec.decodeWorkout(Data(buffer.readableBytesView))
+            } catch {
+                return Response(status: .badRequest)
+            }
+
+            // Mirrors `FixtureStash.StashError.workoutHasNoID`: nothing to
+            // name the stashed file after.
+            guard let id = workout.id else {
+                return Response(status: .badRequest)
+            }
+            // See `isCanonicalWorkoutID`'s doc comment for what this closes
+            // and why the comparison is byte-level.
+            guard isCanonicalWorkoutID(id) else {
+                return Response(status: .badRequest)
+            }
+
+            do {
+                try stash.store(workout)
+            } catch is FixtureStash.StashError {
+                return Response(status: .badRequest)
+            } catch {
+                logger.error("Could not stash a QA workout fixture", metadata: [
+                    "workoutID": .string(id),
+                    "error": .string(String(describing: error))
+                ])
+                return Response(status: .serviceUnavailable)
+            }
+
+            var responseBuffer = ByteBuffer()
+            try responseBuffer.writeJSONEncodable(
+                QAStashedWorkoutPayload(workoutID: id),
+                encoder: QADevJSON.encoder()
+            )
+            return Response(
+                status: .ok,
+                headers: [.contentType: "application/json"],
+                body: .init(byteBuffer: responseBuffer)
+            )
+        }
+
+        router.put("\(constants.pathPrefix)/hevy/exercise-templates") { request, _ -> Response in
+            guard isAuthenticated(request) else {
+                return Response(status: .unauthorized)
+            }
+
+            let buffer: ByteBuffer
+            do {
+                buffer = try await request.body.collect(upTo: constants.maximumTemplatesBodyBytes)
+            } catch {
+                return Response(status: .contentTooLarge)
+            }
+
+            let templates: [HevyExerciseTemplate]
+            do {
+                templates = try FixtureCodec.decodeExerciseTemplates(Data(buffer.readableBytesView))
+            } catch {
+                return Response(status: .badRequest)
+            }
+
+            do {
+                try stash.storeExerciseTemplates(templates)
+            } catch {
+                logger.error("Could not stash the QA exercise-template library", metadata: [
+                    "error": .string(String(describing: error))
+                ])
+                return Response(status: .serviceUnavailable)
+            }
+
+            var responseBuffer = ByteBuffer()
+            try responseBuffer.writeJSONEncodable(
+                QAStashedTemplatesPayload(count: templates.count),
+                encoder: QADevJSON.encoder()
+            )
+            return Response(
+                status: .ok,
+                headers: [.contentType: "application/json"],
+                body: .init(byteBuffer: responseBuffer)
+            )
+        }
+
+        // No trailing-slash or empty-segment variant to guard against: a
+        // route pattern of `:workoutID` only ever matches a path with a
+        // non-empty final segment, so `context.parameters.get` failing here
+        // would mean the router itself changed how it populates
+        // parameters, not a client-supplied value — hence the defensive
+        // (never yet observed) 400 rather than a force-unwrap.
+        router.get("\(constants.pathPrefix)/ingest/:workoutID") { request, context -> Response in
+            guard isAuthenticated(request) else {
+                return Response(status: .unauthorized)
+            }
+            guard let workoutID = context.parameters.get("workoutID") else {
+                return Response(status: .badRequest)
+            }
+
+            do {
+                guard let status = try await ingestLedger.status(workoutID: workoutID) else {
+                    return Response(status: .notFound)
+                }
+                var buffer = ByteBuffer()
+                try buffer.writeJSONEncodable(
+                    QAIngestStatusPayload(workoutID: workoutID, status: status),
+                    encoder: QADevJSON.encoder()
+                )
+                return Response(
+                    status: .ok,
+                    headers: [.contentType: "application/json"],
+                    body: .init(byteBuffer: buffer)
+                )
+            } catch {
+                logger.error("Could not read QA ingest status", metadata: [
+                    "workoutID": .string(workoutID),
+                    "error": .string(String(describing: error))
+                ])
+                return Response(status: .serviceUnavailable)
+            }
         }
     }
 }
