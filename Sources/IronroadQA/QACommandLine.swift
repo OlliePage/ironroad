@@ -173,12 +173,32 @@ public enum QACommandLine {
             switch token {
             case "--as":
                 let value = try nextValue(rest, index: &index, command: "capture", option: "--as")
-                // FixtureCodec.fixtureURL(named:) resolves a blank name to a
-                // sibling of the fixtures directory, not a file inside it —
-                // a blank name must never reach it. Checked with the same
-                // trim-then-check-empty rule as everywhere else in this
-                // module (`QAText.isBlank`), not a bare `.isEmpty`, so
-                // `--as "  "` is caught too.
+                // This is a cheap, generic guard on the RAW value only:
+                // blank as typed (`--as ""`, or `--as "  "`), checked with
+                // the same trim-then-check-empty rule as everywhere else in
+                // this module (`QAText.isBlank`), not a bare `.isEmpty`, so
+                // `--as "  "` is caught too. It is deliberately NOT the full
+                // fixture-name guard. `FixtureCodec.fixtureURL(named:in:)`
+                // owns that (Task 19 review, Important 3) and now THROWS
+                // `.blankFixtureName`/`.reservedFixtureName` — it no longer
+                // resolves a blank name to a sibling of the fixtures
+                // directory, which is what this comment used to (and no
+                // longer correctly) claim. A name that only becomes blank
+                // once reduced to its last path component — `"/"`, `"//"`,
+                // `"a/  "` — passes this raw check (it is not blank as
+                // typed) and is instead caught later, either by
+                // `CaptureFixtureName`'s character check (a bare `"/"`
+                // contains no character `^[A-Za-z0-9._-]+$` allows) or by
+                // `fixtureURL` itself for a shape that check does not cover.
+                // `CaptureCommands` runs both before constructing a
+                // `HevyClient`, so the diagnostic still arrives before
+                // anything is sent to Hevy — it simply arrives as a data
+                // error (exit 65) once the command body runs, rather than a
+                // usage error (exit 64) during parsing. That trade-off is
+                // deliberate: duplicating fixtureURL's reduction rule here
+                // just to catch it one step sooner would risk exactly the
+                // drift this module has already been bitten by once (two
+                // independent definitions of "blank", Task 19 Important 2).
                 guard !QAText.isBlank(value) else {
                     throw QACommandLineError.invalidValue(
                         option: "--as",
