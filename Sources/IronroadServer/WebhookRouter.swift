@@ -43,6 +43,9 @@ public enum WebhookRouter {
         workoutOutcomes: (any WorkoutOutcomeStore)? = nil,
         notificationPreferences: (any NotificationPreferenceStore)? = nil,
         devicePushRegistrations: (any DevicePushRegistrationStore)? = nil,
+        // The one production call site that stamps a date without an injected
+        // clock is the equipment-slot update below. Injected so a QA server
+        // can run every store, route and service on one shifted clock.
         now: @escaping @Sendable () -> Date = Date.init,
         logger: Logger = Logger(label: "ironroad.http")
     ) -> Router<BasicRequestContext> {
@@ -300,7 +303,7 @@ public enum WebhookRouter {
                 switch try await equipment.update(
                     slot: slot,
                     itemID: update.itemID,
-                    at: Date(),
+                    at: now(),
                     for: currentUser.user(origin: .apiRequest)
                 ) {
                 case .updated(let state):

@@ -18,3 +18,9 @@ DerivedData/
 .env
 *.p8
 secrets/
+
+# QA rig. The database, clock, stash, archive and credentials under qa/data/,
+# and the self-signed certificate and key under qa/certs/, are generated
+# locally and never committed. qa/fixtures/ and qa/push/ are committed.
+qa/data/
+qa/certs/

@@ -1,0 +1,216 @@
+import Foundation
+import HevyKit
+
+/// A directory-backed stand-in for Hevy.
+///
+/// `ironroad-qa capture` writes fixtures here via `FixtureCodec`; the QA
+/// server's `POST /dev/hevy/workouts` and `/dev/hevy/exercise-templates`
+/// routes write here directly; and `fetchWorkout` / `refreshExerciseTemplates`
+/// below are handed straight to `SQLiteStoreSet` and `ScoringWorkoutProcessor`
+/// so the entire scoring pipeline runs unmodified against stashed data — no
+/// code downstream of this type is aware it is not talking to Hevy.
+///
+/// Workouts live at `<directory>/<Constants.workoutsDirectoryName>/<id>.json`
+/// and the exercise-template library at
+/// `<directory>/<FixtureCodec.exerciseTemplatesFileName>`. The workouts
+/// subdirectory exists so an arbitrary, Hevy-assigned workout ID can never
+/// collide with the library's fixed file name, and so `reset` and a human
+/// `ls` see two things — a library and a folder of workouts — rather than a
+/// single flat listing mixing the two.
+public struct FixtureStash: Sendable {
+
+    /// Why a `FixtureStash` operation could not be carried out.
+    public enum StashError: Error, Equatable, CustomStringConvertible {
+        /// No workout is stashed for `id`; `path` is where `store(_:)` would
+        /// have written it.
+        case missingWorkout(id: String, path: String)
+        /// No exercise-template library is stashed; `path` is where
+        /// `storeExerciseTemplates(_:)` would have written it.
+        case missingExerciseTemplates(path: String)
+        /// `store(_:)` was given a workout with no `id`, so there is nothing
+        /// to name the file after.
+        case workoutHasNoID
+        /// A workout ID failed the safety check `store(_:)` and `workout(id:)`
+        /// both apply: non-empty, at most `Constants.maximumWorkoutIDBytes`
+        /// bytes of UTF-8, no `/` or NUL byte, neither `.` nor `..`, and not
+        /// itself carrying `FixtureCodec.fileExtension` as its path extension.
+        case unsafeWorkoutID(String)
+
+        public var description: String {
+            switch self {
+            case let .missingWorkout(id, path):
+                return "No stashed workout \(id) at \(path). Stash it with "
+                    + "POST /dev/hevy/workouts before firing the webhook."
+            case let .missingExerciseTemplates(path):
+                return "No stashed exercise-template library at \(path). Stash "
+                    + "one with PUT /dev/hevy/exercise-templates before firing the webhook."
+            case .workoutHasNoID:
+                return "Cannot stash a workout with no id: there is nothing to name the file after."
+            case let .unsafeWorkoutID(id):
+                return "\"\(id)\" is not a safe workout id: it must be non-empty, at most the "
+                    + "configured byte limit, contain no \"/\" or NUL byte, be neither "
+                    + "\".\" nor \"..\", and not itself end in .\(FixtureCodec.fileExtension)."
+            }
+        }
+    }
+
+    /// Every constant `FixtureStash` uses, so a caller can retune the
+    /// on-disk layout without editing this type.
+    public struct Constants: Sendable, Equatable {
+        /// The subdirectory workouts are stashed under, distinct from the
+        /// exercise-template library's fixed file name at the stash root.
+        public var workoutsDirectoryName: String
+        /// The longest a workout ID may be, in UTF-8 bytes, before
+        /// `store(_:)` and `workout(id:)` refuse it as unsafe.
+        public var maximumWorkoutIDBytes: Int
+
+        public init(
+            workoutsDirectoryName: String = "workouts",
+            maximumWorkoutIDBytes: Int = 256
+        ) {
+            self.workoutsDirectoryName = workoutsDirectoryName
+            self.maximumWorkoutIDBytes = maximumWorkoutIDBytes
+        }
+
+        public static let `default` = Constants()
+    }
+
+    /// The stash's root directory. Nothing is written here until the first
+    /// `store` or `storeExerciseTemplates` call.
+    public let directory: URL
+    private let constants: Constants
+
+    public init(directory: URL, constants: Constants = .default) {
+        self.directory = directory
+        self.constants = constants
+    }
+
+    private var workoutsDirectory: URL {
+        directory.appendingPathComponent(constants.workoutsDirectoryName, isDirectory: true)
+    }
+
+    /// A workout ID is safe to use as a file name when it is non-empty, at
+    /// most `constants.maximumWorkoutIDBytes` bytes of UTF-8, contains
+    /// neither `/` nor a NUL byte, is not `.` or `..`, and does not itself
+    /// carry `FixtureCodec.fileExtension` as its path extension — every
+    /// value that could otherwise escape `workoutsDirectory` or resolve to
+    /// something other than the fixture it names.
+    ///
+    /// The last check closes a real collision: `FixtureCodec.fixtureURL`
+    /// strips a trailing `.json` as a CLI convenience (a caller typing
+    /// `send --fixture heavy-legs.json` still reads back `heavy-legs.json`),
+    /// so without it the IDs `"w1"` and `"w1.json"` would both resolve to
+    /// `workouts/w1.json` — store one, read the other, and get the wrong
+    /// workout back with no error. Hevy's own workout IDs are UUIDs and
+    /// never trip this, but a human-typed ID reaching `POST
+    /// /dev/hevy/workouts` can.
+    /// A workout ID must also be *canonical*: lowercase and NFC. The stash is
+    /// a directory, and APFS is case-insensitive and normalisation-insensitive,
+    /// so `"W1"` and an NFD spelling both resolve to the same file as `"w1"` —
+    /// store one, read the other, get the wrong workout with no error.
+    ///
+    /// The comparison is UTF-8-byte-level, not `String.==`. Verified against
+    /// this toolchain: Swift's `String.==` already treats NFC and NFD
+    /// spellings as equal (Unicode canonical equivalence), so
+    /// `id == id.precomposedStringWithCanonicalMapping` accepts every NFD id
+    /// unchanged and defeats the check entirely.
+    ///
+    /// This lives here rather than at the route because `store(_:)` and
+    /// `workout(id:)` are public: enforcing it at one door leaves the
+    /// collision reachable through `ironroad-qa capture` and every other
+    /// caller.
+    static func isCanonicalWorkoutID(_ id: String) -> Bool {
+        id.utf8.elementsEqual(id.lowercased().utf8)
+            && id.utf8.elementsEqual(id.precomposedStringWithCanonicalMapping.utf8)
+    }
+
+    private func validated(workoutID id: String) throws -> String {
+        guard !id.isEmpty,
+              id.utf8.count <= constants.maximumWorkoutIDBytes,
+              !id.utf8.contains(0),
+              !id.contains("/"),
+              id != ".",
+              id != "..",
+              (id as NSString).pathExtension != FixtureCodec.fileExtension,
+              Self.isCanonicalWorkoutID(id)
+        else {
+            throw StashError.unsafeWorkoutID(id)
+        }
+        return id
+    }
+
+    private func workoutURL(id: String) -> URL {
+        FixtureCodec.fixtureURL(named: id, in: workoutsDirectory)
+    }
+
+    /// Stashes `workout`, replacing any file already stashed under the same
+    /// ID. Throws `.workoutHasNoID` when `workout.id` is nil and
+    /// `.unsafeWorkoutID` when it fails `validated(workoutID:)`.
+    @discardableResult
+    public func store(_ workout: HevyWorkout) throws -> URL {
+        guard let id = workout.id else {
+            throw StashError.workoutHasNoID
+        }
+        let safeID = try validated(workoutID: id)
+        try FileManager.default.createDirectory(
+            at: workoutsDirectory,
+            withIntermediateDirectories: true
+        )
+        let url = workoutURL(id: safeID)
+        let data = try FixtureCodec.encode(workout)
+        try data.write(to: url, options: .atomic)
+        return url
+    }
+
+    /// Reads back a workout stashed by `store(_:)`. Throws
+    /// `.unsafeWorkoutID` for the same IDs `store(_:)` would refuse, and
+    /// `.missingWorkout` when no file is stashed for a safe `id`.
+    public func workout(id: String) throws -> HevyWorkout {
+        let safeID = try validated(workoutID: id)
+        let url = workoutURL(id: safeID)
+        guard FileManager.default.fileExists(atPath: url.path) else {
+            throw StashError.missingWorkout(id: id, path: url.path)
+        }
+        let data = try Data(contentsOf: url)
+        return try FixtureCodec.decodeWorkout(data)
+    }
+
+    /// Stashes the account's exercise-template library, replacing any
+    /// library already stashed.
+    @discardableResult
+    public func storeExerciseTemplates(_ templates: [HevyExerciseTemplate]) throws -> URL {
+        try FileManager.default.createDirectory(
+            at: directory,
+            withIntermediateDirectories: true
+        )
+        let url = FixtureCodec.exerciseTemplatesURL(in: directory)
+        let data = try FixtureCodec.encode(templates)
+        try data.write(to: url, options: .atomic)
+        return url
+    }
+
+    /// Reads back the library stashed by `storeExerciseTemplates(_:)`.
+    /// Throws `.missingExerciseTemplates` when none is stashed.
+    public func exerciseTemplates() throws -> [HevyExerciseTemplate] {
+        let url = FixtureCodec.exerciseTemplatesURL(in: directory)
+        guard FileManager.default.fileExists(atPath: url.path) else {
+            throw StashError.missingExerciseTemplates(path: url.path)
+        }
+        let data = try Data(contentsOf: url)
+        return try FixtureCodec.decodeExerciseTemplates(data)
+    }
+
+    /// One of the two closures the QA server hands to `SQLiteStoreSet` and
+    /// `ServerComposition`, so the whole scoring pipeline runs against
+    /// stashed data with no code downstream aware it is not talking to
+    /// Hevy. Wraps `workout(id:)`.
+    public var fetchWorkout: @Sendable (String) async throws -> HevyWorkout {
+        { id in try self.workout(id: id) }
+    }
+
+    /// The other of the two closures described on `fetchWorkout`. Wraps
+    /// `exerciseTemplates()`.
+    public var refreshExerciseTemplates: @Sendable () async throws -> [HevyExerciseTemplate] {
+        { try self.exerciseTemplates() }
+    }
+}

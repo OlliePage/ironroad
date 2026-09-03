@@ -10,7 +10,8 @@ import Logging
 import ServiceLifecycle
 
 /// Reads configuration, wires the receiver, runs it. Nothing else belongs here
-/// — everything worth testing lives in `IronroadServer`.
+/// — everything worth testing lives in `IronroadServer` and the concrete store
+/// graph in `IronroadPersistence`.
 @main
 struct Entrypoint {
 
@@ -22,6 +23,7 @@ struct Entrypoint {
             return logger
         }()
 
+        // Step 1: read configuration.
         let configuration: ServerConfiguration
         do {
             configuration = try ServerConfiguration.fromEnvironment()
@@ -35,8 +37,8 @@ struct Entrypoint {
         // `.shared` rather than an owned client: it needs no shutdown, which
         // removes the one thing in this file that could block process exit.
         let hevy = HevyClient(apiKey: configuration.hevyAPIKey, httpClient: .shared)
-        let runner = DetachedBackgroundRunner()
 
+        // Step 2: open the database.
         let database: IronroadDatabase
         do {
             database = try IronroadDatabase(path: configuration.databasePath)
@@ -46,78 +48,43 @@ struct Entrypoint {
         }
 
         let currentUser = SingleOwnerUserResolver()
-        let ledger = SQLiteIngestLedger(
-            database: database,
-            user: try currentUser.user(origin: .webhookDelivery)
-        )
-        let xpStore = SQLiteSkillXPStore(database: database)
+        // Ingest has no request behind it, so the account comes from the
+        // resolver rather than from anything Hevy sent. One value feeds both
+        // the store set below and the settings that follow.
+        let user = try currentUser.user(origin: .webhookDelivery)
         let energyXPDeadlinePolicy = WorkoutEnergyXPDeadlinePolicy(
-            gracePeriodSeconds: TimeInterval(
-                configuration.energyXPGracePeriodSeconds
-            )
+            gracePeriodSeconds: TimeInterval(configuration.energyXPGracePeriodSeconds)
         )
-        let outcomeContent = EnglishWorkoutOutcomeContentV1()
-        let energyXPStore = SQLiteRecoveryEnergyXPStore(
+
+        // Step 3: build the concrete store graph. This is the only line in
+        // this file that names a concrete store type; `IronroadServer` sees
+        // only the `ServerStores` protocols below.
+        let storeSet = SQLiteStoreSet(
             database: database,
-            content: outcomeContent,
-            deliveryCreationEnabled: configuration.pushEnabled
-        )
-        let workoutHistoryStore = SQLiteWorkoutHistoryStore(database: database)
-        let skillLedgerStore = SQLiteSkillLedgerStore(database: database)
-        let equipmentStore = SQLiteEquipmentStore(database: database)
-        let workoutEnergyDebitStore = SQLiteRecoveryEnergyWorkoutDebitStore(
-            database: database
-        )
-        let workoutOutcomeStore = SQLiteGameEventStore(database: database)
-        let notificationPreferenceStore = SQLiteNotificationPreferenceStore(
-            database: database
-        )
-        let devicePushRegistrationStore = SQLiteDevicePushRegistrationStore(
-            database: database
-        )
-        let notificationOutbox = SQLiteNotificationOutbox(database: database)
-        let templateCache = SQLiteExerciseTemplateCache(database: database) {
-            try await hevy.allExerciseTemplates()
-        }
-        let processor = ScoringWorkoutProcessor(
-            fetchWorkout: { try await hevy.workout(id: $0) },
-            templates: templateCache,
-            scoreStore: SQLiteWorkoutScoreStore(
-                database: database,
-                energyXPDeadlinePolicy: energyXPDeadlinePolicy,
-                // Ingest has no request behind it, so the account comes from
-                // the resolver rather than from anything Hevy sent.
-                user: try currentUser.user(origin: .webhookDelivery)
-            ),
-            configuration: BodyweightConfiguration(
-                bodyMassKilograms: configuration.bodyMassKilograms(
-                    for: try currentUser.user(origin: .webhookDelivery)
-                )
-            ),
-            logger: logger
+            user: user,
+            energyXPDeadlinePolicy: energyXPDeadlinePolicy,
+            now: Date.init,
+            deliveryCreationEnabled: configuration.pushEnabled,
+            refreshExerciseTemplates: { try await hevy.allExerciseTemplates() }
         )
 
-        let ingest = WebhookIngestService(
-            authenticator: WebhookAuthenticator(expectedHeader: configuration.webhookSecret),
-            ledger: ledger,
-            processor: processor,
-            archive: FileRawBodyArchive(directory: configuration.archiveDirectory),
-            runner: runner,
-            logger: logger
-        )
-        let failedRetryService = FailedWorkoutRetryService(
-            ingest: ingest,
-            interval: .seconds(
-                configuration.failedIngestRetryIntervalSeconds
-            ),
-            logger: logger
-        )
-        let energyXPTimeoutService = RecoveryEnergyXPTimeoutService(
-            store: energyXPStore,
-            policy: energyXPDeadlinePolicy,
-            logger: logger
+        let settings = ServerSettings(
+            webhookSecret: configuration.webhookSecret,
+            webhookPath: configuration.webhookPath,
+            readAPIKey: configuration.readAPIKey,
+            appWriteAPIKey: configuration.appWriteAPIKey,
+            notificationWriteAPIKey: configuration.notificationWriteAPIKey,
+            bodyMassKilograms: configuration.bodyMassKilograms(for: user),
+            failedIngestRetryInterval: .seconds(configuration.failedIngestRetryIntervalSeconds),
+            energyXPDeadlinePolicy: energyXPDeadlinePolicy,
+            archiveDirectory: configuration.archiveDirectory
         )
 
+        // Step 4: build push delivery, if enabled. This stays in the
+        // entrypoint rather than moving into the composition for the same
+        // reason the recovery `exit(74)` does: constructing the APNs pool can
+        // fail, and exiting on that failure is entrypoint policy, not library
+        // policy.
         let apnsProviderPool: APNsProviderPool?
         let pushDeliveryService: PushDeliveryService?
         if configuration.pushEnabled {
@@ -127,7 +94,7 @@ struct Entrypoint {
                 ).makePool()
                 apnsProviderPool = pool
                 pushDeliveryService = PushDeliveryService(
-                    outbox: notificationOutbox,
+                    outbox: storeSet.notificationOutbox,
                     provider: APNsPushProvider(pool: pool),
                     constants: PushDeliveryConstants(
                         batchSize: configuration.pushBatchSize,
@@ -154,55 +121,35 @@ struct Entrypoint {
             pushDeliveryService = nil
         }
 
-        // Hevy has already received a 200 for these rows, so it will not
-        // redeliver them. Reclaim and schedule them before opening the HTTP
-        // listener; a simultaneous webhook can then only see `inFlight`.
+        // Step 5: compose the server. `ServerComposition.build` reclaims and
+        // reschedules any workout ingest interrupted by the last shutdown —
+        // and logs it — before it returns, so nothing below this call can
+        // open the HTTP listener ahead of that recovery. A recovery failure
+        // is not merely logged: a server that starts in a broken state is
+        // worse than one that refuses to start, so this exits rather than
+        // continuing on a warning.
+        let composition: ServerComposition
         do {
-            let recovered = try await ingest.recoverPendingWorkouts()
-            if !recovered.isEmpty {
-                logger.warning("Scheduled interrupted workout ingests", metadata: [
-                    "count": .stringConvertible(recovered.count)
-                ])
-            }
+            composition = try await ServerComposition.build(
+                stores: storeSet.stores,
+                settings: settings,
+                fetchWorkout: { try await hevy.workout(id: $0) },
+                currentUser: currentUser,
+                pushDelivery: pushDeliveryService,
+                logger: logger
+            )
         } catch {
             logger.critical("Cannot recover interrupted workout ingests: \(error)")
             exit(74) // EX_IOERR
         }
 
-        let router = WebhookRouter.build(
-            ingest: ingest,
-            webhookPath: configuration.webhookPath,
-            xpStore: xpStore,
-            readAPIKey: configuration.readAPIKey,
-            appWriteAPIKey: configuration.appWriteAPIKey,
-            notificationWriteAPIKey: configuration.notificationWriteAPIKey,
-            workoutHistory: workoutHistoryStore,
-            skillLedger: skillLedgerStore,
-            equipment: equipmentStore,
-            workoutEnergyDebits: workoutEnergyDebitStore,
-            workoutEnergyXP: energyXPStore,
-            workoutOutcomes: workoutOutcomeStore,
-            notificationPreferences: notificationPreferenceStore,
-            devicePushRegistrations: devicePushRegistrationStore,
-            logger: logger
-        )
-
-        // ServiceLifecycle shuts services down in reverse order. Keep the
-        // delivery consumer before the Energy producer so terminalisation
-        // stops first and the outbox can drain its last durable intents.
-        var services: [any Service] = [failedRetryService]
-        if let pushDeliveryService {
-            services.append(pushDeliveryService)
-        }
-        services.append(energyXPTimeoutService)
-
         let application = Application(
-            router: router,
+            router: composition.router,
             configuration: .init(
                 address: .hostname(configuration.host, port: configuration.port),
                 serverName: "ironroad"
             ),
-            services: services,
+            services: composition.services,
             logger: logger
         )
 
@@ -219,15 +166,15 @@ struct Entrypoint {
         } catch {
             // The retry service has stopped before `runService` returns or
             // throws, so no new producer can enqueue work while this drains.
-            await runner.drain()
+            await composition.runner.drain()
             if let apnsProviderPool { await apnsProviderPool.shutdown() }
             throw error
         }
 
         // `runService` returns once the server has stopped accepting
         // connections on SIGTERM. Draining avoids needless replay on the next
-        // boot; SQLite startup recovery is the crash-safe fallback.
-        await runner.drain()
+        // boot; the store's own startup recovery is the crash-safe fallback.
+        await composition.runner.drain()
         if let apnsProviderPool { await apnsProviderPool.shutdown() }
         logger.info("Shut down cleanly")
     }

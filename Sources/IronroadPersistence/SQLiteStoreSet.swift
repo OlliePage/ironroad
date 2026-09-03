@@ -1,0 +1,96 @@
+import Foundation
+import HevyKit
+import IronroadCore
+import IronroadServer
+
+/// The production store graph, spelt out once.
+///
+/// `IronroadPersistence` depends on `IronroadServer`, never the reverse, so
+/// this is the only place allowed to name every concrete `SQLite*` store
+/// alongside `ServerStores` (which may name only protocols). Both the
+/// production entrypoint and the QA entrypoint build a `ServerComposition`
+/// from a `ServerStores`; this type is how production supplies one, and it
+/// threads a single clock through every store that accepts one, so a shifted
+/// clock reaches all of them rather than some.
+public struct SQLiteStoreSet: Sendable {
+    public let ingestLedger: SQLiteIngestLedger
+    public let skillXP: SQLiteSkillXPStore
+    public let workoutScores: SQLiteWorkoutScoreStore
+    public let exerciseTemplates: SQLiteExerciseTemplateCache
+    public let workoutHistory: SQLiteWorkoutHistoryStore
+    public let skillLedger: SQLiteSkillLedgerStore
+    public let equipment: SQLiteEquipmentStore
+    public let workoutEnergyDebits: SQLiteRecoveryEnergyWorkoutDebitStore
+    public let workoutEnergyXP: SQLiteRecoveryEnergyXPStore
+    public let workoutOutcomes: SQLiteGameEventStore
+    public let notificationPreferences: SQLiteNotificationPreferenceStore
+    public let devicePushRegistrations: SQLiteDevicePushRegistrationStore
+    public let notificationOutbox: SQLiteNotificationOutbox
+
+    public init(
+        database: IronroadDatabase,
+        user: UserID,
+        energyXPDeadlinePolicy: WorkoutEnergyXPDeadlinePolicy,
+        now: @escaping @Sendable () -> Date = Date.init,
+        exerciseTemplateTimeToLive: TimeInterval = SQLiteExerciseTemplateCache.defaultTimeToLive,
+        deliveryCreationEnabled: Bool = false,
+        refreshExerciseTemplates: @escaping @Sendable () async throws -> [HevyExerciseTemplate]
+    ) {
+        self.ingestLedger = SQLiteIngestLedger(
+            database: database,
+            now: now,
+            user: user
+        )
+        self.skillXP = SQLiteSkillXPStore(database: database)
+        self.workoutScores = SQLiteWorkoutScoreStore(
+            database: database,
+            energyXPDeadlinePolicy: energyXPDeadlinePolicy,
+            now: now,
+            user: user
+        )
+        self.exerciseTemplates = SQLiteExerciseTemplateCache(
+            database: database,
+            timeToLive: exerciseTemplateTimeToLive,
+            now: now,
+            refresh: refreshExerciseTemplates
+        )
+        self.workoutHistory = SQLiteWorkoutHistoryStore(database: database)
+        self.skillLedger = SQLiteSkillLedgerStore(database: database)
+        self.equipment = SQLiteEquipmentStore(database: database)
+        self.workoutEnergyDebits = SQLiteRecoveryEnergyWorkoutDebitStore(database: database)
+        // `content` keeps its default: production and this set both want
+        // `EnglishWorkoutOutcomeContentV1`. `deliveryCreationEnabled` is
+        // threaded because it follows `pushEnabled`, which the QA server
+        // leaves off.
+        self.workoutEnergyXP = SQLiteRecoveryEnergyXPStore(
+            database: database,
+            now: now,
+            deliveryCreationEnabled: deliveryCreationEnabled
+        )
+        self.workoutOutcomes = SQLiteGameEventStore(database: database)
+        self.notificationPreferences = SQLiteNotificationPreferenceStore(database: database)
+        self.devicePushRegistrations = SQLiteDevicePushRegistrationStore(database: database)
+        self.notificationOutbox = SQLiteNotificationOutbox(database: database)
+    }
+
+    /// The same stores behind the server's protocols. `workoutEnergyXP` fills
+    /// both the XP and the timeout slot, as it does in production today.
+    public var stores: ServerStores {
+        ServerStores(
+            ingestLedger: ingestLedger,
+            skillXP: skillXP,
+            workoutScores: workoutScores,
+            exerciseTemplates: exerciseTemplates,
+            workoutHistory: workoutHistory,
+            skillLedger: skillLedger,
+            equipment: equipment,
+            workoutEnergyDebits: workoutEnergyDebits,
+            workoutEnergyXP: workoutEnergyXP,
+            workoutEnergyXPTimeouts: workoutEnergyXP,
+            workoutOutcomes: workoutOutcomes,
+            notificationPreferences: notificationPreferences,
+            devicePushRegistrations: devicePushRegistrations,
+            notificationOutbox: notificationOutbox
+        )
+    }
+}

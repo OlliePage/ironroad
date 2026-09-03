@@ -1,0 +1,280 @@
+import Foundation
+import IronroadCore
+import IronroadServer
+
+/// The QA server's own environment reading, layered over production's.
+///
+/// Ironroad's cheat-enabled test rig needs almost everything production
+/// validates — a webhook secret, a read key, an app write key, a body mass,
+/// a port — but must never gain a path to Hevy, and must never be reachable
+/// from outside the machine it runs on. Restating production's credential
+/// rules here (32 characters, 8 distinct, three-way distinctness, the port
+/// range, the body-mass bound) would inline constants production already
+/// keeps inline, and the two copies would drift the first time either one
+/// changed. So `fromEnvironment` does not restate the rules; it builds a
+/// *derived* environment and delegates validation to
+/// `ServerConfiguration.fromEnvironment` itself:
+///
+/// - `HEVY_API_KEY` is overwritten with `defaults.absentHevyKeyPlaceholder`
+///   before delegation, whether the caller supplied a real key, a blank one,
+///   or none at all. The placeholder exists only so that production's
+///   "a Hevy key is required" check has something non-blank to accept.
+///   `fromEnvironment` reads `base.webhookSecret`, `base.readAPIKey` and so
+///   on out of the delegated `ServerConfiguration`, but never `base.hevyAPIKey`
+///   — no Hevy key from the environment, real or placeholder, is ever read
+///   into the value this function returns, because `QAServerConfiguration`
+///   declares no Hevy-key field to hold one. (This is narrower than "the QA
+///   server cannot reach Hevy": `IronroadQA` depends on `HevyKit` for the
+///   `HevyWorkout` / `HevyExerciseTemplate` payload types the fixture stash
+///   reads and writes, and `HevyClient` is public, so nothing at the
+///   type-checker level stops QA code from constructing one. What is true is
+///   that this configuration value carries no credential to construct one
+///   *with* — no code in this module does, or needs to, since the fixture
+///   stash stands in for Hevy entirely.)
+/// - `HOST` is overwritten with `defaults.host` ("127.0.0.1"), unconditionally.
+///   The design makes this non-configurable: a cheat-enabled server that can
+///   fabricate XP and levels has no business answering on a LAN interface.
+/// - `PORT` is set to the caller's `PORT`, or `defaults.port` if unset — so a
+///   bad `PORT` is still production's own `.invalid` rejection.
+/// - `DATABASE_PATH` and `WEBHOOK_ARCHIVE_DIR` are set beneath the resolved
+///   `dataDirectory` (from `QA_DATA_DIR`, defaulting to `defaults.dataDirectory`),
+///   so every stateful path the QA server touches lives under one directory
+///   that `qa reset` can delete wholesale.
+///
+/// Every other credential and range check — the webhook secret's strength,
+/// the read and write keys' length and distinctness, the retry interval and
+/// Energy grace-period bounds, body mass — runs unmodified inside
+/// `ServerConfiguration.fromEnvironment`, and a rejection surfaces as
+/// production's own `ServerConfiguration.ConfigurationError`, not a QA copy
+/// of it. Only the TLS certificate and private-key paths are QA's own
+/// concern (production runs behind a proxy that terminates TLS; the QA
+/// server terminates it itself for a locally trusted `https://` origin), so
+/// only they get a QA-specific error, `ConfigurationError.missingTLSFile`.
+public struct QAServerConfiguration: Sendable, Equatable {
+
+    /// Every constant `QAServerConfiguration` uses, so a caller can retune
+    /// ports, paths, file names and the Hevy-key placeholder without editing
+    /// this type.
+    public struct Defaults: Sendable, Equatable {
+        public var dataDirectory: String
+        /// Always "127.0.0.1". This is the one constant whose entire point
+        /// is immutability — see the type's documentation — so it is
+        /// deliberately not an `init` parameter: there is no way to
+        /// construct a `Defaults` that binds anywhere else. Kept as a named
+        /// property purely so the derivation logic has one place to read
+        /// "the value HOST is forced to" from, rather than a literal
+        /// repeated at the call site.
+        public let host: String = "127.0.0.1"
+        public var port: Int
+        public var certificatePath: String
+        public var privateKeyPath: String
+        public var databaseFileName: String
+        public var clockFileName: String
+        public var stashDirectoryName: String
+        public var archiveDirectoryName: String
+        public var environmentFileName: String
+        /// Substituted for HEVY_API_KEY before delegating validation. Not a
+        /// secret and not a key; the QA server has nothing to use it with.
+        public var absentHevyKeyPlaceholder: String
+
+        public init(
+            dataDirectory: String = "qa/data",
+            port: Int = 8_443,
+            certificatePath: String = "qa/certs/localhost.crt",
+            privateKeyPath: String = "qa/certs/localhost.key",
+            databaseFileName: String = "qa.sqlite",
+            clockFileName: String = "clock.json",
+            stashDirectoryName: String = "stash",
+            archiveDirectoryName: String = "webhook-archive",
+            environmentFileName: String = "qa.env",
+            absentHevyKeyPlaceholder: String = "ironroad-qa-server-never-speaks-to-hevy"
+        ) {
+            self.dataDirectory = dataDirectory
+            self.port = port
+            self.certificatePath = certificatePath
+            self.privateKeyPath = privateKeyPath
+            self.databaseFileName = databaseFileName
+            self.clockFileName = clockFileName
+            self.stashDirectoryName = stashDirectoryName
+            self.archiveDirectoryName = archiveDirectoryName
+            self.environmentFileName = environmentFileName
+            self.absentHevyKeyPlaceholder = absentHevyKeyPlaceholder
+        }
+
+        public static let `default` = Defaults()
+    }
+
+    /// Why a `QAServerConfiguration` operation could not be carried out.
+    /// Every other rejection is production's own `ServerConfiguration.ConfigurationError`,
+    /// thrown unmodified by delegation.
+    public enum ConfigurationError: Error, Equatable, CustomStringConvertible {
+        /// `variable` names `path`, which does not exist on disk.
+        case missingTLSFile(variable: String, path: String)
+
+        public var description: String {
+            switch self {
+            case let .missingTLSFile(variable, path):
+                return "\(variable) names \(path), which does not exist. "
+                    + "Run ./scripts/make-qa-certificate.sh."
+            }
+        }
+    }
+
+    public let webhookSecret: String
+    public let readAPIKey: String
+    public let appWriteAPIKey: String
+    /// A real credential, not a placeholder. Unlike `HEVY_API_KEY` — which is
+    /// faked precisely so the QA server can never reach Hevy — this one gates
+    /// notification receipt and device-registration routes the rig will want
+    /// to exercise, so QA holds a genuine value of its own.
+    public let notificationWriteAPIKey: String
+    public let bodyMassKilograms: Double
+    public let failedIngestRetryIntervalSeconds: Int
+    public let energyXPGracePeriodSeconds: Int
+    public let host: String
+    public let port: Int
+    public let webhookPath: String
+    public let dataDirectory: URL
+    public let certificatePath: String
+    public let privateKeyPath: String
+
+    /// File and directory names beneath `dataDirectory`, kept so the
+    /// computed paths below can be derived without restating them.
+    private let defaults: Defaults
+
+    private init(
+        webhookSecret: String,
+        readAPIKey: String,
+        appWriteAPIKey: String,
+        notificationWriteAPIKey: String,
+        bodyMassKilograms: Double,
+        failedIngestRetryIntervalSeconds: Int,
+        energyXPGracePeriodSeconds: Int,
+        host: String,
+        port: Int,
+        webhookPath: String,
+        dataDirectory: URL,
+        certificatePath: String,
+        privateKeyPath: String,
+        defaults: Defaults
+    ) {
+        self.webhookSecret = webhookSecret
+        self.readAPIKey = readAPIKey
+        self.appWriteAPIKey = appWriteAPIKey
+        self.notificationWriteAPIKey = notificationWriteAPIKey
+        self.bodyMassKilograms = bodyMassKilograms
+        self.failedIngestRetryIntervalSeconds = failedIngestRetryIntervalSeconds
+        self.energyXPGracePeriodSeconds = energyXPGracePeriodSeconds
+        self.host = host
+        self.port = port
+        self.webhookPath = webhookPath
+        self.dataDirectory = dataDirectory
+        self.certificatePath = certificatePath
+        self.privateKeyPath = privateKeyPath
+        self.defaults = defaults
+    }
+
+    /// `<dataDirectory>/<defaults.databaseFileName>`.
+    public var databasePath: String {
+        dataDirectory.appendingPathComponent(defaults.databaseFileName).path
+    }
+
+    public var clockStateFile: URL {
+        dataDirectory.appendingPathComponent(defaults.clockFileName)
+    }
+
+    public var stashDirectory: URL {
+        dataDirectory.appendingPathComponent(defaults.stashDirectoryName, isDirectory: true)
+    }
+
+    public var archiveDirectory: URL {
+        dataDirectory.appendingPathComponent(defaults.archiveDirectoryName, isDirectory: true)
+    }
+
+    public var environmentFile: URL {
+        dataDirectory.appendingPathComponent(defaults.environmentFileName)
+    }
+
+    /// Mirrors production's per-user seam (`ServerConfiguration.bodyMassKilograms(for:)`):
+    /// one account exists today, so every user resolves to the single
+    /// configured mass. The seam is kept, not collapsed, so a per-user store
+    /// can replace this lookup later without changing callers.
+    public func bodyMassKilograms(for user: UserID) -> Double {
+        bodyMassKilograms
+    }
+
+    /// Reads and validates the QA server's environment by delegating every
+    /// credential and range check to `ServerConfiguration.fromEnvironment`,
+    /// then checking the two paths that are QA's own concern. See the type's
+    /// documentation for the full derivation.
+    public static func fromEnvironment(
+        _ environment: [String: String] = ProcessInfo.processInfo.environment,
+        defaults: Defaults = .default,
+        fileExists: @Sendable (String) -> Bool = { FileManager.default.fileExists(atPath: $0) }
+    ) throws -> QAServerConfiguration {
+
+        // A present-but-blank QA_DATA_DIR ("" from `QA_DATA_DIR=` in a shell
+        // or an unset-variable substitution, or "   ") must not defeat the
+        // default the way `?? defaults.dataDirectory` alone would let it:
+        // that operator only fires when the key is absent, and
+        // `URL(fileURLWithPath: "")` resolves to the process's current
+        // working directory — which `qa reset` then deletes wholesale.
+        let dataDirectoryPath: String
+        if let raw = environment["QA_DATA_DIR"]?.trimmingCharacters(in: .whitespacesAndNewlines),
+           !raw.isEmpty {
+            dataDirectoryPath = raw
+        } else {
+            dataDirectoryPath = defaults.dataDirectory
+        }
+        let dataDirectory = URL(fileURLWithPath: dataDirectoryPath, isDirectory: true)
+
+        var derived = environment
+        derived["HEVY_API_KEY"] = defaults.absentHevyKeyPlaceholder
+        derived["HOST"] = defaults.host
+        derived["PORT"] = environment["PORT"] ?? String(defaults.port)
+        derived["DATABASE_PATH"] = dataDirectory
+            .appendingPathComponent(defaults.databaseFileName)
+            .path
+        derived["WEBHOOK_ARCHIVE_DIR"] = dataDirectory
+            .appendingPathComponent(defaults.archiveDirectoryName, isDirectory: true)
+            .path
+
+        // Every credential, range and format rule below is production's own
+        // code, reached unmodified. A rejection is production's own
+        // `ServerConfiguration.ConfigurationError`, propagated as-is.
+        let base = try ServerConfiguration.fromEnvironment(derived)
+
+        let certificatePath = environment["QA_TLS_CERTIFICATE"] ?? defaults.certificatePath
+        guard fileExists(certificatePath) else {
+            throw ConfigurationError.missingTLSFile(
+                variable: "QA_TLS_CERTIFICATE",
+                path: certificatePath
+            )
+        }
+
+        let privateKeyPath = environment["QA_TLS_PRIVATE_KEY"] ?? defaults.privateKeyPath
+        guard fileExists(privateKeyPath) else {
+            throw ConfigurationError.missingTLSFile(
+                variable: "QA_TLS_PRIVATE_KEY",
+                path: privateKeyPath
+            )
+        }
+
+        return QAServerConfiguration(
+            webhookSecret: base.webhookSecret,
+            readAPIKey: base.readAPIKey,
+            appWriteAPIKey: base.appWriteAPIKey,
+            notificationWriteAPIKey: base.notificationWriteAPIKey,
+            bodyMassKilograms: base.bodyMassKilograms,
+            failedIngestRetryIntervalSeconds: base.failedIngestRetryIntervalSeconds,
+            energyXPGracePeriodSeconds: base.energyXPGracePeriodSeconds,
+            host: base.host,
+            port: base.port,
+            webhookPath: base.webhookPath,
+            dataDirectory: dataDirectory,
+            certificatePath: certificatePath,
+            privateKeyPath: privateKeyPath,
+            defaults: defaults
+        )
+    }
+}

@@ -1,0 +1,206 @@
+import Foundation
+import Testing
+import IronroadCore
+import IronroadServer
+
+@testable import IronroadQA
+
+// Reuses the same strong values `ServerConfigurationTests` uses, so a
+// credential that is strong enough for production is also strong enough
+// here — the whole point of delegating rather than restating the rules.
+private let strongSecret = "Bearer 6f2a9c31d84b47e5af0c8b1e5d3746a29e7c05b8"
+private let strongReadKey = "read-key-8f2b41c07e9d4a6583ba1e7c9d05f3a2"
+private let strongWriteKey = "write-key-4f9c61a3e28d47b6a05e2c7d91f84b30"
+private let strongNotificationKey = "notify-key-2b7e94f1a6c8d05e3f9b17a4c2e60d8b"
+
+private func environment(extra: [String: String] = [:]) -> [String: String] {
+    var environment: [String: String] = [
+        "HEVY_WEBHOOK_SECRET": strongSecret,
+        "READ_API_KEY": strongReadKey,
+        "APP_WRITE_API_KEY": strongWriteKey,
+        "NOTIFICATION_WRITE_API_KEY": strongNotificationKey,
+        "BODY_MASS_KG": "80"
+    ]
+    environment.merge(extra) { _, new in new }
+    return environment
+}
+
+/// A `fileExists` stub that reports every path present, for tests that are
+/// not exercising the TLS-file check.
+private let alwaysExists: @Sendable (String) -> Bool = { _ in true }
+
+/// Asserts that `QAServerConfiguration.fromEnvironment` rejects `overrides`
+/// with exactly the `ServerConfiguration.ConfigurationError` that
+/// `ServerConfiguration.fromEnvironment` itself throws for the same
+/// environment plus a placeholder `HEVY_API_KEY` — proving the rejection is
+/// production's own validation reached by delegation, not a reimplementation
+/// of it.
+private func expectSameErrorAsProduction(_ overrides: [String: String]) {
+    let env = environment(extra: overrides)
+    var withPlaceholder = env
+    withPlaceholder["HEVY_API_KEY"] = QAServerConfiguration.Defaults.default.absentHevyKeyPlaceholder
+
+    let expected = #expect(throws: ServerConfiguration.ConfigurationError.self) {
+        try ServerConfiguration.fromEnvironment(withPlaceholder)
+    }
+    let actual = #expect(throws: ServerConfiguration.ConfigurationError.self) {
+        try QAServerConfiguration.fromEnvironment(env, fileExists: alwaysExists)
+    }
+    #expect(actual == expected)
+}
+
+@Suite("QA server configuration")
+struct QAServerConfigurationTests {
+
+    @Test("A complete QA environment needs no Hevy key")
+    func completeEnvironmentNeedsNoHevyKey() throws {
+        let configuration = try QAServerConfiguration.fromEnvironment(
+            environment(),
+            fileExists: alwaysExists
+        )
+
+        #expect(configuration.port == 8_443)
+        #expect(configuration.host == "127.0.0.1")
+        #expect(configuration.webhookPath == "/webhooks/hevy")
+        #expect(configuration.dataDirectory.path.hasSuffix("qa/data"))
+        #expect(configuration.databasePath.hasSuffix("qa/data/qa.sqlite"))
+        #expect(configuration.stashDirectory.lastPathComponent == "stash")
+        #expect(configuration.clockStateFile.lastPathComponent == "clock.json")
+        #expect(configuration.environmentFile.lastPathComponent == "qa.env")
+    }
+
+    @Test("A Hevy key in the environment is ignored, blank or not")
+    func hevyKeyIgnoredBlankOrNot() throws {
+        // Production rejects a blank HEVY_API_KEY outright. The QA server
+        // has no Hevy-key field to read it into in the first place, so this
+        // must succeed regardless.
+        let blank = try QAServerConfiguration.fromEnvironment(
+            environment(extra: ["HEVY_API_KEY": "   "]),
+            fileExists: alwaysExists
+        )
+        #expect(blank.webhookSecret == strongSecret)
+
+        // A real-looking key is overwritten unconditionally, not only when
+        // the supplied value would otherwise fail production's blank check.
+        let real = try QAServerConfiguration.fromEnvironment(
+            environment(extra: ["HEVY_API_KEY": "sk_live_hevy_9f2a7c4b1d8e3f60"]),
+            fileExists: alwaysExists
+        )
+        #expect(real.webhookSecret == strongSecret)
+    }
+
+    @Test("HOST is not configurable")
+    func hostIsNotConfigurable() throws {
+        let configuration = try QAServerConfiguration.fromEnvironment(
+            environment(extra: ["HOST": "0.0.0.0"]),
+            fileExists: alwaysExists
+        )
+        #expect(configuration.host == "127.0.0.1")
+    }
+
+    @Test("A weak read key is rejected with production's error")
+    func weakCredentialsRejectedWithProductionsError() throws {
+        // A weak read key.
+        expectSameErrorAsProduction(["READ_API_KEY": "short"])
+
+        // An app write key equal to the read key.
+        expectSameErrorAsProduction(["APP_WRITE_API_KEY": strongReadKey])
+
+        // A weak webhook secret — and ALLOW_WEAK_WEBHOOK_SECRET=1 lifts it,
+        // exactly as it does in production.
+        expectSameErrorAsProduction(["HEVY_WEBHOOK_SECRET": "Bearer myauthtoken"])
+        let overridden = try QAServerConfiguration.fromEnvironment(
+            environment(extra: [
+                "HEVY_WEBHOOK_SECRET": "Bearer myauthtoken",
+                "ALLOW_WEAK_WEBHOOK_SECRET": "1"
+            ]),
+            fileExists: alwaysExists
+        )
+        #expect(overridden.webhookSecret == "Bearer myauthtoken")
+
+        // A bad port.
+        expectSameErrorAsProduction(["PORT": "not-a-port"])
+
+        // A non-positive body mass.
+        expectSameErrorAsProduction(["BODY_MASS_KG": "-1"])
+    }
+
+    @Test("QA_DATA_DIR relocates every path")
+    func qaDataDirRelocatesEveryPath() throws {
+        let configuration = try QAServerConfiguration.fromEnvironment(
+            environment(extra: ["QA_DATA_DIR": "/tmp/elsewhere"]),
+            fileExists: alwaysExists
+        )
+
+        #expect(configuration.dataDirectory.path == "/tmp/elsewhere")
+        #expect(configuration.databasePath == "/tmp/elsewhere/qa.sqlite")
+        #expect(configuration.clockStateFile.path == "/tmp/elsewhere/clock.json")
+        #expect(configuration.stashDirectory.path == "/tmp/elsewhere/stash")
+        #expect(configuration.archiveDirectory.path == "/tmp/elsewhere/webhook-archive")
+        #expect(configuration.environmentFile.path == "/tmp/elsewhere/qa.env")
+    }
+
+    @Test("A blank or whitespace-only QA_DATA_DIR falls back to the default, not the working directory")
+    func blankQADataDirFallsBackToDefault() throws {
+        let currentDirectory = FileManager.default.currentDirectoryPath
+        for value in ["", "   "] {
+            let configuration = try QAServerConfiguration.fromEnvironment(
+                environment(extra: ["QA_DATA_DIR": value]),
+                fileExists: alwaysExists
+            )
+            // A blank QA_DATA_DIR must not resolve to the current working
+            // directory (what `URL(fileURLWithPath: "")` alone would give):
+            // `qa reset` deletes everything under `dataDirectory` wholesale,
+            // and that must never be the repository root.
+            #expect(configuration.dataDirectory.path != currentDirectory)
+            #expect(configuration.dataDirectory.path.hasSuffix("qa/data"))
+            #expect(configuration.databasePath.hasSuffix("qa/data/qa.sqlite"))
+        }
+    }
+
+    @Test("A missing certificate or key refuses to start")
+    func missingCertificateOrKeyRefusesToStart() {
+        let missingCertificate = #expect(throws: QAServerConfiguration.ConfigurationError.self) {
+            try QAServerConfiguration.fromEnvironment(
+                environment(),
+                fileExists: { path in !path.hasSuffix("localhost.crt") }
+            )
+        }
+        #expect(missingCertificate == .missingTLSFile(
+            variable: "QA_TLS_CERTIFICATE",
+            path: "qa/certs/localhost.crt"
+        ))
+
+        let missingKey = #expect(throws: QAServerConfiguration.ConfigurationError.self) {
+            try QAServerConfiguration.fromEnvironment(
+                environment(),
+                fileExists: { path in !path.hasSuffix("localhost.key") }
+            )
+        }
+        #expect(missingKey == .missingTLSFile(
+            variable: "QA_TLS_PRIVATE_KEY",
+            path: "qa/certs/localhost.key"
+        ))
+
+        // An overridden path names the override in the error, not the default.
+        let missingOverriddenKey = #expect(throws: QAServerConfiguration.ConfigurationError.self) {
+            try QAServerConfiguration.fromEnvironment(
+                environment(extra: ["QA_TLS_PRIVATE_KEY": "/custom/key.pem"]),
+                fileExists: { path in !path.hasSuffix("key.pem") }
+            )
+        }
+        #expect(missingOverriddenKey == .missingTLSFile(
+            variable: "QA_TLS_PRIVATE_KEY",
+            path: "/custom/key.pem"
+        ))
+    }
+
+    @Test("Body mass is looked up per user, as in production")
+    func bodyMassLookedUpPerUser() throws {
+        let configuration = try QAServerConfiguration.fromEnvironment(
+            environment(),
+            fileExists: alwaysExists
+        )
+        #expect(configuration.bodyMassKilograms(for: .owner) == 80)
+    }
+}

@@ -82,6 +82,25 @@ struct RecoveryEnergyXPTimeoutServiceTests {
         }
         #expect(await probe.finalizeCount == 1)
     }
+
+    @Test("The public initialiser sweeps at the injected clock's instant")
+    func publicInitialiserUsesInjectedClock() async throws {
+        let instant = Date(timeIntervalSince1970: 50_000)
+        let store = RecordingTimeoutStore()
+        let service = RecoveryEnergyXPTimeoutService(
+            store: store,
+            // Long enough that the test is cancelled while sleeping.
+            policy: WorkoutEnergyXPDeadlinePolicy(scanInterval: .seconds(3_600)),
+            now: { instant }
+        )
+
+        let task = Task { try await service.run() }
+        await store.waitForFirstSweep()
+        task.cancel()
+        try await task.value
+
+        #expect(await store.instants == [instant])
+    }
 }
 
 private actor TimeoutServiceProbe {
@@ -150,5 +169,23 @@ private actor TimeoutCancellationProbe {
         await withCheckedContinuation { continuation in
             entryWaiters.append(continuation)
         }
+    }
+}
+
+private actor RecordingTimeoutStore: WorkoutEnergyXPTimeoutStore {
+    private(set) var instants: [Date] = []
+    private var waiters: [CheckedContinuation<Void, Never>] = []
+
+    func finalizeExpired(at now: Date, limit: Int) -> WorkoutEnergyXPTimeoutBatch {
+        instants.append(now)
+        let resumed = waiters
+        waiters.removeAll()
+        for waiter in resumed { waiter.resume() }
+        return WorkoutEnergyXPTimeoutBatch(finalizedCount: 0, hasMore: false)
+    }
+
+    func waitForFirstSweep() async {
+        guard instants.isEmpty else { return }
+        await withCheckedContinuation { waiters.append($0) }
     }
 }
