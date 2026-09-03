@@ -70,6 +70,21 @@ public enum QADevRoutes {
         energyXPTimeouts: any WorkoutEnergyXPTimeoutStore,
         sweepBatchLimit: Int,
         authenticator: WebhookAuthenticator,
+        /// Invoked after a new exercise-template library is stashed, to drop
+        /// whatever the scorer has cached for it.
+        ///
+        /// Required rather than defaulted, because omitting it is silent and
+        /// wrong: `SQLiteExerciseTemplateCache` is upsert-only with a 24-hour
+        /// TTL measured against the QA clock, and `templates(forIDs:)` returns
+        /// cached rows without refetching while every requested id is present
+        /// and fresh. Re-PUT a library that retunes a template's muscle group,
+        /// replay the workout, and the rig scores it against the *previous*
+        /// library for the next 24 simulated hours - answering 200 the whole
+        /// time. A QA rig that reports confidently wrong results is worse than
+        /// no QA rig, so every caller is made to decide.
+        ///
+        /// Pass `{}` only when the scorer genuinely reads through no cache.
+        invalidateTemplateCache: @escaping @Sendable () async throws -> Void,
         constants: Constants = .default,
         logger: Logger = Logger(label: "ironroad.qa.dev")
     ) {
@@ -376,6 +391,18 @@ public enum QADevRoutes {
                 try stash.storeExerciseTemplates(templates)
             } catch {
                 logger.error("Could not stash the QA exercise-template library", metadata: [
+                    "error": .string(String(describing: error))
+                ])
+                return Response(status: .serviceUnavailable)
+            }
+
+            // The stash is now ahead of the scorer's cache. Failing loudly is
+            // the only safe outcome: answering 200 here would leave the rig
+            // scoring against the previous library while reporting success.
+            do {
+                try await invalidateTemplateCache()
+            } catch {
+                logger.error("Stashed the QA library but could not drop the cached templates", metadata: [
                     "error": .string(String(describing: error))
                 ])
                 return Response(status: .serviceUnavailable)

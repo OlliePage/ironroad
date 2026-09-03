@@ -43,7 +43,7 @@ public struct FixtureStash: Sendable {
                     + "POST /dev/hevy/workouts before firing the webhook."
             case let .missingExerciseTemplates(path):
                 return "No stashed exercise-template library at \(path). Stash "
-                    + "one with POST /dev/hevy/exercise-templates before firing the webhook."
+                    + "one with PUT /dev/hevy/exercise-templates before firing the webhook."
             case .workoutHasNoID:
                 return "Cannot stash a workout with no id: there is nothing to name the file after."
             case let .unsafeWorkoutID(id):
@@ -104,6 +104,26 @@ public struct FixtureStash: Sendable {
     /// workout back with no error. Hevy's own workout IDs are UUIDs and
     /// never trip this, but a human-typed ID reaching `POST
     /// /dev/hevy/workouts` can.
+    /// A workout ID must also be *canonical*: lowercase and NFC. The stash is
+    /// a directory, and APFS is case-insensitive and normalisation-insensitive,
+    /// so `"W1"` and an NFD spelling both resolve to the same file as `"w1"` —
+    /// store one, read the other, get the wrong workout with no error.
+    ///
+    /// The comparison is UTF-8-byte-level, not `String.==`. Verified against
+    /// this toolchain: Swift's `String.==` already treats NFC and NFD
+    /// spellings as equal (Unicode canonical equivalence), so
+    /// `id == id.precomposedStringWithCanonicalMapping` accepts every NFD id
+    /// unchanged and defeats the check entirely.
+    ///
+    /// This lives here rather than at the route because `store(_:)` and
+    /// `workout(id:)` are public: enforcing it at one door leaves the
+    /// collision reachable through `ironroad-qa capture` and every other
+    /// caller.
+    static func isCanonicalWorkoutID(_ id: String) -> Bool {
+        id.utf8.elementsEqual(id.lowercased().utf8)
+            && id.utf8.elementsEqual(id.precomposedStringWithCanonicalMapping.utf8)
+    }
+
     private func validated(workoutID id: String) throws -> String {
         guard !id.isEmpty,
               id.utf8.count <= constants.maximumWorkoutIDBytes,
@@ -111,7 +131,8 @@ public struct FixtureStash: Sendable {
               !id.contains("/"),
               id != ".",
               id != "..",
-              (id as NSString).pathExtension != FixtureCodec.fileExtension
+              (id as NSString).pathExtension != FixtureCodec.fileExtension,
+              Self.isCanonicalWorkoutID(id)
         else {
             throw StashError.unsafeWorkoutID(id)
         }

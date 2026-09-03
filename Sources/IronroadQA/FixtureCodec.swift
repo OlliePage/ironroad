@@ -16,9 +16,15 @@ public enum FixtureCodecError: Error, Equatable, CustomStringConvertible {
     /// no signal, and — left unchecked — a fixture `send` would happily
     /// replay as an empty, scoreable workout.
     case notAWorkout(keysSeen: [String])
+    case emptyExerciseTemplateLibrary
 
     public var description: String {
         switch self {
+        case .emptyExerciseTemplateLibrary:
+            return "The exercise-template library is empty. Every workout would "
+                + "then match no template, score zero XP, and still commit - and "
+                + "because XP is append-only that run is terminal and cannot be "
+                + "retried. Capture a real library before stashing."
         case .notAWorkout(let keys):
             return "Fixture JSON decoded with no id and no exercises, so it is not a usable "
                 + "workout. Top-level keys: \(keys.joined(separator: ", "))."
@@ -114,8 +120,18 @@ public enum FixtureCodec {
 
     /// Decodes an exercise-template library fixture written by
     /// `encode(_:)`.
+    /// Throws `FixtureCodecError.emptyExerciseTemplateLibrary` for an empty
+    /// array. An empty library is decodable but useless: `WorkoutAdapter`
+    /// skips every exercise, `ScoringWorkoutProcessor` commits the empty
+    /// result anyway, and the ingest row reaches `completed`. The operator
+    /// then sees a successful run that awarded nothing, and cannot retry it
+    /// because XP is append-only. Loud beats terminal.
     public static func decodeExerciseTemplates(_ data: Data) throws -> [HevyExerciseTemplate] {
-        try makeDecoder().decode([HevyExerciseTemplate].self, from: data)
+        let templates = try makeDecoder().decode([HevyExerciseTemplate].self, from: data)
+        guard !templates.isEmpty else {
+            throw FixtureCodecError.emptyExerciseTemplateLibrary
+        }
+        return templates
     }
 
     /// `<directory>/<name>.<fileExtension>` — a fixture's path is always
