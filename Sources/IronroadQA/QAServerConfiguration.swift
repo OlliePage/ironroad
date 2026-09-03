@@ -21,11 +21,12 @@ import IronroadServer
 ///   "a Hevy key is required" check has something non-blank to accept.
 ///   `fromEnvironment` reads `base.webhookSecret`, `base.readAPIKey` and so
 ///   on out of the delegated `ServerConfiguration`, but never `base.hevyAPIKey`
-///   — `QAServerConfiguration` declares no Hevy-key field to put it in, so the
-///   placeholder cannot outlive this function call. (This is narrower than
-///   "the QA server cannot reach Hevy": `IronroadQA` depends on `HevyKit` for
-///   the `HevyWorkout` / `HevyExerciseTemplate` payload types the fixture
-///   stash reads and writes, and `HevyClient` is public, so nothing at the
+///   — no Hevy key from the environment, real or placeholder, is ever read
+///   into the value this function returns, because `QAServerConfiguration`
+///   declares no Hevy-key field to hold one. (This is narrower than "the QA
+///   server cannot reach Hevy": `IronroadQA` depends on `HevyKit` for the
+///   `HevyWorkout` / `HevyExerciseTemplate` payload types the fixture stash
+///   reads and writes, and `HevyClient` is public, so nothing at the
 ///   type-checker level stops QA code from constructing one. What is true is
 ///   that this configuration value carries no credential to construct one
 ///   *with* — no code in this module does, or needs to, since the fixture
@@ -56,11 +57,14 @@ public struct QAServerConfiguration: Sendable, Equatable {
     /// this type.
     public struct Defaults: Sendable, Equatable {
         public var dataDirectory: String
-        /// Not configurable — see the type's documentation. Present as a
-        /// default purely so the derivation logic has one named place to
-        /// read "the value HOST is forced to" from, rather than a literal
+        /// Always "127.0.0.1". This is the one constant whose entire point
+        /// is immutability — see the type's documentation — so it is
+        /// deliberately not an `init` parameter: there is no way to
+        /// construct a `Defaults` that binds anywhere else. Kept as a named
+        /// property purely so the derivation logic has one place to read
+        /// "the value HOST is forced to" from, rather than a literal
         /// repeated at the call site.
-        public var host: String
+        public let host: String = "127.0.0.1"
         public var port: Int
         public var certificatePath: String
         public var privateKeyPath: String
@@ -75,7 +79,6 @@ public struct QAServerConfiguration: Sendable, Equatable {
 
         public init(
             dataDirectory: String = "qa/data",
-            host: String = "127.0.0.1",
             port: Int = 8_443,
             certificatePath: String = "qa/certs/localhost.crt",
             privateKeyPath: String = "qa/certs/localhost.key",
@@ -87,7 +90,6 @@ public struct QAServerConfiguration: Sendable, Equatable {
             absentHevyKeyPlaceholder: String = "ironroad-qa-server-never-speaks-to-hevy"
         ) {
             self.dataDirectory = dataDirectory
-            self.host = host
             self.port = port
             self.certificatePath = certificatePath
             self.privateKeyPath = privateKeyPath
@@ -204,10 +206,20 @@ public struct QAServerConfiguration: Sendable, Equatable {
         fileExists: @Sendable (String) -> Bool = { FileManager.default.fileExists(atPath: $0) }
     ) throws -> QAServerConfiguration {
 
-        let dataDirectory = URL(
-            fileURLWithPath: environment["QA_DATA_DIR"] ?? defaults.dataDirectory,
-            isDirectory: true
-        )
+        // A present-but-blank QA_DATA_DIR ("" from `QA_DATA_DIR=` in a shell
+        // or an unset-variable substitution, or "   ") must not defeat the
+        // default the way `?? defaults.dataDirectory` alone would let it:
+        // that operator only fires when the key is absent, and
+        // `URL(fileURLWithPath: "")` resolves to the process's current
+        // working directory — which `qa reset` then deletes wholesale.
+        let dataDirectoryPath: String
+        if let raw = environment["QA_DATA_DIR"]?.trimmingCharacters(in: .whitespacesAndNewlines),
+           !raw.isEmpty {
+            dataDirectoryPath = raw
+        } else {
+            dataDirectoryPath = defaults.dataDirectory
+        }
+        let dataDirectory = URL(fileURLWithPath: dataDirectoryPath, isDirectory: true)
 
         var derived = environment
         derived["HEVY_API_KEY"] = defaults.absentHevyKeyPlaceholder

@@ -72,11 +72,19 @@ struct QAServerConfigurationTests {
         // Production rejects a blank HEVY_API_KEY outright. The QA server
         // has no Hevy-key field to read it into in the first place, so this
         // must succeed regardless.
-        let configuration = try QAServerConfiguration.fromEnvironment(
+        let blank = try QAServerConfiguration.fromEnvironment(
             environment(extra: ["HEVY_API_KEY": "   "]),
             fileExists: alwaysExists
         )
-        #expect(configuration.webhookSecret == strongSecret)
+        #expect(blank.webhookSecret == strongSecret)
+
+        // A real-looking key is overwritten unconditionally, not only when
+        // the supplied value would otherwise fail production's blank check.
+        let real = try QAServerConfiguration.fromEnvironment(
+            environment(extra: ["HEVY_API_KEY": "sk_live_hevy_9f2a7c4b1d8e3f60"]),
+            fileExists: alwaysExists
+        )
+        #expect(real.webhookSecret == strongSecret)
     }
 
     @Test("HOST is not configurable")
@@ -130,8 +138,37 @@ struct QAServerConfigurationTests {
         #expect(configuration.environmentFile.path == "/tmp/elsewhere/qa.env")
     }
 
+    @Test("A blank or whitespace-only QA_DATA_DIR falls back to the default, not the working directory")
+    func blankQADataDirFallsBackToDefault() throws {
+        let currentDirectory = FileManager.default.currentDirectoryPath
+        for value in ["", "   "] {
+            let configuration = try QAServerConfiguration.fromEnvironment(
+                environment(extra: ["QA_DATA_DIR": value]),
+                fileExists: alwaysExists
+            )
+            // A blank QA_DATA_DIR must not resolve to the current working
+            // directory (what `URL(fileURLWithPath: "")` alone would give):
+            // `qa reset` deletes everything under `dataDirectory` wholesale,
+            // and that must never be the repository root.
+            #expect(configuration.dataDirectory.path != currentDirectory)
+            #expect(configuration.dataDirectory.path.hasSuffix("qa/data"))
+            #expect(configuration.databasePath.hasSuffix("qa/data/qa.sqlite"))
+        }
+    }
+
     @Test("A missing certificate or key refuses to start")
     func missingCertificateOrKeyRefusesToStart() {
+        let missingCertificate = #expect(throws: QAServerConfiguration.ConfigurationError.self) {
+            try QAServerConfiguration.fromEnvironment(
+                environment(),
+                fileExists: { path in !path.hasSuffix("localhost.crt") }
+            )
+        }
+        #expect(missingCertificate == .missingTLSFile(
+            variable: "QA_TLS_CERTIFICATE",
+            path: "qa/certs/localhost.crt"
+        ))
+
         let missingKey = #expect(throws: QAServerConfiguration.ConfigurationError.self) {
             try QAServerConfiguration.fromEnvironment(
                 environment(),
