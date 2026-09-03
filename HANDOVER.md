@@ -1,6 +1,13 @@
 # Ironroad — handover
 
-Paste this, or point Claude at it: *"Read HANDOVER.md and ironroad-app-spec.md, then continue."*
+Paste this, or point Claude at it: *"Read HANDOVER.md, docs/lessons-learned.md
+and ironroad-app-spec.md, then continue."*
+
+**`docs/lessons-learned.md` is not optional reading.** It records what this
+project has already got wrong — merges that looked clean and were not, a
+migration that passed every test and crash-looped in production, secrets that
+staged empty without failing. Every entry cost real time once. Add to it when
+something bites you.
 
 You are continuing work on **Ironroad**: a personal iOS + watchOS app that turns
 logged training into RuneScape-style skill levels. Single user, no accounts, no
