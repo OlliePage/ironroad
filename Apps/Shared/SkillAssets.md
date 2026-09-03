@@ -127,3 +127,6 @@ the edit result encoded a checkerboard rather than real alpha,
 `scripts/extract-checkerboard-alpha.swift` performs the final deterministic
 edge-connected background extraction. The checked-in source and renditions are
 RGBA PNGs with genuine transparent pixels.
+
+> `WorldMapAvatar` is cropped to its alpha bounding box and supplied in the
+> 3x slot at 67x156, matching the 44x52pt marker frame at retina scale.
