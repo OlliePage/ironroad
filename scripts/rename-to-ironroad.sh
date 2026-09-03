@@ -36,6 +36,15 @@ is_excluded() {
         docs/operations/production-runbook.md) return 0 ;;
         docs/operations/ironroad-rename-completion.md) return 0 ;;
         docs/superpowers/plans/2026-09-02-multi-user-seams.md) return 0 ;;
+        # Names `fitness-xp` as the app production still runs on, and sends the
+        # reader to the runbook's section 0 first. Rewriting that turns a
+        # cutover warning into a false all-clear.
+        docs/operations/push-notifications.md) return 0 ;;
+        # A completed plan whose step 1149 reads "rename FitnessXPWatchApp.swift
+        # to IronroadWatchApp.swift". Rewriting the left-hand side collapses it
+        # into an instruction to rename a file to itself — and, being clean
+        # afterwards, the residual check below would never flag it.
+        docs/superpowers/plans/2026-09-02-live-workout-notifications.md) return 0 ;;
     esac
     return 1
 }
@@ -140,6 +149,8 @@ residual=$(grep -ril "fitnessxp\|fitness-xp\|fitscape\|fitness xp" . \
     --exclude='production-runbook.md' \
     --exclude='ironroad-rename-completion.md' \
     --exclude='2026-09-02-multi-user-seams.md' \
+    --exclude='push-notifications.md' \
+    --exclude='2026-09-02-live-workout-notifications.md' \
     2>/dev/null || true)
 
 if [ -n "$residual" ]; then
