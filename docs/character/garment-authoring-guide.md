@@ -8,17 +8,17 @@ you will see in the output.
 
 ## What you are making
 
-One **garment** is one folder:
+One **garment** is one spec and one folder:
 
 ```
+assets/character/specs/garments/<id>.spec.json    what it is (you write this)
 assets/character/garments/<id>/
-    <id>.spec.json        what it is (you write this)
     <id>.source.glb       the mesh (you export this)
 ```
 
-The build makes the other two files (`<id>.glb`, `<id>.manifest.json`) and you
-commit all four. `<id>` is lower-case letters, digits and underscores, and it is
-the item's permanent name in the game.
+The build makes the other two files in the folder (`<id>.glb`,
+`<id>.manifest.json`) and you commit all four. `<id>` is lower-case letters,
+digits and underscores, and it is the item's permanent name in the game.
 
 You do **not** rig, weight-paint or sculpt shape keys. The build derives all of
 that from the body. Your job is the mesh and the spec.
@@ -44,12 +44,16 @@ that from the body. Your job is the mesh and the spec.
 
 Model in place, around the body, in its A-pose. Rules the build checks:
 
-- **Outside or touching the skin.** No vertex inside the body (`T-GAR-03`,
-  tolerance 1 mm). Use Shrinkwrap with a small offset if you like, then apply
-  it — the export must be a plain mesh.
+- **Clear of the skin.** Over regions you will hide (`hides_body`, step 4) a
+  vertex may touch the skin or sit up to 1 mm inside it; everywhere else keep at
+  least **2 mm** of air (`T-GAR-03`). Shrinkwrap with a 3 mm offset is the easy
+  way, then apply it — the export must be a plain mesh.
 - **Close to the skin if it is cloth.** Anything named `soft_` must be within
-  6 cm of the body everywhere (`T-GAR-05`). Loose cloth — a skirt, a cape, a
-  tabard — is `hang_`, not `soft_`.
+  6 cm of the body everywhere (`T-GAR-05`). A cape is `hang_`; a skirt or tabard
+  is `soft_` and must stay within 6 cm of the legs.
+- **Materials.** At most four, plain glTF metallic-roughness, textures embedded
+  PNG no larger than 1024 × 1024. The built file must come in under 4 MB
+  (`T-GAR-14`).
 - **Triangle budget** for the whole garment: head 2 500, cape 3 000, body 6 000,
   legs 4 000, hands 1 500, feet 1 500 (`T-GAR-04`). Quads are fine; the export
   triangulates.
@@ -65,7 +69,7 @@ Name the mesh **objects** (not the mesh data) by how each piece deforms:
 |---|---|
 | `soft_<name>` | stretches with the body: cloth, leather, padding, a hood |
 | `rigid_<name>` | is one solid shell that gets bigger but never bends: a breastplate, a pauldron, a helmet bowl, a greave |
-| `hang_<name>` | touches the body at the top and hangs free below: a cape, a skirt |
+| `hang_<name>` | touches the body at the top and hangs free below: a cape (cape slot only) |
 
 Add `_L` / `_R` for sided pieces: `rigid_pauldron_L`. Blender's symmetrize
 understands the suffix. Names must be lower-case with underscores; anything
@@ -87,9 +91,10 @@ above the head has nothing to follow.
 `File → Export → glTF 2.0`, format **glTF Binary (.glb)**, to
 `assets/character/garments/<id>/<id>.source.glb`. Settings:
 
-- Include: **Selected Objects** with only your garment objects selected (not the
-  body, not the armature). Or export everything and let the build ignore the
-  body — it will, by name — but selected-only is cleaner.
+- Include: **Selected Objects** with only your garment objects selected. The
+  body and the armature must not be in the file; the build rejects them
+  (`T-GAR-01`). The piece name the build reads is the **Object** name, not the
+  mesh datablock name.
 - Transform: **+Y Up** (the default). Do not change it.
 - Mesh: Apply Modifiers on. UVs and normals on. Vertex Colors optional.
 - Animation: off. Skinning: off. Shape Keys: off.
@@ -126,14 +131,22 @@ first, but the result must be the garment in place around the body.
   are `none` (leave it out), `partial`, `full`. The build measures the real
   coverage and fails `T-GAR-09` if your declaration disagrees, so say what the
   mesh does, not what you meant.
-- `hides_body`: regions of the skin that are not drawn while this is worn. Any
-  region you called `full` should be here unless the garment clears the skin by
-  2 mm at every body extreme (`T-GAR-10`). When in doubt, hide.
-- `occludes`: `["halo"]` and/or `["hair"]`, only for head- and cape-slot items.
-  A helmet hides the halo; that is the design.
+- `hides_body`: regions of the skin that are not drawn while this is worn. Only
+  regions you called `full` may be listed, and every `full` region should be
+  here unless the garment clears the skin by 2 mm at every body extreme
+  (`T-GAR-10`). When in doubt, hide. The build hides only the skin your mesh
+  actually covers, so a neckline never opens a hole.
+- `occludes`: `["halo"]`, only for a cape-slot hood. A head-slot item hides the
+  halo whether or not it says so; that is the design.
 - `pieces` (optional): only if a rigid piece should scale about a different
-  joint, or with a different policy, than the build chose. Almost never needed.
-  See the contract's Appendix C.
+  joint or with a different policy than the build chose, or if a piece binds to
+  the wrong part of the body (a sleeve grabbing the ribs at the armpit: give it
+  `"bind_regions": ["upper_arm_L"]`). See the contract's Appendix C.
+
+Props (weapon, shield, neck, ammunition, ring) are simpler: author the mesh in
+the socket's frame with the socket at the origin — a weapon with its grip at the
+origin and its tip along +Y, standing upright — and write a spec with `"kind":
+"prop"` and the slot. Props never deform and may pass through the hand.
 
 ## 5. Build and look
 
@@ -143,10 +156,6 @@ From the repository root, with the toolchain installed
 ```
 .venv/bin/python -m ironroad_character build assets/character/specs/garments/<id>.spec.json
 ```
-
-(Specs also live under `assets/character/specs/garments/` when they are the
-repository's own; put yours wherever the folder convention says and pass its
-path.)
 
 The build:
 
@@ -168,12 +177,15 @@ The usual ones:
 
 | failure | what it means | what to do |
 |---|---|---|
-| T-GAR-03 | a vertex is inside the skin | push it out; shrinkwrap with offset |
-| T-GAR-05 | a `soft_` vertex is more than 6 cm from the skin | make that part `hang_` or bring it in |
+| T-GAR-03 | a vertex is inside the skin, or closer than 2 mm where the skin stays visible | push it out; shrinkwrap with a 3 mm offset |
+| T-GAR-05 | a `soft_` vertex is more than 6 cm from the skin | bring it in, or (capes) make it `hang_` |
+| T-GAR-06 | a rigid piece has too little contact, or is too thin along an axis to fit | it still builds; the held axis is reported — give it more contact if the fit looks wrong |
+| T-GAR-07 | a rigid piece wanted to scale outside 0.8–1.9 | the contact set is picking up the wrong skin; restrict `bind_regions` or add contact |
 | T-GAR-09 | your `coverage` does not match the mesh | change the declaration to what it measured |
-| T-GAR-10 | skin pokes through at a body extreme | add the region to `hides_body` |
+| T-GAR-10 | skin pokes through at a body extreme, or `hides_body` names a region not declared `full` | add the region to `hides_body`, or declare it `full` |
 | T-GAR-12 | the garment hides too much of the growth | give a rigid piece more contact, or use `scale_xz` (the default) rather than `translate` |
 | T-ENV-01 | outside the slot envelope at an extreme | trim the garment |
+| T-ANM-07 | the garment cuts into the body in some pose at some extreme | the report names the clip, frame and regions; add the region to `hides_body` or give the piece clearance there |
 
 ## 6. Commit
 
