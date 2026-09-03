@@ -299,6 +299,18 @@ struct QACommandLineTests {
         }
     }
 
+    @Test("clock advance 0s parses — the documented way to retry only a failed sweep")
+    func clockAdvanceZeroSecondsParses() throws {
+        // Task 20 review, Important 1: the client's own 502 diagnostic
+        // tells an operator to run `clock advance 0s`; that advice is
+        // worthless if this grammar rejects it the way `QADuration.parse`
+        // does by default (`send --every 0s` must still be rejected, so the
+        // fix is scoped to `clock advance` specifically via
+        // `allowZero: true`, not a global relaxation).
+        let command = try QACommandLine.parse(["clock", "advance", "0s"])
+        #expect(command == .clockAdvance(QADuration(seconds: 0)))
+    }
+
     @Test("clock set parses a whole-second ISO 8601 timestamp")
     func clockSetWholeSeconds() throws {
         let command = try QACommandLine.parse(["clock", "set", "2027-01-01T00:00:00Z"])

@@ -288,7 +288,13 @@ public enum QACommandLine {
                 throw QACommandLineError.unexpectedArgument(extra[0])
             }
             do {
-                return .clockAdvance(try QADuration.parse(durationText))
+                // `allowZero: true` — the one caller of `QADuration.parse`
+                // that admits it, since `clock advance 0s` is this rig's own
+                // documented way to retry a clock move's expiry sweep
+                // without moving the clock again (Task 20 review,
+                // Important 1). `send --every` deliberately does not pass
+                // this: a zero-length repeat interval is meaningless there.
+                return .clockAdvance(try QADuration.parse(durationText, allowZero: true))
             } catch {
                 throw QACommandLineError.invalidValue(
                     option: "clock advance",

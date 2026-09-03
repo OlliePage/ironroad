@@ -17,25 +17,17 @@ import NIOHTTP1
 /// can pattern-match on a handful of named outcomes instead of inspecting
 /// HTTP status codes themselves.
 ///
-/// Two of `QADevRoutes`'s own documented behaviours are load-bearing for how
-/// a caller of this type must react, not merely background:
-///
-/// - `POST /dev/clock/advance` and `POST /dev/clock/set` answer **409** with
-///   the *current* clock's own payload when the requested move would go
-///   backwards — a refusal, not a fault. Surfaced here as
-///   `ClientError.clockRefused`, never as `unexpectedStatus`.
-/// - The same two routes answer a **502** carrying the *moved* clock's
-///   payload when the move itself succeeded but the expiry sweep that must
-///   run at the new instant failed, and a bodyless **503** when the sweep
-///   failed before anything moved at all. `advance` is additive and the
-///   clock refuses to go backwards, so a caller that cannot tell these two
-///   apart and retries a `502` on the assumption "nothing happened" would
-///   move the clock a second time with no way to undo it through this API.
-///   Both surface here as `ClientError.unexpectedStatus`, but `status`
-///   distinguishes them (502 vs 503) and `body` is a synthesised sentence
-///   naming what actually happened — never a blanket "the request failed",
-///   and never a raw JSON blob a caller would have to re-parse to learn
-///   which of the two occurred.
+/// The three clock methods below only ever perform the HTTP round trip; the
+/// actual interpretation of what `GET /dev/clock`, `POST /dev/clock/advance`
+/// and `POST /dev/clock/set` answered — including the 409/502/503 split
+/// documented on `QAClockCommandOutcome` — lives there, in `IronroadQA`,
+/// which is unit-tested. That split was made deliberately (Task 20 review,
+/// Important 5): this executable target carries no automated tests by this
+/// rig's own design, and two real defects in that exact status→message
+/// mapping (Importants 2 and 3) went undetected here for exactly that
+/// reason. This type stays responsible for the one thing that genuinely
+/// cannot be unit-tested — opening a socket and completing a TLS handshake —
+/// and delegates everything that can be.
 public struct QAServerClient: Sendable {
 
     /// Why a `QAServerClient` call could not be carried out. Every case's
@@ -47,41 +39,52 @@ public struct QAServerClient: Sendable {
     /// re-deriving its own message from the HTTP status.
     public enum ClientError: Error, CustomStringConvertible {
         /// The TCP/TLS connection itself failed, or collecting the response
-        /// body did, most often because the QA server is not running.
-        /// `underlying` carries the transport error's own description for a
-        /// future `--verbose` flag or a log line; `description` deliberately
-        /// does not print it — this task's brief pins the exact user-facing
-        /// text for this case, and appending transport detail to it would
-        /// break that pinned match for no benefit to an operator who is
-        /// about to be told to just start the server.
+        /// body did — most often because the QA server is not running, but
+        /// also reachable for a certificate the server presents that this
+        /// client does not trust (for example a stale one left over from
+        /// before a `reset` regenerated it) or a connection that is
+        /// accepted but never answered. `underlying` is the transport
+        /// error's own description; `description` below prints the pinned
+        /// first line unconditionally (this task's brief pins its exact
+        /// text) and appends `underlying` on a second line, since on Linux
+        /// there is no incidental Security-framework prompt to tell the two
+        /// causes apart otherwise (Task 20 review, Important 4).
         case unreachable(url: String, underlying: String)
-        /// The server answered, but not with a status this client knows how
-        /// to interpret for the request it made. `body` is at most 1024
-        /// bytes: either the response's own raw bytes, or — for the clock
-        /// routes' documented 502/503, and for a response this client could
-        /// not decode at the status it expected — a synthesised sentence
-        /// explaining what happened, since a raw `QAClockPayload` JSON blob
-        /// alone would not say *why* it is being shown here.
+        /// The server answered, but not with a status this client
+        /// recognises for the request it made — reachable only from the
+        /// five non-clock methods below (`stashWorkout`, `putExerciseTemplates`,
+        /// `fireWebhook`, `ingestStatus`, `skills`); every clock-route
+        /// status is interpreted by `QAClockCommandOutcome` instead, never
+        /// this case. `body` is the response's own raw bytes, capped to at
+        /// most 1024 bytes, for a status this client does not otherwise
+        /// recognise; for a response that failed to decode where this
+        /// client expected a particular shape, `body` is instead this
+        /// client's own explanatory sentence (interpolating the decode
+        /// error directly) and is **not** similarly capped — it is this
+        /// client's own text, not attacker- or server-controlled.
         case unexpectedStatus(method: String, path: String, status: UInt, body: String)
-        /// `POST /dev/clock/advance` or `POST /dev/clock/set` refused to
-        /// move the clock backwards (409). `current` is the clock's own
-        /// state at the moment of refusal; nothing moved.
-        case clockRefused(current: QAClockPayload)
-        /// 401: the credential this client sent does not match the one the
-        /// running server is configured with — `qa.env` and the server have
-        /// drifted apart. Never carries either credential.
+        /// A clock-route response, already interpreted by
+        /// `QAClockCommandOutcome.interpret`. Every non-`.succeeded` case
+        /// reaches here; `.succeeded` never does, since `clock()`,
+        /// `advanceClock(by:)` and `setClock(to:)` return the payload
+        /// directly for that one case instead of throwing.
+        case clockOutcome(QAClockCommandOutcome)
+        /// 401 on one of the five non-clock methods: the credential this
+        /// client sent does not match the one the running server is
+        /// configured with — `qa.env` and the server have drifted apart.
+        /// Never carries either credential. (A clock-route 401 is instead
+        /// `QAClockCommandOutcome.unauthorised`, wrapped in `.clockOutcome`.)
         case unauthorised(path: String)
 
         public var description: String {
             switch self {
-            case let .unreachable(url, _):
-                return "The QA server is not answering at \(url). "
-                    + "Start it with: swift run ironroad-qa-server"
+            case let .unreachable(url, underlying):
+                return "The QA server is not answering at \(url). Start it with: "
+                    + "swift run ironroad-qa-server\n(\(underlying))"
             case let .unexpectedStatus(method, path, status, body):
                 return "\(method) \(path) returned an unexpected status \(status): \(body)"
-            case let .clockRefused(current):
-                return "Refused: the QA clock cannot move backwards. It is at "
-                    + "\(QAServerClient.formatInstant(current.now)). Only `ironroad-qa reset` goes back."
+            case .clockOutcome(let outcome):
+                return outcome.message
             case let .unauthorised(path):
                 return "The QA server rejected the credentials for \(path) (401). Check that "
                     + "qa.env's HEVY_WEBHOOK_SECRET and READ_API_KEY match the running server's "
@@ -90,10 +93,15 @@ public struct QAServerClient: Sendable {
         }
     }
 
-    /// Every constant this client uses, so a caller can retune paths,
-    /// timeouts and body-size caps without editing this type. Named
-    /// `static` properties with a `.default`, per this rig's own rule
-    /// against inlining a constant a second time somewhere it can drift.
+    /// The paths, timeouts and response-size cap this client uses, so a
+    /// caller can retune them without editing this type. Named `static`
+    /// properties with a `.default`, per this rig's own rule against
+    /// inlining a constant a second time somewhere it can drift — with one
+    /// acknowledged exception: the 1024-byte diagnostic-text cap
+    /// (`ClientError.unexpectedStatus`'s doc above, and the equivalent cap
+    /// inside `QAClockCommandOutcome`) is inlined at each call site rather
+    /// than named here, flagged for a future pass rather than silently
+    /// left unmentioned.
     public struct Constants: Sendable, Equatable {
         public var healthPath: String
         public var clockPath: String
@@ -165,6 +173,12 @@ public struct QAServerClient: Sendable {
     /// at all. Trusting exactly this one file gets both: a real TLS
     /// handshake, against a trust root scoped to the one server this CLI is
     /// meant to talk to.
+    ///
+    /// Does not itself check that `settings.certificatePath` exists —
+    /// `Entrypoint` does, before calling this, so a missing certificate file
+    /// is reported as the client-configuration problem it is (`QAExitCode.configuration`)
+    /// rather than surfacing here as a confusing `NIOSSLError` wrapped in
+    /// `.unreachable` (Task 20 review, Important 4).
     public static func makeHTTPClient(settings: QAToolSettings, constants: Constants = .default) -> HTTPClient {
         var tlsConfiguration = TLSConfiguration.makeClientConfiguration()
         tlsConfiguration.trustRoots = .file(settings.certificatePath)
@@ -189,21 +203,25 @@ public struct QAServerClient: Sendable {
 
     /// `GET /dev/clock`.
     public func clock() async throws -> QAClockPayload {
-        try await clockPayload(method: .GET, path: constants.clockPath, body: nil)
+        try unwrapSucceeded(try await clockOutcome(method: .GET, path: constants.clockPath, body: nil))
     }
 
-    /// `POST /dev/clock/advance`. See the type's own documentation for what
-    /// a 409, 502 or 503 response means and how each is surfaced.
+    /// `POST /dev/clock/advance`. See `QAClockCommandOutcome` for what a
+    /// 409, 502 or 503 response means and how each is surfaced.
     public func advanceClock(by duration: QADuration) async throws -> QAClockPayload {
         let body = try QADevJSON.encoder().encode(QAClockAdvanceRequest(seconds: duration.seconds))
-        return try await clockPayload(method: .POST, path: constants.clockAdvancePath, body: body)
+        return try unwrapSucceeded(
+            try await clockOutcome(method: .POST, path: constants.clockAdvancePath, body: body)
+        )
     }
 
-    /// `POST /dev/clock/set`. See the type's own documentation for what a
-    /// 409, 502 or 503 response means and how each is surfaced.
+    /// `POST /dev/clock/set`. See `QAClockCommandOutcome` for what a 409,
+    /// 502 or 503 response means and how each is surfaced.
     public func setClock(to date: Date) async throws -> QAClockPayload {
         let body = try QADevJSON.encoder().encode(QAClockSetRequest(now: date))
-        return try await clockPayload(method: .POST, path: constants.clockSetPath, body: body)
+        return try unwrapSucceeded(
+            try await clockOutcome(method: .POST, path: constants.clockSetPath, body: body)
+        )
     }
 
     /// `POST /dev/hevy/workouts`.
@@ -311,98 +329,28 @@ public struct QAServerClient: Sendable {
         }
     }
 
-    // MARK: - Formatting shared with `ClockCommands`
-
-    /// ISO 8601 without fractional seconds — matching every wire format
-    /// this rig prints (`clock`'s own success line, a 409 refusal, and the
-    /// 502 diagnostic below), so a printed instant always looks like
-    /// `2026-09-05T10:00:00Z`.
-    static func formatInstant(_ date: Date) -> String {
-        // A fresh formatter per call, not a shared `static let`: matches
-        // `QACommandLine.parseISO8601`'s own choice for the identical
-        // reason — `ISO8601DateFormatter` is a mutable Foundation class, so
-        // a cached instance shared across this struct's `Sendable` value
-        // would be a data race under strict concurrency (confirmed by the
-        // compiler: sharing one as a static let fails to build).
-        let formatter = ISO8601DateFormatter()
-        formatter.formatOptions = [.withInternetDateTime]
-        return formatter.string(from: date)
-    }
-
-    /// `0` renders as `"0s"` — `QADuration(seconds: 0).description` would
-    /// instead render `"0d"` (the largest unit that divides zero exactly),
-    /// which reads oddly for "no simulated time has passed at all".
-    /// Anything else defers to `QADuration`'s own largest-exact-unit
-    /// rendering (`172_800` seconds as `"2d"`, for example).
-    static func formatOffset(_ seconds: TimeInterval) -> String {
-        guard seconds != 0 else { return "0s" }
-        return QADuration(seconds: seconds).description
-    }
-
     // MARK: - Clock transport
 
-    private func clockPayload(method: HTTPMethod, path: String, body: Data?) async throws -> QAClockPayload {
+    /// Performs the request and hands the raw status and body to
+    /// `QAClockCommandOutcome.interpret` — the pure, unit-tested mapping —
+    /// rather than interpreting the status itself. This function's only job
+    /// is the round trip.
+    private func clockOutcome(method: HTTPMethod, path: String, body: Data?) async throws -> QAClockCommandOutcome {
         let result = try await perform(method: method, path: path, authorization: webhookSecret, body: body)
-
-        switch result.status {
-        case 200:
-            return try decodeClockPayload(result.body, method: method, path: path, status: result.status)
-        case 409:
-            let current = try decodeClockPayload(result.body, method: method, path: path, status: result.status)
-            throw ClientError.clockRefused(current: current)
-        case 401:
-            throw ClientError.unauthorised(path: path)
-        case 502:
-            // The clock moved; the sweep at the new instant did not.
-            // `QADevRoutes.drainSweep`'s own contract guarantees this body
-            // decodes as the *moved* clock's payload — decode it so the
-            // diagnostic can say where the clock actually ended up, rather
-            // than handing the caller a raw JSON blob to re-parse.
-            if let moved = try? QADevJSON.decoder().decode(QAClockPayload.self, from: result.body) {
-                throw ClientError.unexpectedStatus(
-                    method: method.rawValue, path: path, status: result.status,
-                    body: "the clock moved to \(Self.formatInstant(moved.now)) "
-                        + "(offset +\(Self.formatOffset(moved.offsetSeconds))) but the expiry sweep "
-                        + "failed there. The move was NOT rolled back — do not repeat it. Re-run "
-                        + "`clock advance 0s` to retry only the sweep."
-                )
-            }
-            throw ClientError.unexpectedStatus(
-                method: method.rawValue, path: path, status: result.status,
-                body: String(decoding: result.body.prefix(1024), as: UTF8.self)
-            )
-        case 503:
-            // Nothing moved: the sweep failed before the clock's offset was
-            // ever changed. Bodyless by the server's own contract — unlike
-            // 502 there is no new clock state to report, so the message
-            // says so rather than showing an empty body.
-            throw ClientError.unexpectedStatus(
-                method: method.rawValue, path: path, status: result.status,
-                body: "the QA server's expiry sweep failed before the clock moved. Nothing changed; "
-                    + "it is safe to retry."
-            )
-        default:
-            throw ClientError.unexpectedStatus(
-                method: method.rawValue, path: path, status: result.status,
-                body: String(decoding: result.body.prefix(1024), as: UTF8.self)
-            )
-        }
+        return QAClockCommandOutcome.interpret(
+            method: method.rawValue, path: path, status: result.status, body: result.body
+        )
     }
 
-    private func decodeClockPayload(
-        _ data: Data,
-        method: HTTPMethod,
-        path: String,
-        status: UInt
-    ) throws -> QAClockPayload {
-        do {
-            return try QADevJSON.decoder().decode(QAClockPayload.self, from: data)
-        } catch {
-            throw ClientError.unexpectedStatus(
-                method: method.rawValue, path: path, status: status,
-                body: "could not decode the clock payload: \(error)"
-            )
+    /// `.succeeded` becomes the plain payload every clock method's public
+    /// signature promises; every other case is thrown, wrapped in
+    /// `.clockOutcome`, so `ClockCommands` can pattern-match on exactly
+    /// what happened.
+    private func unwrapSucceeded(_ outcome: QAClockCommandOutcome) throws -> QAClockPayload {
+        guard case .succeeded(let payload) = outcome else {
+            throw ClientError.clockOutcome(outcome)
         }
+        return payload
     }
 
     // MARK: - Shared transport

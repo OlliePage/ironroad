@@ -26,6 +26,20 @@ enum QAExitCode: Int32 {
     /// The command ran but the operation itself failed — for example, a
     /// `send` replay the server rejected after accepting the request.
     case software = 70
+    /// A request had a side effect that did not fully complete, and
+    /// repeating the same request would compound that side effect rather
+    /// than fix it. `clock advance`/`clock set`'s 502 is this: the clock
+    /// moved, but the QA server's expiry sweep at the new instant failed.
+    /// Never retry the same command on this exit code — see the printed
+    /// message for the safe next step. Distinct from `.software` so a
+    /// script driving this CLI can tell "do not retry" apart from every
+    /// other kind of failure without parsing prose (Task 20 review, the
+    /// Minor on 502 and 503 sharing one exit code).
+    case partialEffectDoNotRepeat = 71
+    /// A request had no effect at all — nothing changed — so retrying it is
+    /// safe. `clock advance`/`clock set`'s 503 is this: the move itself
+    /// failed before the QA server's expiry sweep could even run.
+    case noEffectSafeToRetry = 72
     case ioError = 74
     case serverStillRunning = 75
     case configuration = 78
@@ -125,6 +139,23 @@ struct Entrypoint {
             exit(QAExitCode.configuration.rawValue)
         }
 
+        // A missing `QA_TLS_CERTIFICATE` file is a client-configuration
+        // fault, not "the server is not running" — but `QAServerClient`
+        // itself never checks (see its own documentation), so without this
+        // it would surface only once the first request fails, wrapped in a
+        // confusing `NIOSSLError` inside `.unreachable`, exit 69, with no
+        // hint that the fix is on this machine rather than the server. This
+        // rig regenerates certificates on `reset`, so a stale path here is a
+        // realistic state, not a hypothetical one (Task 20 review,
+        // Important 4).
+        guard FileManager.default.fileExists(atPath: settings.certificatePath) else {
+            writeStandardError(
+                "QA_TLS_CERTIFICATE names \(settings.certificatePath), which does not exist. "
+                    + "Run ./scripts/make-qa-certificate.sh."
+            )
+            exit(QAExitCode.configuration.rawValue)
+        }
+
         let httpClient = QAServerClient.makeHTTPClient(settings: settings)
         let client = QAServerClient(
             settings: settings,
@@ -150,15 +181,26 @@ struct Entrypoint {
         exit(exitCode.rawValue)
     }
 
-    /// `environment[key]`, trimmed and checked for blankness — the same
-    /// present-but-blank-is-absent rule this rig applies everywhere else
-    /// (`QAToolSettings.resolved`, `QAText.isBlank` inside `IronroadQA`) —
-    /// restated here rather than calling `QAText` directly: that type is
-    /// internal to the `IronroadQA` module, and this executable target
-    /// cannot import it. Prints a message naming both the variable and
-    /// `qa.env`'s path and returns `nil` when absent or blank, so the
-    /// caller can `exit(.configuration)` without repeating that message
-    /// itself.
+    /// `environment[key]`, checked for blankness the same way
+    /// `QAToolSettings.resolved` and `QAText.isBlank` (both inside
+    /// `IronroadQA`) do it — trim, then test for emptiness — restated here
+    /// rather than calling `QAText` directly, since that type is internal to
+    /// the `IronroadQA` module and this executable target cannot import it.
+    ///
+    /// Unlike `QAToolSettings.resolved`, the *returned* value is never
+    /// trimmed — only used, untrimmed, for the blankness check. This is
+    /// deliberate, not a partial port of that rule: `resolved` trims a
+    /// plain setting, but the values this function reads are credentials,
+    /// and `QAEnvironmentFile`'s own documented policy is that a value is
+    /// "taken verbatim — a webhook secret can and does contain a space
+    /// (`Bearer <token>`), so trimming or tokenising the remainder would
+    /// corrupt it." Trimming the return here would risk exactly that
+    /// corruption for the sake of a rule that only ever needed to apply to
+    /// the blankness check.
+    ///
+    /// Prints a message naming both the variable and `qa.env`'s path and
+    /// returns `nil` when absent or blank, so the caller can
+    /// `exit(.configuration)` without repeating that message itself.
     private static func requiredCredential(
         named key: String,
         from environment: [String: String],

@@ -146,4 +146,44 @@ struct QADurationTests {
         #expect(seconds == Double(Int.max))
         #expect(QADuration(seconds: seconds).description == "9.223372036854776e+18s")
     }
+
+    // MARK: - allowZero (Task 20 review, Important 1)
+
+    @Test("Zero is still rejected by default, unaffected by allowZero existing")
+    func zeroStillRejectedByDefault() {
+        // Pins that adding the `allowZero` parameter did not weaken the
+        // default (`send --every 0s` must keep failing).
+        #expect(throws: QADuration.ParseError.nonPositive("0s")) {
+            try QADuration.parse("0s")
+        }
+    }
+
+    @Test("allowZero: true permits exactly zero")
+    func allowZeroPermitsZero() throws {
+        // `clock advance`'s own recovery advice — "re-run with a
+        // zero-length advance to retry only the sweep" — is worthless if
+        // the grammar that has to accept "0s" rejects it. `QAClock.advance(by:)`
+        // already documents 0 as an intentional, allowed input.
+        let duration = try QADuration.parse("0s", allowZero: true)
+        #expect(duration.seconds == 0)
+    }
+
+    @Test("allowZero: true still rejects a negative-shaped duration")
+    func allowZeroStillRejectsNegative() {
+        // `parse` has no negative-number syntax at all (no unary minus is
+        // recognised), so "negative" here means the smallest value below
+        // zero this grammar could otherwise produce — there is none; the
+        // real boundary this guards is `value > 0` vs `value >= 0`, not
+        // `value >= 0` vs allowing true negatives through.
+        #expect(throws: QADuration.ParseError.invalidNumber("-1")) {
+            try QADuration.parse("-1s", allowZero: true)
+        }
+    }
+
+    @Test("allowZero: true does not weaken the unit or digit checks")
+    func allowZeroDoesNotWeakenOtherChecks() {
+        #expect(throws: QADuration.ParseError.unknownUnit("w")) {
+            try QADuration.parse("2w", allowZero: true)
+        }
+    }
 }

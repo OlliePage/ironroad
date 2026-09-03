@@ -2,14 +2,23 @@ import Foundation
 import IronroadQA
 
 /// Runs `clock`, `clock advance <duration>` and `clock set <iso8601>`
-/// against a real `QAServerClient`, printing exactly the text this task's
-/// brief pins for each outcome and returning the matching `QAExitCode`.
+/// against a real `QAServerClient`, printing exactly the text
+/// `QAClockCommandOutcome` composes for each outcome and returning the
+/// matching `QAExitCode`.
 ///
 /// Returns an exit code rather than calling `exit` itself: `Entrypoint` is
 /// the one place that terminates the process, because the `HTTPClient` it
 /// built for `client` must be shut down first on every exit path — see
 /// `Entrypoint`'s own documentation for why. A `Never`-returning helper here
 /// would make that impossible to guarantee.
+///
+/// Message composition itself does not live here: `QAClockCommandOutcome`
+/// (in `IronroadQA`, unit-tested) owns the exact text for every clock-route
+/// status, precisely because that mapping is pure data-in/text-out logic
+/// that does not need this executable's process or socket to exercise — see
+/// that type's own documentation (Task 20 review, Important 5). This file's
+/// only remaining job is the exit-code mapping, since `QAExitCode` itself
+/// belongs to this executable.
 enum ClockCommands {
     static func run(_ command: QACommand, client: QAServerClient) async -> QAExitCode {
         do {
@@ -28,7 +37,7 @@ enum ClockCommands {
                 // arguments can reach.
                 preconditionFailure("ClockCommands.run was called with a non-clock command: \(command)")
             }
-            print(formatClockLine(payload))
+            print(QAClockCommandOutcome.succeeded(payload).message)
             return .ok
         } catch let error as QAServerClient.ClientError {
             writeStandardError(error.description)
@@ -39,31 +48,46 @@ enum ClockCommands {
         }
     }
 
-    /// `QA instant: <now>  (offset +<offset>; wall clock <wall>)` — the
-    /// success line for all three clock commands, per this task's brief.
-    ///
-    /// `wall clock` is derived from the payload itself (`now - offsetSeconds`),
-    /// not a fresh `Date()` taken at print time: the server computed `now`
-    /// from its own wall clock at the moment it handled the request, and
-    /// deriving the value this way reports exactly that instant, unaffected
-    /// by however long the round trip, JSON decode and this formatting step
-    /// then took.
-    private static func formatClockLine(_ payload: QAClockPayload) -> String {
-        let instant = QAServerClient.formatInstant(payload.now)
-        let wallClock = QAServerClient.formatInstant(payload.now.addingTimeInterval(-payload.offsetSeconds))
-        let offset = QAServerClient.formatOffset(payload.offsetSeconds)
-        return "QA instant: \(instant)  (offset +\(offset); wall clock \(wallClock))"
-    }
-
+    /// `.unexpectedStatus` and the non-clock-specific `.unauthorised` map to
+    /// exit codes that say nothing more specific than "the request failed";
+    /// every clock-specific outcome gets its own exit code so a script
+    /// driving this CLI can distinguish them — per `QAExitCode`'s own stated
+    /// purpose — without parsing the printed prose (Task 20 review, the
+    /// Minor on 502 and 503 sharing one code).
     private static func exitCode(for error: QAServerClient.ClientError) -> QAExitCode {
         switch error {
-        case .clockRefused:
-            return .refused
         case .unreachable:
             return .unavailable
         case .unauthorised:
             return .configuration
         case .unexpectedStatus:
+            return .software
+        case .clockOutcome(let outcome):
+            return exitCode(forClockOutcome: outcome)
+        }
+    }
+
+    private static func exitCode(forClockOutcome outcome: QAClockCommandOutcome) -> QAExitCode {
+        switch outcome {
+        case .succeeded:
+            // Unreachable in practice: `QAServerClient`'s clock methods only
+            // ever throw `.clockOutcome` for a non-`.succeeded` outcome — a
+            // `.succeeded` case reaching here would be this client's own
+            // wiring bug, not a state a real server response can produce.
+            return .ok
+        case .refused:
+            return .refused
+        case .sweepFailedAfterMove:
+            // The clock moved; repeating the same command would move it
+            // again. Distinct from `.moveFailed` below specifically so a
+            // driving script can tell "do not retry" from "safe to retry"
+            // without reading the message.
+            return .partialEffectDoNotRepeat
+        case .moveFailed:
+            return .noEffectSafeToRetry
+        case .unauthorised:
+            return .configuration
+        case .malformed, .other:
             return .software
         }
     }
