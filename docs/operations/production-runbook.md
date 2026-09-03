@@ -29,111 +29,60 @@ argument, a screenshot, or a log. `fly secrets list` displays names and digests
 and is safe to retain; `env`, `printenv`, shell tracing and raw HTTP headers are
 not.
 
-## 0. OUTSTANDING: the Ironroad rename has not been deployed
+## 0. Ironroad is deployed; these operator steps remain
 
-**Read this before any `fly deploy`.** The repository was renamed from Fitness
-XP / FitScape to Ironroad on 2026-09-02. The code, `fly.toml` and this runbook
-all now say `ironroad`. **Production does not.** It is still Fly app
-`fitness-xp` at `fitness-xp.fly.dev`, serving from `/data/fitnessxp.sqlite`.
+The cutover happened on 2026-09-03. Fly app `ironroad` is live at
+`ironroad.fly.dev` in `lhr`, one always-on `shared-cpu-1x` 256 MB machine with
+an encrypted 1 GB `ironroad_data` volume at `/data`, serving
+`/data/ironroad.sqlite`. All migrations applied to an empty database and
+`/health` returns 200.
 
-Deploying the current tree without performing the migration below will not fail
-loudly. It will start against `/data/ironroad.sqlite`, find nothing, run every
-migration from scratch, and serve an empty account. Every XP award, workout
-trace, rolling best, Energy debit and equipment roll would still be on the
-volume under the old filename, unread. The app would show level 1 in every
-skill.
+The old `fitness-xp` app is **still running and untouched**. Its data was
+deliberately not migrated — this deployment is R&D and its stored XP was
+disposable — so `fitness-xp` exists purely as a rollback that does not depend
+on a backup being good.
 
-Fly cannot rename an application. The migration is therefore a new app, a new
-volume, and a copied database.
+### Before the next deploy: a sixth secret
 
-### Migration procedure
+The notification work made `NOTIFICATION_WRITE_API_KEY` required. The running
+image predates it, but the current `master` **will refuse to boot without it**:
 
-Do this in one sitting, and not immediately before or after training — Hevy
-webhook deliveries during the cutover are the thing most likely to be lost.
+```sh
+fly secrets set --app ironroad \
+  NOTIFICATION_WRITE_API_KEY='<long random, distinct from every other credential>'
+```
 
-1. **Take a verified backup of the live database.** Follow section 2 in full,
-   including `scripts/verify-sqlite-backup.sh`. Do not proceed on an unverified
-   copy. Capture `-wal` and `-shm` alongside the main file as section 2
-   describes; a main file alone can be missing committed transactions.
+It is the scoped iPhone/Watch credential for push registration, disable, and
+seen receipts. It must differ from `READ_API_KEY` and `APP_WRITE_API_KEY`.
 
-2. **Record the current state**, so the new app can be proven equivalent:
+### Remaining operator steps
 
-   ```sh
-   curl -H "Authorization: $READ_API_KEY" https://fitness-xp.fly.dev/skills \
-     > ./cutover/skills-before.json
-   curl -H "Authorization: $READ_API_KEY" https://fitness-xp.fly.dev/workouts \
-     > ./cutover/workouts-before.json
-   ```
+1. **Re-point the Hevy webhook** to `https://ironroad.fly.dev/webhooks/hevy` at
+   `hevy.com/settings?developer`, with the `Bearer …` value set as
+   `HEVY_WEBHOOK_SECRET`. Then follow section 6 to prove a real delivery scores
+   and is idempotent.
+2. **Re-pair the iPhone.** The bundle identifier is now `uk.co.ollie.ironroad`,
+   so iOS treats it as a new application: the Keychain record and the local
+   Energy ledger are gone. Enter the new origin and the API keys, and re-grant
+   HealthKit sleep permission.
+3. **Re-pair the Apple Watch**, which takes the read key from the phone.
+4. **Destroy `fitness-xp`** once Ironroad has scored a real workout:
+   `fly apps destroy fitness-xp`. Until then it is the rollback.
 
-3. **Disable the Hevy webhook** at `hevy.com/settings?developer`, so no
-   delivery is accepted by either app mid-cutover. Note the exact time.
+### Two defects the first deploy exposed
 
-4. **Create the new app and volume**, matching the existing sizing exactly —
-   one always-on `shared-cpu-1x` 256 MB Machine in `lhr`:
+Both were invisible locally and fatal in the container. Recorded because the
+test suite cannot catch either class.
 
-   ```sh
-   fly apps create ironroad
-   fly volumes create data --app ironroad --region lhr --size 1 --encrypted
-   ```
+- The Dockerfile copied `Tests/` after `swift build`. SwiftPM validates every
+  declared target's source directory while loading the manifest, even for
+  `--product`, so the build failed. Tests are now copied first.
+- Migration v7 used `ALTER TABLE ADD COLUMN … CHECK`, which macOS SQLite 3.51
+  accepts and the jammy container's older SQLite rejects with a bare "SQL logic
+  error". All tests passed while the server crash-looped. The `CHECK` is gone;
+  both values are validated in Swift.
 
-5. **Copy every secret across.** `fly secrets list` on the old app names them;
-   the values must come from your password manager, never from the old app.
-   `HEVY_API_KEY`, `HEVY_WEBHOOK_SECRET`, `BODY_MASS_KG`, `READ_API_KEY`,
-   `APP_WRITE_API_KEY` and `NOTIFICATION_WRITE_API_KEY` are all required, and
-   the server refuses to boot without any one of them.
-
-6. **Deploy, then immediately stop the Machine** so nothing writes to the fresh
-   empty database before the real one is in place:
-
-   ```sh
-   fly deploy --app ironroad
-   fly machine stop --app ironroad <machine-id>
-   ```
-
-7. **Upload the backup under the new filename.** The rename of the file is
-   deliberate and is the whole reason this step is not a no-op:
-
-   ```sh
-   fly ssh sftp shell --app ironroad
-   put ./backup/fitnessxp.sqlite /data/ironroad.sqlite
-   put ./backup/fitnessxp.sqlite-wal /data/ironroad.sqlite-wal
-   put ./backup/fitnessxp.sqlite-shm /data/ironroad.sqlite-shm
-   ```
-
-   Then confirm ownership and permissions match what section 5 expects; a file
-   uploaded as root is unreadable by the service user and the app will fail to
-   open it.
-
-8. **Start the Machine and prove equivalence.** Re-run the two commands from
-   step 2 against `https://ironroad.fly.dev` and diff them against the captured
-   files. Every skill level and every workout must match exactly. If they do
-   not, stop and do not proceed — the old app is still intact and is still the
-   source of truth.
-
-9. **Re-point the Hevy webhook** to `https://ironroad.fly.dev/webhooks/hevy`
-   with the same authorization header value, then follow section 6 to prove a
-   real delivery scores and is idempotent.
-
-10. **Re-pair the iPhone.** The bundle identifier changed to
-    `uk.co.ollie.ironroad`, so iOS installs Ironroad as a new application. The
-    Keychain record holding the server origin and both API credentials is gone,
-    and so is the on-device Energy ledger and its HealthKit anchor. Enter the
-    new origin and both keys in Settings, re-grant HealthKit sleep permission,
-    and expect Energy to restart from its initial value. Server-held XP, levels,
-    workouts and equipment are unaffected — only local Energy history is lost.
-
-11. **Re-pair the Apple Watch**, which receives the read key from the phone.
-
-12. **Leave the old app running and untouched for at least a fortnight.** It
-    costs almost nothing and it is the only rollback that does not depend on a
-    backup being good. Destroy it only after a full backup drill has passed
-    against the new app.
-
-### Until this is done
-
-`fly.toml`, the `DATABASE_PATH` default and every URL in this repository refer
-to an app that does not exist yet. Treat the repository as ahead of production.
-Delete this section once the migration is complete and verified.
+Delete this section once the four steps above are done.
 
 ## Recovery objectives and invariants
 
