@@ -139,8 +139,14 @@ public struct FixtureStash: Sendable {
         return id
     }
 
-    private func workoutURL(id: String) -> URL {
-        FixtureCodec.fixtureURL(named: id, in: workoutsDirectory)
+    /// `FixtureCodec.fixtureURL(named:in:)` is itself throwing (it rejects a
+    /// blank or reserved name at the owner, not only at whichever caller
+    /// happens to validate first) — propagated here rather than `try!`,
+    /// even though `validated(workoutID:)` already rules out every input
+    /// this method's own callers can reach, so the two checks are never
+    /// silently allowed to drift out of agreement.
+    private func workoutURL(id: String) throws -> URL {
+        try FixtureCodec.fixtureURL(named: id, in: workoutsDirectory)
     }
 
     /// Stashes `workout`, replacing any file already stashed under the same
@@ -156,7 +162,7 @@ public struct FixtureStash: Sendable {
             at: workoutsDirectory,
             withIntermediateDirectories: true
         )
-        let url = workoutURL(id: safeID)
+        let url = try workoutURL(id: safeID)
         let data = try FixtureCodec.encode(workout)
         try data.write(to: url, options: .atomic)
         return url
@@ -167,7 +173,7 @@ public struct FixtureStash: Sendable {
     /// `.missingWorkout` when no file is stashed for a safe `id`.
     public func workout(id: String) throws -> HevyWorkout {
         let safeID = try validated(workoutID: id)
-        let url = workoutURL(id: safeID)
+        let url = try workoutURL(id: safeID)
         guard FileManager.default.fileExists(atPath: url.path) else {
             throw StashError.missingWorkout(id: id, path: url.path)
         }

@@ -43,21 +43,16 @@ struct Entrypoint {
         let realEnvironment = ProcessInfo.processInfo.environment
         let settings = QAToolSettings.fromEnvironment(realEnvironment)
 
-        // Load qa.env from the resolved data directory now, so a malformed
-        // file is caught at every invocation rather than only once a later
-        // task's command body first tries to read a credential out of it.
-        // `QAEnvironmentFile.load`'s own contract is "real environment
-        // wins": a key already present in `realEnvironment` — blank or not
-        // — is left untouched; only a key missing from it altogether is
-        // filled in from the file. Nothing downstream consumes the merged
-        // result yet, so it is validated and discarded rather than bound.
-        do {
-            _ = try QAEnvironmentFile.load(from: settings.environmentFile, into: realEnvironment)
-        } catch {
-            writeStandardError("\(error)")
-            exit(QAExitCode.dataError.rawValue)
-        }
-
+        // Parse before touching qa.env. The brief originally called for
+        // loading qa.env first, but that let a malformed file (a bare
+        // pasted credential, missing its `KEY=` prefix — precisely the
+        // mistake `QAEnvironmentFile.FileError.malformedLine`'s own
+        // documentation anticipates) disable `help` and the parse-error
+        // path themselves: the one command, and the one path, that could
+        // actually tell the operator how to fix it. Parsing first means a
+        // bad invocation (`bogus`) or a request for `help` never touches
+        // qa.env at all, so neither can be taken down by it (Task 19
+        // review, Important 4).
         let arguments = Array(CommandLine.arguments.dropFirst())
         let command: QACommand
         do {
@@ -69,14 +64,28 @@ struct Entrypoint {
             exit(QAExitCode.usage.rawValue)
         }
 
-        switch command {
-        case .help:
+        guard command != .help else {
             print(QACommandLine.usage)
             exit(QAExitCode.ok.rawValue)
-        default:
-            writeStandardError("Not implemented yet.")
-            exit(QAExitCode.software.rawValue)
         }
+
+        // Every command from here on but `help` (already handled above)
+        // needs qa.env, so it is loaded once parsing has succeeded and we
+        // know the invocation is not `help`. `QAEnvironmentFile.load`'s own
+        // contract is "real environment wins": a key already present in
+        // `realEnvironment` — blank or not — is left untouched; only a key
+        // missing from it altogether is filled in from the file. No command
+        // body consumes the merged result yet, so it is validated and
+        // discarded rather than bound.
+        do {
+            _ = try QAEnvironmentFile.load(from: settings.environmentFile, into: realEnvironment)
+        } catch {
+            writeStandardError("\(error)")
+            exit(QAExitCode.dataError.rawValue)
+        }
+
+        writeStandardError("Not implemented yet.")
+        exit(QAExitCode.software.rawValue)
     }
 
     private static func writeStandardError(_ message: String) {

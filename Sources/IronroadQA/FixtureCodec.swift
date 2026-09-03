@@ -17,6 +17,32 @@ public enum FixtureCodecError: Error, Equatable, CustomStringConvertible {
     /// replay as an empty, scoreable workout.
     case notAWorkout(keysSeen: [String])
     case emptyExerciseTemplateLibrary
+    /// `fixtureURL(named:in:)` was given a name that is empty, or blank once
+    /// whitespace is trimmed. Guarded in `fixtureURL` itself, not only at
+    /// the CLI argument that happens to supply it today: `fixtureURL` is
+    /// public, so any future caller — a `/dev` route, a Task 20–25 command
+    /// body — can reach it directly. `FixtureStash.validated(workoutID:)`
+    /// documents the identical reasoning for its own public entry points.
+    /// Without this guard, a blank name does not fail: `appendingPathComponent("")`
+    /// leaves the directory URL unchanged, so `.appendingPathExtension("json")`
+    /// appends `.json` to the *directory's own* last component, producing a
+    /// sibling of the fixtures directory rather than a file inside it.
+    case blankFixtureName
+    /// `fixtureURL(named:in:)` was given `name`, which — once a trailing
+    /// `.json` is stripped, matching the same rule `fixtureURL` itself
+    /// applies — collides case-insensitively with
+    /// `exerciseTemplatesFileName`'s own base name. Unlike `FixtureStash`,
+    /// which keeps per-workout fixtures in a `workouts/` subdirectory
+    /// precisely to make this collision impossible, the CLI's fixtures
+    /// directory holds both a per-workout fixture and the shared
+    /// exercise-template library flat, side by side; without this guard,
+    /// `ironroad-qa capture <id> --as exercise-templates` would silently
+    /// overwrite the template library every workout in the directory scores
+    /// against. The comparison is case-insensitive because the two are
+    /// resolved to files on the same directory, and APFS/HFS+ — the
+    /// filesystems this rig runs its Darwin tests on — do not distinguish
+    /// case there either.
+    case reservedFixtureName(String)
 
     public var description: String {
         switch self {
@@ -28,6 +54,13 @@ public enum FixtureCodecError: Error, Equatable, CustomStringConvertible {
         case .notAWorkout(let keys):
             return "Fixture JSON decoded with no id and no exercises, so it is not a usable "
                 + "workout. Top-level keys: \(keys.joined(separator: ", "))."
+        case .blankFixtureName:
+            return "A fixture name must not be blank: fixtureURL(named: \"\") would resolve "
+                + "to a sibling of the fixtures directory, not a file inside it."
+        case .reservedFixtureName(let name):
+            return "\"\(name)\" is reserved for the exercise-template library "
+                + "(\(FixtureCodec.exerciseTemplatesFileName)) and cannot be used as a "
+                + "fixture name."
         }
     }
 }
@@ -146,7 +179,17 @@ public enum FixtureCodec {
     /// suffix is stripped first, so a caller who types the extension out of
     /// habit (`send --fixture heavy-legs.json`) still reads back the exact
     /// file `capture` wrote, rather than a distinct `heavy-legs.json.json`.
-    public static func fixtureURL(named name: String, in directory: URL) -> URL {
+    ///
+    /// Throws `FixtureCodecError.blankFixtureName` for a name that is empty,
+    /// or blank once trimmed, and `.reservedFixtureName` for one that
+    /// collides with `exerciseTemplatesFileName`'s own base name — see both
+    /// cases' documentation for why each is enforced here rather than left
+    /// to a caller.
+    public static func fixtureURL(named name: String, in directory: URL) throws -> URL {
+        guard !QAText.isBlank(name) else {
+            throw FixtureCodecError.blankFixtureName
+        }
+
         let singleComponent = (name as NSString).lastPathComponent
         let base: String
         if (singleComponent as NSString).pathExtension == fileExtension {
@@ -154,6 +197,12 @@ public enum FixtureCodec {
         } else {
             base = singleComponent
         }
+
+        let reservedBase = (exerciseTemplatesFileName as NSString).deletingPathExtension
+        guard base.lowercased() != reservedBase.lowercased() else {
+            throw FixtureCodecError.reservedFixtureName(base)
+        }
+
         return directory
             .appendingPathComponent(base)
             .appendingPathExtension(fileExtension)

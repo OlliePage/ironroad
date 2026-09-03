@@ -100,24 +100,67 @@ struct FixtureCodecTests {
     }
 
     @Test("Fixture URLs are named, not guessed")
-    func fixtureURLsAreNamed() {
+    func fixtureURLsAreNamed() throws {
         let dir = URL(fileURLWithPath: "/tmp/qa-fixtures", isDirectory: true)
-        #expect(FixtureCodec.fixtureURL(named: "heavy-legs", in: dir).lastPathComponent == "heavy-legs.json")
+        #expect(try FixtureCodec.fixtureURL(named: "heavy-legs", in: dir).lastPathComponent == "heavy-legs.json")
         #expect(FixtureCodec.exerciseTemplatesURL(in: dir).lastPathComponent == "exercise-templates.json")
     }
 
     @Test("Fixture URLs collapse a directory-traversal attempt to a single component")
-    func fixtureURLsRejectTraversal() {
+    func fixtureURLsRejectTraversal() throws {
         let dir = URL(fileURLWithPath: "/tmp/qa-fixtures", isDirectory: true)
-        let url = FixtureCodec.fixtureURL(named: "../../etc/passwd", in: dir)
+        let url = try FixtureCodec.fixtureURL(named: "../../etc/passwd", in: dir)
         #expect(url.path == "/tmp/qa-fixtures/passwd.json")
     }
 
     @Test("Fixture URLs do not double an existing .json extension")
-    func fixtureURLsDoNotDoubleExtension() {
+    func fixtureURLsDoNotDoubleExtension() throws {
         let dir = URL(fileURLWithPath: "/tmp/qa-fixtures", isDirectory: true)
-        let url = FixtureCodec.fixtureURL(named: "heavy-legs.json", in: dir)
+        let url = try FixtureCodec.fixtureURL(named: "heavy-legs.json", in: dir)
         #expect(url.lastPathComponent == "heavy-legs.json")
+    }
+
+    @Test("A blank fixture name is rejected at fixtureURL itself, not only at a caller")
+    func fixtureURLsRejectBlankName() {
+        // Task 19 review, Important 3: this used to be enforced only by the
+        // CLI parser (`QACommandLine`'s `--as` guard). `fixtureURL` is
+        // public and reachable from every other caller — the `/dev` routes,
+        // Task 20–25 command bodies — so without this, an empty name would
+        // silently resolve to a sibling of the fixtures directory rather
+        // than failing loudly. Both the literal empty string and a
+        // whitespace-only name are checked, matching `QAText.isBlank`
+        // everywhere else in this module.
+        let dir = URL(fileURLWithPath: "/tmp/qa-fixtures", isDirectory: true)
+        #expect(throws: FixtureCodecError.blankFixtureName) {
+            try FixtureCodec.fixtureURL(named: "", in: dir)
+        }
+        #expect(throws: FixtureCodecError.blankFixtureName) {
+            try FixtureCodec.fixtureURL(named: "   ", in: dir)
+        }
+    }
+
+    @Test("A name reserved for the exercise-template library is rejected")
+    func fixtureURLsRejectReservedName() {
+        // Unlike FixtureStash, which keeps per-workout fixtures in their own
+        // workouts/ subdirectory precisely to make this collision
+        // impossible, this flat fixtures directory holds the per-workout
+        // fixture and the shared "exercise-templates.json" library side by
+        // side. Without this guard, "ironroad-qa capture <id> --as
+        // exercise-templates" would silently overwrite the template library
+        // every workout in the directory scores against. Checked
+        // case-insensitively and with a trailing .json stripped first, so
+        // both "Exercise-Templates" and "exercise-templates.json" are
+        // caught, not only an exact lowercase match.
+        let dir = URL(fileURLWithPath: "/tmp/qa-fixtures", isDirectory: true)
+        #expect(throws: FixtureCodecError.reservedFixtureName("exercise-templates")) {
+            try FixtureCodec.fixtureURL(named: "exercise-templates", in: dir)
+        }
+        #expect(throws: FixtureCodecError.reservedFixtureName("Exercise-Templates")) {
+            try FixtureCodec.fixtureURL(named: "Exercise-Templates", in: dir)
+        }
+        #expect(throws: FixtureCodecError.reservedFixtureName("exercise-templates")) {
+            try FixtureCodec.fixtureURL(named: "exercise-templates.json", in: dir)
+        }
     }
 
     // MARK: - Fidelity beyond the happy path

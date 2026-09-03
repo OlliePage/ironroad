@@ -20,7 +20,7 @@ struct QACommandLineTests {
         #expect(command == .capture(hevyWorkoutID: "w123", name: "heavy-legs", force: true))
     }
 
-    @Test("--as may precede --force")
+    @Test("--force may precede --as")
     func captureOptionOrderIndependent() throws {
         let command = try QACommandLine.parse(["capture", "w123", "--force", "--as", "heavy-legs"])
         #expect(command == .capture(hevyWorkoutID: "w123", name: "heavy-legs", force: true))
@@ -36,6 +36,41 @@ struct QACommandLineTests {
     func captureMissingWorkoutID() {
         #expect(throws: QACommandLineError.missingArgument(command: "capture", argument: "hevy-workout-id")) {
             try QACommandLine.parse(["capture"])
+        }
+    }
+
+    @Test("A flag-shaped hevy-workout-id is treated as absent, not as a literal value")
+    func captureFlagShapedWorkoutIDIsMissing() {
+        // Without the `!first.hasPrefix("--")` check, this would bind
+        // "--as" itself as the workout ID and then fail one step later on a
+        // missing "--as" — the wrong diagnostic for what is really "you left
+        // the ID off".
+        #expect(throws: QACommandLineError.missingArgument(command: "capture", argument: "hevy-workout-id")) {
+            try QACommandLine.parse(["capture", "--as", "heavy-legs"])
+        }
+    }
+
+    @Test("An empty hevy-workout-id is rejected rather than requesting Hevy's list endpoint")
+    func captureBlankWorkoutIDRejected() {
+        // `HevyClient.workout(id:)` builds "/v1/workouts/\(id)" with no
+        // emptiness check: an empty ID requests Hevy's *list* endpoint, not
+        // a 404, and the list envelope decodes cleanly against
+        // `HevyWorkout`'s all-optional shape. Without this guard, `capture`
+        // would reach that silently instead of failing here with one line
+        // of usage.
+        #expect(throws: QACommandLineError.invalidValue(
+            option: "hevy-workout-id", value: "", reason: "must not be blank"
+        )) {
+            try QACommandLine.parse(["capture", "", "--as", "heavy-legs"])
+        }
+    }
+
+    @Test("A whitespace-only hevy-workout-id is rejected too")
+    func captureWhitespaceWorkoutIDRejected() {
+        #expect(throws: QACommandLineError.invalidValue(
+            option: "hevy-workout-id", value: "   ", reason: "must not be blank"
+        )) {
+            try QACommandLine.parse(["capture", "   ", "--as", "heavy-legs"])
         }
     }
 
@@ -57,15 +92,42 @@ struct QACommandLineTests {
 
     @Test("An empty --as value is rejected rather than reaching the fixture stash")
     func captureEmptyAsRejected() {
-        // Without the emptiness guard, this would return
+        // Without the blank guard, this would return
         // .capture(hevyWorkoutID: "w123", name: "", force: false) — a value
         // that later reaches FixtureCodec.fixtureURL(named:), which resolves
         // an empty name to a sibling of the fixtures directory rather than a
         // file inside it.
         #expect(throws: QACommandLineError.invalidValue(
-            option: "--as", value: "", reason: "must not be empty"
+            option: "--as", value: "", reason: "must not be blank"
         )) {
             try QACommandLine.parse(["capture", "w123", "--as", ""])
+        }
+    }
+
+    @Test("A whitespace-only --as value is rejected too, not only the literal empty string")
+    func captureWhitespaceAsRejected() {
+        // Before this guard trimmed, only "" was caught: "--as \"  \"" would
+        // have sailed through and produced "qa/fixtures/  .json" — a file
+        // whose name is invisible in a directory listing. `QAText.isBlank`
+        // is the same trim-then-check-empty rule `QAToolSettings` already
+        // uses for environment variables, applied here for the first time
+        // to a CLI argument value.
+        #expect(throws: QACommandLineError.invalidValue(
+            option: "--as", value: "   ", reason: "must not be blank"
+        )) {
+            try QACommandLine.parse(["capture", "w123", "--as", "   "])
+        }
+    }
+
+    @Test("A flag-shaped --as value is not silently bound; the real flag it looks like is missing")
+    func captureAsFlagShapedValueRejected() {
+        // Without the flag-shaped check, this would return
+        // .capture(hevyWorkoutID: "w123", name: "--force", force: false) —
+        // exactly the failure mode a reviewer demonstrated: someone typing
+        // "capture w1 --as --force" believes they set --force, but it is
+        // consumed as --as's value instead.
+        #expect(throws: QACommandLineError.missingArgument(command: "capture", argument: "--as")) {
+            try QACommandLine.parse(["capture", "w123", "--as", "--force"])
         }
     }
 
@@ -110,7 +172,7 @@ struct QACommandLineTests {
         #expect(command == .send(names: ["x"], repeatCount: 60, every: QADuration(seconds: 172_800)))
     }
 
-    @Test("--repeat and --every may precede the options in either order")
+    @Test("--every may precede --repeat")
     func sendOptionOrderIndependent() throws {
         let command = try QACommandLine.parse(["send", "x", "--every", "2d", "--repeat", "60"])
         #expect(command == .send(names: ["x"], repeatCount: 60, every: QADuration(seconds: 172_800)))
@@ -133,9 +195,18 @@ struct QACommandLineTests {
     @Test("send with an empty name is an invalid value")
     func sendEmptyName() {
         #expect(throws: QACommandLineError.invalidValue(
-            option: "send", value: "", reason: "must not be an empty name"
+            option: "send", value: "", reason: "must not be a blank name"
         )) {
             try QACommandLine.parse(["send", ""])
+        }
+    }
+
+    @Test("send with a whitespace-only name is rejected too")
+    func sendWhitespaceNameRejected() {
+        #expect(throws: QACommandLineError.invalidValue(
+            option: "send", value: "   ", reason: "must not be a blank name"
+        )) {
+            try QACommandLine.parse(["send", "   "])
         }
     }
 
@@ -172,6 +243,25 @@ struct QACommandLineTests {
     func sendRepeatMissingValue() {
         #expect(throws: QACommandLineError.missingArgument(command: "send", argument: "--repeat")) {
             try QACommandLine.parse(["send", "x", "--repeat"])
+        }
+    }
+
+    @Test("A flag-shaped --repeat value is treated as missing, not parsed as text")
+    func sendRepeatFlagShapedValueRejected() {
+        // Before this guard, "many" and "--every" would both fail
+        // Int(value) and land on the same "must be a positive whole number"
+        // diagnostic — technically correct, but for the wrong reason: this
+        // is "you left --repeat's value off, and the next flag got mistaken
+        // for it", not "you typed a non-number".
+        #expect(throws: QACommandLineError.missingArgument(command: "send", argument: "--repeat")) {
+            try QACommandLine.parse(["send", "x", "--repeat", "--every"])
+        }
+    }
+
+    @Test("A flag-shaped --every value is treated as missing, not parsed as a duration")
+    func sendEveryFlagShapedValueRejected() {
+        #expect(throws: QACommandLineError.missingArgument(command: "send", argument: "--every")) {
+            try QACommandLine.parse(["send", "x", "--every", "--repeat"])
         }
     }
 
@@ -273,6 +363,52 @@ struct QACommandLineTests {
         }
     }
 
+    @Test("An empty payload path is rejected")
+    func pushBlankPayloadRejected() {
+        #expect(throws: QACommandLineError.invalidValue(
+            option: "payload", value: "", reason: "must not be blank"
+        )) {
+            try QACommandLine.parse(["push", ""])
+        }
+    }
+
+    @Test("An empty --bundle value is rejected")
+    func pushBlankBundleRejected() {
+        #expect(throws: QACommandLineError.invalidValue(
+            option: "--bundle", value: "", reason: "must not be blank"
+        )) {
+            try QACommandLine.parse(["push", "payload.apns", "--bundle", ""])
+        }
+    }
+
+    @Test("A whitespace-only --device value is rejected")
+    func pushBlankDeviceRejected() {
+        #expect(throws: QACommandLineError.invalidValue(
+            option: "--device", value: "   ", reason: "must not be blank"
+        )) {
+            try QACommandLine.parse(["push", "payload.apns", "--device", "   "])
+        }
+    }
+
+    @Test("A flag-shaped --bundle value is treated as missing, not bound as the bundle ID")
+    func pushBundleFlagShapedValueRejected() {
+        // Reviewer-demonstrated failure: "push p.apns --bundle --device"
+        // previously bound bundleID = "--device" and left device at its
+        // default, silently discarding the --device flag that followed.
+        #expect(throws: QACommandLineError.missingArgument(command: "push", argument: "--bundle")) {
+            try QACommandLine.parse(["push", "p.apns", "--bundle", "--device"])
+        }
+    }
+
+    @Test("A flag-shaped --device value is treated as missing, not bound as the device")
+    func pushDeviceFlagShapedValueRejected() {
+        // Reviewer-demonstrated failure: "push p.apns --device --bundle"
+        // previously bound device = "--bundle".
+        #expect(throws: QACommandLineError.missingArgument(command: "push", argument: "--device")) {
+            try QACommandLine.parse(["push", "p.apns", "--device", "--bundle"])
+        }
+    }
+
     // MARK: - reset, help
 
     @Test("reset parses with no arguments")
@@ -335,5 +471,51 @@ struct QACommandLineTests {
         for keyword in ["capture", "send", "clock", "push", "reset", "help"] {
             #expect(QACommandLine.usage.contains(keyword))
         }
+    }
+
+    // MARK: - invalidValue's description composes readable English
+
+    // These pin the exact rendered string, by hand, rather than rebuilding
+    // it from the same pieces the production code composes it from — a
+    // test that reconstructed the expected string via string interpolation
+    // of `reason` could not fail if the composition itself read badly, only
+    // if it disagreed with itself. Written out literally, a human reading
+    // this file can see that both compose into a normal English sentence.
+
+    @Test("A fragment reason composes as a plain sentence")
+    func invalidValueDescriptionComposesFragmentReason() {
+        let error = QACommandLineError.invalidValue(
+            option: "--as", value: "", reason: "must not be blank"
+        )
+        #expect(error.description == "'--as' was given '': must not be blank.")
+    }
+
+    @Test("A wrapped QADuration.ParseError reason — itself a complete sentence — still composes readably")
+    func invalidValueDescriptionComposesFullSentenceReason() {
+        // Before the "which ..." composition was replaced with a colon,
+        // this rendered as "'--every' was given '', which a duration is
+        // required, for example \"2d\"." — ungrammatical, because `reason`
+        // here is already a full clause, not a continuation of "which".
+        let error = QACommandLineError.invalidValue(
+            option: "--every",
+            value: "",
+            reason: QADuration.ParseError.empty.description
+        )
+        #expect(error.description == "'--every' was given '': a duration is required, for example \"2d\".")
+    }
+
+    @Test("A reason that itself repeats the value still reads as two distinct, grammatical clauses")
+    func invalidValueDescriptionComposesRepeatedValueReason() {
+        // QADuration.ParseError.nonPositive's own description already
+        // quotes the offending text ("\"0d\" must be a positive duration"),
+        // so the composed result does mention "0d" twice — but as two
+        // separate, independently correct clauses ("was given '0d'" and
+        // "\"0d\" must be..."), not as one broken sentence.
+        let error = QACommandLineError.invalidValue(
+            option: "--every",
+            value: "0d",
+            reason: QADuration.ParseError.nonPositive("0d").description
+        )
+        #expect(error.description == "'--every' was given '0d': \"0d\" must be a positive duration.")
     }
 }

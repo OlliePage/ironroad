@@ -140,7 +140,7 @@ public struct QAToolSettings: Sendable, Equatable {
     }
 
     /// `environment[key]`, trimmed, with `defaultValue` substituted when the
-    /// key is absent **or** its trimmed value is empty — the fix for the
+    /// key is absent **or** `QAText.isBlank` its value — the fix for the
     /// defect documented on the type: a naive `environment[key] ?? defaultValue`
     /// only falls back when the key is missing outright, not when it is
     /// present and blank.
@@ -149,12 +149,9 @@ public struct QAToolSettings: Sendable, Equatable {
         key: String,
         default defaultValue: String
     ) -> String {
-        guard
-            let raw = environment[key]?.trimmingCharacters(in: .whitespacesAndNewlines),
-            !raw.isEmpty
-        else {
+        guard let raw = environment[key], !QAText.isBlank(raw) else {
             return defaultValue
         }
-        return raw
+        return raw.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 }

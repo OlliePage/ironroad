@@ -29,7 +29,14 @@ public enum QACommandLineError: Error, Equatable, CustomStringConvertible {
     /// the command it appeared under.
     case unknownOption(String)
     /// `option` was given `value`, but `value` fails validation. `reason`
-    /// explains why, in UK English, fit to print directly.
+    /// explains why, in UK English. `description` composes it after a
+    /// colon rather than continuing a "which …" clause, because `reason` is
+    /// sometimes itself a complete sentence — `QADuration.ParseError.description`,
+    /// wrapped here by `send --every` and `clock advance`, is one — not
+    /// always a short fragment like "must not be blank". A "which …" clause
+    /// reads fine for the fragments but is ungrammatical for a sentence like
+    /// "a duration is required, for example \"2d\""; a colon reads fine for
+    /// both.
     case invalidValue(option: String, value: String, reason: String)
     /// An argument was present where the grammar expected nothing more.
     case unexpectedArgument(String)
@@ -45,7 +52,7 @@ public enum QACommandLineError: Error, Equatable, CustomStringConvertible {
         case .unknownOption(let option):
             return "Unknown option '\(option)'."
         case let .invalidValue(option, value, reason):
-            return "'\(option)' was given '\(value)', which \(reason)."
+            return "'\(option)' was given '\(value)': \(reason)."
         case .unexpectedArgument(let argument):
             return "Unexpected argument '\(argument)'."
         }
@@ -126,6 +133,9 @@ public enum QACommandLine {
     // MARK: - capture
 
     private static func parseCapture(_ rest: [String]) throws -> QACommand {
+        // A missing positional and a flag-shaped one (`capture --as x`, the
+        // ID left off entirely) are the same failure: there is no usable ID
+        // text at this position either way.
         guard let first = rest.first, !first.hasPrefix("--") else {
             throw QACommandLineError.missingArgument(command: "capture", argument: "hevy-workout-id")
         }
@@ -138,6 +148,21 @@ public enum QACommandLine {
             return .captureTemplates
         }
 
+        // An ID that is present but blank (`capture "" --as x`) would reach
+        // `HevyClient.workout(id:)`, which builds `/v1/workouts/` with no ID
+        // segment at all — Hevy's **list** endpoint, not a 404. The list
+        // envelope decodes cleanly against `HevyWorkout`'s all-optional
+        // shape, so this would surface as a bogus fixture or a confusing
+        // `FixtureCodecError.notAWorkout` deep in Task 21 rather than a
+        // clean usage error here.
+        guard !QAText.isBlank(first) else {
+            throw QACommandLineError.invalidValue(
+                option: "hevy-workout-id",
+                value: first,
+                reason: "must not be blank"
+            )
+        }
+
         let hevyWorkoutID = first
         var name: String?
         var force = false
@@ -147,23 +172,21 @@ public enum QACommandLine {
             let token = rest[index]
             switch token {
             case "--as":
-                index += 1
-                guard index < rest.count else {
-                    throw QACommandLineError.missingArgument(command: "capture", argument: "--as")
-                }
-                let value = rest[index]
-                // FixtureCodec.fixtureURL(named: "") resolves to a sibling of
-                // the fixtures directory, not a file inside it — an empty
-                // name must never reach it.
-                guard !value.isEmpty else {
+                let value = try nextValue(rest, index: &index, command: "capture", option: "--as")
+                // FixtureCodec.fixtureURL(named:) resolves a blank name to a
+                // sibling of the fixtures directory, not a file inside it —
+                // a blank name must never reach it. Checked with the same
+                // trim-then-check-empty rule as everywhere else in this
+                // module (`QAText.isBlank`), not a bare `.isEmpty`, so
+                // `--as "  "` is caught too.
+                guard !QAText.isBlank(value) else {
                     throw QACommandLineError.invalidValue(
                         option: "--as",
                         value: value,
-                        reason: "must not be empty"
+                        reason: "must not be blank"
                     )
                 }
                 name = value
-                index += 1
             case "--force":
                 force = true
                 index += 1
@@ -188,11 +211,11 @@ public enum QACommandLine {
         var index = 0
         while index < rest.count, !rest[index].hasPrefix("--") {
             let value = rest[index]
-            guard !value.isEmpty else {
+            guard !QAText.isBlank(value) else {
                 throw QACommandLineError.invalidValue(
                     option: "send",
                     value: value,
-                    reason: "must not be an empty name"
+                    reason: "must not be a blank name"
                 )
             }
             names.append(value)
@@ -209,11 +232,7 @@ public enum QACommandLine {
             let token = rest[index]
             switch token {
             case "--repeat":
-                index += 1
-                guard index < rest.count else {
-                    throw QACommandLineError.missingArgument(command: "send", argument: "--repeat")
-                }
-                let value = rest[index]
+                let value = try nextValue(rest, index: &index, command: "send", option: "--repeat")
                 guard let parsed = Int(value), parsed > 0 else {
                     throw QACommandLineError.invalidValue(
                         option: "--repeat",
@@ -222,13 +241,8 @@ public enum QACommandLine {
                     )
                 }
                 repeatCount = parsed
-                index += 1
             case "--every":
-                index += 1
-                guard index < rest.count else {
-                    throw QACommandLineError.missingArgument(command: "send", argument: "--every")
-                }
-                let value = rest[index]
+                let value = try nextValue(rest, index: &index, command: "send", option: "--every")
                 do {
                     every = try QADuration.parse(value)
                 } catch {
@@ -238,7 +252,6 @@ public enum QACommandLine {
                         reason: durationFailureReason(error)
                     )
                 }
-                index += 1
             default:
                 throw token.hasPrefix("--")
                     ? QACommandLineError.unknownOption(token)
@@ -302,6 +315,13 @@ public enum QACommandLine {
         guard let payloadPath = rest.first, !payloadPath.hasPrefix("--") else {
             throw QACommandLineError.missingArgument(command: "push", argument: "payload")
         }
+        guard !QAText.isBlank(payloadPath) else {
+            throw QACommandLineError.invalidValue(
+                option: "payload",
+                value: payloadPath,
+                reason: "must not be blank"
+            )
+        }
 
         var bundleID: String?
         var device = constants.defaultDevice
@@ -311,19 +331,25 @@ public enum QACommandLine {
             let token = rest[index]
             switch token {
             case "--bundle":
-                index += 1
-                guard index < rest.count else {
-                    throw QACommandLineError.missingArgument(command: "push", argument: "--bundle")
+                let value = try nextValue(rest, index: &index, command: "push", option: "--bundle")
+                guard !QAText.isBlank(value) else {
+                    throw QACommandLineError.invalidValue(
+                        option: "--bundle",
+                        value: value,
+                        reason: "must not be blank"
+                    )
                 }
-                bundleID = rest[index]
-                index += 1
+                bundleID = value
             case "--device":
-                index += 1
-                guard index < rest.count else {
-                    throw QACommandLineError.missingArgument(command: "push", argument: "--device")
+                let value = try nextValue(rest, index: &index, command: "push", option: "--device")
+                guard !QAText.isBlank(value) else {
+                    throw QACommandLineError.invalidValue(
+                        option: "--device",
+                        value: value,
+                        reason: "must not be blank"
+                    )
                 }
-                device = rest[index]
-                index += 1
+                device = value
             default:
                 throw token.hasPrefix("--")
                     ? QACommandLineError.unknownOption(token)
@@ -335,6 +361,32 @@ public enum QACommandLine {
     }
 
     // MARK: - helpers
+
+    /// Consumes the value that follows the option token at `rest[index]`
+    /// (which must be the option flag itself, e.g. `"--as"`) and advances
+    /// `index` past both. Throws `missingArgument` both when no further
+    /// token remains and when the next token is itself flag-shaped
+    /// (`--something`) — without the second check, `capture w1 --as --force`
+    /// would silently bind `"--force"` as `--as`'s value and leave `force`
+    /// unset, which is exactly the bug this closes. Reuses the same
+    /// `hasPrefix("--")` predicate that already separates positionals from
+    /// options everywhere else in this parser, applied uniformly to every
+    /// option that takes a value rather than only the ones a test happened
+    /// to try it against.
+    private static func nextValue(
+        _ rest: [String],
+        index: inout Int,
+        command: String,
+        option: String
+    ) throws -> String {
+        index += 1
+        guard index < rest.count, !rest[index].hasPrefix("--") else {
+            throw QACommandLineError.missingArgument(command: command, argument: option)
+        }
+        let value = rest[index]
+        index += 1
+        return value
+    }
 
     /// `QADuration.parse`'s only throwing type is `QADuration.ParseError`,
     /// which is itself `CustomStringConvertible`; this reaches its
