@@ -23,10 +23,11 @@ import IronroadQA
 /// anyway (recorded in the plan at `68f3007`, so the two agree).
 ///
 /// `clock`, `clock advance` and `clock set` are implemented (Task 20, via
-/// `ClockCommands`); every other command but `help` is still unimplemented
-/// until a later task fills it in — see `main()`. They are all declared now,
-/// rather than added one at a time, so a later task never has to renumber
-/// one a script has already started depending on.
+/// `ClockCommands`); `capture` and `capture templates` are implemented
+/// (Task 21, via `CaptureCommands`); every other command but `help` is still
+/// unimplemented until a later task fills it in — see `main()`. They are all
+/// declared now, rather than added one at a time, so a later task never has
+/// to renumber one a script has already started depending on.
 enum QAExitCode: Int32 {
     case ok = 0
     /// The QA server refused the request outright — for example, a `clock
@@ -34,8 +35,14 @@ enum QAExitCode: Int32 {
     case refused = 1
     case usage = 64
     case dataError = 65
-    /// The QA server could not be reached, or (for `push`) `xcrun` is
-    /// absent.
+    /// The QA server could not be reached, (for `push`) `xcrun` is absent,
+    /// or (for `capture`, the one command that reaches an external
+    /// dependency outside this rig at all) Hevy itself did not answer
+    /// usably — rate-limited, a 5xx, or the connection failed outright. This
+    /// code alone does not distinguish which of those it was; the printed
+    /// message always names the actual subsystem (`HevyError.description`
+    /// says "Hevy …" explicitly), so a human reading the output is never
+    /// left guessing even though a script checking only the number is.
     case unavailable = 69
     /// The command ran but the operation itself failed — for example, a
     /// `send` replay the server rejected after accepting the request.
@@ -67,15 +74,24 @@ enum QAExitCode: Int32 {
 /// through to the final two lines below and exits `.software` with "not
 /// implemented yet".
 ///
-/// Every command that talks to the server follows the same shape, set by
-/// this task: build a `QAServerClient` (and the `HTTPClient` backing it),
-/// hand it and the parsed `QACommand` to that command's own file (this
-/// task's `ClockCommands`; later tasks add their own), then shut the
-/// `HTTPClient` down and `exit` with whatever `QAExitCode` the command
-/// decided. AsyncHTTPClient traps at deinit if a client is released without
-/// being shut down, so that shutdown must run on every exit path a command
-/// can take — which is exactly why the command bodies return a `QAExitCode`
-/// rather than calling `exit` themselves.
+/// Every command that talks to the QA server follows the same shape, set by
+/// Task 20: build a `QAServerClient` (and the `HTTPClient` backing it), hand
+/// it and the parsed `QACommand` to that command's own file (`ClockCommands`;
+/// later tasks add their own), then shut the `HTTPClient` down and `exit`
+/// with whatever `QAExitCode` the command decided. AsyncHTTPClient traps at
+/// deinit if a client is released without being shut down, so that shutdown
+/// must run on every exit path a command can take — which is exactly why the
+/// command bodies return a `QAExitCode` rather than calling `exit` themselves.
+///
+/// `capture` and `capture templates` (Task 21, `CaptureCommands`) are the
+/// one exception to that shape: they never talk to the QA server at all, so
+/// there is no `QAServerClient` and no owned `HTTPClient` to build or shut
+/// down. `HevyClient(apiKey:httpClient: .shared)` uses AsyncHTTPClient's own
+/// globally shared client instead, which cannot be shut down by a caller and
+/// does not need to be — this process exits shortly after either way. The
+/// command bodies still return a `QAExitCode` rather than calling `exit`
+/// themselves, for the same reason every other command's does: `Entrypoint`
+/// stays the one place that terminates the process.
 @main
 struct Entrypoint {
     static func main() async {
@@ -109,8 +125,8 @@ struct Entrypoint {
         }
 
         // Not every command needs a credential out of qa.env (the clock
-        // commands do — see below — and `capture`, Task 21's job, is the
-        // one that reaches Hevy); loading it unconditionally here for every
+        // commands do — see below — and `capture`/`capture templates`,
+        // below, need `HEVY_API_KEY`); loading it unconditionally here for every
         // other command too is a simplicity choice, not a requirement every
         // command shares — it means one load site rather than each command
         // body deciding for itself whether to read qa.env. `help` (already
@@ -135,6 +151,8 @@ struct Entrypoint {
                 environment: mergedEnvironment,
                 realEnvironment: realEnvironment
             )
+        case .capture, .captureTemplates:
+            await runCaptureCommand(command, settings: settings, environment: mergedEnvironment)
         default:
             writeStandardError("Not implemented yet.")
             exit(QAExitCode.software.rawValue)
@@ -228,6 +246,41 @@ struct Entrypoint {
             writeStandardError("Warning: could not cleanly shut down the HTTP client: \(error)")
         }
 
+        exit(exitCode.rawValue)
+    }
+
+    /// Resolves `HEVY_API_KEY` from the merged environment, dispatches to
+    /// `CaptureCommands`, then exits with the `QAExitCode` it decided. Never
+    /// returns.
+    ///
+    /// Unlike `runClockCommand`, this builds no `HTTPClient` and no
+    /// `QAServerClient` of its own — see this file's own header comment for
+    /// why `capture` is the one exception to that shape.
+    ///
+    /// `HEVY_API_KEY` never appears in the message below alongside `qa.env`,
+    /// unlike `requiredCredential`'s "Add it to `qa.env`, or export it" for
+    /// `HEVY_WEBHOOK_SECRET`/`READ_API_KEY`. That is deliberate, not an
+    /// oversight: those two credentials sit in `qa.env` by design, but the
+    /// whole point of `HEVY_API_KEY` is that it never touches disk at all —
+    /// suggesting the operator add it to a file, even a gitignored one,
+    /// would counter that. The message instead tells the operator to
+    /// `read -rs` it straight into the shell and `export` it for the
+    /// session, per the Task 21 brief's own pinned text.
+    private static func runCaptureCommand(
+        _ command: QACommand,
+        settings: QAToolSettings,
+        environment: [String: String]
+    ) async -> Never {
+        guard isPresentAndNotBlank(environment["HEVY_API_KEY"]), let apiKey = environment["HEVY_API_KEY"] else {
+            writeStandardError("HEVY_API_KEY is not set. read -rs HEVY_API_KEY && export HEVY_API_KEY")
+            exit(QAExitCode.configuration.rawValue)
+        }
+
+        let exitCode = await CaptureCommands.run(
+            command,
+            apiKey: apiKey,
+            fixturesDirectory: settings.fixturesDirectory
+        )
         exit(exitCode.rawValue)
     }
 
