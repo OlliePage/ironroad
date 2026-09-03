@@ -186,6 +186,54 @@ struct QAClockCommandOutcomeTests {
         #expect(outcome.message.contains("/dev/clock/advance"))
     }
 
+    // MARK: - GET cannot have a side effect (Task 20 review round 2)
+
+    @Test("A 502 on the read-only GET route is not interpreted as a moved clock")
+    func status502OnGETIsNotSweepFailure() {
+        // `GET /dev/clock` cannot move anything, so an intermediary
+        // answering 502 on it must not attach the "moved; do not repeat"
+        // meaning — that would tell a driving script a write happened when
+        // the request in question was never a write.
+        let payload = QAClockPayload(now: Self.knownInstant, offsetSeconds: Self.twoDaysInSeconds)
+        let outcome = QAClockCommandOutcome.interpret(
+            method: "GET", path: "/dev/clock", status: 502, body: Self.encode(payload)
+        )
+        guard case .other(let method, let path, let status, _) = outcome else {
+            Issue.record("Expected .other for a 502 on GET, got \(outcome)")
+            return
+        }
+        #expect(method == "GET")
+        #expect(path == "/dev/clock")
+        #expect(status == 502)
+    }
+
+    @Test("A 503 on the read-only GET route is not interpreted as a failed move")
+    func status503OnGETIsNotMoveFailure() {
+        let outcome = QAClockCommandOutcome.interpret(
+            method: "GET", path: "/dev/clock", status: 503, body: Data()
+        )
+        guard case .other(let method, let path, let status, _) = outcome else {
+            Issue.record("Expected .other for a 503 on GET, got \(outcome)")
+            return
+        }
+        #expect(method == "GET")
+        #expect(path == "/dev/clock")
+        #expect(status == 503)
+    }
+
+    @Test("502 and 503 on the mutating clock routes are unaffected by the GET gate")
+    func status502And503StillInterpretedOnMutatingRoutes() {
+        let advanceOutcome = QAClockCommandOutcome.interpret(
+            method: "POST", path: "/dev/clock/advance", status: 502, body: Data()
+        )
+        #expect(advanceOutcome == .sweepFailedAfterMove(moved: nil))
+
+        let setOutcome = QAClockCommandOutcome.interpret(
+            method: "POST", path: "/dev/clock/set", status: 503, body: Data()
+        )
+        #expect(setOutcome == .moveFailed)
+    }
+
     @Test("A 409 with an undecodable body is malformed, not silently treated as a refusal with no instant")
     func status409Malformed() {
         let outcome = QAClockCommandOutcome.interpret(

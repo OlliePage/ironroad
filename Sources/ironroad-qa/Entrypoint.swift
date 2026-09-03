@@ -3,10 +3,24 @@ import IronroadQA
 
 /// Every exit status `ironroad-qa` can return, named so a script driving
 /// this CLI can distinguish "the operation was refused" from "the tool
-/// itself is misconfigured" without parsing prose. Numbered after the
-/// closest `sysexits(3)` equivalent where one exists (`EX_USAGE` 64,
+/// itself is misconfigured" without parsing prose. Most are numbered after
+/// the closest `sysexits(3)` equivalent where one exists (`EX_USAGE` 64,
 /// `EX_DATAERR` 65, `EX_UNAVAILABLE` 69, `EX_SOFTWARE` 70, `EX_IOERR` 74,
-/// `EX_CONFIG` 78); `ok` and `refused` are this tool's own.
+/// `EX_CONFIG` 78) — `ok`, `refused`, `partialEffectDoNotRepeat` and
+/// `noEffectSafeToRetry` are this tool's own, not a sysexits borrowing.
+///
+/// The last two deliberately do **not** use 71 and 72's actual sysexits
+/// meanings (`EX_OSERR`, `EX_OSFILE`) even though nothing else here claims
+/// either number: `EX_OSFILE` ("a critical OS file is missing") would
+/// actively counter-signal in a rig that already routes a genuinely missing
+/// critical file — a missing `QA_TLS_CERTIFICATE` — to 78, and the honest
+/// sysexits fit for "safe to retry" is `EX_TEMPFAIL` (75), which
+/// `serverStillRunning` below already claims for its own, unrelated reason.
+/// Forcing either new code into a sysexits slot it would only collide with
+/// or misrepresent was rejected in favour of declaring both this tool's
+/// own — the "do not repeat" vs "safe to retry" distinction they exist to
+/// encode matters more than a numbering this rig cannot fully honour
+/// anyway (recorded in the plan at `68f3007`, so the two agree).
 ///
 /// `clock`, `clock advance` and `clock set` are implemented (Task 20, via
 /// `ClockCommands`); every other command but `help` is still unimplemented
@@ -115,7 +129,12 @@ struct Entrypoint {
 
         switch command {
         case .clock, .clockAdvance, .clockSet:
-            await runClockCommand(command, settings: settings, environment: mergedEnvironment)
+            await runClockCommand(
+                command,
+                settings: settings,
+                environment: mergedEnvironment,
+                realEnvironment: realEnvironment
+            )
         default:
             writeStandardError("Not implemented yet.")
             exit(QAExitCode.software.rawValue)
@@ -126,10 +145,19 @@ struct Entrypoint {
     /// builds a `QAServerClient` and its `HTTPClient`, dispatches to
     /// `ClockCommands`, shuts the `HTTPClient` down, then exits with the
     /// `QAExitCode` the command decided. Never returns.
+    ///
+    /// `realEnvironment` is passed separately from `environment` (the
+    /// qa.env-merged one) purely so the certificate check below can tell
+    /// "the operator set `QA_TLS_CERTIFICATE`" from "this is the built-in
+    /// default" — `settings.certificatePath` itself, already resolved by
+    /// `QAToolSettings.fromEnvironment(realEnvironment)` before this
+    /// function is ever called, cannot be asked which of the two it came
+    /// from.
     private static func runClockCommand(
         _ command: QACommand,
         settings: QAToolSettings,
-        environment: [String: String]
+        environment: [String: String],
+        realEnvironment: [String: String]
     ) async -> Never {
         guard let webhookSecret = requiredCredential(named: "HEVY_WEBHOOK_SECRET", from: environment, settings: settings)
         else {
@@ -139,20 +167,42 @@ struct Entrypoint {
             exit(QAExitCode.configuration.rawValue)
         }
 
-        // A missing `QA_TLS_CERTIFICATE` file is a client-configuration
-        // fault, not "the server is not running" — but `QAServerClient`
-        // itself never checks (see its own documentation), so without this
-        // it would surface only once the first request fails, wrapped in a
+        // A missing certificate file is a client-configuration fault, not
+        // "the server is not running" — but `QAServerClient` itself never
+        // checks (see its own documentation), so without this it would
+        // surface only once the first request fails, wrapped in a
         // confusing `NIOSSLError` inside `.unreachable`, exit 69, with no
         // hint that the fix is on this machine rather than the server. This
         // rig regenerates certificates on `reset`, so a stale path here is a
         // realistic state, not a hypothetical one (Task 20 review,
         // Important 4).
         guard FileManager.default.fileExists(atPath: settings.certificatePath) else {
-            writeStandardError(
-                "QA_TLS_CERTIFICATE names \(settings.certificatePath), which does not exist. "
-                    + "Run ./scripts/make-qa-certificate.sh."
-            )
+            if isPresentAndNotBlank(realEnvironment["QA_TLS_CERTIFICATE"]) {
+                // The operator explicitly named this path — reuse
+                // production's own "missing TLS file" diagnostic verbatim,
+                // by calling the public type that owns it, rather than
+                // inlining a second copy of its text (Task 20 review
+                // round 2: the earlier version of this branch was exactly
+                // such a second copy).
+                let missingFile = QAServerConfiguration.ConfigurationError.missingTLSFile(
+                    variable: "QA_TLS_CERTIFICATE",
+                    path: settings.certificatePath
+                )
+                writeStandardError("\(missingFile)")
+            } else {
+                // `QA_TLS_CERTIFICATE` was never set — `settings.certificatePath`
+                // is the built-in default, resolved relative to the current
+                // directory. Blaming a variable the operator never touched
+                // (as the branch above does, correctly, when they did) would
+                // misdirect someone who simply ran this from the wrong
+                // directory (Task 20 review round 2, smaller correction 1).
+                writeStandardError(
+                    "No certificate found at \(settings.certificatePath). QA_TLS_CERTIFICATE is not set, "
+                        + "so this is the default path, resolved relative to the current directory — check "
+                        + "you are running ironroad-qa from the repository root, or run "
+                        + "./scripts/make-qa-certificate.sh."
+                )
+            }
             exit(QAExitCode.configuration.rawValue)
         }
 
@@ -206,14 +256,24 @@ struct Entrypoint {
         from environment: [String: String],
         settings: QAToolSettings
     ) -> String? {
-        guard let value = environment[key], !value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+        guard isPresentAndNotBlank(environment[key]) else {
             writeStandardError(
                 "\(key) is not set. Add it to \(settings.environmentFile.path), "
                     + "or export it in the real environment."
             )
             return nil
         }
-        return value
+        return environment[key]
+    }
+
+    /// Whether `value` is present and non-blank once trimmed — the same
+    /// present-but-blank-is-absent rule this rig applies everywhere else
+    /// (`QAToolSettings.resolved`, `QAText.isBlank` inside `IronroadQA`),
+    /// shared here by `requiredCredential` and the `QA_TLS_CERTIFICATE`
+    /// check in `runClockCommand` so the two agree on what "set" means.
+    private static func isPresentAndNotBlank(_ value: String?) -> Bool {
+        guard let value else { return false }
+        return !value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
     private static func writeStandardError(_ message: String) {

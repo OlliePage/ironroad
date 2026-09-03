@@ -36,15 +36,22 @@ public enum QAClockCommandOutcome: Equatable, Sendable {
     /// 409 — the requested move was refused; nothing moved. `current` is
     /// the clock's own state at the moment of refusal.
     case refused(current: QAClockPayload)
-    /// 502 — the clock moved, but the expiry sweep at the new instant
-    /// failed. `moved` decodes the moved clock's own payload when the
-    /// response body carries one, and is `nil` for a bodyless or
-    /// undecodable 502 — `message` must read correctly either way, since
-    /// the "moved; do not repeat this command" meaning belongs to the
-    /// status, not the body.
+    /// 502 on `POST /dev/clock/advance` or `POST /dev/clock/set` — the
+    /// clock moved, but the expiry sweep at the new instant failed. `moved`
+    /// decodes the moved clock's own payload when the response body
+    /// carries one, and is `nil` for a bodyless or undecodable 502 —
+    /// `message` must read correctly either way, since the "moved; do not
+    /// repeat this command" meaning belongs to the status, not the body.
+    /// Never produced for `GET /dev/clock`: a read cannot move anything, so
+    /// a 502 there is `.other` instead (Task 20 review round 2, Important 1
+    /// — attaching this case's machine-readable "a side effect landed"
+    /// meaning to a request that had none would make a driving script treat
+    /// a failed read as a partial write).
     case sweepFailedAfterMove(moved: QAClockPayload?)
-    /// 503 — the move itself failed before any sweep could run. Safe to
-    /// retry: nothing changed.
+    /// 503 on `POST /dev/clock/advance` or `POST /dev/clock/set` — the move
+    /// itself failed before any sweep could run. Safe to retry: nothing
+    /// changed. Never produced for `GET /dev/clock`, for the same reason as
+    /// `sweepFailedAfterMove` above.
     case moveFailed
     /// 401 — the credential sent does not match the server's.
     case unauthorised
@@ -86,27 +93,56 @@ public enum QAClockCommandOutcome: Equatable, Sendable {
                 return .malformed(method: method, path: path, status: status, reason: failure.reason)
             }
         case 502:
-            // Unconditional: whether or not the body decodes, this status
-            // alone means "moved; the sweep at the new instant did not
-            // finish" (`QADevRoutes.drainSweep`'s own documented contract).
+            // Only a mutating request (`POST`) can have moved the clock in
+            // the first place; `GET /dev/clock` cannot, so a 502 there
+            // carries none of `sweepFailedAfterMove`'s "moved; do not
+            // repeat" meaning — an intermediary or a misbehaving server
+            // answering 502 on a read must not make this type claim a side
+            // effect landed when the request in question never attempted
+            // one (Task 20 review round 2, Important 1).
+            guard isMutatingRoute(method) else {
+                return otherOutcome(method: method, path: path, status: status, body: body)
+            }
+            // Unconditional otherwise: whether or not the body decodes,
+            // this status alone means "moved; the sweep at the new instant
+            // did not finish" (`QADevRoutes.drainSweep`'s own documented
+            // contract).
             if case .success(let payload) = decode(body) {
                 return .sweepFailedAfterMove(moved: payload)
             }
             return .sweepFailedAfterMove(moved: nil)
         case 503:
-            // Never the sweep — see this type's own top-of-file
-            // documentation for why.
+            // Same gate as 502, and never the sweep either way — see this
+            // type's own top-of-file documentation for why.
+            guard isMutatingRoute(method) else {
+                return otherOutcome(method: method, path: path, status: status, body: body)
+            }
             return .moveFailed
         case 401:
             return .unauthorised
         default:
-            return .other(
-                method: method,
-                path: path,
-                status: status,
-                body: String(decoding: body.prefix(maximumQuotedBodyBytes), as: UTF8.self)
-            )
+            return otherOutcome(method: method, path: path, status: status, body: body)
         }
+    }
+
+    /// Whether `method` names a request that could plausibly have moved the
+    /// clock. Of the three routes this type interprets, only the two
+    /// `POST`s (`clock advance`, `clock set`) can; `GET /dev/clock` cannot,
+    /// by HTTP's own read-only convention for `GET` — so this is written as
+    /// "not GET" rather than "is POST", to fail safe (treat as read-only,
+    /// never claim a side effect) for a method this type has not seen
+    /// before, rather than the other way round.
+    private static func isMutatingRoute(_ method: String) -> Bool {
+        method != "GET"
+    }
+
+    private static func otherOutcome(method: String, path: String, status: UInt, body: Data) -> QAClockCommandOutcome {
+        .other(
+            method: method,
+            path: path,
+            status: status,
+            body: String(decoding: body.prefix(maximumQuotedBodyBytes), as: UTF8.self)
+        )
     }
 
     /// Wraps a decode failure's own description as an `Error`, purely so
