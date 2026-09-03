@@ -124,6 +124,21 @@ let package = Package(
             ]
         ),
 
+        // QA only. Drives the QA server; the one command that touches Hevy
+        // (`capture`) reads HEVY_API_KEY from the environment and never
+        // writes it anywhere.
+        .executableTarget(
+            name: "ironroad-qa",
+            dependencies: [
+                "IronroadQA",
+                "IronroadCore",
+                "HevyKit",
+                .product(name: "AsyncHTTPClient", package: "async-http-client"),
+                .product(name: "HummingbirdTLS", package: "hummingbird"),
+                .product(name: "Logging", package: "swift-log")
+            ]
+        ),
+
         .testTarget(name: "IronroadCoreTests", dependencies: ["IronroadCore"]),
         .testTarget(
             name: "IronroadAppOrchestrationTests",
