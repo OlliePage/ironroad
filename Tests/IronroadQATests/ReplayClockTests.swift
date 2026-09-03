@@ -24,16 +24,20 @@ struct ReplayClockTests {
     private static let minimumEpochSeconds: TimeInterval = 1_800_000_000
 
     /// How far ahead of real "now" `wall` is placed. Large enough that every
-    /// deadline this test computes — the latest is `wall + 259_200` — stays
-    /// ahead of the real wall clock for the practical lifetime of this
-    /// suite, not just at the moment this file was written. This closes a
-    /// review finding on this test's first round: a `wall` fixed to a
-    /// literal epoch guards the claim/deadline-boundary path (see `t2`,
-    /// `attestationD`, below) only until real time catches up to it — after
-    /// which the unwired-clock scenario this test exists to catch takes the
-    /// same neutral-finalisation branch a correctly wired clock would, and
-    /// every assertion on that branch's outcome passes regardless of the
-    /// wiring. Ten years comfortably outlives that risk.
+    /// deadline this test computes — the latest is C's, `wall + 259_200 +
+    /// grace` (currently `wall + 345_600`; C is committed at `t2`, not at
+    /// `wall`) — stays ahead of the real wall clock for the practical
+    /// lifetime of this suite, not just at the moment this file was written.
+    /// This closes a review finding on this test's first round: a `wall`
+    /// fixed to a literal epoch guards the claim/deadline-boundary path (see
+    /// `t2`, `attestationD`, below) only until real time catches up to it —
+    /// after which the unwired-clock scenario this test exists to catch
+    /// takes the same neutral-finalisation branch a correctly wired clock
+    /// would, and the four `outcomeD.status`/`.tier`/`.multiplier`/
+    /// `.awardedXP` assertions below pass regardless of the wiring (the
+    /// `finalizedAt` assertion added further below to close that same
+    /// finding does not, and needs no epoch lead to remain a genuine proof —
+    /// see its own comment). Ten years comfortably outlives the first risk.
     private static let epochLeadSeconds: TimeInterval = 10 * 365 * 24 * 60 * 60
 
     /// Derived, not a literal — the previous version of this test hard-coded
@@ -224,14 +228,20 @@ struct ReplayClockTests {
         // does submit a claim through a `SQLiteStoreSet`-built store —
         // `FixtureRoundTripTests.resolveEnergyXPChallenge` — but that claim
         // lands well inside its own deadline, the same as every claim this
-        // repository's other stores tests submit. No earlier test submits a
-        // claim *at or after* its deadline, which is the only shape that
+        // repository's other stores tests submit. Another earlier test,
+        // `SQLiteRecoveryEnergyXPStoreTests.completeClaimAtDeadlineIsNeutral`,
+        // does submit a claim exactly at its deadline — but against a
+        // `SQLiteRecoveryEnergyXPStore` it constructs directly
+        // (`database:now:`), bypassing `SQLiteStoreSet`'s wiring entirely,
+        // so it cannot exercise the gap this replay closes. No earlier test
+        // submits a claim *at or after* its deadline *through a
+        // `SQLiteStoreSet`-built store*, which is the only shape that
         // actually exercises `apply`'s `now()`-dependent boundary check
-        // (line ~204 of that file: `if transactionNow >= stored.deadlineAt`).
-        // So deleting `now: now` from `SQLiteStoreSet.swift` leaves every
-        // existing test green. A fourth, zero-XP replay closes that gap by
-        // submitting a genuine claim through `apply` once its deadline has
-        // elapsed.
+        // (line ~204 of that file: `if transactionNow >= stored.deadlineAt`)
+        // as `SQLiteStoreSet` itself wires it. So deleting `now: now` from
+        // `SQLiteStoreSet.swift` leaves every existing test green. A fourth,
+        // zero-XP replay closes that gap by submitting a genuine claim
+        // through `apply` once its deadline has elapsed.
         let workoutD = try FixtureReplay.rewrite(
             Self.restSample, endingAt: clock2.current(), id: FixtureReplay.mintID()
         )
@@ -293,10 +303,17 @@ struct ReplayClockTests {
         // below `stored.deadlineAt` (t2) and this claim would take the
         // *ordinary*, non-expired branch instead — which stamps
         // `finalized_at` at real time, before D's own `occurred_at` (t1,
-        // when D was replayed). `game_event`'s own CHECK constraint
-        // (`finalized_at >= occurred_at`, `Database.swift`) rejects that
-        // outright, so `apply` throws before returning anything — exactly
-        // what the fault-injection run observed. That specific failure mode
+        // when D was replayed). The rejection is not `game_event`'s CHECK
+        // constraint: `SQLiteWorkoutOutcomeFinalizer` guards the identical
+        // predicate in Swift, before its own `UPDATE game_event` ever runs
+        // (`SQLiteWorkoutOutcomeFinalizer.swift:105-110`, `finalizedAt >=
+        // shell.occurredAt`), and throws `.invalidEvent` there first — which
+        // is exactly why the fault-injection run observed `.invalidEvent`
+        // rather than a GRDB `DatabaseError`. The distinction matters to a
+        // maintainer: a CHECK-constraint failure surfaces as a `DatabaseError`
+        // and would send anyone debugging by the thrown error's type looking
+        // at the database layer instead of this one. Either way `apply`
+        // throws before returning anything. That specific failure mode
         // holds only while real time is behind t1; the four assertions below
         // would instead just see the ordinary branch's *real* tier (not
         // neutral) once real time passed t1 while still behind t2. Neither
@@ -318,8 +335,12 @@ struct ReplayClockTests {
         // `WorkoutOutcomePayload.finalizedAt` is `finalized_at` as written by
         // `outcomeFinalizer.finalizeWorkoutOutcome(..., finalizedAt:
         // transactionNow, ...)` inside `apply` — the exact value `now()`
-        // produced for this call, on *every* branch `apply` can take. An
-        // unwired `now()` stamps real wall-clock time here, which can only
+        // produced for this call, on both of the branches that return
+        // `.applied` (the only ones the `guard case .applied` above admits;
+        // `.conflict`, `.invalid`, `.stale`, `.duplicate` and the
+        // `recoveryUnavailable` `.pending` branch all return without
+        // stamping anything). An unwired `now()` stamps real wall-clock
+        // time here, which can only
         // equal the fixed `t2` this test computes by construction if
         // `now: now` is actually wired through — a coincidence with
         // probability indistinguishable from zero at any real date, so this
