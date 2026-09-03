@@ -6,12 +6,16 @@ import IronroadQA
 /// Runs `capture <hevy-workout-id> --as <name> [--force]` and
 /// `capture templates` — the one command in this rig, and the one file in
 /// this executable, that constructs a `HevyClient` and reaches
-/// `api.hevy.com`. Every other command talks only to the loopback QA server
-/// via `QAServerClient`; this file is the deliberate, sole exception the
-/// rig's mechanical isolation check — `grep -rnE "HevyClient\(|api\.hevy\.com"
-/// Sources/IronroadQA Sources/ironroad-qa-server` — does not, and must not,
-/// cover: `capture` writes fixtures the QA server later replays from disk,
-/// and never runs alongside it or shares a process with it.
+/// `api.hevyapp.com` (`HevyClient.Configuration.default.baseURL`,
+/// `HevyClient.swift:27` — not `api.hevy.com`, a hostname that appears
+/// nowhere in this package and that an earlier version of the isolation
+/// check below matched by mistake). Every other command talks only to the
+/// loopback QA server via `QAServerClient`; this file is the deliberate,
+/// sole exception the rig's mechanical isolation check — `grep -rnE
+/// "HevyClient\(|api\.hevyapp\.com" Sources/IronroadQA
+/// Sources/ironroad-qa-server` — does not, and must not, cover: `capture`
+/// writes fixtures the QA server later replays from disk, and never runs
+/// alongside it or shares a process with it.
 ///
 /// `Entrypoint` resolves `HEVY_API_KEY` from the merged environment and
 /// hands it here as a plain `String`; this file passes it to exactly one
@@ -157,7 +161,11 @@ enum CaptureCommands {
         // `capture templates` has no `--as` name to validate and no
         // overwrite guard: the brief is explicit that this file "is always
         // replaced, because it is a snapshot of a library rather than a
-        // curated session."
+        // curated session." It does still refuse an EMPTY library before
+        // writing (see the guard below) — that is a content-validity check,
+        // not an overwrite guard: a good, non-empty library is always
+        // replaced with a good, non-empty one; only the write that would
+        // clobber it with `[]` is refused.
         let client = HevyClient(apiKey: apiKey, httpClient: .shared)
 
         let templates: [HevyExerciseTemplate]
@@ -169,6 +177,29 @@ enum CaptureCommands {
         } catch {
             writeStandardError("\(error)")
             return .software
+        }
+
+        // An empty library is decodable but useless — see
+        // FixtureCodecError.emptyExerciseTemplateLibrary's own
+        // documentation — and, unlike a merely unusual workout, is
+        // GUARANTEED to break the very next `swift test`:
+        // CommittedFixturesTests decodes every committed fixture, and
+        // decodeExerciseTemplates throws exactly this error for `[]`.
+        // Without this guard, `allExerciseTemplates()` returning `[]` (a
+        // 200 whose first page has `pageCount: 0` or empty `items` —
+        // HevyClient's own documented, reachable shape) would silently
+        // overwrite a good committed library, print a success message, and
+        // exit 0 — the tool's only signal would be success, with the
+        // failure surfacing later as a broken build. Refused here, before
+        // the write, for the same reason step 5 of `runCapture` refuses a
+        // workout fixture the scorer or `send` would refuse (Task 21
+        // review, fix round 1 — the workout-side reasoning in that step
+        // applies here too, one type over, and was missed in the first
+        // round because it considered only the write-side siblings and not
+        // this stricter, guaranteed-to-fire decode gate).
+        guard !templates.isEmpty else {
+            writeStandardError(FixtureCodecError.emptyExerciseTemplateLibrary.description)
+            return .dataError
         }
 
         let destination = FixtureCodec.exerciseTemplatesURL(in: fixturesDirectory)

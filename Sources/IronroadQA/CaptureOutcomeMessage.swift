@@ -12,20 +12,22 @@ import HevyKit
 /// undetected for exactly that reason.
 public enum CaptureOutcomeMessage {
 
-    /// So a caller can retune the duration's rendering and the untitled
-    /// placeholder without editing the composition functions below.
+    /// So a caller can retune the untitled placeholder without editing the
+    /// composition functions below. Deliberately does NOT also expose
+    /// `formattedDuration`'s unit sizes (a minute is 60 seconds; an hour is
+    /// 3,600) as settable fields here — an earlier draft did, and the
+    /// justification was "so a caller can retune the duration's rendering,"
+    /// a need that does not exist: nothing in this package ever constructs
+    /// a non-default `Constants` for that purpose, and a settable
+    /// `secondsPerMinute` admits `0`, which would make `formattedDuration`'s
+    /// `%`/`/` a division by zero (Task 21 review, fix round 1). Those two
+    /// are definitions, not policy, so they are named `private static let`s
+    /// beside `formattedDuration` instead — the "never inlined" rule without
+    /// the unwarranted seam.
     public struct Constants: Sendable, Equatable {
-        public var secondsPerMinute: Int
-        public var secondsPerHour: Int
         public var untitledWorkoutPlaceholder: String
 
-        public init(
-            secondsPerMinute: Int = 60,
-            secondsPerHour: Int = 3_600,
-            untitledWorkoutPlaceholder: String = "<untitled>"
-        ) {
-            self.secondsPerMinute = secondsPerMinute
-            self.secondsPerHour = secondsPerHour
+        public init(untitledWorkoutPlaceholder: String = "<untitled>") {
             self.untitledWorkoutPlaceholder = untitledWorkoutPlaceholder
         }
 
@@ -49,7 +51,7 @@ public enum CaptureOutcomeMessage {
         let title = workout.title ?? constants.untitledWorkoutPlaceholder
         let exerciseCount = workout.exercises?.count ?? 0
         let exercisesWord = exerciseCount == 1 ? "exercise" : "exercises"
-        return "Captured \"\(title)\" (\(formattedDuration(duration, constants: constants))) "
+        return "Captured \"\(title)\" (\(formattedDuration(duration))) "
             + "with \(exerciseCount) \(exercisesWord) to \(path.path)."
     }
 
@@ -72,24 +74,27 @@ public enum CaptureOutcomeMessage {
     /// would print something close to `"2843.0s"` on almost every real
     /// capture.
     ///
-    /// Falls back to a plain `"\(duration)s"` for a non-finite or
-    /// out-of-`Int`-range `duration` rather than force-converting — the same
-    /// non-trapping shape `QADuration.description` itself uses for the
-    /// identical reason (`Int(exactly:)`, never a bare `Int(...)`, per that
-    /// type's own documentation of the trap `Double(Int.max)` rounding *up*
-    /// can otherwise cause). Not reachable through `CaptureValidation`
-    /// today — `FixtureReplay.duration(of:)` only ever returns the
-    /// difference between two `ISO8601DateFormatter`-parseable calendar
-    /// timestamps, which cannot exceed a few thousand years of seconds — but
-    /// kept non-trapping anyway rather than relying on that bound holding
-    /// forever.
-    private static func formattedDuration(_ duration: TimeInterval, constants: Constants) -> String {
+    /// Falls back to a plain `"\(duration)s"` for a non-finite,
+    /// out-of-`Int`-range, or NEGATIVE `duration` rather than
+    /// force-converting or printing a nonsensical negative breakdown — the
+    /// first two the same non-trapping shape `QADuration.description`
+    /// itself uses for the identical reason (`Int(exactly:)`, never a bare
+    /// `Int(...)`, per that type's own documentation of the trap
+    /// `Double(Int.max)` rounding *up* can otherwise cause). None of the
+    /// three is reachable through `CaptureValidation` today —
+    /// `FixtureReplay.duration(of:)` already guarantees a positive result
+    /// before this is ever called, and it only ever returns the difference
+    /// between two `ISO8601DateFormatter`-parseable calendar timestamps,
+    /// which cannot exceed a few thousand years of seconds — but all three
+    /// are kept non-trapping anyway rather than relying on those bounds
+    /// holding forever.
+    private static func formattedDuration(_ duration: TimeInterval) -> String {
         guard duration.isFinite, let totalSeconds = Int(exactly: duration.rounded()), totalSeconds >= 0 else {
             return "\(duration)s"
         }
-        let hours = totalSeconds / constants.secondsPerHour
-        let minutes = (totalSeconds % constants.secondsPerHour) / constants.secondsPerMinute
-        let seconds = totalSeconds % constants.secondsPerMinute
+        let hours = totalSeconds / secondsPerHour
+        let minutes = (totalSeconds % secondsPerHour) / secondsPerMinute
+        let seconds = totalSeconds % secondsPerMinute
 
         var text = ""
         if hours > 0 { text += "\(hours)h" }
@@ -97,4 +102,10 @@ public enum CaptureOutcomeMessage {
         text += "\(seconds)s"
         return text
     }
+
+    /// `formattedDuration`'s own two unit sizes — definitions, not policy;
+    /// see `Constants`'s own documentation for why these are not settable
+    /// fields there.
+    private static let secondsPerMinute = 60
+    private static let secondsPerHour = 3_600
 }
