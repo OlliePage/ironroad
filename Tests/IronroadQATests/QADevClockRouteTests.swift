@@ -29,6 +29,13 @@ struct QADevClockRouteTests {
         let probe: RecordingTimeoutStore
     }
 
+    /// The production sweep's own batch limit — `mount`'s `sweepBatchLimit`
+    /// has no default, so every caller (this fixture included) must decide
+    /// one explicitly, and a bare `100` here would agree with production's
+    /// default only by coincidence, silently drifting apart the moment
+    /// `WorkoutEnergyXPDeadlinePolicy.default` is retuned.
+    private static let sweepBatchLimit = WorkoutEnergyXPDeadlinePolicy.default.scanBatchLimit
+
     private static func makeFixture() throws -> Fixture {
         let root = FileManager.default.temporaryDirectory
             .appendingPathComponent("QADevClockRouteTests-\(UUID().uuidString)", isDirectory: true)
@@ -45,7 +52,7 @@ struct QADevClockRouteTests {
             stash: stash,
             ingestLedger: InMemoryIngestLedger(),
             energyXPTimeouts: probe,
-            sweepBatchLimit: 100,
+            sweepBatchLimit: sweepBatchLimit,
             authenticator: WebhookAuthenticator(expectedHeader: secret)
         )
 
@@ -133,7 +140,7 @@ struct QADevClockRouteTests {
         }
 
         #expect(await fixture.probe.instants == [fixture.wall.addingTimeInterval(172_800)])
-        #expect(await fixture.probe.limits == [100])
+        #expect(await fixture.probe.limits == [Self.sweepBatchLimit])
 
         let wall = fixture.wall
         let reloaded = try QAClock(stateFile: fixture.stateFile, wallClock: { wall })
@@ -203,11 +210,15 @@ struct QADevClockRouteTests {
     }
 
     // Not one of the brief's five required cases, but pins the Task 13
-    // review's third requirement directly: a route must not report success
-    // after a sweep failure, and must not undo the clock move it already
-    // made in order to make its own failure response tidier.
-    @Test("A failing sweep is surfaced as 503, and does not undo the clock move already made")
-    func failingSweepSurfacesAs503WithoutUndoingTheMove() async throws {
+    // review's third requirement directly, and — after Task 14's fix
+    // round 1 — its Important 1 too: a route must not report success after
+    // a sweep failure; must not undo the clock move it already made in
+    // order to make its own failure response tidier; and must not answer
+    // that failure with a body-less status indistinguishable from "nothing
+    // moved", since `advance(by:)` is additive and a caller that cannot
+    // tell the two apart would retry into a second, unrecoverable move.
+    @Test("A failing sweep is surfaced as 502 carrying the moved clock's own state, not swallowed or undone")
+    func failingSweepSurfacesAs502WithMovedClockState() async throws {
         let root = FileManager.default.temporaryDirectory
             .appendingPathComponent("QADevClockRouteTests-\(UUID().uuidString)", isDirectory: true)
         let stateFile = root.appendingPathComponent("clock.json")
@@ -222,7 +233,7 @@ struct QADevClockRouteTests {
             stash: stash,
             ingestLedger: InMemoryIngestLedger(),
             energyXPTimeouts: FailingTimeoutStore(),
-            sweepBatchLimit: 100,
+            sweepBatchLimit: Self.sweepBatchLimit,
             authenticator: WebhookAuthenticator(expectedHeader: Self.secret)
         )
         let application = Application(router: router)
@@ -234,9 +245,19 @@ struct QADevClockRouteTests {
                 headers: [.authorization: Self.secret, .contentType: "application/json"],
                 body: ByteBuffer(string: #"{"seconds": 3600}"#)
             ) { response in
-                #expect(response.status == .serviceUnavailable)
+                // 502, not the bodyless 503 `respond(toClockError:)` uses
+                // for "nothing moved" — a caller must be able to tell these
+                // apart without reading the server's log.
+                #expect(response.status == .badGateway)
+                let payload = try QADevJSON.decoder().decode(
+                    QAClockPayload.self,
+                    from: Data(buffer: response.body)
+                )
+                #expect(payload.offsetSeconds == 3_600)
             }
 
+            // A second, independent read confirms the move was actually
+            // persisted, not merely echoed back in the 502's own body.
             try await client.execute(
                 uri: "/dev/clock",
                 method: .get,
