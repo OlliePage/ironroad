@@ -357,6 +357,11 @@ kept.
 
 **Moves** are its natural extension rather than a new system:
 
+> **Amended 2026-09-03** by `docs/product/2026-09-03-fights-monsters-and-loot.md`:
+> the table below is superseded. Attacks are carried by the weapon and typed,
+> Parry is always present, and prayers cast from a pool replace the blessing.
+> The three statistics and their sources are kept.
+
 | Group | Move |
 |---|---|
 | Defence high | Parry, evade |
