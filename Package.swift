@@ -78,6 +78,21 @@ let package = Package(
             ]
         ),
 
+        // QA only. The clock offset, fixture stash, /dev routes and the CLI's
+        // grammar. A library so it can be unit-tested and so the server and
+        // the CLI share one set of request and response types. Nothing in the
+        // production dependency closure may depend on it.
+        .target(
+            name: "IronroadQA",
+            dependencies: [
+                "IronroadCore",
+                "IronroadServer",
+                "HevyKit",
+                .product(name: "Hummingbird", package: "hummingbird"),
+                .product(name: "Logging", package: "swift-log")
+            ]
+        ),
+
         .testTarget(name: "IronroadCoreTests", dependencies: ["IronroadCore"]),
         .testTarget(
             name: "IronroadAppOrchestrationTests",
@@ -96,6 +111,17 @@ let package = Package(
             dependencies: [
                 "IronroadServer",
                 .product(name: "HummingbirdTesting", package: "hummingbird")
+            ]
+        ),
+        .testTarget(
+            name: "IronroadQATests",
+            dependencies: [
+                "IronroadQA",
+                "IronroadServer",
+                "IronroadPersistence",
+                "HevyKit",
+                .product(name: "HummingbirdTesting", package: "hummingbird"),
+                .product(name: "GRDB", package: "GRDB.swift")
             ]
         )
     ]
