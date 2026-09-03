@@ -73,11 +73,26 @@ public final class QAClock: @unchecked Sendable {
             } catch {
                 throw ClockError.unreadableState(path: stateFile.path, reason: String(describing: error))
             }
+            let loaded: TimeInterval
             do {
-                self.storedOffsetSeconds = try JSONDecoder().decode(PersistedState.self, from: data).offsetSeconds
+                loaded = try JSONDecoder().decode(PersistedState.self, from: data).offsetSeconds
             } catch {
                 throw ClockError.unreadableState(path: stateFile.path, reason: String(describing: error))
             }
+            // By induction over this type's own API the offset can only ever
+            // be finite and >= 0 (`init` sets 0; `advance` adds a value
+            // guarded >= 0; `set` computes `instant - wallNow` where
+            // `instant >= wallNow + offset`). Anything else in the file is
+            // definitionally corruption — most plausibly a hand edit of the
+            // plain-text `qa/data/clock.json` — and must be noticed rather
+            // than silently adopted.
+            guard loaded.isFinite, loaded >= 0 else {
+                throw ClockError.unreadableState(
+                    path: stateFile.path,
+                    reason: "offsetSeconds \(loaded) is not a finite, non-negative number of seconds"
+                )
+            }
+            self.storedOffsetSeconds = loaded
         } else {
             self.storedOffsetSeconds = 0
             try Self.persist(offsetSeconds: 0, to: stateFile)
