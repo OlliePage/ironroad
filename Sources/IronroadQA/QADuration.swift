@@ -4,7 +4,7 @@ import Foundation
 /// repeats on. Parsed from the CLI grammar's single-unit shorthand (`2d`,
 /// `90m`) so a QA session can express "advance the clock two days" without
 /// typing seconds.
-public struct QADuration: Sendable, Equatable {
+public struct QADuration: Sendable, Equatable, CustomStringConvertible {
 
     /// Why a piece of text failed to parse as a `QADuration`. The associated
     /// string is always the text a corrected invocation needs to change:
@@ -27,7 +27,7 @@ public struct QADuration: Sendable, Equatable {
             case .unknownUnit(let unit):
                 return "\"\(unit)\" is not a recognised unit; use one of s, m, h, d"
             case .invalidNumber(let text):
-                return "\"\(text)\" is not a whole number"
+                return "\"\(text)\" is not a usable whole number"
             case .nonPositive(let text):
                 return "\"\(text)\" must be a positive duration"
             }
@@ -46,6 +46,12 @@ public struct QADuration: Sendable, Equatable {
         unitsInSeconds
             .sorted { $0.value > $1.value }
             .map { (unit: $0.key, seconds: $0.value) }
+
+    /// The largest total duration `parse` will accept, in seconds. Ten years
+    /// is far past any real `--every` or `clock advance` argument, so this
+    /// exists purely to reject a mistyped run of digits before it can reach
+    /// `description`'s unit conversion — never to constrain real QA use.
+    public static let maximumSeconds: TimeInterval = 315_360_000
 
     public let seconds: TimeInterval
 
@@ -70,7 +76,18 @@ public struct QADuration: Sendable, Equatable {
         }
 
         let numberText = String(text.dropLast())
-        guard let value = Double(numberText), value == value.rounded() else {
+
+        // Whole numbers only: every character must be an ASCII digit. This
+        // is what rejects "inf"/"infinity", "1e3" (exponents), "0x10" (hex
+        // floats), "+2" (a sign), "2.0" (a decimal point) and stray
+        // whitespace — everything `Double.init?` would otherwise happily
+        // accept, and some of which the resulting `Double` cannot then
+        // survive being printed by `description` without trapping.
+        guard !numberText.isEmpty, numberText.allSatisfy({ $0.isASCII && $0.isNumber }) else {
+            throw ParseError.invalidNumber(numberText)
+        }
+
+        guard let value = Double(numberText) else {
             throw ParseError.invalidNumber(numberText)
         }
 
@@ -78,15 +95,41 @@ public struct QADuration: Sendable, Equatable {
             throw ParseError.nonPositive(text)
         }
 
-        return QADuration(seconds: value * unitSeconds)
+        let seconds = value * unitSeconds
+        // A digit string long enough parses to a huge or infinite `Double`
+        // without failing the checks above; reject it here rather than let
+        // it reach `description`'s unit conversion.
+        guard seconds.isFinite, seconds <= maximumSeconds else {
+            throw ParseError.invalidNumber(numberText)
+        }
+
+        return QADuration(seconds: seconds)
     }
 
-    /// `2d`, `90m`, `45s` — the largest exact unit, for printing.
+    /// `2d`, `90m`, `45s` — the largest exact unit, for printing. `seconds`
+    /// can be set directly through `init`, not only via `parse`, so this
+    /// never force-converts: a non-finite or out-of-`Int`-range value falls
+    /// through to a plain numeric rendering instead of trapping.
     public var description: String {
-        for (unit, unitSeconds) in Self.descendingUnits
-        where seconds.truncatingRemainder(dividingBy: unitSeconds) == 0 {
-            return "\(Int(seconds / unitSeconds))\(unit)"
+        for (unit, unitSeconds) in Self.descendingUnits {
+            if let count = Self.wholeUnitCount(seconds: seconds, unitSeconds: unitSeconds) {
+                return "\(count)\(unit)"
+            }
         }
-        return "\(Int(seconds))s"
+        return "\(seconds)s"
+    }
+
+    /// `seconds / unitSeconds` as an `Int`, but only when the division is
+    /// exact and the result actually fits in an `Int` — never a
+    /// force-conversion that could trap.
+    private static func wholeUnitCount(seconds: TimeInterval, unitSeconds: TimeInterval) -> Int? {
+        guard seconds.isFinite, seconds.truncatingRemainder(dividingBy: unitSeconds) == 0 else {
+            return nil
+        }
+        let divided = seconds / unitSeconds
+        guard divided >= Double(Int.min), divided <= Double(Int.max) else {
+            return nil
+        }
+        return Int(divided)
     }
 }
