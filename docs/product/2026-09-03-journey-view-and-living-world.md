@@ -410,6 +410,59 @@ made, kill count — a Pokédex for the things that fight back. The loadout half
 guidance the app is plainly allowed to give: *"bring the maul"* is not training advice,
 and it is the first genuinely actionable thing Ironroad has ever been able to say.
 
+## The compendium
+
+A wiki tab holding everything countable: monsters, weapons, armour and sets, pets.
+Unobtained entries are silhouettes — already this app's idiom rather than a new one, since
+the pets tab specifies *"unobtained slots are silhouettes"* and the collection log greys
+its unfilled entries.
+
+It also sits comfortably inside the no-coaching boundary without needing an argument: a
+bestiary points at game content, where the collection log the spec already ships points at
+exercises the user has not done. This is the less prescriptive of the two.
+
+### Four reveal states, not two
+
+| State | Shows |
+|---|---|
+| Undiscovered | A silhouette, and nothing else |
+| Encountered | Art, name, **and its weakness** |
+| Killed | The drops actually seen |
+| Killed *n* times | Full drop table and rates |
+
+Revealing the **weakness on first encounter** is what gives the surface a job beyond
+record-keeping. You meet something, it goes badly, the card now tells you what to bring,
+and the rematch is where that knowledge pays. Die, learn, return geared correctly — the
+OSRS loop, and it makes the second encounter meaningful rather than only the first.
+
+### What it counts
+
+**Countable:** monsters, weapons, armour, sets, pets. Finite and authored, so "12 / 60" is
+an honest number.
+
+**Not countable:** regions. A world composed procedurally from training history has no
+fixed number of them. The compendium counts species, not routes — as the Pokédex does.
+
+### Armour set pages do the most work
+
+Fashionscape runs on wanting a thing you can see and do not have, and a silhouetted set is
+exactly that itch. A set page should render the set **on the viewer's own physique** rather
+than on a mannequin, which is the moulded-armour system earning its keep a second time: the
+same set previewed on a year-one and a year-three body are visibly different goals.
+
+### A sparse grid is the point
+
+For a shipping product an almost-empty bestiary would say the world is small. Ironroad has
+one user, who is also its author. An empty slot is therefore a backlog item with a good
+interface, and the surface is deliberately built *before* the content it will hold, because
+it is the thing that makes authoring that content worth doing.
+
+### It renders from the content spec
+
+Following the pipeline discipline adopted below, a monster is a spec entry and the
+compendium is that entry rendered. Authoring a monster is one edit in one place; the wiki
+cannot drift from what the game contains, because it has no separate copy to drift from.
+
 ## What this requires
 
 ### The character must be authored in 3D
