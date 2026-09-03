@@ -342,17 +342,18 @@ struct Entrypoint {
     /// below are never read for that call, or for any other reason — they
     /// exist only to satisfy `QAServerClient.init`'s signature.
     ///
-    /// `ResetCommand.run`'s **authoritative** answer to "is the server still
-    /// running" no longer comes through this client at all — it reads
-    /// `server.pid` directly (`QAServerLiveness`). The client built here is
-    /// used only for `probeHealth()`'s best-effort, secondary corroboration
-    /// (see `ResetCommand.run`'s own documentation for why a probe can never
-    /// be the authority), built against `resetProbeSettings(...)` rather
-    /// than `settings` directly purely so that best-effort probe still tries
-    /// the address a real server would most plausibly be answering on,
-    /// without disturbing `settings` itself — `ResetCommand.run` receives
-    /// the original, unmodified `settings` for everything that actually
-    /// matters (locating the data directory, `qa.env`, and `server.pid`).
+    /// `ResetCommand.run`'s **authoritative** answer to "is it safe to
+    /// delete `qa.sqlite`" no longer comes through this client, or through
+    /// any file, at all — it attempts an exclusive hold on the database
+    /// itself (`QADatabaseLock`). The client built here is used only for
+    /// `probeHealth()`'s best-effort, secondary corroboration (see
+    /// `ResetCommand.run`'s own documentation for why a probe can never be
+    /// the authority), built against `resetProbeSettings(...)` rather than
+    /// `settings` directly purely so that best-effort probe still tries the
+    /// address a real server would most plausibly be answering on, without
+    /// disturbing `settings` itself — `ResetCommand.run` receives the
+    /// original, unmodified `settings` for everything that actually matters
+    /// (locating the data directory, `qa.env`, and `qa.sqlite`).
     private static func runResetCommand(
         settings: QAToolSettings,
         environment: [String: String],
@@ -385,20 +386,22 @@ struct Entrypoint {
 
     /// The `QAToolSettings` `reset`'s own **secondary, best-effort** health
     /// probe should use — built separately from `settings` (which locates
-    /// the data directory, `qa.env` and `server.pid`, and must keep
+    /// the data directory, `qa.env` and `qa.sqlite`, and must keep
     /// resolving those from the real environment alone) so the two are free
     /// to disagree about `serverURL` without disagreeing about anything
     /// else.
     ///
     /// This function is exactly the mechanism two rounds of review found
     /// could not be made authoritative, however it was refined — see
-    /// `QAServerLiveness`'s own documentation for the full account, and
-    /// `ResetCommand.run` for why only `server.pid` decides "is it safe to
-    /// delete" now. It survives only as a corroborating signal, worth
-    /// keeping because it is cheap and occasionally catches a server this
-    /// process's `server.pid` read could not (an unrelated permissions
-    /// problem on that one file, say) — never because it can be trusted to
-    /// prove "not running".
+    /// `QADatabaseLock`'s own documentation for the full account of why
+    /// `reset` no longer infers liveness from anything written or
+    /// configured at all. It survives only as a corroborating signal, worth
+    /// keeping because it is cheap and occasionally catches a server the
+    /// database probe's own narrow failure mode could not (an unrelated
+    /// permissions problem opening `qa.sqlite`, say, which reads as
+    /// `.failed` there and is refused anyway — this probe is genuinely
+    /// redundant in that case, not load-bearing) — never because it can be
+    /// trusted to prove "not running".
     ///
     /// If the operator has explicitly set `QA_SERVER_URL`, that override is
     /// trusted exactly as every other command trusts it — they clearly mean

@@ -135,7 +135,13 @@ let package = Package(
                 "HevyKit",
                 .product(name: "AsyncHTTPClient", package: "async-http-client"),
                 .product(name: "HummingbirdTLS", package: "hummingbird"),
-                .product(name: "Logging", package: "swift-log")
+                .product(name: "Logging", package: "swift-log"),
+                // Only for `reset`'s exclusive-lock probe against qa.sqlite
+                // (ResetCommand.swift) — a raw, throwaway connection opened
+                // and closed for one PRAGMA round trip, never through
+                // `IronroadPersistence.IronroadDatabase`, which would run
+                // migrations as a side effect of merely checking liveness.
+                .product(name: "GRDB", package: "GRDB.swift")
             ]
         ),
 

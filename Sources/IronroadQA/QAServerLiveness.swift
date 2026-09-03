@@ -18,63 +18,73 @@ public struct QAServerPidFile: Codable, Equatable, Sendable {
     }
 }
 
-/// Whether the QA server for a given data directory is still running —
-/// decided from `server.pid`'s own presence and contents, never inferred
-/// from configuration.
+/// What reading `server.pid` found — injected by the caller exactly the way
+/// `QAResetPlan.refusalReason(for:listing:)` injects `DirectoryListing`, so
+/// "the file does not exist" and "the file exists but could not be read" are
+/// two distinct facts rather than one `nil` conflating them (the same
+/// three-valued shape `QAResetPlan.DirectoryListing` already uses for a data
+/// directory's own contents, for the identical reason).
+public enum QAServerPidFileRead: Equatable, Sendable {
+    case doesNotExist
+    case contents(Data)
+    case unreadable
+}
+
+/// What `server.pid` says about the QA server for a given data directory —
+/// used **only** to compose a nicer refusal message when `reset`'s
+/// authoritative check (`QADatabaseLock`) already refuses. This type decides
+/// nothing about whether `reset` may proceed; see its own history below for
+/// why.
 ///
-/// This exists because every attempt to *infer* liveness from a probed URL
-/// was defeated by a new way the CLI's resolved server address could
-/// disagree with wherever the real server process actually bound (Task 24
-/// review, Critical 1 — two rounds):
-/// - a `QA_TLS_CERTIFICATE` pointing at a file that does not exist made the
-///   probe fail without proving anything about whether the server was up;
-/// - a `PORT` moved inside `qa.env` (a recognised variable there) left the
-///   CLI probing the built-in default while the real server had moved;
-/// - an **inline** `PORT` at server start (`PORT=8445 ironroad-qa-server`)
-///   took precedence in the *server's own* process environment while
-///   `qa.env` still said `PORT=8444` and the CLI's merged environment,
-///   built from a *different* process environment, read that stale value —
-///   the server and the CLI are two separate processes merging the same
-///   file into two different starting environments, so no single "the
-///   merged environment" exists for both to agree on;
-/// - a stale, explicit `QA_SERVER_URL` pointing anywhere unreachable let a
-///   probe report "not reachable" while a real server answered on the
-///   correct, un-probed address.
+/// **This was `reset`'s authoritative gate for one round, and stopped being
+/// one.** Two attempts to infer liveness from a written artefact both failed
+/// for the same structural reason — an artefact is a proxy for the fact that
+/// matters, and can be wrong about that fact independently of it:
+/// - Round 1 probed a URL derived from configuration. A missing TLS trust
+///   file, a `PORT` moved inside `qa.env`, an inline `PORT` at server start
+///   that took precedence in the *server's own* environment while a
+///   different process read a stale value from `qa.env`, and a stale
+///   explicit `QA_SERVER_URL` all defeated it in turn.
+/// - Round 2 replaced the probe with this pidfile, reasoning that the server
+///   writing its own, real process ID removes the guessing. It does, for
+///   identity — but not for the *write* itself: starting the same server
+///   command twice writes a *second* pidfile naming the *second*
+///   (about-to-fail) process, silently overwriting the first, still-live
+///   server's entry before either process knows whether the second attempt
+///   will even succeed. When the second process then fails to bind and
+///   cleans up after itself, "this file still names me" is trivially true —
+///   there was nothing else it could name by then — and the file the still-
+///   running first server needed disappears anyway.
 ///
-/// All four share one root cause: deriving an address to *ask* from
-/// configuration, then treating "nothing answered at that address" as proof
-/// of "nothing is running". No amount of refining that inference closes the
-/// class, because the inference itself is the defect — the address a probe
-/// asks and the address a server actually bound are two independently
-/// configurable things with no structural link between them.
-///
-/// `server.pid` has no such gap: the server for a given data directory is
-/// the only process that ever writes to this exact path inside it, and it
-/// writes its own, real process ID — not a value read from configuration.
-/// `reset` reads that file and asks the operating system's own process
-/// table whether the named process is alive (`kill(pid, 0)`), which is a
-/// question about reality rather than about what any environment variable
-/// claims.
+/// `QADatabaseLock` answers the actual question ("can I take an exclusive
+/// hold on the database") directly, which has no equivalent write-time
+/// clobbering hazard: there is no separate artefact for a second process to
+/// overwrite. This type survives only because naming a real pid and port in
+/// a refusal message is a nicer thing to show an operator than "the database
+/// is locked" alone — a `server.pid` that is missing, stale, unreadable, or
+/// simply mistaken (per the clobbering hazard above) degrades this to a
+/// blander message, never to a wrong safety decision, because nothing
+/// downstream of `QADatabaseLock` ever asks this type "is it safe".
 public enum QAServerLiveness: Equatable, Sendable, CustomStringConvertible {
     /// `server.pid` names a process that is still alive.
     case running(pid: Int32, port: Int)
-    /// `server.pid` does not exist — the server was never started against
-    /// this data directory, or it shut down cleanly (which removes the
-    /// file).
+    /// `server.pid` does not exist.
     case notRunning
-    /// `server.pid` exists, but the process it names is not alive — an
-    /// unclean shutdown (`kill -9`, a crash, a hard power loss) left it
-    /// behind without removing it. Distinct from `.notRunning` so a caller
-    /// can note that it found — and is about to delete — a stale file,
-    /// rather than staying silent about it.
+    /// `server.pid` exists, but the process it names is not alive — most
+    /// often an unclean shutdown (`kill -9`, a crash, a hard power loss)
+    /// left it behind, though the write-time clobbering hazard this type's
+    /// own documentation describes can produce the same shape for a
+    /// different reason.
     case staleFile(pid: Int32, port: Int)
     /// `server.pid` exists but could not be parsed as a `QAServerPidFile`.
-    /// Never treated as safe: this rig is the only writer of this file, so
-    /// a value it cannot decode is a state worth an operator's attention,
-    /// not a guess this type should make on its own — the same "could not
-    /// tell is never confirmed safe" rule `QAResetPlan.DirectoryListing.unreadable`
-    /// already applies to an unreadable data directory.
     case malformed
+    /// `server.pid` exists but could not be read at all (a permissions
+    /// problem, most concretely) — distinct from `.notRunning`, per the
+    /// same "could not tell is not the same as confirmed absent" rule
+    /// `QAResetPlan.DirectoryListing.unreadable` applies to a data
+    /// directory's own contents. Harmless here, since this type never
+    /// gates anything: the practical effect is only a blander message.
+    case unreadable
 
     public var description: String {
         switch self {
@@ -83,16 +93,16 @@ public enum QAServerLiveness: Equatable, Sendable, CustomStringConvertible {
         case .notRunning:
             return "no server.pid was found"
         case let .staleFile(pid, port):
-            return "server.pid names pid \(pid) (port \(port)), which is not running — "
-                + "left behind by an unclean shutdown"
+            return "server.pid names pid \(pid) (port \(port)), which is not running"
         case .malformed:
             return "server.pid exists but could not be read as a valid pidfile"
+        case .unreadable:
+            return "server.pid exists but could not be read"
         }
     }
 
-    /// Pure decision: given `server.pid`'s raw contents (`nil` if the file
-    /// does not exist) and a way to ask whether a given process ID is
-    /// alive, decide the server's liveness.
+    /// Pure decision: given what reading `server.pid` found, and a way to
+    /// ask whether a given process ID is alive, decide what the file says.
     ///
     /// `isAlive` is injected the same way `QAServerConfiguration.fromEnvironment`
     /// injects `fileExists`, so this stays a pure function a test can drive
@@ -101,15 +111,19 @@ public enum QAServerLiveness: Equatable, Sendable, CustomStringConvertible {
     /// does not exist, and any other outcome (including `EPERM`, which
     /// means a process with that ID exists but is owned by someone else)
     /// means it does.
-    public static func interpret(pidFileContents: Data?, isAlive: (Int32) -> Bool) -> QAServerLiveness {
-        guard let pidFileContents else {
+    public static func interpret(pidFileRead: QAServerPidFileRead, isAlive: (Int32) -> Bool) -> QAServerLiveness {
+        switch pidFileRead {
+        case .doesNotExist:
             return .notRunning
+        case .unreadable:
+            return .unreadable
+        case .contents(let data):
+            guard let file = try? JSONDecoder().decode(QAServerPidFile.self, from: data) else {
+                return .malformed
+            }
+            return isAlive(file.processID)
+                ? .running(pid: file.processID, port: file.port)
+                : .staleFile(pid: file.processID, port: file.port)
         }
-        guard let file = try? JSONDecoder().decode(QAServerPidFile.self, from: pidFileContents) else {
-            return .malformed
-        }
-        return isAlive(file.processID)
-            ? .running(pid: file.processID, port: file.port)
-            : .staleFile(pid: file.processID, port: file.port)
     }
 }

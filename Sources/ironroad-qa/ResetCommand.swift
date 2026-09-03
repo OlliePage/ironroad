@@ -1,5 +1,6 @@
 import Foundation
 import IronroadQA
+import GRDB
 
 #if canImport(Glibc)
 import Glibc
@@ -61,55 +62,55 @@ enum ResetCommand {
 
         let dataDirectory = settings.dataDirectory
 
-        // Step 1: refuse outright while the server is confirmed running.
+        // Step 1: refuse outright unless it is confirmed safe to touch
+        // `qa.sqlite`.
         //
-        // Authoritative signal: `server.pid`, written by the server itself
-        // at boot and removed on a clean shutdown — see `QAServerLiveness`'s
-        // own documentation for why this replaced probing a configured
-        // address at all. Two rounds of review defeated every attempt to
-        // *infer* liveness from a URL this process merely guessed at
-        // (a missing certificate, a `PORT` moved inside `qa.env`, an inline
-        // `PORT` at server start that took precedence in the *server's own*
-        // environment while this process read a stale value from a
-        // *different* one, a stale explicit `QA_SERVER_URL`); none of that
-        // guessing is reachable here any more, because this check asks the
-        // operating system whether a specific, named process is alive
-        // rather than asking any address whether it answers.
-        let pidFile = dataDirectory.appendingPathComponent(serverDefaults.pidFileName)
-        let liveness = QAServerLiveness.interpret(
-            pidFileContents: try? Data(contentsOf: pidFile),
-            isAlive: isProcessAlive
-        )
-        switch liveness {
-        case let .running(pid, port):
-            writeStandardError("The QA server is still running; stop it first. (pid \(pid), port \(port))")
+        // Authoritative signal: an exclusive-access probe against the
+        // database itself — see `QADatabaseLock`'s own documentation for
+        // why this replaced two prior rounds' attempts to *infer* liveness
+        // from a written artefact (a probed URL, then a pidfile), both
+        // defeated by new ways the artefact could disagree with reality.
+        // "Is it safe to delete this database" and "can I take an
+        // exclusive hold on it" are the same question, answered directly.
+        let databasePath = dataDirectory.appendingPathComponent(serverDefaults.databaseFileName).path
+        let lockProbe = probeDatabaseLock(atPath: databasePath)
+
+        switch QADatabaseLock.decide(lockProbe) {
+        case .safeToProceed:
+            break
+        case .refuseBusy(let reason):
+            // `server.pid` contributes nothing to the decision above — it
+            // is read here, after the decision is already made, purely to
+            // compose a nicer message when it happens to be available and
+            // trustworthy. See `QAServerLiveness`'s own documentation for
+            // why it earns exactly this much trust and no more.
+            let pidFile = dataDirectory.appendingPathComponent(serverDefaults.pidFileName)
+            let liveness = QAServerLiveness.interpret(pidFileRead: readPidFile(pidFile), isAlive: isProcessAlive)
+            if case let .running(pid, port) = liveness {
+                writeStandardError("The QA server is still running; stop it first. (pid \(pid), port \(port))")
+            } else {
+                writeStandardError("The QA server is still running (\(reason)); stop it first.")
+            }
             return .serverStillRunning
-        case .malformed:
+        case .refuseIndeterminate(let reason):
             writeStandardError(
-                "\(pidFile.path) exists but could not be read as a valid pidfile, so reset cannot "
-                    + "confirm the server is not running. Confirm it yourself, then delete that file "
-                    + "and retry."
+                "Could not confirm the QA server is not running (\(reason)); refusing to guess. "
+                    + "Investigate, then retry."
             )
             return .configuration
-        case .staleFile:
-            print("Note: \(liveness) — proceeding; server.pid will be removed below.")
-        case .notRunning:
-            break
         }
 
         // Step 1b: a corroborating, best-effort signal only, never the
         // authority — a probe asks a URL this process resolved from
-        // configuration, and configuration is exactly what the pidfile
-        // check above exists to stop trusting. Only a definite `.reachable`
-        // adds anything here: it means a server answered on the address
-        // this rig's own defaults point at, which is worth refusing on even
-        // though `server.pid` did not confirm it (for example, a `server.pid`
-        // this process cannot read for an unrelated permissions reason).
-        // Anything else the probe reports — `.definitelyNotRunning` or
-        // `.inconclusive` — proves nothing either way and is not acted on;
-        // treating an inconclusive *probe* as a reason to refuse would just
-        // reintroduce a milder form of the same guesswork this round
-        // removed from the authoritative path.
+        // configuration, which is exactly the kind of guess `QADatabaseLock`
+        // exists to stop relying on. Only a definite `.reachable` adds
+        // anything here: it means a server answered on the address this
+        // rig's own defaults point at, worth refusing on even though the
+        // database probe above did not catch it (for example, a database
+        // file this process cannot open for an unrelated permissions
+        // reason that nonetheless leaves `.databaseAbsent` looking safe).
+        // Anything else the probe reports proves nothing either way and is
+        // not acted on.
         if case .reachable = await client.probeHealth() {
             writeStandardError("The QA server is still running; stop it first.")
             return .serverStillRunning
@@ -141,6 +142,7 @@ enum ResetCommand {
         // working and a dangling symlink.
         if let refusal = QAResetPlan.refusalReason(
             for: dataDirectory,
+            serverDefaults: serverDefaults,
             listing: { url in
                 let resolvedPath = url.resolvingSymlinksInPath().path
                 guard let attributes = try? FileManager.default.attributesOfItem(atPath: resolvedPath) else {
@@ -162,7 +164,14 @@ enum ResetCommand {
         // and never the data directory itself — this loop only ever deletes
         // a child by name, so there is no code path here that could delete
         // `dataDirectory` (or, a fortiori, anything above it).
-        for name in QAResetPlan.deletionTargets() {
+        //
+        // `serverDefaults` is threaded through explicitly here and at the
+        // guard above — both used to read `.default` regardless of what was
+        // passed in, so a caller supplying a non-default `serverDefaults`
+        // (a renamed `qa.sqlite`, say) would have had the guard check one
+        // file while this loop deleted a different one (Task 24 review,
+        // round 3, the half-wired-injection finding).
+        for name in QAResetPlan.deletionTargets(serverDefaults: serverDefaults) {
             let target = dataDirectory.appendingPathComponent(name)
             guard FileManager.default.fileExists(atPath: target.path) else {
                 continue
@@ -297,8 +306,93 @@ enum ResetCommand {
     /// someone else — this rig always runs its own server as the same
     /// user, but a leftover pid could in principle have been recycled by an
     /// unrelated process by the time this runs) still means it exists.
+    ///
+    /// Used only by `QAServerLiveness`'s message composition now — see that
+    /// type's own documentation for why it no longer decides anything.
     private static func isProcessAlive(_ pid: Int32) -> Bool {
         kill(pid, 0) == 0 || errno == EPERM
+    }
+
+    /// Reads `pidFile`, distinguishing "does not exist" from "exists but
+    /// could not be read" — the same three-valued shape the data-directory
+    /// guard above already uses (`QAResetPlan.DirectoryListing`), and for
+    /// the identical reason: collapsing the two into one `nil` (what a bare
+    /// `try? Data(contentsOf:)` does) would read an unreadable file as
+    /// "absent" (Task 24 review, round 3, Important 1). Harmless here in
+    /// the sense that this feeds only `QAServerLiveness`'s message
+    /// composition, never the decision of whether `reset` may proceed — but
+    /// implemented correctly regardless, on the same principle: "could not
+    /// tell" is a fact worth keeping distinct, not a default to guess past.
+    private static func readPidFile(_ pidFile: URL) -> QAServerPidFileRead {
+        guard let attributes = try? FileManager.default.attributesOfItem(atPath: pidFile.path) else {
+            return FileManager.default.fileExists(atPath: pidFile.path) ? .unreadable : .doesNotExist
+        }
+        guard (attributes[.type] as? FileAttributeType) != .typeDirectory,
+              let data = try? Data(contentsOf: pidFile)
+        else {
+            return .unreadable
+        }
+        return .contents(data)
+    }
+
+    /// The actual exclusive-access probe against `qa.sqlite` —
+    /// `QADatabaseLock`'s one essential side effect, kept here rather than
+    /// in `IronroadQA` because it is I/O (a real SQLite connection), not a
+    /// decision. See `QADatabaseLock`'s own documentation for why this
+    /// specific mechanism (a `PRAGMA journal_mode` round trip) is what this
+    /// rig uses, rather than the more obvious-looking `BEGIN EXCLUSIVE`.
+    ///
+    /// Opens a plain `DatabaseQueue` — never `IronroadPersistence.IronroadDatabase`,
+    /// which would run the full migrator as a side effect of merely
+    /// checking liveness — directly against `databasePath`, and only when
+    /// that path already exists: `DatabaseQueue`'s default open flags would
+    /// otherwise *create* an empty database file as a side effect of asking
+    /// whether one is safe to delete, in a directory that may never have
+    /// had a server run against it at all.
+    private static func probeDatabaseLock(atPath databasePath: String) -> QADatabaseLock.ProbeResult {
+        guard FileManager.default.fileExists(atPath: databasePath) else {
+            return .databaseAbsent
+        }
+
+        do {
+            let queue = try DatabaseQueue(path: databasePath)
+            do {
+                // `writeWithoutTransaction`, not `write`: GRDB's `write`
+                // wraps the closure in an explicit transaction, and SQLite
+                // refuses to change `journal_mode` inside one. `busyMode`
+                // defaults to `.immediateError` (GRDB's own default), so a
+                // conflicting connection surfaces as a catchable
+                // `DatabaseError` immediately rather than blocking.
+                let reportedMode = try queue.writeWithoutTransaction { db in
+                    try String.fetchOne(db, sql: "PRAGMA journal_mode=DELETE")
+                }
+                // Restore WAL immediately, whatever the outcome — this
+                // probe must not itself leave the database in a different
+                // journal mode than the server expects to find. (The
+                // server re-applies `PRAGMA journal_mode = WAL` on its own
+                // next boot regardless, but this keeps the probe
+                // side-effect-free rather than relying only on that.)
+                _ = try? queue.writeWithoutTransaction { db in
+                    try db.execute(sql: "PRAGMA journal_mode=WAL")
+                }
+                guard reportedMode?.lowercased() == "delete" else {
+                    // SQLite can decline the mode change by silently
+                    // returning the OLD mode name rather than throwing, in
+                    // some circumstances where it cannot obtain the
+                    // necessary exclusivity — treated the same as an
+                    // explicit busy error.
+                    return .busy
+                }
+                return .acquired
+            } catch let error as DatabaseError
+                where error.resultCode == .SQLITE_BUSY || error.resultCode == .SQLITE_LOCKED {
+                return .busy
+            } catch {
+                return .failed(reason: "\(error)")
+            }
+        } catch {
+            return .failed(reason: "\(error)")
+        }
     }
 
     private static func writeStandardError(_ message: String) {

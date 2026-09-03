@@ -388,22 +388,26 @@ struct Entrypoint {
             logger: logger
         )
 
-        // Step 10: write `server.pid` — the one piece of positive evidence
-        // `ironroad-qa reset` trusts to decide this server is still
-        // running, rather than inferring it from an address a caller only
-        // *configured* it to try (Task 24 review, Critical 1, round 2: an
-        // inline `PORT` at server start took precedence in this process's
-        // own environment while a probing CLI, merging the same `qa.env`
-        // into a *different* process's environment, read a different,
-        // stale value — no single "the merged environment" exists for both
-        // to agree on). Removed on every exit path below, so only a
-        // genuinely unclean death (`kill -9`, a crash, a hard power loss)
-        // ever leaves it behind; `QAServerLiveness` treats that leftover as
-        // `.staleFile`, safe for `reset` to proceed past.
+        // Step 10: write `server.pid` — **not** what authorises `ironroad-qa
+        // reset` to proceed (that is `QADatabaseLock`, an exclusive-access
+        // probe against the database itself), but a courtesy this file
+        // writes so a refusal can name a real pid and port instead of just
+        // "the database is locked". See `QAServerLiveness`'s own
+        // documentation for the two full rounds this file used to be the
+        // authority, and the write-time hazard that ended that: starting
+        // this exact command twice against one data directory writes a
+        // *second* pidfile naming the *second*, about-to-fail process,
+        // silently overwriting the first, genuinely running server's own
+        // entry before either process knows whether the second will
+        // succeed at all. That hazard is why this file no longer decides
+        // anything — only describes.
         //
         // Written as late as practical — immediately before `runService()`
         // — rather than at boot, so a `PORT` this process could not
-        // actually bind never gets recorded as though it had.
+        // actually bind never gets recorded as though it had. Removed on
+        // every exit path below, so only a genuinely unclean death
+        // (`kill -9`, a crash, a hard power loss) — or the clobbering
+        // hazard just described — ever leaves a stale one behind.
         let pidFile = configuration.pidFile
         do {
             let payload = QAServerPidFile(
@@ -443,12 +447,27 @@ struct Entrypoint {
         logger.info("Shut down cleanly")
     }
 
-    /// Removes `pidFile` only if it still names `pid` — guarding against the
-    /// narrow race where a second server process started against the same
-    /// data directory (a misconfiguration either way) has already
-    /// overwritten it with its own, newer pidfile by the time this one is
-    /// shutting down. Removing unconditionally could delete a currently-live
-    /// server's only positive evidence of itself.
+    /// Removes `pidFile` only if it still names `pid`.
+    ///
+    /// **This guard cannot do the job an earlier version of this comment
+    /// claimed for it** (Task 24 review, round 3, the reproduced Critical):
+    /// it was described as protection against a second server process
+    /// overwriting this one's entry before shutdown. Measured directly,
+    /// that protection does not exist — starting the same command twice
+    /// against one data directory has the *second* process overwrite
+    /// `pidFile` with *its own* pid the moment *it* boots, before either
+    /// process knows the second will fail to bind. By the time the second
+    /// process reaches this call during its own failure cleanup, the file
+    /// already names only it — "still names me" is trivially true, and
+    /// removing it destroys the first, still-running server's only
+    /// pidfile, precisely the outcome this comment used to say could not
+    /// happen. What this guard actually prevents is narrower: a *third*
+    /// process, started after this one already began shutting down,
+    /// overwriting the file in the brief window between this check and the
+    /// `removeItem` call below — a real but much smaller race than the one
+    /// the file's own boot-time write is exposed to. This is why
+    /// `server.pid` is no longer what authorises `ironroad-qa reset` to
+    /// proceed; see `QAServerLiveness`'s own documentation.
     private static func removeOwnPidFile(_ pidFile: URL, expecting pid: Int32) {
         guard let data = try? Data(contentsOf: pidFile),
               let existing = try? JSONDecoder().decode(QAServerPidFile.self, from: data),
