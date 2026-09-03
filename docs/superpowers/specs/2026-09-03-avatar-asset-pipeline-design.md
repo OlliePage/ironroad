@@ -2,9 +2,21 @@
 
 **Date:** 2026-09-03
 
-**Status:** Proposed. Supersedes `docs/product/2026-09-03-avatar-animation.md`, which
-is removed in the same change; two documents disagreeing about the rig would be
-worse than none. Nothing here overrides `ironroad-app-spec.md`,
+**Status:** Largely superseded, same day, by
+`docs/product/2026-09-03-journey-view-and-living-world.md`. That document moves the
+avatar from a bird's-eye map marker to a close-camera character authored in 3D, which
+makes the 85 px budget, the 2D layer compositor and the hip-split segmentation below
+obsolete. **Do not implement those.**
+
+What survives and is still worth building: the pixel-grid rule, the
+spec-declares-what / script-declares-how split, the manifest, and above all the
+fingerprint test recomputed live — Ironroad writes asset hashes today and verifies
+none of them. The animation research (layered idle cycles, uneven frame timing,
+fidget intervals) also stands, because it describes how motion reads rather than how
+it is produced.
+
+Originally superseded `docs/product/2026-09-03-avatar-animation.md`, removed in the
+same change; two documents disagreeing about the rig would be worse than none. Nothing here overrides `ironroad-app-spec.md`,
 `docs/product/2026-09-02-energy-and-sleep-recovery.md`, or the Move Point and leg
 mechanics in `docs/product/2026-09-02-world-map-and-journey-progression.md`.
 
