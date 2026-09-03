@@ -1,10 +1,13 @@
+import APNsKit
 import AsyncHTTPClient
+import IronroadCore
 import IronroadPersistence
 import IronroadServer
 import Foundation
 import HevyKit
 import Hummingbird
 import Logging
+import ServiceLifecycle
 
 /// Reads configuration, wires the receiver, runs it. Nothing else belongs here
 /// — everything worth testing lives in `IronroadServer` and the concrete store
@@ -61,6 +64,7 @@ struct Entrypoint {
             user: user,
             energyXPDeadlinePolicy: energyXPDeadlinePolicy,
             now: Date.init,
+            deliveryCreationEnabled: configuration.pushEnabled,
             refreshExerciseTemplates: { try await hevy.allExerciseTemplates() }
         )
 
@@ -69,13 +73,55 @@ struct Entrypoint {
             webhookPath: configuration.webhookPath,
             readAPIKey: configuration.readAPIKey,
             appWriteAPIKey: configuration.appWriteAPIKey,
+            notificationWriteAPIKey: configuration.notificationWriteAPIKey,
             bodyMassKilograms: configuration.bodyMassKilograms(for: user),
             failedIngestRetryInterval: .seconds(configuration.failedIngestRetryIntervalSeconds),
             energyXPDeadlinePolicy: energyXPDeadlinePolicy,
             archiveDirectory: configuration.archiveDirectory
         )
 
-        // Step 4: compose the server. `ServerComposition.build` reclaims and
+        // Step 4: build push delivery, if enabled. This stays in the
+        // entrypoint rather than moving into the composition for the same
+        // reason the recovery `exit(74)` does: constructing the APNs pool can
+        // fail, and exiting on that failure is entrypoint policy, not library
+        // policy.
+        let apnsProviderPool: APNsProviderPool?
+        let pushDeliveryService: PushDeliveryService?
+        if configuration.pushEnabled {
+            do {
+                let pool = try APNsConfiguration(
+                    serverConfiguration: configuration
+                ).makePool()
+                apnsProviderPool = pool
+                pushDeliveryService = PushDeliveryService(
+                    outbox: storeSet.notificationOutbox,
+                    provider: APNsPushProvider(pool: pool),
+                    constants: PushDeliveryConstants(
+                        batchSize: configuration.pushBatchSize,
+                        pollInterval: .seconds(
+                            configuration.pushPollIntervalSeconds
+                        ),
+                        leaseTTL: configuration.pushLeaseTTLSeconds,
+                        maximumConcurrency: configuration.pushMaximumConcurrency,
+                        maximumAttempts: configuration.pushMaximumAttempts,
+                        shutdownTimeout: .seconds(
+                            configuration.pushShutdownTimeoutSeconds
+                        )
+                    ),
+                    logger: logger
+                )
+            } catch {
+                // APNs configuration errors name variables but never include
+                // signing material. Fail before constructing the listener.
+                logger.critical("Cannot start push delivery: \(error)")
+                exit(78) // EX_CONFIG
+            }
+        } else {
+            apnsProviderPool = nil
+            pushDeliveryService = nil
+        }
+
+        // Step 5: compose the server. `ServerComposition.build` reclaims and
         // reschedules any workout ingest interrupted by the last shutdown —
         // and logs it — before it returns, so nothing below this call can
         // open the HTTP listener ahead of that recovery. A recovery failure
@@ -89,6 +135,7 @@ struct Entrypoint {
                 settings: settings,
                 fetchWorkout: { try await hevy.workout(id: $0) },
                 currentUser: currentUser,
+                pushDelivery: pushDeliveryService,
                 logger: logger
             )
         } catch {
@@ -120,6 +167,7 @@ struct Entrypoint {
             // The retry service has stopped before `runService` returns or
             // throws, so no new producer can enqueue work while this drains.
             await composition.runner.drain()
+            if let apnsProviderPool { await apnsProviderPool.shutdown() }
             throw error
         }
 
@@ -127,6 +175,7 @@ struct Entrypoint {
         // connections on SIGTERM. Draining avoids needless replay on the next
         // boot; the store's own startup recovery is the crash-safe fallback.
         await composition.runner.drain()
+        if let apnsProviderPool { await apnsProviderPool.shutdown() }
         logger.info("Shut down cleanly")
     }
 }

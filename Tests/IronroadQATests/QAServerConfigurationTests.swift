@@ -11,12 +11,14 @@ import IronroadServer
 private let strongSecret = "Bearer 6f2a9c31d84b47e5af0c8b1e5d3746a29e7c05b8"
 private let strongReadKey = "read-key-8f2b41c07e9d4a6583ba1e7c9d05f3a2"
 private let strongWriteKey = "write-key-4f9c61a3e28d47b6a05e2c7d91f84b30"
+private let strongNotificationKey = "notify-key-2b7e94f1a6c8d05e3f9b17a4c2e60d8b"
 
 private func environment(extra: [String: String] = [:]) -> [String: String] {
     var environment: [String: String] = [
         "HEVY_WEBHOOK_SECRET": strongSecret,
         "READ_API_KEY": strongReadKey,
         "APP_WRITE_API_KEY": strongWriteKey,
+        "NOTIFICATION_WRITE_API_KEY": strongNotificationKey,
         "BODY_MASS_KG": "80"
     ]
     environment.merge(extra) { _, new in new }

@@ -123,6 +123,11 @@ public struct QAServerConfiguration: Sendable, Equatable {
     public let webhookSecret: String
     public let readAPIKey: String
     public let appWriteAPIKey: String
+    /// A real credential, not a placeholder. Unlike `HEVY_API_KEY` — which is
+    /// faked precisely so the QA server can never reach Hevy — this one gates
+    /// notification receipt and device-registration routes the rig will want
+    /// to exercise, so QA holds a genuine value of its own.
+    public let notificationWriteAPIKey: String
     public let bodyMassKilograms: Double
     public let failedIngestRetryIntervalSeconds: Int
     public let energyXPGracePeriodSeconds: Int
@@ -141,6 +146,7 @@ public struct QAServerConfiguration: Sendable, Equatable {
         webhookSecret: String,
         readAPIKey: String,
         appWriteAPIKey: String,
+        notificationWriteAPIKey: String,
         bodyMassKilograms: Double,
         failedIngestRetryIntervalSeconds: Int,
         energyXPGracePeriodSeconds: Int,
@@ -155,6 +161,7 @@ public struct QAServerConfiguration: Sendable, Equatable {
         self.webhookSecret = webhookSecret
         self.readAPIKey = readAPIKey
         self.appWriteAPIKey = appWriteAPIKey
+        self.notificationWriteAPIKey = notificationWriteAPIKey
         self.bodyMassKilograms = bodyMassKilograms
         self.failedIngestRetryIntervalSeconds = failedIngestRetryIntervalSeconds
         self.energyXPGracePeriodSeconds = energyXPGracePeriodSeconds
@@ -257,6 +264,7 @@ public struct QAServerConfiguration: Sendable, Equatable {
             webhookSecret: base.webhookSecret,
             readAPIKey: base.readAPIKey,
             appWriteAPIKey: base.appWriteAPIKey,
+            notificationWriteAPIKey: base.notificationWriteAPIKey,
             bodyMassKilograms: base.bodyMassKilograms,
             failedIngestRetryIntervalSeconds: base.failedIngestRetryIntervalSeconds,
             energyXPGracePeriodSeconds: base.energyXPGracePeriodSeconds,

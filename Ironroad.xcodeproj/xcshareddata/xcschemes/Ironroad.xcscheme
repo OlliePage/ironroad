@@ -44,6 +44,17 @@
             parallelizable = "NO">
             <BuildableReference
                BuildableIdentifier = "primary"
+               BlueprintIdentifier = "7CB766FF6E4E7E810CA27AA7"
+               BuildableName = "IronroadTests.xctest"
+               BlueprintName = "IronroadTests"
+               ReferencedContainer = "container:Ironroad.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
+         <TestableReference
+            skipped = "NO"
+            parallelizable = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
                BlueprintIdentifier = "264CA86F759D110300535EB9"
                BuildableName = "IronroadUITests.xctest"
                BlueprintName = "IronroadUITests"

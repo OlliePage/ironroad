@@ -8,6 +8,7 @@ struct IronroadApp: App {
     @StateObject private var settings: ConnectionSettings
     @StateObject private var viewModel: SkillGridViewModel
     @StateObject private var energyStore: RecoveryEnergyStore
+    @StateObject private var notifications: PhoneNotificationCoordinator
     private let runsLiveRefreshes: Bool
 
     init() {
@@ -61,6 +62,11 @@ struct IronroadApp: App {
         _energyStore = StateObject(
             wrappedValue: RecoveryEnergyStore(settings: settings)
         )
+        let notifications = PhoneNotificationCoordinator.shared
+        if !isUISmokeTest {
+            notifications.configure(settings: settings)
+        }
+        _notifications = StateObject(wrappedValue: notifications)
     }
 
     var body: some Scene {
@@ -86,6 +92,7 @@ struct IronroadApp: App {
             viewModel: viewModel,
             settings: settings,
             energyStore: energyStore,
+            notifications: notifications,
             runsLiveRefreshes: runsLiveRefreshes
         )
             .environmentObject(settings)

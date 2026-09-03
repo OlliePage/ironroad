@@ -18,6 +18,16 @@ public struct ServerStores: Sendable {
     public let workoutEnergyXP: any WorkoutEnergyXPStore
     public let workoutEnergyXPTimeouts: any WorkoutEnergyXPTimeoutStore
 
+    // The notification stores arrived on master while this composition was
+    // being built. They are optional because `WebhookRouter.build` declares
+    // them optional: a router built without them simply serves no
+    // notification routes, which is what the QA server and every existing
+    // test want. Production supplies all four.
+    public let workoutOutcomes: (any WorkoutOutcomeStore)?
+    public let notificationPreferences: (any NotificationPreferenceStore)?
+    public let devicePushRegistrations: (any DevicePushRegistrationStore)?
+    public let notificationOutbox: (any NotificationOutbox)?
+
     public init(
         ingestLedger: any IngestLedger,
         skillXP: any SkillXPStore,
@@ -28,7 +38,11 @@ public struct ServerStores: Sendable {
         equipment: any EquipmentStore,
         workoutEnergyDebits: any WorkoutEnergyDebitStore,
         workoutEnergyXP: any WorkoutEnergyXPStore,
-        workoutEnergyXPTimeouts: any WorkoutEnergyXPTimeoutStore
+        workoutEnergyXPTimeouts: any WorkoutEnergyXPTimeoutStore,
+        workoutOutcomes: (any WorkoutOutcomeStore)? = nil,
+        notificationPreferences: (any NotificationPreferenceStore)? = nil,
+        devicePushRegistrations: (any DevicePushRegistrationStore)? = nil,
+        notificationOutbox: (any NotificationOutbox)? = nil
     ) {
         self.ingestLedger = ingestLedger
         self.skillXP = skillXP
@@ -40,5 +54,9 @@ public struct ServerStores: Sendable {
         self.workoutEnergyDebits = workoutEnergyDebits
         self.workoutEnergyXP = workoutEnergyXP
         self.workoutEnergyXPTimeouts = workoutEnergyXPTimeouts
+        self.workoutOutcomes = workoutOutcomes
+        self.notificationPreferences = notificationPreferences
+        self.devicePushRegistrations = devicePushRegistrations
+        self.notificationOutbox = notificationOutbox
     }
 }

@@ -12,6 +12,9 @@ public struct ServerSettings: Sendable, Equatable {
     public let webhookPath: String
     public let readAPIKey: String
     public let appWriteAPIKey: String
+    /// Optional because a router built without it serves no notification
+    /// write routes, which is what the QA server wants.
+    public let notificationWriteAPIKey: String?
     /// Already resolved for the account being served.
     public let bodyMassKilograms: Double
     public let failedIngestRetryInterval: Duration
@@ -23,6 +26,7 @@ public struct ServerSettings: Sendable, Equatable {
         webhookPath: String,
         readAPIKey: String,
         appWriteAPIKey: String,
+        notificationWriteAPIKey: String? = nil,
         bodyMassKilograms: Double,
         failedIngestRetryInterval: Duration,
         energyXPDeadlinePolicy: WorkoutEnergyXPDeadlinePolicy,
@@ -32,6 +36,7 @@ public struct ServerSettings: Sendable, Equatable {
         self.webhookPath = webhookPath
         self.readAPIKey = readAPIKey
         self.appWriteAPIKey = appWriteAPIKey
+        self.notificationWriteAPIKey = notificationWriteAPIKey
         self.bodyMassKilograms = bodyMassKilograms
         self.failedIngestRetryInterval = failedIngestRetryInterval
         self.energyXPDeadlinePolicy = energyXPDeadlinePolicy
@@ -61,6 +66,10 @@ public struct ServerComposition {
         settings: ServerSettings,
         fetchWorkout: @escaping @Sendable (String) async throws -> HevyWorkout,
         currentUser: any CurrentUserResolving,
+        // Built by the entrypoint rather than here: constructing the APNs
+        // pool can fail, and exiting on that failure is entrypoint policy,
+        // exactly as the recovery `exit(74)` is. Nil when push is disabled.
+        pushDelivery: (any Service)? = nil,
         now: @escaping @Sendable () -> Date = Date.init,
         logger: Logger
     ) async throws -> ServerComposition {
@@ -113,20 +122,33 @@ public struct ServerComposition {
             xpStore: stores.skillXP,
             readAPIKey: settings.readAPIKey,
             appWriteAPIKey: settings.appWriteAPIKey,
+            notificationWriteAPIKey: settings.notificationWriteAPIKey,
             workoutHistory: stores.workoutHistory,
             skillLedger: stores.skillLedger,
             equipment: stores.equipment,
             currentUser: currentUser,
             workoutEnergyDebits: stores.workoutEnergyDebits,
             workoutEnergyXP: stores.workoutEnergyXP,
+            workoutOutcomes: stores.workoutOutcomes,
+            notificationPreferences: stores.notificationPreferences,
+            devicePushRegistrations: stores.devicePushRegistrations,
             now: now,
             logger: logger
         )
 
+        // ServiceLifecycle shuts services down in reverse order. Keep the
+        // delivery consumer before the Energy producer so terminalisation
+        // stops first and the outbox can drain its last durable intents.
+        var services: [any Service] = [failedRetryService]
+        if let pushDelivery {
+            services.append(pushDelivery)
+        }
+        services.append(energyXPTimeoutService)
+
         return ServerComposition(
             router: router,
             ingest: ingest,
-            services: [failedRetryService, energyXPTimeoutService],
+            services: services,
             runner: runner,
             recoveredWorkoutIDs: recoveredWorkoutIDs
         )

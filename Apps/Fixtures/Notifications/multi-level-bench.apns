@@ -1,0 +1,13 @@
+{
+  "Simulator Target Bundle": "uk.co.ollie.ironroad",
+  "aps": {
+    "alert": {
+      "title": "4 levels gained!",
+      "body": "Chest 1 → 4 · Triceps 1 → 2 · +497 XP."
+    },
+    "category": "IRONROAD_LEVEL_UP_V1"
+  },
+  "schema_version": 1,
+  "event_id": "evt_00000000000000000000000000000002",
+  "route": "workout_outcome"
+}

@@ -3,12 +3,14 @@ import PackageDescription
 
 let package = Package(
     name: "Ironroad",
-    platforms: [.macOS(.v14)],
+    platforms: [.macOS(.v14), .iOS(.v18), .watchOS(.v11)],
     products: [
         .library(name: "IronroadCore", targets: ["IronroadCore"]),
-        .library(name: "HevyKit", targets: ["HevyKit"])
+        .library(name: "HevyKit", targets: ["HevyKit"]),
+        .library(name: "APNsKit", targets: ["APNsKit"])
     ],
     dependencies: [
+        .package(url: "https://github.com/kylebrowning/APNSwift.git", from: "7.0.0"),
         .package(url: "https://github.com/swift-server/async-http-client.git", from: "1.21.0"),
         .package(url: "https://github.com/groue/GRDB.swift.git", from: "7.0.0"),
         .package(url: "https://github.com/hummingbird-project/hummingbird.git", from: "2.0.0"),
@@ -63,18 +65,33 @@ let package = Package(
             ]
         ),
 
+        // Server only. APNs transport and response classification stay behind
+        // the repository-owned PushProvider boundary.
+        .target(
+            name: "APNsKit",
+            dependencies: [
+                "IronroadServer",
+                .product(name: "APNS", package: "APNSwift"),
+                .product(name: "APNSCore", package: "APNSwift"),
+                .product(name: "Logging", package: "swift-log")
+            ]
+        ),
+
         // The deployable artifact. Deliberately thin: everything worth testing
         // lives in `IronroadServer`, so this only reads configuration from the
         // environment and starts the service.
         .executableTarget(
             name: "ironroad-server",
             dependencies: [
+                "APNsKit",
+                "IronroadCore",
                 "IronroadServer",
                 "IronroadPersistence",
                 "HevyKit",
                 .product(name: "AsyncHTTPClient", package: "async-http-client"),
                 .product(name: "Hummingbird", package: "hummingbird"),
-                .product(name: "Logging", package: "swift-log")
+                .product(name: "Logging", package: "swift-log"),
+                .product(name: "ServiceLifecycle", package: "swift-service-lifecycle")
             ]
         ),
 
@@ -123,6 +140,10 @@ let package = Package(
                 .product(name: "HummingbirdTesting", package: "hummingbird"),
                 .product(name: "GRDB", package: "GRDB.swift")
             ]
+        ),
+        .testTarget(
+            name: "APNsKitTests",
+            dependencies: ["APNsKit", "IronroadCore", "IronroadServer"]
         )
     ]
 )

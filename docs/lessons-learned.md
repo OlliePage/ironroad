@@ -1,0 +1,293 @@
+# Ironroad — lessons learned
+
+A living record of what this project got wrong once, so it does not get it wrong
+twice. **Read this before you start work.**
+
+Every entry earned its place by costing real time or nearly losing real work.
+None of it is general advice; all of it is specific to this repository, its
+toolchain, and the way several agents work in it at the same time.
+
+## How to use this file
+
+- **Add** entries when something bites you. Do not wait to be asked.
+- **Never delete** an entry because it looks obvious. It was not obvious to the
+  person who had just been burned by it.
+- **Amend** an entry when you learn more, and say what changed.
+- Keep the shape: what happened, why it matters, what to do. A lesson you
+  cannot act on is a story.
+- Date entries. A lesson about a tool version expires; a lesson about how
+  people work does not.
+
+## If you read only five things
+
+1. `git checkout --ours` / `--theirs` on a **document** is almost always wrong.
+2. A merge with **no conflicts** can still produce broken code. Run the gates.
+3. The test suite **cannot** catch container-only failures. It never runs on
+   Linux SQLite and never builds the production image.
+4. **Never `git stash`** here. The stash is shared across every worktree.
+5. Reconcile a diverged branch **early**. The cost grows with every commit.
+
+---
+
+## Merging and concurrent agents
+
+### `--ours` / `--theirs` is for generated files, not documents
+*2026-09-03*
+
+**What happened.** Two merges were resolved by taking one side of a conflicted
+file wholesale. `README.md` lost the row documenting a newly required secret.
+`docs/operations/production-runbook.md` reverted to a version stating that
+production had not been deployed — hours after it had been. Both were found only
+by diffing the merged result against both parents afterwards.
+
+**Why it matters.** A code conflict usually means *one of these is right*. A
+document conflict usually means *both sides added something true*. Taking a side
+silently discards half the truth, and unlike code it will not fail to compile.
+
+**What to do.** For any `.md`, merge by hand, or take one side as a base and
+re-apply the other's additions. Reserve `--ours`/`--theirs` for `.pbxproj` and
+other generated artefacts — and for those, prefer deleting and regenerating.
+
+### A clean merge can produce broken code
+*2026-09-03*
+
+**What happened.** `Apps/iOS/PhoneRootScreen.swift` merged with **no conflict
+markers**. One branch had replaced the `destination` property with a shell state
+machine; the other had added navigation assigning to `destination`. Git
+interleaved both into code referencing a property that no longer existed. Only
+the iOS compile gate caught it.
+
+**Why it matters.** A conflict announces itself. This does not. Two branches
+editing *different lines* of one file can still be semantically incompatible —
+exactly what happens when one removes something the other starts using.
+
+**What to do.** After every merge run `swift test` **and both compile gates**,
+even when git reported no conflicts. "It merged cleanly" is not evidence.
+
+### Commit ancestry is not content verification
+*2026-09-03*
+
+**What happened.** An agent's final commit was confirmed as an ancestor of
+master and every source file it named was present — and content was still
+missing, dropped by a conflict resolution several commits earlier.
+
+**Why it matters.** `git merge-base --is-ancestor` proves a commit is in the
+history. It proves nothing about whether something later undid it.
+
+**What to do.** Verify integration by checking for the **content** you expect:
+grep for specific symbols, table rows and headings. Diff the merged file against
+both parents wherever a conflict was resolved by hand.
+
+### Two branches from one base both add "the next" migration
+*2026-09-03*
+
+**What happened.** Two agents branched from the same commit and each added a
+migration named `v9`. GRDB identifies applied migrations by name, and production
+had already applied one, so the resulting schema depended on registration order
+rather than intent. The second was renumbered to `v10` during the merge.
+
+**Why it matters.** Migration identifiers are a shared namespace with no
+locking. Nothing warns you; the collision surfaces only as a database that is
+subtly the wrong shape.
+
+**What to do.** Before adding a migration, check **master** for the highest
+identifier, not your own branch. Expect to renumber at merge time, and keep the
+migration's content independent of its number.
+
+### Divergence is cheap early and expensive late
+*2026-09-03*
+
+**What happened.** A branch cut before a repository-wide rename was reconciled
+at two commits in about ten minutes. A second branch left to reach eleven
+commits — one of which rewrote the exact file that already conflicted — took
+over an hour.
+
+**Why it matters.** The conflict surface grows monotonically. The worst case is
+a branch that rewrites a file the base has also rewritten.
+
+**What to do.** Reconcile a structurally diverged branch at its next clean
+commit boundary, not at the end. If a mechanical transformation caused the
+divergence, keep it replayable as a script — see `scripts/rename-to-ironroad.sh`,
+which turned a 119-file rename into three commands.
+
+### Never `git stash` in this repository
+*2026-09-02*
+
+**What happened.** Recorded in `CLAUDE.md` before this file existed, and worth
+repeating: `refs/stash` is one stack shared by every worktree. A pop takes
+whatever is on top, which may be another agent's work.
+
+**What to do.** Commit instead. A WIP commit is cheap, per-branch and
+recoverable. To undo one file, name it: `git checkout -- path/to/file`.
+
+### Never revert by path while another agent is working
+*2026-09-02*
+
+**What happened.** `git checkout -- docs/superpowers/plans/` was used to undo
+one agent's own changes. Three files in that directory held another agent's
+uncommitted edits. They were never staged, so they were destroyed permanently —
+confirmed unrecoverable via the stash and `git fsck`.
+
+**Why it matters.** A path-scoped revert cannot tell your changes from anyone
+else's under that path, and gives no warning.
+
+**What to do.** Name explicit files. Never a directory, never `.`, whenever
+another agent might be live.
+
+---
+
+## The toolchain lies to you locally
+
+### The test suite cannot catch container-only failures
+*2026-09-03*
+
+**What happened.** Migration `v7` used `ALTER TABLE ADD COLUMN … CHECK (…)`.
+macOS SQLite 3.51 accepts it; the older SQLite in the Ubuntu jammy container
+rejects it with a bare `SQL logic error`. All 504 tests passed while the
+deployed server crash-looped on boot.
+
+**Why it matters.** Tests run against whatever SQLite the host has. Production
+runs a different one. The suite is structurally blind to the difference.
+
+**What to do.** Treat any migration change as unverified until it has run on
+Linux. Prefer SQL that is uncontroversial across versions — plain `ADD COLUMN`,
+or `NOT NULL DEFAULT`, or a full table rebuild with the constraint in
+`CREATE TABLE`. Enforce value constraints in Swift, where they are tested.
+
+### Deploy gates rot silently when you do not deploy
+*2026-09-03*
+
+**What happened.** The `Dockerfile` copied `Tests/` *after* `swift build`, as a
+deliberate cache optimisation. SwiftPM validates every declared target's source
+directory while loading the manifest, even for `--product`, so the build failed
+outright. It had been broken since the manifest gained a test target and went
+unnoticed because nothing had been deployed in between.
+
+**Why it matters.** A build path you do not exercise is not a build path you
+have. Both defects above reached the same first deploy together.
+
+**What to do.** Run the Linux image build in CI on every change to
+`Package.swift`, the `Dockerfile`, or any migration. Deploy often enough that
+the gap between "tests pass" and "it runs" stays small.
+
+---
+
+## Working through the harness
+
+### `read -p` is not zsh, and prompts do not work through `!` at all
+*2026-09-03*
+
+**What happened.** A command collecting secrets failed twice. In zsh, `read -p`
+means *coprocess*, not *prompt*, and errors with `no coprocess`. Rewritten with
+`printf` + `read`, it failed again: commands run through the `!` prefix have no
+TTY, so `read` returns immediately with an empty value. Both attempts **staged
+empty secrets** rather than failing.
+
+**Why it matters.** The failure was silent and produced a plausible success
+message.
+
+**What to do.** Never use interactive prompts here. Pass values as arguments,
+read them from a file, or run the command in a real terminal.
+
+### Two secrets with the same digest are two empty strings
+*2026-09-03*
+
+**What happened.** `fly secrets list` showed `BODY_MASS_KG` and `HEVY_API_KEY`
+sharing digest `49bb8a67b557e235`. Identical digests for unrelated values are
+only possible if the values are identical — here, both empty.
+
+**What to do.** After setting secrets, list them and confirm every digest is
+distinct. It is a free integrity check that catches silent input failures.
+
+### A signal file can pause an agent but cannot re-instruct one
+*2026-09-03*
+
+**What happened.** A file-based channel held an agent successfully. On release
+it read `STATUS: RESUME` once, exited its polling loop and finished its work. A
+correction appended to that file afterwards could never reach it.
+
+**Why it matters.** The channel is live only while the agent is polling. After
+release it is a dead letterbox.
+
+**What to do.** Put everything the agent needs — including how to report
+completion — in the message that releases it. You get exactly one shot.
+
+### Silence and success look identical
+*2026-09-03*
+
+**What happened.** A watcher was armed to report when agents finished. It could
+only report success, so a stalled agent and a working agent produced the same
+output: nothing. The completion signal was also never requested, so the watcher
+waited for something that could not arrive.
+
+**What to do.** A watcher must report **both** the outcome you want and its
+absence after a threshold. Before arming one, ask: *if this died right now,
+would I find out?* For session-length watches use `Monitor` with
+`persistent: true` — a backgrounded bash loop was killed repeatedly.
+
+---
+
+## Assets
+
+### Generated art arrives as a full-canvas export
+*2026-09-03*
+
+**What happened.** A map avatar shipped as a 1024×1536, 1.2 MB PNG — the same
+dimensions as the map plate — of which the sprite occupied 621×1440 and the rest
+was transparent padding. It rendered correctly inside a 44×52pt frame while
+carrying a megabyte of nothing into the bundle. It was also in the **1x** slot,
+so those pixels were treated as points and block-upscaled on every retina
+screen.
+
+**What to do.** Crop every generated sprite to its alpha bounding box, rescale
+with interpolation disabled so the pixel grid survives, and put it in the scale
+slot matching its render size — for a 44×52pt marker, 3x. The result here was
+67×156 and 20 KB: a sixtyfold reduction with no visual change.
+
+---
+
+## Design and specification
+
+### Compute the numbers before writing the rule
+*2026-09-03*
+
+**What happened.** The spec banned permanent XP multipliers because they
+compound, and set a calibration target of reaching level 70 in about a year.
+Computing sessions-per-level from the shipped formulas showed the target was
+already missed by 2.13×, and that a late level cost over two years — so the ban
+had made the late game unplayable. A linear correction could not serve both ends
+of an exponential curve; a quadratic could.
+
+**Why it matters.** Both the rule and the target sounded reasonable and were each
+wrong by more than a factor of two. Nothing but arithmetic would have shown it.
+
+**What to do.** Before writing or defending a progression rule, compute what it
+produces at the extremes. Put the numbers in the spec beside the rule so the
+next person can check them.
+
+### Measure XP per muscle group, not per session
+*2026-09-03*
+
+**What happened.** Session-count figures were quoted for hours using a
+whole-session XP total to pay for a single skill's level. Every number was about
+threefold optimistic.
+
+**Why it matters.** A level belongs to one skill. A session's XP is split across
+every muscle group it touched, and a given group is trained roughly twice a week.
+
+**What to do.** The unit is **one muscle group on a day it is trained**: about
+five working sets near 85%, `5 × 10 × 100 × 0.85^2.5 ≈ 3,330 XP`, about 104
+times a year. Use it for every progression estimate.
+
+### Record the designs you rejected, and why
+*2026-09-03*
+
+**What happened.** The world map design went through four rejected mechanics —
+route affinity, boss weaknesses, a cardio bonus on Move Points, hard skill gates
+— each failing the same test: it would have made the app pay differently for
+different training, which is prescription. Recording only the survivors would
+have invited someone to re-propose all four.
+
+**What to do.** In a design document, record the rejected options beside the
+chosen one, with the test that killed them. It is the cheapest defence against
+relitigating a settled decision.

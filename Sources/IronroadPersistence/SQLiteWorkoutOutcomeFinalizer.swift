@@ -1,0 +1,596 @@
+import Foundation
+import GRDB
+import IronroadCore
+import IronroadServer
+
+enum SQLiteTerminalOutcomeFailpoint: CaseIterable, Sendable {
+    case none
+    case afterEnergyUpdate
+    case afterEventHeader
+    case afterSkillRows
+    case afterPresentation
+    case afterReceipt
+    case afterDeliveries
+}
+
+enum SQLiteTerminalOutcomeInjectedFailure: Error, Sendable, Equatable {
+    case afterEnergyUpdate
+    case afterEventHeader
+    case afterSkillRows
+    case afterPresentation
+    case afterReceipt
+    case afterDeliveries
+}
+
+enum SQLiteWorkoutOutcomeFinalizerError: Error, Sendable, Equatable {
+    case corruptEligibility(workoutID: String)
+    case invalidEvent(workoutID: String)
+    case invalidEnergy(workoutID: String)
+    case invalidProgression(workoutID: String)
+    case invalidPresentation(workoutID: String)
+    case invalidDeliveryIdentity
+}
+
+struct SQLiteWorkoutOutcomeFinalizer: Sendable {
+    let content: any WorkoutOutcomeContentProviding
+    let deliveryCreationEnabled: Bool
+    let deliveryIDGenerator: @Sendable () -> String
+    let apnsIDGenerator: @Sendable () -> UUID
+    let failpoint: SQLiteTerminalOutcomeFailpoint
+
+    func finalizeWorkoutOutcome(
+        workoutID: String,
+        terminalEnergy: RecoveryEnergyXPOutcomePayload,
+        finalizedAt: Date,
+        in db: Database
+    ) throws -> WorkoutOutcomePayload? {
+        if failpoint == .afterEnergyUpdate {
+            throw SQLiteTerminalOutcomeInjectedFailure.afterEnergyUpdate
+        }
+
+        let marker = try Int.fetchOne(
+            db,
+            sql: """
+                SELECT event_schema_version
+                FROM recovery_energy_xp_outcome
+                WHERE workout_id = ?
+                """,
+            arguments: [workoutID]
+        )
+        let shellRow = try Row.fetchOne(
+            db,
+            sql: """
+                SELECT event_id, schema_version, source, source_workout_id,
+                       workout_id, workout_title, occurred_at, created_at, state
+                FROM game_event
+                WHERE source = 'hevy' AND source_workout_id = ?
+                  AND schema_version = 1
+                """,
+            arguments: [workoutID]
+        )
+
+        switch (marker, shellRow) {
+        case (nil, nil):
+            return nil
+        case (1?, .some):
+            break
+        default:
+            throw SQLiteWorkoutOutcomeFinalizerError.corruptEligibility(
+                workoutID: workoutID
+            )
+        }
+
+        guard let shellRow,
+              shellRow["state"] as String == "pending",
+              shellRow["workout_id"] as String == workoutID,
+              terminalEnergy.status != .pending,
+              terminalEnergy.multiplier.numerator > 0,
+              terminalEnergy.multiplier.denominator > 0,
+              finalizedAt.timeIntervalSince1970.isFinite else {
+            throw SQLiteWorkoutOutcomeFinalizerError.invalidEnergy(
+                workoutID: workoutID
+            )
+        }
+
+        let shell = WorkoutEventShell(
+            eventID: shellRow["event_id"],
+            schemaVersion: shellRow["schema_version"],
+            source: try storedSource(shellRow["source"], workoutID: workoutID),
+            sourceWorkoutID: shellRow["source_workout_id"],
+            workoutID: shellRow["workout_id"],
+            workoutTitle: shellRow["workout_title"],
+            occurredAt: Date(timeIntervalSince1970: shellRow["occurred_at"]),
+            createdAt: Date(timeIntervalSince1970: shellRow["created_at"])
+        )
+        guard WorkoutOutcomeIdentifiers.isValidEventID(shell.eventID),
+              shell.schemaVersion == 1,
+              finalizedAt >= shell.occurredAt else {
+            throw SQLiteWorkoutOutcomeFinalizerError.invalidEvent(
+                workoutID: workoutID
+            )
+        }
+
+        let beforeTotals = try readEffectiveSkillTotals(
+            excludingWorkoutID: workoutID,
+            from: db
+        )
+        let baseAwards = try readBaseEarnedXP(
+            workoutID: workoutID,
+            from: db
+        )
+        var awards: [WorkoutOutcomeSkillAward] = []
+        var totalXP = 0.0
+        for skill in Skill.allCases {
+            let baseXP = baseAwards[skill] ?? 0
+            let awardedXP = terminalEnergy.multiplier.applying(to: baseXP)
+            let before = beforeTotals[skill] ?? 0
+            let after = before + awardedXP
+            guard baseXP.isFinite, baseXP >= 0,
+                  awardedXP.isFinite, awardedXP >= 0,
+                  before.isFinite, before >= 0, before <= Double(Int.max),
+                  after.isFinite, after >= before, after <= Double(Int.max) else {
+                throw SQLiteWorkoutOutcomeFinalizerError.invalidProgression(
+                    workoutID: workoutID
+                )
+            }
+            totalXP += awardedXP
+            if awardedXP > 0 {
+                awards.append(WorkoutOutcomeSkillAward(
+                    skill: skill,
+                    xpAwarded: awardedXP,
+                    totalXPBefore: before,
+                    totalXPAfter: after,
+                    levelBefore: LevelCurve.level(
+                        forXP: Int(before.rounded(.down))
+                    ),
+                    levelAfter: LevelCurve.level(
+                        forXP: Int(after.rounded(.down))
+                    )
+                ))
+            }
+        }
+        guard totalXP.isFinite,
+              WorkoutHistoryConstants.default.reconciles(
+                  totalXP,
+                  terminalEnergy.awardedXP
+              ) else {
+            throw SQLiteWorkoutOutcomeFinalizerError.invalidProgression(
+                workoutID: workoutID
+            )
+        }
+
+        let totalLevelBefore = Skill.allCases.reduce(0) { partial, skill in
+            partial + LevelCurve.level(
+                forXP: Int((beforeTotals[skill] ?? 0).rounded(.down))
+            )
+        }
+        let totalLevelAfter = totalLevelBefore + awards.reduce(0) {
+            $0 + ($1.levelAfter - $1.levelBefore)
+        }
+        let energy = WorkoutOutcomeEnergyXP(
+            status: terminalEnergy.status,
+            tier: terminalEnergy.tier,
+            multiplierNumerator: terminalEnergy.multiplier.numerator,
+            multiplierDenominator: terminalEnergy.multiplier.denominator
+        )
+        let facts = TerminalWorkoutOutcomeFacts(
+            shell: shell,
+            finalizedAt: finalizedAt,
+            energyXP: energy,
+            totalXP: totalXP,
+            totalLevelBefore: totalLevelBefore,
+            totalLevelAfter: totalLevelAfter,
+            skillAwards: awards,
+            reward: nil
+        )
+        let preferences = try readNotificationPreferences(from: db)
+        let presented = try WorkoutOutcomePresenter.make(
+            facts: WorkoutOutcomePresentationFacts(
+                workoutTitle: facts.shell.workoutTitle,
+                totalXP: facts.totalXP,
+                skillAwards: facts.skillAwards,
+                reward: facts.reward
+            ),
+            preferences: preferences,
+            content: content
+        )
+        guard presented.presentation.category == .workoutSummary
+                || presented.presentation.category == .levelUp else {
+            throw SQLiteWorkoutOutcomeFinalizerError.invalidPresentation(
+                workoutID: workoutID
+            )
+        }
+
+        try db.execute(
+            sql: """
+                UPDATE game_event
+                SET state = 'terminal', finalized_at = ?, energy_status = ?,
+                    energy_tier = ?, multiplier_numerator = ?,
+                    multiplier_denominator = ?, total_xp = ?,
+                    total_level_before = ?, total_level_after = ?
+                WHERE event_id = ? AND state = 'pending'
+                """,
+            arguments: [
+                finalizedAt.timeIntervalSince1970,
+                energy.status.rawValue,
+                energy.tier?.rawValue,
+                energy.multiplierNumerator,
+                energy.multiplierDenominator,
+                totalXP,
+                totalLevelBefore,
+                totalLevelAfter,
+                shell.eventID
+            ]
+        )
+        guard db.changesCount == 1 else {
+            throw SQLiteWorkoutOutcomeFinalizerError.invalidEvent(
+                workoutID: workoutID
+            )
+        }
+        try trigger(.afterEventHeader)
+
+        for award in awards {
+            guard let ordinal = Skill.allCases.firstIndex(of: award.skill) else {
+                throw SQLiteWorkoutOutcomeFinalizerError.invalidProgression(
+                    workoutID: workoutID
+                )
+            }
+            try db.execute(
+                sql: """
+                    INSERT INTO game_event_skill_award (
+                        event_id, ordinal, skill, xp_awarded,
+                        total_xp_before, total_xp_after,
+                        level_before, level_after
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                    """,
+                arguments: [
+                    shell.eventID,
+                    ordinal,
+                    award.skill.rawValue,
+                    award.xpAwarded,
+                    award.totalXPBefore,
+                    award.totalXPAfter,
+                    award.levelBefore,
+                    award.levelAfter
+                ]
+            )
+        }
+        try trigger(.afterSkillRows)
+
+        let presentation = presented.presentation
+        try db.execute(
+            sql: """
+                INSERT INTO game_event_presentation (
+                    event_id, content_version, category,
+                    category_identifier, title, body, icon_token,
+                    action_identifier, action_title, route
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+            arguments: [
+                shell.eventID,
+                presentation.contentVersion,
+                presentation.category.rawValue,
+                presentation.categoryIdentifier.rawValue,
+                presentation.title,
+                presentation.body,
+                presentation.iconToken.rawValue,
+                presentation.actionIdentifier.rawValue,
+                presentation.actionTitle,
+                presentation.route.rawValue
+            ]
+        )
+        try trigger(.afterPresentation)
+
+        try db.execute(
+            sql: """
+                INSERT INTO event_receipt (event_id, created_at, seen_at)
+                VALUES (?, ?, NULL)
+                """,
+            arguments: [shell.eventID, finalizedAt.timeIntervalSince1970]
+        )
+        try trigger(.afterReceipt)
+
+        if deliveryCreationEnabled, presented.isPushEligible {
+            let registrations = try Row.fetchAll(
+                db,
+                sql: """
+                    SELECT installation_id, platform, revision
+                    FROM device_push_registration
+                    WHERE enabled = 1
+                    ORDER BY installation_id ASC, platform ASC
+                    """
+            )
+            for registration in registrations {
+                let deliveryID = deliveryIDGenerator()
+                let apnsID = apnsIDGenerator().uuidString.lowercased()
+                guard (1...64).contains(deliveryID.utf8.count) else {
+                    throw SQLiteWorkoutOutcomeFinalizerError.invalidDeliveryIdentity
+                }
+                try db.execute(
+                    sql: """
+                        INSERT INTO push_delivery (
+                            delivery_id, event_id, installation_id, platform,
+                            registration_revision, apns_id, collapse_id,
+                            state, attempts, created_at, due_at, expires_at
+                        ) VALUES (?, ?, ?, ?, ?, ?, ?, 'pending', 0, ?, ?, ?)
+                        """,
+                    arguments: [
+                        deliveryID,
+                        shell.eventID,
+                        registration["installation_id"] as String,
+                        registration["platform"] as String,
+                        registration["revision"] as Int,
+                        apnsID,
+                        shell.eventID,
+                        finalizedAt.timeIntervalSince1970,
+                        finalizedAt.timeIntervalSince1970,
+                        finalizedAt.addingTimeInterval(86_400).timeIntervalSince1970
+                    ]
+                )
+            }
+        }
+        try trigger(.afterDeliveries)
+
+        guard let stored = try readStoredWorkoutOutcome(
+            eventID: shell.eventID,
+            from: db
+        ) else {
+            throw SQLiteWorkoutOutcomeFinalizerError.invalidEvent(
+                workoutID: workoutID
+            )
+        }
+        return stored
+    }
+
+    private func trigger(_ point: SQLiteTerminalOutcomeFailpoint) throws {
+        guard failpoint == point else { return }
+        switch point {
+        case .none:
+            return
+        case .afterEnergyUpdate:
+            throw SQLiteTerminalOutcomeInjectedFailure.afterEnergyUpdate
+        case .afterEventHeader:
+            throw SQLiteTerminalOutcomeInjectedFailure.afterEventHeader
+        case .afterSkillRows:
+            throw SQLiteTerminalOutcomeInjectedFailure.afterSkillRows
+        case .afterPresentation:
+            throw SQLiteTerminalOutcomeInjectedFailure.afterPresentation
+        case .afterReceipt:
+            throw SQLiteTerminalOutcomeInjectedFailure.afterReceipt
+        case .afterDeliveries:
+            throw SQLiteTerminalOutcomeInjectedFailure.afterDeliveries
+        }
+    }
+}
+
+private func readEffectiveSkillTotals(
+    excludingWorkoutID workoutID: String,
+    from db: Database
+) throws -> [Skill: Double] {
+    let rows = try Row.fetchAll(
+        db,
+        sql: """
+            SELECT event.skill,
+                   SUM(event.xp * (\(recoveryEnergyXPProgressionProjectionSQL))) AS total
+            FROM xp_event event
+            LEFT JOIN recovery_energy_xp_outcome outcome
+              ON outcome.workout_id = event.workout_id
+            WHERE event.workout_id <> ?
+            GROUP BY event.skill
+            """,
+        arguments: [workoutID]
+    )
+    return try rows.reduce(into: [:]) { totals, row in
+        guard let skill = Skill(rawValue: row["skill"] as String) else {
+            throw SQLiteWorkoutOutcomeFinalizerError.invalidProgression(
+                workoutID: workoutID
+            )
+        }
+        let total: Double = row["total"]
+        guard total.isFinite, total >= 0, total <= Double(Int.max) else {
+            throw SQLiteWorkoutOutcomeFinalizerError.invalidProgression(
+                workoutID: workoutID
+            )
+        }
+        totals[skill] = total
+    }
+}
+
+private func readBaseEarnedXP(
+    workoutID: String,
+    from db: Database
+) throws -> [Skill: Double] {
+    let rows = try Row.fetchAll(
+        db,
+        sql: """
+            SELECT skill, SUM(xp) AS total
+            FROM xp_event
+            WHERE workout_id = ? AND kind = 'earned'
+            GROUP BY skill
+            """,
+        arguments: [workoutID]
+    )
+    return try rows.reduce(into: [:]) { totals, row in
+        guard let skill = Skill(rawValue: row["skill"] as String) else {
+            throw SQLiteWorkoutOutcomeFinalizerError.invalidProgression(
+                workoutID: workoutID
+            )
+        }
+        let total: Double = row["total"]
+        guard total.isFinite, total >= 0 else {
+            throw SQLiteWorkoutOutcomeFinalizerError.invalidProgression(
+                workoutID: workoutID
+            )
+        }
+        totals[skill] = total
+    }
+}
+
+private func readNotificationPreferences(
+    from db: Database
+) throws -> NotificationPreferenceSet {
+    guard let row = try Row.fetchOne(
+        db,
+        sql: """
+            SELECT workout_summaries, level_ups, loot_ready,
+                   zero_xp_diagnostics, decay_warnings, bonus_events
+            FROM notification_preference WHERE singleton_id = 1
+            """
+    ) else {
+        throw SQLiteWorkoutOutcomeFinalizerError.invalidPresentation(
+            workoutID: "<preferences>"
+        )
+    }
+    return NotificationPreferenceSet(
+        workoutSummaries: row["workout_summaries"] as Int == 1,
+        levelUps: row["level_ups"] as Int == 1,
+        lootReady: row["loot_ready"] as Int == 1,
+        zeroXPDiagnostics: row["zero_xp_diagnostics"] as Int == 1,
+        decayWarnings: row["decay_warnings"] as Int == 1,
+        bonusEvents: row["bonus_events"] as Int == 1
+    )
+}
+
+private func storedSource(
+    _ raw: String,
+    workoutID: String
+) throws -> WorkoutOutcomeSource {
+    guard let source = WorkoutOutcomeSource(rawValue: raw) else {
+        throw SQLiteWorkoutOutcomeFinalizerError.invalidEvent(
+            workoutID: workoutID
+        )
+    }
+    return source
+}
+
+func readStoredWorkoutOutcome(
+    eventID: String,
+    from db: Database
+) throws -> WorkoutOutcomePayload? {
+    guard let row = try Row.fetchOne(
+        db,
+        sql: """
+            SELECT event.schema_version, event.event_id, event.source,
+                   event.source_workout_id, event.workout_id,
+                   event.workout_title, event.occurred_at,
+                   event.finalized_at, event.energy_status,
+                   event.energy_tier, event.multiplier_numerator,
+                   event.multiplier_denominator, event.total_xp,
+                   event.total_level_before, event.total_level_after,
+                   presentation.content_version, presentation.category,
+                   presentation.category_identifier, presentation.title,
+                   presentation.body, presentation.icon_token,
+                   presentation.action_identifier,
+                   presentation.action_title, presentation.route,
+                   receipt.seen_at
+            FROM game_event event
+            JOIN game_event_presentation presentation
+              ON presentation.event_id = event.event_id
+            JOIN event_receipt receipt ON receipt.event_id = event.event_id
+            WHERE event.event_id = ? AND event.state = 'terminal'
+            """,
+        arguments: [eventID]
+    ) else { return nil }
+
+    guard let source = WorkoutOutcomeSource(rawValue: row["source"] as String),
+          let status = RecoveryEnergyXPStatus(rawValue: row["energy_status"] as String),
+          let category = WorkoutOutcomePresentationCategory(
+              rawValue: row["category"] as String
+          ),
+          let categoryIdentifier = WorkoutOutcomeCategoryIdentifier(
+              rawValue: row["category_identifier"] as String
+          ),
+          let action = WorkoutOutcomeActionIdentifier(
+              rawValue: row["action_identifier"] as String
+          ),
+          let route = WorkoutOutcomePresentationRouteToken(
+              rawValue: row["route"] as String
+          ) else {
+        throw SQLiteWorkoutOutcomeFinalizerError.invalidEvent(
+            workoutID: row["source_workout_id"]
+        )
+    }
+    let tierRaw: String? = row["energy_tier"]
+    let tier = tierRaw.flatMap(RecoveryEnergyXPTier.init(rawValue:))
+    if tierRaw != nil, tier == nil {
+        throw SQLiteWorkoutOutcomeFinalizerError.invalidEnergy(
+            workoutID: row["source_workout_id"]
+        )
+    }
+    let icon: WorkoutOutcomeIconToken
+    do {
+        icon = try WorkoutOutcomeIconToken(rawValue: row["icon_token"])
+    } catch {
+        throw SQLiteWorkoutOutcomeFinalizerError.invalidPresentation(
+            workoutID: row["source_workout_id"]
+        )
+    }
+
+    let awardRows = try Row.fetchAll(
+        db,
+        sql: """
+            SELECT skill, xp_awarded, total_xp_before, total_xp_after,
+                   level_before, level_after
+            FROM game_event_skill_award
+            WHERE event_id = ? ORDER BY ordinal ASC
+            """,
+        arguments: [eventID]
+    )
+    let awards = try awardRows.map { awardRow in
+        guard let skill = Skill(rawValue: awardRow["skill"] as String) else {
+            throw SQLiteWorkoutOutcomeFinalizerError.invalidProgression(
+                workoutID: row["source_workout_id"]
+            )
+        }
+        return WorkoutOutcomeSkillAward(
+            skill: skill,
+            xpAwarded: awardRow["xp_awarded"],
+            totalXPBefore: awardRow["total_xp_before"],
+            totalXPAfter: awardRow["total_xp_after"],
+            levelBefore: awardRow["level_before"],
+            levelAfter: awardRow["level_after"]
+        )
+    }
+    let finalizedAt: Double = row["finalized_at"]
+    let seenAt: Double? = row["seen_at"]
+    let outcome = WorkoutOutcomePayload(
+        schemaVersion: row["schema_version"],
+        id: row["event_id"],
+        source: source,
+        sourceWorkoutID: row["source_workout_id"],
+        workoutID: row["workout_id"],
+        workoutTitle: row["workout_title"],
+        occurredAt: Date(timeIntervalSince1970: row["occurred_at"]),
+        finalizedAt: Date(timeIntervalSince1970: finalizedAt),
+        energyXP: WorkoutOutcomeEnergyXP(
+            status: status,
+            tier: tier,
+            multiplierNumerator: row["multiplier_numerator"],
+            multiplierDenominator: row["multiplier_denominator"]
+        ),
+        totalXP: row["total_xp"],
+        totalLevelBefore: row["total_level_before"],
+        totalLevelAfter: row["total_level_after"],
+        skillAwards: awards,
+        reward: nil,
+        presentation: WorkoutOutcomePresentationPayload(
+            contentVersion: row["content_version"],
+            category: category,
+            categoryIdentifier: categoryIdentifier,
+            title: row["title"],
+            body: row["body"],
+            iconToken: icon,
+            actionIdentifier: action,
+            actionTitle: row["action_title"],
+            route: route
+        ),
+        seenAt: seenAt.map(Date.init(timeIntervalSince1970:))
+    )
+    do {
+        return try outcome.validated()
+    } catch {
+        throw SQLiteWorkoutOutcomeFinalizerError.invalidEvent(
+            workoutID: outcome.sourceWorkoutID
+        )
+    }
+}

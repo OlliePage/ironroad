@@ -22,6 +22,10 @@ public struct SQLiteStoreSet: Sendable {
     public let equipment: SQLiteEquipmentStore
     public let workoutEnergyDebits: SQLiteRecoveryEnergyWorkoutDebitStore
     public let workoutEnergyXP: SQLiteRecoveryEnergyXPStore
+    public let workoutOutcomes: SQLiteGameEventStore
+    public let notificationPreferences: SQLiteNotificationPreferenceStore
+    public let devicePushRegistrations: SQLiteDevicePushRegistrationStore
+    public let notificationOutbox: SQLiteNotificationOutbox
 
     public init(
         database: IronroadDatabase,
@@ -29,6 +33,7 @@ public struct SQLiteStoreSet: Sendable {
         energyXPDeadlinePolicy: WorkoutEnergyXPDeadlinePolicy,
         now: @escaping @Sendable () -> Date = Date.init,
         exerciseTemplateTimeToLive: TimeInterval = SQLiteExerciseTemplateCache.defaultTimeToLive,
+        deliveryCreationEnabled: Bool = false,
         refreshExerciseTemplates: @escaping @Sendable () async throws -> [HevyExerciseTemplate]
     ) {
         self.ingestLedger = SQLiteIngestLedger(
@@ -53,7 +58,19 @@ public struct SQLiteStoreSet: Sendable {
         self.skillLedger = SQLiteSkillLedgerStore(database: database)
         self.equipment = SQLiteEquipmentStore(database: database)
         self.workoutEnergyDebits = SQLiteRecoveryEnergyWorkoutDebitStore(database: database)
-        self.workoutEnergyXP = SQLiteRecoveryEnergyXPStore(database: database, now: now)
+        // `content` keeps its default: production and this set both want
+        // `EnglishWorkoutOutcomeContentV1`. `deliveryCreationEnabled` is
+        // threaded because it follows `pushEnabled`, which the QA server
+        // leaves off.
+        self.workoutEnergyXP = SQLiteRecoveryEnergyXPStore(
+            database: database,
+            now: now,
+            deliveryCreationEnabled: deliveryCreationEnabled
+        )
+        self.workoutOutcomes = SQLiteGameEventStore(database: database)
+        self.notificationPreferences = SQLiteNotificationPreferenceStore(database: database)
+        self.devicePushRegistrations = SQLiteDevicePushRegistrationStore(database: database)
+        self.notificationOutbox = SQLiteNotificationOutbox(database: database)
     }
 
     /// The same stores behind the server's protocols. `workoutEnergyXP` fills
@@ -69,7 +86,11 @@ public struct SQLiteStoreSet: Sendable {
             equipment: equipment,
             workoutEnergyDebits: workoutEnergyDebits,
             workoutEnergyXP: workoutEnergyXP,
-            workoutEnergyXPTimeouts: workoutEnergyXP
+            workoutEnergyXPTimeouts: workoutEnergyXP,
+            workoutOutcomes: workoutOutcomes,
+            notificationPreferences: notificationPreferences,
+            devicePushRegistrations: devicePushRegistrations,
+            notificationOutbox: notificationOutbox
         )
     }
 }

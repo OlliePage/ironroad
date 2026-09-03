@@ -18,6 +18,7 @@ public enum WebhookRouter {
     /// survive Hevy adding fields, small enough to be uninteresting as a
     /// memory-exhaustion target.
     public static let maximumBodyBytes = 64 * 1024
+    public static let maximumAppMutationBodyBytes = 8 * 1_024
 
     public static func build(
         ingest: WebhookIngestService,
@@ -25,6 +26,7 @@ public enum WebhookRouter {
         xpStore: any SkillXPStore,
         readAPIKey: String,
         appWriteAPIKey: String? = nil,
+        notificationWriteAPIKey: String? = nil,
         workoutHistory: (any WorkoutHistoryStore)? = nil,
         workoutHistoryConstants: WorkoutHistoryConstants = .default,
         skillLedger: (any SkillLedgerStore)? = nil,
@@ -38,6 +40,9 @@ public enum WebhookRouter {
         workoutEnergyDebitConstants: WorkoutEnergyDebitConstants = .default,
         workoutEnergyXP: (any WorkoutEnergyXPStore)? = nil,
         workoutEnergyXPConstants: WorkoutEnergyXPConstants = .default,
+        workoutOutcomes: (any WorkoutOutcomeStore)? = nil,
+        notificationPreferences: (any NotificationPreferenceStore)? = nil,
+        devicePushRegistrations: (any DevicePushRegistrationStore)? = nil,
         // The one production call site that stamps a date without an injected
         // clock is the equipment-slot update below. Injected so a QA server
         // can run every store, route and service on one shifted clock.
@@ -80,12 +85,13 @@ public enum WebhookRouter {
 
         // Hevy knows the webhook credential and must not thereby gain read
         // access to personal training history. The app uses a separate key.
-        let readAuthenticator = WebhookAuthenticator(expectedHeader: readAPIKey)
-        let writeAuthenticator = appWriteAPIKey.map(
-            WebhookAuthenticator.init(expectedHeader:)
+        let appAuthenticator = AppAuthenticator(
+            readAPIKey: readAPIKey,
+            appWriteAPIKey: appWriteAPIKey,
+            notificationWriteAPIKey: notificationWriteAPIKey
         )
         router.get("/skills") { request, _ -> Response in
-            guard readAuthenticator.verify(header: request.headers[.authorization]) == .authenticated else {
+            guard appAuthenticator.verify(scope: .read, header: request.headers[.authorization]) == .authenticated else {
                 return Response(status: .unauthorized)
             }
 
@@ -109,7 +115,7 @@ public enum WebhookRouter {
         }
 
         router.get("/skills/:skill/ledger") { request, context -> Response in
-            guard readAuthenticator.verify(header: request.headers[.authorization]) == .authenticated else {
+            guard appAuthenticator.verify(scope: .read, header: request.headers[.authorization]) == .authenticated else {
                 return Response(status: .unauthorized)
             }
             guard let rawSkill = context.parameters.get("skill"),
@@ -171,7 +177,7 @@ public enum WebhookRouter {
         }
 
         router.get("/workouts") { request, _ -> Response in
-            guard readAuthenticator.verify(header: request.headers[.authorization]) == .authenticated else {
+            guard appAuthenticator.verify(scope: .read, header: request.headers[.authorization]) == .authenticated else {
                 return Response(status: .unauthorized)
             }
             guard let workoutHistory else {
@@ -199,7 +205,7 @@ public enum WebhookRouter {
         }
 
         router.get("/workouts/:workoutID") { request, context -> Response in
-            guard readAuthenticator.verify(header: request.headers[.authorization]) == .authenticated else {
+            guard appAuthenticator.verify(scope: .read, header: request.headers[.authorization]) == .authenticated else {
                 return Response(status: .unauthorized)
             }
             guard let workoutHistory else {
@@ -235,7 +241,8 @@ public enum WebhookRouter {
         }
 
         router.get("/equipment") { request, _ -> Response in
-            guard readAuthenticator.verify(
+            guard appAuthenticator.verify(
+                scope: .read,
                 header: request.headers[.authorization]
             ) == .authenticated else {
                 return Response(status: .unauthorized)
@@ -262,10 +269,11 @@ public enum WebhookRouter {
         }
 
         router.put("/equipment/slots/:slot") { request, context -> Response in
-            guard let writeAuthenticator, let equipment else {
+            guard appWriteAPIKey != nil, let equipment else {
                 return Response(status: .serviceUnavailable)
             }
-            guard writeAuthenticator.verify(
+            guard appAuthenticator.verify(
+                scope: .appWrite,
                 header: request.headers[.authorization]
             ) == .authenticated else {
                 return Response(status: .unauthorized)
@@ -321,7 +329,7 @@ public enum WebhookRouter {
         }
 
         router.get("/energy/workout-debits") { request, _ -> Response in
-            guard readAuthenticator.verify(header: request.headers[.authorization]) == .authenticated else {
+            guard appAuthenticator.verify(scope: .read, header: request.headers[.authorization]) == .authenticated else {
                 return Response(status: .unauthorized)
             }
 
@@ -384,7 +392,8 @@ public enum WebhookRouter {
         }
 
         router.get("/energy/xp-challenges") { request, _ -> Response in
-            guard readAuthenticator.verify(
+            guard appAuthenticator.verify(
+                scope: .read,
                 header: request.headers[.authorization]
             ) == .authenticated else {
                 return Response(status: .unauthorized)
@@ -430,10 +439,11 @@ public enum WebhookRouter {
         }
 
         router.put("/energy/workouts/:workoutID/xp-finalisation") { request, context -> Response in
-            guard let writeAuthenticator, let workoutEnergyXP else {
+            guard appWriteAPIKey != nil, let workoutEnergyXP else {
                 return Response(status: .serviceUnavailable)
             }
-            guard writeAuthenticator.verify(
+            guard appAuthenticator.verify(
+                scope: .appWrite,
                 header: request.headers[.authorization]
             ) == .authenticated else {
                 return Response(status: .unauthorized)
@@ -503,6 +513,337 @@ public enum WebhookRouter {
             }
         }
 
+        router.get("/outcomes") { request, _ -> Response in
+            guard appAuthenticator.verify(
+                scope: .read,
+                header: request.headers[.authorization]
+            ) == .authenticated else {
+                return apiError(.unauthorized, code: "unauthorized",
+                    message: "The supplied credential is not authorised for this route.")
+            }
+            let query = request.uri.queryParameters
+            guard query.allSatisfy({ $0.key == "state" || $0.key == "limit" }),
+                  query[values: "state"].count == 1,
+                  query["state"] == "unseen",
+                  query[values: "limit"].count <= 1 else {
+                return apiError(.badRequest, code: "invalid_request",
+                    message: "The request does not match the schema-v1 contract.")
+            }
+            let limit: Int
+            if let rawLimit = query["limit"] {
+                guard let parsed = Int(rawLimit), (1...50).contains(parsed) else {
+                    return apiError(.badRequest, code: "invalid_request",
+                        message: "The outcome limit must be from 1 to 50.")
+                }
+                limit = parsed
+            } else {
+                limit = 20
+            }
+            guard let workoutOutcomes else {
+                return apiError(.serviceUnavailable, code: "service_unavailable",
+                    message: "The outcome service is temporarily unavailable.")
+            }
+            do {
+                return try apiJSONResponse(
+                    .ok,
+                    WorkoutOutcomeListPayload(
+                        page: try await workoutOutcomes.unseen(limit: limit)
+                    )
+                )
+            } catch {
+                logger.error("Could not read unseen workout outcomes")
+                return apiError(.serviceUnavailable, code: "service_unavailable",
+                    message: "The outcome service is temporarily unavailable.")
+            }
+        }
+
+        router.get("/outcomes/:eventID") { request, context -> Response in
+            guard appAuthenticator.verify(
+                scope: .read,
+                header: request.headers[.authorization]
+            ) == .authenticated else {
+                return apiError(.unauthorized, code: "unauthorized",
+                    message: "The supplied credential is not authorised for this route.")
+            }
+            guard let eventID = context.parameters.get("eventID"),
+                  WorkoutOutcomeIdentifiers.isValidEventID(eventID) else {
+                return apiError(.badRequest, code: "invalid_event_id",
+                    message: "The event ID is invalid.")
+            }
+            guard let workoutOutcomes else {
+                return apiError(.serviceUnavailable, code: "service_unavailable",
+                    message: "The outcome service is temporarily unavailable.")
+            }
+            do {
+                guard let outcome = try await workoutOutcomes.outcome(
+                    eventID: eventID
+                ) else {
+                    return apiError(.notFound, code: "outcome_not_found",
+                        message: "The workout outcome was not found.")
+                }
+                return try apiJSONResponse(.ok, outcome)
+            } catch {
+                logger.error("Could not read workout outcome", metadata: [
+                    "eventID": .string(eventID)
+                ])
+                return apiError(.serviceUnavailable, code: "service_unavailable",
+                    message: "The outcome service is temporarily unavailable.")
+            }
+        }
+
+        router.post("/outcomes/:eventID/seen") { request, context -> Response in
+            guard appAuthenticator.verify(
+                scope: .notificationWrite,
+                header: request.headers[.authorization]
+            ) == .authenticated else {
+                return apiError(.unauthorized, code: "unauthorized",
+                    message: "The supplied credential is not authorised for this route.")
+            }
+            guard let eventID = context.parameters.get("eventID"),
+                  WorkoutOutcomeIdentifiers.isValidEventID(eventID) else {
+                return apiError(.badRequest, code: "invalid_event_id",
+                    message: "The event ID is invalid.")
+            }
+            guard let workoutOutcomes else {
+                return apiError(.serviceUnavailable, code: "service_unavailable",
+                    message: "The outcome service is temporarily unavailable.")
+            }
+            do {
+                let data = try await collectAppMutationBody(request)
+                let seen = try decodeExactJSON(
+                    SeenOutcomeRequest.self,
+                    from: data,
+                    keys: ["schemaVersion"]
+                )
+                guard seen.schemaVersion == 1 else { throw StrictJSONError.invalid }
+                guard let outcome = try await workoutOutcomes.markSeen(
+                    eventID: eventID,
+                    at: now()
+                ) else {
+                    return apiError(.notFound, code: "outcome_not_found",
+                        message: "The workout outcome was not found.")
+                }
+                return try apiJSONResponse(.ok, outcome)
+            } catch StrictJSONError.tooLarge {
+                return apiError(.contentTooLarge, code: "payload_too_large",
+                    message: "The request body exceeds 8 KiB.")
+            } catch is DecodingError, StrictJSONError.invalid {
+                return apiError(.badRequest, code: "invalid_request",
+                    message: "The request does not match the schema-v1 contract.")
+            } catch let error as WorkoutOutcomeStoreError {
+                return workoutOutcomeStoreErrorResponse(error)
+            } catch {
+                logger.error("Could not acknowledge workout outcome", metadata: [
+                    "eventID": .string(eventID)
+                ])
+                return apiError(.serviceUnavailable, code: "service_unavailable",
+                    message: "The outcome service is temporarily unavailable.")
+            }
+        }
+
+        router.get("/notification-preferences") { request, _ -> Response in
+            guard appAuthenticator.verify(
+                scope: .read,
+                header: request.headers[.authorization]
+            ) == .authenticated else {
+                return apiError(.unauthorized, code: "unauthorized",
+                    message: "The supplied credential is not authorised for this route.")
+            }
+            guard let notificationPreferences else {
+                return apiError(.serviceUnavailable, code: "service_unavailable",
+                    message: "Notification preferences are temporarily unavailable.")
+            }
+            do {
+                return try apiJSONResponse(
+                    .ok,
+                    try await notificationPreferences.current()
+                )
+            } catch {
+                logger.error("Could not read notification preferences")
+                return apiError(.serviceUnavailable, code: "service_unavailable",
+                    message: "Notification preferences are temporarily unavailable.")
+            }
+        }
+
+        router.put("/notification-preferences") { request, _ -> Response in
+            guard appAuthenticator.verify(
+                scope: .appWrite,
+                header: request.headers[.authorization]
+            ) == .authenticated else {
+                return apiError(.unauthorized, code: "unauthorized",
+                    message: "The supplied credential is not authorised for this route.")
+            }
+            guard let notificationPreferences else {
+                return apiError(.serviceUnavailable, code: "service_unavailable",
+                    message: "Notification preferences are temporarily unavailable.")
+            }
+            do {
+                let data = try await collectAppMutationBody(request)
+                let update = try decodeExactJSON(
+                    NotificationPreferenceUpdateRequest.self,
+                    from: data,
+                    keys: ["schemaVersion", "expectedRevision", "preferences"]
+                )
+                guard update.schemaVersion == 1,
+                      update.expectedRevision >= 1 else {
+                    throw StrictJSONError.invalid
+                }
+                switch try await notificationPreferences.replace(
+                    update.preferences,
+                    expectedRevision: update.expectedRevision,
+                    at: now()
+                ) {
+                case .updated(let value):
+                    return try apiJSONResponse(.ok, value)
+                case .conflict(let current):
+                    return try apiJSONResponse(.conflict, current)
+                }
+            } catch StrictJSONError.tooLarge {
+                return apiError(.contentTooLarge, code: "payload_too_large",
+                    message: "The request body exceeds 8 KiB.")
+            } catch is DecodingError, StrictJSONError.invalid {
+                return apiError(.badRequest, code: "invalid_request",
+                    message: "The request does not match the schema-v1 contract.")
+            } catch {
+                logger.error("Could not update notification preferences")
+                return apiError(.serviceUnavailable, code: "service_unavailable",
+                    message: "Notification preferences are temporarily unavailable.")
+            }
+        }
+
+        router.put("/devices/:installationID/push") { request, context -> Response in
+            guard appAuthenticator.verify(
+                scope: .notificationWrite,
+                header: request.headers[.authorization]
+            ) == .authenticated else {
+                return apiError(.unauthorized, code: "unauthorized",
+                    message: "The supplied credential is not authorised for this route.")
+            }
+            guard let installationID = context.parameters.get("installationID"),
+                  isCanonicalInstallationID(installationID) else {
+                return apiError(.badRequest, code: "invalid_installation_id",
+                    message: "The installation ID is invalid.")
+            }
+            guard let devicePushRegistrations else {
+                return apiError(.serviceUnavailable, code: "service_unavailable",
+                    message: "Device registration is temporarily unavailable.")
+            }
+            do {
+                let data = try await collectAppMutationBody(request)
+                let update = try decodeExactJSON(
+                    DevicePushUpdateRequest.self,
+                    from: data,
+                    keys: [
+                        "schemaVersion", "platform", "environment", "token",
+                        "expectedRevision", "appVersion"
+                    ]
+                )
+                guard update.schemaVersion == 1,
+                      update.expectedRevision.map({ $0 >= 1 }) ?? true else {
+                    throw StrictJSONError.invalid
+                }
+                let token = try PushToken(hexadecimal: update.token)
+                let result = try await devicePushRegistrations.register(
+                    installationID: installationID,
+                    platform: update.platform,
+                    environment: update.environment,
+                    token: token,
+                    expectedRevision: update.expectedRevision,
+                    appVersion: update.appVersion,
+                    at: now()
+                )
+                switch result {
+                case .updated(let registration):
+                    return try apiJSONResponse(.ok, registration.redacted)
+                case .conflict(let current):
+                    return try apiJSONResponse(.conflict, current.redacted)
+                }
+            } catch StrictJSONError.tooLarge {
+                return apiError(.contentTooLarge, code: "payload_too_large",
+                    message: "The request body exceeds 8 KiB.")
+            } catch is DecodingError, StrictJSONError.invalid,
+                    PushContractError.invalidToken,
+                    PushContractError.invalidRevision,
+                    PushContractError.invalidAppVersion,
+                    PushContractError.invalidDate,
+                    PushContractError.invalidInstallationID {
+                return apiError(.badRequest, code: "invalid_request",
+                    message: "The request does not match the schema-v1 contract.")
+            } catch PushContractError.notFound {
+                return apiError(.notFound, code: "registration_not_found",
+                    message: "The device registration was not found.")
+            } catch {
+                logger.error("Could not update device push registration", metadata: [
+                    "installationID": .string(installationID)
+                ])
+                return apiError(.serviceUnavailable, code: "service_unavailable",
+                    message: "Device registration is temporarily unavailable.")
+            }
+        }
+
+        router.delete("/devices/:installationID/push") { request, context -> Response in
+            guard appAuthenticator.verify(
+                scope: .notificationWrite,
+                header: request.headers[.authorization]
+            ) == .authenticated else {
+                return apiError(.unauthorized, code: "unauthorized",
+                    message: "The supplied credential is not authorised for this route.")
+            }
+            guard let installationID = context.parameters.get("installationID"),
+                  isCanonicalInstallationID(installationID) else {
+                return apiError(.badRequest, code: "invalid_installation_id",
+                    message: "The installation ID is invalid.")
+            }
+            guard let devicePushRegistrations else {
+                return apiError(.serviceUnavailable, code: "service_unavailable",
+                    message: "Device registration is temporarily unavailable.")
+            }
+            do {
+                let data = try await collectAppMutationBody(request)
+                let update = try decodeExactJSON(
+                    DevicePushDeleteRequest.self,
+                    from: data,
+                    keys: ["schemaVersion", "platform", "expectedRevision", "token"]
+                )
+                guard update.schemaVersion == 1, update.expectedRevision >= 1 else {
+                    throw StrictJSONError.invalid
+                }
+                let token = try PushToken(hexadecimal: update.token)
+                switch try await devicePushRegistrations.disable(
+                    installationID: installationID,
+                    platform: update.platform,
+                    token: token,
+                    expectedRevision: update.expectedRevision,
+                    at: now()
+                ) {
+                case .disabled:
+                    return Response(status: .noContent)
+                case .notFound:
+                    return apiError(.notFound, code: "registration_not_found",
+                        message: "The device registration was not found.")
+                case .conflict(let current):
+                    return try apiJSONResponse(.conflict, current.redacted)
+                }
+            } catch StrictJSONError.tooLarge {
+                return apiError(.contentTooLarge, code: "payload_too_large",
+                    message: "The request body exceeds 8 KiB.")
+            } catch is DecodingError, StrictJSONError.invalid,
+                    PushContractError.invalidToken,
+                    PushContractError.invalidRevision,
+                    PushContractError.invalidAppVersion,
+                    PushContractError.invalidDate,
+                    PushContractError.invalidInstallationID {
+                return apiError(.badRequest, code: "invalid_request",
+                    message: "The request does not match the schema-v1 contract.")
+            } catch {
+                logger.error("Could not disable device push registration", metadata: [
+                    "installationID": .string(installationID)
+                ])
+                return apiError(.serviceUnavailable, code: "service_unavailable",
+                    message: "Device registration is temporarily unavailable.")
+            }
+        }
+
         return router
     }
 
@@ -522,5 +863,177 @@ public enum WebhookRouter {
             // route, so a Hevy retry is genuinely wanted.
             .serviceUnavailable
         }
+    }
+}
+
+private struct SeenOutcomeRequest: Decodable {
+    let schemaVersion: Int
+}
+
+private struct NotificationPreferenceUpdateRequest: Decodable {
+    let schemaVersion: Int
+    let expectedRevision: Int
+    let preferences: NotificationPreferenceSet
+}
+
+private struct DevicePushUpdateRequest: Decodable {
+    let schemaVersion: Int
+    let platform: PushPlatform
+    let environment: PushEnvironment
+    let token: String
+    let expectedRevision: Int?
+    let appVersion: String
+}
+
+private struct DevicePushDeleteRequest: Decodable {
+    let schemaVersion: Int
+    let platform: PushPlatform
+    let expectedRevision: Int
+    let token: String
+}
+
+private struct APIErrorEnvelope: Encodable {
+    struct Detail: Encodable {
+        let code: String
+        let message: String
+    }
+
+    let error: Detail
+}
+
+private enum StrictJSONError: Error {
+    case invalid
+    case tooLarge
+}
+
+private func collectAppMutationBody(_ request: Request) async throws -> Data {
+    do {
+        let buffer = try await request.body.collect(
+            upTo: WebhookRouter.maximumAppMutationBodyBytes
+        )
+        return Data(buffer.readableBytesView)
+    } catch {
+        throw StrictJSONError.tooLarge
+    }
+}
+
+private func decodeExactJSON<Value: Decodable>(
+    _ type: Value.Type,
+    from data: Data,
+    keys: Set<String>
+) throws -> Value {
+    try validateJSONShape(data)
+    guard let object = try JSONSerialization.jsonObject(with: data) as? [String: Any],
+          Set(object.keys) == keys else {
+        throw StrictJSONError.invalid
+    }
+    return try APIJSONCoding.decode(type, from: data)
+}
+
+/// JSONDecoder accepts duplicate object keys. Mutation contracts do not: an
+/// intermediary and the server could otherwise disagree about which revision
+/// or token won. This scanner canonicalises escaped key strings, rejects any
+/// duplicate in the small mutation document, and pins nesting depth before
+/// normal decoding validates the grammar and types.
+private func validateJSONShape(_ data: Data, maximumDepth: Int = 8) throws {
+    let bytes = Array(data)
+    var index = 0
+    var depth = 0
+    var keys = Set<String>()
+
+    while index < bytes.count {
+        switch bytes[index] {
+        case 0x7B, 0x5B: // { [
+            depth += 1
+            guard depth <= maximumDepth else { throw StrictJSONError.invalid }
+            index += 1
+        case 0x7D, 0x5D: // } ]
+            depth -= 1
+            guard depth >= 0 else { throw StrictJSONError.invalid }
+            index += 1
+        case 0x22: // string
+            let start = index
+            index += 1
+            var escaped = false
+            while index < bytes.count {
+                let byte = bytes[index]
+                if escaped {
+                    escaped = false
+                } else if byte == 0x5C {
+                    escaped = true
+                } else if byte == 0x22 {
+                    break
+                }
+                index += 1
+            }
+            guard index < bytes.count else { throw StrictJSONError.invalid }
+            let end = index
+            index += 1
+            var lookahead = index
+            while lookahead < bytes.count,
+                  [0x20, 0x09, 0x0A, 0x0D].contains(bytes[lookahead]) {
+                lookahead += 1
+            }
+            if lookahead < bytes.count, bytes[lookahead] == 0x3A {
+                let literal = Data(bytes[start...end])
+                guard let key = try? JSONDecoder().decode(String.self, from: literal),
+                      keys.insert(key).inserted else {
+                    throw StrictJSONError.invalid
+                }
+            }
+        default:
+            index += 1
+        }
+    }
+    guard depth == 0 else { throw StrictJSONError.invalid }
+}
+
+private func isCanonicalInstallationID(_ value: String) -> Bool {
+    guard let uuid = UUID(uuidString: value) else { return false }
+    return uuid.uuidString.lowercased() == value
+}
+
+private func apiJSONResponse<Value: Encodable>(
+    _ status: HTTPResponse.Status,
+    _ value: Value
+) throws -> Response {
+    Response(
+        status: status,
+        headers: [.contentType: "application/json"],
+        body: .init(byteBuffer: ByteBuffer(data: try APIJSONCoding.encode(value)))
+    )
+}
+
+private func apiError(
+    _ status: HTTPResponse.Status,
+    code: String,
+    message: String
+) -> Response {
+    let payload = APIErrorEnvelope(error: .init(code: code, message: message))
+    let data = (try? APIJSONCoding.encode(payload))
+        ?? Data(#"{"error":{"code":"internal_error","message":"The service is temporarily unavailable."}}"#.utf8)
+    return Response(
+        status: status,
+        headers: [.contentType: "application/json"],
+        body: .init(byteBuffer: ByteBuffer(data: data))
+    )
+}
+
+private func workoutOutcomeStoreErrorResponse(
+    _ error: WorkoutOutcomeStoreError
+) -> Response {
+    switch error {
+    case .validation:
+        apiError(.badRequest, code: "invalid_request",
+            message: "The request does not match the schema-v1 contract.")
+    case .notFound:
+        apiError(.notFound, code: "outcome_not_found",
+            message: "The workout outcome was not found.")
+    case .conflict:
+        apiError(.conflict, code: "conflict",
+            message: "The request conflicts with the current outcome state.")
+    case .unavailable, .corruption:
+        apiError(.serviceUnavailable, code: "service_unavailable",
+            message: "The outcome service is temporarily unavailable.")
     }
 }

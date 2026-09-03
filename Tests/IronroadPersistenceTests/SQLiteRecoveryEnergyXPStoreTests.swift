@@ -714,7 +714,7 @@ struct SQLiteRecoveryEnergyXPStoreTests {
     }
 
     @Test("A complete claim racing timeout produces one immutable terminal winner")
-    func claimAndTimeoutRace() async throws {
+    func testPhoneTimeoutRaceHasOneTerminalOutcome() async throws {
         let database = try IronroadDatabase.inMemory()
         let committedAt = Date(timeIntervalSince1970: 700_000)
         let deadline = committedAt.addingTimeInterval(86_400)
@@ -742,6 +742,23 @@ struct SQLiteRecoveryEnergyXPStoreTests {
         #expect(terminal.status == .applied
             || terminal.status == .neutralUnavailable)
         #expect(try await store.pendingChallenges(limit: 50, for: .owner).challenges.isEmpty)
+        try await database.writer.read { db in
+            let terminalEvents = try Int.fetchOne(
+                db,
+                sql: "SELECT COUNT(*) FROM game_event WHERE state = 'terminal'"
+            )
+            let presentations = try Int.fetchOne(
+                db,
+                sql: "SELECT COUNT(*) FROM game_event_presentation"
+            )
+            let receipts = try Int.fetchOne(
+                db,
+                sql: "SELECT COUNT(*) FROM event_receipt"
+            )
+            #expect(terminalEvents == 1)
+            #expect(presentations == 1)
+            #expect(receipts == 1)
+        }
 
         switch terminal.status {
         case .applied:

@@ -23,6 +23,8 @@ public protocol BackgroundRunner: Sendable {
 /// draining here remains useful because graceful deploys need no replay.
 public actor DetachedBackgroundRunner: BackgroundRunner {
     private var inFlight: [UUID: Task<Void, Never>] = [:]
+    private var idleWaiters: [UUID: CheckedContinuation<Void, Error>] = [:]
+    private var timedDrainWaiters: [UUID: CheckedContinuation<Bool, Never>] = [:]
 
     public init() {}
 
@@ -39,6 +41,15 @@ public actor DetachedBackgroundRunner: BackgroundRunner {
 
     private func finish(_ id: UUID) {
         inFlight[id] = nil
+        guard inFlight.isEmpty else { return }
+
+        let idle = idleWaiters.values
+        idleWaiters.removeAll(keepingCapacity: false)
+        for waiter in idle { waiter.resume() }
+
+        let drains = timedDrainWaiters.values
+        timedDrainWaiters.removeAll(keepingCapacity: false)
+        for waiter in drains { waiter.resume(returning: true) }
     }
 
     /// Wait for everything currently in flight.
@@ -50,6 +61,61 @@ public actor DetachedBackgroundRunner: BackgroundRunner {
         while let task = inFlight.values.first {
             await task.value
         }
+    }
+
+    /// Waits for the current work to become idle, but remains responsive to
+    /// cancellation. Long-running services use this while healthy; on
+    /// shutdown they switch to the explicitly bounded `drain(timeout:)`.
+    public func waitUntilIdle() async throws {
+        guard !inFlight.isEmpty else { return }
+        let waiterID = UUID()
+        try await withTaskCancellationHandler {
+            try await withCheckedThrowingContinuation {
+                (continuation: CheckedContinuation<Void, Error>) in
+                if Task.isCancelled {
+                    continuation.resume(throwing: CancellationError())
+                } else {
+                    idleWaiters[waiterID] = continuation
+                }
+            }
+        } onCancel: {
+            Task { await self.cancelIdleWaiter(waiterID) }
+        }
+    }
+
+    /// Gives already-started operations a grace window without inheriting the
+    /// caller's cancelled task state. Returning `false` leaves the caller free
+    /// to cancel the tracked tasks and finish process shutdown.
+    public func drain(
+        timeout: Duration,
+        sleep: @escaping @Sendable (Duration) async -> Void = { duration in
+            try? await Task.sleep(for: duration)
+        }
+    ) async -> Bool {
+        precondition(timeout > .zero)
+        guard !inFlight.isEmpty else { return true }
+        let waiterID = UUID()
+        return await withCheckedContinuation { continuation in
+            timedDrainWaiters[waiterID] = continuation
+            Task.detached {
+                await sleep(timeout)
+                await self.expireTimedDrain(waiterID)
+            }
+        }
+    }
+
+    public func cancelAll() {
+        for task in inFlight.values { task.cancel() }
+    }
+
+    private func cancelIdleWaiter(_ id: UUID) {
+        idleWaiters.removeValue(forKey: id)?.resume(
+            throwing: CancellationError()
+        )
+    }
+
+    private func expireTimedDrain(_ id: UUID) {
+        timedDrainWaiters.removeValue(forKey: id)?.resume(returning: false)
     }
 
     public var inFlightCount: Int { inFlight.count }

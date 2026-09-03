@@ -16,11 +16,17 @@ RUN swift package resolve
 
 COPY Sources ./Sources
 COPY Apps/Shared/Orchestration ./Apps/Shared/Orchestration
-RUN swift build -c release --product ironroad-server
 
-# Keep test-only changes out of the expensive release-build cache key while
-# leaving the build stage usable as the Linux CI test image.
+# Tests must be present before the release build, not after it. SwiftPM
+# validates that every declared target's source directory exists while loading
+# the manifest, even for `--product`, so a missing Tests/ fails the build with
+# "Source files for target IronroadCoreTests should be located under
+# Tests/IronroadCoreTests". Copying them later kept test-only edits out of the
+# release-build cache key, which was a real saving, but it only worked while
+# the manifest declared no test targets whose directories were absent.
 COPY Tests ./Tests
+
+RUN swift build -c release --product ironroad-server
 
 # The slim official image still supplies the Swift runtime while keeping the
 # deployed machine small. Its digest is reviewed and refreshed with the build

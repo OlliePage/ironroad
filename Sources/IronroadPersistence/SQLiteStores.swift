@@ -7,6 +7,7 @@ public enum SQLiteStoreValidationError: Error, Equatable, CustomStringConvertibl
     case invalidRollingBest(exerciseID: String)
     case invalidOccurrenceDate
     case invalidEnergyXPCommitDate
+    case invalidWorkoutEventID
 
     public var description: String {
         switch self {
@@ -16,8 +17,19 @@ public enum SQLiteStoreValidationError: Error, Equatable, CustomStringConvertibl
             "The XP occurrence date is invalid."
         case .invalidEnergyXPCommitDate:
             "The server commit time cannot produce a valid Energy XP deadline."
+        case .invalidWorkoutEventID:
+            "The generated workout event ID is invalid."
         }
     }
+}
+
+enum SQLiteInitialScoreFailpoint: Sendable {
+    case none
+    case afterEventShell
+}
+
+enum SQLiteInitialScoreInjectedFailure: Error, Sendable, Equatable {
+    case afterEventShell
 }
 
 public struct SQLiteRollingBestStore: RollingBestStore {
@@ -107,6 +119,8 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
     /// workout, which belongs to exactly one person, so the identity is a
     /// property of the store rather than an argument repeated on each call.
     private let user: UserID
+    private let eventIDGenerator: @Sendable () -> String
+    private let initialScoreFailpoint: SQLiteInitialScoreFailpoint
 
     public init(
         database: IronroadDatabase,
@@ -118,6 +132,28 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
         self.energyXPDeadlinePolicy = energyXPDeadlinePolicy
         self.now = now
         self.user = user
+        self.eventIDGenerator = {
+            "evt_" + UUID().uuidString
+                .replacingOccurrences(of: "-", with: "")
+                .lowercased()
+        }
+        self.initialScoreFailpoint = .none
+    }
+
+    init(
+        database: IronroadDatabase,
+        energyXPDeadlinePolicy: WorkoutEnergyXPDeadlinePolicy = .default,
+        now: @escaping @Sendable () -> Date = Date.init,
+        user: UserID,
+        eventIDGenerator: @escaping @Sendable () -> String,
+        initialScoreFailpoint: SQLiteInitialScoreFailpoint = .none
+    ) {
+        self.database = database
+        self.energyXPDeadlinePolicy = energyXPDeadlinePolicy
+        self.now = now
+        self.user = user
+        self.eventIDGenerator = eventIDGenerator
+        self.initialScoreFailpoint = initialScoreFailpoint
     }
 
     public func bests(
@@ -331,8 +367,62 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
                 )
             }
             try write(bests: rollingBests, to: db, for: user)
+            try writePendingWorkoutEventShell(
+                eventID: eventIDGenerator(),
+                workoutID: workoutID,
+                workoutTitle: workout.title,
+                occurredAt: occurredAt,
+                createdAt: committedAt,
+                to: db
+            )
+            if initialScoreFailpoint == .afterEventShell {
+                throw SQLiteInitialScoreInjectedFailure.afterEventShell
+            }
         }
     }
+}
+
+private func writePendingWorkoutEventShell(
+    eventID: String,
+    workoutID: String,
+    workoutTitle: String,
+    occurredAt: Date,
+    createdAt: Date,
+    to db: Database
+) throws {
+    guard WorkoutOutcomeIdentifiers.isValidEventID(eventID) else {
+        throw SQLiteStoreValidationError.invalidWorkoutEventID
+    }
+    let title = WorkoutOutcomeText.sanitizedWorkoutTitle(workoutTitle)
+
+    try db.execute(
+        sql: """
+            UPDATE recovery_energy_xp_outcome
+            SET event_schema_version = 1
+            WHERE workout_id = ? AND event_schema_version IS NULL
+            """,
+        arguments: [workoutID]
+    )
+    guard db.changesCount == 1 else {
+        throw SQLiteRecoveryEnergyXPError.invalidStoredOutcome(workoutID: workoutID)
+    }
+
+    try db.execute(
+        sql: """
+            INSERT INTO game_event (
+                event_id, schema_version, source, source_workout_id,
+                workout_id, workout_title, occurred_at, created_at, state
+            ) VALUES (?, 1, 'hevy', ?, ?, ?, ?, ?, 'pending')
+            """,
+        arguments: [
+            eventID,
+            workoutID,
+            workoutID,
+            title,
+            occurredAt.timeIntervalSince1970,
+            createdAt.timeIntervalSince1970
+        ]
+    )
 }
 
 func claimAward(

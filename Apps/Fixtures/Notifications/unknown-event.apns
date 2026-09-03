@@ -1,0 +1,13 @@
+{
+  "Simulator Target Bundle": "uk.co.ollie.ironroad",
+  "aps": {
+    "alert": {
+      "title": "Workout outcome",
+      "body": "Open Ironroad to view this result."
+    },
+    "category": "IRONROAD_WORKOUT_SUMMARY_V1"
+  },
+  "schema_version": 1,
+  "event_id": "evt_ffffffffffffffffffffffffffffffff",
+  "route": "workout_outcome"
+}

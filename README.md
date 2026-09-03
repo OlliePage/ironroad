@@ -42,10 +42,11 @@ compile gates only. Use a normally signed iPhone build and a paired Apple Watch
 to verify Keychain, HealthKit and WatchConnectivity behaviour.
 
 `.github/workflows/ci.yml` pins the GitHub macOS 26/Xcode 26.6 and XcodeGen
-toolchain, runs all 479 Swift tests, builds both Apple targets in Release, executes the
-credential-free iPhone shell UI smoke test, builds the release server, and
-tests/smokes the production image on Linux. The current local baseline is 479
-tests across 68 suites plus one passing UI smoke test.
+toolchain, runs the Swift package, iPhone and Watch tests, builds both Apple
+targets in Release, builds the release server, and tests/smokes the production
+image on Linux. The current local
+baseline is 670 Swift tests across 90 suites, plus the iPhone and Watch unit
+tests and one UI smoke test.
 
 On a filesystem that disallows git lockfile operations (some network and
 container mounts), pass `--scratch-path` somewhere local:
@@ -62,15 +63,17 @@ HEVY_WEBHOOK_SECRET='Bearer …' \
 BODY_MASS_KG=… \
 READ_API_KEY=… \
 APP_WRITE_API_KEY=… \
+NOTIFICATION_WRITE_API_KEY=… \
 swift run ironroad-server
 ```
 
-All five variables are required and the server refuses to boot without them —
+All six variables are required and the server refuses to boot without them —
 a receiver that starts without a Hevy key would answer 200 to every delivery
 and score nothing. The webhook secret and read key must be distinct, strong
 values of at least 32 characters; the app write key must be equally strong and
-different from both. Set `ALLOW_WEAK_WEBHOOK_SECRET=1` to override only the
-webhook-secret check locally.
+different from both. The notification write key must be equally strong and
+different from every other credential. Set `ALLOW_WEAK_WEBHOOK_SECRET=1` to
+override only the webhook-secret check locally.
 
 | Variable | Default | Purpose |
 |---|---|---|
@@ -79,6 +82,7 @@ webhook-secret check locally.
 | `BODY_MASS_KG` | *required* | The owner's body mass in kilograms, used to resolve bodyweight exercise loads. Read through `bodyMassKilograms(for:)`, which is the seam where a per-user store replaces this single value. |
 | `READ_API_KEY` | *required* | Separate credential sent by the app to authenticated read endpoints |
 | `APP_WRITE_API_KEY` | *required* | iPhone-only credential accepted by bounded Energy-XP finalisation and equipment-slot mutation routes |
+| `NOTIFICATION_WRITE_API_KEY` | *required* | Scoped iPhone/Watch credential accepted only for push registration/disable and seen receipts |
 | `DATABASE_PATH` | `./ironroad.sqlite` | SQLite database; set to `/data/ironroad.sqlite` on Fly |
 | `FAILED_INGEST_RETRY_INTERVAL_SECONDS` | `300` | How often failed post-acknowledgement workout jobs are retried; accepted range 30–86,400 seconds |
 | `ENERGY_XP_GRACE_PERIOD_SECONDS` | `86400` | Server-clock window for complete phone evidence before neutral `1.00x` finalisation; accepted range 60–604,800 seconds |
@@ -87,6 +91,16 @@ webhook-secret check locally.
 | `HEVY_WEBHOOK_PATH` | `/webhooks/hevy` | |
 | `WEBHOOK_ARCHIVE_DIR` | `./webhook-archive` | Where unparseable deliveries are kept |
 | `LOG_LEVEL` | `info` | |
+| `PUSH_ENABLED` | `false` | Enables delivery-intent creation and the APNs worker; leave false through migration verification |
+| `PUSH_BATCH_SIZE` | `20` | Maximum delivery claims per worker pass; accepted range 1–100 |
+| `PUSH_POLL_INTERVAL_SECONDS` | `2` | Idle polling interval; accepted range 0.25–60 seconds |
+| `PUSH_LEASE_TTL_SECONDS` | `30` | Recoverable delivery lease; accepted range 5–300 seconds |
+| `PUSH_MAX_CONCURRENCY` | `4` | Concurrent APNs sends; accepted range 1–16 |
+| `PUSH_MAX_ATTEMPTS` | `20` | Retry ceiling before a redacted dead letter; accepted range 1–100 |
+| `PUSH_SHUTDOWN_TIMEOUT_SECONDS` | `10` | Worker drain allowance; accepted range 1–60 seconds |
+| `APNS_TEAM_ID` | required only when push is enabled | Apple Developer Team ID used for token authentication |
+| `APNS_KEY_ID` | required only when push is enabled | Apple APNs token-auth key ID |
+| `APNS_PRIVATE_KEY_BASE64` | required only when push is enabled | Base64-encoded UTF-8 `.p8` signing key; never logged or returned |
 
 `GET /health` reports liveness only, deliberately: a health check that also
 pinged Hevy would take the receiver out of rotation during a Hevy outage,
@@ -213,6 +227,37 @@ passive-rest ledger is complete on its own. Passive recovery always continues.
 Disabling the connection removes the local sample index and query anchor while
 retaining already-derived Energy history.
 
+### Completed workout outcomes and notifications
+
+Completed Hevy workouts now produce a server-authoritative outcome only after
+Recovery Energy becomes terminal. That transaction freezes effective XP,
+level transitions, versioned presentation copy, the unseen receipt and—when
+push is enabled—one durable delivery intent per active iPhone/Watch
+registration. Pending Energy is deliberately invisible: it creates no public
+outcome, badge, banner, receipt or push.
+
+`GET /outcomes?state=unseen&limit=20` and `GET /outcomes/{eventID}` use
+`READ_API_KEY`. `POST /outcomes/{eventID}/seen` and `PUT`/`DELETE`
+`/devices/{installationID}/push` use only `NOTIFICATION_WRITE_API_KEY`.
+`GET /notification-preferences` uses the read key; its revision-checked `PUT`
+uses the iPhone-only app-write key. Six independent preferences keep content
+replaceable without moving authority into either client.
+
+APNs delivery is an independent durable outbox. Network/provider failure never
+rolls back a workout, XP, Energy, history or its readable outcome. The iPhone
+suppresses a foreground system banner and queues one in-app stone banner; the
+Adventure Log inbox and badges remain the recovery path. Tapping a system
+notification fetches the exact event, renders the RuneScape-style summary and
+level-up sequence, then writes one monotonic seen receipt. Watch owns its own
+permission, token, topic and compact reveal. Neither client presents Phase 1
+loot, and neither starts or tracks an active workout.
+
+The implementation is code-complete but has not been deployed or proved on a
+physical iPhone/Watch pair. Follow
+[`docs/operations/push-notifications.md`](docs/operations/push-notifications.md)
+for App ID provisioning, secret-safe setup, simulator fixtures, redacted
+inspection, rollback and the remaining operator-only gates.
+
 ### Deploying to Fly
 
 `fly.toml` runs one always-on machine in London with one persistent volume. It
@@ -221,13 +266,14 @@ worker retries failed post-acknowledgement jobs every five minutes without
 restarting the machine; it atomically claims only `failed` rows and can never
 steal active work. If a machine is forced down, startup recovery separately
 reclaims failed and in-flight SQLite rows before the next process opens its HTTP
-listener. Create the volume once, set the five required values as deployment
-secrets, and deploy:
+listener. Create the volume once, stage all required values through stdin, and
+deploy only in an authorised window:
 
 ```sh
 fly volumes create fitness_xp_data --size 1 --region lhr
-fly secrets set HEVY_API_KEY=… HEVY_WEBHOOK_SECRET='Bearer …' \
-  READ_API_KEY=… APP_WRITE_API_KEY=… BODY_MASS_KG=…
+# Build a mode-600 secrets file using the non-echoing procedure in the
+# notification runbook. Never put secret values in command arguments.
+fly secrets import --app ironroad --stage < '<mode-600-secrets-file>'
 fly deploy
 ```
 
@@ -238,10 +284,11 @@ passing, unauthenticated skill reads return 401, the authenticated per-skill
 ledger is live, and posting a real Hevy workout to the production webhook moved
 `totalLevel` from 15 to 96.
 
-The Energy migration, debit feed and HealthKit-backed app changes are currently
-implemented and verified locally only. They have not been deployed to the Fly
-production server, so the production URL must not be assumed to expose
-`/energy/workout-debits` until a separate deployment is authorised and checked.
+The Energy migration, completed-outcome routes, notification outbox/APNs
+provider, and HealthKit-backed app changes are currently implemented and
+verified locally only. They have not been deployed to the Fly production
+server, so the production URL must not be assumed to expose the Energy or
+notification routes until a separate deployment is authorised and checked.
 
 Before any authorised deployment, follow
 `docs/operations/production-runbook.md`. It covers snapshot-backed migration
@@ -256,7 +303,8 @@ deployed `https://ironroad.fly.dev/webhooks/hevy` URL and the exact
 `HEVY_WEBHOOK_SECRET` from the ignored local `.env` manually in Hevy's developer
 settings. The app never pulls workouts: Hevy calls this server webhook, the
 server fetches the workout details, and the app reads the scored result from
-`/skills`, `/skills/{skill}/ledger` and the authenticated `/workouts` path.
+`/skills`, `/skills/{skill}/ledger`, `/workouts` and—after Energy
+terminalisation—the authenticated `/outcomes` path.
 
 ## Layout
 

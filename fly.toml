@@ -13,6 +13,13 @@ kill_timeout = 300
 [env]
   PORT = "8080"
   FAILED_INGEST_RETRY_INTERVAL_SECONDS = "300"
+  PUSH_ENABLED = "false"
+  PUSH_BATCH_SIZE = "20"
+  PUSH_POLL_INTERVAL_SECONDS = "2"
+  PUSH_LEASE_TTL_SECONDS = "30"
+  PUSH_MAX_CONCURRENCY = "4"
+  PUSH_MAX_ATTEMPTS = "20"
+  PUSH_SHUTDOWN_TIMEOUT_SECONDS = "10"
 
 [http_service]
   internal_port = 8080
@@ -33,5 +40,5 @@ kill_timeout = 300
 # SQLite has one writer on one persistent volume. Do not scale this service
 # horizontally while it uses this storage backend.
 [[mounts]]
-  source = "fitness_xp_data"
+  source = "ironroad_data"
   destination = "/data"

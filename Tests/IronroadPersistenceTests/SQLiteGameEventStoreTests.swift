@@ -1,0 +1,141 @@
+import Foundation
+import GRDB
+import IronroadCore
+import IronroadServer
+import Testing
+
+@testable import IronroadPersistence
+
+@Suite("SQLite game event store")
+struct SQLiteGameEventStoreTests {
+    @Test("Unseen events are terminal-only, oldest-finalisation-first, and bounded")
+    func terminalUnseenPaginationAndLookup() async throws {
+        let database = try IronroadDatabase.inMemory()
+        let firstID = "evt_10101010101010101010101010101010"
+        let secondID = "evt_20202020202020202020202020202020"
+        let pendingID = "evt_30303030303030303030303030303030"
+        try await NotificationPersistenceTestSupport.score(
+            database: database,
+            workoutID: "first",
+            eventID: firstID,
+            xpBySkill: [.chest: 100, .triceps: 50]
+        )
+        try await NotificationPersistenceTestSupport.score(
+            database: database,
+            workoutID: "second",
+            eventID: secondID
+        )
+        try await NotificationPersistenceTestSupport.score(
+            database: database,
+            workoutID: "pending",
+            eventID: pendingID
+        )
+        _ = try await NotificationPersistenceTestSupport.finalize(
+            database: database,
+            workoutID: "first",
+            finalizedAt: Date(timeIntervalSince1970: 40_000)
+        )
+        _ = try await NotificationPersistenceTestSupport.finalize(
+            database: database,
+            workoutID: "second",
+            finalizedAt: Date(timeIntervalSince1970: 30_000)
+        )
+        let store = SQLiteGameEventStore(database: database)
+
+        let page = try await store.unseen(limit: 1)
+        #expect(page.outcomes.map(\.id) == [secondID])
+        #expect(page.unseenCount == 2)
+        #expect(page.hasMore)
+        let first = try #require(try await store.outcome(eventID: firstID))
+        #expect(first.skillAwards.map(\.skill) == [.chest, .triceps])
+        #expect(first.presentation.contentVersion == 1)
+        #expect(try await store.outcome(eventID: pendingID) == nil)
+        #expect(try await store.outcome(
+            eventID: "evt_00000000000000000000000000000000"
+        ) == nil)
+        await #expect(throws: WorkoutOutcomeStoreError.validation) {
+            try await store.unseen(limit: 0)
+        }
+        await #expect(throws: WorkoutOutcomeStoreError.validation) {
+            try await store.unseen(limit: 51)
+        }
+    }
+
+    @Test("Seen acknowledgement stores the first timestamp and survives reopen")
+    func seenIsMonotonicAndPersistent() async throws {
+        let path = NSTemporaryDirectory() + "event-seen-\(UUID().uuidString).sqlite"
+        defer { try? FileManager.default.removeItem(atPath: path) }
+        let database = try IronroadDatabase(path: path)
+        let eventID = "evt_40404040404040404040404040404040"
+        try await NotificationPersistenceTestSupport.score(
+            database: database,
+            workoutID: "seen-workout",
+            eventID: eventID
+        )
+        let original = try await NotificationPersistenceTestSupport.finalize(
+            database: database,
+            workoutID: "seen-workout",
+            finalizedAt: Date(timeIntervalSince1970: 30_000)
+        )
+        let store = SQLiteGameEventStore(database: database)
+        let firstSeenAt = Date(timeIntervalSince1970: 30_010)
+        let first = try #require(
+            try await store.markSeen(eventID: eventID, at: firstSeenAt)
+        )
+        let retry = try #require(
+            try await store.markSeen(
+                eventID: eventID,
+                at: Date(timeIntervalSince1970: 30_020)
+            )
+        )
+        #expect(first.seenAt == firstSeenAt)
+        #expect(retry.seenAt == firstSeenAt)
+        #expect(retry.presentation == original.presentation)
+        #expect(try await store.unseen(limit: 20).outcomes.isEmpty)
+
+        let reopened = SQLiteGameEventStore(
+            database: try IronroadDatabase(path: path)
+        )
+        #expect(try await reopened.outcome(eventID: eventID)?.seenAt == firstSeenAt)
+        #expect(try await reopened.markSeen(
+            eventID: "evt_00000000000000000000000000000000",
+            at: firstSeenAt
+        ) == nil)
+        await #expect(throws: WorkoutOutcomeStoreError.validation) {
+            try await reopened.markSeen(
+                eventID: eventID,
+                at: Date(timeIntervalSince1970: 29_999)
+            )
+        }
+    }
+
+    @Test("A terminal event missing relational content is reported as corruption")
+    func corruptionIsNotHiddenAsNotFound() async throws {
+        let database = try IronroadDatabase.inMemory()
+        let eventID = "evt_50505050505050505050505050505050"
+        try await NotificationPersistenceTestSupport.score(
+            database: database,
+            workoutID: "corrupt-event",
+            eventID: eventID
+        )
+        _ = try await NotificationPersistenceTestSupport.finalize(
+            database: database,
+            workoutID: "corrupt-event",
+            finalizedAt: Date(timeIntervalSince1970: 30_000)
+        )
+        try await database.writer.write { db in
+            try db.execute(
+                sql: "DELETE FROM game_event_presentation WHERE event_id = ?",
+                arguments: [eventID]
+            )
+        }
+
+        let store = SQLiteGameEventStore(database: database)
+        await #expect(throws: WorkoutOutcomeStoreError.corruption) {
+            try await store.outcome(eventID: eventID)
+        }
+        await #expect(throws: WorkoutOutcomeStoreError.corruption) {
+            try await store.unseen(limit: 20)
+        }
+    }
+}

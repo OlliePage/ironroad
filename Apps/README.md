@@ -11,10 +11,12 @@ matching simulator and press Run. The iPhone shell uses an OSRS-style frame:
 Skills, Quests, Inventory and Worn Equipment sit across the upper rail; Home,
 Adventure Log and the live/settings control sit across the lower rail; carved
 pillars join them around every destination. Open Settings from that lower-right
-control and enter the deployed server's HTTPS URL, `READ_API_KEY`, and the
-iPhone-only `APP_WRITE_API_KEY`. The logically distinct read/write values are
-stored atomically in one device-only iPhone Keychain record; only the read key
-is included in the versioned context transferred to the paired watch. Both grids retain a
+control and enter the deployed server's HTTPS URL, `READ_API_KEY`, the
+iPhone-only `APP_WRITE_API_KEY`, and the scoped `NOTIFICATION_WRITE_API_KEY`.
+The logically distinct values are stored atomically in one device-only iPhone
+Keychain record. Only the read and notification-write keys are included in the
+versioned context transferred to the paired Watch; the app-write key and APNs
+tokens are explicitly excluded. Both grids retain a
 URL-scoped cache of the last successful response; `PreviewSkillState.swift` is
 used only by Xcode previews.
 
@@ -106,6 +108,43 @@ and passive recovery always continues. Disabling the feature stops
 observation and removes the local sample index and anchor while retaining the
 derived Energy ledger.
 
+## Completed workout notifications
+
+Notifications describe only completed Hevy workouts whose Recovery Energy
+result is terminal. Ironroad receives no live start/progress data from Hevy, so
+there is intentionally no active-workout Live Activity, timer or distance
+banner. The server freezes the effective XP, level transitions and versioned
+copy before it creates any delivery intent; the clients never derive those
+facts from a push payload.
+
+Notification permission is requested only after the user taps Enable in each
+app's Settings. iPhone and Watch register independent APNs tokens and topics,
+persist failed registration/disable work in their own Keychains, and rotate by
+revision. Denial causes no repeat prompt and does not hide unseen outcomes.
+The iPhone also exposes six server-backed content preferences with optimistic
+revision conflict handling; Watch does not hold the app-write key required to
+change them.
+
+In the foreground, iPhone suppresses the duplicate system banner and queues
+one OSRS-style stone banner. The Home and Adventure Log badges lead to a
+server-backed oldest-first inbox. A single unseen result opens directly; two
+or three offer a waiting-results choice; four or more open the inbox. A tapped
+notification routes by the validated event ID, fetches canonical facts, shows
+the workout summary and RuneScape-style level-up reveal, and marks it seen only
+after factual UI renders. Offline alert copy is bounded fallback context, not
+authority. Malformed metadata opens the safe inbox and writes no receipt.
+
+Watch uses its native long-look notification and then a four-beat compact
+reveal with success/level-up haptics. Skip and Reduce Motion reveal final facts
+immediately on both clients. Phase 1 never shows a loot claim when `reward` is
+null.
+
+Five `.apns` fixtures under `Apps/Fixtures/Notifications` cover a summary,
+multi-level gain, zero XP, malformed metadata and an unknown event. Simulator
+commands, Apple App ID/profile setup, exact topics, credential handling and
+rollback are in
+[`docs/operations/push-notifications.md`](../docs/operations/push-notifications.md).
+
 After changing app structure or capabilities, regenerate and run both compile
 gates:
 
@@ -132,6 +171,7 @@ builds on a physical iPhone and its paired Watch, then:
    while locally retained sample/anchor data is purged.
 
 The implementation and generic simulator builds pass locally. Physical
-iPhone/Watch HealthKit authorisation, background delivery, correction/deletion
-and paired-device convergence remain pending. No Energy server changes have
-been deployed to production.
+iPhone/Watch HealthKit authorisation, background delivery, correction/deletion,
+paired-device convergence, APNs registration/delivery and the closed-app
+completed-workout proof remain pending operator work. No Energy or notification
+server changes have been deployed to production.

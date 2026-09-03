@@ -235,6 +235,9 @@ struct PhoneSkillDetailScreen: View {
                 settings: settings,
                 viewModel: ledgerModel
             )
+            .phoneShellNavigationDepth(
+                PhoneShellNavigationDepth.secondPush
+            )
         } label: {
             VStack(alignment: .leading, spacing: 0) {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
@@ -700,6 +703,9 @@ private struct PhoneSkillXPLedgerScreen: View {
                                 skill: snapshot.skill,
                                 settings: settings,
                                 sourceConfigurationVersion: sourceConfigurationVersion
+                            )
+                            .phoneShellNavigationDepth(
+                                PhoneShellNavigationDepth.thirdPush
                             )
                         } label: {
                             PhoneSkillLedgerEntryRow(

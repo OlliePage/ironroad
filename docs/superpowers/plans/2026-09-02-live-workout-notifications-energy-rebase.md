@@ -4,9 +4,9 @@
 
 **Status:** Historical review record. Its decisions were folded into the
 canonical product design and task-by-task implementation plan on 2026-09-02.
-Those documents now own the implementation contract. Dispatch remains blocked
-only until the current Energy/equipment worktree is committed and its SHA and
-final migration number replace the plan placeholders.
+Those documents now own the implementation contract. Repository baseline
+`4aa289cb38df059ad66b30160d32e831c3012b9b` is committed, its migration tail
+is verified as `v8-equipment-drops`, and the canonical plan names v9 next.
 
 **Canonical documents:**
 `2026-09-02-live-workout-outcomes-design.md` and
@@ -119,8 +119,9 @@ not live-account totals.
 
 Before a notification builder starts, revise the companion plan so it:
 
-- [ ] names the current committed Energy/equipment baseline rather than
-  `e163c3d`;
+- [x] names committed baseline
+  `4aa289cb38df059ad66b30160d32e831c3012b9b` rather than `e163c3d`, and
+  verifies `v9-workout-outcomes-and-push` is next;
 - [x] adds the pending event-shell migration and initial-score failpoint test;
 - [x] extracts one shared terminalisation writer called by both `apply` and
   `finalizeExpired`;
@@ -155,8 +156,8 @@ TODO` items, not permission for an implementation agent to mutate production.
 
 ## Readiness verdict
 
-**Architecture-ready; repository-state blocked.** The Energy invariant, state
-matrices, worked arithmetic, swappable content boundary, and task call sites
-are now in the canonical documents. Do not dispatch until the remaining
-unchecked baseline item is completed by the repository owner and the plan's
-readiness audit is rerun.
+**Superseded review complete.** The Energy invariant, state matrices, worked
+arithmetic, swappable content boundary, and task call sites are in the
+canonical documents. The former repository-state blocker is resolved by
+`4aa289cb38df059ad66b30160d32e831c3012b9b`; dispatch readiness is now owned
+by the canonical implementation plan.
