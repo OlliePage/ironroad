@@ -151,6 +151,34 @@ struct FixtureReplayTests {
         #expect(try FixtureReplay.duration(of: rewritten) == expectedRoundedDuration)
     }
 
+    @Test("A sub-half-second captured duration still rounds up to a replayable, positive duration")
+    func subSecondCapturedDurationRoundsUpToOneSecond() throws {
+        // 0.3s, comfortably below the 0.5s rounding threshold: a plain
+        // nearest-rounding `.rounded()` would floor this to zero, producing
+        // a replay whose own start_time equals its end_time — a shape
+        // `duration(of:)` would itself reject. Not realistic Hevy data, but
+        // `rewrite` must never manufacture a shape its own sibling rejects.
+        let subSecondCapture = HevyWorkout(
+            id: "instant",
+            startTime: "2026-01-01T00:00:00.100Z",
+            endTime: "2026-01-01T00:00:00.400Z"
+        )
+        let capturedDuration = try FixtureReplay.duration(of: subSecondCapture)
+        // Not an exact-value assertion (fractional-second arithmetic derived
+        // from date parsing, not a literal, so binary floating-point
+        // representation shouldn't be assumed exact) — only what actually
+        // matters here: it is positive and strictly below the threshold that
+        // would floor to zero.
+        #expect(capturedDuration > 0)
+        #expect(capturedDuration < 0.5)
+
+        let end = Date(timeIntervalSince1970: 1_800_000_000)
+        let rewritten = try FixtureReplay.rewrite(subSecondCapture, endingAt: end, id: "new-id")
+
+        #expect(rewritten.startTime != rewritten.endTime)
+        #expect(try FixtureReplay.duration(of: rewritten) == 1)
+    }
+
     @Test("Every field but id and the two timestamps survives an actual JSON round trip")
     func everyOtherFieldSurvivesAnActualJSONRoundTrip() throws {
         let end = Date(timeIntervalSince1970: 1_800_000_000)
@@ -159,24 +187,29 @@ struct FixtureReplayTests {
         let original = try jsonObject(for: Self.sample)
         let replayed = try jsonObject(for: rewritten)
 
-        // Catches exactly the gap the field-by-field test above cannot: a
-        // field added to `HevyWorkout` after this file was written, which
-        // defaults to `nil` and so leaves `rewrite`'s memberwise call
-        // compiling unchanged. `HevyWorkout` encodes only present fields
-        // (`encodeIfPresent` throughout), so a dropped field's key would be
-        // missing here even though `rewrite`'s own hand-written field list
-        // can never know to check for a field it doesn't yet know exists.
+        // Pins the wire shape a fully populated `HevyWorkout` encodes today.
+        // This, together with the round-trip comparison below, is honestly
+        // scoped in `rewrite`'s own doc comment: it proves every field
+        // `sample` actually populates survives replay unchanged, and it
+        // fails the moment this fixture's encoded key set changes at all —
+        // but it cannot notice a field added to `HevyWorkout` and left
+        // unpopulated here, since an absent optional encodes to nothing on
+        // both sides regardless.
+        #expect(Set(original.keys) == Self.expectedHevyWorkoutJSONKeys)
         #expect(Set(original.keys) == Set(replayed.keys))
 
+        // Canonicalised, re-encoded JSON (sorted keys, so structurally equal
+        // trees are byte-identical) rather than a per-key `NSObject`
+        // comparison: `NSObject` bridging for JSON-decoded values differs
+        // between Darwin and swift-corelibs-foundation, and this suite's CI
+        // runs the whole target on Linux. Comparing `Data` never touches
+        // that bridging at all, and it walks the nested `exercises`
+        // array-of-dictionaries correctly without bespoke recursive
+        // comparison code.
         let volatileKeys: Set<String> = ["id", "start_time", "end_time"]
-        for key in original.keys where !volatileKeys.contains(key) {
-            let originalValue = original[key] as? NSObject
-            let replayedValue = replayed[key] as? NSObject
-            #expect(
-                originalValue == replayedValue,
-                "\"\(key)\" changed on replay: \(String(describing: originalValue)) != \(String(describing: replayedValue))"
-            )
-        }
+        let canonicalOriginal = try canonicalJSON(original, excluding: volatileKeys)
+        let canonicalReplayed = try canonicalJSON(replayed, excluding: volatileKeys)
+        #expect(canonicalOriginal == canonicalReplayed)
 
         // The three excluded keys must actually have changed, so the
         // exclusion above is not silently vacuous — a `rewrite` that (bug)
@@ -196,6 +229,20 @@ struct FixtureReplayTests {
         text.range(of: #"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$"#, options: .regularExpression) != nil
     }
 
+    /// The exact set of JSON keys `FixtureCodec.encode` writes for a fully
+    /// populated `HevyWorkout` today — `id`, `title`, `description`,
+    /// `exercises`, and the four snake-case keys `HevyWorkout.CodingKeys`
+    /// renames (`routine_id`, `start_time`, `end_time`, `updated_at`,
+    /// `created_at`). A field added to the model, once `sample` above is
+    /// updated to populate it as a "fully populated" fixture should be,
+    /// changes this set and fails `everyOtherFieldSurvivesAnActualJSONRoundTrip`
+    /// immediately — the prompt to update this literal and `rewrite`'s field
+    /// list together.
+    private static let expectedHevyWorkoutJSONKeys: Set<String> = [
+        "id", "title", "description", "exercises",
+        "routine_id", "start_time", "end_time", "updated_at", "created_at"
+    ]
+
     /// `workout` encoded via the real `FixtureCodec` — the same encoder that
     /// writes and reads committed fixtures — and decoded back as a plain
     /// JSON object, so `everyOtherFieldSurvivesAnActualJSONRoundTrip`
@@ -209,5 +256,15 @@ struct FixtureReplayTests {
             return [:]
         }
         return dictionary
+    }
+
+    /// `object` with `excluding` removed, re-encoded through
+    /// `JSONSerialization`'s `.sortedKeys` option so two structurally equal
+    /// JSON trees always produce byte-identical `Data`. Used instead of a
+    /// per-key dynamic-type comparison — see the comment at this helper's
+    /// call site for why.
+    private func canonicalJSON(_ object: [String: Any], excluding: Set<String>) throws -> Data {
+        let filtered = object.filter { !excluding.contains($0.key) }
+        return try JSONSerialization.data(withJSONObject: filtered, options: [.sortedKeys])
     }
 }

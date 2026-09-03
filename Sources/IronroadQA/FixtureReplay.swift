@@ -81,11 +81,12 @@ public enum FixtureReplay {
     }
 
     /// A copy of `workout` that ends at `end` — rounded to the nearest whole
-    /// second — and starts `duration(of: workout)` seconds earlier, that
-    /// duration likewise rounded to the nearest whole second. `id` replaces
-    /// the captured identifier; every other field — `title`, `description`,
-    /// `routineID`, `createdAt`, `updatedAt` and `exercises` — is
-    /// `workout`'s own captured value, forwarded untouched.
+    /// second — and starts that many whole seconds earlier, where "that
+    /// many" is `duration(of: workout)` rounded to the nearest whole second
+    /// and then floored at one second (see the rounding note in the body).
+    /// `id` replaces the captured identifier; every other field — `title`,
+    /// `description`, `routineID`, `createdAt`, `updatedAt` and `exercises`
+    /// — is `workout`'s own captured value, forwarded untouched.
     ///
     /// Built through `HevyWorkout`'s memberwise initialiser, naming every
     /// field explicitly, rather than a copy-and-mutate helper — readable at
@@ -93,11 +94,17 @@ public enum FixtureReplay {
     /// carried over. This does *not*, on its own, guard against a field
     /// added to `HevyWorkout` later: every parameter of `HevyWorkout.init`
     /// defaults to `nil` (`HevyModels.swift:42-52`), so a new field would
-    /// leave this call compiling unchanged and every replay would silently
-    /// carry `nil` for it. That gap is covered instead by
-    /// `FixtureReplayTests.everyOtherFieldSurvivesAnActualJSONRoundTrip`,
-    /// which compares the real encoded JSON key sets and fails the moment a
-    /// field stops being forwarded, whatever its default.
+    /// leave this call compiling unchanged. Two tests in
+    /// `FixtureReplayTests` bound that risk without eliminating it:
+    /// `everyOtherFieldSurvivesAnActualJSONRoundTrip` proves every field its
+    /// own fixture actually populates survives replay unchanged, and its
+    /// `expectedHevyWorkoutJSONKeys` pin fails the moment that fixture's
+    /// encoded key set changes at all. Neither can notice a field added to
+    /// `HevyWorkout` and left unpopulated in that fixture — an absent
+    /// optional encodes to nothing on both sides of the comparison, so the
+    /// key sets would still match. Closing that residual gap requires
+    /// whoever adds a field to also populate it in the test fixture;
+    /// nothing here forces that on its own.
     ///
     /// Throws whatever `duration(of:)` throws when `workout`'s captured
     /// timestamps cannot supply a positive duration to preserve.
@@ -114,7 +121,15 @@ public enum FixtureReplay {
         // subtraction below, changing the replay's actual duration away
         // from the one this function exists to preserve.
         let roundedEnd = Date(timeIntervalSince1970: end.timeIntervalSince1970.rounded())
-        let roundedDuration = capturedDuration.rounded()
+        // `duration(of:)` already guarantees `capturedDuration > 0`, but
+        // rounding to the nearest whole second can still floor a
+        // sub-half-second capture to exactly zero. `rewrite` must never
+        // manufacture that shape: a zero-duration replay is not itself
+        // replayable, since `duration(of:)` would throw
+        // `.nonPositiveDuration` on this function's own output. Not
+        // realistic Hevy data, but cheap to rule out outright — floor at
+        // one second rather than let it reach zero.
+        let roundedDuration = max(capturedDuration.rounded(), 1)
         let start = roundedEnd.addingTimeInterval(-roundedDuration)
         return HevyWorkout(
             id: id,
