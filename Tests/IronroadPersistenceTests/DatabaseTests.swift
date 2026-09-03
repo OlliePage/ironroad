@@ -699,34 +699,34 @@ struct DatabaseTests {
     func workoutOutcomeSchemaAndQueryPlans() throws {
         let database = try IronroadDatabase.inMemory()
         let expectedColumns: [String: [String]] = [
-            "game_event": [
+            "game_event": ["user_id", 
                 "event_id", "schema_version", "source", "source_workout_id",
                 "workout_id", "workout_title", "occurred_at", "created_at",
                 "state", "finalized_at", "energy_status", "energy_tier",
                 "multiplier_numerator", "multiplier_denominator", "total_xp",
                 "total_level_before", "total_level_after"
             ],
-            "game_event_skill_award": [
+            "game_event_skill_award": ["user_id", 
                 "event_id", "ordinal", "skill", "xp_awarded",
                 "total_xp_before", "total_xp_after", "level_before",
                 "level_after"
             ],
-            "game_event_presentation": [
+            "game_event_presentation": ["user_id", 
                 "event_id", "content_version", "category",
                 "category_identifier", "title", "body", "icon_token",
                 "action_identifier", "action_title", "route"
             ],
-            "event_receipt": ["event_id", "created_at", "seen_at"],
-            "notification_preference": [
+            "event_receipt": ["user_id", "event_id", "created_at", "seen_at"],
+            "notification_preference": ["user_id", 
                 "singleton_id", "schema_version", "workout_summaries",
                 "level_ups", "loot_ready", "zero_xp_diagnostics",
                 "decay_warnings", "bonus_events", "revision", "updated_at"
             ],
-            "device_push_registration": [
+            "device_push_registration": ["user_id", 
                 "installation_id", "platform", "environment", "topic",
                 "token", "revision", "app_version", "enabled", "updated_at"
             ],
-            "push_delivery": [
+            "push_delivery": ["user_id", 
                 "delivery_id", "event_id", "installation_id", "platform",
                 "registration_revision", "apns_id", "collapse_id", "state",
                 "attempts", "created_at", "due_at", "expires_at", "lease_id",
@@ -735,29 +735,29 @@ struct DatabaseTests {
             ]
         ]
         let expectedTypes: [String: [String]] = [
-            "game_event": [
+            "game_event": ["TEXT", 
                 "TEXT", "INTEGER", "TEXT", "TEXT", "TEXT", "TEXT",
                 "DOUBLE", "DOUBLE", "TEXT", "DOUBLE", "TEXT", "TEXT",
                 "INTEGER", "INTEGER", "DOUBLE", "INTEGER", "INTEGER"
             ],
-            "game_event_skill_award": [
+            "game_event_skill_award": ["TEXT", 
                 "TEXT", "INTEGER", "TEXT", "DOUBLE", "DOUBLE", "DOUBLE",
                 "INTEGER", "INTEGER"
             ],
-            "game_event_presentation": [
+            "game_event_presentation": ["TEXT", 
                 "TEXT", "INTEGER", "TEXT", "TEXT", "TEXT", "TEXT", "TEXT",
                 "TEXT", "TEXT", "TEXT"
             ],
-            "event_receipt": ["TEXT", "DOUBLE", "DOUBLE"],
-            "notification_preference": [
+            "event_receipt": ["TEXT", "TEXT", "DOUBLE", "DOUBLE"],
+            "notification_preference": ["TEXT", 
                 "INTEGER", "INTEGER", "INTEGER", "INTEGER", "INTEGER",
                 "INTEGER", "INTEGER", "INTEGER", "INTEGER", "DOUBLE"
             ],
-            "device_push_registration": [
+            "device_push_registration": ["TEXT", 
                 "TEXT", "TEXT", "TEXT", "TEXT", "BLOB", "INTEGER", "TEXT",
                 "INTEGER", "DOUBLE"
             ],
-            "push_delivery": [
+            "push_delivery": ["TEXT", 
                 "TEXT", "TEXT", "TEXT", "TEXT", "INTEGER", "TEXT", "TEXT",
                 "TEXT", "INTEGER", "DOUBLE", "DOUBLE", "DOUBLE", "TEXT",
                 "DOUBLE", "DOUBLE", "INTEGER", "TEXT", "TEXT"
@@ -780,7 +780,7 @@ struct DatabaseTests {
             "game_event_skill_award": ["event_id": 1, "skill": 2],
             "game_event_presentation": ["event_id": 1],
             "event_receipt": ["event_id": 1],
-            "notification_preference": ["singleton_id": 1],
+            "notification_preference": ["user_id": 1, "singleton_id": 2],
             "device_push_registration": [
                 "installation_id": 1, "platform": 2
             ],
@@ -800,9 +800,19 @@ struct DatabaseTests {
                     let expectedNotNull = !(nullableColumns[table] ?? []).contains(name)
                     #expect((row["notnull"] as Int == 1) == expectedNotNull)
                     let defaultValue: String? = row["dflt_value"]
-                    #expect(defaultValue == (
-                        table == "push_delivery" && name == "attempts" ? "0" : nil
-                    ))
+                    // user_id defaults to the owner: the column is added to
+                    // tables that already have rows in no database yet, but the
+                    // default is what lets existing insert paths keep working
+                    // until each store threads the identity explicitly.
+                    let expectedDefault: String?
+                    if name == "user_id" {
+                        expectedDefault = "'owner'"
+                    } else if table == "push_delivery" && name == "attempts" {
+                        expectedDefault = "0"
+                    } else {
+                        expectedDefault = nil
+                    }
+                    #expect(defaultValue == expectedDefault)
                     let expectedPrimaryKey = primaryKeys[table]?[name] ?? 0
                     #expect(row["pk"] as Int == expectedPrimaryKey)
                 }
@@ -839,7 +849,7 @@ struct DatabaseTests {
                     "state", "finalized_at", "event_id"
                 ],
                 "idx_event_receipt_unseen": ["seen_at", "event_id"],
-                "idx_device_push_active_token": [
+                "idx_device_push_active_token": ["user_id", 
                     "environment", "topic", "token"
                 ],
                 "idx_device_push_active": [

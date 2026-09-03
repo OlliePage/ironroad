@@ -31,7 +31,8 @@ which account a request belongs to, and it ignores the request entirely - the
 read key authenticates the deployment rather than a person. Migration
 `v9-user-scoping` added `user_id` to every user-owned table.
 
-Two mechanical checks keep the seam honest, and both currently pass:
+Two mechanical checks keep the seam honest. The first passes; the second does
+not yet, and the gap is recorded below rather than papered over:
 
 ```sh
 # Exactly one hit: the v9 backfill, where historical ownership is decided.
@@ -43,6 +44,26 @@ grep -L "user_id" Sources/IronroadPersistence/SQLite*.swift
 
 `WorkoutEnergyXPTimeoutStore` is deliberately unscoped - it is a background
 sweep that must finalise every account's expired outcomes.
+
+**Known gap: the notification stores are not yet scoped.** Migration v10 was
+authored on a branch cut before the seams existed. Its seven tables now all
+carry `user_id` - that was fixed in the migration itself, before it ran
+anywhere, because schema is the expensive half to change later. But five stores
+still query them without a `user_id` predicate and rely on the column default:
+
+    SQLiteGameEventStore
+    SQLiteNotificationOutbox
+    SQLiteNotificationPreferenceStore
+    SQLiteDevicePushRegistrationStore
+    SQLiteWorkoutOutcomeFinalizer
+
+That is correct today, with one account, and would leak between accounts the
+moment there are two. `notification_preference` was the one that would have
+broken outright rather than merely leaked - its primary key was literally
+`CHECK (singleton_id = 1)`, so two people could not each hold preferences. Its
+key is now `(user_id, singleton_id)`.
+
+Threading those five is ordinary follow-up work needing no migration.
 
 **Accounts themselves are an explicit non-goal.** Authentication, registration,
 per-user Hevy keys and routing a webhook to a user all need a product design

@@ -638,6 +638,7 @@ public struct IronroadDatabase: Sendable {
 
             try db.execute(sql: """
                 CREATE TABLE game_event (
+                    user_id TEXT NOT NULL DEFAULT 'owner',
                     event_id TEXT PRIMARY KEY NOT NULL
                         CHECK (
                             length(CAST(event_id AS BLOB)) = 36
@@ -726,6 +727,7 @@ public struct IronroadDatabase: Sendable {
 
             try db.execute(sql: """
                 CREATE TABLE game_event_skill_award (
+                    user_id TEXT NOT NULL DEFAULT 'owner',
                     event_id TEXT NOT NULL
                         REFERENCES game_event(event_id)
                         ON UPDATE RESTRICT ON DELETE RESTRICT,
@@ -747,6 +749,7 @@ public struct IronroadDatabase: Sendable {
 
             try db.execute(sql: """
                 CREATE TABLE game_event_presentation (
+                    user_id TEXT NOT NULL DEFAULT 'owner',
                     event_id TEXT PRIMARY KEY NOT NULL
                         REFERENCES game_event(event_id)
                         ON UPDATE RESTRICT ON DELETE RESTRICT,
@@ -781,6 +784,7 @@ public struct IronroadDatabase: Sendable {
 
             try db.execute(sql: """
                 CREATE TABLE event_receipt (
+                    user_id TEXT NOT NULL DEFAULT 'owner',
                     event_id TEXT PRIMARY KEY NOT NULL
                         REFERENCES game_event(event_id)
                         ON UPDATE RESTRICT ON DELETE RESTRICT,
@@ -798,7 +802,8 @@ public struct IronroadDatabase: Sendable {
 
             try db.execute(sql: """
                 CREATE TABLE notification_preference (
-                    singleton_id INTEGER PRIMARY KEY NOT NULL CHECK (singleton_id = 1),
+                    user_id TEXT NOT NULL DEFAULT 'owner',
+                    singleton_id INTEGER NOT NULL CHECK (singleton_id = 1),
                     schema_version INTEGER NOT NULL CHECK (schema_version = 1),
                     workout_summaries INTEGER NOT NULL CHECK (workout_summaries IN (0, 1)),
                     level_ups INTEGER NOT NULL CHECK (level_ups IN (0, 1)),
@@ -808,7 +813,8 @@ public struct IronroadDatabase: Sendable {
                     bonus_events INTEGER NOT NULL CHECK (bonus_events IN (0, 1)),
                     revision INTEGER NOT NULL CHECK (revision >= 1),
                     updated_at DOUBLE NOT NULL
-                        CHECK (updated_at BETWEEN \(dateLowerBound) AND \(dateUpperBound))
+                        CHECK (updated_at BETWEEN \(dateLowerBound) AND \(dateUpperBound)),
+                    PRIMARY KEY (user_id, singleton_id)
                 )
                 """)
             try db.execute(sql: """
@@ -821,6 +827,7 @@ public struct IronroadDatabase: Sendable {
 
             try db.execute(sql: """
                 CREATE TABLE device_push_registration (
+                    user_id TEXT NOT NULL DEFAULT 'owner',
                     installation_id TEXT NOT NULL CHECK (
                         length(installation_id) = 36
                         AND installation_id = lower(installation_id)
@@ -845,7 +852,7 @@ public struct IronroadDatabase: Sendable {
                 """)
             try db.execute(sql: """
                 CREATE UNIQUE INDEX idx_device_push_active_token
-                ON device_push_registration (environment, topic, token)
+                ON device_push_registration (user_id, environment, topic, token)
                 WHERE enabled = 1
                 """)
             try db.execute(sql: """
@@ -855,6 +862,7 @@ public struct IronroadDatabase: Sendable {
 
             try db.execute(sql: """
                 CREATE TABLE push_delivery (
+                    user_id TEXT NOT NULL DEFAULT 'owner',
                     delivery_id TEXT PRIMARY KEY NOT NULL
                         CHECK (length(CAST(delivery_id AS BLOB)) BETWEEN 1 AND 64),
                     event_id TEXT NOT NULL
