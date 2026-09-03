@@ -228,6 +228,44 @@ distance.
 Note the gap between intent and implementation: `EquipmentSlot` in `IronroadCore` has
 one case, `weapon`, and one item. The eleven-slot interface is drawn over a stub.
 
+### Armour is moulded to the physique
+
+Garments are bound to the **same skeleton and the same blend shapes as the body**, so
+they deform with it. A scrawny character and a heavily trained one wearing the same
+white tunic do not look alike, in exactly the way they would not in life.
+
+This resolves what would otherwise be the design's worst tension: armour does not hide
+the growth arc, it **transmits** it. Cloth arguably transmits it better than bare skin,
+because drape and strain give shadow and fold cues that read at distance where flat
+skin tone does not.
+
+Two consequences worth designing for rather than discovering:
+
+**Identical gear looks different on different characters.** Fashionscape becomes
+personal rather than a uniform — two players in the same tunic are not the same
+picture. That is rare even in large games, and it is the property that makes a
+screenshot worth taking.
+
+**Early gear stays interesting.** A day-one tunic on a year-three physique reads
+nothing like the day it was issued, so the oldest item in the bag becomes a way to show
+how far the body has come. Free nostalgia, no new art, and players will wear beginner
+kit deliberately to show off.
+
+That turns coverage into a genuine choice. Plate conceals, cloth reveals: armour up or
+show off, which is the gym's own stringer-versus-hoodie question rendered in steel.
+
+**Two deformation models, not one.** Cloth stretches over a frame; steel does not. A
+larger wearer's cuirass is a bigger piece of steel, not a stretched one, so rigid pieces
+want scaling and repositioning where soft ones want deformation. Blend-shaping a rigid
+mesh naively produces the wobbly-rubber-armour failure that body sliders are known for.
+
+**The base mesh is a decide-once asset.** Every garment ever made is authored against
+that specific topology and those specific blend shapes. Changing the base body later
+breaks every piece of gear in the game, and generic third-party armour cannot simply be
+dropped in — it has to be modelled on this body. This is the classic MMO pipeline
+constraint, it is the real cost of the approach, and it is the strongest argument for
+getting the base character right before any wardrobe work begins.
+
 ### Gait
 
 How the character walks is itself an axis, and nearly free once the character is a
@@ -424,7 +462,10 @@ of truth. Apple Watch never renders the map.
   companion walking beside the character.
 - Whether regions persist and reopen, or archive and regenerate — reopened here because
   a generated world changes the answer.
-- How armour is authored so it fits across the full range of body composition.
+- How the two deformation models are authored and marked up — which pieces stretch with
+  the body and which scale as rigid shells, and whether that is a per-piece flag, a
+  per-material rule, or per-region within a single garment (a leather brigandine is soft
+  at the shoulder and rigid at the plate).
 - Whether the journey view scrolls continuously or moves through composed vistas. The
   composer above makes continuous scrolling viable, but it is not yet proven.
 - How the muscle memory bonus is shaped — a flat multiplier below peak, or one that
@@ -433,6 +474,7 @@ of truth. Apple Watch never renders the map.
 - Whether a skillcape, once earned, is also *lost* below some threshold. The position
   above is that it never is, on the pets precedent, but a cape worn by a character who
   has decayed to level 40 is a claim worth examining rather than assuming.
-- Whether armour occupying the body slot obscures body composition, and whether that
-  matters. If plate hides the physique, the growth arc is invisible for exactly the
-  players who have progressed furthest.
+- How much of the physique the heaviest armour should still transmit. Plate concealing
+  more than cloth is correct and is the basis of the show-off choice, but full plate that
+  transmits *nothing* would put the growth arc out of sight for the most progressed
+  players, which is the failure this section exists to avoid.
