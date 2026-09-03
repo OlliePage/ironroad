@@ -1,6 +1,5 @@
 import Foundation
 import Testing
-import IronroadServer
 
 @testable import IronroadQA
 
@@ -44,21 +43,39 @@ struct QACredentialsTests {
         #expect(credentials.appWriteAPIKey.allSatisfy { hexCharacters.contains($0) })
     }
 
-    @Test("The webhook secret passes production's own strength check")
-    func webhookSecretIsStrong() {
-        let credentials = QACredentials.generate()
-        #expect(WebhookAuthenticator.validateSecretStrength(credentials.webhookSecret).isEmpty)
+    // The two tests this file used to have here — "the webhook secret
+    // passes production's own strength check" and "the read and write keys
+    // meet production's length and variety floor" — called those rules
+    // through `QACredentials.generate()`'s own *output*. `generate()` now
+    // (and did at the time) `precondition`s on exactly these same rules
+    // before ever returning, and a default `Constants` can never trip that
+    // precondition, so both tests could only ever crash the process, never
+    // observe a real failure (Task 24 review, the two Minor test-quality
+    // findings). `meetsCredentialFloorAcceptsAGoodString`/`RejectsAWeakString`
+    // below replace them by calling the extracted rule directly, with inputs
+    // that were never routed through `generate()` at all — and
+    // `generatedCredentialsPassQAServerConfiguration` further down already
+    // proves the *consequence* that mattered (that `generate()`'s real
+    // output survives production's own validation), through a path that
+    // throws a catchable error rather than crashing.
+
+    @Test("meetsCredentialFloor accepts a value with enough length and variety")
+    func meetsCredentialFloorAcceptsAGoodString() {
+        #expect(QACredentials.meetsCredentialFloor("abcdefghijklmnopqrstuvwxyz012345"))
     }
 
-    @Test("The read and write keys meet production's length and variety floor")
-    func readAndWriteKeysMeetTheFloor() {
-        let credentials = QACredentials.generate()
+    @Test("meetsCredentialFloor rejects a value that is too short")
+    func meetsCredentialFloorRejectsAShortString() {
+        // 31 characters, one short of the 32-character floor, but with
+        // plenty of distinct characters — isolates the length check.
+        #expect(!QACredentials.meetsCredentialFloor("abcdefghijklmnopqrstuvwxyz01234"))
+    }
 
-        #expect(credentials.readAPIKey.count >= 32)
-        #expect(Set(credentials.readAPIKey).count >= 8)
-
-        #expect(credentials.appWriteAPIKey.count >= 32)
-        #expect(Set(credentials.appWriteAPIKey).count >= 8)
+    @Test("meetsCredentialFloor rejects a value with too little character variety")
+    func meetsCredentialFloorRejectsALowVarietyString() {
+        // 40 characters (comfortably past the length floor) but only one
+        // distinct character — isolates the variety check.
+        #expect(!QACredentials.meetsCredentialFloor(String(repeating: "a", count: 40)))
     }
 
     @Test("environmentValues carries exactly the four keys reset writes")

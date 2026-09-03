@@ -140,6 +140,19 @@ struct QAServerConfigurationTests {
         #expect(configuration.environmentFile.path == "/tmp/elsewhere/qa.env")
     }
 
+    @Test("A QA_DATA_DIR containing .. is collapsed the same way QAToolSettings collapses it")
+    func qaDataDirWithDotDotIsStandardized() throws {
+        // Must agree with `QAToolSettingsTests.dataDirectoryWithDotDotIsStandardized`
+        // exactly — the server and the CLI resolving `QA_DATA_DIR` to two
+        // different (if equivalent-on-disk) `.path` strings is precisely
+        // the drift hazard 2 exists to rule out (Task 24 review, Important 6).
+        let configuration = try QAServerConfiguration.fromEnvironment(
+            environment(extra: ["QA_DATA_DIR": "/tmp/elsewhere/stash/.."]),
+            fileExists: alwaysExists
+        )
+        #expect(configuration.dataDirectory.path == "/tmp/elsewhere")
+    }
+
     @Test("A blank or whitespace-only QA_DATA_DIR falls back to the default, not the working directory")
     func blankQADataDirFallsBackToDefault() throws {
         let currentDirectory = FileManager.default.currentDirectoryPath

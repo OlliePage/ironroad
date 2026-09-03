@@ -38,6 +38,19 @@ struct QAToolSettingsTests {
         #expect(settings.dataDirectory.path == "/tmp/data")
     }
 
+    @Test("A QA_DATA_DIR containing .. is collapsed to a single, self-contained path")
+    func dataDirectoryWithDotDotIsStandardized() {
+        // Task 24 review, Important 6: an un-standardized `dataDirectory`
+        // whose `.path` literally contains `stash/..` stops resolving any
+        // path built from it the moment `reset` deletes `stash` itself,
+        // since the OS can no longer traverse ".." through a directory that
+        // no longer exists — silently skipping every later deletion target.
+        // Collapsing it here, once, up front removes the dependency on
+        // `stash` continuing to exist at all.
+        let settings = QAToolSettings.fromEnvironment(["QA_DATA_DIR": "/tmp/elsewhere/stash/.."])
+        #expect(settings.dataDirectory.path == "/tmp/elsewhere")
+    }
+
     @Test("QA_TLS_CERTIFICATE overrides the default")
     func certificatePathOverride() {
         let settings = QAToolSettings.fromEnvironment(["QA_TLS_CERTIFICATE": "/tmp/cert.pem"])

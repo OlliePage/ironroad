@@ -91,7 +91,7 @@ public struct QACredentials: Sendable, Equatable {
         )
         for (name, key) in [("readAPIKey", readAPIKey), ("appWriteAPIKey", appWriteAPIKey)] {
             precondition(
-                key.count >= 32 && Set(key).count >= 8,
+                meetsCredentialFloor(key),
                 "QACredentials.generate produced a \(name) too weak for "
                     + "ServerConfiguration.fromEnvironment's own floor (32 characters, 8 distinct) "
                     + "— increase Constants.tokenBytes."
@@ -99,6 +99,25 @@ public struct QACredentials: Sendable, Equatable {
         }
 
         return QACredentials(webhookSecret: webhookSecret, readAPIKey: readAPIKey, appWriteAPIKey: appWriteAPIKey)
+    }
+
+    /// Whether `value` meets `ServerConfiguration.fromEnvironment`'s own
+    /// floor for `READ_API_KEY`/`APP_WRITE_API_KEY` (32 characters, 8
+    /// distinct) — extracted out of `generate()`'s own body so this one
+    /// rule has a single definition, directly callable with a failing
+    /// input, rather than reachable only by crashing the process through
+    /// `generate()`'s `precondition` above.
+    ///
+    /// This exists because of a real test-quality defect (Task 24 review):
+    /// two tests once asserted this same rule by calling it through
+    /// `generate()`'s *output* — but a default `Constants` can never trip
+    /// the precondition above, so those two tests could only ever crash the
+    /// process, never observe a `false` and fail cleanly. `QACredentialsTests`
+    /// now calls this function directly, with both a value that satisfies it
+    /// and one that does not, so the rule itself is provably capable of
+    /// failing.
+    static func meetsCredentialFloor(_ value: String) -> Bool {
+        value.count >= 32 && Set(value).count >= 8
     }
 
     /// The four lines `ironroad-qa reset` writes to a fresh `qa.env`.

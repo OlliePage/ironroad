@@ -193,12 +193,52 @@ public struct QAServerClient: Sendable {
     /// server. Never throws: a connection failure and a non-200 both simply
     /// mean "not reachable", which is all a caller of this specific method
     /// wants to know.
+    ///
+    /// **Not safe for `reset`'s own purpose.** This collapses a genuinely
+    /// absent server and every other failure (a TLS error, a DNS failure, a
+    /// timeout) to the same `false` — exactly right for a caller that only
+    /// wants "can I talk to it right now", exactly wrong for a caller about
+    /// to delete files on the strength of the answer. `ResetCommand` uses
+    /// `probeHealth()` below instead; see `QAHealthProbe`'s own
+    /// documentation for why the distinction matters (Task 24 review,
+    /// Critical 1).
     public func isReachable() async -> Bool {
         guard let result = try? await perform(method: .GET, path: constants.healthPath, authorization: nil, body: nil)
         else {
             return false
         }
         return result.status == 200
+    }
+
+    /// `GET /health`, interpreted through `QAHealthProbe` — the pure, tested
+    /// mapping in `IronroadQA` that distinguishes "the connection was
+    /// refused outright" (proof the server is not running) from every other
+    /// failure shape (proof of nothing at all). This method's own job is
+    /// only the round trip: perform the request, and hand `QAHealthProbe.interpret`
+    /// either the status it got back or the transport failure's own
+    /// description — never both, never neither.
+    public func probeHealth() async -> QAHealthProbe {
+        do {
+            let result = try await perform(method: .GET, path: constants.healthPath, authorization: nil, body: nil)
+            return QAHealthProbe.interpret(status: result.status, transportFailureDescription: nil)
+        } catch let error as ClientError {
+            guard case let .unreachable(_, underlying) = error else {
+                // `perform` only ever throws `.unreachable` for a
+                // connection-level failure; every other `ClientError` case
+                // means a response WAS received (an unexpected status, an
+                // outcome `QAClockCommandOutcome` interpreted, a 401) —
+                // none of which this method's own call site can produce,
+                // since it authenticates nothing and inspects the raw
+                // status itself rather than delegating to a case that could
+                // throw one of those. Handled anyway, rather than force-
+                // unwrapped, so a future change to `perform` cannot turn
+                // this into a crash.
+                return .inconclusive(reason: "\(error)")
+            }
+            return QAHealthProbe.interpret(status: nil, transportFailureDescription: underlying)
+        } catch {
+            return .inconclusive(reason: "\(error)")
+        }
     }
 
     /// `GET /dev/clock`.

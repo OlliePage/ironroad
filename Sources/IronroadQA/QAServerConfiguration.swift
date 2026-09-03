@@ -226,7 +226,14 @@ public struct QAServerConfiguration: Sendable, Equatable {
         } else {
             dataDirectoryPath = defaults.dataDirectory
         }
-        let dataDirectory = URL(fileURLWithPath: dataDirectoryPath, isDirectory: true)
+        // `.standardizedFileURL` collapses `.`/`..` lexically (it does not
+        // resolve symlinks), matching `QAToolSettings.fromEnvironment`'s own
+        // identical fix exactly — the two must agree here, not merely on
+        // the trimmed string above, or a `..`-containing `QA_DATA_DIR` could
+        // resolve to the same real directory on disk while still disagreeing
+        // in its own `.path` string, which is the kind of drift hazard 2
+        // exists to rule out (Task 24 review, Important 6).
+        let dataDirectory = URL(fileURLWithPath: dataDirectoryPath, isDirectory: true).standardizedFileURL
 
         var derived = environment
         derived["HEVY_API_KEY"] = defaults.absentHevyKeyPlaceholder

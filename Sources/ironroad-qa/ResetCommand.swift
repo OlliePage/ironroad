@@ -43,23 +43,59 @@ enum ResetCommand {
         settings: QAToolSettings,
         environment: [String: String]
     ) async -> QAExitCode {
-        // Step 1: refuse outright while the server is answering. Deleting a
-        // SQLite file out from under an open connection is not a reset.
-        if await client.isReachable() {
+        // `writeStandardError` writes straight to the unbuffered fd 2, but
+        // `print` below defaults to fully-buffered stdout when it is not a
+        // terminal (any redirected transcript). Line-buffering here is the
+        // same fix `send` needed for the same reason: without it, a
+        // deletion printed early can still be sitting in the buffer when a
+        // later, unbuffered error line writes past it, so a transcript can
+        // read as having happened in the wrong order (Task 24 review, Minor).
+        setvbuf(stdout, nil, _IOLBF, 0)
+
+        // Step 1: refuse outright while the server is answering — or while
+        // this probe cannot establish that it is not. See `QAHealthProbe`'s
+        // own documentation for why "I could not reach it" must never be
+        // read as "it is not running": a `QA_TLS_CERTIFICATE` pointing at a
+        // missing file, or the real server having moved to a non-default
+        // `PORT`, both once made `reset` delete a live database while
+        // reporting success (Task 24 review, Critical 1).
+        switch await client.probeHealth() {
+        case .reachable:
             writeStandardError("The QA server is still running; stop it first.")
             return .serverStillRunning
+        case .definitelyNotRunning:
+            break
+        case .inconclusive(let reason):
+            writeStandardError(
+                "Could not confirm the QA server is not running (\(reason)); refusing to guess. "
+                    + "Stop the server, fix the connection, and retry."
+            )
+            return .configuration
         }
 
         let dataDirectory = settings.dataDirectory
 
         // Guard against a misresolved QA_DATA_DIR before touching anything:
         // if the directory does not look like a QA data directory — it
-        // exists and contains something this rig did not put there — refuse
-        // the whole operation rather than deleting whichever of the six
-        // recognised names happens to already exist inside it.
+        // exists and contains something this rig did not put there, or it
+        // contains only generic recognised names with nothing that actually
+        // proves it is a QA data directory, or it exists but could not be
+        // read at all — refuse the whole operation rather than deleting
+        // whichever of the six recognised names happens to already exist
+        // inside it. See `QAResetPlan.refusalReason` for the exact rule.
         if let refusal = QAResetPlan.refusalReason(
             for: dataDirectory,
-            entries: { url in try? FileManager.default.contentsOfDirectory(atPath: url.path) }
+            listing: { url in
+                guard let attributes = try? FileManager.default.attributesOfItem(atPath: url.path) else {
+                    return FileManager.default.fileExists(atPath: url.path) ? .unreadable : .doesNotExist
+                }
+                guard (attributes[.type] as? FileAttributeType) == .typeDirectory,
+                      let contents = try? FileManager.default.contentsOfDirectory(atPath: url.path)
+                else {
+                    return .unreadable
+                }
+                return .entries(contents)
+            }
         ) {
             writeStandardError("\(refusal)")
             return .configuration
@@ -128,38 +164,63 @@ enum ResetCommand {
 
     /// Handles Step 4 in isolation so `run`'s own control flow stays a
     /// straight line through Steps 1–3. Never returns a failing exit code:
-    /// every branch here — no booted device, the app not installed, no
-    /// Energy documents to remove, a successful removal, or even a genuine
-    /// `SimulatorTool` failure this method has no more specific
-    /// interpretation for — is reported to the owner and treated as
-    /// non-fatal to `reset` as a whole, exactly as the brief specifies for
-    /// the two cases it names explicitly.
+    /// every branch here — no booted device, the app not installed, a
+    /// booted device whose container could not be read, no Energy documents
+    /// to remove, a successful removal, or a genuine `SimulatorTool`
+    /// failure — is reported to the owner and treated as non-fatal to
+    /// `reset` as a whole, exactly as the brief specifies for the two cases
+    /// it names explicitly.
     private static func reportSimulatorReset(bundleID: String) {
         let tool = SimulatorTool()
-        let skipMessage = "Simulator: Ironroad is not installed on the booted device, or no "
+        let noDeviceMessage = "Simulator: Ironroad is not installed on the booted device, or no "
             + "device is booted; Energy documents left alone."
+
+        // Checked first, and independently of `appDataContainer` below, so
+        // this method can tell "nothing to check" apart from "a device IS
+        // booted, but its container could not be found" — a distinction
+        // `appDataContainer`'s own collapsed exit status cannot make (Task
+        // 24 review, Important 5). Printing the same reassuring message in
+        // both cases would hide the second one — a phone that keeps a stale,
+        // drained Energy document behind a message claiming nothing is
+        // wrong is exactly the silent failure hazard 3 exists to prevent.
+        let hasBootedDevice: Bool
+        do {
+            hasBootedDevice = try tool.hasBootedDevice()
+        } catch {
+            writeStandardError("Simulator: \(error). Energy documents left alone.")
+            return
+        }
 
         let container: URL?
         do {
             container = try tool.appDataContainer(device: "booted", bundleID: bundleID)
         } catch {
             // `appDataContainer` itself only ever throws `.xcrunUnavailable`
-            // (a TOCTOU race with the `isAvailable` check just above) or lets
-            // `Process.run()`'s own launch failure through — both genuinely
-            // unexpected here, so reported plainly rather than folded into
-            // the "nothing booted" message, which would misdescribe them.
+            // (a TOCTOU race with the `isAvailable` check just above),
+            // `.timedOut`, or lets `Process.run()`'s own launch failure
+            // through — all genuinely unexpected here, so reported plainly
+            // rather than folded into either message below, which would
+            // misdescribe them.
             writeStandardError("Simulator: \(error). Energy documents left alone.")
             return
         }
 
         guard let container else {
-            print(skipMessage)
+            if hasBootedDevice {
+                print(
+                    "Simulator: a device is booted, but Ironroad's data container could not be "
+                        + "found on it (it may simply not be installed there); Energy documents "
+                        + "left alone."
+                )
+            } else {
+                print(noDeviceMessage)
+            }
             return
         }
 
         let energyDirectory = container.appendingPathComponent(SimulatorTool.Constants.default.energyDocumentsPath)
         guard FileManager.default.fileExists(atPath: energyDirectory.path) else {
-            print(skipMessage)
+            print("Simulator: Ironroad is installed, but has no Energy documents yet; nothing to remove.")
             return
         }
 

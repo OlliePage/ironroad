@@ -26,12 +26,24 @@ struct SimulatorTool: Sendable {
         /// persisted shape), one directory below `Library/Application Support/Ironroad`.
         var energyDocumentsPath: String
 
+        /// How long `run` waits for `xcrun` to finish before giving up on
+        /// it. Simulator commands normally complete in well under a second;
+        /// this is a backstop against a wedged CoreSimulator daemon, not a
+        /// tuning knob for ordinary use. Every caller of `run` (`reset`'s
+        /// Step 4, Task 25's `push`) treats a timeout as a failure it can
+        /// recover from — a stuck simulator must not hang `reset` forever,
+        /// especially since by Step 4 the database has already been
+        /// deleted.
+        var commandTimeoutSeconds: Double
+
         init(
             xcrunPath: String = "/usr/bin/xcrun",
-            energyDocumentsPath: String = "Library/Application Support/Ironroad/RecoveryEnergy"
+            energyDocumentsPath: String = "Library/Application Support/Ironroad/RecoveryEnergy",
+            commandTimeoutSeconds: Double = 30
         ) {
             self.xcrunPath = xcrunPath
             self.energyDocumentsPath = energyDocumentsPath
+            self.commandTimeoutSeconds = commandTimeoutSeconds
         }
 
         static let `default` = Constants()
@@ -50,6 +62,11 @@ struct SimulatorTool: Sendable {
         /// failure shapes (app not installed, no device booted) are not
         /// reported through this case at all; see its own documentation.
         case commandFailed(arguments: [String], status: Int32, stderr: String)
+        /// `arguments` did not finish within `Constants.commandTimeoutSeconds`.
+        /// `terminate()` was sent to the child, but this type does not wait
+        /// to confirm it actually exited — see `run`'s own documentation
+        /// for why.
+        case timedOut(arguments: [String], seconds: Double)
 
         var description: String {
             switch self {
@@ -60,8 +77,24 @@ struct SimulatorTool: Sendable {
                 let trimmedStderr = stderr.trimmingCharacters(in: .whitespacesAndNewlines)
                 return "`\(command)` failed (exit \(status))"
                     + (trimmedStderr.isEmpty ? "." : ": \(trimmedStderr)")
+            case let .timedOut(arguments, seconds):
+                let command = (["xcrun"] + arguments).joined(separator: " ")
+                return "`\(command)` did not finish within \(Int(seconds))s; the simulator may be "
+                    + "stuck. Try `xcrun simctl shutdown all` or restarting Simulator."
             }
         }
+    }
+
+    /// A plain mutable box for one pipe's accumulated output, read and
+    /// written from exactly one background queue and read again from the
+    /// caller's thread only after `DispatchGroup.wait` has returned for
+    /// that queue's `leave()` — which establishes a happens-before edge, so
+    /// the final read in `run` below is never racing the write. `@unchecked`
+    /// because that guarantee is a property of how this type is used
+    /// (always paired with the same `DispatchGroup`), not something the
+    /// compiler can see from `Data`'s own (non-Sendable) shape.
+    private final class PipeReadResult: @unchecked Sendable {
+        var data = Data()
     }
 
     private let constants: Constants
@@ -86,9 +119,32 @@ struct SimulatorTool: Sendable {
     /// was run (`appDataContainer` treats one as an expected, silent
     /// "nothing there"; `push` treats the same shape as a genuine failure),
     /// so only a caller that knows which subcommand it invoked can decide
-    /// that. Throws only `.xcrunUnavailable` (`xcrun` vanished between
-    /// `isAvailable` and this call) or lets `Process.run()`'s own error
-    /// through unmodified if the process could not be launched at all.
+    /// that. Throws `.xcrunUnavailable` (`xcrun` vanished between
+    /// `isAvailable` and this call), `.timedOut` (see below), or lets
+    /// `Process.run()`'s own error through unmodified if the process could
+    /// not be launched at all.
+    ///
+    /// Reads both pipes **concurrently**, on two background queues, rather
+    /// than draining one with `readDataToEndOfFile()` before starting the
+    /// other. The sequential form deadlocks: a child that writes enough to
+    /// fill one pipe's OS buffer (64 KiB on Darwin) before it is done with
+    /// the other blocks inside its own `write()` until something reads that
+    /// pipe — but this process, still waiting for the FIRST pipe to reach
+    /// EOF, never gets there. Reproduced live (Task 24 review, Important 4):
+    /// a child writing >64 KiB to stderr before touching stdout hung the
+    /// previous, sequential version of this method indefinitely; the
+    /// concurrent version below drained both and returned normally. An
+    /// earlier version of this doc comment claimed the sequential reads
+    /// could not be wedged by output volume — that claim was false, and
+    /// this is the fix for what it got wrong, not a restatement of it.
+    ///
+    /// Bounded by `constants.commandTimeoutSeconds`: if both pipes have not
+    /// reached EOF by the deadline, `terminate()` is sent to the child and
+    /// `.timedOut` is thrown. This does not wait to confirm the child
+    /// actually exits — `Process` reaps it independently of whether this
+    /// method calls `waitUntilExit()` — because a process wedged badly
+    /// enough to blow through the timeout in the first place is not a
+    /// process this method should risk blocking on a second time.
     func run(_ arguments: [String]) throws -> (status: Int32, stdout: String, stderr: String) {
         guard FileManager.default.fileExists(atPath: constants.xcrunPath) else {
             throw ToolError.xcrunUnavailable
@@ -105,34 +161,53 @@ struct SimulatorTool: Sendable {
 
         try process.run()
 
-        // Read before waiting: a child writing more than the pipe buffer
-        // holds (64 KiB on Darwin) would otherwise block on a full pipe
-        // while this process is blocked in `waitUntilExit()`, deadlocking
-        // both. `readDataToEndOfFile()` drains the pipe as the child
-        // writes, so no output volume can wedge this call.
-        let stdoutData = stdoutPipe.fileHandleForReading.readDataToEndOfFile()
-        let stderrData = stderrPipe.fileHandleForReading.readDataToEndOfFile()
+        let stdoutResult = PipeReadResult()
+        let stderrResult = PipeReadResult()
+        let group = DispatchGroup()
+
+        group.enter()
+        DispatchQueue.global(qos: .userInitiated).async {
+            stdoutResult.data = stdoutPipe.fileHandleForReading.readDataToEndOfFile()
+            group.leave()
+        }
+        group.enter()
+        DispatchQueue.global(qos: .userInitiated).async {
+            stderrResult.data = stderrPipe.fileHandleForReading.readDataToEndOfFile()
+            group.leave()
+        }
+
+        guard group.wait(timeout: .now() + constants.commandTimeoutSeconds) == .success else {
+            process.terminate()
+            throw ToolError.timedOut(arguments: arguments, seconds: constants.commandTimeoutSeconds)
+        }
+
         process.waitUntilExit()
 
         return (
             process.terminationStatus,
-            String(decoding: stdoutData, as: UTF8.self),
-            String(decoding: stderrData, as: UTF8.self)
+            String(decoding: stdoutResult.data, as: UTF8.self),
+            String(decoding: stderrResult.data, as: UTF8.self)
         )
     }
 
     /// `xcrun simctl get_app_container <device> <bundleID> data` — the
     /// booted simulator's own on-disk data container for the app, or `nil`
-    /// when there is none to find. `simctl` exits non-zero for exactly two
-    /// realistic reasons here — the named app is not installed on that
-    /// device, or no device matching `device` is booted at all — and for
-    /// both this returns `nil` rather than throwing, matching this method's
-    /// own documented contract (a defined skip, not a failure) rather than
+    /// when there is none to find. `simctl` exits non-zero here for two
+    /// realistic reasons — the named app is not installed on that device, or
+    /// no device matching `device` is booted at all — and for both this
+    /// returns `nil` rather than throwing, matching this method's own
+    /// documented contract (a defined skip, not a failure) rather than
     /// pattern-matching `stderr` text Apple does not guarantee to keep
-    /// stable across Xcode releases. A non-zero exit here can have no other
-    /// realistic cause: `get_app_container` takes no argument this method
-    /// does not already control, so there is no third failure shape for a
-    /// caller to lose visibility into.
+    /// stable across Xcode releases.
+    ///
+    /// This exit code alone does not distinguish those two reasons from
+    /// each other, or from a third, genuinely unexpected `simctl` failure —
+    /// `"No devices are booted."` and `"Invalid device: …"` have been
+    /// observed sharing the same exit status (Task 24 review, Important 5).
+    /// A caller that needs to tell "nothing to check" apart from "something
+    /// worth reporting went wrong while a device WAS booted" should call
+    /// `hasBootedDevice()` first, rather than trying to read that
+    /// distinction out of this method's own `nil`.
     func appDataContainer(device: String, bundleID: String) throws -> URL? {
         let result = try run(["simctl", "get_app_container", device, bundleID, "data"])
         guard result.status == 0 else {
@@ -144,6 +219,36 @@ struct SimulatorTool: Sendable {
             return nil
         }
         return URL(fileURLWithPath: path, isDirectory: true)
+    }
+
+    /// `xcrun simctl list devices booted -j` — whether at least one
+    /// simulator is currently booted, independent of any particular app.
+    ///
+    /// Exists so `reset`'s own reporting (`ResetCommand.reportSimulatorReset`)
+    /// can tell "no device is booted, there was never anything to check"
+    /// apart from "a device IS booted, but its Ironroad container could not
+    /// be found" — a distinction `appDataContainer`'s own collapsed exit
+    /// code cannot make (see that method's own documentation), and one that
+    /// matters here specifically: printing the same reassuring "left alone"
+    /// message in both cases would hide the second one, which is exactly
+    /// the silent-failure shape hazard 3 exists to prevent. A malformed or
+    /// unparseable response is treated as "no booted device" — the safer of
+    /// the two readings, since it only ever suppresses a distinct message in
+    /// favour of the plain one, never the reverse.
+    func hasBootedDevice() throws -> Bool {
+        let result = try run(["simctl", "list", "devices", "booted", "-j"])
+        guard result.status == 0, let data = result.stdout.data(using: .utf8) else {
+            return false
+        }
+
+        struct DeviceList: Decodable {
+            struct Device: Decodable {}
+            let devices: [String: [Device]]
+        }
+        guard let list = try? JSONDecoder().decode(DeviceList.self, from: data) else {
+            return false
+        }
+        return list.devices.values.contains { !$0.isEmpty }
     }
 
     /// `xcrun simctl push <device> [bundleID] <payload>` — delivers a push

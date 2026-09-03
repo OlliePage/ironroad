@@ -162,7 +162,11 @@ struct Entrypoint {
                 realEnvironment: realEnvironment
             )
         case .reset:
-            await runResetCommand(settings: settings, environment: mergedEnvironment)
+            await runResetCommand(
+                settings: settings,
+                environment: mergedEnvironment,
+                realEnvironment: realEnvironment
+            )
         default:
             writeStandardError("Not implemented yet.")
             exit(QAExitCode.software.rawValue)
@@ -333,19 +337,32 @@ struct Entrypoint {
     /// *creating* those credentials when qa.env does not exist yet — gating
     /// it on their presence would make a freshly installed rig unable to
     /// ever generate its first `qa.env`. The only thing `reset` needs a
-    /// client for is `isReachable()` (`GET /health`), which is unauthenticated
+    /// client for is `probeHealth()` (`GET /health`), which is unauthenticated
     /// in both production and the QA server, so the two placeholder strings
     /// below are never read for that call, or for any other reason — they
     /// exist only to satisfy `QAServerClient.init`'s signature.
+    ///
+    /// The client is built against `resetProbeSettings(...)`, **not**
+    /// `settings` directly — see that function's own documentation for why
+    /// probing `settings.serverURL` unconditionally once let `reset` probe
+    /// the wrong port entirely and delete a live database (Task 24 review,
+    /// Critical 1's second case). `ResetCommand.run` itself still receives
+    /// the original, unmodified `settings` for everything else (locating the
+    /// data directory and `qa.env`), so this override reaches nothing but
+    /// the one health check.
     private static func runResetCommand(
         settings: QAToolSettings,
-        environment: [String: String]
+        environment: [String: String],
+        realEnvironment: [String: String]
     ) async -> Never {
-        let httpClient = QAServerClient.makeHTTPClient(settings: settings)
+        let probeSettings = resetProbeSettings(
+            settings: settings, environment: environment, realEnvironment: realEnvironment
+        )
+        let httpClient = QAServerClient.makeHTTPClient(settings: probeSettings)
         let client = QAServerClient(
-            settings: settings,
-            webhookSecret: "unused-by-reset-isReachable-check",
-            readAPIKey: "unused-by-reset-isReachable-check",
+            settings: probeSettings,
+            webhookSecret: "unused-by-reset-health-probe",
+            readAPIKey: "unused-by-reset-health-probe",
             httpClient: httpClient
         )
 
@@ -361,6 +378,40 @@ struct Entrypoint {
         }
 
         exit(exitCode.rawValue)
+    }
+
+    /// The `QAToolSettings` `reset`'s own liveness probe should use — built
+    /// separately from `settings` (which locates the data directory and
+    /// `qa.env`, and must keep resolving those from the real environment
+    /// alone) because the two must be free to disagree about `serverURL`
+    /// without disagreeing about anything else.
+    ///
+    /// If the operator has explicitly set `QA_SERVER_URL`, that override is
+    /// trusted exactly as every other command trusts it — they clearly mean
+    /// to point the whole toolchain somewhere specific. Otherwise, rather
+    /// than assume `settings.serverURL`'s built-in default port, this reads
+    /// `PORT` from `environment` — the same qa.env-merged dictionary
+    /// `QAServerConfiguration.fromEnvironment` reads it from when the real
+    /// server for *this exact data directory* boots. `PORT` is a
+    /// recognised `qa.env` variable (`QAEnvironmentFile.knownVariableNames`)
+    /// precisely because an operator can and does set it there. Without
+    /// this, a `qa.env` (or exported) `PORT` that moves the real server off
+    /// the default left `reset` probing a port nothing was listening on,
+    /// reading "not running" from a server that plainly was (Task 24
+    /// review, Critical 1's second case, reproduced live).
+    private static func resetProbeSettings(
+        settings: QAToolSettings,
+        environment: [String: String],
+        realEnvironment: [String: String]
+    ) -> QAToolSettings {
+        guard !isPresentAndNotBlank(realEnvironment["QA_SERVER_URL"]) else {
+            return settings
+        }
+
+        let port = environment["PORT"].flatMap(Int.init) ?? QAServerConfiguration.Defaults.default.port
+        var probeEnvironment = realEnvironment
+        probeEnvironment["QA_SERVER_URL"] = "https://\(QAServerConfiguration.Defaults.default.host):\(port)"
+        return QAToolSettings.fromEnvironment(probeEnvironment)
     }
 
     /// Resolves `HEVY_API_KEY` from the merged environment, dispatches to

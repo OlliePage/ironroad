@@ -101,7 +101,14 @@ struct Entrypoint {
         } else {
             dataDirectoryPath = QAServerConfiguration.Defaults.default.dataDirectory
         }
-        let dataDirectory = URL(fileURLWithPath: dataDirectoryPath, isDirectory: true)
+        // `.standardizedFileURL` collapses `.`/`..` lexically, matching
+        // `QAToolSettings.fromEnvironment`'s and `QAServerConfiguration.fromEnvironment`'s
+        // own identical fix (Task 24 review, Important 6) — this file's own
+        // `dataDirectory` is used only to locate `qa.env`, but keeping all
+        // three resolutions of `QA_DATA_DIR` in lexical agreement is what
+        // makes hazard 2 (the rig silently splitting across two directories)
+        // structurally impossible rather than merely usually avoided.
+        let dataDirectory = URL(fileURLWithPath: dataDirectoryPath, isDirectory: true).standardizedFileURL
         let environmentFile = dataDirectory.appendingPathComponent(
             QAServerConfiguration.Defaults.default.environmentFileName
         )
