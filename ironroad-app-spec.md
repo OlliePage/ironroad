@@ -16,13 +16,14 @@ This file is the authority on **mechanics, formulas and constants**. The Claude
 Design bundle in `design/` is the authority on **appearance**. Where they
 disagree, the spec wins on behaviour and the design wins on appearance.
 
-Two product design documents extend this spec and, where they contradict it,
-supersede it. Both say so explicitly and record what they changed and why:
+Three product design documents extend this spec and, where they contradict it,
+supersede it. Each says so explicitly and records what it changed and why:
 
 | Document | Extends |
 |---|---|
 | `docs/product/2026-09-02-energy-and-sleep-recovery.md` | The Energy resource, sleep restoration, and the pre-workout multiplier applied to completed-workout XP. Approved and implemented. |
 | `docs/product/2026-09-02-world-map-and-journey-progression.md` | The world map, Move Points, bosses, death, combat statistics and skill-gated shortcuts. **Proposed, not binding.** |
+| `docs/product/2026-09-03-journey-view-and-living-world.md` | The journey view and the consulted route map, character growth driven by training, the equipment wardrobe and moulded armour, the world generated from the skill vector, boss weaknesses, and the compendium. Amends the world map document's Interface section and its product invariant 6. **Proposed, not binding — and it extends a document that is itself not binding, so it sits two proposals deep.** |
 
 Sections below that those documents amend carry a note saying so. Nothing here
 has been silently overwritten.

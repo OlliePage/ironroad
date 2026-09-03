@@ -10,6 +10,9 @@ toolchain, and the way several agents work in it at the same time.
 ## How to use this file
 
 - **Add** entries when something bites you. Do not wait to be asked.
+- **Also add** a practice that demonstrably saved you, and say what it
+  caught. A record of only failures teaches what to avoid and nothing
+  about what to do instead.
 - **Never delete** an entry because it looks obvious. It was not obvious to the
   person who had just been burned by it.
 - **Amend** an entry when you learn more, and say what changed.
@@ -198,6 +201,39 @@ only possible if the values are identical — here, both empty.
 
 **What to do.** After setting secrets, list them and confirm every digest is
 distinct. It is a free integrity check that catches silent input failures.
+
+### Make required configuration fail at boot, not at first use
+*2026-09-03*
+
+**What worked.** `NOTIFICATION_WRITE_API_KEY` was added as a sixth required
+secret. `ServerConfiguration` does three things with it, not one: `required(…)`
+so a missing value throws; a floor of 32 characters with at least 8 distinct
+ones; and a distinctness check rejecting any credential equal to any other.
+
+That combination caught two separate failures that would otherwise have
+shipped. A `-X theirs` merge dropped the variable from the README's secret
+list. And two Fly secrets were staged as empty strings by a prompt that never
+ran. Two empty strings fail all three checks, so the server would have refused
+to boot rather than authenticating anyone who sent an empty header.
+
+**Why it matters.** This is the file's first entry about something that went
+*right*, and it is here because the practice is transferable. Outside the Swift
+code the variable is named in nine more places — `README.md`, `HANDOVER.md`,
+`Apps/README.md`, two operations documents, two plans,
+`.github/workflows/ci.yml` and `scripts/verify-notifications.sh`. No human
+check reliably covers nine places.
+The boot check is what makes the propagation *verifiable* rather than merely
+documented: miss one, and the server says so at start-up instead of silently
+accepting an empty credential on the first request.
+
+A credential that defaults to `""` does not disable authentication. It converts
+authentication into a check that passes for anyone who sends nothing.
+
+**What to do.** When you add a required credential, add it to
+`ServerConfiguration.swift` **first** — `required(…)`, a length floor, and the
+distinctness check — before you add it to any document. Then propagate. Prove
+the propagation with `grep -rl` rather than memory, and confirm on Fly that
+every secret digest is distinct.
 
 ### A signal file can pause an agent but cannot re-instruct one
 *2026-09-03*
