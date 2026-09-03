@@ -1,6 +1,31 @@
 import Foundation
 import HevyKit
 
+/// Why `FixtureCodec` could not treat some JSON as a usable fixture.
+///
+/// Mirrors `WebhookPayloadError`'s shape (`Sources/IronroadServer/WebhookPayload.swift`):
+/// unknown *extra* fields are tolerated, because Hevy adds fields without a
+/// version bump, but JSON carrying no field this codec recognises at all
+/// fails loudly and typed rather than decoding to a workout with every
+/// field nil.
+public enum FixtureCodecError: Error, Equatable, CustomStringConvertible {
+    /// The JSON decoded without error as `HevyWorkout`'s all-optional shape,
+    /// but both `id` and `exercises` came back nil. This is what a
+    /// mis-wired `capture` or a Hevy **list envelope**
+    /// (`{"page":1,"page_count":1,"workouts":[...]}`) decodes to: no error,
+    /// no signal, and — left unchecked — a fixture `send` would happily
+    /// replay as an empty, scoreable workout.
+    case notAWorkout(keysSeen: [String])
+
+    public var description: String {
+        switch self {
+        case .notAWorkout(let keys):
+            return "Fixture JSON decoded with no id and no exercises, so it is not a usable "
+                + "workout. Top-level keys: \(keys.joined(separator: ", "))."
+        }
+    }
+}
+
 /// The on-disk shape of a captured Hevy workout or exercise-template
 /// library, shared by `ironroad-qa capture` (which writes fixtures) and
 /// `ironroad-qa send` (which reads them back), so the two commands can never
@@ -50,8 +75,35 @@ public enum FixtureCodec {
     }
 
     /// Decodes a workout fixture written by `encode(_:)`.
+    ///
+    /// Throws `FixtureCodecError.notAWorkout` when the JSON decodes cleanly
+    /// but carries neither `id` nor `exercises` — see that case's
+    /// documentation. Any other decode failure (invalid JSON, a type
+    /// mismatch on a field this decoder does check) surfaces as the
+    /// `JSONDecoder` throws it: a `DecodingError`.
     public static func decodeWorkout(_ data: Data) throws -> HevyWorkout {
-        try makeDecoder().decode(HevyWorkout.self, from: data)
+        let workout = try makeDecoder().decode(HevyWorkout.self, from: data)
+        guard workout.id != nil || workout.exercises != nil else {
+            throw FixtureCodecError.notAWorkout(keysSeen: topLevelKeys(of: data))
+        }
+        return workout
+    }
+
+    /// The top-level JSON object keys `data` carries, sorted, for
+    /// `FixtureCodecError.notAWorkout`'s diagnostic message — the same
+    /// `root.keys.sorted()` `WebhookPayloadError.noWorkoutIdentifier` uses.
+    /// `data` has already decoded successfully as `HevyWorkout` by the time
+    /// this is called, so it is valid JSON; this only fails to find keys if
+    /// the top level was not a JSON object, in which case an empty list is
+    /// returned rather than raising a second, more confusing error.
+    private static func topLevelKeys(of data: Data) -> [String] {
+        guard
+            let object = try? JSONSerialization.jsonObject(with: data),
+            let root = object as? [String: Any]
+        else {
+            return []
+        }
+        return root.keys.sorted()
     }
 
     /// Encodes the account's exercise-template library in the
@@ -70,9 +122,24 @@ public enum FixtureCodec {
     /// derived from the name it was captured under, never guessed from a
     /// directory listing, so `send` reads back exactly the file `capture`
     /// wrote.
+    ///
+    /// `name` is reduced to its last path component before use, so a value
+    /// smuggling directory traversal (`../../etc/passwd`, plausible given
+    /// Task 9 passes a `--fixture` CLI argument straight into this) cannot
+    /// walk the result outside `directory`. An existing `.<fileExtension>`
+    /// suffix is stripped first, so a caller who types the extension out of
+    /// habit (`send --fixture heavy-legs.json`) still reads back the exact
+    /// file `capture` wrote, rather than a distinct `heavy-legs.json.json`.
     public static func fixtureURL(named name: String, in directory: URL) -> URL {
-        directory
-            .appendingPathComponent(name)
+        let singleComponent = (name as NSString).lastPathComponent
+        let base: String
+        if (singleComponent as NSString).pathExtension == fileExtension {
+            base = (singleComponent as NSString).deletingPathExtension
+        } else {
+            base = singleComponent
+        }
+        return directory
+            .appendingPathComponent(base)
             .appendingPathExtension(fileExtension)
     }
 

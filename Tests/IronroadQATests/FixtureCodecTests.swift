@@ -105,4 +105,146 @@ struct FixtureCodecTests {
         #expect(FixtureCodec.fixtureURL(named: "heavy-legs", in: dir).lastPathComponent == "heavy-legs.json")
         #expect(FixtureCodec.exerciseTemplatesURL(in: dir).lastPathComponent == "exercise-templates.json")
     }
+
+    @Test("Fixture URLs collapse a directory-traversal attempt to a single component")
+    func fixtureURLsRejectTraversal() {
+        let dir = URL(fileURLWithPath: "/tmp/qa-fixtures", isDirectory: true)
+        let url = FixtureCodec.fixtureURL(named: "../../etc/passwd", in: dir)
+        #expect(url.path == "/tmp/qa-fixtures/passwd.json")
+    }
+
+    @Test("Fixture URLs do not double an existing .json extension")
+    func fixtureURLsDoNotDoubleExtension() {
+        let dir = URL(fileURLWithPath: "/tmp/qa-fixtures", isDirectory: true)
+        let url = FixtureCodec.fixtureURL(named: "heavy-legs.json", in: dir)
+        #expect(url.lastPathComponent == "heavy-legs.json")
+    }
+
+    // MARK: - Fidelity beyond the happy path
+
+    @Test("A workout exercising every field the endurance scorer reads survives the round trip")
+    func enduranceFieldsRoundTrip() throws {
+        // Distinct from `fullWorkoutJSON`: every set there has
+        // distance/duration/custom-metric null, every set type is
+        // warmup/normal, and there is only one exercise. Fidelity in
+        // exactly these fields is this task's deliverable, so it needs its
+        // own proof rather than riding on the happy-path sample.
+        let workout = HevyWorkout(
+            id: "endurance-1",
+            title: "Long Ride",
+            routineID: "route-9",
+            description: "outdoor, felt the hill",
+            startTime: "2022-03-01T09:00:00.500Z",
+            endTime: "2022-03-01T11:15:30.250Z",
+            updatedAt: "2022-03-01T11:16:00Z",
+            createdAt: "2022-03-01T11:16:00Z",
+            exercises: [
+                HevyExercise(
+                    index: 0,
+                    title: "Cycling",
+                    notes: "steady state",
+                    exerciseTemplateID: "cycling-1",
+                    supersetsID: nil,
+                    sets: [
+                        HevySet(
+                            index: 0,
+                            type: .normal,
+                            weightKg: nil,
+                            reps: nil,
+                            distanceMeters: 32_000,
+                            durationSeconds: 5_400,
+                            rpe: 6,
+                            customMetric: 210
+                        ),
+                        HevySet(
+                            index: 1,
+                            type: .unknown("cluster"),
+                            weightKg: nil,
+                            reps: nil,
+                            distanceMeters: nil,
+                            durationSeconds: 300,
+                            rpe: nil,
+                            customMetric: nil
+                        )
+                    ]
+                ),
+                HevyExercise(
+                    index: 1,
+                    title: "Row Intervals",
+                    notes: nil,
+                    exerciseTemplateID: "row-1",
+                    supersetsID: 3,
+                    sets: [
+                        HevySet(
+                            index: 0,
+                            type: .dropset,
+                            weightKg: nil,
+                            reps: nil,
+                            distanceMeters: 500,
+                            durationSeconds: 120,
+                            rpe: 8.5,
+                            customMetric: nil
+                        )
+                    ]
+                )
+            ]
+        )
+
+        let encoded = try FixtureCodec.encode(workout)
+        let decoded = try FixtureCodec.decodeWorkout(encoded)
+        #expect(decoded == workout)
+    }
+
+    // MARK: - Rejects JSON that is not a usable workout
+
+    @Test("An empty JSON object is rejected as not a workout")
+    func emptyObjectRejected() throws {
+        let error = #expect(throws: FixtureCodecError.self) {
+            try FixtureCodec.decodeWorkout(Data("{}".utf8))
+        }
+        #expect(error == .notAWorkout(keysSeen: []))
+    }
+
+    @Test("An object with only unrecognised keys is rejected, naming the keys seen")
+    func unrecognisedKeysRejected() throws {
+        let error = #expect(throws: FixtureCodecError.self) {
+            try FixtureCodec.decodeWorkout(Data(#"{"foo":1}"#.utf8))
+        }
+        #expect(error == .notAWorkout(keysSeen: ["foo"]))
+    }
+
+    @Test("A Hevy list envelope is rejected rather than silently accepted as an empty workout")
+    func listEnvelopeRejected() throws {
+        let json = #"{"page":1,"page_count":1,"workouts":[]}"#
+        let error = #expect(throws: FixtureCodecError.self) {
+            try FixtureCodec.decodeWorkout(Data(json.utf8))
+        }
+        #expect(error == .notAWorkout(keysSeen: ["page", "page_count", "workouts"]))
+    }
+
+    @Test("Invalid JSON throws a decoding error rather than being silently accepted")
+    func invalidJSONThrows() {
+        #expect(throws: DecodingError.self) {
+            try FixtureCodec.decodeWorkout(Data())
+        }
+    }
+
+    @Test("A workout with only an id and no exercises still decodes")
+    func idOnlyWorkoutDecodes() throws {
+        let workout = try FixtureCodec.decodeWorkout(Data(#"{"id":"w1"}"#.utf8))
+        #expect(workout.id == "w1")
+        #expect(workout.exercises == nil)
+    }
+
+    @Test("An unrecognised extra field is tolerated and known fields still decode")
+    func unknownExtraFieldTolerated() throws {
+        // Extra-field tolerance is load-bearing — Hevy adds fields without a
+        // version bump — but is currently an accident of `JSONDecoder`'s
+        // default rather than an asserted contract. Pin it here so a future
+        // switch to a strict decoder fails this test rather than nothing.
+        let json = #"{"id":"w1","exercises":[],"mystery_field":"unexpected"}"#
+        let workout = try FixtureCodec.decodeWorkout(Data(json.utf8))
+        #expect(workout.id == "w1")
+        #expect(workout.exercises == [])
+    }
 }
