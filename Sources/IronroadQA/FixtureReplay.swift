@@ -59,6 +59,15 @@ public enum FixtureReplay {
         UUID().uuidString.lowercased()
     }
 
+    /// The `ISO8601DateFormatter` options `timestamp(_:)` renders with — the
+    /// identical option set `HevyTimestamp.parse`'s plain-form branch uses
+    /// at `HevyModels.swift:426-428`, so a rewritten timestamp round-trips
+    /// exactly. Named rather than exposed as configuration: a caller able to
+    /// retune this could set `.withFractionalSeconds` and break the binding
+    /// constraint that a replay stays in Hevy's own plain, parseable form —
+    /// worse than the inlining this constant avoids.
+    private static let timestampFormatOptions: ISO8601DateFormatter.Options = [.withInternetDateTime]
+
     /// `date` in the plain ISO 8601 form Hevy emits for its own timestamps —
     /// `yyyy-MM-dd'T'HH:mm:ss'Z'`, UTC, no fractional seconds. This is
     /// exactly the form `HevyTimestamp.parse`'s second attempt reads (its
@@ -67,33 +76,53 @@ public enum FixtureReplay {
     /// `endDate` unchanged.
     public static func timestamp(_ date: Date) -> String {
         let formatter = ISO8601DateFormatter()
-        formatter.formatOptions = [.withInternetDateTime]
+        formatter.formatOptions = timestampFormatOptions
         return formatter.string(from: date)
     }
 
-    /// A copy of `workout` that ends at `end`, starts `duration(of:
-    /// workout)` seconds earlier, and carries `id` as its identifier. Every
-    /// other field — `title`, `description`, `routineID`, `createdAt`,
-    /// `updatedAt` and `exercises` — is `workout`'s own captured value,
-    /// forwarded untouched.
+    /// A copy of `workout` that ends at `end` — rounded to the nearest whole
+    /// second — and starts `duration(of: workout)` seconds earlier, that
+    /// duration likewise rounded to the nearest whole second. `id` replaces
+    /// the captured identifier; every other field — `title`, `description`,
+    /// `routineID`, `createdAt`, `updatedAt` and `exercises` — is
+    /// `workout`'s own captured value, forwarded untouched.
     ///
-    /// Built through `HevyWorkout`'s memberwise initialiser rather than a
-    /// copy-and-mutate helper, so that if a field is ever added to
-    /// `HevyWorkout`, this file stops compiling instead of silently
-    /// forwarding a stale, uninitialised value for it.
+    /// Built through `HevyWorkout`'s memberwise initialiser, naming every
+    /// field explicitly, rather than a copy-and-mutate helper — readable at
+    /// the call site as exactly which fields are replaced and which are
+    /// carried over. This does *not*, on its own, guard against a field
+    /// added to `HevyWorkout` later: every parameter of `HevyWorkout.init`
+    /// defaults to `nil` (`HevyModels.swift:42-52`), so a new field would
+    /// leave this call compiling unchanged and every replay would silently
+    /// carry `nil` for it. That gap is covered instead by
+    /// `FixtureReplayTests.everyOtherFieldSurvivesAnActualJSONRoundTrip`,
+    /// which compares the real encoded JSON key sets and fails the moment a
+    /// field stops being forwarded, whatever its default.
     ///
     /// Throws whatever `duration(of:)` throws when `workout`'s captured
     /// timestamps cannot supply a positive duration to preserve.
     public static func rewrite(_ workout: HevyWorkout, endingAt end: Date, id: String) throws -> HevyWorkout {
         let capturedDuration = try duration(of: workout)
-        let start = end.addingTimeInterval(-capturedDuration)
+        // Hevy's plain timestamp form carries no fractional seconds (see
+        // `timestamp(_:)`), so both endpoints must be rounded before
+        // formatting. Without this, a fractional `capturedDuration` — a
+        // real captured shape; `FixtureCodecTests` already exercises
+        // `09:00:00.500Z` to `11:15:30.250Z` as realistic, and
+        // `HevyTimestamp.parse` accepts it by design — or a fractional
+        // `end` (a plausible `Date()` from a live caller) would each lose
+        // sub-second precision independently, on different sides of the
+        // subtraction below, changing the replay's actual duration away
+        // from the one this function exists to preserve.
+        let roundedEnd = Date(timeIntervalSince1970: end.timeIntervalSince1970.rounded())
+        let roundedDuration = capturedDuration.rounded()
+        let start = roundedEnd.addingTimeInterval(-roundedDuration)
         return HevyWorkout(
             id: id,
             title: workout.title,
             routineID: workout.routineID,
             description: workout.description,
             startTime: timestamp(start),
-            endTime: timestamp(end),
+            endTime: timestamp(roundedEnd),
             updatedAt: workout.updatedAt,
             createdAt: workout.createdAt,
             exercises: workout.exercises

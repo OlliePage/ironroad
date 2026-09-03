@@ -106,6 +106,87 @@ struct FixtureReplayTests {
         }
     }
 
+    @Test("A fixture whose end exactly equals its start has no positive duration")
+    func zeroDurationIsRejected() {
+        // Distinct from the "backwards" case above: this is the boundary of
+        // `duration(of:)`'s own `guard seconds > 0`, not a negative result —
+        // a plausible captured shape (a workout started and immediately
+        // ended) that a `> 0` check must still reject, not merely `>= 0`.
+        let zeroDuration = HevyWorkout(
+            id: "z",
+            startTime: "2026-01-01T00:00:00Z",
+            endTime: "2026-01-01T00:00:00Z"
+        )
+        #expect(throws: FixtureReplay.ReplayError.nonPositiveDuration(id: "z")) {
+            try FixtureReplay.duration(of: zeroDuration)
+        }
+    }
+
+    @Test("A fractional-second capture and a fractional requested end still replay to a whole-second, duration-preserving result")
+    func fractionalInputsRoundToWholeSeconds() throws {
+        // A real captured shape, not a contrived one: `FixtureCodecTests`
+        // already treats "09:00:00.500Z" to "11:15:30.250Z" as realistic,
+        // and `HevyTimestamp.parse` accepts fractional seconds by design.
+        // The gap between them is 8_129.75s — not a whole number — which
+        // Hevy's plain, fractional-free timestamp form cannot carry exactly.
+        let fractionalCapture = HevyWorkout(
+            id: "fractional",
+            startTime: "2026-01-01T09:00:00.500Z",
+            endTime: "2026-01-01T11:15:30.250Z"
+        )
+        let capturedDuration = try FixtureReplay.duration(of: fractionalCapture)
+        #expect(capturedDuration == 8_129.75)
+        let expectedRoundedDuration: TimeInterval = 8_130
+
+        // A plausible live `end`, e.g. from `Date()`: also fractional, and
+        // not a whole number either, so this exercises rounding on both
+        // sides of the subtraction independently.
+        let end = Date(timeIntervalSince1970: 1_800_000_000.4)
+        let expectedEnd = Date(timeIntervalSince1970: 1_800_000_000)
+
+        let rewritten = try FixtureReplay.rewrite(fractionalCapture, endingAt: end, id: "new-id")
+
+        #expect(rewritten.endDate == expectedEnd)
+        #expect(rewritten.startDate == expectedEnd.addingTimeInterval(-expectedRoundedDuration))
+        #expect(try FixtureReplay.duration(of: rewritten) == expectedRoundedDuration)
+    }
+
+    @Test("Every field but id and the two timestamps survives an actual JSON round trip")
+    func everyOtherFieldSurvivesAnActualJSONRoundTrip() throws {
+        let end = Date(timeIntervalSince1970: 1_800_000_000)
+        let rewritten = try FixtureReplay.rewrite(Self.sample, endingAt: end, id: "new-id")
+
+        let original = try jsonObject(for: Self.sample)
+        let replayed = try jsonObject(for: rewritten)
+
+        // Catches exactly the gap the field-by-field test above cannot: a
+        // field added to `HevyWorkout` after this file was written, which
+        // defaults to `nil` and so leaves `rewrite`'s memberwise call
+        // compiling unchanged. `HevyWorkout` encodes only present fields
+        // (`encodeIfPresent` throughout), so a dropped field's key would be
+        // missing here even though `rewrite`'s own hand-written field list
+        // can never know to check for a field it doesn't yet know exists.
+        #expect(Set(original.keys) == Set(replayed.keys))
+
+        let volatileKeys: Set<String> = ["id", "start_time", "end_time"]
+        for key in original.keys where !volatileKeys.contains(key) {
+            let originalValue = original[key] as? NSObject
+            let replayedValue = replayed[key] as? NSObject
+            #expect(
+                originalValue == replayedValue,
+                "\"\(key)\" changed on replay: \(String(describing: originalValue)) != \(String(describing: replayedValue))"
+            )
+        }
+
+        // The three excluded keys must actually have changed, so the
+        // exclusion above is not silently vacuous — a `rewrite` that (bug)
+        // forwarded them unchanged, defeating the entire point of this
+        // type, would still pass every assertion before this one.
+        #expect(original["id"] as? String != replayed["id"] as? String)
+        #expect(original["start_time"] as? String != replayed["start_time"] as? String)
+        #expect(original["end_time"] as? String != replayed["end_time"] as? String)
+    }
+
     /// `^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$` — Hevy's plain ISO 8601 form,
     /// with no fractional seconds. `.regularExpression` is used rather than
     /// a Swift regex literal so this test relies only on `NSRegularExpression`
@@ -113,5 +194,20 @@ struct FixtureReplayTests {
     /// as well as Darwin.
     private func matchesHevyPlainTimestampForm(_ text: String) -> Bool {
         text.range(of: #"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$"#, options: .regularExpression) != nil
+    }
+
+    /// `workout` encoded via the real `FixtureCodec` — the same encoder that
+    /// writes and reads committed fixtures — and decoded back as a plain
+    /// JSON object, so `everyOtherFieldSurvivesAnActualJSONRoundTrip`
+    /// compares what actually ends up on disk rather than `HevyWorkout`'s
+    /// in-memory shape.
+    private func jsonObject(for workout: HevyWorkout) throws -> [String: Any] {
+        let data = try FixtureCodec.encode(workout)
+        let object = try JSONSerialization.jsonObject(with: data)
+        guard let dictionary = object as? [String: Any] else {
+            Issue.record("Encoded workout did not decode back to a JSON object")
+            return [:]
+        }
+        return dictionary
     }
 }
