@@ -24,3 +24,8 @@ secrets/
 # locally and never committed. qa/fixtures/ and qa/push/ are committed.
 qa/data/
 qa/certs/
+
+# Python toolchain for tools/character; never committed.
+.venv/
+__pycache__/
+.pytest_cache/
