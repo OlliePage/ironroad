@@ -281,4 +281,44 @@ struct ServerCompositionTests {
         )
         #expect(json["receivedAt"] as? String == "1970-01-01T00:16:40Z")
     }
+
+    @Test("The read key authenticates a read route but is rejected on a write route")
+    func readKeyCannotAuthenticateWrites() async throws {
+        let archiveDirectory = try makeTemporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: archiveDirectory) }
+
+        let composition = try await ServerComposition.build(
+            stores: makeStores(),
+            settings: makeSettings(archiveDirectory: archiveDirectory),
+            fetchWorkout: { id in benchWorkout(id: id) },
+            currentUser: SingleOwnerUserResolver(),
+            logger: Logger(label: "test.server-composition")
+        )
+
+        try await Application(router: composition.router).test(.router) { client in
+            // `readAPIKey` and `appWriteAPIKey` are two same-typed `String`s
+            // passed positionally to `WebhookRouter.build`; transposing them
+            // would compile cleanly and silently grant the read key mutation
+            // rights, so this drives both an authenticated read and an
+            // authenticated write through the composed router rather than
+            // trusting the wiring by inspection.
+            try await client.execute(
+                uri: "/skills",
+                method: .get,
+                headers: [.authorization: readAPIKey]
+            ) { response in
+                #expect(response.status == .ok)
+            }
+            try await client.execute(
+                uri: "/equipment/slots/weapon",
+                method: .put,
+                headers: [.authorization: readAPIKey],
+                body: ByteBuffer(string: #"{"itemID":null}"#)
+            ) { response in
+                #expect(response.status == .unauthorized)
+            }
+        }
+
+        await composition.runner.drain()
+    }
 }
