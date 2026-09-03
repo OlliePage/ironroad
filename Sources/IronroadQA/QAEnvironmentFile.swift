@@ -28,12 +28,13 @@ public enum QAEnvironmentFile {
         /// would put that value in a log or a terminal.
         case malformedLine(number: Int, text: String)
         /// Line `number` assigns to `key`, but `key` does not match
-        /// `keyPattern`. Naming `key` in `description` is *not* automatic —
-        /// see `isEchoable(_:)` — because `key` is only guaranteed to be the
-        /// text before the first `=` on that line, and the first `=` in a
-        /// pasted credential is not guaranteed to be near the front: a
-        /// base64 secret's only `=` is its trailing padding, so splitting on
-        /// it hands almost the entire secret to this case as `key`.
+        /// `keyPattern`. `key` is only guaranteed to be the text before the
+        /// first `=` on that line, and the first `=` in a pasted credential
+        /// is not guaranteed to be near the front — a base64 secret's only
+        /// `=` is its trailing padding, so splitting on it hands almost the
+        /// entire secret to this case as `key` — so `description` never
+        /// names `key` itself. See `recognisedVariableName(matching:)` for
+        /// what it names instead.
         case invalidKey(number: Int, key: String)
 
         public var description: String {
@@ -42,19 +43,17 @@ public enum QAEnvironmentFile {
                 return "Line \(number) of the QA environment file has no '=' and cannot be "
                     + "parsed as KEY=value."
             case let .invalidKey(number, key):
-                // Trimmed only at the ends, so a stray leading or trailing
-                // space (a realistic typo: "KEY =value") does not by itself
-                // disqualify `key` from being named — but a space anywhere
-                // in the *middle* survives the trim and still fails
-                // `isEchoable`, which is what keeps `Bearer abc123=…` out.
-                let trimmedKey = key.trimmingCharacters(in: .whitespaces)
-                guard QAEnvironmentFile.isEchoable(trimmedKey) else {
-                    return "Line \(number) of the QA environment file does not begin with a "
-                        + "valid variable name."
+                guard let recognisedName = QAEnvironmentFile.recognisedVariableName(matching: key)
+                else {
+                    let recognisedNames = QAEnvironmentFile.knownVariableNames.sorted()
+                        .joined(separator: ", ")
+                    return "Line \(number) of the QA environment file does not assign to a "
+                        + "variable name this file recognises. Recognised names: "
+                        + "\(recognisedNames)."
                 }
-                return "Line \(number) of the QA environment file assigns to "
-                    + "\"\(trimmedKey)\", which is not a valid variable name (expected to "
-                    + "match \(keyPattern))."
+                return "Line \(number) of the QA environment file looks like it means to "
+                    + "assign \"\(recognisedName)\", but is not spelled exactly that "
+                    + "(expected to match \(keyPattern))."
             }
         }
     }
@@ -66,22 +65,24 @@ public enum QAEnvironmentFile {
         /// rendered line for it could not be told apart from a comment or
         /// blank line — or from a different key entirely — by `parse`.
         case invalidKey(key: String)
-        /// The value stored under `key` contains a newline. Rendering it
-        /// unmodified would synthesise extra lines that `parse` would read
-        /// back as if they had been present in the original input — so
+        /// The value stored under `key` contains a `\n` or a `\r`. Rendering
+        /// it unmodified would either synthesise extra lines `parse` would
+        /// read back as if they had been present in the original input, or
+        /// — for a lone `\r` — leave a character `parse` strips as a CRLF
+        /// line ending silently stuck to the wrong value. Either way,
         /// `render` refuses rather than silently producing a file that
         /// parses to something other than `values`. The value itself is
         /// never named here, only the key it was stored under.
-        case valueContainsNewline(key: String)
+        case valueContainsLineBreak(key: String)
 
         public var description: String {
             switch self {
             case let .invalidKey(key):
                 return "Cannot render \"\(key)\" to the QA environment file: it is not a valid "
                     + "variable name (expected to match \(QAEnvironmentFile.keyPattern))."
-            case let .valueContainsNewline(key):
+            case let .valueContainsLineBreak(key):
                 return "Cannot render the value stored under \"\(key)\" to the QA environment "
-                    + "file: it contains a newline, which the line-based format cannot hold."
+                    + "file: it contains a line break, which the line-based format cannot hold."
             }
         }
     }
@@ -96,20 +97,34 @@ public enum QAEnvironmentFile {
     /// in this file already uses.
     public static let keyPattern = "^[A-Z_][A-Z0-9_]*$"
 
-    /// The shape a candidate key must match before `FileError.invalidKey`'s
-    /// `description` will name it: a letter or underscore, then up to 30
-    /// more letters, digits, underscores or hyphens (so realistic typos like
-    /// `readApiKey`, `READ-API-KEY` or a trailing stray space still get
-    /// named). The 31-character ceiling is not arbitrary: every credential
-    /// this codebase accepts is validated elsewhere to be at least 32
-    /// characters long — `ServerConfiguration.fromEnvironment`'s
-    /// `READ_API_KEY`/`APP_WRITE_API_KEY` checks and
-    /// `WebhookAuthenticator.validateSecretStrength`'s webhook-secret check
-    /// all require `count >= 32` — so nothing 31 characters or shorter can
-    /// be a credential this system would ever accept. This does not make a
-    /// short string "definitely safe"; it only rules out the specific,
-    /// confirmed leak of a long pasted credential being echoed back.
-    private static let echoableKeyPattern = "^[A-Za-z_][A-Za-z0-9_-]{0,30}$"
+    /// The complete set of variable names `qa.env` is expected to hold: the
+    /// three credentials this file exists to carry, plus the QA-specific
+    /// settings `QAServerConfiguration` reads alongside them.
+    ///
+    /// This — not a shape or length rule — is what `FileError.invalidKey`'s
+    /// `description` checks a candidate key against. Two earlier rounds
+    /// tried to tell a mistyped variable name apart from a pasted credential
+    /// by what the text *looked like* (character class, then length): both
+    /// failed, because a high-entropy credential and a plausible identifier
+    /// are drawn from the same alphabet, so only length ever separated them
+    /// — and real credentials in this system can be as short as one
+    /// character once `ALLOW_WEAK_WEBHOOK_SECRET=1` is set
+    /// (`ServerConfiguration.swift`'s `allowWeak` bypass), so no length bound
+    /// is safe either. An allowlist has no such gap: a candidate is only
+    /// ever named when it *is*, up to case, separators and surrounding
+    /// whitespace, one of these exact strings — and normalising a
+    /// high-entropy secret's letters and digits can coincidentally spell one
+    /// of these words only by the same vanishing chance as guessing it
+    /// outright.
+    public static let knownVariableNames: Set<String> = [
+        "HEVY_WEBHOOK_SECRET",
+        "READ_API_KEY",
+        "APP_WRITE_API_KEY",
+        "BODY_MASS_KG",
+        "QA_DATA_DIR",
+        "QA_TLS_CERTIFICATE",
+        "QA_TLS_PRIVATE_KEY"
+    ]
 
     /// Parses `KEY=value` lines out of `contents`. A line that is blank once
     /// trimmed, or that starts with `commentPrefix` once trimmed, is
@@ -196,11 +211,13 @@ public enum QAEnvironmentFile {
     /// `ironroad-qa reset` put in the file. An empty `values` renders to an
     /// empty string.
     ///
-    /// Every key must match `keyPattern` and every value must contain no
-    /// newline, so that `parse(try render(values)) == values` always holds
-    /// — a key `parse` would reject, or a value that would smuggle in extra
-    /// lines, is refused here rather than silently written to the one file
-    /// this rig treats as the source of truth for its credentials.
+    /// Every key must match `keyPattern` and every value must contain
+    /// neither `\n` nor `\r`, so that `parse(try render(values)) == values`
+    /// always holds — a key `parse` would reject, a value that would
+    /// smuggle in extra lines, or a value whose trailing `\r` `parse` would
+    /// silently strip back off, is refused here rather than silently
+    /// written to the one file this rig treats as the source of truth for
+    /// its credentials.
     public static func render(_ values: [String: String]) throws -> String {
         let sortedPairs = values.sorted { $0.key < $1.key }
         guard !sortedPairs.isEmpty else {
@@ -213,8 +230,8 @@ public enum QAEnvironmentFile {
             guard isValidKey(key) else {
                 throw RenderError.invalidKey(key: key)
             }
-            guard !value.contains("\n") else {
-                throw RenderError.valueContainsNewline(key: key)
+            guard !value.contains("\n"), !value.contains("\r") else {
+                throw RenderError.valueContainsLineBreak(key: key)
             }
             lines.append("\(key)=\(value)")
         }
@@ -255,11 +272,25 @@ public enum QAEnvironmentFile {
         matchesEntirely(key, pattern: keyPattern)
     }
 
-    /// Whether `key` is safe for `FileError.invalidKey.description` to name
-    /// — see `echoableKeyPattern` for why this is a distinct, looser check
-    /// from `isValidKey`, and why its length bound is the load-bearing part.
-    private static func isEchoable(_ key: String) -> Bool {
-        matchesEntirely(key, pattern: echoableKeyPattern)
+    /// The member of `knownVariableNames` that `key` is a realistic
+    /// misspelling of, if any — found by comparing both `key` and each known
+    /// name in a canonical form with case, `-`/`_`/whitespace separators and
+    /// surrounding whitespace all erased, so `readApiKey`, `READ-API-KEY`,
+    /// `read_api_key` and a trailing stray space before `=` all match
+    /// `READ_API_KEY`. This is an allowlist, not a shape test: `key` is
+    /// named only when it collapses to one of a handful of fixed strings,
+    /// not merely when it looks plausible.
+    private static func recognisedVariableName(matching key: String) -> String? {
+        let candidate = normalizedForComparison(key)
+        return knownVariableNames.first { normalizedForComparison($0) == candidate }
+    }
+
+    /// Reduces `text` to letters and digits only, lowercased — erasing case
+    /// and every separator (`-`, `_`, whitespace) so two spellings of the
+    /// same name compare equal regardless of which separator convention or
+    /// casing was used.
+    private static func normalizedForComparison(_ text: String) -> String {
+        text.lowercased().filter { $0.isLetter || $0.isNumber }
     }
 
     /// Whether `text` matches `pattern` in its entirety, not merely

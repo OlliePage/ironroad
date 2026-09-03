@@ -144,73 +144,135 @@ struct QAEnvironmentFileTests {
         ])
     }
 
-    // MARK: - Fix round 1: a pasted credential must never be echoed
+    // MARK: - Fix round 2: an allowlist, not a shape rule, decides what's named
 
-    /// The exact shape of the leak fix round 1 found: a base64-encoded
-    /// secret's only `=` is its trailing padding, so splitting a bare,
-    /// prefix-less credential on the first `=` hands almost the whole
-    /// secret to `invalidKey` as `key`. 46 characters — comfortably past
-    /// the 31-character echoable ceiling, and past the 32-character floor
-    /// every credential this codebase validates must clear.
-    private static let leakedSecretFragment = "dGhpcyBpcyB0aGUgcmVhbCBRQSB3ZWJob29rIHNlY3JldA"
+    /// A battery of realistic credential shapes, chosen to defeat exactly
+    /// the two shape-based approaches fix rounds 1 and 2 tried and review
+    /// broke: a 32-character *padded standard* base64 secret (containing
+    /// `/`, so it also would have failed round 1's charset-only gate), a
+    /// 32-character *padded base64url* secret (containing `_`, which is
+    /// *inside* round 1's allowed character class — this is the shape that
+    /// leaked at an 82.7% rate against round 1's fix), a short secret with
+    /// `==` padding (round 1's gate only rejected *long* candidates, so
+    /// anything under its ceiling leaked unconditionally), and a
+    /// `Bearer …=…`-style value (the space keeps it out of any character
+    /// class, but is included here so the battery also re-covers what
+    /// round 1 already handled). None of these strings can normalise
+    /// (case-folded, separators erased) to any of `knownVariableNames`.
+    private static let credentialBattery: [String] = [
+        "Sr7dI7iba8ai7C6x/76o2ZZ5JUeGUA==",
+        "Sr7dI7iba8ai7C6x_76o2ZZ5JUeGUA==",
+        "shortsecret1234567==",
+        "Bearer abc123=SIGNATURE-xyz"
+    ]
 
-    @Test("A credential-shaped invalid key is not named in the description")
-    func credentialShapedInvalidKeyIsNotNamedInDescription() {
-        let contents = "\(Self.leakedSecretFragment)==\nREAD_API_KEY=read-key-123"
-
-        let error = #expect(throws: QAEnvironmentFile.FileError.self) {
-            try QAEnvironmentFile.parse(contents)
+    /// The text `parse` would actually extract as `key` from a line whose
+    /// entire content is `secret`: everything before the first `=`, or the
+    /// whole string if it has none. This — not necessarily `secret`
+    /// verbatim — is the fragment a shape-based gate could leak, since
+    /// `parse` always splits off the `=` and everything after it before
+    /// `key` is ever formed. (This is precisely where the round-1 fix's
+    /// direct-construction test went wrong: it checked for the padded
+    /// secret in full, which round 1's char-class gate already rejected on
+    /// the padding `=` characters alone, silently missing that the
+    /// padding-stripped *prefix* — 100% of the secret's entropy — still
+    /// passed the gate and was named.)
+    private static func keyFragment(splitFrom secret: String) -> String {
+        if let firstEquals = secret.firstIndex(of: "=") {
+            return String(secret[..<firstEquals])
         }
-
-        // The fragment is still on the error for a caller that explicitly
-        // wants it — this asserts the case's associated value, not its
-        // printed form.
-        #expect(error == .invalidKey(number: 1, key: Self.leakedSecretFragment))
-        #expect(error?.description.contains(Self.leakedSecretFragment) == false)
+        return secret
     }
 
-    @Test("No representation of a parse error contains the offending value")
-    func noRepresentationOfAParseErrorContainsTheOffendingValue() {
-        let malformed = QAEnvironmentFile.FileError.malformedLine(
-            number: 1,
-            text: Self.leakedSecretFragment
-        )
-        let invalidKey = QAEnvironmentFile.FileError.invalidKey(
-            number: 1,
-            key: Self.leakedSecretFragment
-        )
+    @Test("No representation of a parse error contains any credential's leaked fragment")
+    func noRepresentationOfAParseErrorContainsAnyCredentialsLeakedFragment() {
+        for secret in Self.credentialBattery {
+            let fragment = Self.keyFragment(splitFrom: secret)
 
-        for error in [malformed, invalidKey] {
-            // Four independent ways a caller could turn the error into
-            // text — matching exactly what the fix round 1 review verified
-            // by hand for `malformedLine` and found broken for `invalidKey`.
-            #expect(!String(describing: error).contains(Self.leakedSecretFragment))
-            #expect(!String(reflecting: error).contains(Self.leakedSecretFragment))
-            #expect(!"\(error)".contains(Self.leakedSecretFragment))
-            #expect(!error.localizedDescription.contains(Self.leakedSecretFragment))
+            let malformed = QAEnvironmentFile.FileError.malformedLine(number: 1, text: secret)
+            // `invalidKey.key` is built from `fragment`, not `secret` —
+            // matching what real `parse` would actually hand this case.
+            let invalidKey = QAEnvironmentFile.FileError.invalidKey(number: 1, key: fragment)
+
+            for error in [malformed, invalidKey] {
+                // Four independent ways a caller could turn the error into
+                // text.
+                #expect(!String(describing: error).contains(fragment))
+                #expect(!String(reflecting: error).contains(fragment))
+                #expect(!"\(error)".contains(fragment))
+                #expect(!error.localizedDescription.contains(fragment))
+            }
         }
     }
 
-    @Test("Realistic key typos are still named, not suppressed")
-    func realisticKeyTyposAreStillNamed() {
+    @Test("A pasted credential that reaches invalidKey via parse is not named")
+    func pastedCredentialReachingInvalidKeyViaParseIsNotNamed() throws {
+        for secret in Self.credentialBattery {
+            // Every battery member either has no early "=" (so it would
+            // reach `malformedLine`, already covered above) or does contain
+            // one; skip building a parse fixture for members that would not
+            // exercise `invalidKey` specifically.
+            guard secret.contains("=") else { continue }
+            let contents = "\(secret)\nREAD_API_KEY=read-key-123"
+            let fragment = Self.keyFragment(splitFrom: secret)
+
+            let error = #expect(throws: QAEnvironmentFile.FileError.self) {
+                try QAEnvironmentFile.parse(contents)
+            }
+            // Pins the actual associated value real `parse` produces, not
+            // just "some error was thrown" — and checks the description
+            // against that same fragment, not the original padded secret.
+            #expect(error == .invalidKey(number: 1, key: fragment))
+            #expect(error?.description.contains(fragment) == false)
+        }
+    }
+
+    @Test("Realistic key typos normalise to their canonical name and are named by it")
+    func realisticKeyTyposNormaliseToCanonicalName() {
         let camelCase = #expect(throws: QAEnvironmentFile.FileError.self) {
             try QAEnvironmentFile.parse("readApiKey=read-key-123")
         }
-        #expect(camelCase?.description.contains("readApiKey") == true)
+        #expect(camelCase == .invalidKey(number: 1, key: "readApiKey"))
+        #expect(camelCase?.description.contains("READ_API_KEY") == true)
 
         let hyphenated = #expect(throws: QAEnvironmentFile.FileError.self) {
             try QAEnvironmentFile.parse("READ-API-KEY=read-key-123")
         }
-        #expect(hyphenated?.description.contains("READ-API-KEY") == true)
+        #expect(hyphenated?.description.contains("READ_API_KEY") == true)
+
+        let lowerWithUnderscores = #expect(throws: QAEnvironmentFile.FileError.self) {
+            try QAEnvironmentFile.parse("read_api_key=read-key-123")
+        }
+        #expect(lowerWithUnderscores?.description.contains("READ_API_KEY") == true)
 
         // A space before "=" makes the raw key "READ_API_KEY " (trailing
-        // space) — still invalid, but the description should still surface
-        // the trimmed name rather than falling back to the generic message.
+        // space) — still invalid (keyPattern has no room for whitespace),
+        // but the description should still name the canonical spelling
+        // rather than falling back to the generic message.
         let trailingSpace = #expect(throws: QAEnvironmentFile.FileError.self) {
             try QAEnvironmentFile.parse("READ_API_KEY =read-key-123")
         }
         #expect(trailingSpace == .invalidKey(number: 1, key: "READ_API_KEY "))
         #expect(trailingSpace?.description.contains("READ_API_KEY") == true)
+    }
+
+    @Test("An unrecognised key names no value and lists the recognised names instead")
+    func unrecognisedKeyListsKnownVariableNames() {
+        // Lower-case with hyphens, so it fails `keyPattern` and reaches
+        // `invalidKey` (an upper-snake-case unknown name like
+        // `TOTALLY_UNKNOWN_THING` would pass `keyPattern` and simply be
+        // stored as an ordinary, if unrecognised, entry — not what this
+        // test means to exercise).
+        let error = #expect(throws: QAEnvironmentFile.FileError.self) {
+            try QAEnvironmentFile.parse("totally-unknown-thing=value")
+        }
+
+        let description = error?.description ?? ""
+        #expect(!description.contains("totally-unknown-thing"))
+        #expect(!description.contains("TOTALLY_UNKNOWN_THING"))
+        for name in QAEnvironmentFile.knownVariableNames {
+            #expect(description.contains(name))
+        }
     }
 
     // MARK: - Fix round 1: CRLF must not corrupt values or misreport lines
@@ -248,7 +310,19 @@ struct QAEnvironmentFileTests {
         let error = #expect(throws: QAEnvironmentFile.RenderError.self) {
             try QAEnvironmentFile.render(["READ_API_KEY": "a\nAPP_WRITE_API_KEY=attacker-controlled"])
         }
-        #expect(error == .valueContainsNewline(key: "READ_API_KEY"))
+        #expect(error == .valueContainsLineBreak(key: "READ_API_KEY"))
+    }
+
+    @Test("render refuses a value ending in a carriage return")
+    func renderRefusesCarriageReturnInValue() throws {
+        // Without this guard, `render(["A_KEY": "secret\r"])` would render
+        // to "A_KEY=secret\r\n", which `parse` reads back as `"secret"` —
+        // the trailing "\r" silently dropped as if it were a CRLF line
+        // ending, so `parse(try render(x)) == x` would not hold.
+        let error = #expect(throws: QAEnvironmentFile.RenderError.self) {
+            try QAEnvironmentFile.render(["A_KEY": "secret\r"])
+        }
+        #expect(error == .valueContainsLineBreak(key: "A_KEY"))
     }
 
     // MARK: - Fix round 1: write locks the file down to owner-only
