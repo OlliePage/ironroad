@@ -32,7 +32,8 @@ public struct FixtureStash: Sendable {
         case workoutHasNoID
         /// A workout ID failed the safety check `store(_:)` and `workout(id:)`
         /// both apply: non-empty, at most `Constants.maximumWorkoutIDBytes`
-        /// bytes of UTF-8, no `/` or NUL byte, and neither `.` nor `..`.
+        /// bytes of UTF-8, no `/` or NUL byte, neither `.` nor `..`, and not
+        /// itself carrying `FixtureCodec.fileExtension` as its path extension.
         case unsafeWorkoutID(String)
 
         public var description: String {
@@ -47,8 +48,8 @@ public struct FixtureStash: Sendable {
                 return "Cannot stash a workout with no id: there is nothing to name the file after."
             case let .unsafeWorkoutID(id):
                 return "\"\(id)\" is not a safe workout id: it must be non-empty, at most the "
-                    + "configured byte limit, contain no \"/\" or NUL byte, and be neither "
-                    + "\".\" nor \"..\"."
+                    + "configured byte limit, contain no \"/\" or NUL byte, be neither "
+                    + "\".\" nor \"..\", and not itself end in .\(FixtureCodec.fileExtension)."
             }
         }
     }
@@ -90,16 +91,27 @@ public struct FixtureStash: Sendable {
 
     /// A workout ID is safe to use as a file name when it is non-empty, at
     /// most `constants.maximumWorkoutIDBytes` bytes of UTF-8, contains
-    /// neither `/` nor a NUL byte, and is not `.` or `..` — every value that
-    /// could otherwise escape `workoutsDirectory` or resolve to something
-    /// other than the fixture it names.
+    /// neither `/` nor a NUL byte, is not `.` or `..`, and does not itself
+    /// carry `FixtureCodec.fileExtension` as its path extension — every
+    /// value that could otherwise escape `workoutsDirectory` or resolve to
+    /// something other than the fixture it names.
+    ///
+    /// The last check closes a real collision: `FixtureCodec.fixtureURL`
+    /// strips a trailing `.json` as a CLI convenience (a caller typing
+    /// `send --fixture heavy-legs.json` still reads back `heavy-legs.json`),
+    /// so without it the IDs `"w1"` and `"w1.json"` would both resolve to
+    /// `workouts/w1.json` — store one, read the other, and get the wrong
+    /// workout back with no error. Hevy's own workout IDs are UUIDs and
+    /// never trip this, but a human-typed ID reaching `POST
+    /// /dev/hevy/workouts` can.
     private func validated(workoutID id: String) throws -> String {
         guard !id.isEmpty,
               id.utf8.count <= constants.maximumWorkoutIDBytes,
               !id.utf8.contains(0),
               !id.contains("/"),
               id != ".",
-              id != ".."
+              id != "..",
+              (id as NSString).pathExtension != FixtureCodec.fileExtension
         else {
             throw StashError.unsafeWorkoutID(id)
         }

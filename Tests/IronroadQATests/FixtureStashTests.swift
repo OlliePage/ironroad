@@ -110,23 +110,57 @@ struct FixtureStashTests {
         #expect(error == .missingExerciseTemplates(path: expectedPath))
     }
 
-    @Test("Unsafe identifiers are refused")
+    @Test("Unsafe identifiers are refused on both the write and the read side")
     func unsafeIdentifiersAreRefused() throws {
         let stash = FixtureStash(directory: temporaryStashDirectory())
-        let unsafeIDs = ["a/b", "", "..", String(repeating: "a", count: 300)]
+        // "w1.json" is unsafe for a distinct reason from the rest: it does
+        // not escape the directory, but it collides with plain "w1" once
+        // `FixtureCodec.fixtureURL` strips a trailing ".json" — see the
+        // dedicated collision test below.
+        let unsafeIDs = ["a/b", "", "..", String(repeating: "a", count: 300), "w1.json"]
 
         for id in unsafeIDs {
             let workout = HevyWorkout(id: id, title: "Whatever")
-            let error = #expect(throws: FixtureStash.StashError.self) {
+            let storeError = #expect(throws: FixtureStash.StashError.self) {
                 try stash.store(workout)
             }
-            #expect(error == .unsafeWorkoutID(id))
+            #expect(storeError == .unsafeWorkoutID(id))
+
+            // `workout(id:)` validates before it ever builds a URL, exactly
+            // as `store(_:)` does — `fetchWorkout` hands it a
+            // webhook-adjacent string, not something already known safe, so
+            // an unsafe read must fail the same way an unsafe write does,
+            // not silently resolve to some other file.
+            let readError = #expect(throws: FixtureStash.StashError.self) {
+                try stash.workout(id: id)
+            }
+            #expect(readError == .unsafeWorkoutID(id))
         }
 
         let noID = HevyWorkout(id: nil, title: "Whatever")
         #expect(throws: FixtureStash.StashError.workoutHasNoID) {
             try stash.store(noID)
         }
+    }
+
+    @Test("An ID matching the fixture extension cannot alias another ID's file")
+    func extensionMatchingIDCannotAliasAnotherFile() throws {
+        // Without the pathExtension guard in `validated(workoutID:)`,
+        // `FixtureCodec.fixtureURL` would strip "w1.json"'s trailing
+        // ".json" and resolve it to the same file as "w1" — so storing
+        // under one ID and reading back under the other would silently
+        // return the wrong workout.
+        let stash = FixtureStash(directory: temporaryStashDirectory())
+        let workout = HevyWorkout(id: "w1", title: "Bench Day")
+        try stash.store(workout)
+
+        let error = #expect(throws: FixtureStash.StashError.self) {
+            try stash.workout(id: "w1.json")
+        }
+        #expect(error == .unsafeWorkoutID("w1.json"))
+
+        // The legitimate ID is unaffected by the rejected alias.
+        #expect(try stash.workout(id: "w1") == workout)
     }
 
     @Test("The closures read from the stash")
