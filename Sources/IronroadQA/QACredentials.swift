@@ -1,0 +1,130 @@
+import Foundation
+import IronroadServer
+
+/// Generates the three credentials `ironroad-qa reset` writes to a fresh
+/// `qa.env` — the webhook secret, the read key and the app write key — so a
+/// freshly installed rig never asks the operator to invent a "long random
+/// value" by hand.
+///
+/// Deliberately generates only these three, not every credential
+/// `QAServerConfiguration` reads: `NOTIFICATION_WRITE_API_KEY` is a real,
+/// standing credential the operator provisions once (directly in the real
+/// environment, or by hand-editing `qa.env` — it is already a recognised
+/// name in `QAEnvironmentFile.knownVariableNames`) and `reset` never
+/// regenerates or disturbs it, because doing so on every reset would rotate a
+/// credential the app and Watch may already hold without warning. `BODY_MASS_KG`
+/// is not a credential at all — it comes from the caller, since a guessed
+/// mass would mis-score every bodyweight fixture while looking successful
+/// (see `ResetCommand`'s own documentation for that rule enforced live).
+public struct QACredentials: Sendable, Equatable {
+
+    /// Every constant `QACredentials` uses, so a caller can retune token
+    /// length or the webhook secret's prefix without editing this type.
+    public struct Constants: Sendable, Equatable {
+        /// Bytes of entropy per generated token, before hex encoding — 24
+        /// bytes become 48 hex characters, comfortably clearing
+        /// `ServerConfiguration.fromEnvironment`'s 32-character floor with
+        /// margin to spare should that floor ever rise.
+        public var tokenBytes: Int
+        /// Prepended to the webhook secret's token —
+        /// `WebhookAuthenticator.validateSecretStrength` strips exactly this
+        /// prefix before checking the token underneath it, and
+        /// `ServerConfiguration.fromEnvironment` sends the whole string,
+        /// prefix included, as the literal `Authorization` header value Hevy
+        /// must echo back.
+        public var webhookSecretPrefix: String
+
+        public init(
+            tokenBytes: Int = 24,
+            webhookSecretPrefix: String = "Bearer "
+        ) {
+            self.tokenBytes = tokenBytes
+            self.webhookSecretPrefix = webhookSecretPrefix
+        }
+
+        public static let `default` = Constants()
+    }
+
+    /// The hex digits `randomHexToken` renders each byte into — always
+    /// lower-case, matching this type's own documented contract and the form
+    /// every other identifier in this rig uses (`FixtureReplay.mintID()`'s
+    /// lower-cased UUIDs, `QAEnvironmentFile`'s `SCREAMING_SNAKE_CASE` keys
+    /// aside).
+    private static let hexDigits = Array("0123456789abcdef")
+
+    public let webhookSecret: String
+    public let readAPIKey: String
+    public let appWriteAPIKey: String
+
+    private init(webhookSecret: String, readAPIKey: String, appWriteAPIKey: String) {
+        self.webhookSecret = webhookSecret
+        self.readAPIKey = readAPIKey
+        self.appWriteAPIKey = appWriteAPIKey
+    }
+
+    /// Generates three independent random tokens from `SystemRandomNumberGenerator`
+    /// — Swift's own CSPRNG, the same source `UUID()` itself draws from — and
+    /// checks the result against the exact rules `ServerConfiguration.fromEnvironment`
+    /// will apply to it before ever returning it, rather than letting a
+    /// misconfigured `constants.tokenBytes` (this type's one exposed knob)
+    /// produce a `qa.env` that looks written successfully and only fails,
+    /// confusingly, the next time the QA server tries to boot from it.
+    ///
+    /// `precondition` rather than `throws`: an insufficient `tokenBytes` is a
+    /// caller-supplied configuration mistake, not a runtime condition `reset`
+    /// could sensibly recover from or a state a correctly configured caller
+    /// can ever reach — the default (24 bytes, 48 hex characters) clears
+    /// every check here with a wide margin, so this can only fire if
+    /// `Constants` was deliberately weakened.
+    public static func generate(constants: Constants = .default) -> QACredentials {
+        var generator = SystemRandomNumberGenerator()
+        let webhookSecret = constants.webhookSecretPrefix
+            + randomHexToken(bytes: constants.tokenBytes, using: &generator)
+        let readAPIKey = randomHexToken(bytes: constants.tokenBytes, using: &generator)
+        let appWriteAPIKey = randomHexToken(bytes: constants.tokenBytes, using: &generator)
+
+        let strengthProblems = WebhookAuthenticator.validateSecretStrength(webhookSecret)
+        precondition(
+            strengthProblems.isEmpty,
+            "QACredentials.generate produced a webhook secret production's own strength check "
+                + "rejects (\(strengthProblems.joined(separator: " "))) — increase Constants.tokenBytes."
+        )
+        for (name, key) in [("readAPIKey", readAPIKey), ("appWriteAPIKey", appWriteAPIKey)] {
+            precondition(
+                key.count >= 32 && Set(key).count >= 8,
+                "QACredentials.generate produced a \(name) too weak for "
+                    + "ServerConfiguration.fromEnvironment's own floor (32 characters, 8 distinct) "
+                    + "— increase Constants.tokenBytes."
+            )
+        }
+
+        return QACredentials(webhookSecret: webhookSecret, readAPIKey: readAPIKey, appWriteAPIKey: appWriteAPIKey)
+    }
+
+    /// The four lines `ironroad-qa reset` writes to a fresh `qa.env`.
+    /// `bodyMassKilograms` is taken verbatim from the caller — see the
+    /// type's own documentation for why this type never invents one.
+    public func environmentValues(bodyMassKilograms: String) -> [String: String] {
+        [
+            "HEVY_WEBHOOK_SECRET": webhookSecret,
+            "READ_API_KEY": readAPIKey,
+            "APP_WRITE_API_KEY": appWriteAPIKey,
+            "BODY_MASS_KG": bodyMassKilograms
+        ]
+    }
+
+    /// `bytes` random bytes from `generator`, rendered as lower-case hex —
+    /// `bytes * 2` characters, never using `String(format:)` (unreliable
+    /// formatting behaviour on Linux for some `Foundation` builds) so this
+    /// runs identically on Darwin and Linux.
+    private static func randomHexToken<G: RandomNumberGenerator>(bytes: Int, using generator: inout G) -> String {
+        var token = String()
+        token.reserveCapacity(bytes * 2)
+        for _ in 0..<bytes {
+            let byte = UInt8.random(in: .min ... .max, using: &generator)
+            token.append(hexDigits[Int(byte >> 4)])
+            token.append(hexDigits[Int(byte & 0x0F)])
+        }
+        return token
+    }
+}
