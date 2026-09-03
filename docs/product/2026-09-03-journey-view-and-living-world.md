@@ -117,20 +117,19 @@ Muscle memory is real, but it is not what an unshrinking avatar models. Retained
 myonuclei make lost tissue **faster to regain**; they do not preserve it. The mechanic
 therefore belongs on the way back up, not on the way down.
 
-**Muscle memory bonus: XP earned in a skill currently below its historical peak
-accrues faster, until that peak is passed.** Named as such in the interface, because
-this is the rare case where the honest mechanic and the encouraging one are the same
-thing.
+**This mechanic already exists and needs nothing built.** `ironroad-app-spec.md`
+specifies it under Atrophy: *"XP earned toward a level you've previously held pays 2×
+until you're back at peak. This isn't a sop — retained myonuclei mean regaining lost
+mass and strength genuinely is faster than building it the first time."* Same
+reasoning, already binding, already calibrated.
 
-It beats permanence three ways. It rewards returning rather than having-once-been. It
-gives a lapsed user a concrete reason to come back — the ground is cheaper the second
-time. And it is physiologically true, which permanence is not.
+What this design adds is only the connection. Because the body now follows current
+level rather than peak, that existing 2× is what brings the physique back — a lapsed
+user regains the look at twice the rate they earned it. The mechanic was always there;
+tying the body to current level is what gives it something visible to do.
 
-Two implementation cautions. The XP formula is calibrated and the ledger is
-append-only, so the multiplier must apply where it cannot perturb `baseSessionXP` —
-Move Points derive from that figure, and a returning user should not silently travel
-further per session as a side effect. And the bonus depends on historical peak, which
-should be derived from the ledger rather than stored, so replay stays honest.
+It would be worth naming the bonus in the interface where it applies, since this is the
+rare case where the honest mechanic and the encouraging one are the same thing.
 
 ### Trophies keep what the body loses
 
@@ -265,6 +264,40 @@ breaks every piece of gear in the game, and generic third-party armour cannot si
 dropped in — it has to be modelled on this body. This is the classic MMO pipeline
 constraint, it is the real cost of the approach, and it is the strongest argument for
 getting the base character right before any wardrobe work begins.
+
+### The character makes camp
+
+Left alone, the character stops waiting politely and settles in. After four days
+without a session it sits down cross-legged on the road, having plainly concluded it
+will be here a while.
+
+The escalation tracks the grace periods `ironroad-app-spec.md` already defines, so the
+camp is an ambient picture of what is actually at risk:
+
+| Since the last session | The character |
+|---|---|
+| 0–1 days | Standing, pack on, ready |
+| 2–3 days | Shifts weight, looks off down the road |
+| **4 days** | **Sits down cross-legged** |
+| 7 days | Endurance and conditioning grace lapses — pack comes off |
+| 14 days | Prayer grace lapses — a small fire going |
+| 21 days | Lifting grace lapses — bedroll out, properly camped |
+
+Four days is deliberately *before* anything is at stake, so the first beat is pure
+character rather than warning. The spec's 48-hour decay notification remains the
+actionable signal; this is the one you feel. No number appears anywhere near it.
+
+**The return is the point.** Train after three weeks away and the character scrambles
+up, kicks the fire out and shoulders the pack — the longer the settlement, the bigger
+the pack-up. It is a reward for coming back that costs nothing and says nothing. The
+pet should be on its feet before they are, and should carry more of this than the
+character does; dogs are unmatched at conveying *we're not going anywhere, are we*.
+
+**Patient, never reproachful.** The character is making itself comfortable, not
+sulking, and it never looks at camera. That is the entire difference between funny and
+nagging. It also agrees with the spec rather than undercutting it — *"a streak mechanic
+is an anti-rest-day mechanic"* — so a character that sits down to rest is not a
+criticism of resting.
 
 ### Gait
 
