@@ -146,19 +146,22 @@ struct QAEnvironmentFileTests {
 
     // MARK: - Fix round 2: an allowlist, not a shape rule, decides what's named
 
-    /// A battery of realistic credential shapes, chosen to defeat exactly
-    /// the two shape-based approaches fix rounds 1 and 2 tried and review
-    /// broke: a 32-character *padded standard* base64 secret (containing
-    /// `/`, so it also would have failed round 1's charset-only gate), a
-    /// 32-character *padded base64url* secret (containing `_`, which is
-    /// *inside* round 1's allowed character class — this is the shape that
-    /// leaked at an 82.7% rate against round 1's fix), a short secret with
-    /// `==` padding (round 1's gate only rejected *long* candidates, so
-    /// anything under its ceiling leaked unconditionally), and a
-    /// `Bearer …=…`-style value (the space keeps it out of any character
-    /// class, but is included here so the battery also re-covers what
-    /// round 1 already handled). None of these strings can normalise
-    /// (case-folded, separators erased) to any of `knownVariableNames`.
+    /// A battery of realistic credential shapes, chosen to defeat round 1's
+    /// shape-based approach — a character-class-plus-length gate — which
+    /// round 2 replaced with an allowlist (the opposite of a shape rule: a
+    /// candidate is named only when it matches one of a handful of fixed
+    /// strings, never merely because of what it looks like). The battery: a
+    /// 32-character *padded standard* base64 secret (containing `/`, so it
+    /// also would have failed round 1's charset-only gate), a 32-character
+    /// *padded base64url* secret (containing `_`, which is *inside* round
+    /// 1's allowed character class — this is the shape that leaked at an
+    /// 82.7% rate against round 1's fix), a short secret with `==` padding
+    /// (round 1's gate only rejected *long* candidates, so anything under
+    /// its ceiling leaked unconditionally), and a `Bearer …=…`-style value
+    /// (the space keeps it out of any character class, but is included here
+    /// so the battery also re-covers what round 1 already handled). None of
+    /// these strings can normalise (case-folded, separators erased) to any
+    /// of `knownVariableNames`.
     private static let credentialBattery: [String] = [
         "Sr7dI7iba8ai7C6x/76o2ZZ5JUeGUA==",
         "Sr7dI7iba8ai7C6x_76o2ZZ5JUeGUA==",
@@ -171,12 +174,20 @@ struct QAEnvironmentFileTests {
     /// whole string if it has none. This — not necessarily `secret`
     /// verbatim — is the fragment a shape-based gate could leak, since
     /// `parse` always splits off the `=` and everything after it before
-    /// `key` is ever formed. (This is precisely where the round-1 fix's
-    /// direct-construction test went wrong: it checked for the padded
-    /// secret in full, which round 1's char-class gate already rejected on
-    /// the padding `=` characters alone, silently missing that the
-    /// padding-stripped *prefix* — 100% of the secret's entropy — still
-    /// passed the gate and was named.)
+    /// `key` is ever formed.
+    ///
+    /// (This is precisely where round 1's own direct-construction test went
+    /// wrong, though not for the reason an earlier version of this comment
+    /// claimed: that test's sentinel,
+    /// `dGhpcyBpcyB0aGUgcmVhbCBRQSB3ZWJob29rIHNlY3JldA`, contains no `=` at
+    /// all, so it was never rejected on padding characters — it was
+    /// rejected on *length* alone, 46 characters against round 1's
+    /// 31-character ceiling. The actual gap the sentinel missed is the one
+    /// this fragment-based helper closes: a *shorter* secret, or the
+    /// padding-stripped prefix of a padded one, both stay under that
+    /// ceiling and still leak. Verify a claim about why something failed
+    /// the same way you verify code — this comment was wrong twice before
+    /// being corrected here.)
     private static func keyFragment(splitFrom secret: String) -> String {
         if let firstEquals = secret.firstIndex(of: "=") {
             return String(secret[..<firstEquals])
@@ -323,6 +334,47 @@ struct QAEnvironmentFileTests {
             try QAEnvironmentFile.render(["A_KEY": "secret\r"])
         }
         #expect(error == .valueContainsLineBreak(key: "A_KEY"))
+    }
+
+    // MARK: - Fix round 3: CRLF as one grapheme cluster must not bypass the guard
+
+    @Test("render refuses a value containing CRLF, which Character-based contains cannot see")
+    func renderRefusesCRLFEvenThoughItIsOneGraphemeCluster() {
+        // The trap fix round 3 found: in Swift, "\r\n" is a single
+        // `Character` (grapheme cluster), so `Character`-based `contains`
+        // is blind to it — while `parse`'s `components(separatedBy: "\n")`
+        // splits below grapheme level and *does* split inside it. Proving
+        // the trap is real, not merely asserted:
+        #expect("a\r\nb".contains("\n") == false)
+        #expect("a\r\nb".contains("\r") == false)
+        #expect("a\r\nb".components(separatedBy: "\n").count == 2)
+
+        // Without the scalar-level check in `render`, this exact value
+        // would render, then round-trip through `parse` as two entries —
+        // synthesising a `B_KEY` that was never in the input, the same
+        // injection `renderRefusesNewlineInValue` exists to prevent.
+        let error = #expect(throws: QAEnvironmentFile.RenderError.self) {
+            try QAEnvironmentFile.render(["A_KEY": "a\r\nB_KEY=hijacked"])
+        }
+        #expect(error == .valueContainsLineBreak(key: "A_KEY"))
+    }
+
+    @Test("write refuses a CRLF injection rather than writing a file that parses to extra entries")
+    func writeRefusesCRLFInjection() throws {
+        let file = temporaryDirectory().appendingPathComponent("qa.env")
+
+        // The coordinator's own end-to-end repro: a webhook secret with an
+        // embedded CRLF that would otherwise smuggle in an
+        // APP_WRITE_API_KEY never supplied by the caller.
+        #expect(throws: QAEnvironmentFile.RenderError.self) {
+            try QAEnvironmentFile.write(
+                ["HEVY_WEBHOOK_SECRET": "Bearer topsecret\r\nAPP_WRITE_API_KEY=attacker"],
+                to: file
+            )
+        }
+        // render throws before write ever touches the file, so nothing —
+        // correct or corrupted — is left on disk.
+        #expect(!FileManager.default.fileExists(atPath: file.path))
     }
 
     // MARK: - Fix round 1: write locks the file down to owner-only

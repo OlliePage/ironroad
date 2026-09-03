@@ -47,8 +47,13 @@ public enum QAEnvironmentFile {
                 else {
                     let recognisedNames = QAEnvironmentFile.knownVariableNames.sorted()
                         .joined(separator: ", ")
-                    return "Line \(number) of the QA environment file does not assign to a "
-                        + "variable name this file recognises. Recognised names: "
+                    // "this diagnostic knows about", not "this file accepts":
+                    // any syntactically valid SCREAMING_SNAKE_CASE key
+                    // parses and stores without complaint whether or not it
+                    // is on this list — the list only bounds what a typo can
+                    // be corrected against, not what the file may hold.
+                    return "Line \(number) of the QA environment file does not look like any "
+                        + "variable name this diagnostic knows about. Known names: "
                         + "\(recognisedNames)."
                 }
                 return "Line \(number) of the QA environment file looks like it means to "
@@ -97,25 +102,32 @@ public enum QAEnvironmentFile {
     /// in this file already uses.
     public static let keyPattern = "^[A-Z_][A-Z0-9_]*$"
 
-    /// The complete set of variable names `qa.env` is expected to hold: the
-    /// three credentials this file exists to carry, plus the QA-specific
-    /// settings `QAServerConfiguration` reads alongside them.
+    /// The variable names `FileError.invalidKey`'s `description` can
+    /// suggest when a candidate key doesn't parse as one at all — the
+    /// credentials this file exists to carry, the QA-specific settings
+    /// `QAServerConfiguration` reads alongside them, and the two
+    /// general-purpose settings `qa.env` is known to carry in practice
+    /// (`PORT`, read directly by `ServerConfiguration.fromEnvironment`, and
+    /// `ALLOW_WEAK_WEBHOOK_SECRET`, its strength-check bypass). This is a
+    /// diagnostic aid, not an enforcement boundary: any syntactically valid
+    /// `SCREAMING_SNAKE_CASE` key parses and stores without complaint
+    /// whether or not it appears here — this list only bounds what a typo
+    /// can be corrected against.
     ///
-    /// This — not a shape or length rule — is what `FileError.invalidKey`'s
-    /// `description` checks a candidate key against. Two earlier rounds
-    /// tried to tell a mistyped variable name apart from a pasted credential
-    /// by what the text *looked like* (character class, then length): both
-    /// failed, because a high-entropy credential and a plausible identifier
-    /// are drawn from the same alphabet, so only length ever separated them
-    /// — and real credentials in this system can be as short as one
-    /// character once `ALLOW_WEAK_WEBHOOK_SECRET=1` is set
-    /// (`ServerConfiguration.swift`'s `allowWeak` bypass), so no length bound
-    /// is safe either. An allowlist has no such gap: a candidate is only
-    /// ever named when it *is*, up to case, separators and surrounding
-    /// whitespace, one of these exact strings — and normalising a
-    /// high-entropy secret's letters and digits can coincidentally spell one
-    /// of these words only by the same vanishing chance as guessing it
-    /// outright.
+    /// This — not a shape or length rule — is what that `description` check
+    /// is built on. Two earlier rounds tried to tell a mistyped variable
+    /// name apart from a pasted credential by what the text *looked like*
+    /// (character class, then length): both failed, because a high-entropy
+    /// credential and a plausible identifier are drawn from the same
+    /// alphabet, so only length ever separated them — and real credentials
+    /// in this system can be as short as one character once
+    /// `ALLOW_WEAK_WEBHOOK_SECRET=1` is set (`ServerConfiguration.swift`'s
+    /// `allowWeak` bypass), so no length bound is safe either. An allowlist
+    /// has no such gap: a candidate is only ever named when it *is*, up to
+    /// case, separators and surrounding whitespace, one of these exact
+    /// strings — and normalising a high-entropy secret's letters and digits
+    /// can coincidentally spell one of these words only by the same
+    /// vanishing chance as guessing it outright.
     public static let knownVariableNames: Set<String> = [
         "HEVY_WEBHOOK_SECRET",
         "READ_API_KEY",
@@ -123,7 +135,9 @@ public enum QAEnvironmentFile {
         "BODY_MASS_KG",
         "QA_DATA_DIR",
         "QA_TLS_CERTIFICATE",
-        "QA_TLS_PRIVATE_KEY"
+        "QA_TLS_PRIVATE_KEY",
+        "PORT",
+        "ALLOW_WEAK_WEBHOOK_SECRET"
     ]
 
     /// Parses `KEY=value` lines out of `contents`. A line that is blank once
@@ -218,6 +232,18 @@ public enum QAEnvironmentFile {
     /// silently strip back off, is refused here rather than silently
     /// written to the one file this rig treats as the source of truth for
     /// its credentials.
+    ///
+    /// The check for `\n`/`\r` is done on `unicodeScalars`, not on
+    /// `Character`s: Swift's `Character` treats `"\r\n"` as a *single*
+    /// grapheme cluster, so `value.contains("\n")` and `value.contains("\r")`
+    /// both return `false` for a value containing CRLF — while `parse`
+    /// splits with `components(separatedBy: "\n")`, which operates below
+    /// grapheme level and *does* split inside that cluster. A
+    /// `Character`-based guard would therefore have let a value like
+    /// `"a\r\nB_KEY=hijacked"` straight through, defeating the very
+    /// injection guard this exists to be. `unicodeScalars` sees the `\r`
+    /// and the `\n` as two separate elements regardless of clustering,
+    /// matching the level `parse` actually splits at.
     public static func render(_ values: [String: String]) throws -> String {
         let sortedPairs = values.sorted { $0.key < $1.key }
         guard !sortedPairs.isEmpty else {
@@ -230,7 +256,7 @@ public enum QAEnvironmentFile {
             guard isValidKey(key) else {
                 throw RenderError.invalidKey(key: key)
             }
-            guard !value.contains("\n"), !value.contains("\r") else {
+            guard !value.unicodeScalars.contains(where: { $0 == "\n" || $0 == "\r" }) else {
                 throw RenderError.valueContainsLineBreak(key: key)
             }
             lines.append("\(key)=\(value)")
