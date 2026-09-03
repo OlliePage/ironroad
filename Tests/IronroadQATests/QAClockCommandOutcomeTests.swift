@@ -234,6 +234,32 @@ struct QAClockCommandOutcomeTests {
         #expect(setOutcome == .moveFailed)
     }
 
+    @Test("An unrecognised method fails safe on 502/503, not toward treating it as mutating")
+    func unrecognisedMethodFailsSafeOn502And503() {
+        // Task 20 review round 3: the gate was written as `method != "GET"`,
+        // which is `true` — "mutating" — for any method it has never seen,
+        // the opposite of the fail-safe behaviour its own comment claimed.
+        // `HEAD` is never one of the three (method, path) pairs
+        // `QAServerClient` actually calls `interpret` with, which is exactly
+        // why it is the right probe for this: substituting an unseen input
+        // is what the buggy predicate could not survive.
+        let outcome502 = QAClockCommandOutcome.interpret(
+            method: "HEAD", path: "/dev/clock", status: 502, body: Data()
+        )
+        guard case .other = outcome502 else {
+            Issue.record("Expected .other for a 502 on an unrecognised method, got \(outcome502)")
+            return
+        }
+
+        let outcome503 = QAClockCommandOutcome.interpret(
+            method: "HEAD", path: "/dev/clock", status: 503, body: Data()
+        )
+        guard case .other = outcome503 else {
+            Issue.record("Expected .other for a 503 on an unrecognised method, got \(outcome503)")
+            return
+        }
+    }
+
     @Test("A 409 with an undecodable body is malformed, not silently treated as a refusal with no instant")
     func status409Malformed() {
         let outcome = QAClockCommandOutcome.interpret(

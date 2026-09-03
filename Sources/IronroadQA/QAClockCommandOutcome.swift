@@ -100,7 +100,7 @@ public enum QAClockCommandOutcome: Equatable, Sendable {
             // answering 502 on a read must not make this type claim a side
             // effect landed when the request in question never attempted
             // one (Task 20 review round 2, Important 1).
-            guard isMutatingRoute(method) else {
+            guard isMutatingMethod(method) else {
                 return otherOutcome(method: method, path: path, status: status, body: body)
             }
             // Unconditional otherwise: whether or not the body decodes,
@@ -114,7 +114,7 @@ public enum QAClockCommandOutcome: Equatable, Sendable {
         case 503:
             // Same gate as 502, and never the sweep either way — see this
             // type's own top-of-file documentation for why.
-            guard isMutatingRoute(method) else {
+            guard isMutatingMethod(method) else {
                 return otherOutcome(method: method, path: path, status: status, body: body)
             }
             return .moveFailed
@@ -128,12 +128,22 @@ public enum QAClockCommandOutcome: Equatable, Sendable {
     /// Whether `method` names a request that could plausibly have moved the
     /// clock. Of the three routes this type interprets, only the two
     /// `POST`s (`clock advance`, `clock set`) can; `GET /dev/clock` cannot,
-    /// by HTTP's own read-only convention for `GET` — so this is written as
-    /// "not GET" rather than "is POST", to fail safe (treat as read-only,
-    /// never claim a side effect) for a method this type has not seen
-    /// before, rather than the other way round.
-    private static func isMutatingRoute(_ method: String) -> Bool {
-        method != "GET"
+    /// by HTTP's own read-only convention for `GET`.
+    ///
+    /// Written as `method == "POST"`, not `method != "GET"`: the two read
+    /// identically as English ("is it a POST" vs "is it not a GET") but
+    /// disagree on every method neither name covers — `HEAD`, `OPTIONS`,
+    /// `PUT`, `DELETE`, even a lowercase `"get"`. `!= "GET"` calls every one
+    /// of those mutating, which is the *opposite* of failing safe for a
+    /// method this type has never seen; only `== "POST"` actually treats an
+    /// unrecognised method as read-only. (Task 20 review round 3: an
+    /// earlier version of this function used `!= "GET"` with a comment
+    /// claiming the fail-safe property this form alone provides —
+    /// `unrecognisedMethodFailsSafeOn502And503` in
+    /// `QAClockCommandOutcomeTests.swift` is the substituted-unseen-input
+    /// check that catches the earlier form.)
+    private static func isMutatingMethod(_ method: String) -> Bool {
+        method == "POST"
     }
 
     private static func otherOutcome(method: String, path: String, status: UInt, body: Data) -> QAClockCommandOutcome {
