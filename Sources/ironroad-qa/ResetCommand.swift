@@ -1,6 +1,12 @@
 import Foundation
 import IronroadQA
 
+#if canImport(Glibc)
+import Glibc
+#elseif canImport(Darwin)
+import Darwin
+#endif
+
 /// Runs `reset` — the only destructive command in this rig. Deletes the QA
 /// database, the clock, the fixture stash and the webhook archive; generates
 /// a fresh `qa.env` when one is not already present; and clears the phone's
@@ -8,7 +14,7 @@ import IronroadQA
 /// one.
 ///
 /// Every deletion this command performs is confined to two places: the
-/// exact six names `QAResetPlan.deletionTargets()` names under the resolved
+/// exact names `QAResetPlan.deletionTargets()` lists under the resolved
 /// data directory, and (if found) the simulator's own `RecoveryEnergy`
 /// directory under the booted app's data container. Nothing else is ever
 /// touched, `qa/fixtures/` and `qa/certs/` above all — see this task's own
@@ -41,7 +47,8 @@ enum ResetCommand {
     static func run(
         client: QAServerClient,
         settings: QAToolSettings,
-        environment: [String: String]
+        environment: [String: String],
+        serverDefaults: QAServerConfiguration.Defaults = .default
     ) async -> QAExitCode {
         // `writeStandardError` writes straight to the unbuffered fd 2, but
         // `print` below defaults to fully-buffered stdout when it is not a
@@ -52,28 +59,61 @@ enum ResetCommand {
         // read as having happened in the wrong order (Task 24 review, Minor).
         setvbuf(stdout, nil, _IOLBF, 0)
 
-        // Step 1: refuse outright while the server is answering — or while
-        // this probe cannot establish that it is not. See `QAHealthProbe`'s
-        // own documentation for why "I could not reach it" must never be
-        // read as "it is not running": a `QA_TLS_CERTIFICATE` pointing at a
-        // missing file, or the real server having moved to a non-default
-        // `PORT`, both once made `reset` delete a live database while
-        // reporting success (Task 24 review, Critical 1).
-        switch await client.probeHealth() {
-        case .reachable:
-            writeStandardError("The QA server is still running; stop it first.")
+        let dataDirectory = settings.dataDirectory
+
+        // Step 1: refuse outright while the server is confirmed running.
+        //
+        // Authoritative signal: `server.pid`, written by the server itself
+        // at boot and removed on a clean shutdown — see `QAServerLiveness`'s
+        // own documentation for why this replaced probing a configured
+        // address at all. Two rounds of review defeated every attempt to
+        // *infer* liveness from a URL this process merely guessed at
+        // (a missing certificate, a `PORT` moved inside `qa.env`, an inline
+        // `PORT` at server start that took precedence in the *server's own*
+        // environment while this process read a stale value from a
+        // *different* one, a stale explicit `QA_SERVER_URL`); none of that
+        // guessing is reachable here any more, because this check asks the
+        // operating system whether a specific, named process is alive
+        // rather than asking any address whether it answers.
+        let pidFile = dataDirectory.appendingPathComponent(serverDefaults.pidFileName)
+        let liveness = QAServerLiveness.interpret(
+            pidFileContents: try? Data(contentsOf: pidFile),
+            isAlive: isProcessAlive
+        )
+        switch liveness {
+        case let .running(pid, port):
+            writeStandardError("The QA server is still running; stop it first. (pid \(pid), port \(port))")
             return .serverStillRunning
-        case .definitelyNotRunning:
-            break
-        case .inconclusive(let reason):
+        case .malformed:
             writeStandardError(
-                "Could not confirm the QA server is not running (\(reason)); refusing to guess. "
-                    + "Stop the server, fix the connection, and retry."
+                "\(pidFile.path) exists but could not be read as a valid pidfile, so reset cannot "
+                    + "confirm the server is not running. Confirm it yourself, then delete that file "
+                    + "and retry."
             )
             return .configuration
+        case .staleFile:
+            print("Note: \(liveness) — proceeding; server.pid will be removed below.")
+        case .notRunning:
+            break
         }
 
-        let dataDirectory = settings.dataDirectory
+        // Step 1b: a corroborating, best-effort signal only, never the
+        // authority — a probe asks a URL this process resolved from
+        // configuration, and configuration is exactly what the pidfile
+        // check above exists to stop trusting. Only a definite `.reachable`
+        // adds anything here: it means a server answered on the address
+        // this rig's own defaults point at, which is worth refusing on even
+        // though `server.pid` did not confirm it (for example, a `server.pid`
+        // this process cannot read for an unrelated permissions reason).
+        // Anything else the probe reports — `.definitelyNotRunning` or
+        // `.inconclusive` — proves nothing either way and is not acted on;
+        // treating an inconclusive *probe* as a reason to refuse would just
+        // reintroduce a milder form of the same guesswork this round
+        // removed from the authoritative path.
+        if case .reachable = await client.probeHealth() {
+            writeStandardError("The QA server is still running; stop it first.")
+            return .serverStillRunning
+        }
 
         // Guard against a misresolved QA_DATA_DIR before touching anything:
         // if the directory does not look like a QA data directory — it
@@ -81,16 +121,33 @@ enum ResetCommand {
         // contains only generic recognised names with nothing that actually
         // proves it is a QA data directory, or it exists but could not be
         // read at all — refuse the whole operation rather than deleting
-        // whichever of the six recognised names happens to already exist
-        // inside it. See `QAResetPlan.refusalReason` for the exact rule.
+        // whichever of the recognised names happens to already exist inside
+        // it. See `QAResetPlan.refusalReason` for the exact rule.
+        //
+        // `resolvingSymlinksInPath()` runs first, and every check below
+        // reads the *resolved* path, not `url.path` directly:
+        // `attributesOfItem(atPath:)` reports on a symbolic link itself
+        // (`.typeSymbolicLink`) rather than what it points to, unlike
+        // `fileExists`/`contentsOfDirectory`, which both follow it. Reading
+        // `url.path` directly would make a `QA_DATA_DIR` that is itself a
+        // symlink — data kept on another volume, a perfectly ordinary setup
+        // — fail the directory check and refuse with a message blaming
+        // permissions, which worked before this file gained the `.typeDirectory`
+        // check at all (Task 24 review, round 2, New Important). A *dangling*
+        // symlink still refuses, unchanged: `resolvingSymlinksInPath()`
+        // cannot resolve a target that does not exist, so it returns the
+        // path as given, and the unresolved link still reports
+        // `.typeSymbolicLink` — confirmed by execution against both a
+        // working and a dangling symlink.
         if let refusal = QAResetPlan.refusalReason(
             for: dataDirectory,
             listing: { url in
-                guard let attributes = try? FileManager.default.attributesOfItem(atPath: url.path) else {
-                    return FileManager.default.fileExists(atPath: url.path) ? .unreadable : .doesNotExist
+                let resolvedPath = url.resolvingSymlinksInPath().path
+                guard let attributes = try? FileManager.default.attributesOfItem(atPath: resolvedPath) else {
+                    return FileManager.default.fileExists(atPath: resolvedPath) ? .unreadable : .doesNotExist
                 }
                 guard (attributes[.type] as? FileAttributeType) == .typeDirectory,
-                      let contents = try? FileManager.default.contentsOfDirectory(atPath: url.path)
+                      let contents = try? FileManager.default.contentsOfDirectory(atPath: resolvedPath)
                 else {
                     return .unreadable
                 }
@@ -230,6 +287,18 @@ enum ResetCommand {
         } catch {
             writeStandardError("Could not remove \(energyDirectory.path): \(error)")
         }
+    }
+
+    /// Whether a process with this ID is currently alive, asked of the
+    /// operating system's own process table (`kill(pid, 0)` — sends no
+    /// signal, just checks) rather than inferred from anything this rig
+    /// configured. `ESRCH` (no such process) is the only outcome treated as
+    /// "not alive"; `EPERM` (a process with this ID exists but is owned by
+    /// someone else — this rig always runs its own server as the same
+    /// user, but a leftover pid could in principle have been recycled by an
+    /// unrelated process by the time this runs) still means it exists.
+    private static func isProcessAlive(_ pid: Int32) -> Bool {
+        kill(pid, 0) == 0 || errno == EPERM
     }
 
     private static func writeStandardError(_ message: String) {

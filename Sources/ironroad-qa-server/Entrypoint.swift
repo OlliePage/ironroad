@@ -388,12 +388,41 @@ struct Entrypoint {
             logger: logger
         )
 
+        // Step 10: write `server.pid` — the one piece of positive evidence
+        // `ironroad-qa reset` trusts to decide this server is still
+        // running, rather than inferring it from an address a caller only
+        // *configured* it to try (Task 24 review, Critical 1, round 2: an
+        // inline `PORT` at server start took precedence in this process's
+        // own environment while a probing CLI, merging the same `qa.env`
+        // into a *different* process's environment, read a different,
+        // stale value — no single "the merged environment" exists for both
+        // to agree on). Removed on every exit path below, so only a
+        // genuinely unclean death (`kill -9`, a crash, a hard power loss)
+        // ever leaves it behind; `QAServerLiveness` treats that leftover as
+        // `.staleFile`, safe for `reset` to proceed past.
+        //
+        // Written as late as practical — immediately before `runService()`
+        // — rather than at boot, so a `PORT` this process could not
+        // actually bind never gets recorded as though it had.
+        let pidFile = configuration.pidFile
+        do {
+            let payload = QAServerPidFile(
+                processID: ProcessInfo.processInfo.processIdentifier,
+                port: configuration.port
+            )
+            try JSONEncoder().encode(payload).write(to: pidFile, options: .atomic)
+        } catch {
+            logger.critical("Cannot write \(pidFile.path): \(error)")
+            exit(74) // EX_IOERR
+        }
+
         do {
             try await application.runService()
         } catch {
             // The retry service has stopped before `runService` returns or
             // throws, so no new producer can enqueue work while this drains.
             await composition.runner.drain()
+            removeOwnPidFile(pidFile, expecting: ProcessInfo.processInfo.processIdentifier)
             // Most commonly a port already bound by another process.
             // `runService` binding the listener is this file's last
             // fallible step; without this catch the failure reached the
@@ -410,6 +439,23 @@ struct Entrypoint {
         // next boot; the store's own startup recovery is the crash-safe
         // fallback — exactly production's reasoning.
         await composition.runner.drain()
+        removeOwnPidFile(pidFile, expecting: ProcessInfo.processInfo.processIdentifier)
         logger.info("Shut down cleanly")
+    }
+
+    /// Removes `pidFile` only if it still names `pid` — guarding against the
+    /// narrow race where a second server process started against the same
+    /// data directory (a misconfiguration either way) has already
+    /// overwritten it with its own, newer pidfile by the time this one is
+    /// shutting down. Removing unconditionally could delete a currently-live
+    /// server's only positive evidence of itself.
+    private static func removeOwnPidFile(_ pidFile: URL, expecting pid: Int32) {
+        guard let data = try? Data(contentsOf: pidFile),
+              let existing = try? JSONDecoder().decode(QAServerPidFile.self, from: data),
+              existing.processID == pid
+        else {
+            return
+        }
+        try? FileManager.default.removeItem(at: pidFile)
     }
 }

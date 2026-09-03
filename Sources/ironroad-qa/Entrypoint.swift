@@ -342,14 +342,17 @@ struct Entrypoint {
     /// below are never read for that call, or for any other reason — they
     /// exist only to satisfy `QAServerClient.init`'s signature.
     ///
-    /// The client is built against `resetProbeSettings(...)`, **not**
-    /// `settings` directly — see that function's own documentation for why
-    /// probing `settings.serverURL` unconditionally once let `reset` probe
-    /// the wrong port entirely and delete a live database (Task 24 review,
-    /// Critical 1's second case). `ResetCommand.run` itself still receives
-    /// the original, unmodified `settings` for everything else (locating the
-    /// data directory and `qa.env`), so this override reaches nothing but
-    /// the one health check.
+    /// `ResetCommand.run`'s **authoritative** answer to "is the server still
+    /// running" no longer comes through this client at all — it reads
+    /// `server.pid` directly (`QAServerLiveness`). The client built here is
+    /// used only for `probeHealth()`'s best-effort, secondary corroboration
+    /// (see `ResetCommand.run`'s own documentation for why a probe can never
+    /// be the authority), built against `resetProbeSettings(...)` rather
+    /// than `settings` directly purely so that best-effort probe still tries
+    /// the address a real server would most plausibly be answering on,
+    /// without disturbing `settings` itself — `ResetCommand.run` receives
+    /// the original, unmodified `settings` for everything that actually
+    /// matters (locating the data directory, `qa.env`, and `server.pid`).
     private static func runResetCommand(
         settings: QAToolSettings,
         environment: [String: String],
@@ -380,25 +383,38 @@ struct Entrypoint {
         exit(exitCode.rawValue)
     }
 
-    /// The `QAToolSettings` `reset`'s own liveness probe should use — built
-    /// separately from `settings` (which locates the data directory and
-    /// `qa.env`, and must keep resolving those from the real environment
-    /// alone) because the two must be free to disagree about `serverURL`
-    /// without disagreeing about anything else.
+    /// The `QAToolSettings` `reset`'s own **secondary, best-effort** health
+    /// probe should use — built separately from `settings` (which locates
+    /// the data directory, `qa.env` and `server.pid`, and must keep
+    /// resolving those from the real environment alone) so the two are free
+    /// to disagree about `serverURL` without disagreeing about anything
+    /// else.
+    ///
+    /// This function is exactly the mechanism two rounds of review found
+    /// could not be made authoritative, however it was refined — see
+    /// `QAServerLiveness`'s own documentation for the full account, and
+    /// `ResetCommand.run` for why only `server.pid` decides "is it safe to
+    /// delete" now. It survives only as a corroborating signal, worth
+    /// keeping because it is cheap and occasionally catches a server this
+    /// process's `server.pid` read could not (an unrelated permissions
+    /// problem on that one file, say) — never because it can be trusted to
+    /// prove "not running".
     ///
     /// If the operator has explicitly set `QA_SERVER_URL`, that override is
     /// trusted exactly as every other command trusts it — they clearly mean
     /// to point the whole toolchain somewhere specific. Otherwise, rather
     /// than assume `settings.serverURL`'s built-in default port, this reads
-    /// `PORT` from `environment` — the same qa.env-merged dictionary
-    /// `QAServerConfiguration.fromEnvironment` reads it from when the real
-    /// server for *this exact data directory* boots. `PORT` is a
-    /// recognised `qa.env` variable (`QAEnvironmentFile.knownVariableNames`)
-    /// precisely because an operator can and does set it there. Without
-    /// this, a `qa.env` (or exported) `PORT` that moves the real server off
-    /// the default left `reset` probing a port nothing was listening on,
-    /// reading "not running" from a server that plainly was (Task 24
-    /// review, Critical 1's second case, reproduced live).
+    /// `PORT` from `environment`. That is **not** guaranteed to be the port
+    /// the real server actually bound: it is this *process's* merged
+    /// environment, and the server is a *different* process that merges the
+    /// same `qa.env` into its *own* environment — an inline `PORT` at
+    /// server start (`PORT=8445 ironroad-qa-server`) wins there while
+    /// `environment` here still reads whatever `qa.env` says, and the two
+    /// can genuinely disagree (Task 24 review, round 2 — an earlier version
+    /// of this comment claimed they were "the same dictionary", which that
+    /// exact reproduction disproved). This is precisely why the probe this
+    /// function feeds is no longer the authority; it is best-effort by
+    /// construction, not merely in name.
     private static func resetProbeSettings(
         settings: QAToolSettings,
         environment: [String: String],

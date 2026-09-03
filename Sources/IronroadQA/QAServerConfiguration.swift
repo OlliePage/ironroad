@@ -73,6 +73,13 @@ public struct QAServerConfiguration: Sendable, Equatable {
         public var stashDirectoryName: String
         public var archiveDirectoryName: String
         public var environmentFileName: String
+        /// Written by the server at boot (its own process ID and the port
+        /// it actually bound) and removed on a clean shutdown — the one
+        /// piece of positive evidence `ironroad-qa reset` trusts to decide
+        /// whether a server is still running. See `QAServerLiveness`'s own
+        /// documentation for why this replaced probing a configured URL
+        /// (Task 24 review, Critical 1, round 2).
+        public var pidFileName: String
         /// Substituted for HEVY_API_KEY before delegating validation. Not a
         /// secret and not a key; the QA server has nothing to use it with.
         public var absentHevyKeyPlaceholder: String
@@ -87,6 +94,7 @@ public struct QAServerConfiguration: Sendable, Equatable {
             stashDirectoryName: String = "stash",
             archiveDirectoryName: String = "webhook-archive",
             environmentFileName: String = "qa.env",
+            pidFileName: String = "server.pid",
             absentHevyKeyPlaceholder: String = "ironroad-qa-server-never-speaks-to-hevy"
         ) {
             self.dataDirectory = dataDirectory
@@ -98,6 +106,7 @@ public struct QAServerConfiguration: Sendable, Equatable {
             self.stashDirectoryName = stashDirectoryName
             self.archiveDirectoryName = archiveDirectoryName
             self.environmentFileName = environmentFileName
+            self.pidFileName = pidFileName
             self.absentHevyKeyPlaceholder = absentHevyKeyPlaceholder
         }
 
@@ -183,6 +192,14 @@ public struct QAServerConfiguration: Sendable, Equatable {
         dataDirectory.appendingPathComponent(defaults.clockFileName)
     }
 
+    /// `<dataDirectory>/<defaults.pidFileName>` — where the server writes
+    /// its own `QAServerPidFile` at boot. See `QAServerLiveness`'s own
+    /// documentation for why `reset` reads this rather than probing a
+    /// configured address.
+    public var pidFile: URL {
+        dataDirectory.appendingPathComponent(defaults.pidFileName)
+    }
+
     public var stashDirectory: URL {
         dataDirectory.appendingPathComponent(defaults.stashDirectoryName, isDirectory: true)
     }
@@ -226,13 +243,20 @@ public struct QAServerConfiguration: Sendable, Equatable {
         } else {
             dataDirectoryPath = defaults.dataDirectory
         }
-        // `.standardizedFileURL` collapses `.`/`..` lexically (it does not
-        // resolve symlinks), matching `QAToolSettings.fromEnvironment`'s own
-        // identical fix exactly — the two must agree here, not merely on
-        // the trimmed string above, or a `..`-containing `QA_DATA_DIR` could
-        // resolve to the same real directory on disk while still disagreeing
-        // in its own `.path` string, which is the kind of drift hazard 2
-        // exists to rule out (Task 24 review, Important 6).
+        // `.standardizedFileURL` collapses `.`/`..` lexically — and, for a
+        // path that exists on disk, ALSO resolves Darwin's own `/private`
+        // aliasing (`/private/tmp/x` standardizes to `/tmp/x`), confirmed by
+        // execution against a real directory (Task 24 review round 2): an
+        // earlier version of this comment claimed no symlink was ever
+        // resolved here, which is false for that specific, common case.
+        // This is one of three sites that apply the identical transform to
+        // `QA_DATA_DIR` — `QAToolSettings.fromEnvironment` and
+        // `ironroad-qa-server`'s own entrypoint are the other two — and all
+        // three must agree here, not merely on the trimmed string above, or
+        // a `..`-containing `QA_DATA_DIR` could resolve to the same real
+        // directory on disk while still disagreeing in its own `.path`
+        // string, which is the kind of drift hazard 2 exists to rule out
+        // (Task 24 review, Important 6).
         let dataDirectory = URL(fileURLWithPath: dataDirectoryPath, isDirectory: true).standardizedFileURL
 
         var derived = environment

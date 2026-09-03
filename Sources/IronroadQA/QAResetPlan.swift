@@ -65,7 +65,7 @@ public enum QAResetPlan {
     /// defence against a `QA_DATA_DIR` that resolves to the wrong tree (the
     /// repository root, a home directory, `/`). Refusing before any deletion
     /// runs is what keeps a misresolved directory from having `reset` delete
-    /// whichever of the six recognised names happens to already exist there,
+    /// whichever of the recognised names happens to already exist there,
     /// for reasons that have nothing to do with this rig.
     public enum RefusalReason: Equatable, Sendable, CustomStringConvertible {
         /// `path` contains at least one entry (`entries`, sorted, never
@@ -113,10 +113,11 @@ public enum QAResetPlan {
 
     /// Every name, relative to the data directory, `reset` is permitted to
     /// delete: the SQLite database and its two auxiliary journal files, the
-    /// clock's persisted state, the fixture stash, and the webhook archive.
+    /// clock's persisted state, the fixture stash, the webhook archive, and
+    /// the server's own pidfile.
     ///
     /// Derived from `serverDefaults` — `QAServerConfiguration.Defaults`,
-    /// which the QA server itself reads these same six names from — rather
+    /// which the QA server itself reads these same names from — rather
     /// than re-declaring them as separate literals here. Restating them would
     /// let this list silently drift from the names the server actually
     /// writes to, which is precisely the "reset deletes the wrong (stale)
@@ -125,6 +126,14 @@ public enum QAResetPlan {
     ///
     /// Deliberately excludes `qa.env`: `reset` never deletes it, only
     /// sometimes writes it — see `recognisedEntries` and `ResetCommand`.
+    ///
+    /// Includes `server.pid`: by the time `reset`'s deletion loop runs, it
+    /// has already read this exact file to decide the server's liveness
+    /// (`QAServerLiveness`) and confirmed it is either absent or names a
+    /// dead process, so any leftover — a stale file from an unclean
+    /// shutdown — is safe to clear along with everything else, leaving a
+    /// freshly reset directory with no leftover pidfile for the next boot
+    /// to have to treat as stale again.
     public static func deletionTargets(
         serverDefaults: QAServerConfiguration.Defaults = .default,
         constants: Constants = .default
@@ -135,7 +144,8 @@ public enum QAResetPlan {
             serverDefaults.databaseFileName + constants.sharedMemorySuffix,
             serverDefaults.clockFileName,
             serverDefaults.stashDirectoryName,
-            serverDefaults.archiveDirectoryName
+            serverDefaults.archiveDirectoryName,
+            serverDefaults.pidFileName
         ]
     }
 

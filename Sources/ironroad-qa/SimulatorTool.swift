@@ -231,14 +231,35 @@ struct SimulatorTool: Sendable {
     /// code cannot make (see that method's own documentation), and one that
     /// matters here specifically: printing the same reassuring "left alone"
     /// message in both cases would hide the second one, which is exactly
-    /// the silent-failure shape hazard 3 exists to prevent. A malformed or
-    /// unparseable response is treated as "no booted device" — the safer of
-    /// the two readings, since it only ever suppresses a distinct message in
-    /// favour of the plain one, never the reverse.
+    /// the silent-failure shape hazard 3 exists to prevent.
+    ///
+    /// **Throws**, rather than returning `false`, for a non-zero exit, an
+    /// undecodable stdout, or JSON that does not parse as the expected
+    /// shape — every one of those means "this command could not tell",
+    /// which is a different fact from "it told me zero devices are booted"
+    /// and must not be folded into it. An earlier version of this method
+    /// treated all three as `false`, on the stated reasoning that doing so
+    /// was "the safer of the two readings" — that was backwards: the plain
+    /// "no device is booted" message is the *reassuring* one, so silently
+    /// substituting it for a genuine failure is the less safe reading, not
+    /// the safer one. Confirmed live (Task 24 review round 2):
+    /// `DEVELOPER_DIR=/nonexistent-xcode` makes this exact `simctl`
+    /// invocation exit 1 with `xcrun: error: missing DEVELOPER_DIR path: …`
+    /// — before this fix, `reset` printed the calm "no device is booted"
+    /// message and exited 0 regardless, on a machine that could well have
+    /// had the app installed and a real, drained Energy document waiting
+    /// behind that reassurance.
     func hasBootedDevice() throws -> Bool {
-        let result = try run(["simctl", "list", "devices", "booted", "-j"])
-        guard result.status == 0, let data = result.stdout.data(using: .utf8) else {
-            return false
+        let arguments = ["simctl", "list", "devices", "booted", "-j"]
+        let result = try run(arguments)
+        guard result.status == 0 else {
+            throw ToolError.commandFailed(arguments: arguments, status: result.status, stderr: result.stderr)
+        }
+        guard let data = result.stdout.data(using: .utf8) else {
+            throw ToolError.commandFailed(
+                arguments: arguments, status: result.status,
+                stderr: "stdout could not be decoded as UTF-8"
+            )
         }
 
         struct DeviceList: Decodable {
@@ -246,7 +267,10 @@ struct SimulatorTool: Sendable {
             let devices: [String: [Device]]
         }
         guard let list = try? JSONDecoder().decode(DeviceList.self, from: data) else {
-            return false
+            throw ToolError.commandFailed(
+                arguments: arguments, status: result.status,
+                stderr: "stdout did not parse as simctl's own JSON device-list shape"
+            )
         }
         return list.devices.values.contains { !$0.isEmpty }
     }

@@ -13,15 +13,16 @@ import Testing
 @Suite("QA reset plan")
 struct QAResetPlanTests {
 
-    @Test("Deletion targets are exactly the six named entries, derived from QAServerConfiguration.Defaults")
-    func deletionTargetsAreTheSixNamedEntries() {
+    @Test("Deletion targets are exactly the seven named entries, derived from QAServerConfiguration.Defaults")
+    func deletionTargetsAreTheSevenNamedEntries() {
         #expect(QAResetPlan.deletionTargets() == [
             "qa.sqlite",
             "qa.sqlite-wal",
             "qa.sqlite-shm",
             "clock.json",
             "stash",
-            "webhook-archive"
+            "webhook-archive",
+            "server.pid"
         ])
     }
 

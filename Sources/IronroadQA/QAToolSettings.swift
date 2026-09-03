@@ -126,18 +126,26 @@ public struct QAToolSettings: Sendable, Equatable {
         )
         let webhookPath = resolved(environment, key: "HEVY_WEBHOOK_PATH", default: defaults.webhookPath)
 
-        // `.standardizedFileURL` collapses `.`/`..` components lexically
-        // (it does not resolve symlinks) — so a `QA_DATA_DIR` such as
-        // `<dir>/stash/..` resolves to the single, self-contained `<dir>` up
-        // front, rather than carrying `stash/..` inside `dataDirectory`
-        // itself. Without this, `ironroad-qa reset` — the one caller that
-        // builds several sibling paths from this same `dataDirectory` and
-        // deletes them one at a time — silently stops resolving every path
-        // built after `stash` is deleted, since `stash/..` can no longer be
-        // traversed once `stash` itself no longer exists (Task 24 review,
-        // Important 6). Applied here, at the one place `QA_DATA_DIR`
-        // becomes a `URL`, rather than in `ResetCommand`, so every command
-        // that reads `settings.dataDirectory` gets the same guarantee.
+        // `.standardizedFileURL` collapses `.`/`..` components lexically —
+        // so a `QA_DATA_DIR` such as `<dir>/stash/..` resolves to the
+        // single, self-contained `<dir>` up front, rather than carrying
+        // `stash/..` inside `dataDirectory` itself. Without this,
+        // `ironroad-qa reset` — the one caller that builds several sibling
+        // paths from this same `dataDirectory` and deletes them one at a
+        // time — silently stops resolving every path built after `stash` is
+        // deleted, since `stash/..` can no longer be traversed once `stash`
+        // itself no longer exists (Task 24 review, Important 6).
+        //
+        // This does not leave symlinks alone, though: for a path that
+        // exists on disk, `.standardizedFileURL` also resolves Darwin's own
+        // `/private` aliasing (confirmed by execution: a real directory
+        // under `/private/tmp/…` standardizes to `/tmp/…`) — an earlier
+        // version of this comment claimed the opposite, which round 2 of
+        // this task's review disproved directly from the round 1 scratch
+        // output. This is one of three sites `QA_DATA_DIR` becomes a `URL`
+        // — `QAServerConfiguration.fromEnvironment` and
+        // `ironroad-qa-server`'s own entrypoint apply the identical
+        // transform, and must, for hazard 2's sake — not the only one.
         return QAToolSettings(
             serverURL: serverURL,
             fixturesDirectory: URL(fileURLWithPath: fixturesDirectoryPath, isDirectory: true),
