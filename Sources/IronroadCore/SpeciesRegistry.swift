@@ -79,7 +79,7 @@ public enum SpeciesRegistry {
         Species(
             id: "pale_hart", name: "The Pale Hart", kind: "Beast", tier: 3, biomes: [],
             lean: .accuracy, weakness: .pierce, resistances: [.slash],
-            maxHit: 52, accuracy: 72, defence: 50, hitPoints: 330,
+            maxHit: 52, accuracy: 72, defence: 50, hitPoints: 280,
             moves: [EnemyMove(name: "Antler", power: 19),
                     EnemyMove(name: "Pale Charge", power: 28, tell: "The Hart lowers its crown.")],
             pattern: .heaviestEvery(rounds: 2), escapeThreshold: 70, art: "boss_pale_hart",
