@@ -1,0 +1,114 @@
+import Foundation
+
+/// The item content. Weapons name a lifting skill because they feed max hit;
+/// armour names endurance or flexibility because it feeds defence. That is
+/// RuneScape's own mapping, and `ItemCatalogTests` holds both it and the
+/// spread rule.
+public enum ItemCatalog {
+    public static let coins: ItemID = "coins"
+    public static let maximumWeaponRequirementSharePercent = 25
+
+    private static func weapon(
+        _ id: ItemID, _ name: String, _ skill: Skill, _ level: Int,
+        _ type: DamageType, _ first: (String, Int), _ second: (String, Int),
+        sell: Int, ledgerSide: Bool = false
+    ) -> ItemDefinition {
+        ItemDefinition(
+            id: id, name: name, kind: .weapon, slot: .weapon,
+            requirement: EquipRequirement(skill: skill, level: level),
+            moves: [
+                WeaponMove(name: first.0, power: first.1, type: type),
+                WeaponMove(name: second.0, power: second.1, type: type)
+            ],
+            sellPrice: sell, ledgerSide: ledgerSide, assetName: "Item_\(id.rawValue)"
+        )
+    }
+
+    private static func armour(
+        _ id: ItemID, _ name: String, _ slot: WornSlot, _ set: String,
+        _ skill: Skill, _ level: Int, defence: Int, sell: Int
+    ) -> ItemDefinition {
+        ItemDefinition(
+            id: id, name: name, kind: .armour, slot: slot,
+            requirement: EquipRequirement(skill: skill, level: level), setID: set,
+            defence: defence, sellPrice: sell, assetName: "Item_\(id.rawValue)"
+        )
+    }
+
+    private static func food(_ id: ItemID, _ name: String, heals: Int, sell: Int) -> ItemDefinition {
+        ItemDefinition(id: id, name: name, kind: .food, heals: heals, sellPrice: sell,
+                       assetName: "Item_\(id.rawValue)")
+    }
+
+    private static func potion(
+        _ id: ItemID, _ name: String, _ effect: PotionEffect, percent: Int, sell: Int
+    ) -> ItemDefinition {
+        ItemDefinition(id: id, name: name, kind: .potion, potion: effect,
+                       potionPercent: percent, sellPrice: sell, assetName: "Item_\(id.rawValue)")
+    }
+
+    public static let all: [ItemDefinition] = [
+        // Weapons, tier one.
+        weapon("moor_cudgel", "Moor Cudgel", .back, 1, .crush, ("Clout", 8), ("Heavy Clout", 10), sell: 12),
+        weapon("rusted_dirk", "Rusted Dirk", .forearms, 1, .pierce, ("Stab", 7), ("Lunge", 9), sell: 10),
+        weapon("wood_axe", "Woodcutter's Axe", .shoulders, 5, .slash, ("Chop", 9), ("Cleave", 11), sell: 14),
+        weapon("pitch_torch", "Pitch Torch", .triceps, 5, .fire, ("Scorch", 7), ("Flare", 9), sell: 10),
+        // Weapons, tier two.
+        weapon("iron_maul", "Iron Maul", .back, 25, .crush, ("Heavy Blow", 16), ("Stagger", 12), sell: 60),
+        weapon("ash_spear", "Ash Spear", .chest, 20, .pierce, ("Thrust", 14), ("Lunge", 17), sell: 55),
+        weapon("quarry_blade", "Quarry Blade", .biceps, 25, .slash, ("Slash", 15), ("Riposte", 13), sell: 60),
+        weapon("ember_brand", "Ember Brand", .shoulders, 30, .fire, ("Sear", 15), ("Blaze", 18), sell: 65),
+        // Weapons, tier three.
+        weapon("reeve_hammer", "Reeve's Hammer", .quads, 55, .crush, ("Crush", 24), ("Earthshaker", 28), sell: 220),
+        weapon("hart_spear", "Hart Spear", .glutes, 50, .pierce, ("Pierce", 22), ("Impale", 26), sell: 210),
+        weapon("abbot_blade", "Abbot's Blade", .hamstrings, 55, .slash, ("Rend", 23), ("Sunder", 27), sell: 220),
+        weapon("ash_king_brand", "Ash King's Brand", .calves, 60, .fire, ("Immolate", 24), ("Conflagration", 28), sell: 240),
+        // The first vertical slice's weapon, bridged. Its XP boost lives on
+        // `EquipmentCatalog`; here it is a crush weapon anyone can wield.
+        weapon("ironbound_barbell", "Ironbound Barbell", .chest, 1, .crush, ("Press", 9), ("Slam", 11), sell: 40, ledgerSide: true),
+        // Armour: leather, chain, plate.
+        armour("leather_jerkin", "Leather Jerkin", .body, "leather", .endurance, 1, defence: 6, sell: 8),
+        armour("leather_hood", "Leather Hood", .head, "leather", .flexibility, 1, defence: 3, sell: 5),
+        armour("leather_leggings", "Leather Leggings", .legs, "leather", .flexibility, 5, defence: 4, sell: 6),
+        armour("chain_hauberk", "Chain Hauberk", .body, "chain", .endurance, 25, defence: 14, sell: 50),
+        armour("chain_coif", "Chain Coif", .head, "chain", .flexibility, 20, defence: 7, sell: 30),
+        armour("chain_leggings", "Chain Leggings", .legs, "chain", .flexibility, 30, defence: 10, sell: 40),
+        armour("plate_cuirass", "Plate Cuirass", .body, "plate", .endurance, 55, defence: 24, sell: 200),
+        armour("plate_helm", "Plate Helm", .head, "plate", .flexibility, 50, defence: 12, sell: 120),
+        armour("plate_greaves", "Plate Greaves", .legs, "plate", .flexibility, 60, defence: 18, sell: 160),
+        // Food.
+        food("bread", "Bread", heals: 12, sell: 2),
+        food("stew", "Stew", heals: 30, sell: 6),
+        food("pie", "Pie", heals: 60, sell: 15),
+        // Potions, fight-side only. The spec's Bonus XP and Preservation
+        // potions are ledger-side and are not items here.
+        potion("strength_draught", "Strength Draught", .strength, percent: 20, sell: 8),
+        potion("hawkeye_tonic", "Hawkeye Tonic", .accuracy, percent: 15, sell: 8),
+        potion("stoneskin_draught", "Stoneskin Draught", .defence, percent: 20, sell: 8),
+        // Coins and one cosmetic.
+        ItemDefinition(id: coins, name: "Coins", kind: .coin, sellPrice: 1, assetName: "Item_coins"),
+        ItemDefinition(id: "tattered_cape", name: "Tattered Cape", kind: .cosmetic, slot: .cape,
+                       sellPrice: 3, assetName: "Item_tattered_cape")
+    ]
+
+    private static let byID: [ItemID: ItemDefinition] =
+        Dictionary(uniqueKeysWithValues: all.map { ($0.id, $0) })
+
+    public static func item(_ id: ItemID) -> ItemDefinition? {
+        byID[id]
+    }
+
+    public static func unarmedMoves(rules: CombatRules) -> [WeaponMove] {
+        [
+            WeaponMove(name: "Punch", power: rules.unarmedPower, type: .crush),
+            WeaponMove(name: "Kick", power: rules.unarmedPower, type: .crush)
+        ]
+    }
+
+    /// True when the item has no requirement or the named skill is at least
+    /// the named level. A missing skill counts as level one.
+    public static func canEquip(_ item: ItemDefinition, levelsBySkill: [Skill: Int]) -> Bool {
+        guard let requirement = item.requirement else { return true }
+        return (levelsBySkill[requirement.skill] ?? LevelCurve.minimumLevel) >= requirement.level
+    }
+}

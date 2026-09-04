@@ -1,0 +1,98 @@
+import Testing
+
+@testable import IronroadCore
+
+@Suite("Item catalogue")
+struct ItemCatalogTests {
+
+    static let weapons = ItemCatalog.all.filter { $0.kind == .weapon }
+    static let armour = ItemCatalog.all.filter { $0.kind == .armour }
+
+    @Test("Every id is unique and every lookup round-trips")
+    func uniqueIDs() {
+        let ids = ItemCatalog.all.map(\.id)
+        #expect(Set(ids).count == ids.count)
+        for item in ItemCatalog.all {
+            #expect(ItemCatalog.item(item.id) == item)
+        }
+        #expect(ItemCatalog.item("no_such_item") == nil)
+    }
+
+    @Test("Every weapon carries exactly two moves of one type and names a lifting skill")
+    func weaponsAreWellFormed() {
+        for weapon in Self.weapons {
+            #expect(weapon.moves.count == 2, "\(weapon.id.rawValue)")
+            #expect(Set(weapon.moves.map(\.type)).count == 1, "\(weapon.id.rawValue)")
+            #expect(weapon.slot == .weapon)
+            #expect(weapon.requirement?.skill.isLifting == true, "\(weapon.id.rawValue)")
+        }
+    }
+
+    @Test("Every armour piece names endurance or flexibility and has defence")
+    func armourIsWellFormed() {
+        for piece in Self.armour {
+            #expect(piece.defence > 0, "\(piece.id.rawValue)")
+            #expect([Skill.endurance, .flexibility].contains(piece.requirement?.skill), "\(piece.id.rawValue)")
+            #expect(piece.slot != nil && piece.slot != .weapon)
+        }
+    }
+
+    @Test("Weapon requirements spread across skills")
+    func weaponSpread() {
+        var counts: [Skill: Int] = [:]
+        for weapon in Self.weapons {
+            counts[weapon.requirement!.skill, default: 0] += 1
+        }
+        let share = ItemCatalog.maximumWeaponRequirementSharePercent
+        for (skill, count) in counts {
+            #expect(count * 100 <= Self.weapons.count * share, "\(skill.rawValue) carries \(count) of \(Self.weapons.count)")
+        }
+    }
+
+    @Test("No armour set asks one skill for every piece")
+    func setsSpread() {
+        let sets = Dictionary(grouping: Self.armour.filter { $0.setID != nil }, by: { $0.setID! })
+        #expect(!sets.isEmpty)
+        for (setID, pieces) in sets {
+            let skills = Set(pieces.compactMap { $0.requirement?.skill })
+            #expect(skills.count >= 2, "set \(setID) names only \(skills)")
+        }
+    }
+
+    @Test("A requirement gates equipping and nothing else")
+    func canEquip() {
+        let maul = ItemCatalog.item("iron_maul")!
+        var levels: [Skill: Int] = [.back: 24]
+        #expect(!ItemCatalog.canEquip(maul, levelsBySkill: levels))
+        levels[.back] = 25
+        #expect(ItemCatalog.canEquip(maul, levelsBySkill: levels))
+        let bread = ItemCatalog.item("bread")!
+        #expect(ItemCatalog.canEquip(bread, levelsBySkill: [:]))
+    }
+
+    @Test("The Barbell is the only ledger-side item and is wieldable at level one")
+    func barbellBridge() {
+        let ledgerSide = ItemCatalog.all.filter(\.ledgerSide)
+        #expect(ledgerSide.map(\.id) == ["ironbound_barbell"])
+        #expect(ledgerSide[0].requirement == EquipRequirement(skill: .chest, level: 1))
+    }
+
+    @Test("Unarmed moves come from the rules")
+    func unarmed() {
+        let moves = ItemCatalog.unarmedMoves(rules: .default)
+        #expect(moves.count == 2)
+        #expect(moves.allSatisfy { $0.power == CombatRules.default.unarmedPower && $0.type == .crush })
+    }
+
+    @Test("Food heals, potions buff, coins are coins")
+    func consumables() {
+        for item in ItemCatalog.all {
+            switch item.kind {
+            case .food: #expect(item.heals > 0 && item.potion == nil)
+            case .potion: #expect(item.potion != nil && item.potionPercent > 0 && item.heals == 0)
+            case .coin: #expect(item.id == ItemCatalog.coins && item.sellPrice == 1)
+            case .weapon, .armour, .cosmetic: #expect(item.heals == 0 && item.potion == nil)
+            }
+        }
+    }
+}

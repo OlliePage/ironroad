@@ -1,0 +1,101 @@
+import Foundation
+
+/// A catalogue item id. A struct rather than an enum because the catalogue is
+/// content that grows by the dozen; the registry test proves every id resolves.
+public struct ItemID: RawRepresentable, Codable, Hashable, Sendable, ExpressibleByStringLiteral {
+    public let rawValue: String
+    public init(rawValue: String) { self.rawValue = rawValue }
+    public init(stringLiteral value: String) { self.rawValue = value }
+}
+
+public enum ItemKind: String, Codable, Sendable, CaseIterable {
+    case weapon
+    case armour
+    case food
+    case potion
+    case coin
+    case cosmetic
+}
+
+/// One skill and a level. Below it the item can be held, sold and admired,
+/// and not worn.
+public struct EquipRequirement: Codable, Sendable, Equatable {
+    public let skill: Skill
+    public let level: Int
+
+    public init(skill: Skill, level: Int) {
+        self.skill = skill
+        self.level = level
+    }
+}
+
+public struct WeaponMove: Codable, Sendable, Equatable {
+    public let name: String
+    public let power: Int
+    public let type: DamageType
+
+    public init(name: String, power: Int, type: DamageType) {
+        self.name = name
+        self.power = power
+        self.type = type
+    }
+}
+
+/// What a fight-side potion, or a prayer, does for a few rounds.
+public enum PotionEffect: String, Codable, Sendable, Equatable {
+    case strength
+    case accuracy
+    case defence
+}
+
+public struct ItemDefinition: Codable, Sendable, Equatable, Identifiable {
+    public let id: ItemID
+    public let name: String
+    public let kind: ItemKind
+    public let slot: WornSlot?
+    public let requirement: EquipRequirement?
+    public let setID: String?
+    public let moves: [WeaponMove]
+    public let defence: Int
+    public let heals: Int
+    public let potion: PotionEffect?
+    public let potionPercent: Int
+    public let sellPrice: Int
+    /// True for an item that touches the XP ledger. Such an item never appears
+    /// in a fight drop table; Task 11 proves it.
+    public let ledgerSide: Bool
+    public let assetName: String
+
+    public init(
+        id: ItemID, name: String, kind: ItemKind, slot: WornSlot? = nil,
+        requirement: EquipRequirement? = nil, setID: String? = nil,
+        moves: [WeaponMove] = [], defence: Int = 0, heals: Int = 0,
+        potion: PotionEffect? = nil, potionPercent: Int = 0,
+        sellPrice: Int, ledgerSide: Bool = false, assetName: String
+    ) {
+        self.id = id
+        self.name = name
+        self.kind = kind
+        self.slot = slot
+        self.requirement = requirement
+        self.setID = setID
+        self.moves = moves
+        self.defence = defence
+        self.heals = heals
+        self.potion = potion
+        self.potionPercent = potionPercent
+        self.sellPrice = sellPrice
+        self.ledgerSide = ledgerSide
+        self.assetName = assetName
+    }
+}
+
+public struct ItemStack: Codable, Sendable, Equatable, Hashable {
+    public let itemID: ItemID
+    public let quantity: Int
+
+    public init(itemID: ItemID, quantity: Int) {
+        self.itemID = itemID
+        self.quantity = quantity
+    }
+}
