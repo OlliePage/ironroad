@@ -13,14 +13,14 @@ struct FightEngineTests {
     static let goldenInput = FightInput(
         character: CombatStatistics.project(levelsBySkill: uniform(30)),
         weapon: "iron_maul", armourDefence: 21, prayersUnlocked: ["protect_item", "ward"],
-        bag: [ItemStack(itemID: "stew", quantity: 2)], speciesID: "moor_bandit",
+        bag: [ItemStack(itemID: "stew", quantity: 2)], speciesID: "quarry_ghoul",
         seed: 42, rulesVersion: 1
     )
 
     /// Recorded once from the first passing run of `goldenChoices` and never
     /// changed except by a deliberate rules or content change, which is
     /// then a `CombatRules` schema bump.
-    static let goldenFingerprint = "3f014d1ffe0e838e"
+    static let goldenFingerprint = "f9afdaa87a4c08f3"
 
     static func attackOnly(_ input: FightInput) throws -> [FightChoice] {
         var state = try FightState(input: input)
@@ -76,6 +76,7 @@ struct FightEngineTests {
         let choices = try Self.attackOnly(Self.goldenInput)
         let log = try FightEngine.run(input: Self.goldenInput, choices: choices)
         #expect(try log.fingerprint() == Self.goldenFingerprint)
+        #expect(log.rounds > 1, "the golden fight must run long enough to exercise the draw order")
     }
 
     @Test("The log round-trips through the API coding")
