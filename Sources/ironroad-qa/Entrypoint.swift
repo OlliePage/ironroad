@@ -25,10 +25,14 @@ import IronroadQA
 ///
 /// `clock`, `clock advance` and `clock set` are implemented (Task 20, via
 /// `ClockCommands`); `capture` and `capture templates` are implemented
-/// (Task 21, via `CaptureCommands`); every other command but `help` is still
-/// unimplemented until a later task fills it in — see `main()`. They are all
-/// declared now, rather than added one at a time, so a later task never has
-/// to renumber one a script has already started depending on.
+/// (Task 21, via `CaptureCommands`); `send` is implemented (Task 22, via
+/// `SendCommands`); `reset` is implemented (Task 24, via `ResetCommand`);
+/// `push` is implemented (Task 25, via `PushCommand`) — every command but
+/// `help` now has a body; the `default` branch in `main()` below exists only
+/// as a backstop against a future command being declared here without one.
+/// They were all declared together, rather than added one at a time, so a
+/// later task never had to renumber one a script had already started
+/// depending on.
 enum QAExitCode: Int32 {
     case ok = 0
     /// The QA server refused the request outright — for example, a `clock
@@ -167,6 +171,11 @@ struct Entrypoint {
                 environment: mergedEnvironment,
                 realEnvironment: realEnvironment
             )
+        case .push:
+            // Like `capture`, `push` talks to no QA server at all — no
+            // `QAServerClient` and no owned `HTTPClient` to build or shut
+            // down. See `PushCommand`'s own documentation.
+            exit(PushCommand.run(command, settings: settings).rawValue)
         default:
             writeStandardError("Not implemented yet.")
             exit(QAExitCode.software.rawValue)

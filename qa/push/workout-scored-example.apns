@@ -1,0 +1,10 @@
+{
+  "Simulator Target Bundle": "uk.co.ollie.ironroad",
+  "aps": {
+    "alert": {
+      "title": "Workout scored",
+      "body": "Heavy legs is in the ledger. Open Ironroad to see what it earned."
+    },
+    "sound": "default"
+  }
+}
