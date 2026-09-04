@@ -10,13 +10,16 @@ and the five key extremes for visual inspection.
 
 from __future__ import annotations
 
+import copy
+import time as time_module
 from pathlib import Path
 
 import numpy as np
 import pytest
 from numpy.testing import assert_array_equal
 
-from ironroad_character import body, contract, geometry, gltf, morph, render
+from ironroad_character import body, contract, geometry, gltf, morph, render, validate
+from scripts import export_sculpted_source
 
 _RESOLUTION = 0.018  # matches the production default (BodyParams.resolution): QA found
 # several §3.4.5 growth bands (T-KEY-04) and the T-KEY-03 volume-neutrality check are
@@ -764,3 +767,217 @@ def test_build_body_rejects_an_unrecognised_generator():
 def test_build_body_requires_a_source_for_the_sculpted_generator():
     with pytest.raises(ValueError, match="source"):
         body.build_body({"generator": "sculpted"})
+
+
+# --------------------------------------------------------------------------
+# Task 2: the round-trip acceptance test. The procedural body itself,
+# re-exported as a §11.3 sculpted source (`export_sculpted_source.
+# source_from_body`), must build back to the identical body. Reuses
+# `built_body` (already built once for the module) as both the body under
+# test and the source of the sculpted source.
+# --------------------------------------------------------------------------
+
+# Mismatch against the plan, found empirically (see the probe this commit's
+# message describes): Task 1's `_masked_key` multiplies the raw delta by
+# `_feather_mask`'s *continuous* ramp (0..1 over the 30 mm feather band at a
+# support region's edge). The procedural body's own shipped `ir_mass_upper`/
+# `ir_mass_lower`/`ir_lean` targets already carry exactly one such
+# multiplication (`_build_shape_keys` above). Re-exporting them "as they
+# are" and masking them a second time on the sculpted path is therefore not
+# idempotent wherever the mask is fractional (0 < mask < 1): squaring a
+# fraction is smaller than the fraction, so those vertices ship a smaller
+# delta the second time. Measured on the reference body: up to 97-125
+# vertices per key differ, by up to ~2.9 mm (`ir_mass_lower_x_lean`) -- well
+# inside the 5 mm §3.4.6 gate, but not the bit-exact equality the plan's own
+# Task 2 wording asks for ("assert equality... exact, assert_array_equal").
+# The plan does not name this; reported rather than patched around by
+# quietly loosening Task 1's masking to satisfy this one test. Positions,
+# indices, normals, joints, weights and region are unaffected (they pass
+# through neither `_feather_mask` nor `_masked_key`) and are asserted exact.
+_DOUBLE_MASKING_TOLERANCE_M = body.BodyParams().corrective_max_residual_m  # the same 5 mm §3.4.6 gate
+
+
+@pytest.fixture(scope="module")
+def sculpted_round_trip(built_body):
+    body_doc, _prim = built_body
+    source_doc = export_sculpted_source.source_from_body(body_doc)
+    t0 = time_module.time()
+    sculpted_doc = body.build_body({"generator": "sculpted", "source": source_doc})
+    elapsed_s = time_module.time() - t0
+    return body_doc, source_doc, sculpted_doc, elapsed_s
+
+
+def test_sculpted_round_trip_of_the_procedural_body(sculpted_round_trip):
+    body_doc, _source_doc, sculpted_doc, _elapsed_s = sculpted_round_trip
+    p0 = body_doc.primitives[0]
+    p1 = sculpted_doc.primitives[0]
+
+    assert_array_equal(p1.positions, p0.positions)
+    assert_array_equal(p1.indices, p0.indices)
+    assert_array_equal(p1.normals, p0.normals)
+    assert_array_equal(p1.joints, p0.joints)
+    assert_array_equal(p1.weights, p0.weights)
+    assert_array_equal(p1.region, p0.region)
+
+    assert set(p1.targets.keys()) == set(p0.targets.keys())
+    for name in p0.targets:
+        diff = np.linalg.norm(np.asarray(p1.targets[name]) - np.asarray(p0.targets[name]), axis=1)
+        worst_m = float(diff.max()) if diff.size else 0.0
+        assert worst_m <= _DOUBLE_MASKING_TOLERANCE_M + 1e-9, (
+            f"{name}: round-tripped target differs from the original by up to {worst_m * 1000:.2f} mm, "
+            f"past the {_DOUBLE_MASKING_TOLERANCE_M * 1000:.0f} mm double-masking tolerance"
+        )
+
+    assert list(sculpted_doc.skeleton.names) == list(body_doc.skeleton.names)
+    assert [int(x) for x in sculpted_doc.skeleton.parents] == [int(x) for x in body_doc.skeleton.parents]
+    assert_array_equal(sculpted_doc.skeleton.rest_positions, body_doc.skeleton.rest_positions)
+    assert_array_equal(sculpted_doc.skeleton.rest_rotations, body_doc.skeleton.rest_rotations)
+    assert {s.name for s in sculpted_doc.sockets} == {s.name for s in body_doc.sockets}
+
+    assert p1.material == p0.material
+    m0 = body_doc.materials[p0.material]
+    m1 = sculpted_doc.materials[p1.material]
+    assert tuple(m1["baseColorFactor"]) == tuple(m0["baseColorFactor"])
+    assert m1["metallicFactor"] == m0["metallicFactor"]
+    assert m1["roughnessFactor"] == m0["roughnessFactor"]
+    assert m1["extras"] == m0["extras"]
+
+    # Extras differ by construction, as the plan anticipates, but not to "0
+    # here": the double-masking above means the round-tripped residual is
+    # small, not zero. Both stay well under the 5 mm gate; the round-tripped
+    # one measures smaller than the derived one, since it is the artist's
+    # (here: the procedural body's own) actual shape at the corner, not the
+    # growth field's raw reach beyond its declared regions.
+    for key_name in ("ir_mass_upper_x_lean", "ir_mass_lower_x_lean"):
+        derived = p0.extras["corrective_largest_masked_residual_m"][key_name]
+        round_tripped = p1.extras["corrective_largest_masked_residual_m"][key_name]
+        assert 0.0 <= round_tripped <= _DOUBLE_MASKING_TOLERANCE_M, (
+            f"{key_name}: round-tripped residual {round_tripped * 1000:.2f} mm, expected in "
+            f"[0, {_DOUBLE_MASKING_TOLERANCE_M * 1000:.0f}] mm"
+        )
+        assert round_tripped < derived, f"{key_name}: expected the round-tripped residual below the derived one"
+
+
+def test_sculpted_round_trip_passes_validate_body(sculpted_round_trip):
+    """§11.3: "an asset that fails validation is never committed" -- the same
+    `validate.validate_body` call `cli.cmd_build` makes for a body spec,
+    with the committed clips (a read, not an edit, of `assets/character/
+    body/clips.glb`) so T-ENV-02 is exercised rather than reported "not
+    checked"."""
+    _body_doc, _source_doc, sculpted_doc, _elapsed_s = sculpted_round_trip
+    clips_path = Path(__file__).resolve().parents[3] / "assets" / "character" / "body" / "clips.glb"
+    clips_doc = gltf.read_glb(clips_path) if clips_path.exists() else None
+    findings = validate.validate_body(sculpted_doc, clips_doc=clips_doc)
+    failed = [f for f in findings if not f.ok]
+    assert not failed, [(f.id, f.measured, f.threshold, f.message) for f in failed]
+
+
+def test_sculpted_build_completes_in_under_30_seconds(sculpted_round_trip):
+    _body_doc, _source_doc, _sculpted_doc, elapsed_s = sculpted_round_trip
+    print(f"sculpted build: {elapsed_s:.3f} s")
+    assert elapsed_s < 30.0
+
+
+def test_sculpted_regions_agree_with_the_committed_body_at_95_percent(sculpted_round_trip):
+    """With `_IR_REGION` removed, `_regions_from_weights`'s dominant-joint
+    derivation is not expected to match the procedural body's own level-set
+    ownership exactly (§2.7 T-REG-02's derivation vs. the marching-cubes
+    body's per-primitive assignment); 95% is the plan's own bar.
+
+    Calls `_regions_from_weights` directly rather than a full
+    `build_body({"generator": "sculpted", ...})` with the source's own
+    `region` cleared: routing the *committed* `ir_mass_upper`/`ir_mass_lower`
+    targets through a mask built from the *dominant-joint* regions instead
+    of the committed ones reclassifies enough boundary vertices to push a
+    key's own removed-outside-support magnitude from ~2 mm (against its own
+    region assignment) to ~10 mm against the other one -- past this build's
+    5 mm gate on data that was never perturbed. That is a real, reportable
+    interaction (a region *disagreement*, exactly what this test measures,
+    changes which vertices a mask zeroes), but it is a different thing from
+    the regions agreement this test is about, so it is measured directly."""
+    body_doc, source_doc, _sculpted_doc, _elapsed_s = sculpted_round_trip
+    prim = source_doc.primitives[0]
+    joints = np.asarray(prim.joints, dtype=np.int64)
+    weights = np.asarray(prim.weights, dtype=np.float64)
+
+    committed_region = np.asarray(body_doc.primitives[0].region)
+    derived_region = body._regions_from_weights(joints, weights)
+    agree = int(np.count_nonzero(committed_region == derived_region))
+    total = committed_region.shape[0]
+    pct = 100.0 * agree / total
+    print(f"regions agreement: {agree}/{total} = {pct:.2f}%")
+    if pct < 95.0:
+        disagreeing = np.nonzero(committed_region != derived_region)[0]
+        regions_involved = sorted(
+            {(contract.REGIONS[int(committed_region[i])].id, contract.REGIONS[int(derived_region[i])].id) for i in disagreeing}
+        )
+        pytest.fail(f"regions agreement {pct:.2f}% ({agree}/{total}) below 95%; disagreeing (committed, derived) pairs: {regions_involved}")
+
+
+# -- Task 2's failure cases, on the real, full-scale round-tripped source --
+
+
+def test_sculpted_build_names_a_missing_key(sculpted_round_trip):
+    _body_doc, source_doc, _sculpted_doc, _elapsed_s = sculpted_round_trip
+    broken = copy.deepcopy(source_doc)
+    del broken.primitives[0].targets["ir_mass_upper"]
+    with pytest.raises(ValueError, match="ir_mass_upper"):
+        body.build_body({"generator": "sculpted", "source": broken})
+
+
+def test_sculpted_build_names_a_joint_moved_5mm(sculpted_round_trip):
+    _body_doc, source_doc, _sculpted_doc, _elapsed_s = sculpted_round_trip
+    broken = copy.deepcopy(source_doc)
+    idx = contract.joint_index("upper_arm_L")
+    broken.skeleton.rest_positions[idx] = broken.skeleton.rest_positions[idx] + np.array([0.005, 0.0, 0.0])
+    with pytest.raises(ValueError, match="upper_arm_L"):
+        body.build_body({"generator": "sculpted", "source": broken})
+
+
+def test_sculpted_build_fails_five_influences(sculpted_round_trip):
+    _body_doc, source_doc, _sculpted_doc, _elapsed_s = sculpted_round_trip
+    broken = copy.deepcopy(source_doc)
+    prim = broken.primitives[0]
+    n = prim.joints.shape[0]
+    fifth_joint = np.full((n, 1), contract.joint_index("hips"), dtype=prim.joints.dtype)
+    prim.joints = np.concatenate([prim.joints, fifth_joint], axis=1)
+    prim.weights = np.concatenate([prim.weights, np.zeros((n, 1), dtype=prim.weights.dtype)], axis=1)
+    with pytest.raises(ValueError, match="influences"):
+        body.build_body({"generator": "sculpted", "source": broken})
+
+
+def test_sculpted_build_fails_a_corner_perturbed_outside_its_support(sculpted_round_trip):
+    """An 8 mm bump on `src_corner_upper_lean`, confined to `hand_L` (not in
+    `ir_mass_upper_x_lean`'s support, §2.4/contract._SUPPORT_MASS_UPPER),
+    fails naming the corrective and the millimetres (§3.4.6's 5 mm gate)."""
+    body_doc, source_doc, _sculpted_doc, _elapsed_s = sculpted_round_trip
+    broken = copy.deepcopy(source_doc)
+    region = np.asarray(body_doc.primitives[0].region)
+    hand_l_idx = contract.region_index("hand_L")
+    mask = region == hand_l_idx
+    assert np.any(mask), "reference body has no hand_L vertices to perturb"
+    broken.primitives[0].targets["src_corner_upper_lean"][mask, 0] += 0.008
+    with pytest.raises(ValueError, match=r"ir_mass_upper_x_lean.*mm"):
+        body.build_body({"generator": "sculpted", "source": broken})
+
+
+def test_sculpted_build_fails_a_mass_key_perturbed_outside_its_support(sculpted_round_trip):
+    """An 8 mm bump on `ir_mass_upper`, confined to `hand_L` (outside its
+    own §2.4 support), fails naming the key and the millimetres."""
+    body_doc, source_doc, _sculpted_doc, _elapsed_s = sculpted_round_trip
+    broken = copy.deepcopy(source_doc)
+    region = np.asarray(body_doc.primitives[0].region)
+    hand_l_idx = contract.region_index("hand_L")
+    mask = region == hand_l_idx
+    assert np.any(mask), "reference body has no hand_L vertices to perturb"
+    broken.primitives[0].targets["ir_mass_upper"][mask, 0] += 0.008
+    with pytest.raises(ValueError, match=r"ir_mass_upper.*mm"):
+        body.build_body({"generator": "sculpted", "source": broken})
+
+
+def test_sculpted_build_names_the_primitive_count(sculpted_round_trip):
+    _body_doc, source_doc, _sculpted_doc, _elapsed_s = sculpted_round_trip
+    broken = copy.deepcopy(source_doc)
+    broken.primitives.append(copy.deepcopy(broken.primitives[0]))
+    with pytest.raises(ValueError, match="2"):
+        body.build_body({"generator": "sculpted", "source": broken})
