@@ -18,10 +18,16 @@ public enum FightCopyPolicy {
     )
 
     /// The banned words found in `text` as whole words, case-insensitively,
-    /// in the order they appear in the list. Empty when the text is clean.
+    /// in alphabetical order. Empty when the text is clean.
     public static func violations(in text: String) -> [String] {
-        let lowered = text.lowercased()
-        let tokens = lowered.split(whereSeparator: { !$0.isLetter && $0 != "'" }).map(String.init)
+        let lowered = text.lowercased().replacingOccurrences(of: "\u{2019}", with: "'")
+        let tokens = lowered
+            .split(whereSeparator: { !$0.isLetter && $0 != "'" })
+            .map { token -> String in
+                var stem = String(token)
+                if stem.hasSuffix("'s") { stem.removeLast(2) } else if stem.hasSuffix("'") { stem.removeLast() }
+                return stem
+            }
         let joined = tokens.joined(separator: " ")
         return bannedWords.sorted().filter { word in
             if word.contains(" ") {

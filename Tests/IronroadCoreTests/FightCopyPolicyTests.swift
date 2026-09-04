@@ -12,6 +12,9 @@ struct FightCopyPolicyTests {
         #expect(FightCopyPolicy.violations(in: "A Backstab lands.").isEmpty)
         #expect(FightCopyPolicy.violations(in: "Chest of gold") == ["chest"])
         #expect(FightCopyPolicy.violations(in: "rest day") == ["rest day"])
+        #expect(FightCopyPolicy.violations(in: "The chest's lid creaks.") == ["chest"])
+        #expect(FightCopyPolicy.violations(in: "The chest\u{2019}s lid creaks.") == ["chest"])
+        #expect(FightCopyPolicy.violations(in: "Woodcutter's Axe").isEmpty)
     }
 
     @Test("Every display string in every registry is clear of the banned vocabulary")
