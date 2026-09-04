@@ -970,6 +970,95 @@ public enum WebhookRouter {
             }
         }
 
+        @Sendable func bagUnavailable() -> Response {
+            apiError(.serviceUnavailable, code: "service_unavailable",
+                message: "The bag is temporarily unavailable.")
+        }
+
+        router.get("/bag") { request, _ -> Response in
+            guard appAuthenticator.verify(scope: .read, header: request.headers[.authorization]) == .authenticated else {
+                return apiError(.unauthorized, code: "unauthorized",
+                    message: "The supplied credential is not authorised for this route.")
+            }
+            guard let bag else { return bagUnavailable() }
+            do {
+                return try apiJSONResponse(.ok, try await bag.bag(for: try currentUser.user(origin: .apiRequest)))
+            } catch {
+                logger.error("Could not read the bag", metadata: ["error": .string(String(describing: error))])
+                return bagUnavailable()
+            }
+        }
+
+        router.put("/bag/worn/:slot") { request, context -> Response in
+            guard appAuthenticator.verify(scope: .appWrite, header: request.headers[.authorization]) == .authenticated else {
+                return apiError(.unauthorized, code: "unauthorized",
+                    message: "The supplied credential is not authorised for this route.")
+            }
+            guard let bag else { return bagUnavailable() }
+            guard let slot = context.parameters.get("slot").flatMap(WornSlot.init(rawValue:)) else {
+                return apiError(.notFound, code: "slot_not_found", message: "No such slot.")
+            }
+            do {
+                let data = try await collectAppMutationBody(request)
+                let update = try decodeExactJSON(WornSlotUpdateRequest.self, from: data, keys: ["itemID"])
+                let user = try currentUser.user(origin: .apiRequest)
+                let levelsBySkill = try await levels(for: user)
+                switch try await bag.wear(
+                    itemID: update.itemID.map { ItemID(rawValue: $0) }, slot: slot,
+                    levelsBySkill: levelsBySkill, at: now(), for: user
+                ) {
+                case .updated(let payload):
+                    return try apiJSONResponse(.ok, payload)
+                case .unknownItem:
+                    return apiError(.notFound, code: "item_not_found", message: "No such item.")
+                case .notOwned:
+                    return apiError(.conflict, code: "item_not_owned", message: "That item is not in the bag.")
+                case .wrongSlot:
+                    return apiError(.badRequest, code: "wrong_slot", message: "That item does not fit this slot.")
+                case .requirementNotMet(let requirement):
+                    return apiError(.conflict, code: "requirement_not_met",
+                        message: "Needs \(requirement.skill.displayName) \(requirement.level).")
+                }
+            } catch StrictJSONError.tooLarge {
+                return apiError(.contentTooLarge, code: "payload_too_large",
+                    message: "The request body exceeds 8 KiB.")
+            } catch is DecodingError, StrictJSONError.invalid {
+                return apiError(.badRequest, code: "invalid_request",
+                    message: "The request does not match the bag contract.")
+            } catch {
+                logger.error("Could not update the worn slot", metadata: ["error": .string(String(describing: error))])
+                return bagUnavailable()
+            }
+        }
+
+        router.get("/pile") { request, _ -> Response in
+            guard appAuthenticator.verify(scope: .read, header: request.headers[.authorization]) == .authenticated else {
+                return apiError(.unauthorized, code: "unauthorized",
+                    message: "The supplied credential is not authorised for this route.")
+            }
+            guard let bag else { return bagUnavailable() }
+            do {
+                return try apiJSONResponse(.ok, try await bag.pile(at: now(), for: try currentUser.user(origin: .apiRequest)))
+            } catch {
+                logger.error("Could not read the pile", metadata: ["error": .string(String(describing: error))])
+                return bagUnavailable()
+            }
+        }
+
+        router.post("/pile/recover") { request, _ -> Response in
+            guard appAuthenticator.verify(scope: .appWrite, header: request.headers[.authorization]) == .authenticated else {
+                return apiError(.unauthorized, code: "unauthorized",
+                    message: "The supplied credential is not authorised for this route.")
+            }
+            guard let bag else { return bagUnavailable() }
+            do {
+                return try apiJSONResponse(.ok, try await bag.recoverPile(at: now(), for: try currentUser.user(origin: .apiRequest)))
+            } catch {
+                logger.error("Could not recover the pile", metadata: ["error": .string(String(describing: error))])
+                return bagUnavailable()
+            }
+        }
+
         return router
     }
 
