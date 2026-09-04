@@ -84,4 +84,35 @@ public enum FightError: Error, Equatable, Sendable {
     case prayerLocked(PrayerID)
     case prayerUnaffordable(PrayerID)
     case runLocked
+    case choicesAfterEnd
+    case unfinished
+}
+
+/// One finished fight: the inputs, every choice, every event, the outcome.
+public struct FightLog: Codable, Sendable, Equatable {
+    public let input: FightInput
+    public let choices: [FightChoice]
+    public let events: [FightEvent]
+    public let outcome: FightOutcome
+
+    public init(input: FightInput, choices: [FightChoice], events: [FightEvent], outcome: FightOutcome) {
+        self.input = input
+        self.choices = choices
+        self.events = events
+        self.outcome = outcome
+    }
+
+    public var rounds: Int {
+        events.reduce(0) { count, event in
+            if case .roundStarted = event { count + 1 } else { count }
+        }
+    }
+
+    /// Sixteen lowercase hex digits of FNV-1a 64 over the canonical JSON
+    /// (`APIJSONCoding`, sorted keys). Detects drift between the phone's
+    /// engine and the server's; the server replays regardless.
+    public func fingerprint() throws -> String {
+        let hex = String(FNV1a64.hash(try APIJSONCoding.encode(self)), radix: 16)
+        return String(repeating: "0", count: 16 - hex.count) + hex
+    }
 }
