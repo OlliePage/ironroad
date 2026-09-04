@@ -205,12 +205,17 @@ struct FightStateTests {
                                         rounds: CombatRules.default.buffDurationRounds))
         #expect(state.activeBuffPercent(.strength) == 20)
         #expect(state.bag.isEmpty)
-        var expired = false
-        for _ in 0..<CombatRules.default.buffDurationRounds where !state.isOver {
+        // The potion is live for the drinking round's enemy turn and the next
+        // buffDurationRounds - 1 rounds, so it expires at the end of that many parries.
+        var expiredAfterParries: Int?
+        for parry in 1...CombatRules.default.buffDurationRounds where !state.isOver {
             let roundEvents = try state.apply(.parry)
-            if roundEvents.contains(.buffExpired(effect: .strength)) { expired = true }
+            if roundEvents.contains(.buffExpired(effect: .strength)) {
+                expiredAfterParries = parry
+                break
+            }
         }
-        #expect(expired)
+        #expect(expiredAfterParries == CombatRules.default.buffDurationRounds - 1)
         #expect(state.activeBuffPercent(.strength) == 0)
     }
 
@@ -265,5 +270,89 @@ struct FightStateTests {
             #expect(state.escapeChancePercent >= previous)
             previous = state.escapeChancePercent
         }
+    }
+
+    @Test("Redemption heals once when hit points fall below the threshold, never twice")
+    func redemption() throws {
+        var state = try FightState(input: Self.input(
+            level: 30, species: "moor_bandit", seed: 6, prayers: ["redemption"]
+        ))
+        try state.apply(.pray("redemption"))
+        var healed: [Int] = []
+        while !state.isOver && healed.isEmpty {
+            for event in try state.apply(.parry) {
+                if case .redeemed(let amount) = event { healed.append(amount) }
+            }
+        }
+        let rules = CombatRules.default
+        let maximum = state.input.character.hitPoints
+        #expect(healed.count == 1, "redeemed \(healed)")
+        #expect((healed.first ?? 0) > 0)
+        #expect((healed.first ?? 0) <= maximum * rules.redemptionHealPercent / 100)
+        #expect(state.characterHitPoints > 0)
+        while !state.isOver {
+            let events = try state.apply(.parry)
+            #expect(!events.contains { if case .redeemed = $0 { true } else { false } })
+        }
+        #expect(state.outcome == .knockedOut)
+    }
+
+    @Test("Strength, accuracy and defence buffs move the resolved numbers")
+    func buffsChangeOutcomes() throws {
+        func fight(seed: UInt64, first: FightChoice) throws -> FightState {
+            var state = try FightState(input: Self.input(
+                level: 30, weapon: "iron_maul", species: "iron_golem", seed: seed,
+                bag: [
+                    ItemStack(itemID: "bread", quantity: 1),
+                    ItemStack(itemID: "strength_draught", quantity: 1),
+                    ItemStack(itemID: "hawkeye_tonic", quantity: 1),
+                    ItemStack(itemID: "stoneskin_draught", quantity: 1)
+                ]
+            ))
+            try state.apply(first)
+            if !state.isOver { try state.apply(.attack(move: 0)) }
+            return state
+        }
+        func characterAttack(_ state: FightState) -> (hit: Bool, damage: Int)? {
+            for event in state.events {
+                if case .attacked(actor: .character, _, hit: let hit, damage: let damage, _, _) = event {
+                    return (hit, damage)
+                }
+            }
+            return nil
+        }
+        func enemyHit(_ state: FightState) -> Int? {
+            for event in state.events {
+                if case .attacked(actor: .enemy, _, hit: true, damage: let damage, _, _) = event {
+                    return damage
+                }
+            }
+            return nil
+        }
+        var strengthStrictly = 0
+        var accuracyStrictly = 0
+        var defenceStrictly = 0
+        for seed in UInt64(1)...60 {
+            // Eating bread at full hit points is the control: it costs the turn and draws nothing.
+            let control = try fight(seed: seed, first: .eat("bread"))
+            let strength = try fight(seed: seed, first: .drink("strength_draught"))
+            let accuracy = try fight(seed: seed, first: .drink("hawkeye_tonic"))
+            let defence = try fight(seed: seed, first: .drink("stoneskin_draught"))
+            if let c = characterAttack(control), let s = characterAttack(strength), c.hit, s.hit {
+                #expect(s.damage >= c.damage, "seed \(seed): strength lowered damage")
+                if s.damage > c.damage { strengthStrictly += 1 }
+            }
+            if let c = characterAttack(control), let a = characterAttack(accuracy) {
+                #expect(!(c.hit && !a.hit), "seed \(seed): the buffed attack missed where the control hit")
+                if a.hit && !c.hit { accuracyStrictly += 1 }
+            }
+            if let c = enemyHit(control), let d = enemyHit(defence) {
+                #expect(d <= c, "seed \(seed): the ward raised incoming damage")
+                if d < c { defenceStrictly += 1 }
+            }
+        }
+        #expect(strengthStrictly > 0, "strength never moved damage in 60 seeds")
+        #expect(accuracyStrictly > 0, "accuracy never turned a miss into a hit in 60 seeds")
+        #expect(defenceStrictly > 0, "defence never lowered a hit in 60 seeds")
     }
 }
