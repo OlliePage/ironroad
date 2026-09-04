@@ -14,8 +14,9 @@ from pathlib import Path
 
 import numpy as np
 import pytest
+from numpy.testing import assert_array_equal
 
-from ironroad_character import body, contract, geometry, morph, render
+from ironroad_character import body, contract, geometry, gltf, morph, render
 
 _RESOLUTION = 0.018  # matches the production default (BodyParams.resolution): QA found
 # several §3.4.5 growth bands (T-KEY-04) and the T-KEY-03 volume-neutrality check are
@@ -586,3 +587,180 @@ def test_contact_sheet(built_body):
 
     assert _PREVIEW_PATH.exists()
     assert _PREVIEW_PATH.stat().st_size > 0
+
+
+# --------------------------------------------------------------------------
+# P2 (plan C): the sculpted-body loader (§11.3). Task 1's helper functions
+# are each tested standalone below against small synthetic data -- no
+# marching cubes needed, since none of them depend on how the mesh was
+# made. The full-body round trip (Task 2) is further down, reusing
+# `built_body` (already built once for the module).
+# --------------------------------------------------------------------------
+
+
+def _minimal_sculpted_primitive(n: int = 6) -> gltf.Primitive:
+    """A primitive that satisfies every `body._load_sculpted_source` check
+    except whatever a test goes on to break: `n` vertices (two disjoint
+    triangles), skinned entirely to `hips`, the five required targets
+    present and all-zero."""
+    positions = np.zeros((n, 3), dtype=np.float64)
+    positions[:, 1] = np.linspace(0.90, 1.00, n)
+    indices = np.array([[0, 1, 2], [3, 4, 5]], dtype=np.int64)
+    hips_idx = contract.joint_index("hips")
+    joints = np.full((n, 4), hips_idx, dtype=np.int64)
+    weights = np.zeros((n, 4), dtype=np.float64)
+    weights[:, 0] = 1.0
+    targets = {name: np.zeros((n, 3), dtype=np.float64) for name in body._SCULPTED_REQUIRED_TARGETS}
+    return gltf.Primitive(
+        name="body", positions=positions, indices=indices, joints=joints, weights=weights, targets=targets, material="skin"
+    )
+
+
+def _minimal_sculpted_document(n: int = 6) -> gltf.Document:
+    return gltf.Document(
+        primitives=[_minimal_sculpted_primitive(n)],
+        skeleton=body._skeleton(),
+        sockets=[],
+        clips=[],
+        extras={},
+        materials={},
+    )
+
+
+# -- Task 1 step 1: `_load_sculpted_source` --------------------------------
+
+
+def test_load_sculpted_source_accepts_a_minimal_valid_source():
+    doc = _minimal_sculpted_document()
+    prim, skeleton, materials = body._load_sculpted_source(doc)
+    assert prim is doc.primitives[0]
+    assert list(skeleton.names) == [j.name for j in contract.JOINTS]
+    assert materials == {}
+
+
+def test_load_sculpted_source_rejects_more_than_one_primitive():
+    doc = _minimal_sculpted_document()
+    doc.primitives.append(_minimal_sculpted_primitive())
+    with pytest.raises(ValueError, match="one glTF primitive"):
+        body._load_sculpted_source(doc)
+
+
+def test_load_sculpted_source_rejects_a_skeleton_that_does_not_match_the_registry():
+    doc = _minimal_sculpted_document()
+    doc.skeleton.names[0] = "not_root"
+    with pytest.raises(ValueError, match="joint names"):
+        body._load_sculpted_source(doc)
+
+
+def test_load_sculpted_source_names_the_first_joint_out_of_tolerance():
+    doc = _minimal_sculpted_document()
+    # 10 mm off hand_L, well past the 2 mm tolerance.
+    doc.skeleton.rest_positions[contract.joint_index("hand_L")] += np.array([0.010, 0.0, 0.0])
+    with pytest.raises(ValueError, match="hand_L"):
+        body._load_sculpted_source(doc)
+
+
+def test_load_sculpted_source_rejects_five_influences():
+    doc = _minimal_sculpted_document()
+    prim = doc.primitives[0]
+    n = prim.positions.shape[0]
+    hips_idx = contract.joint_index("hips")
+    prim.joints = np.full((n, 5), hips_idx, dtype=np.int64)
+    prim.weights = np.zeros((n, 5), dtype=np.float64)
+    prim.weights[:, 0] = 1.0
+    with pytest.raises(ValueError, match="influences"):
+        body._load_sculpted_source(doc)
+
+
+def test_load_sculpted_source_rejects_weights_not_summing_to_one():
+    doc = _minimal_sculpted_document()
+    doc.primitives[0].weights[:, 0] = 0.5
+    with pytest.raises(ValueError, match="sum to"):
+        body._load_sculpted_source(doc)
+
+
+def test_load_sculpted_source_rejects_a_non_deforming_joint():
+    doc = _minimal_sculpted_document()
+    doc.primitives[0].joints[:, 0] = contract.joint_index("cape_02")
+    with pytest.raises(ValueError, match="non-deforming"):
+        body._load_sculpted_source(doc)
+
+
+def test_load_sculpted_source_names_a_missing_target():
+    doc = _minimal_sculpted_document()
+    del doc.primitives[0].targets["ir_lean"]
+    with pytest.raises(ValueError, match="ir_lean"):
+        body._load_sculpted_source(doc)
+
+
+# -- Task 1 step 2: `_regions_from_weights` ---------------------------------
+
+
+def test_regions_from_weights_picks_the_single_highest_weight():
+    hips = contract.joint_index("hips")
+    spine_01 = contract.joint_index("spine_01")
+    joints = np.array([[hips, spine_01, 0, 0]], dtype=np.int64)
+    weights = np.array([[0.3, 0.7, 0.0, 0.0]], dtype=np.float64)
+    regions = body._regions_from_weights(joints, weights)
+    assert contract.REGIONS[regions[0]].id == "torso_lower"  # spine_01 derives torso_lower (§2.7)
+
+
+def test_regions_from_weights_ties_go_to_the_lower_joint_ordinal():
+    upper_arm_l = contract.joint_index("upper_arm_L")  # ordinal 8
+    hand_l = contract.joint_index("hand_L")  # ordinal 10
+    joints = np.array([[hand_l, upper_arm_l, 0, 0]], dtype=np.int64)
+    weights = np.array([[0.5, 0.5, 0.0, 0.0]], dtype=np.float64)
+    regions = body._regions_from_weights(joints, weights)
+    assert contract.REGIONS[regions[0]].id == "upper_arm_L"  # lower ordinal (8 < 10) wins the tie
+
+
+# -- Task 1 step 3: `_masked_key` -------------------------------------------
+
+
+def test_masked_key_hard_zeroes_outside_support_and_reports_the_largest_removed():
+    V = np.array([[0.0, 0.0, 0.0], [1.0, 0.0, 0.0]])
+    regions = np.array([contract.region_index("torso_upper"), contract.region_index("head")], dtype=np.uint8)
+    mask = body._feather_mask(V, regions, ("torso_upper",), feather_m=0.03)
+    delta = np.array([[0.01, 0.0, 0.0], [0.02, 0.0, 0.0]])
+    masked, largest_outside_m = body._masked_key(delta, mask)
+    assert_array_equal(masked[0], delta[0])  # torso_upper: in support, ships as sculpted
+    assert_array_equal(masked[1], [0.0, 0.0, 0.0])  # head: outside support, hard zero
+    assert largest_outside_m == pytest.approx(0.02)
+
+
+# -- Task 1 step 4: `_corrective_from_corner` -------------------------------
+
+
+def test_corrective_from_corner_is_the_residual_against_the_linear_sum():
+    V = np.array([[0.0, 0.0, 0.0], [1.0, 0.0, 0.0]])
+    regions = np.array([contract.region_index("torso_upper"), contract.region_index("head")], dtype=np.uint8)
+    mask = body._feather_mask(V, regions, ("torso_upper",), feather_m=0.03)
+    corner = np.array([[0.05, 0.0, 0.0], [0.01, 0.0, 0.0]])
+    delta_mass = np.array([[0.03, 0.0, 0.0], [0.0, 0.0, 0.0]])
+    delta_lean = np.array([[0.01, 0.0, 0.0], [0.0, 0.0, 0.0]])
+    masked, largest_masked_residual_m = body._corrective_from_corner(corner, delta_mass, delta_lean, mask)
+    # residual = corner - mass - lean = [0.01, 0, 0] at both vertices.
+    assert masked[0, 0] == pytest.approx(0.01)  # torso_upper: in support, the corrective ships
+    assert_array_equal(masked[1], [0.0, 0.0, 0.0])  # head: outside support, hard zero
+    assert largest_masked_residual_m == pytest.approx(0.01)  # vertex 1's residual, wholly outside support
+
+
+# -- Task 1 steps 1+6: `build_body` dispatch --------------------------------
+
+
+def test_build_body_dispatches_sculpted_to_sculpted_body():
+    doc = body.build_body({"generator": "sculpted", "source": _minimal_sculpted_document()})
+    assert len(doc.primitives) == 1
+    assert doc.primitives[0].extras["generator"] == "sculpted"
+    assert doc.extras["generator"] == "sculpted"
+    assert doc.extras["kind"] == "body"
+
+
+def test_build_body_rejects_an_unrecognised_generator():
+    with pytest.raises(ValueError, match="generator"):
+        body.build_body({"generator": "painted"})
+
+
+def test_build_body_requires_a_source_for_the_sculpted_generator():
+    with pytest.raises(ValueError, match="source"):
+        body.build_body({"generator": "sculpted"})
