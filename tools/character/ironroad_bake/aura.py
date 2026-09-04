@@ -152,7 +152,13 @@ def contact_shadow(canvas: np.ndarray, camera: render.Camera, origin: tuple[floa
 
 def rim_outline(rgba: np.ndarray, a: float, color: tuple[int, int, int] = GOLD, width_px: float = 2.0) -> None:
     """Composite the §6 rim onto `rgba` in place: the alpha-covered silhouette dilated by
-    `round(width_px)` pixels, minus the silhouette itself, at alpha `0.8a`."""
+    `round(width_px)` pixels, minus the silhouette itself, at alpha `0.8a`.
+
+    Only the ring's own pixels (fancy-indexed, not the whole canvas) go through the float
+    compositing maths: on a full supersampled character canvas the ring is a small fraction of the
+    frame, and materialising a whole extra float64 copy of the canvas to composite a thin outline
+    measured over 1.5 s per frame on the equipment profile's canvas -- most of a bake's wall time
+    for work that touches under 5 % of its pixels."""
     mask = rgba[..., 3] > 0
     if not mask.any():
         return
@@ -164,15 +170,15 @@ def rim_outline(rgba: np.ndarray, a: float, color: tuple[int, int, int] = GOLD, 
     if not ring.any():
         return
     peak = np.clip(0.8 * a, 0.0, 1.0)
-    block = rgba.astype(np.float64)
-    src_a = np.where(ring, peak, 0.0)[..., None]
-    src_rgb = np.array(color, dtype=np.float64)[None, None, :]
-    dst_a = block[..., 3:4] / 255.0
+    dst = rgba[ring].astype(np.float64)  # (K, 4)
+    src_rgb = np.array(color, dtype=np.float64)
+    dst_a = dst[:, 3] / 255.0
+    src_a = np.full(dst.shape[0], peak)
     out_a = src_a + dst_a * (1.0 - src_a)
     safe_a = np.where(out_a == 0, 1.0, out_a)
-    out_rgb = (src_rgb * src_a + block[..., :3] * dst_a * (1.0 - src_a)) / safe_a
-    out = np.concatenate([out_rgb, out_a * 255.0], axis=-1)
-    rgba[ring] = np.clip(np.round(out[ring]), 0, 255).astype(np.uint8)
+    out_rgb = (src_rgb[None, :] * src_a[:, None] + dst[:, :3] * dst_a[:, None] * (1.0 - src_a[:, None])) / safe_a[:, None]
+    out = np.concatenate([out_rgb, (out_a * 255.0)[:, None]], axis=-1)
+    rgba[ring] = np.clip(np.round(out), 0, 255).astype(np.uint8)
 
 
 # --------------------------------------------------------------------------

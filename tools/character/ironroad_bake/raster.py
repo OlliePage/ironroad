@@ -56,13 +56,19 @@ class Shading:
 class Material:
     """One entry of a `materials_per_tri` table: `base_color` is RGBA in
     [0, 1]; `texture_index` indexes the `textures` list passed to `rasterize`
-    (`None` for no texture); `definition` scales the specular term."""
+    (`None` for no texture); `definition` scales the specular term. `unlit`
+    skips the shading formula for this material's fragments (they show their
+    own flat `base_color`) while still competing for pixels in the same
+    z-buffer pass as every lit fragment -- for geometry that must be depth-
+    tested against the rest of the scene but not shaded like it (the aura
+    halo disc, §6)."""
 
     base_color: tuple[float, float, float, float] = (1.0, 1.0, 1.0, 1.0)
     metallic: float = 0.0
     roughness: float = 1.0
     texture_index: int | None = None
     definition: float = 1.0
+    unlit: bool = False
 
 
 _DEFAULT_MATERIAL = Material()
@@ -290,6 +296,7 @@ def rasterize(
         definition = np.empty(w_tri.shape[0], dtype=np.float64)
         metallic = np.empty(w_tri.shape[0], dtype=np.float64)
         roughness = np.empty(w_tri.shape[0], dtype=np.float64)
+        unlit_flags = np.empty(w_tri.shape[0], dtype=bool)
         u = v = None
         if uvs is not None:
             uvs_arr = np.asarray(uvs, dtype=np.float64)
@@ -307,11 +314,13 @@ def rasterize(
             definition[m] = mat.definition
             metallic[m] = mat.metallic
             roughness[m] = mat.roughness
+            unlit_flags[m] = mat.unlit
     else:
         base = tri_colors[w_tri].astype(np.float64)
         definition = np.ones(w_tri.shape[0], dtype=np.float64)
         metallic = np.zeros(w_tri.shape[0], dtype=np.float64)
         roughness = np.ones(w_tri.shape[0], dtype=np.float64)
+        unlit_flags = np.zeros(w_tri.shape[0], dtype=bool)
 
     if lit:
         sh = shading if shading is not None else Shading()
@@ -344,7 +353,12 @@ def rasterize(
         ks = sh.spec_ks_base + sh.spec_ks_metallic * metallic
         spec = ks * np.power(n_dot_h, p) * definition
 
-        rgb = base * shade[:, None] + (rim[:, None] * rim_color[None, :]) * 255.0 + (spec * 255.0)[:, None]
+        shaded = base * shade[:, None] + (rim[:, None] * rim_color[None, :]) * 255.0 + (spec * 255.0)[:, None]
+        # A material marked `unlit` (e.g. the halo disc, §6: "drawn ... with
+        # the depth test on" but not shaded like the rest of the scene)
+        # still competes for pixels in the same z-buffer pass -- it just
+        # skips the shading formula and shows its own flat base colour.
+        rgb = np.where(unlit_flags[:, None], base, shaded)
     else:
         rgb = base
 

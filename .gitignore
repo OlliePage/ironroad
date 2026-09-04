@@ -32,3 +32,7 @@ __pycache__/
 
 # Test-time preview written by tools/character/tests/test_body_build.py
 assets/character/previews/dev_body.png
+
+# Bake output (ironroad_bake): derived from committed assets, never committed
+# itself (the demo set is copied into Apps/iOS/Resources/Bakes/ instead).
+assets/character/bakes/

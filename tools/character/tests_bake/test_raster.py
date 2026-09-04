@@ -309,6 +309,58 @@ def test_checker_texture_renders_four_distinct_blocks():
 # --------------------------------------------------------------------------
 
 
+def test_unlit_material_shows_flat_colour_but_still_z_tests_against_lit_geometry():
+    # Two triangles at the same screen footprint but different depths, one
+    # marked unlit (a stand-in for the halo disc), one lit (a stand-in for
+    # the head): whichever is nearer the camera wins the z-test regardless
+    # of which is unlit, and the unlit one's own colour is never dimmed by
+    # the shading formula it would otherwise receive.
+    # At yaw=0, elevation=0, forward=(0,0,-1) (camera_axes), so depth = V.z *
+    # (-1): a LARGER world z is NEARER the camera. Triangle 0 (unlit) starts
+    # at the far position (z=-1), triangle 1 (lit) at the near one (z=+1).
+    camera = render.Camera(yaw_deg=0.0, elevation_deg=0.0, pixels_per_metre=20.0)
+    _, _, forward = render.camera_axes(camera.yaw_deg, camera.elevation_deg)
+    assert tuple(forward) == (0.0, 0.0, -1.0)
+    V = np.array(
+        [
+            [-1.0, -1.0, -1.0], [1.0, -1.0, -1.0], [0.0, 1.0, -1.0],  # far triangle, z=-1 (unlit)
+            [-1.0, -1.0, 1.0], [1.0, -1.0, 1.0], [0.0, 1.0, 1.0],  # near triangle, z=+1 (lit)
+        ],
+        dtype=np.float64,
+    )
+    F = np.array([[0, 1, 2], [3, 4, 5]], dtype=np.int64)
+    width, height, origin = render.canvas_and_origin(V, camera, margin_m=0.05)
+    N = np.tile(np.array([0.0, 0.0, 1.0]), (6, 1))
+    materials = [
+        raster.Material(base_color=(1.0, 1.0, 1.0, 1.0), unlit=True),
+        raster.Material(base_color=(1.0, 1.0, 1.0, 1.0), unlit=False),
+    ]
+    materials_per_tri = np.array([0, 1], dtype=np.int64)
+    canvas = raster.rasterize(
+        V, F, camera, width, height, origin, normals=N, materials_per_tri=materials_per_tri, materials=materials
+    )
+    covered = canvas[..., 3] > 0
+    assert covered.any()
+    # The near (lit) triangle wins everywhere both cover: its shaded colour
+    # (ambient+diffuse, not pure white 255) must be what's on screen.
+    reds = canvas[..., 0][covered]
+    assert (reds < 255).all()
+
+    # Now flip which one is nearer: the unlit far triangle becomes the near
+    # one, and its pure white base colour (no shading applied) must win.
+    V2 = V.copy()
+    V2[:3, 2] = 1.0  # triangle 0 (unlit) now nearer
+    V2[3:, 2] = -1.0  # triangle 1 (lit) now farther
+    canvas2 = raster.rasterize(
+        V2, F, camera, width, height, origin, normals=N, materials_per_tri=materials_per_tri, materials=materials
+    )
+    covered2 = canvas2[..., 3] > 0
+    assert covered2.any()
+    assert (canvas2[..., 0][covered2] == 255).all()
+    assert (canvas2[..., 1][covered2] == 255).all()
+    assert (canvas2[..., 2][covered2] == 255).all()
+
+
 @pytest.mark.skipif(not BODY_PATH.exists(), reason="committed base_body.glb not present")
 def test_body_rasterises_under_600ms_at_192ppm():
     body_doc = gltf.read_glb(BODY_PATH)

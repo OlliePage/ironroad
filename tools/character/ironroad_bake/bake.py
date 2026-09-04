@@ -1,0 +1,334 @@
+"""One bake: appearance.json + profile.json -> bake_id ->
+assets/character/bakes/<bake_id>/{atlas.json, sheet.png} (design "The bake,
+frame by frame" and "Atlas format, schema 1", plan Task 6).
+"""
+
+from __future__ import annotations
+
+import json
+import time
+from pathlib import Path
+
+import numpy as np
+
+from ironroad_character import appearance as appearance_mod
+from ironroad_character import contract, render
+from . import atlas as atlas_mod
+from . import aura
+from . import compose
+from . import profile as profile_mod
+from . import raster
+
+__all__ = ["bake", "REPO_ROOT"]
+
+REPO_ROOT = Path(__file__).resolve().parents[3]
+_SUPERSAMPLE = 3
+_ROOT_CHILD_SOCKETS = ("pet", "fire", "bedroll", "pack_ground")
+
+
+# --------------------------------------------------------------------------
+# Fingerprints (§9.5): read straight from the committed manifests.
+# --------------------------------------------------------------------------
+
+
+def _read_json(path) -> dict:
+    return json.loads(Path(path).read_text(encoding="utf-8"))
+
+
+def _item_manifest_path(repo_root: Path, item_id: str) -> Path:
+    garment = repo_root / "assets" / "character" / "garments" / item_id / f"{item_id}.manifest.json"
+    if garment.exists():
+        return garment
+    return repo_root / "assets" / "character" / "props" / item_id / f"{item_id}.manifest.json"
+
+
+def _fingerprint(path: Path) -> str:
+    return _read_json(path)["fingerprint"]
+
+
+def _compute_bake_id(repo_root: Path, key: str, profile: profile_mod.Profile, worn: dict) -> str:
+    body_fp = _fingerprint(repo_root / "assets" / "character" / "body" / "base_body.manifest.json")
+    clips_fp = _fingerprint(repo_root / "assets" / "character" / "body" / "clips.manifest.json")
+    worn_fps = [_fingerprint(_item_manifest_path(repo_root, worn[slot.id])) for slot in contract.SLOTS if worn.get(slot.id)]
+    camp_fps = [_fingerprint(_item_manifest_path(repo_root, p.id)) for p in contract.CAMP_PROPS]
+    return appearance_mod.bake_id(key, profile.sha256, body_fp, clips_fp, worn_fps, camp_fps)
+
+
+# --------------------------------------------------------------------------
+# Camera / canvas
+# --------------------------------------------------------------------------
+
+
+def _render_volume_origin(camera: render.Camera) -> tuple[float, float]:
+    """The screen-metre origin (top-left of pixel (0,0)) for the §1.6-derived render-volume
+    canvas at `camera`'s yaw/elevation: the render volume's own 8 corners, centred within the
+    (possibly slightly larger, from `canvas_for_render_volume`'s ceiling) canvas -- the design
+    names the canvas *size* formula but not this centring choice; this module's own resolution of
+    that gap, reported as such."""
+    (x0, x1), (y0, y1), (z0, z1) = contract.RENDER_VOLUME
+    corners = np.array([[x, y, z] for x in (x0, x1) for y in (y0, y1) for z in (z0, z1)], dtype=np.float64)
+    screen, _ = render.project(corners, camera)
+    lo = screen.min(axis=0)
+    hi = screen.max(axis=0)
+    width, height = render.canvas_for_render_volume(camera.pixels_per_metre, camera.elevation_deg)
+    extra_w = width / camera.pixels_per_metre - (hi[0] - lo[0])
+    extra_h = height / camera.pixels_per_metre - (hi[1] - lo[1])
+    return (float(lo[0] - extra_w / 2.0), float(hi[1] + extra_h / 2.0))
+
+
+def _project_px(world_point, camera: render.Camera, origin: tuple[float, float], ppm: float) -> list[float]:
+    screen, _ = render.project(np.asarray([world_point], dtype=np.float64), camera)
+    px = (screen[0, 0] - origin[0]) * ppm
+    py = (origin[1] - screen[0, 1]) * ppm
+    return [float(px), float(py)]
+
+
+def _root_child_position(socket_short_name: str) -> np.ndarray:
+    """Rest world position of `socket_<socket_short_name>` (a child of `root`, which never moves
+    in the bake, §1.6): frame-independent, so `ground_by_yaw`/`sockets_by_yaw` only need computing
+    once per yaw, not once per frame."""
+    socket = next(s for s in contract.SOCKETS if s.name == f"socket_{socket_short_name}")
+    return np.array(socket.position, dtype=np.float64)
+
+
+# --------------------------------------------------------------------------
+# Batches -> one rasterize() call
+# --------------------------------------------------------------------------
+
+
+def _flatten_batches(batches: list[compose.Batch]):
+    Vs, Fs, Ns, UVs, MPT = [], [], [], [], []
+    offset = 0
+    for b in batches:
+        n = b.V.shape[0]
+        Vs.append(b.V)
+        Fs.append(b.F + offset)
+        Ns.append(b.normals if b.normals is not None else np.zeros((n, 3)))
+        UVs.append(b.uvs if b.uvs is not None else np.zeros((n, 2)))
+        MPT.append(np.full(b.F.shape[0], b.material_index, dtype=np.int64))
+        offset += n
+    return (
+        np.concatenate(Vs, axis=0),
+        np.concatenate(Fs, axis=0),
+        np.concatenate(Ns, axis=0),
+        np.concatenate(UVs, axis=0),
+        np.concatenate(MPT, axis=0),
+    )
+
+
+def _halo_batches(materials: list, halo_V: np.ndarray, halo_F: np.ndarray, halo_C: np.ndarray) -> list[compose.Batch]:
+    """One `Batch` per distinct halo band colour, each a fresh `unlit=True` material appended to
+    `materials` in place (design step 4: the halo is z-tested with the rest of the scene but not
+    shaded like it -- see raster.Material.unlit)."""
+    color_to_idx: dict[tuple[int, int, int], int] = {}
+    tri_mat_idx = np.empty(halo_F.shape[0], dtype=np.int64)
+    for row in range(halo_F.shape[0]):
+        c = tuple(int(x) for x in halo_C[row])
+        if c not in color_to_idx:
+            idx = len(materials)
+            materials.append(raster.Material(base_color=(c[0] / 255.0, c[1] / 255.0, c[2] / 255.0, 1.0), unlit=True))
+            color_to_idx[c] = idx
+        tri_mat_idx[row] = color_to_idx[c]
+    batches = []
+    for mat_idx in sorted(set(tri_mat_idx.tolist())):
+        mask = tri_mat_idx == mat_idx
+        batches.append(compose.Batch(V=halo_V, F=halo_F[mask], normals=None, uvs=None, material_index=mat_idx))
+    return batches
+
+
+def _composite_over(dst: np.ndarray, src: np.ndarray) -> np.ndarray:
+    """Straight-alpha "src over dst" (the same maths as render.contact_sheet)."""
+    d = dst.astype(np.float64)
+    s = src.astype(np.float64)
+    sa = s[..., 3:4] / 255.0
+    da = d[..., 3:4] / 255.0
+    out_a = sa + da * (1.0 - sa)
+    safe_a = np.where(out_a == 0, 1.0, out_a)
+    out_rgb = (s[..., :3] * sa + d[..., :3] * da * (1.0 - sa)) / safe_a
+    out = np.concatenate([out_rgb, out_a * 255.0], axis=-1)
+    return np.clip(np.round(out), 0, 255).astype(np.uint8)
+
+
+# --------------------------------------------------------------------------
+# Per-frame layer rendering
+# --------------------------------------------------------------------------
+
+
+def _render_character_layer(
+    geo: dict, camera: render.Camera, origin: tuple[float, float], canvas_w: int, canvas_h: int,
+    a: float, tier_layers: tuple[str, ...], key_hex: str, frame: int, reduce_motion: bool,
+) -> np.ndarray:
+    ss = _SUPERSAMPLE
+    ss_camera = render.Camera(yaw_deg=camera.yaw_deg, elevation_deg=camera.elevation_deg, pixels_per_metre=camera.pixels_per_metre * ss)
+    ss_ppm = ss_camera.pixels_per_metre
+    canvas = np.zeros((canvas_h * ss, canvas_w * ss, 4), dtype=np.uint8)
+
+    ground = geo["sockets"]["ground"]
+    aura.contact_shadow(canvas, ss_camera, origin, ss_ppm, ground)
+    if "pool" in tier_layers:
+        aura.pool(canvas, ss_camera, origin, ss_ppm, ground, a)
+    if "cast" in tier_layers:
+        aura.cast(canvas, ss_camera, origin, ss_ppm, ground, a)
+
+    layer = geo["character"]
+    materials = list(layer.materials)
+    batches = list(layer.batches)
+    if geo["halo_visible"] and "halo" in tier_layers:
+        halo_V, halo_F, halo_C = aura.halo_disc(geo["sockets"]["halo"], camera)
+        batches = batches + _halo_batches(materials, halo_V, halo_F, halo_C)
+
+    if batches:
+        V, F, N, UV, MPT = _flatten_batches(batches)
+        geom = raster.rasterize(
+            V, F, ss_camera, canvas.shape[1], canvas.shape[0], origin,
+            normals=N, uvs=UV, materials_per_tri=MPT, materials=materials, textures=layer.textures,
+        )
+        canvas = _composite_over(canvas, geom)
+
+    if "rim" in tier_layers:
+        aura.rim_outline(canvas, a, width_px=2.0 * ss)
+    if "motes" in tier_layers:
+        alpha_mask = canvas[..., 3] > 0
+        if alpha_mask.any():
+            rows = np.where(alpha_mask.any(axis=1))[0]
+            cols = np.where(alpha_mask.any(axis=0))[0]
+            bounds = (int(cols.min()), int(rows.min()), int(cols.max()), int(rows.max()))
+        else:
+            bounds = (0, 0, canvas.shape[1], canvas.shape[0])
+        aura.motes(canvas, key_hex, bounds, a, frame, reduce_motion)
+
+    return render._downsample_premultiplied(canvas, ss)
+
+
+def _render_props_layer(geo: dict, camera: render.Camera, origin: tuple[float, float], canvas_w: int, canvas_h: int) -> np.ndarray | None:
+    layer = geo["props"]
+    if layer is None or not layer.batches:
+        return None
+    ss = _SUPERSAMPLE
+    ss_camera = render.Camera(yaw_deg=camera.yaw_deg, elevation_deg=camera.elevation_deg, pixels_per_metre=camera.pixels_per_metre * ss)
+    V, F, N, UV, MPT = _flatten_batches(layer.batches)
+    geom = raster.rasterize(
+        V, F, ss_camera, canvas_w * ss, canvas_h * ss, origin,
+        normals=N, uvs=UV, materials_per_tri=MPT, materials=layer.materials, textures=layer.textures,
+    )
+    return render._downsample_premultiplied(geom, ss)
+
+
+# --------------------------------------------------------------------------
+# The bake
+# --------------------------------------------------------------------------
+
+
+def bake(appearance_path, profile_path, out_root=None, force: bool = False) -> Path:
+    """Bake one `(appearance, profile)` pair (design "The bake, frame by frame"): read inputs,
+    compute the bake id, skip if already baked (unless `force`), else render every `(clip, frame,
+    yaw)` per the profile, pack the sprites and write `atlas.json`/`sheet.png` under
+    `out_root/<bake_id>/`. Returns that directory. Prints the bake id, sprite count and wall time."""
+    appearance_path = Path(appearance_path)
+    profile_path = Path(profile_path)
+    out_root = Path(out_root) if out_root is not None else REPO_ROOT / "assets" / "character" / "bakes"
+
+    appearance_input = _read_json(appearance_path)
+    levels = appearance_input["levels"]
+    worn = appearance_input.get("worn", {}) or {}
+    profile = profile_mod.load_profile(profile_path)
+
+    channels = appearance_mod.channels_from_levels(levels)
+    aura_tier = appearance_mod.aura_tier(int(levels["prayer"]))
+    key = appearance_mod.appearance_key(channels, worn, aura_tier)
+    a = appearance_mod.display(channels["prayer"]) / 1000.0
+    tier_layers = contract.AURA_TIERS[aura_tier].layers
+
+    bake_id = _compute_bake_id(REPO_ROOT, key, profile, worn)
+    out_dir = out_root / bake_id
+    if (out_dir / "atlas.json").exists() and not force:
+        print(f"{bake_id}: already baked at {out_dir}, skipping (--force to rebake)")
+        return out_dir
+
+    start = time.perf_counter()
+    assets = compose.load_assets(REPO_ROOT, worn)
+    rig = compose.build_rig(assets.body)
+    state = compose.appearance_state(levels, worn)
+
+    clip_names = list(profile.clips) if profile.clips else [c.name for c in contract.CLIPS]
+    canvas_w, canvas_h = profile_mod.canvas_size(profile)
+
+    sprite_arrays: list[np.ndarray] = []
+    pending: list[tuple[dict, str, tuple[int, int]]] = []
+    ground_by_yaw: dict[str, list[float]] = {}
+    sockets_by_yaw: dict[str, dict[str, list[float]]] = {}
+    clips_out: list[dict] = []
+
+    for clip_name in clip_names:
+        clip_meta = contract.clip_by_name(clip_name)
+        frames = profile_mod.sampled_frames(clip_meta, profile)
+        clip_entry = {
+            "name": clip_name,
+            "kind": clip_meta.kind,
+            "frames": clip_meta.frames,
+            "fps": contract.FPS,
+            "sampled_frames": frames,
+            "markers": dict(clip_meta.markers),
+            "root_motion_z_m_per_cycle": clip_meta.root_motion_z,
+            "frames_by_yaw": {},
+        }
+        for yaw in profile.yaws_deg:
+            camera = render.Camera(yaw_deg=float(yaw), elevation_deg=profile.elevation_deg, pixels_per_metre=profile.pixels_per_metre)
+            origin = _render_volume_origin(camera)
+            yaw_key = str(yaw)
+
+            if yaw_key not in ground_by_yaw:
+                ground_by_yaw[yaw_key] = _project_px((0.0, 0.0, 0.0), camera, origin, profile.pixels_per_metre)
+                sockets_by_yaw[yaw_key] = {
+                    name: _project_px(_root_child_position(name), camera, origin, profile.pixels_per_metre)
+                    for name in _ROOT_CHILD_SOCKETS
+                }
+
+            frame_entries = []
+            for frame in frames:
+                geo = compose.frame_geometry(assets, rig, state, clip_name, frame, float(yaw), profile)
+                halo_px = _project_px(geo["sockets"]["halo"], camera, origin, profile.pixels_per_metre)
+
+                char_full = _render_character_layer(geo, camera, origin, canvas_w, canvas_h, a, tier_layers, key, frame, profile.reduce_motion)
+                props_full = _render_props_layer(geo, camera, origin, canvas_w, canvas_h)
+
+                frame_entry = {"frame": frame, "halo": halo_px, "character": None, "props": None}
+
+                char_cropped, char_origin = atlas_mod.crop(char_full)
+                sprite_arrays.append(char_cropped)
+                pending.append((frame_entry, "character", char_origin))
+
+                if props_full is not None:
+                    props_cropped, props_origin = atlas_mod.crop(props_full)
+                    sprite_arrays.append(props_cropped)
+                    pending.append((frame_entry, "props", props_origin))
+
+                frame_entries.append(frame_entry)
+
+            clip_entry["frames_by_yaw"][yaw_key] = frame_entries
+        clips_out.append(clip_entry)
+
+    rects, sheet = atlas_mod.pack(sprite_arrays)
+    for (frame_entry, layer_key, origin), rect in zip(pending, rects):
+        frame_entry[layer_key] = {"x": rect["x"], "y": rect["y"], "w": rect["w"], "h": rect["h"], "origin": [origin[0], origin[1]]}
+
+    atlas_dict = {
+        "schema": 1,
+        "contract": contract.CONTRACT_VERSION,
+        "bake_id": bake_id,
+        "appearance_key": key,
+        "appearance": appearance_input,
+        "profile": _read_json(profile_path),
+        "canvas": {"width": canvas_w, "height": canvas_h, "pixels_per_metre": profile.pixels_per_metre, "elevation_deg": profile.elevation_deg},
+        "yaws_deg": list(profile.yaws_deg),
+        "ground_by_yaw": ground_by_yaw,
+        "sockets_by_yaw": sockets_by_yaw,
+        "layers": ["character", "props"],
+        "sheet": {"file": "sheet.png", "width": int(sheet.shape[1]), "height": int(sheet.shape[0])},
+        "clips": clips_out,
+    }
+    atlas_mod.write_atlas(out_dir, atlas_dict, sheet)
+
+    elapsed = time.perf_counter() - start
+    print(f"{bake_id}: {len(sprite_arrays)} sprites, {elapsed:.1f}s -> {out_dir}")
+    return out_dir
