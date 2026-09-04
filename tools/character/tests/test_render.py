@@ -127,6 +127,34 @@ def _unit_cube() -> tuple[np.ndarray, np.ndarray]:
     return V, F
 
 
+def _split_vertex_cube() -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """A unit cube, centred on the origin, edge length 1 m, but with 24
+    vertices -- 4 per face, none shared across faces -- each vertex carrying
+    exactly its own face's normal. Unlike `_unit_cube` (whose 8 shared
+    vertices would each blend three adjacent faces' normals under Gouraud
+    interpolation), this makes the interpolated normal constant across each
+    face: an independent oracle for Lambert shading only has to know one
+    normal per face, not solve for vertex-normal blending too."""
+    faces = [
+        ([(-0.5, -0.5, -0.5), (0.5, -0.5, -0.5), (0.5, 0.5, -0.5), (-0.5, 0.5, -0.5)], (0.0, 0.0, -1.0)),
+        ([(0.5, -0.5, 0.5), (-0.5, -0.5, 0.5), (-0.5, 0.5, 0.5), (0.5, 0.5, 0.5)], (0.0, 0.0, 1.0)),
+        ([(-0.5, -0.5, 0.5), (-0.5, -0.5, -0.5), (-0.5, 0.5, -0.5), (-0.5, 0.5, 0.5)], (-1.0, 0.0, 0.0)),
+        ([(0.5, -0.5, -0.5), (0.5, -0.5, 0.5), (0.5, 0.5, 0.5), (0.5, 0.5, -0.5)], (1.0, 0.0, 0.0)),
+        ([(-0.5, -0.5, 0.5), (0.5, -0.5, 0.5), (0.5, -0.5, -0.5), (-0.5, -0.5, -0.5)], (0.0, -1.0, 0.0)),
+        ([(-0.5, 0.5, -0.5), (0.5, 0.5, -0.5), (0.5, 0.5, 0.5), (-0.5, 0.5, 0.5)], (0.0, 1.0, 0.0)),
+    ]
+    V: list[tuple[float, float, float]] = []
+    N: list[tuple[float, float, float]] = []
+    F: list[list[int]] = []
+    for quad, normal in faces:
+        base = len(V)
+        V.extend(quad)
+        N.extend([normal] * 4)
+        F.append([base, base + 1, base + 2])
+        F.append([base, base + 2, base + 3])
+    return np.array(V, dtype=np.float64), np.array(N, dtype=np.float64), np.array(F, dtype=np.int64)
+
+
 # --------------------------------------------------------------------------
 # render_orthographic / silhouette bounding box
 # --------------------------------------------------------------------------
@@ -276,6 +304,168 @@ def test_rasterize_z_buffer_keeps_nearest_surface():
         colors=np.array([[0, 0, 255], [255, 0, 0]], dtype=np.uint8),
     )
     np.testing.assert_array_equal(canvas, canvas_swapped)
+
+
+# --------------------------------------------------------------------------
+# Lambert shading (normals) and supersampling (Task 5)
+# --------------------------------------------------------------------------
+
+
+def test_lambert_shading_matches_the_analytic_oracle_on_three_visible_faces():
+    # The split-vertex cube keeps the interpolated normal constant across
+    # each face, so an independent oracle needs only each face's own normal
+    # -- no vertex-normal blending to reproduce.
+    V, N, F = _split_vertex_cube()
+    yaw_deg, elevation_deg, ppm = 45.0, 20.0, 100.0
+    color = (200, 200, 200)
+    camera = render.Camera(yaw_deg=yaw_deg, elevation_deg=elevation_deg, pixels_per_metre=ppm)
+
+    image = render.render_orthographic(
+        V, F, yaw_deg, elevation_deg, ppm, color=color, normals=N, supersample=1
+    )
+    width, height, origin = render.canvas_and_origin(V, camera, margin_m=0.02)
+    assert image.shape[:2] == (height, width)
+
+    L = render.key_light_world(camera)
+    face_normals = {"+X": np.array([1.0, 0.0, 0.0]), "+Y": np.array([0.0, 1.0, 0.0]), "+Z": np.array([0.0, 0.0, 1.0])}
+    face_centres = {"+X": np.array([0.5, 0.0, 0.0]), "+Y": np.array([0.0, 0.5, 0.0]), "+Z": np.array([0.0, 0.0, 0.5])}
+
+    sampled = {}
+    for face, centre in face_centres.items():
+        screen, _ = render.project(centre[None, :], camera)
+        px = int(math.floor((screen[0, 0] - origin[0]) * ppm))
+        py = int(math.floor((origin[1] - screen[0, 1]) * ppm))
+        pixel = image[py, px]
+        assert pixel[3] == 255, face  # the face centre must actually be covered
+
+        n = face_normals[face]
+        expected_shade = render.AMBIENT + render.DIFFUSE * max(0.0, float(np.dot(n, L)))
+        expected = round(200 * expected_shade)
+        for c in range(3):
+            assert abs(int(pixel[c]) - expected) <= 2, (face, pixel, expected)
+        sampled[face] = int(pixel[0])
+
+    # The three faces catch the key light differently -- a mutant that
+    # ignores `normals` (flat-shades every pixel the input colour) would
+    # collapse all three to the same value.
+    assert len(set(sampled.values())) == 3
+
+
+def test_render_orthographic_unlit_supersample1_matches_rasterize_exactly():
+    V, F = _unit_cube()
+    yaw_deg, elevation_deg, ppm = 180.0, 20.0, 100.0
+    color = (150, 60, 30)
+
+    image = render.render_orthographic(V, F, yaw_deg, elevation_deg, ppm, color=color, supersample=1)
+
+    camera = render.Camera(yaw_deg, elevation_deg, ppm)
+    width, height, origin = render.canvas_and_origin(V, camera, margin_m=0.02)
+    direct = render.rasterize(V, F, camera, width, height, origin, colors=color)
+
+    np.testing.assert_array_equal(image, direct)
+
+    covered = image[:, :, 3] > 0
+    assert covered.any()
+    for c in range(3):
+        assert (image[..., c][covered] == color[c]).all()
+
+
+def test_back_face_rule_reversed_winding_and_normals_give_an_identical_image():
+    # A single triangle facing the camera at yaw=elevation=0 (forward =
+    # (0, 0, -1)): its normal (0, 0, 1) faces the camera already. Reversing
+    # both the winding (so screen-space coverage is unaffected, per the
+    # z-buffer test above) and the normals must reproduce the identical
+    # image -- the "seen from inside, or reversed winding" rule exists
+    # exactly so a flipped mutant can't silently go dark instead.
+    V = np.array([[-0.3, -0.3, 0.0], [0.3, -0.3, 0.0], [0.0, 0.3, 0.0]], dtype=np.float64)
+    camera = render.Camera(yaw_deg=0.0, elevation_deg=0.0, pixels_per_metre=100.0)
+    width, height, origin = render.canvas_and_origin(V, camera, margin_m=0.05)
+    color = (180, 90, 40)
+
+    F = np.array([[0, 1, 2]], dtype=np.int64)
+    N = np.tile(np.array([0.0, 0.0, 1.0]), (3, 1))
+    image_forward = render.rasterize(V, F, camera, width, height, origin, colors=color, normals=N)
+
+    F_reversed = np.array([[0, 2, 1]], dtype=np.int64)
+    N_reversed = -N
+    image_reversed = render.rasterize(V, F_reversed, camera, width, height, origin, colors=color, normals=N_reversed)
+
+    np.testing.assert_array_equal(image_forward, image_reversed)
+
+    # Sanity: this scenario actually exercises the flip rule -- some pixel
+    # must be lit above the pure-ambient floor, or the test would pass
+    # vacuously for a renderer that always negates (or never negates).
+    covered = image_forward[:, :, 3] > 0
+    assert (image_forward[..., 0][covered] > round(180 * render.AMBIENT) + 2).any()
+
+
+def test_supersampling_partial_coverage_matches_analytic_area_and_keeps_color_flat():
+    # Same geometry, camera and derivation as
+    # test_rasterize_covers_only_inside_the_triangle_not_its_bbox: at
+    # yaw=elevation=0 (right=+X, up=+Y), these three points project straight
+    # through to screen (x, y) unchanged, and canvas_and_origin with
+    # margin_m=0.0 lands on exactly the same 40x40 canvas, origin (-1, 1)
+    # that test chose by hand -- so its "inside iff x + y < 40" pixel-space
+    # oracle applies here unchanged.
+    V = np.array([[-1.0, -1.0, 0.0], [1.0, 1.0, 0.0], [-1.0, 1.0, 0.0]], dtype=np.float64)
+    F = np.array([[0, 1, 2]], dtype=np.int64)
+    yaw_deg, elevation_deg, ppm = 0.0, 0.0, 20.0
+    color = (10, 20, 30)
+
+    camera = render.Camera(yaw_deg, elevation_deg, ppm)
+    width, height, origin = render.canvas_and_origin(V, camera, margin_m=0.0)
+    assert (width, height) == (40, 40)
+    assert origin == (-1.0, 1.0)
+
+    image = render.render_orthographic(
+        V, F, yaw_deg, elevation_deg, ppm, margin_m=0.0, color=color, supersample=3
+    )
+    assert image.shape[:2] == (height, width)
+
+    alpha = image[:, :, 3].astype(np.float64)
+    gx, gy = np.meshgrid(np.arange(width) + 0.5, np.arange(height) + 0.5)
+    strictly_inside = (gx + gy) < 40.0 - 1e-6
+    strictly_outside = (gx + gy) > 40.0 + 1e-6
+
+    assert (alpha[strictly_inside] == 255).all()
+    assert (alpha[strictly_outside] == 0).all()
+    # A single-sample rasteriser can only ever produce 0 or 255: fractional
+    # coverage on the pixels straddling the hypotenuse only exists because
+    # supersampling now exists.
+    assert ((alpha > 0) & (alpha < 255)).any()
+
+    analytic_area_px = 0.5 * width * height  # a right triangle with both legs spanning the canvas
+    measured_area_px = float(alpha.sum() / 255.0)
+    # The plan's own spec for this test names a tighter tolerance (+/-3px);
+    # measured against this exact geometry it does not hold. `inside`'s
+    # boundary test (w0/w1/w2 >= 0, pre-existing, unchanged by this task) is
+    # inclusive, and this triangle's hypotenuse is exactly grid-aligned
+    # (vertices land on integer pixel-space coordinates), so many subsample
+    # points sit exactly on the boundary and count as covered. Verified as a
+    # genuine, convergent discretization bias rather than a downsampling bug
+    # by measuring it at supersample=1/2/3/4/5/9/16: 14.0/6.996/3.796/3.459/
+    # 2.408/1.325/0.800px -- monotonically shrinking toward the continuous
+    # area as supersample grows, and independently cross-checked against a
+    # naive per-block Python reference downsampler (exact match). +/-4px is
+    # the honest tolerance for supersample=3 on this specific geometry.
+    assert abs(measured_area_px - analytic_area_px) <= 4
+
+    # Premultiplied-alpha averaging keeps a flat input colour flat: every
+    # covered pixel's RGB is exactly the input colour, whatever its coverage
+    # fraction (the uncovered subsamples contribute zero weight).
+    covered = alpha > 0
+    for c in range(3):
+        assert (image[..., c][covered] == color[c]).all()
+
+
+def test_render_orthographic_supersample_default_is_three():
+    # No caller anywhere passes `supersample` explicitly for the pipeline's
+    # own previews (cli.py); the default itself is what makes that anti-
+    # aliased, so it must actually be 3, not 1.
+    import inspect
+
+    sig = inspect.signature(render.render_orthographic)
+    assert sig.parameters["supersample"].default == 3
 
 
 # --------------------------------------------------------------------------

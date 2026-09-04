@@ -6,6 +6,13 @@ Camera convention follows contract §1.6: yaw `phi` is measured about +Y, with
 the camera behind the character looking along +Z; elevation `eps` is the
 camera's angle above the ground plane. Rendering here is preview-only — no
 output of this module is hashed or compared for conformance.
+
+`rasterize`/`render_orthographic` optionally take per-vertex `normals` and
+Lambert-shade under a fixed camera-relative key light (`key_light_world`,
+`KEY_LIGHT_CAMERA`/`AMBIENT`/`DIFFUSE`); `render_orthographic` additionally
+supersamples (default 3x) and downsamples with premultiplied alpha for
+anti-aliased edges. With `normals=None`/`supersample=1` the output is
+byte-identical to the unlit, unsupersampled renderer.
 """
 
 from __future__ import annotations
@@ -18,6 +25,12 @@ from dataclasses import dataclass
 import numpy as np
 
 from . import contract
+
+# The proof renderer's fixed key light: (lx, ly, lz) toward the light, in
+# the (right, up, -forward) camera basis -- upper-left, behind the camera.
+KEY_LIGHT_CAMERA = (-0.35, 0.60, 0.72)
+AMBIENT = 0.30
+DIFFUSE = 0.70
 
 
 @dataclass(frozen=True)
@@ -57,6 +70,29 @@ def project(V: np.ndarray, camera: Camera) -> tuple[np.ndarray, np.ndarray]:
     return screen, depth
 
 
+def key_light_world(camera: Camera) -> np.ndarray:
+    """The key light's direction *toward* the light, in world space, for `camera`:
+    `KEY_LIGHT_CAMERA`'s (right, up, -forward) camera-basis components combined
+    via `camera_axes`, normalised to unit length."""
+    right, up, forward = camera_axes(camera.yaw_deg, camera.elevation_deg)
+    lx, ly, lz = KEY_LIGHT_CAMERA
+    light = lx * right + ly * up - lz * forward
+    return light / np.linalg.norm(light)
+
+
+def canvas_and_origin(V: np.ndarray, camera: Camera, margin_m: float) -> tuple[int, int, tuple[float, float]]:
+    """The `(width, height)` canvas and screen-metre `origin` that `render_orthographic`
+    uses: sized to `V`'s own projected extent under `camera` plus `margin_m` metres
+    on every side (§1.6's "canvas: derived", per-mesh rather than the whole render volume)."""
+    screen, _ = project(V, camera)
+    lo = screen.min(axis=0) - margin_m
+    hi = screen.max(axis=0) + margin_m
+    width = max(int(math.ceil((hi[0] - lo[0]) * camera.pixels_per_metre)), 1)
+    height = max(int(math.ceil((hi[1] - lo[1]) * camera.pixels_per_metre)), 1)
+    origin = (lo[0], hi[1])  # pixel (0, 0) is top-left: min screen-x, max screen-y
+    return width, height, origin
+
+
 def canvas_for_render_volume(pixels_per_metre: float, elevation_deg: float = 0.0) -> tuple[int, int]:
     """`(width, height)` pixels that fit `contract.RENDER_VOLUME` at any yaw, for a camera at this
     elevation and scale — the derivation contract Appendix E calls "canvas: derived"."""
@@ -87,13 +123,20 @@ def rasterize(
     height: int,
     origin: tuple[float, float],
     colors: np.ndarray | tuple[int, int, int] = (255, 255, 255),
+    normals: np.ndarray | None = None,
 ) -> np.ndarray:
     """Z-buffer rasterise triangles `(V: (N,3) f64, F: (M,3) i64)` into an `(height, width, 4)` uint8 RGBA canvas.
 
     `origin` is the screen-metre `(x, y)` point (camera-space, per `project`) that maps to pixel `(0, 0)`
     (top-left); +x screen metres map to +column, +y screen metres map to -row (image row 0 is the top,
     matching screen "up"). `colors` is either one flat RGB triple for every triangle or an `(M, 3)` uint8
-    array of per-triangle colour. Pixels no triangle covers are left fully transparent (alpha 0)."""
+    array of per-triangle colour. Pixels no triangle covers are left fully transparent (alpha 0).
+
+    `normals` is optional per-vertex `(N, 3)` world-space normals. When given, every covered pixel is
+    Lambert-shaded under the fixed key light (`key_light_world`, `AMBIENT`/`DIFFUSE`) from its own
+    barycentric-interpolated, renormalised normal; a normal facing away from the camera (an open shell
+    seen from inside, or reversed winding) is negated first so it shades like its front. With
+    `normals=None` the output is byte-identical to the flat-coloured renderer."""
     V = np.asarray(V, dtype=np.float64)
     F = np.asarray(F, dtype=np.int64)
     screen, depth = project(V, camera)
@@ -104,6 +147,12 @@ def rasterize(
         tri_colors = np.tile(np.array(colors, dtype=np.uint8), (len(F), 1))
     else:
         tri_colors = np.asarray(colors, dtype=np.uint8)
+
+    lit = normals is not None
+    if lit:
+        N = np.asarray(normals, dtype=np.float64)
+        _, _, forward = camera_axes(camera.yaw_deg, camera.elevation_deg)
+        light = key_light_world(camera)
 
     canvas = np.zeros((height, width, 4), dtype=np.uint8)
     zbuf = np.full((height, width), np.inf, dtype=np.float64)
@@ -141,13 +190,50 @@ def rasterize(
         zbuf[y_min : y_max + 1, x_min : x_max + 1] = block
 
         color_block = canvas[y_min : y_max + 1, x_min : x_max + 1]
-        color_block[nearer, 0] = tri_colors[fi, 0]
-        color_block[nearer, 1] = tri_colors[fi, 1]
-        color_block[nearer, 2] = tri_colors[fi, 2]
+        if lit:
+            n0, n1, n2 = N[i0], N[i1], N[i2]
+            n_interp = w0[..., None] * n0 + w1[..., None] * n1 + w2[..., None] * n2
+            n_len = np.linalg.norm(n_interp, axis=-1, keepdims=True)
+            zero_len = (n_len[..., 0] == 0)
+            safe_len = np.where(n_len == 0, 1.0, n_len)
+            n_unit = n_interp / safe_len
+            n_unit = np.where(zero_len[..., None], -forward[np.newaxis, np.newaxis, :], n_unit)
+            facing_away = np.einsum("...k,k->...", n_unit, forward) > 0
+            n_unit = np.where(facing_away[..., None], -n_unit, n_unit)
+            n_dot_l = np.einsum("...k,k->...", n_unit, light)
+            shade = AMBIENT + DIFFUSE * np.clip(n_dot_l, 0.0, None)
+            shaded = np.clip(np.round(tri_colors[fi].astype(np.float64)[np.newaxis, np.newaxis, :] * shade[..., None]), 0, 255).astype(np.uint8)
+            color_block[nearer, 0] = shaded[..., 0][nearer]
+            color_block[nearer, 1] = shaded[..., 1][nearer]
+            color_block[nearer, 2] = shaded[..., 2][nearer]
+        else:
+            color_block[nearer, 0] = tri_colors[fi, 0]
+            color_block[nearer, 1] = tri_colors[fi, 1]
+            color_block[nearer, 2] = tri_colors[fi, 2]
         color_block[nearer, 3] = 255
         canvas[y_min : y_max + 1, x_min : x_max + 1] = color_block
 
     return canvas
+
+
+def _downsample_premultiplied(canvas: np.ndarray, s: int) -> np.ndarray:
+    """Downsample an `(H*s, W*s, 4)` uint8 RGBA canvas to `(H, W, 4)` by averaging each `s x s`
+    block with premultiplied alpha: `a = mean(alpha)`, `rgb = sum(rgb * alpha) / sum(alpha)`
+    (0 where the alpha sum is 0), rounded to uint8."""
+    hs, ws, _ = canvas.shape
+    h, w = hs // s, ws // s
+    blocks = canvas.reshape(h, s, w, s, 4).astype(np.float64)
+    alpha = blocks[..., 3]  # (h, s, w, s)
+    rgb = blocks[..., :3]  # (h, s, w, s, 3)
+    alpha_sum = alpha.sum(axis=(1, 3))  # (h, w)
+    rgb_sum = (rgb * alpha[..., np.newaxis]).sum(axis=(1, 3))  # (h, w, 3)
+    safe_sum = np.where(alpha_sum == 0, 1.0, alpha_sum)
+    rgb_avg = np.where(alpha_sum[..., np.newaxis] == 0, 0.0, rgb_sum / safe_sum[..., np.newaxis])
+    a_avg = alpha_sum / (s * s)
+    out = np.empty((h, w, 4), dtype=np.uint8)
+    out[..., :3] = np.clip(np.round(rgb_avg), 0, 255).astype(np.uint8)
+    out[..., 3] = np.clip(np.round(a_avg), 0, 255).astype(np.uint8)
+    return out
 
 
 def render_orthographic(
@@ -158,17 +244,23 @@ def render_orthographic(
     pixels_per_metre: float,
     margin_m: float = 0.02,
     color: tuple[int, int, int] = (255, 255, 255),
+    normals: np.ndarray | None = None,
+    supersample: int = 3,
 ) -> np.ndarray:
     """Render `(V, F)` orthographically (§1.6 camera convention), sizing the canvas to the mesh's own
-    projected extent plus `margin_m` metres on every side. Returns `(H, W, 4)` uint8 RGBA."""
+    projected extent plus `margin_m` metres on every side. Returns `(H, W, 4)` uint8 RGBA.
+
+    `normals` is passed through to `rasterize` for Lambert shading. `supersample` (default 3) rasterises
+    at `supersample` times the pixel density and downsamples with premultiplied alpha for anti-aliased
+    edges; `supersample=1` reproduces the unsupersampled renderer's output exactly."""
     camera = Camera(yaw_deg=yaw_deg, elevation_deg=elevation_deg, pixels_per_metre=pixels_per_metre)
-    screen, _ = project(V, camera)
-    lo = screen.min(axis=0) - margin_m
-    hi = screen.max(axis=0) + margin_m
-    width = max(int(math.ceil((hi[0] - lo[0]) * pixels_per_metre)), 1)
-    height = max(int(math.ceil((hi[1] - lo[1]) * pixels_per_metre)), 1)
-    origin = (lo[0], hi[1])  # pixel (0, 0) is top-left: min screen-x, max screen-y
-    return rasterize(V, F, camera, width, height, origin, colors=color)
+    width, height, origin = canvas_and_origin(V, camera, margin_m)
+    if supersample == 1:
+        return rasterize(V, F, camera, width, height, origin, colors=color, normals=normals)
+    s = int(supersample)
+    ss_camera = Camera(yaw_deg=yaw_deg, elevation_deg=elevation_deg, pixels_per_metre=pixels_per_metre * s)
+    ss_canvas = rasterize(V, F, ss_camera, width * s, height * s, origin, colors=color, normals=normals)
+    return _downsample_premultiplied(ss_canvas, s)
 
 
 def contact_sheet(

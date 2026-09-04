@@ -22,6 +22,7 @@ from pathlib import Path
 from . import animation as animation_mod
 from . import body as body_mod
 from . import garment as garment_mod
+from . import geometry
 from . import gltf
 from . import manifest
 from . import render
@@ -67,7 +68,11 @@ def _render_contact_sheet(doc: gltf.Document):
     V, F, _region = validate._concat(doc.primitives, lambda p: p.positions)
     if F.shape[0] == 0:
         return None
-    images = [render.render_orthographic(V, F, yaw, _BAKE_ELEVATION, _BAKE_PPM, color=_PREVIEW_COLOR) for yaw in _BAKE_YAWS]
+    # Garments and props are written without normals (§4.2/§4.8); the proof
+    # renderer shows the geometry, so it always derives them fresh from the
+    # concatenated mesh rather than trusting whatever a source happened to carry.
+    N = geometry.vertex_normals(V, F)
+    images = [render.render_orthographic(V, F, yaw, _BAKE_ELEVATION, _BAKE_PPM, color=_PREVIEW_COLOR, normals=N) for yaw in _BAKE_YAWS]
     return render.contact_sheet(images, columns=4, background=_PREVIEW_BACKGROUND)
 
 
