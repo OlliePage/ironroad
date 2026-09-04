@@ -79,6 +79,51 @@ the resolver, not to the persistence layer - which was the entire point.
 
 ---
 
+## QA rig
+
+A second server, `ironroad-qa-server`, and a CLI, `ironroad-qa`, exist
+alongside production — full detail in `docs/operations/qa-rig.md`. Composed
+from the same `SQLiteStoreSet`/`ServerComposition` wiring `ironroad-server`
+uses, so the two entrypoints cannot drift. It overrides exactly three
+things: the clock (`QAClock`, a persisted offset every store and route
+already reads through), the two Hevy closures (a fixture stash on disk
+stands in for `HevyClient`), and six authenticated `/dev/*` routes. The CLI
+captures real workouts from the owner's own Hevy account, replays them
+through the real webhook, drives the clock, resets the rig to a fresh
+install, and pushes a hand-written notification into the Simulator.
+
+Two mechanical checks keep the isolation honest:
+
+```sh
+# Nothing in the rig can construct a Hevy client or name the real host.
+grep -rnE "HevyClient\(|api\.hevyapp\.com" Sources/IronroadQA Sources/ironroad-qa-server
+
+# The production router serves no /dev route, because ironroad-server never
+# links the target that defines them.
+./scripts/test.sh --filter ProductionRouterDevRoutesTests
+```
+
+Fixtures under `qa/fixtures/` (other than `README.md`) are the owner's own
+captured training sessions, committed on purpose - never authored by an
+implementer. `qa/data/` and `qa/certs/` are gitignored and must never appear
+in `git status --porcelain`.
+
+No state poke, Fly QA app, second app target or generic state-writing route
+exists, and none is reintroduced without a design of its own - each was
+rejected in `docs/superpowers/plans/2026-09-02-qa-rig-design.md` for a
+stated reason. Production's own push-notification delivery
+(`PushDeliveryService`, `APNsPushProvider`) has landed since that design was
+written, which is why `NOTIFICATION_WRITE_API_KEY` is now a credential the
+QA server's own configuration check requires - but the QA server builds no
+push-delivery worker of its own, and `ironroad-qa push` still only wraps
+`xcrun simctl push` with a hand-written payload.
+
+The standing rule: each new mechanic ships with whatever QA affordance it
+needs decided when the mechanic is designed, not retrofitted afterwards. A
+mechanic that arrives without that paragraph is not finished.
+
+---
+
 ## How to work
 
 - **Ask before architectural decisions that aren't in the spec.** Propose options

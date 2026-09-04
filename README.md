@@ -141,6 +141,16 @@ tapped. It matches by the immutable workout/exercise indexes and displays the
 selected skill's attribution for every recorded set—not the set's combined XP
 across all skills.
 
+### QA rig
+
+A second server, `ironroad-qa-server`, and a command-line tool,
+`ironroad-qa`, let the owner replay real captured workouts through the real
+webhook on a controllable clock, reaching any progression state in minutes
+without a cheat route or touching production. Both are composed from the
+same libraries as `ironroad-server`, and the production binary links neither.
+See `docs/operations/qa-rig.md` for prerequisites, the full walkthrough, the
+environment variables, and what the rig deliberately does not do.
+
 ### Equipment and the first workout drop
 
 The Ironbound Barbell is the first server-authoritative item. Every newly
@@ -315,6 +325,9 @@ terminalisation—the authenticated `/outcomes` path.
 | `IronroadServer` | Server only | Hummingbird receiver, scoring processor, persistence protocols, authenticated skills, ledger, workout and Energy-debit read routes, and configuration. |
 | `IronroadPersistence` | Server only | GRDB-backed SQLite ingest, rolling-best, exercise-template, append-only XP, immutable workout-history, per-skill ledger and atomic workout-Energy debit stores. |
 | `ironroad-server` | Server only | The deployable executable. Deliberately thin — it reads the environment and starts the receiver. |
+| `IronroadQA` | QA rig, dev machine only | The clock offset, the fixture stash, the `/dev` routes and the CLI's grammar — a library so it is unit-tested and so the server and the CLI share one set of request and response types. Never a dependency of `ironroad-server` or `IronroadServer`. |
+| `ironroad-qa-server` | QA rig, dev machine only | The second server executable. Composed from the same `SQLiteStoreSet`/`ServerComposition` wiring as `ironroad-server`, with the QA overrides layered on top. |
+| `ironroad-qa` | QA rig, dev machine only | The command-line tool: `capture`, `send`, `clock`, `reset`, `push`. |
 
 ## Settled
 
