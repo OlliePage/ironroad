@@ -1,0 +1,248 @@
+import Foundation
+
+/// Seeds travel as sixteen lowercase hex digits, the world contract's form.
+public enum SeedHex {
+    public static func encode(_ seed: UInt64) -> String {
+        let hex = String(seed, radix: 16)
+        return String(repeating: "0", count: 16 - hex.count) + hex
+    }
+
+    public static func decode(_ text: String) -> UInt64? {
+        guard text.count == 16,
+              text.allSatisfy({ $0.isHexDigit && !$0.isUppercase }) else { return nil }
+        return UInt64(text, radix: 16)
+    }
+}
+
+public struct FightOpenRequest: Codable, Sendable, Equatable {
+    public let speciesID: String
+    public init(speciesID: String) { self.speciesID = speciesID }
+}
+
+public struct FightTicketPayload: Codable, Sendable, Equatable {
+    public let fightID: Int64
+    public let seed: String
+    public let input: FightInput
+    public let species: Species
+
+    public init(fightID: Int64, seed: String, input: FightInput, species: Species) {
+        self.fightID = fightID
+        self.seed = seed
+        self.input = input
+        self.species = species
+    }
+}
+
+public struct FightSubmitRequest: Codable, Sendable, Equatable {
+    public let choices: [FightChoice]
+    public let fingerprint: String
+
+    public init(choices: [FightChoice], fingerprint: String) {
+        self.choices = choices
+        self.fingerprint = fingerprint
+    }
+}
+
+public struct WornItemPayload: Codable, Sendable, Equatable {
+    public let slot: String
+    public let itemID: String
+
+    public init(slot: String, itemID: String) {
+        self.slot = slot
+        self.itemID = itemID
+    }
+}
+
+public struct BagPayload: Codable, Sendable, Equatable {
+    public let stacks: [ItemStack]
+    public let worn: [WornItemPayload]
+    public let coins: Int
+
+    public init(stacks: [ItemStack], worn: [WornItemPayload], coins: Int) {
+        self.stacks = stacks
+        self.worn = worn
+        self.coins = coins
+    }
+
+    public static let empty = BagPayload(stacks: [], worn: [], coins: 0)
+}
+
+/// `itemID` must be present; null unequips. Same contract as
+/// `EquipmentSlotUpdateRequest`.
+public struct WornSlotUpdateRequest: Codable, Sendable, Equatable {
+    public let itemID: String?
+
+    public init(itemID: String?) { self.itemID = itemID }
+
+    private enum CodingKeys: String, CodingKey { case itemID }
+
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        guard container.contains(.itemID) else {
+            throw DecodingError.keyNotFound(
+                CodingKeys.itemID,
+                .init(codingPath: decoder.codingPath, debugDescription: "itemID must be present, null to unequip.")
+            )
+        }
+        itemID = try container.decodeIfPresent(String.self, forKey: .itemID)
+    }
+
+    public func encode(to encoder: any Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(itemID, forKey: .itemID)
+    }
+}
+
+public struct FightResultPayload: Codable, Sendable, Equatable {
+    public let fightID: Int64
+    public let outcome: FightOutcome
+    public let rounds: Int
+    public let fingerprint: String
+    /// On a knock-out, what stayed in the bag and what fell. Empty otherwise.
+    public let kept: [ItemStack]
+    public let dropped: [ItemStack]
+    public let bag: BagPayload
+
+    public init(
+        fightID: Int64, outcome: FightOutcome, rounds: Int, fingerprint: String,
+        kept: [ItemStack], dropped: [ItemStack], bag: BagPayload
+    ) {
+        self.fightID = fightID
+        self.outcome = outcome
+        self.rounds = rounds
+        self.fingerprint = fingerprint
+        self.kept = kept
+        self.dropped = dropped
+        self.bag = bag
+    }
+}
+
+public struct PilePayload: Codable, Sendable, Equatable {
+    public let fightID: Int64?
+    public let speciesID: String?
+    public let droppedAt: Date?
+    public let remaining: [ItemStack]
+
+    public init(fightID: Int64?, speciesID: String?, droppedAt: Date?, remaining: [ItemStack]) {
+        self.fightID = fightID
+        self.speciesID = speciesID
+        self.droppedAt = droppedAt
+        self.remaining = remaining
+    }
+
+    public static let empty = PilePayload(fightID: nil, speciesID: nil, droppedAt: nil, remaining: [])
+}
+
+public enum RevealState: String, Codable, Sendable, Equatable {
+    case undiscovered
+    case encountered
+    case killed
+    case killedRepeatedly
+}
+
+/// Per-species counts, the compendium's only input. The server derives
+/// them from the fight log; nothing else is stored.
+public struct SpeciesRecordCounts: Codable, Sendable, Equatable {
+    public let speciesID: SpeciesID
+    public let fought: Int
+    public let killed: Int
+    public let killedYou: Int
+    public let dropsSeen: [ItemID]
+
+    public init(speciesID: SpeciesID, fought: Int, killed: Int, killedYou: Int, dropsSeen: [ItemID]) {
+        self.speciesID = speciesID
+        self.fought = fought
+        self.killed = killed
+        self.killedYou = killedYou
+        self.dropsSeen = dropsSeen
+    }
+}
+
+public struct SpeciesCardPayload: Codable, Sendable, Equatable {
+    public let name: String
+    public let kind: String
+    public let tier: Int
+    public let lean: Lean
+    public let weakness: DamageType
+    public let resistances: [DamageType]
+    public let maxHit: Int
+    public let accuracy: Int
+    public let defence: Int
+    public let hitPoints: Int
+    public let escapeThreshold: Int
+    /// Tells are present only at `killedRepeatedly`.
+    public let moves: [EnemyMove]
+    public let dropsSeen: [ItemID]
+    /// Present only at `killedRepeatedly`.
+    public let dropTable: DropTable?
+}
+
+public struct SpeciesRecordPayload: Codable, Sendable, Equatable {
+    public let speciesID: String
+    public let art: String
+    public let isBoss: Bool
+    public let revealState: RevealState
+    public let fought: Int
+    public let killed: Int
+    public let killedYou: Int
+    public let card: SpeciesCardPayload?
+}
+
+public struct CompendiumPayload: Codable, Sendable, Equatable {
+    public let records: [SpeciesRecordPayload]
+    public let speciesCount: Int
+    public let encounteredCount: Int
+    public let killedCount: Int
+    public let killedRepeatedlyThreshold: Int
+}
+
+/// The spec's four reveal states over the registry and the counts.
+public enum Compendium {
+    public static func build(
+        records: [SpeciesRecordCounts],
+        rules: CombatRules = .default
+    ) -> CompendiumPayload {
+        let countsByID = Dictionary(uniqueKeysWithValues: records.map { ($0.speciesID, $0) })
+        var payloads: [SpeciesRecordPayload] = []
+        var encountered = 0
+        var killed = 0
+        for species in SpeciesRegistry.all {
+            let counts = countsByID[species.id]
+                ?? SpeciesRecordCounts(speciesID: species.id, fought: 0, killed: 0, killedYou: 0, dropsSeen: [])
+            let state: RevealState
+            if counts.fought == 0 {
+                state = .undiscovered
+            } else if counts.killed == 0 {
+                state = .encountered
+            } else if counts.killed < rules.killedRepeatedlyThreshold {
+                state = .killed
+            } else {
+                state = .killedRepeatedly
+            }
+            if state != .undiscovered { encountered += 1 }
+            if counts.killed > 0 { killed += 1 }
+
+            let card: SpeciesCardPayload? = state == .undiscovered ? nil : SpeciesCardPayload(
+                name: species.name, kind: species.kind, tier: species.tier, lean: species.lean,
+                weakness: species.weakness, resistances: species.resistances,
+                maxHit: species.maxHit, accuracy: species.accuracy, defence: species.defence,
+                hitPoints: species.hitPoints, escapeThreshold: species.escapeThreshold,
+                moves: state == .killedRepeatedly
+                    ? species.moves
+                    : species.moves.map { EnemyMove(name: $0.name, power: $0.power, tell: nil) },
+                dropsSeen: state == .encountered ? [] : counts.dropsSeen,
+                dropTable: state == .killedRepeatedly ? species.drops : nil
+            )
+            payloads.append(SpeciesRecordPayload(
+                speciesID: species.id.rawValue, art: species.art, isBoss: species.isBoss,
+                revealState: state, fought: counts.fought, killed: counts.killed,
+                killedYou: counts.killedYou, card: card
+            ))
+        }
+        return CompendiumPayload(
+            records: payloads, speciesCount: SpeciesRegistry.all.count,
+            encounteredCount: encountered, killedCount: killed,
+            killedRepeatedlyThreshold: rules.killedRepeatedlyThreshold
+        )
+    }
+}
