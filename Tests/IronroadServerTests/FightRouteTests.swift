@@ -161,10 +161,25 @@ struct FightRouteTests {
             ) { response in
                 #expect(response.status == .notFound)
             }
+            try await client.execute(
+                uri: "/fights/7/choices", method: .post,
+                headers: [.authorization: Self.writeKey, .contentType: "application/json"],
+                body: ByteBuffer(string: #"{"choices":[{"attack":{"move":0}},{"attack":{"move":1}}],"fingerprint":"0123456789abcdef"}"#)
+            ) { response in
+                #expect(response.status == .ok)
+            }
+            try await client.execute(
+                uri: "/fights/7/choices", method: .post,
+                headers: [.authorization: Self.writeKey, .contentType: "application/json"],
+                body: ByteBuffer(string: #"{"choices":["#)
+            ) { response in
+                #expect(response.status == .badRequest)
+            }
         }
         let submitted = await store.submitted
         #expect(submitted.first?.0 == 7)
         #expect(submitted.first?.1 == [.parry, .run])
+        #expect(submitted.last?.1 == [.attack(move: 0), .attack(move: 1)])
     }
 
     @Test("Records need only the read key and come back as the compendium")

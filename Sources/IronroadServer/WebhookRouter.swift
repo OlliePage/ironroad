@@ -1141,14 +1141,17 @@ private func collectFightBody(_ request: Request) async throws -> Data {
     }
 }
 
-/// Exact top-level keys, then normal decoding. `decodeExactJSON`'s
-/// document-wide duplicate-key scan cannot be used on a choice list, whose
-/// objects repeat the same key by design.
+/// Exact top-level keys, then normal decoding. The duplicate-key scan inside
+/// `validateJSONShape` is document-wide and cannot be used on a choice list,
+/// whose objects repeat the same key by design; every other check (nesting
+/// depth, string/grammar validity) still runs, so a malformed body is caught
+/// before `JSONSerialization` ever sees it.
 private func decodeFightJSON<Value: Decodable>(
     _ type: Value.Type,
     from data: Data,
     keys: Set<String>
 ) throws -> Value {
+    try validateJSONShape(data, allowingDuplicateKeys: true)
     guard let object = try JSONSerialization.jsonObject(with: data) as? [String: Any],
           Set(object.keys) == keys else {
         throw StrictJSONError.invalid
@@ -1173,8 +1176,13 @@ private func decodeExactJSON<Value: Decodable>(
 /// intermediary and the server could otherwise disagree about which revision
 /// or token won. This scanner canonicalises escaped key strings, rejects any
 /// duplicate in the small mutation document, and pins nesting depth before
-/// normal decoding validates the grammar and types.
-private func validateJSONShape(_ data: Data, maximumDepth: Int = 8) throws {
+/// normal decoding validates the grammar and types. `allowingDuplicateKeys`
+/// skips only the duplicate-key accumulation, for callers (a fight's choice
+/// list) whose objects repeat the same key by design; every other check,
+/// including the depth pin, still applies.
+private func validateJSONShape(
+    _ data: Data, maximumDepth: Int = 8, allowingDuplicateKeys: Bool = false
+) throws {
     let bytes = Array(data)
     var index = 0
     var depth = 0
@@ -1215,8 +1223,10 @@ private func validateJSONShape(_ data: Data, maximumDepth: Int = 8) throws {
             }
             if lookahead < bytes.count, bytes[lookahead] == 0x3A {
                 let literal = Data(bytes[start...end])
-                guard let key = try? JSONDecoder().decode(String.self, from: literal),
-                      keys.insert(key).inserted else {
+                guard let key = try? JSONDecoder().decode(String.self, from: literal) else {
+                    throw StrictJSONError.invalid
+                }
+                guard allowingDuplicateKeys || keys.insert(key).inserted else {
                     throw StrictJSONError.invalid
                 }
             }
