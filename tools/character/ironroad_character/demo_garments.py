@@ -13,6 +13,14 @@ their socket's local frame (§4.8).
 Every source built here is already static (no skin, no morph targets, no
 animation) and canonical-space at channel zero, satisfying §4.2/T-GAR-01 by
 construction.
+
+Every piece primitive also carries a deterministic planar `TEXCOORD_0`
+(`_planar_uv`), and the linen tunic's material carries a 64x64 procedural
+weave PNG (`_weave_png`) as its `baseColorTexture`. This is not art -- the
+proof renderer (`render.py`) does not sample textures yet, so nothing looks
+different -- it exists so the committed assets, their manifests and the
+conformance suite exercise the whole TEXCOORD_0/texture path (T-GAR-14),
+not just carry it in the abstract.
 """
 
 from __future__ import annotations
@@ -22,7 +30,7 @@ from pathlib import Path
 
 import numpy as np
 
-from . import contract, geometry, gltf
+from . import contract, geometry, gltf, render
 
 __all__ = [
     "tunic_linen_source",
@@ -43,6 +51,47 @@ def _material(color: tuple[float, float, float], metallic: float, roughness: flo
         "metallicRoughnessTexture": None,
         "normalTexture": None,
     }
+
+
+def _planar_uv(V: np.ndarray) -> np.ndarray:
+    """A deterministic `(N, 2)` float64 planar UV projection of `V` over its
+    own bounds: `u = (x - x_min) / (x_max - x_min)`, `v = 1 - (y - y_min) /
+    (y_max - y_min)`. An axis whose extent is below 1e-9 maps every vertex to
+    0.5 on that axis (nothing to project along). All values land in [0, 1]
+    by construction."""
+    V = np.asarray(V, dtype=np.float64)
+    x, y = V[:, 0], V[:, 1]
+    x_min, x_max = float(x.min()), float(x.max())
+    y_min, y_max = float(y.min()), float(y.max())
+    x_extent = x_max - x_min
+    y_extent = y_max - y_min
+    u = np.full(V.shape[0], 0.5) if x_extent < 1e-9 else (x - x_min) / x_extent
+    v = np.full(V.shape[0], 0.5) if y_extent < 1e-9 else 1.0 - (y - y_min) / y_extent
+    return np.stack([u, v], axis=1)
+
+
+def _uv_or_none(V: np.ndarray) -> np.ndarray | None:
+    """`_planar_uv(V)`, or `None` for a piece with zero vertices (`_planar_uv`
+    can't take a min/max of nothing, and an empty piece has nothing to
+    project)."""
+    return None if V.shape[0] == 0 else _planar_uv(V)
+
+
+def _weave_png() -> bytes:
+    """A 64x64 RGBA procedural weave PNG: pixel (r, c) is white when
+    `(r // 4 + c // 4) % 2 == 0`, else an off-white D4-linen tint -- near
+    white so `baseColorFactor` (the linen colour) still sets the tone once a
+    renderer multiplies them. Not art: see the module docstring."""
+    size = 64
+    rows = np.arange(size)[:, None]
+    cols = np.arange(size)[None, :]
+    light = (rows // 4 + cols // 4) % 2 == 0
+    rgba = np.empty((size, size, 4), dtype=np.uint8)
+    rgba[..., 0] = np.where(light, 255, 236)
+    rgba[..., 1] = np.where(light, 255, 232)
+    rgba[..., 2] = np.where(light, 255, 220)
+    rgba[..., 3] = 255
+    return render.encode_png(rgba)
 
 
 # --------------------------------------------------------------------------
@@ -111,11 +160,13 @@ def tunic_linen_source(body_doc: gltf.Document) -> gltf.Document:
     """A plain linen tunic (`slot: body`): one soft piece over the torso."""
     V, F, region, N = _body_arrays(body_doc)
     Vp, Fp = _region_submesh(V, F, N, region, ("torso_upper", "torso_lower"), 0.006)
-    prim = gltf.Primitive(name="soft_tunic", positions=Vp, indices=Fp, normals=None, material="linen")
+    prim = gltf.Primitive(name="soft_tunic", positions=Vp, indices=Fp, normals=None, material="linen", texcoords=_uv_or_none(Vp))
+    linen = _material((0.75, 0.72, 0.55), 0.0, 0.9)
+    linen["baseColorTexture"] = _weave_png()
     return gltf.Document(
         primitives=[prim], skeleton=None, sockets=[], clips=[],
         extras={"contract": contract.CONTRACT_VERSION, "kind": "garment_source", "id": "tunic_linen"},
-        materials={"linen": _material((0.75, 0.72, 0.55), 0.0, 0.9)},
+        materials={"linen": linen},
     )
 
 
@@ -132,11 +183,11 @@ def cuirass_iron_source(body_doc: gltf.Document) -> gltf.Document:
     Vsl, Fsl = _region_submesh(V, F, N, region, ("torso_upper",), 0.005, y_min=1.42, x_min=0.0, x_max=0.09)
     Vsr, Fsr = _region_submesh(V, F, N, region, ("torso_upper",), 0.005, y_min=1.42, x_min=-0.09, x_max=0.0)
     prims = [
-        gltf.Primitive(name="soft_gambeson", positions=Vg, indices=Fg, normals=None, material="gambeson"),
-        gltf.Primitive(name="rigid_breastplate", positions=Vf, indices=Ff, normals=None, material="iron"),
-        gltf.Primitive(name="rigid_backplate", positions=Vb, indices=Fb, normals=None, material="iron"),
-        gltf.Primitive(name="soft_strap_L", positions=Vsl, indices=Fsl, normals=None, material="leather_strap"),
-        gltf.Primitive(name="soft_strap_R", positions=Vsr, indices=Fsr, normals=None, material="leather_strap"),
+        gltf.Primitive(name="soft_gambeson", positions=Vg, indices=Fg, normals=None, material="gambeson", texcoords=_uv_or_none(Vg)),
+        gltf.Primitive(name="rigid_breastplate", positions=Vf, indices=Ff, normals=None, material="iron", texcoords=_uv_or_none(Vf)),
+        gltf.Primitive(name="rigid_backplate", positions=Vb, indices=Fb, normals=None, material="iron", texcoords=_uv_or_none(Vb)),
+        gltf.Primitive(name="soft_strap_L", positions=Vsl, indices=Fsl, normals=None, material="leather_strap", texcoords=_uv_or_none(Vsl)),
+        gltf.Primitive(name="soft_strap_R", positions=Vsr, indices=Fsr, normals=None, material="leather_strap", texcoords=_uv_or_none(Vsr)),
     ]
     return gltf.Document(
         primitives=prims, skeleton=None, sockets=[], clips=[],
@@ -157,9 +208,9 @@ def brigandine_leather_source(body_doc: gltf.Document) -> gltf.Document:
     Vf, Ff = _region_submesh(V, F, N, region, ("torso_upper",), 0.012, z_min=0.0, y_max=1.40)
     Vb, Fb = _region_submesh(V, F, N, region, ("torso_upper",), 0.012, z_max=0.0)
     prims = [
-        gltf.Primitive(name="soft_body", positions=Vs, indices=Fs, normals=None, material="leather"),
-        gltf.Primitive(name="rigid_plate_chest", positions=Vf, indices=Ff, normals=None, material="iron"),
-        gltf.Primitive(name="rigid_plate_back", positions=Vb, indices=Fb, normals=None, material="iron"),
+        gltf.Primitive(name="soft_body", positions=Vs, indices=Fs, normals=None, material="leather", texcoords=_uv_or_none(Vs)),
+        gltf.Primitive(name="rigid_plate_chest", positions=Vf, indices=Ff, normals=None, material="iron", texcoords=_uv_or_none(Vf)),
+        gltf.Primitive(name="rigid_plate_back", positions=Vb, indices=Fb, normals=None, material="iron", texcoords=_uv_or_none(Vb)),
     ]
     return gltf.Document(
         primitives=prims, skeleton=None, sockets=[], clips=[],
@@ -245,8 +296,8 @@ def spear_ash_source() -> gltf.Document:
     shaft_v, shaft_f = _cylinder(0.012, 0.0, 0.85, sides=10)
     head_v, head_f = _cone(0.020, 0.85, 0.95, sides=10)
     prims = [
-        gltf.Primitive(name="shaft", positions=shaft_v, indices=shaft_f, normals=None, material="ash_wood"),
-        gltf.Primitive(name="head", positions=head_v, indices=head_f, normals=None, material="iron_head"),
+        gltf.Primitive(name="shaft", positions=shaft_v, indices=shaft_f, normals=None, material="ash_wood", texcoords=_uv_or_none(shaft_v)),
+        gltf.Primitive(name="head", positions=head_v, indices=head_f, normals=None, material="iron_head", texcoords=_uv_or_none(head_v)),
     ]
     return gltf.Document(
         primitives=prims, skeleton=None, sockets=[], clips=[],
@@ -267,7 +318,7 @@ def camp_prop_source(prop_id: str) -> gltf.Document:
     y0, y1 = _shrink(ylo, yhi, 0.7)
     z0, z1 = _shrink(zlo, zhi)
     v, f = _box((x0, max(y0, 0.0), z0), (x1, y1, z1))
-    prim = gltf.Primitive(name="body", positions=v, indices=f, normals=None, material="canvas")
+    prim = gltf.Primitive(name="body", positions=v, indices=f, normals=None, material="canvas", texcoords=_uv_or_none(v))
     return gltf.Document(
         primitives=[prim], skeleton=None, sockets=[], clips=[],
         extras={"contract": contract.CONTRACT_VERSION, "kind": "prop_source", "id": prop_id},
