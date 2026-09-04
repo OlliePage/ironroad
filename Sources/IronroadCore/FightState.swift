@@ -178,7 +178,7 @@ public struct FightState: Sendable, Equatable {
                 blocked = true
                 enemyStaggered = true
             } else {
-                damage = damage * (100 - parryReductionPercent) / 100
+                damage = max(1, damage * (100 - parryReductionPercent) / 100)
             }
         }
         events.append(.attacked(

@@ -1,7 +1,8 @@
 import Foundation
 
-/// Everything a fight reads. There is no date, no energy balance and no
-/// workout here by design: spec invariant 22, held by this type's shape.
+/// Everything a fight reads. This type deliberately carries nothing
+/// time-shaped, session-shaped or ledger-shaped: spec invariant 22, held by
+/// this type's shape.
 public struct FightInput: Codable, Sendable, Equatable {
     public let character: CombatStatistics
     /// Nil fights unarmed.

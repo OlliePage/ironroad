@@ -154,6 +154,12 @@ struct FightStateTests {
             var trial = try FightState(input: Self.input(level: 99, species: "moor_bandit", seed: seed))
             let events = try trial.apply(.parry)
             #expect(events.first == .parried(reductionPercent: trial.parryReductionPercent))
+            for (index, event) in events.enumerated() {
+                if case .attacked(actor: .enemy, _, hit: true, damage: let damage, _, _) = event {
+                    let blockedNext = index + 1 < events.count && events[index + 1] == .blocked
+                    #expect(blockedNext || damage >= 1, "an unblocked parried hit dealt \(damage)")
+                }
+            }
             if events.contains(.blocked) {
                 blocked = true
                 let afterBlock = try trial.apply(.parry)
