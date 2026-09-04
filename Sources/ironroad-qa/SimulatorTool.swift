@@ -21,9 +21,9 @@ struct SimulatorTool: Sendable {
         var xcrunPath: String
         /// Relative to the app's own data container (what
         /// `appDataContainer(device:bundleID:)` returns) — where the phone
-        /// app writes its Energy documents. Matches the design's own
-        /// on-disk layout for `RecoveryEnergy` (`Sources/IronroadCore/RecoveryEnergy.swift`'s
-        /// persisted shape), one directory below `Library/Application Support/Ironroad`.
+        /// app writes its Energy documents. Matches the on-disk layout
+        /// `Apps/iOS/RecoveryEnergyPersistence.swift` actually writes to,
+        /// one directory below `Library/Application Support/Ironroad`.
         var energyDocumentsPath: String
 
         /// How long `run` waits for `xcrun` to finish before giving up on
@@ -277,10 +277,11 @@ struct SimulatorTool: Sendable {
 
     /// `xcrun simctl push <device> [bundleID] <payload>` — delivers a push
     /// notification payload to the simulator. `bundleID` is optional exactly
-    /// as `simctl push` itself makes it optional: a payload's own `aps`
-    /// dictionary can carry the target bundle ID that a JSON push file
-    /// exported from Xcode already includes, in which case a caller passes
-    /// `nil` here rather than repeating it.
+    /// as `simctl push` itself makes it optional: a payload's own top-level
+    /// `"Simulator Target Bundle"` key (not inside `aps`; see
+    /// `PushValidation`) can carry the target bundle ID that a JSON push
+    /// file exported from Xcode already includes, in which case a caller
+    /// passes `nil` here rather than repeating it.
     ///
     /// Unlike `appDataContainer`, a non-zero exit here has no defined
     /// "nothing to do" interpretation — Task 25's `push` command exists

@@ -32,8 +32,10 @@ public struct FixtureStash: Sendable {
         case workoutHasNoID
         /// A workout ID failed the safety check `store(_:)` and `workout(id:)`
         /// both apply: non-empty, at most `Constants.maximumWorkoutIDBytes`
-        /// bytes of UTF-8, no `/` or NUL byte, neither `.` nor `..`, and not
-        /// itself carrying `FixtureCodec.fileExtension` as its path extension.
+        /// bytes of UTF-8, no `/` or NUL byte, neither `.` nor `..`, not
+        /// itself carrying `FixtureCodec.fileExtension` as its path
+        /// extension, and canonical — lowercase and NFC (see
+        /// `isCanonicalWorkoutID`).
         case unsafeWorkoutID(String)
 
         public var description: String {
@@ -49,7 +51,8 @@ public struct FixtureStash: Sendable {
             case let .unsafeWorkoutID(id):
                 return "\"\(id)\" is not a safe workout id: it must be non-empty, at most the "
                     + "configured byte limit, contain no \"/\" or NUL byte, be neither "
-                    + "\".\" nor \"..\", and not itself end in .\(FixtureCodec.fileExtension)."
+                    + "\".\" nor \"..\", not itself end in .\(FixtureCodec.fileExtension), "
+                    + "and be canonical (lowercase, NFC)."
             }
         }
     }

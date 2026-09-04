@@ -8,7 +8,7 @@ import NIOCore
 import NIOHTTP1
 
 /// Talks to a running `ironroad-qa-server` over HTTPS: the `/dev` routes
-/// `QADevRoutes` mounts, and the two production routes the rig also needs
+/// `QADevRoutes` mounts, and the three production routes the rig also needs
 /// (`/health`, `/skills`, and the Hevy webhook path).
 ///
 /// Every method throws `ClientError` rather than a raw `AsyncHTTPClient` or
@@ -174,11 +174,15 @@ public struct QAServerClient: Sendable {
     /// handshake, against a trust root scoped to the one server this CLI is
     /// meant to talk to.
     ///
-    /// Does not itself check that `settings.certificatePath` exists —
-    /// `Entrypoint` does, before calling this, so a missing certificate file
-    /// is reported as the client-configuration problem it is (`QAExitCode.configuration`)
+    /// Does not itself check that `settings.certificatePath` exists.
+    /// `Entrypoint.makeServerClient` does, before calling this, so for
+    /// `clock`/`send`/`push` a missing certificate file is reported as the
+    /// client-configuration problem it is (`QAExitCode.configuration`)
     /// rather than surfacing here as a confusing `NIOSSLError` wrapped in
-    /// `.unreachable` (Task 20 review, Important 4).
+    /// `.unreachable` (Task 20 review, Important 4). `runResetCommand` is a
+    /// second call site with no such check — deliberately: `reset` must
+    /// still work, and refuse for its own reasons, on a freshly-generated
+    /// rig that has no certificate yet at all.
     public static func makeHTTPClient(settings: QAToolSettings, constants: Constants = .default) -> HTTPClient {
         var tlsConfiguration = TLSConfiguration.makeClientConfiguration()
         tlsConfiguration.trustRoots = .file(settings.certificatePath)

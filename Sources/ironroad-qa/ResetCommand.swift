@@ -56,10 +56,16 @@ enum ResetCommand {
     ///
     /// **Ordering within this function is a safety property, not
     /// happenstance.** Every check down to and including reading
-    /// `server.pid` is read-only and may run in any order; `attemptDatabaseProbe`
-    /// is the one exception — see its own documentation — so it runs last,
-    /// immediately before Step 2's deletion loop, after every earlier
-    /// refusal has already had its chance to fire without it.
+    /// `server.pid` is purely read-only and may run in any order. Two
+    /// operations after that are not: taking and instantly releasing an
+    /// exclusive lock on `qa.sqlite-shm` (a reversible OS-level bookkeeping
+    /// operation, not a write) inside evidence-gathering, and, only when
+    /// that evidence leaves the question open, `attemptDatabaseProbe`, which
+    /// can rewrite file content — see that function's own documentation for
+    /// why both are named there as the two mutating operations this
+    /// function can reach. Both are confined to running last, immediately
+    /// before Step 2's deletion loop, after every earlier refusal has
+    /// already had its chance to fire without them.
     static func run(
         client: QAServerClient,
         settings: QAToolSettings,
@@ -140,8 +146,10 @@ enum ResetCommand {
             return .serverStillRunning
         }
 
-        // Step 1c: read server.pid — read-only, and used only to compose a
-        // nicer refusal message *if* the database check below refuses.
+        // Step 1c: read server.pid — read-only. Composes a nicer refusal
+        // message *if* the database check below refuses (its original,
+        // sole role) and, since Task 24's fix round (H4), is also consulted
+        // directly, immediately below, as cheap read-only insurance.
         // Gathered here, alongside the other read-only checks and before
         // the one mutating step, rather than inline inside that later
         // refusal branch, so every non-mutating read this function performs
@@ -149,6 +157,25 @@ enum ResetCommand {
         // review, round 4, Critical 1's ordering fix).
         let pidFile = dataDirectory.appendingPathComponent(serverDefaults.pidFileName)
         let pidFileLiveness = QAServerLiveness.interpret(pidFileRead: readPidFile(pidFile), isAlive: isProcessAlive)
+
+        // Step 1c-bis: cheap insurance, not the authoritative gate.
+        // `QADatabaseLock` below is what decides whether deletion may
+        // proceed, and still runs unconditionally even when this finds
+        // nothing — a stale or absent pidfile must never be read as
+        // "confirmed safe" (`QAServerLiveness`'s own documentation explains
+        // why a written artefact cannot be trusted that far). This check
+        // only ever *refuses*, never *permits*, so it cannot introduce a
+        // false-safe reading: it exists purely to fail fast, with the
+        // deletion loop still several steps away, when `server.pid` is
+        // itself unambiguous about naming a live process (Task 24 fix
+        // round, H4 — closing the gap between this file's own claim, at
+        // `QAResetPlan.deletionTargets`'s documentation, that a live
+        // pidfile is confirmed dead before deletion, and the fact that
+        // nothing here actually branched on it).
+        if case let .running(pid, port) = pidFileLiveness {
+            writeStandardError("The QA server is still running; stop it first. (pid \(pid), port \(port))")
+            return .serverStillRunning
+        }
 
         // Step 1d: the authoritative check — whether `qa.sqlite` is safe to
         // delete. `gatherDatabaseEvidence` never changes any file's
@@ -169,11 +196,11 @@ enum ResetCommand {
         case .safeToProceed:
             break
         case .refuseBusy(let reason):
-            if case let .running(pid, port) = pidFileLiveness {
-                writeStandardError("The QA server is still running; stop it first. (pid \(pid), port \(port))")
-            } else {
-                writeStandardError("The QA server is still running (\(reason)); stop it first.")
-            }
+            // `pidFileLiveness` can no longer be `.running` by the time
+            // this branch runs — Step 1c-bis above already refused for
+            // that case — so there is only ever the one message to give
+            // here, naming whatever `QADatabaseLock` itself found instead.
+            writeStandardError("The QA server is still running (\(reason)); stop it first.")
             return .serverStillRunning
         case .refuseIndeterminate(let reason):
             // Named after what was actually found — a file-format fault, a
@@ -336,8 +363,11 @@ enum ResetCommand {
     /// user, but a leftover pid could in principle have been recycled by an
     /// unrelated process by the time this runs) still means it exists.
     ///
-    /// Used only by `QAServerLiveness`'s message composition now — see that
-    /// type's own documentation for why it no longer decides anything.
+    /// Feeds `QAServerLiveness`'s interpretation of `server.pid` — its
+    /// message-composition role, and, since Task 24's fix round (H4), the
+    /// cheap early-refusal check at Step 1c-bis above too. See that type's
+    /// own documentation for why neither role lets it override
+    /// `QADatabaseLock`'s own decision.
     private static func isProcessAlive(_ pid: Int32) -> Bool {
         kill(pid, 0) == 0 || errno == EPERM
     }
@@ -347,11 +377,13 @@ enum ResetCommand {
     /// guard above already uses (`QAResetPlan.DirectoryListing`), and for
     /// the identical reason: collapsing the two into one `nil` (what a bare
     /// `try? Data(contentsOf:)` does) would read an unreadable file as
-    /// "absent" (Task 24 review, round 3, Important 1). Harmless here in
-    /// the sense that this feeds only `QAServerLiveness`'s message
-    /// composition, never the decision of whether `reset` may proceed — but
-    /// implemented correctly regardless, on the same principle: "could not
-    /// tell" is a fact worth keeping distinct, not a default to guess past.
+    /// "absent" (Task 24 review, round 3, Important 1). This now feeds one
+    /// decision — the Step 1c-bis early refusal only fires on `.running`,
+    /// never on `.unreadable`, so collapsing "could not read" into "absent"
+    /// here would silently widen that decision's blind spot — as well as
+    /// `QAServerLiveness`'s message composition; implemented correctly for
+    /// both, on the same principle: "could not tell" is a fact worth
+    /// keeping distinct, not a default to guess past.
     private static func readPidFile(_ pidFile: URL) -> QAServerPidFileRead {
         guard let attributes = try? FileManager.default.attributesOfItem(atPath: pidFile.path) else {
             return FileManager.default.fileExists(atPath: pidFile.path) ? .unreadable : .doesNotExist
@@ -382,22 +414,57 @@ enum ResetCommand {
             && FileManager.default.isWritableFile(atPath: databasePath)
         let writeAheadOrSharedMemoryExists = FileManager.default.fileExists(atPath: databasePath + "-wal")
             || FileManager.default.fileExists(atPath: databasePath + "-shm")
-        let sharedMemoryLockHeld = probeSharedMemoryLock(atPath: databasePath + "-shm")
+        let lockProbe = probeSharedMemoryLock(atPath: databasePath + "-shm")
+
+        let sharedMemoryLockHeld: Bool?
+        let sharedMemoryLockOpenFailed: String?
+        switch lockProbe {
+        case .absent:
+            sharedMemoryLockHeld = nil
+            sharedMemoryLockOpenFailed = nil
+        case .held:
+            sharedMemoryLockHeld = true
+            sharedMemoryLockOpenFailed = nil
+        case .free:
+            sharedMemoryLockHeld = false
+            sharedMemoryLockOpenFailed = nil
+        case .openFailed(let reason):
+            sharedMemoryLockHeld = nil
+            sharedMemoryLockOpenFailed = reason
+        }
 
         return QADatabaseLock.Evidence(
             mainFileExists: mainFileExists,
             mainFileIsDirectory: mainFileIsDirectory,
             mainFileIsWritable: mainFileIsWritable,
             writeAheadOrSharedMemoryExists: writeAheadOrSharedMemoryExists,
-            sharedMemoryLockHeld: sharedMemoryLockHeld
+            sharedMemoryLockHeld: sharedMemoryLockHeld,
+            sharedMemoryLockOpenFailed: sharedMemoryLockOpenFailed
         )
     }
 
+    /// What attempting the exclusive `qa.sqlite-shm` lock found — see
+    /// `probeSharedMemoryLock` below. `.openFailed` is kept distinct from
+    /// `.held`: an open failure (a permissions fault, most often) is not
+    /// evidence that another connection holds the database, and folding it
+    /// into `.held` told a normal-user `reset` to "stop the server, then
+    /// retry" forever for a fault stopping the server can never fix (Task 24
+    /// fix round, H3).
+    private enum SharedMemoryLockProbe {
+        case absent
+        case held
+        case free
+        case openFailed(reason: String)
+    }
+
     /// Attempts an exclusive POSIX byte-range lock covering the whole of
-    /// `shmPath` (`qa.sqlite-shm`) and releases it immediately — `nil` when
-    /// the file does not exist at all, `true` when the attempt was refused
-    /// (another connection holds it), `false` when it succeeded (confirmed
-    /// free).
+    /// `shmPath` (`qa.sqlite-shm`) and releases it immediately — `.absent`
+    /// when the file does not exist at all, `.held` when the attempt was
+    /// refused (another connection holds it), `.free` when it succeeded
+    /// (confirmed free), `.openFailed` when `open()` itself failed (a
+    /// permissions fault, most often — kept distinct from `.held` since
+    /// Task 24's fix round: see `SharedMemoryLockProbe`'s own
+    /// documentation).
     ///
     /// This is the fact that closes both the round-4 read-only Critical and
     /// the round-4 orphan-sibling Important (Task 24 review, round 5): it
@@ -426,19 +493,23 @@ enum ResetCommand {
     ///
     /// `F_SETLK` (non-blocking): a conflicting lock must be reported
     /// immediately as "held", never waited out.
-    private static func probeSharedMemoryLock(atPath shmPath: String) -> Bool? {
+    private static func probeSharedMemoryLock(atPath shmPath: String) -> SharedMemoryLockProbe {
         guard FileManager.default.fileExists(atPath: shmPath) else {
-            return nil
+            return .absent
         }
 
         let fd = open(shmPath, O_RDWR)
         guard fd >= 0 else {
             // Could not even open it (a permissions problem on the `-shm`
-            // file itself, say) — this is not the same fact as "confirmed
-            // free", so it is reported as "held" rather than risk a false
-            // safe reading; `assess(_:)` treats `true` the same way
-            // regardless of which of these two causes produced it.
-            return true
+            // file itself, say — observed when a `qa.sqlite-shm` is left
+            // root-owned by a server once started under sudo). This is not
+            // the same fact as "another connection holds it": that is an
+            // ordinary busy state a retry after stopping the server
+            // resolves, while this is a fault no amount of retrying `reset`
+            // can fix on its own, so it is reported as its own case rather
+            // than folded into `.held` (Task 24 fix round, H3).
+            let errnoText = String(cString: strerror(errno))
+            return .openFailed(reason: "could not open \(shmPath) (\(errnoText))")
         }
         defer { close(fd) }
 
@@ -449,7 +520,7 @@ enum ResetCommand {
         lock.l_len = 0
 
         guard fcntl(fd, F_SETLK, &lock) == 0 else {
-            return true
+            return .held
         }
 
         var unlock = flock()
@@ -459,7 +530,7 @@ enum ResetCommand {
         unlock.l_len = 0
         _ = fcntl(fd, F_SETLK, &unlock)
 
-        return false
+        return .free
     }
 
     /// Attempts a mutating `PRAGMA journal_mode` switch against

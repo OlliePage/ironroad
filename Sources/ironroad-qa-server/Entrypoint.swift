@@ -13,11 +13,13 @@ import Logging
 /// listener — is caught here and reported through the logger with a
 /// `sysexits` code (78 `EX_CONFIG` for a configuration-shaped failure, 74
 /// `EX_IOERR` for an I/O one) rather than left to surface as an uncaught
-/// `Fatal error` with neither a timestamp nor a label. The one exception is
-/// `currentUser.user(origin:)`: it is `throws` by protocol shape, but
-/// `SingleOwnerUserResolver`'s body is an unconditional `.owner` that cannot
-/// actually throw, and production's own entrypoint leaves this identical
-/// call uncaught for the same reason.
+/// `Fatal error` with neither a timestamp nor a label. Two calls are left
+/// uncaught, both `throws` only by protocol or API shape and confirmed not
+/// to actually throw in this configuration: `currentUser.user(origin:)`
+/// (`SingleOwnerUserResolver`'s body is an unconditional `.owner`, and
+/// production's own entrypoint leaves this identical call uncaught for the
+/// same reason) and `Application`'s own `server: try .tls(...)` argument
+/// below (see the comment at that call site for why).
 ///
 /// It differs from production in exactly the ways the rig requires:
 /// `QAClock` and `FixtureStash` stand in for the wall clock and Hevy,
@@ -361,6 +363,33 @@ struct Entrypoint {
         // package's pinned Hummingbird/NIOSSL versions, and keeping
         // `HTTPServerBuilder` unnamed (it lives in `HummingbirdCore`, which
         // `HummingbirdTLS` does not re-export for naming).
+        // Step 10: build the application, bind it, and write `server.pid`
+        // once bound. `server.pid` is **not** what authorises `ironroad-qa
+        // reset` to proceed (that is `QADatabaseLock`, an exclusive-access probe
+        // against the database itself), but a courtesy this file writes so
+        // a refusal can name a real pid and port instead of just "the
+        // database is locked". See `QAServerLiveness`'s own documentation
+        // for the two full rounds this file used to be the authority, and
+        // the write-time hazard that ended that: starting this exact
+        // command twice against one data directory writes a *second*
+        // pidfile naming the *second*, about-to-fail process, silently
+        // overwriting the first, genuinely running server's own entry
+        // before either process knows whether the second will succeed at
+        // all. That hazard is why this file no longer decides anything —
+        // only describes.
+        //
+        // Written from inside `onServerRunning` below — genuinely after the
+        // socket is bound, not merely constructed — so a `PORT` this
+        // process could not actually bind is never recorded at all, not
+        // even transiently: writing it any earlier (immediately before
+        // `runService()`, the previous shape) meant a failed bind still
+        // left the file on disk, if only for the instant before the catch
+        // block below removed it again. Removed on every exit path below,
+        // so only a genuinely unclean death (`kill -9`, a crash, a hard
+        // power loss) — or the clobbering hazard just described — ever
+        // leaves a stale one behind.
+        let pidFile = configuration.pidFile
+
         let application = Application(
             router: composition.router,
             server: try .tls(.http1(), tlsConfiguration: tlsConfiguration),
@@ -369,13 +398,15 @@ struct Entrypoint {
                 serverName: "ironroad-qa"
             ),
             services: composition.services,
-            // Logged only once the socket is actually bound, not merely
-            // constructed: a port already in use fails inside
-            // `runService()` below, after this closure. Logging
-            // unconditionally before `runService()` — the previous shape —
-            // would print this exact "Listening" line first and then fail,
-            // so a log reader would see a URL that a different, older
-            // process is still the one actually serving.
+            // Logged, and `server.pid` written, only once the socket is
+            // actually bound, not merely constructed: a port already in use
+            // fails inside `runService()` below, after this closure ever
+            // runs. Logging unconditionally before `runService()` — the
+            // previous shape — would print this exact "Listening" line
+            // first and then fail, so a log reader would see a URL that a
+            // different, older process is still the one actually serving —
+            // and writing the pidfile there would have the matching hazard
+            // for `server.pid` (see above).
             onServerRunning: { _ in
                 let clockPayload = clock.current()
                 logger.info("Listening", metadata: [
@@ -384,41 +415,19 @@ struct Entrypoint {
                     "offsetSeconds": .stringConvertible(clock.offsetSeconds),
                     "dataDirectory": .string(configuration.dataDirectory.path)
                 ])
+                do {
+                    let payload = QAServerPidFile(
+                        processID: ProcessInfo.processInfo.processIdentifier,
+                        port: configuration.port
+                    )
+                    try JSONEncoder().encode(payload).write(to: pidFile, options: .atomic)
+                } catch {
+                    logger.critical("Cannot write \(pidFile.path): \(error)")
+                    exit(74) // EX_IOERR
+                }
             },
             logger: logger
         )
-
-        // Step 10: write `server.pid` — **not** what authorises `ironroad-qa
-        // reset` to proceed (that is `QADatabaseLock`, an exclusive-access
-        // probe against the database itself), but a courtesy this file
-        // writes so a refusal can name a real pid and port instead of just
-        // "the database is locked". See `QAServerLiveness`'s own
-        // documentation for the two full rounds this file used to be the
-        // authority, and the write-time hazard that ended that: starting
-        // this exact command twice against one data directory writes a
-        // *second* pidfile naming the *second*, about-to-fail process,
-        // silently overwriting the first, genuinely running server's own
-        // entry before either process knows whether the second will
-        // succeed at all. That hazard is why this file no longer decides
-        // anything — only describes.
-        //
-        // Written as late as practical — immediately before `runService()`
-        // — rather than at boot, so a `PORT` this process could not
-        // actually bind never gets recorded as though it had. Removed on
-        // every exit path below, so only a genuinely unclean death
-        // (`kill -9`, a crash, a hard power loss) — or the clobbering
-        // hazard just described — ever leaves a stale one behind.
-        let pidFile = configuration.pidFile
-        do {
-            let payload = QAServerPidFile(
-                processID: ProcessInfo.processInfo.processIdentifier,
-                port: configuration.port
-            )
-            try JSONEncoder().encode(payload).write(to: pidFile, options: .atomic)
-        } catch {
-            logger.critical("Cannot write \(pidFile.path): \(error)")
-            exit(74) // EX_IOERR
-        }
 
         do {
             try await application.runService()

@@ -20,15 +20,62 @@ struct QADatabaseLockTests {
         mainFileIsDirectory: Bool = false,
         mainFileIsWritable: Bool = false,
         writeAheadOrSharedMemoryExists: Bool = false,
-        sharedMemoryLockHeld: Bool? = nil
+        sharedMemoryLockHeld: Bool? = nil,
+        sharedMemoryLockOpenFailed: String? = nil
     ) -> QADatabaseLock.Evidence {
         QADatabaseLock.Evidence(
             mainFileExists: mainFileExists,
             mainFileIsDirectory: mainFileIsDirectory,
             mainFileIsWritable: mainFileIsWritable,
             writeAheadOrSharedMemoryExists: writeAheadOrSharedMemoryExists,
-            sharedMemoryLockHeld: sharedMemoryLockHeld
+            sharedMemoryLockHeld: sharedMemoryLockHeld,
+            sharedMemoryLockOpenFailed: sharedMemoryLockOpenFailed
         )
+    }
+
+    // MARK: - An unopenable qa.sqlite-shm is indeterminate, not busy (H3)
+
+    // Task 24 fix round, H3: an open failure on qa.sqlite-shm (a permissions
+    // fault, most often) previously collapsed into `sharedMemoryLockHeld ==
+    // true`, which reset reported as "the QA server is still running; stop
+    // it first" (exit 75) — a message a normal-user reset could never make
+    // true by retrying. It must route to `.refuseIndeterminate` (exit 78)
+    // instead.
+
+    @Test("An unopenable qa.sqlite-shm is known-indeterminate, not known-busy")
+    func openFailureIsKnownIndeterminate() {
+        let decision = QADatabaseLock.assess(
+            evidence(mainFileExists: true, mainFileIsWritable: true, sharedMemoryLockOpenFailed: "permission denied")
+        )
+        guard case .knownIndeterminate(let reason) = decision else {
+            Issue.record("expected knownIndeterminate, got \(decision)")
+            return
+        }
+        #expect(reason == "permission denied")
+    }
+
+    @Test("An open failure overrides every other fact, including a corroborating lock-held reading")
+    func openFailureOverridesEvenAHeldReading() {
+        // Contrived — a real probe never reports both — but the point is
+        // that `sharedMemoryLockOpenFailed` must be checked first, exactly
+        // as `assess(_:)`'s own documentation states.
+        let decision = QADatabaseLock.assess(
+            evidence(sharedMemoryLockHeld: true, sharedMemoryLockOpenFailed: "permission denied")
+        )
+        guard case .knownIndeterminate = decision else {
+            Issue.record("expected knownIndeterminate, got \(decision)")
+            return
+        }
+    }
+
+    @Test("knownIndeterminate refuses as indeterminate, naming the reason, regardless of any probe result")
+    func knownIndeterminatePreliminaryRefusesAsIndeterminate() {
+        let decision = QADatabaseLock.decide(preliminary: .knownIndeterminate(reason: "unique-marker-abc"), probe: nil)
+        guard case .refuseIndeterminate(let reason) = decision else {
+            Issue.record("expected refuseIndeterminate, got \(decision)")
+            return
+        }
+        #expect(reason == "unique-marker-abc")
     }
 
     // MARK: - The shared-memory lock is authoritative whenever it is available
@@ -256,7 +303,8 @@ struct QADatabaseLockTests {
             evidence(mainFileExists: true, mainFileIsDirectory: true, sharedMemoryLockHeld: false),
             evidence(writeAheadOrSharedMemoryExists: true),
             evidence(mainFileExists: true, mainFileIsDirectory: true),
-            evidence(mainFileExists: true, mainFileIsWritable: false)
+            evidence(mainFileExists: true, mainFileIsWritable: false),
+            evidence(mainFileExists: true, mainFileIsWritable: true, sharedMemoryLockOpenFailed: "permission denied")
         ]
         for evidence in evidenceOnlyCases {
             let counter = CallCounter()

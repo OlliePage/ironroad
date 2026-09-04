@@ -56,10 +56,11 @@ enum ClockCommands {
     /// Minor on 502 and 503 sharing one code).
     ///
     /// `static` rather than `private`: `SendCommands` (`SendCommand.swift`)
-    /// calls this directly, since `send` reaches the exact same three clock
-    /// routes through the same `QAClockCommandOutcome` cases
-    /// (`QAServerClient.clock()`, `advanceClock(by:)`) and must report
-    /// identical exit codes for them. A Task 22 review found a second,
+    /// calls this directly, since `send` reaches two of the three clock
+    /// routes (never `POST /dev/clock/set`) through the same
+    /// `QAClockCommandOutcome` cases (`QAServerClient.clock()`,
+    /// `advanceClock(by:)`) and must report identical exit codes for them.
+    /// A Task 22 review found a second,
     /// byte-for-byte copy of this function (and of
     /// `exitCode(forClockOutcome:)` below) inside `SendCommand.swift`,
     /// justified only by this function's own, now-removed, `private` — two

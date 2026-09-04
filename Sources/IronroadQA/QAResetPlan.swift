@@ -128,12 +128,17 @@ public enum QAResetPlan {
     /// sometimes writes it — see `recognisedEntries` and `ResetCommand`.
     ///
     /// Includes `server.pid`: by the time `reset`'s deletion loop runs, it
-    /// has already read this exact file to decide the server's liveness
-    /// (`QAServerLiveness`) and confirmed it is either absent or names a
-    /// dead process, so any leftover — a stale file from an unclean
-    /// shutdown — is safe to clear along with everything else, leaving a
-    /// freshly reset directory with no leftover pidfile for the next boot
-    /// to have to treat as stale again.
+    /// has already refused outright if `server.pid` directly names a still-
+    /// live process (`ResetCommand`'s own cheap, read-only insurance check,
+    /// Task 24 fix round H4) and separately if `QADatabaseLock`'s
+    /// authoritative probe finds the database itself held open —
+    /// `QADatabaseLock` remains the sole gate that can actually permit
+    /// deletion; the pidfile check can only ever refuse, never vouch for
+    /// safety. So any `server.pid` that survives to this loop was not
+    /// corroborated as live by either check — most often a stale file left
+    /// by an unclean shutdown — and is safe to clear along with everything
+    /// else, leaving a freshly reset directory with no leftover pidfile for
+    /// the next boot to have to treat as stale again.
     public static func deletionTargets(
         serverDefaults: QAServerConfiguration.Defaults = .default,
         constants: Constants = .default

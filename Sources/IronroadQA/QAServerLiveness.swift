@@ -31,10 +31,19 @@ public enum QAServerPidFileRead: Equatable, Sendable {
 }
 
 /// What `server.pid` says about the QA server for a given data directory —
-/// used **only** to compose a nicer refusal message when `reset`'s
-/// authoritative check (`QADatabaseLock`) already refuses. This type decides
-/// nothing about whether `reset` may proceed; see its own history below for
-/// why.
+/// used to compose a nicer refusal message when `reset`'s authoritative
+/// check (`QADatabaseLock`) refuses, and, since Task 24's fix round (H4),
+/// also consulted directly, *before* `QADatabaseLock` ever runs, as a
+/// cheap, read-only early refusal when it unambiguously names a live
+/// process. That early check can never turn an unsafe deletion into one
+/// `reset` goes on to perform: it has no `.knownSafe`-equivalent case that
+/// lets deletion proceed, only `.running`, and `.running` always refuses
+/// before `QADatabaseLock` is reached at all. Every other reading —
+/// `.notRunning`, `.staleFile`, `.malformed`, `.unreadable` — defers to
+/// `QADatabaseLock` exactly as before this type gained an early-refusal
+/// role at all. So this type still cannot vouch for safety, only add an
+/// extra, narrower way to refuse ahead of the one check that can. See its
+/// own history below for why it was never made the authority itself.
 ///
 /// **This was `reset`'s authoritative gate for one round, and stopped being
 /// one.** Two attempts to infer liveness from a written artefact both failed
@@ -59,12 +68,16 @@ public enum QAServerPidFileRead: Equatable, Sendable {
 /// `QADatabaseLock` answers the actual question ("can I take an exclusive
 /// hold on the database") directly, which has no equivalent write-time
 /// clobbering hazard: there is no separate artefact for a second process to
-/// overwrite. This type survives only because naming a real pid and port in
-/// a refusal message is a nicer thing to show an operator than "the database
-/// is locked" alone — a `server.pid` that is missing, stale, unreadable, or
-/// simply mistaken (per the clobbering hazard above) degrades this to a
-/// blander message, never to a wrong safety decision, because nothing
-/// downstream of `QADatabaseLock` ever asks this type "is it safe".
+/// overwrite. This type mainly survives because naming a real pid and port
+/// in a refusal message is a nicer thing to show an operator than "the
+/// database is locked" alone — a `server.pid` that is missing, stale,
+/// unreadable, or simply mistaken (per the clobbering hazard above)
+/// degrades this to a blander message, never to a wrong safety decision.
+/// Its second role, the early refusal, cannot be wrong the same way either:
+/// the clobbering hazard can make a live server's pidfile go missing or
+/// name the wrong process, which only means the early check stays silent
+/// and `QADatabaseLock` is asked instead — never that a `server.pid`
+/// mistakenly claims liveness for a server that has actually stopped.
 public enum QAServerLiveness: Equatable, Sendable, CustomStringConvertible {
     /// `server.pid` names a process that is still alive.
     case running(pid: Int32, port: Int)

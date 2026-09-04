@@ -20,9 +20,21 @@ import Foundation
 /// connection being refused outright — nothing answered the SYN at all,
 /// which is what happens when nothing is listening on the address being
 /// probed. Every other shape of failure (a TLS error, a DNS failure, a
-/// timeout, a non-200 status) is `.inconclusive`: `reset` must refuse rather
-/// than guess, since any of them could just as easily mean "the server is
-/// running but something else about this probe was wrong".
+/// timeout, a non-200 status) is `.inconclusive`, since any of them could
+/// just as easily mean "the server is running but something else about this
+/// probe was wrong".
+///
+/// **A corroborating signal only, today** — this type classifies the probe
+/// precisely, but `ResetCommand`'s own Step 1b consults only `.reachable`
+/// (refusing when it holds) and treats `.definitelyNotRunning` exactly like
+/// `.inconclusive`: proof of nothing, acted on by neither refusing nor
+/// vouching for safety. `QADatabaseLock` remains the sole check that can
+/// ever let `reset` proceed. `.definitelyNotRunning` is kept distinct from
+/// `.inconclusive` anyway, even with no consumer yet reading that
+/// distinction, on the same principle the rest of this rig applies to
+/// "could not tell": a fact worth recording precisely now, in case a future
+/// caller has a real use for the distinction, rather than discarding
+/// information this probe already has for free.
 public enum QAHealthProbe: Equatable, Sendable, CustomStringConvertible {
     /// `GET /health` answered 200.
     case reachable

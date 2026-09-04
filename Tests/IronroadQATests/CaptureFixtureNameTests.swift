@@ -38,10 +38,15 @@ struct CaptureFixtureNameTests {
     func emptyNameRejected() {
         // `"".unicodeScalars.allSatisfy(...)` is vacuously true for any
         // predicate, so the emptiness check must be explicit and separate —
-        // this test would pass even with a broken implementation that
-        // dropped the `!name.isEmpty` guard, IF `allSatisfy` alone were
-        // relied on; asserting the concrete thrown value (not just
-        // `throws: (any Error).self`) is what makes it non-vacuous.
+        // a `validate` that dropped the `!name.isEmpty` guard and relied on
+        // `allSatisfy` alone would not throw at all for "", and this test
+        // already catches that: `#expect(throws:)` requires a throw to
+        // occur, so a silently-accepted "" fails this test regardless of
+        // which error shape is checked. Asserting the concrete
+        // `.invalidCharacters("")` value, rather than just
+        // `throws: (any Error).self`, instead catches a narrower
+        // regression: a `validate` that still throws for "" but reports
+        // the wrong reason.
         #expect(throws: CaptureFixtureNameError.invalidCharacters("")) {
             try CaptureFixtureName.validate("")
         }

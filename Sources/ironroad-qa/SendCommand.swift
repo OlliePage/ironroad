@@ -441,10 +441,11 @@ enum SendCommands {
     // directly — that the function was `private` — was itself the thing to
     // fix, not a reason to duplicate: `ClockCommands.swift` is already a
     // file this executable target's own commands share understanding of
-    // (`send` reaches the exact same three clock routes, through the same
-    // `QAClockCommandOutcome` cases, via `QAServerClient.clock()` and
-    // `advanceClock(by:)`), so the meaning a 502 or 503 carries must stay
-    // identical for both callers regardless of which file states it.
+    // (`send` reaches two of the three clock routes, never `POST
+    // /dev/clock/set`, through the same `QAClockCommandOutcome` cases, via
+    // `QAServerClient.clock()` and `advanceClock(by:)`), so the meaning a
+    // 502 or 503 carries must stay identical for both callers regardless of
+    // which file states it.
     // `ClockCommands.exitCode(for:)` and `exitCode(forClockOutcome:)` are
     // now `static` rather than `private` for exactly that reason, and this
     // file calls them directly — see every `ClockCommands.exitCode(for:

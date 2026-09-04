@@ -66,21 +66,40 @@ public enum QADatabaseLock {
         /// that can positively confirm the *absence* of a holder, not merely
         /// fail to find evidence of one, which is what makes it
         /// authoritative in `assess(_:)` whenever it is available at all —
-        /// see that function's own documentation.
+        /// see that function's own documentation. This does **not** cover
+        /// the case where `qa.sqlite-shm` exists but could not even be
+        /// opened (a permissions fault, say) — see
+        /// `sharedMemoryLockOpenFailed` for that, a genuinely distinct fact
+        /// from "another connection holds it".
         public var sharedMemoryLockHeld: Bool?
+        /// Set when `qa.sqlite-shm` exists but `open()` itself failed —
+        /// most often a permissions fault (the file left root-owned by a
+        /// server once started under sudo, say). `nil` in every other case,
+        /// including when `sharedMemoryLockHeld` is non-`nil`. Distinct from
+        /// "another connection holds it": that is a corroborated, ordinary
+        /// busy state a retry after stopping the server will resolve; this
+        /// is a fault no amount of retrying `reset` alone can fix, so
+        /// `assess(_:)` routes it to `.knownIndeterminate` rather than
+        /// `.knownBusy` (Task 24 fix round, H3 — an open failure was
+        /// previously folded into `sharedMemoryLockHeld == true`, which told
+        /// a normal-user reset to "stop the server" forever for a fault
+        /// stopping the server can never fix).
+        public var sharedMemoryLockOpenFailed: String?
 
         public init(
             mainFileExists: Bool,
             mainFileIsDirectory: Bool,
             mainFileIsWritable: Bool,
             writeAheadOrSharedMemoryExists: Bool,
-            sharedMemoryLockHeld: Bool?
+            sharedMemoryLockHeld: Bool?,
+            sharedMemoryLockOpenFailed: String? = nil
         ) {
             self.mainFileExists = mainFileExists
             self.mainFileIsDirectory = mainFileIsDirectory
             self.mainFileIsWritable = mainFileIsWritable
             self.writeAheadOrSharedMemoryExists = writeAheadOrSharedMemoryExists
             self.sharedMemoryLockHeld = sharedMemoryLockHeld
+            self.sharedMemoryLockOpenFailed = sharedMemoryLockOpenFailed
         }
     }
 
@@ -88,8 +107,9 @@ public enum QADatabaseLock {
     /// `Evidence` alone could not answer the question (`.needsProbe` from
     /// `assess(_:)`), which since round 5 means only when
     /// `qa.sqlite-shm` does not exist at all: a garbage-bytes file, a
-    /// directory with no WAL siblings' worth of caution overridden, or a
-    /// regular file that has never been opened in WAL mode.
+    /// directory that does have a `-wal` sibling (a directory with none is
+    /// `.knownSafe` instead — see `assess(_:)` below), or a regular file
+    /// that has never been opened in WAL mode.
     public enum ProbeResult: Equatable, Sendable {
         /// Nothing else was holding the database open.
         case acquired
@@ -118,6 +138,14 @@ public enum QADatabaseLock {
         /// this, and running it would only risk mutating a database a live
         /// connection still has open.
         case knownBusy(reason: String)
+        /// Evidence alone proves the question cannot be answered at all —
+        /// not "another connection holds it" (that is `.knownBusy`, and
+        /// retrying after stopping the server resolves it), but a fault in
+        /// even asking, such as `qa.sqlite-shm` existing but refusing to
+        /// open. The mutating probe must not run: it would only mutate
+        /// `qa.sqlite` itself on top of a lock check that already could not
+        /// be trusted.
+        case knownIndeterminate(reason: String)
         /// Evidence is ambiguous; only the mutating probe can resolve it.
         case needsProbe
     }
@@ -128,16 +156,19 @@ public enum QADatabaseLock {
     /// `.refuse(reason:)` — because they warrant different exit codes at
     /// the caller (`ironroad-qa`'s own `QAExitCode`, which this module does
     /// not depend on): `.refuseBusy` means "stop the server, then retry" is
-    /// the right next step, while `.refuseIndeterminate` means the probe
-    /// itself could not answer the question, which retrying without
+    /// the right next step, while `.refuseIndeterminate` means the question
+    /// itself could not be answered — whether because the mutating probe
+    /// failed or because the evidence-gathering step itself could not (an
+    /// unopenable `qa.sqlite-shm`, say) — which retrying without
     /// investigating will not fix.
     public enum Decision: Equatable, Sendable, CustomStringConvertible {
         case safeToProceed
         /// The database is genuinely held open by another connection —
         /// confirmed either directly (`Evidence.sharedMemoryLockHeld ==
-        /// true`) or, when that could not be attempted, inferred from the
-        /// absent-main-file-with-surviving-siblings shape `assess(_:)`
-        /// still treats cautiously.
+        /// true`), inferred from the absent-main-file-with-surviving-siblings
+        /// shape `assess(_:)` still treats cautiously when the lock could
+        /// not be attempted at all, or, when the mutating probe itself ran,
+        /// from its own `.busy` result (`decide(preliminary:probe:)` below).
         case refuseBusy(reason: String)
         /// The probe could not be completed, or its result admits no safe
         /// reading. `reason` names what was found — never invented, never
@@ -158,8 +189,13 @@ public enum QADatabaseLock {
 
     /// Classifies `evidence` without attempting anything mutating.
     ///
+    /// **`sharedMemoryLockOpenFailed`, when set, is checked before anything
+    /// else** and always means `.knownIndeterminate` — an open failure is
+    /// not evidence either way about whether another connection holds the
+    /// database, so it must not be folded into `.knownBusy`.
+    ///
     /// **`sharedMemoryLockHeld`, when available, is authoritative and is
-    /// checked first** — it is the one fact here that can *positively
+    /// checked next** — it is the one fact here that can *positively
     /// confirm* the absence of a holder, not merely fail to find evidence of
     /// one, and it requires no write access to `qa.sqlite` itself to obtain
     /// (`qa.sqlite-shm` is independently lockable regardless of the main
@@ -200,6 +236,9 @@ public enum QADatabaseLock {
     ///   that has simply never been opened in WAL mode. Only the mutating
     ///   probe can tell whether some other, non-WAL connection holds it.
     public static func assess(_ evidence: Evidence) -> PreliminaryDecision {
+        if let reason = evidence.sharedMemoryLockOpenFailed {
+            return .knownIndeterminate(reason: reason)
+        }
         if evidence.sharedMemoryLockHeld == true {
             return .knownBusy(reason: "qa.sqlite-shm is held by another connection")
         }
@@ -239,6 +278,8 @@ public enum QADatabaseLock {
             return .safeToProceed
         case .knownBusy(let reason):
             return .refuseBusy(reason: reason)
+        case .knownIndeterminate(let reason):
+            return .refuseIndeterminate(reason: reason)
         case .needsProbe:
             guard let probe else {
                 return .refuseIndeterminate(reason: "the database probe was never attempted")

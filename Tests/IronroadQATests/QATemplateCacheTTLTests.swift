@@ -88,11 +88,20 @@ struct QATemplateCacheTTLTests {
     }
 
     @Test("A zero TTL is a permitted configuration, not a workaround")
-    func zeroIsPermitted() throws {
+    func zeroIsPermitted() async throws {
         // SQLiteExerciseTemplateCache's precondition allows it explicitly, and
         // SQLiteStoreSet.init already exposes it, so the QA server needs no new
-        // API to comply.
+        // API to comply — proven by actually fetching through a zero-TTL
+        // cache and getting real data back, not merely by construction not
+        // crashing (the previous version of this test asserted nothing at
+        // all and so could never fail).
         let database = try IronroadDatabase.inMemory()
-        _ = SQLiteExerciseTemplateCache(database: database, timeToLive: 0, refresh: { [] })
+        let subject = SQLiteExerciseTemplateCache(
+            database: database,
+            timeToLive: 0,
+            refresh: { [self.template(.chest)] }
+        )
+        let templates = try await subject.templates(forIDs: ["05293bca"])
+        #expect(templates["05293bca"]?.primaryMuscleGroup == .chest)
     }
 }

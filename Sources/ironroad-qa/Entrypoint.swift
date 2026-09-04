@@ -516,7 +516,7 @@ struct Entrypoint {
     /// present-but-blank-is-absent rule this rig applies everywhere else
     /// (`QAToolSettings.resolved`, `QAText.isBlank` inside `IronroadQA`),
     /// shared here by `requiredCredential` and the `QA_TLS_CERTIFICATE`
-    /// check in `runClockCommand` so the two agree on what "set" means.
+    /// check in `makeServerClient` so the two agree on what "set" means.
     ///
     /// `static`, not `private`: `ResetCommand` needs this exact same rule for
     /// `BODY_MASS_KG` (a present-but-blank value must not be treated as

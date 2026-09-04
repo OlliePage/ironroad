@@ -138,9 +138,11 @@ let package = Package(
                 .product(name: "Logging", package: "swift-log"),
                 // Only for `reset`'s exclusive-lock probe against qa.sqlite
                 // (ResetCommand.swift's `attemptDatabaseProbe`) — a raw,
-                // throwaway connection opened for two PRAGMA statements
+                // throwaway connection opened for one PRAGMA statement
                 // (switch the journal mode away from WAL to test for a
-                // holder, then back), never through
+                // holder; deliberately never switched back, since this
+                // database is about to be deleted regardless — see
+                // `attemptDatabaseProbe`'s own documentation), never through
                 // `IronroadPersistence.IronroadDatabase`, which would run
                 // migrations as a side effect of merely checking liveness.
                 .product(name: "GRDB", package: "GRDB.swift")

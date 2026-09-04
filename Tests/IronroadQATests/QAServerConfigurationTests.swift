@@ -82,8 +82,17 @@ struct QAServerConfigurationTests {
 
         // A real-looking key is overwritten unconditionally, not only when
         // the supplied value would otherwise fail production's blank check.
+        // Proven with a probe value production's own validation *would*
+        // reject if it were actually read: `strongReadKey` conflicts with
+        // READ_API_KEY's own value under production's three-way
+        // distinctness rule (`ServerConfiguration.fromEnvironment`'s
+        // `scopedCredentials` loop, `credential.1 == apiKey`). If the
+        // overwrite were conditional — forwarding a non-blank HEVY_API_KEY
+        // instead of always replacing it — this would throw
+        // `.invalid(variable: "READ_API_KEY", reason: "must be different
+        // from every other configured credential")` instead of succeeding.
         let real = try QAServerConfiguration.fromEnvironment(
-            environment(extra: ["HEVY_API_KEY": "sk_live_hevy_9f2a7c4b1d8e3f60"]),
+            environment(extra: ["HEVY_API_KEY": strongReadKey]),
             fileExists: alwaysExists
         )
         #expect(real.webhookSecret == strongSecret)
