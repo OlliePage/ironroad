@@ -249,7 +249,9 @@ the geared route make differently.
 this turn: a value from defence, raised by worn armour. When the enemy's move
 resolves, Block absorbs damage first and is then gone. A Block that absorbs the
 whole hit is a full block, and a full block has a chance from defence of
-staggering the enemy for a turn. Block is the successor of the first version's
+staggering the enemy for a turn. A staggered enemy makes no move on its next
+turn: the engine chooses nothing, the intent panel reads Staggered, and the
+stage shows it reeling. Block is the successor of the first version's
 Parry, and its value is the same: reading the tell. Blocking the drawn-back
 blow is the play; Blocking a feint is Stamina spent on nothing.
 
