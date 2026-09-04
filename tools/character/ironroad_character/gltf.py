@@ -60,6 +60,12 @@ skeleton, no clips): those flags come out `False`.
 
 Primitive.extras round-trips through the glTF mesh-primitive's own `extras`
 member, under the same `"ironroad"` key, `{}` when absent.
+
+`TEXCOORD_0` is carried as `Primitive.texcoords`: `(N, 2)` float, glTF's own
+orientation (u right, v down from the image's top-left), read as `FLOAT` or
+normalised `UNSIGNED_BYTE`/`UNSIGNED_SHORT` and written back as `FLOAT`. Like
+`normals`, mixed presence across one node's glTF primitives drops it (`None`)
+for that node's merged `Primitive`.
 """
 
 from __future__ import annotations
@@ -128,6 +134,7 @@ class Primitive:
     positions: np.ndarray  # (N, 3) float64, world space
     indices: np.ndarray  # (M, 3) int64, triangle list
     normals: np.ndarray | None = None  # (N, 3) float64, world space, unit length
+    texcoords: np.ndarray | None = None  # (N, 2) float64, glTF convention: u right, v down from the image's top-left; carried verbatim, never flipped
     joints: np.ndarray | None = None  # (N, 4) int, indices into Skeleton.names
     weights: np.ndarray | None = None  # (N, 4) float64, rows sum to 1
     targets: dict[str, np.ndarray] = field(default_factory=dict)  # name -> (N, 3) float64 delta, insertion order
@@ -355,6 +362,8 @@ def write_glb(doc: Document, path) -> None:
             attributes["POSITION"] = add_accessor(prim.positions, _COMPONENT_TYPE_FLOAT, "VEC3", target=34962, minmax=True)
             if prim.normals is not None:
                 attributes["NORMAL"] = add_accessor(prim.normals, _COMPONENT_TYPE_FLOAT, "VEC3", target=34962)
+            if prim.texcoords is not None:
+                attributes["TEXCOORD_0"] = add_accessor(prim.texcoords, _COMPONENT_TYPE_FLOAT, "VEC2", target=34962)
             if prim.joints is not None:
                 attributes["JOINTS_0"] = add_accessor(prim.joints, _COMPONENT_TYPE_USHORT, "VEC4", target=34962)
             if prim.weights is not None:
@@ -835,6 +844,19 @@ def read_glb(path) -> Document:
                 norm = np.where(norm == 0, 1.0, norm)
                 normals = n / norm
 
+            texcoords = None
+            if "TEXCOORD_0" in attrs:
+                tc_acc_idx = attrs["TEXCOORD_0"]
+                tc_raw = read_accessor(tc_acc_idx).astype(np.float64)
+                tc_component_type = accessors[tc_acc_idx]["componentType"]
+                if accessors[tc_acc_idx].get("normalized"):
+                    if tc_component_type == _COMPONENT_TYPE_UBYTE:
+                        tc_raw = tc_raw / 255.0
+                    elif tc_component_type == _COMPONENT_TYPE_USHORT:
+                        tc_raw = tc_raw / 65535.0
+                # UVs are invariant to the node transform: carried verbatim.
+                texcoords = tc_raw
+
             joints_attr = read_accessor(attrs["JOINTS_0"]).astype(np.int64) if "JOINTS_0" in attrs else None
             weights_attr = read_accessor(attrs["WEIGHTS_0"]).astype(np.float64) if "WEIGHTS_0" in attrs else None
             region_attr = read_accessor(attrs["_IR_REGION"]).astype(np.uint8) if "_IR_REGION" in attrs else None
@@ -858,6 +880,7 @@ def read_glb(path) -> Document:
                     "indices": [],
                     "vertex_offset": 0,
                     "normals": [],
+                    "texcoords": [],
                     "joints": [],
                     "weights": [],
                     "region": [],
@@ -871,6 +894,7 @@ def read_glb(path) -> Document:
             g["indices"].append(indices + g["vertex_offset"])
             g["vertex_offset"] += positions.shape[0]
             g["normals"].append(normals)
+            g["texcoords"].append(texcoords)
             g["joints"].append(joints_attr)
             g["weights"].append(weights_attr)
             g["region"].append(region_attr)
@@ -893,6 +917,7 @@ def read_glb(path) -> Document:
                     positions=np.concatenate(g["positions"], axis=0),
                     indices=np.concatenate(g["indices"], axis=0),
                     normals=_merge_optional(g["normals"]),
+                    texcoords=_merge_optional(g["texcoords"]),
                     joints=_merge_optional(g["joints"]),
                     weights=_merge_optional(g["weights"]),
                     targets=merged_targets,

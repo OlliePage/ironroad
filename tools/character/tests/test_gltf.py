@@ -89,6 +89,7 @@ def _build_synthetic_document() -> tuple[gltf.Document, dict]:
     )
     region = np.array([1, 1, 1, 2], dtype=np.uint8)
     targets = {"ir_test_key": (positions * 0.05)}
+    texcoords = np.array([[0.0, 0.0], [1.0, 0.0], [0.0, 1.0], [0.3, 0.3]], dtype=np.float64)
 
     prim = gltf.Primitive(
         name="body_mesh",
@@ -101,6 +102,7 @@ def _build_synthetic_document() -> tuple[gltf.Document, dict]:
         region=region,
         material="skin",
         extras={"piece": "body"},
+        texcoords=texcoords,
     )
 
     texture_png = _make_png(4, 4)
@@ -171,6 +173,18 @@ def test_synthetic_document_round_trips(tmp_path: Path):
     assert list(prim2.targets.keys()) == ["ir_test_key"]
     np.testing.assert_allclose(prim2.targets["ir_test_key"], doc.primitives[0].targets["ir_test_key"], atol=2e-4)
     assert prim2.extras == {"piece": "body"}
+    assert prim2.texcoords is not None
+    np.testing.assert_allclose(prim2.texcoords, doc.primitives[0].texcoords, atol=1e-6)
+
+    # The emitted JSON's primitive carries a TEXCOORD_0 accessor, float32 VEC2.
+    json_length, json_type = struct.unpack_from("<II", out_path.read_bytes(), 12)
+    assert json_type == _CHUNK_JSON
+    json_bytes = out_path.read_bytes()[20 : 20 + json_length]
+    gltf_json = json.loads(json_bytes.decode("utf-8"))
+    gp = gltf_json["meshes"][0]["primitives"][0]
+    texcoord_acc = gltf_json["accessors"][gp["attributes"]["TEXCOORD_0"]]
+    assert texcoord_acc["componentType"] == 5126
+    assert texcoord_acc["type"] == "VEC2"
 
     # Materials.
     mat2 = doc2.materials["skin"]
@@ -281,6 +295,12 @@ def _write_blender_style_glb(path: Path, root_rotation, root_translation, child_
     )
     pos_acc = add_accessor(local_positions, 5126, "VEC3", target=34962, minmax=True)  # FLOAT
 
+    local_texcoords = np.array(
+        [[0.0, 0.0], [1.0, 0.0], [0.0, 1.0], [0.5, 0.5]],
+        dtype=np.float32,
+    )
+    texcoord_acc = add_accessor(local_texcoords, 5126, "VEC2", target=34962)  # FLOAT
+
     idx_a = np.array([0, 1, 2], dtype=np.uint16)
     idx_a_acc = add_accessor(idx_a, 5123, "SCALAR", target=34963)  # UNSIGNED_SHORT
 
@@ -312,8 +332,8 @@ def _write_blender_style_glb(path: Path, root_rotation, root_translation, child_
         "meshes": [
             {
                 "primitives": [
-                    {"attributes": {"POSITION": pos_acc}, "indices": idx_a_acc, "material": 0, "mode": 4},
-                    {"attributes": {"POSITION": pos_acc}, "indices": idx_b_acc, "material": 1, "mode": 4},
+                    {"attributes": {"POSITION": pos_acc, "TEXCOORD_0": texcoord_acc}, "indices": idx_a_acc, "material": 0, "mode": 4},
+                    {"attributes": {"POSITION": pos_acc, "TEXCOORD_0": texcoord_acc}, "indices": idx_b_acc, "material": 1, "mode": 4},
                 ]
             }
         ],
@@ -345,7 +365,12 @@ def _write_blender_style_glb(path: Path, root_rotation, root_translation, child_
     out += bin_bytes
     path.write_bytes(bytes(out))
 
-    return {"local_positions": local_positions.astype(np.float64), "png_a": png_a, "png_b": png_b}
+    return {
+        "local_positions": local_positions.astype(np.float64),
+        "local_texcoords": local_texcoords.astype(np.float64),
+        "png_a": png_a,
+        "png_b": png_b,
+    }
 
 
 def test_blender_style_static_export_reads_in_world_space(tmp_path: Path):
@@ -369,6 +394,10 @@ def test_blender_style_static_export_reads_in_world_space(tmp_path: Path):
     for prim in doc.primitives:
         assert prim.normals is None  # "missing normals"
         np.testing.assert_allclose(prim.positions, expected, atol=1e-4)
+        # TEXCOORD_0 is carried untouched by the node hierarchy's TRS (UVs
+        # are invariant to it), unlike POSITION above.
+        assert prim.texcoords is not None
+        np.testing.assert_allclose(prim.texcoords, aux["local_texcoords"], atol=1e-6)
 
     by_material = {p.material: p for p in doc.primitives}
     np.testing.assert_array_equal(by_material["cloth_a"].indices, np.array([[0, 1, 2]]))
@@ -1025,3 +1054,147 @@ def test_root_translation_channel_selects_root_node_not_last_channel(tmp_path: P
     clip = doc.clips[0]
     assert clip.root_translation is not None
     np.testing.assert_allclose(clip.root_translation, root_output.astype(np.float64), atol=1e-6)
+
+
+# --------------------------------------------------------------------------
+# TEXCOORD_0 (Task 1)
+# --------------------------------------------------------------------------
+
+
+def test_texcoord0_normalized_unsigned_short_divides_by_full_scale(tmp_path):
+    """glTF permits TEXCOORD_0 as normalised UNSIGNED_SHORT, not just FLOAT:
+    the reader must honour `accessor["normalized"]` and divide by 65535, not
+    read the raw integers as if they were already [0, 1] floats."""
+    buf = bytearray()
+    accessors: list[dict] = []
+    buffer_views: list[dict] = []
+
+    def pad4():
+        while len(buf) % 4:
+            buf.append(0)
+
+    def add_bv(data: bytes, target=None) -> int:
+        pad4()
+        offset = len(buf)
+        buf.extend(data)
+        bv = {"buffer": 0, "byteOffset": offset, "byteLength": len(data)}
+        if target is not None:
+            bv["target"] = target
+        buffer_views.append(bv)
+        return len(buffer_views) - 1
+
+    def add_accessor(arr: np.ndarray, component_type: int, type_: str, target=None, normalized=False) -> int:
+        bv = add_bv(arr.tobytes(), target)
+        acc = {"bufferView": bv, "componentType": component_type, "count": int(arr.shape[0]), "type": type_}
+        if normalized:
+            acc["normalized"] = True
+        accessors.append(acc)
+        return len(accessors) - 1
+
+    positions = np.array([[0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [0.0, 1.0, 0.0]], dtype=np.float32)
+    raw_texcoords = np.array([[0, 0], [65535, 0], [0, 65535]], dtype=np.uint16)
+    pos_acc = add_accessor(positions, 5126, "VEC3", target=34962)
+    texcoord_acc = add_accessor(raw_texcoords, 5123, "VEC2", target=34962, normalized=True)  # UNSIGNED_SHORT
+    idx_acc = add_accessor(np.array([0, 1, 2], dtype=np.uint16), 5123, "SCALAR", target=34963)
+
+    gltf_json = {
+        "asset": {"version": "2.0"},
+        "scene": 0,
+        "scenes": [{"nodes": [0]}],
+        "nodes": [{"name": "quad", "mesh": 0}],
+        "meshes": [{"primitives": [{"attributes": {"POSITION": pos_acc, "TEXCOORD_0": texcoord_acc}, "indices": idx_acc, "mode": 4}]}],
+        "accessors": accessors,
+        "bufferViews": buffer_views,
+        "buffers": [{"byteLength": len(buf)}],
+    }
+    out_path = tmp_path / "normalized_ushort_uv.glb"
+    out_path.write_bytes(_pack_glb(gltf_json, buf))
+
+    doc = gltf.read_glb(out_path)
+    prim = doc.primitives[0]
+    assert prim.texcoords is not None
+    expected = raw_texcoords.astype(np.float64) / 65535.0
+    np.testing.assert_allclose(prim.texcoords, expected, atol=1e-6)
+
+
+def test_texcoord0_present_on_only_one_of_two_glTF_primitives_drops_for_merged_group(tmp_path):
+    """Two glTF mesh-primitives on one node sharing one material (so they
+    merge into a single `Primitive`, §4.3): only one of them carries
+    TEXCOORD_0. The merged Primitive must come back with `texcoords is None`,
+    exactly as normals do today when only some of a node's glTF primitives
+    carry an optional attribute (`_merge_optional`)."""
+    buf = bytearray()
+    accessors: list[dict] = []
+    buffer_views: list[dict] = []
+
+    def pad4():
+        while len(buf) % 4:
+            buf.append(0)
+
+    def add_bv(data: bytes, target=None) -> int:
+        pad4()
+        offset = len(buf)
+        buf.extend(data)
+        bv = {"buffer": 0, "byteOffset": offset, "byteLength": len(data)}
+        if target is not None:
+            bv["target"] = target
+        buffer_views.append(bv)
+        return len(buffer_views) - 1
+
+    def add_accessor(arr: np.ndarray, component_type: int, type_: str, target=None) -> int:
+        bv = add_bv(arr.tobytes(), target)
+        accessors.append({"bufferView": bv, "componentType": component_type, "count": int(arr.shape[0]), "type": type_})
+        return len(accessors) - 1
+
+    pos_a = np.array([[0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [0.0, 1.0, 0.0]], dtype=np.float32)
+    pos_b = np.array([[2.0, 0.0, 0.0], [3.0, 0.0, 0.0], [2.0, 1.0, 0.0]], dtype=np.float32)
+    texcoords_a = np.array([[0.0, 0.0], [1.0, 0.0], [0.0, 1.0]], dtype=np.float32)
+    pos_a_acc = add_accessor(pos_a, 5126, "VEC3", target=34962)
+    pos_b_acc = add_accessor(pos_b, 5126, "VEC3", target=34962)
+    texcoord_a_acc = add_accessor(texcoords_a, 5126, "VEC2", target=34962)
+    idx_a_acc = add_accessor(np.array([0, 1, 2], dtype=np.uint16), 5123, "SCALAR", target=34963)
+    idx_b_acc = add_accessor(np.array([0, 1, 2], dtype=np.uint16), 5123, "SCALAR", target=34963)
+
+    gltf_json = {
+        "asset": {"version": "2.0"},
+        "scene": 0,
+        "scenes": [{"nodes": [0]}],
+        "nodes": [{"name": "torso", "mesh": 0}],
+        "meshes": [
+            {
+                "primitives": [
+                    {"attributes": {"POSITION": pos_a_acc, "TEXCOORD_0": texcoord_a_acc}, "indices": idx_a_acc, "material": 0, "mode": 4},
+                    {"attributes": {"POSITION": pos_b_acc}, "indices": idx_b_acc, "material": 0, "mode": 4},
+                ]
+            }
+        ],
+        "materials": [{"name": "cloth", "pbrMetallicRoughness": {}}],
+        "accessors": accessors,
+        "bufferViews": buffer_views,
+        "buffers": [{"byteLength": len(buf)}],
+    }
+    out_path = tmp_path / "mixed_texcoord_presence.glb"
+    out_path.write_bytes(_pack_glb(gltf_json, buf))
+
+    doc = gltf.read_glb(out_path)
+    assert len(doc.primitives) == 1
+    assert doc.primitives[0].texcoords is None
+
+
+def test_write_glb_without_texcoords_emits_no_texcoord0_accessor(tmp_path):
+    """A Primitive with `texcoords=None` must not gain a TEXCOORD_0 attribute
+    (and empty accessor) in the emitted glTF -- the writer only emits the key
+    when there is actually an array to back it."""
+    positions = np.array([[0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [0.0, 1.0, 0.0]], dtype=np.float64)
+    indices = np.array([[0, 1, 2]], dtype=np.int64)
+    prim = gltf.Primitive(name="plain", positions=positions, indices=indices, material=None)
+    doc = gltf.Document(primitives=[prim], skeleton=None, sockets=[], clips=[], extras={}, materials={})
+    out_path = tmp_path / "no_texcoords.glb"
+    gltf.write_glb(doc, out_path)
+
+    data = out_path.read_bytes()
+    json_length, json_type = struct.unpack_from("<II", data, 12)
+    assert json_type == _CHUNK_JSON
+    gltf_json = json.loads(data[20 : 20 + json_length].decode("utf-8"))
+    gp = gltf_json["meshes"][0]["primitives"][0]
+    assert "TEXCOORD_0" not in gp["attributes"]
