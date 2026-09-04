@@ -127,6 +127,14 @@ private struct EmptyWorkoutEnergyXPTimeoutStore: WorkoutEnergyXPTimeoutStore {
     }
 }
 
+private struct EmptyBagStore: BagStore {
+    func bag(for user: UserID) async throws -> BagPayload { .empty }
+    func wear(itemID: ItemID?, slot: WornSlot, levelsBySkill: [Skill: Int],
+              at date: Date, for user: UserID) async throws -> BagUpdateResult { .updated(.empty) }
+    func pile(at date: Date, for user: UserID) async throws -> PilePayload { .empty }
+    func recoverPile(at date: Date, for user: UserID) async throws -> PilePayload { .empty }
+}
+
 private func makeTemporaryDirectory() throws -> URL {
     let url = FileManager.default.temporaryDirectory
         .appendingPathComponent("server-composition-tests-\(UUID().uuidString)")
@@ -320,5 +328,50 @@ struct ServerCompositionTests {
         }
 
         await composition.runner.drain()
+    }
+
+    @Test("The composition forwards the bag store, and serves 503 without one")
+    func forwardsTheBagStore() async throws {
+        let archiveDirectory = try makeTemporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: archiveDirectory) }
+
+        let without = try await ServerComposition.build(
+            stores: makeStores(),
+            settings: makeSettings(archiveDirectory: archiveDirectory),
+            fetchWorkout: { id in benchWorkout(id: id) },
+            currentUser: SingleOwnerUserResolver(),
+            logger: Logger(label: "test.server-composition")
+        )
+        try await Application(router: without.router).test(.router) { client in
+            try await client.execute(uri: "/bag", method: .get, headers: [.authorization: readAPIKey]) { response in
+                #expect(response.status == .serviceUnavailable)
+            }
+        }
+
+        let stores = ServerStores(
+            ingestLedger: InMemoryIngestLedger(),
+            skillXP: InMemorySkillXPStore(),
+            workoutScores: RecordingScoreStore(),
+            exerciseTemplates: StubTemplates(),
+            workoutHistory: EmptyWorkoutHistoryStore(),
+            skillLedger: EmptySkillLedgerStore(),
+            equipment: EmptyEquipmentStore(),
+            workoutEnergyDebits: EmptyWorkoutEnergyDebitStore(),
+            workoutEnergyXP: EmptyWorkoutEnergyXPStore(),
+            workoutEnergyXPTimeouts: EmptyWorkoutEnergyXPTimeoutStore(),
+            bag: EmptyBagStore()
+        )
+        let with = try await ServerComposition.build(
+            stores: stores,
+            settings: makeSettings(archiveDirectory: archiveDirectory),
+            fetchWorkout: { id in benchWorkout(id: id) },
+            currentUser: SingleOwnerUserResolver(),
+            logger: Logger(label: "test.server-composition")
+        )
+        try await Application(router: with.router).test(.router) { client in
+            try await client.execute(uri: "/bag", method: .get, headers: [.authorization: readAPIKey]) { response in
+                #expect(response.status == .ok)
+            }
+        }
     }
 }

@@ -28,6 +28,11 @@ public struct ServerStores: Sendable {
     public let devicePushRegistrations: (any DevicePushRegistrationStore)?
     public let notificationOutbox: (any NotificationOutbox)?
 
+    // Fights and the bag are optional for the same reason the notification
+    // stores are: a router built without them serves those routes as 503.
+    public let fights: (any FightStore)?
+    public let bag: (any BagStore)?
+
     public init(
         ingestLedger: any IngestLedger,
         skillXP: any SkillXPStore,
@@ -42,7 +47,9 @@ public struct ServerStores: Sendable {
         workoutOutcomes: (any WorkoutOutcomeStore)? = nil,
         notificationPreferences: (any NotificationPreferenceStore)? = nil,
         devicePushRegistrations: (any DevicePushRegistrationStore)? = nil,
-        notificationOutbox: (any NotificationOutbox)? = nil
+        notificationOutbox: (any NotificationOutbox)? = nil,
+        fights: (any FightStore)? = nil,
+        bag: (any BagStore)? = nil
     ) {
         self.ingestLedger = ingestLedger
         self.skillXP = skillXP
@@ -58,5 +65,7 @@ public struct ServerStores: Sendable {
         self.notificationPreferences = notificationPreferences
         self.devicePushRegistrations = devicePushRegistrations
         self.notificationOutbox = notificationOutbox
+        self.fights = fights
+        self.bag = bag
     }
 }
