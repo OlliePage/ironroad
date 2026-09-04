@@ -21,10 +21,12 @@ public enum DeathResolver {
     ) -> DeathResolution {
         let keepCount = rules.keptItemsOnDeath + (protectItem ? rules.protectItemBonus : 0)
         let keptByItem = Self.keptUnits(bag: bag, count: keepCount, mostValuableFirst: true)
+        var budget = keptByItem
         var kept: [ItemStack] = []
         var dropped: [ItemStack] = []
         for stack in bag {
-            let keptQuantity = min(stack.quantity, keptByItem[stack.itemID] ?? 0)
+            let keptQuantity = min(stack.quantity, budget[stack.itemID] ?? 0)
+            budget[stack.itemID] = (budget[stack.itemID] ?? 0) - keptQuantity
             if keptQuantity > 0 {
                 kept.append(ItemStack(itemID: stack.itemID, quantity: keptQuantity))
             }
@@ -74,9 +76,12 @@ public enum PileRot {
         guard elapsed >= interval else { return dropped }
         let shed = Int((elapsed / interval).rounded(.down))
         let shedByItem = DeathResolver.keptUnits(bag: dropped, count: shed, mostValuableFirst: false)
+        var budget = shedByItem
         var remaining: [ItemStack] = []
         for stack in dropped {
-            let left = stack.quantity - (shedByItem[stack.itemID] ?? 0)
+            let shedQuantity = min(stack.quantity, budget[stack.itemID] ?? 0)
+            budget[stack.itemID] = (budget[stack.itemID] ?? 0) - shedQuantity
+            let left = stack.quantity - shedQuantity
             if left > 0 {
                 remaining.append(ItemStack(itemID: stack.itemID, quantity: left))
             }

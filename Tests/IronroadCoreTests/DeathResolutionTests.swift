@@ -66,4 +66,20 @@ struct DeathResolutionTests {
             == [])
         #expect(PileRot.remaining(dropped: dropped, droppedAt: droppedAt, now: droppedAt.addingTimeInterval(-day)) == dropped)
     }
+
+    @Test("Two stacks of one item share that item's budget")
+    func duplicateStacksShareTheBudget() {
+        let bag = [ItemStack(itemID: "stew", quantity: 3), ItemStack(itemID: "stew", quantity: 3)]
+        let resolution = DeathResolver.resolve(bag: bag, protectItem: false)
+        #expect(resolution.kept == [ItemStack(itemID: "stew", quantity: 3)])
+        #expect(resolution.dropped == [ItemStack(itemID: "stew", quantity: 3)])
+
+        let droppedAt = Date(timeIntervalSince1970: 1_788_270_000)
+        let interval = TimeInterval(CombatRules.default.pileRotIntervalDays) * 86_400
+        let remaining = PileRot.remaining(
+            dropped: [ItemStack(itemID: "coins", quantity: 2), ItemStack(itemID: "coins", quantity: 2)],
+            droppedAt: droppedAt, now: droppedAt.addingTimeInterval(interval * 3)
+        )
+        #expect(remaining == [ItemStack(itemID: "coins", quantity: 1)])
+    }
 }
