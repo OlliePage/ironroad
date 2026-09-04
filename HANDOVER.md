@@ -82,15 +82,17 @@ the resolver, not to the persistence layer - which was the entire point.
 ## QA rig
 
 A second server, `ironroad-qa-server`, and a CLI, `ironroad-qa`, exist
-alongside production — full detail in `docs/operations/qa-rig.md`. Composed
-from the same `SQLiteStoreSet`/`ServerComposition` wiring `ironroad-server`
-uses, so the two entrypoints cannot drift. It overrides exactly three
-things: the clock (`QAClock`, a persisted offset every store and route
-already reads through), the two Hevy closures (a fixture stash on disk
-stands in for `HevyClient`), and six authenticated `/dev/*` routes. The CLI
-captures real workouts from the owner's own Hevy account, replays them
-through the real webhook, drives the clock, resets the rig to a fresh
-install, and pushes a hand-written notification into the Simulator.
+alongside production — full detail in `docs/operations/qa-rig.md`.
+`ironroad-qa-server` is composed from the same `SQLiteStoreSet`/`ServerComposition`
+wiring `ironroad-server` uses, so the two server entrypoints cannot drift;
+`ironroad-qa` itself links neither library, talking to the server only over
+its HTTPS API. `ironroad-qa-server` overrides exactly three things: the
+clock (`QAClock`, a persisted offset every store and route already reads
+through), the two Hevy closures (a fixture stash on disk stands in for
+`HevyClient`), and six authenticated `/dev/*` routes. The CLI captures real
+workouts from the owner's own Hevy account, replays them through the real
+webhook, drives the clock, resets the rig to a fresh install, and pushes a
+hand-written notification into the Simulator.
 
 Two mechanical checks keep the isolation honest:
 
@@ -203,7 +205,7 @@ is authorised.
 
 ## Repo state
 
-**562 Swift tests pass across 82 suites**, plus 35 iPhone unit tests, one
+**1060 Swift tests pass across 126 suites**, plus 35 iPhone unit tests, one
 iPhone shell UI smoke test, and 12 Watch unit tests. The generated-project
 check, both full simulator schemes, both generic Apple compile gates, and the
 release server build pass. Docker is not installed on this workstation, so the
@@ -217,7 +219,7 @@ Task 12's automated results, run from
 
 | Gate | Result |
 |---|---|
-| `swift test` | PASS — `Test run with 562 tests in 82 suites passed after 0.396 seconds.` |
+| `swift test` | PASS — `Test run with 1060 tests in 126 suites passed after 0.827 seconds.` |
 | `xcodegen generate` plus generated-project diff | PASS — project generated; `git diff --exit-code -- Ironroad.xcodeproj` returned 0 |
 | Full iPhone 17 Pro scheme | PASS — 35 unit tests in 4 suites and 1 UI smoke test; `** TEST SUCCEEDED **` |
 | Full Apple Watch Series 11 (46mm) scheme | PASS — 12 tests in 2 suites; `** TEST SUCCEEDED **` |
@@ -693,7 +695,7 @@ xcodebuild -project Ironroad.xcodeproj -scheme IronroadWatch \
   -destination 'generic/platform=watchOS Simulator' CODE_SIGNING_ALLOWED=NO build
 ```
 
-Current baseline: 562 Swift tests in 82 suites, 35 iPhone unit tests plus one UI
+Current baseline: 1060 Swift tests in 126 suites, 35 iPhone unit tests plus one UI
 smoke test, 12 Watch unit tests, and both generic simulator builds.
 `CODE_SIGNING_ALLOWED=NO` is a compile gate only. Install a normally signed
 Simulator/device build whenever testing Keychain or WatchConnectivity, and a

@@ -89,17 +89,32 @@ gitignored; `git status --porcelain` shows nothing under it afterwards.
 **3. Boot the simulators and trust the certificate**
 
 ```sh
-xcrun simctl boot "iPhone 16"
-xcrun simctl keychain booted add-root-cert qa/certs/localhost.crt
 xcrun simctl list pairs
 ```
 
-`boot` reports "already booted" harmlessly if it is; `list pairs` shows the
-paired Apple Watch simulator and its UDID. Then, for the Watch:
+Run this first: the phone this walkthrough uses is whichever one the Apple
+Watch is actually paired with, because step 11 is meaningless without a
+pair. `list pairs` prints that phone alongside its paired watch and both
+UDIDs. Substitute the paired phone's UDID for `<phone-udid>` throughout,
+including in step 6's `xcodebuild` destination.
+
+```sh
+xcrun simctl boot <phone-udid>
+xcrun simctl keychain <phone-udid> add-root-cert qa/certs/localhost.crt
+```
+
+Keep exactly one device booted while running `reset` or `push`: `simctl`'s
+`booted` alias is ambiguous once a phone and a watch are both up. Boot the
+watch only for step 11, then shut it down again before touching `reset` or
+`push`:
 
 ```sh
 xcrun simctl boot <watch-udid>
 xcrun simctl keychain <watch-udid> add-root-cert qa/certs/localhost.crt
+```
+
+```sh
+xcrun simctl shutdown <watch-udid>
 ```
 
 **4. Create the QA credentials**
@@ -151,7 +166,7 @@ Expected: `200`; `QA instant: <now>  (offset +0s; wall clock <now>)`.
 
 ```sh
 xcodebuild -project Ironroad.xcodeproj -scheme Ironroad -configuration Debug \
-    -destination 'platform=iOS Simulator,name=iPhone 16' \
+    -destination 'platform=iOS Simulator,id=<phone-udid>' \
     -derivedDataPath .build/DerivedData-qa build
 xcrun simctl install booted .build/DerivedData-qa/Build/Products/Debug-iphonesimulator/Ironroad.app
 xcrun simctl launch booted uk.co.ollie.ironroad
@@ -175,7 +190,7 @@ trusted on this device — repeat step 3.
 ```sh
 read -rs HEVY_API_KEY && export HEVY_API_KEY
 swift run ironroad-qa capture templates
-swift run ironroad-qa capture <hevy-workout-id> --as heavy-legs
+swift run ironroad-qa capture <hevy-workout-id> --as full-body-a
 unset HEVY_API_KEY
 ./scripts/test.sh --filter CommittedFixturesTests
 git add qa/fixtures
@@ -195,10 +210,10 @@ than the next QA session.
 **9. Replay months of training**
 
 ```sh
-swift run ironroad-qa send heavy-legs --repeat 60 --every 2d
+swift run ironroad-qa send full-body-a --repeat 60 --every 2d
 ```
 
-Prints `Total level before: N`, one `[i/60] heavy-legs → <uuid> completed at
+Prints `Total level before: N`, one `[i/60] full-body-a → <uuid> completed at
 <ISO>` line per replay with a clock advance between each, `Total level
 after: M`, and a note that the last replay is still pending its Energy
 outcome. Then:
@@ -276,9 +291,12 @@ Nothing under `qa/data/` or `qa/certs/`; nothing else uncommitted;
 | `QA_SERVER_URL` | `https://localhost:8443` | CLI | Where every CLI command that talks to the server points. |
 | `QA_FIXTURES_DIR` | `qa/fixtures` | CLI | Where `capture` writes, and `send` reads, fixture files. |
 | `PORT` | `8443` | server, CLI (`reset`) | The port the QA server binds on `127.0.0.1`. Also read by `reset`'s own health probe (`Entrypoint.resetProbeSettings`) when `QA_SERVER_URL` is unset, to guess the address a running server would answer on. |
-| `HOST` | fixed at `127.0.0.1` | server | Not configurable — `QAServerConfiguration` overwrites whatever is set. A cheat-enabled server that can fabricate XP and levels has no business answering on a LAN interface. |
+| `HOST` | fixed at `127.0.0.1` | server | Not configurable — `QAServerConfiguration` overwrites whatever is set. A QA server holding a parallel game ledger has no business answering on a LAN interface. |
+| `DATABASE_PATH` | `<QA_DATA_DIR>/qa.sqlite` | server | Not configurable — overwritten unconditionally, exactly like `HOST`. Setting it is a silent no-op; the database always lives under `QA_DATA_DIR` instead. |
+| `WEBHOOK_ARCHIVE_DIR` | `<QA_DATA_DIR>/webhook-archive` | server | Not configurable — overwritten unconditionally, exactly like `HOST`. Setting it is a silent no-op; the archive always lives under `QA_DATA_DIR` instead. |
+| `QA_CERTIFICATE_DAYS` | `825` | `scripts/make-qa-certificate.sh` | Not read by the server or CLI at all — only by the certificate-generation script, before either ever runs. Validity period in days for the self-signed certificate; values above Apple's 825-day limit on leaf-certificate validity are refused. |
 | `HEVY_WEBHOOK_SECRET` | *required* | server, CLI | The same production credential. The CLI sends it as every `/dev` route's bearer `Authorization`, and to fire the real webhook. |
-| `READ_API_KEY` | *required* | server, CLI | The same production credential. `clock` and `send` read it to authenticate `GET /skills` and the ingest-status poll. |
+| `READ_API_KEY` | *required* | server, CLI | The same production credential. `send` reads it to authenticate `GET /skills`, for its before/after total-level report; the ingest-status poll authenticates with `HEVY_WEBHOOK_SECRET` instead. `clock` requires this credential too (it shares `makeServerClient` with `send`) but never actually sends it over the wire. |
 | `APP_WRITE_API_KEY` | *required* | server | Generated by `reset` for the app's own use (equipment-slot writes, and bounded Energy-XP finalisation — see `README.md`); no command in `ironroad-qa` itself reads it. |
 | `NOTIFICATION_WRITE_API_KEY` | *required* | server | Required unconditionally by production's own configuration check, reached by delegation. Generated by `reset` into a fresh `qa.env`; a real environment variable of the same name overrides it. No command in `ironroad-qa` itself reads it. |
 | `BODY_MASS_KG` | *required* | server, CLI (`reset`) | The same production setting — not a credential at all. `reset` asks for it once, to seed a fresh `qa.env`, and refuses rather than guess one. |
@@ -298,6 +316,33 @@ narrower than the table above: `HEVY_WEBHOOK_SECRET`, `READ_API_KEY`,
 `ALLOW_WEAK_WEBHOOK_SECRET`. `HEVY_API_KEY` is deliberately absent from that
 list: it is never meant to sit in a file at all, gitignored or not, and
 `qa.env`'s own diagnostic should never look like it is inviting one.
+
+## Exit codes
+
+Every exit status `ironroad-qa` can return, from its own `QAExitCode`
+(`Sources/ironroad-qa/Entrypoint.swift`), named so a script driving this CLI
+can branch on the number rather than parsing prose. Most borrow the closest
+`sysexits(3)` equivalent; `ok`, `refused`, `partialEffectDoNotRepeat` and
+`noEffectSafeToRetry` are this tool's own.
+
+| Code | Name | Meaning |
+|---|---|---|
+| `0` | `ok` | Succeeded. |
+| `1` | `refused` | The QA server refused the request outright — for example, a `clock set` that would move the clock backwards. |
+| `64` | `usage` | Bad command-line usage. |
+| `65` | `dataError` | Bad input data — for example, `send`'s named fixture does not exist. |
+| `69` | `unavailable` | The QA server could not be reached, `xcrun` is absent (`push`), or Hevy itself did not answer usably (`capture`, the only command that reaches an external dependency). The printed message always names the actual subsystem. |
+| `70` | `software` | The command ran, but the operation itself failed — for example, a `send` replay the server rejected after accepting the request. |
+| `71` | `partialEffectDoNotRepeat` | A request had a side effect that did not fully complete; repeating the same request would compound it rather than fix it. `clock advance`/`clock set`'s `502` is this: the clock moved, but the expiry sweep at the new instant failed. Never retry the same command on this code — see the printed message for the safe next step. |
+| `72` | `noEffectSafeToRetry` | A request had no effect at all, so retrying is safe. `clock advance`/`clock set`'s `503` is this: the move itself failed before the expiry sweep could even run. |
+| `74` | `ioError` | A local file operation failed — writing `qa.env`, removing a reset target, and so on. |
+| `75` | `serverStillRunning` | `reset` refused because the QA server appears to still be running (see "`reset`" below for the three ways this can be reached). |
+| `78` | `configuration` | A configuration problem — a missing required credential, a missing `QA_TLS_CERTIFICATE`, a misresolved `QA_DATA_DIR`, or `reset` unable to confirm `qa.sqlite` is safe to delete. |
+
+`71` and `72` exist precisely so a driving script need not parse prose to
+tell "do not repeat" apart from "safe to retry" — see `QAExitCode`'s own
+documentation for why they deliberately do not reuse `sysexits`' actual
+meanings for those two numbers.
 
 ## The `/dev` routes
 
@@ -406,26 +451,43 @@ which this rig does not build.
    permissions and QA_DATA_DIR." when the directory itself is unreadable).
 2. Refuses with `The QA server is still running; stop it first.` (exit `75`)
    if a health probe reaches the server.
-3. Refuses if an exclusive probe against `qa.sqlite-shm` (never `qa.sqlite`
-   itself — see `ResetCommand.probeSharedMemoryLock`) cannot confirm
-   `qa.sqlite` is safe to delete:
+3. Refuses with `The QA server is still running; stop it first. (pid N, port
+   P)` (exit `75`) if `server.pid` directly names a process that is still
+   alive — a cheap, read-only check, not the authoritative one. A stale,
+   absent or unreadable `server.pid` is never read as confirmed-safe: step 4
+   below still runs regardless of what this step finds.
+4. Refuses if the exclusive-access check on `qa.sqlite` cannot confirm it is
+   safe to delete (`QADatabaseLock`, `ResetCommand.probeSharedMemoryLock`):
+   - Ordinarily this is an exclusive POSIX lock attempt against
+     `qa.sqlite-shm` itself (never `qa.sqlite`) — held means busy, free
+     means safe, and an attempt that could not even open `qa.sqlite-shm` at
+     all (a permissions fault, most often) is indeterminate rather than
+     busy, since no amount of retrying `reset` fixes that on its own.
+   - When `qa.sqlite-shm` does not exist at all — the ordinary
+     clean-shutdown case — the fallback is evidence-based first (no
+     `qa.sqlite` and no surviving `-wal` sibling is safe outright; an
+     existing but unwritable `qa.sqlite` is safe outright) and, only when
+     evidence alone cannot decide, a genuine attempt to open `qa.sqlite`
+     itself and run `PRAGMA journal_mode=DELETE` against it — which
+     checkpoints the WAL into the main file and is deliberately never
+     switched back, since this file is about to be deleted regardless.
    - Busy (exit `75`): `The QA server is still running; stop it first. (pid
      N, port P)` when a live `server.pid` corroborates it, otherwise `The QA
      server is still running (<reason>); stop it first.`
    - Indeterminate (exit `78`): `Could not confirm qa.sqlite is safe to
      delete (<reason>); refusing to guess. Investigate, then retry.`
-4. Removes `qa.sqlite`, `qa.sqlite-wal`, `qa.sqlite-shm`, `clock.json`,
+5. Removes `qa.sqlite`, `qa.sqlite-wal`, `qa.sqlite-shm`, `clock.json`,
    `stash/`, `webhook-archive/` and `server.pid` under the data directory —
    named entries only, never the directory itself, and never `qa.env`,
    `qa/certs/` or `qa/fixtures/`.
-5. Writes a fresh `qa.env` only if none exists, generating
+6. Writes a fresh `qa.env` only if none exists, generating
    `HEVY_WEBHOOK_SECRET`, `READ_API_KEY`, `APP_WRITE_API_KEY` and
    `NOTIFICATION_WRITE_API_KEY` and taking `BODY_MASS_KG` from the caller's
    environment — refusing rather than guessing a body mass, because a
    guessed value mis-scores every bodyweight fixture while looking
    successful. Because this step runs only when `qa.env` is absent, no
    credential is ever rotated by a reset.
-6. If `xcrun` is available, looks for Ironroad's data container on the
+7. If `xcrun` is available, looks for Ironroad's data container on the
    booted Simulator and, if it holds an Energy-documents directory, removes
    it whole — printing what it found either way. Removed whole, rather than
    by scope, because after a server reset the phone's own debit cursor would

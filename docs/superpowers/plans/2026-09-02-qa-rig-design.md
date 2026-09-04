@@ -181,6 +181,14 @@ the same strength rules `ServerConfiguration` applies — and `BODY_MASS_KG`.
 None of those values is a production value, and the production values are
 never copied into that file.
 
+> **Amendment (2026-09-04):** `qa.env` now holds a fourth generated
+> credential, `NOTIFICATION_WRITE_API_KEY`, absent from this count because
+> production's own push-notification delivery had not landed when this
+> design was written. See `HANDOVER.md`'s QA-rig section for the full
+> explanation; this paragraph is left as written rather than revised, per
+> this rig's own convention of amending rather than rewriting a decided
+> design.
+
 And there is no path by which QA activity can touch the live Hevy account. A
 replayed workout is a file on disk; a `send` of a thousand replays makes a
 thousand loopback requests and zero requests to `api.hevy.com`.
@@ -578,6 +586,10 @@ generates the three credentials and writes them together with `BODY_MASS_KG`
 taken from its environment, and refuses to create the file without that value,
 because a body mass guessed by tooling would mis-score every bodyweight
 fixture while looking successful.
+
+> **Amendment (2026-09-04):** `reset` now generates a fourth credential,
+> `NOTIFICATION_WRITE_API_KEY`, for the same reason noted above — see that
+> amendment and `HANDOVER.md`'s QA-rig section.
 
 `reset` also removes the Energy documents from the simulator's app container:
 the directory `Library/Application Support/Ironroad/RecoveryEnergy/` under
