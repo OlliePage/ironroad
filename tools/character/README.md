@@ -119,6 +119,46 @@ demo_garments.write_all(body_doc, 'assets/character')
 before the garment/prop `build` calls above, if the sources are not already
 committed or the reference body has changed enough to want new ones.
 
+## Sculpted body
+
+`base_body.spec.json`'s `"generator"` key (Appendix B) selects the body
+build path: `"procedural"` (or absent) is the marching-cubes reference body
+above; `"sculpted"` builds from an artist's own `.glb`, named by
+`"source"` (a path relative to the repo root; a script or a test may also
+pass an in-memory `gltf.Document` in its place).
+
+The source must carry (§11.3; `docs/character/garment-authoring-guide.md`'s
+"Body" section is the artist-facing version of this list):
+
+- one glTF primitive; a skin with the registry's 26 joints and parents
+  (§2.5), each within 2 mm / 0.5 deg of the registry;
+- skin weights: at most 4 influences per vertex, weighted only to a
+  deforming joint (never `root` or `cape_01..03`), summing to 1 (§3.2);
+- five morph targets: `ir_mass_upper`, `ir_mass_lower`, `ir_lean`,
+  `src_corner_upper_lean`, `src_corner_lower_lean` -- the two corners are
+  the *whole body* at that corner (`P0 + corner`), not a delta from the
+  linear sum;
+- optionally `_IR_REGION` (else regions are derived from each vertex's
+  highest-weighted joint, §2.7); optionally `TEXCOORD_0` and textures,
+  carried verbatim, never re-quantised or authored (§13.21).
+
+Two gates, both 5 mm: a plain key (`ir_mass_upper`/`ir_mass_lower`/
+`ir_lean`) that changes the body outside its declared §3.4.4 support, or a
+corrective corner that disagrees with `base + mass + lean` outside its own
+support (§3.4.6), fails the build naming the key or corner and the
+millimetres, rather than repair, project, smooth or despike the sculpt --
+that disagreement is the artist's to fix.
+
+`scripts/export_sculpted_source.py` round-trips the committed procedural
+body into this shape; rebuilt through the sculpted path it must reproduce
+the same body byte-for-byte (up to the shape keys' own construction, see
+`tests/test_body_build.py`'s round-trip test) -- the acceptance test for
+this path, and for any real artist body after it:
+
+```
+.venv/bin/python tools/character/scripts/export_sculpted_source.py [--out PATH]
+```
+
 ## Validate, verify, preview
 
 ```

@@ -205,6 +205,48 @@ The manifest pins the hashes of your source, your spec, the body and the build
 code; the test suite recomputes them, so a source edited without a rebuild fails
 CI. That is what stops a garment drifting from the body it was fitted to.
 
+## Body
+
+A production body follows §3 and §11.3, not this guide's garment rules --
+the loader is `tools/character/ironroad_character/body.py`'s
+`sculpted_body`. This section is the short version.
+
+Model at channel zero (the scrawny base figure, §1.2), rig to the 26 joints
+at exactly their registry positions (§2.5 -- Import the base body as in step
+1 above to get them right, and do not move them), and sculpt five shape
+keys, named exactly:
+
+| key | what it is |
+|---|---|
+| `ir_mass_upper` | the body at full upper mass (`mu = 1`) |
+| `ir_mass_lower` | the body at full lower mass (`ml = 1`) |
+| `ir_lean` | the body at full lean/definition (`le = 1`) |
+| `src_corner_upper_lean` | the body at full upper mass **and** full lean together |
+| `src_corner_lower_lean` | the body at full lower mass **and** full lean together |
+
+The last two are the **whole body**, sculpted as one shape at that corner --
+not a delta, and not `ir_mass_upper` plus `ir_lean` added by hand. The build
+subtracts the linear sum for you and keeps only the genuinely non-linear
+part (the corrective, §3.4.6); sculpt what the body actually looks like
+there and let it do the subtraction.
+
+Regions are **not** Blender vertex groups (rejected, §13.10: glTF exporters
+drop them on export, so nothing would survive). Leave the source without a
+region attribute and the build derives regions itself, from each vertex's
+single highest-weighted joint (§2.7) -- which is exactly why accurate skin
+weights matter here in a way they do not for a garment.
+
+Two 5 mm gates (§3.4.4, §3.4.6): a shape key that changes the body outside
+its declared support, or a corner that disagrees with the linear sum outside
+the corrective's support, fails the build naming the key and the
+millimetres. There is no despiking or repair on this path -- if it fails,
+the sculpt itself has to change.
+
+Export exactly as step 3 above (glTF Binary, +Y Up, apply modifiers, UVs and
+normals on), except: include the armature and every shape key (Skinning and
+Shape Keys **on**, the opposite of a garment export), and select the body
+mesh plus its armature, nothing else.
+
 ## What you never do
 
 - Sculpt shape keys on a garment, or rig it. The build does it and yours would be
