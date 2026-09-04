@@ -139,6 +139,11 @@ source `.glb` need carry none of this):
   (the convention Blender and three.js both read).
 - Custom vertex attributes use glTF's `_` prefix and are upper-case:
   `_IR_REGION` (unsigned byte, region ordinal per §2.7) on bodies.
+- Texture coordinates, when present, are `TEXCOORD_0`, `float32`, carried
+  verbatim from the source in glTF's orientation (u right, v down from the
+  image's top-left); the build neither re-quantises nor flips them. Within one
+  node, glTF primitives that disagree on carrying `TEXCOORD_0` carry none after
+  the merge of §4.3 (§13.21).
 - Every built file carries `asset.extras.ironroad = { "contract": "1.0.0", "kind": ... }`.
 - After quantisation every edge is ≥ 1.0 mm and every triangle has area
   ≥ 0.1 mm²; a degenerate triangle is a conformance failure (T-BDY-02, T-GAR-04).
@@ -817,7 +822,9 @@ The source is what the artist makes. Rules:
 - **Materials:** glTF 2.0 metallic-roughness only, no extensions; at most 4
   materials per garment and 2 per prop; textures embedded PNG ≤ 1024 × 1024,
   `baseColor`, `normal` and `metallicRoughness` only; vertex colours permitted;
-  the built `.glb` ≤ 4 MB (T-GAR-14).
+  a material that carries a texture is used only by pieces that carry
+  `TEXCOORD_0`, finite and one per vertex (the UV range is reported, and gated
+  only for the body, §3.1); the built `.glb` ≤ 4 MB (T-GAR-14).
 - Stays inside its slot envelope (§2.8) at every grid sample after binding
   (T-ENV-01).
 
@@ -1770,7 +1777,7 @@ each id is a pytest node. "Grid" and "corners" are the samples of §3.4.7;
 | T-GAR-11 | garment, prop | occludes permitted for slot | §2.9 |
 | T-GAR-12 | garment (body, legs) | transmission | ≥ TRANSMISSION_MIN |
 | T-GAR-13 | garment | morph target names equal the body's | exact |
-| T-GAR-14 | garment, prop | materials, texture size, file size | §4.2 |
+| T-GAR-14 | garment, prop | materials, texture size, UVs under textures, file size | §4.2 |
 | T-GAR-15 | garment | composed targets vs wrap at grid | ≤ 5 mm |
 | T-OCC-01..04 | occlusion | resolver vectors: union of hidden vertices; halo hidden by any head item or by a cape declaring it; halo tier gate; worn pack hidden under a cape | exact |
 | T-ANM-01 | clips | clip set, frame counts, keyed every frame, channels, root motion profile, markers present | exact, ±5 mm |
@@ -1942,6 +1949,17 @@ to (§8.9).
 **13.19 The pet is the active pet.** The app already has the notion; the world
 contract's stages assume one companion. Which pet, and whether more than one can
 walk, are product questions the anchor does not prejudge.
+
+**13.21 Texture coordinates are carried, not authored.** The 1.0.0 codec
+dropped `TEXCOORD_0` on both read and write, so a material could embed a PNG
+that no build could ever map onto a piece. The smallest rule that makes a
+texture meaningful: UVs pass through the codec and the builds verbatim (the
+wrap binds positions, never UVs, so a built piece's UVs are the artist's, row
+for row), a textured material may be used only by pieces that carry them, and
+the UV range is reported rather than gated because §3.1 fixes [0, 1] for the
+body alone. The demonstration sources carry a planar projection and the tunic
+a 64 × 64 weave so the committed assets exercise the path; that is plumbing,
+not art, and the proof renderer does not sample it.
 
 ---
 

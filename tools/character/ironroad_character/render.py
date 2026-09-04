@@ -83,7 +83,7 @@ def key_light_world(camera: Camera) -> np.ndarray:
 def canvas_and_origin(V: np.ndarray, camera: Camera, margin_m: float) -> tuple[int, int, tuple[float, float]]:
     """The `(width, height)` canvas and screen-metre `origin` that `render_orthographic`
     uses: sized to `V`'s own projected extent under `camera` plus `margin_m` metres
-    on every side (§1.6's "canvas: derived", per-mesh rather than the whole render volume)."""
+    on every side (Appendix E's "canvas: derived", per-mesh rather than the whole render volume)."""
     screen, _ = project(V, camera)
     lo = screen.min(axis=0) - margin_m
     hi = screen.max(axis=0) + margin_m
@@ -135,8 +135,9 @@ def rasterize(
     `normals` is optional per-vertex `(N, 3)` world-space normals. When given, every covered pixel is
     Lambert-shaded under the fixed key light (`key_light_world`, `AMBIENT`/`DIFFUSE`) from its own
     barycentric-interpolated, renormalised normal; a normal facing away from the camera (an open shell
-    seen from inside, or reversed winding) is negated first so it shades like its front. With
-    `normals=None` the output is byte-identical to the flat-coloured renderer."""
+    seen from inside, or reversed winding) is negated first so it shades like its front, and a
+    zero-length interpolated normal is taken as facing the camera. With `normals=None` the output
+    is byte-identical to the flat-coloured renderer."""
     V = np.asarray(V, dtype=np.float64)
     F = np.asarray(F, dtype=np.int64)
     screen, depth = project(V, camera)
@@ -270,7 +271,9 @@ def contact_sheet(
 ) -> np.ndarray:
     """Tile `(H, W, 4)` uint8 RGBA `images` (any per-image size) into one `(H2, W2, 4)` grid, left-to-right
     then top-to-bottom; `columns` defaults to `ceil(sqrt(len(images)))`. Cells narrower/shorter than the
-    tallest/widest cell are top-left aligned on `background`."""
+    tallest/widest cell are top-left aligned on `background`. Each image is alpha-composited over the
+    `background` (straight-alpha "over"), so a transparent or anti-aliased pixel shows the ground through
+    it; over the default transparent background an image lands unchanged."""
     if not images:
         raise ValueError("contact_sheet requires at least one image")
     n = len(images)
@@ -285,7 +288,15 @@ def contact_sheet(
         r, c = divmod(idx, columns)
         h, w = img.shape[:2]
         y0, x0 = r * cell_h, c * cell_w
-        sheet[y0 : y0 + h, x0 : x0 + w] = img
+        src = np.asarray(img, dtype=np.float64)
+        dst = sheet[y0 : y0 + h, x0 : x0 + w].astype(np.float64)
+        sa = src[..., 3:4] / 255.0
+        da = dst[..., 3:4] / 255.0
+        out_a = sa + da * (1.0 - sa)
+        safe_a = np.where(out_a == 0, 1.0, out_a)
+        out_rgb = (src[..., :3] * sa + dst[..., :3] * da * (1.0 - sa)) / safe_a
+        out = np.concatenate([out_rgb, out_a * 255.0], axis=-1)
+        sheet[y0 : y0 + h, x0 : x0 + w] = np.clip(np.round(out), 0, 255).astype(np.uint8)
     return sheet
 
 

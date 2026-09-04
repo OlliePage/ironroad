@@ -55,6 +55,14 @@ def test_every_demo_source_primitive_carries_planar_uvs_in_unit_range(body_doc):
     assert checked_any
 
 
+def test_uv_or_none_gives_none_for_an_empty_piece():
+    # No demo source produces an empty piece, so this branch is reachable
+    # only directly: a zero-vertex mesh has no bounds to project and gets no
+    # texcoords rather than a min/max error.
+    assert demo_garments._uv_or_none(np.zeros((0, 3))) is None
+    assert demo_garments._uv_or_none(np.array([[0.0, 0.0, 0.0]])).shape == (1, 2)
+
+
 def test_weave_png_is_deterministic_and_64x64():
     a = demo_garments._weave_png()
     b = demo_garments._weave_png()

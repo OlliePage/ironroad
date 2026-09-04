@@ -1117,6 +1117,57 @@ def test_texcoord0_normalized_unsigned_short_divides_by_full_scale(tmp_path):
     np.testing.assert_allclose(prim.texcoords, expected, atol=1e-6)
 
 
+def test_texcoord0_normalized_unsigned_byte_divides_by_255(tmp_path):
+    """The other normalised form glTF permits for TEXCOORD_0: UNSIGNED_BYTE
+    divides by 255. A reader that only handled UNSIGNED_SHORT would hand
+    back raw 0..255 integers here."""
+    buf = bytearray()
+    accessors: list[dict] = []
+    buffer_views: list[dict] = []
+
+    def add_bv(data: bytes, target=None) -> int:
+        while len(buf) % 4:
+            buf.append(0)
+        offset = len(buf)
+        buf.extend(data)
+        bv = {"buffer": 0, "byteOffset": offset, "byteLength": len(data)}
+        if target is not None:
+            bv["target"] = target
+        buffer_views.append(bv)
+        return len(buffer_views) - 1
+
+    def add_accessor(arr: np.ndarray, component_type: int, type_: str, target=None, normalized=False) -> int:
+        bv = add_bv(arr.tobytes(), target)
+        acc = {"bufferView": bv, "componentType": component_type, "count": int(arr.shape[0]), "type": type_}
+        if normalized:
+            acc["normalized"] = True
+        accessors.append(acc)
+        return len(accessors) - 1
+
+    positions = np.array([[0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [0.0, 1.0, 0.0]], dtype=np.float32)
+    raw_texcoords = np.array([[0, 51], [255, 0], [102, 255]], dtype=np.uint8)
+    pos_acc = add_accessor(positions, 5126, "VEC3", target=34962)
+    texcoord_acc = add_accessor(raw_texcoords, 5121, "VEC2", target=34962, normalized=True)  # UNSIGNED_BYTE
+    idx_acc = add_accessor(np.array([0, 1, 2], dtype=np.uint16), 5123, "SCALAR", target=34963)
+
+    gltf_json = {
+        "asset": {"version": "2.0"},
+        "scene": 0,
+        "scenes": [{"nodes": [0]}],
+        "nodes": [{"name": "quad", "mesh": 0}],
+        "meshes": [{"primitives": [{"attributes": {"POSITION": pos_acc, "TEXCOORD_0": texcoord_acc}, "indices": idx_acc, "mode": 4}]}],
+        "accessors": accessors,
+        "bufferViews": buffer_views,
+        "buffers": [{"byteLength": len(buf)}],
+    }
+    out_path = tmp_path / "normalized_ubyte_uv.glb"
+    out_path.write_bytes(_pack_glb(gltf_json, buf))
+
+    prim = gltf.read_glb(out_path).primitives[0]
+    assert prim.texcoords is not None
+    np.testing.assert_allclose(prim.texcoords, raw_texcoords.astype(np.float64) / 255.0, atol=1e-6)
+
+
 def test_texcoord0_present_on_only_one_of_two_glTF_primitives_drops_for_merged_group(tmp_path):
     """Two glTF mesh-primitives on one node sharing one material (so they
     merge into a single `Primitive`, §4.3): only one of them carries

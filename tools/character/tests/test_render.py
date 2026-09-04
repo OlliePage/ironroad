@@ -468,6 +468,96 @@ def test_render_orthographic_supersample_default_is_three():
     assert sig.parameters["supersample"].default == 3
 
 
+def test_key_light_and_shading_constants_are_the_ones_the_previews_were_reviewed_with():
+    # The Lambert oracle derives its expectation from these constants, so it
+    # follows them wherever they go; this pins the values the shaded previews
+    # were reviewed with on 2026-09-04. Change them deliberately, and say so
+    # in the avatar handover, rather than by accident.
+    assert render.KEY_LIGHT_CAMERA == (-0.35, 0.60, 0.72)
+    assert render.AMBIENT == 0.30
+    assert render.DIFFUSE == 0.70
+    # Upper-left and behind the camera, as the constant's comment says: the
+    # (right, up, -forward) components are negative, positive, positive.
+    lx, ly, lz = render.KEY_LIGHT_CAMERA
+    assert lx < 0 and ly > 0 and lz > 0
+
+
+def test_zero_length_normals_shade_as_if_facing_the_camera():
+    # A degenerate (all-zero) vertex normal has no direction to interpolate;
+    # rasterize substitutes -forward, so the pixel shades as a surface square
+    # to the lens. Oracle: shade = AMBIENT + DIFFUSE * max(0, (-forward) . L).
+    V = np.array([[-0.3, -0.3, 0.0], [0.3, -0.3, 0.0], [0.0, 0.3, 0.0]], dtype=np.float64)
+    F = np.array([[0, 1, 2]], dtype=np.int64)
+    camera = render.Camera(yaw_deg=0.0, elevation_deg=0.0, pixels_per_metre=100.0)
+    width, height, origin = render.canvas_and_origin(V, camera, margin_m=0.05)
+    color = (200, 200, 200)
+    image = render.rasterize(V, F, camera, width, height, origin, colors=color, normals=np.zeros((3, 3)))
+
+    _, _, forward = render.camera_axes(camera.yaw_deg, camera.elevation_deg)
+    light = render.key_light_world(camera)
+    shade = render.AMBIENT + render.DIFFUSE * max(0.0, float(np.dot(-forward, light)))
+    expected = int(round(200 * shade))
+    covered = image[:, :, 3] > 0
+    assert covered.any()
+    assert (image[..., 0][covered] == expected).all()
+    # Not vacuous: the oracle is well above the ambient floor a "treat as
+    # unlit" fallback would produce.
+    assert expected > round(200 * render.AMBIENT) + 10
+
+
+def test_shaded_and_supersampled_together_keep_face_interiors_and_soften_edges():
+    # cli._render_contact_sheet renders with normals AND supersample=3; the
+    # two features are exercised separately elsewhere. Here they combine: a
+    # flat-shaded face's interior pixel is a 3x3 block of one colour, so it
+    # must come out identical to the supersample=1 render, while the
+    # silhouette edges gain fractional alpha the single-sample render lacks.
+    V, N, F = _split_vertex_cube()
+    yaw_deg, elevation_deg, ppm = 45.0, 20.0, 100.0
+    color = (200, 200, 200)
+    one = render.render_orthographic(V, F, yaw_deg, elevation_deg, ppm, color=color, normals=N, supersample=1)
+    three = render.render_orthographic(V, F, yaw_deg, elevation_deg, ppm, color=color, normals=N, supersample=3)
+    assert one.shape == three.shape
+
+    camera = render.Camera(yaw_deg=yaw_deg, elevation_deg=elevation_deg, pixels_per_metre=ppm)
+    _, _, origin = render.canvas_and_origin(V, camera, margin_m=0.02)
+    face_centres = np.array([[0.5, 0.0, 0.0], [0.0, 0.5, 0.0], [0.0, 0.0, 0.5]])  # +X, +Y, +Z faces
+    screen, _ = render.project(face_centres, camera)
+    px = np.floor((screen[:, 0] - origin[0]) * ppm).astype(int)
+    py = np.floor((origin[1] - screen[:, 1]) * ppm).astype(int)
+    shades = set()
+    for x, y in zip(px, py):
+        assert one[y, x, 3] == 255 and three[y, x, 3] == 255
+        np.testing.assert_array_equal(three[y, x], one[y, x])
+        shades.add(int(one[y, x, 0]))
+    assert len(shades) == 3  # three faces, three Lambert values, survive the downsample
+
+    alpha_one = one[:, :, 3]
+    alpha_three = three[:, :, 3]
+    assert not ((alpha_one > 0) & (alpha_one < 255)).any()
+    assert ((alpha_three > 0) & (alpha_three < 255)).any()
+
+
+def test_contact_sheet_composites_each_image_over_the_background():
+    # An anti-aliased edge pixel is partly transparent. The sheet must blend
+    # it over its background (straight-alpha "over"), not paste it: pasting
+    # would leave a figure-coloured pixel at alpha 51 on top of an opaque
+    # ground, and the preview's grey ground would vanish under every cell.
+    img = np.zeros((1, 3, 4), dtype=np.uint8)
+    img[0, 0] = (255, 0, 0, 255)  # opaque: replaces the ground
+    img[0, 1] = (255, 0, 0, 51)  # 20 % coverage: 0.2 * src + 0.8 * ground
+    img[0, 2] = (255, 0, 0, 0)  # uncovered: the ground shows through
+    sheet = render.contact_sheet([img], columns=1, background=(235, 235, 235, 255))
+    np.testing.assert_array_equal(sheet[0, 0], (255, 0, 0, 255))
+    np.testing.assert_array_equal(sheet[0, 1], (239, 188, 188, 255))
+    np.testing.assert_array_equal(sheet[0, 2], (235, 235, 235, 255))
+    # Over the default transparent ground every covered pixel lands unchanged
+    # (which the other contact_sheet tests in this file rely on) and an
+    # uncovered one is fully transparent, its unused colour dropped.
+    plain = render.contact_sheet([img], columns=1)
+    np.testing.assert_array_equal(plain[0, :2], img[0, :2])
+    np.testing.assert_array_equal(plain[0, 2], (0, 0, 0, 0))
+
+
 # --------------------------------------------------------------------------
 # PNG round-trip (via the tiny reader above) and contact_sheet
 # --------------------------------------------------------------------------

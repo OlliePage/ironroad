@@ -68,9 +68,9 @@ def _render_contact_sheet(doc: gltf.Document):
     V, F, _region = validate._concat(doc.primitives, lambda p: p.positions)
     if F.shape[0] == 0:
         return None
-    # Garments and props are written without normals (§4.2/§4.8); the proof
-    # renderer shows the geometry, so it always derives them fresh from the
-    # concatenated mesh rather than trusting whatever a source happened to carry.
+    # Garment pieces are built without normals (`garment._build_piece` writes
+    # none) and a prop keeps only whatever its source carried, so the proof
+    # renderer derives them from the concatenated mesh every time.
     N = geometry.vertex_normals(V, F)
     images = [render.render_orthographic(V, F, yaw, _BAKE_ELEVATION, _BAKE_PPM, color=_PREVIEW_COLOR, normals=N) for yaw in _BAKE_YAWS]
     return render.contact_sheet(images, columns=4, background=_PREVIEW_BACKGROUND)

@@ -73,11 +73,24 @@ def test_textured_piece_with_uv_passes_and_reports_range():
 
 
 def test_untextured_piece_without_uv_passes():
-    # UVs are not required without a texture (§4.2 only requires them under
-    # a texture slot; the contract does not require every piece to carry UVs).
+    # UVs are required only under a texture (§4.2's materials rule); no rule
+    # asks every piece to carry them.
     doc, spec = _prop_doc(textured=False, texcoords=None)
     f = _gar14(validate.validate_prop(doc, spec=spec))
     assert f.ok is True
+
+
+def test_uv_range_outside_the_unit_tile_is_reported_not_gated():
+    # §3.1 fixes [0, 1] for the body alone; for a garment or prop the range
+    # is measured into `uv_range` and never fails the row. A mutant that
+    # gates on [0, 1] fails here and nowhere else, since every other UV in
+    # these tests sits inside the tile.
+    texcoords = np.array([[-0.25, 0.2], [1.5, 0.3], [0.5, 2.0]])
+    doc, spec = _prop_doc(textured=True, texcoords=texcoords)
+    f = _gar14(validate.validate_prop(doc, spec=spec))
+    assert f.ok is True
+    assert f.measured["textured_pieces_without_uv"] == []
+    np.testing.assert_allclose(f.measured["uv_range"], [-0.25, 0.2, 1.5, 2.0])
 
 
 def test_textured_piece_with_nan_texcoord_fails():
