@@ -238,7 +238,8 @@ enum ResetCommand {
             }
             print(
                 "Wrote \(environmentFile.path). Its READ_API_KEY and APP_WRITE_API_KEY are "
-                    + "what you type into the app's Settings."
+                    + "what you type into the app's Settings; its NOTIFICATION_WRITE_API_KEY is "
+                    + "the credential the QA server requires to boot at all."
             )
         }
 
