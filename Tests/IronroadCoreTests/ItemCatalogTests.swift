@@ -75,6 +75,7 @@ struct ItemCatalogTests {
         let ledgerSide = ItemCatalog.all.filter(\.ledgerSide)
         #expect(ledgerSide.map(\.id) == ["ironbound_barbell"])
         #expect(ledgerSide[0].requirement == EquipRequirement(skill: .chest, level: 1))
+        #expect(ledgerSide[0].id.rawValue == EquipmentItemID.ironboundBarbell.rawValue)
     }
 
     @Test("Unarmed moves come from the rules")
