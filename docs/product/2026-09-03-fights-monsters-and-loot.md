@@ -145,7 +145,9 @@ do, and no skill name ever appears on the fight screen.
 
 **Parry** is always present. It costs the turn, and against the enemy's next
 attack it reduces damage by a factor from defence and gives a chance, also from
-defence, of a full block that staggers the enemy for a round.
+defence, of a full block that staggers the enemy for a round. Its value is in
+reading the tell: parrying the drawn-back blow is the play, parrying a feint is
+a wasted turn.
 
 ### Bag: food and potions
 
@@ -226,8 +228,24 @@ A species has its own moves, two or three, and a **lean** toward max hit,
 accuracy or defence, exactly as bosses already do. Its attacks test the
 statistic it leans on: a max-hit species hits hard and rarely, an accuracy
 species hits often and crits, a defence species shrugs off weak attacks and
-outlasts. The enemy's move is not telegraphed. Pokémon does not telegraph, and
-the choice of Parry is meant to be a read of the species, not of a prompt.
+outlasts.
+
+**Intent is telegraphed through behaviour, never through a number.** The engine
+chooses the enemy's next move at the start of the round, before the player
+acts, and a move may carry a **tell**: the sprite's animation and one line of
+flavour. *The Anvil draws back.* A tell is authored per species as part of its
+pattern; a boss's heaviest move always has one, and a lesser species may have
+none, so the grind stays quick and the boss is a puzzle. Nothing on screen says
+what the tell means or how hard the move hits. That is RuneScape's Jad rather
+than Slay the Spire's intent icon: the tell is visible from the first fight to
+anyone who looks, and it is the compendium that later says what it meant. Parry
+is therefore a read of the species, and the first fight is where you learn to
+read it.
+
+**The hit splash is hidden until it lands.** What the telegraphed move does is
+a roll: the dice, the species' attacking statistics, and the character's
+defence, armour, Parry and any ward, resolved on the enemy's turn and shown only
+then. Knowing what is coming never tells you what it will cost.
 
 ### Ending
 
@@ -270,13 +288,15 @@ replay reproduces every encounter and the app's projection rule holds.
 
 Bosses already live in a registry with tier, lean, weakness, stage radius, art
 id and drop table. Lesser species live in the same shape at lower stakes, with
-two additions: **biome eligibility** and **moves**. A species is one entry, and
-the card, the fight and the compendium all render from it. There is no second
-copy to drift.
+three additions: **biome eligibility**, **moves**, and a **pattern** that says
+how the species chooses among them and which moves carry a tell. A species is
+one entry, and the card, the fight and the compendium all render from it. There
+is no second copy to drift.
 
 ```text
 species: id, name, tier, biomes, lean, weakness, resistances,
-         hit_points, moves[2..3], escape_threshold, art, drops, boss: bool
+         hit_points, moves[2..3] (each with an optional tell), pattern,
+         escape_threshold, art, drops, boss: bool
 ```
 
 Names, moves and flavour text are display strings and fall under the world
@@ -296,9 +316,12 @@ from or dies to simply resets.
 
 The living world document's four reveal states apply to every species.
 *Undiscovered* is a silhouette. *Encountered* shows art, name, lean and
-weakness. *Killed* shows the drops seen. *Killed n times* shows the full table
-with rates. The compendium counts species, and dens make the kill counts real
-numbers.
+weakness. *Killed* shows the drops seen. *Killed n times* shows the full drop
+table with rates and, for every move that has one, what its tell means: *draws
+back before Slam.* The compendium counts species, and dens make the kill counts
+real numbers. The tell reveal is what turns a fight you lost blind into a fight
+you can read, which is the die, learn, return loop the compendium was built
+for.
 
 What a species card shows, mapped from the model cards of Baldur's Gate 3:
 
@@ -311,7 +334,7 @@ What a species card shows, mapped from the model cards of Baldur's Gate 3:
 | Ability scores | Max hit, accuracy, defence, hit points |
 | Conditions | Staggered, warded, and so on, during a fight |
 | Resistances | Weakness, then resistances, by damage type |
-| Notable features | Its moves |
+| Notable features | Its moves, and their tells once revealed |
 | Attributes | Escape threshold, size |
 | Saving throws | Not carried over |
 | Drops | Gated by reveal state |
@@ -519,6 +542,9 @@ fixture that beats the Anvil is a fixture that beats the Anvil.
   boost stat or a ledger-side consumable.
 - **Escape gate.** Run is locked below the species threshold and its success
   rate is monotone in escape.
+- **Tells.** In every fight log a move that carries a tell is preceded by that
+  tell in the round it was chosen, every boss's heaviest move carries one, and
+  no tell string contains a digit.
 - **Rest-day player.** The engine's inputs contain no Energy, session or date
   field. This is a type-level test: the function signature is the invariant.
 - **Copy.** Species names, move names, prayer names, item names and death copy
@@ -617,6 +643,8 @@ Numbered on from the world map document's twenty-one.
     muscle group, modality or session.
 33. A wild encounter is a deterministic function of the spend log entry that
     produced it.
+34. Intent is telegraphed by behaviour only. A tell never shows a number, and
+    the hit splash of any move is hidden until it resolves.
 
 ## Open calibration decisions
 
@@ -638,6 +666,7 @@ None of these has evidence behind it and all must be configurable.
 - `boss_camp_gap_min`, in legs.
 - Which skill each item names, subject to the mapping and spread rules.
 - Sell prices, and therefore what "most valuable" means on death.
+- Each species' pattern and tells, and which lesser species carry any.
 
 ## Open questions
 
@@ -675,5 +704,8 @@ None of these has evidence behind it and all must be configurable.
 - Every generated region places its boss at least `boss_camp_gap_min` legs from
   any campfire on every path.
 - All fight copy passes the banned-vocabulary scan.
+- Every boss's heaviest move shows its tell the round before it lands, the
+  damage is shown only when it resolves, and the tell's meaning appears on the
+  card only at the killed-n-times state.
 - The QA CLI replays a fixture of seed plus choices through the real engine, and
   no dev route grants an item, a kill or a drop.
