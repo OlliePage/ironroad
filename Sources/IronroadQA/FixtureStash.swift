@@ -32,8 +32,10 @@ public struct FixtureStash: Sendable {
         case workoutHasNoID
         /// A workout ID failed the safety check `store(_:)` and `workout(id:)`
         /// both apply: non-empty, at most `Constants.maximumWorkoutIDBytes`
-        /// bytes of UTF-8, no `/` or NUL byte, neither `.` nor `..`, and not
-        /// itself carrying `FixtureCodec.fileExtension` as its path extension.
+        /// bytes of UTF-8, no `/` or NUL byte, neither `.` nor `..`, not
+        /// itself carrying `FixtureCodec.fileExtension` as its path
+        /// extension, and canonical — lowercase and NFC (see
+        /// `isCanonicalWorkoutID`).
         case unsafeWorkoutID(String)
 
         public var description: String {
@@ -49,7 +51,8 @@ public struct FixtureStash: Sendable {
             case let .unsafeWorkoutID(id):
                 return "\"\(id)\" is not a safe workout id: it must be non-empty, at most the "
                     + "configured byte limit, contain no \"/\" or NUL byte, be neither "
-                    + "\".\" nor \"..\", and not itself end in .\(FixtureCodec.fileExtension)."
+                    + "\".\" nor \"..\", not itself end in .\(FixtureCodec.fileExtension), "
+                    + "and be canonical (lowercase, NFC)."
             }
         }
     }
@@ -139,8 +142,26 @@ public struct FixtureStash: Sendable {
         return id
     }
 
-    private func workoutURL(id: String) -> URL {
-        FixtureCodec.fixtureURL(named: id, in: workoutsDirectory)
+    /// `FixtureCodec.fixtureURL(named:in:)` is itself throwing, and that is
+    /// not merely defensive here: `validated(workoutID:)` above checks
+    /// `!id.isEmpty`, not blankness, so a whitespace-only ID (`" "`) is
+    /// itself "safe" by that check and reaches this call — it is
+    /// `fixtureURL`'s own blank-after-reduction guard, not `validated`,
+    /// that actually rejects it. (Confirmed: `store(HevyWorkout(id: " "))`
+    /// throws a `FixtureCodecError`, propagated through this method's
+    /// `throws`, rather than succeeding.)
+    ///
+    /// `checkReservedName: false`, because that guard does not apply to
+    /// this call at all, not merely never fire in practice: the
+    /// exercise-template library lives at `directory/exerciseTemplatesFileName`
+    /// (the stash root, via `exerciseTemplatesURL(in:)`), while every
+    /// workout fixture this method addresses lives one level down, inside
+    /// `workoutsDirectory` — the two can never collide for any workout ID,
+    /// by construction, so leaving the guard enabled here would only ever
+    /// produce a false rejection. (Confirmed:
+    /// `store(HevyWorkout(id: "exercise-templates"))` must succeed.)
+    private func workoutURL(id: String) throws -> URL {
+        try FixtureCodec.fixtureURL(named: id, in: workoutsDirectory, checkReservedName: false)
     }
 
     /// Stashes `workout`, replacing any file already stashed under the same
@@ -156,7 +177,7 @@ public struct FixtureStash: Sendable {
             at: workoutsDirectory,
             withIntermediateDirectories: true
         )
-        let url = workoutURL(id: safeID)
+        let url = try workoutURL(id: safeID)
         let data = try FixtureCodec.encode(workout)
         try data.write(to: url, options: .atomic)
         return url
@@ -167,7 +188,7 @@ public struct FixtureStash: Sendable {
     /// `.missingWorkout` when no file is stashed for a safe `id`.
     public func workout(id: String) throws -> HevyWorkout {
         let safeID = try validated(workoutID: id)
-        let url = workoutURL(id: safeID)
+        let url = try workoutURL(id: safeID)
         guard FileManager.default.fileExists(atPath: url.path) else {
             throw StashError.missingWorkout(id: id, path: url.path)
         }

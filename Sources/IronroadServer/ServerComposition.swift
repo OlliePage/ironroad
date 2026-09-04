@@ -13,7 +13,12 @@ public struct ServerSettings: Sendable, Equatable {
     public let readAPIKey: String
     public let appWriteAPIKey: String
     /// Optional because a router built without it serves no notification
-    /// write routes, which is what the QA server wants.
+    /// write routes — not what the QA server wants: it requires this
+    /// credential unconditionally (`QAServerConfiguration`, delegating to
+    /// production's own check) and always passes a real one
+    /// (`ironroad-qa-server/Entrypoint.swift`). `nil` remains meaningful for
+    /// any composition root that genuinely has no notification-writing
+    /// caller.
     public let notificationWriteAPIKey: String?
     /// Already resolved for the account being served.
     public let bodyMassKilograms: Double

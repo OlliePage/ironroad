@@ -60,7 +60,19 @@ public struct QADuration: Sendable, Equatable, CustomStringConvertible {
     }
 
     /// `30s`, `90m`, `12h`, `2d`. Whole numbers only; no spaces; one unit.
-    public static func parse(_ text: String) throws -> QADuration {
+    ///
+    /// - Parameter allowZero: `false` by default, so `send --every 0s` and
+    ///   every other ordinary caller keeps rejecting a zero-length duration
+    ///   as meaningless. `clock advance` alone passes `true`: `QAClock.advance(by:)`
+    ///   explicitly documents `0` as a deliberate, allowed input ("a caller
+    ///   may want the side effects of the surrounding route … without
+    ///   actually moving the clock"), and it is the one recovery this rig
+    ///   advertises for a clock move whose expiry sweep failed
+    ///   (`QAClockCommandOutcome`'s 502 message: "re-run `clock advance 0s`
+    ///   to retry only the sweep") — advice that was worthless while this
+    ///   parser rejected the exact text it told an operator to type (Task 20
+    ///   review, Important 1).
+    public static func parse(_ text: String, allowZero: Bool = false) throws -> QADuration {
         guard !text.isEmpty, let unitCharacter = text.last else {
             throw ParseError.empty
         }
@@ -91,7 +103,7 @@ public struct QADuration: Sendable, Equatable, CustomStringConvertible {
             throw ParseError.invalidNumber(numberText)
         }
 
-        guard value > 0 else {
+        guard value > 0 || (allowZero && value == 0) else {
             throw ParseError.nonPositive(text)
         }
 
