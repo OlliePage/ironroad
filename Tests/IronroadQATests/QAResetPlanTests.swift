@@ -141,14 +141,14 @@ struct QAResetPlanTests {
             ".git", "Package.swift", "Sources", "Tests", "docs", "qa", "scripts", "README.md"
         ]
         let reason = QAResetPlan.refusalReason(
-            for: URL(fileURLWithPath: "/Users/ollie/Developer/fitscape/repo", isDirectory: true),
+            for: URL(fileURLWithPath: "/Users/ollie/Developer/ironroad/repo", isDirectory: true),
             listing: { _ in .entries(repositoryRootEntries) }
         )
         guard case let .unrecognisedEntries(path, entries) = reason else {
             Issue.record("expected a refusal, got \(String(describing: reason))")
             return
         }
-        #expect(path == "/Users/ollie/Developer/fitscape/repo")
+        #expect(path == "/Users/ollie/Developer/ironroad/repo")
         // Every one of these names is unrecognised — none is a QA data
         // directory member — so all eight are named, not merely one.
         #expect(entries.sorted() == repositoryRootEntries.sorted())
