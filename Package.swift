@@ -110,7 +110,16 @@ let package = Package(
             ]
         ),
 
-        .testTarget(name: "IronroadCoreTests", dependencies: ["IronroadCore"]),
+        .testTarget(
+            name: "IronroadCoreTests",
+            dependencies: ["IronroadCore"],
+            // Fixtures/ is a symlink to ../Fixtures: the fixture is shared
+            // with the app's Xcode-based tests (Task 3), so it lives at the
+            // repo-level Tests/Fixtures/, not inside this target's own
+            // directory; SwiftPM resource paths must resolve inside the
+            // target, hence the symlink.
+            resources: [.copy("Fixtures/avatar/golden-vectors.json")]
+        ),
         .testTarget(
             name: "IronroadAppOrchestrationTests",
             dependencies: ["IronroadAppOrchestration", "IronroadCore"]
