@@ -72,6 +72,18 @@ proves it, an owner and a rough size. Sizes are working days for one person.
 
 **Gate 0:** D1–D4 written into this document; P-items re-sized if D1 ≠ (b).
 
+*2026-09-04, night. Ollie asked for the card worked down in least-regret order
+with a demo in mind and without pausing for decisions, so D1, D2 and D4 are
+taken provisionally by Fable in
+`docs/superpowers/specs/2026-09-04-avatar-demo-path-design.md`: D1 = (a), the
+Python rasteriser, vectorised and deterministic, in a separate `ironroad_bake`
+package (Blender is not installed; the server is a Swift binary; the atlas and
+app are renderer-neutral, so (b) later is one new writer). D2 = journey 64 px/m,
+equipment 160 px/m, no finger or face rig. D4 = the palette above plus skin
+endpoints and the aura in the app's gold #F2C94C. D3 stays open: no art source
+exists in this run, the mannequin stands in, and everything built is
+body-agnostic. Ollie can override any of these; each names its reversal.*
+
 ---
 
 ## Phase 1 — Pipeline gaps (code)
