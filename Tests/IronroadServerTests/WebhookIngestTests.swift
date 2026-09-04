@@ -89,7 +89,7 @@ struct IngestLedgerTests {
     @Test("A first delivery claims")
     func firstClaimSucceeds() async throws {
         let ledger = InMemoryIngestLedger()
-        #expect(try await ledger.claim(workoutID: "w1") == true)
+        #expect(try await ledger.claim(workoutID: "w1"))
     }
 
     @Test("A retry arriving mid-flight does not double-process")
@@ -98,9 +98,9 @@ struct IngestLedgerTests {
         // routine. Two claims succeeding would award XP twice, and appended
         // XP cannot be corrected afterwards.
         let ledger = InMemoryIngestLedger()
-        #expect(try await ledger.claim(workoutID: "w1") == true)
-        #expect(try await ledger.claim(workoutID: "w1") == false)
-        #expect(try await ledger.claim(workoutID: "w1") == false)
+        #expect(try await ledger.claim(workoutID: "w1"))
+        #expect(!(try await ledger.claim(workoutID: "w1")))
+        #expect(!(try await ledger.claim(workoutID: "w1")))
     }
 
     @Test("A completed workout is never re-claimable")
@@ -109,9 +109,9 @@ struct IngestLedgerTests {
         _ = try await ledger.claim(workoutID: "w1")
         await ledger.markCompleted(workoutID: "w1")
 
-        #expect(try await ledger.claim(workoutID: "w1") == false)
+        #expect(!(try await ledger.claim(workoutID: "w1")))
         // Even long past the staleness window.
-        #expect(try await ledger.claim(workoutID: "w1", staleAfter: 0) == false)
+        #expect(!(try await ledger.claim(workoutID: "w1", staleAfter: 0)))
     }
 
     @Test("A failed workout can be retried")
@@ -120,7 +120,7 @@ struct IngestLedgerTests {
         _ = try await ledger.claim(workoutID: "w1")
         await ledger.markFailed(workoutID: "w1", error: "Hevy 503")
 
-        #expect(try await ledger.claim(workoutID: "w1") == true)
+        #expect(try await ledger.claim(workoutID: "w1"))
     }
 
     @Test("A periodic retry claim never steals in-flight work")
@@ -137,7 +137,8 @@ struct IngestLedgerTests {
         // recovery is allowed to force an in-flight claim.
         clock.value = Date(timeIntervalSince1970: 100_000)
 
-        #expect(try await ledger.claimFailedWorkoutIDs() == ["failed"])
+        let failedIDs: [String] = try await ledger.claimFailedWorkoutIDs()
+        #expect(failedIDs == ["failed"])
         if case .inFlight = await ledger.status(workoutID: "active") {} else {
             Issue.record("The active workout must remain in flight")
         }
@@ -150,14 +151,14 @@ struct IngestLedgerTests {
         let clock = MutableClock(now: Date(timeIntervalSince1970: 1_000))
         let ledger = InMemoryIngestLedger(now: { clock.value })
 
-        #expect(try await ledger.claim(workoutID: "w1", staleAfter: 300) == true)
+        #expect(try await ledger.claim(workoutID: "w1", staleAfter: 300))
 
         clock.value = Date(timeIntervalSince1970: 1_200)
-        #expect(try await ledger.claim(workoutID: "w1", staleAfter: 300) == false,
+        #expect(!(try await ledger.claim(workoutID: "w1", staleAfter: 300)),
                 "200s in, still within the window")
 
         clock.value = Date(timeIntervalSince1970: 1_400)
-        #expect(try await ledger.claim(workoutID: "w1", staleAfter: 300) == true,
+        #expect(try await ledger.claim(workoutID: "w1", staleAfter: 300),
                 "400s in, past the window")
     }
 
@@ -169,7 +170,7 @@ struct IngestLedgerTests {
         #expect(try await ledger.claim(workoutID: "w1"))
         #expect(try await ledger.claim(workoutID: "w1", staleAfter: 0),
                 "Startup recovery must not need a clock tick or a sleep")
-        #expect(try await ledger.claim(workoutID: "w1") == false)
+        #expect(!(try await ledger.claim(workoutID: "w1")))
     }
 
     @Test("Concurrent claims yield exactly one winner")
@@ -191,8 +192,8 @@ struct IngestLedgerTests {
     @Test("Distinct workouts do not block each other")
     func distinctWorkouts() async throws {
         let ledger = InMemoryIngestLedger()
-        #expect(try await ledger.claim(workoutID: "w1") == true)
-        #expect(try await ledger.claim(workoutID: "w2") == true)
+        #expect(try await ledger.claim(workoutID: "w1"))
+        #expect(try await ledger.claim(workoutID: "w2"))
     }
 
     @Test("Failures are listed newest first for the loud-failure surface")
@@ -228,7 +229,8 @@ struct IngestLedgerTests {
         _ = try await ledger.claim(workoutID: "completed")
         await ledger.markCompleted(workoutID: "completed")
 
-        #expect(try await ledger.recoverableWorkoutIDs() == ["in-flight", "failed"])
+        let recoverableIDs: [String] = try await ledger.recoverableWorkoutIDs()
+        #expect(recoverableIDs == ["in-flight", "failed"])
     }
 }
 

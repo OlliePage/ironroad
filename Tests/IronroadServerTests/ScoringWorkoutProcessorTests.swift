@@ -119,10 +119,12 @@ struct ScoringWorkoutProcessorTests {
             "Bench Press — second block"
         ])
         #expect(detail.exercises.map { $0.sets.count } == [1, 1])
-        #expect(abs(
-            detail.exercises.reduce(0) { $0 + $1.totalXP }
-                - commit.xpBySkill.values.reduce(0, +)
-        ) < 1e-10)
+        // Both sums are named with their type so the solver is not left to
+        // infer two generic `reduce` results, a subtraction and a comparison
+        // inside one `#expect` expansion.
+        let exerciseXP: Double = detail.exercises.reduce(0) { $0 + $1.totalXP }
+        let committedXP: Double = commit.xpBySkill.values.reduce(0, +)
+        #expect(abs(exerciseXP - committedXP) < 1e-10)
     }
 
     @Test("Unknown sets remain visible with zero XP and their reason")

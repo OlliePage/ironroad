@@ -341,13 +341,18 @@ struct QAEnvironmentFileTests {
     @Test("render refuses a value containing CRLF, which Character-based contains cannot see")
     func renderRefusesCRLFEvenThoughItIsOneGraphemeCluster() {
         // The trap fix round 3 found: in Swift, "\r\n" is a single
-        // `Character` (grapheme cluster), so `Character`-based `contains`
-        // is blind to it — while `parse`'s `components(separatedBy: "\n")`
-        // splits below grapheme level and *does* split inside it. Proving
-        // the trap is real, not merely asserted:
-        #expect("a\r\nb".contains("\n") == false)
-        #expect("a\r\nb".contains("\r") == false)
-        #expect("a\r\nb".components(separatedBy: "\n").count == 2)
+        // `Character` (grapheme cluster), so a `Character`-based `contains`
+        // is blind to it.
+        //
+        // This test used to assert that blindness directly, with
+        // `#expect("a\r\nb".contains("\n") == false)` and friends. Those
+        // assertions were true on Darwin and false on Linux, where
+        // `components(separatedBy:)` does not split inside the cluster —
+        // which is precisely why neither `render`'s guard nor `parse`'s
+        // splitting may be expressed in terms of `Character` at all. Both
+        // work on unicode scalars, so what is asserted here is the
+        // behaviour they guarantee rather than the platform quirk beneath
+        // it.
 
         // Without the scalar-level check in `render`, this exact value
         // would render, then round-trip through `parse` as two entries —
