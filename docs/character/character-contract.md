@@ -77,7 +77,7 @@ untrained starting character. Garments are fitted to it and nothing else.
 | `upper_leg_*` joint height | 0.940 m |
 | Knee joint height | 0.500 m |
 | Stance (ankle to ankle, X) | 0.200 m |
-| Bideltoid width at channel zero | 0.400 m ± 0.02 |
+| Bideltoid width at channel zero | 0.520 m ± 0.03 (the `upper_arm_*` joints alone span 0.400 m) |
 
 Height and joint positions are invariant across every 1.0 channel (§3.5). Growth
 is width, depth and definition, never stature.
@@ -676,8 +676,9 @@ loop lists, separately.
 - `ir_lean` changes the volume of the whole body and of every region by **no
   more than ±4 %**, and every §2.13 width by no more than ±5 % (T-KEY-03).
 - `ir_mass_upper` at full weight increases the `chest` widths by **20–45 %**, the
-  `shoulders` width by 15–40 %, the `upper_arm` widths by 30–70 %, and the
-  `forearm` widths by 20–60 % (T-KEY-04).
+  `shoulders` width by 8–30 % (the joints are frozen, so only the deltoids can
+  widen it), the `upper_arm` widths by 30–70 %, and the `forearm` widths by
+  20–60 % (T-KEY-04).
 - `ir_mass_lower` at full weight increases the `thigh` widths by 20–45 % and the
   `calf` widths by 20–50 % (T-KEY-04).
 - `hips` widths change by no more than 15 % under either mass key: hips are
@@ -1842,7 +1843,10 @@ keeps a 1.0 m blade inside the volume through the walk cycle.
 **13.17 Growth bands and the stance.** At a 0.20 m stance the thighs can grow by
 about 45 % before they meet; the bands were capped there, and the stance and
 armpit pairs were given explicit exemptions and radii so that the extremes the
-bands mandate are the extremes the intersection rule admits.
+bands mandate are the extremes the intersection rule admits. The shoulders band
+and the bideltoid width were likewise re-derived from the frozen skeleton after
+the reference build showed the first numbers could not be met by any body whose
+joints do not move.
 
 **13.18 Low bearing is unpractised, not slumped.** The level-1 character has
 bearing 0. The design insists it read as eager, not as a before-photo, so the
