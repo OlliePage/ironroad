@@ -304,16 +304,88 @@ public struct SQLiteFightStore: FightStore, Sendable {
             try readBag(db, for: user)
         }
     }
+}
 
-    // MARK: BagStore placeholders (Task 17)
+extension SQLiteFightStore: BagStore {
+    public func wear(
+        itemID: ItemID?,
+        slot: WornSlot,
+        levelsBySkill: [Skill: Int],
+        at date: Date,
+        for user: UserID
+    ) async throws -> BagUpdateResult {
+        guard date.timeIntervalSince1970.isFinite else { throw SQLiteFightStoreError.invalidDate }
+        return try await database.writer.write { db in
+            try db.execute(
+                sql: "UPDATE bag_item SET worn_slot = NULL, updated_at = ? WHERE user_id = ? AND worn_slot = ?",
+                arguments: [date.timeIntervalSince1970, user.rawValue, slot.rawValue]
+            )
+            if let itemID {
+                guard let item = ItemCatalog.item(itemID) else { return .unknownItem }
+                guard item.slot == slot else { return .wrongSlot }
+                let owned = try readStacks(db, for: user).contains { $0.itemID == itemID }
+                guard owned else { return .notOwned }
+                if let requirement = item.requirement,
+                   !ItemCatalog.canEquip(item, levelsBySkill: levelsBySkill) {
+                    return .requirementNotMet(requirement)
+                }
+                try db.execute(
+                    sql: "UPDATE bag_item SET worn_slot = ?, updated_at = ? WHERE user_id = ? AND item_id = ?",
+                    arguments: [slot.rawValue, date.timeIntervalSince1970, user.rawValue, itemID.rawValue]
+                )
+            }
+            return .updated(try readBag(db, for: user))
+        }
+    }
 
-    /// `SQLiteFightStoreTests.knockOut` calls this `BagStore` member while
-    /// `.disabled("Task 17")`: swift-testing's `disabled` trait skips
-    /// *running* a test, not type-checking its body, so the symbol still
-    /// has to exist for `IronroadPersistenceTests` to build. It never runs
-    /// today because the test that calls it is disabled. Task 17 replaces
-    /// it with real `BagStore` conformance.
-    func pile(at date: Date, for user: UserID) async throws -> PilePayload {
-        fatalError("BagStore lands in Task 17")
+    public func pile(at date: Date, for user: UserID) async throws -> PilePayload {
+        try await database.writer.read { db in
+            try readPile(db, at: date, for: user)
+        }
+    }
+
+    public func recoverPile(at date: Date, for user: UserID) async throws -> PilePayload {
+        guard date.timeIntervalSince1970.isFinite else { throw SQLiteFightStoreError.invalidDate }
+        return try await database.writer.write { db in
+            let pile = try readPile(db, at: date, for: user)
+            for stack in pile.remaining {
+                try adjust(db, item: stack.itemID, by: stack.quantity, at: date, for: user)
+            }
+            try db.execute(
+                sql: "UPDATE pile_item SET recovered_at = ? WHERE user_id = ? AND recovered_at IS NULL",
+                arguments: [date.timeIntervalSince1970, user.rawValue]
+            )
+            return pile
+        }
+    }
+
+    /// Every open pile, each rotted from its own drop time, merged in drop
+    /// order. `fightID`, `speciesID` and `droppedAt` describe the most recent.
+    func readPile(_ db: Database, at date: Date, for user: UserID) throws -> PilePayload {
+        let rows = try Row.fetchAll(
+            db,
+            sql: """
+                SELECT pile.fight_id, pile.item_id, pile.quantity, pile.dropped_at, fight.species_id
+                FROM pile_item pile JOIN fight ON fight.id = pile.fight_id
+                WHERE pile.user_id = ? AND pile.recovered_at IS NULL
+                ORDER BY pile.dropped_at, pile.id
+                """,
+            arguments: [user.rawValue]
+        )
+        guard !rows.isEmpty else { return .empty }
+        var remaining: [ItemStack] = []
+        var latest: (fightID: Int64, speciesID: String, droppedAt: Date)?
+        let groups = Dictionary(grouping: rows) { $0["fight_id"] as Int64 }
+        for fightID in groups.keys.sorted() {
+            let group = groups[fightID]!
+            let droppedAt = Date(timeIntervalSince1970: group[0]["dropped_at"])
+            let dropped = group.map { ItemStack(itemID: ItemID(rawValue: $0["item_id"]), quantity: $0["quantity"]) }
+            remaining += PileRot.remaining(dropped: dropped, droppedAt: droppedAt, now: date, rules: rules)
+            latest = (fightID, group[0]["species_id"], droppedAt)
+        }
+        return PilePayload(
+            fightID: latest?.fightID, speciesID: latest?.speciesID,
+            droppedAt: latest?.droppedAt, remaining: remaining
+        )
     }
 }

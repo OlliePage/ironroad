@@ -49,7 +49,7 @@ struct SQLiteFightStoreTests {
         #expect(try await store.open(speciesID: "nobody", levelsBySkill: [:], seed: 1, at: Self.openedAt, for: .owner) == nil)
     }
 
-    @Test("A won fight is accepted once, credits its drops, and counts in the records", .disabled("Task 17"))
+    @Test("A won fight is accepted once, credits its drops, and counts in the records")
     func win() async throws {
         let store = try Self.makeStore()
         let ticket = try #require(try await store.open(
@@ -87,7 +87,7 @@ struct SQLiteFightStoreTests {
         #expect(Set(bandit.dropsSeen) == Set(drops.map(\.itemID)))
     }
 
-    @Test("A knock-out keeps three items and drops the rest into the pile", .disabled("Task 17"))
+    @Test("A knock-out keeps three items and drops the rest into the pile")
     func knockOut() async throws {
         let store = try Self.makeStore()
         // Earn a purse first, through a real win.
@@ -208,5 +208,90 @@ struct SQLiteFightStoreTests {
             breadDropped = 0
         }
         #expect(breadAfter == breadBefore - 1 + breadDropped)
+    }
+
+    @Test("Wearing checks ownership, slot and requirement, and one item per slot")
+    func wear() async throws {
+        let store = try Self.makeStore()
+        // Farm bandits until a weapon drops, through real fights.
+        var weapon: ItemID?
+        var seed: UInt64 = 1
+        while weapon == nil && seed < 200 {
+            let ticket = try #require(try await store.open(
+                speciesID: "moor_bandit", levelsBySkill: Self.uniform(99), seed: seed,
+                at: Self.openedAt, for: .owner
+            ))
+            let played = try Self.play(ticket)
+            _ = try await store.submit(fightID: ticket.fightID, choices: played.choices,
+                                       fingerprint: try played.log.fingerprint(), at: Self.submittedAt, for: .owner)
+            if case .won(let drops) = played.log.outcome {
+                weapon = drops.map(\.itemID).first { ItemCatalog.item($0)?.kind == .weapon }
+            }
+            seed += 1
+        }
+        let owned = try #require(weapon, "no weapon dropped in 200 bandit fights")
+
+        #expect(try await store.wear(itemID: "iron_maul", slot: .weapon, levelsBySkill: Self.uniform(99),
+                                     at: Self.submittedAt, for: .owner) == .notOwned)
+        #expect(try await store.wear(itemID: "no_such_thing", slot: .weapon, levelsBySkill: Self.uniform(99),
+                                     at: Self.submittedAt, for: .owner) == .unknownItem)
+        #expect(try await store.wear(itemID: owned, slot: .head, levelsBySkill: Self.uniform(99),
+                                     at: Self.submittedAt, for: .owner) == .wrongSlot)
+        let requirement = ItemCatalog.item(owned)!.requirement!
+        if requirement.level > 1 {
+            #expect(try await store.wear(itemID: owned, slot: .weapon, levelsBySkill: [:],
+                                         at: Self.submittedAt, for: .owner) == .requirementNotMet(requirement))
+        }
+        guard case .updated(let worn) = try await store.wear(
+            itemID: owned, slot: .weapon, levelsBySkill: Self.uniform(99), at: Self.submittedAt, for: .owner
+        ) else { Issue.record("expected an update"); return }
+        #expect(worn.worn == [WornItemPayload(slot: "weapon", itemID: owned.rawValue)])
+
+        let ticket = try #require(try await store.open(
+            speciesID: "moor_bandit", levelsBySkill: Self.uniform(99), seed: 500,
+            at: Self.submittedAt, for: .owner
+        ))
+        #expect(ticket.input.weapon == owned)
+
+        guard case .updated(let cleared) = try await store.wear(
+            itemID: nil, slot: .weapon, levelsBySkill: Self.uniform(99), at: Self.submittedAt, for: .owner
+        ) else { Issue.record("expected an update"); return }
+        #expect(cleared.worn.isEmpty)
+    }
+
+    @Test("Recovering the pile returns what rot has left")
+    func recover() async throws {
+        let store = try Self.makeStore()
+        let first = try #require(try await store.open(
+            speciesID: "moor_bandit", levelsBySkill: Self.uniform(99), seed: 8,
+            at: Self.openedAt, for: .owner
+        ))
+        let firstPlay = try Self.play(first)
+        _ = try await store.submit(fightID: first.fightID, choices: firstPlay.choices,
+                                   fingerprint: try firstPlay.log.fingerprint(), at: Self.submittedAt, for: .owner)
+        let second = try #require(try await store.open(
+            speciesID: "reeve", levelsBySkill: Self.uniform(1), seed: 8,
+            at: Self.submittedAt, for: .owner
+        ))
+        let secondPlay = try Self.play(second)
+        guard case .accepted(let result) = try await store.submit(
+            fightID: second.fightID, choices: secondPlay.choices,
+            fingerprint: try secondPlay.log.fingerprint(), at: Self.submittedAt, for: .owner
+        ) else { Issue.record("expected acceptance"); return }
+        try #require(!result.dropped.isEmpty)
+
+        let interval = TimeInterval(CombatRules.default.pileRotIntervalDays) * 86_400
+        let later = Self.submittedAt.addingTimeInterval(interval)
+        let expected = PileRot.remaining(dropped: result.dropped, droppedAt: Self.submittedAt, now: later)
+        #expect(try await store.pile(at: later, for: .owner).remaining == expected)
+
+        let recovered = try await store.recoverPile(at: later, for: .owner)
+        #expect(recovered.remaining == expected)
+        let bag = try await store.bag(for: .owner)
+        for stack in expected {
+            #expect(bag.stacks.contains { $0.itemID == stack.itemID && $0.quantity >= stack.quantity })
+        }
+        #expect(try await store.pile(at: later, for: .owner) == .empty)
+        #expect(try await store.recoverPile(at: later, for: .owner) == .empty)
     }
 }
