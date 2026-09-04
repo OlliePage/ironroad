@@ -29,3 +29,6 @@ qa/certs/
 .venv/
 __pycache__/
 .pytest_cache/
+
+# Test-time preview written by tools/character/tests/test_body_build.py
+assets/character/previews/dev_body.png

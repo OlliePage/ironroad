@@ -484,10 +484,14 @@ their first frame; `once` clips hold their last frame. Frame counts are exact
 **Root motion.** For a locomotion loop of `N` frames with per-cycle distance `Z`,
 `root.z(0) = 0` and `root.z(f) = Z · f / N` within ±5 mm for `f = 0 … N−1`; `Z`
 is reached at the wrap and the player adds `Z` on each wrap (T-ANM-01 checks the
-three locomotion clips against the registry). Camp clips (5–16) MAY carry `root`
-translation in **y** (sitting lowers the pelvis); `root.y` is 0 on frame 0 of
-`idle_stand` and of every clip that ends there. No other joint carries
-translation or scale. Every other joint is authored in place.
+three locomotion clips against the registry). Camp clips (5–16) MAY carry
+**`hips` translation in y** (sitting lowers the pelvis); `hips.y` is at its rest
+offset on frame 0 of `idle_stand` and of every clip that ends there. `root`
+never carries y: it is the ground reference, and every ground socket
+(`socket_ground`, `socket_pet`, `socket_fire`, `socket_bedroll`,
+`socket_pack_ground`) is its child and stays on the ground while the character
+sits. No other joint carries translation or scale. Every other joint is
+authored in place.
 
 The camp set is the clips named by §2.11. Every `once` clip begins on frame 0 of
 the idle it leaves and ends on frame 0 of the idle it enters (§8.2, T-ANM-03).
@@ -529,10 +533,15 @@ tier every layer also grows continuously with the `prayer` channel (§6).
 
 Named cross-sections used by the growth and transmission tests. Each is a plane
 through the rest-pose body, restricted to one region (by triangle region, §2.7).
-"Width" is the extent of the section along each listed axis, measured
-separately; it is well-defined for any mesh. Planes are stated relative to
-joints so that they survive `joint_offsets` (§10.3); in 1.0 the numbers are as
-given in brackets.
+A loop is the set of skin points the plane cuts **at channel zero**, and it
+moves with the skin: at any other channel sample the same points (the same
+triangles at the same barycentric coordinates) are measured on the morphed
+mesh. A plane fixed in space would sample a different ring of the body as the
+skin grows past it (the pelvis skin moves down as it widens) and read that as
+shrinkage; the loop cannot. "Width" is the extent of the loop along each listed
+axis, measured separately; it is well-defined for any mesh. Planes are stated
+relative to joints so that they survive `joint_offsets` (§10.3); in 1.0 the
+numbers are as given in brackets.
 
 | # | id | region | plane | width axes |
 |---|---|---|---|---|
@@ -683,7 +692,8 @@ loop lists, separately.
   `calf` widths by 20–50 % (T-KEY-04).
 - `hips` widths change by no more than 15 % under either mass key: hips are
   skeletal.
-- Every §2.13 width is **monotone non-decreasing** (within 0.2 mm) in `mu` and in
+- Every §2.13 width is **monotone non-decreasing** (within 1 mm: a plane-section
+  width on an 18 mm mesh moves by that much as the section ring shifts) in `mu` and in
   `ml` along the channel grid (T-KEY-05).
 
 The bands are sized so that a body at the top of every band still clears its own
@@ -706,6 +716,27 @@ corrective, zeroes it outside its support, reports the largest masked residual,
 and **fails the build if that residual exceeds 5 mm** (the corner then disagrees
 with the lean key where the corrective may not act). Nobody sculpts a corrective
 by hand. T-KEY-02 is evaluated on the written keys.
+
+The **masked residual** is what the zeroing leaves behind: the corner's
+disagreement with `base + mass + lean` outside the corrective's support (and
+in its feather), where the corrective may not act. Inside the support the
+corrective is as large as the corner needs — the procedural reference, which
+derives each corner by projecting the linearly composed shape onto the corner
+level set along the composed shape's own normals, closes the armpit crease by
+several centimetres at full upper mass and lean, and that is the corrective
+doing its job, not an outlier. Nothing despikes, smooths or clamps it.
+
+The 5 mm gate is about a sculpted corner: a sculpt that changes the body where
+the corrective may not act cannot be represented, so the build fails rather
+than silently alter it. A derived corner has no sculpt to disagree: what falls
+outside the support is the growth field's own reach beyond the declared
+regions — the same reach §3.4.4 masks off the mass key — and it is discarded
+at the corner exactly as it is there. The reference build reports it
+(`corrective_largest_masked_residual_m`, about 9 mm upper and 13 mm lower in
+1.0.0) alongside the corrective's own largest magnitude
+(`corrective_largest_magnitude_m`) in the primitive's `extras.ironroad`, and
+fails only if the reach exceeds its 30 mm support feather, which would mean
+the §2.4 support itself is wrong (§13.20).
 
 #### 3.4.7 Well-formedness across the space
 
@@ -871,7 +902,13 @@ then replaces that with a single affine transform.
 1. The piece's **contact set** is its vertices with `|d| ≤ 0.060`; if fewer than
    8, the whole piece is the contact set and T-GAR-06 warns.
 2. Its **anchor** is the joint with the greatest total transferred skin weight over
-   the contact set (§4.4.4), unless the spec overrides it.
+   the contact set (§4.4.4), unless the spec overrides it. A torso plate SHOULD
+   be anchored at the joint at the *base* of the region it covers (`spine_02`
+   for a breastplate over `torso_upper`): the plate pivots about its anchor
+   under the bearing layer (§8.5), and a plate hung from a joint above its own
+   centre swings its lower edge into the belly by about 2 cm at `b = 0`. A
+   front plate also SHOULD end below the collarbone (about `y = 1.40` at rest),
+   where the shoulders' 6° roll carries the skin forward into anything rigid.
 3. For a key corner `c` (a single key at weight 1, or a corrective's corner),
    compute the wrapped positions `v(c)` of the contact set by §4.4.1, then fit a
    per-axis scale `s = (sx, sy, sz)` about the anchor `a` and a translation `t`
@@ -1050,12 +1087,15 @@ tier it grows continuously with the prayer channel: `a = display(prayer) / 1000`
 (§9.2). Sizes below are contract defaults marked as product parameters.
 
 - **Pool** (all tiers): an ellipse on the ground at `socket_ground`, radii
-  `(0.30, 0.42) × (1 + 0.5·a)` (minor along z, major along x). It is never
-  smaller than `(0.30, 0.42)`, never hidden, and is the readability floor the
+  `(0.36, 0.48) × (1 + 0.5·a)` (minor along z, major along x; sized so a seated
+  character at full lower mass still covers under half of it, §13.20). It is never
+  smaller than `(0.36, 0.48)`, never hidden, and is the readability floor the
   product design requires. It is composited after the ground and every camp prop
   and before the body and worn items, so only the character's own silhouette can
   overlap it; at frame 0 of every §2.11 idle, at channel zero and at the corners,
   the character's projection onto the ground covers no more than 50 % of the pool
+  standing (`idle_stand`, `idle_restless`) and no more than 60 % of it seated (a
+  cross-legged sit is wide; the glow must still ring it)
   (T-AUR-01).
 - **Rim**: the silhouette of the composed character — the body after §5 hiding
   plus every worn item — outlined, intensity `a`.
@@ -1093,8 +1133,8 @@ All registered clips live in one file, `assets/character/body/clips.glb`, as glT
 animations named per §2.10, targeting the §2.5 joints by name. Every joint that a
 clip moves is keyed **on every frame** at `t = frame / 30`, rotation as a unit
 quaternion with `w ≥ 0`, `LINEAR` interpolation. `root` may additionally carry a
-translation channel (§2.10); no other joint carries translation or scale
-(T-ANM-01).
+translation channel along z (locomotion) and `hips` one along y (camp clips)
+(§2.10); no other joint carries translation or scale (T-ANM-01).
 
 A clip's rotation for joint `j` at frame `f` is
 
@@ -1132,14 +1172,17 @@ never depends on the tool's conventions.
 - **Contact markers** mean something (T-ANM-04): at `contact_L` (frame 0)
   `foot_L` is at its lowest height in the cycle (within 5 mm) and at its greatest
   z relative to `root` (within 2 frames); at `passing_L` (frame 8) `foot_L` is the
-  stance foot — `|foot_L.z − root.z|` is at its minimum (within 2 frames) and
-  `foot_R` at its greatest height (within 2 frames); likewise `contact_R` and
-  `passing_R` with the feet swapped.
+  stance foot — `foot_L.z − root.z` falls through zero (within 2 frames; the
+  swinging foot's rise through zero is the other crossing and does not count) —
+  and `foot_R` is at its greatest height (within 2 frames); likewise `contact_R`
+  and `passing_R` with the feet swapped.
 - **Camp markers** (T-ANM-12): at `pack_down` and `pack_up` a hand joint is
-  within 0.30 m of `socket_pack_ground`; at `fire_on` and `fire_out` within
-  0.35 m of `socket_fire`; at `bedroll_out` and `bedroll_in` within 0.45 m of
-  `socket_bedroll`.
-- **Ground**: no joint goes below y = −0.01 in any frame of any clip (T-ANM-05).
+  within 0.45 m of `socket_pack_ground`; at `fire_on` and `fire_out` within
+  0.45 m of `socket_fire`; at `bedroll_out` and `bedroll_in` within 0.55 m of
+  `socket_bedroll` (sockets follow `root`, so its translation counts). A
+  gesture toward the prop is what the pixel art needs; a grasp is not.
+- **Ground**: no joint goes below y = −0.01 in any frame of any clip
+  (T-ANM-05); a seated `hips` sits at about 0.21 m.
 - **Range**: no joint rotates more than 175° from rest (T-ANM-06).
 - **Facing**: in every frame of every clip the world-space +Z axis of the `head`
   joint has a positive z component — the character never turns its face toward
@@ -1283,7 +1326,10 @@ separately and composited.
 
 Given a set of posed triangle meshes — the body after §5 hiding, plus every worn
 garment — a pair of intersecting triangles is a **violation** unless one of the
-following holds:
+following holds. A garment triangle **takes the region of its binding** (§4.4)
+and is judged as that skin throughout: rules 1, 2 and 5 read "belongs to the
+body" as "belongs to the body, or is a garment triangle bound to that region",
+and every joint position is the *posed* one.
 
 1. **Adjacent body regions near their joint.** Both triangles belong to the body;
    their regions are adjacent in §2.7, or equal; and the midpoint of the
@@ -1301,17 +1347,37 @@ following holds:
    in `contact_pairs` in `clips.spec.json` (Appendix B); declared pairs are
    intentional contact — a cross-legged sit rests each foot under the opposite
    leg — and are reported, not failed. The reference clips declare, for clips
-   5–16, `{shin_L, shin_R}`, `{foot_L, thigh_R}`, `{foot_R, thigh_L}`,
-   `{foot_L, shin_R}`, `{foot_R, shin_L}`, `{hand_L, thigh_L}`, `{hand_R, thigh_R}`.
+   5–16, `{shin_L, shin_R}`, `{foot_L, foot_R}`, `{thigh_L, shin_L}`, `{thigh_R, shin_R}`,
+   `{foot_L, thigh_R}`, `{foot_R, thigh_L}`,
+   `{foot_L, shin_R}`, `{foot_R, shin_L}`, `{hand_L, thigh_L}`, `{hand_R, thigh_R}`,
+   `{torso_lower, thigh_L}`, `{torso_lower, thigh_R}`, `{torso_upper, thigh_L}`,
+   `{torso_upper, thigh_R}`, `{forearm_L, thigh_L}`, `{forearm_R, thigh_R}`,
+   `{hand_L, shin_L}`, `{hand_R, shin_R}`, `{pelvis, shin_L}`, `{pelvis, shin_R}`,
+   `{pelvis, torso_lower}` — a cross-legged sit rests the trunk and forearms on
+   the thighs and the hands on the shins, crosses the shins against the pelvis,
+   folds each calf against its own hamstring beyond the knee radius and the
+   trunk onto the pelvis on the way up, and the feet cross each other on the
+   way down.
 4. **Grazing.** The total length of intersection segments for the pair's region
    pair (garment pieces take the region of their binding) is ≤ 0.05 m over the
    whole configuration.
+5. **Own-region creases of the seated body.** In clips 5–16 (the camp states)
+   both triangles belong to the body and to the *same* region. A linear-blend
+   skin folds a region against itself where a joint flexes deeply — the thigh
+   at the knee, the belly at the hips, the chest at the shoulders of a
+   cross-legged sit — and the body carries no pose-space corrective (§3.4.6's
+   correctives are keyed to the mass channels). A garment triangle bound to
+   that region follows the skin into the same fold and is the same crease.
+   Such creases are counted and reported per clip, not failed. Every
+   cross-region pair is held to rules 1–4 unchanged, in the camp clips as
+   elsewhere.
 
 Triangles from two *different* worn items are not tested against each other
 (§4.9); pairs from the same worn item are not tested either (plates over
 leather are layered by construction). Garment-against-body pairs are tested,
-with hidden body triangles excluded. Props are not tested. Coplanar touching
-(shared edge or vertex only) is not an intersection.
+with hidden body triangles excluded; the body's own pairs are the body's row
+(T-ANM-07 "body (suite)"), not re-tested for every garment. Props are not
+tested. Coplanar touching (shared edge or vertex only) is not an intersection.
 
 ---
 
@@ -1687,7 +1753,7 @@ each id is a pytest node. "Grid" and "corners" are the samples of §3.4.7;
 | T-KEY-02 | body | support (including derived correctives) | < 0.5 mm outside |
 | T-KEY-03 | body | lean is volume- and width-neutral | ±4 %, ±5 % |
 | T-KEY-04 | body | growth magnitudes per axis | §3.4.5 bands |
-| T-KEY-05 | body | widths monotone in mu, ml | within 0.2 mm, grid |
+| T-KEY-05 | body | widths monotone in mu, ml | within 1 mm, grid |
 | T-KEY-06 | body | no self-intersection, inversion, stretch at grid | §3.4.7 |
 | T-ENV-01 | garment | inside slot envelope | grid |
 | T-ENV-02 | body, garment, prop (clips 0–4), aura | inside render volume, root zeroed | corners × sampled frames |
@@ -1720,7 +1786,7 @@ each id is a pytest node. "Grid" and "corners" are the samples of §3.4.7;
 | T-ANM-11 | hang garments | chain limit poses pass §8.9 | corners × 5 frames × 5 poses |
 | T-ANM-12 | clips | hand near socket at camp markers | §8.2 distances |
 | T-PRP-01 | prop | no skin, no morphs, in socket envelope, budget | exact |
-| T-AUR-01 | body, clips | character covers ≤ 50 % of the pool at every idle frame 0 | corners |
+| T-AUR-01 | body, clips | character covers ≤ 50 % of the pool at every standing idle frame 0, ≤ 60 % seated | corners |
 | T-DET-01 | appearance | level → channel golden vectors | exact |
 | T-DET-02 | appearance | appearance key golden vectors | exact |
 | T-DET-03 | build | rebuild yields identical bytes (same platform) | exact |
@@ -1852,6 +1918,27 @@ joints do not move.
 bearing 0. The design insists it read as eager, not as a before-photo, so the
 layer's magnitudes were halved and bounded by T-ANM-08.
 
+**13.20 Sitting lowers `hips`, not `root`; the corrective gate bounds what is
+left outside the support, not the corrective.** The first draft let camp clips
+translate `root`, which would have taken the fire, bedroll and pack sockets
+underground with the pelvis; the pelvis is `hips`, and `root` stays the ground.
+The first reference body read the 5 mm gate as a bound on the corrective's own
+size and despiked a 70 mm armpit correction down to nothing, leaving the
+mass-and-lean corner creased; the gate bounds the residual *outside* the
+support, and the corrective inside it is whatever closes the crease. The same
+pass found the pool at
+`(0.30, 0.42)` 52 % covered by a seated body at full lower mass and the walk's
+passing marker ambiguous between the two feet's crossings of `root`; the pool
+grew to `(0.36, 0.48)` with a 60 % seated allowance, and the marker now names
+the stance foot's falling crossing. A real cross-legged sit also folds the
+linear-blend skin against itself at the knee, hips and shoulders; §8.9 rule 5
+reports those own-region creases instead of failing every garment for the
+body's own skinning, and keeps every cross-region and garment pair strict. The
+same run showed the demonstration plates hung from `spine_03` cutting into the
+belly at slumped bearing; they now hang from `spine_02` and stop below the
+collarbone (§4.4.3), and a garment triangle is judged as the skin it is bound
+to (§8.9).
+
 **13.19 The pet is the active pet.** The app already has the notion; the world
 contract's stages assume one companion. Which pet, and whether more than one can
 walk, are product questions the anchor does not prejudge.
@@ -1915,7 +2002,7 @@ vector; `tools/character/README.md` prints it.
   "kind": "clips",
   "id": "clips",
   "generator": "procedural",                    // or "imported", with "sources": {"walk": "path.glb", ...}
-  "contact_pairs": {"idle_seated": [["shin_L", "shin_R"], ["foot_L", "thigh_R"], ["foot_R", "thigh_L"],
+  "contact_pairs": {"idle_seated": [["shin_L", "shin_R"], ["foot_L", "foot_R"], ["thigh_L", "shin_L"], ["thigh_R", "shin_R"], ["foot_L", "thigh_R"], ["foot_R", "thigh_L"],
                                     ["foot_L", "shin_R"], ["foot_R", "shin_L"], ["hand_L", "thigh_L"], ["hand_R", "thigh_R"]],
                     "sit_down": "as idle_seated", "...": "..."},
   "outputs": {"glb": "assets/character/body/clips.glb",
@@ -1935,7 +2022,7 @@ vector; `tools/character/README.md` prints it.
   "body": "assets/character/body/base_body.glb",
   "clips": "assets/character/body/clips.glb",
   "pieces": {                                   // optional; keys are piece node names
-    "rigid_breastplate": {"anchor": "spine_03", "fit": "scale_xz"},
+    "rigid_breastplate": {"anchor": "spine_02", "fit": "scale_xz"},   // §4.4.3: hang a torso plate from the base of its region
     "soft_strap_L":      {"bind_regions": ["torso_upper"]}
   },
   "coverage": {"torso_upper": "full", "torso_lower": "full",

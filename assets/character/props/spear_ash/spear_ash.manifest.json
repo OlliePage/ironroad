@@ -1,0 +1,128 @@
+{
+  "conformance": {},
+  "contract": "1.0.0",
+  "fingerprint": "11fb03b478fc6d1abbda5e6d1784a70373189f730e8dab97952d7fe389a30fb8",
+  "inputs": [
+    {
+      "path": "assets/character/specs/props/spear_ash.spec.json",
+      "sha256": "2dd0e31ae5b956f5cc1d13cf6ffda41d0545f415bfc8935740f9fd9b551a0a40"
+    },
+    {
+      "path": "assets/character/props/spear_ash/spear_ash.source.glb",
+      "sha256": "8072ca025985391dff071d62cc4fc69ba268766611fd68d5e40aa7173c6da51b"
+    },
+    {
+      "path": "tools/character/requirements.txt",
+      "sha256": "80218c183d85a77392f414ecdd000b24c0eef6bfc563a082dc97dfde351c61e5"
+    },
+    {
+      "path": "tools/character/ironroad_character/__init__.py",
+      "sha256": "73b60e4a24a5534150764626cec25342cb12ae9a3a523d7fa4237ca6f822ce3c"
+    },
+    {
+      "path": "tools/character/ironroad_character/__main__.py",
+      "sha256": "4bf3552583e850e4c74c8c5916713fdb611efedaa2ed4edb9464385df9a15d3d"
+    },
+    {
+      "path": "tools/character/ironroad_character/animation.py",
+      "sha256": "05f10af9aa6f4685d25cf2d3fe761d7511a8730489436ff2eb396695e90aa168"
+    },
+    {
+      "path": "tools/character/ironroad_character/appearance.py",
+      "sha256": "54ab2984dc941ea90cb47fd64c796a2b2495da92629e7a63b0dbab9f013bbe6a"
+    },
+    {
+      "path": "tools/character/ironroad_character/body.py",
+      "sha256": "ef7a0df0b8cfa89e85b65faee149f920d5e3e07a759d3268a35936c0aeb9bbc4"
+    },
+    {
+      "path": "tools/character/ironroad_character/cli.py",
+      "sha256": "c508c461d6096788a19b1113d7703e507c82623ff96cc6b0976e63fe176c29dd"
+    },
+    {
+      "path": "tools/character/ironroad_character/contract.py",
+      "sha256": "24d0524cfb5bcb04b68490f2c20982873f5d22e6a7668df8e5cd77dccb3d38c2"
+    },
+    {
+      "path": "tools/character/ironroad_character/demo_garments.py",
+      "sha256": "e9e1d39860b0538887d1a01704be76bccef497ff9f7ad163ecc8b6255f2a229d"
+    },
+    {
+      "path": "tools/character/ironroad_character/garment.py",
+      "sha256": "dc843187f46d35d8007f75e50b9da1749fe6521ee1d2574425ece6eff4dd0ae9"
+    },
+    {
+      "path": "tools/character/ironroad_character/geometry.py",
+      "sha256": "229300ec9f5c91fa00b235b55e7ad23c1f14a81951eabf5d9f9938dbc519de1c"
+    },
+    {
+      "path": "tools/character/ironroad_character/gltf.py",
+      "sha256": "cbd7eace5901471f441ff6bc6bc004bc1d0b5665b046c85df00c8d4ecd33d0f0"
+    },
+    {
+      "path": "tools/character/ironroad_character/manifest.py",
+      "sha256": "f0a759687f7084491f41e89797f15465172b36455423bd409d19c56a70687624"
+    },
+    {
+      "path": "tools/character/ironroad_character/mathutil.py",
+      "sha256": "ecd34fa6f63efbf20f073cde067760efcc6aef931f1d39460272797ba5c06b1f"
+    },
+    {
+      "path": "tools/character/ironroad_character/morph.py",
+      "sha256": "bc32ab75a80bd977ba1b00351530ffed1571597650ac537f944d9803291addb8"
+    },
+    {
+      "path": "tools/character/ironroad_character/occlusion.py",
+      "sha256": "c6f172b3a9bb081a1936137c24f37ead3077aba2515076f8d4823fb3a76feac3"
+    },
+    {
+      "path": "tools/character/ironroad_character/render.py",
+      "sha256": "039eee278a518958c6d7a838d62dd18b4c38e789820893169fabc453576053dc"
+    },
+    {
+      "path": "tools/character/ironroad_character/skinning.py",
+      "sha256": "13f87b594f2c9d72e9ec6212f883a2146b1ca71a0f1225fdefc3e5ae51917ae0"
+    },
+    {
+      "path": "tools/character/ironroad_character/validate.py",
+      "sha256": "7d37a11917151e488edeb33ce9249a4ae012818c7feff1e26af982029166e615"
+    },
+    {
+      "path": "tools/character/ironroad_character/wrap.py",
+      "sha256": "f6b861009a1606e0f1b2ea668d3ec0e2b85987422acfa5137b59a97d623dbe71"
+    },
+    {
+      "path": "assets/character/body/base_body.glb",
+      "sha256": "2e6ba55b920481aa569c3352b5b5743d8c16d47883fcd01c44cc938410b15ecd"
+    },
+    {
+      "path": "assets/character/body/clips.glb",
+      "sha256": "9de7b5689834aef8026446330749a7ac144ba5ee920198267c0cd142b4d7c68c"
+    }
+  ],
+  "kind": "prop",
+  "outputs": [
+    {
+      "path": "assets/character/props/spear_ash/spear_ash.glb",
+      "sha256": "75cde7053420a50f02a9f309070776572d15b0d8d45aa66d27e3728ebbcf1caf"
+    }
+  ],
+  "previews": [
+    "assets/character/previews/spear_ash/spear_ash_contact_sheet.png"
+  ],
+  "spec": {
+    "path": "assets/character/specs/props/spear_ash.spec.json",
+    "sha256": "2dd0e31ae5b956f5cc1d13cf6ffda41d0545f415bfc8935740f9fd9b551a0a40"
+  },
+  "toolchain": {
+    "numpy": "2.4.6",
+    "platform": {
+      "arch": "arm64",
+      "blas": "accelerate",
+      "os": "darwin"
+    },
+    "python": "3.11",
+    "scikit-image": "0.26.0",
+    "scipy": "1.17.1"
+  }
+}

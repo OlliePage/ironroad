@@ -77,14 +77,23 @@ else fails `T-GAR-02`. Empties and helper objects without a mesh are ignored;
 any mesh object not named this way is an error.
 
 A **brigandine** is one `soft_body` object and several `rigid_plate_01`,
-`rigid_plate_02`, … objects sitting on it. A **cuirass** is `rigid_breastplate`
-and `rigid_backplate` with `soft_strap_L` / `soft_strap_R`. A **tunic** is one
+`rigid_plate_02`, … objects sitting on it. A **cuirass** is a `soft_gambeson`
+(the padding under the plates is what covers the skin) with `rigid_breastplate`
+and `rigid_backplate` over it and `soft_strap_L` / `soft_strap_R`. A **tunic** is one
 `soft_tunic`. A **hooded cape** is `hang_cape` plus `soft_hood`.
 
 Rigid pieces need to touch the body somewhere: at least 8 vertices within 6 cm.
 That contact is how the build works out what the piece should do when the body
 grows (`T-GAR-06` warns if there are fewer). A helmet bowl that floats 8 cm
 above the head has nothing to follow.
+
+Two habits for torso plates. Hang a plate from the joint at the *bottom* of
+what it covers (`spine_02` for a breastplate, set with `pieces` in the spec):
+the plate pivots about its anchor when the character slumps, and a plate hung
+from a joint above its own centre swings its lower edge into the belly. And
+stop a front plate below the collarbone (about 1.40 m up at rest): the
+shoulders roll forward when the character slumps and carry the upper chest
+into anything rigid above that line. The demonstration cuirass does both.
 
 ## 3. Export
 

@@ -143,7 +143,7 @@ snapshot written by `snapshot()`, T-REG-05).
     region: (N,) uint8|None; material: str|None; extras: dict
 @dataclass class Skeleton: names: list[str]; parents: list[int]; rest_positions: (J,3); rest_rotations: (J,4)
 @dataclass class SocketNode: name: str; parent: str; position: (3,); rotation: (4,)
-@dataclass class AnimationClip: name: str; rotations: dict[str, (F,4)]; root_translation: (F,3)|None; times: (F,)
+@dataclass class AnimationClip: name: str; rotations: dict[str, (F,4)]; root_translation: (F,3)|None; times: (F,); hips_translation: (F,3)|None = None  # §2.10 camp clips lower `hips`
 @dataclass class Document: primitives: list[Primitive]; skeleton: Skeleton|None; sockets: list[SocketNode]
                           clips: list[AnimationClip]; extras: dict; materials: dict[str, dict]
 def write_glb(doc, path) -> None
@@ -154,7 +154,7 @@ Writer: one scene; joints as a node hierarchy (local TRS from world rest via
 parent), sockets as child nodes; each Primitive its own mesh + node sharing one
 skin with `inverseBindMatrices` from the rest pose; morph targets with
 `extras.targetNames`; `_IR_REGION` as `UNSIGNED_BYTE`; `float32`; one 4-byte
-aligned buffer; `LINEAR` samplers on `rotation` and on `root` `translation`;
+aligned buffer; `LINEAR` samplers on `rotation`, on `root` `translation` (z, locomotion) and on `hips` `translation` (y, camp clips);
 `asset.extras.ironroad`. Materials: metallic-roughness with embedded PNG images
 (the writer takes raw PNG bytes). Reader: inverts all of that, applies node
 transforms of unskinned mesh nodes, tolerates missing skin/targets/normals,
