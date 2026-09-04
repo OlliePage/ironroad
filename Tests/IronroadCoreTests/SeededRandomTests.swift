@@ -59,4 +59,18 @@ struct SeededRandomTests {
             #expect(stream.passes(percent: 0) == false)
         }
     }
+
+    @Test("A stream reproduces the Python reference implementation")
+    func matchesThePythonReference() {
+        var withOrdinals = SeededStream(seed: 42, name: "fight", ordinals: [-1, 2])
+        #expect(withOrdinals.next() == 0x2D78_E7E5_3912_AD5A)
+        #expect(withOrdinals.next() == 0xCF5D_6C4E_9D31_4B91)
+
+        var draws = SeededStream(seed: 42, name: "fight", ordinals: [-1, 2])
+        #expect(draws.draw(0, 999) == 218)
+        #expect(draws.draw(0, 999) == 177)
+
+        var empty = SeededStream(seed: 0, name: "", ordinals: [])
+        #expect(empty.next() == 0x5BA3_14B8_CFDA_3B6B)
+    }
 }

@@ -10,6 +10,10 @@ public struct SplitMix64: Sendable, Equatable {
         self.state = state
     }
 
+    // The gamma, the two multipliers and the shifts below are the published
+    // SplitMix64 algorithm exactly as the world contract §8.1 writes it, not
+    // tunable values — they are deliberately left inline rather than named,
+    // because naming them would imply they can move.
     public mutating func next() -> UInt64 {
         state &+= 0x9E37_79B9_7F4A_7C15
         var z = state
@@ -39,6 +43,11 @@ public enum FNV1a64 {
 /// consumes no draw. `draw` is `lo + next() mod (hi − lo + 1)`; modulo bias is
 /// accepted, as the contract accepts it.
 public struct SeededStream: Sendable, Equatable {
+    /// The denominator `passes(percent:)` draws against.
+    public static let percentDenominator = 100
+    /// The denominator `passes(perMille:)` draws against.
+    public static let perMilleDenominator = 1_000
+
     private var generator: SplitMix64
 
     public init(seed: UInt64, name: String, ordinals: [Int64] = []) {
@@ -63,12 +72,12 @@ public struct SeededStream: Sendable, Equatable {
 
     /// True with probability `percent` in a hundred. Out-of-range values clamp.
     public mutating func passes(percent: Int) -> Bool {
-        draw(1, 100) <= max(0, min(100, percent))
+        draw(1, Self.percentDenominator) <= max(0, min(Self.percentDenominator, percent))
     }
 
     /// True with probability `perMille` in a thousand. Out-of-range values clamp.
     public mutating func passes(perMille: Int) -> Bool {
-        draw(1, 1_000) <= max(0, min(1_000, perMille))
+        draw(1, Self.perMilleDenominator) <= max(0, min(Self.perMilleDenominator, perMille))
     }
 
     private static func bigEndian(_ value: UInt64) -> [UInt8] {
