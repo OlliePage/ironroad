@@ -52,7 +52,7 @@ tools/character/
     requirements.txt                       pinned toolchain
     ironroad_character/                    the package
         contract.py, mathutil.py           registries, quaternions, hashing
-        gltf.py                            glTF 2.0 binary reader/writer
+        gltf.py                            glTF 2.0 binary reader/writer (positions, normals, TEXCOORD_0, skins, targets, clips)
         geometry.py                        normals, manifold, closest-point, rays, intersections
         skinning.py                        forward kinematics, linear blend skinning
         morph.py                           shape-key evaluation, channel grids
@@ -135,7 +135,9 @@ value and threshold. `verify` recomputes every hash and fingerprint of every
 manifest under `assets/character` (T-MAN-01) and checks the installed
 toolchain against the pin and every manifest (T-MAN-02). `preview` (also run
 automatically by `build`) writes an 8-yaw contact-sheet PNG next to the
-asset for visual inspection; previews are never hashed or compared (§9.4).
+asset for visual inspection; previews are Lambert-shaded from vertex normals
+derived fresh from the mesh under a fixed camera-relative key light, at 3x
+supersampling for anti-aliased edges, and are never hashed or compared (§9.4).
 
 ## Tests
 

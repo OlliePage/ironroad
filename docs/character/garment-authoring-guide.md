@@ -53,7 +53,9 @@ Model in place, around the body, in its A-pose. Rules the build checks:
   is `soft_` and must stay within 6 cm of the legs.
 - **Materials.** At most four, plain glTF metallic-roughness, textures embedded
   PNG no larger than 1024 × 1024. The built file must come in under 4 MB
-  (`T-GAR-14`).
+  (`T-GAR-14`). A material with a texture needs UVs on every piece that uses
+  it; the build carries `TEXCOORD_0` through and `T-GAR-14` fails a textured
+  piece without them.
 - **Triangle budget** for the whole garment: head 2 500, cape 3 000, body 6 000,
   legs 4 000, hands 1 500, feet 1 500 (`T-GAR-04`). Quads are fine; the export
   triangulates.
