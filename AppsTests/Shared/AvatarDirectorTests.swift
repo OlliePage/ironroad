@@ -1,0 +1,120 @@
+import Foundation
+import Testing
+
+@testable import Ironroad
+
+/// The director never touches a live clock itself -- `legChanged` computes
+/// a `walkDuration` and the caller (a view-layer timer in the real app)
+/// calls `walkDidFinish()` when it elapses, and a `once` transition clip's
+/// completion is likewise reported by the caller via `clipDidComplete()`.
+/// So "testing with a fake clock" here means calling those completion hooks
+/// directly instead of waiting on wall-clock time -- there is no timer to
+/// fake.
+@Suite("Avatar director")
+struct AvatarDirectorTests {
+    @Test("A leg change faces the chord's nearest yaw and queues a walk duration")
+    func legChangeFacesChordAndQueuesWalk() {
+        let director = AvatarDirector(bakeID: "bake-1", initialCampState: .standing)
+        // Straight up the screen (dy < 0): heading 0 degrees by this
+        // implementation's atan2(dx, -dy) convention.
+        director.legChanged(
+            from: MapPoint(x: 100, y: 100),
+            to: MapPoint(x: 100, y: 50),
+            yawsDeg: [0, 90, 180, 270],
+            rootMotionMetresPerCycle: 1.28,
+            cycleSeconds: 32.0 / 30.0,
+            pixelsPerMetre: 64,
+            spriteScale: 96.0 / 115.0
+        )
+        #expect(director.presentation.clip == "walk")
+        #expect(director.presentation.yawDegrees == 0)
+        let duration = try! #require(director.walkDuration)
+        #expect(duration > 0)
+
+        // pointsPerCycle = 1.28 * 64 * (96/115); chordLength = 50 points.
+        let pointsPerCycle = 1.28 * 64 * (96.0 / 115.0)
+        let expectedDuration = (50.0 / pointsPerCycle) * (32.0 / 30.0)
+        #expect(abs(duration - expectedDuration) < 0.0001)
+    }
+
+    @Test("Finishing the walk settles into the current camp state's idle")
+    func walkFinishSettlesToIdle() {
+        let director = AvatarDirector(bakeID: "bake-1", initialCampState: .standing)
+        director.legChanged(
+            from: MapPoint(x: 0, y: 0),
+            to: MapPoint(x: 10, y: 0),
+            yawsDeg: [0, 90, 180, 270],
+            rootMotionMetresPerCycle: 1.28,
+            cycleSeconds: 32.0 / 30.0,
+            pixelsPerMetre: 64,
+            spriteScale: 96.0 / 115.0
+        )
+        #expect(director.presentation.clip == "walk")
+        director.walkDidFinish()
+        #expect(director.presentation.clip == CampState.standing.idleClip)
+        #expect(director.walkDuration == nil)
+    }
+
+    @Test("Idle days 0 to 14 queues the standing-to-fire enter chain, then idle_fire")
+    func idleDaysZeroToFourteenChainsToFire() {
+        let director = AvatarDirector(bakeID: "bake-1", initialCampState: .standing)
+        director.idleDays(14)
+
+        #expect(director.presentation.campState == .fire)
+        #expect(director.presentation.clip == "crossfade")
+
+        director.clipDidComplete()
+        #expect(director.presentation.clip == "sit_down")
+        director.clipDidComplete()
+        #expect(director.presentation.clip == "unpack")
+        director.clipDidComplete()
+        #expect(director.presentation.clip == "light_fire")
+        director.clipDidComplete()
+        #expect(director.presentation.clip == "idle_fire")
+
+        // The queue is empty now; a further completion call is a no-op.
+        director.clipDidComplete()
+        #expect(director.presentation.clip == "idle_fire")
+    }
+
+    @Test("Idle days 14 to 0 queues the fire rise clip, then idle_stand")
+    func idleDaysFourteenToZeroRisesToStanding() {
+        let director = AvatarDirector(bakeID: "bake-1", initialCampState: .fire)
+        director.idleDays(0)
+
+        #expect(director.presentation.campState == .standing)
+        #expect(director.presentation.clip == "rise_fire")
+
+        director.clipDidComplete()
+        #expect(director.presentation.clip == "idle_stand")
+    }
+
+    @Test("Idle days to the same camp state is a no-op")
+    func idleDaysSameStateIsNoOp() {
+        let director = AvatarDirector(bakeID: "bake-1", initialCampState: .restless)
+        director.idleDays(2) // still within the restless band [2, 4)
+        #expect(director.presentation.campState == .restless)
+        #expect(director.presentation.clip == CampState.restless.idleClip)
+    }
+
+    @Test("Reduce Motion yields only the destination's idle: no walk, no transition chain")
+    func reduceMotionSkipsWalkAndChain() {
+        let director = AvatarDirector(bakeID: "bake-1", initialCampState: .standing, reduceMotion: true)
+
+        director.legChanged(
+            from: MapPoint(x: 0, y: 0),
+            to: MapPoint(x: 100, y: 0),
+            yawsDeg: [0, 90, 180, 270],
+            rootMotionMetresPerCycle: 1.28,
+            cycleSeconds: 32.0 / 30.0,
+            pixelsPerMetre: 64,
+            spriteScale: 96.0 / 115.0
+        )
+        #expect(director.presentation.clip == CampState.standing.idleClip)
+        #expect(director.walkDuration == nil)
+
+        director.idleDays(14)
+        #expect(director.presentation.campState == .fire)
+        #expect(director.presentation.clip == CampState.fire.idleClip)
+    }
+}
