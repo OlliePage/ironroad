@@ -257,7 +257,10 @@ a fault in the command.
 
 **13. Reset and confirm the phone recovers**
 
-Stop the server (Ctrl-C in its terminal), then:
+Stop the server — Ctrl-C in its terminal, or `scripts/qa-teardown.sh
+--keep-docker` from anywhere, which finds it by its pidfile. `reset` refuses
+while it is still running, which is the gate working rather than a problem.
+Then:
 
 ```sh
 swift run ironroad-qa reset
@@ -280,6 +283,17 @@ git diff --check
 
 Nothing under `qa/data/` or `qa/certs/`; nothing else uncommitted;
 `Ironroad.xcodeproj/project.pbxproj` unmodified.
+
+**15. Stop what is still running**
+
+```sh
+scripts/qa-teardown.sh
+```
+
+The QA server holds port 8443 until told otherwise, and a Linux container VM
+started to reproduce CI keeps running too. This stops both and deletes
+nothing — see "Stopping" below. Safe to run whether or not anything was
+started.
 
 ## Environment variables
 
@@ -551,6 +565,45 @@ which this rig does not build.
    otherwise point past the end of an empty feed, which is a silent failure
    rather than a loud one. Neither "no Xcode here" nor "nothing
    installed or booted" is treated as an error.
+
+## Stopping: `scripts/qa-teardown.sh`
+
+`reset` wipes state and leaves the server running. This is the opposite: it
+stops what is running and touches no state at all.
+
+```sh
+scripts/qa-teardown.sh                # the QA server, and the Linux VM if idle
+scripts/qa-teardown.sh --keep-docker  # the server alone
+```
+
+Two things a QA session leaves behind. The QA server holds port 8443 until it
+is told to stop; and if the Linux container VM was started to reproduce CI
+locally (`colima start`, then `docker run ... swift test`), it keeps running
+afterwards. Both are easy to forget, and a forgotten server is the reason the
+next `ironroad-qa reset` refuses with `The QA server is still running; stop it
+first.`
+
+What it will not do:
+
+- **Delete anything.** No database, clock, fixtures, `qa.env` or certificate.
+  Wiping state is `reset`, above, which is a separate and deliberate act with
+  its own safety gate. Conflating the two would make tidying up capable of
+  destroying a speedrun.
+- **Signal a process on the pidfile's word alone.** `qa/data/server.pid` can
+  outlive the process that wrote it, and process ids are reused, so `ps` must
+  confirm the id really belongs to an `ironroad-qa-server` first. A pidfile
+  naming something else is reported and left alone.
+- **Stop the VM while anything else is using it.** Other containers running
+  means the VM stays up with a message, since stopping it would take that work
+  down too.
+
+It sends `SIGTERM`, not `SIGKILL`, so the server drains in-flight ingest and
+removes its own pidfile on the way out. Both steps are idempotent: nothing
+running is reported, not an error, so it is safe to run at the end of any
+session whether or not anything was started.
+
+A server whose pidfile was removed by hand is still found by name, so "nothing
+is left running" is a promise rather than a likelihood.
 
 ## The standing rule
 
