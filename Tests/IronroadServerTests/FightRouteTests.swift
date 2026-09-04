@@ -1,0 +1,197 @@
+import Foundation
+import Hummingbird
+import HummingbirdTesting
+import IronroadCore
+import Testing
+
+@testable import IronroadServer
+
+@Suite("Fight routes")
+struct FightRouteTests {
+    private static let readKey = "read-key-8f2b41c07e9d4a6583ba1e7c9d05f3a2"
+    private static let writeKey = "write-key-4f9c61a3e28d47b6a05e2c7d91f84b30"
+    private static let webhookSecret = "Bearer 6f2a9c31d84b47e5af0c8b1e5d3746a29e7c05b8"
+    private static let instant = Date(timeIntervalSince1970: 1_788_270_000)
+
+    private struct NoProcessor: WorkoutProcessor {
+        func process(workoutID: String) async throws {}
+    }
+
+    private actor RecordingFightStore: FightStore {
+        private(set) var opened: [(SpeciesID, UInt64, Date)] = []
+        private(set) var submitted: [(Int64, [FightChoice], String)] = []
+        var submission: FightSubmission = .rejected(.notFound)
+
+        func setSubmission(_ value: FightSubmission) { submission = value }
+
+        func open(speciesID: SpeciesID, levelsBySkill: [Skill: Int], seed: UInt64,
+                  at date: Date, for user: UserID) async throws -> FightTicket? {
+            guard let species = SpeciesRegistry.species(speciesID) else { return nil }
+            opened.append((speciesID, seed, date))
+            let input = FightInput(
+                character: CombatStatistics.project(levelsBySkill: levelsBySkill), weapon: nil,
+                armourDefence: 0, prayersUnlocked: [], bag: [], speciesID: speciesID,
+                seed: seed, rulesVersion: 1
+            )
+            return FightTicket(fightID: 7, input: input, species: species)
+        }
+
+        func submit(fightID: Int64, choices: [FightChoice], fingerprint: String,
+                    at date: Date, for user: UserID) async throws -> FightSubmission {
+            submitted.append((fightID, choices, fingerprint))
+            return submission
+        }
+
+        func records(for user: UserID) async throws -> [SpeciesRecordCounts] {
+            [SpeciesRecordCounts(speciesID: "anvil", fought: 2, killed: 1, killedYou: 1, dropsSeen: ["coins"])]
+        }
+    }
+
+    private func makeApplication(fights: (any FightStore)?) -> some ApplicationProtocol {
+        let ingest = WebhookIngestService(
+            authenticator: WebhookAuthenticator(expectedHeader: Self.webhookSecret),
+            ledger: InMemoryIngestLedger(),
+            processor: NoProcessor(),
+            archive: InMemoryRawBodyArchive(),
+            runner: ImmediateBackgroundRunner()
+        )
+        return Application(router: WebhookRouter.build(
+            ingest: ingest,
+            webhookPath: "/webhooks/hevy",
+            xpStore: InMemorySkillXPStore(),
+            readAPIKey: Self.readKey,
+            appWriteAPIKey: Self.writeKey,
+            fights: fights,
+            seedGenerator: { 0xDEAD_BEEF },
+            now: { Self.instant }
+        ))
+    }
+
+    private static func decode<Value: Decodable>(_ buffer: ByteBuffer, as type: Value.Type) throws -> Value {
+        try APIJSONCoding.decode(type, from: Data(buffer.readableBytesView))
+    }
+
+    @Test("Opening needs the write key, issues the seed and snapshots the inputs")
+    func open() async throws {
+        let store = RecordingFightStore()
+        try await makeApplication(fights: store).test(.router) { client in
+            try await client.execute(
+                uri: "/fights", method: .post,
+                headers: [.authorization: Self.readKey, .contentType: "application/json"],
+                body: ByteBuffer(string: #"{"speciesID":"anvil"}"#)
+            ) { response in
+                #expect(response.status == .unauthorized)
+            }
+            try await client.execute(
+                uri: "/fights", method: .post,
+                headers: [.authorization: Self.writeKey, .contentType: "application/json"],
+                body: ByteBuffer(string: #"{"speciesID":"anvil"}"#)
+            ) { response in
+                #expect(response.status == .created)
+                let ticket = try Self.decode(response.body, as: FightTicketPayload.self)
+                #expect(ticket.fightID == 7)
+                #expect(ticket.seed == "00000000deadbeef")
+                #expect(ticket.input.seed == 0xDEAD_BEEF)
+                #expect(ticket.species.id == "anvil")
+            }
+            try await client.execute(
+                uri: "/fights", method: .post,
+                headers: [.authorization: Self.writeKey, .contentType: "application/json"],
+                body: ByteBuffer(string: #"{"speciesID":"nobody"}"#)
+            ) { response in
+                #expect(response.status == .notFound)
+            }
+            try await client.execute(
+                uri: "/fights", method: .post,
+                headers: [.authorization: Self.writeKey, .contentType: "application/json"],
+                body: ByteBuffer(string: #"{"speciesID":"anvil","extra":1}"#)
+            ) { response in
+                #expect(response.status == .badRequest)
+            }
+        }
+        let opened = await store.opened
+        #expect(opened.count == 1)
+        #expect(opened.first?.1 == 0xDEAD_BEEF)
+        #expect(opened.first?.2 == Self.instant)
+    }
+
+    @Test("Submitting maps every store answer to a status",
+          arguments: [
+            (FightSubmission.rejected(.notFound), HTTPResponse.Status.notFound),
+            (.rejected(.alreadySubmitted), .conflict),
+            (.rejected(.invalidChoices), .badRequest),
+            (.rejected(.replayMismatch), .unprocessableContent)
+          ])
+    func submitRejections(submission: FightSubmission, status: HTTPResponse.Status) async throws {
+        let store = RecordingFightStore()
+        await store.setSubmission(submission)
+        try await makeApplication(fights: store).test(.router) { client in
+            try await client.execute(
+                uri: "/fights/7/choices", method: .post,
+                headers: [.authorization: Self.writeKey, .contentType: "application/json"],
+                body: ByteBuffer(string: #"{"choices":[{"attack":{"move":0}}],"fingerprint":"0123456789abcdef"}"#)
+            ) { response in
+                #expect(response.status == status)
+            }
+        }
+    }
+
+    @Test("An accepted submission returns the result")
+    func submitAccepted() async throws {
+        let store = RecordingFightStore()
+        let result = FightResultPayload(
+            fightID: 7, outcome: .fled, rounds: 3, fingerprint: "0123456789abcdef",
+            kept: [], dropped: [], bag: .empty
+        )
+        await store.setSubmission(.accepted(result))
+        try await makeApplication(fights: store).test(.router) { client in
+            try await client.execute(
+                uri: "/fights/7/choices", method: .post,
+                headers: [.authorization: Self.writeKey, .contentType: "application/json"],
+                body: ByteBuffer(string: #"{"choices":[{"parry":{}},{"run":{}}],"fingerprint":"0123456789abcdef"}"#)
+            ) { response in
+                #expect(response.status == .ok)
+                let decoded = try Self.decode(response.body, as: FightResultPayload.self)
+                #expect(decoded == result)
+            }
+            try await client.execute(
+                uri: "/fights/not-a-number/choices", method: .post,
+                headers: [.authorization: Self.writeKey, .contentType: "application/json"],
+                body: ByteBuffer(string: #"{"choices":[],"fingerprint":"0"}"#)
+            ) { response in
+                #expect(response.status == .notFound)
+            }
+        }
+        let submitted = await store.submitted
+        #expect(submitted.first?.0 == 7)
+        #expect(submitted.first?.1 == [.parry, .run])
+    }
+
+    @Test("Records need only the read key and come back as the compendium")
+    func records() async throws {
+        try await makeApplication(fights: RecordingFightStore()).test(.router) { client in
+            try await client.execute(uri: "/fights/records", method: .get,
+                                     headers: [.authorization: Self.readKey]) { response in
+                #expect(response.status == .ok)
+                let compendium = try Self.decode(response.body, as: CompendiumPayload.self)
+                #expect(compendium.encounteredCount == 1)
+                #expect(compendium.records.first { $0.speciesID == "anvil" }?.revealState == .killed)
+            }
+        }
+    }
+
+    @Test("Without a fight store every fight route is unavailable")
+    func unavailable() async throws {
+        try await makeApplication(fights: nil).test(.router) { client in
+            try await client.execute(uri: "/fights", method: .post,
+                                     headers: [.authorization: Self.writeKey, .contentType: "application/json"],
+                                     body: ByteBuffer(string: #"{"speciesID":"anvil"}"#)) { response in
+                #expect(response.status == .serviceUnavailable)
+            }
+            try await client.execute(uri: "/fights/records", method: .get,
+                                     headers: [.authorization: Self.readKey]) { response in
+                #expect(response.status == .serviceUnavailable)
+            }
+        }
+    }
+}
