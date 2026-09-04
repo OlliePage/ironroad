@@ -1,0 +1,199 @@
+# Avatar handover
+
+Paste this, or point Claude at it: *"Read docs/character/avatar-handover.md and
+docs/superpowers/plans/2026-09-04-production-avatar-punch-card.md, then pick the
+next unticked item."*
+
+You are continuing the **Ironroad avatar**: the character that grows with the
+player's training, wears equipment, sits at camp on rest days, and walks the
+world map. On 2026-09-04 the decide-once contracts, the reference pipeline and
+the world tools were finished, verified and pushed on branch
+`worktree-character-contract`. What exists proves the contract; it does not
+look like the game. The punch card is the list of work that closes that gap.
+Your job is to work down it.
+
+## Read first, in this order
+
+1. `docs/superpowers/plans/2026-09-04-production-avatar-punch-card.md` — the
+   plan. Every item names the file it lands in and the test that proves it.
+2. `docs/character/character-contract.md` — binding for every body, garment,
+   prop and clip. §13 lists the decisions and why; §13.20 is the latest batch.
+   Do not reopen a §13 decision without writing a new §13 entry.
+3. `docs/character/garment-authoring-guide.md` — what an artist is told.
+4. `tools/character/README.md` — commands, layout, tests.
+5. `design/character/turnaround-reference.png` — the look we are aiming at.
+6. `docs/world/world-contract.md` only if you touch the world side; the seam
+   between the two is that the campfire node's fire sits at the character's
+   `socket_fire`.
+
+## Where things are
+
+| Thing | Path |
+|---|---|
+| Contract, guide, plans | `docs/character/`, `docs/superpowers/plans/` |
+| Pipeline package | `tools/character/ironroad_character/` |
+| Tests (module tests + `test_conformance.py`, one test per §12 row) | `tools/character/tests/` |
+| Build-everything and dressed-preview scripts | `tools/character/scripts/` |
+| Built assets, specs, manifests, previews | `assets/character/` |
+| World tools, tests, golden regions | `tools/world/`, `assets/world/` |
+| Pages | atlas `https://claude.ai/code/artifact/ee9703a1-8a58-48cf-8255-3c91eeb7564c`, punch card `https://claude.ai/code/artifact/35bbb7f6-2de1-4c05-9436-c3b3e7fbfb59` |
+| Memory notes (auto-loaded) | `character-and-world-contracts`, `production-avatar-punch-card`, `model-assignment-by-role` |
+
+## Verify you are where this document says you are
+
+```
+git log --oneline -3                      # 8dee66d punch card, b182bda reference build
+cd tools/character && ../../.venv/bin/python -m pytest tests -q --ignore=tests/test_conformance.py --ignore=tests/test_validate_smoke.py
+                                          # 481 passed, 13 skipped, ~6 min
+cd ../world && ../../.venv/bin/python -m pytest tests -q          # 273 passed
+PYTHONPATH=tools/character .venv/bin/python -m ironroad_character verify   # 40 manifests
+```
+
+The full conformance suite (`tests/test_conformance.py`) takes about 30
+minutes because it re-runs the garment T-ANM-07 matrix; `IRONROAD_FAST=1`
+skips that part and takes about five. Run the full one before a commit that
+touches assets.
+
+## How to work here
+
+- Work in your own git worktree on a branch off `worktree-character-contract`
+  (or off master once it is merged). Never `git stash`; commit WIP instead.
+- The fleet convention: Fable writes specs and plans, Sonnet 5 implements,
+  Opus 5 QAs against the plan. Pass the model explicitly. Do not launch
+  multi-agent workflows unless Ollie asks; he turned that off after a long day.
+- Implementers **report** contract or spec problems; they never edit the
+  contract or a spec to make their output pass. Diff `docs/` and
+  `assets/character/specs/` after every agent run. Two agents did exactly this
+  (a world rule, and a 36-pair intersection whitelist aliased onto every clip)
+  and both had to be undone.
+- Say what a deliverable will *look like* before building it. The reason this
+  handover exists is that nobody said the reference body would look like a
+  placeholder until the end.
+
+## Here be dragons
+
+**Manifests hash every module.** `manifest._module_files()` hashes every `.py`
+in the package. Any code edit stales all 40 manifests, and `verify` and
+T-MAN-01 fail until you rebuild. Finish every module edit, then run
+`tools/character/scripts/build_all.py` once. Do not rebuild after each edit.
+
+**Garment builds are slow by contract.** Each garment validation runs the
+corner × clip × sampled-frame matrix: about 12 minutes per garment, the three
+in parallel. Earlier, with the body's own creases counted per garment, it was
+2.3 hours and failed. If a garment build takes over 20 minutes something has
+regressed in `validate._anm07_env02_matrix`, not in the garment. Kill leftover
+`ironroad_character build` processes before restarting a chain; a killed chain
+leaves them running.
+
+**Do not put the clamp or the despike back.** The 5 mm corrective gate
+(§3.4.6) bounds what a *sculpted* corner leaves outside the corrective's
+support. Two earlier attempts read it as a bound on the corrective's own size
+and shrank a 68 mm armpit correction to nothing, which creased the
+mass-and-lean corner and folded the thigh in the sit. A derived corner reports
+its reach outside support (about 9 mm upper, 13 mm lower) and fails only past
+the 30 mm feather.
+
+**Rule 5 creases are reported, not hidden.** In the seated clips the
+linear-blend skin folds the thigh at the knee, the belly at the hips, the
+chest at the shoulders, by thousands of pairs per clip. §8.9 rule 5 counts
+them. Do not widen rule 1's radii, cap the counts with an arbitrary number, or
+declare same-region pairs to make them vanish. If they matter at the
+equipment-screen scale, the answer is pose-space correctives as a contract
+amendment (punch card N2).
+
+**Garment triangles are the skin they bind to.** Rules 1, 2 and 5 apply to a
+garment triangle by its bound region, with *posed* joint positions. The body's
+own pairs are the body's row (`test_camp_reach_poses_do_not_self_intersect`),
+not re-tested per garment. An earlier validator used rest joint positions and
+re-counted the body per garment; both were wrong.
+
+**Sitting lowers `hips`, never `root`.** `root` is the ground reference and
+parents the fire, bedroll and pack sockets. The hips drop is a translation
+channel on the hips node (`AnimationClip.hips_translation`,
+`forward_kinematics(joint_offsets=...)`). `animation.compose_pose` ignores it
+on purpose (intersections are invariant to a whole-body shift); anything that
+checks a *ground-relative* quantity in a pose must apply it, as
+`animation._positions_at_frame` does.
+
+**Measurement loops move with the skin.** `geometry.plane_section_samples` cuts
+the plane at channel zero and re-evaluates the same skin points on the morphed
+mesh. A plane fixed in space read the pelvis dropping as shrinkage. Do not
+revert to `plane_section_extent` for growth measurements.
+
+**Rigid torso plates.** Hang them from `spine_02` and end the front plate below
+the collarbone; a plate from `spine_03` swung 2 cm into the belly at slumped
+bearing. A rigid plate on a bare torso will intersect the skin at full mass
+because a per-axis affine fit cannot follow local bulge; that is why the demo
+cuirass wears a gambeson, and why a real cuirass should too.
+
+**The clips spec declares contact pairs honestly.** `assets/character/specs/
+clips/clips.spec.json` is generated from `animation._DEFAULT_CLIP_CONTACT_PAIRS`
+(itself from `contract.DEFAULT_CONTACT_PAIRS`, 21 pairs). Regenerate it after
+changing either; never hand-add pairs to make a clip pass.
+
+**The demo garments are not art.** `demo_garments.py` makes the three sources
+and five props as offsets of the body mesh; `demo_garments.write_all(body_doc,
+'assets/character')` regenerates them. They exist to exercise the three
+deformation modes. The tunic source doubles as the T-CMP-01 fixture under
+`tests/fixtures/compat_1_0_0/`; that copy is frozen and must not track changes.
+
+**Texture coordinates are dropped.** `gltf.Primitive` has no `texcoords` and
+the reader and writer skip `TEXCOORD_0`. Nothing textured can reach a render
+until punch card P1. Do P1 before any renderer or art work that depends on
+textures.
+
+**No sculpted-body path yet.** `body.build_body` ignores `generator` and
+`source`. §11.3 describes the source file (keys `ir_mass_upper/lower/lean`,
+corners `src_corner_upper_lean/lower_lean`, weights and regions from the
+artist's skin weights). That is punch card P2.
+
+**Two `tests` packages.** `tools/character/tests` and `tools/world/tests` are
+both packages named `tests`; one pytest invocation over both raises
+`ImportPathMismatchError`. Run them separately, from inside each `tools/<x>`.
+
+**The shell guards.** A pre-tool hook blocks heredocs, `git stash`, force
+pushes and compound commands whose executable is computed. Use the Write/Edit
+tools for files, single plain commands with absolute paths, and note that a
+`cd` in one command changes the working directory for the next.
+
+**Sessions die.** This build lost three sessions to limits, a 502 and a
+reboot. Scratch directories are wiped; anything you would need again goes in
+`tools/character/scripts/` or the repo. Workflow runs can be resumed with
+`resumeFromRunId`; cached agent results are under the session's subagents dir.
+
+**The numbers on the atlas were measured, not chosen.** Bideltoid 0.52 m,
+shoulders band 8–30 %, monotone tolerance 1 mm, pool 0.48 × 0.36 m with a
+60 % seated allowance, marker distances 0.45/0.45/0.55 m: each replaced a
+first-draft number that the frozen skeleton or the real seated pose made
+impossible. If a row fails on a number, measure before you move the number,
+and write the §13 entry when you do.
+
+## High-value items, in order
+
+1. **Get D1 and D2 decided by Ollie** before writing renderer code. D1 is the
+   render path (recommendation: headless Blender bake, Python rasteriser kept
+   for proofs). D2 is the fidelity target; it settles that fingers, faces and
+   pose-space correctives stay out.
+2. **P1, texture coordinates through the format.** One day, blocks everything
+   textured, no design risk. Start here if Ollie is not available.
+3. **`render.py` normals and 3× supersampling.** Half a day. Makes every
+   preview stop lying about the geometry, which is the thing Ollie reacted to.
+4. **P2, the sculpted-body loader.** Test it by re-exporting the procedural
+   body as a sculpted source and building it byte-identically; then the
+   conformance suite is the acceptance test for any artist's body.
+5. **P3, the `bake` command and the two profiles.** The app is sprite-based;
+   this is the integration point. Golden bake ids (T-DET-05) already exist.
+6. **Then the artist can start** (A1–A4) with a spec sheet you generate from
+   the contract's registries, and the app work (S1–S4) can start against the
+   bake atlas from the procedural body.
+
+## What not to spend time on
+
+- Improving the procedural body's looks. It is a placeholder; art replaces it.
+- Tuning contract numbers to make the demo assets look better.
+- Re-running the full conformance suite on every edit. Use `IRONROAD_FAST=1`
+  while iterating; run the full suite once before committing assets.
+- Writing safety comments that describe a mechanism that is not there. The
+  review fleet's dominant finding on this build was prose asserting absent
+  mechanisms; if a comment claims something, there is a test for it or the
+  comment goes.
