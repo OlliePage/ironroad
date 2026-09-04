@@ -151,24 +151,21 @@ enum ResetCommand {
         let pidFileLiveness = QAServerLiveness.interpret(pidFileRead: readPidFile(pidFile), isAlive: isProcessAlive)
 
         // Step 1d: the authoritative check — whether `qa.sqlite` is safe to
-        // delete. `gatherDatabaseEvidence` is read-only; `attemptDatabaseProbe`
-        // is not, and is called only when the evidence alone leaves the
-        // question open (`QADatabaseLock.assess(_:)` returning
-        // `.needsProbe`) — see both types' own documentation for why a
-        // database's mere *absence* is not itself proof of safety, and for
-        // exactly what `attemptDatabaseProbe` does and does not leave
-        // unchanged when it runs. This whole step runs last among the
-        // read-only-or-nearly-so checks in this function, immediately
-        // before Step 2's deletion loop, precisely because it is the one
-        // step that is not read-only in every branch.
+        // delete. `gatherDatabaseEvidence` never changes any file's
+        // *content* (its one interaction beyond plain reads is taking and
+        // immediately releasing an exclusive lock on `-shm`, an OS-level
+        // bookkeeping operation, not a write); `attemptDatabaseProbe` can
+        // change file content, and is called only when the evidence alone
+        // leaves the question open (`QADatabaseLock.assess(_:)` returning
+        // `.needsProbe`) — see both types' own documentation for exactly
+        // what each does and does not leave unchanged. This whole step runs
+        // last in this function, immediately before Step 2's deletion loop,
+        // precisely because `attemptDatabaseProbe` is the one call in it
+        // that can rewrite file content.
         let databasePath = dataDirectory.appendingPathComponent(serverDefaults.databaseFileName).path
         let evidence = gatherDatabaseEvidence(atPath: databasePath)
-        let preliminary = QADatabaseLock.assess(evidence)
-        let probeResult: QADatabaseLock.ProbeResult? = preliminary == .needsProbe
-            ? attemptDatabaseProbe(atPath: databasePath)
-            : nil
 
-        switch QADatabaseLock.decide(preliminary: preliminary, probe: probeResult) {
+        switch QADatabaseLock.decide(evidence: evidence, probe: { attemptDatabaseProbe(atPath: databasePath) }) {
         case .safeToProceed:
             break
         case .refuseBusy(let reason):
@@ -366,12 +363,11 @@ enum ResetCommand {
         return .contents(data)
     }
 
-    /// Gathers `QADatabaseLock.Evidence` about `databasePath` — four cheap,
-    /// read-only filesystem checks, none of which can mutate anything, or
-    /// even attempt to open the file. Kept here, in the untested executable,
-    /// only because it is I/O; see `QADatabaseLock.assess(_:)` for the pure
-    /// decision this evidence feeds, and for why "the main file is absent"
-    /// alone is not one of these four facts on its own proving safety.
+    /// Gathers `QADatabaseLock.Evidence` about `databasePath` — five checks,
+    /// none of which mutate `qa.sqlite` or its siblings' *content*. Kept
+    /// here, in the untested executable, only because it is I/O; see
+    /// `QADatabaseLock.assess(_:)` for the pure decision this evidence
+    /// feeds.
     private static func gatherDatabaseEvidence(atPath databasePath: String) -> QADatabaseLock.Evidence {
         let mainFileExists = FileManager.default.fileExists(atPath: databasePath)
         let mainFileIsDirectory: Bool
@@ -385,46 +381,125 @@ enum ResetCommand {
             && FileManager.default.isWritableFile(atPath: databasePath)
         let writeAheadOrSharedMemoryExists = FileManager.default.fileExists(atPath: databasePath + "-wal")
             || FileManager.default.fileExists(atPath: databasePath + "-shm")
+        let sharedMemoryLockHeld = probeSharedMemoryLock(atPath: databasePath + "-shm")
 
         return QADatabaseLock.Evidence(
             mainFileExists: mainFileExists,
             mainFileIsDirectory: mainFileIsDirectory,
             mainFileIsWritable: mainFileIsWritable,
-            writeAheadOrSharedMemoryExists: writeAheadOrSharedMemoryExists
+            writeAheadOrSharedMemoryExists: writeAheadOrSharedMemoryExists,
+            sharedMemoryLockHeld: sharedMemoryLockHeld
         )
     }
 
-    /// Attempts the one mutating operation this whole file performs — a
-    /// `PRAGMA journal_mode` round trip against `databasePath` — and is
-    /// called from exactly one place in `run`, as the last step before Step
-    /// 2's deletion loop, never earlier. See `QADatabaseLock`'s own
-    /// documentation for why this specific mechanism, rather than the
-    /// more obvious-looking `BEGIN EXCLUSIVE`, is what this rig uses.
+    /// Attempts an exclusive POSIX byte-range lock covering the whole of
+    /// `shmPath` (`qa.sqlite-shm`) and releases it immediately — `nil` when
+    /// the file does not exist at all, `true` when the attempt was refused
+    /// (another connection holds it), `false` when it succeeded (confirmed
+    /// free).
     ///
-    /// Reached only when `QADatabaseLock.assess(_:)` returns `.needsProbe` —
-    /// every case it can answer from evidence alone bypasses this function
-    /// entirely, so a refusal reached that way never attempts anything
-    /// mutating. `gatherDatabaseEvidence` having already confirmed a
-    /// regular, writable file exists at this path is also what makes it
-    /// safe to open a plain `DatabaseQueue` here at all — never
+    /// This is the fact that closes both the round-4 read-only Critical and
+    /// the round-4 orphan-sibling Important (Task 24 review, round 5): it
+    /// needs no write access to `qa.sqlite` itself — `-shm` is independently
+    /// lockable regardless of the main file's own permissions (confirmed
+    /// live: a `qa.sqlite` `chmod`ed to 444 still has a `qa.sqlite-shm` at
+    /// mode 644) — and, unlike `writeAheadOrSharedMemoryExists`, it can
+    /// *positively confirm* the absence of a holder rather than merely
+    /// failing to find evidence of one.
+    ///
+    /// Locks the **whole file** (`l_start: 0, l_len: 0`, meaning "to EOF"),
+    /// not a specific byte range within it. An earlier attempt to replicate
+    /// SQLite's own internal wal-index lock byte offsets directly (a narrow
+    /// range within the file) failed empirically — a live, idle server's
+    /// connection did not hold whichever bytes were guessed, so the
+    /// narrow-range probe reported "no holder" for a database a real server
+    /// had open. Locking the whole file conflicts with a hold on *any* byte
+    /// within it, wherever SQLite actually places its own locks, without
+    /// this code needing to know or replicate that internal layout.
+    /// Measured against a real server in all the states that matter: held
+    /// while idle, held while `qa.sqlite` is `chmod`ed 444, held while
+    /// `qa.sqlite` itself has been removed by hand (the file remains open
+    /// via its unlinked inode), and free once the server has actually
+    /// stopped — including when `qa.sqlite` itself is absent or read-only at
+    /// that point.
+    ///
+    /// `F_SETLK` (non-blocking): a conflicting lock must be reported
+    /// immediately as "held", never waited out.
+    private static func probeSharedMemoryLock(atPath shmPath: String) -> Bool? {
+        guard FileManager.default.fileExists(atPath: shmPath) else {
+            return nil
+        }
+
+        let fd = open(shmPath, O_RDWR)
+        guard fd >= 0 else {
+            // Could not even open it (a permissions problem on the `-shm`
+            // file itself, say) — this is not the same fact as "confirmed
+            // free", so it is reported as "held" rather than risk a false
+            // safe reading; `assess(_:)` treats `true` the same way
+            // regardless of which of these two causes produced it.
+            return true
+        }
+        defer { close(fd) }
+
+        var lock = flock()
+        lock.l_type = Int16(F_WRLCK)
+        lock.l_whence = Int16(SEEK_SET)
+        lock.l_start = 0
+        lock.l_len = 0
+
+        guard fcntl(fd, F_SETLK, &lock) == 0 else {
+            return true
+        }
+
+        var unlock = flock()
+        unlock.l_type = Int16(F_UNLCK)
+        unlock.l_whence = Int16(SEEK_SET)
+        unlock.l_start = 0
+        unlock.l_len = 0
+        _ = fcntl(fd, F_SETLK, &unlock)
+
+        return false
+    }
+
+    /// Attempts a mutating `PRAGMA journal_mode` switch against
+    /// `databasePath` — one of two mutating operations `run` can reach
+    /// before Step 2's own deletion (the other being `probeSharedMemoryLock`'s
+    /// own instantaneous take-and-release), and the only one of the two that
+    /// touches file *content* rather than lock state. Called from exactly
+    /// one place in `run`, as the last step before Step 2's deletion loop,
+    /// never earlier. See `QADatabaseLock`'s own documentation for why this
+    /// specific mechanism, rather than the more obvious-looking `BEGIN
+    /// EXCLUSIVE`, is what this rig uses for the narrow set of cases that
+    /// still reach it.
+    ///
+    /// Reached only when `QADatabaseLock.assess(_:)` returns `.needsProbe`.
+    /// Since round 5 that is a narrower set of cases than it once was — most
+    /// real states are now decided directly by `Evidence.sharedMemoryLockHeld`
+    /// — but it is **not** limited to "a regular, writable file": a
+    /// directory at `databasePath` with a `-wal` sibling and no `-shm` also
+    /// reaches `.needsProbe` (measured: `DatabaseQueue(path:)` then throws
+    /// `SQLITE_CANTOPEN`, correctly classified as `.failed`, below). What
+    /// every case reaching this function *does* share is that
+    /// `gatherDatabaseEvidence` has already run, so a refusal reached
+    /// without calling this function at all never attempts anything
+    /// mutating. Opens a plain `DatabaseQueue` — never
     /// `IronroadPersistence.IronroadDatabase`, which would run the full
-    /// migrator as a side effect of merely checking liveness, and never
-    /// reachable in a state where GRDB's default open flags could *create*
-    /// an empty file as a side effect of asking whether one is safe to
-    /// delete.
+    /// migrator as a side effect of merely checking liveness.
     ///
-    /// **This function is not side-effect-free even when it succeeds.** A
-    /// database it finds unheld is checkpointed by the mode switch itself —
-    /// its `-wal` merged into the main file, which can grow substantially —
-    /// and left with fresh, empty `-wal`/`-shm` siblings once switched back
-    /// to WAL. That mutation is harmless on the one path that reaches
-    /// `.acquired`, because the database is deleted immediately afterward
-    /// by `run`'s Step 2; it would not be harmless run any earlier, which is
-    /// exactly why `run` never calls this before every read-only check has
-    /// already had its chance to refuse (Task 24 review, round 4, Critical 1
-    /// — measured live: a database probed this way after a `kill -9` grew
-    /// from 4 KB to 270 KB and lost a 539 KB WAL file, in a run that should
-    /// never have reached this function at all).
+    /// **Deliberately does not restore WAL mode after switching away from
+    /// it.** An earlier version did, on the reasoning that it kept the
+    /// probe "side-effect-free" — false on two counts: switching away from
+    /// WAL performs a real checkpoint (the `-wal` content merges into the
+    /// main file, which can grow substantially) whether or not anything is
+    /// switched back afterward, and switching back to WAL does **not**
+    /// recreate `-wal`/`-shm` immediately either (measured: `PRAGMA
+    /// journal_mode=WAL` alone, with no subsequent read or write, leaves
+    /// only the main file on disk) — so the old comment was wrong about
+    /// what restoring even did. Removed rather than corrected, because it
+    /// was also pointless: every path that reaches `.acquired` here flows
+    /// straight into `run`'s Step 2, which deletes this exact file
+    /// immediately afterward — there is no path on which this database
+    /// survives long enough for its journal mode to matter.
     private static func attemptDatabaseProbe(atPath databasePath: String) -> QADatabaseLock.ProbeResult {
         do {
             let queue = try DatabaseQueue(path: databasePath)
@@ -443,17 +518,8 @@ enum ResetCommand {
                     // returning the OLD mode name rather than throwing, in
                     // some circumstances where it cannot obtain the
                     // necessary exclusivity — treated the same as an
-                    // explicit busy error. Nothing to restore: a declined
-                    // change never left WAL mode in the first place.
+                    // explicit busy error.
                     return .busy
-                }
-                // Restores the journal mode a server expects to find — see
-                // this function's own header for why this is a second real
-                // mutation (fresh WAL/SHM siblings), not an undo of the
-                // first, and why neither makes this function
-                // side-effect-free.
-                _ = try? queue.writeWithoutTransaction { db in
-                    try db.execute(sql: "PRAGMA journal_mode=WAL")
                 }
                 return .acquired
             } catch let error as DatabaseError

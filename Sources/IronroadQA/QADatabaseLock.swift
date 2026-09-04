@@ -13,19 +13,28 @@ import Foundation
 ///
 /// "Is it safe to delete this database" and "can I take an exclusive hold on
 /// this database" are the same question, not two questions correlated by a
-/// separate piece of bookkeeping — but answering it is not simply "attempt a
-/// write and see". Round 3 measured that a genuinely absent `qa.sqlite` is
-/// not always safe: if its `-wal` or `-shm` sibling survives, a connection
-/// can still be holding the unlinked main-file inode open, so **absence of
-/// the main file is evidence, not proof, of safety** — the file's own
-/// existence, together with its siblings', is examined before anything is
-/// attempted (`Evidence`, `assess(_:)`), and only a genuinely ambiguous
-/// picture reaches the mutating probe (`ProbeResult`) at all. This is also
-/// why round 3's own claim that this mechanism leaves "no file recording the
-/// answer for something else to clobber" overstated the case: `qa.sqlite`'s
-/// own existence, and its siblings', *is* exactly such a record, and an
-/// unclean shutdown can leave it in a shape this type must interpret
-/// carefully rather than read at face value.
+/// separate piece of bookkeeping — but answering it took five rounds to get
+/// right:
+/// - Round 3 measured that a genuinely absent `qa.sqlite` is not always
+///   safe: if its `-wal` or `-shm` sibling survives, a connection can still
+///   be holding the unlinked main-file inode open.
+/// - Round 4 gave a main file that exists but is not writable an
+///   unconditional pass, reasoning that unlinking needs write access to the
+///   *directory*, not the file. Measured wrong in round 5: a live server
+///   with `qa.sqlite` `chmod`ed to 444 while it held the file open was still
+///   deleted, because that reasoning about *deletion* said nothing about
+///   whether a *holder* existed, and no other evidence was ever gathered to
+///   answer that separately.
+/// - Round 5 closes both gaps the same way: `Evidence.sharedMemoryLockHeld`
+///   attempts an exclusive POSIX lock on `qa.sqlite-shm` — a file that is
+///   independently lockable regardless of `qa.sqlite`'s own permissions —
+///   and is authoritative whenever it can be attempted at all. It requires
+///   no write access to the main file, so it answers exactly the question
+///   the read-only case could not answer any other way, and it also answers
+///   the round-3 absent-main-file case *correctly* rather than
+///   conservatively: an orphaned `-wal`/`-shm` pair with nothing holding
+///   the lock is now recognised as safe, rather than refused forever with a
+///   message asserting a server that no longer exists.
 public enum QADatabaseLock {
 
     /// Non-mutating facts about `qa.sqlite` and its WAL siblings, gathered
@@ -48,36 +57,47 @@ public enum QADatabaseLock {
         /// kind. The two are not distinguished: either one alone is exactly
         /// as meaningful as both, for what this type uses it for.
         public var writeAheadOrSharedMemoryExists: Bool
+        /// The result of attempting an exclusive POSIX byte-range lock on
+        /// `qa.sqlite-shm` and immediately releasing it — `nil` when
+        /// `qa.sqlite-shm` does not exist at all, so the attempt could not
+        /// even be made; `true` when the attempt was refused (another
+        /// connection holds the file open); `false` when it succeeded (no
+        /// other connection holds it). This is the one fact in `Evidence`
+        /// that can positively confirm the *absence* of a holder, not merely
+        /// fail to find evidence of one, which is what makes it
+        /// authoritative in `assess(_:)` whenever it is available at all —
+        /// see that function's own documentation.
+        public var sharedMemoryLockHeld: Bool?
 
         public init(
             mainFileExists: Bool,
             mainFileIsDirectory: Bool,
             mainFileIsWritable: Bool,
-            writeAheadOrSharedMemoryExists: Bool
+            writeAheadOrSharedMemoryExists: Bool,
+            sharedMemoryLockHeld: Bool?
         ) {
             self.mainFileExists = mainFileExists
             self.mainFileIsDirectory = mainFileIsDirectory
             self.mainFileIsWritable = mainFileIsWritable
             self.writeAheadOrSharedMemoryExists = writeAheadOrSharedMemoryExists
+            self.sharedMemoryLockHeld = sharedMemoryLockHeld
         }
     }
 
     /// What attempting the mutating probe found — reached only when
     /// `Evidence` alone could not answer the question (`.needsProbe` from
-    /// `assess(_:)`).
+    /// `assess(_:)`), which since round 5 means only when
+    /// `qa.sqlite-shm` does not exist at all: a garbage-bytes file, a
+    /// directory with no WAL siblings' worth of caution overridden, or a
+    /// regular file that has never been opened in WAL mode.
     public enum ProbeResult: Equatable, Sendable {
         /// Nothing else was holding the database open.
         case acquired
-        /// Another connection holds it open — in practice, almost always a
-        /// running server.
+        /// Another connection holds it open.
         case busy
         /// The file exists but is not a SQLite database at all
         /// (`SQLITE_NOTADB`) — garbage bytes, a truncated copy, or similar.
-        /// No server can be holding a non-database open *as* a database, so
-        /// on its own this is exactly as safe as the file never having
-        /// existed; `decide(preliminary:probe:)` still folds in whatever
-        /// `Evidence` already established about the WAL siblings before
-        /// treating it that way.
+        /// No server can be holding a non-database open *as* a database.
         case notADatabase
         /// The probe could not be completed for a reason that is none of
         /// the above — corruption not matching `SQLITE_NOTADB`, an
@@ -114,10 +134,10 @@ public enum QADatabaseLock {
     public enum Decision: Equatable, Sendable, CustomStringConvertible {
         case safeToProceed
         /// The database is genuinely held open by another connection —
-        /// almost certainly a running server — or evidence strongly
-        /// implies one even though the main file itself could not be
-        /// examined directly (the absent-main-file-with-surviving-siblings
-        /// case `assess(_:)` classifies as `.knownBusy`).
+        /// confirmed either directly (`Evidence.sharedMemoryLockHeld ==
+        /// true`) or, when that could not be attempted, inferred from the
+        /// absent-main-file-with-surviving-siblings shape `assess(_:)`
+        /// still treats cautiously.
         case refuseBusy(reason: String)
         /// The probe could not be completed, or its result admits no safe
         /// reading. `reason` names what was found — never invented, never
@@ -138,45 +158,62 @@ public enum QADatabaseLock {
 
     /// Classifies `evidence` without attempting anything mutating.
     ///
-    /// - A `qa.sqlite` that does not exist is safe **only** if neither WAL
-    ///   sibling survives it — a lone `-wal`/`-shm` is positive evidence a
-    ///   connection still holds the unlinked main file open, not proof of
-    ///   an empty, never-used directory (Task 24 review, round 4, Critical
-    ///   2 — measured live: a server serving `qa.sqlite` removed by hand
-    ///   left exactly this shape, and the previous version of this
-    ///   function read the absence alone as safety for the third distinct
-    ///   time this task has made that mistake).
-    /// - A directory at the path, or a main file that exists but is not
-    ///   writable by this process, is *always* safe, WAL siblings or not —
-    ///   deleting it does not require write access to the file at all, only
-    ///   to the directory that contains it, so refusing to delete something
-    ///   this process is fully able to delete would leave `reset` unusable
-    ///   in exactly the state it exists to recover (Task 24 review, round
-    ///   4, Important 1). This is deliberately **not** gated on the WAL
-    ///   siblings the way the absent-main-file and directory cases are: a
-    ///   real, working WAL-mode database keeps its `-wal`/`-shm` on disk
-    ///   continuously, held open or not, so their presence next to an
-    ///   *existing* main file is the routine, expected state and carries no
-    ///   special meaning here — unlike their presence *instead of* a main
-    ///   file at all, which is the specific, unusual shape `.knownBusy`
-    ///   above exists to catch.
-    /// - A directory at the path is classified more cautiously: safe when no
-    ///   WAL sibling survives it, needing the probe otherwise. A directory
-    ///   cannot be a database any live connection has open *as* a database,
-    ///   but a directory named `qa.sqlite` that also has real `qa.sqlite-wal`/
-    ///   `-shm` siblings is such a strange shape to begin with that treating
-    ///   it as unambiguously safe is not worth the risk the read-only case
-    ///   above does not share.
-    /// - Anything else (a regular, writable file that exists) is genuinely
-    ///   ambiguous from evidence alone: it could be a live database another
-    ///   connection holds open, or a perfectly ordinary idle one. Only the
-    ///   mutating probe can tell the two apart.
+    /// **`sharedMemoryLockHeld`, when available, is authoritative and is
+    /// checked first** — it is the one fact here that can *positively
+    /// confirm* the absence of a holder, not merely fail to find evidence of
+    /// one, and it requires no write access to `qa.sqlite` itself to obtain
+    /// (`qa.sqlite-shm` is independently lockable regardless of the main
+    /// file's own permissions). `true` (refused — another connection holds
+    /// it) always means `.knownBusy`, regardless of anything else `Evidence`
+    /// says. `false` (acquired — confirmed free) always means `.knownSafe`,
+    /// regardless of anything else, including whichever of the shape-based
+    /// cases below would otherwise have applied — this is precisely what
+    /// closes the round-4 read-only Critical (a live holder is now detected
+    /// without needing write access to `qa.sqlite`) and the round-4
+    /// orphan-sibling Important (a stopped rig's leftover `-wal`/`-shm`,
+    /// confirmed unheld, no longer refuses forever on the mere fact of
+    /// their existence).
+    ///
+    /// `sharedMemoryLockHeld == nil` means `qa.sqlite-shm` does not exist at
+    /// all, so the lock could not even be attempted — a state that, for a
+    /// database ever opened by this rig's own server, is only reachable
+    /// when no server has this exact file open right now: opening any
+    /// `qa.sqlite` immediately switches it to WAL mode (`IronroadDatabase`'s
+    /// own `prepareDatabase`), which creates `-shm` as part of that switch.
+    /// Only in this residual case does the weaker, shape-based reasoning
+    /// below still apply:
+    /// - A `qa.sqlite` that does not exist is safe **only** if no WAL
+    ///   sibling survives it either — a lone `-wal` with no `-shm` to
+    ///   lock-check is the one shape this type cannot examine directly, so
+    ///   it is treated with the same caution round 4 established (Task 24
+    ///   review, round 4, Critical 2).
+    /// - A directory at the path is safe if no WAL sibling survives it
+    ///   either, needing the probe otherwise — a directory named
+    ///   `qa.sqlite` that also has a real `-wal` (but no `-shm`) is too
+    ///   strange a shape to trust without the probe's own attempt.
+    /// - An existing, unwritable regular file is safe outright: unlinking
+    ///   needs write access to the *directory*, not the file, and there is
+    ///   no `-shm` here for a live connection to be coordinating through
+    ///   (Task 24 review, round 4, Important 1).
+    /// - Anything else (a regular, writable file that exists, no `-shm`) is
+    ///   genuinely ambiguous from evidence alone — most often a database
+    ///   that has simply never been opened in WAL mode. Only the mutating
+    ///   probe can tell whether some other, non-WAL connection holds it.
     public static func assess(_ evidence: Evidence) -> PreliminaryDecision {
+        if evidence.sharedMemoryLockHeld == true {
+            return .knownBusy(reason: "qa.sqlite-shm is held by another connection")
+        }
+        if evidence.sharedMemoryLockHeld == false {
+            return .knownSafe
+        }
+
+        // `sharedMemoryLockHeld == nil` from here on: qa.sqlite-shm does not
+        // exist, so the direct check above could not be attempted.
         if !evidence.mainFileExists {
             if evidence.writeAheadOrSharedMemoryExists {
                 return .knownBusy(
-                    reason: "qa.sqlite is absent, but its -wal or -shm file remains — "
-                        + "a connection may still hold the removed file open"
+                    reason: "qa.sqlite is absent, but its -wal file remains with no -shm "
+                        + "to confirm no connection still holds the removed file open"
                 )
             }
             return .knownSafe
@@ -215,5 +252,23 @@ public enum QADatabaseLock {
                 return .refuseIndeterminate(reason: "could not confirm the QA database is free (\(reason))")
             }
         }
+    }
+
+    /// Combines `assess(_:)` with the mutating probe in one call, invoking
+    /// `probe` **only** when `assess(evidence)` returns `.needsProbe` — never
+    /// otherwise. `probe` is injected exactly the way
+    /// `QAResetPlan.refusalReason(for:listing:)` injects its own I/O
+    /// (`ResetCommand.attemptDatabaseProbe`, in practice), so the property
+    /// this whole mechanism depends on — a decision reached from evidence
+    /// alone never touches the mutating probe at all — is directly testable
+    /// here by injecting a probe closure that merely records whether it was
+    /// called (Task 24 review, round 4 and 5: this injection point had not
+    /// landed across two rounds).
+    public static func decide(evidence: Evidence, probe: () -> ProbeResult) -> Decision {
+        let preliminary = assess(evidence)
+        guard preliminary == .needsProbe else {
+            return decide(preliminary: preliminary, probe: nil)
+        }
+        return decide(preliminary: preliminary, probe: probe())
     }
 }

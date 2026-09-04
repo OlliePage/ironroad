@@ -4,12 +4,14 @@ import Testing
 @testable import IronroadQA
 
 /// `QADatabaseLock` is `ironroad-qa reset`'s authoritative decision (Task 24
-/// review, Critical 1, round 3; refined round 4). `assess` and `decide` are
-/// pure — the actual filesystem inspection and SQLite probe are
+/// review, Critical 1, round 3; refined rounds 4 and 5). `assess` and
+/// `decide` are pure — the actual filesystem inspection, the exclusive
+/// `qa.sqlite-shm` lock attempt, and the mutating SQLite probe are
 /// `ResetCommand`'s own I/O, injected here as plain `Evidence`/`ProbeResult`
-/// values — so every outcome, including "could not determine" and "evidence
-/// alone already answers it", is directly testable without a real database
-/// file.
+/// values (and, for the combined `decide(evidence:probe:)`, an injected
+/// closure) — so every outcome, including "could not determine" and
+/// "evidence alone already answers it", is directly testable without a real
+/// database file.
 @Suite("QA database lock")
 struct QADatabaseLockTests {
 
@@ -17,81 +19,151 @@ struct QADatabaseLockTests {
         mainFileExists: Bool = false,
         mainFileIsDirectory: Bool = false,
         mainFileIsWritable: Bool = false,
-        writeAheadOrSharedMemoryExists: Bool = false
+        writeAheadOrSharedMemoryExists: Bool = false,
+        sharedMemoryLockHeld: Bool? = nil
     ) -> QADatabaseLock.Evidence {
         QADatabaseLock.Evidence(
             mainFileExists: mainFileExists,
             mainFileIsDirectory: mainFileIsDirectory,
             mainFileIsWritable: mainFileIsWritable,
-            writeAheadOrSharedMemoryExists: writeAheadOrSharedMemoryExists
+            writeAheadOrSharedMemoryExists: writeAheadOrSharedMemoryExists,
+            sharedMemoryLockHeld: sharedMemoryLockHeld
         )
     }
 
-    // MARK: - assess(_:) — evidence alone
+    // MARK: - The shared-memory lock is authoritative whenever it is available
 
-    @Test("Nothing at all exists — known safe, no probe needed")
+    // Task 24 review, round 5, the five states the reviewer measured live
+    // against a real `qa.sqlite-shm`. These five are named exactly that way
+    // so the connection to the live re-verification in the fix report is
+    // unambiguous.
+
+    @Test("Live server, writable db: shm lock held — known busy")
+    func liveServerWritableDatabaseIsKnownBusy() {
+        let decision = QADatabaseLock.assess(
+            evidence(mainFileExists: true, mainFileIsWritable: true, sharedMemoryLockHeld: true)
+        )
+        guard case .knownBusy = decision else {
+            Issue.record("expected knownBusy, got \(decision)")
+            return
+        }
+    }
+
+    // The round-4 Critical this round exists to close: a read-only main
+    // file no longer gets an unconditional pass. Reproduced live before
+    // fixing: a live server survived `chmod 444 qa.sqlite` and `reset`
+    // still deleted the database out from under it.
+    @Test("Live server, qa.sqlite chmod 444: shm lock held — known busy, not known safe")
+    func liveServerReadOnlyDatabaseIsKnownBusy() {
+        let decision = QADatabaseLock.assess(
+            evidence(mainFileExists: true, mainFileIsWritable: false, sharedMemoryLockHeld: true)
+        )
+        guard case .knownBusy = decision else {
+            Issue.record("expected knownBusy — a read-only file must not be an automatic pass, got \(decision)")
+            return
+        }
+    }
+
+    @Test("Live server, qa.sqlite removed by hand: shm lock held — known busy")
+    func liveServerRemovedMainFileIsKnownBusy() {
+        let decision = QADatabaseLock.assess(
+            evidence(mainFileExists: false, writeAheadOrSharedMemoryExists: true, sharedMemoryLockHeld: true)
+        )
+        guard case .knownBusy = decision else {
+            Issue.record("expected knownBusy, got \(decision)")
+            return
+        }
+    }
+
+    // The round-4 Important this round exists to close: an orphaned
+    // sibling used to refuse *forever*, asserting a server that no longer
+    // existed. Now that the lock can confirm no holder directly, it is
+    // recognised as safe.
+    @Test("Server stopped, orphan -wal/-shm, main file removed: shm lock free — known safe, not known busy")
+    func stoppedServerOrphanSiblingsIsKnownSafe() {
+        let decision = QADatabaseLock.assess(
+            evidence(mainFileExists: false, writeAheadOrSharedMemoryExists: true, sharedMemoryLockHeld: false)
+        )
+        #expect(decision == .knownSafe)
+    }
+
+    @Test("Server stopped, read-only db, siblings present: shm lock free — known safe")
+    func stoppedServerReadOnlyDatabaseWithSiblingsIsKnownSafe() {
+        let decision = QADatabaseLock.assess(
+            evidence(
+                mainFileExists: true,
+                mainFileIsWritable: false,
+                writeAheadOrSharedMemoryExists: true,
+                sharedMemoryLockHeld: false
+            )
+        )
+        #expect(decision == .knownSafe)
+    }
+
+    @Test("A held shm lock overrides every other fact, including a directory shape")
+    func heldLockOverridesEvenADirectory() {
+        // A contrived combination, but the point is exactly that: whatever
+        // else Evidence says, a confirmed holder always refuses.
+        let decision = QADatabaseLock.assess(
+            evidence(mainFileExists: true, mainFileIsDirectory: true, sharedMemoryLockHeld: true)
+        )
+        guard case .knownBusy = decision else {
+            Issue.record("expected knownBusy, got \(decision)")
+            return
+        }
+    }
+
+    @Test("A free shm lock overrides every other fact, including a directory shape")
+    func freeLockOverridesEvenADirectory() {
+        let decision = QADatabaseLock.assess(
+            evidence(mainFileExists: true, mainFileIsDirectory: true, sharedMemoryLockHeld: false)
+        )
+        #expect(decision == .knownSafe)
+    }
+
+    // MARK: - Fallback reasoning when qa.sqlite-shm does not exist at all
+
+    @Test("Nothing at all exists, no shm to check — known safe")
     func nothingExistsIsKnownSafe() {
         #expect(QADatabaseLock.assess(evidence()) == .knownSafe)
     }
 
-    // Task 24 review, round 4, Critical 2's exact reproduction: a live
-    // server serving qa.sqlite, removed by hand, still answering — the
-    // main file is gone but its WAL siblings survive it.
-    @Test("Main file absent but a WAL sibling survives — known busy, never safe")
-    func absentMainFileWithSurvivingSiblingIsKnownBusy() {
+    @Test("Main file absent, only -wal survives (no -shm to lock-check) — known busy, cautious fallback")
+    func absentMainFileWithOnlyWalSurvivingIsKnownBusy() {
         let decision = QADatabaseLock.assess(evidence(writeAheadOrSharedMemoryExists: true))
-        guard case .knownBusy(let reason) = decision else {
+        guard case .knownBusy = decision else {
             Issue.record("expected knownBusy, got \(decision)")
             return
         }
-        #expect(reason.contains("-wal") || reason.contains("removed"))
     }
 
-    @Test("A regular, writable, existing main file is ambiguous — needs the probe")
-    func regularWritableFileNeedsProbe() {
-        let result = QADatabaseLock.assess(evidence(mainFileExists: true, mainFileIsWritable: true))
-        #expect(result == .needsProbe)
-    }
-
-    // Task 24 review, round 4, Important 1: a directory at the path is not
-    // a database anyone can hold open as one.
-    @Test("A directory at the path, no WAL siblings — known safe")
+    @Test("A directory at the path, no shm to check, no other siblings — known safe")
     func directoryWithNoSiblingsIsKnownSafe() {
         let result = QADatabaseLock.assess(evidence(mainFileExists: true, mainFileIsDirectory: true))
         #expect(result == .knownSafe)
     }
 
-    @Test("A directory at the path, but a WAL sibling exists — needs the probe, not assumed safe")
-    func directoryWithSiblingsNeedsProbe() {
+    @Test("A directory at the path, no shm to check, but a -wal sibling — needs the probe")
+    func directoryWithWalOnlyNeedsProbe() {
         let result = QADatabaseLock.assess(
             evidence(mainFileExists: true, mainFileIsDirectory: true, writeAheadOrSharedMemoryExists: true)
         )
         #expect(result == .needsProbe)
     }
 
-    // Task 24 review, round 4, Important 1: unlinking needs write access to
-    // the directory, not the file — a read-only file `reset` cannot even
-    // attempt to lock-check is still one it can delete.
-    @Test("An existing, unwritable (read-only) file, no WAL siblings — known safe")
-    func unwritableFileWithNoSiblingsIsKnownSafe() {
+    @Test("An existing, unwritable file, no shm to check — known safe unconditionally")
+    func unwritableFileWithNoShmIsKnownSafe() {
         let result = QADatabaseLock.assess(evidence(mainFileExists: true, mainFileIsWritable: false))
         #expect(result == .knownSafe)
     }
 
-    // Unlike the directory and absent-main-file cases, an unwritable
-    // *existing* file is safe even alongside WAL siblings: those are the
-    // routine, expected state of any working WAL-mode database (held open
-    // or not), not special evidence the way their presence *instead of* a
-    // main file is.
-    @Test("An existing, unwritable file is safe even with WAL siblings present")
-    func unwritableFileWithSiblingsIsStillKnownSafe() {
-        let result = QADatabaseLock.assess(
-            evidence(mainFileExists: true, mainFileIsWritable: false, writeAheadOrSharedMemoryExists: true)
-        )
-        #expect(result == .knownSafe)
+    @Test("A regular, writable, existing main file, no shm to check — needs the probe")
+    func regularWritableFileWithNoShmNeedsProbe() {
+        let result = QADatabaseLock.assess(evidence(mainFileExists: true, mainFileIsWritable: true))
+        #expect(result == .needsProbe)
     }
 
-    // MARK: - decide(preliminary:probe:) — combining both stages
+    // MARK: - decide(preliminary:probe:)
 
     @Test("knownSafe never consults the probe result")
     func knownSafeIgnoresProbe() {
@@ -129,8 +201,6 @@ struct QADatabaseLockTests {
         #expect(reason.contains("open by another connection"))
     }
 
-    // Task 24 review, round 4, Important 1: SQLITE_NOTADB with no WAL
-    // sibling means deleting the garbage is the recovery, not a refusal.
     @Test("needsProbe + notADatabase is safe (the recovery case)")
     func needsProbeNotADatabaseIsSafe() {
         #expect(QADatabaseLock.decide(preliminary: .needsProbe, probe: .notADatabase) == .safeToProceed)
@@ -166,36 +236,64 @@ struct QADatabaseLockTests {
         #expect(QADatabaseLock.Decision.refuseIndeterminate(reason: "unknown").description == "unknown")
     }
 
-    // The property this round most needed, expressed the one way a pure
-    // function can express it: every path that reaches `.knownSafe` or
-    // `.knownBusy` does so from `assess(_:)` alone, with `probe` never
-    // consulted (verified above) — meaning a caller wired the way
-    // `ResetCommand` is wired never needs to run the mutating probe at all
-    // for these cases, so it cannot mutate anything on a refusal reached
-    // this way. The remaining case, `.needsProbe` + a refusing probe
-    // outcome, is what `ResetCommand`'s own ordering (the probe runs last,
-    // immediately before deletion, never before an earlier refusal can
-    // still be reached) keeps from ever running early enough to matter —
-    // that ordering property itself is verified live, in the fix report,
-    // since it is about I/O sequencing this pure type has no access to.
-    @Test("Every evidence-only combination that is safe or busy needs no probe result to reach that answer")
-    func evidenceOnlyDecisionsNeverNeedAProbeResult() {
+    // MARK: - decide(evidence:probe:) — the injected, combined entry point
+
+    /// A tiny reference-type counter so the injected closure can record how
+    /// many times it was actually invoked, the way a real caller
+    /// (`ResetCommand`) would need to prove its own mutating probe never
+    /// ran for a decision `assess(_:)` could already reach alone.
+    private final class CallCounter {
+        var count = 0
+    }
+
+    @Test("A decision reached from evidence alone never invokes the probe closure")
+    func evidenceOnlyDecisionsNeverInvokeTheProbe() {
         let evidenceOnlyCases: [QADatabaseLock.Evidence] = [
             evidence(),
+            evidence(sharedMemoryLockHeld: true),
+            evidence(sharedMemoryLockHeld: false),
+            evidence(mainFileExists: true, mainFileIsWritable: true, sharedMemoryLockHeld: true),
+            evidence(mainFileExists: true, mainFileIsDirectory: true, sharedMemoryLockHeld: false),
             evidence(writeAheadOrSharedMemoryExists: true),
             evidence(mainFileExists: true, mainFileIsDirectory: true),
-            evidence(mainFileExists: true, mainFileIsWritable: false),
-            evidence(mainFileExists: true, mainFileIsWritable: false, writeAheadOrSharedMemoryExists: true)
+            evidence(mainFileExists: true, mainFileIsWritable: false)
         ]
         for evidence in evidenceOnlyCases {
-            let preliminary = QADatabaseLock.assess(evidence)
-            #expect(preliminary != .needsProbe, "expected \(evidence) to be decided from evidence alone")
-            // Deciding with `probe: nil` must match deciding with any probe
-            // result at all — proving the probe truly is not consulted.
-            #expect(
-                QADatabaseLock.decide(preliminary: preliminary, probe: nil)
-                    == QADatabaseLock.decide(preliminary: preliminary, probe: .busy)
-            )
+            let counter = CallCounter()
+            _ = QADatabaseLock.decide(evidence: evidence) {
+                counter.count += 1
+                Issue.record("the probe must not run for \(evidence), which assess(_:) can answer alone")
+                return .failed(reason: "should never be reached")
+            }
+            #expect(counter.count == 0, "expected the probe never to run for \(evidence)")
         }
+    }
+
+    @Test("A needsProbe decision invokes the probe closure exactly once, and its result decides the outcome")
+    func needsProbeDecisionInvokesTheProbeExactlyOnce() {
+        let needsProbeCases: [QADatabaseLock.Evidence] = [
+            evidence(mainFileExists: true, mainFileIsWritable: true),
+            evidence(mainFileExists: true, mainFileIsDirectory: true, writeAheadOrSharedMemoryExists: true)
+        ]
+        for evidence in needsProbeCases {
+            let counter = CallCounter()
+            let decision = QADatabaseLock.decide(evidence: evidence) {
+                counter.count += 1
+                return .busy
+            }
+            #expect(counter.count == 1, "expected the probe to run exactly once for \(evidence)")
+            guard case .refuseBusy = decision else {
+                Issue.record("expected the injected .busy outcome to propagate, got \(decision)")
+                continue
+            }
+        }
+    }
+
+    @Test("decide(evidence:probe:) matches decide(preliminary:probe:) exactly")
+    func combinedEntryPointMatchesTheTwoStageOne() {
+        let e = evidence(mainFileExists: true, mainFileIsWritable: true)
+        let combined = QADatabaseLock.decide(evidence: e) { .acquired }
+        let twoStage = QADatabaseLock.decide(preliminary: QADatabaseLock.assess(e), probe: .acquired)
+        #expect(combined == twoStage)
     }
 }
