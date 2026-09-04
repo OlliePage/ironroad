@@ -79,7 +79,7 @@ enum ResetCommand {
         // deletion printed early can still be sitting in the buffer when a
         // later, unbuffered error line writes past it, so a transcript can
         // read as having happened in the wrong order (Task 24 review, Minor).
-        setvbuf(stdout, nil, _IOLBF, 0)
+        enableLineBufferedStandardOutput()
 
         let dataDirectory = settings.dataDirectory
 

@@ -107,7 +107,7 @@ enum SendCommands {
         // underlying file descriptor the moment it is written, so stdout and
         // stderr interleave in true chronological order and neither a kill
         // nor a Ctrl-C can erase a line already printed.
-        setvbuf(stdout, nil, _IOLBF, 0)
+        enableLineBufferedStandardOutput()
 
         // Checked before anything is loaded from disk: every fixture named
         // on the command line must actually be scheduled at least once. A
