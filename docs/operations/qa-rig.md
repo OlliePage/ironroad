@@ -410,6 +410,63 @@ Energy rules (not before activation, not in the phone's future), so it must
 be sent with the clock left at wall-clock time. See the Energy-tier recipe
 below.
 
+## Reaching a level, or a particular skill
+
+There is no `set-level`. The levers are which fixture you replay, how many
+times, and where the clock is — and that is the whole interface. What follows
+is measured from the acceptance run on 2026-09-04, not estimated.
+
+**The mechanism.** Each replay is scored by the real scorer, so a fixture's
+own exercises decide which skills move. A full-body session raises most of
+them; a session whose exercises are all pulls raises `back`, `biceps` and
+`forearms` and leaves `quads` where it was. Nothing else steers the
+distribution — if you want a lopsided character, `capture` a lopsided
+workout.
+
+**The magnitude.** Levels come from cumulative XP through `LevelCurve`, whose
+per-level cost is `n + 300 * 2^(n/7)` — the cost roughly doubles every seven
+levels, and reaching 99 in one skill takes 13,034,431 XP. So the early levels
+arrive within a handful of replays and the late ones do not, and doubling the
+repeat count does not double the level. From a fresh `reset` at total level 15:
+
+```sh
+swift run ironroad-qa send full-body-a --repeat 60 --every 2d
+swift run ironroad-qa clock advance 1d
+```
+
+| after | total level | back | hamstrings | quads |
+|---|---|---|---|---|
+| `reset` | 15 | 1 | 1 | 1 |
+| 60 replays | 416 | — | — | — |
+| `clock advance 1d` | 418 | 60 | 52 | 51 |
+
+Total level is the sum across all 15 skills, which is why it moves in
+hundreds while any single skill is still in the tens. The final `advance`
+matters: the last replay's Energy outcome is still pending when `send`
+returns, and finalising it added the last two levels.
+
+**Aiming at a number.** Replay in batches and read the total back rather than
+computing it — `send` prints `Total level before:` and `Total level after:`,
+and `GET /skills` returns `totalLevel` plus every skill, so you can walk up to
+a target:
+
+```sh
+swift run ironroad-qa send full-body-a --repeat 20 --every 2d
+printf 'Authorization: %s\n' "$READ_API_KEY" \
+  | curl -sS --cacert qa/certs/localhost.crt --header @- \
+      https://localhost:8443/skills \
+  | jq '{totalLevel, top: (.skills | sort_by(-.level)[:5])}'
+```
+
+Overshooting is not recoverable — the ledger is append-only and the clock
+refuses to move backwards, which is the point. To come down, `reset` and
+replay fewer. That is cheap: the whole 60-replay run above takes a couple of
+minutes, because `--every 2d` advances the *QA* clock rather than waiting.
+
+**The one case where wall-clock time is the constraint** is Energy, because
+the phone owns that ledger and lives on the Mac's clock. See the next
+section.
+
 ## Reaching an Energy tier
 
 No route seeds the Energy ledger — it is owned entirely by the iPhone, by
