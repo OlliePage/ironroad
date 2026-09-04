@@ -766,6 +766,52 @@ def test_garment_against_reference_body_names_targets_and_matches_wrap(reference
     assert max_dev < contract.COMPOSED_VS_WRAP_MAX
 
 
+def test_build_garment_preserves_source_texcoords(reference_body):
+    """§1.5/T-GAR-14: a source piece's UVs are the built primitive's UVs,
+    row for row -- `_build_piece` never touches `P = prim.positions`'s
+    vertex order, so `prim.texcoords` (same order) must come through
+    untouched. A source with no texcoords at all must build to `None`, not
+    an accidental zero array."""
+    body_doc = reference_body
+    body_prim = body_doc.primitives[0]
+    F = np.asarray(body_prim.indices, dtype=np.int64)
+
+    piece_positions, piece_indices = _soft_piece_from_body_triangles(body_prim, F, offset_m=0.01)
+    k = piece_positions.shape[0]
+    texcoords = np.stack([np.linspace(0.0, 1.0, k), np.linspace(1.0, 0.0, k)], axis=1)
+
+    source_doc = SimpleNamespace(
+        primitives=[
+            gltf.Primitive(
+                name="soft_test", positions=piece_positions, indices=piece_indices,
+                targets={}, material=None, texcoords=texcoords,
+            ),
+        ]
+    )
+    spec = {
+        "contract": contract.CONTRACT_VERSION,
+        "kind": "garment",
+        "id": "test_soft_uv",
+        "slot": "body",
+        "source": source_doc,
+        "body": body_doc,
+        "coverage": {},
+        "hides_body": [],
+        "occludes": [],
+    }
+    garment_doc = garment.build_garment(spec)
+    np.testing.assert_array_equal(garment_doc.primitives[0].texcoords, texcoords)
+
+    source_doc_no_uv = SimpleNamespace(
+        primitives=[
+            gltf.Primitive(name="soft_test", positions=piece_positions, indices=piece_indices, targets={}, material=None),
+        ]
+    )
+    spec_no_uv = dict(spec, source=source_doc_no_uv)
+    garment_doc_no_uv = garment.build_garment(spec_no_uv)
+    assert garment_doc_no_uv.primitives[0].texcoords is None
+
+
 # --------------------------------------------------------------------------
 # _piece_key_targets (§3.4.6): the corrective residual is taken at the key's
 # own corner, not at (1, 1, 1) -- a piece confined to torso_upper can't tell
@@ -971,7 +1017,7 @@ def test_transmission_translate_only_plate_hiding_a_region_scores_near_zero(refe
 # --------------------------------------------------------------------------
 
 
-def _prop_source(positions, indices, targets=None, joints=None, weights=None):
+def _prop_source(positions, indices, targets=None, joints=None, weights=None, texcoords=None):
     return SimpleNamespace(
         primitives=[
             gltf.Primitive(
@@ -982,6 +1028,7 @@ def _prop_source(positions, indices, targets=None, joints=None, weights=None):
                 joints=joints,
                 weights=weights,
                 material=None,
+                texcoords=None if texcoords is None else np.asarray(texcoords, dtype=np.float64),
             )
         ],
         materials={},
@@ -1070,6 +1117,23 @@ def test_build_prop_attaches_its_camp_prop_socket():
 
     assert doc.sockets[0].name == "socket_bedroll"
     assert doc.extras["ironroad"]["socket"] == "socket_bedroll"
+
+
+def test_build_prop_preserves_source_texcoords():
+    # §4.8: positions are rotated/translated into the socket frame; texcoords
+    # are not -- they must equal the source's exactly while positions move.
+    positions = np.array([[0.0, 0.0, 0.0], [0.05, 0.0, 0.0], [0.0, 0.20, 0.0]])
+    indices = np.array([[0, 1, 2]], dtype=np.int64)
+    texcoords = np.array([[0.0, 0.0], [1.0, 0.0], [0.0, 1.0]], dtype=np.float64)
+    source = _prop_source(positions, indices, texcoords=texcoords)
+
+    spec = {"contract": contract.CONTRACT_VERSION, "kind": "prop", "id": "test_spear", "slot": "weapon", "source": source}
+    doc = garment.build_prop(spec)
+
+    socket = next(s for s in contract.SOCKETS if s.name == "socket_weapon")
+    expected_positions = np.asarray(socket.position, dtype=np.float64) + positions
+    np.testing.assert_allclose(doc.primitives[0].positions, expected_positions, atol=1e-12)
+    np.testing.assert_array_equal(doc.primitives[0].texcoords, texcoords)
 
 
 def test_build_prop_rejects_morph_targets():

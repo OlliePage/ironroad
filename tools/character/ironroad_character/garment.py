@@ -306,6 +306,7 @@ def _build_piece(
         positions=P,
         indices=Fp,
         normals=None,
+        texcoords=None if prim.texcoords is None else np.array(prim.texcoords, dtype=np.float64),
         joints=joints_out,
         weights=weights_out,
         targets=targets,
@@ -468,6 +469,7 @@ def build_prop(spec: dict):
                 positions=world_positions,
                 indices=np.asarray(prim.indices, dtype=np.int64),
                 normals=world_normals,
+                texcoords=None if prim.texcoords is None else np.array(prim.texcoords, dtype=np.float64),
                 material=prim.material,
                 extras=dict(prim.extras),
             )
