@@ -8,9 +8,12 @@ You are continuing the **Ironroad avatar**: the character that grows with the
 player's training, wears equipment, sits at camp on rest days, and walks the
 world map. On 2026-09-04 the decide-once contracts, the reference pipeline and
 the world tools were finished, verified and pushed on branch
-`worktree-character-contract`. What exists proves the contract; it does not
-look like the game. The punch card is the list of work that closes that gap.
-Your job is to work down it.
+`worktree-character-contract`; P1 (texture coordinates) and the proof
+renderer's shading followed the same night. What exists proves the contract;
+it does not look like the game, and Ollie has said so twice now: the dressed
+sheet is a mannequin with tube limbs and no face, and only the art track
+changes that. The punch card is the list of work that closes that gap. Your
+job is to work down it.
 
 ## Read first, in this order
 
@@ -42,17 +45,20 @@ Your job is to work down it.
 ## Verify you are where this document says you are
 
 ```
-git log --oneline -3                      # 8dee66d punch card, b182bda reference build
+git log --oneline -3                      # b77d676 assets rebuilt with TEXCOORD_0, 2e535bc contract §13.21, 8dee66d punch card
 cd tools/character && ../../.venv/bin/python -m pytest tests -q --ignore=tests/test_conformance.py --ignore=tests/test_validate_smoke.py
-                                          # 481 passed, 13 skipped, ~6 min
+                                          # 508 passed, 13 skipped, ~5 min
 cd ../world && ../../.venv/bin/python -m pytest tests -q          # 273 passed
-PYTHONPATH=tools/character .venv/bin/python -m ironroad_character verify   # 40 manifests
+PYTHONPATH=tools/character .venv/bin/python -m ironroad_character verify   # 10 manifests, 40 PASS rows, no FAIL
 ```
 
 The full conformance suite (`tests/test_conformance.py`) takes about 30
-minutes because it re-runs the garment T-ANM-07 matrix; `IRONROAD_FAST=1`
-skips that part and takes about five. Run the full one before a commit that
-touches assets.
+minutes because it re-runs the garment T-ANM-07 matrix, and
+`tests/test_validate_smoke.py` re-runs it again; both together took 55
+minutes on 2026-09-04 (70 passed, 1 skipped). `IRONROAD_FAST=1` skips the
+matrix and takes about five. Run the full one before a commit that touches
+assets. A single tool call cannot outlive ten minutes: run a build chain or
+the suite detached (`nohup ... &` to a log) and watch the log.
 
 ## How to work here
 
@@ -137,10 +143,24 @@ and five props as offsets of the body mesh; `demo_garments.write_all(body_doc,
 deformation modes. The tunic source doubles as the T-CMP-01 fixture under
 `tests/fixtures/compat_1_0_0/`; that copy is frozen and must not track changes.
 
-**Texture coordinates are dropped.** `gltf.Primitive` has no `texcoords` and
-the reader and writer skip `TEXCOORD_0`. Nothing textured can reach a render
-until punch card P1. Do P1 before any renderer or art work that depends on
-textures.
+**Texture coordinates are carried, never authored (P1, 2026-09-04).**
+`gltf.Primitive.texcoords` is `TEXCOORD_0`, float, glTF orientation, carried
+verbatim through the codec, `garment._build_piece` and `build_prop` (§1.5,
+§13.21). T-GAR-14 fails a textured material used by a piece without UVs and
+reports the UV range without gating it (§3.1 fixes [0, 1] for the body
+alone). Within one node, glTF primitives that disagree on carrying
+`TEXCOORD_0` lose it after the §4.3 merge, as normals do. The demo sources
+carry a planar projection and the tunic a 64 × 64 weave PNG so the committed
+assets exercise the path; that is plumbing, not art. The procedural body has
+no UVs; a sculpted body's arrive with P2.
+
+**The proof renderer shades but samples no texture.** `preview` and every
+build's contact sheet Lambert-shade from normals `cli._render_contact_sheet`
+derives from the concatenated mesh (built garments carry none), under a
+camera-relative key light, at 3× supersampling, composited over the sheet's
+grey. The light and shading constants are pinned by a test in
+`test_render.py`; change them deliberately and say so here. The tunic's
+weave is invisible until P4. Previews remain unhashed and uncompared (§9.4).
 
 **No sculpted-body path yet.** `body.build_body` ignores `generator` and
 `source`. §11.3 describes the source file (keys `ir_mass_upper/lower/lean`,
@@ -170,20 +190,24 @@ and write the §13 entry when you do.
 
 ## High-value items, in order
 
-1. **Get D1 and D2 decided by Ollie** before writing renderer code. D1 is the
-   render path (recommendation: headless Blender bake, Python rasteriser kept
-   for proofs). D2 is the fidelity target; it settles that fingers, faces and
-   pose-space correctives stay out.
-2. **P1, texture coordinates through the format.** One day, blocks everything
-   textured, no design risk. Start here if Ollie is not available.
-3. **`render.py` normals and 3× supersampling.** Half a day. Makes every
-   preview stop lying about the geometry, which is the thing Ollie reacted to.
-4. **P2, the sculpted-body loader.** Test it by re-exporting the procedural
-   body as a sculpted source and building it byte-identically; then the
-   conformance suite is the acceptance test for any artist's body.
-5. **P3, the `bake` command and the two profiles.** The app is sprite-based;
+P1 (texture coordinates) and the proof renderer's normals and supersampling
+shipped on 2026-09-04; the plan that did it is
+`docs/superpowers/plans/2026-09-04-p1-texcoords-and-proof-renderer.md` and is
+the template for the next item (Fable plan, Sonnet implementer, Opus QA, one
+rebuild at the end).
+
+1. **Get D1 and D2 decided by Ollie** before writing production renderer
+   code. D1 is the render path (recommendation: headless Blender bake, Python
+   rasteriser kept for proofs). D2 is the fidelity target; it settles that
+   fingers, faces and pose-space correctives stay out.
+2. **P2, the sculpted-body loader.** Needs no decision, so start here if
+   Ollie is not available. Test it by re-exporting the procedural body as a
+   sculpted source and building it byte-identically; then the conformance
+   suite is the acceptance test for any artist's body. The loader must carry
+   the source's `TEXCOORD_0` and textures (P1 made the codec do so).
+3. **P3, the `bake` command and the two profiles.** The app is sprite-based;
    this is the integration point. Golden bake ids (T-DET-05) already exist.
-6. **Then the artist can start** (A1–A4) with a spec sheet you generate from
+4. **Then the artist can start** (A1–A4) with a spec sheet you generate from
    the contract's registries, and the app work (S1–S4) can start against the
    bake atlas from the procedural body.
 
