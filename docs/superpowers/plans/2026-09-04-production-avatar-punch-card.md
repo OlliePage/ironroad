@@ -31,10 +31,10 @@ per-appearance-key sprite bake (§9.5) is the right thing to feed both.
 | Garments and props from Blender glTF, three deformation modes | ingested and validated today |
 | Clips from a DCC tool (rest-relative import) | supported (`animation.import_clip`) |
 | Appearance key, bake id, camp state, replay | golden vectors pass |
-| **Texture coordinates** | **dropped** by the reader/writer; textures cannot reach a render |
+| Texture coordinates | carried through the codec and the builds since 2026-09-04 (P1); T-GAR-14 ties a textured material to pieces with UVs |
 | **Sculpted body source** (`generator: "sculpted"`) | described in §11.3, **not implemented** in `body.py` |
 | **`bake` command and shipped bake profile** | **missing**; only `build/validate/verify/preview` |
-| **Renderer** | flat colour, no lighting, no AA, no textures, no aura, no shadow |
+| **Renderer** | proof renderer Lambert-shaded and 3× supersampled since 2026-09-04; still no textures, aura or shadow; **no production renderer** |
 | Finger joints, facial rig, pose-space correctives | outside the contract by decision |
 
 Every item below is a box to tick, with the file it lands in, the test that
@@ -76,12 +76,15 @@ proves it, an owner and a rough size. Sizes are working days for one person.
 
 ## Phase 1 — Pipeline gaps (code)
 
-- [ ] **P1 Texture coordinates through the format.** `gltf.Primitive` gains
-  `texcoords (N,2)`; `read_glb`/`write_glb` carry `TEXCOORD_0`; `wrap.bind`,
-  `garment._build_piece` and the body loader preserve them; `validate`
+- [x] **P1 Texture coordinates through the format.** `gltf.Primitive` gains
+  `texcoords (N,2)`; `read_glb`/`write_glb` carry `TEXCOORD_0`;
+  `garment._build_piece` and `build_prop` preserve them; `validate`
   T-GAR-14 ties texture slots to UV presence. *Tests:* round trip in
-  `test_gltf.py`; a textured demo garment builds and its UVs survive.
-  **1 day.** Blocks P4, A1, A3.
+  `test_gltf.py`; the linen tunic source carries planar UVs and a 64 × 64
+  weave texture, builds, and its UVs survive (`test_demo_garments.py`); a
+  textured piece without UVs fails T-GAR-14 (`test_validate_gar14.py`).
+  **1 day.** Blocks P4, A1, A3. *Shipped 2026-09-04, plan
+  `2026-09-04-p1-texcoords-and-proof-renderer.md`, contract §1.5/§4.2/§13.21.*
 - [ ] **P2 Sculpted body loader.** `body.build_body` honours
   `generator: "sculpted"` and `source`: read the source glb; skin weights and
   regions from the artist's weights (§2.7 dominant-joint rule); keys
@@ -111,6 +114,9 @@ proves it, an owner and a rough size. Sizes are working days for one person.
     tint. **3–5 days.**
   Either way the proof renderer in `render.py` gets normals and 3×
   supersampling so `preview` stops misrepresenting the geometry. **0.5 day.**
+  *That half shipped 2026-09-04: previews are Lambert-shaded from derived
+  normals under a camera-relative key light, 3× supersampled, composited over
+  the sheet's grey. The production renderer remains, pending D1.*
 - [ ] **P5 Worn set in the bake.** `occlusion.resolve` output applied to the
   composed mesh; hidden body vertices dropped; halo visibility; pack/weapon
   visibility by camp state. *Tests:* T-OCC rows on the baked composition.

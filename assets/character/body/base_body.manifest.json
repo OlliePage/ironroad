@@ -1,7 +1,7 @@
 {
   "conformance": {},
   "contract": "1.0.0",
-  "fingerprint": "4ae8209133f289b000279b6ce43232b3b7c6784402deb133748fbba32bd91da7",
+  "fingerprint": "0fe8327b2562dab9d66bdc05e1a37b1223e8165901bf4df494bae49db486ce40",
   "inputs": [
     {
       "path": "assets/character/specs/body/base_body.spec.json",
@@ -33,7 +33,7 @@
     },
     {
       "path": "tools/character/ironroad_character/cli.py",
-      "sha256": "c508c461d6096788a19b1113d7703e507c82623ff96cc6b0976e63fe176c29dd"
+      "sha256": "d11b538378628b2c2782482448c268d0fb79eefa06f3a7d24619c764edb9518c"
     },
     {
       "path": "tools/character/ironroad_character/contract.py",
@@ -41,11 +41,11 @@
     },
     {
       "path": "tools/character/ironroad_character/demo_garments.py",
-      "sha256": "e9e1d39860b0538887d1a01704be76bccef497ff9f7ad163ecc8b6255f2a229d"
+      "sha256": "b26fbbe9d4cdd2a712b8659db67945e2d6d39c19c2e44eae8d5e23cfd6ea97e3"
     },
     {
       "path": "tools/character/ironroad_character/garment.py",
-      "sha256": "dc843187f46d35d8007f75e50b9da1749fe6521ee1d2574425ece6eff4dd0ae9"
+      "sha256": "6124ca02eb3f571505179516778327cbfbf44e45ba1e9e56021b557ed80efe1a"
     },
     {
       "path": "tools/character/ironroad_character/geometry.py",
@@ -53,7 +53,7 @@
     },
     {
       "path": "tools/character/ironroad_character/gltf.py",
-      "sha256": "cbd7eace5901471f441ff6bc6bc004bc1d0b5665b046c85df00c8d4ecd33d0f0"
+      "sha256": "bb1134d206a6c458b222ae7843d59504b4b3dc0f086e03f3b50914261a3e2bd7"
     },
     {
       "path": "tools/character/ironroad_character/manifest.py",
@@ -73,7 +73,7 @@
     },
     {
       "path": "tools/character/ironroad_character/render.py",
-      "sha256": "039eee278a518958c6d7a838d62dd18b4c38e789820893169fabc453576053dc"
+      "sha256": "4626a3e6515c6431edbbd816dae85f248caf1c62f1de982dd6df38502a061215"
     },
     {
       "path": "tools/character/ironroad_character/skinning.py",
@@ -81,7 +81,7 @@
     },
     {
       "path": "tools/character/ironroad_character/validate.py",
-      "sha256": "7d37a11917151e488edeb33ce9249a4ae012818c7feff1e26af982029166e615"
+      "sha256": "469f203426f818983c6ea95e05d9c5e30b27d1f15203e44799d46ac3330734b1"
     },
     {
       "path": "tools/character/ironroad_character/wrap.py",

@@ -4,9 +4,10 @@ and the seated camp idle. Writes assets/character/previews/demo_contact_sheet.pn
 
     .venv/bin/python tools/character/scripts/preview_dressed.py
 
-This is the pipeline's own flat rasteriser: no lighting, no textures, no
-anti-aliasing. It shows the geometry the conformance suite checks, nothing
-more (punch card P4 is the renderer that will make it presentable).
+This is the pipeline's own proof rasteriser: Lambert-shaded from normals
+derived on the posed mesh, 3x supersampled, no textures. It shows the
+geometry the conformance suite checks, nothing more (punch card P4 is the
+renderer that will make it presentable).
 """
 from __future__ import annotations
 
@@ -18,11 +19,12 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "tools" / "character"))
 
-from ironroad_character import animation, gltf, morph, render, skinning  # noqa: E402
+from ironroad_character import animation, geometry, gltf, morph, render, skinning  # noqa: E402
 
 SKIN = (150, 120, 100)
 PPM = 110.0
 ELEV = 12.0
+SUPERSAMPLE = 3
 GARMENTS = ("tunic_linen", "cuirass_iron", "brigandine_leather")
 
 
@@ -62,11 +64,16 @@ def main() -> int:
             off += V.shape[0]
         V, F, C = np.concatenate(Vs), np.concatenate(Fs), np.concatenate(colors)
         camera = render.Camera(yaw_deg=yaw, elevation_deg=ELEV, pixels_per_metre=PPM)
-        screen, _ = render.project(V, camera)
-        lo, hi = screen.min(axis=0) - 0.02, screen.max(axis=0) + 0.02
-        width = max(int(np.ceil((hi[0] - lo[0]) * PPM)), 1)
-        height = max(int(np.ceil((hi[1] - lo[1]) * PPM)), 1)
-        return render.rasterize(V, F, camera, width, height, (lo[0], hi[1]), colors=C.astype(np.uint8))
+        width, height, origin = render.canvas_and_origin(V, camera, margin_m=0.02)
+        # render_orthographic takes one flat colour; this sheet needs a colour
+        # per triangle (skin against each garment material), so it drives the
+        # same two steps itself: rasterise lit at 3x, downsample premultiplied.
+        N = geometry.vertex_normals(V, F)
+        camera_ss = render.Camera(yaw_deg=yaw, elevation_deg=ELEV, pixels_per_metre=PPM * SUPERSAMPLE)
+        canvas = render.rasterize(
+            V, F, camera_ss, width * SUPERSAMPLE, height * SUPERSAMPLE, origin, colors=C.astype(np.uint8), normals=N
+        )
+        return render._downsample_premultiplied(canvas, SUPERSAMPLE)
 
     garments = {}
     for gid in GARMENTS:
