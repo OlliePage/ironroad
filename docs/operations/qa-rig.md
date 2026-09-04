@@ -181,9 +181,31 @@ before committing anything else.
 In the app: Settings → Server `https://localhost:8443` → Access key =
 `READ_API_KEY` from `qa.env` → App write key = `APP_WRITE_API_KEY` → Save.
 The Home screen should show total level 15 (all fifteen skills at level 1 —
-`GET /skills` on a freshly reset rig confirms this from the server side). A
-connection error at this step almost always means the certificate is not
-trusted on this device — repeat step 3.
+`GET /skills` on a freshly reset rig confirms this from the server side).
+
+**Whether the phone is actually talking to the server** is shown on the Home
+screen itself: the badge reads `LIVE` when the figures came from the server
+and `CACHED` when they did not. `CACHED` beside a plausible-looking total
+level 15 is the trap — 15 is also what a phone that has never reached the
+server shows, so the number alone tells you nothing.
+
+The app names the two failures differently, and the distinction is the whole
+diagnosis:
+
+- **"Couldn't reach the server."** — the connection never completed. The
+  usual cause is the certificate not being trusted on this device. Trust is
+  *not* lost by shutting the Simulator down and booting it again (measured on
+  2026-09-04); it is lost by regenerating the certificate, which
+  `make-qa-certificate.sh` warns about on the way out. So repeat step 3 if the
+  certificate has been regenerated since it was last trusted, and look
+  elsewhere if it has not.
+- **"The server rejected the access key. Check it in Settings."** — the
+  connection succeeded and the credential is wrong. Re-copy `READ_API_KEY`
+  from `qa.env`; a `reset` that wrote a fresh `qa.env` invalidates whatever the
+  phone is holding.
+
+Also check the server is still up (`curl --cacert qa/certs/localhost.crt
+https://localhost:8443/health`), which is quicker than re-examining the phone.
 
 **8. Capture the first fixture from the owner's real Hevy history**
 
