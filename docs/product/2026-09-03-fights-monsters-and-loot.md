@@ -160,6 +160,12 @@ top to bottom, in the shape of the concept drawing of 2026-09-04:
 The bag is the one thing behind a tap, as it is everywhere else in the app.
 Everything else playable is on the screen at once.
 
+The reference frame is `design/fight/fight-screen-reference.png`, drawn by
+Ollie from this design on 2026-09-04, with
+`design/fight/fight-screen-reference-addendum.md` beside it listing what the
+picture gets wrong and what it cannot show. Where the picture and this
+document differ, this document wins.
+
 ### The turn
 
 A fight is a sequence of turns. At the start of each turn the engine chooses
