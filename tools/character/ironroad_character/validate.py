@@ -94,6 +94,73 @@ def _png_dimensions(png_bytes: bytes) -> Optional[tuple[int, int]]:
     return (int(width), int(height))
 
 
+_TEXTURE_SLOTS = ("baseColorTexture", "metallicRoughnessTexture", "normalTexture")
+
+
+def _gar14(doc, max_materials: int) -> Finding:
+    """T-GAR-14: material count against the cap, every texture in the three
+    permitted slots a PNG within `contract.MAX_TEXTURE`, and -- since P1 --
+    every primitive whose material carries at least one of those textures
+    must itself carry `TEXCOORD_0`: finite, one UV per vertex. Shared by
+    `validate_garment` and `validate_prop` so the two checks can't drift.
+
+    The UV range is measured and reported (`uv_range`) but never gated: the
+    contract requires [0, 1] only for the body (§3.1) and says nothing for
+    garments/props.
+    """
+    n_materials = len(doc.materials)
+    texture_ok = True
+    for mat in doc.materials.values():
+        for slot_key in _TEXTURE_SLOTS:
+            png = mat.get(slot_key)
+            if png:
+                dims = _png_dimensions(png)
+                if dims is None or dims[0] > contract.MAX_TEXTURE or dims[1] > contract.MAX_TEXTURE:
+                    texture_ok = False
+
+    def _has_texture(mat) -> bool:
+        if not mat:
+            return False
+        return any(mat.get(slot_key) for slot_key in _TEXTURE_SLOTS)
+
+    textured_pieces_without_uv: list[str] = []
+    uv_min = None
+    uv_max = None
+    for prim in doc.primitives:
+        tex = prim.texcoords
+        tex_arr = None
+        if tex is not None:
+            tex_arr = np.asarray(tex, dtype=np.float64)
+            if tex_arr.ndim == 2 and tex_arr.shape[1] == 2 and tex_arr.shape[0] > 0:
+                mn = tex_arr.min(axis=0)
+                mx = tex_arr.max(axis=0)
+                uv_min = mn if uv_min is None else np.minimum(uv_min, mn)
+                uv_max = mx if uv_max is None else np.maximum(uv_max, mx)
+
+        mat = doc.materials.get(prim.material) if prim.material is not None else None
+        if _has_texture(mat):
+            n_positions = int(np.asarray(prim.positions).shape[0])
+            valid_shape = tex_arr is not None and tex_arr.shape == (n_positions, 2)
+            valid = valid_shape and bool(np.all(np.isfinite(tex_arr)))
+            if not valid:
+                textured_pieces_without_uv.append(prim.name)
+
+    uv_range = None
+    if uv_min is not None:
+        uv_range = [float(uv_min[0]), float(uv_min[1]), float(uv_max[0]), float(uv_max[1])]
+
+    gar14_ok = n_materials <= max_materials and texture_ok and not textured_pieces_without_uv
+    measured = {
+        "materials": n_materials,
+        "texture_ok": texture_ok,
+        "textured_pieces_without_uv": textured_pieces_without_uv,
+        "uv_range": uv_range,
+    }
+    threshold = {"materials": max_materials, "texture": contract.MAX_TEXTURE, "uv": "required under a texture"}
+    message = "materials, texture size (file size checked by manifest), texture slots require TEXCOORD_0"
+    return _f("T-GAR-14", gar14_ok, measured, threshold, message)
+
+
 def _triangle_regions(F: np.ndarray, vertex_region: np.ndarray) -> np.ndarray:
     """Vectorised §2.7 majority rule."""
     r = np.asarray(vertex_region, dtype=np.int64)[np.asarray(F, dtype=np.int64)]
@@ -882,19 +949,8 @@ def validate_garment(doc, body_doc=None, clips_doc=None, spec=None, source_doc=N
     else:
         findings.append(_f("T-GAR-12", True, None, contract.TRANSMISSION_MIN, "not checked: body_doc not supplied"))
 
-    # T-GAR-14: materials, texture size, file size.
-    n_materials = len(doc.materials)
-    max_materials = contract.MAX_MATERIALS["garment"]
-    texture_ok = True
-    for mat in doc.materials.values():
-        for slot_key in ("baseColorTexture", "metallicRoughnessTexture", "normalTexture"):
-            png = mat.get(slot_key)
-            if png:
-                dims = _png_dimensions(png)
-                if dims is None or dims[0] > contract.MAX_TEXTURE or dims[1] > contract.MAX_TEXTURE:
-                    texture_ok = False
-    gar14_ok = n_materials <= max_materials and texture_ok
-    findings.append(_f("T-GAR-14", gar14_ok, {"materials": n_materials, "texture_ok": texture_ok}, {"materials": max_materials, "texture": contract.MAX_TEXTURE}, "materials, texture size (file size checked by manifest)"))
+    # T-GAR-14: materials, texture size, texture slots require TEXCOORD_0.
+    findings.append(_gar14(doc, contract.MAX_MATERIALS["garment"]))
 
     # T-GAR-15: composed targets vs wrap, at grid.
     if body_doc is not None:
@@ -1014,17 +1070,7 @@ def validate_prop(doc, spec=None, source_doc=None, body_doc=None, clips_doc=None
             gar11_ok = False
     findings.append(_f("T-GAR-11", gar11_ok, occludes, [f.id for f in contract.FEATURES], "occludes permitted for slot"))
 
-    n_materials = len(doc.materials)
-    max_materials = contract.MAX_MATERIALS["prop"]
-    texture_ok = True
-    for mat in doc.materials.values():
-        for slot_key in ("baseColorTexture", "metallicRoughnessTexture", "normalTexture"):
-            png = mat.get(slot_key)
-            if png:
-                dims = _png_dimensions(png)
-                if dims is None or dims[0] > contract.MAX_TEXTURE or dims[1] > contract.MAX_TEXTURE:
-                    texture_ok = False
-    findings.append(_f("T-GAR-14", n_materials <= max_materials and texture_ok, {"materials": n_materials, "texture_ok": texture_ok}, {"materials": max_materials, "texture": contract.MAX_TEXTURE}, "materials, texture size (file size checked by manifest)"))
+    findings.append(_gar14(doc, contract.MAX_MATERIALS["prop"]))
 
     # T-ENV-02 for weapon/shield-style props over clips 0-4 (§4.8): the prop
     # does not respond to channels, so only bearing (`b`) moves its socket.

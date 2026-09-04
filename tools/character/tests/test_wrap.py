@@ -16,7 +16,7 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
-from ironroad_character import body, contract, garment, geometry, gltf, mathutil, morph, wrap
+from ironroad_character import body, contract, garment, geometry, gltf, mathutil, morph, render, validate, wrap
 
 # --------------------------------------------------------------------------
 # Fixtures: small synthetic meshes standing in for "body triangles"
@@ -810,6 +810,56 @@ def test_build_garment_preserves_source_texcoords(reference_body):
     spec_no_uv = dict(spec, source=source_doc_no_uv)
     garment_doc_no_uv = garment.build_garment(spec_no_uv)
     assert garment_doc_no_uv.primitives[0].texcoords is None
+
+
+def test_validate_garment_gar14_requires_texcoords_under_a_texture(reference_body):
+    """Confirms `validate_garment`'s own T-GAR-14 goes through the same
+    `_gar14` helper as `validate_prop`'s (task 3): a textured piece without
+    UVs fails, the same piece with UVs passes."""
+    body_doc = reference_body
+    body_prim = body_doc.primitives[0]
+    F = np.asarray(body_prim.indices, dtype=np.int64)
+    piece_positions, piece_indices = _soft_piece_from_body_triangles(body_prim, F, offset_m=0.01)
+    k = piece_positions.shape[0]
+    texcoords = np.stack([np.linspace(0.0, 1.0, k), np.linspace(1.0, 0.0, k)], axis=1)
+
+    textured_material = {
+        "baseColorFactor": (1.0, 1.0, 1.0, 1.0),
+        "metallicFactor": 0.0,
+        "roughnessFactor": 0.8,
+        "baseColorTexture": render.encode_png(np.full((4, 4, 4), 200, dtype=np.uint8)),
+        "metallicRoughnessTexture": None,
+        "normalTexture": None,
+    }
+
+    def _gar14_finding(texcoords_value):
+        source_doc = SimpleNamespace(
+            primitives=[
+                gltf.Primitive(
+                    name="soft_test", positions=piece_positions, indices=piece_indices,
+                    targets={}, material="cloth", texcoords=texcoords_value,
+                ),
+            ],
+            materials={"cloth": textured_material},
+            extras={},
+        )
+        spec = {
+            "contract": contract.CONTRACT_VERSION,
+            "kind": "garment",
+            "id": "test_soft_uv_gar14",
+            "slot": "body",
+            "source": source_doc,
+            "body": body_doc,
+            "coverage": {},
+            "hides_body": [],
+            "occludes": [],
+        }
+        garment_doc = garment.build_garment(spec)
+        findings = validate.validate_garment(garment_doc, body_doc=body_doc, spec=spec, source_doc=source_doc, run_anm07=False)
+        return next(f for f in findings if f.id == "T-GAR-14")
+
+    assert _gar14_finding(None).ok is False
+    assert _gar14_finding(texcoords).ok is True
 
 
 # --------------------------------------------------------------------------
