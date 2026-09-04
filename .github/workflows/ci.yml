@@ -167,6 +167,36 @@ jobs:
       - name: Check out source
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
+      # This job unpacks a full Swift toolchain image and a slim runtime
+      # image, does a release build inside the first, and then compiles every
+      # target and test again in debug when `swift test` runs — all on the
+      # runner's root filesystem, where Docker keeps its data. Runs have
+      # failed here with "no space left on device" while Docker was still
+      # unpacking the Swift image, before any of this repository's code was
+      # compiled at all.
+      #
+      # The hosted runner ships with large toolchains this job never uses.
+      # Deleting them is the cheapest fix by a wide margin and adds no
+      # third-party action to a workflow that pins every action by digest.
+      # `df -h /` before and after keeps the real numbers in the log, so the
+      # next person reads measurements rather than trusting this comment.
+      - name: Reclaim runner disk space
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "Before:"
+          df -h /
+          sudo rm -rf \
+            /usr/local/lib/android \
+            /usr/share/dotnet \
+            /usr/local/.ghcup \
+            /opt/ghc \
+            /opt/hostedtoolcache/CodeQL \
+            /usr/local/share/boost
+          sudo docker image prune --all --force
+          echo "After:"
+          df -h /
+
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
 
@@ -182,6 +212,24 @@ jobs:
 
       - name: Run tests on Linux
         run: docker run --rm ironroad-build:ci swift test
+
+      # The test image was loaded into the daemon only so the step above could
+      # `docker run` it, and it is the largest single object on the disk. The
+      # production build does not read it — it reuses the `build` stage from
+      # the buildx cache — so dropping the daemon copy costs nothing.
+      #
+      # Deliberately NOT `docker builder prune`: that would discard the very
+      # layers the production build is about to reuse, forcing a full
+      # recompile of ironroad-server (~13 minutes) inside a 30-minute timeout.
+      # For the same reason both cache exports stay at mode=max: mode=min
+      # would stop exporting the intermediate `build` stage, with the same
+      # effect.
+      - name: Drop the test image before the production build
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker rmi ironroad-build:ci || true
+          df -h /
 
       - name: Build production image
         uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6.19.2
