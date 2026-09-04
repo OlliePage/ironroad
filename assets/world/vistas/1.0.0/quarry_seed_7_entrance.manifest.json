@@ -1,0 +1,137 @@
+{
+  "conformance": {
+    "W-COMP-01": "pass",
+    "W-COMP-02": "pass",
+    "W-COMP-03": "pass",
+    "W-COMP-04": "pass",
+    "W-COMP-05": "pass",
+    "W-COPY-01": "pass"
+  },
+  "contract": "1.0.0",
+  "fingerprint": "a228abec9f66c5943eee89e6e36cbcc2cd99b731a4a825741ba61109ee0d17cf",
+  "inputs": [
+    {
+      "path": "assets/world/regions/1.0.0/quarry_seed_7.region.json",
+      "sha256": "5e453f790a352792bd3faec0ec290ebc36f16c16c3a74010e70de8b4fe46e83f"
+    },
+    {
+      "path": "tools/world/requirements.txt",
+      "sha256": "6552e7555d97a27d698101bcb4dc10ec8efd35304454648a595d1d84a79ed3ca"
+    },
+    {
+      "path": "tools/world/ironroad_world/__init__.py",
+      "sha256": "544987d24c7537c5dc59573fb54af6f2bfccd39ad9d147380f8c426ff82dd48d"
+    },
+    {
+      "path": "tools/world/ironroad_world/__main__.py",
+      "sha256": "b72e64397e704e478c5f0d4304ac41e820d54bb2a1e122c26b8160383d6583e6"
+    },
+    {
+      "path": "tools/world/ironroad_world/app_model.py",
+      "sha256": "7547b9b0c13da88562d311e0d1be758772eb151d0876888fd116fbc2132705b2"
+    },
+    {
+      "path": "tools/world/ironroad_world/biomes.py",
+      "sha256": "bbdd2febfd434c8bfb22a0b87654fd428fc6e8d3a480f9bc29797cf8461d464f"
+    },
+    {
+      "path": "tools/world/ironroad_world/bosses.py",
+      "sha256": "8e71526da7d7489b61a1d7d257e31115db0e78f79fbd845e988357967b856bf2"
+    },
+    {
+      "path": "tools/world/ironroad_world/cli.py",
+      "sha256": "a50dff8d865194587c8c9b4e6560e19b4850fda8535fe3251eeda5337605f8f3"
+    },
+    {
+      "path": "tools/world/ironroad_world/composer.py",
+      "sha256": "1fc14f869b8ce43a1fdca3c5a7d02a311b1c98c9c8bd77630790c0c168bc3363"
+    },
+    {
+      "path": "tools/world/ironroad_world/contract.py",
+      "sha256": "4fedae2f596793975e3ead489fd2423e3d7cfc94b3ab4d4457fdc1738a76658b"
+    },
+    {
+      "path": "tools/world/ironroad_world/copy.py",
+      "sha256": "1edc26129e56a96e01494cf426b807017db8c9a52337e48a8e8a47725d840734"
+    },
+    {
+      "path": "tools/world/ironroad_world/document.py",
+      "sha256": "b31249524f3f10f3dc31d3056a8bcb161ba74db5af0d2843a7b270fb4715adf3"
+    },
+    {
+      "path": "tools/world/ironroad_world/gen_trig_tables.py",
+      "sha256": "cd1a4dae08399f8ac57dad516f9cd441ea749045bec9e484aa3b907c7a6481c7"
+    },
+    {
+      "path": "tools/world/ironroad_world/generate.py",
+      "sha256": "0f1efa43b3404b72ca4b3e54a68c5c59dc0345e39e012c93c331597a15d0777a"
+    },
+    {
+      "path": "tools/world/ironroad_world/graph.py",
+      "sha256": "2cd56dc51ac22d1ed6c9b9b9a1572ca1d8ae829960f116da17ed042bb99b2e85"
+    },
+    {
+      "path": "tools/world/ironroad_world/layout.py",
+      "sha256": "6fff3c6ebfe0483ba028d2f4f9b271c61a575b553b65e7c34cf4febe7674bde5"
+    },
+    {
+      "path": "tools/world/ironroad_world/manifest.py",
+      "sha256": "a16751b5d228f3b9c84f9429acae55dad643b56e4e702d2ef55a1c83d20c7a43"
+    },
+    {
+      "path": "tools/world/ironroad_world/noise.py",
+      "sha256": "bb090eb9c9c08b379301e986bc03c47421f98f300506c7a63be98904f8c59c61"
+    },
+    {
+      "path": "tools/world/ironroad_world/preview.py",
+      "sha256": "d592b361e7a26413c8cfa48d9cf3abf8e3c89444029f8bbdf2ed8c5a9775e62e"
+    },
+    {
+      "path": "tools/world/ironroad_world/rng.py",
+      "sha256": "dee0dd8ad5d2106dd5aaf6035b178acd92467b1c4b03dc5d35197060495efcfe"
+    },
+    {
+      "path": "tools/world/ironroad_world/road.py",
+      "sha256": "d48847fe0d163bba8d0e11589416f4015d59c0bef702521477a8a3309fe5249c"
+    },
+    {
+      "path": "tools/world/ironroad_world/stages.py",
+      "sha256": "e5258889957d583ebb8c91c2f4e44ee0290c75756d083dd7ac25af24ba480bcc"
+    },
+    {
+      "path": "tools/world/ironroad_world/terrain.py",
+      "sha256": "9746e5867ad07a750b83f641dacb61ebd89a8d12b6a27e17c80da1db4e233858"
+    },
+    {
+      "path": "tools/world/ironroad_world/validate.py",
+      "sha256": "1e4d2ef22edd7138fc0a8c6af3ef1a2bc542efd3a25e252a274f12d4da5596f6"
+    },
+    {
+      "path": "tools/world/ironroad_world/weather.py",
+      "sha256": "a61bf57fc8bbd90a8c7a594a8b40897c51ad61e8cca7a9c5ee5a76c2ad746ae6"
+    }
+  ],
+  "kind": "vista",
+  "outputs": [
+    {
+      "path": "assets/world/vistas/1.0.0/quarry_seed_7_entrance.vista.json",
+      "sha256": "17c2dbded18c5e3d74d764ccdc19be7fb7c61dcaedf7666520d1a17440295820"
+    }
+  ],
+  "previews": [
+    "assets/world/previews/quarry_seed_7_entrance_vista.png"
+  ],
+  "spec": {
+    "path": "assets/world/regions/1.0.0/quarry_seed_7.region.json",
+    "sha256": "5e453f790a352792bd3faec0ec290ebc36f16c16c3a74010e70de8b4fe46e83f"
+  },
+  "toolchain": {
+    "numpy": "2.4.6",
+    "platform": {
+      "arch": "arm64",
+      "blas": "accelerate",
+      "os": "darwin"
+    },
+    "python": "3.11"
+  }
+}
