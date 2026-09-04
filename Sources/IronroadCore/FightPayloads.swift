@@ -175,6 +175,27 @@ public struct SpeciesCardPayload: Codable, Sendable, Equatable {
     public let dropsSeen: [ItemID]
     /// Present only at `killedRepeatedly`.
     public let dropTable: DropTable?
+
+    public init(
+        name: String, kind: String, tier: Int, lean: Lean, weakness: DamageType,
+        resistances: [DamageType], maxHit: Int, accuracy: Int, defence: Int, hitPoints: Int,
+        escapeThreshold: Int, moves: [EnemyMove], dropsSeen: [ItemID], dropTable: DropTable?
+    ) {
+        self.name = name
+        self.kind = kind
+        self.tier = tier
+        self.lean = lean
+        self.weakness = weakness
+        self.resistances = resistances
+        self.maxHit = maxHit
+        self.accuracy = accuracy
+        self.defence = defence
+        self.hitPoints = hitPoints
+        self.escapeThreshold = escapeThreshold
+        self.moves = moves
+        self.dropsSeen = dropsSeen
+        self.dropTable = dropTable
+    }
 }
 
 public struct SpeciesRecordPayload: Codable, Sendable, Equatable {
@@ -186,6 +207,20 @@ public struct SpeciesRecordPayload: Codable, Sendable, Equatable {
     public let killed: Int
     public let killedYou: Int
     public let card: SpeciesCardPayload?
+
+    public init(
+        speciesID: String, art: String, isBoss: Bool, revealState: RevealState,
+        fought: Int, killed: Int, killedYou: Int, card: SpeciesCardPayload?
+    ) {
+        self.speciesID = speciesID
+        self.art = art
+        self.isBoss = isBoss
+        self.revealState = revealState
+        self.fought = fought
+        self.killed = killed
+        self.killedYou = killedYou
+        self.card = card
+    }
 }
 
 public struct CompendiumPayload: Codable, Sendable, Equatable {
@@ -194,6 +229,17 @@ public struct CompendiumPayload: Codable, Sendable, Equatable {
     public let encounteredCount: Int
     public let killedCount: Int
     public let killedRepeatedlyThreshold: Int
+
+    public init(
+        records: [SpeciesRecordPayload], speciesCount: Int, encounteredCount: Int,
+        killedCount: Int, killedRepeatedlyThreshold: Int
+    ) {
+        self.records = records
+        self.speciesCount = speciesCount
+        self.encounteredCount = encounteredCount
+        self.killedCount = killedCount
+        self.killedRepeatedlyThreshold = killedRepeatedlyThreshold
+    }
 }
 
 /// The spec's four reveal states over the registry and the counts.
@@ -202,7 +248,17 @@ public enum Compendium {
         records: [SpeciesRecordCounts],
         rules: CombatRules = .default
     ) -> CompendiumPayload {
-        let countsByID = Dictionary(uniqueKeysWithValues: records.map { ($0.speciesID, $0) })
+        let countsByID = Dictionary(records.map { ($0.speciesID, $0) }, uniquingKeysWith: { first, second in
+            // Two records for one species are two partial counts; merging keeps the
+            // read-model total rather than trapping a route on a data anomaly.
+            SpeciesRecordCounts(
+                speciesID: first.speciesID,
+                fought: first.fought + second.fought,
+                killed: first.killed + second.killed,
+                killedYou: first.killedYou + second.killedYou,
+                dropsSeen: first.dropsSeen + second.dropsSeen.filter { !first.dropsSeen.contains($0) }
+            )
+        })
         var payloads: [SpeciesRecordPayload] = []
         var encountered = 0
         var killed = 0

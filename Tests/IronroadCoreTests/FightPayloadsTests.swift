@@ -57,6 +57,18 @@ struct FightPayloadsTests {
         #expect(record("fell_wolf").revealState == .killedRepeatedly)
         #expect(record("fell_wolf").card?.moves.contains { $0.tell != nil } == true)
         #expect(record("fell_wolf").card?.dropTable == SpeciesRegistry.species("fell_wolf")!.drops)
+
+        let merged = Compendium.build(records: [
+            SpeciesRecordCounts(speciesID: "anvil", fought: 1, killed: 0, killedYou: 1, dropsSeen: []),
+            SpeciesRecordCounts(speciesID: "anvil", fought: 2, killed: 1, killedYou: 0, dropsSeen: ["coins"])
+        ])
+        let anvil = merged.records.first { $0.speciesID == "anvil" }!
+        #expect(anvil.fought == 3 && anvil.killed == 1 && anvil.killedYou == 1)
+        #expect(anvil.revealState == .killed)
+        #expect(anvil.card?.dropsSeen == ["coins"])
+
+        #expect(compendium.records.map(\.speciesID) == SpeciesRegistry.all.map(\.id.rawValue))
+        #expect(record("bog_zombie").card?.moves.allSatisfy { $0.tell == nil } == true)
     }
 
     @Test("Payloads round-trip through the API coding")
