@@ -31,6 +31,34 @@ public enum PushPayloadError: Error, Equatable, CustomStringConvertible {
     }
 }
 
+/// The three user-facing strings `ironroad-qa push` prints outside payload
+/// validation itself — pure data-in/text-out, unit-tested here rather than
+/// only provable by running the untested-by-design `ironroad-qa` executable,
+/// matching the precedent `SendOutcomeMessage`, `QAClockCommandOutcome` and
+/// `QAResetPlan` already set for this module's other command bodies (Task 20
+/// controller ruling, and the same review finding that put
+/// `PushPayloadError.description` here rather than in `PushCommand`).
+public enum PushOutcomeMessage {
+    /// Printed to standard error, and the run refused with exit 65
+    /// (`.dataError`), when no file exists at `payloadPath`.
+    public static func noPayload(at payloadPath: String) -> String {
+        "No payload at \(payloadPath)."
+    }
+
+    /// Printed to standard error, and the run refused with exit 65
+    /// (`.dataError`), when `payloadPath` exists but its contents could not
+    /// be read — most concretely, a directory rather than a file.
+    public static func couldNotRead(_ payloadPath: String, error: Error) -> String {
+        "Could not read \(payloadPath): \(error)"
+    }
+
+    /// Printed on success, once `SimulatorTool.push` has returned without
+    /// throwing.
+    public static func pushed(_ payloadPath: String, to device: String) -> String {
+        "Pushed \(payloadPath) to \(device)."
+    }
+}
+
 /// The payload checks `ironroad-qa push` runs before `xcrun` is ever
 /// invoked (Task 25 brief: "Validation before `xcrun` is invoked"). Pure —
 /// takes the bytes `PushCommand` already read from disk and decides; owns

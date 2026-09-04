@@ -14,6 +14,15 @@ struct PushValidationTests {
         try! JSONSerialization.data(withJSONObject: object)
     }
 
+    @Test("The default payload size ceiling is 4,096 bytes, simctl's own limit")
+    func defaultMaximumPayloadBytesIsSimctlsLimit() {
+        // Every other size test here injects its own ceiling
+        // (`Constants(maximumPayloadBytes:)`), so none of them can fail if
+        // this default drifts — this is the one test that pins the
+        // production default itself.
+        #expect(PushPayloadValidation.Constants.default.maximumPayloadBytes == 4_096)
+    }
+
     @Test("A valid {\"aps\": …} object under the size ceiling is accepted")
     func validPayloadAccepted() throws {
         let data = Self.jsonData(["aps": ["alert": "hi"]])
@@ -82,6 +91,57 @@ struct PushValidationTests {
         #expect(error.description.contains("big.apns"))
         #expect(error.description.contains("5000"))
         #expect(error.description.contains("4096"))
+    }
+
+    // The Linux CI image's Docker build copies only `Sources`, `Tests` and
+    // `Apps/Shared/Orchestration` (Dockerfile:18-24), so `qa/push` never
+    // reaches that checkout — the same reason `CommittedFixturesTests` gates
+    // its own suite on `qa/fixtures`'s existence.
+    static let pushFixtureURL = URL(fileURLWithPath: #filePath)
+        .deletingLastPathComponent()   // IronroadQATests
+        .deletingLastPathComponent()   // Tests
+        .deletingLastPathComponent()   // repository root
+        .appendingPathComponent("qa", isDirectory: true)
+        .appendingPathComponent("push", isDirectory: true)
+        .appendingPathComponent("workout-scored-example.apns")
+
+    static var pushFixtureExists: Bool {
+        FileManager.default.fileExists(atPath: pushFixtureURL.path)
+    }
+
+    @Test(
+        "The committed push fixture both the guide and the plan tell the operator to push decodes as a valid payload",
+        .enabled(if: PushValidationTests.pushFixtureExists,
+                 "qa/push is not present in this checkout (the Linux CI image copies Sources and Tests only)")
+    )
+    func committedPushFixtureValidates() throws {
+        let data = try Data(contentsOf: Self.pushFixtureURL)
+        try PushPayloadValidation.validate(data: data, path: Self.pushFixtureURL.path)
+    }
+}
+
+@Suite("Push outcome messages")
+struct PushOutcomeMessageTests {
+
+    @Test("noPayload names the path and ends with a full stop")
+    func noPayloadNamesPath() {
+        #expect(PushOutcomeMessage.noPayload(at: "qa/push/missing.apns") == "No payload at qa/push/missing.apns.")
+    }
+
+    @Test("couldNotRead names the path and includes the underlying error")
+    func couldNotReadNamesPathAndError() {
+        struct StubError: Error, CustomStringConvertible {
+            var description: String { "stub read failure" }
+        }
+        let message = PushOutcomeMessage.couldNotRead("qa/push/a-directory.apns", error: StubError())
+        #expect(message.hasPrefix("Could not read qa/push/a-directory.apns: "))
+        #expect(message.contains("stub read failure"))
+    }
+
+    @Test("pushed names the payload path and the device")
+    func pushedNamesPathAndDevice() {
+        #expect(PushOutcomeMessage.pushed("qa/push/workout-scored-example.apns", to: "booted")
+            == "Pushed qa/push/workout-scored-example.apns to booted.")
     }
 }
 

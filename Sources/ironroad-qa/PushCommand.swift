@@ -34,16 +34,23 @@ enum PushCommand {
         // 1. The file exists. A filesystem fact `PushPayloadValidation`,
         // being pure, cannot check for itself.
         guard FileManager.default.fileExists(atPath: payloadPath) else {
-            writeStandardError("No payload at \(payloadPath).")
+            writeStandardError(PushOutcomeMessage.noPayload(at: payloadPath))
             return .dataError
         }
 
+        // A directory passes the `fileExists` check above (it is true for
+        // directories too) but fails here, so `push <a-directory>` reaches
+        // this branch rather than the one above. Reported as `.dataError`
+        // (65), matching the plan's rule that every payload-validation
+        // failure exits 65, rather than `.ioError` (74) — an unreadable
+        // payload is a fact about the argument `push` was given, not an
+        // I/O fault independent of it.
         let data: Data
         do {
             data = try Data(contentsOf: URL(fileURLWithPath: payloadPath))
         } catch {
-            writeStandardError("Could not read \(payloadPath): \(error)")
-            return .ioError
+            writeStandardError(PushOutcomeMessage.couldNotRead(payloadPath, error: error))
+            return .dataError
         }
 
         // 2 & 3 & 4: JSON-object shape, the "aps" key, then the size
@@ -95,7 +102,7 @@ enum PushCommand {
             return .software
         }
 
-        print("Pushed \(payloadPath) to \(device).")
+        print(PushOutcomeMessage.pushed(payloadPath, to: device))
         return .ok
     }
 

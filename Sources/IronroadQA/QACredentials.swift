@@ -81,7 +81,7 @@ public struct QACredentials: Sendable, Equatable {
         self.notificationWriteAPIKey = notificationWriteAPIKey
     }
 
-    /// Generates three independent random tokens from `SystemRandomNumberGenerator`
+    /// Generates four independent random tokens from `SystemRandomNumberGenerator`
     /// — Swift's own CSPRNG, the same source `UUID()` itself draws from — and
     /// checks the result against the exact rules `ServerConfiguration.fromEnvironment`
     /// will apply to it before ever returning it, rather than letting a

@@ -17,14 +17,20 @@ import Testing
 @Suite("QA credential generation")
 struct QACredentialsTests {
 
-    @Test("Four distinct values")
-    func fourDistinctValues() {
+    @Test("Three distinct values")
+    func threeDistinctValues() {
         let credentials = QACredentials.generate()
-        // Production rejects a configuration in which any two of these are
-        // equal (`ServerConfiguration.fromEnvironment`'s `scopedCredentials`
-        // conflict check), so distinctness is a requirement, not a nicety.
+        // Production's `scopedCredentials` conflict check
+        // (`ServerConfiguration.fromEnvironment`, `:293-308`) requires these
+        // three to be pairwise distinct from each other and from the
+        // webhook secret; separately, `readKey != secret` (`:257`) and
+        // `writeKey != secret` (`:274`) enforce the same rule again for
+        // those two specifically. The webhook secret itself is deliberately
+        // excluded from this set, not merely covered elsewhere: it is
+        // always `"Bearer " + hex` while these three are bare hex, so no
+        // choice of `Constants.tokenBytes` could ever make it collide with
+        // one of them, and asserting that here would be vacuous.
         let values = [
-            credentials.webhookSecret,
             credentials.readAPIKey,
             credentials.appWriteAPIKey,
             credentials.notificationWriteAPIKey

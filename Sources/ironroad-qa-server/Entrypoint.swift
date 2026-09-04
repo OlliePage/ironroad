@@ -40,7 +40,7 @@ import Logging
 /// configuration value carries no Hevy credential to construct a working
 /// client with, whether or not the type is nameable. The enforced check is
 /// mechanical, not structural:
-/// `grep -rnE "HevyClient\(|api\.hevy\.com" Sources/IronroadQA
+/// `grep -rnE "HevyClient\(|api\.hevyapp\.com" Sources/IronroadQA
 /// Sources/ironroad-qa-server` must keep finding nothing.
 @main
 struct Entrypoint {
