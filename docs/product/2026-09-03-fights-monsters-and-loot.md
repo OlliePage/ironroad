@@ -31,9 +31,10 @@ the model card.
 Ironroad gains something to *play*. Standing at a den, a wild encounter or the
 region's boss, the user presses Fight and plays a turn-based battle: their
 character's back, the enemy's face, two health bars and a hand of cards. The
-cards are the weapon's attacks, Block, Catch Breath, the unlocked prayers and
-whatever food and potions the bag holds. Each turn the player plays what
-Stamina and Chi afford, ends the turn, and the enemy swings once. The fight is
+cards are the weapon's attacks, Block, Catch Breath and whatever food and
+potions the bag holds; prayers switch on beside the hand, RuneScape-style, and
+drain Chi every turn they stay lit. Each turn the player plays what Stamina
+affords, ends the turn, and the enemy swings once. The fight is
 free to start and costs no real-world effort. What the character brings to it —
 max hit, accuracy, defence, hit points, Stamina, Chi and the ability to run — is
 read from skill levels, gear and the prayer level, all of which come only from
@@ -52,7 +53,7 @@ has a large advantage. There are always two routes to a win: level up, or farm
 and get lucky.
 
 Losing costs travel. The character keeps its three most valuable items, four
-with the Protect Item prayer, drops the rest where it fell, and respawns at the
+at the Protect Item prayer level, drops the rest where it fell, and respawns at the
 last campfire, which the world now guarantees is far from the boss. Walking back
 is Move Points, and Move Points are sessions.
 
@@ -153,17 +154,20 @@ top to bottom, in the shape of the concept drawing of 2026-09-04:
 | **Your plate** | Hit points, Stamina and Chi, each a number over a maximum |
 | **The hand** | Every card you can play, as large cards showing cost, kind and one line of effect |
 | **End Turn and Run** | End Turn always; Run locked with the level it wants below the escape threshold |
-| **The loadout strip** | What is worn, what the bag holds and which prayers are unlocked: where the hand comes from, shown so the player learns it |
+| **The loadout strip** | What is worn, so the player learns where the attacks come from; and the prayer row, one toggle per unlocked prayer, lit while it is on, with its Chi drain per turn, a locked prayer showing the level it wants |
+| **The Bag tile** | Takes the Map tile's place in the bottom row for the fight. Opens the bag over the stage, its food and potion stacks as cards to play |
 
-There is no submenu. Everything playable is on the screen at once.
+The bag is the one thing behind a tap, as it is everywhere else in the app.
+Everything else playable is on the screen at once.
 
 ### The turn
 
 A fight is a sequence of turns. At the start of each turn the engine chooses
-the enemy's move, its tell shows, and Stamina regenerates. The player then plays
-any cards Stamina and Chi afford, in any order, and presses End Turn. The
-enemy's move resolves against Block, then defence and armour, then hit points.
-Buffs tick, and the next turn begins. The player always leads; there is no
+the enemy's move, its tell shows, and Stamina regenerates. The player then
+switches prayers on or off, plays any cards Stamina affords, in any order, and
+presses End Turn. Every lit prayer takes its Chi drain. The enemy's move
+resolves against Block, then defence, armour and whatever prayer is lit, then
+hit points. Buffs tick, and the next turn begins. The player always leads; there is no
 speed statistic and no initiative. The fight runs until one side has no hit
 points or the character has fled.
 
@@ -181,7 +185,7 @@ full at the start of every fight.
 |---|---|---|---|
 | **Hit points** | How much you can take | Fitness level | The enemy's hits |
 | **Stamina** | How much you can do | Endurance and conditioning | Playing cards |
-| **Chi** | What you can call on from the mind | Prayer level | Prayers |
+| **Chi** | What you can call on from the mind | Prayer level | Lit prayers, every turn |
 
 **Stamina** is a pool for the whole fight, not a per-turn allowance. It has a
 maximum and a regeneration per turn, both from the two cardio levels. Cards
@@ -193,10 +197,11 @@ burns. The bar is not called Energy, because Energy is the app's sleep and
 recovery balance and the fight was deliberately walled off from it.
 
 **Chi** is the first version's prayer pool, renamed: sized by the prayer level,
-full at the start of every fight and never restored during it. Prayers cost
-Chi and nothing gives it back. RuneScape's drain and Pokémon's PP in one
-number, with the name chosen for its flavour and for its real-world root in
-the mindful minutes that train the prayer level.
+full at the start of every fight and never restored during it. A lit prayer
+drains Chi every turn, in RuneScape's manner, nothing gives it back, and when
+it runs dry every prayer goes out. The pool's size is therefore how many turns
+you can keep prayers lit. The name was chosen for its flavour and for its
+real-world root in the mindful minutes that train the prayer level.
 
 Neither bar reads the session, the day or the Energy balance. The rest-day
 player opens every fight with all three full.
@@ -204,8 +209,8 @@ player opens every fight with all three full.
 ### The hand
 
 The hand is the cards the character can play, and it is a pure function of what
-the character is wearing, what the bag holds and which prayers the prayer level
-has unlocked. **A card is never an item.** Nothing drops as a card, nothing is
+the character is wearing and what the bag holds; the prayer row beside it is a
+function of the prayer level. **A card is never an item.** Nothing drops as a card, nothing is
 collected as a card, and there is no deck to build apart from the gear the
 player already collects. Gear is the deck.
 
@@ -214,8 +219,8 @@ player already collects. Gear is the deck.
 | **Nobody** | Punch, Kick, Block, Catch Breath. Every character has these, naked or not |
 | **The weapon** | Its two attacks, which replace Punch and Kick while it is worn |
 | **Armour** | No cards of its own. Raises Block's value and carries passives such as a defence rating |
-| **Prayers** | One card per unlocked prayer, costing Chi. A locked prayer shows in its slot with the level it wants |
-| **The bag** | One card per stack of food or potion, showing the count. The card exists only while the stack does, and a play takes one |
+| **Prayers** | Not cards. Toggles in the prayer row beside the hand, lit and draining while on; see Prayers |
+| **The bag** | One card per stack of food or potion, shown when the Bag tile is tapped, with the count. The card exists only while the stack does, and a play takes one |
 
 There is no draw pile and no discard. The hand is fixed for the fight, so the
 player always sees every option, and variety comes from the dice, the tell and
@@ -224,8 +229,8 @@ pocket: if fights ever feel samey, a deck built from the same sources adds hand
 variance, and dilution becomes the natural cap on stacking, since more armour
 would mean more Block cards and fewer attacks drawn.
 
-Every card shows a cost, a kind (attack, guard, skill, prayer, food, potion)
-and one line of effect. No skill name ever appears on a card.
+Every card shows a cost, a kind (attack, guard, skill, food, potion) and one
+line of effect. No skill name ever appears on a card.
 
 ### Attacks: Punch, Kick and the weapon's two
 
@@ -255,17 +260,32 @@ the next hit is small, never when it says big.
 
 ### Prayers
 
-The prayer level unlocks prayers one at a time, at levels this document leaves
-to calibration. Each unlocked prayer is a card that costs Chi. Prayers to
-author first, in rough unlock order:
+Prayers are RuneScape's, not Slay the Spire's. A prayer is switched **on**,
+stays on, and drains Chi every turn it is lit. Tap it to light it, tap again
+to put it out, both free. At End Turn every lit prayer takes its drain; a
+prayer cannot be lit when Chi cannot cover its next drain, and when Chi cannot
+cover the total drain every prayer goes out and the pool is spent. The prayer
+level unlocks prayers one at a time and sizes the pool, so a higher level is
+more prayers and more turns of keeping them lit. A locked prayer shows in the
+row with the level it wants. The row sits beside the hand rather than in it,
+because a toggle is not a play.
 
-| Prayer | Effect |
+Fight prayers are buffs. Prayers to author first, in rough unlock order:
+
+| Prayer | While lit |
 |---|---|
-| Protect Item | Keep a fourth item on death (see Death). Lasts the fight |
-| Ward | Reduce damage taken for three turns |
-| Strength | Raise max hit for three turns |
-| Eagle Eye | Raise hit chance and crit for three turns |
-| Redemption | Restore hit points once when they fall below a quarter |
+| Ward | Damage taken is reduced |
+| Strength | Max hit is raised |
+| Eagle Eye | Hit chance and crit chance are raised |
+| Steady | Stamina regenerates faster |
+| Redemption | When hit points fall below a quarter, heal once and the pool empties |
+
+**Protect Item is no longer a fight prayer.** Lighting it before the blow you
+die to made no sense in a turn you can read, so it becomes a **perk of the
+prayer level**: at and above a threshold this document leaves to calibration,
+around 30, the character keeps a fourth item on death, always, with nothing to
+press. It shows in the prayer row as a lit seal rather than a toggle, and on
+the death copy.
 
 A prayer never restores Chi. The world map document's one-blessing-per-region
 boost folds into these and goes.
@@ -331,7 +351,7 @@ control because each owns a different dimension.
 |---|---|---|
 | **Levels** | Amounts | Hit points, Stamina and its regeneration, Chi, base accuracy and defence |
 | **Gear** | Kinds | Which cards, their type, base power, Block value and Stamina cost |
-| **Play** | Timing | Order, when to Block, when to Catch Breath |
+| **Play** | Timing | Order, when to Block, when to Catch Breath, which prayers to keep lit |
 
 Damage is card power times the type multiplier times the hit roll, reduced by
 Block and then by defence and armour. Only levels and gear multiply, and the
@@ -583,11 +603,12 @@ level.
 ### What is kept
 
 On a knock-out the character keeps its **three most valuable items**, valued at
-the shop's sell price, and **four** if Protect Item was cast in that fight.
-Everything else in the bag drops as a pile at the fight's stage. The weapon is
-not exempt; if it is not in the top three it is on the ground. That is
-RuneScape's rule, and it is the one that makes Protect Item worth a prayer and a
-valuable weapon worth being nervous about.
+the shop's sell price, and **four** once the prayer level has reached the
+Protect Item threshold (see Prayers). Everything else in the bag drops as a
+pile at the fight's stage. The weapon is not exempt; if it is not in the top
+three it is on the ground. That is RuneScape's rule, and it is the one that
+makes Protect Item worth a prayer level and a valuable weapon worth being
+nervous about.
 
 ### The pile and the walk back
 
@@ -621,13 +642,14 @@ the fight is the roll.
 
 The fight is the journey view at the encounter stage, so it is not a third
 surface. It takes the map well. While a fight is on, the shell's top row of
-tiles folds away and the bottom row stays, so Map, Home, Log and Settings are
-always a tap away and the fight is the map's own state. The plates, the intent
-panel, the hand, End Turn, Run and the loadout strip overlay the stage. Eating
-and drinking are cards, so the bag is not opened to use it mid-fight; the
-Inventory tile still opens over the fight for looking, as every tab opens over
-the map. The compendium's species page is the card. Apple Watch gets none of
-it, per the world map document's settled line.
+tiles folds away, and in the bottom row the Map tile becomes the **Bag** tile,
+since there is nowhere to go mid-fight and the bag is the one thing the player
+reaches for; Home, Log and Settings stay. Tapping Bag opens the bag over the
+stage as it opens everywhere else in the app, with its food and potion stacks
+shown as cards; tapping one plays it and closes the bag. The plates, the intent
+panel, the hand, End Turn, Run and the loadout strip overlay the stage. The
+compendium's species page is the card. Apple Watch gets none of it, per the
+world map document's settled line.
 
 Accessibility carries the world map document's invariants: no state by colour
 alone (a super-effective hit is labelled, not only tinted; Run's lock is a glyph
@@ -643,16 +665,18 @@ The fight engine is a **pure function** in the shared core library, alongside
 the Move Point and Energy read-models:
 
 ```text
-hand(gear, prayers_unlocked, bag) → cards
+hand(gear, bag) → cards
+prayers(prayer_level) → row
 fight(character, gear, prayers_unlocked, bag, species, seed, plays) → log
 ```
 
 `character` is the statistics projected from levels, Stamina and Chi among
-them; `plays` is the ordered list of card plays and End Turns. The hand is
-derived, never stored, so there is no card table and nothing to drift from the
-item and prayer registries. The log is every play, every roll, every hit, every
-item used and the outcome. Both the app and the server run the same Swift, so
-there is one implementation and no parity problem.
+them; `plays` is the ordered list of card plays, prayer toggles and End Turns.
+The hand and the prayer row are derived, never stored, so there is no card
+table and nothing to drift from the item and prayer registries. The log is
+every play, every toggle, every roll, every hit, every item used and the
+outcome. Both the app and the server run the same Swift, so there is one
+implementation and no parity problem.
 
 ### Seed and verification
 
@@ -685,10 +709,15 @@ fixture that beats the Anvil is a fixture that beats the Anvil.
 
 - **Golden fight logs.** A fixed seed, statistics, gear and plays produce a
   byte-identical log, committed and recomputed in CI.
-- **Hand derivation.** The hand is a pure function of gear, unlocked prayers
-  and the bag: the same inputs give the same cards, a weapon the character
-  cannot equip contributes nothing, a naked character holds exactly Punch, Kick,
-  Block and Catch Breath, and a stack at zero has no card.
+- **Hand derivation.** The hand is a pure function of gear and the bag, and
+  the prayer row of the prayer level: the same inputs give the same cards, a
+  weapon the character cannot equip contributes nothing, a naked character
+  holds exactly Punch, Kick, Block and Catch Breath, and a stack at zero has no
+  card.
+- **Prayer drain.** In every fight log a lit prayer drains its Chi at every
+  End Turn while lit, a prayer never lights when Chi cannot cover its next
+  drain, every prayer goes out on the turn Chi cannot cover the total drain,
+  and Chi never rises during a fight.
 - **Play gap.** For every species, a competent policy (Block the telegraphed
   heavy, attack otherwise, Catch Breath when low and the tell is small) beats a
   random policy over a majority of seeds, and the naked level at which the
@@ -795,8 +824,8 @@ are settled.
   fight-side (Strength, and so on). The spec's are unaffected; the word is
   shared.
 - **Prayer gains a fight role.** The spec trains it from mindful minutes and
-  gives it nothing to do beyond the halo; this document gives it prayers and a
-  pool, still never trained by fighting.
+  gives it nothing to do beyond the halo; this document gives it prayers, a
+  pool and the Protect Item perk, still never trained by fighting.
 
 ## Product invariants
 
@@ -815,8 +844,8 @@ Numbered on from the world map document's twenty-one.
 27. Fights are free to start and cost no resource but the outcome.
 28. Run is available at some escape level for every species, and fleeing costs
     nothing but the fight.
-29. On death the three most valuable items are kept, four with Protect Item, and
-    the rest drop where the character fell.
+29. On death the three most valuable items are kept, four at or above the
+    Protect Item prayer level, and the rest drop where the character fell.
 30. The nearest campfire to a boss is at least the minimum gap away on every
     path.
 31. No smoothing on the fight route: drop rates and hit rolls are what the table
@@ -827,9 +856,9 @@ Numbered on from the world map document's twenty-one.
     produced it.
 34. Intent is telegraphed by behaviour only. A tell never shows a number, and
     the hit splash of any move is hidden until it resolves.
-35. A card is never an item. The hand is a pure function of worn gear, unlocked
-    prayers and the bag's stacks, plus the four cards every character holds.
-    Nothing drops, sells or is collected as a card.
+35. A card is never an item. The hand is a pure function of worn gear and the
+    bag's stacks, plus the four cards every character holds, and the prayer
+    row of the prayer level. Nothing drops, sells or is collected as a card.
 36. Stamina and Chi are projected from levels only, and hit points, Stamina and
     Chi are full at the start of every fight.
 37. A food or potion card exists only while its stack is in the bag, and a play
@@ -846,8 +875,8 @@ None of these has evidence behind it and all must be configurable.
 - Base power per weapon, the crit multiplier, and the miss and crit rates at
   equal levels.
 - Type multipliers for super effective, not very effective and neutral.
-- Prayer unlock levels, Chi per prayer level, and each prayer's cost and
-  duration.
+- Prayer unlock levels, Chi per prayer level, each prayer's drain per turn,
+  and the Protect Item threshold.
 - Maximum Stamina and regeneration per turn from the cardio levels; the
   Stamina cost of Punch, Kick, Block, each weapon attack and each consumable;
   Kick's stagger chance; and how much Catch Breath restores.
@@ -893,13 +922,14 @@ None of these has evidence behind it and all must be configurable.
 - A fight can be opened at a den, a wild encounter or the boss, played with
   several cards a turn to a win, a knock-out or a flight, and the same seed and
   plays replay to the same log on the server.
-- The hand on screen is derived from the worn gear, the unlocked prayers and
-  the bag with no card table, and the hand-derivation, play-gap, Stamina and
-  Chi input and Catch Breath tests pass.
+- The hand on screen is derived from the worn gear and the bag, and the prayer
+  row from the prayer level, with no card table; the hand-derivation, prayer
+  drain, play-gap, Stamina and Chi input and Catch Breath tests pass.
 - A gather node yields into the bag once per arrival, replays from the spend
   log, and never yields a ledger-side item.
-- A knock-out keeps three items, four with Protect Item, drops the rest at the
-  stage, moves the character to the last campfire and starts rot.
+- A knock-out keeps three items, four at the Protect Item prayer level, drops
+  the rest at the stage, moves the character to the last campfire and starts
+  rot.
 - No fight writes XP. Deleting the fight log leaves every level where it was.
 - Every species in the registry passes the two-routes property test.
 - Every item in the registry names a skill and a level, and the mapping and
