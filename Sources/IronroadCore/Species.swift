@@ -1,0 +1,114 @@
+import Foundation
+
+public struct SpeciesID: RawRepresentable, Codable, Hashable, Sendable, ExpressibleByStringLiteral {
+    public let rawValue: String
+    public init(rawValue: String) { self.rawValue = rawValue }
+    public init(stringLiteral value: String) { self.rawValue = value }
+}
+
+/// Which statistic a species' attacks test. Raw values match the world
+/// contract's `lean` column.
+public enum Lean: String, Codable, Sendable, CaseIterable, Hashable {
+    case maxHit = "max_hit"
+    case accuracy
+    case defence
+}
+
+public struct EnemyMove: Codable, Sendable, Equatable {
+    public let name: String
+    public let power: Int
+    /// One line of flavour shown the round before this move lands, or nil for
+    /// a move with no tell. Never a number.
+    public let tell: String?
+
+    public init(name: String, power: Int, tell: String? = nil) {
+        self.name = name
+        self.power = power
+        self.tell = tell
+    }
+}
+
+/// How a species chooses its next move.
+public enum EnemyPattern: Codable, Sendable, Equatable {
+    case uniform
+    case cycle
+    /// The heaviest move on every `rounds`-th round, a uniform draw among the
+    /// rest otherwise.
+    case heaviestEvery(rounds: Int)
+}
+
+public struct DropEntry: Codable, Sendable, Equatable {
+    public let itemID: ItemID
+    public let minimum: Int
+    public let maximum: Int
+    public let perMille: Int
+
+    public init(itemID: ItemID, minimum: Int = 1, maximum: Int = 1, perMille: Int) {
+        self.itemID = itemID
+        self.minimum = minimum
+        self.maximum = maximum
+        self.perMille = perMille
+    }
+}
+
+public struct DropTable: Codable, Sendable, Equatable {
+    public let coinsMinimum: Int
+    public let coinsMaximum: Int
+    public let entries: [DropEntry]
+
+    public init(coinsMinimum: Int, coinsMaximum: Int, entries: [DropEntry]) {
+        self.coinsMinimum = coinsMinimum
+        self.coinsMaximum = coinsMaximum
+        self.entries = entries
+    }
+}
+
+/// One entry in the registry. The card, the fight and the compendium all
+/// render from it; there is no second copy to drift.
+public struct Species: Codable, Sendable, Equatable, Identifiable {
+    public let id: SpeciesID
+    public let name: String
+    public let kind: String
+    public let tier: Int
+    public let biomes: [String]
+    public let lean: Lean
+    public let weakness: DamageType
+    public let resistances: [DamageType]
+    public let maxHit: Int
+    public let accuracy: Int
+    public let defence: Int
+    public let hitPoints: Int
+    public let moves: [EnemyMove]
+    public let pattern: EnemyPattern
+    public let escapeThreshold: Int
+    public let art: String
+    public let drops: DropTable
+    public let isBoss: Bool
+
+    public init(
+        id: SpeciesID, name: String, kind: String, tier: Int, biomes: [String],
+        lean: Lean, weakness: DamageType, resistances: [DamageType],
+        maxHit: Int, accuracy: Int, defence: Int, hitPoints: Int,
+        moves: [EnemyMove], pattern: EnemyPattern, escapeThreshold: Int,
+        art: String, drops: DropTable, isBoss: Bool
+    ) {
+        self.id = id
+        self.name = name
+        self.kind = kind
+        self.tier = tier
+        self.biomes = biomes
+        self.lean = lean
+        self.weakness = weakness
+        self.resistances = resistances
+        self.maxHit = maxHit
+        self.accuracy = accuracy
+        self.defence = defence
+        self.hitPoints = hitPoints
+        self.moves = moves
+        self.pattern = pattern
+        self.escapeThreshold = escapeThreshold
+        self.art = art
+        self.drops = drops
+        self.isBoss = isBoss
+    }
+}
