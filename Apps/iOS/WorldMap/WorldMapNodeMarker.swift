@@ -30,6 +30,7 @@ struct WorldMapNodeMarker: View {
         case .treasure: "shippingbox.fill"
         case .event: "questionmark.diamond.fill"
         case .boss: "crown.fill"
+        case .den: "pawprint.fill"
         }
     }
 
