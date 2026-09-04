@@ -35,6 +35,10 @@ public struct FightInput: Codable, Sendable, Equatable {
 public enum FightChoice: Codable, Sendable, Equatable {
     case attack(move: Int)
     case parry
+    case eat(ItemID)
+    case drink(ItemID)
+    case pray(PrayerID)
+    case run
 }
 
 public enum FightActor: String, Codable, Sendable, Equatable {
@@ -50,7 +54,7 @@ public enum FightOutcome: Codable, Sendable, Equatable {
 
 public enum FightEvent: Codable, Sendable, Equatable {
     case roundStarted(round: Int)
-    /// Shown the round before the move lands. Never a number.
+    /// Emitted at the start of the round in which the move lands, before the player acts. Never a number.
     case tell(text: String)
     case attacked(
         actor: FightActor, move: String, hit: Bool, damage: Int,
@@ -59,6 +63,12 @@ public enum FightEvent: Codable, Sendable, Equatable {
     case parried(reductionPercent: Int)
     case blocked
     case staggered
+    case ate(item: ItemID, healed: Int)
+    case drank(item: ItemID, effect: PotionEffect, percent: Int, rounds: Int)
+    case prayed(prayer: PrayerID, cost: Int)
+    case redeemed(healed: Int)
+    case ranAway(success: Bool, chancePercent: Int)
+    case buffExpired(effect: PotionEffect)
     case ended(FightOutcome)
 }
 
@@ -68,4 +78,10 @@ public enum FightError: Error, Equatable, Sendable {
     case unsupportedRules(Int)
     case fightIsOver
     case invalidMove(Int)
+    case itemNotInBag(ItemID)
+    case itemNotEdible(ItemID)
+    case itemNotDrinkable(ItemID)
+    case prayerLocked(PrayerID)
+    case prayerUnaffordable(PrayerID)
+    case runLocked
 }

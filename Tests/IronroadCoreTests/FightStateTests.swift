@@ -170,4 +170,100 @@ struct FightStateTests {
         }
         #expect(blocked, "a level-99 character never blocked in 200 seeds")
     }
+
+    @Test("Food heals up to the maximum and is consumed")
+    func eat() throws {
+        var state = try FightState(input: Self.input(
+            level: 30, species: "moor_bandit", seed: 4, bag: [ItemStack(itemID: "stew", quantity: 2)]
+        ))
+        while state.characterHitPoints == state.input.character.hitPoints {
+            try state.apply(.parry)
+        }
+        let events = try state.apply(.eat("stew"))
+        guard case .ate(item: "stew", healed: let healed)? = events.first else {
+            Issue.record("expected an ate event"); return
+        }
+        #expect(healed > 0 && healed <= 30)
+        #expect(state.bag == [ItemStack(itemID: "stew", quantity: 1)])
+        #expect(throws: FightError.itemNotInBag("pie")) { try state.apply(.eat("pie")) }
+        #expect(throws: FightError.itemNotEdible("strength_draught")) {
+            var other = try FightState(input: Self.input(
+                level: 30, species: "moor_bandit", bag: [ItemStack(itemID: "strength_draught", quantity: 1)]
+            ))
+            try other.apply(.eat("strength_draught"))
+        }
+    }
+
+    @Test("A potion buffs for the rules' duration and then expires")
+    func drink() throws {
+        var state = try FightState(input: Self.input(
+            level: 30, species: "moor_bandit", seed: 4,
+            bag: [ItemStack(itemID: "strength_draught", quantity: 1)]
+        ))
+        let events = try state.apply(.drink("strength_draught"))
+        #expect(events.first == .drank(item: "strength_draught", effect: .strength, percent: 20,
+                                        rounds: CombatRules.default.buffDurationRounds))
+        #expect(state.activeBuffPercent(.strength) == 20)
+        #expect(state.bag.isEmpty)
+        var expired = false
+        for _ in 0..<CombatRules.default.buffDurationRounds where !state.isOver {
+            let roundEvents = try state.apply(.parry)
+            if roundEvents.contains(.buffExpired(effect: .strength)) { expired = true }
+        }
+        #expect(expired)
+        #expect(state.activeBuffPercent(.strength) == 0)
+    }
+
+    @Test("Prayers need the unlock and the pool, and Protect Item lasts the fight")
+    func pray() throws {
+        var state = try FightState(input: Self.input(
+            level: 30, species: "moor_bandit", seed: 4, prayers: ["protect_item", "ward"]
+        ))
+        let pool = state.prayerPool
+        #expect(throws: FightError.prayerLocked("strength")) { try state.apply(.pray("strength")) }
+        let events = try state.apply(.pray("protect_item"))
+        #expect(events.first == .prayed(prayer: "protect_item", cost: 5))
+        #expect(state.prayerPool == pool - 5)
+        #expect(state.protectItemActive)
+        while state.prayerPool >= 6 && !state.isOver {
+            try state.apply(.pray("ward"))
+        }
+        if !state.isOver {
+            #expect(throws: FightError.prayerUnaffordable("ward")) { try state.apply(.pray("ward")) }
+        }
+    }
+
+    @Test("Run is locked below the threshold, rolls above it, and never gains ground")
+    func run() throws {
+        var locked = try FightState(input: Self.input(level: 1, species: "anvil"))
+        #expect(locked.runLocked)
+        #expect(throws: FightError.runLocked) { try locked.apply(.run) }
+
+        var fled = false
+        var seed: UInt64 = 1
+        while !fled && seed < 100 {
+            var state = try FightState(input: Self.input(level: 60, species: "moor_bandit", seed: seed))
+            #expect(!state.runLocked)
+            let events = try state.apply(.run)
+            if state.outcome == .fled {
+                fled = true
+                #expect(events.contains(.ranAway(success: true, chancePercent: state.escapeChancePercent)))
+                #expect(events.last == .ended(.fled))
+            } else {
+                #expect(events.first == .ranAway(success: false, chancePercent: state.escapeChancePercent))
+            }
+            seed += 1
+        }
+        #expect(fled)
+    }
+
+    @Test("Escape chance rises with the escape statistic")
+    func escapeMonotone() throws {
+        var previous = 0
+        for level in 1...99 {
+            let state = try FightState(input: Self.input(level: level, species: "moor_bandit"))
+            #expect(state.escapeChancePercent >= previous)
+            previous = state.escapeChancePercent
+        }
+    }
 }

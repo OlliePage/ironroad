@@ -18,6 +18,17 @@ public struct FightState: Sendable, Equatable {
     public private(set) var outcome: FightOutcome?
     public private(set) var events: [FightEvent] = []
     public private(set) var choices: [FightChoice] = []
+    public private(set) var bag: [ItemStack]
+    public private(set) var prayerPool: Int
+    public private(set) var protectItemActive = false
+
+    private struct Buff: Sendable, Equatable {
+        let effect: PotionEffect
+        let percent: Int
+        var roundsLeft: Int
+    }
+    private var buffs: [Buff] = []
+    private var redemptionArmed = false
 
     private var stream: SeededStream
     private var parryArmed = false
@@ -45,6 +56,8 @@ public struct FightState: Sendable, Equatable {
         self.rules = rules
         characterHitPoints = input.character.hitPoints
         enemyHitPoints = species.hitPoints
+        bag = input.bag.filter { $0.quantity > 0 }
+        prayerPool = input.character.prayerPool
         stream = SeededStream(seed: input.seed, name: "fight")
         beginRound()
     }
@@ -70,6 +83,23 @@ public struct FightState: Sendable, Equatable {
         )
     }
 
+    public var runLocked: Bool {
+        input.character.escape < species.escapeThreshold
+    }
+
+    public var escapeChancePercent: Int {
+        clamp(
+            rules.escapeBasePercent
+                + (input.character.escape - species.escapeThreshold) * rules.escapePerPointPercent,
+            rules.minimumEscapePercent, rules.maximumEscapePercent
+        )
+    }
+
+    /// The summed percent of every active buff of one effect.
+    public func activeBuffPercent(_ effect: PotionEffect) -> Int {
+        buffs.filter { $0.effect == effect }.reduce(0) { $0 + $1.percent }
+    }
+
     /// Applies one choice: the character's action, then the enemy's turn,
     /// then the next round begins. Returns the events this choice produced.
     @discardableResult
@@ -82,11 +112,96 @@ public struct FightState: Sendable, Equatable {
         case .parry:
             parryArmed = true
             events.append(.parried(reductionPercent: parryReductionPercent))
+        case .eat(let itemID):
+            try eat(itemID)
+        case .drink(let itemID):
+            try drink(itemID)
+        case .pray(let prayerID):
+            try pray(prayerID)
+        case .run:
+            try run()
         }
         choices.append(choice)
         if outcome == nil { enemyActs() }
+        if outcome == nil { tickBuffs() }
         if outcome == nil { beginRound() }
         return Array(events[start...])
+    }
+
+    // MARK: Bag, Pray, Run
+
+    private mutating func takeFromBag(_ itemID: ItemID) throws -> ItemDefinition {
+        guard let index = bag.firstIndex(where: { $0.itemID == itemID }), bag[index].quantity > 0,
+              let item = ItemCatalog.item(itemID) else {
+            throw FightError.itemNotInBag(itemID)
+        }
+        let remaining = bag[index].quantity - 1
+        if remaining == 0 {
+            bag.remove(at: index)
+        } else {
+            bag[index] = ItemStack(itemID: itemID, quantity: remaining)
+        }
+        return item
+    }
+
+    private mutating func eat(_ itemID: ItemID) throws {
+        guard let item = ItemCatalog.item(itemID), item.kind == .food else {
+            throw bag.contains(where: { $0.itemID == itemID })
+                ? FightError.itemNotEdible(itemID) : FightError.itemNotInBag(itemID)
+        }
+        _ = try takeFromBag(itemID)
+        let healed = min(item.heals, input.character.hitPoints - characterHitPoints)
+        characterHitPoints += healed
+        events.append(.ate(item: itemID, healed: healed))
+    }
+
+    private mutating func drink(_ itemID: ItemID) throws {
+        guard let item = ItemCatalog.item(itemID), item.kind == .potion, let effect = item.potion else {
+            throw bag.contains(where: { $0.itemID == itemID })
+                ? FightError.itemNotDrinkable(itemID) : FightError.itemNotInBag(itemID)
+        }
+        _ = try takeFromBag(itemID)
+        buffs.append(Buff(effect: effect, percent: item.potionPercent, roundsLeft: rules.buffDurationRounds))
+        events.append(.drank(item: itemID, effect: effect, percent: item.potionPercent,
+                             rounds: rules.buffDurationRounds))
+    }
+
+    private mutating func pray(_ prayerID: PrayerID) throws {
+        guard input.prayersUnlocked.contains(prayerID), let prayer = PrayerRegistry.prayer(prayerID) else {
+            throw FightError.prayerLocked(prayerID)
+        }
+        guard prayerPool >= prayer.cost else { throw FightError.prayerUnaffordable(prayerID) }
+        prayerPool -= prayer.cost
+        switch prayer.effect {
+        case .protectItem:
+            protectItemActive = true
+        case .buff(let effect, let percent):
+            buffs.append(Buff(effect: effect, percent: percent, roundsLeft: rules.buffDurationRounds))
+        case .redemption:
+            redemptionArmed = true
+        }
+        events.append(.prayed(prayer: prayerID, cost: prayer.cost))
+    }
+
+    private mutating func run() throws {
+        guard !runLocked else { throw FightError.runLocked }
+        let chance = escapeChancePercent
+        let success = stream.passes(percent: chance)
+        events.append(.ranAway(success: success, chancePercent: chance))
+        if success { end(.fled) }
+    }
+
+    private mutating func tickBuffs() {
+        var remaining: [Buff] = []
+        for var buff in buffs {
+            buff.roundsLeft -= 1
+            if buff.roundsLeft > 0 {
+                remaining.append(buff)
+            } else {
+                events.append(.buffExpired(effect: buff.effect))
+            }
+        }
+        buffs = remaining
     }
 
     // MARK: Rounds
@@ -137,10 +252,13 @@ public struct FightState: Sendable, Equatable {
         let result = resolve(
             power: weaponMove.power,
             attackerMaxHit: input.character.maxHit,
-            attackerAccuracy: input.character.accuracy,
+            attackerAccuracy: input.character.accuracy + activeBuffPercent(.accuracy),
             defenderDefence: species.defence,
             defenderRating: species.defence,
-            multipliersPercent: [TypeChart.multiplierPercent(effectiveness, rules: rules)]
+            multipliersPercent: [
+                TypeChart.multiplierPercent(effectiveness, rules: rules),
+                100 + activeBuffPercent(.strength)
+            ]
         )
         events.append(.attacked(
             actor: .character, move: weaponMove.name, hit: result.hit,
@@ -168,7 +286,7 @@ public struct FightState: Sendable, Equatable {
             attackerAccuracy: species.accuracy,
             defenderDefence: input.character.defence,
             defenderRating: input.character.defence + input.armourDefence,
-            multipliersPercent: []
+            multipliersPercent: [max(0, 100 - activeBuffPercent(.defence))]
         )
         var damage = result.damage
         var blocked = false
@@ -189,6 +307,14 @@ public struct FightState: Sendable, Equatable {
         characterHitPoints = max(0, characterHitPoints - damage)
         if characterHitPoints == 0 {
             end(.knockedOut)
+            return
+        }
+        let maximum = input.character.hitPoints
+        if redemptionArmed, characterHitPoints * 100 < maximum * rules.redemptionThresholdPercent {
+            redemptionArmed = false
+            let healed = min(maximum * rules.redemptionHealPercent / 100, maximum - characterHitPoints)
+            characterHitPoints += healed
+            events.append(.redeemed(healed: healed))
         }
     }
 
