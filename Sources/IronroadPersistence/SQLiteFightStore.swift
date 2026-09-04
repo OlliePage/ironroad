@@ -316,10 +316,9 @@ extension SQLiteFightStore: BagStore {
     ) async throws -> BagUpdateResult {
         guard date.timeIntervalSince1970.isFinite else { throw SQLiteFightStoreError.invalidDate }
         return try await database.writer.write { db in
-            try db.execute(
-                sql: "UPDATE bag_item SET worn_slot = NULL, updated_at = ? WHERE user_id = ? AND worn_slot = ?",
-                arguments: [date.timeIntervalSince1970, user.rawValue, slot.rawValue]
-            )
+            // Validate everything before writing anything: a rejection must
+            // leave the bag exactly as it was, including the currently worn
+            // item in this slot.
             if let itemID {
                 guard let item = ItemCatalog.item(itemID) else { return .unknownItem }
                 guard item.slot == slot else { return .wrongSlot }
@@ -329,6 +328,12 @@ extension SQLiteFightStore: BagStore {
                    !ItemCatalog.canEquip(item, levelsBySkill: levelsBySkill) {
                     return .requirementNotMet(requirement)
                 }
+            }
+            try db.execute(
+                sql: "UPDATE bag_item SET worn_slot = NULL, updated_at = ? WHERE user_id = ? AND worn_slot = ?",
+                arguments: [date.timeIntervalSince1970, user.rawValue, slot.rawValue]
+            )
+            if let itemID {
                 try db.execute(
                     sql: "UPDATE bag_item SET worn_slot = ?, updated_at = ? WHERE user_id = ? AND item_id = ?",
                     arguments: [slot.rawValue, date.timeIntervalSince1970, user.rawValue, itemID.rawValue]
@@ -339,7 +344,8 @@ extension SQLiteFightStore: BagStore {
     }
 
     public func pile(at date: Date, for user: UserID) async throws -> PilePayload {
-        try await database.writer.read { db in
+        guard date.timeIntervalSince1970.isFinite else { throw SQLiteFightStoreError.invalidDate }
+        return try await database.writer.read { db in
             try readPile(db, at: date, for: user)
         }
     }
@@ -359,8 +365,9 @@ extension SQLiteFightStore: BagStore {
         }
     }
 
-    /// Every open pile, each rotted from its own drop time, merged in drop
-    /// order. `fightID`, `speciesID` and `droppedAt` describe the most recent.
+    /// Every open pile, each rotted from its own drop time, folded to one
+    /// stack per item in first-appearance drop order. `fightID`, `speciesID`
+    /// and `droppedAt` describe the most recently dropped pile.
     func readPile(_ db: Database, at date: Date, for user: UserID) throws -> PilePayload {
         let rows = try Row.fetchAll(
             db,
@@ -373,16 +380,36 @@ extension SQLiteFightStore: BagStore {
             arguments: [user.rawValue]
         )
         guard !rows.isEmpty else { return .empty }
-        var remaining: [ItemStack] = []
+
+        // The query is already ordered by dropped_at, so a fight's first
+        // appearance in `rows` fixes the merge order.
+        var fightOrder: [Int64] = []
+        var seenFights: Set<Int64> = []
+        var groups: [Int64: [Row]] = [:]
+        for row in rows {
+            let fightID: Int64 = row["fight_id"]
+            if seenFights.insert(fightID).inserted { fightOrder.append(fightID) }
+            groups[fightID, default: []].append(row)
+        }
+
+        var itemOrder: [ItemID] = []
+        var totals: [ItemID: Int] = [:]
         var latest: (fightID: Int64, speciesID: String, droppedAt: Date)?
-        let groups = Dictionary(grouping: rows) { $0["fight_id"] as Int64 }
-        for fightID in groups.keys.sorted() {
+        for fightID in fightOrder {
             let group = groups[fightID]!
             let droppedAt = Date(timeIntervalSince1970: group[0]["dropped_at"])
             let dropped = group.map { ItemStack(itemID: ItemID(rawValue: $0["item_id"]), quantity: $0["quantity"]) }
-            remaining += PileRot.remaining(dropped: dropped, droppedAt: droppedAt, now: date, rules: rules)
-            latest = (fightID, group[0]["species_id"], droppedAt)
+            for stack in PileRot.remaining(dropped: dropped, droppedAt: droppedAt, now: date, rules: rules) {
+                if totals[stack.itemID] == nil { itemOrder.append(stack.itemID) }
+                totals[stack.itemID, default: 0] += stack.quantity
+            }
+            if latest == nil || droppedAt > latest!.droppedAt {
+                latest = (fightID, group[0]["species_id"], droppedAt)
+            }
         }
+
+        let remaining = itemOrder.map { ItemStack(itemID: $0, quantity: totals[$0]!) }
+        guard !remaining.isEmpty else { return .empty }
         return PilePayload(
             fightID: latest?.fightID, speciesID: latest?.speciesID,
             droppedAt: latest?.droppedAt, remaining: remaining

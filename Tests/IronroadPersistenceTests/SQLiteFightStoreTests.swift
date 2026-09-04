@@ -285,13 +285,109 @@ struct SQLiteFightStoreTests {
         let expected = PileRot.remaining(dropped: result.dropped, droppedAt: Self.submittedAt, now: later)
         #expect(try await store.pile(at: later, for: .owner).remaining == expected)
 
+        let bagBefore = try await store.bag(for: .owner)
         let recovered = try await store.recoverPile(at: later, for: .owner)
         #expect(recovered.remaining == expected)
         let bag = try await store.bag(for: .owner)
         for stack in expected {
-            #expect(bag.stacks.contains { $0.itemID == stack.itemID && $0.quantity >= stack.quantity })
+            let before = bagBefore.stacks.first { $0.itemID == stack.itemID }?.quantity ?? 0
+            let after = bag.stacks.first { $0.itemID == stack.itemID }?.quantity ?? 0
+            #expect(after == before + stack.quantity)
         }
         #expect(try await store.pile(at: later, for: .owner) == .empty)
         #expect(try await store.recoverPile(at: later, for: .owner) == .empty)
+    }
+
+    @Test("A rejected wear after a successful one leaves the bag unchanged")
+    func wearRejectionLeavesBagUnchanged() async throws {
+        let store = try Self.makeStore()
+        // Farm bandits until a weapon drops, through real fights.
+        var weapon: ItemID?
+        var seed: UInt64 = 1
+        while weapon == nil && seed < 200 {
+            let ticket = try #require(try await store.open(
+                speciesID: "moor_bandit", levelsBySkill: Self.uniform(99), seed: seed,
+                at: Self.openedAt, for: .owner
+            ))
+            let played = try Self.play(ticket)
+            _ = try await store.submit(fightID: ticket.fightID, choices: played.choices,
+                                       fingerprint: try played.log.fingerprint(), at: Self.submittedAt, for: .owner)
+            if case .won(let drops) = played.log.outcome {
+                weapon = drops.map(\.itemID).first { ItemCatalog.item($0)?.kind == .weapon }
+            }
+            seed += 1
+        }
+        let owned = try #require(weapon, "no weapon dropped in 200 bandit fights")
+
+        guard case .updated(let worn) = try await store.wear(
+            itemID: owned, slot: .weapon, levelsBySkill: Self.uniform(99), at: Self.submittedAt, for: .owner
+        ) else { Issue.record("expected an update"); return }
+        #expect(worn.worn == [WornItemPayload(slot: "weapon", itemID: owned.rawValue)])
+
+        // A rejected wear on the same slot must leave the currently worn
+        // item exactly as it was: validation happens before any write.
+        // "leather_jerkin" belongs in the .body slot, so targeting .weapon
+        // with it is rejected as the wrong slot regardless of ownership.
+        #expect(try await store.wear(itemID: "leather_jerkin", slot: .weapon, levelsBySkill: Self.uniform(99),
+                                     at: Self.submittedAt, for: .owner) == .wrongSlot)
+        #expect(try await store.bag(for: .owner).worn == worn.worn)
+    }
+
+    @Test("The pile merges duplicate items across two open piles, summed")
+    func pileMergesAcrossOpenPiles() async throws {
+        let store = try Self.makeStore()
+        // Two knock-outs without recovering between, through real fights:
+        // two open piles that can share an item.
+        let firstWin = try #require(try await store.open(
+            speciesID: "moor_bandit", levelsBySkill: Self.uniform(99), seed: 8,
+            at: Self.openedAt, for: .owner
+        ))
+        let firstWinPlay = try Self.play(firstWin)
+        _ = try await store.submit(fightID: firstWin.fightID, choices: firstWinPlay.choices,
+                                   fingerprint: try firstWinPlay.log.fingerprint(), at: Self.submittedAt, for: .owner)
+
+        let firstKO = try #require(try await store.open(
+            speciesID: "reeve", levelsBySkill: Self.uniform(1), seed: 8,
+            at: Self.submittedAt, for: .owner
+        ))
+        let firstKOPlay = try Self.play(firstKO)
+        guard case .accepted(let firstResult) = try await store.submit(
+            fightID: firstKO.fightID, choices: firstKOPlay.choices,
+            fingerprint: try firstKOPlay.log.fingerprint(), at: Self.submittedAt, for: .owner
+        ) else { Issue.record("expected acceptance"); return }
+        try #require(!firstResult.dropped.isEmpty)
+
+        let secondWin = try #require(try await store.open(
+            speciesID: "moor_bandit", levelsBySkill: Self.uniform(99), seed: 8,
+            at: Self.submittedAt, for: .owner
+        ))
+        let secondWinPlay = try Self.play(secondWin)
+        _ = try await store.submit(fightID: secondWin.fightID, choices: secondWinPlay.choices,
+                                   fingerprint: try secondWinPlay.log.fingerprint(), at: Self.submittedAt, for: .owner)
+
+        let secondKO = try #require(try await store.open(
+            speciesID: "reeve", levelsBySkill: Self.uniform(1), seed: 8,
+            at: Self.submittedAt, for: .owner
+        ))
+        let secondKOPlay = try Self.play(secondKO)
+        guard case .accepted(let secondResult) = try await store.submit(
+            fightID: secondKO.fightID, choices: secondKOPlay.choices,
+            fingerprint: try secondKOPlay.log.fingerprint(), at: Self.submittedAt, for: .owner
+        ) else { Issue.record("expected acceptance"); return }
+        try #require(!secondResult.dropped.isEmpty)
+
+        _ = try #require(
+            Set(firstResult.dropped.map(\.itemID)).intersection(secondResult.dropped.map(\.itemID)).first,
+            "the two knock-outs should share a dropped item"
+        )
+
+        var expected: [ItemID: Int] = [:]
+        for stack in firstResult.dropped { expected[stack.itemID, default: 0] += stack.quantity }
+        for stack in secondResult.dropped { expected[stack.itemID, default: 0] += stack.quantity }
+
+        // No rot yet: both piles were dropped at Self.submittedAt.
+        let pile = try await store.pile(at: Self.submittedAt, for: .owner)
+        #expect(Set(pile.remaining.map(\.itemID)).count == pile.remaining.count)
+        #expect(Dictionary(uniqueKeysWithValues: pile.remaining.map { ($0.itemID, $0.quantity) }) == expected)
     }
 }
