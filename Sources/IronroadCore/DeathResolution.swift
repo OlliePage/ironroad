@@ -1,0 +1,86 @@
+import Foundation
+
+public struct DeathResolution: Sendable, Equatable {
+    public let kept: [ItemStack]
+    public let dropped: [ItemStack]
+
+    public init(kept: [ItemStack], dropped: [ItemStack]) {
+        self.kept = kept
+        self.dropped = dropped
+    }
+}
+
+/// On a knock-out the character keeps its most valuable units, valued at
+/// sell price, and drops the rest where it fell. Units are the atom: five
+/// stews are five units, five hundred coins are five hundred.
+public enum DeathResolver {
+    public static func resolve(
+        bag: [ItemStack],
+        protectItem: Bool,
+        rules: CombatRules = .default
+    ) -> DeathResolution {
+        let keepCount = rules.keptItemsOnDeath + (protectItem ? rules.protectItemBonus : 0)
+        let keptByItem = Self.keptUnits(bag: bag, count: keepCount, mostValuableFirst: true)
+        var kept: [ItemStack] = []
+        var dropped: [ItemStack] = []
+        for stack in bag {
+            let keptQuantity = min(stack.quantity, keptByItem[stack.itemID] ?? 0)
+            if keptQuantity > 0 {
+                kept.append(ItemStack(itemID: stack.itemID, quantity: keptQuantity))
+            }
+            if stack.quantity - keptQuantity > 0 {
+                dropped.append(ItemStack(itemID: stack.itemID, quantity: stack.quantity - keptQuantity))
+            }
+        }
+        return DeathResolution(kept: kept, dropped: dropped)
+    }
+
+    /// How many units of each item fall in the first `count` when every unit
+    /// is ordered by sell price (descending when `mostValuableFirst`, else
+    /// ascending) and then by item id, so ties are deterministic.
+    static func keptUnits(bag: [ItemStack], count: Int, mostValuableFirst: Bool) -> [ItemID: Int] {
+        var units: [(itemID: ItemID, price: Int)] = []
+        for stack in bag {
+            let price = ItemCatalog.item(stack.itemID)?.sellPrice ?? 0
+            for _ in 0..<max(0, stack.quantity) {
+                units.append((stack.itemID, price))
+            }
+        }
+        units.sort { lhs, rhs in
+            if lhs.price != rhs.price {
+                return mostValuableFirst ? lhs.price > rhs.price : lhs.price < rhs.price
+            }
+            return lhs.itemID.rawValue < rhs.itemID.rawValue
+        }
+        var counts: [ItemID: Int] = [:]
+        for unit in units.prefix(max(0, count)) {
+            counts[unit.itemID, default: 0] += 1
+        }
+        return counts
+    }
+}
+
+/// The pile sheds one unit per elapsed interval, lowest value first, so the
+/// stakes rise toward the item the player actually cares about.
+public enum PileRot {
+    public static func remaining(
+        dropped: [ItemStack],
+        droppedAt: Date,
+        now: Date,
+        rules: CombatRules = .default
+    ) -> [ItemStack] {
+        let interval = TimeInterval(rules.pileRotIntervalDays) * 86_400
+        let elapsed = now.timeIntervalSince(droppedAt)
+        guard elapsed >= interval else { return dropped }
+        let shed = Int((elapsed / interval).rounded(.down))
+        let shedByItem = DeathResolver.keptUnits(bag: dropped, count: shed, mostValuableFirst: false)
+        var remaining: [ItemStack] = []
+        for stack in dropped {
+            let left = stack.quantity - (shedByItem[stack.itemID] ?? 0)
+            if left > 0 {
+                remaining.append(ItemStack(itemID: stack.itemID, quantity: left))
+            }
+        }
+        return remaining
+    }
+}
