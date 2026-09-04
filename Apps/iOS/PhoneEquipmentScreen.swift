@@ -247,24 +247,33 @@ struct PhoneAdventurerSummaryCard: View {
     let skillCount: Int
     let equippedWeapon: OwnedEquipmentItemPayload?
     let openWornEquipment: () -> Void
+    /// The equipment-profile bake, if plan A has produced one and it
+    /// matches the live appearance key. `nil` today (no caller passes one
+    /// yet -- Task 4 wired `PhoneAdventurerAvatar`/`PhoneCompactAvatarStage`
+    /// to accept a bake, not the full call chain from `PhoneRootScreen`
+    /// down through `PhoneSkillGridScreen` to here), so this always shows
+    /// the pixel-art fallback.
+    let bake: LoadedBake?
 
     init(
         totalLevel: Int?,
         fitnessLevel: Int?,
         skillCount: Int,
         equippedWeapon: OwnedEquipmentItemPayload?,
+        bake: LoadedBake? = nil,
         openWornEquipment: @escaping () -> Void
     ) {
         self.totalLevel = totalLevel
         self.fitnessLevel = fitnessLevel
         self.skillCount = skillCount
         self.equippedWeapon = equippedWeapon
+        self.bake = bake
         self.openWornEquipment = openWornEquipment
     }
 
     var body: some View {
         HStack(spacing: 11) {
-            PhoneCompactAvatarStage(equippedWeapon: equippedWeapon)
+            PhoneCompactAvatarStage(equippedWeapon: equippedWeapon, bake: bake)
                 .frame(width: 99, height: 128)
 
             VStack(alignment: .leading, spacing: 5) {
@@ -383,19 +392,50 @@ struct PhoneAdventurerAvatarLayer: Identifiable, Hashable {
 
 /// Code-native neutral player art with explicit render layers:
 /// base -> zero or more future equipment overlays -> optional future pet.
+///
+/// With `bake` set, draws the equipment profile's `idle_stand` sprite at the
+/// current yaw instead (a horizontal drag rotates through the atlas's yaws);
+/// the pixel-art layers above stay the fallback when there is no bake, which
+/// is every build until plan A's bake pipeline produces one (design "The
+/// app": PhoneAdventurerAvatar).
 struct PhoneAdventurerAvatar: View {
     let equipmentLayers: [PhoneAdventurerAvatarLayer]
     let petLayer: PhoneAdventurerAvatarLayer?
+    let bake: LoadedBake?
+
+    @State private var yawIndex = 0
+    @State private var animator = AvatarAnimator()
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private enum Metrics {
+        static let pointsPerYawStep: CGFloat = 24
+        static let tickInterval: TimeInterval = 1.0 / 30.0
+    }
 
     init(
         equipmentLayers: [PhoneAdventurerAvatarLayer] = [],
-        petLayer: PhoneAdventurerAvatarLayer? = nil
+        petLayer: PhoneAdventurerAvatarLayer? = nil,
+        bake: LoadedBake? = nil
     ) {
         self.equipmentLayers = equipmentLayers
         self.petLayer = petLayer
+        self.bake = bake
     }
 
     var body: some View {
+        Group {
+            if let bake {
+                bakedBody(bake: bake)
+            } else {
+                pixelArtBody
+            }
+        }
+        .aspectRatio(20.0 / 24.0, contentMode: .fit)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(accessibilityLabel)
+    }
+
+    private var pixelArtBody: some View {
         ZStack {
             PixelIcon(rows: InterfacePixelArt.adventurer)
 
@@ -407,9 +447,53 @@ struct PhoneAdventurerAvatar: View {
                 PixelIcon(rows: petLayer.rows)
             }
         }
-        .aspectRatio(20.0 / 24.0, contentMode: .fit)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(accessibilityLabel)
+    }
+
+    private func bakedBody(bake: LoadedBake) -> some View {
+        let yaws = bake.atlas.yawsDeg.sorted()
+        let yaw = yaws.isEmpty ? 0 : yaws[((yawIndex % yaws.count) + yaws.count) % yaws.count]
+        return TimelineView(.periodic(from: .now, by: Metrics.tickInterval)) { timeline in
+            Group {
+                if let sprite = bakedSprite(bake: bake, yaw: yaw) {
+                    AvatarSpriteView(
+                        sheet: bake.sheet,
+                        rect: sprite.rect,
+                        groundX: sprite.ground.x,
+                        groundY: sprite.ground.y,
+                        scale: 1
+                    )
+                } else {
+                    pixelArtBody
+                }
+            }
+            .onChange(of: timeline.date) { _, date in animator.tick(now: date) }
+        }
+        .onAppear { configureAnimator(bake: bake) }
+        .onChange(of: reduceMotion) { _, _ in configureAnimator(bake: bake) }
+        .gesture(
+            DragGesture(minimumDistance: 4)
+                .onChanged { value in
+                    yawIndex = Int(value.translation.width / Metrics.pointsPerYawStep)
+                }
+        )
+        .accessibilityAddTraits(.allowsDirectInteraction)
+    }
+
+    private func configureAnimator(bake: LoadedBake) {
+        guard let clip = bake.atlas.clip(named: "idle_stand") else { return }
+        animator.play(clip: clip, stride: clip.stride, reduceMotion: reduceMotion)
+    }
+
+    private func bakedSprite(
+        bake: LoadedBake,
+        yaw: Int
+    ) -> (rect: BakeAtlas.SpriteRect, ground: (x: Double, y: Double))? {
+        guard let ground = bake.atlas.ground(yaw: yaw) else { return nil }
+        let frames = bake.atlas.frames(clip: "idle_stand", yaw: yaw)
+        guard !frames.isEmpty else { return nil }
+        let index = min(animator.frameIndex, frames.count - 1)
+        guard let rect = frames[index].character else { return nil }
+        return (rect, ground)
     }
 
     private var accessibilityLabel: String {
@@ -422,6 +506,9 @@ struct PhoneAdventurerAvatar: View {
 
 private struct PhoneCompactAvatarStage: View {
     let equippedWeapon: OwnedEquipmentItemPayload?
+    /// See `PhoneAdventurerSummaryCard.bake`: forwarded straight through to
+    /// `PhoneAdventurerAvatar`, `nil` from every caller today.
+    var bake: LoadedBake? = nil
 
     var body: some View {
         ZStack(alignment: .bottom) {
@@ -434,11 +521,14 @@ private struct PhoneCompactAvatarStage: View {
                 .blur(radius: 1.5)
                 .padding(.bottom, 7)
 
-            PhoneAdventurerAvatar()
+            PhoneAdventurerAvatar(bake: bake)
                 .frame(width: 72, height: 106)
                 .padding(.bottom, 10)
 
-            if let equippedWeapon {
+            // A baked sprite already composes worn items (design "The bake,
+            // frame by frame" step 2), so this separate weapon overlay is
+            // only correct for the pixel-art fallback.
+            if let equippedWeapon, bake == nil {
                 Image(equippedWeapon.item.assetName)
                     .resizable()
                     .renderingMode(.original)

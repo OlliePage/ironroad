@@ -10,6 +10,18 @@ struct WorldMapView: View {
     let region: WorldMapRegion
     let avatarLegIndex: Int
     let obscuredBottomFraction: Double
+    /// `nil` until Task 4's director and store are wired up in
+    /// `PhoneRootScreen`, or while no bundled bake matches the live
+    /// appearance -- either way `WorldMapAvatarMarker` falls back to the
+    /// pixel-art image.
+    var avatarPresentation: AvatarPresentation? = nil
+    var avatarBake: LoadedBake? = nil
+    /// The director's computed walk duration (design S4), so the camera's
+    /// leg-change animation matches the avatar's own walking pace instead of
+    /// the fixed 0.45 s ease -- only when there is a real bake to walk and
+    /// Reduce Motion is off.
+    var avatarWalkDuration: TimeInterval? = nil
+    var avatarShowsApproximateGlyph: Bool = false
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -20,6 +32,13 @@ struct WorldMapView: View {
 
     private var focus: MapPoint {
         region.node(atLegIndex: avatarLegIndex)?.position ?? .zero
+    }
+
+    private var avatarMovementAnimation: Animation {
+        if !reduceMotion, avatarBake != nil, let avatarWalkDuration, avatarWalkDuration > 0 {
+            return .linear(duration: avatarWalkDuration)
+        }
+        return .easeInOut(duration: Metrics.avatarMovementAnimationDuration)
     }
 
     private var revealed: [WorldMapNode] {
@@ -61,7 +80,11 @@ struct WorldMapView: View {
                     )
                 }
 
-                WorldMapAvatarMarker()
+                WorldMapAvatarMarker(
+                    presentation: avatarPresentation,
+                    bake: avatarBake,
+                    showsApproximateGlyph: avatarShowsApproximateGlyph
+                )
                     .position(x: CGFloat(focus.x), y: CGFloat(focus.y))
             }
             .frame(
@@ -71,11 +94,7 @@ struct WorldMapView: View {
             )
             .offset(x: CGFloat(offset.x), y: CGFloat(offset.y))
             .animation(
-                reduceMotion
-                    ? nil
-                    : .easeInOut(
-                        duration: Metrics.avatarMovementAnimationDuration
-                    ),
+                reduceMotion ? nil : avatarMovementAnimation,
                 value: avatarLegIndex
             )
             .animation(
