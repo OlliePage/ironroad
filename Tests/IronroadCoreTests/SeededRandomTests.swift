@@ -1,0 +1,62 @@
+import Foundation
+import Testing
+
+@testable import IronroadCore
+
+@Suite("Seeded random")
+struct SeededRandomTests {
+
+    @Test("SplitMix64 from state 0 yields the contract's reference values")
+    func splitMixReferenceValues() {
+        var generator = SplitMix64(state: 0)
+        #expect(generator.next() == 0xE220_A839_7B1D_CDAF)
+        #expect(generator.next() == 0x6E78_9E6A_A1B9_65F4)
+    }
+
+    @Test("FNV-1a 64 of the empty string is the offset basis")
+    func fnvEmpty() {
+        #expect(FNV1a64.hash([]) == 0xCBF2_9CE4_8422_2325)
+    }
+
+    @Test("FNV-1a 64 of \"a\" matches the published vector")
+    func fnvSingleByte() {
+        #expect(FNV1a64.hash(Array("a".utf8)) == 0xAF63_DC4C_8601_EC8C)
+    }
+
+    @Test("A stream is a function of seed, name and ordinals")
+    func streamIsDeterministic() {
+        var a = SeededStream(seed: 42, name: "fight")
+        var b = SeededStream(seed: 42, name: "fight")
+        var c = SeededStream(seed: 43, name: "fight")
+        var d = SeededStream(seed: 42, name: "fight", ordinals: [1])
+        let first = a.next()
+        #expect(first == b.next())
+        #expect(first != c.next())
+        #expect(first != d.next())
+    }
+
+    @Test("draw stays inside its bounds and covers them")
+    func drawBounds() {
+        var stream = SeededStream(seed: 7, name: "bounds")
+        var seen = Set<Int>()
+        for _ in 0..<2_000 {
+            let value = stream.draw(3, 6)
+            #expect((3...6).contains(value))
+            seen.insert(value)
+        }
+        #expect(seen == [3, 4, 5, 6])
+    }
+
+    @Test("passes(percent:) is exact at the extremes")
+    func passesExtremes() {
+        var stream = SeededStream(seed: 9, name: "percent")
+        for _ in 0..<200 {
+            // `#expect` cannot wrap a bare call to a mutating method as its
+            // top-level expression (the macro captures the receiver
+            // immutably); comparing against a literal Bool sidesteps that
+            // without changing what is asserted.
+            #expect(stream.passes(percent: 100) == true)
+            #expect(stream.passes(percent: 0) == false)
+        }
+    }
+}
