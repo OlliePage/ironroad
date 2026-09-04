@@ -112,11 +112,42 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+
+          # `-destination 'name=...,OS=...'` is ambiguous for a watch
+          # simulator that is also paired with an iPhone. xcodebuild sees the
+          # same device twice — once standalone, once as the phone's
+          # PairedSim — and refuses:
+          #
+          #   error: Unable to find a device matching the provided
+          #   destination specifier
+          #   The requested device could not be found because multiple
+          #   devices matched the request.
+          #
+          # which reads like the device is missing when in fact there are too
+          # many of it. The iOS steps are unaffected only because the model
+          # they name is not half of a pair. Resolving the UDID first names
+          # exactly one device, and fails loudly here — rather than inside
+          # xcodebuild — if the pinned model or runtime ever stops existing.
+          udid="$(xcrun simctl list devices --json | python3 -c '
+          import json, sys
+
+          RUNTIME = "com.apple.CoreSimulator.SimRuntime.watchOS-26-5"
+          NAME = "Apple Watch Series 11 (46mm)"
+
+          devices = json.load(sys.stdin)["devices"].get(RUNTIME, [])
+          matches = [d["udid"] for d in devices
+                     if d["name"] == NAME and d.get("isAvailable")]
+          if not matches:
+              sys.exit("No available \"%s\" on %s" % (NAME, RUNTIME))
+          print(matches[0])
+          ')"
+          echo "Watch simulator: $udid"
+
           xcodebuild \
             -project Ironroad.xcodeproj \
             -scheme IronroadWatch \
             -configuration Debug \
-            -destination 'platform=watchOS Simulator,name=Apple Watch Series 11 (46mm),OS=26.5' \
+            -destination "id=$udid" \
             -destination-timeout 120 \
             -derivedDataPath "$RUNNER_TEMP/DerivedData-watchOS-Tests" \
             -clonedSourcePackagesDirPath "$HOME/Library/Caches/IronroadSourcePackages" \
