@@ -149,6 +149,64 @@ struct SQLiteFightStoreTests {
         #expect(try await store.submit(fightID: ticket.fightID, choices: played.choices,
                                        fingerprint: try played.log.fingerprint(), at: Self.submittedAt,
                                        for: try UserID("someone_else")) == .rejected(.notFound))
-        #expect(try await store.records(for: .owner).allSatisfy { $0.fought == 0 })
+        #expect(try await store.records(for: .owner).isEmpty)
+        // Nothing was consumed or closed by the rejections: the correct submission still lands.
+        guard case .accepted(let result) = try await store.submit(
+            fightID: ticket.fightID, choices: played.choices,
+            fingerprint: try played.log.fingerprint(), at: Self.submittedAt, for: .owner
+        ) else { Issue.record("the correct submission should be accepted after rejections"); return }
+        if case .won(let drops) = played.log.outcome {
+            let bag = try await store.bag(for: .owner)
+            for drop in drops {
+                #expect(bag.stacks.contains { $0.itemID == drop.itemID && $0.quantity >= drop.quantity })
+            }
+        }
+        #expect(result.fightID == ticket.fightID)
+    }
+
+    @Test("Food eaten in a fight is debited from the bag")
+    func consumptionIsDebited() async throws {
+        let store = try Self.makeStore()
+        // Farm bandits through real fights until bread drops.
+        var seed: UInt64 = 1
+        var breadBefore = 0
+        while breadBefore == 0 && seed < 200 {
+            let ticket = try #require(try await store.open(
+                speciesID: "moor_bandit", levelsBySkill: Self.uniform(99), seed: seed,
+                at: Self.openedAt, for: .owner
+            ))
+            let played = try Self.play(ticket)
+            _ = try await store.submit(fightID: ticket.fightID, choices: played.choices,
+                                       fingerprint: try played.log.fingerprint(), at: Self.submittedAt, for: .owner)
+            breadBefore = try await store.bag(for: .owner).stacks.first { $0.itemID == "bread" }?.quantity ?? 0
+            seed += 1
+        }
+        try #require(breadBefore > 0, "no bread dropped in 200 bandit fights")
+
+        let ticket = try #require(try await store.open(
+            speciesID: "moor_bandit", levelsBySkill: Self.uniform(99), seed: 300,
+            at: Self.submittedAt, for: .owner
+        ))
+        #expect(ticket.input.bag.contains { $0.itemID == "bread" })
+        var state = try FightState(input: ticket.input)
+        try state.apply(.eat("bread"))
+        while !state.isOver {
+            try state.apply(.attack(move: 0))
+            try #require(state.round < 1_000)
+        }
+        let log = try FightEngine.run(input: ticket.input, choices: state.choices)
+        let submission = try await store.submit(
+            fightID: ticket.fightID, choices: state.choices,
+            fingerprint: try log.fingerprint(), at: Self.submittedAt, for: .owner
+        )
+        guard case .accepted = submission else { Issue.record("expected acceptance, got \(submission)"); return }
+        let breadAfter = try await store.bag(for: .owner).stacks.first { $0.itemID == "bread" }?.quantity ?? 0
+        let breadDropped: Int
+        if case .won(let drops) = log.outcome {
+            breadDropped = drops.first { $0.itemID == "bread" }?.quantity ?? 0
+        } else {
+            breadDropped = 0
+        }
+        #expect(breadAfter == breadBefore - 1 + breadDropped)
     }
 }

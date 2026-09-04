@@ -127,6 +127,8 @@ public struct SQLiteFightStore: FightStore, Sendable {
                 guard (current.first { $0.itemID == item }?.quantity ?? 0) >= quantity else {
                     return .rejected(.invalidChoices)
                 }
+            }
+            for (item, quantity) in consumed {
                 try adjust(db, item: item, by: -quantity, at: date, for: user)
             }
 
@@ -171,12 +173,12 @@ public struct SQLiteFightStore: FightStore, Sendable {
             try db.execute(
                 sql: """
                     UPDATE fight SET submitted_at = ?, choices_json = ?, outcome = ?, fingerprint = ?
-                    WHERE id = ?
+                    WHERE id = ? AND user_id = ?
                     """,
                 arguments: [
                     date.timeIntervalSince1970,
                     String(decoding: try APIJSONCoding.encode(choices), as: UTF8.self),
-                    outcomeName, computed, fightID
+                    outcomeName, computed, fightID, user.rawValue
                 ]
             )
             let bag = try readBag(db, for: user)
@@ -264,34 +266,53 @@ public struct SQLiteFightStore: FightStore, Sendable {
         )
     }
 
-    /// Adds `delta` units (negative to remove). A stack that reaches zero
-    /// keeps its row with quantity 0 and loses its worn slot.
+    /// Adds `delta` units (negative to remove). A debit that reaches zero
+    /// keeps its row with quantity 0 and loses its worn slot. Debits never
+    /// go through the upsert: SQLite checks the proposed row against
+    /// `CHECK (quantity >= 0)` before it detects the conflict, so a negative
+    /// proposed quantity would be refused outright.
     func adjust(_ db: Database, item: ItemID, by delta: Int, at date: Date, for user: UserID) throws {
-        try db.execute(
-            sql: """
-                INSERT INTO bag_item (user_id, item_id, quantity, worn_slot, updated_at)
-                VALUES (?, ?, ?, NULL, ?)
-                ON CONFLICT (user_id, item_id) DO UPDATE SET
-                    quantity = quantity + excluded.quantity,
-                    worn_slot = CASE WHEN quantity + excluded.quantity <= 0 THEN NULL ELSE worn_slot END,
-                    updated_at = excluded.updated_at
-                """,
-            arguments: [user.rawValue, item.rawValue, delta, date.timeIntervalSince1970]
-        )
+        if delta >= 0 {
+            try db.execute(
+                sql: """
+                    INSERT INTO bag_item (user_id, item_id, quantity, worn_slot, updated_at)
+                    VALUES (?, ?, ?, NULL, ?)
+                    ON CONFLICT (user_id, item_id) DO UPDATE SET
+                        quantity = quantity + excluded.quantity,
+                        updated_at = excluded.updated_at
+                    """,
+                arguments: [user.rawValue, item.rawValue, delta, date.timeIntervalSince1970]
+            )
+        } else {
+            try db.execute(
+                sql: """
+                    UPDATE bag_item SET
+                        quantity = quantity + ?,
+                        worn_slot = CASE WHEN quantity + ? <= 0 THEN NULL ELSE worn_slot END,
+                        updated_at = ?
+                    WHERE user_id = ? AND item_id = ?
+                    """,
+                arguments: [delta, delta, date.timeIntervalSince1970, user.rawValue, item.rawValue]
+            )
+        }
+    }
+
+    // MARK: BagStore
+
+    public func bag(for user: UserID) async throws -> BagPayload {
+        try await database.writer.read { db in
+            try readBag(db, for: user)
+        }
     }
 
     // MARK: BagStore placeholders (Task 17)
 
-    /// `SQLiteFightStoreTests.win` and `.knockOut` call these two `BagStore`
-    /// members while `.disabled("Task 17")`: swift-testing's `disabled`
-    /// trait skips *running* a test, not type-checking its body, so the
-    /// symbols still have to exist for `IronroadPersistenceTests` to build.
-    /// Neither placeholder ever runs today because the tests that call them
-    /// are disabled. Task 17 replaces both with real `BagStore` conformance.
-    func bag(for user: UserID) async throws -> BagPayload {
-        fatalError("BagStore lands in Task 17")
-    }
-
+    /// `SQLiteFightStoreTests.knockOut` calls this `BagStore` member while
+    /// `.disabled("Task 17")`: swift-testing's `disabled` trait skips
+    /// *running* a test, not type-checking its body, so the symbol still
+    /// has to exist for `IronroadPersistenceTests` to build. It never runs
+    /// today because the test that calls it is disabled. Task 17 replaces
+    /// it with real `BagStore` conformance.
     func pile(at date: Date, for user: UserID) async throws -> PilePayload {
         fatalError("BagStore lands in Task 17")
     }
