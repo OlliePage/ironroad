@@ -10,6 +10,7 @@ struct PrayerRegistryTests {
         let all = PrayerRegistry.all
         #expect(all.count == 5)
         #expect(all.map(\.unlockLevel) == all.map(\.unlockLevel).sorted())
+        #expect(Set(all.map(\.unlockLevel)).count == all.count)
         #expect(Set(all.map(\.id)).count == 5)
         #expect(all.allSatisfy { $0.cost > 0 })
     }
