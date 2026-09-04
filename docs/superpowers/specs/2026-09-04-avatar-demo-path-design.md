@@ -258,6 +258,16 @@ chain of enter clips then the idle, leaving plays the rise. Demo overrides:
 `IRONROAD_DEMO_IDLE_DAYS`, `IRONROAD_DEMO_LEG` (exists), `IRONROAD_DEMO_BAKE`
 (force a bundled bake id). Reduce Motion: destination and idle frame 0, no walk.
 
+**Presentation default (added after seeing the app).** The map today draws a
+painted pixel-art adventurer that looks better than the mannequin ever will,
+and the turnaround reference is a photoreal render; the bake of the procedural
+body is neither. So the baked avatar is a switchable presentation, **off by
+default**: the painted figure and the pixel-art equipment avatar stay unless
+the DEBUG launch argument `--ironroad-baked-avatar` (or `IRONROAD_BAKED_AVATAR=1`)
+is set, which the demo uses. When a sculpted body lands the default flips in
+one place. This keeps the shipped look from regressing while the whole system
+underneath is exercised.
+
 **Bake selection**: the app computes its appearance key from the live levels
 (or `PreviewSkillState` offline) and worn items, then the bake id from the
 bundled `index.json`'s recorded fingerprints and profile shas; a miss falls
