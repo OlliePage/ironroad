@@ -6,12 +6,12 @@ import Foundation
 public struct CombatRules: Sendable, Equatable {
     public let schemaVersion: Int
 
-    // Hit points and prayer.
+    // Hit points and Chi.
     public let baseHitPoints: Int
     public let hitPointsPerFitnessLevel: Int
-    public let prayerPoolBase: Int
-    public let prayerPoolPerLevelNumerator: Int
-    public let prayerPoolPerLevelDenominator: Int
+    public let chiBase: Int
+    public let chiPerLevelNumerator: Int
+    public let chiPerLevelDenominator: Int
 
     // Hitting.
     public let baseHitChancePercent: Int
@@ -31,6 +31,30 @@ public struct CombatRules: Sendable, Equatable {
     public let notVeryEffectivePercent: Int
     public let unarmedPower: Int
 
+    // Stamina: a pool for the whole fight, refilled by the regeneration at
+    // each turn's start, never above the maximum. Both from the cardio levels.
+    public let staminaBase: Int
+    public let staminaPerLevelNumerator: Int
+    public let staminaPerLevelDenominator: Int
+    public let staminaRegenBase: Int
+    public let staminaRegenPerLevelNumerator: Int
+    public let staminaRegenPerLevelDenominator: Int
+    public let catchBreathRestore: Int
+
+    // Block: points raised for one turn, from defence and worn armour.
+    public let blockBasePoints: Int
+    public let blockPerDefencePointNumerator: Int
+    public let blockPerDefencePointDenominator: Int
+    public let blockPerArmourPointNumerator: Int
+    public let blockPerArmourPointDenominator: Int
+    public let blockStaminaCost: Int
+
+    // Card costs the catalogue does not own.
+    public let punchStaminaCost: Int
+    public let kickStaminaCost: Int
+    public let kickStaggerChancePercent: Int
+    public let consumableStaminaCost: Int
+
     // Parry.
     public let parryReductionBasePercent: Int
     public let parryReductionPerDefencePointNumerator: Int
@@ -47,9 +71,11 @@ public struct CombatRules: Sendable, Equatable {
     public let maximumEscapePercent: Int
 
     // Buffs and prayers.
-    public let buffDurationRounds: Int
+    public let buffDurationTurns: Int
     public let redemptionThresholdPercent: Int
     public let redemptionHealPercent: Int
+    /// At and above this prayer level a fourth item is always kept on death.
+    public let protectItemPrayerLevel: Int
 
     // Death.
     public let keptItemsOnDeath: Int
@@ -60,12 +86,12 @@ public struct CombatRules: Sendable, Equatable {
     public let killedRepeatedlyThreshold: Int
 
     public init(
-        schemaVersion: Int = 1,
+        schemaVersion: Int = 2,
         baseHitPoints: Int = 20,
         hitPointsPerFitnessLevel: Int = 4,
-        prayerPoolBase: Int = 4,
-        prayerPoolPerLevelNumerator: Int = 1,
-        prayerPoolPerLevelDenominator: Int = 2,
+        chiBase: Int = 4,
+        chiPerLevelNumerator: Int = 1,
+        chiPerLevelDenominator: Int = 2,
         baseHitChancePercent: Int = 70,
         hitChancePerPointPercent: Int = 1,
         minimumHitChancePercent: Int = 10,
@@ -80,6 +106,23 @@ public struct CombatRules: Sendable, Equatable {
         superEffectivePercent: Int = 150,
         notVeryEffectivePercent: Int = 50,
         unarmedPower: Int = 4,
+        staminaBase: Int = 5,
+        staminaPerLevelNumerator: Int = 1,
+        staminaPerLevelDenominator: Int = 10,
+        staminaRegenBase: Int = 2,
+        staminaRegenPerLevelNumerator: Int = 1,
+        staminaRegenPerLevelDenominator: Int = 33,
+        catchBreathRestore: Int = 3,
+        blockBasePoints: Int = 4,
+        blockPerDefencePointNumerator: Int = 1,
+        blockPerDefencePointDenominator: Int = 2,
+        blockPerArmourPointNumerator: Int = 1,
+        blockPerArmourPointDenominator: Int = 2,
+        blockStaminaCost: Int = 1,
+        punchStaminaCost: Int = 1,
+        kickStaminaCost: Int = 2,
+        kickStaggerChancePercent: Int = 20,
+        consumableStaminaCost: Int = 1,
         parryReductionBasePercent: Int = 30,
         parryReductionPerDefencePointNumerator: Int = 1,
         parryReductionPerDefencePointDenominator: Int = 2,
@@ -91,9 +134,10 @@ public struct CombatRules: Sendable, Equatable {
         escapePerPointPercent: Int = 2,
         minimumEscapePercent: Int = 10,
         maximumEscapePercent: Int = 95,
-        buffDurationRounds: Int = 3,
+        buffDurationTurns: Int = 3,
         redemptionThresholdPercent: Int = 25,
         redemptionHealPercent: Int = 50,
+        protectItemPrayerLevel: Int = 30,
         keptItemsOnDeath: Int = 3,
         protectItemBonus: Int = 1,
         pileRotIntervalDays: Int = 3,
@@ -101,7 +145,7 @@ public struct CombatRules: Sendable, Equatable {
     ) {
         precondition(schemaVersion > 0)
         precondition(baseHitPoints > 0 && hitPointsPerFitnessLevel > 0)
-        precondition(prayerPoolBase >= 0 && prayerPoolPerLevelNumerator >= 0 && prayerPoolPerLevelDenominator > 0)
+        precondition(chiBase >= 0 && chiPerLevelNumerator >= 0 && chiPerLevelDenominator > 0)
         precondition(0 <= minimumHitChancePercent && minimumHitChancePercent <= baseHitChancePercent)
         precondition(baseHitChancePercent <= maximumHitChancePercent && maximumHitChancePercent <= 100)
         precondition(hitChancePerPointPercent >= 0)
@@ -111,13 +155,22 @@ public struct CombatRules: Sendable, Equatable {
         precondition(1 <= varianceFloorPercent && varianceFloorPercent <= 100)
         precondition(superEffectivePercent >= 100 && notVeryEffectivePercent <= 100 && notVeryEffectivePercent > 0)
         precondition(unarmedPower > 0)
+        precondition(staminaBase > 0 && staminaPerLevelNumerator >= 0 && staminaPerLevelDenominator > 0)
+        precondition(staminaRegenBase > 0 && staminaRegenPerLevelNumerator >= 0 && staminaRegenPerLevelDenominator > 0)
+        precondition(catchBreathRestore > 0)
+        precondition(blockBasePoints >= 0 && blockPerDefencePointDenominator > 0 && blockPerArmourPointDenominator > 0)
+        precondition(blockPerDefencePointNumerator >= 0 && blockPerArmourPointNumerator >= 0)
+        precondition(blockStaminaCost >= 0 && punchStaminaCost >= 0 && kickStaminaCost >= punchStaminaCost)
+        precondition(0 <= kickStaggerChancePercent && kickStaggerChancePercent <= 100)
+        precondition(consumableStaminaCost >= 0)
+        precondition(protectItemPrayerLevel >= LevelCurve.minimumLevel)
         precondition(parryReductionBasePercent >= 0 && parryReductionPerDefencePointDenominator > 0)
         precondition(maximumParryReductionPercent <= 100 && maximumBlockChancePercent <= 100)
         precondition(blockChancePerDefencePointDenominator > 0)
         precondition(0 <= minimumEscapePercent && minimumEscapePercent <= escapeBasePercent)
         precondition(escapeBasePercent <= maximumEscapePercent && maximumEscapePercent <= 100)
         precondition(escapePerPointPercent >= 0)
-        precondition(buffDurationRounds > 0)
+        precondition(buffDurationTurns > 0)
         precondition(0 < redemptionThresholdPercent && redemptionThresholdPercent < 100)
         precondition(0 < redemptionHealPercent && redemptionHealPercent <= 100)
         precondition(keptItemsOnDeath >= 0 && protectItemBonus >= 0 && pileRotIntervalDays > 0)
@@ -126,9 +179,9 @@ public struct CombatRules: Sendable, Equatable {
         self.schemaVersion = schemaVersion
         self.baseHitPoints = baseHitPoints
         self.hitPointsPerFitnessLevel = hitPointsPerFitnessLevel
-        self.prayerPoolBase = prayerPoolBase
-        self.prayerPoolPerLevelNumerator = prayerPoolPerLevelNumerator
-        self.prayerPoolPerLevelDenominator = prayerPoolPerLevelDenominator
+        self.chiBase = chiBase
+        self.chiPerLevelNumerator = chiPerLevelNumerator
+        self.chiPerLevelDenominator = chiPerLevelDenominator
         self.baseHitChancePercent = baseHitChancePercent
         self.hitChancePerPointPercent = hitChancePerPointPercent
         self.minimumHitChancePercent = minimumHitChancePercent
@@ -143,6 +196,23 @@ public struct CombatRules: Sendable, Equatable {
         self.superEffectivePercent = superEffectivePercent
         self.notVeryEffectivePercent = notVeryEffectivePercent
         self.unarmedPower = unarmedPower
+        self.staminaBase = staminaBase
+        self.staminaPerLevelNumerator = staminaPerLevelNumerator
+        self.staminaPerLevelDenominator = staminaPerLevelDenominator
+        self.staminaRegenBase = staminaRegenBase
+        self.staminaRegenPerLevelNumerator = staminaRegenPerLevelNumerator
+        self.staminaRegenPerLevelDenominator = staminaRegenPerLevelDenominator
+        self.catchBreathRestore = catchBreathRestore
+        self.blockBasePoints = blockBasePoints
+        self.blockPerDefencePointNumerator = blockPerDefencePointNumerator
+        self.blockPerDefencePointDenominator = blockPerDefencePointDenominator
+        self.blockPerArmourPointNumerator = blockPerArmourPointNumerator
+        self.blockPerArmourPointDenominator = blockPerArmourPointDenominator
+        self.blockStaminaCost = blockStaminaCost
+        self.punchStaminaCost = punchStaminaCost
+        self.kickStaminaCost = kickStaminaCost
+        self.kickStaggerChancePercent = kickStaggerChancePercent
+        self.consumableStaminaCost = consumableStaminaCost
         self.parryReductionBasePercent = parryReductionBasePercent
         self.parryReductionPerDefencePointNumerator = parryReductionPerDefencePointNumerator
         self.parryReductionPerDefencePointDenominator = parryReductionPerDefencePointDenominator
@@ -154,23 +224,25 @@ public struct CombatRules: Sendable, Equatable {
         self.escapePerPointPercent = escapePerPointPercent
         self.minimumEscapePercent = minimumEscapePercent
         self.maximumEscapePercent = maximumEscapePercent
-        self.buffDurationRounds = buffDurationRounds
+        self.buffDurationTurns = buffDurationTurns
         self.redemptionThresholdPercent = redemptionThresholdPercent
         self.redemptionHealPercent = redemptionHealPercent
+        self.protectItemPrayerLevel = protectItemPrayerLevel
         self.keptItemsOnDeath = keptItemsOnDeath
         self.protectItemBonus = protectItemBonus
         self.pileRotIntervalDays = pileRotIntervalDays
         self.killedRepeatedlyThreshold = killedRepeatedlyThreshold
     }
 
-    /// Frozen. A fight opened under v1 replays under v1 after any later
-    /// default changes.
-    public static let v1 = CombatRules(schemaVersion: 1)
-    public static let `default` = v1
+    /// Frozen. A fight opened under v2 replays under v2 after any later
+    /// default changes. v1, the menu-and-parry engine, is retired: its play
+    /// model no longer exists, so no v1 log can replay and none is kept.
+    public static let v2 = CombatRules(schemaVersion: 2)
+    public static let `default` = v2
 
     public static func supported(schemaVersion: Int) -> CombatRules? {
         switch schemaVersion {
-        case v1.schemaVersion: v1
+        case v2.schemaVersion: v2
         default: nil
         }
     }

@@ -31,7 +31,7 @@ struct FightRouteTests {
             let input = FightInput(
                 character: CombatStatistics.project(levelsBySkill: levelsBySkill), weapon: nil,
                 armourDefence: 0, prayersUnlocked: [], bag: [], speciesID: speciesID,
-                seed: seed, rulesVersion: 1
+                seed: seed, rulesVersion: CombatRules.default.schemaVersion
             )
             return FightTicket(fightID: 7, input: input, species: species)
         }

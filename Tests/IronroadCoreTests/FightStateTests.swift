@@ -202,20 +202,20 @@ struct FightStateTests {
         ))
         let events = try state.apply(.drink("strength_draught"))
         #expect(events.first == .drank(item: "strength_draught", effect: .strength, percent: 20,
-                                        rounds: CombatRules.default.buffDurationRounds))
+                                        rounds: CombatRules.default.buffDurationTurns))
         #expect(state.activeBuffPercent(.strength) == 20)
         #expect(state.bag.isEmpty)
         // The potion is live for the drinking round's enemy turn and the next
-        // buffDurationRounds - 1 rounds, so it expires at the end of that many parries.
+        // buffDurationTurns - 1 rounds, so it expires at the end of that many parries.
         var expiredAfterParries: Int?
-        for parry in 1...CombatRules.default.buffDurationRounds where !state.isOver {
+        for parry in 1...CombatRules.default.buffDurationTurns where !state.isOver {
             let roundEvents = try state.apply(.parry)
             if roundEvents.contains(.buffExpired(effect: .strength)) {
                 expiredAfterParries = parry
                 break
             }
         }
-        #expect(expiredAfterParries == CombatRules.default.buffDurationRounds - 1)
+        #expect(expiredAfterParries == CombatRules.default.buffDurationTurns - 1)
         #expect(state.activeBuffPercent(.strength) == 0)
     }
 

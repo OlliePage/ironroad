@@ -14,13 +14,13 @@ struct FightEngineTests {
         character: CombatStatistics.project(levelsBySkill: uniform(30)),
         weapon: "iron_maul", armourDefence: 21, prayersUnlocked: ["protect_item", "ward"],
         bag: [ItemStack(itemID: "stew", quantity: 2)], speciesID: "quarry_ghoul",
-        seed: 42, rulesVersion: 1
+        seed: 42, rulesVersion: CombatRules.default.schemaVersion
     )
 
-    /// Recorded once from the first passing run of `goldenChoices` and never
-    /// changed except by a deliberate rules or content change, which is
-    /// then a `CombatRules` schema bump.
-    static let goldenFingerprint = "f9afdaa87a4c08f3"
+    /// Recorded from the first passing run and re-recorded only by a
+    /// deliberate rules or content change that says so in its commit
+    /// message. Moved on 2026-09-04 by the v2 statistics (Stamina, Chi).
+    static let goldenFingerprint = "303e475a426f907e"
 
     static func attackOnly(_ input: FightInput) throws -> [FightChoice] {
         var state = try FightState(input: input)
@@ -65,7 +65,7 @@ struct FightEngineTests {
         let otherInput = FightInput(
             character: Self.goldenInput.character, weapon: Self.goldenInput.weapon,
             armourDefence: Self.goldenInput.armourDefence, prayersUnlocked: Self.goldenInput.prayersUnlocked,
-            bag: Self.goldenInput.bag, speciesID: Self.goldenInput.speciesID, seed: 43, rulesVersion: 1
+            bag: Self.goldenInput.bag, speciesID: Self.goldenInput.speciesID, seed: 43, rulesVersion: CombatRules.default.schemaVersion
         )
         let otherChoices = try Self.attackOnly(otherInput)
         #expect(try FightEngine.run(input: otherInput, choices: otherChoices).fingerprint() != first)

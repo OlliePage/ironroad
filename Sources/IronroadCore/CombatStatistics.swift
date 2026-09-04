@@ -1,27 +1,35 @@
 import Foundation
 
-/// The six numbers a character brings to a fight, read from levels and
-/// nothing else. Never trained directly; never stored.
+/// The numbers a character brings to a fight, read from levels and nothing
+/// else. Never trained directly; never stored. Hit points, Stamina and Chi
+/// are the three bars; the rest are the legible statistics behind them.
 public struct CombatStatistics: Codable, Sendable, Equatable {
     public let maxHit: Int
     public let accuracy: Int
     public let defence: Int
     public let hitPoints: Int
+    /// Maximum Stamina, full at every fight's start.
+    public let stamina: Int
+    /// Stamina returned at the start of every turn after the first.
+    public let staminaRegen: Int
     public let escape: Int
     public let prayer: Int
-    public let prayerPool: Int
+    /// The Chi pool, full at every fight's start and never refilled during it.
+    public let chi: Int
 
     public init(
         maxHit: Int, accuracy: Int, defence: Int, hitPoints: Int,
-        escape: Int, prayer: Int, prayerPool: Int
+        stamina: Int, staminaRegen: Int, escape: Int, prayer: Int, chi: Int
     ) {
         self.maxHit = maxHit
         self.accuracy = accuracy
         self.defence = defence
         self.hitPoints = hitPoints
+        self.stamina = stamina
+        self.staminaRegen = staminaRegen
         self.escape = escape
         self.prayer = prayer
-        self.prayerPool = prayerPool
+        self.chi = chi
     }
 
     public static func project(
@@ -37,6 +45,7 @@ public struct CombatStatistics: Codable, Sendable, Equatable {
         }
 
         let prayer = level(.prayer)
+        let cardio = mean([.endurance, .conditioning])
         let clampedLevels = Dictionary(uniqueKeysWithValues: Skill.allCases.map { ($0, level($0)) })
         let fitness = HeadlineNumbers.fitnessLevel(levelsBySkill: clampedLevels)
 
@@ -45,10 +54,13 @@ public struct CombatStatistics: Codable, Sendable, Equatable {
             accuracy: mean([.core, .forearms, .conditioning]),
             defence: mean([.endurance, .flexibility]),
             hitPoints: rules.baseHitPoints + rules.hitPointsPerFitnessLevel * fitness,
-            escape: mean([.endurance, .conditioning]),
+            stamina: rules.staminaBase
+                + cardio * rules.staminaPerLevelNumerator / rules.staminaPerLevelDenominator,
+            staminaRegen: rules.staminaRegenBase
+                + cardio * rules.staminaRegenPerLevelNumerator / rules.staminaRegenPerLevelDenominator,
+            escape: cardio,
             prayer: prayer,
-            prayerPool: rules.prayerPoolBase
-                + prayer * rules.prayerPoolPerLevelNumerator / rules.prayerPoolPerLevelDenominator
+            chi: rules.chiBase + prayer * rules.chiPerLevelNumerator / rules.chiPerLevelDenominator
         )
     }
 }

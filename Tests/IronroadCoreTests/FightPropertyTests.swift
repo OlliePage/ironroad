@@ -36,7 +36,7 @@ struct FightPropertyTests {
             let input = FightInput(
                 character: CombatStatistics.project(levelsBySkill: levels),
                 weapon: loadout.weapon, armourDefence: loadout.armourDefence,
-                prayersUnlocked: [], bag: [], speciesID: species.id, seed: seed, rulesVersion: 1
+                prayersUnlocked: [], bag: [], speciesID: species.id, seed: seed, rulesVersion: CombatRules.default.schemaVersion
             )
             var state = try FightState(input: input)
             let move = bestMove(state)
@@ -75,7 +75,7 @@ struct FightPropertyTests {
         let input = FightInput(
             character: CombatStatistics.project(levelsBySkill: Self.uniform(1)),
             weapon: nil, armourDefence: 0, prayersUnlocked: [], bag: [],
-            speciesID: "moor_bandit", seed: 1, rulesVersion: 1
+            speciesID: "moor_bandit", seed: 1, rulesVersion: CombatRules.default.schemaVersion
         )
         for child in Mirror(reflecting: input).children {
             #expect(!(child.value is Date), "\(child.label ?? "")")

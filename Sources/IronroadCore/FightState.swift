@@ -57,7 +57,7 @@ public struct FightState: Sendable, Equatable {
         characterHitPoints = input.character.hitPoints
         enemyHitPoints = species.hitPoints
         bag = input.bag.filter { $0.quantity > 0 }
-        prayerPool = input.character.prayerPool
+        prayerPool = input.character.chi
         stream = SeededStream(seed: input.seed, name: "fight")
         beginRound()
     }
@@ -161,9 +161,9 @@ public struct FightState: Sendable, Equatable {
                 ? FightError.itemNotDrinkable(itemID) : FightError.itemNotInBag(itemID)
         }
         _ = try takeFromBag(itemID)
-        buffs.append(Buff(effect: effect, percent: item.potionPercent, roundsLeft: rules.buffDurationRounds))
+        buffs.append(Buff(effect: effect, percent: item.potionPercent, roundsLeft: rules.buffDurationTurns))
         events.append(.drank(item: itemID, effect: effect, percent: item.potionPercent,
-                             rounds: rules.buffDurationRounds))
+                             rounds: rules.buffDurationTurns))
     }
 
     private mutating func pray(_ prayerID: PrayerID) throws {
@@ -176,7 +176,7 @@ public struct FightState: Sendable, Equatable {
         case .protectItem:
             protectItemActive = true
         case .buff(let effect, let percent):
-            buffs.append(Buff(effect: effect, percent: percent, roundsLeft: rules.buffDurationRounds))
+            buffs.append(Buff(effect: effect, percent: percent, roundsLeft: rules.buffDurationTurns))
         case .redemption:
             redemptionArmed = true
         }

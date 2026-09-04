@@ -76,7 +76,7 @@ struct FightPayloadsTests {
         let species = SpeciesRegistry.species("anvil")!
         let input = FightInput(
             character: CombatStatistics.project(levelsBySkill: [:]), weapon: nil, armourDefence: 0,
-            prayersUnlocked: [], bag: [], speciesID: species.id, seed: 7, rulesVersion: 1
+            prayersUnlocked: [], bag: [], speciesID: species.id, seed: 7, rulesVersion: CombatRules.default.schemaVersion
         )
         let ticket = FightTicketPayload(fightID: 12, seed: SeedHex.encode(7), input: input, species: species)
         #expect(try APIJSONCoding.decode(FightTicketPayload.self, from: try APIJSONCoding.encode(ticket)) == ticket)
