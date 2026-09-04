@@ -46,7 +46,7 @@ struct StoresTests {
             for: .owner
         )
 
-        let chest = try #require(
+        let chest: SkillTotals = try #require(
             try await store.totals(for: .owner).first { $0.skill == .chest }
         )
         #expect(chest.earned == 1_500)
@@ -71,7 +71,7 @@ struct StoresTests {
             for: .owner
         )
 
-        let quads = try #require(
+        let quads: SkillTotals = try #require(
             try await store.totals(for: .owner).first { $0.skill == .quads }
         )
         #expect(quads.earned == 1_000)
@@ -89,7 +89,7 @@ struct StoresTests {
             occurredAt: storeTestDate,
             for: .owner
         )
-        let back = try #require(
+        let back: SkillTotals = try #require(
             try await store.totals(for: .owner).first { $0.skill == .back }
         )
         #expect(back.level == 40)
@@ -146,7 +146,7 @@ struct StoresTests {
             )
         }
 
-        let back = try #require(
+        let back: SkillTotals = try #require(
             try await store.totals(for: .owner).first { $0.skill == .back }
         )
         #expect(back.earned == 0)
@@ -176,7 +176,7 @@ struct StoresTests {
                 occurredAt: storeTestDate,
             for: .owner
             )
-            let chest = try #require(
+            let chest: SkillTotals = try #require(
                 try await store.totals(for: .owner).first { $0.skill == .chest }
             )
             #expect(chest.earned == 10)

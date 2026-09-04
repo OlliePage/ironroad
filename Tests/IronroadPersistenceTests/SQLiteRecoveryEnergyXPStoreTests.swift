@@ -313,7 +313,7 @@ struct SQLiteRecoveryEnergyXPStoreTests {
                 .entries(for: .shoulders, awardLimit: 10, user: .owner)
             #expect(zeroLedger.entries.isEmpty)
 
-            let immutableBase = try database.writer.read { db in
+            let immutableBase: ([Row], [Double], Row?) = try database.writer.read { db in
                 let events = try Row.fetchAll(
                     db,
                     sql: """
@@ -381,7 +381,7 @@ struct SQLiteRecoveryEnergyXPStoreTests {
             )
         }
 
-        let row = try database.writer.read { db in
+        let row: Row? = try database.writer.read { db in
             try Row.fetchOne(
                 db,
                 sql: """
@@ -506,7 +506,7 @@ struct SQLiteRecoveryEnergyXPStoreTests {
         #expect(outcome.tier == nil)
         #expect(try await store.pendingChallenges(limit: 50, for: .owner).challenges.count == 1)
 
-        let stored = try database.writer.read { db in
+        let stored: Row? = try database.writer.read { db in
             try Row.fetchOne(
                 db,
                 sql: """
@@ -568,7 +568,7 @@ struct SQLiteRecoveryEnergyXPStoreTests {
             denominator: 1
         ))
 
-        let timeoutFacts = try database.writer.read { db in
+        let timeoutFacts: Row? = try database.writer.read { db in
             try Row.fetchOne(
                 db,
                 sql: """
@@ -671,7 +671,7 @@ struct SQLiteRecoveryEnergyXPStoreTests {
             )
         }
 
-        let counts = try await database.writer.read { db in
+        let counts: [Int] = try await database.writer.read { db in
             try [
                 "xp_award",
                 "xp_event",
