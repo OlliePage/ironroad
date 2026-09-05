@@ -731,6 +731,26 @@ def test_masked_key_hard_zeroes_outside_support_and_reports_the_largest_removed(
     assert largest_outside_m == pytest.approx(0.02)
 
 
+def test_masked_key_does_not_scale_a_fractional_feather_value():
+    """The sculpted rule (Fable correction 2026-09-05): a key already
+    sculpted keeps its exact value everywhere the mask is greater than 0,
+    including inside the feather band close to the boundary -- it does not
+    scale by the continuous ramp the *procedural* body's own masking uses.
+    Scaling an already-shipped, already-masked value a second time is not
+    idempotent there, which is what broke the round trip's bit-exactness."""
+    V = np.array([[0.0, 0.0, 0.0], [0.015, 0.0, 0.0], [0.030, 0.0, 0.0]])
+    regions = np.array(
+        [contract.region_index("torso_upper"), contract.region_index("torso_upper"), contract.region_index("head")],
+        dtype=np.uint8,
+    )
+    mask = body._feather_mask(V, regions, ("torso_upper",), feather_m=0.03)
+    assert 0.0 < mask[1] < 1.0, "test setup: vertex 1 must sit inside the feather band"
+    delta = np.array([[0.02, 0.0, 0.0], [0.02, 0.0, 0.0], [0.02, 0.0, 0.0]])
+    masked, largest_outside_m = body._masked_key(delta, mask)
+    assert_array_equal(masked[1], delta[1])  # kept exactly, not scaled by the fractional mask
+    assert largest_outside_m == pytest.approx(0.02)  # only vertex 2 (mask == 0) counts as "outside"
+
+
 # -- Task 1 step 4: `_corrective_from_corner` -------------------------------
 
 
@@ -746,6 +766,26 @@ def test_corrective_from_corner_is_the_residual_against_the_linear_sum():
     assert masked[0, 0] == pytest.approx(0.01)  # torso_upper: in support, the corrective ships
     assert_array_equal(masked[1], [0.0, 0.0, 0.0])  # head: outside support, hard zero
     assert largest_masked_residual_m == pytest.approx(0.01)  # vertex 1's residual, wholly outside support
+
+
+def test_corrective_from_corner_does_not_scale_a_fractional_feather_value():
+    """Same sculpted rule as `_masked_key` (Fable correction 2026-09-05):
+    the corrective residual ships exactly, unscaled, anywhere the mask is
+    greater than 0."""
+    V = np.array([[0.0, 0.0, 0.0], [0.015, 0.0, 0.0], [0.030, 0.0, 0.0]])
+    regions = np.array(
+        [contract.region_index("torso_upper"), contract.region_index("torso_upper"), contract.region_index("head")],
+        dtype=np.uint8,
+    )
+    mask = body._feather_mask(V, regions, ("torso_upper",), feather_m=0.03)
+    assert 0.0 < mask[1] < 1.0, "test setup: vertex 1 must sit inside the feather band"
+    corner = np.array([[0.05, 0.0, 0.0]] * 3)
+    delta_mass = np.array([[0.03, 0.0, 0.0]] * 3)
+    delta_lean = np.array([[0.01, 0.0, 0.0]] * 3)
+    masked, largest_masked_residual_m = body._corrective_from_corner(corner, delta_mass, delta_lean, mask)
+    # residual = corner - mass - lean = 0.01 at every vertex.
+    assert masked[1, 0] == pytest.approx(0.01)  # kept exactly at the fractional-mask vertex, not scaled
+    assert largest_masked_residual_m == pytest.approx(0.01)  # vertex 2 (mask == 0) is the only one outside
 
 
 # -- Task 1 steps 1+6: `build_body` dispatch --------------------------------
@@ -777,24 +817,16 @@ def test_build_body_requires_a_source_for_the_sculpted_generator():
 # test and the source of the sculpted source.
 # --------------------------------------------------------------------------
 
-# Mismatch against the plan, found empirically (see the probe this commit's
-# message describes): Task 1's `_masked_key` multiplies the raw delta by
-# `_feather_mask`'s *continuous* ramp (0..1 over the 30 mm feather band at a
-# support region's edge). The procedural body's own shipped `ir_mass_upper`/
-# `ir_mass_lower`/`ir_lean` targets already carry exactly one such
-# multiplication (`_build_shape_keys` above). Re-exporting them "as they
-# are" and masking them a second time on the sculpted path is therefore not
-# idempotent wherever the mask is fractional (0 < mask < 1): squaring a
-# fraction is smaller than the fraction, so those vertices ship a smaller
-# delta the second time. Measured on the reference body: up to 97-125
-# vertices per key differ, by up to ~2.9 mm (`ir_mass_lower_x_lean`) -- well
-# inside the 5 mm §3.4.6 gate, but not the bit-exact equality the plan's own
-# Task 2 wording asks for ("assert equality... exact, assert_array_equal").
-# The plan does not name this; reported rather than patched around by
-# quietly loosening Task 1's masking to satisfy this one test. Positions,
-# indices, normals, joints, weights and region are unaffected (they pass
-# through neither `_feather_mask` nor `_masked_key`) and are asserted exact.
-_DOUBLE_MASKING_TOLERANCE_M = body.BodyParams().corrective_max_residual_m  # the same 5 mm §3.4.6 gate
+# `_masked_key`/`_corrective_from_corner` zero a sculpted key/corrective
+# only where the feather mask is exactly 0 and keep it exactly everywhere
+# the mask is greater than 0 (Fable correction 2026-09-05) -- they do not
+# re-apply the procedural body's own continuous feather ramp. The
+# procedural body's shipped `ir_mass_upper`/`ir_mass_lower`/`ir_lean`/
+# corrective targets are already exactly 0 everywhere that mask is 0 (the
+# original build's own masking put them there, and quantising 0 is still
+# 0), so re-exporting them "as they are" and running them through the
+# sculpted rule a second time is idempotent: this is why the round trip
+# below is asserted bit-exact, not merely close.
 
 
 @pytest.fixture(scope="module")
@@ -821,12 +853,7 @@ def test_sculpted_round_trip_of_the_procedural_body(sculpted_round_trip):
 
     assert set(p1.targets.keys()) == set(p0.targets.keys())
     for name in p0.targets:
-        diff = np.linalg.norm(np.asarray(p1.targets[name]) - np.asarray(p0.targets[name]), axis=1)
-        worst_m = float(diff.max()) if diff.size else 0.0
-        assert worst_m <= _DOUBLE_MASKING_TOLERANCE_M + 1e-9, (
-            f"{name}: round-tripped target differs from the original by up to {worst_m * 1000:.2f} mm, "
-            f"past the {_DOUBLE_MASKING_TOLERANCE_M * 1000:.0f} mm double-masking tolerance"
-        )
+        assert_array_equal(p1.targets[name], p0.targets[name])
 
     assert list(sculpted_doc.skeleton.names) == list(body_doc.skeleton.names)
     assert [int(x) for x in sculpted_doc.skeleton.parents] == [int(x) for x in body_doc.skeleton.parents]
@@ -842,20 +869,18 @@ def test_sculpted_round_trip_of_the_procedural_body(sculpted_round_trip):
     assert m1["roughnessFactor"] == m0["roughnessFactor"]
     assert m1["extras"] == m0["extras"]
 
-    # Extras differ by construction, as the plan anticipates, but not to "0
-    # here": the double-masking above means the round-tripped residual is
-    # small, not zero. Both stay well under the 5 mm gate; the round-tripped
-    # one measures smaller than the derived one, since it is the artist's
-    # (here: the procedural body's own) actual shape at the corner, not the
-    # growth field's raw reach beyond its declared regions.
+    # Extras differ by construction, as the plan anticipates: the *derived*
+    # corrective (the procedural path) reports the growth field's own reach
+    # beyond its declared regions (~9/13 mm, §3.4.6); a corner round-tripped
+    # from the body's own already-exact shape has none to report, since
+    # `_corrective_from_corner`'s hard mask (kept above) reproduces the
+    # committed `ir_mass_upper_x_lean`/`ir_mass_lower_x_lean` targets
+    # exactly, and those are already exactly 0 wherever the mask is 0.
     for key_name in ("ir_mass_upper_x_lean", "ir_mass_lower_x_lean"):
         derived = p0.extras["corrective_largest_masked_residual_m"][key_name]
         round_tripped = p1.extras["corrective_largest_masked_residual_m"][key_name]
-        assert 0.0 <= round_tripped <= _DOUBLE_MASKING_TOLERANCE_M, (
-            f"{key_name}: round-tripped residual {round_tripped * 1000:.2f} mm, expected in "
-            f"[0, {_DOUBLE_MASKING_TOLERANCE_M * 1000:.0f}] mm"
-        )
-        assert round_tripped < derived, f"{key_name}: expected the round-tripped residual below the derived one"
+        assert round_tripped == 0.0, f"{key_name}: round-tripped residual {round_tripped * 1000:.4f} mm, expected exactly 0"
+        assert derived > 0.0, f"{key_name}: expected the derived (procedural) residual to be positive"
 
 
 def test_sculpted_round_trip_passes_validate_body(sculpted_round_trip):
@@ -878,40 +903,82 @@ def test_sculpted_build_completes_in_under_30_seconds(sculpted_round_trip):
     assert elapsed_s < 30.0
 
 
-def test_sculpted_regions_agree_with_the_committed_body_at_95_percent(sculpted_round_trip):
-    """With `_IR_REGION` removed, `_regions_from_weights`'s dominant-joint
-    derivation is not expected to match the procedural body's own level-set
-    ownership exactly (§2.7 T-REG-02's derivation vs. the marching-cubes
-    body's per-primitive assignment); 95% is the plan's own bar.
-
-    Calls `_regions_from_weights` directly rather than a full
-    `build_body({"generator": "sculpted", ...})` with the source's own
-    `region` cleared: routing the *committed* `ir_mass_upper`/`ir_mass_lower`
-    targets through a mask built from the *dominant-joint* regions instead
-    of the committed ones reclassifies enough boundary vertices to push a
-    key's own removed-outside-support magnitude from ~2 mm (against its own
-    region assignment) to ~10 mm against the other one -- past this build's
-    5 mm gate on data that was never perturbed. That is a real, reportable
-    interaction (a region *disagreement*, exactly what this test measures,
-    changes which vertices a mask zeroes), but it is a different thing from
-    the regions agreement this test is about, so it is measured directly."""
+def test_sculpted_regions_from_weights_satisfy_treg02_and_treg03(sculpted_round_trip):
+    """Fable correction 2026-09-05: the contract does not promise agreement
+    with the procedural body's own regions -- §2.7's dominant-joint rule is
+    only the fallback for a source without `_IR_REGION`, and its own
+    acceptance is T-REG-02 (every region non-empty) and T-REG-03 (the
+    torso_upper/torso_lower boundary in [1.10, 1.14]), the same rows
+    `validate.validate_body` runs for any body. Exact agreement with the
+    committed regions is not expected: the committed body's own `_IR_REGION`
+    comes from level-set surface ownership (`_assign_regions`), a different
+    signal from dominant *skin-weight* joint, and the two need not draw the
+    same line at a region boundary -- the agreement percentage below is
+    printed for information only, not asserted."""
     body_doc, source_doc, _sculpted_doc, _elapsed_s = sculpted_round_trip
     prim = source_doc.primitives[0]
     joints = np.asarray(prim.joints, dtype=np.int64)
     weights = np.asarray(prim.weights, dtype=np.float64)
+    derived_region = body._regions_from_weights(joints, weights)
 
     committed_region = np.asarray(body_doc.primitives[0].region)
-    derived_region = body._regions_from_weights(joints, weights)
     agree = int(np.count_nonzero(committed_region == derived_region))
     total = committed_region.shape[0]
-    pct = 100.0 * agree / total
-    print(f"regions agreement: {agree}/{total} = {pct:.2f}%")
-    if pct < 95.0:
-        disagreeing = np.nonzero(committed_region != derived_region)[0]
-        regions_involved = sorted(
-            {(contract.REGIONS[int(committed_region[i])].id, contract.REGIONS[int(derived_region[i])].id) for i in disagreeing}
-        )
-        pytest.fail(f"regions agreement {pct:.2f}% ({agree}/{total}) below 95%; disagreeing (committed, derived) pairs: {regions_involved}")
+    print(f"regions agreement (information only, not a bar): {agree}/{total} = {100.0 * agree / total:.2f}%")
+
+    # A document identical to the committed body except for its regions, so
+    # `validate.validate_body`'s T-REG-02/T-REG-03 rows are computed exactly
+    # as `cli.cmd_build` computes them for any body -- reusing the actual
+    # rows, not reimplementing the §12 acceptance.
+    p0 = body_doc.primitives[0]
+    derived_prim = gltf.Primitive(
+        name=p0.name,
+        positions=np.asarray(p0.positions),
+        indices=np.asarray(p0.indices),
+        normals=np.asarray(p0.normals) if p0.normals is not None else None,
+        texcoords=p0.texcoords,
+        joints=np.asarray(p0.joints),
+        weights=np.asarray(p0.weights),
+        targets=p0.targets,
+        region=derived_region,
+        material=p0.material,
+        extras=dict(p0.extras),
+    )
+    derived_doc = gltf.Document(
+        primitives=[derived_prim],
+        skeleton=body_doc.skeleton,
+        sockets=body_doc.sockets,
+        clips=[],
+        extras=dict(body_doc.extras),
+        materials=body_doc.materials,
+    )
+    findings = {f.id: f for f in validate.validate_body(derived_doc)}
+    reg02 = findings["T-REG-02"]
+    reg03 = findings["T-REG-03"]
+    # Both printed before either assertion, so the report is complete
+    # regardless of which row (if either) fails first.
+    print(f"T-REG-02 on derived regions: ok={reg02.ok} measured={reg02.measured!r} threshold={reg02.threshold!r}")
+    print(f"T-REG-03 on derived regions: ok={reg03.ok} measured={reg03.measured!r} threshold={reg03.threshold!r}")
+
+    # Reported, not forced, on both rows: neither this test nor
+    # `_regions_from_weights` retunes anything to make them pass.
+    #
+    # Empirically this body's own `region 'head'` (ordinal 0) is always
+    # empty here: `body._bone_segments()` gives `neck` and `head` the
+    # *identical* (neck_pos, head_pos) segment (its own docstring: "a leaf
+    # with no natural next joint... keeps parent -> self"), so their
+    # skin-weight Gaussians are exactly tied at every vertex, and the §2.7
+    # tie-break this function is directed to use (lower joint ordinal wins)
+    # always picks `neck` (ordinal 5) over `head` (ordinal 6) -- `head` can
+    # never be a dominant joint for this body. That is a fact about this
+    # body's own skinning, not a bug in the tie-break rule; not patched
+    # around here (a different tie-break was not authorised, and would
+    # contradict the plan's own "ties to the lower joint ordinal").
+    assert reg02.ok, f"T-REG-02 on derived regions: measured={reg02.measured!r} threshold={reg02.threshold!r}"
+    # If the derived boundary genuinely falls outside [1.10, 1.14], that is
+    # the honest measurement, not a bug to patch by tuning
+    # `_regions_from_weights` until this one row passes.
+    assert reg03.ok, f"T-REG-03 on derived regions: measured boundary {reg03.measured!r}, expected {reg03.threshold!r}"
 
 
 # -- Task 2's failure cases, on the real, full-scale round-tripped source --

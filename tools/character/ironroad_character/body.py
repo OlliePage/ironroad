@@ -1636,7 +1636,12 @@ def _load_sculpted_source(source) -> tuple[gltf.Primitive, gltf.Skeleton, dict]:
     """§11.3's sculpted-source checks, each failing the build and naming the
     first thing wrong: exactly one glTF primitive after the §4.3 merge; a
     skin with the registry's 26 joint names/parents (§2.5), every rest
-    position within 2 mm and rotation within 0.5 deg of it; at most 4
+    position within 2 mm and rotation within 0.5 deg of it -- the identity
+    check T-SKL-02 makes of a body's own skeleton in `validate.validate_body`
+    (the plan calls this tolerance pair "T-SKL-03's"; T-SKL-03 in the
+    contract and in `validate.py` governs sockets, not joints, and its own
+    §2.5 rotation tolerance is tighter, 0.1 deg; the 2 mm/0.5 deg bound
+    used here is the plan's literal number, kept as specified); at most 4
     influences per vertex, weighted only to a deforming joint, summing to 1
     within 1e-5 (§3.2); and the five required target shapes. Returns the
     primitive, the skeleton, and the source document's own materials (keyed
@@ -1717,11 +1722,19 @@ def _regions_from_weights(joints: np.ndarray, weights: np.ndarray) -> np.ndarray
 
 
 def _masked_key(delta: np.ndarray, mask: np.ndarray) -> tuple[np.ndarray, float]:
-    """§3.4.4's support mask applied to a sculpted key's raw delta: `masked`
-    is what ships, `largest_outside_m` is the largest magnitude the mask
-    removed -- what the sculpt did outside its declared support."""
-    masked = delta * mask[:, None]
-    removed = delta - masked
+    """The sculpted reading of §3.4.4's support (Fable correction
+    2026-09-05): a key that is already a sculpt needs no feathering, only
+    the hard T-KEY-02 bound -- zero wherever `mask` is exactly 0 (the
+    region is outside the declared support, beyond the feather), and kept
+    exactly as authored everywhere `mask` is greater than 0. Multiplying by
+    the continuous ramp instead (the procedural body's own construction)
+    is not idempotent on a value that already carries one such
+    multiplication, which is exactly what a re-exported, already-built
+    body's own keys are -- see the round-trip test. `largest_outside_m` is
+    the largest magnitude found where the mask is 0."""
+    in_support = mask > 0.0
+    masked = np.where(in_support[:, None], delta, 0.0)
+    removed = np.where(in_support[:, None], 0.0, delta)
     largest_outside_m = float(np.linalg.norm(removed, axis=1).max()) if removed.size else 0.0
     return masked, largest_outside_m
 
@@ -1731,15 +1744,17 @@ def _corrective_from_corner(
 ) -> tuple[np.ndarray, float]:
     """§3.4.6, the sculpted reading: `corner` is the whole-body delta at the
     corner (the true corner shape is `P0 + corner`), so its residual against
-    the linear sum `Δ_mass + Δ_lean` is the corrective. Masked to the
-    corrective's own support; `largest_masked_residual_m` is what the mask
-    leaves behind outside it -- the sculpt disagreeing with `base + mass +
-    lean` where the corrective may not act. Nothing here despikes, smooths
-    or projects: what the artist sculpted inside the support is what ships,
-    or the build fails."""
+    the linear sum `Δ_mass + Δ_lean` is the corrective. Masked the same
+    hard way `_masked_key` is (Fable correction 2026-09-05): zero only
+    where `mask` is exactly 0, kept exactly everywhere `mask` is greater
+    than 0 -- no feathering, no despiking, no smoothing, no projection.
+    `largest_masked_residual_m` is the largest residual found where the
+    mask is 0 -- the sculpt disagreeing with `base + mass + lean` where
+    the corrective may not act at all."""
     residual = corner - delta_mass - delta_lean
-    masked = residual * mask[:, None]
-    left_over = residual - masked
+    in_support = mask > 0.0
+    masked = np.where(in_support[:, None], residual, 0.0)
+    left_over = np.where(in_support[:, None], 0.0, residual)
     largest_masked_residual_m = float(np.linalg.norm(left_over, axis=1).max()) if left_over.size else 0.0
     return masked, largest_masked_residual_m
 
