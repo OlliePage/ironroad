@@ -25,6 +25,14 @@ enum IronroadStyle {
     static let decayText = Color(hex: 0xFF6B5B)
     static let darkLabel = Color(hex: 0x241F16)
 
+    // The fight's three card tints and its two resource colours. Guard and
+    // skill are the only cool colours in the app; they mark cards that are
+    // not attacks.
+    static let fightGuard = Color(hex: 0x6FA8DC)
+    static let fightSkill = Color(hex: 0x5FC8B8)
+    static let fightStamina = Color(hex: 0x7FB3E6)
+    static let fightChi = levelUp
+
     // The skill lattice follows the supplied OSRS-inspired reference: a cool
     // slate face set inside a narrow, warm stone bevel.  Keeping these colours
     // separate from the rest of the app lets the navigation chrome stay warm
