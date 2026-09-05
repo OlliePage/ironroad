@@ -71,6 +71,44 @@ struct FightPayloadsTests {
         #expect(record("bog_zombie").card?.moves.allSatisfy { $0.tell == nil } == true)
     }
 
+    @Test("Compendium.build resolves each reveal state from counts alone",
+          arguments: [
+            (fought: 0, killed: 0, expected: RevealState.undiscovered),
+            (fought: 3, killed: 0, expected: .encountered),
+            (fought: 3, killed: 1, expected: .killed),
+            (fought: 9, killed: CombatRules.default.killedRepeatedlyThreshold, expected: .killedRepeatedly)
+          ])
+    func revealStatePerCount(fought: Int, killed: Int, expected: RevealState) {
+        let compendium = Compendium.build(records: [
+            SpeciesRecordCounts(speciesID: "anvil", fought: fought, killed: killed, killedYou: 0, dropsSeen: [])
+        ])
+        let anvil = compendium.records.first { $0.speciesID == "anvil" }!
+        #expect(anvil.revealState == expected)
+    }
+
+    @Test("SpeciesCardPayload round-trips with its one optional populated and empty")
+    func speciesCardPayloadRoundTrip() throws {
+        let withDropTable = SpeciesCardPayload(
+            name: "Anvil", kind: "boss", tier: 5, lean: .maxHit, weakness: .crush,
+            resistances: [.slash], maxHit: 20, accuracy: 80, defence: 40, hitPoints: 200,
+            escapeThreshold: 30, moves: [EnemyMove(name: "Smash", power: 10, tell: "raises its hammer")],
+            dropsSeen: ["coins"], dropTable: SpeciesRegistry.species("anvil")!.drops
+        )
+        #expect(try APIJSONCoding.decode(
+            SpeciesCardPayload.self, from: try APIJSONCoding.encode(withDropTable)
+        ) == withDropTable)
+
+        let withoutDropTable = SpeciesCardPayload(
+            name: "Moor Bandit", kind: "species", tier: 1, lean: .accuracy, weakness: .crush,
+            resistances: [], maxHit: 5, accuracy: 60, defence: 10, hitPoints: 30,
+            escapeThreshold: 5, moves: [EnemyMove(name: "Jab", power: 3, tell: nil)],
+            dropsSeen: [], dropTable: nil
+        )
+        #expect(try APIJSONCoding.decode(
+            SpeciesCardPayload.self, from: try APIJSONCoding.encode(withoutDropTable)
+        ) == withoutDropTable)
+    }
+
     @Test("Payloads round-trip through the API coding")
     func roundTrip() throws {
         let species = SpeciesRegistry.species("anvil")!
