@@ -903,82 +903,83 @@ def test_sculpted_build_completes_in_under_30_seconds(sculpted_round_trip):
     assert elapsed_s < 30.0
 
 
-def test_sculpted_regions_from_weights_satisfy_treg02_and_treg03(sculpted_round_trip):
-    """Fable correction 2026-09-05: the contract does not promise agreement
-    with the procedural body's own regions -- §2.7's dominant-joint rule is
-    only the fallback for a source without `_IR_REGION`, and its own
-    acceptance is T-REG-02 (every region non-empty) and T-REG-03 (the
-    torso_upper/torso_lower boundary in [1.10, 1.14]), the same rows
-    `validate.validate_body` runs for any body. Exact agreement with the
-    committed regions is not expected: the committed body's own `_IR_REGION`
-    comes from level-set surface ownership (`_assign_regions`), a different
-    signal from dominant *skin-weight* joint, and the two need not draw the
-    same line at a region boundary -- the agreement percentage below is
-    printed for information only, not asserted."""
-    body_doc, source_doc, _sculpted_doc, _elapsed_s = sculpted_round_trip
-    prim = source_doc.primitives[0]
-    joints = np.asarray(prim.joints, dtype=np.int64)
-    weights = np.asarray(prim.weights, dtype=np.float64)
-    derived_region = body._regions_from_weights(joints, weights)
+# Fable correction 2026-09-05 (second pass): the procedural reference body
+# is an unfit fixture for testing §2.7's dominant-joint fallback at all.
+# `body._bone_segments()` gives `neck` and `head` the *identical*
+# `(neck_pos, head_pos)` segment (its own docstring: "a leaf with no
+# natural next joint... keeps parent -> self"), so their Gaussian
+# skin-weight columns are exactly tied at every vertex of *this* body, and
+# the tie-break (lower ordinal wins) always picks `neck` over `head` --
+# `head` can never be the dominant joint there, whatever `_regions_from_
+# weights` does. An artist's own painted weights would not share that
+# property, and a real sculpted source is expected to carry `_IR_REGION`
+# anyway (§11.3), so the derived-regions-vs-T-REG-02/T-REG-03 test this
+# replaced (against the procedural body) was testing an artifact of one
+# body's own skinning, not the derivation rule. `_regions_from_weights` is
+# tested directly instead, against small hand-written joints/weights.
 
-    committed_region = np.asarray(body_doc.primitives[0].region)
-    agree = int(np.count_nonzero(committed_region == derived_region))
-    total = committed_region.shape[0]
-    print(f"regions agreement (information only, not a bar): {agree}/{total} = {100.0 * agree / total:.2f}%")
 
-    # A document identical to the committed body except for its regions, so
-    # `validate.validate_body`'s T-REG-02/T-REG-03 rows are computed exactly
-    # as `cli.cmd_build` computes them for any body -- reusing the actual
-    # rows, not reimplementing the §12 acceptance.
-    p0 = body_doc.primitives[0]
-    derived_prim = gltf.Primitive(
-        name=p0.name,
-        positions=np.asarray(p0.positions),
-        indices=np.asarray(p0.indices),
-        normals=np.asarray(p0.normals) if p0.normals is not None else None,
-        texcoords=p0.texcoords,
-        joints=np.asarray(p0.joints),
-        weights=np.asarray(p0.weights),
-        targets=p0.targets,
-        region=derived_region,
-        material=p0.material,
-        extras=dict(p0.extras),
-    )
-    derived_doc = gltf.Document(
-        primitives=[derived_prim],
-        skeleton=body_doc.skeleton,
-        sockets=body_doc.sockets,
-        clips=[],
-        extras=dict(body_doc.extras),
-        materials=body_doc.materials,
-    )
-    findings = {f.id: f for f in validate.validate_body(derived_doc)}
-    reg02 = findings["T-REG-02"]
-    reg03 = findings["T-REG-03"]
-    # Both printed before either assertion, so the report is complete
-    # regardless of which row (if either) fails first.
-    print(f"T-REG-02 on derived regions: ok={reg02.ok} measured={reg02.measured!r} threshold={reg02.threshold!r}")
-    print(f"T-REG-03 on derived regions: ok={reg03.ok} measured={reg03.measured!r} threshold={reg03.threshold!r}")
+def test_regions_from_weights_maps_head_dominant_to_head():
+    head = contract.joint_index("head")
+    joints = np.array([[head, 0, 0, 0]], dtype=np.int64)
+    weights = np.array([[1.0, 0.0, 0.0, 0.0]], dtype=np.float64)
+    regions = body._regions_from_weights(joints, weights)
+    assert contract.REGIONS[regions[0]].id == "head"
 
-    # Reported, not forced, on both rows: neither this test nor
-    # `_regions_from_weights` retunes anything to make them pass.
-    #
-    # Empirically this body's own `region 'head'` (ordinal 0) is always
-    # empty here: `body._bone_segments()` gives `neck` and `head` the
-    # *identical* (neck_pos, head_pos) segment (its own docstring: "a leaf
-    # with no natural next joint... keeps parent -> self"), so their
-    # skin-weight Gaussians are exactly tied at every vertex, and the §2.7
-    # tie-break this function is directed to use (lower joint ordinal wins)
-    # always picks `neck` (ordinal 5) over `head` (ordinal 6) -- `head` can
-    # never be a dominant joint for this body. That is a fact about this
-    # body's own skinning, not a bug in the tie-break rule; not patched
-    # around here (a different tie-break was not authorised, and would
-    # contradict the plan's own "ties to the lower joint ordinal").
-    assert reg02.ok, f"T-REG-02 on derived regions: measured={reg02.measured!r} threshold={reg02.threshold!r}"
-    # If the derived boundary genuinely falls outside [1.10, 1.14], that is
-    # the honest measurement, not a bug to patch by tuning
-    # `_regions_from_weights` until this one row passes.
-    assert reg03.ok, f"T-REG-03 on derived regions: measured boundary {reg03.measured!r}, expected {reg03.threshold!r}"
+
+def test_regions_from_weights_maps_spine_02_dominant_to_torso_upper():
+    spine_02 = contract.joint_index("spine_02")
+    joints = np.array([[spine_02, 0, 0, 0]], dtype=np.int64)
+    weights = np.array([[1.0, 0.0, 0.0, 0.0]], dtype=np.float64)
+    regions = body._regions_from_weights(joints, weights)
+    assert contract.REGIONS[regions[0]].id == "torso_upper"
+
+
+def test_regions_from_weights_maps_upper_leg_l_dominant_to_thigh_l():
+    upper_leg_l = contract.joint_index("upper_leg_L")
+    joints = np.array([[upper_leg_l, 0, 0, 0]], dtype=np.int64)
+    weights = np.array([[1.0, 0.0, 0.0, 0.0]], dtype=np.float64)
+    regions = body._regions_from_weights(joints, weights)
+    assert contract.REGIONS[regions[0]].id == "thigh_L"
+
+
+def test_regions_from_weights_an_exact_neck_head_tie_goes_to_neck():
+    """§2.7: "ties in the dominant-joint derivation go to the joint with
+    the lower §2.5 ordinal" -- neck is ordinal 5, head is ordinal 6."""
+    neck = contract.joint_index("neck")
+    head = contract.joint_index("head")
+    joints = np.array([[neck, head, 0, 0]], dtype=np.int64)
+    weights = np.array([[0.5, 0.5, 0.0, 0.0]], dtype=np.float64)
+    regions = body._regions_from_weights(joints, weights)
+    assert contract.REGIONS[regions[0]].id == "neck"
+
+
+def test_regions_from_weights_a_heavier_head_weight_flips_the_tie():
+    """The tie-break only applies to an exact tie: 0.001 more on `head`
+    than `neck` (still summing to 1) is no longer a tie, and the heavier
+    joint wins regardless of ordinal."""
+    neck = contract.joint_index("neck")
+    head = contract.joint_index("head")
+    joints = np.array([[neck, head, 0, 0]], dtype=np.int64)
+    weights = np.array([[0.4995, 0.5005, 0.0, 0.0]], dtype=np.float64)
+    regions = body._regions_from_weights(joints, weights)
+    assert contract.REGIONS[regions[0]].id == "head"
+
+
+def test_sculpted_body_keeps_an_explicit_region_verbatim_rather_than_deriving():
+    """§2.7: "_IR_REGION if present" -- a source that carries it is never
+    routed through `_regions_from_weights` at all. All vertices here are
+    skinned to `hips` alone (`_minimal_sculpted_primitive`), which the
+    dominant-joint fallback would map to `pelvis`; setting an explicit
+    `_IR_REGION` of `head` and getting `head` back proves the attribute is
+    kept verbatim, not overridden by a re-derivation."""
+    doc = _minimal_sculpted_document()
+    prim = doc.primitives[0]
+    n = prim.positions.shape[0]
+    explicit_region = np.full(n, contract.region_index("head"), dtype=np.uint8)
+    prim.region = explicit_region
+    built = body.build_body({"generator": "sculpted", "source": doc})
+    assert_array_equal(built.primitives[0].region, explicit_region)
 
 
 # -- Task 2's failure cases, on the real, full-scale round-tripped source --
