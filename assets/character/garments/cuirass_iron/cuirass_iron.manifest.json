@@ -3,7 +3,7 @@
     "T-ANM-07": "pass"
   },
   "contract": "1.0.0",
-  "fingerprint": "e9b2f1814b95e88fa9d0a8401b588734240acad30b2f4fd79fe9cd996c6bcd23",
+  "fingerprint": "2752622e4d7968c68b4888ae247484bf035fc5e903dfae8e7d3e625d7f510537",
   "inputs": [
     {
       "path": "assets/character/specs/garments/cuirass_iron.spec.json",
@@ -35,7 +35,7 @@
     },
     {
       "path": "tools/character/ironroad_character/body.py",
-      "sha256": "ef7a0df0b8cfa89e85b65faee149f920d5e3e07a759d3268a35936c0aeb9bbc4"
+      "sha256": "848842e14a45677d9aca7fd77694c049e4fc5f61863fc232d669d56c698b63d7"
     },
     {
       "path": "tools/character/ironroad_character/cli.py",
@@ -87,7 +87,7 @@
     },
     {
       "path": "tools/character/ironroad_character/validate.py",
-      "sha256": "469f203426f818983c6ea95e05d9c5e30b27d1f15203e44799d46ac3330734b1"
+      "sha256": "ca5404bfb410fbe3333535e242ac34103db8eaa4173a41dbc88b44c800d36f72"
     },
     {
       "path": "tools/character/ironroad_character/wrap.py",

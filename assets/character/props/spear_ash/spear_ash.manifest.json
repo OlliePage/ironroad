@@ -1,7 +1,7 @@
 {
   "conformance": {},
   "contract": "1.0.0",
-  "fingerprint": "47d61f2c5b2c57649c9ae7c747311f87c9b24d612a927e45772a4f48e3e9dcab",
+  "fingerprint": "28fbc1a07bf74391bd05890641a000e027c313ce575d5ad136b166178f7aed8b",
   "inputs": [
     {
       "path": "assets/character/specs/props/spear_ash.spec.json",
@@ -33,7 +33,7 @@
     },
     {
       "path": "tools/character/ironroad_character/body.py",
-      "sha256": "ef7a0df0b8cfa89e85b65faee149f920d5e3e07a759d3268a35936c0aeb9bbc4"
+      "sha256": "848842e14a45677d9aca7fd77694c049e4fc5f61863fc232d669d56c698b63d7"
     },
     {
       "path": "tools/character/ironroad_character/cli.py",
@@ -85,7 +85,7 @@
     },
     {
       "path": "tools/character/ironroad_character/validate.py",
-      "sha256": "469f203426f818983c6ea95e05d9c5e30b27d1f15203e44799d46ac3330734b1"
+      "sha256": "ca5404bfb410fbe3333535e242ac34103db8eaa4173a41dbc88b44c800d36f72"
     },
     {
       "path": "tools/character/ironroad_character/wrap.py",
