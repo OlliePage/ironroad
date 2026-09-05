@@ -37,27 +37,42 @@ public struct SkillTotals: Sendable, Equatable {
     /// restores `total` (and `level`) to exactly what they were before —
     /// the projection discipline the map and Energy already follow.
     public let decayed: Double
+    /// Cumulative XP muscle memory has paid over sessions' base XP while the
+    /// skill climbed back towards `peakLevel`, summed from the append-only
+    /// `muscle_memory_event` log (`MuscleMemory` in IronroadCore holds the
+    /// rule). Kept out of `earned` so the neglect bonus and the pet curve,
+    /// which read earned XP only, stay honest; kept out of `peakLevel` so the
+    /// bonus can never raise the target it pays towards.
+    public let muscleMemory: Double
 
-    /// `earned + granted - decayed`, floored at zero.
+    /// `earned + granted + muscleMemory - decayed`, floored at zero.
     public var total: Double {
-        let raw = earned + granted - decayed
+        let raw = earned + granted + muscleMemory - decayed
         guard !raw.isNaN else { return 0 }
         return max(0, raw)
     }
 
     public var level: Int { Self.level(forTotal: total) }
 
-    /// The level `earned + granted` alone reaches, ignoring decay. Decay
-    /// only removes, so this is always the ceiling `level` can recover to
-    /// without a fresh session — what the skill grid's downward marker (a
-    /// later, Xcode-gated task) draws against.
+    /// The level `earned + granted` alone reaches, ignoring decay and the
+    /// muscle-memory bonus. Decay only removes, so this is always the
+    /// ceiling `level` can recover to without a fresh session — what the
+    /// skill grid's downward marker (a later, Xcode-gated task) draws
+    /// against, and the threshold muscle memory pays towards.
     public var peakLevel: Int { Self.level(forTotal: earned + granted) }
 
-    public init(skill: Skill, earned: Double, granted: Double, decayed: Double = 0) {
+    public init(
+        skill: Skill,
+        earned: Double,
+        granted: Double,
+        decayed: Double = 0,
+        muscleMemory: Double = 0
+    ) {
         self.skill = skill
         self.earned = earned
         self.granted = granted
         self.decayed = decayed
+        self.muscleMemory = muscleMemory
     }
 
     private static func level(forTotal total: Double) -> Int {

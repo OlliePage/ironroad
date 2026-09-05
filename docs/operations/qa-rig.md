@@ -567,6 +567,61 @@ A mismatch here — `decayed` staying `0` well past grace, or a level lower
 than the spec's own worked numbers predict — means a `SkillDecay.Rules` field
 or `LevelCurve` itself moved; the commit that moved it must say so.
 
+## Regaining it
+
+Muscle memory has no `/dev` route either, and needs none: the bonus is
+computed and written inside the same transaction as a workout's earned XP,
+so the affordance is the one the rig already has — `send` a workout at a
+skill that sits below a level it once held, and read `/skills` before and
+after. Nothing here is a poke; the bonus rows come out of the real scorer's
+commit, the same path production takes.
+
+Start from the previous section's fallen skill. Read `/skills` and, for one
+lifting skill the fixture trains (`back`, say), note `level`, `peakLevel`,
+`earnedXP`, `totalXP` and `xpToNextLevel`. `level < peakLevel` is the
+precondition: `totalXP` is below the XP the curve needs for `peakLevel`, and
+that threshold is what the bonus pays towards. When `level` is
+`peakLevel − 1`, the gap is simply `xpToNextLevel`; otherwise it is
+`LevelCurve`'s cumulative XP for `peakLevel` less `totalXP`. Then feed the
+skill once and let the outcome finalise:
+
+```sh
+swift run ironroad-qa send full-body-a
+swift run ironroad-qa clock advance 1d
+```
+
+The `advance` matters for the same reason it did in *Reaching a level*: the
+workout's Energy outcome is still pending when `send` returns, and a pending
+outcome contributes nothing to `totalXP`. With no phone attached the sweep
+finalises it as neutral, so base XP and awarded XP coincide and the
+arithmetic below is exact; with a phone attached, both the earned XP and the
+bonus carry the same Energy multiplier, because the bonus rows are summed
+under the same projection, joined by `workout_id`. Do **not** restart the
+server between the two reads: the decay evaluation runs only at process
+start and at its daily tick, and a restart would fold another day of decay
+into the numbers you are comparing.
+
+Read `/skills` again. The rise in `earnedXP` is the workout's base XP for
+that skill — `GET /skills/back/ledger` lists the same figure as `earned`
+entries under the new `workoutID`, if you want it itemised. While the total
+is still below the threshold after the workout, `totalXP` rises by exactly
+twice that figure. If the workout crosses the threshold, every unit of base
+XP counts double only until the total reaches it, so the bonus is
+`min(base XP, gap / 2)` where `gap` is the threshold less `totalXP` before,
+and `totalXP` lands at `threshold + (base XP − gap / 2)`; never more. A
+second `send` once the total is at or above the threshold pays base XP only.
+`peakLevel` is unchanged unless
+`earnedXP + grantedXP` alone reached the next level, which `LevelCurve`
+decides — the bonus contributes nothing to it either way, which is what
+stops it ratcheting its own threshold upwards. `decayed` is unchanged too.
+
+A mismatch here — `totalXP` rising by only the base XP while still below the
+threshold, by more than twice it, or by a bonus that continues past the
+threshold — means `MuscleMemory.Rules.multiplier` (the spec's 2; exactly 1
+switches the mechanic off) or the threshold itself moved; the commit that
+moved `MuscleMemory.Rules` must say so, and a threshold that moved is a
+`LevelCurve` change the previous section would already have caught.
+
 ## Reaching an Energy tier
 
 No route seeds the Energy ledger — it is owned entirely by the iPhone, by

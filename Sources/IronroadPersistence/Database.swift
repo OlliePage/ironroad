@@ -1090,6 +1090,38 @@ public struct IronroadDatabase: Sendable {
                 """)
         }
 
+        // Muscle memory's append-only bonus log, beside `xp_event` for the
+        // same reason Atrophy's is: `xp_event.kind` is checked to two kinds
+        // and `earned` must stay the honest figure the neglect bonus and the
+        // pet curve read (spec, *The earned / granted ledger*), so the XP a
+        // session pays over its base while a skill climbs back to a level it
+        // has held is its own row here. Written inside the score commit's
+        // transaction, after the `xp_award` marker is claimed, so a retried
+        // webhook cannot append it twice; `UNIQUE (user_id, workout_id,
+        // skill)` makes that a constraint rather than a hope. Summed with
+        // the same Energy projection as `xp_event`, joined on `workout_id`.
+        // Deleting every row here restores every level to what earned,
+        // granted and decay alone say — nothing but the totals projection
+        // reads it.
+        migrator.registerMigration("v14-muscle-memory") { db in
+            let skills = Skill.allCases.map { "'\($0.rawValue)'" }.joined(separator: ", ")
+            try db.execute(sql: """
+                CREATE TABLE muscle_memory_event (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    user_id TEXT NOT NULL,
+                    workout_id TEXT NOT NULL,
+                    skill TEXT NOT NULL CHECK (skill IN (\(skills))),
+                    xp_bonus DOUBLE NOT NULL CHECK (xp_bonus >= 0),
+                    occurred_at DOUBLE NOT NULL,
+                    UNIQUE (user_id, workout_id, skill)
+                )
+                """)
+            try db.execute(sql: """
+                CREATE INDEX idx_muscle_memory_event_user_skill
+                ON muscle_memory_event (user_id, skill)
+                """)
+        }
+
         return migrator
     }
 }

@@ -114,6 +114,27 @@ struct StoresTests {
         #expect(undecayed.peakLevel == undecayed.level)
     }
 
+    @Test("The muscle-memory bonus counts towards the total but never towards the peak")
+    func muscleMemoryCountsTowardsTotalNotPeak() {
+        let lost = Double(LevelCurve.xp(forLevel: 50) - LevelCurve.xp(forLevel: 45))
+        let regaining = SkillTotals(
+            skill: .chest,
+            earned: Double(LevelCurve.xp(forLevel: 50)) + 1_000,
+            granted: 0,
+            decayed: lost,
+            muscleMemory: 1_000
+        )
+        // 1,000 base XP earned below the level once held paid 1,000 more.
+        #expect(regaining.total == Double(LevelCurve.xp(forLevel: 45)) + 2_000)
+        #expect(regaining.peakLevel == 50)
+        #expect(regaining.level < regaining.peakLevel)
+
+        // The default is zero, exactly the pre-muscle-memory behaviour.
+        let plain = SkillTotals(skill: .back, earned: 1_000, granted: 0)
+        #expect(plain.muscleMemory == 0)
+        #expect(plain.total == 1_000)
+    }
+
     @Test("Every skill appears in totals, including untrained ones at level 1")
     func allSkillsPresent() async throws {
         let totals = try await InMemorySkillXPStore().totals(for: .owner)

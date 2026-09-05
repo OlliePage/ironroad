@@ -61,9 +61,16 @@ public struct SQLiteRollingBestStore: RollingBestStore {
 
 public struct SQLiteSkillXPStore: SkillXPStore {
     private let database: IronroadDatabase
+    /// The muscle-memory rule an earned append pays under. `.default` is the
+    /// spec's 2×; a multiplier of 1 switches the mechanic off.
+    private let muscleMemoryRules: MuscleMemory.Rules
 
-    public init(database: IronroadDatabase) {
+    public init(
+        database: IronroadDatabase,
+        muscleMemoryRules: MuscleMemory.Rules = .default
+    ) {
         self.database = database
+        self.muscleMemoryRules = muscleMemoryRules
     }
 
     /// Records the award marker and all per-skill rows in one transaction.
@@ -89,14 +96,12 @@ public struct SQLiteSkillXPStore: SkillXPStore {
                 in: db,
                 for: user
             )
-            try validateFiniteTotals(
-                afterAdding: xpBySkill, in: db, for: user
-            )
-            try write(
+            try writeAward(
                 xpBySkill: xpBySkill,
                 workoutID: workoutID,
                 kind: kind,
                 occurredAt: occurredAt,
+                muscleMemoryRules: muscleMemoryRules,
                 to: db,
                 for: user
             )
@@ -121,12 +126,16 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
     private let user: UserID
     private let eventIDGenerator: @Sendable () -> String
     private let initialScoreFailpoint: SQLiteInitialScoreFailpoint
+    /// The muscle-memory rule an earned award pays under (`MuscleMemory` in
+    /// IronroadCore). `.default` is the spec's 2×; 1 switches it off.
+    private let muscleMemoryRules: MuscleMemory.Rules
 
     public init(
         database: IronroadDatabase,
         energyXPDeadlinePolicy: WorkoutEnergyXPDeadlinePolicy = .default,
         now: @escaping @Sendable () -> Date = Date.init,
-        user: UserID
+        user: UserID,
+        muscleMemoryRules: MuscleMemory.Rules = .default
     ) {
         self.database = database
         self.energyXPDeadlinePolicy = energyXPDeadlinePolicy
@@ -138,6 +147,7 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
                 .lowercased()
         }
         self.initialScoreFailpoint = .none
+        self.muscleMemoryRules = muscleMemoryRules
     }
 
     init(
@@ -146,8 +156,10 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
         now: @escaping @Sendable () -> Date = Date.init,
         user: UserID,
         eventIDGenerator: @escaping @Sendable () -> String,
-        initialScoreFailpoint: SQLiteInitialScoreFailpoint = .none
+        initialScoreFailpoint: SQLiteInitialScoreFailpoint = .none,
+        muscleMemoryRules: MuscleMemory.Rules = .default
     ) {
+        self.muscleMemoryRules = muscleMemoryRules
         self.database = database
         self.energyXPDeadlinePolicy = energyXPDeadlinePolicy
         self.now = now
@@ -190,14 +202,12 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
                 in: db,
                 for: user
             )
-            try validateFiniteTotals(
-                afterAdding: xpBySkill, in: db, for: user
-            )
-            try write(
+            try writeAward(
                 xpBySkill: xpBySkill,
                 workoutID: workoutID,
                 kind: kind,
                 occurredAt: occurredAt,
+                muscleMemoryRules: muscleMemoryRules,
                 to: db,
                 for: user
             )
@@ -246,14 +256,12 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
                 in: db,
                 for: user
             )
-            try validateFiniteTotals(
-                afterAdding: xpBySkill, in: db, for: user
-            )
-            try write(
+            try writeAward(
                 xpBySkill: xpBySkill,
                 workoutID: workoutID,
                 kind: kind,
                 occurredAt: occurredAt,
+                muscleMemoryRules: muscleMemoryRules,
                 to: db,
                 for: user
             )
@@ -339,14 +347,12 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
                 in: db,
                 for: user
             )
-            try validateFiniteTotals(
-                afterAdding: xpBySkill, in: db, for: user
-            )
-            try write(
+            try writeAward(
                 xpBySkill: xpBySkill,
                 workoutID: workoutID,
                 kind: kind,
                 occurredAt: occurredAt,
+                muscleMemoryRules: muscleMemoryRules,
                 to: db,
                 for: user
             )
@@ -483,11 +489,24 @@ private func readTotals(
     from database: IronroadDatabase,
     for user: UserID
 ) async throws -> [SkillTotals] {
-    // One read transaction for both queries, so a decay row appended by a
+    try await database.writer.read { db in
+        try readTotals(in: db, for: user)
+    }
+}
+
+/// The totals as of the caller's transaction. The score commit reads them
+/// here, inside its own write transaction, to price a session's muscle-memory
+/// bonus against the total the skill has at that instant.
+func readTotals(
+    in db: Database,
+    for user: UserID
+) throws -> [SkillTotals] {
+    // One transaction for all three queries, so a decay row appended by a
     // concurrent evaluation between two separate reads cannot leave `earned`
     // and `decayed` describing two different instants.
-    let (sums, decayed): ([String: [String: Double]], [String: Double]) =
-        try await database.writer.read { db in
+    let (sums, decayed, muscleMemory): (
+        [String: [String: Double]], [String: Double], [String: Double]
+    ) = try {
             let sums: [String: [String: Double]] = try Row.fetchAll(
                 db,
                 sql: """
@@ -525,8 +544,36 @@ private func readTotals(
                 result[skill] = row["total"]
             }
 
-            return (sums, decayed)
-        }
+            // Muscle memory's append-only bonus log, summed per skill under
+            // the same Energy projection as `xp_event` (the bonus is part of
+            // the session's XP, so it is scaled as the session is, and a
+            // pending outcome hides it the way it hides the earned rows).
+            // The projection reads `event.kind`, which this log does not
+            // store because every row of it is earned-flavoured by
+            // construction, so the subquery supplies the constant. Kept out
+            // of `xp_event` for the reason the v14 migration gives.
+            let muscleMemory: [String: Double] = try Row.fetchAll(
+                db,
+                sql: """
+                    SELECT event.skill,
+                           SUM(event.xp * (\(recoveryEnergyXPProgressionProjectionSQL))) AS total
+                    FROM (
+                        SELECT workout_id, skill, xp_bonus AS xp, 'earned' AS kind
+                        FROM muscle_memory_event
+                        WHERE user_id = ?
+                    ) event
+                    LEFT JOIN recovery_energy_xp_outcome outcome
+                      ON outcome.workout_id = event.workout_id
+                    GROUP BY event.skill
+                    """,
+                arguments: [user.rawValue]
+            ).reduce(into: [:]) { result, row in
+                let skill: String = row["skill"]
+                result[skill] = row["total"]
+            }
+
+            return (sums, decayed, muscleMemory)
+        }()
 
     return Skill.allCases.map { skill in
         let values = sums[skill.rawValue] ?? [:]
@@ -534,7 +581,103 @@ private func readTotals(
             skill: skill,
             earned: values[XPKind.earned.rawValue] ?? 0,
             granted: values[XPKind.granted.rawValue] ?? 0,
-            decayed: decayed[skill.rawValue] ?? 0
+            decayed: decayed[skill.rawValue] ?? 0,
+            muscleMemory: muscleMemory[skill.rawValue] ?? 0
+        )
+    }
+}
+
+/// Writes one award's per-skill rows and, for an earned award, the
+/// muscle-memory bonus rows beside them, all in the caller's transaction and
+/// after the caller has claimed the `xp_award` marker — so a retry that fails
+/// the claim writes neither.
+///
+/// The bonus is priced against the totals *before* this award: base XP earned
+/// while the skill's total sits below the XP threshold of its `peakLevel`
+/// pays `rules.multiplier`×, and the extra is the bonus. Granted XP (lamps,
+/// QA grants) pays nothing: the spec's sentence is about XP *earned* toward a
+/// level previously held.
+func writeAward(
+    xpBySkill: [Skill: Double],
+    workoutID: String,
+    kind: XPKind,
+    occurredAt: Date,
+    muscleMemoryRules: MuscleMemory.Rules,
+    to db: Database,
+    for user: UserID
+) throws {
+    try validateFiniteTotals(afterAdding: xpBySkill, in: db, for: user)
+    let bonusBySkill = kind == .earned
+        ? try muscleMemoryBonus(
+            forEarned: xpBySkill, rules: muscleMemoryRules, in: db, for: user
+        )
+        : [:]
+    try write(
+        xpBySkill: xpBySkill,
+        workoutID: workoutID,
+        kind: kind,
+        occurredAt: occurredAt,
+        to: db,
+        for: user
+    )
+    try writeMuscleMemory(
+        bonusBySkill: bonusBySkill,
+        workoutID: workoutID,
+        occurredAt: occurredAt,
+        to: db,
+        for: user
+    )
+}
+
+/// The muscle-memory bonus each skill in `xpBySkill` earns on this award,
+/// omitting skills that earn none. Reads the totals inside the caller's
+/// transaction, so a decay row landing concurrently cannot change the price
+/// between the read and the write.
+func muscleMemoryBonus(
+    forEarned xpBySkill: [Skill: Double],
+    rules: MuscleMemory.Rules,
+    in db: Database,
+    for user: UserID
+) throws -> [Skill: Double] {
+    try MuscleMemory.validate(rules)
+    guard !xpBySkill.isEmpty, rules.multiplier > 1 else { return [:] }
+    let totals = try readTotals(in: db, for: user)
+    var bonusBySkill: [Skill: Double] = [:]
+    for totals in totals {
+        guard let baseXP = xpBySkill[totals.skill] else { continue }
+        let bonus = MuscleMemory.bonus(
+            baseXP: baseXP,
+            total: totals.total,
+            peakLevel: totals.peakLevel,
+            rules: rules
+        )
+        guard bonus > 0, bonus.isFinite else { continue }
+        bonusBySkill[totals.skill] = bonus
+    }
+    return bonusBySkill
+}
+
+private func writeMuscleMemory(
+    bonusBySkill: [Skill: Double],
+    workoutID: String,
+    occurredAt: Date,
+    to db: Database,
+    for user: UserID
+) throws {
+    for (skill, bonus) in bonusBySkill.sorted(by: { $0.key.rawValue < $1.key.rawValue }) {
+        try db.execute(
+            sql: """
+                INSERT INTO muscle_memory_event
+                    (user_id, workout_id, skill, xp_bonus, occurred_at)
+                VALUES (?, ?, ?, ?, ?)
+                """,
+            arguments: [
+                user.rawValue,
+                workoutID,
+                skill.rawValue,
+                bonus,
+                occurredAt.timeIntervalSince1970
+            ]
         )
     }
 }

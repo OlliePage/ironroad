@@ -2,7 +2,7 @@
   "meta": {
     "title": "Ironroad Tech Tree",
     "asOf": "2026-09-05",
-    "master": "815161c",
+    "master": "3d1b3d1",
     "artifactUrl": "https://claude.ai/code/artifact/83226f18-9293-408c-840b-0bdaaba66308",
     "schematic": "docs/roadmap/production-schematic.md",
     "note": "Edit this file, run python3 tools/roadmap/build_tech_tree.py (or claim.py, which runs it), commit the JSON and both built pages to master. The page is served by GitHub Pages from the public mirror repo in pagesRepo; tools/roadmap/publish_pages.sh pushes master's built page there (the merge hook and the Roadmap workflow call it).",
@@ -325,18 +325,21 @@
     {
       "id": "pr-muscle-memory",
       "area": "progression",
-      "title": "Muscle memory and comeback bonuses",
-      "status": "active",
+      "title": "Muscle memory",
+      "status": "branch",
       "size": "M",
-      "summary": "Lost levels return faster than they were earned; comeback and neglect bonuses. Specified in the spec; depends on decay existing.",
+      "summary": "Lost levels return faster than they were earned: XP earned below a level once held pays MuscleMemory.Rules.multiplier (the spec's 2) until the total is back at that level's threshold, written as an append-only bonus log (v14, muscle_memory_event) beside the ledger inside the score commit's transaction. Comeback and neglect bonuses are pr-comeback-neglect.",
       "depends": [
         "pr-decay"
       ],
       "evidence": [
+        "Sources/IronroadCore/MuscleMemory.swift",
+        "Tests/IronroadCoreTests/MuscleMemoryTests.swift",
+        "Tests/IronroadPersistenceTests/SQLiteMuscleMemoryTests.swift",
         "ironroad-app-spec.md#atrophy"
       ],
       "updated": "2026-09-05",
-      "session": "claude/fight-screen-xcode-gates-b45tnt — Muscle memory: XP toward a level previously held pays the configured multiplier until back at peak"
+      "branch": "claude/fight-screen-xcode-gates-b45tnt"
     },
     {
       "id": "pr-bonus-events",
@@ -427,6 +430,23 @@
         "HANDOVER.md#still-outside-mvp"
       ],
       "updated": "2026-09-03"
+    },
+    {
+      "id": "pr-comeback-neglect",
+      "area": "progression",
+      "title": "Comeback and neglect bonuses",
+      "status": "blocked",
+      "size": "M",
+      "summary": "The comeback bonus (first session after seven idle days pays 2×) stacks with muscle memory, so it waits on the multiplier-stacking decision; the neglect bonus is defined through the level multiplier P, which LiftingXP.calculate does not implement (levels are not an input; JourneyTests.baseSetXPIsUnscaledByLevel pins that).",
+      "depends": [
+        "pr-muscle-memory",
+        "pr-bonus-events"
+      ],
+      "evidence": [
+        "ironroad-app-spec.md"
+      ],
+      "updated": "2026-09-05",
+      "blocker": "Ollie: multiplier stacking (comeback); the level multiplier P is unimplemented (neglect)"
     },
     {
       "id": "en-ledger",

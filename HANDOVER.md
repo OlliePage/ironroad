@@ -561,15 +561,60 @@ from Hevy on a bad key.
    toggle capped at four weeks a year — remains outside this: it needs a
    settings surface and a product answer on how the cap's year boundary
    behaves, neither of which this workstream had grounds to invent.
-2. **Muscle memory, comeback/neglect bonuses, bonus weekends** — the last needs
-   the multiplier-stacking answer. Muscle memory (2× XP toward a previously
-   held level) changes ingest scoring itself and is decay's own next node,
-   not folded in here.
-3. **HealthKit reads for XP** — cardio, mindfulness and flexibility remain
+2. **Muscle memory.** The spec's one sentence — "XP earned toward a level
+   you've previously held pays 2× until you're back at peak" — is built as a
+   bonus appended beside the session's earned XP, never as a rewrite of it.
+   The rule is pure and dependency-free in
+   `Sources/IronroadCore/MuscleMemory.swift`: `MuscleMemory.Rules.multiplier`
+   (default 2, validated finite and at least 1; exactly 1 switches the
+   mechanic off) is the only number. For a skill whose total (earned + granted
+   + earlier bonuses − decayed) sits below the XP threshold of its `peakLevel`
+   — the level earned + granted alone reaches, ignoring decay, which `/skills`
+   already reports — the session's base XP counts `multiplier` times until the
+   total reaches that threshold, and the extra is written as the bonus. So a
+   skill that fell from 50 to 45 climbs back to 50 on half the base XP, and
+   the mechanic is silent once the total is at or above the threshold. The
+   bonus never moves `peakLevel`, because peak reads earned + granted only;
+   that is what stops the bonus ratcheting its own threshold upwards.
+   Persistence follows the `v12-skill-decay` precedent exactly: migration
+   `v14-muscle-memory` (after `v13-journey-spend-log`) adds an append-only
+   `muscle_memory_event` log (`user_id`, `skill`, `workout_id`, `xp_bonus >=
+   0`, `occurred_at`, `UNIQUE (user_id, workout_id, skill)`) beside
+   `xp_event`, whose CHECK of two kinds is untouched, so earned stays honest
+   (the neglect bonus and the pet curve read earned only, spec lines 680–688)
+   and deleting every `muscle_memory_event` row restores every level to what
+   earned, granted and decay alone say. The bonus is computed and written
+   inside the same SQLite transaction as the workout's earned XP, in
+   `SQLiteWorkoutScoreStore.commit` after the award marker is claimed, so a
+   retried webhook can never write it twice and the totals read inside that
+   transaction cannot race the nightly decay evaluation. `SkillTotals` gains a
+   `muscleMemory` field (`total = earned + granted + muscleMemory − decayed`);
+   the `/skills` payload is unchanged, since `total`, `level`, `decayed` and
+   `peakLevel` already carry what the grid needs. Bonus rows are summed under
+   the same Recovery Energy projection as `xp_event` rows, joined by
+   `workout_id`, so Energy and muscle memory compose multiplicatively — the
+   same way the spec composes Energy with the level multiplier `P`.
+   `docs/operations/qa-rig.md` ("Regaining it") has the proof recipe.
+   *Deliberately absent, each for a reason:* the **comeback bonus** (spec
+   line 231) is not built because it would stack with muscle memory, and
+   multiplier stacking is open decision #1 below; the **neglect bonus** (spec
+   line 232) is not built because it is defined through the level multiplier
+   `P`, which `LiftingXP.calculate` does not implement — levels are not an
+   input to it, and `JourneyTests.baseSetXPIsUnscaledByLevel` pins that; the
+   outcome finaliser's level transition (`readEffectiveSkillTotals` in
+   `SQLiteWorkoutOutcomeFinalizer.swift`) reads `xp_event` only, exactly as it
+   already does for decay, so a level-up notification and the grid can
+   disagree by the bonus just as they can by decay; the in-memory
+   `InMemorySkillXPStore` the route tests use has no muscle memory; and there
+   is no phone UI for it.
+3. **Comeback/neglect bonuses, bonus weekends** — the last needs the
+   multiplier-stacking answer; the first two are not built for the reasons
+   given under muscle memory above.
+4. **HealthKit reads for XP** — cardio, mindfulness and flexibility remain
    unimplemented. Sleep read/reconciliation now exists locally only for Energy;
    it never feeds XP and still needs signed physical-device validation.
-4. Bag, collection log, pets, quests, diaries → widgets and complication last.
-5. **Daily step XP.** Deliberately skipped: the spec marks it optional and gives
+5. Bag, collection log, pets, quests, diaries → widgets and complication last.
+6. **Daily step XP.** Deliberately skipped: the spec marks it optional and gives
    no steps-to-energy conversion, so implementing it means inventing the one
    number that decides whether it stays inside its 2,000 XP/day cap.
 
