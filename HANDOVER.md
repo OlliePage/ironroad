@@ -675,6 +675,18 @@ Ollie's to decide. If you hit one, stop and ask.
 
 ## Decided while building
 
+**Energy and muscle memory compose multiplicatively.** Decided by Ollie on
+2026-09-05. The muscle-memory bonus rows in `muscle_memory_event` are summed
+under the same Recovery Energy projection as the session's `xp_event` rows,
+joined on `workout_id`, so a session scored at 0.75× Energy pays 0.75× of its
+doubled XP too, and a pending outcome hides the bonus as it hides the
+session. This is the same composition the spec gives Energy with the level
+multiplier `P`: multipliers on a session's XP multiply. The additive
+alternative (bonus computed on base XP and then added un-scaled) was
+considered and rejected because it would let a bonus outrun the session it
+belongs to. Open decision #1 (bonus weekend × lamps) is a different question
+about *stacked events* and stays open.
+
 **Canonical store: SQLite on a Fly volume — for the MVP.** Chosen over CloudKit
 because the server needs the per-exercise rolling e1RM *at ingest time, in the
 gym*, before any device has synced, and because a durable ingest ledger is
