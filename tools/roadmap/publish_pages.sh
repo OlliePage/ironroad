@@ -1,14 +1,16 @@
 #!/usr/bin/env bash
-# Publish the built roadmap page to the public GitHub Pages mirror.
+# Publish the roadmap page to the public GitHub Pages mirror.
 #
 # The ironroad repository is private and the plan does not allow Pages on it, so
 # the page is served from a separate PUBLIC repository holding nothing but the
 # built page. Its name is deliberately random and the page carries
 # <meta name="robots" content="noindex">; obscurity, not secrecy.
 #
-# Reads meta.pagesRepo (owner/name) from docs/roadmap/tech-tree.json. Publishes
-# the page as it stands on origin/master (after a fetch), never the working tree,
-# so a run from any branch or worktree publishes the truth.
+# Reads meta.pagesRepo (owner/name) from docs/roadmap/tech-tree.json. Renders the
+# page from master as it stands on origin (after a fetch), never from the working
+# tree, and with the update log computed from git at publish time, so the page
+# always knows its own latest commit. The same history-bearing fragment is left
+# at .build/roadmap/tech-tree.html for republishing the Claude artifact mirror.
 #
 # Locally: pushes over SSH with the developer's key.
 # In CI:   set ROADMAP_PAGES_DEPLOY_KEY (the deploy key's private half).
@@ -29,7 +31,15 @@ sha=$(git -C "$root" rev-parse --short "$src_ref")
 
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
-git -C "$root" show "$src_ref:docs/roadmap/index.html" > "$work/index.html"
+
+# Render from the published ref, not the working tree: extract the graph, the
+# template and the builder as they are at $src_ref, then build with history.
+mkdir -p "$work/src" "$work/site"
+git -C "$root" archive "$src_ref" docs/roadmap/tech-tree.json docs/roadmap/tech-tree.template.html tools/roadmap/build_tech_tree.py \
+  | tar -x -C "$work/src"
+python3 "$work/src/tools/roadmap/build_tech_tree.py" --root "$root" --history "$src_ref" --out "$work/site" >/dev/null
+cp "$work/site/index.html" "$work/index.html"
+mkdir -p "$root/.build/roadmap" && cp "$work/site/tech-tree.html" "$root/.build/roadmap/tech-tree.html"
 touch "$work/.nojekyll"
 printf 'User-agent: *\nDisallow: /\n' > "$work/robots.txt"
 
