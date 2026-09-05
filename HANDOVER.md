@@ -285,6 +285,56 @@ when it lands.
 
 ---
 
+## Derived awards
+
+**Derived awards.** `POST /awards/derived` (`APP_WRITE_API_KEY`) lets the
+phone submit XP it computed on-device from Health data for the four
+HealthKit skills — endurance, conditioning, flexibility, prayer — so it
+joins the append-only ledger the same way a scored Hevy workout does, per
+the spec's "Any future HealthKit-sourced XP follows the same pattern:
+compute on-device, retain raw Health data on-device, and submit an
+idempotent derived award to the server." No raw Health sample ever reaches
+the server. A derived award is recorded as a session: the existing
+`xp_award` marker, a `workout_log` row titled from a small
+(`DerivedAwardSources`) registry, and one `earned` `xp_event` row, via the
+same `writeAward`/`claimAward` helpers the score commit uses — so `/skills`
+totals, the Adventure Log, Atrophy's grace and muscle memory are all already
+correct for it with no new code of theirs. The one new state is migration
+`v15-derived-awards`'s `derived_award` table, which exists solely to answer
+whether a retried `POST` (idempotent on the client's `awardID`, prefixed
+`derived-` so it can never collide with a Hevy workout id) repeats an
+identical body (`200`, `"duplicate": true`) or a changed one (`409
+derived_award_conflict` — also the answer to a cross-account id collision,
+never a retryable `503`). `DerivedAwards.validate` in `IronroadCore` is the
+one gate: registry membership, a lifting skill is never accepted (lifting XP
+is server-side only), `xp` finite and bounded, and `occurredAt` no more than
+a few minutes in the future. `awardID` is matched with `\A…\z` anchors, not
+`^…$` — ICU's `$` accepts a trailing line terminator, which `\A…\z` does not
+— and `DerivedAwards.isDerivedAwardID` (the same `derived-` prefix constant)
+is the one thing `SQLiteWorkoutHistoryStore` and `SQLiteSkillLedgerStore` are
+allowed to infer from an id: it is what lets their reconciliation checks
+bypass a derived award's deliberately traceless shape while still throwing
+on a Hevy workout that has lost its trace to corruption.
+
+**Assumptions**, each a deliberate call rather than something the spec
+settled: zero XP is accepted and recorded — a session that earned nothing
+still resets Atrophy's grace for that skill; Energy is not debited
+server-side for a derived award, on the view that the phone's own Energy
+ledger already debits itself for a HealthKit session and that is its
+business, not the server's; and the 100,000 XP per-award cap, sized against
+a full day of mindful minutes at the prayer formula's 60 XP/min (86,400).
+
+*Deliberately absent.* The phone's own HealthKit XP computation — the
+on-device formulas themselves land with `pr-cardio` and `pr-flex-prayer`,
+which this route unblocks but does not implement. Move Points: a derived
+award carries no `workout_set_xp` set trace by design, so the map does not
+move for it, consistent with "cardio sessions until cardio XP exists"
+above. Outcomes and push: no outcome shell is written for a derived award,
+so no level-up push follows it either — the spec's "those skills won't push
+instantly."
+
+---
+
 ## How to work
 
 - **Ask before architectural decisions that aren't in the spec.** Propose options
@@ -775,6 +825,56 @@ spec's "logged once, 10 sessions, 100 sessions". *Deliberately absent:* the
 phone screen (`it-collection-log`, Xcode-gated); the weigh-in consistency
 entry the spec lists under Weigh-ins, because no weigh-in data exists on the
 server; and any "mark complete" affordance, which the spec forbids.
+
+**Strength standards on the server.** `GET /strength-standards` exists: read
+key, nothing written, 503 when the server is composed without the store. Like
+the collection log, it is a projection rather than a table of its own — the
+pure evaluator `StrengthStandards.evaluate` in IronroadCore reads the
+exercise template cache and the immutable workout trace through
+`SQLiteStrengthStandardsStore` in IronroadPersistence, behind the
+`StrengthStandardsStore` protocol in IronroadServer's `Stores.swift`. The five
+standards (bodyweight bench, bodyweight overhead press, 1.5× squat, 2×
+deadlift, ten strict pull-ups) are registry data in
+`StrengthStandardsRegistry` — a title/type/muscle-group matcher over the
+cached template, in the style of `ScoringWorkoutProcessor`'s Barbell matcher —
+so a mismatched template is fixed by editing an entry, never the engine. A
+ratio standard needs a real working set (`repetitions >=
+StrengthStandardsConstants.minimumRepetitions`, default 2): a single's e1RM is
+its weight, and the spec forbids rewarding an attempted max single. Every
+standard, including the pull-up rep count, also needs the set's Hevy type to
+be in `StrengthStandardsConstants.qualifyingSetTypes` (default `normal`,
+`dropset`, `failure` — the same three kinds `LiftingXP.calculate`'s
+`workingSets` filter scores), so a warm-up or an unrecognised type never
+qualifies. Body mass is
+looked up by the date of the qualifying set through the new
+`BodyMassProviding` protocol, never by today's, so a later change to the
+configured mass cannot re-judge history; `ConfiguredBodyMass` wraps
+`ServerConfiguration.bodyMassKilograms(for:)`, the only source that exists
+until weigh-ins land, and reports no reading (rather than a fabricated one)
+when the configured figure is not finite or not positive. `SQLiteStoreSet.init`
+gained a `bodyMass: any BodyMassProviding` parameter defaulting to
+`UnknownBodyMass` — "no body mass known for any date", never a fabricated 0kg
+reading — so only the two composition roots that actually serve the route
+(`ironroad-server` and `ironroad-qa-server`'s `Entrypoint.swift`) needed to
+pass the real one. Each standard reports `achieved` (the lift happened)
+alongside a narrower `awarded` (`achieved && verified`): the spec's "still
+shown, not awarded" for a standard hit against a stale or future-dated
+measured mass, and `StrengthStandardsPayload.awarded` counts the narrower set
+the same way `achieved` counts the wider one. *Three assumptions for Ollie:*
+a configured body mass has no measurement date and
+is always treated as current (`verified: true`), so changing
+`BODY_MASS_KG` does re-evaluate every standard's history in practice, because
+the server has no record of when the previous figure applied — this ends once
+weigh-ins exist; the pull-up matcher's "must not contain chin" excludes
+chin-ups even though the spec says only "pull-ups"; and a standard first
+achieved against a stale measured mass stays `awarded: false` forever, even
+after a later weigh-in makes the mass current again, because `achievedAt`
+never moves — whether it should become awardable retroactively once the
+reading behind it is fresh is left open. *Deliberately absent:*
+weigh-ins and the weigh-in consistency entry (no weigh-in data reaches the
+server; `BodyMassProviding` is where it will); the phone screen; and any XP,
+drop or cosmetic reward for reaching a standard, which the spec gives none of
+here.
 
 The iPhone Skill Detail reads `GET /skills/{skill}/ledger` when it opens. Its
 Active Boosts & Buffs panel renders only server-authoritative effects. An

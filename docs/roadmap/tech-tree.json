@@ -361,14 +361,18 @@
       "id": "pr-derived-awards",
       "area": "progression",
       "title": "Derived-award route",
-      "status": "open",
+      "status": "merged",
       "size": "M",
       "summary": "A server route that accepts an idempotent on-device award, so HealthKit XP joins the ledger while raw Health data stays on the phone. The architecture names the pattern; no route exists.",
       "depends": [
         "in-ledger"
       ],
       "evidence": [
-        "README.md#architecture-decisions-taken-here"
+        "README.md#architecture-decisions-taken-here",
+        "Sources/IronroadCore/DerivedAwards.swift",
+        "Sources/IronroadPersistence/SQLiteDerivedAwardStore.swift",
+        "Tests/IronroadPersistenceTests/SQLiteDerivedAwardStoreTests.swift",
+        "docs/superpowers/plans/2026-09-05-derived-awards.md"
       ],
       "updated": "2026-09-05"
     },
@@ -406,13 +410,17 @@
       "id": "pr-strength-standards",
       "area": "progression",
       "title": "Strength standards and weigh-ins",
-      "status": "designed",
+      "status": "merged",
       "size": "M",
       "summary": "Bodyweight-relative standards and weigh-ins from the spec; retrospective influence the no-coaching boundary allows.",
       "depends": [
         "pr-skills"
       ],
       "evidence": [
+        "Sources/IronroadCore/StrengthStandards.swift",
+        "Tests/IronroadCoreTests/StrengthStandardsTests.swift",
+        "Tests/IronroadPersistenceTests/SQLiteStrengthStandardsStoreTests.swift",
+        "docs/superpowers/plans/2026-09-05-strength-standards.md",
         "ironroad-app-spec.md#strength-standards"
       ],
       "updated": "2026-09-05"

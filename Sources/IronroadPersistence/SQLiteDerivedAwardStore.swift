@@ -1,0 +1,135 @@
+import Foundation
+import GRDB
+import IronroadCore
+import IronroadServer
+
+/// Records a HealthKit-derived award exactly the way a scored Hevy workout
+/// is recorded — an `xp_award` marker, a `workout_log` row and one `earned`
+/// `xp_event` row, in one write transaction — so every existing projection
+/// (`/skills` totals, the Adventure Log, Atrophy's grace, muscle memory) is
+/// already correct for it with no new query of its own (the plan's Decision
+/// 1). The one genuinely new state is `derived_award` (migration
+/// `v15-derived-awards`), which exists solely to answer the idempotency
+/// question a retried `POST /awards/derived` asks: same body, or a changed
+/// one under the same id.
+public struct SQLiteDerivedAwardStore: DerivedAwardStore {
+    private let database: IronroadDatabase
+    /// The muscle-memory rule an earned append pays under, exactly as
+    /// `SQLiteSkillXPStore` and `SQLiteWorkoutScoreStore` take it.
+    private let muscleMemoryRules: MuscleMemory.Rules
+
+    public init(
+        database: IronroadDatabase,
+        muscleMemoryRules: MuscleMemory.Rules = .default
+    ) {
+        self.database = database
+        self.muscleMemoryRules = muscleMemoryRules
+    }
+
+    public func record(
+        _ request: DerivedAwardRequest,
+        source: DerivedAwardSource,
+        receivedAt: Date,
+        for user: UserID
+    ) async throws -> DerivedAwardRecordResult {
+        try validate(occurredAt: request.occurredAt)
+        guard receivedAt.timeIntervalSince1970.isFinite else {
+            throw SQLiteStoreValidationError.invalidOccurrenceDate
+        }
+
+        return try await database.writer.write { db in
+            if let existing = try Row.fetchOne(
+                db,
+                sql: """
+                    SELECT source, skill, xp, occurred_at, formula_version
+                    FROM derived_award
+                    WHERE user_id = ? AND award_id = ?
+                    """,
+                arguments: [user.rawValue, request.awardID]
+            ) {
+                let sameBody = (existing["source"] as String) == source.id
+                    && (existing["skill"] as String) == request.skill.rawValue
+                    && (existing["xp"] as Double) == request.xp
+                    && (existing["occurred_at"] as Double)
+                        == request.occurredAt.timeIntervalSince1970
+                    && (existing["formula_version"] as Int) == request.formulaVersion
+                guard sameBody else { return .conflict }
+                return .duplicate(try totals(for: request.skill, in: db, for: user))
+            }
+
+            // Claim first, exactly as every other score commit does: a
+            // failure past this point rolls the marker back too, so a
+            // corrected retry is never blocked by a half-written award.
+            // Under the `derived-` prefix a Hevy workout id can never
+            // collide here, so `DuplicateXPAppend` is unreachable in
+            // practice — the `derived_award` lookup above is what actually
+            // answers "have we seen this award before".
+            try claimAward(
+                workoutID: request.awardID,
+                kind: .earned,
+                occurredAt: request.occurredAt,
+                in: db,
+                for: user
+            )
+            try writeWorkoutHistory(
+                WorkoutDetailPayload(
+                    id: request.awardID,
+                    title: DerivedAwards.sessionTitle(for: source),
+                    startedAt: request.occurredAt,
+                    endedAt: request.occurredAt,
+                    attributions: [],
+                    exercises: [],
+                    detailsAvailable: true,
+                    detailMessage: nil
+                ),
+                to: db,
+                for: user
+            )
+            try writeAward(
+                xpBySkill: [request.skill: request.xp],
+                workoutID: request.awardID,
+                kind: .earned,
+                occurredAt: request.occurredAt,
+                muscleMemoryRules: muscleMemoryRules,
+                to: db,
+                for: user
+            )
+            try db.execute(
+                sql: """
+                    INSERT INTO derived_award
+                        (user_id, award_id, source, skill, xp, occurred_at,
+                         formula_version, received_at)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                    """,
+                arguments: [
+                    user.rawValue,
+                    request.awardID,
+                    source.id,
+                    request.skill.rawValue,
+                    request.xp,
+                    request.occurredAt.timeIntervalSince1970,
+                    request.formulaVersion,
+                    receivedAt.timeIntervalSince1970
+                ]
+            )
+            return .recorded(try totals(for: request.skill, in: db, for: user))
+        }
+    }
+}
+
+/// `readTotals(in:for:)` cannot omit a skill — it maps `Skill.allCases`
+/// unconditionally — so this is defensive rather than expected, and throws
+/// (a 503 to the caller) rather than trapping the process on a single
+/// request.
+enum SQLiteDerivedAwardStoreError: Error, Equatable {
+    case missingSkillTotals(Skill)
+}
+
+/// `readTotals(in:for:)` already returns every skill; this just picks the one
+/// the caller wants.
+private func totals(for skill: Skill, in db: Database, for user: UserID) throws -> SkillTotals {
+    guard let match = try readTotals(in: db, for: user).first(where: { $0.skill == skill }) else {
+        throw SQLiteDerivedAwardStoreError.missingSkillTotals(skill)
+    }
+    return match
+}

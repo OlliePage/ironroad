@@ -79,6 +79,7 @@ struct Entrypoint {
             energyXPDeadlinePolicy: energyXPDeadlinePolicy,
             now: Date.init,
             deliveryCreationEnabled: configuration.pushEnabled,
+            bodyMass: ConfiguredBodyMass(kilograms: configuration.bodyMassKilograms(for:)),
             refreshExerciseTemplates: { try await hevy.allExerciseTemplates() }
         )
 

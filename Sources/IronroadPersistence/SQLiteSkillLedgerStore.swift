@@ -75,10 +75,22 @@ public struct SQLiteSkillLedgerStore: SkillLedgerStore {
                     throw SQLiteSkillLedgerError.invalidStoredAward(id: award.id)
                 }
 
+                let exerciseRows = contributions[award.workoutID] ?? []
+                // `workoutTitle` alone is not proof of an exercise trace: a
+                // derived award (`SQLiteDerivedAwardStore`) writes a
+                // `workout_log` title beside its earned XP but deliberately
+                // no `workout_set_xp` rows (Decision 1 of the derived-awards
+                // plan), so it must fall to the untraced branch below rather
+                // than be compared against an empty trace. The bypass is
+                // keyed on the award actually being a derived award — its id
+                // carries `DerivedAwardConstants.awardIDPrefix` — never
+                // merely on "no exercise rows", so a titled Hevy earned
+                // award with XP but zero trace rows (corruption) still takes
+                // the traced branch below and throws `attributionMismatch`.
                 if award.kind == XPKind.earned.rawValue,
-                   let workoutTitle = award.workoutTitle
+                   let workoutTitle = award.workoutTitle,
+                   !DerivedAwards.isDerivedAwardID(award.workoutID)
                 {
-                    let exerciseRows = contributions[award.workoutID] ?? []
                     let tracedXP = exerciseRows.reduce(0) { $0 + $1.xp }
                     guard historyConstants.reconciles(tracedXP, award.xp) else {
                         throw SQLiteSkillLedgerError.attributionMismatch(

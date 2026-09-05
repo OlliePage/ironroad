@@ -196,6 +196,18 @@ public struct SQLiteWorkoutHistoryStore: WorkoutHistoryStore {
             }
 
             let exercises = try readExercises(workoutID: workoutID, from: db)
+            // A derived award (`SQLiteDerivedAwardStore`) is a `workout_log`
+            // row with its earned XP recorded but deliberately no exercise
+            // trace — Decision 1 of the derived-awards plan: Move Points
+            // read `workout_set_xp`, which it has none of, on purpose. The
+            // bypass below is keyed on that (the award id carries
+            // `DerivedAwardConstants.awardIDPrefix`), never merely on "no
+            // exercise rows" — a Hevy workout with a title and earned XP but
+            // zero trace rows is corruption, not a derived award, and must
+            // still throw `attributionMismatch` below. `detailsAvailable` is
+            // false for a derived award, agreeing with the skill ledger's
+            // untraced branch: there is no trace to open.
+            let isDerivedAward = DerivedAwards.isDerivedAwardID(workoutID)
             let detail = WorkoutDetailPayload(
                 id: workoutID,
                 title: title ?? "Workout",
@@ -203,12 +215,14 @@ public struct SQLiteWorkoutHistoryStore: WorkoutHistoryStore {
                 endedAt: Date(timeIntervalSince1970: endedAt ?? occurredAt),
                 attributions: attributions,
                 exercises: exercises,
-                detailsAvailable: true,
+                detailsAvailable: !isDerivedAward,
                 detailMessage: nil,
                 recoveryEnergyDebit: recoveryEnergyDebit,
                 recoveryEnergyXP: energyXP
             )
-            try validateReconciliation(detail, constants: constants)
+            if !isDerivedAward {
+                try validateReconciliation(detail, constants: constants)
+            }
             return detail
         }
     }

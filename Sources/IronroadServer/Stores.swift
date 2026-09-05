@@ -155,6 +155,54 @@ public protocol CollectionLogStore: Sendable {
     func collectionLog(for user: UserID) async throws -> CollectionLogPayload
 }
 
+/// Body mass as of a date. Today the configured constant answers every
+/// date; a weigh-in log slots in behind the same shape later, which is why
+/// the strength standards evaluator never reads today's mass directly.
+public protocol BodyMassProviding: Sendable {
+    func bodyMass(on date: Date, for user: UserID) async throws -> BodyMassReading?
+}
+
+/// Wraps `ServerConfiguration.bodyMassKilograms(for:)`: the only body mass
+/// source that exists today, and always "current" because the operator set
+/// it deliberately rather than measuring it.
+public struct ConfiguredBodyMass: BodyMassProviding {
+    private let kilograms: @Sendable (UserID) -> Double
+
+    public init(kilograms: @escaping @Sendable (UserID) -> Double) {
+        self.kilograms = kilograms
+    }
+
+    /// Nil when the configured figure is not finite or not strictly
+    /// positive: "fail loudly" applies here just as it does at server boot
+    /// (`ServerConfiguration` refuses exactly this), so a bad configuration
+    /// reads as "no body mass known" rather than a plausible-looking number.
+    public func bodyMass(on date: Date, for user: UserID) -> BodyMassReading? {
+        let value = kilograms(user)
+        guard value.isFinite, value > 0 else { return nil }
+        return BodyMassReading(kilograms: value, measuredAt: nil, source: .configured)
+    }
+}
+
+/// No body mass known for any date. Used as the honest default where a
+/// caller has not been given the operator's real configuration — never as a
+/// fabricated 0kg reading, which `evaluate` cannot distinguish from a real
+/// zero-weight measurement and would silently score as "always achieved".
+public struct UnknownBodyMass: BodyMassProviding {
+    public init() {}
+
+    public func bodyMass(on date: Date, for user: UserID) -> BodyMassReading? {
+        nil
+    }
+}
+
+/// Read-only strength-standards projection: `GET /strength-standards`. A
+/// projection over the exercise template cache and the immutable workout
+/// trace, the same shape `CollectionLogStore` already reads; nothing behind
+/// this protocol is ever written.
+public protocol StrengthStandardsStore: Sendable {
+    func strengthStandards(for user: UserID) async throws -> StrengthStandardsPayload
+}
+
 public protocol WorkoutHistoryStore: Sendable {
     func recentWorkouts(
         limit: Int,
@@ -427,6 +475,31 @@ public protocol JourneyStore: Sendable {
         at date: Date,
         for user: UserID
     ) async throws -> JourneySpendResult
+}
+
+/// The outcome of one `POST /awards/derived` attempt, keyed on the client's
+/// `awardID`. `.duplicate` and `.recorded` both carry the affected skill's
+/// totals *after* the append, so the route can build `skillAfter` without a
+/// second read; `.conflict` writes nothing.
+public enum DerivedAwardRecordResult: Sendable, Equatable {
+    case recorded(SkillTotals)
+    case duplicate(SkillTotals)
+    case conflict
+}
+
+/// Records a HealthKit-derived award the way a scored Hevy workout is
+/// recorded — an `xp_award` marker, a `workout_log` row and one `earned`
+/// `xp_event` row — so every existing projection (`/skills`, the Adventure
+/// Log, Atrophy's grace, muscle memory) is already correct for it. `source`
+/// is the registry entry `DerivedAwards.validate` already resolved, so the
+/// store never has to re-look it up or re-trust client-supplied text.
+public protocol DerivedAwardStore: Sendable {
+    func record(
+        _ request: DerivedAwardRequest,
+        source: DerivedAwardSource,
+        receivedAt: Date,
+        for user: UserID
+    ) async throws -> DerivedAwardRecordResult
 }
 
 public actor InMemoryRollingBestStore: RollingBestStore {

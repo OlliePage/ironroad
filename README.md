@@ -172,6 +172,36 @@ key. There is no "mark complete" affordance, by the spec's own rule.
 curl -H "Authorization: $READ_API_KEY" http://127.0.0.1:8080/collection-log
 ```
 
+`GET /strength-standards` reports the spec's five strength standards
+(bodyweight bench, bodyweight overhead press, 1.5× squat, 2× deadlift, ten
+strict pull-ups), each as a read-only projection over the same two things
+`/collection-log` reads: the exercise template cache and the immutable
+workout trace. It uses the same read key, writes nothing, and answers 503
+when the server was composed without the store. A ratio standard is judged
+against an estimated one-rep max (Epley, the same divisor scoring uses) from
+a real working set—a single never qualifies, and neither does a warm-up or
+any set whose type is not in `StrengthStandardsConstants.qualifyingSetTypes`
+(default `normal`, `dropset`, `failure`)—and against the body mass on the
+day of that set, never today's, so a later change to the configured mass
+cannot re-judge history. Each standard reports whether it is `achieved`, when
+(`achievedAt`), the set that qualified it (`qualifyingLift`), the best set
+logged so far even when unachieved (`bestLift`), a `progress` ratio that may
+exceed 1, and `matchedTemplateIDs` so the app can explain which library
+exercises count. `verified` is false only when a standard is achieved against
+a measured body mass reading older than
+`StrengthStandardsConstants.bodyMassStaleAfterDays` (14 days by default) or
+dated after the lift itself; the configured body mass has no measurement date
+and is always current. `awarded` is `achieved && verified`—the spec's "still
+shown, not awarded" for a standard hit against a stale or future-dated
+measured mass—and `StrengthStandardsPayload.awarded` counts it the same way
+`achieved` counts the wider set. Weigh-ins
+do not exist yet, so `bodyMassSource` reads `"configured"` for every
+achievement today.
+
+```sh
+curl -H "Authorization: $READ_API_KEY" http://127.0.0.1:8080/strength-standards
+```
+
 ### QA rig
 
 A second server, `ironroad-qa-server`, and a command-line tool,
@@ -301,6 +331,46 @@ reduction: the workout waits for evidence and ultimately receives neutral
 passive-rest ledger is complete on its own. Passive recovery always continues.
 Disabling the connection removes the local sample index and query anchor while
 retaining already-derived Energy history.
+
+### Derived awards
+
+`POST /awards/derived` with `APP_WRITE_API_KEY` lets the phone submit XP it
+computed on-device from Health data, for the four HealthKit-fed skills only —
+endurance, conditioning, flexibility, prayer. No raw Health sample ever
+reaches the server, only the finished XP figure:
+
+```json
+{
+  "awardID": "derived-8f2b41c0-7e9d-4a65-83ba-1e7c9d05f3a2",
+  "source": "healthkit.workout.endurance",
+  "skill": "endurance",
+  "xp": 1250.5,
+  "occurredAt": "2026-09-05T06:40:00Z",
+  "formulaVersion": 1
+}
+```
+
+`source` must be one of `healthkit.workout.endurance`,
+`healthkit.workout.conditioning`, `healthkit.mindful-minutes` or
+`healthkit.flexibility`, each feeding exactly the one skill its name implies;
+a lifting skill is never accepted, since lifting XP is server-side only.
+`awardID` must match `\Aderived-<uuid>\z` (anchored to the whole string, not
+merely `^…$`, so a trailing newline cannot slip a second id past validation
+and mint the same session twice) so it can never collide with a Hevy workout
+id, and the route is idempotent on it: a retried identical request answers
+`200` again with `"duplicate": true`; the same id with a changed body, or the
+same id already claimed by a different account, both answer
+`409 derived_award_conflict` — never a retryable `503`. `xp` must be finite
+and zero or greater, up to `100,000` per award; `occurredAt` may be
+arbitrarily old (HealthKit catch-up after weeks away is the normal case) but
+no more than five minutes in the future.
+
+A derived award is recorded exactly like a scored Hevy workout — an XP award
+marker, a workout-history row titled from the source, and one earned XP
+event — so it already moves `/skills` totals, appears in the Adventure Log
+and resets Atrophy's grace, with no separate code path. It carries no set
+trace, so it does not move Move Points, and it writes no Energy debit or
+outcome, so no push follows it.
 
 ### Completed workout outcomes and notifications
 

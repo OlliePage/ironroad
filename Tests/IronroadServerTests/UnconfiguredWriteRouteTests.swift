@@ -81,6 +81,15 @@ private struct NeverCalledJourneyStore: JourneyStore {
     }
 }
 
+private struct NeverCalledDerivedAwardStore: DerivedAwardStore {
+    func record(
+        _ request: DerivedAwardRequest, source: DerivedAwardSource, receivedAt: Date, for user: UserID
+    ) async throws -> DerivedAwardRecordResult {
+        Issue.record("derivedAwards.record should not be reached with an unconfigured write key")
+        return .conflict
+    }
+}
+
 private struct NoProcessor: WorkoutProcessor {
     func process(workoutID: String) async throws {}
 }
@@ -128,6 +137,7 @@ struct UnconfiguredWriteRouteTests {
             appWriteAPIKey: nil,
             notificationWriteAPIKey: nil,
             equipment: NeverCalledEquipmentStore(),
+            derivedAwards: NeverCalledDerivedAwardStore(),
             workoutEnergyXP: NeverCalledWorkoutEnergyXPStore(),
             workoutOutcomes: InMemoryWorkoutOutcomeStore(),
             notificationPreferences: InMemoryNotificationPreferenceStore(),
@@ -139,10 +149,11 @@ struct UnconfiguredWriteRouteTests {
     }
 
     /// The ten write routes named in the code sweep, plus `/journey/spend`
-    /// added by workstream 7: the eight that answered 401 and the two —
-    /// `/equipment/slots/:slot` and the xp-finalisation route — that already
-    /// answered 503 correctly. Path parameters are placeholders: the
-    /// credential guard must return before any parameter is ever parsed.
+    /// added by workstream 7 and `/awards/derived` added for derived awards:
+    /// the eight that answered 401 and the two — `/equipment/slots/:slot`
+    /// and the xp-finalisation route — that already answered 503 correctly.
+    /// Path parameters are placeholders: the credential guard must return
+    /// before any parameter is ever parsed.
     private static let routes: [(method: HTTPRequest.Method, path: String, scope: Scope)] = [
         (.put, "/equipment/slots/weapon", .appWrite),
         (.put, "/energy/workouts/w1/xp-finalisation", .appWrite),
@@ -154,7 +165,8 @@ struct UnconfiguredWriteRouteTests {
         (.post, "/fights/1/plays", .appWrite),
         (.put, "/bag/worn/weapon", .appWrite),
         (.post, "/pile/recover", .appWrite),
-        (.post, "/journey/spend", .appWrite)
+        (.post, "/journey/spend", .appWrite),
+        (.post, "/awards/derived", .appWrite)
     ]
 
     @Test("Every write route answers 503, not 401, when its write key is unconfigured",

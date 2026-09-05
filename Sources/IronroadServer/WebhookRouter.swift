@@ -36,6 +36,9 @@ public enum WebhookRouter {
         skillLedgerConstants: SkillLedgerConstants = .default,
         equipment: (any EquipmentStore)? = nil,
         collectionLog: (any CollectionLogStore)? = nil,
+        strengthStandards: (any StrengthStandardsStore)? = nil,
+        derivedAwards: (any DerivedAwardStore)? = nil,
+        derivedAwardConstants: DerivedAwardConstants = .default,
         // The one place a request's account is decided. Defaulted because
         // there is exactly one resolver today; when accounts exist this
         // becomes a required argument rather than a new code path.
@@ -279,6 +282,38 @@ public enum WebhookRouter {
                 )
             } catch {
                 logger.error("Could not read the collection log", metadata: [
+                    "error": .string(String(describing: error))
+                ])
+                return Response(status: .serviceUnavailable)
+            }
+        }
+
+        // Same shape as /collection-log: a read-only projection over the
+        // template cache and the immutable trace, gated by the read key.
+        router.get("/strength-standards") { request, _ -> Response in
+            guard appAuthenticator.verify(
+                scope: .read,
+                header: request.headers[.authorization]
+            ) == .authenticated else {
+                return Response(status: .unauthorized)
+            }
+            guard let strengthStandards else {
+                return Response(status: .serviceUnavailable)
+            }
+            do {
+                var buffer = ByteBuffer()
+                try buffer.writeJSONEncodable(
+                    try await strengthStandards.strengthStandards(
+                        for: currentUser.user(origin: .apiRequest)
+                    )
+                )
+                return Response(
+                    status: .ok,
+                    headers: [.contentType: "application/json"],
+                    body: .init(byteBuffer: buffer)
+                )
+            } catch {
+                logger.error("Could not read strength standards", metadata: [
                     "error": .string(String(describing: error))
                 ])
                 return Response(status: .serviceUnavailable)
@@ -1177,6 +1212,90 @@ public enum WebhookRouter {
             }
         }
 
+        // HealthKit XP for the four skills lifting never scores: the phone
+        // computes it on-device (raw Health data never reaches here) and
+        // submits the finished figure, idempotent on its own `awardID`.
+        // `DerivedAwards.validate` is the one gate — registry, bounds and
+        // skew — before the store ever sees the request.
+        router.post("/awards/derived") { request, _ -> Response in
+            guard appWriteAPIKey != nil, let derivedAwards else {
+                return apiError(.serviceUnavailable, code: "service_unavailable",
+                    message: "Derived awards are temporarily unavailable.")
+            }
+            guard appAuthenticator.verify(
+                scope: .appWrite, header: request.headers[.authorization]
+            ) == .authenticated else {
+                return apiError(.unauthorized, code: "unauthorized",
+                    message: "The supplied credential is not authorised for this route.")
+            }
+            // Read once and reuse for both the validation clock and
+            // `receivedAt`: two separate `now()` calls could straddle a
+            // clock tick and let a request that validated as "not in the
+            // future" be recorded with a `receivedAt` a moment earlier than
+            // the instant it was actually judged against.
+            let receivedAt = now()
+            do {
+                let data = try await collectDerivedAwardBody(request, constants: derivedAwardConstants)
+                let award = try decodeExactJSON(
+                    DerivedAwardRequest.self, from: data,
+                    keys: ["awardID", "source", "skill", "xp", "occurredAt", "formulaVersion"]
+                )
+                let source: DerivedAwardSource
+                do {
+                    source = try DerivedAwards.validate(
+                        award, now: receivedAt, constants: derivedAwardConstants
+                    )
+                } catch let reason as DerivedAwardValidationError {
+                    return apiError(.badRequest, code: "derived_award_invalid",
+                        message: derivedAwardInvalidMessage(reason),
+                        reason: derivedAwardInvalidReason(reason))
+                }
+                let user = try currentUser.user(origin: .apiRequest)
+                func receipt(duplicate: Bool, totals: SkillTotals) -> DerivedAwardReceiptPayload {
+                    DerivedAwardReceiptPayload(
+                        awardID: award.awardID, source: award.source, skill: award.skill,
+                        xp: award.xp, occurredAt: award.occurredAt,
+                        formulaVersion: award.formulaVersion, duplicate: duplicate,
+                        skillAfter: SkillPayload(totals: totals)
+                    )
+                }
+                switch try await derivedAwards.record(
+                    award, source: source, receivedAt: receivedAt, for: user
+                ) {
+                case .recorded(let totals):
+                    return try apiJSONResponse(.ok, receipt(duplicate: false, totals: totals))
+                case .duplicate(let totals):
+                    return try apiJSONResponse(.ok, receipt(duplicate: true, totals: totals))
+                case .conflict:
+                    return apiError(.conflict, code: "derived_award_conflict",
+                        message: "This award id was already recorded with a different body.")
+                }
+            } catch StrictJSONError.tooLarge {
+                return apiError(.contentTooLarge, code: "payload_too_large",
+                    message: "The request body exceeds \(derivedAwardConstants.maximumBodyBytes) bytes.")
+            } catch is DecodingError, StrictJSONError.invalid {
+                return apiError(.badRequest, code: "invalid_request",
+                    message: "The request does not match the derived award contract.")
+            } catch is DuplicateXPAppend {
+                // A cross-account award-id collision on the shared
+                // `(workout_id, kind)` marker: the store's own
+                // `derived_award` lookup found no prior row (this is a fresh
+                // id to it), so `claimAward` reaching this far and still
+                // throwing means another account already holds this exact
+                // id. That is a permanent conflict, not a transient
+                // failure — retrying the identical request will never
+                // succeed, so this must answer 409, not the 503 the generic
+                // handler below would give (which would tell a client to
+                // retry forever).
+                return apiError(.conflict, code: "derived_award_conflict",
+                    message: "This award id was already recorded with a different body.")
+            } catch {
+                logger.error("Could not record a derived award", metadata: ["error": .string(String(describing: error))])
+                return apiError(.serviceUnavailable, code: "service_unavailable",
+                    message: "Derived awards are temporarily unavailable.")
+            }
+        }
+
         return router
     }
 
@@ -1229,6 +1348,18 @@ private struct APIErrorEnvelope: Encodable {
     struct Detail: Encodable {
         let code: String
         let message: String
+        /// The one failing field name, present only for `derived_award_invalid`.
+        /// `encodeIfPresent` keeps every other route's envelope byte-identical.
+        let reason: String?
+
+        private enum CodingKeys: String, CodingKey { case code, message, reason }
+
+        func encode(to encoder: Encoder) throws {
+            var container = encoder.container(keyedBy: CodingKeys.self)
+            try container.encode(code, forKey: .code)
+            try container.encode(message, forKey: .message)
+            try container.encodeIfPresent(reason, forKey: .reason)
+        }
     }
 
     let error: Detail
@@ -1256,6 +1387,53 @@ private func collectFightBody(_ request: Request) async throws -> Data {
         return Data(buffer.readableBytesView)
     } catch {
         throw StrictJSONError.tooLarge
+    }
+}
+
+private func collectDerivedAwardBody(
+    _ request: Request,
+    constants: DerivedAwardConstants
+) async throws -> Data {
+    do {
+        let buffer = try await request.body.collect(upTo: constants.maximumBodyBytes)
+        return Data(buffer.readableBytesView)
+    } catch {
+        throw StrictJSONError.tooLarge
+    }
+}
+
+/// The `reason` field of a `derived_award_invalid` response: the one field
+/// name that failed, so the client can point a user at what to fix without
+/// parsing the message.
+private func derivedAwardInvalidReason(_ error: DerivedAwardValidationError) -> String {
+    switch error {
+    case .malformedAwardID: "awardID"
+    case .unknownSource: "source"
+    case .skillNotFedBySource, .liftingSkill: "skill"
+    case .invalidXP, .xpAboveMaximum: "xp"
+    case .occurredInTheFuture: "occurredAt"
+    case .invalidFormulaVersion: "formulaVersion"
+    }
+}
+
+private func derivedAwardInvalidMessage(_ error: DerivedAwardValidationError) -> String {
+    switch error {
+    case .malformedAwardID:
+        "awardID must be a lowercase UUID prefixed with 'derived-'."
+    case .unknownSource:
+        "Unknown award source."
+    case .skillNotFedBySource:
+        "This source does not feed the given skill."
+    case .liftingSkill:
+        "Lifting skills are computed server-side and are never accepted here."
+    case .invalidXP:
+        "xp must be finite and zero or greater."
+    case .xpAboveMaximum:
+        "xp exceeds the maximum XP a single award may carry."
+    case .occurredInTheFuture:
+        "occurredAt is too far in the future."
+    case .invalidFormulaVersion:
+        "formulaVersion must be a positive integer."
     }
 }
 
@@ -1374,9 +1552,10 @@ private func apiJSONResponse<Value: Encodable>(
 private func apiError(
     _ status: HTTPResponse.Status,
     code: String,
-    message: String
+    message: String,
+    reason: String? = nil
 ) -> Response {
-    let payload = APIErrorEnvelope(error: .init(code: code, message: message))
+    let payload = APIErrorEnvelope(error: .init(code: code, message: message, reason: reason))
     let data = (try? APIJSONCoding.encode(payload))
         ?? Data(#"{"error":{"code":"internal_error","message":"The service is temporarily unavailable."}}"#.utf8)
     return Response(

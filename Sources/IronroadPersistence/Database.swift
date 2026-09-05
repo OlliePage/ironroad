@@ -1122,6 +1122,40 @@ public struct IronroadDatabase: Sendable {
                 """)
         }
 
+        // Derived awards' own append-only record, beside `xp_award`,
+        // `xp_event` and `workout_log` rather than instead of them: the
+        // route commits all three the same way a scored Hevy workout does
+        // (`SQLiteDerivedAwardStore.record`), so every existing projection
+        // — `/skills` totals, the Adventure Log, Atrophy's grace, muscle
+        // memory — is already correct for it with no new query of its own.
+        // This table exists solely so a retried `POST /awards/derived` can
+        // be told apart from a changed one: `UNIQUE (user_id, award_id)`
+        // makes that a constraint, and the five compared columns (`source`,
+        // `skill`, `xp`, `occurred_at`, `formula_version`) are exactly what
+        // the plan's idempotency rule compares. Nothing else reads this
+        // table.
+        migrator.registerMigration("v15-derived-awards") { db in
+            let skills = Skill.allCases.map { "'\($0.rawValue)'" }.joined(separator: ", ")
+            try db.execute(sql: """
+                CREATE TABLE derived_award (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    user_id TEXT NOT NULL,
+                    award_id TEXT NOT NULL,
+                    source TEXT NOT NULL,
+                    skill TEXT NOT NULL CHECK (skill IN (\(skills))),
+                    xp DOUBLE NOT NULL CHECK (xp >= 0),
+                    occurred_at DOUBLE NOT NULL,
+                    formula_version INTEGER NOT NULL CHECK (formula_version > 0),
+                    received_at DOUBLE NOT NULL,
+                    UNIQUE (user_id, award_id)
+                )
+                """)
+            try db.execute(sql: """
+                CREATE INDEX idx_derived_award_user_occurred
+                ON derived_award (user_id, occurred_at DESC)
+                """)
+        }
+
         return migrator
     }
 }

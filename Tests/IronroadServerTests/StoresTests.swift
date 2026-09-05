@@ -329,6 +329,32 @@ struct StoresTests {
         )
         #expect(conflict == .conflict(current: registration))
     }
+
+    @Test("ConfiguredBodyMass reports the configured figure as a current reading")
+    func configuredBodyMassReportsTheConfiguredFigure() async throws {
+        let provider = ConfiguredBodyMass(kilograms: { _ in 82 })
+        let reading = try await provider.bodyMass(on: storeTestDate, for: .owner)
+        #expect(reading?.kilograms == 82)
+        #expect(reading?.measuredAt == nil)
+        #expect(reading?.source == .configured)
+    }
+
+    @Test(
+        "ConfiguredBodyMass reports no body mass rather than a fabricated reading when misconfigured",
+        arguments: [Double.nan, .infinity, -.infinity, 0, -5] as [Double]
+    )
+    func configuredBodyMassRejectsNonFiniteOrNonPositiveFigures(value: Double) async throws {
+        let provider = ConfiguredBodyMass(kilograms: { _ in value })
+        let reading = try await provider.bodyMass(on: storeTestDate, for: .owner)
+        #expect(reading == nil)
+    }
+
+    @Test("UnknownBodyMass reports no body mass known for any date")
+    func unknownBodyMassReportsNothing() async throws {
+        let provider = UnknownBodyMass()
+        let reading = try await provider.bodyMass(on: storeTestDate, for: .owner)
+        #expect(reading == nil)
+    }
 }
 
 private func storeOutcomeFixture() -> WorkoutOutcomePayload {
