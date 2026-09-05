@@ -32,6 +32,7 @@ def load() -> dict:
 
 
 def save(tree: dict) -> None:
+    tree.setdefault("meta", {})["asOf"] = today()  # "as of" is the last graph edit
     GRAPH.write_text(json.dumps(tree, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
 
