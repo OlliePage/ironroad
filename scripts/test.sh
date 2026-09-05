@@ -23,8 +23,27 @@
 # and gets out of the way, so this script will not need removing later.
 #
 # Usage: ./scripts/test.sh [any additional `swift test` arguments]
+#
+# Also enforces the QA rig's isolation guarantee: nothing in `Sources/IronroadQA`
+# or `Sources/ironroad-qa-server` may construct a `HevyClient` or name
+# `api.hevyapp.com`, so the QA server has no path to production Hevy at all
+# (see `Sources/ironroad-qa-server/Entrypoint.swift` and `HANDOVER.md` for why
+# this is what makes that guarantee "mechanical" rather than merely asserted
+# in prose). This was previously checked nowhere — not here, not in CI — so a
+# regression would have shipped silently; it now fails this script before
+# `swift test` even runs.
 
 set -euo pipefail
+
+isolation_scan_paths=(Sources/IronroadQA Sources/ironroad-qa-server)
+if isolation_hits="$(grep -rnE 'HevyClient\(|api\.hevyapp\.com' "${isolation_scan_paths[@]}")"; then
+    echo "error: the QA rig's isolation guarantee is broken — found a reference to" >&2
+    echo "HevyClient(...) or api.hevyapp.com inside ${isolation_scan_paths[*]}:" >&2
+    echo "$isolation_hits" >&2
+    echo "The QA server must have no path to production Hevy. Remove this reference," >&2
+    echo "or move it outside these two directories if it genuinely belongs elsewhere." >&2
+    exit 1
+fi
 
 developer_dir="$(xcode-select -p 2>/dev/null || true)"
 frameworks="$developer_dir/Library/Developer/Frameworks"

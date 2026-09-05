@@ -1,0 +1,674 @@
+# QA rig operations
+
+The QA rig is a second server, `ironroad-qa-server`, and a command-line tool,
+`ironroad-qa`, that together let the owner place Ironroad in any real
+progression state in minutes and watch one workout travel the whole
+pipeline — without a cheat route, a second app target, or touching
+production. Full design: `docs/superpowers/plans/2026-09-02-qa-rig-design.md`.
+Implementation plan: `docs/superpowers/plans/2026-09-03-qa-rig.md`.
+
+## What it overrides
+
+`ironroad-qa-server` is composed from the same libraries as
+`ironroad-server` — the same store graph (`SQLiteStoreSet`) and the same
+router, ingest service and background services (`ServerComposition`) — so
+the two entrypoints cannot drift apart. It overrides exactly three things:
+
+1. **The clock.** `QAClock` replaces the wall clock with a persisted,
+   monotone offset. Every store, service and route that already reads time
+   through an injected `now:` closure reads this one instead, so there is no
+   separate "QA time" code path — the rig is one server on a shifted clock,
+   not a special-cased one.
+2. **The two Hevy calls.** A fixture stash on disk (`FixtureStash`) stands in
+   for `HevyClient`'s workout-fetch and exercise-template-refresh closures.
+   The QA server holds no Hevy API key at all — `HEVY_API_KEY` is
+   overwritten with a placeholder before configuration validation runs, and
+   nothing in `Sources/IronroadQA` or `Sources/ironroad-qa-server`
+   constructs a `HevyClient` or names `api.hevyapp.com`
+   (`grep -rnE "HevyClient\(|api\.hevyapp\.com" Sources/IronroadQA Sources/ironroad-qa-server`
+   is checked to stay empty).
+3. **Six authenticated `/dev/*` routes** (`QADevRoutes`), mounted on top of
+   the same router production builds, driving the clock and the fixture
+   stash. `ProductionRouterDevRoutesTests` pins that these routes do not
+   exist in the production binary at all, because `ironroad-server` never
+   links the target that defines them.
+
+`ironroad-qa` is the CLI that drives it: `capture` pulls real workouts and
+the exercise-template library from the owner's own Hevy account onto disk;
+`send` replays a captured fixture through the real webhook and can advance
+the clock between replays; `clock` reads or moves the QA instant directly;
+`reset` returns the rig to a freshly-installed state; `push` delivers a
+hand-written notification payload into the Simulator.
+
+## Prerequisites
+
+- **Xcode**, for the iOS/watchOS Simulator and `xcrun` (`SimulatorTool`
+  looks for it at `/usr/bin/xcrun`; `reset` and `push` both report a clear
+  skip or failure when it is absent, rather than needing it to build or run
+  the rig's own tests).
+- **`openssl` and `security` on `PATH`** — both ship with macOS — for
+  `scripts/make-qa-certificate.sh`, which generates the self-signed
+  `localhost` certificate the QA server terminates TLS with. The script
+  deliberately does not use mkcert, and nothing in the rig has a Homebrew
+  dependency.
+
+## Walkthrough
+
+This is the same sequence as Task 27 of the implementation plan, run once by
+the owner after Tasks 1–26 land. Every command below is exactly what the CLI
+accepts today (`swift run ironroad-qa help` prints the full grammar); output
+shown for the server and CLI steps is what those commands actually printed
+when checked while writing this document. The app-Simulator steps (6, 7, 10,
+11) cannot be checked from a terminal and are described as designed rather
+than as observed.
+
+**1. Build everything and confirm the baseline held**
+
+```sh
+./scripts/test.sh
+swift build --product ironroad-server
+swift build --product ironroad-qa-server
+swift build --product ironroad-qa
+```
+
+All four must pass. The whole-package test count is not repeated here
+because every task that adds a test moves it — a pass is what this step
+proves, not a specific number.
+
+**2. Generate the certificate**
+
+```sh
+./scripts/make-qa-certificate.sh
+```
+
+Writes `qa/certs/localhost.crt` (mode 644) and `qa/certs/localhost.key`
+(mode 600), printing both paths and a reminder to re-trust the certificate
+on any Simulator that already trusted a previous one. `qa/certs/` is
+gitignored; `git status --porcelain` shows nothing under it afterwards.
+
+**3. Boot the simulators and trust the certificate**
+
+```sh
+xcrun simctl list pairs
+```
+
+Run this first: the phone this walkthrough uses is whichever one the Apple
+Watch is actually paired with, because step 11 is meaningless without a
+pair. `list pairs` prints that phone alongside its paired watch and both
+UDIDs. Substitute the paired phone's UDID for `<phone-udid>` throughout,
+including in step 6's `xcodebuild` destination.
+
+```sh
+xcrun simctl boot <phone-udid>
+xcrun simctl keychain <phone-udid> add-root-cert qa/certs/localhost.crt
+```
+
+Keep exactly one device booted while running `reset` or `push`: `simctl`'s
+`booted` alias is ambiguous once a phone and a watch are both up. Boot the
+watch only for step 11, then shut it down again before touching `reset` or
+`push`:
+
+```sh
+xcrun simctl boot <watch-udid>
+xcrun simctl keychain <watch-udid> add-root-cert qa/certs/localhost.crt
+```
+
+```sh
+xcrun simctl shutdown <watch-udid>
+```
+
+**4. Create the QA credentials**
+
+```sh
+BODY_MASS_KG=<your body mass in kg> swift run ironroad-qa reset
+cat qa/data/qa.env
+```
+
+`reset` prints `Wrote qa/data/qa.env. Its READ_API_KEY and APP_WRITE_API_KEY
+are what you type into the app's Settings; its NOTIFICATION_WRITE_API_KEY is
+the credential the QA server requires to boot at all.`, then a line about the
+Simulator's Energy documents (see "Reset" below), and exits `0`. The file it
+writes holds exactly five keys: `APP_WRITE_API_KEY`, `BODY_MASS_KG`,
+`HEVY_WEBHOOK_SECRET`, `NOTIFICATION_WRITE_API_KEY`, `READ_API_KEY`.
+
+That is everything the server needs to start; there is no credential to
+provision by hand. `NOTIFICATION_WRITE_API_KEY` is required unconditionally
+by production's own `ServerConfiguration.fromEnvironment`, reached by
+delegation, so a `qa.env` without it produces a server that refuses to boot.
+
+`reset` generates it but never *rotates* it, which are different things:
+`reset` writes `qa.env` only when no `qa.env` exists (it prints `already
+exists; left untouched.` otherwise), so a value here can only ever fill an
+absence, never overwrite a credential the app or Watch already holds. And if
+you would rather own this credential yourself, export
+`NOTIFICATION_WRITE_API_KEY` as a real environment variable: `qa.env` is
+merged *beneath* the real environment, so your value wins over the generated
+one.
+
+**5. Start the QA server** (second terminal)
+
+```sh
+swift run ironroad-qa-server
+```
+
+Logs a structured line ending `[ironroad_qa_server] Listening`, carrying
+`url=https://localhost:8443`, the current `qaInstant`, `offsetSeconds=0.0`
+and the resolved `dataDirectory`.
+
+```sh
+curl --cacert qa/certs/localhost.crt https://localhost:8443/health -o /dev/null -w '%{http_code}\n'
+swift run ironroad-qa clock
+```
+
+Expected: `200`; `QA instant: <now>  (offset +0s; wall clock <now>)`.
+
+**6. Install the app in the simulator**
+
+```sh
+xcodebuild -project Ironroad.xcodeproj -scheme Ironroad -configuration Debug \
+    -destination 'platform=iOS Simulator,id=<phone-udid>' \
+    -derivedDataPath .build/DerivedData-qa build
+xcrun simctl install booted .build/DerivedData-qa/Build/Products/Debug-iphonesimulator/Ironroad.app
+xcrun simctl launch booted uk.co.ollie.ironroad
+```
+
+Do not run `xcodegen generate` first — the checked-in project is used as it
+is. If it was run anyway, `git checkout -- Ironroad.xcodeproj/project.pbxproj`
+before committing anything else.
+
+**7. Point the app at the QA server**
+
+In the app: Settings → Server `https://localhost:8443` → Access key =
+`READ_API_KEY` from `qa.env` → App write key = `APP_WRITE_API_KEY` → Save.
+The Home screen should show total level 15 (all fifteen skills at level 1 —
+`GET /skills` on a freshly reset rig confirms this from the server side).
+
+**Whether the phone is actually talking to the server** is shown on the Home
+screen itself: the badge reads `LIVE` when the figures came from the server
+and `CACHED` when they did not. `CACHED` beside a plausible-looking total
+level 15 is the trap — 15 is also what a phone that has never reached the
+server shows, so the number alone tells you nothing.
+
+The app names the two failures differently, and the distinction is the whole
+diagnosis:
+
+- **"Couldn't reach the server."** — the connection never completed. The
+  usual cause is the certificate not being trusted on this device. Trust is
+  *not* lost by shutting the Simulator down and booting it again (measured on
+  2026-09-04); it is lost by regenerating the certificate, which
+  `make-qa-certificate.sh` warns about on the way out. So repeat step 3 if the
+  certificate has been regenerated since it was last trusted, and look
+  elsewhere if it has not.
+- **"The server rejected the access key. Check it in Settings."** — the
+  connection succeeded and the credential is wrong. Re-copy `READ_API_KEY`
+  from `qa.env`; a `reset` that wrote a fresh `qa.env` invalidates whatever the
+  phone is holding.
+
+Also check the server is still up (`curl --cacert qa/certs/localhost.crt
+https://localhost:8443/health`), which is quicker than re-examining the phone.
+
+**8. Capture the first fixture from the owner's real Hevy history**
+
+```sh
+read -rs HEVY_API_KEY && export HEVY_API_KEY
+swift run ironroad-qa capture templates
+swift run ironroad-qa capture <hevy-workout-id> --as full-body-a
+unset HEVY_API_KEY
+./scripts/test.sh --filter CommittedFixturesTests
+git add qa/fixtures
+git commit -m "Capture the first QA fixtures"
+```
+
+The key is read from the environment by `capture` alone — nowhere else in
+this rig reads, logs or writes it — and travels no further than the
+`HevyClient` it authenticates. `capture` refuses before ever calling Hevy if
+`<name>` is not a bare identifier (`^[A-Za-z0-9._-]+$`) or already exists
+without `--force`; it refuses after the fetch, before writing, if the
+returned workout's id does not match what was requested or its duration
+cannot be replayed. `CommittedFixturesTests` decodes every fixture on every
+future `swift test`, so a fixture that stops decoding fails the build rather
+than the next QA session.
+
+**9. Replay months of training**
+
+```sh
+swift run ironroad-qa send full-body-a --repeat 60 --every 2d
+```
+
+Prints `Total level before: N`, one `[i/60] full-body-a → <uuid> completed at
+<ISO>` line per replay with a clock advance between each, `Total level
+after: M`, and a note that the last replay is still pending its Energy
+outcome. Then:
+
+```sh
+swift run ironroad-qa clock advance 1d
+swift run ironroad-qa clock
+```
+
+finalises that last outcome as neutral, and the QA instant is now well ahead
+of the Mac's own calendar.
+
+**10. See it in the app**
+
+Pull to refresh on the Home screen. The total level should match the CLI's
+`after` figure; the Adventure Log should list every replayed session with
+dates ahead of today's — that is the offset clock, not a bug — and the
+newest session's outcome should read as neutral (`1.00×`), because the phone
+treated it as future-dated and made no claim of its own. That is the
+neutral-fallback path the speedrun rides on purpose (see "The phone's clock
+is not offset" below).
+
+**11. Apple Watch**
+
+Launch the Watch app on the paired simulator; the skill grid should show the
+same levels once the read-only profile arrives over WatchConnectivity. If it
+does not arrive, relaunch the Watch app — a known property of the
+simulator's `WCSession`, not of the rig.
+
+**12. Push a notification**
+
+```sh
+swift run ironroad-qa push qa/push/workout-scored-example.apns
+```
+
+With a device booted and Ironroad installed, the "Workout scored" banner
+should appear and tapping it should open the app. Without either, `simctl`
+reports the failure on stderr and the command exits `70` — a real,
+observed result of running this on a machine with no simulator booted, not
+a fault in the command.
+
+**13. Reset and confirm the phone recovers**
+
+Stop the server — Ctrl-C in its terminal, or `scripts/qa-teardown.sh
+--keep-docker` from anywhere, which finds it by its pidfile. `reset` refuses
+while it is still running, which is the gate working rather than a problem.
+Then:
+
+```sh
+swift run ironroad-qa reset
+swift run ironroad-qa-server
+```
+
+`reset` removes `qa.sqlite`, its `-wal`/`-shm` siblings, `clock.json`,
+`stash/`, `webhook-archive/` and `server.pid`; leaves `qa.env` (and therefore
+`NOTIFICATION_WRITE_API_KEY`) untouched; reports the Simulator Energy
+documents it found (or did not); and exits `0`. The server then starts at
+offset `+0s`. Pull to refresh in the app: total level 15, Energy back at 100
+with a fresh activation.
+
+**14. Leave the tree clean**
+
+```sh
+git status --porcelain
+git diff --check
+```
+
+Nothing under `qa/data/` or `qa/certs/`; nothing else uncommitted;
+`Ironroad.xcodeproj/project.pbxproj` unmodified.
+
+**15. Stop what is still running**
+
+```sh
+scripts/qa-teardown.sh
+```
+
+The QA server holds port 8443 until told otherwise, and a Linux container VM
+started to reproduce CI keeps running too. This stops both and deletes
+nothing — see "Stopping" below. Safe to run whether or not anything was
+started.
+
+## Environment variables
+
+| Variable | Default | Read by | Purpose |
+|---|---|---|---|
+| `QA_DATA_DIR` | `qa/data` | server, CLI | Root directory for the database, the clock's state file, the fixture stash, the webhook archive, `qa.env` and the server's pidfile. `reset` deletes named children of this directory only, never the directory itself. |
+| `QA_TLS_CERTIFICATE` | `qa/certs/localhost.crt` | server, CLI | Server: the certificate it terminates TLS with. CLI: the root its HTTPS client trusts — never `certificateVerification = .none`. |
+| `QA_TLS_PRIVATE_KEY` | `qa/certs/localhost.key` | server | The certificate's private key. |
+| `QA_SERVER_URL` | `https://localhost:8443` | CLI | Where every CLI command that talks to the server points. |
+| `QA_FIXTURES_DIR` | `qa/fixtures` | CLI | Where `capture` writes, and `send` reads, fixture files. |
+| `PORT` | `8443` | server, CLI (`reset`) | The port the QA server binds on `127.0.0.1`. Also read by `reset`'s own health probe (`Entrypoint.resetProbeSettings`) when `QA_SERVER_URL` is unset, to guess the address a running server would answer on. |
+| `HOST` | fixed at `127.0.0.1` | server | Not configurable — `QAServerConfiguration` overwrites whatever is set. A QA server holding a parallel game ledger has no business answering on a LAN interface. |
+| `DATABASE_PATH` | `<QA_DATA_DIR>/qa.sqlite` | server | Not configurable — overwritten unconditionally, exactly like `HOST`. Setting it is a silent no-op; the database always lives under `QA_DATA_DIR` instead. |
+| `WEBHOOK_ARCHIVE_DIR` | `<QA_DATA_DIR>/webhook-archive` | server | Not configurable — overwritten unconditionally, exactly like `HOST`. Setting it is a silent no-op; the archive always lives under `QA_DATA_DIR` instead. |
+| `QA_CERTIFICATE_DAYS` | `825` | `scripts/make-qa-certificate.sh` | Not read by the server or CLI at all — only by the certificate-generation script, before either ever runs. Validity period in days for the self-signed certificate; values above Apple's 825-day limit on leaf-certificate validity are refused. |
+| `HEVY_WEBHOOK_SECRET` | *required* | server, CLI | The same production credential. The CLI sends it as every `/dev` route's bearer `Authorization`, and to fire the real webhook. |
+| `READ_API_KEY` | *required* | server, CLI | The same production credential. `send` reads it to authenticate `GET /skills`, for its before/after total-level report; the ingest-status poll authenticates with `HEVY_WEBHOOK_SECRET` instead. `clock` requires this credential too (it shares `makeServerClient` with `send`) but never actually sends it over the wire. |
+| `APP_WRITE_API_KEY` | *required* | server | Generated by `reset` for the app's own use (equipment-slot writes, and bounded Energy-XP finalisation — see `README.md`); no command in `ironroad-qa` itself reads it. |
+| `NOTIFICATION_WRITE_API_KEY` | *required* | server | Required unconditionally by production's own configuration check, reached by delegation. Generated by `reset` into a fresh `qa.env`; a real environment variable of the same name overrides it. No command in `ironroad-qa` itself reads it. |
+| `BODY_MASS_KG` | *required* | server, CLI (`reset`) | The same production setting — not a credential at all. `reset` asks for it once, to seed a fresh `qa.env`, and refuses rather than guess one. |
+| `HEVY_API_KEY` | *required by `capture` only* | CLI | The only place this rig reads it. The server always sees a fixed placeholder it can never use to reach Hevy. |
+| `ALLOW_WEAK_WEBHOOK_SECRET` | unset | server | The same production override. `reset`'s generated secret already clears the strength check, so this is never needed in ordinary use. |
+| `FAILED_INGEST_RETRY_INTERVAL_SECONDS` | `300` | server | The same production default and accepted range (30–86,400 seconds). |
+| `ENERGY_XP_GRACE_PERIOD_SECONDS` | `86400` | server | The same production default and accepted range (60–604,800 seconds). |
+| `HEVY_WEBHOOK_PATH` | `/webhooks/hevy` | server, CLI | The same production default; `send` fires the webhook at this path. |
+| `PUSH_ENABLED` | `false` | server (accepted, unused) | Validated by delegation, and that delegation is not toothless: `ServerConfiguration.fromEnvironment` still demands `APNS_TEAM_ID`, `APNS_KEY_ID` and `APNS_PRIVATE_KEY_BASE64` whenever this is true, and refuses to boot without them — the QA server just has no reason to ever set it true, since it builds no push-delivery worker regardless of its value. |
+| `LOG_LEVEL` | `info` | server | Read directly by the QA server's own entrypoint. |
+
+`QAEnvironmentFile.knownVariableNames` — the set `qa.env`'s own parser
+checks a malformed line's key against, purely to suggest a correction — is
+narrower than the table above: `HEVY_WEBHOOK_SECRET`, `READ_API_KEY`,
+`APP_WRITE_API_KEY`, `NOTIFICATION_WRITE_API_KEY`, `BODY_MASS_KG`,
+`QA_DATA_DIR`, `QA_TLS_CERTIFICATE`, `QA_TLS_PRIVATE_KEY`, `PORT` and
+`ALLOW_WEAK_WEBHOOK_SECRET`. `HEVY_API_KEY` is deliberately absent from that
+list: it is never meant to sit in a file at all, gitignored or not, and
+`qa.env`'s own diagnostic should never look like it is inviting one.
+
+## Exit codes
+
+Every exit status `ironroad-qa` can return, from its own `QAExitCode`
+(`Sources/ironroad-qa/Entrypoint.swift`), named so a script driving this CLI
+can branch on the number rather than parsing prose. Most borrow the closest
+`sysexits(3)` equivalent; `ok`, `refused`, `partialEffectDoNotRepeat` and
+`noEffectSafeToRetry` are this tool's own.
+
+| Code | Name | Meaning |
+|---|---|---|
+| `0` | `ok` | Succeeded. |
+| `1` | `refused` | The QA server refused the request outright — for example, a `clock set` that would move the clock backwards. |
+| `64` | `usage` | Bad command-line usage. |
+| `65` | `dataError` | Bad input data — for example, `send`'s named fixture does not exist. |
+| `69` | `unavailable` | The QA server could not be reached, `xcrun` is absent (`push`), or Hevy itself did not answer usably (`capture`, the only command that reaches an external dependency). The printed message always names the actual subsystem. |
+| `70` | `software` | The command ran, but the operation itself failed — for example, a `send` replay the server rejected after accepting the request. |
+| `71` | `partialEffectDoNotRepeat` | A request had a side effect that did not fully complete; repeating the same request would compound it rather than fix it. `clock advance`/`clock set`'s `502` is this: the clock moved, but the expiry sweep at the new instant failed. Never retry the same command on this code — see the printed message for the safe next step. |
+| `72` | `noEffectSafeToRetry` | A request had no effect at all, so retrying is safe. `clock advance`/`clock set`'s `503` is this: the move itself failed before the expiry sweep could even run. |
+| `74` | `ioError` | A local file operation failed — writing `qa.env`, removing a reset target, and so on. |
+| `75` | `serverStillRunning` | `reset` refused because the QA server appears to still be running (see "`reset`" below for the three ways this can be reached). |
+| `78` | `configuration` | A configuration problem — a missing required credential, a missing `QA_TLS_CERTIFICATE`, a misresolved `QA_DATA_DIR`, or `reset` unable to confirm `qa.sqlite` is safe to delete. |
+
+`71` and `72` exist precisely so a driving script need not parse prose to
+tell "do not repeat" apart from "safe to retry" — see `QAExitCode`'s own
+documentation for why they deliberately do not reuse `sysexits`' actual
+meanings for those two numbers.
+
+## The `/dev` routes
+
+Every route below requires `Authorization: <HEVY_WEBHOOK_SECRET>` verbatim —
+the same header the real Hevy webhook checks — and answers `401` before
+reading the body if it is missing or wrong. Bodies are JSON with ISO 8601
+dates and sorted keys.
+
+| Route | Request body | Success | Notable failures |
+|---|---|---|---|
+| `GET /dev/clock` | — | `200 {"now":"<ISO8601>","offsetSeconds":<number>}` | `401` |
+| `POST /dev/clock/advance` | `{"seconds":<number>}` | `200`, same shape as above | `409` (same shape; would move backwards), `502` (moved, but the Energy-XP timeout sweep at the new instant failed — never repeat this request, retry only with `clock advance 0s`), `503` (no body; the move itself failed, safe to retry), `400` (bad body), `413` (over 1,024 bytes), `401` |
+| `POST /dev/clock/set` | `{"now":"<ISO8601>"}` | `200`, same shape as `/clock` | Same failure family as `/clock/advance` |
+| `POST /dev/hevy/workouts` | A `HevyWorkout` document (the shape `capture` writes to a fixture file) | `200 {"workoutID":"<id>"}` | `400` (undecodable, or no `id`), `401`, `413` (over 1 MiB), `503` (the stash write itself failed, an unexpected I/O fault) |
+| `PUT /dev/hevy/exercise-templates` | A JSON array of `HevyExerciseTemplate` | `200 {"count":<n>}` | `400`, `401`, `413` (over 16 MiB), `503` (the stash write itself failed) |
+| `GET /dev/ingest/:workoutID` | — | `200 {"since":"<ISO8601>","state":"inFlight"\|"completed"\|"failed","workoutID":"<id>"}` — plus `"error":"<string>"`, sorted first, only when `state` is `"failed"` (the key is omitted, never `null`, otherwise) | `400` (defensive only — the route pattern cannot actually produce a missing `workoutID`), `404` (no such ingest record), `401`, `503` (the ledger read itself failed) |
+
+`PUT /dev/hevy/exercise-templates` always fully replaces the stashed
+library, never merges it — the QA server's own template cache is built with
+a zero time-to-live for exactly this reason, so a re-`PUT` takes effect on
+the very next scored workout rather than up to a simulated day later.
+
+## What the clock does and does not govern
+
+The QA clock is one shifted `now: @Sendable () -> Date`, read by every store
+and service that already accepted an injected clock in production — the
+ingest ledger's stamps and reclaim window, the score commit time and
+therefore every pending Energy outcome's deadline, whether a phone claim
+lands before or after that deadline, the timeout sweep that finalises an
+expired outcome as neutral, the exercise-template cache's time-to-live, and
+the raw-body archive's and equipment-slot update's stamps. `advance` and
+`set` both run the Energy-XP timeout sweep to completion, synchronously,
+before answering — so "advance the clock" means "advance the clock and
+finalise everything that was waiting on it", not merely move a number.
+
+Two things it does not govern. A fixture's `start_time`/`end_time` come from
+the fixture itself, rewritten by `send` to end at the current QA instant
+while preserving the captured duration — not from the clock directly — and
+the server scores whatever it is given, exactly as production does. And
+nothing about this rig touches when a database migration is recorded as
+having run; that stays on the wall clock, because it is an event in the life
+of the SQLite file on this machine, not an event in game time.
+
+The offset is persisted to `qa/data/clock.json` after every change and read
+at boot, so a restart never rewinds an advanced clock underneath rows
+already written ahead of it. It is shifted, not frozen — between commands it
+advances at the wall clock's own rate — and it can never move backwards
+through `/dev/clock/advance` or `/dev/clock/set`; only `reset` goes back, by
+deleting the state entirely.
+
+## The phone's clock is not offset
+
+The Simulator uses the Mac's own clock and offers no way to shift it, so
+once the QA clock has advanced, the server's idea of "now" runs ahead of the
+phone's. For progression QA that is not a problem: a workout scored at a
+server instant ahead of the phone's clock reads, from the phone's own side,
+as future-dated, so the phone submits no claim, the deadline passes on the
+server's clock, the sweep finalises the outcome as neutral (`1.00×`), and
+the XP still lands in the running total. That is the path `send`'s speedrun
+rides deliberately, and it needs the phone for nothing.
+
+Seeing a real terminal Energy tier — Fresh legs, Low Energy, Exhausted — on
+the phone needs the opposite: the workout must be inside the phone's own
+Energy rules (not before activation, not in the phone's future), so it must
+be sent with the clock left at wall-clock time. See the Energy-tier recipe
+below.
+
+## Reaching a level, or a particular skill
+
+There is no `set-level`. The levers are which fixture you replay, how many
+times, and where the clock is — and that is the whole interface. What follows
+is measured from the acceptance run on 2026-09-04, not estimated.
+
+**The mechanism.** Each replay is scored by the real scorer, so a fixture's
+own exercises decide which skills move. A full-body session raises most of
+them; a session whose exercises are all pulls raises `back`, `biceps` and
+`forearms` and leaves `quads` where it was. Nothing else steers the
+distribution — if you want a lopsided character, `capture` a lopsided
+workout.
+
+**The magnitude.** Levels come from cumulative XP through `LevelCurve`, whose
+per-level cost is `n + 300 * 2^(n/7)` — the cost roughly doubles every seven
+levels, and reaching 99 in one skill takes 13,034,431 XP. So the early levels
+arrive within a handful of replays and the late ones do not, and doubling the
+repeat count does not double the level. From a fresh `reset` at total level 15:
+
+```sh
+swift run ironroad-qa send full-body-a --repeat 60 --every 2d
+swift run ironroad-qa clock advance 1d
+```
+
+| after | total level | back | hamstrings | quads |
+|---|---|---|---|---|
+| `reset` | 15 | 1 | 1 | 1 |
+| 60 replays | 416 | — | — | — |
+| `clock advance 1d` | 418 | 60 | 52 | 51 |
+
+Total level is the sum across all 15 skills, which is why it moves in
+hundreds while any single skill is still in the tens. The final `advance`
+matters: the last replay's Energy outcome is still pending when `send`
+returns, and finalising it added the last two levels.
+
+**Aiming at a number.** Replay in batches and read the total back rather than
+computing it — `send` prints `Total level before:` and `Total level after:`,
+and `GET /skills` returns `totalLevel` plus every skill, so you can walk up to
+a target:
+
+```sh
+swift run ironroad-qa send full-body-a --repeat 20 --every 2d
+printf 'Authorization: %s\n' "$READ_API_KEY" \
+  | curl -sS --cacert qa/certs/localhost.crt --header @- \
+      https://localhost:8443/skills \
+  | jq '{totalLevel, top: (.skills | sort_by(-.level)[:5])}'
+```
+
+Overshooting is not recoverable — the ledger is append-only and the clock
+refuses to move backwards, which is the point. To come down, `reset` and
+replay fewer. That is cheap: the whole 60-replay run above takes a couple of
+minutes, because `--every 2d` advances the *QA* clock rather than waiting.
+
+**The one case where wall-clock time is the constraint** is Energy, because
+the phone owns that ledger and lives on the Mac's clock. See the next
+section.
+
+## Reaching an Energy tier
+
+No route seeds the Energy ledger — it is owned entirely by the iPhone, by
+design, so raw sleep data never leaves the phone, and there is no server-side
+route with anywhere to write an Energy balance to. Any tier is still
+reachable by replay, in real time: point the app at the QA server so its
+Energy store activates, then `send` short fixtures back to back with the
+clock left at `+0s`. Each workout debits Energy after its own pre-start
+snapshot, so a run of non-overlapping sessions walks the balance down in the
+same order a real week of training would; every one of those sessions is in
+the phone's own past and after its activation, so the phone claims each with
+a real pre-start balance and the server stores a genuine terminal tier — not
+a simulated approximation of one. The constraint is wall-clock time itself:
+`--every` must be at least as long as the fixture, so working through
+several tiers with short fixtures still takes roughly as long in real
+minutes as the fixtures' own total duration.
+
+## Sleep, by hand
+
+There is no scripted route for sleep restoration. HealthKit exists in the
+Simulator and starts empty; the Health app there accepts a manually entered
+sleep sample, which exercises the real on-device HealthKit sleep client end
+to end. Enter a night in the Health app, foreground Ironroad, and watch the
+moon row appear on the Recovery Energy surface. Adding a scripted helper
+with HealthKit write access would be a second app target by another name,
+which this rig does not build.
+
+## `reset`
+
+`reset` returns the rig to a freshly-installed state. In order:
+
+1. Refuses (exit `78`) if `QA_DATA_DIR` does not look like a QA data
+   directory at all — it contains something this rig did not put there, or
+   only generic recognised names with nothing that actually proves it is a
+   QA data directory, or it exists but could not be read — before touching
+   anything else. This is the guard against a misresolved `QA_DATA_DIR` in
+   the only destructive command; the exact message names what was found and
+   always ends "Refusing to touch it. Check QA_DATA_DIR." (or "...
+   permissions and QA_DATA_DIR." when the directory itself is unreadable).
+2. Refuses with `The QA server is still running; stop it first.` (exit `75`)
+   if a health probe reaches the server.
+3. Refuses with `The QA server is still running; stop it first. (pid N, port
+   P)` (exit `75`) if `server.pid` directly names a process that is still
+   alive — a cheap, read-only check, not the authoritative one. A stale,
+   absent or unreadable `server.pid` is never read as confirmed-safe: step 4
+   below still runs regardless of what this step finds.
+4. Refuses if the exclusive-access check on `qa.sqlite` cannot confirm it is
+   safe to delete (`QADatabaseLock`, `ResetCommand.probeSharedMemoryLock`):
+   - Ordinarily this is an exclusive POSIX lock attempt against
+     `qa.sqlite-shm` itself (never `qa.sqlite`) — held means busy, free
+     means safe, and an attempt that could not even open `qa.sqlite-shm` at
+     all (a permissions fault, most often) is indeterminate rather than
+     busy, since no amount of retrying `reset` fixes that on its own.
+   - When `qa.sqlite-shm` does not exist at all — the ordinary
+     clean-shutdown case — the fallback is evidence-based first (no
+     `qa.sqlite` and no surviving `-wal` sibling is safe outright; an
+     existing but unwritable `qa.sqlite` is safe outright) and, only when
+     evidence alone cannot decide, a genuine attempt to open `qa.sqlite`
+     itself and run `PRAGMA journal_mode=DELETE` against it — which
+     checkpoints the WAL into the main file and is deliberately never
+     switched back, since this file is about to be deleted regardless.
+   - Busy (exit `75`): `The QA server is still running; stop it first. (pid
+     N, port P)` when a live `server.pid` corroborates it, otherwise `The QA
+     server is still running (<reason>); stop it first.`
+   - Indeterminate (exit `78`): `Could not confirm qa.sqlite is safe to
+     delete (<reason>); refusing to guess. Investigate, then retry.`
+5. Removes `qa.sqlite`, `qa.sqlite-wal`, `qa.sqlite-shm`, `clock.json`,
+   `stash/`, `webhook-archive/` and `server.pid` under the data directory —
+   named entries only, never the directory itself, and never `qa.env`,
+   `qa/certs/` or `qa/fixtures/`.
+6. Writes a fresh `qa.env` only if none exists, generating
+   `HEVY_WEBHOOK_SECRET`, `READ_API_KEY`, `APP_WRITE_API_KEY` and
+   `NOTIFICATION_WRITE_API_KEY` and taking `BODY_MASS_KG` from the caller's
+   environment — refusing rather than guessing a body mass, because a
+   guessed value mis-scores every bodyweight fixture while looking
+   successful. Because this step runs only when `qa.env` is absent, no
+   credential is ever rotated by a reset.
+7. If `xcrun` is available, looks for Ironroad's data container on the
+   booted Simulator and, if it holds an Energy-documents directory, removes
+   it whole — printing what it found either way. Removed whole, rather than
+   by scope, because after a server reset the phone's own debit cursor would
+   otherwise point past the end of an empty feed, which is a silent failure
+   rather than a loud one. Neither "no Xcode here" nor "nothing
+   installed or booted" is treated as an error.
+
+## Stopping: `scripts/qa-teardown.sh`
+
+`reset` wipes state and leaves the server running. This is the opposite: it
+stops what is running and touches no state at all.
+
+```sh
+scripts/qa-teardown.sh                # the QA server, and the Linux VM if idle
+scripts/qa-teardown.sh --keep-docker  # the server alone
+```
+
+Two things a QA session leaves behind. The QA server holds port 8443 until it
+is told to stop; and if the Linux container VM was started to reproduce CI
+locally (`colima start`, then `docker run ... swift test`), it keeps running
+afterwards. Both are easy to forget, and a forgotten server is the reason the
+next `ironroad-qa reset` refuses with `The QA server is still running; stop it
+first.`
+
+What it will not do:
+
+- **Delete anything.** No database, clock, fixtures, `qa.env` or certificate.
+  Wiping state is `reset`, above, which is a separate and deliberate act with
+  its own safety gate. Conflating the two would make tidying up capable of
+  destroying a speedrun.
+- **Signal a process on the pidfile's word alone.** `qa/data/server.pid` can
+  outlive the process that wrote it, and process ids are reused, so `ps` must
+  confirm the id really belongs to an `ironroad-qa-server` first. A pidfile
+  naming something else is reported and left alone.
+- **Stop the VM while anything else is using it.** Other containers running
+  means the VM stays up with a message, since stopping it would take that work
+  down too.
+
+It sends `SIGTERM`, not `SIGKILL`, so the server drains in-flight ingest and
+removes its own pidfile on the way out. Both steps are idempotent: nothing
+running is reported, not an error, so it is safe to run at the end of any
+session whether or not anything was started.
+
+A server whose pidfile was removed by hand is still found by name, so "nothing
+is left running" is a promise rather than a likelihood.
+
+## The standing rule
+
+Each new mechanic ships with whatever QA affordance it needs decided when
+the mechanic is designed, not retrofitted afterwards. A shop's design says
+how its stock rotation is reached in this rig; a mechanic that arrives
+without that paragraph is not finished. This rig is the baseline those
+paragraphs build on — it is expected to grow one small, justified addition
+at a time, never a general-purpose cheat menu.
+
+## Deliberately absent
+
+None of the following exist, and each was rejected for a stated reason —
+not simply not yet built:
+
+- **Any state poke.** No `set-level`, `grant-currency`, `unlock-location`,
+  `force-achievement`, or generic `POST /dev/state` that writes a row
+  directly. Every route in this rig writes only through the webhook, the
+  scorer, the ledger and the timeout sweep — the game's own paths.
+- **A second app target or a debug drawer.** No `#if DEBUG` branch in
+  `ConnectionSettings` or `RecoveryEnergyPersistence`.
+- **A plaintext listener, a public tunnel, or a LAN bind.** The QA server
+  only ever binds `127.0.0.1` over TLS.
+- **A Fly QA app.** The Simulator shares the Mac's own network stack, so
+  `localhost` is enough.
+- **Any path from the QA server to Hevy.** No `HEVY_API_KEY` field on the
+  server, and the mechanical check above keeps it that way.
+- **Seeding of the Energy ledger or of HealthKit.** The Energy ledger is the
+  phone's own; see "Reaching an Energy tier" above.
+- **An expected-score oracle beside each fixture.** Considered and rejected
+  in the design (leaning against a second, independently-maintained answer
+  key).
+- **Fixture data invented by an implementer.** Every file under
+  `qa/fixtures/` other than `README.md` comes from a real `capture` run
+  against the owner's own Hevy account.
+- **Rendering the server's own outcome payload into real APNs JSON.**
+  Production's push-notification delivery (`PushDeliveryService`,
+  `APNsPushProvider`) has since landed, which is why
+  `NOTIFICATION_WRITE_API_KEY` above is a required credential — but the QA
+  server constructs no push-delivery worker of its own, and `ironroad-qa
+  push` still only wraps `xcrun simctl push` with the hand-written payload
+  at `qa/push/workout-scored-example.apns`. That is enough to iterate the
+  banner, the title-and-body grammar and tap routing; it is not evidence
+  that production's own delivery path fires.
+- **Changes to `Dockerfile`, CI, `project.yml`, `Apps/`, or any existing
+  migration.**

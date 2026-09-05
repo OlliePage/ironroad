@@ -1,0 +1,183 @@
+{
+  "created_at" : "2026-09-01T16:36:56.264Z",
+  "description" : "",
+  "end_time" : "2026-09-01T16:36:52+00:00",
+  "exercises" : [
+    {
+      "exercise_template_id" : "3D0C7C75",
+      "index" : 0,
+      "notes" : "",
+      "sets" : [
+        {
+          "index" : 0,
+          "reps" : 12,
+          "type" : "warmup",
+          "weight_kg" : 22
+        },
+        {
+          "index" : 1,
+          "reps" : 12,
+          "type" : "warmup",
+          "weight_kg" : 30
+        },
+        {
+          "index" : 2,
+          "reps" : 12,
+          "type" : "normal",
+          "weight_kg" : 42
+        },
+        {
+          "index" : 3,
+          "reps" : 12,
+          "type" : "normal",
+          "weight_kg" : 42
+        },
+        {
+          "index" : 4,
+          "reps" : 12,
+          "type" : "normal",
+          "weight_kg" : 42
+        }
+      ],
+      "title" : "Goblet Squat"
+    },
+    {
+      "exercise_template_id" : "3601968B",
+      "index" : 1,
+      "notes" : "",
+      "sets" : [
+        {
+          "index" : 0,
+          "reps" : 8,
+          "type" : "warmup",
+          "weight_kg" : 33
+        },
+        {
+          "index" : 1,
+          "reps" : 8,
+          "type" : "warmup",
+          "weight_kg" : 46
+        },
+        {
+          "index" : 2,
+          "reps" : 5,
+          "type" : "normal",
+          "weight_kg" : 68
+        },
+        {
+          "index" : 3,
+          "reps" : 5,
+          "type" : "normal",
+          "weight_kg" : 68
+        },
+        {
+          "index" : 4,
+          "reps" : 5,
+          "type" : "normal",
+          "weight_kg" : 68
+        }
+      ],
+      "title" : "Bench Press (Dumbbell)"
+    },
+    {
+      "exercise_template_id" : "6A6C31A5",
+      "index" : 2,
+      "notes" : "",
+      "sets" : [
+        {
+          "index" : 0,
+          "reps" : 10,
+          "type" : "normal",
+          "weight_kg" : 70
+        },
+        {
+          "index" : 1,
+          "reps" : 12,
+          "type" : "normal",
+          "weight_kg" : 70
+        },
+        {
+          "index" : 2,
+          "reps" : 10,
+          "type" : "normal",
+          "weight_kg" : 70
+        }
+      ],
+      "title" : "Lat Pulldown (Cable)"
+    },
+    {
+      "exercise_template_id" : "72CFFAD5",
+      "index" : 3,
+      "notes" : "",
+      "sets" : [
+        {
+          "index" : 0,
+          "reps" : 10,
+          "type" : "normal",
+          "weight_kg" : 60
+        },
+        {
+          "index" : 1,
+          "reps" : 10,
+          "type" : "normal",
+          "weight_kg" : 60
+        },
+        {
+          "index" : 2,
+          "reps" : 10,
+          "type" : "normal",
+          "weight_kg" : 60
+        }
+      ],
+      "title" : "Romanian Deadlift (Dumbbell)"
+    },
+    {
+      "exercise_template_id" : "F1D60854",
+      "index" : 4,
+      "notes" : "",
+      "sets" : [
+        {
+          "index" : 0,
+          "reps" : 12,
+          "type" : "normal",
+          "weight_kg" : 64
+        },
+        {
+          "index" : 1,
+          "reps" : 12,
+          "type" : "normal",
+          "weight_kg" : 66
+        }
+      ],
+      "title" : "Seated Cable Row - Bar Grip"
+    },
+    {
+      "exercise_template_id" : "C6C9B8A0",
+      "index" : 5,
+      "notes" : "",
+      "sets" : [
+        {
+          "duration_seconds" : 51,
+          "index" : 0,
+          "type" : "normal"
+        },
+        {
+          "duration_seconds" : 30,
+          "index" : 1,
+          "type" : "normal"
+        },
+        {
+          "duration_seconds" : 31,
+          "index" : 2,
+          "type" : "normal"
+        }
+      ],
+      "title" : "Plank"
+    }
+  ],
+  "id" : "65141a93-1f55-40a0-bbec-cbda1d2d7df9",
+  "routine_id" : "a9595802-8cb8-47f5-a753-273a0f049d6b",
+  "start_time" : "2026-09-01T15:22:09+00:00",
+  "title" : "Reintro - Full Body A (4 to 6 weeks)",
+  "updated_at" : "2026-09-01T16:36:56.264Z"
+}

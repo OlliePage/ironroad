@@ -70,7 +70,7 @@ struct SQLiteNotificationOutboxTests {
         let concurrent = try await left + right
         #expect(concurrent.map(\.deliveryID) == ["delivery-second"])
 
-        let columns = try await database.writer.read { db in
+        let columns: [String] = try await database.writer.read { db in
             try String.fetchAll(db, sql: "SELECT name FROM pragma_table_info('push_delivery')")
         }
         #expect(!columns.contains("title"))
@@ -136,7 +136,7 @@ struct SQLiteNotificationOutboxTests {
             at: terminalAt.addingTimeInterval(31),
             retryAt: nil
         ) == .applied)
-        let state = try reopenedDatabase.writer.read { db in
+        let state: Row? = try reopenedDatabase.writer.read { db in
             try Row.fetchOne(
                 db,
                 sql: "SELECT state, attempts FROM push_delivery WHERE delivery_id = 'delivery-reclaim'"
@@ -187,7 +187,7 @@ struct SQLiteNotificationOutboxTests {
             at: retryAt.addingTimeInterval(1),
             retryAt: nil
         ) == .applied)
-        let terminal = try database.writer.read { db in
+        let terminal: Row? = try database.writer.read { db in
             try Row.fetchOne(
                 db,
                 sql: "SELECT state, failure_kind, failure_reason FROM push_delivery"
@@ -211,7 +211,7 @@ struct SQLiteNotificationOutboxTests {
             limit: 20,
             leaseTTL: 30
         ).isEmpty)
-        let expiredState = try await database.writer.read { db in
+        let expiredState: String? = try await database.writer.read { db in
             try String.fetchOne(
                 db,
                 sql: "SELECT state FROM push_delivery WHERE delivery_id = 'delivery-expired'"
@@ -257,7 +257,7 @@ struct SQLiteNotificationOutboxTests {
             at: terminalAt.addingTimeInterval(2),
             retryAt: nil
         ) == .applied)
-        let current = try await database.writer.read { db in
+        let current: DevicePushRegistration? = try await database.writer.read { db in
             try readPushRegistration(
                 installationID: installationID,
                 platform: .ios,

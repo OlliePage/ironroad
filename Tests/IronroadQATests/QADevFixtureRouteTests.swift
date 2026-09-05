@@ -358,7 +358,15 @@ struct QADevFixtureRouteTests {
                 uri: "/dev/hevy/workouts",
                 method: .post,
                 headers: [.authorization: Self.secret, .contentType: "application/json"],
-                body: ByteBuffer(string: #"{"title":"no id"}"#)
+                // `"exercises":[]` is load-bearing: without it, `{"title":"no
+                // id"}` carries neither `id` nor `exercises` at all, which
+                // `FixtureCodec.decodeWorkout` itself refuses as
+                // `.notAWorkout` — a 400 from the route's *decode* catch
+                // (`QADevRoutes.swift`), never reaching the `guard let id =
+                // workout.id` this test is named for. An empty `exercises`
+                // array decodes cleanly, so the id check is what actually
+                // runs and refuses.
+                body: ByteBuffer(string: #"{"title":"no id","exercises":[]}"#)
             ) { response in
                 #expect(response.status == .badRequest)
             }

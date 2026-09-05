@@ -4,10 +4,10 @@ import IronroadServer
 
 /// The QA server's own environment reading, layered over production's.
 ///
-/// Ironroad's cheat-enabled test rig needs almost everything production
-/// validates — a webhook secret, a read key, an app write key, a body mass,
-/// a port — but must never gain a path to Hevy, and must never be reachable
-/// from outside the machine it runs on. Restating production's credential
+/// Ironroad's QA rig needs almost everything production validates — a
+/// webhook secret, a read key, an app write key, a body mass, a port — but
+/// must never gain a path to Hevy, and must never be reachable from outside
+/// the machine it runs on. Restating production's credential
 /// rules here (32 characters, 8 distinct, three-way distinctness, the port
 /// range, the body-mass bound) would inline constants production already
 /// keeps inline, and the two copies would drift the first time either one
@@ -32,8 +32,8 @@ import IronroadServer
 ///   *with* — no code in this module does, or needs to, since the fixture
 ///   stash stands in for Hevy entirely.)
 /// - `HOST` is overwritten with `defaults.host` ("127.0.0.1"), unconditionally.
-///   The design makes this non-configurable: a cheat-enabled server that can
-///   fabricate XP and levels has no business answering on a LAN interface.
+///   The design makes this non-configurable: a QA server holding a parallel
+///   game ledger has no business answering on a LAN interface.
 /// - `PORT` is set to the caller's `PORT`, or `defaults.port` if unset — so a
 ///   bad `PORT` is still production's own `.invalid` rejection.
 /// - `DATABASE_PATH` and `WEBHOOK_ARCHIVE_DIR` are set beneath the resolved
@@ -73,6 +73,17 @@ public struct QAServerConfiguration: Sendable, Equatable {
         public var stashDirectoryName: String
         public var archiveDirectoryName: String
         public var environmentFileName: String
+        /// Written by the server at boot (its own process ID and the port
+        /// it actually bound) and removed on a clean shutdown. `ironroad-qa
+        /// reset` no longer trusts this alone to decide whether a server is
+        /// still running — `QADatabaseLock` is the authoritative gate
+        /// (Task 24 review, Critical 1, round 3) — but it still reads this
+        /// file both for a nicer refusal message and, since a later fix
+        /// round, as a cheap early refusal when it unambiguously names a
+        /// live process. See `QAServerLiveness`'s own documentation for the
+        /// two rounds this went through before `QADatabaseLock` replaced it
+        /// as the authority.
+        public var pidFileName: String
         /// Substituted for HEVY_API_KEY before delegating validation. Not a
         /// secret and not a key; the QA server has nothing to use it with.
         public var absentHevyKeyPlaceholder: String
@@ -87,6 +98,7 @@ public struct QAServerConfiguration: Sendable, Equatable {
             stashDirectoryName: String = "stash",
             archiveDirectoryName: String = "webhook-archive",
             environmentFileName: String = "qa.env",
+            pidFileName: String = "server.pid",
             absentHevyKeyPlaceholder: String = "ironroad-qa-server-never-speaks-to-hevy"
         ) {
             self.dataDirectory = dataDirectory
@@ -98,6 +110,7 @@ public struct QAServerConfiguration: Sendable, Equatable {
             self.stashDirectoryName = stashDirectoryName
             self.archiveDirectoryName = archiveDirectoryName
             self.environmentFileName = environmentFileName
+            self.pidFileName = pidFileName
             self.absentHevyKeyPlaceholder = absentHevyKeyPlaceholder
         }
 
@@ -183,6 +196,15 @@ public struct QAServerConfiguration: Sendable, Equatable {
         dataDirectory.appendingPathComponent(defaults.clockFileName)
     }
 
+    /// `<dataDirectory>/<defaults.pidFileName>` — where the server writes
+    /// its own `QAServerPidFile` at boot. `reset` reads this alongside, not
+    /// instead of, probing a configured address (`QAServerClient.probeHealth`)
+    /// and consulting `QADatabaseLock`; see `QAServerLiveness`'s own
+    /// documentation for what this file is actually used for now.
+    public var pidFile: URL {
+        dataDirectory.appendingPathComponent(defaults.pidFileName)
+    }
+
     public var stashDirectory: URL {
         dataDirectory.appendingPathComponent(defaults.stashDirectoryName, isDirectory: true)
     }
@@ -226,7 +248,21 @@ public struct QAServerConfiguration: Sendable, Equatable {
         } else {
             dataDirectoryPath = defaults.dataDirectory
         }
-        let dataDirectory = URL(fileURLWithPath: dataDirectoryPath, isDirectory: true)
+        // `.standardizedFileURL` collapses `.`/`..` lexically — and, for a
+        // path that exists on disk, ALSO resolves Darwin's own `/private`
+        // aliasing (`/private/tmp/x` standardizes to `/tmp/x`), confirmed by
+        // execution against a real directory (Task 24 review round 2): an
+        // earlier version of this comment claimed no symlink was ever
+        // resolved here, which is false for that specific, common case.
+        // This is one of three sites that apply the identical transform to
+        // `QA_DATA_DIR` — `QAToolSettings.fromEnvironment` and
+        // `ironroad-qa-server`'s own entrypoint are the other two — and all
+        // three must agree here, not merely on the trimmed string above, or
+        // a `..`-containing `QA_DATA_DIR` could resolve to the same real
+        // directory on disk while still disagreeing in its own `.path`
+        // string, which is the kind of drift hazard 2 exists to rule out
+        // (Task 24 review, Important 6).
+        let dataDirectory = URL(fileURLWithPath: dataDirectoryPath, isDirectory: true).standardizedFileURL
 
         var derived = environment
         derived["HEVY_API_KEY"] = defaults.absentHevyKeyPlaceholder
