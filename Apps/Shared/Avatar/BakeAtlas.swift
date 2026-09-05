@@ -62,15 +62,6 @@ public struct BakeAtlas: Decodable, Sendable {
 
         public var isLoop: Bool { kind == "loop" }
 
-        /// The bake profile's `frames.stride` (design's Inputs section),
-        /// recovered from the sampled-frame spacing rather than stored
-        /// separately: consecutive `sampled_frames` are `stride` raw frames
-        /// apart. `1` for a clip with fewer than two sampled frames.
-        public var stride: Int {
-            guard sampledFrames.count > 1 else { return 1 }
-            return max(1, sampledFrames[1] - sampledFrames[0])
-        }
-
         enum CodingKeys: String, CodingKey {
             case name, kind, frames, fps
             case sampledFrames = "sampled_frames"

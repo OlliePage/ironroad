@@ -12,17 +12,24 @@ public enum AvatarSpriteGeometry {
     }
 
     /// `size` is the sprite at `scale` points per sheet pixel; `offset`
-    /// shifts it so canvas point `(groundX, groundY)` lands at the view's
-    /// local origin -- the point a parent then `.position()`s onto the
-    /// character's map spot (design: `draw_at = map_pos + (origin − ground) × scale`).
+    /// shifts it so canvas point `(groundX, groundY)` lands at the point a
+    /// parent `.position()`s this view onto (the character's map spot).
+    ///
+    /// The design's `draw_at = map_pos + (origin − ground) × scale` assumes
+    /// a top-left-anchored view; `AvatarSpriteView` instead applies
+    /// `.frame(width:height:)` then `.offset(x:y:)`, and SwiftUI's
+    /// `.position()` centres a `.frame`-sized view at its target point, so
+    /// the anchor here is the frame's *centre*, not its top-left corner.
+    /// The `+ size/2` term below corrects for that: without it, the sprite
+    /// lands half a sprite-width/height away from where it should.
     public static func placement(
         rect: BakeAtlas.SpriteRect,
         groundX: Double,
         groundY: Double,
         scale: CGFloat
     ) -> Placement {
-        let dx = rect.originX - groundX
-        let dy = rect.originY - groundY
+        let dx = rect.originX - groundX + Double(rect.w) / 2
+        let dy = rect.originY - groundY + Double(rect.h) / 2
         let size = CGSize(
             width: Double(rect.w) * Double(scale),
             height: Double(rect.h) * Double(scale)
@@ -85,33 +92,43 @@ public struct AvatarSpriteView: View {
 /// calling `tick(now:)`; loops for `loop` clips, holds the last sampled
 /// frame and calls `onComplete` once for `once` clips, and holds frame 0
 /// without a `tick` producing any motion when Reduce Motion is set.
+///
+/// `sampled_frames` is not evenly spaced: a marker frame or (for a `once`
+/// clip) the clip's own last frame is always included even off the regular
+/// stride (design "frames.stride alignment"), so each sampled frame is held
+/// for a different real-time duration -- the raw-frame gap to the *next*
+/// sampled frame, divided by fps. This animator holds `frameIndex` for
+/// exactly that long before advancing, rather than assuming a uniform step.
 @Observable
 public final class AvatarAnimator {
     public private(set) var frameIndex: Int = 0
 
-    private var sampledFrameCount = 1
+    private var sampledFrames: [Int] = [0]
+    private var totalFrames = 1
     private var isLoop = true
     private var fps: Double = 30
-    private var stride = 1
     private var reduceMotion = false
     private var onComplete: (() -> Void)?
     private var lastTick: Date?
+    /// Time accumulated toward `frameIndex`'s hold duration, carried across
+    /// ticks so playback does not drift when a tick's delta doesn't divide
+    /// evenly into frame durations.
+    private var elapsedInCurrentFrame: TimeInterval = 0
     private var didComplete = false
 
     public init() {}
 
-    /// Starts (or restarts) playback of `clip`. `stride` is the atlas
-    /// bake's `frames.stride` -- the animator steps sampled frames, not raw
-    /// animation frames, at `fps / stride`.
-    public func play(clip: BakeAtlas.Clip, stride: Int, reduceMotion: Bool, onComplete: (() -> Void)? = nil) {
-        sampledFrameCount = max(1, clip.sampledFrames.count)
+    /// Starts (or restarts) playback of `clip`.
+    public func play(clip: BakeAtlas.Clip, reduceMotion: Bool, onComplete: (() -> Void)? = nil) {
+        sampledFrames = clip.sampledFrames.isEmpty ? [0] : clip.sampledFrames
+        totalFrames = max(clip.frames, (sampledFrames.last ?? 0) + 1)
         isLoop = clip.isLoop
         fps = Double(clip.fps)
-        self.stride = max(1, stride)
         self.reduceMotion = reduceMotion
         self.onComplete = onComplete
         frameIndex = 0
         lastTick = nil
+        elapsedInCurrentFrame = 0
         didComplete = false
     }
 
@@ -121,30 +138,54 @@ public final class AvatarAnimator {
             frameIndex = 0
             return
         }
-        guard fps > 0, stride > 0, sampledFrameCount > 1 else { return }
         guard let lastTick else {
             self.lastTick = now
             return
         }
-        let stepSeconds = Double(stride) / fps
-        let elapsed = now.timeIntervalSince(lastTick)
-        guard stepSeconds > 0, elapsed >= stepSeconds else { return }
-        let steps = Int(elapsed / stepSeconds)
+        let delta = now.timeIntervalSince(lastTick)
         self.lastTick = now
-        advance(by: steps)
+        guard delta > 0, !didComplete, fps > 0 else { return }
+        elapsedInCurrentFrame += delta
+
+        while !didComplete {
+            let duration = holdDuration(at: frameIndex)
+            guard duration.isFinite, elapsedInCurrentFrame >= duration else { break }
+            elapsedInCurrentFrame -= duration
+            advanceOneFrame()
+        }
     }
 
-    private func advance(by steps: Int) {
-        guard steps > 0, !didComplete else { return }
-        let next = frameIndex + steps
-        if isLoop {
-            frameIndex = next % sampledFrameCount
-        } else if next >= sampledFrameCount - 1 {
-            frameIndex = sampledFrameCount - 1
+    /// Seconds `sampledFrames[index]` is held before advancing: the raw-frame
+    /// gap to the next sampled frame, divided by fps -- except at the last
+    /// sampled frame, where a loop holds for `(totalFrames - lastSampled) / fps`
+    /// (the remaining raw frames before it wraps to frame 0) and a `once`
+    /// clip holds forever (`.infinity`, so the tick loop above never
+    /// advances past it).
+    private func holdDuration(at index: Int) -> TimeInterval {
+        guard fps > 0 else { return .infinity }
+        if index < sampledFrames.count - 1 {
+            return Double(sampledFrames[index + 1] - sampledFrames[index]) / fps
+        }
+        guard isLoop else { return .infinity }
+        return Double(totalFrames - sampledFrames[index]) / fps
+    }
+
+    /// Advances from `frameIndex` toward `frameIndex + 1`, wrapping a loop
+    /// back to 0 once it was already at the last sample. A `once` clip
+    /// completes the moment it *reaches* its last sampled frame -- not on
+    /// some further event past it, which the last frame's own
+    /// `holdDuration` (`.infinity` for a `once` clip) would never produce.
+    private func advanceOneFrame() {
+        guard frameIndex < sampledFrames.count - 1 else {
+            if isLoop {
+                frameIndex = 0
+            }
+            return
+        }
+        frameIndex += 1
+        if frameIndex == sampledFrames.count - 1, !isLoop {
             didComplete = true
             onComplete?()
-        } else {
-            frameIndex = next
         }
     }
 }

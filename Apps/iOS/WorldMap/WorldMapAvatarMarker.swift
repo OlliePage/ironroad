@@ -17,6 +17,11 @@ struct WorldMapAvatarMarker: View {
     /// default), so a stale bundle is never mistaken for the real thing
     /// (design "Bake selection").
     let showsApproximateGlyph: Bool
+    /// Called when the current `once` clip's animator finishes -- the
+    /// caller forwards this to its `AvatarDirector.clipDidComplete()` so a
+    /// camp-transition chain (crossfade, sit_down, unpack, ...) actually
+    /// advances instead of stalling on its first clip forever.
+    let onClipComplete: () -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var animator = AvatarAnimator()
@@ -37,11 +42,13 @@ struct WorldMapAvatarMarker: View {
     init(
         presentation: AvatarPresentation? = nil,
         bake: LoadedBake? = nil,
-        showsApproximateGlyph: Bool = false
+        showsApproximateGlyph: Bool = false,
+        onClipComplete: @escaping () -> Void = {}
     ) {
         self.presentation = presentation
         self.bake = bake
         self.showsApproximateGlyph = showsApproximateGlyph
+        self.onClipComplete = onClipComplete
     }
 
     var body: some View {
@@ -92,7 +99,7 @@ struct WorldMapAvatarMarker: View {
 
     private func configure(presentation: AvatarPresentation, bake: LoadedBake) {
         guard let clip = bake.atlas.clip(named: presentation.clip) else { return }
-        animator.play(clip: clip, stride: clip.stride, reduceMotion: reduceMotion)
+        animator.play(clip: clip, reduceMotion: reduceMotion, onComplete: onClipComplete)
     }
 
     private var fallback: some View {

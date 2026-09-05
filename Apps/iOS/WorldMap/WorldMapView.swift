@@ -22,6 +22,8 @@ struct WorldMapView: View {
     /// Reduce Motion is off.
     var avatarWalkDuration: TimeInterval? = nil
     var avatarShowsApproximateGlyph: Bool = false
+    /// Forwarded to `WorldMapAvatarMarker`; see its `onClipComplete` doc.
+    var avatarOnClipComplete: () -> Void = {}
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -83,7 +85,8 @@ struct WorldMapView: View {
                 WorldMapAvatarMarker(
                     presentation: avatarPresentation,
                     bake: avatarBake,
-                    showsApproximateGlyph: avatarShowsApproximateGlyph
+                    showsApproximateGlyph: avatarShowsApproximateGlyph,
+                    onClipComplete: avatarOnClipComplete
                 )
                     .position(x: CGFloat(focus.x), y: CGFloat(focus.y))
             }

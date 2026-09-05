@@ -247,12 +247,10 @@ struct PhoneAdventurerSummaryCard: View {
     let skillCount: Int
     let equippedWeapon: OwnedEquipmentItemPayload?
     let openWornEquipment: () -> Void
-    /// The equipment-profile bake, if plan A has produced one and it
-    /// matches the live appearance key. `nil` today (no caller passes one
-    /// yet -- Task 4 wired `PhoneAdventurerAvatar`/`PhoneCompactAvatarStage`
-    /// to accept a bake, not the full call chain from `PhoneRootScreen`
-    /// down through `PhoneSkillGridScreen` to here), so this always shows
-    /// the pixel-art fallback.
+    /// The equipment-profile bake, forwarded from `PhoneRootScreen` through
+    /// `PhoneSkillGridScreen`. `nil` until plan A's bake pipeline produces
+    /// one matching the live appearance (or the baked-avatar toggle is
+    /// off), in which case this shows the pixel-art fallback instead.
     let bake: LoadedBake?
 
     init(
@@ -402,8 +400,14 @@ struct PhoneAdventurerAvatar: View {
     let equipmentLayers: [PhoneAdventurerAvatarLayer]
     let petLayer: PhoneAdventurerAvatarLayer?
     let bake: LoadedBake?
+    /// See `WorldMapAvatarMarker.onClipComplete`. `idle_stand` (the only
+    /// clip drawn here) is a `loop`, which never completes, but this is
+    /// wired the same way for consistency and in case a future equipment
+    /// pose is a `once` clip.
+    let onClipComplete: () -> Void
 
     @State private var yawIndex = 0
+    @State private var yawIndexAtDragStart = 0
     @State private var animator = AvatarAnimator()
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -415,11 +419,13 @@ struct PhoneAdventurerAvatar: View {
     init(
         equipmentLayers: [PhoneAdventurerAvatarLayer] = [],
         petLayer: PhoneAdventurerAvatarLayer? = nil,
-        bake: LoadedBake? = nil
+        bake: LoadedBake? = nil,
+        onClipComplete: @escaping () -> Void = {}
     ) {
         self.equipmentLayers = equipmentLayers
         self.petLayer = petLayer
         self.bake = bake
+        self.onClipComplete = onClipComplete
     }
 
     var body: some View {
@@ -473,15 +479,18 @@ struct PhoneAdventurerAvatar: View {
         .gesture(
             DragGesture(minimumDistance: 4)
                 .onChanged { value in
-                    yawIndex = Int(value.translation.width / Metrics.pointsPerYawStep)
+                    // Accumulates from wherever the avatar already faced,
+                    // not from yaw 0 every time a new drag starts.
+                    yawIndex = yawIndexAtDragStart + Int(value.translation.width / Metrics.pointsPerYawStep)
                 }
+                .onEnded { _ in yawIndexAtDragStart = yawIndex }
         )
         .accessibilityAddTraits(.allowsDirectInteraction)
     }
 
     private func configureAnimator(bake: LoadedBake) {
         guard let clip = bake.atlas.clip(named: "idle_stand") else { return }
-        animator.play(clip: clip, stride: clip.stride, reduceMotion: reduceMotion)
+        animator.play(clip: clip, reduceMotion: reduceMotion, onComplete: onClipComplete)
     }
 
     private func bakedSprite(
@@ -507,7 +516,7 @@ struct PhoneAdventurerAvatar: View {
 private struct PhoneCompactAvatarStage: View {
     let equippedWeapon: OwnedEquipmentItemPayload?
     /// See `PhoneAdventurerSummaryCard.bake`: forwarded straight through to
-    /// `PhoneAdventurerAvatar`, `nil` from every caller today.
+    /// `PhoneAdventurerAvatar`.
     var bake: LoadedBake? = nil
 
     var body: some View {

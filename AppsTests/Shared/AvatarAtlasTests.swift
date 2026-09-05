@@ -154,8 +154,8 @@ struct AvatarAtlasTests {
         }
     }
 
-    @Test("AvatarSpriteGeometry places a sprite so its ground point lands at the view origin")
-    func spriteGeometryPlacement() throws {
+    @Test("AvatarSpriteGeometry's offset accounts for the view's centre anchor, not just origin minus ground")
+    func spriteGeometryPlacementArithmetic() throws {
         let atlas = try AvatarAtlasFixture.decode()
         let frame = try #require(atlas.frames(clip: "idle_stand", yaw: 180).first)
         let rect = try #require(frame.character)
@@ -164,15 +164,52 @@ struct AvatarAtlasTests {
         let placement = AvatarSpriteGeometry.placement(
             rect: rect, groundX: ground.x, groundY: ground.y, scale: 1
         )
-        // rect.origin == [0, 0], ground == (16, 60); offset = (origin - ground) * scale.
-        #expect(placement.offset == CGPoint(x: -16, y: -60))
+        // rect.origin == [0, 0], rect.w/h == 16/32, ground == (16, 60):
+        // offset = (origin - ground + size/2) * scale -- the `+ size/2` is
+        // the correction for AvatarSpriteView's `.frame` + `.position()`
+        // being centre-anchored, not top-left-anchored.
+        #expect(placement.offset == CGPoint(x: -8, y: -44))
         #expect(placement.size == CGSize(width: 16, height: 32))
 
         let scaled = AvatarSpriteGeometry.placement(
             rect: rect, groundX: ground.x, groundY: ground.y, scale: 2
         )
-        #expect(scaled.offset == CGPoint(x: -32, y: -120))
+        #expect(scaled.offset == CGPoint(x: -16, y: -88))
         #expect(scaled.size == CGSize(width: 32, height: 64))
+    }
+
+    @Test("The ground point lands exactly at the marker's view position, for any target position, rect or scale")
+    func spriteGeometryGroundLandsAtViewPosition() throws {
+        // AvatarSpriteView composes `.frame(placement.size).offset(placement.offset)`
+        // and its caller then applies `.position(x:y:)`. SwiftUI's `.position()`
+        // centres the (already-offset) view's frame at that point, so a
+        // point at local coordinate L (measured from the frame's top-left)
+        // lands on screen at `target - size/2 + L`; `.offset()` then adds
+        // `placement.offset` on top of that. This reproduces exactly that
+        // arithmetic and checks the atlas's ground point always lands
+        // exactly on `target`, for several rects, scales and targets --
+        // not just that the raw numbers match one hand-picked case.
+        let atlas = try AvatarAtlasFixture.decode()
+        let ground = try #require(atlas.ground(yaw: 180))
+        let rects = try atlas.frames(clip: "idle_stand", yaw: 180).map { try #require($0.character) }
+        #expect(rects.count > 1) // exercise more than one origin
+
+        for rect in rects {
+            for scale: CGFloat in [1, 2, 0.5] {
+                let placement = AvatarSpriteGeometry.placement(
+                    rect: rect, groundX: ground.x, groundY: ground.y, scale: scale
+                )
+                let localGroundX = (ground.x - rect.originX) * Double(scale)
+                let localGroundY = (ground.y - rect.originY) * Double(scale)
+
+                for target in [CGPoint(x: 0, y: 0), CGPoint(x: 200, y: 340), CGPoint(x: -50, y: 12)] {
+                    let screenX = target.x - placement.size.width / 2 + localGroundX + placement.offset.x
+                    let screenY = target.y - placement.size.height / 2 + localGroundY + placement.offset.y
+                    #expect(abs(screenX - target.x) < 0.0001, "\(rect) scale \(scale) target \(target)")
+                    #expect(abs(screenY - target.y) < 0.0001, "\(rect) scale \(scale) target \(target)")
+                }
+            }
+        }
     }
 }
 
