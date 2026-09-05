@@ -20,7 +20,7 @@ import numpy as np
 import pytest
 from numpy.testing import assert_array_equal
 
-from ironroad_character import body, contract, geometry, gltf, morph, render, validate
+from ironroad_character import body, cli, contract, geometry, gltf, morph, render, validate
 from scripts import export_sculpted_source
 
 _RESOLUTION = 0.018  # matches the production default (BodyParams.resolution): QA found
@@ -927,6 +927,62 @@ def test_sculpted_round_trip_passes_validate_body(sculpted_round_trip):
     findings = validate.validate_body(sculpted_doc, clips_doc=clips_doc)
     failed = [f for f in findings if not f.ok]
     assert not failed, [(f.id, f.measured, f.threshold, f.message) for f in failed]
+    assert "T-KEY-06" in {f.id for f in findings}, "validate_body must report a T-KEY-06 finding for every body"
+
+
+def _sculpted_source_with_an_inverting_key() -> gltf.Document:
+    """A minimal, otherwise-unremarkable sculpted source whose `ir_lean`
+    key reflects one real (non-degenerate) triangle across the line
+    through its own first two vertices at `le=1`: an isometry (every rest
+    edge length is preserved exactly, so only T-KEY-06's *inversion* check
+    can fire, never its edge-stretch one) that swaps the triangle's
+    winding, hence its normal. Every vertex shares one skin weight to
+    `spine_01` (region `torso_lower`), which is in the declared support of
+    every key involved, so nothing here is masked away first."""
+    positions = np.array(
+        [
+            [0.00, 1.20, 0.00],
+            [0.10, 1.20, 0.00],
+            [0.05, 1.20, 0.10],
+            [0.00, 1.30, 0.00],
+            [0.10, 1.30, 0.00],
+            [0.05, 1.30, 0.10],
+        ],
+        dtype=np.float64,
+    )
+    indices = np.array([[0, 1, 2], [3, 4, 5]], dtype=np.int64)
+    n = positions.shape[0]
+    spine_01 = contract.joint_index("spine_01")  # torso_lower's dominant joint
+    joints = np.full((n, 4), spine_01, dtype=np.int64)
+    weights = np.zeros((n, 4), dtype=np.float64)
+    weights[:, 0] = 1.0
+    zero = np.zeros((n, 3), dtype=np.float64)
+    targets = {name: zero.copy() for name in body._SCULPTED_REQUIRED_TARGETS}
+    inverting = zero.copy()
+    inverting[2] = np.array([0.0, 0.0, -0.20])  # mirrors vertex 2 across the line v0-v1 (z -> -z)
+    targets["ir_lean"] = inverting
+    prim = gltf.Primitive(
+        name="body", positions=positions, indices=indices, joints=joints, weights=weights, targets=targets, material="skin"
+    )
+    return gltf.Document(primitives=[prim], skeleton=body._skeleton(), sockets=[], clips=[], extras={}, materials={})
+
+
+def test_validate_body_t_key06_fails_on_an_inverting_key_and_cli_would_refuse_to_write_it():
+    """Build gate (Opus QA): the plan's claim that the loader alone gates
+    §3.4.7 was wrong -- `validate.validate_body` had no T-KEY-06 row at
+    all, so `cli.cmd_build`'s validate-then-write could not have caught a
+    sculpted key that breaks it. T-KEY-06 now runs `body._grid27_well_
+    formed` (the procedural build's own gate) for every body.
+    `cli.cmd_build` gates the write on `_print_findings`'s return value,
+    which is `True` only if every finding is."""
+    doc = body.build_body({"generator": "sculpted", "source": _sculpted_source_with_an_inverting_key()})
+    findings = validate.validate_body(doc)
+    by_id = {f.id: f for f in findings}
+    assert "T-KEY-06" in by_id
+    key06 = by_id["T-KEY-06"]
+    assert not key06.ok
+    assert "invert" in key06.measured["reason"].lower()
+    assert not cli._print_findings(findings), "cli.cmd_build's own gate must refuse to write this body"
 
 
 def test_sculpted_build_completes_in_under_30_seconds(sculpted_round_trip):

@@ -545,6 +545,25 @@ def validate_body(doc, clips_doc=None, corners=None, clip_names=None, glb_path=N
     key01_ok = required_names <= key_names and key_names <= contract_key_names
     findings.append(_f("T-KEY-01", key01_ok, sorted(key_names), sorted(contract_key_names), "key set exact; no pose/material/light keys"))
 
+    # T-KEY-06 (§3.4.7): well-formed (no inversion, no edge stretch outside
+    # [0.25, 4]x, no unexempted self-intersection) at every channel-grid
+    # sample -- the procedural build's own gate (`body._grid27_well_formed`),
+    # run here for every body so `build` can tell an artist where a sculpt
+    # breaks it, not only the module test suite that checks the procedural
+    # body alone. Local import: `body` imports `manifest`, which imports
+    # `Finding` from this module -- a module-level import here would cycle.
+    from . import body as body_mod
+
+    key06_targets = {name: np.asarray(delta, dtype=np.float64) for name, delta in prim.targets.items()}
+    well_formed, reason, failing_sample = body_mod._grid27_well_formed(V, F, key06_targets, region)
+    findings.append(_f(
+        "T-KEY-06",
+        well_formed,
+        {"reason": reason, "failing_sample": failing_sample},
+        "§3.4.7",
+        "well-formed at every channel-grid sample",
+    ))
+
     if clips_doc is not None:
         env02, _anm07 = _anm07_env02_matrix(
             prim, skel, clips_doc, frozenset(), corners or morph.CORNERS17,
