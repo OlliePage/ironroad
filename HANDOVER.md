@@ -21,12 +21,18 @@ looking for newer versions.
 
 ---
 
-> **OUTSTANDING — read before deploying.** The repo was renamed to Ironroad on
-> 2026-09-02. Production is still Fly app `fitness-xp` at `fitness-xp.fly.dev`
-> serving `/data/fitnessxp.sqlite`; the repo says `ironroad` everywhere. A
-> `fly deploy` before the migration in `docs/operations/production-runbook.md`
-> section 0 will start against an empty database and serve level 1 in every
-> skill, without failing loudly.
+> **OUTSTANDING — read before deploying.** Per `docs/operations/production-runbook.md`
+> §0, the cutover happened on 2026-09-03: production is now Fly app `ironroad`
+> at `ironroad.fly.dev`, serving `/data/ironroad.sqlite` on the `ironroad_data`
+> volume, cut over with an empty database rather than a migration of
+> `fitness-xp`'s data (that data was deliberately disposable — R&D, decided
+> 2026-09-02). The 2026-09-02 statement that production was still `fitness-xp`
+> is superseded by that date. This account is taken from the runbook's own
+> record, not independently reproved in this session — confirm the live app,
+> release and volume from the Fly dashboard before deploying. The old
+> `fitness-xp` app still exists as an untouched rollback; the runbook's
+> section 0 "Remaining operator steps" (re-point the Hevy webhook, re-pair
+> iPhone and Watch, eventually destroy `fitness-xp`) are not yet done.
 
 ---
 
@@ -125,7 +131,7 @@ wiring `ironroad-server` uses, so the two server entrypoints cannot drift;
 its HTTPS API. `ironroad-qa-server` overrides exactly three things: the
 clock (`QAClock`, a persisted offset every store and route already reads
 through), the two Hevy closures (a fixture stash on disk stands in for
-`HevyClient`), and six authenticated `/dev/*` routes. The CLI captures real
+`HevyClient`), and seven authenticated `/dev/*` routes. The CLI captures real
 workouts from the owner's own Hevy account, replays them through the real
 webhook, drives the clock, resets the rig to a fresh install, and pushes a
 hand-written notification into the Simulator.
@@ -328,17 +334,27 @@ is authorised.
 
 ## Repo state
 
-**1060 Swift tests pass across 126 suites**, plus 35 iPhone unit tests, one
-iPhone shell UI smoke test, and 12 Watch unit tests. The generated-project
-check, both full simulator schemes, both generic Apple compile gates, and the
-release server build pass. Docker is not installed on this workstation, so the
-local image-build gate is recorded as unavailable below; CI remains configured
-to build and smoke the Linux image.
+**1269 Swift tests pass across 159 suites** (Linux toolchain, `./scripts/test.sh`,
+2026-09-05), plus 35 iPhone unit tests, seven iPhone UI smoke tests, and 12
+Watch unit tests — the Apple-side counts are unchanged from the last Xcode
+run recorded below and were not re-run in this Linux session. The
+generated-project check, both full simulator schemes, both generic Apple
+compile gates, and the release server build pass, also as last recorded on
+Xcode. Docker is not installed on this workstation, so the local image-build
+gate is recorded as unavailable below. **CI runs only on manual dispatch
+since 2026-09-05** (`.github/workflows/ci.yml`): every job had been failing
+before its first step from 2026-09-04, an account-level rejection rather than
+a code failure, so the owner turned off the push/pull_request triggers and
+runs it by hand from the Actions tab when wanted. `./scripts/test.sh` on the
+Dockerfile's pinned Swift 6.2.4 toolchain is the Linux gate a contributor
+actually runs.
 
 ### Completed-workout notification verification — 2026-09-03
 
 Task 12's automated results, run from
-`codex/live-workout-notifications`, are:
+`codex/live-workout-notifications`, are (this table's own count is a
+historical quote of that run's literal output — formerly the whole-package
+figure, now superseded by the 1269-tests-in-159-suites count recorded above):
 
 | Gate | Result |
 |---|---|
@@ -451,17 +467,26 @@ explicit sleep opt-out makes the non-sleep ledger authoritative; when enabled,
 sleep evidence older than 20 hours at workout start is incomplete and can only
 receive the neutral server fallback.
 
-The production server is live at `https://ironroad.fly.dev` as Fly app
-`ironroad` in `lhr`. It is configured as one always-on `shared-cpu-1x` 256 MB
+**Superseded 2026-09-03** (per `docs/operations/production-runbook.md` §0):
+the description below is a 2026-09-02 snapshot of the app while it still
+carried the `fitness_xp_data` volume name and a scored `totalLevel: 96`. The
+cutover on 2026-09-03 replaced that volume with `ironroad_data` and started
+the database empty by deliberate decision — the old data was disposable R&D,
+not migrated — so a live check today would show `totalLevel: 1` until the
+webhook is re-pointed and a workout is scored again. Kept below as the
+historical record of the pre-cutover check, not as the current state.
+
+The production server was live at `https://ironroad.fly.dev` as Fly app
+`ironroad` in `lhr`. It was configured as one always-on `shared-cpu-1x` 256 MB
 machine (`auto_stop_machines = "off"`, `min_machines_running = 1`) with an
 encrypted 1 GB `fitness_xp_data` volume mounted at `/data`. A live check on
 2026-09-02 returned `/health` 200, unauthenticated `/skills` and
 `/skills/biceps/ledger` 401, and an authorised fifteen-skill payload at
-`totalLevel: 96`. The authorised Biceps ledger returns the one real 784.22 XP
-award with `activeEffects: []`; like `/workouts`, it correctly marks that
+`totalLevel: 96`. The authorised Biceps ledger returned the one real 784.22 XP
+award with `activeEffects: []`; like `/workouts`, it correctly marked that
 pre-history-migration workout summary-only. A real Hevy workout ID posted to the
 production webhook returned 200 and moved `totalLevel` from 15 to **96**;
-automatic delivery from Hevy's developer webhook is not proven until the
+automatic delivery from Hevy's developer webhook was not proven until the
 outstanding manual subscription step below is completed.
 
 That production description predates the Energy and notification migrations.
@@ -826,8 +851,10 @@ xcodebuild -project Ironroad.xcodeproj -scheme IronroadWatch \
   -destination 'generic/platform=watchOS Simulator' CODE_SIGNING_ALLOWED=NO build
 ```
 
-Current baseline: 1060 Swift tests in 126 suites, 35 iPhone unit tests plus one UI
-smoke test, 12 Watch unit tests, and both generic simulator builds.
+Current baseline: 1269 Swift tests in 159 suites (Linux, `./scripts/test.sh`,
+2026-09-05), 35 iPhone unit tests plus seven iPhone UI smoke tests, 12 Watch
+unit tests, and both generic simulator builds — the Apple-side figures are
+carried over from the last Xcode run recorded above, not re-run here.
 `CODE_SIGNING_ALLOWED=NO` is a compile gate only. Install a normally signed
 Simulator/device build whenever testing Keychain or WatchConnectivity, and a
 normally signed physical build when testing APNs entitlements/delivery.
@@ -875,12 +902,15 @@ variable table.
   above and pinned in tests. Re-run `./scripts/verify-hevy.sh` after a material
   Hevy schema change; it reads `HEVY_API_KEY` from the environment and never
   prints it.
-- **The pre-Energy production build is live.** Fly app `ironroad` is configured in London with one
+- **The pre-Energy production build was live under this description as of
+  2026-09-02.** Fly app `ironroad` was configured in London with one
   always-on 256 MB machine, the encrypted 1 GB `fitness_xp_data` volume, and
-  `BODY_MASS_KG=109`. Its original four values are installed as Fly secrets;
-  the new server binary will also require distinct `APP_WRITE_API_KEY` and
-  `NOTIFICATION_WRITE_API_KEY` values before an authorised Energy/notification
-  deployment.
+  `BODY_MASS_KG=109`. **Superseded 2026-09-03**: the runbook's cutover
+  replaced that volume with `ironroad_data` and started the database empty;
+  see the OUTSTANDING banner above. Its original four values are installed as
+  Fly secrets; the new server binary will also require distinct
+  `APP_WRITE_API_KEY` and `NOTIFICATION_WRITE_API_KEY` values before an
+  authorised Energy/notification deployment.
 - **Register the Hevy webhook manually.** In Hevy developer settings, use
   `https://ironroad.fly.dev/webhooks/hevy` and the exact
   `HEVY_WEBHOOK_SECRET` value from the ignored local `.env`. The public API has

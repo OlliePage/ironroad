@@ -2,10 +2,13 @@
 
 **Date:** 2026-09-02
 
-**Status:** Approved design. Nothing here is implemented. A companion
-implementation plan follows this document; until that plan is executed no
-production code path changes, no target is added and the test baseline of 504
-tests across 71 suites plus one UI smoke test stands as it is.
+**Status:** Approved design, since implemented — see
+`docs/operations/qa-rig.md` for the rig as built and
+`docs/superpowers/plans/2026-09-03-qa-rig.md` for the implementation trail.
+This document remains the design rationale and the record of what was
+rejected and why; nothing below should be read as a current test count. The
+504-tests-across-71-suites figure was this document's own starting baseline
+at the time it was drafted, not the present one — see `HANDOVER.md` for that.
 
 **Repository baseline:** `8e8e65c`, which is `master` after the multi-user
 seams merge. That merge landed while this document was being drafted and is

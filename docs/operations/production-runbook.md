@@ -223,9 +223,12 @@ fly volumes update <literal-volume-id> -a ironroad \
 Verify the resulting setting with `fly volumes show <literal-volume-id> -a
 ironroad`; do not assume the update succeeded.
 
-## 3. Rehearse through v11 on a copy
+## 3. Rehearse through v13 on a copy
 
-The migration ledger must end in this order:
+The migration ledger must end in this order (pinned by
+`Tests/IronroadPersistenceTests/MigrationLedgerTests.swift`, which both this
+list and `scripts/rehearse-sqlite-migrations.sh` are read from, not repeated
+into, at `IronroadDatabase.registeredMigrationIdentifiers`):
 
 1. `v1`
 2. `v2-workout-history`
@@ -238,6 +241,8 @@ The migration ledger must end in this order:
 9. `v9-user-scoping`
 10. `v10-workout-outcomes-and-push`
 11. `v11-fights`
+12. `v12-skill-decay`
+13. `v13-journey-spend-log`
 
 `v6` intentionally removes only the obsolete prototype-shaped, lowercase
 48-hex pending challenges identified in its migration test. It does not change
@@ -248,7 +253,11 @@ predates multi-user scoping, backfilled to the single existing account; it
 changes no XP value. `v10` adds the pending/terminal event boundary, frozen
 presentations, unseen receipts, revisioned preferences/registrations and
 durable delivery outbox. `v11` adds the fight, bag, drop-audit and death-pile
-tables. A direct production upgrade from the currently deployed pre-Energy
+tables. `v12` adds the append-only `skill_decay_event` log beside the earned
+XP history; it removes no `xp_event` row and changes no earned total. `v13`
+adds the append-only `journey_spend` log; Move Points themselves are never
+stored, only recomputed live from existing `workout_set_xp` and Energy-outcome
+rows. A direct production upgrade from the currently deployed pre-Energy
 schema is expected to have no v5 prototype outcomes to remove.
 
 ### Local fixture rehearsal
@@ -409,7 +418,7 @@ server schema/read compatibility first, then the iPhone writer, then Watch.
    fly deploy -a ironroad --ha=false --strategy immediate
    ```
 
-   At startup the server atomically applies through v11 as needed. Keep
+   At startup the server atomically applies through v13 as needed. Keep
    `PUSH_ENABLED=false` for this first migration. Do not add a separate
    migration command and do not scale to two.
 
@@ -558,8 +567,13 @@ workout has an Energy debit/outcome, **never attach a pre-Energy image to that
 canonical volume**. Once it contains `v10-workout-outcomes-and-push`, never
 attach a pre-v10 image: it could accept a new workout without its required
 event shell. The normal recovery is a forward-fix image that understands
-through v11. The only older-image recovery is a maintenance restoration of a
-tested
+through v13 — v12 and v13 are additive append-only logs (`skill_decay_event`,
+`journey_spend`) beside existing tables, so they do not reopen the v8/v10
+boundaries above, but a current image is still the target rather than one
+pinned at v11; an image that predates v12/v13 simply serves without Atrophy
+or Move Points, which has not been exercised here and should not be assumed
+safe without checking. The only older-image recovery is a maintenance
+restoration of a tested
 snapshot from before that compatibility boundary, with explicit acceptance
 that every canonical change after the snapshot will be lost.
 
@@ -623,8 +637,8 @@ selected snapshot.
    restore drill from section 3. Confirm integrity, migrations, baseline XP and
    the latest expected workout.
 4. Select an image that is compatible with the restored snapshot's migration
-   ledger. A v9 snapshot may move forward through v11; a v10 snapshot requires a
-   v1-through-v11 image. Never pair either with the pre-Energy image.
+   ledger. A v9 snapshot may move forward through v13; a v10 snapshot requires
+   a v1-through-v13 image. Never pair either with the pre-Energy image.
 5. **PRODUCTION MUTATION:** clone the stopped source configuration while
    explicitly attaching the tested restored volume. Keep it out of service
    discovery during validation:
@@ -843,7 +857,7 @@ Canonical volume ID / size / use:
 Volume ownership 10001:10001 / permissions-ok proof:
 Pre-deploy snapshot ID / timestamp:
 Rehearsal volume + isolated Machine IDs:
-Migration ledger v1...v11 verified:
+Migration ledger v1...v13 verified:
 integrity_check / foreign_key_check:
 Baseline total level / latest workout ID:
 Post-deploy total level / latest workout ID:
