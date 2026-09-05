@@ -5,6 +5,7 @@ ironroad_character bake` becomes `python -m ironroad_bake bake`")."""
 from __future__ import annotations
 
 import argparse
+import os
 from pathlib import Path
 
 from . import bake as bake_mod
@@ -21,11 +22,15 @@ def main(argv: list[str] | None = None) -> int:
     bake_parser.add_argument("profile", type=Path, help="Path to a bake_profile.json")
     bake_parser.add_argument("--out", type=Path, default=None, help="Output root (default: assets/character/bakes)")
     bake_parser.add_argument("--force", action="store_true", help="Rebake even if the bake id already exists")
+    bake_parser.add_argument(
+        "--jobs", type=int, default=os.cpu_count() or 1,
+        help="Worker processes to render (clip, yaw) units in parallel (default: os.cpu_count())",
+    )
 
     args = parser.parse_args(argv)
 
     if args.command == "bake":
-        bake_mod.bake(args.appearance, args.profile, out_root=args.out, force=args.force)
+        bake_mod.bake(args.appearance, args.profile, out_root=args.out, force=args.force, jobs=args.jobs)
         return 0
 
     parser.error(f"unknown command {args.command!r}")

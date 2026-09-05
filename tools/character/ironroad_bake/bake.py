@@ -6,6 +6,7 @@ frame by frame" and "Atlas format, schema 1", plan Task 6).
 from __future__ import annotations
 
 import json
+import multiprocessing
 import time
 from pathlib import Path
 
@@ -215,15 +216,81 @@ def _render_props_layer(geo: dict, camera: render.Camera, origin: tuple[float, f
 
 
 # --------------------------------------------------------------------------
+# One (clip, yaw) work unit -- the unit `--jobs` parallelises over. Shared by
+# the serial path (called directly, in a loop) and the parallel path (called
+# in a worker process via `_worker_call`), so the two paths cannot drift.
+# --------------------------------------------------------------------------
+
+
+def _process_clip_yaw(assets, rig, state, profile, clip_name: str, yaw, a: float, tier_layers, key: str, canvas_w: int, canvas_h: int):
+    camera = render.Camera(yaw_deg=float(yaw), elevation_deg=profile.elevation_deg, pixels_per_metre=profile.pixels_per_metre)
+    origin = _render_volume_origin(camera)
+    clip_meta = contract.clip_by_name(clip_name)
+    frames = profile_mod.sampled_frames(clip_meta, profile)
+    ground_px = _project_px((0.0, 0.0, 0.0), camera, origin, profile.pixels_per_metre)
+    sockets_px = {
+        name: _project_px(_root_child_position(name), camera, origin, profile.pixels_per_metre) for name in _ROOT_CHILD_SOCKETS
+    }
+
+    frame_results = []
+    for frame in frames:
+        geo = compose.frame_geometry(assets, rig, state, clip_name, frame, float(yaw), profile)
+        halo_px = _project_px(geo["sockets"]["halo"], camera, origin, profile.pixels_per_metre)
+        char_full = _render_character_layer(geo, camera, origin, canvas_w, canvas_h, a, tier_layers, key, frame, profile.reduce_motion)
+        props_full = _render_props_layer(geo, camera, origin, canvas_w, canvas_h)
+
+        char_cropped, char_origin = atlas_mod.crop(char_full)
+        props_entry = None
+        if props_full is not None:
+            props_cropped, props_origin = atlas_mod.crop(props_full)
+            props_entry = (props_cropped, props_origin)
+        frame_results.append((frame, halo_px, (char_cropped, char_origin), props_entry))
+
+    return clip_name, yaw, frames, ground_px, sockets_px, frame_results
+
+
+# Populated once per worker *process* by `_init_worker` (spawn, not fork --
+# see `bake`'s docstring): a fresh interpreter imports this module, calls
+# `_init_worker` once, and every subsequent `_worker_call` in that process
+# reuses the same loaded assets/rig/state/profile rather than reloading them
+# per work unit.
+_WORKER: dict = {}
+
+
+def _init_worker(repo_root: str, worn: dict, levels: dict, profile_path: str) -> None:
+    assets = compose.load_assets(Path(repo_root), worn)
+    _WORKER["assets"] = assets
+    _WORKER["rig"] = compose.build_rig(assets.body)
+    _WORKER["state"] = compose.appearance_state(levels, worn)
+    _WORKER["profile"] = profile_mod.load_profile(Path(profile_path))
+
+
+def _worker_call(args):
+    clip_name, yaw, a, tier_layers, key, canvas_w, canvas_h = args
+    return _process_clip_yaw(_WORKER["assets"], _WORKER["rig"], _WORKER["state"], _WORKER["profile"], clip_name, yaw, a, tier_layers, key, canvas_w, canvas_h)
+
+
+# --------------------------------------------------------------------------
 # The bake
 # --------------------------------------------------------------------------
 
 
-def bake(appearance_path, profile_path, out_root=None, force: bool = False) -> Path:
+def bake(appearance_path, profile_path, out_root=None, force: bool = False, jobs: int = 1) -> Path:
     """Bake one `(appearance, profile)` pair (design "The bake, frame by frame"): read inputs,
     compute the bake id, skip if already baked (unless `force`), else render every `(clip, frame,
     yaw)` per the profile, pack the sprites and write `atlas.json`/`sheet.png` under
-    `out_root/<bake_id>/`. Returns that directory. Prints the bake id, sprite count and wall time."""
+    `out_root/<bake_id>/`. Returns that directory. Prints the bake id, sprite count and wall time.
+
+    `jobs` (default 1, serial) distributes work over `(clip, yaw)` units -- each with its own
+    frame loop -- across a `multiprocessing` pool of that many worker processes, each loading the
+    assets once (`_init_worker`) and reusing them for every unit it's given. Uses the `spawn` start
+    method rather than the (faster to start) `fork`: this numpy build's BLAS is Accelerate, and
+    forking a process that has already called into Accelerate is a known source of deadlocks/
+    crashes in the child on macOS -- spawn re-imports cleanly instead. `pool.map` preserves input
+    order in its result list regardless of which worker finishes which unit first, and the caller
+    below still reassembles the atlas by iterating `clip_names`/`profile.yaws_deg` in their own
+    fixed order rather than trusting that alone -- so packing order, and therefore every byte of
+    `sheet.png`/`atlas.json`, does not depend on `jobs` at all."""
     appearance_path = Path(appearance_path)
     profile_path = Path(profile_path)
     out_root = Path(out_root) if out_root is not None else REPO_ROOT / "assets" / "character" / "bakes"
@@ -246,12 +313,21 @@ def bake(appearance_path, profile_path, out_root=None, force: bool = False) -> P
         return out_dir
 
     start = time.perf_counter()
-    assets = compose.load_assets(REPO_ROOT, worn)
-    rig = compose.build_rig(assets.body)
-    state = compose.appearance_state(levels, worn)
-
     clip_names = list(profile.clips) if profile.clips else [c.name for c in contract.CLIPS]
     canvas_w, canvas_h = profile_mod.canvas_size(profile)
+    work_units = [(clip_name, yaw, a, tier_layers, key, canvas_w, canvas_h) for clip_name in clip_names for yaw in profile.yaws_deg]
+
+    if jobs and jobs > 1:
+        ctx = multiprocessing.get_context("spawn")
+        with ctx.Pool(processes=jobs, initializer=_init_worker, initargs=(str(REPO_ROOT), worn, levels, str(profile_path))) as pool:
+            raw_results = pool.map(_worker_call, work_units)
+    else:
+        assets = compose.load_assets(REPO_ROOT, worn)
+        rig = compose.build_rig(assets.body)
+        state = compose.appearance_state(levels, worn)
+        raw_results = [_process_clip_yaw(assets, rig, state, profile, *unit) for unit in work_units]
+
+    results_by_clip_yaw = {(clip_name, yaw): result for (clip_name, yaw, *result) in raw_results}
 
     sprite_arrays: list[np.ndarray] = []
     pending: list[tuple[dict, str, tuple[int, int]]] = []
@@ -261,45 +337,32 @@ def bake(appearance_path, profile_path, out_root=None, force: bool = False) -> P
 
     for clip_name in clip_names:
         clip_meta = contract.clip_by_name(clip_name)
-        frames = profile_mod.sampled_frames(clip_meta, profile)
         clip_entry = {
             "name": clip_name,
             "kind": clip_meta.kind,
             "frames": clip_meta.frames,
             "fps": contract.FPS,
-            "sampled_frames": frames,
+            "sampled_frames": profile_mod.sampled_frames(clip_meta, profile),
             "markers": dict(clip_meta.markers),
             "root_motion_z_m_per_cycle": clip_meta.root_motion_z,
             "frames_by_yaw": {},
         }
         for yaw in profile.yaws_deg:
-            camera = render.Camera(yaw_deg=float(yaw), elevation_deg=profile.elevation_deg, pixels_per_metre=profile.pixels_per_metre)
-            origin = _render_volume_origin(camera)
+            frames, ground_px, sockets_px, frame_results = results_by_clip_yaw[(clip_name, yaw)]
             yaw_key = str(yaw)
-
             if yaw_key not in ground_by_yaw:
-                ground_by_yaw[yaw_key] = _project_px((0.0, 0.0, 0.0), camera, origin, profile.pixels_per_metre)
-                sockets_by_yaw[yaw_key] = {
-                    name: _project_px(_root_child_position(name), camera, origin, profile.pixels_per_metre)
-                    for name in _ROOT_CHILD_SOCKETS
-                }
+                ground_by_yaw[yaw_key] = ground_px
+                sockets_by_yaw[yaw_key] = sockets_px
 
             frame_entries = []
-            for frame in frames:
-                geo = compose.frame_geometry(assets, rig, state, clip_name, frame, float(yaw), profile)
-                halo_px = _project_px(geo["sockets"]["halo"], camera, origin, profile.pixels_per_metre)
-
-                char_full = _render_character_layer(geo, camera, origin, canvas_w, canvas_h, a, tier_layers, key, frame, profile.reduce_motion)
-                props_full = _render_props_layer(geo, camera, origin, canvas_w, canvas_h)
-
+            for frame, halo_px, (char_cropped, char_origin), props_entry in frame_results:
                 frame_entry = {"frame": frame, "halo": halo_px, "character": None, "props": None}
 
-                char_cropped, char_origin = atlas_mod.crop(char_full)
                 sprite_arrays.append(char_cropped)
                 pending.append((frame_entry, "character", char_origin))
 
-                if props_full is not None:
-                    props_cropped, props_origin = atlas_mod.crop(props_full)
+                if props_entry is not None:
+                    props_cropped, props_origin = props_entry
                     sprite_arrays.append(props_cropped)
                     pending.append((frame_entry, "props", props_origin))
 

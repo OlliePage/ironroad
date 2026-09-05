@@ -111,6 +111,20 @@ def test_baking_twice_is_byte_identical(tmp_path):
     assert atlas1 == atlas2
 
 
+def test_parallel_bake_matches_serial_bake_byte_for_byte(tmp_path):
+    # Multiple yaws and clips so there is more than one (clip, yaw) work unit
+    # to actually distribute across workers -- jobs=3 with a single unit
+    # would not exercise the reassembly-order logic at all.
+    profile_path = _write_profile(
+        tmp_path, "parallel_check", yaws_deg=[0, 90, 180], frames={"stride": 30}, clips=["idle_stand", "idle_camped"]
+    )
+    out_serial = bake.bake(PREVIEW_PATH, profile_path, out_root=tmp_path / "bakes_serial", force=True, jobs=1)
+    out_parallel = bake.bake(PREVIEW_PATH, profile_path, out_root=tmp_path / "bakes_parallel", force=True, jobs=3)
+    assert out_serial.name == out_parallel.name  # same bake id: jobs is not part of it
+    assert (out_serial / "sheet.png").read_bytes() == (out_parallel / "sheet.png").read_bytes()
+    assert (out_serial / "atlas.json").read_bytes() == (out_parallel / "atlas.json").read_bytes()
+
+
 def test_bake_skips_when_already_baked_unless_forced(tmp_path, capsys):
     profile_path = _write_profile(tmp_path, "tiny2", yaws_deg=[180], frames={"stride": 60}, clips=["idle_stand"])
     out_root = tmp_path / "bakes"
