@@ -58,7 +58,6 @@ struct AvatarQueueIntegrationTests {
         // Every clip below is a 10-frame, 30fps `once` clip sampled at
         // [0, 9] (a single 9-frame, 0.3s gap) except idle_fire, a loop.
         let clips: [String: BakeAtlas.Clip] = [
-            "crossfade": try testClip(name: "crossfade", kind: "once", frames: 10, fps: 30, sampledFrames: [0, 9]),
             "sit_down": try testClip(name: "sit_down", kind: "once", frames: 10, fps: 30, sampledFrames: [0, 9]),
             "unpack": try testClip(name: "unpack", kind: "once", frames: 10, fps: 30, sampledFrames: [0, 9]),
             "light_fire": try testClip(name: "light_fire", kind: "once", frames: 10, fps: 30, sampledFrames: [0, 9]),
@@ -70,7 +69,10 @@ struct AvatarQueueIntegrationTests {
 
         director.idleDays(14)
         #expect(director.presentation.campState == .fire)
-        #expect(director.presentation.clip == "crossfade")
+        // "crossfade" is §2.11's restless step, not a clip in any atlas; the
+        // director skips it as a zero-length step, so playback starts on
+        // sit_down. (The fixture deliberately has no "crossfade" clip.)
+        #expect(director.presentation.clip == "sit_down")
 
         // Ticks arrive at a real TimelineView's cadence (1/30s), not one big
         // jump per clip: a clip transition resets the new animator's clock

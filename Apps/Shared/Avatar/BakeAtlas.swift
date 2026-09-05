@@ -45,7 +45,10 @@ public struct BakeAtlas: Decodable, Sendable {
 
     public struct Frame: Decodable, Sendable {
         public let frame: Int
-        public let halo: [Int]?
+        /// `socket_halo` projected into canvas pixels, fractional: the bake
+        /// writes `[109.0, 67.039…]`, and JSONDecoder refuses a fractional
+        /// number as `Int`, which made every real atlas fail to decode.
+        public let halo: [Double]?
         public let character: SpriteRect?
         public let props: SpriteRect?
     }

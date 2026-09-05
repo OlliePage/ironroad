@@ -38,7 +38,7 @@ private enum AvatarAtlasFixture {
           "root_motion_z_m_per_cycle": 0.0,
           "frames_by_yaw": {
             "180": [
-              {"frame": 0, "halo": null, "character": {"x": 0, "y": 0, "w": 16, "h": 32, "origin": [0, 0]}, "props": null},
+              {"frame": 0, "halo": [109.0, 67.03907705096763], "character": {"x": 0, "y": 0, "w": 16, "h": 32, "origin": [0, 0]}, "props": null},
               {"frame": 30, "halo": null, "character": {"x": 16, "y": 0, "w": 16, "h": 32, "origin": [16, 0]}, "props": null},
               {"frame": 60, "halo": null, "character": {"x": 0, "y": 32, "w": 16, "h": 32, "origin": [0, 32]}, "props": null},
               {"frame": 90, "halo": null, "character": {"x": 16, "y": 32, "w": 16, "h": 32, "origin": [16, 32]}, "props": null}
@@ -110,6 +110,21 @@ struct AvatarAtlasTests {
         #expect(atlas.clip(named: "no_such_clip") == nil)
         #expect(atlas.clip(named: "idle_stand")?.isLoop == true)
         #expect(atlas.clip(named: "sit_down")?.isLoop == false)
+    }
+
+    @Test("A frame's halo point decodes with fractional pixel coordinates, as the bake writes it")
+    func haloDecodesFractional() throws {
+        // The first real atlas from `python -m ironroad_bake bake` carried
+        // `"halo": [109.0, 67.03907705096763]`; declared as `[Int]` the whole
+        // atlas failed to decode and the app silently fell back to the
+        // pixel-art figure. A fixture frame carries that exact pair now.
+        let atlas = try AvatarAtlasFixture.decode()
+        let frames = atlas.frames(clip: "idle_stand", yaw: 180)
+        let halo = try #require(frames.first?.halo)
+        #expect(halo.count == 2)
+        #expect(halo[0] == 109.0)
+        #expect(abs(halo[1] - 67.03907705096763) < 1e-9)
+        #expect(frames[1].halo == nil)
     }
 
     @Test("frames(clip:yaw:) returns the sampled frames at that yaw")
@@ -220,6 +235,25 @@ struct BundledBakeStoreTests {
     // BundledBakeStore falls back to an empty index rather than crashing
     // when the resource is missing (the same shape the app target is in
     // today, since plan A has not produced real bakes yet).
+    @Test("The app bundle's default bake decodes end to end: index, atlas and sheet")
+    func bundledDefaultBakeDecodes() async throws {
+        // The one test that exercises the real bundled bakes rather than a
+        // hand-made fixture. It exists because the first real atlas failed
+        // to decode (a fractional halo coordinate declared as Int) and the
+        // app fell back to the pixel-art figure with no visible error.
+        let store = BundledBakeStore(bundle: .main)
+        #expect(store.index.bakes.count >= 3, "index.json decoded \(store.index.bakes.count) bakes")
+        let id = store.defaultBakeID
+        #expect(!id.isEmpty)
+        #expect(store.index.bakes[id] != nil)
+        // `try` here surfaces the store's exact error in the failure message.
+        let loaded = try #require(try await store.atlas(for: id))
+        #expect(loaded.atlas.bakeID == id)
+        #expect(loaded.atlas.clip(named: "idle_stand") != nil)
+        #expect(loaded.sheet.width == loaded.atlas.sheet.width)
+        #expect(loaded.sheet.height == loaded.atlas.sheet.height)
+    }
+
     @Test("A bundle with no Bakes/index.json falls back to an empty index")
     func missingIndexFallsBackToEmpty() async throws {
         let store = BundledBakeStore(bundle: Bundle(for: BundledBakeStoreProbe.self))

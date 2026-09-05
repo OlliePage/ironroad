@@ -82,9 +82,10 @@ struct AvatarDirectorTests {
         director.idleDays(14)
 
         #expect(director.presentation.campState == .fire)
-        #expect(director.presentation.clip == "crossfade")
-
-        director.clipDidComplete()
+        // "crossfade" (standing to restless, §2.11) is not a clip in any
+        // atlas: it is skipped as a zero-length step, so the first clip the
+        // marker draws is sit_down. Presenting "crossfade" left the marker
+        // with no frames and the chain stalled there for good.
         #expect(director.presentation.clip == "sit_down")
         director.clipDidComplete()
         #expect(director.presentation.clip == "unpack")
@@ -96,6 +97,18 @@ struct AvatarDirectorTests {
         // The queue is empty now; a further completion call is a no-op.
         director.clipDidComplete()
         #expect(director.presentation.clip == "idle_fire")
+    }
+
+    @Test("Idle days 0 to 2 (restless) is a crossfade only: the restless idle shows at once")
+    func idleDaysToRestlessShowsIdleImmediately() {
+        let director = AvatarDirector(bakeID: "bake-1", initialCampState: .standing)
+        director.idleDays(2)
+        #expect(director.presentation.campState == .restless)
+        #expect(director.presentation.clip == "idle_restless")
+
+        director.idleDays(0)
+        #expect(director.presentation.campState == .standing)
+        #expect(director.presentation.clip == "idle_stand")
     }
 
     @Test("Idle days 14 to 0 queues the fire rise clip, then idle_stand")

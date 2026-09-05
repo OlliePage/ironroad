@@ -150,7 +150,16 @@ public final class AvatarDirector {
     /// exposed for the view layer's timer to schedule `walkDidFinish()`.
     public private(set) var walkDuration: TimeInterval?
 
+    /// §2.11's `restless` state enters and leaves by a crossfade between two
+    /// idles, which `campTransitions` names "crossfade"; no atlas has a clip
+    /// of that name, so treating it as a clip left the marker with nothing to
+    /// draw and the chain stalled on it forever. It is a zero-length step.
+    private static let crossfadePseudoClip = "crossfade"
+
     private func advanceQueueOrIdle() {
+        while let first = queue.first, first.clip == Self.crossfadePseudoClip {
+            queue.removeFirst()
+        }
         guard !queue.isEmpty else {
             presentation.clip = presentation.campState.idleClip
             return
