@@ -55,14 +55,10 @@ public struct CombatRules: Sendable, Equatable {
     public let kickStaggerChancePercent: Int
     public let consumableStaminaCost: Int
 
-    // Parry.
-    public let parryReductionBasePercent: Int
-    public let parryReductionPerDefencePointNumerator: Int
-    public let parryReductionPerDefencePointDenominator: Int
-    public let maximumParryReductionPercent: Int
-    public let blockChancePerDefencePointNumerator: Int
-    public let blockChancePerDefencePointDenominator: Int
-    public let maximumBlockChancePercent: Int
+    // Full block: chance of staggering the enemy.
+    public let staggerChancePerDefencePointNumerator: Int
+    public let staggerChancePerDefencePointDenominator: Int
+    public let maximumStaggerChancePercent: Int
 
     // Running.
     public let escapeBasePercent: Int
@@ -123,13 +119,9 @@ public struct CombatRules: Sendable, Equatable {
         kickStaminaCost: Int = 2,
         kickStaggerChancePercent: Int = 20,
         consumableStaminaCost: Int = 1,
-        parryReductionBasePercent: Int = 30,
-        parryReductionPerDefencePointNumerator: Int = 1,
-        parryReductionPerDefencePointDenominator: Int = 2,
-        maximumParryReductionPercent: Int = 80,
-        blockChancePerDefencePointNumerator: Int = 1,
-        blockChancePerDefencePointDenominator: Int = 2,
-        maximumBlockChancePercent: Int = 50,
+        staggerChancePerDefencePointNumerator: Int = 1,
+        staggerChancePerDefencePointDenominator: Int = 2,
+        maximumStaggerChancePercent: Int = 50,
         escapeBasePercent: Int = 50,
         escapePerPointPercent: Int = 2,
         minimumEscapePercent: Int = 10,
@@ -164,9 +156,7 @@ public struct CombatRules: Sendable, Equatable {
         precondition(0 <= kickStaggerChancePercent && kickStaggerChancePercent <= 100)
         precondition(consumableStaminaCost >= 0)
         precondition(protectItemPrayerLevel >= LevelCurve.minimumLevel)
-        precondition(parryReductionBasePercent >= 0 && parryReductionPerDefencePointDenominator > 0)
-        precondition(maximumParryReductionPercent <= 100 && maximumBlockChancePercent <= 100)
-        precondition(blockChancePerDefencePointDenominator > 0)
+        precondition(staggerChancePerDefencePointDenominator > 0 && maximumStaggerChancePercent <= 100)
         precondition(0 <= minimumEscapePercent && minimumEscapePercent <= escapeBasePercent)
         precondition(escapeBasePercent <= maximumEscapePercent && maximumEscapePercent <= 100)
         precondition(escapePerPointPercent >= 0)
@@ -213,13 +203,9 @@ public struct CombatRules: Sendable, Equatable {
         self.kickStaminaCost = kickStaminaCost
         self.kickStaggerChancePercent = kickStaggerChancePercent
         self.consumableStaminaCost = consumableStaminaCost
-        self.parryReductionBasePercent = parryReductionBasePercent
-        self.parryReductionPerDefencePointNumerator = parryReductionPerDefencePointNumerator
-        self.parryReductionPerDefencePointDenominator = parryReductionPerDefencePointDenominator
-        self.maximumParryReductionPercent = maximumParryReductionPercent
-        self.blockChancePerDefencePointNumerator = blockChancePerDefencePointNumerator
-        self.blockChancePerDefencePointDenominator = blockChancePerDefencePointDenominator
-        self.maximumBlockChancePercent = maximumBlockChancePercent
+        self.staggerChancePerDefencePointNumerator = staggerChancePerDefencePointNumerator
+        self.staggerChancePerDefencePointDenominator = staggerChancePerDefencePointDenominator
+        self.maximumStaggerChancePercent = maximumStaggerChancePercent
         self.escapeBasePercent = escapeBasePercent
         self.escapePerPointPercent = escapePerPointPercent
         self.minimumEscapePercent = minimumEscapePercent

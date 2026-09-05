@@ -5,27 +5,32 @@ import Testing
 @Suite("Prayer registry")
 struct PrayerRegistryTests {
 
-    @Test("Five prayers, ascending unlock levels, every id unique")
+    @Test("Prayers unlock one at a time at distinct levels, each with a drain, and none is Protect Item")
     func shape() {
         let all = PrayerRegistry.all
         #expect(all.count == 5)
         #expect(all.map(\.unlockLevel) == all.map(\.unlockLevel).sorted())
         #expect(Set(all.map(\.unlockLevel)).count == all.count)
-        #expect(Set(all.map(\.id)).count == 5)
-        #expect(all.allSatisfy { $0.cost > 0 })
+        #expect(Set(all.map(\.id)).count == all.count)
+        #expect(all.allSatisfy { $0.drain > 0 })
+        #expect(!all.contains { $0.id == "protect_item" })
+        #expect(all.contains { $0.id == PrayerRegistry.redemption && $0.effect == .redemption })
+        #expect(all.contains { if case .staminaRegen(let bonus) = $0.effect { bonus > 0 } else { false } })
     }
 
-    @Test("Protect Item is the first prayer and Redemption the last")
-    func order() {
-        #expect(PrayerRegistry.all.first?.effect == .protectItem)
-        #expect(PrayerRegistry.all.last?.effect == .redemption)
+    @Test("Lookup by id and by level")
+    func lookup() {
+        #expect(PrayerRegistry.prayer("ward")?.name == "Ward")
+        #expect(PrayerRegistry.prayer("nobody") == nil)
+        #expect(PrayerRegistry.unlocked(atLevel: 1).isEmpty)
+        #expect(PrayerRegistry.unlocked(atLevel: 35).map(\.id) == ["ward", "strength"])
+        #expect(PrayerRegistry.unlocked(atLevel: 99).count == PrayerRegistry.all.count)
     }
 
-    @Test("Unlocked prayers are those at or below the level")
-    func unlocked() {
-        let first = PrayerRegistry.all[0]
-        #expect(PrayerRegistry.unlocked(atLevel: first.unlockLevel - 1).isEmpty)
-        #expect(PrayerRegistry.unlocked(atLevel: first.unlockLevel).map(\.id) == [first.id])
-        #expect(PrayerRegistry.unlocked(atLevel: 99).count == 5)
+    @Test("The Protect Item level is a rule, above the first prayer and within the level curve")
+    func protectItemLevel() {
+        let rules = CombatRules.default
+        #expect(rules.protectItemPrayerLevel > PrayerRegistry.all[0].unlockLevel)
+        #expect(rules.protectItemPrayerLevel <= LevelCurve.maximumLevel)
     }
 }

@@ -77,7 +77,7 @@ public struct SQLiteFightStore: FightStore, Sendable {
 
     public func submit(
         fightID: Int64,
-        choices: [FightChoice],
+        plays: [FightPlay],
         fingerprint: String,
         at date: Date,
         for user: UserID
@@ -103,9 +103,9 @@ public struct SQLiteFightStore: FightStore, Sendable {
             // the store's current default.
             let log: FightLog
             do {
-                log = try FightEngine.run(input: input, choices: choices, rules: storedRules)
+                log = try FightEngine.run(input: input, plays: plays, rules: storedRules)
             } catch is FightError {
-                return .rejected(.invalidChoices)
+                return .rejected(.invalidPlays)
             }
             let computed = try log.fingerprint()
             guard computed == fingerprint else {
@@ -125,7 +125,7 @@ public struct SQLiteFightStore: FightStore, Sendable {
             let current = try readStacks(db, for: user)
             for (item, quantity) in consumed {
                 guard (current.first { $0.itemID == item }?.quantity ?? 0) >= quantity else {
-                    return .rejected(.invalidChoices)
+                    return .rejected(.invalidPlays)
                 }
             }
             for (item, quantity) in consumed {
@@ -147,10 +147,8 @@ public struct SQLiteFightStore: FightStore, Sendable {
                 }
             case .knockedOut:
                 outcomeName = "knocked_out"
-                let protectItem = log.events.contains {
-                    if case .prayed(let prayer, _) = $0 { return prayer == "protect_item" }
-                    return false
-                }
+                // Protect Item is a perk of the prayer level, never lit in a fight.
+                let protectItem = input.character.prayer >= storedRules.protectItemPrayerLevel
                 let bag = try readStacks(db, for: user).map { ItemStack(itemID: $0.itemID, quantity: $0.quantity) }
                 let resolution = DeathResolver.resolve(bag: bag, protectItem: protectItem, rules: storedRules)
                 kept = resolution.kept
@@ -170,6 +168,7 @@ public struct SQLiteFightStore: FightStore, Sendable {
                 outcomeName = "fled"
             }
 
+            // The column keeps its v11 name; it holds the plays.
             try db.execute(
                 sql: """
                     UPDATE fight SET submitted_at = ?, choices_json = ?, outcome = ?, fingerprint = ?
@@ -177,13 +176,13 @@ public struct SQLiteFightStore: FightStore, Sendable {
                     """,
                 arguments: [
                     date.timeIntervalSince1970,
-                    String(decoding: try APIJSONCoding.encode(choices), as: UTF8.self),
+                    String(decoding: try APIJSONCoding.encode(plays), as: UTF8.self),
                     outcomeName, computed, fightID, user.rawValue
                 ]
             )
             let bag = try readBag(db, for: user)
             return .accepted(FightResultPayload(
-                fightID: fightID, outcome: log.outcome, rounds: log.rounds, fingerprint: computed,
+                fightID: fightID, outcome: log.outcome, turns: log.turns, fingerprint: computed,
                 kept: kept, dropped: dropped, bag: bag
             ))
         }

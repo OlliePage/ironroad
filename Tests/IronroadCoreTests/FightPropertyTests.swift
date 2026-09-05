@@ -8,25 +8,63 @@ struct FightPropertyTests {
 
     static let seeds: [UInt64] = Array(1...11)
     static let majority = 6
+    /// How many naked levels play may buy. Play matters; it cannot stand in for the body.
+    static let maximumPlayGapLevels = 20
 
     static func uniform(_ level: Int) -> [Skill: Int] {
         Dictionary(uniqueKeysWithValues: Skill.allCases.map { ($0, level) })
     }
 
-    static func bestMove(_ state: FightState) -> Int {
-        var best = 0
+    /// The affordable attack with the best power times effectiveness per point of Stamina.
+    static func bestAffordableMove(_ state: FightState) -> Int? {
+        var best: Int?
         var bestScore = -1
-        for (index, move) in state.weaponMoves.enumerated() {
+        for (index, move) in state.attackMoves.enumerated() where state.stamina >= move.staminaCost {
             let effectiveness = TypeChart.effectiveness(
                 of: move.type, weakness: state.species.weakness, resistances: Set(state.species.resistances)
             )
             let score = move.power * TypeChart.multiplierPercent(effectiveness, rules: state.rules)
+                / max(1, move.staminaCost)
             if score > bestScore { best = index; bestScore = score }
         }
         return best
     }
 
-    static func wins(species: Species, level: Int, geared: Bool) throws -> Int {
+    enum Policy {
+        /// Attack with the best affordable move; End Turn when none is affordable.
+        case attackOnly
+        /// Block a telegraphed move first, attack with the best affordable move,
+        /// Catch Breath when nothing is affordable and no blow is coming.
+        case competent
+        /// A uniform draw among the affordable attacks and Block; End Turn when
+        /// nothing is affordable.
+        case random
+    }
+
+    static func nextPlay(_ state: FightState, policy: Policy, chooser: inout SeededStream) -> FightPlay {
+        let rules = state.rules
+        switch policy {
+        case .attackOnly:
+            if let move = bestAffordableMove(state) { return .play(.attack(move)) }
+            return .endTurn
+        case .competent:
+            if state.pendingTell != nil, state.block == 0, state.stamina >= rules.blockStaminaCost {
+                return .play(.block)
+            }
+            if let move = bestAffordableMove(state) { return .play(.attack(move)) }
+            if state.playsThisTurn == 0, state.pendingTell == nil { return .play(.catchBreath) }
+            return .endTurn
+        case .random:
+            var legal: [FightPlay] = state.attackMoves.indices
+                .filter { state.stamina >= state.attackMoves[$0].staminaCost }
+                .map { .play(.attack($0)) }
+            if state.block == 0, state.stamina >= rules.blockStaminaCost { legal.append(.play(.block)) }
+            guard !legal.isEmpty else { return .endTurn }
+            return legal[chooser.draw(0, legal.count - 1)]
+        }
+    }
+
+    static func wins(species: Species, level: Int, geared: Bool, policy: Policy) throws -> Int {
         let levels = uniform(level)
         let loadout = geared
             ? Loadout.best(levelsBySkill: levels, against: species)
@@ -36,22 +74,23 @@ struct FightPropertyTests {
             let input = FightInput(
                 character: CombatStatistics.project(levelsBySkill: levels),
                 weapon: loadout.weapon, armourDefence: loadout.armourDefence,
-                prayersUnlocked: [], bag: [], speciesID: species.id, seed: seed, rulesVersion: CombatRules.default.schemaVersion
+                prayersUnlocked: [], bag: [], speciesID: species.id, seed: seed,
+                rulesVersion: CombatRules.default.schemaVersion
             )
             var state = try FightState(input: input)
-            let move = bestMove(state)
+            var chooser = SeededStream(seed: seed, name: "policy")
             while !state.isOver {
-                try state.apply(.attack(move: move))
-                try #require(state.round < 1_000, "\(species.id.rawValue) at level \(level) never ended")
+                try state.apply(nextPlay(state, policy: policy, chooser: &chooser))
+                try #require(state.turn < 1_000, "\(species.id.rawValue) at level \(level) never ended")
             }
             if case .won = state.outcome { wins += 1 }
         }
         return wins
     }
 
-    static func firstWinningLevel(species: Species, geared: Bool) throws -> Int? {
+    static func firstWinningLevel(species: Species, geared: Bool, policy: Policy = .attackOnly) throws -> Int? {
         for level in LevelCurve.minimumLevel...LevelCurve.maximumLevel
-        where try wins(species: species, level: level, geared: geared) >= majority {
+        where try wins(species: species, level: level, geared: geared, policy: policy) >= majority {
             return level
         }
         return nil
@@ -70,7 +109,24 @@ struct FightPropertyTests {
         #expect(geared < naked, "\(species.id.rawValue): geared \(geared), naked \(naked)")
     }
 
-    @Test("The engine's inputs carry no date, session or Energy")
+    @Test("Play matters and cannot stand in for the body", arguments: SpeciesRegistry.all)
+    func playGap(species: Species) throws {
+        let competent = try #require(
+            try Self.firstWinningLevel(species: species, geared: false, policy: .competent),
+            "\(species.id.rawValue): competent play never wins"
+        )
+        let random = try #require(
+            try Self.firstWinningLevel(species: species, geared: false, policy: .random),
+            "\(species.id.rawValue): random play never wins"
+        )
+        #expect(competent <= random, "\(species.id.rawValue): competent \(competent), random \(random)")
+        #expect(random - competent <= Self.maximumPlayGapLevels,
+                "\(species.id.rawValue): play bought \(random - competent) levels")
+        #expect(try Self.wins(species: species, level: random, geared: false, policy: .competent)
+            >= Self.wins(species: species, level: random, geared: false, policy: .random))
+    }
+
+    @Test("The engine's inputs carry no date, session or Energy, and Stamina and Chi are levels' numbers")
     func restDayPlayer() {
         let input = FightInput(
             character: CombatStatistics.project(levelsBySkill: Self.uniform(1)),
@@ -82,9 +138,12 @@ struct FightPropertyTests {
             #expect(child.label?.lowercased().contains("energy") != true, "\(child.label ?? "")")
             #expect(child.label?.lowercased().contains("session") != true, "\(child.label ?? "")")
         }
+        var labels: Set<String> = []
         for child in Mirror(reflecting: input.character).children {
             #expect(child.value is Int, "\(child.label ?? "")")
+            if let label = child.label { labels.insert(label) }
         }
+        #expect(labels.isSuperset(of: ["stamina", "staminaRegen", "chi"]))
     }
 
     @Test("No species drops anything ledger-side or unknown", arguments: SpeciesRegistry.all)
@@ -99,7 +158,7 @@ struct FightPropertyTests {
     func loadoutRespectsRequirements() {
         let anvil = SpeciesRegistry.species("anvil")!
         let low = Loadout.best(levelsBySkill: Self.uniform(1), against: anvil)
-        #expect(low.weapon == "ironbound_barbell")   // crush at level one beats the barbell's power? no — see below
+        #expect(low.weapon == "ironbound_barbell")
         for (_, itemID) in low.worn {
             #expect(ItemCatalog.canEquip(ItemCatalog.item(itemID)!, levelsBySkill: Self.uniform(1)))
         }

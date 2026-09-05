@@ -81,12 +81,15 @@ struct FightPayloadsTests {
         let ticket = FightTicketPayload(fightID: 12, seed: SeedHex.encode(7), input: input, species: species)
         #expect(try APIJSONCoding.decode(FightTicketPayload.self, from: try APIJSONCoding.encode(ticket)) == ticket)
 
-        let submit = FightSubmitRequest(choices: [.attack(move: 1), .parry, .eat("stew"), .run], fingerprint: "00")
+        let submit = FightSubmitRequest(
+            plays: [.play(.attack(1)), .play(.block), .pray("ward", lit: true), .play(.eat("stew")), .endTurn, .run],
+            fingerprint: "00"
+        )
         #expect(try APIJSONCoding.decode(FightSubmitRequest.self, from: try APIJSONCoding.encode(submit)) == submit)
 
         let bag = BagPayload(stacks: [ItemStack(itemID: "coins", quantity: 3)],
                              worn: [WornItemPayload(slot: "weapon", itemID: "iron_maul")], coins: 3)
-        let result = FightResultPayload(fightID: 12, outcome: .knockedOut, rounds: 4, fingerprint: "00",
+        let result = FightResultPayload(fightID: 12, outcome: .knockedOut, turns: 4, fingerprint: "00",
                                         kept: [], dropped: [ItemStack(itemID: "coins", quantity: 3)], bag: bag)
         #expect(try APIJSONCoding.decode(FightResultPayload.self, from: try APIJSONCoding.encode(result)) == result)
 

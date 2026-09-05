@@ -896,7 +896,7 @@ public enum WebhookRouter {
             }
         }
 
-        router.post("/fights/:fightID/choices") { request, context -> Response in
+        router.post("/fights/:fightID/plays") { request, context -> Response in
             guard appAuthenticator.verify(
                 scope: .appWrite, header: request.headers[.authorization]
             ) == .authenticated else {
@@ -913,13 +913,13 @@ public enum WebhookRouter {
             do {
                 let data = try await collectFightBody(request)
                 // Not decodeExactJSON: its duplicate-key scan is document-wide,
-                // and a choice list repeats "attack" many times by design.
+                // and a play list repeats "play" many times by design.
                 let submit = try decodeFightJSON(
-                    FightSubmitRequest.self, from: data, keys: ["choices", "fingerprint"]
+                    FightSubmitRequest.self, from: data, keys: ["plays", "fingerprint"]
                 )
                 let user = try currentUser.user(origin: .apiRequest)
                 switch try await fights.submit(
-                    fightID: fightID, choices: submit.choices, fingerprint: submit.fingerprint,
+                    fightID: fightID, plays: submit.plays, fingerprint: submit.fingerprint,
                     at: now(), for: user
                 ) {
                 case .accepted(let result):
@@ -929,9 +929,9 @@ public enum WebhookRouter {
                 case .rejected(.alreadySubmitted):
                     return apiError(.conflict, code: "fight_already_submitted",
                         message: "This fight has already been played.")
-                case .rejected(.invalidChoices):
-                    return apiError(.badRequest, code: "invalid_choices",
-                        message: "The choices do not play out to an ending.")
+                case .rejected(.invalidPlays):
+                    return apiError(.badRequest, code: "invalid_plays",
+                        message: "The plays do not play out to an ending.")
                 case .rejected(.replayMismatch):
                     return apiError(.unprocessableContent, code: "replay_mismatch",
                         message: "The server's replay disagrees with the submitted fight.")

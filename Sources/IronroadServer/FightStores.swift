@@ -16,7 +16,7 @@ public struct FightTicket: Sendable, Equatable {
 public enum FightRejection: String, Sendable, Equatable {
     case notFound
     case alreadySubmitted
-    case invalidChoices
+    case invalidPlays
     case replayMismatch
 }
 
@@ -39,7 +39,7 @@ public protocol FightStore: Sendable {
 
     func submit(
         fightID: Int64,
-        choices: [FightChoice],
+        plays: [FightPlay],
         fingerprint: String,
         at date: Date,
         for user: UserID

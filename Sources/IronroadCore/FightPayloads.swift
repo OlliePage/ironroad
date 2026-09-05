@@ -34,11 +34,11 @@ public struct FightTicketPayload: Codable, Sendable, Equatable {
 }
 
 public struct FightSubmitRequest: Codable, Sendable, Equatable {
-    public let choices: [FightChoice]
+    public let plays: [FightPlay]
     public let fingerprint: String
 
-    public init(choices: [FightChoice], fingerprint: String) {
-        self.choices = choices
+    public init(plays: [FightPlay], fingerprint: String) {
+        self.plays = plays
         self.fingerprint = fingerprint
     }
 }
@@ -96,7 +96,7 @@ public struct WornSlotUpdateRequest: Codable, Sendable, Equatable {
 public struct FightResultPayload: Codable, Sendable, Equatable {
     public let fightID: Int64
     public let outcome: FightOutcome
-    public let rounds: Int
+    public let turns: Int
     public let fingerprint: String
     /// On a knock-out, what stayed in the bag and what fell. Empty otherwise.
     public let kept: [ItemStack]
@@ -104,12 +104,12 @@ public struct FightResultPayload: Codable, Sendable, Equatable {
     public let bag: BagPayload
 
     public init(
-        fightID: Int64, outcome: FightOutcome, rounds: Int, fingerprint: String,
+        fightID: Int64, outcome: FightOutcome, turns: Int, fingerprint: String,
         kept: [ItemStack], dropped: [ItemStack], bag: BagPayload
     ) {
         self.fightID = fightID
         self.outcome = outcome
-        self.rounds = rounds
+        self.turns = turns
         self.fingerprint = fingerprint
         self.kept = kept
         self.dropped = dropped

@@ -19,7 +19,7 @@ struct FightRouteTests {
 
     private actor RecordingFightStore: FightStore {
         private(set) var opened: [(SpeciesID, UInt64, Date)] = []
-        private(set) var submitted: [(Int64, [FightChoice], String)] = []
+        private(set) var submitted: [(Int64, [FightPlay], String)] = []
         var submission: FightSubmission = .rejected(.notFound)
 
         func setSubmission(_ value: FightSubmission) { submission = value }
@@ -36,9 +36,9 @@ struct FightRouteTests {
             return FightTicket(fightID: 7, input: input, species: species)
         }
 
-        func submit(fightID: Int64, choices: [FightChoice], fingerprint: String,
+        func submit(fightID: Int64, plays: [FightPlay], fingerprint: String,
                     at date: Date, for user: UserID) async throws -> FightSubmission {
-            submitted.append((fightID, choices, fingerprint))
+            submitted.append((fightID, plays, fingerprint))
             return submission
         }
 
@@ -119,7 +119,7 @@ struct FightRouteTests {
           arguments: [
             (FightSubmission.rejected(.notFound), HTTPResponse.Status.notFound),
             (.rejected(.alreadySubmitted), .conflict),
-            (.rejected(.invalidChoices), .badRequest),
+            (.rejected(.invalidPlays), .badRequest),
             (.rejected(.replayMismatch), .unprocessableContent)
           ])
     func submitRejections(submission: FightSubmission, status: HTTPResponse.Status) async throws {
@@ -127,9 +127,9 @@ struct FightRouteTests {
         await store.setSubmission(submission)
         try await makeApplication(fights: store).test(.router) { client in
             try await client.execute(
-                uri: "/fights/7/choices", method: .post,
+                uri: "/fights/7/plays", method: .post,
                 headers: [.authorization: Self.writeKey, .contentType: "application/json"],
-                body: ByteBuffer(string: #"{"choices":[{"attack":{"move":0}}],"fingerprint":"0123456789abcdef"}"#)
+                body: ByteBuffer(string: #"{"plays":[{"play":{"_0":{"attack":{"_0":0}}}}],"fingerprint":"0123456789abcdef"}"#)
             ) { response in
                 #expect(response.status == status)
             }
@@ -140,46 +140,46 @@ struct FightRouteTests {
     func submitAccepted() async throws {
         let store = RecordingFightStore()
         let result = FightResultPayload(
-            fightID: 7, outcome: .fled, rounds: 3, fingerprint: "0123456789abcdef",
+            fightID: 7, outcome: .fled, turns: 3, fingerprint: "0123456789abcdef",
             kept: [], dropped: [], bag: .empty
         )
         await store.setSubmission(.accepted(result))
         try await makeApplication(fights: store).test(.router) { client in
             try await client.execute(
-                uri: "/fights/7/choices", method: .post,
+                uri: "/fights/7/plays", method: .post,
                 headers: [.authorization: Self.writeKey, .contentType: "application/json"],
-                body: ByteBuffer(string: #"{"choices":[{"parry":{}},{"run":{}}],"fingerprint":"0123456789abcdef"}"#)
+                body: ByteBuffer(string: #"{"plays":[{"endTurn":{}},{"run":{}}],"fingerprint":"0123456789abcdef"}"#)
             ) { response in
                 #expect(response.status == .ok)
                 let decoded = try Self.decode(response.body, as: FightResultPayload.self)
                 #expect(decoded == result)
             }
             try await client.execute(
-                uri: "/fights/not-a-number/choices", method: .post,
+                uri: "/fights/not-a-number/plays", method: .post,
                 headers: [.authorization: Self.writeKey, .contentType: "application/json"],
-                body: ByteBuffer(string: #"{"choices":[],"fingerprint":"0"}"#)
+                body: ByteBuffer(string: #"{"plays":[],"fingerprint":"0"}"#)
             ) { response in
                 #expect(response.status == .notFound)
             }
             try await client.execute(
-                uri: "/fights/7/choices", method: .post,
+                uri: "/fights/7/plays", method: .post,
                 headers: [.authorization: Self.writeKey, .contentType: "application/json"],
-                body: ByteBuffer(string: #"{"choices":[{"attack":{"move":0}},{"attack":{"move":1}}],"fingerprint":"0123456789abcdef"}"#)
+                body: ByteBuffer(string: #"{"plays":[{"play":{"_0":{"attack":{"_0":0}}}},{"play":{"_0":{"attack":{"_0":1}}}}],"fingerprint":"0123456789abcdef"}"#)
             ) { response in
                 #expect(response.status == .ok)
             }
             try await client.execute(
-                uri: "/fights/7/choices", method: .post,
+                uri: "/fights/7/plays", method: .post,
                 headers: [.authorization: Self.writeKey, .contentType: "application/json"],
-                body: ByteBuffer(string: #"{"choices":["#)
+                body: ByteBuffer(string: #"{"plays":["#)
             ) { response in
                 #expect(response.status == .badRequest)
             }
         }
         let submitted = await store.submitted
         #expect(submitted.first?.0 == 7)
-        #expect(submitted.first?.1 == [.parry, .run])
-        #expect(submitted.last?.1 == [.attack(move: 0), .attack(move: 1)])
+        #expect(submitted.first?.1 == [.endTurn, .run])
+        #expect(submitted.last?.1 == [.play(.attack(0)), .play(.attack(1))])
     }
 
     @Test("Records need only the read key and come back as the compendium")

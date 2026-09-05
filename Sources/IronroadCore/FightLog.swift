@@ -2,10 +2,11 @@ import Foundation
 
 /// Everything a fight reads. This type deliberately carries nothing
 /// time-shaped, session-shaped or ledger-shaped: spec invariant 22, held by
-/// this type's shape.
+/// this type's shape. Stamina and Chi arrive inside `character`, projected
+/// from levels (invariant 36).
 public struct FightInput: Codable, Sendable, Equatable {
     public let character: CombatStatistics
-    /// Nil fights unarmed.
+    /// Nil fights with Punch and Kick.
     public let weapon: ItemID?
     /// The sum of worn armour's defence.
     public let armourDefence: Int
@@ -32,12 +33,13 @@ public struct FightInput: Codable, Sendable, Equatable {
     }
 }
 
-public enum FightChoice: Codable, Sendable, Equatable {
-    case attack(move: Int)
-    case parry
-    case eat(ItemID)
-    case drink(ItemID)
-    case pray(PrayerID)
+/// One thing the player does. A card play or a prayer toggle leaves the turn
+/// open; End Turn, Catch Breath (a card that is its own End Turn) and a failed
+/// Run resolve the enemy's move.
+public enum FightPlay: Codable, Sendable, Equatable {
+    case play(CardID)
+    case pray(PrayerID, lit: Bool)
+    case endTurn
     case run
 }
 
@@ -53,21 +55,34 @@ public enum FightOutcome: Codable, Sendable, Equatable {
 }
 
 public enum FightEvent: Codable, Sendable, Equatable {
-    case roundStarted(round: Int)
-    /// Emitted at the start of the round in which the move lands, before the player acts. Never a number.
+    case turnStarted(turn: Int)
+    /// Stamina returned at the start of a turn (never on the first).
+    case staminaRegained(amount: Int, stamina: Int)
+    /// Emitted at the start of the turn in which the move lands, before the player acts. Never a number.
     case tell(text: String)
+    case played(card: CardID, staminaCost: Int, stamina: Int)
     case attacked(
         actor: FightActor, move: String, hit: Bool, damage: Int,
         critical: Bool, effectiveness: TypeChart.Effectiveness?
     )
-    case parried(reductionPercent: Int)
-    case blocked
+    case blockRaised(points: Int)
+    /// How much of the enemy's hit the raised Block took. Follows the hit.
+    case blocked(absorbed: Int)
+    /// The enemy will lose its next move.
     case staggered
+    /// The enemy lost its move.
+    case reeled
+    case caughtBreath(restored: Int, stamina: Int)
     case ate(item: ItemID, healed: Int)
-    case drank(item: ItemID, effect: PotionEffect, percent: Int, rounds: Int)
-    case prayed(prayer: PrayerID, cost: Int)
+    case drank(item: ItemID, effect: PotionEffect, percent: Int, turns: Int)
+    case prayerLit(PrayerID)
+    case prayerSnuffed(PrayerID)
+    case chiDrained(amount: Int, chi: Int)
+    /// Chi could not cover the drain: every prayer went out and the pool is spent.
+    case prayersFaded
     case redeemed(healed: Int)
     case ranAway(success: Bool, chancePercent: Int)
+    case turnEnded(turn: Int)
     case buffExpired(effect: PotionEffect)
     case ended(FightOutcome)
 }
@@ -77,34 +92,36 @@ public enum FightError: Error, Equatable, Sendable {
     case unknownWeapon(ItemID)
     case unsupportedRules(Int)
     case fightIsOver
-    case invalidMove(Int)
-    case itemNotInBag(ItemID)
-    case itemNotEdible(ItemID)
-    case itemNotDrinkable(ItemID)
+    case cardNotInHand(CardID)
+    case staminaUnaffordable(CardID)
+    case catchBreathNotFirst
+    case blockAlreadyRaised
     case prayerLocked(PrayerID)
-    case prayerUnaffordable(PrayerID)
+    case prayerAlreadyLit(PrayerID)
+    case prayerNotLit(PrayerID)
+    case chiUnaffordable(PrayerID)
     case runLocked
-    case choicesAfterEnd
+    case playsAfterEnd
     case unfinished
 }
 
-/// One finished fight: the inputs, every choice, every event, the outcome.
+/// One finished fight: the inputs, every play, every event, the outcome.
 public struct FightLog: Codable, Sendable, Equatable {
     public let input: FightInput
-    public let choices: [FightChoice]
+    public let plays: [FightPlay]
     public let events: [FightEvent]
     public let outcome: FightOutcome
 
-    public init(input: FightInput, choices: [FightChoice], events: [FightEvent], outcome: FightOutcome) {
+    public init(input: FightInput, plays: [FightPlay], events: [FightEvent], outcome: FightOutcome) {
         self.input = input
-        self.choices = choices
+        self.plays = plays
         self.events = events
         self.outcome = outcome
     }
 
-    public var rounds: Int {
+    public var turns: Int {
         events.reduce(0) { count, event in
-            if case .roundStarted = event { count + 1 } else { count }
+            if case .turnStarted = event { count + 1 } else { count }
         }
     }
 

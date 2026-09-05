@@ -41,7 +41,7 @@ public enum SpeciesRegistry {
             id: "ash_king", name: "The Ash King", kind: "Sovereign", tier: 2, biomes: [],
             lean: .accuracy, weakness: .fire, resistances: [.crush],
             maxHit: 36, accuracy: 52, defence: 38, hitPoints: 220,
-            moves: [EnemyMove(name: "Cinder", power: 14),
+            moves: [EnemyMove(name: "Cinder", power: 14, tell: "The Ash King's eyes flare."),
                     EnemyMove(name: "Ashfall", power: 20, tell: "The Ash King spreads his cloak.")],
             pattern: .heaviestEvery(rounds: 3), escapeThreshold: 50, art: "boss_ash_king",
             drops: DropTable(coinsMinimum: 90, coinsMaximum: 180, entries: [
@@ -54,7 +54,7 @@ public enum SpeciesRegistry {
             id: "cairn_wight", name: "The Cairn Wight", kind: "Wight", tier: 2, biomes: [],
             lean: .defence, weakness: .crush, resistances: [.pierce, .slash],
             maxHit: 38, accuracy: 34, defence: 54, hitPoints: 240,
-            moves: [EnemyMove(name: "Chill", power: 13),
+            moves: [EnemyMove(name: "Chill", power: 13, tell: "The Cairn Wight's breath frosts the air."),
                     EnemyMove(name: "Cairn Crush", power: 19, tell: "The Cairn Wight gathers the cold.")],
             pattern: .heaviestEvery(rounds: 3), escapeThreshold: 50, art: "boss_cairn_wight",
             drops: DropTable(coinsMinimum: 90, coinsMaximum: 180, entries: [
@@ -67,7 +67,7 @@ public enum SpeciesRegistry {
             id: "reeve", name: "The Iron Reeve", kind: "Knight", tier: 3, biomes: [],
             lean: .maxHit, weakness: .slash, resistances: [.pierce, .fire],
             maxHit: 70, accuracy: 50, defence: 56, hitPoints: 360,
-            moves: [EnemyMove(name: "Iron Stroke", power: 20),
+            moves: [EnemyMove(name: "Iron Stroke", power: 20, tell: "The Reeve plants his stance."),
                     EnemyMove(name: "Judgement", power: 30, tell: "The Reeve raises the great blade.")],
             pattern: .heaviestEvery(rounds: 3), escapeThreshold: 70, art: "boss_reeve",
             drops: DropTable(coinsMinimum: 200, coinsMaximum: 400, entries: [
@@ -106,7 +106,7 @@ public enum SpeciesRegistry {
             id: "quarry_king", name: "The Quarry King", kind: "Giant", tier: 2, biomes: [],
             lean: .maxHit, weakness: .slash, resistances: [.crush],
             maxHit: 54, accuracy: 36, defence: 40, hitPoints: 230,
-            moves: [EnemyMove(name: "Hew", power: 15),
+            moves: [EnemyMove(name: "Hew", power: 15, tell: "The Quarry King squares up."),
                     EnemyMove(name: "Quarry Fall", power: 22, tell: "The Quarry King hoists a boulder.")],
             pattern: .heaviestEvery(rounds: 3), escapeThreshold: 50, art: "boss_quarry_king",
             drops: DropTable(coinsMinimum: 90, coinsMaximum: 180, entries: [
@@ -119,7 +119,7 @@ public enum SpeciesRegistry {
             id: "drowned_abbot", name: "The Drowned Abbot", kind: "Revenant", tier: 3, biomes: [],
             lean: .defence, weakness: .crush, resistances: [.pierce, .fire],
             maxHit: 50, accuracy: 54, defence: 74, hitPoints: 380,
-            moves: [EnemyMove(name: "Litany", power: 18),
+            moves: [EnemyMove(name: "Litany", power: 18, tell: "The Abbot begins his litany."),
                     EnemyMove(name: "Drowning Bell", power: 27, tell: "The Abbot tolls the bell.")],
             pattern: .heaviestEvery(rounds: 3), escapeThreshold: 70, art: "boss_drowned_abbot",
             drops: DropTable(coinsMinimum: 200, coinsMaximum: 400, entries: [
@@ -133,7 +133,7 @@ public enum SpeciesRegistry {
             id: "moor_bandit", name: "Moor Bandit", kind: "Bandit", tier: 1,
             biomes: ["lowland_moor", "shingle_coast"],
             lean: .accuracy, weakness: .crush, resistances: [.slash],
-            maxHit: 8, accuracy: 14, defence: 8, hitPoints: 30,
+            maxHit: 8, accuracy: 14, defence: 8, hitPoints: 45,
             moves: [EnemyMove(name: "Cut", power: 6),
                     EnemyMove(name: "Lunge", power: 9, tell: "The bandit crouches low.")],
             pattern: .uniform, escapeThreshold: 5, art: "species_moor_bandit",
@@ -176,7 +176,7 @@ public enum SpeciesRegistry {
             id: "quarry_ghoul", name: "Quarry Ghoul", kind: "Ghoul", tier: 2,
             biomes: ["basalt_quarry", "pine_scarp"],
             lean: .maxHit, weakness: .pierce, resistances: [.crush],
-            maxHit: 24, accuracy: 14, defence: 16, hitPoints: 70,
+            maxHit: 24, accuracy: 14, defence: 16, hitPoints: 60,
             moves: [EnemyMove(name: "Claw", power: 12),
                     EnemyMove(name: "Maul", power: 18, tell: "The ghoul's jaw unhinges.")],
             pattern: .heaviestEvery(rounds: 3), escapeThreshold: 20, art: "species_quarry_ghoul",
