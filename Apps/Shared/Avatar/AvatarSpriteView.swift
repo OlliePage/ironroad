@@ -37,6 +37,17 @@ public enum AvatarSpriteGeometry {
         let offset = CGPoint(x: dx * Double(scale), y: dy * Double(scale))
         return Placement(size: size, offset: offset)
     }
+
+    /// Points per sheet pixel that fit a standing character (1.80 m, §1.2)
+    /// into `stageHeight` with `headroom` of the stage left above the crown.
+    /// A stage frame is fixed in points while the bake's pixels per metre
+    /// vary by profile, so the scale must come from the atlas, not a
+    /// constant: at 160 px/m into a 106 pt stage this is about 0.34.
+    public static func stageScale(stageHeight: CGFloat, pixelsPerMetre: Double, headroom: CGFloat = 0.08) -> CGFloat {
+        let standingHeightPx = 1.80 * pixelsPerMetre
+        guard standingHeightPx > 0, stageHeight > 0 else { return 1 }
+        return stageHeight * (1 - headroom) / CGFloat(standingHeightPx)
+    }
 }
 
 /// Draws one cropped sprite from a bake's sheet, anchored on its ground

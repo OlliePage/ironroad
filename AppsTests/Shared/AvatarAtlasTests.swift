@@ -112,6 +112,19 @@ struct AvatarAtlasTests {
         #expect(atlas.clip(named: "sit_down")?.isLoop == false)
     }
 
+    @Test("stageScale fits a 1.80 m character into the stage from the atlas's pixels per metre")
+    func stageScaleFitsStandingCharacter() {
+        // 160 px/m: a standing character is 288 px; into a 106 pt stage with
+        // 8 % headroom that is 97.52 pt, so 0.3386 pt per pixel. Before this,
+        // the stage drew the sprite at scale 1: three times the stage.
+        let scale = AvatarSpriteGeometry.stageScale(stageHeight: 106, pixelsPerMetre: 160)
+        #expect(abs(scale - 0.3386) < 0.001)
+        #expect(abs(CGFloat(1.80 * 160) * scale - 106 * 0.92) < 1e-6)
+        // Journey pixels per metre into the same stage: proportionally larger.
+        #expect(AvatarSpriteGeometry.stageScale(stageHeight: 106, pixelsPerMetre: 64) > scale * 2.4)
+        #expect(AvatarSpriteGeometry.stageScale(stageHeight: 0, pixelsPerMetre: 160) == 1)
+    }
+
     @Test("A frame's halo point decodes with fractional pixel coordinates, as the bake writes it")
     func haloDecodesFractional() throws {
         // The first real atlas from `python -m ironroad_bake bake` carried

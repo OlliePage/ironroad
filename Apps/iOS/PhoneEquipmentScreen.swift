@@ -458,18 +458,30 @@ struct PhoneAdventurerAvatar: View {
     private func bakedBody(bake: LoadedBake) -> some View {
         let yaws = bake.atlas.yawsDeg.sorted()
         let yaw = yaws.isEmpty ? 0 : yaws[((yawIndex % yaws.count) + yaws.count) % yaws.count]
+        // The stage is a fixed frame in points and the equipment profile is
+        // 160 px/m, so the sprite is scaled to fit a standing character into
+        // the stage and anchored by its ground point near the stage's bottom
+        // edge; `.position` centres the ground point there and
+        // `AvatarSpriteView` offsets the crop around it.
         return TimelineView(.periodic(from: .now, by: Metrics.tickInterval)) { timeline in
-            Group {
-                if let sprite = bakedSprite(bake: bake, yaw: yaw) {
-                    AvatarSpriteView(
-                        sheet: bake.sheet,
-                        rect: sprite.rect,
-                        groundX: sprite.ground.x,
-                        groundY: sprite.ground.y,
-                        scale: 1
-                    )
-                } else {
-                    pixelArtBody
+            GeometryReader { stage in
+                let scale = AvatarSpriteGeometry.stageScale(
+                    stageHeight: stage.size.height,
+                    pixelsPerMetre: bake.atlas.canvas.pixelsPerMetre
+                )
+                Group {
+                    if let sprite = bakedSprite(bake: bake, yaw: yaw) {
+                        AvatarSpriteView(
+                            sheet: bake.sheet,
+                            rect: sprite.rect,
+                            groundX: sprite.ground.x,
+                            groundY: sprite.ground.y,
+                            scale: scale
+                        )
+                        .position(x: stage.size.width / 2, y: stage.size.height * 0.96)
+                    } else {
+                        pixelArtBody
+                    }
                 }
             }
             .onChange(of: timeline.date) { _, date in animator.tick(now: date) }
