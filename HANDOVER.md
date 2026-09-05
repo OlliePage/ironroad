@@ -371,7 +371,9 @@ run recorded below and were not re-run in this Linux session. The
 generated-project check, both full simulator schemes, both generic Apple
 compile gates, and the release server build pass, also as last recorded on
 Xcode. Docker is not installed on this workstation, so the local image-build
-gate is recorded as unavailable below. **CI runs only on manual dispatch
+gate is recorded as unavailable below. A cloud Linux session can still run
+the same gate through the container recipe under "The Linux gate with no
+toolchain on the host" in Running it. **CI runs only on manual dispatch
 since 2026-09-05** (`.github/workflows/ci.yml`): every job had been failing
 before its first step from 2026-09-04, an account-level rejection rather than
 a code failure, so the owner turned off the push/pull_request triggers and
@@ -918,6 +920,64 @@ three app credentials are strong values of at least 32 characters.
 `ENERGY_XP_GRACE_PERIOD_SECONDS` defaults to 86,400 and accepts
 60...604,800. `PUSH_ENABLED` defaults to false. See README for the full
 variable table.
+
+### The Linux gate with no toolchain on the host
+
+The Linux gate is `./scripts/test.sh` on the Dockerfile's pinned Swift 6.2.4,
+and it can be run from a machine that has none of the tooling installed. This
+was proven on 2026-09-05 in a Claude Code cloud session (Ubuntu 24.04 x86_64,
+four cores, 15 GB RAM) that had no Swift, no `xcodebuild`, and a Docker client
+with no daemon running. The previous day's Linux session had a toolchain at
+`/opt/swiftroot/usr/bin`; this one did not, so do not assume one is there.
+
+The obvious routes are closed. The environment's egress proxy refuses (HTTP 403
+on CONNECT) download.swift.org, Docker Hub's blob CDN
+(production.cloudfront.docker.com), nixos.org, dl.fedoraproject.org and
+quay.io, so neither the official tarball nor `docker pull swift:6.2.4-jammy`
+works. The proxy only tunnels HTTPS, so plain-HTTP apt sources fail with 405.
+What the policy does allow is Google's mirror of Docker Hub, and the daemon can
+be started by hand:
+
+```sh
+setsid nohup dockerd >/tmp/dockerd.log 2>&1 </dev/null & disown
+until docker info >/dev/null 2>&1; do sleep 1; done
+docker pull mirror.gcr.io/library/swift:6.2.4-jammy
+```
+
+That is the image the Dockerfile pins, so the gate is the same one CI's Linux
+job runs. Start a persistent container with the repository mounted, host
+networking (so it can reach the proxy at 127.0.0.1:39281), the proxy variables
+passed through, and the proxy's CA bundle mounted where `update-ca-certificates`
+will pick it up:
+
+```sh
+docker run -d --name ironroad-swift --network host -v "$PWD":/build -w /build \
+  -v /root/.ccr/ca-bundle.crt:/usr/local/share/ca-certificates/ccr.crt:ro \
+  -e HTTPS_PROXY -e https_proxy -e HTTP_PROXY -e http_proxy -e NO_PROXY -e no_proxy \
+  -e SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt \
+  -e GIT_SSL_CAINFO=/etc/ssl/certs/ca-certificates.crt \
+  mirror.gcr.io/library/swift:6.2.4-jammy sleep infinity
+docker exec ironroad-swift update-ca-certificates
+docker exec ironroad-swift sed -i 's#http://#https://#g' /etc/apt/sources.list
+docker exec ironroad-swift apt-get update
+docker exec ironroad-swift apt-get install -y --no-install-recommends libsqlite3-dev
+docker exec ironroad-swift ./scripts/test.sh -j 3
+```
+
+The apt step switches the image's sources to HTTPS for the same 405 reason and
+installs the SQLite headers GRDB needs, which the base image lacks; the
+Dockerfile's build stage installs the same package. The first run resolved the
+packages through the proxy, compiled everything and finished with the count
+this handover records — "Test run with 1269 tests in 159 suites passed" on
+master 3d1b3d1 — in roughly six minutes end to end on that machine, including
+the image pull. `.build/` lands in the repository directory and is gitignored,
+so later runs are incremental.
+
+Four caveats. The container runs as root, so anything it creates in the
+checkout is root-owned. The daemon dies with the session and must be started
+again next time. `curl` is absent from the image. And nothing Apple-side is
+provable here: the Xcode gates in `.github/workflows/ci.yml` remain owed to a
+Mac exactly as before.
 
 ---
 

@@ -326,7 +326,7 @@
       "id": "pr-muscle-memory",
       "area": "progression",
       "title": "Muscle memory and comeback bonuses",
-      "status": "designed",
+      "status": "active",
       "size": "M",
       "summary": "Lost levels return faster than they were earned; comeback and neglect bonuses. Specified in the spec; depends on decay existing.",
       "depends": [
@@ -335,7 +335,8 @@
       "evidence": [
         "ironroad-app-spec.md#atrophy"
       ],
-      "updated": "2026-09-05"
+      "updated": "2026-09-05",
+      "session": "claude/fight-screen-xcode-gates-b45tnt — Muscle memory: XP toward a level previously held pays the configured multiplier until back at peak"
     },
     {
       "id": "pr-bonus-events",
@@ -2188,6 +2189,20 @@
       ],
       "evidence": [],
       "updated": "2026-09-05"
+    },
+    {
+      "id": "qa-linux-workbench",
+      "area": "quality",
+      "title": "Linux workbench without a host toolchain",
+      "status": "branch",
+      "size": "S",
+      "summary": "How a Linux session with no Swift on the host and a restrictive egress policy gets the Dockerfile's pinned toolchain and runs ./scripts/test.sh: the Docker daemon by hand, the image from Google's mirror, apt over HTTPS, the SQLite headers.",
+      "depends": [],
+      "evidence": [
+        "HANDOVER.md"
+      ],
+      "updated": "2026-09-05",
+      "branch": "claude/fight-screen-xcode-gates-b45tnt"
     }
   ],
   "branches": [
