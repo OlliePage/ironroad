@@ -28,3 +28,4 @@ secrets/
 # locally and never committed. qa/fixtures/ and qa/push/ are committed.
 qa/data/
 qa/certs/
+.claude/settings.local.json
