@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import functools
 from dataclasses import dataclass
+from pathlib import Path
 
 import numpy as np
 from skimage.measure import marching_cubes
@@ -21,9 +22,10 @@ from skimage.measure import marching_cubes
 from . import contract
 from . import geometry
 from . import gltf
+from . import manifest
 from . import mathutil
 
-__all__ = ["BodyParams", "level_set", "build_body"]
+__all__ = ["BodyParams", "level_set", "build_body", "sculpted_body"]
 
 
 @dataclass(frozen=True)
@@ -1600,6 +1602,321 @@ def _build_shape_keys(
 
 
 # --------------------------------------------------------------------------
+# The sculpted-body loader (§11.3, punch card P2): an artist's `.glb`
+# (positions, a skin matching the §2.5 registry, and the five §3.4 target
+# shapes) becomes a built `gltf.Document` the rest of the pipeline treats
+# exactly like the procedural body's. Every gate below is the sculpted
+# reading of §3.4.4/§3.4.6: the build fails, naming the key or corner and
+# the millimetres, rather than repair, project, smooth or despike a sculpt
+# -- that is the artist's to fix (T-KEY-06 says where).
+# --------------------------------------------------------------------------
+
+_SCULPTED_REQUIRED_TARGETS = (
+    "ir_mass_upper",
+    "ir_mass_lower",
+    "ir_lean",
+    "src_corner_upper_lean",
+    "src_corner_lower_lean",
+)
+
+
+def _resolve_sculpted_source(source) -> gltf.Document:
+    """`source` is a path (resolved relative to the repo root, the same
+    rule `cli._resolve` applies to a spec's own paths -- `garment.
+    _load_document` itself does no resolution; its caller, `cli.cmd_build`,
+    resolves the path before calling it) or already a `gltf.Document` (so
+    a test needs no temp file)."""
+    if hasattr(source, "primitives"):
+        return source
+    path = Path(source)
+    if not path.is_absolute():
+        path = manifest.REPO_ROOT / path
+    return gltf.read_glb(path)
+
+
+def _load_sculpted_source(source) -> tuple[gltf.Primitive, gltf.Skeleton, dict]:
+    """§11.3's sculpted-source checks, each failing the build and naming the
+    first thing wrong: exactly one glTF primitive after the §4.3 merge; a
+    skin with the registry's 26 joint names/parents (§2.5), every rest
+    position within 2 mm and rotation within 0.5 deg of it (§11.3's own
+    tolerance for a sculpted source's skeleton); at most 4 influences per
+    vertex, weighted only to a deforming joint, non-negative and summing to
+    1 within 1e-5 (§3.2); and the five required target shapes. Returns the
+    primitive, the skeleton, and the source document's own materials (keyed
+    by name, in `Document.materials`'s own order) -- step 6 needs the
+    material the plan's own wording for step 1 does not mention returning."""
+    doc = _resolve_sculpted_source(source)
+    if len(doc.primitives) != 1:
+        raise ValueError(
+            f"body.py: sculpted source must be one glTF primitive after the §4.3 merge, got {len(doc.primitives)} (§3.1)"
+        )
+    prim = doc.primitives[0]
+
+    skeleton = doc.skeleton
+    expected_names = [j.name for j in contract.JOINTS]
+    if skeleton is None or list(skeleton.names) != expected_names:
+        raise ValueError(
+            f"body.py: sculpted source must carry a skin with the registry's {len(expected_names)} joint "
+            f"names in order (§2.5), got {list(skeleton.names) if skeleton else None}"
+        )
+    for i, j in enumerate(contract.JOINTS):
+        expected_parent = -1 if j.parent is None else contract.joint_index(j.parent)
+        if int(skeleton.parents[i]) != expected_parent:
+            raise ValueError(f"body.py: sculpted source joint {j.name!r} has the wrong parent (§2.5)")
+    expected_pos = np.array([j.position for j in contract.JOINTS], dtype=np.float64)
+    pos_err = np.linalg.norm(np.asarray(skeleton.rest_positions, dtype=np.float64) - expected_pos, axis=1)
+    identity = np.tile(mathutil.q_identity(), (len(contract.JOINTS), 1))
+    rot_err = mathutil.q_angle_deg(np.asarray(skeleton.rest_rotations, dtype=np.float64), identity)
+    for i, j in enumerate(contract.JOINTS):
+        if pos_err[i] > 0.002 + 1e-9 or rot_err[i] > 0.5 + 1e-9:
+            raise ValueError(
+                f"body.py: sculpted source joint {j.name!r} is {pos_err[i] * 1000:.2f} mm / {rot_err[i]:.2f} deg "
+                "from the §2.5 registry, past the 2 mm / 0.5 deg tolerance"
+            )
+
+    if prim.joints is None or prim.weights is None:
+        raise ValueError("body.py: sculpted source primitive must carry joints/weights (§3.2)")
+    joints = np.asarray(prim.joints, dtype=np.int64)
+    weights = np.asarray(prim.weights, dtype=np.float64)
+    if weights.shape[1] > 4:
+        raise ValueError(f"body.py: sculpted source has {weights.shape[1]} influences per vertex, at most 4 (§3.2)")
+    bad_negative = np.nonzero(np.any(weights < 0.0, axis=1))[0]
+    if bad_negative.size:
+        v = int(bad_negative[0])
+        raise ValueError(f"body.py: sculpted source has a negative weight at vertex {v} (§3.2)")
+    sums = weights.sum(axis=1)
+    bad_sum = np.nonzero(np.abs(sums - 1.0) > 1e-5)[0]
+    if bad_sum.size:
+        v = int(bad_sum[0])
+        raise ValueError(f"body.py: sculpted source weights at vertex {v} sum to {sums[v]:.6f}, not 1 within 1e-5 (§3.2)")
+    forbidden = {contract.joint_index("root")} | {contract.joint_index(f"cape_{n}") for n in ("01", "02", "03")}
+    used_forbidden = np.isin(joints, list(forbidden)) & (weights > 1e-8)
+    bad_joint = np.nonzero(np.any(used_forbidden, axis=1))[0]
+    if bad_joint.size:
+        raise ValueError(f"body.py: sculpted source vertex {int(bad_joint[0])} weights to a non-deforming joint (§3.2)")
+
+    missing = [name for name in _SCULPTED_REQUIRED_TARGETS if name not in prim.targets]
+    if missing:
+        raise ValueError(f"body.py: sculpted source is missing target(s) {missing} (§11.3)")
+
+    return prim, skeleton, dict(doc.materials)
+
+
+def _regions_from_weights(joints: np.ndarray, weights: np.ndarray) -> np.ndarray:
+    """§2.7's dominant-joint region: for each vertex, the region derived
+    from its highest-weighted joint, ties going to the lower §2.5 joint
+    ordinal. No y=1.12 torso override -- that is the procedural body's own
+    boundary (`_assign_regions`); T-REG-03 judges the artist's own here."""
+    joint_to_region = np.full(len(contract.JOINTS), -1, dtype=np.int64)
+    for region_idx, region in enumerate(contract.REGIONS):
+        for joint_name in region.joints:
+            joint_to_region[contract.joint_index(joint_name)] = region_idx
+
+    max_w = weights.max(axis=1, keepdims=True)
+    is_max = weights >= max_w
+    candidate = np.where(is_max, joints, np.iinfo(joints.dtype).max)
+    dominant_joint = candidate.min(axis=1)
+    region_of_row = joint_to_region[dominant_joint]
+    bad = np.nonzero(region_of_row < 0)[0]
+    if bad.size:
+        raise ValueError(f"body.py: vertex {int(bad[0])}'s dominant joint has no §2.7 region")
+    return region_of_row.astype(np.uint8)
+
+
+def _masked_key(delta: np.ndarray, mask: np.ndarray) -> tuple[np.ndarray, float]:
+    """The sculpted reading of §3.4.4's support (Fable correction
+    2026-09-05): a key that is already a sculpt needs no feathering, only
+    the hard T-KEY-02 bound -- zero wherever `mask` is exactly 0 (the
+    region is outside the declared support, beyond the feather), and kept
+    exactly as authored everywhere `mask` is greater than 0. Multiplying by
+    the continuous ramp instead (the procedural body's own construction)
+    is not idempotent on a value that already carries one such
+    multiplication, which is exactly what a re-exported, already-built
+    body's own keys are -- see the round-trip test. `largest_outside_m` is
+    the largest magnitude found where the mask is 0."""
+    in_support = mask > 0.0
+    masked = np.where(in_support[:, None], delta, 0.0)
+    removed = np.where(in_support[:, None], 0.0, delta)
+    largest_outside_m = float(np.linalg.norm(removed, axis=1).max()) if removed.size else 0.0
+    return masked, largest_outside_m
+
+
+def _corrective_from_corner(
+    corner: np.ndarray, delta_mass: np.ndarray, delta_lean: np.ndarray, mask: np.ndarray
+) -> tuple[np.ndarray, float]:
+    """§3.4.6, the sculpted reading: `corner` is the whole-body delta at the
+    corner (the true corner shape is `P0 + corner`), so its residual against
+    the linear sum `Δ_mass + Δ_lean` is the corrective. Masked the same
+    hard way `_masked_key` is (Fable correction 2026-09-05): zero only
+    where `mask` is exactly 0, kept exactly everywhere `mask` is greater
+    than 0 -- no feathering, no despiking, no smoothing, no projection.
+    `largest_masked_residual_m` is the largest residual found where the
+    mask is 0 -- the sculpt disagreeing with `base + mass + lean` where
+    the corrective may not act at all."""
+    residual = corner - delta_mass - delta_lean
+    in_support = mask > 0.0
+    masked = np.where(in_support[:, None], residual, 0.0)
+    left_over = np.where(in_support[:, None], 0.0, residual)
+    largest_masked_residual_m = float(np.linalg.norm(left_over, axis=1).max()) if left_over.size else 0.0
+    return masked, largest_masked_residual_m
+
+
+def sculpted_body(spec: dict) -> gltf.Document:
+    """§11.3's sculpted-body path: an artist's source `.glb` becomes a built
+    `gltf.Document` the rest of the pipeline treats exactly like the
+    procedural body's. `spec['source']` is a path or an already-loaded
+    `gltf.Document` (§11.3, Appendix B)."""
+    source = spec.get("source")
+    if not source:
+        raise ValueError("body.py: sculpted_body requires spec['source'] (§11.3)")
+    prim, _skel, materials = _load_sculpted_source(source)
+
+    V0 = mathutil.quantize(np.asarray(prim.positions, dtype=np.float64), contract.QUANTUM_M)
+    F0 = np.asarray(prim.indices, dtype=np.int64)
+    joints = np.asarray(prim.joints, dtype=np.int64)
+    weights = np.asarray(prim.weights, dtype=np.float64)
+
+    regions = (
+        np.asarray(prim.region, dtype=np.uint8) if prim.region is not None else _regions_from_weights(joints, weights)
+    )
+
+    defaults = BodyParams()
+    feather_m = defaults.feather_m
+    # §3.4.6: "fails the build if that residual exceeds 5 mm" -- the plan
+    # names this `contract.CORRECTIVE_GATE_M`, which does not exist there
+    # (report: constant-name mismatch). The value already lives in
+    # `BodyParams.corrective_max_residual_m`, declared but until now unused
+    # by the procedural path, whose own derived-corrective gate is the 30 mm
+    # support feather instead (§13.20, `_build_shape_keys` above).
+    gate_m = defaults.corrective_max_residual_m
+
+    key_by_name = {k.name: k for k in contract.SHAPE_KEYS}
+    mask_upper = _feather_mask(V0, regions, key_by_name["ir_mass_upper"].support, feather_m)
+    mask_lower = _feather_mask(V0, regions, key_by_name["ir_mass_lower"].support, feather_m)
+    mask_lean = _feather_mask(V0, regions, key_by_name["ir_lean"].support, feather_m)
+    mask_corr_upper = _feather_mask(V0, regions, key_by_name["ir_mass_upper_x_lean"].support, feather_m)
+    mask_corr_lower = _feather_mask(V0, regions, key_by_name["ir_mass_lower_x_lean"].support, feather_m)
+
+    delta_upper, out_upper = _masked_key(np.asarray(prim.targets["ir_mass_upper"], dtype=np.float64), mask_upper)
+    delta_lower, out_lower = _masked_key(np.asarray(prim.targets["ir_mass_lower"], dtype=np.float64), mask_lower)
+    delta_lean, out_lean = _masked_key(np.asarray(prim.targets["ir_lean"], dtype=np.float64), mask_lean)
+
+    key_largest_masked_magnitude_m = {"ir_mass_upper": out_upper, "ir_mass_lower": out_lower, "ir_lean": out_lean}
+
+    # §3.4.3's optional in-between keys: the authored mid-shape at their own
+    # mass key's weight = 0.5, not a different growth field, so they are
+    # masked exactly the same hard way, against that same key's support.
+    optional_h_targets: dict[str, np.ndarray] = {}
+    for h_name, h_mask in (("ir_mass_upper_h", mask_upper), ("ir_mass_lower_h", mask_lower)):
+        if h_name in prim.targets:
+            delta_h, out_h = _masked_key(np.asarray(prim.targets[h_name], dtype=np.float64), h_mask)
+            optional_h_targets[h_name] = delta_h
+            key_largest_masked_magnitude_m[h_name] = out_h
+
+    for name, largest in key_largest_masked_magnitude_m.items():
+        if largest > gate_m:
+            raise ValueError(
+                f"body.py: sculpted source key {name!r} changes the body {largest * 1000:.2f} mm outside its "
+                f"declared support, past the {gate_m * 1000:.0f} mm gate (§3.4.4, the sculpted reading of §3.4.6)"
+            )
+
+    corner_upper = np.asarray(prim.targets["src_corner_upper_lean"], dtype=np.float64)
+    corner_lower = np.asarray(prim.targets["src_corner_lower_lean"], dtype=np.float64)
+    delta_corr_upper, residual_upper = _corrective_from_corner(corner_upper, delta_upper, delta_lean, mask_corr_upper)
+    delta_corr_lower, residual_lower = _corrective_from_corner(corner_lower, delta_lower, delta_lean, mask_corr_lower)
+
+    corrective_largest_masked_residual_m = {
+        "ir_mass_upper_x_lean": residual_upper,
+        "ir_mass_lower_x_lean": residual_lower,
+    }
+    for name, largest in corrective_largest_masked_residual_m.items():
+        if largest > gate_m:
+            raise ValueError(
+                f"body.py: sculpted source corner for {name!r} disagrees with base+mass+lean by "
+                f"{largest * 1000:.2f} mm outside the corrective's support, past the {gate_m * 1000:.0f} mm gate (§3.4.6)"
+            )
+    corrective_largest_magnitude_m = {
+        "ir_mass_upper_x_lean": float(np.linalg.norm(delta_corr_upper, axis=1).max()) if delta_corr_upper.size else 0.0,
+        "ir_mass_lower_x_lean": float(np.linalg.norm(delta_corr_lower, axis=1).max()) if delta_corr_lower.size else 0.0,
+    }
+
+    raw_targets = {
+        "ir_mass_upper": delta_upper,
+        "ir_mass_lower": delta_lower,
+        "ir_lean": delta_lean,
+        "ir_mass_upper_x_lean": delta_corr_upper,
+        "ir_mass_lower_x_lean": delta_corr_lower,
+        **optional_h_targets,
+    }
+    # §1.5: positions and every delta ship quantised to 0.1 mm; V0 already is.
+    ordered_targets = {
+        k.name: mathutil.quantize(raw_targets[k.name], contract.QUANTUM_M) for k in contract.SHAPE_KEYS if k.name in raw_targets
+    }
+    N0 = geometry.vertex_normals(V0, F0)
+
+    if prim.material and prim.material in materials:
+        material_name = prim.material
+        material_entry = dict(materials[material_name])
+    elif materials:
+        # The primitive names no material (or names one absent from the
+        # document, which `_load_sculpted_source` does not itself police):
+        # fall back to the first, in `Document.materials`'s own order.
+        material_name = next(iter(materials))
+        material_entry = dict(materials[material_name])
+    else:
+        material_name = "skin"
+        material_entry = {
+            "baseColorFactor": (0.82, 0.65, 0.55, 1.0),
+            "metallicFactor": 0.0,
+            "roughnessFactor": 0.75,
+            "baseColorTexture": None,
+            "metallicRoughnessTexture": None,
+            "normalTexture": None,
+            "extras": {},
+        }
+    # §3.7: driven at render time, stamped at channel zero, as the procedural path does.
+    material_extras = dict(material_entry.get("extras", {}))
+    material_extras["ironroad"] = {"weathering": 0.0, "definition": 0.0}
+    material_entry["extras"] = material_extras
+    materials_out = {material_name: material_entry}
+
+    prim_out = gltf.Primitive(
+        name="body",
+        positions=V0,
+        indices=F0,
+        normals=N0,
+        texcoords=prim.texcoords,  # §13.21: carried verbatim, never authored
+        joints=joints,
+        weights=weights,
+        targets=ordered_targets,
+        region=regions,
+        material=material_name,
+        extras={
+            "corrective_largest_masked_residual_m": corrective_largest_masked_residual_m,
+            "corrective_largest_magnitude_m": corrective_largest_magnitude_m,
+            "key_largest_masked_magnitude_m": key_largest_masked_magnitude_m,
+            "generator": "sculpted",
+        },
+    )
+
+    doc_extras = {
+        "contract": contract.CONTRACT_VERSION,
+        "kind": "body",
+        "generator": "sculpted",
+        "material_extras": {material_name: material_extras},
+    }
+
+    return gltf.Document(
+        primitives=[prim_out],
+        skeleton=_skeleton(),
+        sockets=_sockets(),
+        clips=[],
+        extras=doc_extras,
+        materials=materials_out,
+    )
+
+
+# --------------------------------------------------------------------------
 # Steps 5-6 and assembly.
 # --------------------------------------------------------------------------
 
@@ -1621,10 +1938,17 @@ def _sockets() -> list[gltf.SocketNode]:
 
 
 def build_body(spec: dict) -> gltf.Document:
-    """Build the reference body (§3) as a `gltf.Document`. `spec` may set
-    `resolution` (metres) and any other `BodyParams` field name; unset
-    fields take their contract-conformant default."""
+    """Build the body (§3) as a `gltf.Document`. `spec['generator']`
+    dispatches: `"procedural"` (or absent) is the marching-cubes reference
+    body below, tuned by `spec['resolution']` and any other `BodyParams`
+    field name; `"sculpted"` calls `sculpted_body(spec)` on `spec['source']`
+    (§11.3); anything else fails."""
     spec = dict(spec or {})
+    generator = spec.get("generator", "procedural")
+    if generator == "sculpted":
+        return sculpted_body(spec)
+    if generator != "procedural":
+        raise ValueError(f"body.py: build_body got an unrecognised generator {generator!r}, expected 'procedural' or 'sculpted'")
     field_names = set(BodyParams.__dataclass_fields__.keys())
     # Appendix B's body spec keys are not all BodyParams field names
     # verbatim: `resolution_m` is the contract's name for the marching-cubes
