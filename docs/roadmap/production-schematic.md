@@ -1,8 +1,9 @@
 # Ironroad production schematic
 
 **Date:** 2026-09-05 · **Status:** proposed by Fable, for Ollie to amend ·
-**Companion:** `docs/roadmap/tech-tree.json` (the graph), `docs/roadmap/tech-tree.html`
-(the page), `tools/roadmap/build_tech_tree.py` (validates the graph and renders the page).
+**Companion:** `docs/roadmap/tech-tree.json` (the graph), https://olliepage.github.io/ironroad/roadmap/
+(the page, served by GitHub Pages from `docs/roadmap/index.html` on `master`),
+`tools/roadmap/build_tech_tree.py` (validates the graph and renders the page).
 
 This document names the areas a production-ready Ironroad is made of, so that every
 piece of work any session does can be filed under exactly one of them, and so that the
@@ -93,10 +94,13 @@ with none.
    "Waiting on art" is not.
 6. **Session notes go on `active` nodes.** The `session` field says which branch and
    which plan task is being worked, so a second session can see it and not collide.
-7. **Rebuild and republish after every edit.** `python3 tools/roadmap/build_tech_tree.py`
+7. **Rebuild and commit after every edit.** `python3 tools/roadmap/build_tech_tree.py`
    validates the graph (unknown ids, cycles, bad statuses, missing evidence on shipped
-   nodes) and writes `tech-tree.html`; republish it to the artifact URL recorded in
-   `docs/roadmap/README.md`.
+   nodes) and writes `docs/roadmap/index.html` and `tech-tree.html`. Commit the JSON and
+   both pages to `master`; GitHub Pages serves `docs/` from `master`, so the page at
+   https://olliepage.github.io/ironroad/roadmap/ updates on merge. A CI check
+   (`.github/workflows/roadmap.yml`) fails a commit whose built pages are stale. Cloud
+   agents follow the same three steps; nothing else is needed.
 
 ## 5. Decisions that gate work, as of 2026-09-05
 
@@ -113,6 +117,7 @@ session picks one by default.
 | Authorise the Energy, outcomes and push deployment window | PL deploy, then NT closed-app proof |
 | Apple developer setup: push on both App IDs, the APNs key, signed devices | NT Apple setup, PL physical devices |
 | GitHub billing: payments failed or spending limit reached | QA CI, and therefore the "master is the only truth" gate |
+| GitHub plan: Pages needs Pro on a private repo, or the repo made public | QA tech tree hosted on Pages (the page at the URL above) |
 
 ## 6. What the tree says today
 
