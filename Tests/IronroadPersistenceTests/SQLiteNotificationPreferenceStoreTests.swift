@@ -14,7 +14,7 @@ struct SQLiteNotificationPreferenceStoreTests {
         let store = SQLiteNotificationPreferenceStore(
             database: try IronroadDatabase(path: path)
         )
-        #expect(try await store.current() == .init(
+        #expect(try await store.current(for: .owner) == .init(
             revision: 1,
             preferences: .defaults
         ))
@@ -29,7 +29,8 @@ struct SQLiteNotificationPreferenceStoreTests {
         guard case .updated(let updated) = try await store.replace(
             replacement,
             expectedRevision: 1,
-            at: Date(timeIntervalSince1970: 100)
+            at: Date(timeIntervalSince1970: 100),
+            for: .owner
         ) else {
             Issue.record("Preference replacement did not apply")
             return
@@ -47,23 +48,25 @@ struct SQLiteNotificationPreferenceStoreTests {
         guard case .conflict(let current) = try await store.replace(
             staleDraft,
             expectedRevision: 1,
-            at: Date(timeIntervalSince1970: 101)
+            at: Date(timeIntervalSince1970: 101),
+            for: .owner
         ) else {
             Issue.record("Stale preference write did not conflict")
             return
         }
         #expect(current == updated)
-        #expect(try await store.current() == updated)
+        #expect(try await store.current(for: .owner) == updated)
 
         let reopened = SQLiteNotificationPreferenceStore(
             database: try IronroadDatabase(path: path)
         )
-        #expect(try await reopened.current() == updated)
+        #expect(try await reopened.current(for: .owner) == updated)
         await #expect(throws: WorkoutOutcomeStoreError.validation) {
             try await reopened.replace(
                 replacement,
                 expectedRevision: 0,
-                at: Date(timeIntervalSince1970: 102)
+                at: Date(timeIntervalSince1970: 102),
+                for: .owner
             )
         }
     }

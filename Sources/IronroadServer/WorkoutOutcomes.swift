@@ -127,9 +127,9 @@ public struct WorkoutOutcomeListPayload: Codable, Sendable, Equatable {
 /// Public terminal event reads and the one monotonic receipt mutation.
 /// Pending shells remain an internal persistence concern.
 public protocol WorkoutOutcomeStore: Sendable {
-    func unseen(limit: Int) async throws -> WorkoutOutcomePage
-    func outcome(eventID: String) async throws -> WorkoutOutcomePayload?
-    func markSeen(eventID: String, at: Date) async throws -> WorkoutOutcomePayload?
+    func unseen(limit: Int, for user: UserID) async throws -> WorkoutOutcomePage
+    func outcome(eventID: String, for user: UserID) async throws -> WorkoutOutcomePayload?
+    func markSeen(eventID: String, at: Date, for user: UserID) async throws -> WorkoutOutcomePayload?
 }
 
 public enum NotificationPreferenceReplaceResult: Sendable, Equatable {
@@ -138,24 +138,29 @@ public enum NotificationPreferenceReplaceResult: Sendable, Equatable {
 }
 
 public protocol NotificationPreferenceStore: Sendable {
-    func current() async throws -> NotificationPreferencesPayload
+    func current(for user: UserID) async throws -> NotificationPreferencesPayload
     func replace(
         _ preferences: NotificationPreferenceSet,
         expectedRevision: Int,
-        at: Date
+        at: Date,
+        for user: UserID
     ) async throws -> NotificationPreferenceReplaceResult
 }
 
 public actor InMemoryWorkoutOutcomeStore: WorkoutOutcomeStore {
-    private var outcomes: [String: WorkoutOutcomePayload]
+    // Every seeded outcome is the owner's: this fake serves tests written
+    // before accounts existed, and `SingleOwnerUserResolver` never resolves
+    // anyone else. Keyed by user rather than flattened, so a caller that
+    // leaks across users fails here rather than passing by accident.
+    private var outcomes: [UserID: [String: WorkoutOutcomePayload]]
 
     public init(outcomes: [WorkoutOutcomePayload] = []) {
-        self.outcomes = Dictionary(uniqueKeysWithValues: outcomes.map { ($0.id, $0) })
+        self.outcomes = [.owner: Dictionary(uniqueKeysWithValues: outcomes.map { ($0.id, $0) })]
     }
 
-    public func unseen(limit: Int) throws -> WorkoutOutcomePage {
+    public func unseen(limit: Int, for user: UserID) throws -> WorkoutOutcomePage {
         guard (1...50).contains(limit) else { throw WorkoutOutcomeStoreError.validation }
-        let all = outcomes.values
+        let all = (outcomes[user] ?? [:]).values
             .filter { $0.seenAt == nil }
             .sorted {
                 if $0.finalizedAt != $1.finalizedAt { return $0.finalizedAt < $1.finalizedAt }
@@ -168,16 +173,16 @@ public actor InMemoryWorkoutOutcomeStore: WorkoutOutcomeStore {
         )
     }
 
-    public func outcome(eventID: String) -> WorkoutOutcomePayload? {
+    public func outcome(eventID: String, for user: UserID) -> WorkoutOutcomePayload? {
         guard WorkoutOutcomeIdentifiers.isValidEventID(eventID) else { return nil }
-        return outcomes[eventID]
+        return outcomes[user]?[eventID]
     }
 
-    public func markSeen(eventID: String, at: Date) throws -> WorkoutOutcomePayload? {
+    public func markSeen(eventID: String, at: Date, for user: UserID) throws -> WorkoutOutcomePayload? {
         guard at.timeIntervalSince1970.isFinite,
-              var outcome = outcomes[eventID],
+              var outcome = outcomes[user]?[eventID],
               at >= outcome.finalizedAt else {
-            if outcomes[eventID] == nil { return nil }
+            if outcomes[user]?[eventID] == nil { return nil }
             throw WorkoutOutcomeStoreError.validation
         }
         if outcome.seenAt == nil {
@@ -200,39 +205,46 @@ public actor InMemoryWorkoutOutcomeStore: WorkoutOutcomeStore {
                 seenAt: at
             )
             try outcome.validated()
-            outcomes[eventID] = outcome
+            outcomes[user, default: [:]][eventID] = outcome
         }
         return outcome
     }
 }
 
 public actor InMemoryNotificationPreferenceStore: NotificationPreferenceStore {
-    private var payload: NotificationPreferencesPayload
+    // Keyed by user rather than flattened, so a caller that leaks across
+    // users fails here rather than passing by accident.
+    private var payloads: [UserID: NotificationPreferencesPayload]
 
     public init(payload: NotificationPreferencesPayload = .init(
         revision: 1,
         preferences: .defaults
     )) {
-        self.payload = payload
+        self.payloads = [.owner: payload]
     }
 
-    public func current() -> NotificationPreferencesPayload { payload }
+    public func current(for user: UserID) -> NotificationPreferencesPayload {
+        payloads[user] ?? .init(revision: 1, preferences: .defaults)
+    }
 
     public func replace(
         _ preferences: NotificationPreferenceSet,
         expectedRevision: Int,
-        at: Date
+        at: Date,
+        for user: UserID
     ) throws -> NotificationPreferenceReplaceResult {
         guard at.timeIntervalSince1970.isFinite, expectedRevision >= 1 else {
             throw WorkoutOutcomeStoreError.validation
         }
-        guard expectedRevision == payload.revision else {
-            return .conflict(current: payload)
+        let current = payloads[user] ?? .init(revision: 1, preferences: .defaults)
+        guard expectedRevision == current.revision else {
+            return .conflict(current: current)
         }
-        payload = NotificationPreferencesPayload(
-            revision: payload.revision + 1,
+        let updated = NotificationPreferencesPayload(
+            revision: current.revision + 1,
             preferences: preferences
         )
-        return .updated(payload)
+        payloads[user] = updated
+        return .updated(updated)
     }
 }

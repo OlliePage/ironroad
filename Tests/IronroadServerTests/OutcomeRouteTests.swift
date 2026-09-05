@@ -251,13 +251,13 @@ private struct NoProcessor: WorkoutProcessor {
 }
 
 private struct UnavailableOutcomeStore: WorkoutOutcomeStore {
-    func unseen(limit: Int) async throws -> WorkoutOutcomePage {
+    func unseen(limit: Int, for user: UserID) async throws -> WorkoutOutcomePage {
         throw FixtureError(message: "fixture-secret")
     }
-    func outcome(eventID: String) async throws -> WorkoutOutcomePayload? {
+    func outcome(eventID: String, for user: UserID) async throws -> WorkoutOutcomePayload? {
         throw FixtureError(message: "fixture-secret")
     }
-    func markSeen(eventID: String, at: Date) async throws -> WorkoutOutcomePayload? {
+    func markSeen(eventID: String, at: Date, for user: UserID) async throws -> WorkoutOutcomePayload? {
         throw FixtureError(message: "fixture-secret")
     }
 }

@@ -1,5 +1,6 @@
 import Foundation
 import GRDB
+import IronroadCore
 import IronroadServer
 import Testing
 
@@ -26,7 +27,8 @@ struct SQLiteDevicePushRegistrationStoreTests {
             token: firstToken,
             expectedRevision: nil,
             appVersion: "1.0.0",
-            at: Date(timeIntervalSince1970: 100)
+            at: Date(timeIntervalSince1970: 100),
+            for: .owner
         ) else {
             Issue.record("Registration was not created")
             return
@@ -44,7 +46,8 @@ struct SQLiteDevicePushRegistrationStoreTests {
             token: firstToken,
             expectedRevision: nil,
             appVersion: "1.0.0",
-            at: Date(timeIntervalSince1970: 101)
+            at: Date(timeIntervalSince1970: 101),
+            for: .owner
         ) else {
             Issue.record("Repeated create-only registration did not conflict")
             return
@@ -58,7 +61,8 @@ struct SQLiteDevicePushRegistrationStoreTests {
             token: secondToken,
             expectedRevision: 1,
             appVersion: "1.1.0",
-            at: Date(timeIntervalSince1970: 102)
+            at: Date(timeIntervalSince1970: 102),
+            for: .owner
         ) else {
             Issue.record("Token rotation was not applied")
             return
@@ -74,7 +78,8 @@ struct SQLiteDevicePushRegistrationStoreTests {
             token: firstToken,
             expectedRevision: 1,
             appVersion: "old",
-            at: Date(timeIntervalSince1970: 103)
+            at: Date(timeIntervalSince1970: 103),
+            for: .owner
         ) else {
             Issue.record("Stale rotation did not conflict")
             return
@@ -86,6 +91,7 @@ struct SQLiteDevicePushRegistrationStoreTests {
             try readPushRegistration(
                 installationID: firstID,
                 platform: .ios,
+                for: .owner,
                 from: db
             )
         }
@@ -104,7 +110,8 @@ struct SQLiteDevicePushRegistrationStoreTests {
             token: token,
             expectedRevision: nil,
             appVersion: "1",
-            at: Date(timeIntervalSince1970: 100)
+            at: Date(timeIntervalSince1970: 100),
+            for: .owner
         )
         guard case .updated(let replacement) = try await store.register(
             installationID: secondID,
@@ -113,7 +120,8 @@ struct SQLiteDevicePushRegistrationStoreTests {
             token: token,
             expectedRevision: nil,
             appVersion: "1",
-            at: Date(timeIntervalSince1970: 101)
+            at: Date(timeIntervalSince1970: 101),
+            for: .owner
         ) else {
             Issue.record("Replacement owner was not registered")
             return
@@ -122,6 +130,7 @@ struct SQLiteDevicePushRegistrationStoreTests {
             try readPushRegistration(
                 installationID: firstID,
                 platform: .ios,
+                for: .owner,
                 from: db
             )
         }
@@ -144,7 +153,8 @@ struct SQLiteDevicePushRegistrationStoreTests {
             token: token,
             expectedRevision: nil,
             appVersion: "1",
-            at: Date(timeIntervalSince1970: 100)
+            at: Date(timeIntervalSince1970: 100),
+            for: .owner
         ) else {
             Issue.record("Watch registration failed")
             return
@@ -156,7 +166,8 @@ struct SQLiteDevicePushRegistrationStoreTests {
             platform: .watchos,
             token: wrong,
             expectedRevision: 1,
-            at: Date(timeIntervalSince1970: 101)
+            at: Date(timeIntervalSince1970: 101),
+            for: .owner
         ) else {
             Issue.record("Wrong token did not conflict")
             return
@@ -167,13 +178,15 @@ struct SQLiteDevicePushRegistrationStoreTests {
             platform: .watchos,
             token: token,
             expectedRevision: 1,
-            at: Date(timeIntervalSince1970: 102)
+            at: Date(timeIntervalSince1970: 102),
+            for: .owner
         ) == .disabled)
 
         let disabled = try await database.writer.read { db in
             try readPushRegistration(
                 installationID: firstID,
                 platform: .watchos,
+                for: .owner,
                 from: db
             )
         }
@@ -186,7 +199,8 @@ struct SQLiteDevicePushRegistrationStoreTests {
             token: wrong,
             expectedRevision: 2,
             appVersion: "2",
-            at: Date(timeIntervalSince1970: 103)
+            at: Date(timeIntervalSince1970: 103),
+            for: .owner
         ) else {
             Issue.record("Reinstall did not re-enable registration")
             return
@@ -214,7 +228,8 @@ struct SQLiteDevicePushRegistrationStoreTests {
                 token: try PushToken(hexadecimal: "0102"),
                 expectedRevision: nil,
                 appVersion: "1",
-                at: Date(timeIntervalSince1970: 100)
+                at: Date(timeIntervalSince1970: 100),
+                for: .owner
             )
         }
         await #expect(throws: PushContractError.notFound) {
@@ -225,7 +240,8 @@ struct SQLiteDevicePushRegistrationStoreTests {
                 token: try PushToken(hexadecimal: "0102"),
                 expectedRevision: 1,
                 appVersion: "1",
-                at: Date(timeIntervalSince1970: 100)
+                at: Date(timeIntervalSince1970: 100),
+                for: .owner
             )
         }
     }

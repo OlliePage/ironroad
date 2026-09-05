@@ -555,7 +555,10 @@ public enum WebhookRouter {
                 return try apiJSONResponse(
                     .ok,
                     WorkoutOutcomeListPayload(
-                        page: try await workoutOutcomes.unseen(limit: limit)
+                        page: try await workoutOutcomes.unseen(
+                            limit: limit,
+                            for: try currentUser.user(origin: .apiRequest)
+                        )
                     )
                 )
             } catch {
@@ -584,7 +587,8 @@ public enum WebhookRouter {
             }
             do {
                 guard let outcome = try await workoutOutcomes.outcome(
-                    eventID: eventID
+                    eventID: eventID,
+                    for: try currentUser.user(origin: .apiRequest)
                 ) else {
                     return apiError(.notFound, code: "outcome_not_found",
                         message: "The workout outcome was not found.")
@@ -626,7 +630,8 @@ public enum WebhookRouter {
                 guard seen.schemaVersion == 1 else { throw StrictJSONError.invalid }
                 guard let outcome = try await workoutOutcomes.markSeen(
                     eventID: eventID,
-                    at: now()
+                    at: now(),
+                    for: try currentUser.user(origin: .apiRequest)
                 ) else {
                     return apiError(.notFound, code: "outcome_not_found",
                         message: "The workout outcome was not found.")
@@ -664,7 +669,9 @@ public enum WebhookRouter {
             do {
                 return try apiJSONResponse(
                     .ok,
-                    try await notificationPreferences.current()
+                    try await notificationPreferences.current(
+                        for: try currentUser.user(origin: .apiRequest)
+                    )
                 )
             } catch {
                 logger.error("Could not read notification preferences")
@@ -699,7 +706,8 @@ public enum WebhookRouter {
                 switch try await notificationPreferences.replace(
                     update.preferences,
                     expectedRevision: update.expectedRevision,
-                    at: now()
+                    at: now(),
+                    for: try currentUser.user(origin: .apiRequest)
                 ) {
                 case .updated(let value):
                     return try apiJSONResponse(.ok, value)
@@ -758,7 +766,8 @@ public enum WebhookRouter {
                     token: token,
                     expectedRevision: update.expectedRevision,
                     appVersion: update.appVersion,
-                    at: now()
+                    at: now(),
+                    for: try currentUser.user(origin: .apiRequest)
                 )
                 switch result {
                 case .updated(let registration):
@@ -822,7 +831,8 @@ public enum WebhookRouter {
                     platform: update.platform,
                     token: token,
                     expectedRevision: update.expectedRevision,
-                    at: now()
+                    at: now(),
+                    for: try currentUser.user(origin: .apiRequest)
                 ) {
                 case .disabled:
                     return Response(status: .noContent)
