@@ -326,7 +326,7 @@
       "id": "pr-muscle-memory",
       "area": "progression",
       "title": "Muscle memory",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "Lost levels return faster than they were earned: XP earned below a level once held pays MuscleMemory.Rules.multiplier (the spec's 2) until the total is back at that level's threshold, written as an append-only bonus log (v14, muscle_memory_event) beside the ledger inside the score commit's transaction. Comeback and neglect bonuses are pr-comeback-neglect.",
       "depends": [
@@ -338,8 +338,7 @@
         "Tests/IronroadPersistenceTests/SQLiteMuscleMemoryTests.swift",
         "ironroad-app-spec.md#atrophy"
       ],
-      "updated": "2026-09-05",
-      "branch": "claude/fight-screen-xcode-gates-b45tnt"
+      "updated": "2026-09-05"
     },
     {
       "id": "pr-bonus-events",
@@ -2214,15 +2213,14 @@
       "id": "qa-linux-workbench",
       "area": "quality",
       "title": "Linux workbench without a host toolchain",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "How a Linux session with no Swift on the host and a restrictive egress policy gets the Dockerfile's pinned toolchain and runs ./scripts/test.sh: the Docker daemon by hand, the image from Google's mirror, apt over HTTPS, the SQLite headers.",
       "depends": [],
       "evidence": [
         "HANDOVER.md"
       ],
-      "updated": "2026-09-05",
-      "branch": "claude/fight-screen-xcode-gates-b45tnt"
+      "updated": "2026-09-05"
     }
   ],
   "branches": [
