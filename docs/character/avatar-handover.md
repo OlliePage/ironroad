@@ -194,9 +194,13 @@ anything in `ironroad_character/` still does. `python -m ironroad_bake bake
 demo set is `tools/character/scripts/bake_demo_set.py` (about two hours with
 `--jobs`); three of its ten bakes are committed under
 `Apps/iOS/Resources/Bakes/` with the index, the rest are ignored by
-`.gitignore` and regenerated. A journey key costs 11 to 15 minutes against
-Gate 1's 60 s; the rasteriser itself takes 47 ms per body, the rest is
-image-space work on the full 3.4 m render-volume canvas.
+`.gitignore` and regenerated. A journey key costs about 4.6 minutes
+uncontended against Gate 1's 60 s. Sheets are paged (`sheets[]` and a
+per-rect `page`, at most 2048 × 8192 each) because a journey atlas ran to
+56 000 px tall; the Swift loader decodes pages lazily. A rebuild of the
+assets changes every manifest fingerprint and therefore every bake id, so
+re-run `bake_demo_set.py` after any rebuild and update the three whitelisted
+bake directories in `.gitignore`.
 
 **Agents stop themselves to wait.** A subagent that arms a monitor or a
 background job and ends its turn is not woken by it; it looks finished with a
@@ -232,12 +236,12 @@ skills stage behind `--ironroad-baked-avatar`; three bakes are bundled.
    piece built is body-agnostic; a sculpted body goes through P2's loader and
    drops into the bake and the app without a line of app code. Until then
    Ollie sees a mannequin, and has said so twice.
-2. **Gate 1 speed.** A journey key is 11–15 minutes against 60 s. The
-   rasteriser is 47 ms per body; `bake._composite_over` and the downsample
-   work on the full 3.4 m canvas. Crop the image-space passes to the sprite's
-   extent and touch only alpha>0 pixels (about 2×); then the sprite count
+2. **Gate 1 speed.** After the covered-pixels compositing fix a journey key
+   is about 4.6 minutes uncontended (29 ms per sprite, 9408 sprites) and an
+   equipment key about 3 minutes, against 60 s. The rasteriser is 47 ms per
+   body; what remains is the fragment bucketing inside it, the sprite count
    (8 yaws × stride 2 is the profile's own choice), the 3× supersample, or
-   leaving Python.
+   leaving Python. `--jobs` only pays off with many (clip, yaw) units.
 3. **Sheet paging in the app** (schema 1 with `sheets` and per-rect `page`)
    so a journey atlas never needs a 56 000 px texture; and the map should
    draw the atlas's `props` layer once real props exist (A4).

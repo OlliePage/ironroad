@@ -157,8 +157,10 @@ body-agnostic. Ollie can override any of these; each names its reversal.*
 **Gate 1:** `bake` produces a journey sheet for the procedural body + demo
 garments in under 60 s per key, deterministic twice over, with the proof
 renderer showing shaded geometry. *2026-09-05: deterministic and shaded, yes;
-under 60 s, no (11–15 min). The rasteriser is not the cost; cropping the
-image-space passes to the sprite's extent is the next step.*
+under 60 s, no: about 4.6 min per journey key uncontended after the
+covered-pixels compositing fix (29 ms per sprite), 3 min per equipment key.
+What remains is the fragment bucketing, the sprite count, the supersample,
+or leaving Python.*
 
 ---
 
