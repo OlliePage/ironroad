@@ -21,16 +21,18 @@ public enum Journey {
         /// this open; 1 is the identity the acceptance table's numbers were
         /// written against.
         public var movePointsPerLeg: Int
-        /// Leg count per authored region, keyed by region identifier.
+        /// Leg count per authored region, keyed by region identifier: the
+        /// number of legs, so the last reachable leg index is one less.
         /// `WorldMapRegion.lowlands.legCount` lives in the orchestration
         /// target this server does not import, so this is the server's own
         /// small mirror of it — one entry until a second region is authored.
+        /// `WorldMapRegionTests.journeyMirrorsTheLegCount` pins the two.
         public var regionLegCounts: [String: Int]
 
         public init(
             xpPerMovePoint: Double = 1_000,
             movePointsPerLeg: Int = 1,
-            regionLegCounts: [String: Int] = ["lowlands": 40]
+            regionLegCounts: [String: Int] = ["lowlands": 12]
         ) {
             self.xpPerMovePoint = xpPerMovePoint
             self.movePointsPerLeg = movePointsPerLeg

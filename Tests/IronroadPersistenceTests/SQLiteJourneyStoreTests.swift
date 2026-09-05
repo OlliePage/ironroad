@@ -72,6 +72,33 @@ struct SQLiteJourneyStoreTests {
         #expect(second == .wrongOrdinal)
     }
 
+    @Test("A leg past the region's last is refused, and the last leg is reachable")
+    func legBeyondTheRegionIsInvalid() async throws {
+        let database = try IronroadDatabase.inMemory()
+        try await insertWorkout(
+            database, workoutID: "w1", user: .owner, baseXP: 50_000, endedAt: end
+        )
+        try await finalizeApplied(
+            database, workoutID: "w1", user: .owner, numerator: 1, denominator: 1, at: end
+        )
+        let store = SQLiteJourneyStore(database: database)
+        let legCount = Journey.Constants.default.regionLegCount(for: "lowlands") ?? 0
+
+        let beyond = try await store.spend(
+            regionID: "lowlands", toLeg: legCount, ordinal: 1, at: end, for: .owner
+        )
+        #expect(beyond == .invalidLeg)
+
+        let last = try await store.spend(
+            regionID: "lowlands", toLeg: legCount - 1, ordinal: 1, at: end, for: .owner
+        )
+        guard case .spent(let state) = last else {
+            Issue.record("Expected the last leg to be reachable; got \(last)")
+            return
+        }
+        #expect(state.position == legCount - 1)
+    }
+
     @Test("A second user's spends are invisible")
     func secondUsersSpendsAreInvisible() async throws {
         let database = try IronroadDatabase.inMemory()

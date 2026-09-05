@@ -1,5 +1,6 @@
 @testable import IronroadAppOrchestration
 import Foundation
+import IronroadCore
 import Testing
 
 @Suite("World map region")
@@ -314,6 +315,14 @@ struct WorldMapRegionTests {
 
         #expect(subject == expected)
         try subject.validate()
+    }
+
+    @Test("The server's journey constants mirror the authored region's leg count")
+    func journeyMirrorsTheLegCount() {
+        // `Journey.Constants` cannot import this target, so it carries its
+        // own copy of the leg count; this is the one place both are visible.
+        let mirrored = Journey.Constants.default.regionLegCount(for: WorldMapRegion.lowlands.id)
+        #expect(mirrored == WorldMapRegion.lowlands.legCount)
     }
 
     @Test("Seven node kinds, the den among them")

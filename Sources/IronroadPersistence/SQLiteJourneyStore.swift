@@ -63,7 +63,8 @@ public struct SQLiteJourneyStore: JourneyStore, Sendable {
             let lastOrdinal = spends.map(\.ordinal).max() ?? 0
 
             guard ordinal == lastOrdinal + 1 else { return .wrongOrdinal }
-            guard toLeg > position, toLeg <= legCount else { return .invalidLeg }
+            // Legs are indexed from 0, so the furthest reachable leg is legCount - 1.
+            guard toLeg > position, toLeg < legCount else { return .invalidLeg }
 
             let cost = (toLeg - position) * constants.movePointsPerLeg
             guard cost <= balance else { return .insufficientMovePoints }
