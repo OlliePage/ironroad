@@ -42,11 +42,17 @@ compile gates only. Use a normally signed iPhone build and a paired Apple Watch
 to verify Keychain, HealthKit and WatchConnectivity behaviour.
 
 `.github/workflows/ci.yml` pins the GitHub macOS 26/Xcode 26.6 and XcodeGen
-toolchain, runs the Swift package, iPhone and Watch tests, builds both Apple
-targets in Release, builds the release server, and tests/smokes the production
-image on Linux. The current local
-baseline is 1060 Swift tests across 126 suites, plus the iPhone and Watch unit
-tests and one UI smoke test.
+toolchain and runs the same gates (Swift package, iPhone and Watch tests, both
+Apple targets in Release, the release server, and testing/smoking the
+production image on Linux), but **it runs only on manual dispatch since
+2026-09-05**: every job had been failing before its first step from
+2026-09-04, an account-level rejection rather than a code failure, so the
+owner switched off its push/pull_request triggers rather than leave a
+permanently red gate; run it by hand from the Actions tab when wanted.
+`./scripts/test.sh` on the Dockerfile's pinned Swift 6.2.4 toolchain is the
+Linux gate a contributor actually runs. The current local baseline is 1265
+Swift tests across 159 suites (Linux), plus the iPhone and Watch unit tests
+and seven iPhone UI smoke tests.
 
 On a filesystem that disallows git lockfile operations (some network and
 container mounts), pass `--scratch-path` somewhere local:

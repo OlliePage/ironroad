@@ -123,9 +123,12 @@ deploy, and a webhook change.
 
 Procedure and exact commands: `docs/operations/production-runbook.md` section 0.
 
-It also removes the v9 rehearsal as a gate. A fresh deploy runs v1 through v9
-against an empty file, which every one of the 504 tests already does on every
-run.
+**Status: done — the cutover happened 2026-09-03**, per that runbook section;
+that account is taken from the runbook's own record and not independently
+reproved in this session. It also removes the pre-cutover rehearsal as a
+gate. A fresh deploy runs the full ledger — now v1 through v13, not the v9 it
+was when this line was written — against an empty file, which the Linux
+suite already exercises on every run (`MigrationLedgerTests`, `./scripts/test.sh`).
 
 ## 6. Clean up stale build artefacts
 
@@ -148,8 +151,8 @@ From the renamed directory, with the renamed remote, after the Fly migration:
 ```sh
 git remote -v                      # OlliePage/ironroad
 git worktree list                  # every path under ~/Developer/ironroad
-swift test                         # 479+ tests, 68+ suites
-./scripts/rehearse-sqlite-migrations.sh
+swift test                         # 479+ tests, 68+ suites (superseded by the 1265-tests-in-159-suites Linux count in HANDOVER.md)
+./scripts/rehearse-sqlite-migrations.sh /absolute/path/to/copy.rehearsal.sqlite --confirm-disposable-copy
 xcodegen generate
 xcodebuild -project Ironroad.xcodeproj -scheme Ironroad \
     -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
@@ -159,9 +162,16 @@ xcodebuild -project Ironroad.xcodeproj -scheme IronroadWatch \
 curl -H "Authorization: $READ_API_KEY" https://ironroad.fly.dev/skills
 ```
 
-The final check is the one that matters: those skill levels must match what
-`fitness-xp.fly.dev` was serving before the cutover. If they do not, the old app
-is still running and is still the source of truth.
+**Superseded 2026-09-03:** this final check as originally written assumed a
+data migration. Section 5 and `docs/operations/production-runbook.md` §0 both
+record the decision actually taken — the cutover started `ironroad` from an
+empty database on purpose, because `fitness-xp`'s data was disposable R&D —
+so skill levels matching what `fitness-xp.fly.dev` (formerly production, kept
+only as the untouched rollback named in the runbook) was serving is no longer
+the right proof. The check that still matters: `/health` returns 200, and the
+first real Hevy delivery after the webhook is re-pointed (runbook §0 step 1)
+scores correctly from level 1 rather than silently serving stale or absent
+data.
 
 Then delete this document and section 0 of the runbook.
 
@@ -169,11 +179,37 @@ Then delete this document and section 0 of the runbook.
 
 ## Checklist
 
-- [ ] 1. In-flight shell branch rebased onto the rename, or restarted
+Status per item, as this repository shows it on 2026-09-05 (Linux worktree;
+none of the machine-local steps below can be observed from here — each says
+so rather than guessing):
+
+- [ ] 1. In-flight shell branch rebased onto the rename, or restarted.
+  **Status: cannot verify from this checkout** — the named worktree and
+  branch are on a different machine; ask the operator whether it landed or
+  was restarted.
 - [x] 2. GitHub repository renamed to `ironroad` — done 2026-09-02
 - [x] 3. Local remote URL updated and pushed — done 2026-09-02
-- [ ] 4. Local directory renamed, `git worktree repair` run, builds pass
-- [ ] 5. Fly migration completed per runbook section 0, levels verified equal
-- [ ] 6. Stale derived data removed
-- [ ] 7. Full verification passed
-- [ ] 8. This document and runbook section 0 deleted
+- [ ] 4. Local directory renamed, `git worktree repair` run, builds pass.
+  **Status: cannot verify from this checkout** — this is a path on the
+  owner's own Mac; nothing in the repository records whether it happened.
+- [x] 5. Fly migration completed per runbook section 0.
+  **Status: done per `docs/operations/production-runbook.md` §0**, which
+  records the cutover as 2026-09-03 — taken from that document's own
+  account, not independently reproved in this session; confirm from the Fly
+  dashboard. "Levels verified equal" no longer applies: section 5 above and
+  the runbook both record the deliberate decision to start `ironroad` from
+  an empty database rather than migrate `fitness-xp`'s data, so there is
+  nothing to compare levels against. The runbook's own "Remaining operator
+  steps" (re-point the Hevy webhook, re-pair iPhone and Watch, eventually
+  destroy `fitness-xp`) are separate and not yet done.
+- [ ] 6. Stale derived data removed.
+  **Status: cannot verify from this checkout** — `~/Library/Developer/...`
+  is local to the owner's Mac.
+- [ ] 7. Full verification passed.
+  **Status: not run** — this repository's own Linux suite passes (1265
+  tests, 159 suites, `./scripts/test.sh`, 2026-09-05), but the Apple-side
+  gates and the live `ironroad.fly.dev` check in section 7 above need Xcode
+  and production access this session has neither of.
+- [ ] 8. This document and runbook section 0 deleted.
+  **Status: not done** — items 1, 4, 6 and 7 remain open, and this document
+  says to delete both only once the whole list is verified.
