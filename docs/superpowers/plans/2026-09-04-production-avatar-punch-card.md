@@ -32,8 +32,8 @@ per-appearance-key sprite bake (§9.5) is the right thing to feed both.
 | Clips from a DCC tool (rest-relative import) | supported (`animation.import_clip`) |
 | Appearance key, bake id, camp state, replay | golden vectors pass |
 | Texture coordinates | carried through the codec and the builds since 2026-09-04 (P1); T-GAR-14 ties a textured material to pieces with UVs |
-| **Sculpted body source** (`generator: "sculpted"`) | described in §11.3, **not implemented** in `body.py` |
-| **`bake` command and shipped bake profile** | **missing**; only `build/validate/verify/preview` |
+| Sculpted body source (`generator: "sculpted"`) | loader shipped 2026-09-05 (P2); no sculpted body exists yet |
+| `bake` command and shipped bake profiles | `python -m ironroad_bake bake` since 2026-09-05 (P3); `journey.json` and `equipment.json` shipped; 11–15 min per journey key |
 | **Renderer** | proof renderer Lambert-shaded and 3× supersampled since 2026-09-04; still no textures, aura or shadow; **no production renderer** |
 | Finger joints, facial rig, pose-space correctives | outside the contract by decision |
 
@@ -97,24 +97,34 @@ body-agnostic. Ollie can override any of these; each names its reversal.*
   textured piece without UVs fails T-GAR-14 (`test_validate_gar14.py`).
   **1 day.** Blocks P4, A1, A3. *Shipped 2026-09-04, plan
   `2026-09-04-p1-texcoords-and-proof-renderer.md`, contract §1.5/§4.2/§13.21.*
-- [ ] **P2 Sculpted body loader.** `body.build_body` honours
-  `generator: "sculpted"` and `source`: read the source glb; skin weights and
-  regions from the artist's weights (§2.7 dominant-joint rule); keys
-  `ir_mass_upper/lower/lean` from morph targets; corners
-  `src_corner_upper_lean/lower_lean` → correctives by the existing derivation
-  with the 5 mm gate enforced as the sculpted rule (§3.4.6); sockets from the
-  registry; UVs and textures carried (P1). *Tests:* a synthetic sculpted
-  source (the procedural body re-exported with `src_` corners) builds
-  byte-identically to the procedural build; conformance suite green.
-  **1–2 days.** Blocks A1.
-- [ ] **P3 Bake command and profile.** `python -m ironroad_character bake
-  <appearance.json> <profile.json>`: compose body + worn items (§4, §5) +
-  aura (§6) + camp props (§2.14) for the profile's yaws/frames; write a
-  sprite sheet + atlas JSON under `assets/character/bakes/<bake_id>/`;
-  cache by `bake_id` (§9.5). Ship `assets/character/profiles/journey.json`
-  (yaw 180, elevation 20, 64 px/m, every frame) and `equipment.json` (closer).
-  *Tests:* T-DET-05 golden bake ids; bake twice → identical bytes (T-DET-03
-  extended); canvas derived from §1.6 so nothing crops. **1–2 days.**
+- [x] **P2 Sculpted body loader.** `body.build_body` honours
+  `generator: "sculpted"` and `source`: reads the source glb; skin weights
+  from the artist, regions from `_IR_REGION` or the §2.7 dominant-joint
+  rule; keys `ir_mass_upper/lower/lean` kept as sculpted inside their support
+  and feather, zeroed beyond it with a 5 mm gate; corners
+  `src_corner_upper_lean/lower_lean` → correctives by §3.4.6's rule; sockets
+  and skeleton from the registry; UVs and textures carried. Never smooths,
+  repairs or projects a sculpt. *Tests:* the procedural body re-exported as a
+  source (`scripts/export_sculpted_source.py`) builds back array-identical;
+  a synthetic mesh pins the region rule; `validate_body` gains T-KEY-06 so a
+  failing sculpt fails `build` with the reason. *Shipped 2026-09-05 (plan
+  `2026-09-04-sculpted-body-loader-plan.md`, contract §11.3 and §13.22).*
+  Blocks A1.
+- [x] **P3 Bake command and profile.** `python -m ironroad_bake bake
+  <appearance.json> <profile.json> [--jobs N]` (a separate consumer package,
+  so renderer edits never stale the asset manifests): composes body + worn
+  items (§4, §5) + aura (§6) + camp props (§2.14) for the profile's yaws and
+  frames; writes `sheet.png` + `atlas.json` (schema 1, camp props as a
+  separate layer) under `assets/character/bakes/<bake_id>/`; cached by
+  `bake_id`. Ships `assets/character/profiles/journey.json` (8 yaws,
+  elevation 20, 64 px/m, stride 2) and `equipment.json` (8 yaws, elevation
+  10, 160 px/m, `idle_stand`). *Tests:* a real T-DET-05 vector against the
+  committed manifests; bake twice → identical bytes; `--jobs 1` = `--jobs 3`
+  bytes; canvas from §1.6. *Shipped 2026-09-05 (plan
+  `2026-09-04-bake-and-renderer-plan.md`). Gate 1's 60 s is not met: a
+  journey key takes 11–15 min with all cores, an equipment key 11 min; the
+  rasteriser is 47 ms per body, the rest is image-space work on the full
+  render-volume canvas.*
 - [ ] **P4 Production renderer** (per D1):
   - (b) Blender: `tools/character/bake_blender.py` imports the built glTF,
     applies morph weights and clip frame, lights from a fixed rig, renders
@@ -128,17 +138,27 @@ body-agnostic. Ollie can override any of these; each names its reversal.*
   supersampling so `preview` stops misrepresenting the geometry. **0.5 day.**
   *That half shipped 2026-09-04: previews are Lambert-shaded from derived
   normals under a camera-relative key light, 3× supersampled, composited over
-  the sheet's grey. The production renderer remains, pending D1.*
-- [ ] **P5 Worn set in the bake.** `occlusion.resolve` output applied to the
+  the sheet's grey. Under D1 = (a), the Python path shipped 2026-09-05 in
+  `ironroad_bake.raster`/`aura`: vectorised rasteriser byte-identical to the
+  proof renderer when unlit, Lambert + rim + Blinn-Phong, base-colour texture
+  sampling, weathering on the body (coherent 4 cm speckle), contact shadow,
+  aura pool/rim/motes/cast and the halo billboard. Open: the perceptual golden
+  frames, and the speed (Gate 1).*
+- [x] **P5 Worn set in the bake.** `occlusion.resolve` output applied to the
   composed mesh; hidden body vertices dropped; halo visibility; pack/weapon
-  visibility by camp state. *Tests:* T-OCC rows on the baked composition.
-  **0.5 day.**
-- [ ] **P6 Props and pet in the bake.** Camp props at their sockets per state;
-  pet anchor lag (§8.8) as a placement, not pixels. **0.5 day.**
+  visibility by camp state; per-slot depth bias. *Tests:* `tests_bake/
+  test_compose.py`. *Shipped 2026-09-05 in `ironroad_bake.compose`.*
+- [x] **P6 Props and pet in the bake.** Camp props at their sockets per state
+  and marker (§8.6) on the atlas's `props` layer; the worn pack in the
+  character layer; the pet stays a placement for the app (§8.8). *Shipped
+  2026-09-05. The app does not yet draw the props layer on the map (the demo
+  props are boxes); a follow-up once A4 exists.*
 
 **Gate 1:** `bake` produces a journey sheet for the procedural body + demo
 garments in under 60 s per key, deterministic twice over, with the proof
-renderer showing shaded geometry.
+renderer showing shaded geometry. *2026-09-05: deterministic and shaded, yes;
+under 60 s, no (11–15 min). The rasteriser is not the cost; cropping the
+image-space passes to the sprite's extent is the next step.*
 
 ---
 
@@ -194,18 +214,33 @@ image at sprite scale.
 
 ## Phase 4 — App integration (Swift)
 
-- [ ] **S1 Bake artefact loader.** Read the P3 atlas (sheet + JSON) and drive
-  `WorldMapAvatarMarker` and `PhoneAdventurerAvatar` from it, replacing the
-  static `WorldMapAvatar` imageset and the hand-layered equipment avatar.
-  **2 days.**
-- [ ] **S2 Where the bake runs.** Server endpoint (the Fly deployment exists)
-  returning a sheet by `bake_id`, cached; or on device if D1 = (a). **1–2 days.**
-- [ ] **S3 Determinism port.** Levels → channels → appearance key → bake id
-  and idle-days → camp state in Swift, tested against the Python golden
-  vectors (T-DET-01/02/04/05) so both sides agree byte for byte. **1 day.**
-- [ ] **S4 Journey placement.** Root motion applied to sprite placement, never
-  pixels (§1.6); camp state from the ledger (§9.6); rise clip before the next
-  walk (§2.11). **1–2 days.**
+- [x] **S1 Bake artefact loader.** `Apps/Shared/Avatar/`: `BakeAtlas`
+  (schema 1), `BakeStore` with `BundledBakeStore`, `AvatarSpriteView`,
+  `AvatarAnimator` (per-frame hold times from `sampled_frames`),
+  `AvatarDirector`. `WorldMapAvatarMarker` and the equipment stage draw from
+  it **behind a switch, off by default** (`--ironroad-baked-avatar` or
+  `IRONROAD_BAKED_AVATAR=1`, DEBUG): the painted figure stays the shipped
+  look until a sculpted body exists. *Shipped 2026-09-05 (plan
+  `2026-09-04-app-avatar-plan.md`).* Open: the props layer is not drawn on
+  the map; the map strip under a sheet crops the taller sprite's head.
+- [ ] **S2 Where the bake runs.** *Demo answer:* baked on the Mac by
+  `scripts/bake_demo_set.py`, three bakes bundled under
+  `Apps/iOS/Resources/Bakes/` with an index of all ten. The server is a Swift
+  binary with no Python, so a server bake is a deployment decision still
+  open; the loader is behind a `BakeStore` protocol for it. **1–2 days.**
+- [x] **S3 Determinism port.** `Sources/IronroadCore/Avatar/`: channels,
+  display, aura tier, appearance key (canonical JSON), bake id (pure-Swift
+  SHA-256), camp state and transitions, tested against
+  `Tests/Fixtures/avatar/golden-vectors.json` exported from Python
+  (`scripts/export_golden_vectors.py`); `PreviewSkillState`'s levels match
+  the golden key. *Shipped 2026-09-05.*
+- [x] **S4 Journey placement.** A leg change walks the chord at the clip's
+  root motion facing the nearest atlas yaw (contract §1.6: up-screen is yaw
+  180); camp state from idle days since the newest workout's end, with
+  `IRONROAD_DEMO_IDLE_DAYS`; enter chains and rises via `campTransitions`,
+  the restless crossfade as a zero-length step; Reduce Motion holds idle
+  frame 0. *Shipped 2026-09-05.* Open: Move Points themselves are still
+  product design, so `avatarLegIndex` only moves by `IRONROAD_DEMO_LEG`.
 
 **Gate 4:** on device, the map and equipment screens show the baked character
 for a real ledger, and a changed garment manifest invalidates its bakes.
