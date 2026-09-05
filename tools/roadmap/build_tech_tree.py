@@ -198,6 +198,7 @@ def render(tree: dict, computed: dict) -> tuple[str, str]:
         '<meta name="viewport" content="width=device-width, initial-scale=1">\n'
         '<meta name="description" content="Ironroad production roadmap: eleven areas, seven gates, '
         'every node\'s status, branch and blocker.">\n'
+        '<meta name="robots" content="noindex, nofollow">\n'
         f"{head.strip()}\n</head>\n<body>\n{BODY_START}{body.rstrip()}\n</body>\n</html>\n"
     )
     return fragment, standalone

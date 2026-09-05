@@ -1,33 +1,58 @@
 name: Roadmap
 
-# The tech-tree page is generated from docs/roadmap/tech-tree.json. GitHub Pages
-# serves docs/ straight from master, so the only thing that can go wrong is a
-# commit that edits the graph without rebuilding, or a graph the build script
-# rejects. This job turns that rule into a gate.
+# The tech-tree page is generated from docs/roadmap/tech-tree.json and served
+# from a public mirror repository. Two jobs turn the roadmap contract
+# (docs/roadmap/production-schematic.md §4) into gates:
+#
+#   contract  every pull request: work files changed => the graph changed;
+#             the built pages are current; no claim is left active on the branch.
+#   publish   every push to master: push the built page to the mirror, when the
+#             deploy key secret is present.
 
 on:
   push:
-    paths:
-      - "docs/roadmap/**"
-      - "tools/roadmap/**"
-      - ".github/workflows/roadmap.yml"
+    branches: [master]
   pull_request:
-    paths:
-      - "docs/roadmap/**"
-      - "tools/roadmap/**"
-      - ".github/workflows/roadmap.yml"
   workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
-  check:
-    name: Graph validates and built pages are current
+  contract:
+    name: Roadmap contract
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - name: Check out source
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-      - name: Validate the graph and compare the built pages
+        with:
+          fetch-depth: 0
+      - name: Graph validates and built pages are current
         run: python3 tools/roadmap/build_tech_tree.py --check
+      - name: Work moved the graph and no claim is left active
+        if: github.event_name == 'pull_request'
+        run: |
+          python3 tools/roadmap/roadmap_guard.py ci \
+            --base "origin/${{ github.base_ref }}" \
+            --head "${{ github.event.pull_request.head.sha }}" \
+            --branch "${{ github.head_ref }}"
+
+  publish:
+    name: Publish the page mirror
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    needs: contract
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out source
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: Publish
+        env:
+          ROADMAP_PAGES_DEPLOY_KEY: ${{ secrets.ROADMAP_PAGES_DEPLOY_KEY }}
+        run: |
+          if [ -z "$ROADMAP_PAGES_DEPLOY_KEY" ]; then
+            echo "ROADMAP_PAGES_DEPLOY_KEY is not set; skipping (a local merge hook publishes instead)"
+            exit 0
+          fi
+          bash tools/roadmap/publish_pages.sh
