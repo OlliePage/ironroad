@@ -76,7 +76,11 @@ _DEFAULT_MATERIAL = Material()
 
 def _bbox_px(x: np.ndarray, y: np.ndarray, width: int, height: int) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
     """Per-triangle inclusive pixel bbox `(x_min, x_max, y_min, y_max)`, each `(M,)` int64,
-    clipped to the canvas exactly as `render._triangle_bbox_px` clips one triangle at a time."""
+    clipped to the canvas exactly as `render._triangle_bbox_px` clips one triangle at a time.
+    Both ends of each axis are clamped to the *same* `[0, width-1]`/`[0, height-1]` range, and
+    `np.clip` is monotonic, so `x_max >= x_min` and `y_max >= y_min` always hold here (a triangle
+    entirely off-canvas on one side still clamps to a single degenerate column/row, not a crossed
+    one) -- there is no bbox this function can return with a non-positive width or height."""
     x_min = np.clip(np.floor(x.min(axis=1)).astype(np.int64), 0, width - 1)
     x_max = np.clip(np.ceil(x.max(axis=1)).astype(np.int64), 0, width - 1)
     y_min = np.clip(np.floor(y.min(axis=1)).astype(np.int64), 0, height - 1)
@@ -228,7 +232,9 @@ def rasterize(
     x_min, x_max, y_min, y_max = _bbox_px(x_stack, y_stack, width, height)
     bw = x_max - x_min + 1
     bh = y_max - y_min + 1
-    valid = (area != 0) & (bw > 0) & (bh > 0)
+    # No `(bw > 0) & (bh > 0)` term: _bbox_px's own clamping guarantees both
+    # are always >= 1 (see its docstring), so that guard was always true.
+    valid = area != 0
     max_dim = np.maximum(bw, bh)
 
     tri_parts, row_parts, col_parts, w0_parts, w1_parts, w2_parts = [], [], [], [], [], []

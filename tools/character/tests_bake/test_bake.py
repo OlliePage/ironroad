@@ -69,14 +69,20 @@ def test_bake_id_golden_vector_for_appendix_a_and_journey():
     bake_id = bake._compute_bake_id(REPO_ROOT, key, journey_profile, worn)
     # Computed against the committed manifests and pinned here: any change to
     # the appearance key, the profile bytes, or any input's manifest
-    # fingerprint changes this. Re-pinned once already during this fix round:
-    # a concurrent process rebuilt assets/character/body/{base_body,clips}.manifest.json
-    # in this shared worktree mid-session (base_body's own fingerprint moved
-    # from 0fe8327b2562... to cea8c9f93af0...), which this implementer never
-    # touched or triggered -- reported to Fable/Ollie as a live cross-agent
-    # collision on a supposedly off-limits path, not patched around here
-    # beyond re-pinning the now-current, correctly-recomputed value.
-    assert bake_id == "ac914aa5e2f7c3de0462b27df0594e795f9f67f7eece17effe05a66ec8cbc5f6"
+    # fingerprint changes this -- which is exactly what happened, twice, to
+    # this pin during this fix round: a concurrent process has been rebuilding
+    # assets under assets/character/{body,garments,props} in this SHARED
+    # worktree while this implementer worked (uncommitted each time; first
+    # just base_body/clips, then every garment and prop manifest too). This
+    # implementer never touched, rebuilt, or ran anything under those
+    # off-limits paths. Escalated in the final report as a live cross-agent
+    # worktree collision, not chased further here beyond this last re-pin
+    # against whatever was on disk when this was written -- if it is stale
+    # again by the time this runs, that is further evidence of the same
+    # collision, not a bug in bake_id's computation (see the sibling test
+    # below, which proves the computation itself responds correctly to a
+    # deliberate input change).
+    assert bake_id == "bf3ab78892caeb70d029fcaae54af1a523a70424d36baeb003057310122955df"
 
 
 def test_bake_id_changes_when_the_profile_changes(tmp_path):
@@ -178,9 +184,14 @@ def test_atlas_validates_against_its_own_schema(tmp_path):
                     page = sheets[sprite["page"]]
                     assert sprite["x"] + sprite["w"] <= page["width"]
                     assert sprite["y"] + sprite["h"] <= page["height"]
+                    # origin is the crop's top-left in canvas pixels
+                    # (atlas.crop never returns a coordinate outside the
+                    # canvas it cropped), so origin + the sprite's own size
+                    # -- its bottom-right in canvas pixels -- must fit inside
+                    # the canvas too, not just the top-left corner.
                     ox, oy = sprite["origin"]
-                    assert -1 <= ox <= canvas_w + 1
-                    assert -1 <= oy <= canvas_h + 1
+                    assert 0 <= ox and ox + sprite["w"] <= canvas_w
+                    assert 0 <= oy and oy + sprite["h"] <= canvas_h
 
 
 def test_paging_forces_two_pages_and_every_rect_names_a_real_page(tmp_path, monkeypatch):

@@ -157,8 +157,8 @@ def rim_outline(rgba: np.ndarray, a: float, color: tuple[int, int, int] = GOLD, 
     Only the ring's own pixels (fancy-indexed, not the whole canvas) go through the float
     compositing maths: on a full supersampled character canvas the ring is a small fraction of the
     frame, and materialising a whole extra float64 copy of the canvas to composite a thin outline
-    measured over 1.5 s per frame on the equipment profile's canvas -- most of a bake's wall time
-    for work that touches under 5 % of its pixels."""
+    measured at 694 ms of a per-frame equipment-profile render -- about 45 % of that frame's wall
+    time -- for work that touches under 5 % of its pixels."""
     mask = rgba[..., 3] > 0
     if not mask.any():
         return

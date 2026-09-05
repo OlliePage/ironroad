@@ -138,7 +138,7 @@ design.
 **Tests**: validation rejects each malformed field; stride sampling keeps
 markers (`unpack` at stride 2 must contain 40; `rise_camped` at stride 3 must
 contain 25, 50, 80 and 99); reduce-motion sampling; both profiles load and
-their canvases match `render.canvas_for_render_volume` (217×210 for journey,
+their canvases match `render.canvas_for_render_volume` (218×210 for journey,
 per the pinned test in `tests/test_render.py`; compute equipment's).
 
 ## Task 4 — `compose.py`: one frame of the dressed, posed character with occlusion and props
@@ -234,7 +234,7 @@ profile (`yaws [180], stride 30, clips ["idle_stand"]`) bakes twice to
 byte-identical `sheet.png` and `atlas.json`; the atlas validates against the
 schema in the design (every sprite rect inside the sheet, `origin + size`
 inside the canvas, `ground_by_yaw` inside the canvas, `frames_by_yaw` counts
-equal `sampled_frames`); the journey profile's canvas is 217×210; a
+equal `sampled_frames`); the journey profile's canvas is 218×210; a
 `character` sprite of `idle_stand` frame 0 at yaw 180 is roughly 115 px tall
 (within 10 px); the `props` layer is null on `idle_stand` and non-null on
 `idle_camped`; with `preview_tunic.json` the torso pixels differ from

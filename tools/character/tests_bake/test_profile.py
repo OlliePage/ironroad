@@ -178,6 +178,11 @@ def test_journey_profile_loads_and_matches_the_design():
     assert p.reduce_motion is False
     assert p.clips is None
     assert profile_mod.canvas_size(p) == render.canvas_for_render_volume(64.0, 20.0)
+    # Pinned literally (Opus QA L1): the design's own worked example says
+    # 217x210, but render.canvas_for_render_volume(64, 20) actually computes
+    # 218x210 -- a real design/code mismatch, reported in the implementer's
+    # final report, not silently matched to the wrong number here.
+    assert profile_mod.canvas_size(p) == (218, 210)
 
 
 @pytest.mark.skipif(not PROFILES_DIR.exists(), reason="assets/character/profiles not present")

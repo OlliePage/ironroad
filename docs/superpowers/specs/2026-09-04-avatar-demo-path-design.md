@@ -181,7 +181,7 @@ each yaw:
 ```json
 {"schema": 1, "contract": "1.0.0", "bake_id": "…", "appearance_key": "…",
  "appearance": {…input…}, "profile": {…input…},
- "canvas": {"width": 217, "height": 210, "pixels_per_metre": 64, "elevation_deg": 20},
+ "canvas": {"width": 218, "height": 210, "pixels_per_metre": 64, "elevation_deg": 20},
  "yaws_deg": [180, …],
  "ground_by_yaw": {"180": [gx, gy], …},
  "sockets_by_yaw": {"180": {"pet": [x, y], "fire": [x, y], "bedroll": [x, y], "pack_ground": [x, y]}},
