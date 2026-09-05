@@ -204,6 +204,10 @@ Reference images are named `image 1`, `image 2` in the prompt by their
 position. The first reference is always the subject's style anchor when one
 exists (§2.1). A generation takes minutes; run it in the background and keep
 the prompt in the `.prompt.txt` sidecar.
+Codex runs with a workspace-write sandbox rooted in the worktree and has been
+seen copying its output into `design/` on its own; after a run, delete any
+file it left that is not the candidate at its declared path (they show as
+untracked).
 
 ### 3.2 Geometry
 
