@@ -213,13 +213,43 @@ golden fingerprint in `FightEngineTests` moves whenever one of them does; a
 commit that moves it must say which number changed and why. A `twoRoutes` or
 `playGap` failure is answered by content tuning, never by an engine change.
 
-**Gates owed from the Linux session of 2026-09-05.** Tasks 8, 9 and 10 of
-`docs/superpowers/plans/2026-09-04-fight-hand-and-screen.md` landed without
-Xcode: the iOS Simulator and watchOS builds, the iPhone unit and UI test run
-(including `testDemoFightShowsTheHandAndSwapsMapForBag`) and Task 10's
-acceptance run by hand at the moor den were not run. `Ironroad.xcodeproj` was
-regenerated with XcodeGen 2.46.0 built from source on Linux, which reproduces
-the committed project byte for byte.
+**Handover from the Linux session of 2026-09-05 (PR #11, merged).** Tasks 8
+to 11 of `docs/superpowers/plans/2026-09-04-fight-hand-and-screen.md` are on
+master with `fi-screens` and `it-bag-ui` at `merged` on the tech tree. The
+Swift suite passed on the Linux toolchain after every task (1269 tests, 159
+suites at the end of the day, `FightEngineTests.golden` unmoved), and
+`Ironroad.xcodeproj` was regenerated with XcodeGen 2.46.0 built from source,
+which reproduces the committed project byte for byte. Nothing was built or run
+on a simulator or device. The next session, on a Mac with Xcode 26.6, owes
+these in order:
+
+1. Build the `Ironroad` scheme for the iOS Simulator and the `IronroadWatch`
+   scheme for watchOS (Task 8 Step 5, Task 9 Step 4). `.github/workflows/ci.yml`
+   holds the exact `xcodebuild` invocations and the pinned simulators (iPhone 17
+   on iOS 26.5; Apple Watch Series 11 46mm on watchOS 26.5).
+2. Run the iPhone unit and UI tests (Task 10 Step 6), including
+   `testDemoFightShowsTheHandAndSwapsMapForBag`, which launches with
+   `--ironroad-ui-smoke --ironroad-demo-fight` and checks that the hand appears
+   and the Map tile becomes the Bag tile after a turn.
+3. Play a fight by hand against a local server (Task 10 Step 7): `swift run
+   ironroad-server`, point the app's connection settings at it, tap the moor
+   bandit den on the avatar's current leg, fight to a win, a knock-out and a
+   flight; confirm the fingerprint matches on submit, the bag credit lands and
+   the pile behaves. Record it in the commit message. This is the evidence for
+   `fi-e2e`: claim that node first, release it with the commit.
+4. Clear the build gate still owed from c66df5b (skipped for memory on the
+   previous machine).
+
+Before touching anything: FLEE stays FLEE on the button and Run in code, log
+and spec. Enemy art is looked up by species name and falls back to a pixel
+silhouette, so a missing asset is not a bug. `PhoneFightCoordinator` disables
+every illegal play, so a play error is a tap race, not a state fault. The Bag
+destination sits at the end of `ShellDestination` and stays there. The WIP
+branch's error-envelope change (43fec3e) breaks Energy retry semantics and was
+not folded in; leave it. The spec amendment naming `POST /dev/fights/replay` as
+the QA affordance is superseded by `ironroad-qa fight replay <fixture>` (see
+`docs/operations/qa-rig.md`). The four `claude/*` branches of 2026-09-05 are
+merged and can be deleted.
 
 ---
 
