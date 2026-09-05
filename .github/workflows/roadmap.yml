@@ -9,10 +9,14 @@ name: Roadmap
 #   publish   every push to master: push the built page to the mirror, when the
 #             deploy key secret is present.
 
+# Manual only, as ci.yml has been since 2026-09-05: every run failed in two
+# seconds with no runner assigned (an account-level rejection, not a code
+# failure), so Actions is not a gate for this repository. The same checks run
+# locally through the hooks in .claude/settings.json on every push, and
+# `roadmap_guard.py ci` can be run by hand. Dispatch from the Actions tab
+# when wanted; the steps below are unchanged, and the pull_request-only step
+# is skipped on dispatch.
 on:
-  push:
-    branches: [master]
-  pull_request:
   workflow_dispatch:
 
 permissions:
