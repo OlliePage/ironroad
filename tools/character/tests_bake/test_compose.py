@@ -13,7 +13,7 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
-from ironroad_character import contract
+from ironroad_character import contract, gltf
 from ironroad_bake import compose
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -34,6 +34,21 @@ _PROFILE = SimpleNamespace(elevation_deg=20.0, pixels_per_metre=64.0)
 
 def _assets(worn):
     return compose.load_assets(REPO_ROOT, worn)
+
+
+def _synthetic_cape_doc():
+    """A minimal cape-slot document, matching the real double-nested
+    `extras.ironroad.ironroad` shape (`compose.ironroad_fields`), with no
+    geometry -- enough to register as worn for occlusion purposes without
+    needing a real committed cape asset (none exists yet)."""
+    return gltf.Document(
+        primitives=[],
+        skeleton=None,
+        sockets=[],
+        clips=[],
+        extras={"ironroad": {"ironroad": {"id": "test_cape", "slot": "cape", "hidden_vertices": [], "occludes": [], "coverage": {}}}},
+        materials={},
+    )
 
 
 # --------------------------------------------------------------------------
@@ -94,6 +109,33 @@ def test_weapon_dropped_seated_kept_standing():
 
     assert has_weapon_material(stand)
     assert not has_weapon_material(seated)
+
+
+def test_pack_worn_hidden_when_a_cape_is_equipped():
+    # §5 step 3, §13.14: a worn pack would draw under/through a cape, so
+    # occlusion.resolve hides pack_worn whenever the cape slot is occupied --
+    # the camp-prop loop must actually honour that, not just compute it.
+    def has_pack_worn_material(result):
+        layer = result["character"]
+        return any(
+            abs(layer.materials[b.material_index].base_color[0] - 0.5) < 0.01
+            and abs(layer.materials[b.material_index].base_color[1] - 0.45) < 0.01
+            and abs(layer.materials[b.material_index].base_color[2] - 0.35) < 0.01
+            for b in layer.batches
+        )
+
+    bare_assets = _assets({})
+    bare_rig = compose.build_rig(bare_assets.body)
+    bare_state = compose.appearance_state(_LEVELS, {})
+    bare_result = compose.frame_geometry(bare_assets, bare_rig, bare_state, "idle_stand", 0, 180.0, _PROFILE)
+    assert has_pack_worn_material(bare_result)  # sanity: pack_worn shows with nothing worn
+
+    caped_assets = _assets({})
+    caped_assets.worn["cape"] = _synthetic_cape_doc()
+    caped_rig = compose.build_rig(caped_assets.body)
+    caped_state = compose.appearance_state(_LEVELS, {"cape": "test_cape"})
+    caped_result = compose.frame_geometry(caped_assets, caped_rig, caped_state, "idle_stand", 0, 180.0, _PROFILE)
+    assert not has_pack_worn_material(caped_result)
 
 
 # --------------------------------------------------------------------------
@@ -304,3 +346,15 @@ def test_speckle_mask_agrees_for_two_triangles_in_the_same_cell():
     mask3 = compose._speckle_mask(V3, F3, 0.5)
     assert mask2[0] == mask3[1]
     assert mask2[1] == mask3[0]
+
+
+# --------------------------------------------------------------------------
+# Skin material definition = le (§3.7)
+# --------------------------------------------------------------------------
+
+
+def test_body_skin_material_definition_equals_le():
+    for le in (0.0, 0.37, 1.0):
+        skin, speckle = compose._body_skin_materials(0.5, le)
+        assert skin.definition == le
+        assert speckle.definition == le

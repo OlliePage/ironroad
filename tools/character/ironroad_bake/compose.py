@@ -248,11 +248,16 @@ def _drop_hidden_triangles(F: np.ndarray, hidden_vertices) -> np.ndarray:
 # different grains, because they answer two different questions:
 #
 # - props_for_frame needs to know exactly which props are on screen, and
-#   each of a clip's markers changes exactly one prop's visibility (verified
+#   each of a clip's markers steps exactly one CAMP_STATES position (verified
 #   by hand against every clip's markers and every state's own `props` set:
 #   e.g. rise_camped's bedroll_in/fire_out/pack_up markers step
-#   camped -> fire -> unpacked -> seated, one CAMP_STATES position per
-#   marker). So `_props_ordinal` steps once per marker reached.
+#   camped -> fire -> unpacked -> seated). Most markers change one prop's
+#   visibility that way (fire_on/fire_out: fire; bedroll_out/bedroll_in:
+#   bedroll); pack_down/pack_up are the exception -- each changes which of
+#   *two* props is shown (pack_ground <-> pack_worn), since unpacked's and
+#   seated/restless/standing's `props` sets differ in both. So `_props_ordinal`
+#   steps once per marker reached; how many prop ids that step actually
+#   toggles is just whatever the two adjacent states' `props` sets differ by.
 #
 # - camp_state_for_clip only feeds occlusion.resolve's single boolean
 #   threshold ("camp_state >= seated" hides weapon/shield/pack_worn), so it
@@ -396,12 +401,15 @@ def _speckle_mask(V: np.ndarray, F: np.ndarray, weathering: float) -> np.ndarray
     return (h % np.uint64(1000)) < threshold
 
 
-def _body_skin_materials(weathering: float) -> tuple[raster.Material, raster.Material]:
+def _body_skin_materials(weathering: float, le: float) -> tuple[raster.Material, raster.Material]:
+    """§3.7: "stored as extras on the body's material: ironroad.weathering ... and
+    ironroad.definition ... (equal to le)" -- `definition` is `le` directly, for both the
+    unspeckled and speckled bands, not a stylistic per-band constant."""
     base = _lerp3(SKIN_WEATHERED_0, SKIN_WEATHERED_1, weathering)
     speckle = tuple(c * _SKIN_SPECKLE_DARKEN for c in base)
     return (
-        raster.Material(base_color=(*base, 1.0), metallic=0.0, roughness=_SKIN_ROUGHNESS, texture_index=None, definition=1.0),
-        raster.Material(base_color=(*speckle, 1.0), metallic=0.0, roughness=_SKIN_ROUGHNESS + _SKIN_SPECKLE_ROUGHNESS_LIFT, texture_index=None, definition=0.8),
+        raster.Material(base_color=(*base, 1.0), metallic=0.0, roughness=_SKIN_ROUGHNESS, texture_index=None, definition=le),
+        raster.Material(base_color=(*speckle, 1.0), metallic=0.0, roughness=_SKIN_ROUGHNESS + _SKIN_SPECKLE_ROUGHNESS_LIFT, texture_index=None, definition=le),
     )
 
 
@@ -482,7 +490,7 @@ def frame_geometry(assets: Assets, rig: Rig, state: AppearanceState, clip_name: 
     body_V = skin_primitive(body_prim, state.mu, state.ml, state.le, world_rot, world_pos, rig.inv_bind)
     body_F_all = _drop_hidden_triangles(np.asarray(body_prim.indices, dtype=np.int64), hidden_vertices)
     body_normals = geometry.vertex_normals(body_V, body_F_all) if body_F_all.shape[0] else None
-    skin_mat, speckle_mat = _body_skin_materials(state.channels["weathering"] / 1000.0)
+    skin_mat, speckle_mat = _body_skin_materials(state.channels["weathering"] / 1000.0, state.le)
     skin_idx = character.add_material(skin_mat)
     speckle_idx = character.add_material(speckle_mat)
     if body_F_all.shape[0]:
@@ -514,8 +522,12 @@ def frame_geometry(assets: Assets, rig: Rig, state: AppearanceState, clip_name: 
             character.batches.append(Batch(V=V, F=F, normals=normals, uvs=prim.texcoords, material_index=mat_idx))
 
     # Camp props: pack_worn in the character layer at socket_pack; ground
-    # props in the props layer at their own root-child socket.
+    # props in the props layer at their own root-child socket. A cape hides
+    # pack_worn (occlusion.resolve already says so via hidden_props, §5 step
+    # 3, §13.14: a worn pack would draw under/through a cape).
     worn_pack, ground_props = props_for_frame(clip_name, frame)
+    if "pack_worn" in hidden_props:
+        worn_pack = False
     camp_prop_ids = ["pack_worn"] + list(ground_props) if worn_pack else list(ground_props)
     for prop_id in camp_prop_ids:
         doc = assets.camp_props[prop_id]

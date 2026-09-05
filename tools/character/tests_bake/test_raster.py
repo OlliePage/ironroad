@@ -304,6 +304,36 @@ def test_checker_texture_renders_four_distinct_blocks():
     np.testing.assert_array_equal(px_at(0.75, 0.25), (255, 255, 0))  # bottom-right
 
 
+def test_material_definition_scales_the_specular_term():
+    # A single triangle facing the camera at yaw=elevation=0 (normal (0,0,1)
+    # parallel to view (0,0,1)): the same geometry test_zero_length_normals...
+    # uses, chosen because the half-vector h = normalize(L + view) lands
+    # close enough to n here that n.h is well above zero, so the spec term
+    # (ks * (n.h)^p * definition) is actually non-trivial, not a vacuous 0^p.
+    V = np.array([[-0.3, -0.3, 0.0], [0.3, -0.3, 0.0], [0.0, 0.3, 0.0]], dtype=np.float64)
+    F = np.array([[0, 1, 2]], dtype=np.int64)
+    N = np.tile(np.array([0.0, 0.0, 1.0]), (3, 1))
+    camera = render.Camera(yaw_deg=0.0, elevation_deg=0.0, pixels_per_metre=100.0)
+    width, height, origin = render.canvas_and_origin(V, camera, margin_m=0.05)
+    materials_per_tri = np.array([0], dtype=np.int64)
+
+    def render_with_definition(definition):
+        materials = [raster.Material(base_color=(0.5, 0.5, 0.5, 1.0), metallic=1.0, roughness=0.3, definition=definition)]
+        return raster.rasterize(V, F, camera, width, height, origin, normals=N, materials_per_tri=materials_per_tri, materials=materials)
+
+    img0 = render_with_definition(0.0)
+    img1 = render_with_definition(1.0)
+    covered = img0[..., 3] > 0
+    assert covered.any()
+    # definition only ever adds specular brightness on top of the same base
+    # shading, so definition=1 must be at least as bright everywhere covered
+    # and strictly brighter somewhere -- not just "different".
+    channel0 = img0[..., 0][covered].astype(int)
+    channel1 = img1[..., 0][covered].astype(int)
+    assert (channel1 >= channel0).all()
+    assert (channel1 > channel0).any()
+
+
 # --------------------------------------------------------------------------
 # Speed
 # --------------------------------------------------------------------------
