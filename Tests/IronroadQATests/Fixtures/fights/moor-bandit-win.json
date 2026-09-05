@@ -1,0 +1,81 @@
+{
+  "expectedFingerprint" : "1161415b0b6cd841",
+  "input" : {
+    "armourDefence" : 0,
+    "bag" : [
+      {
+        "itemID" : "stew",
+        "quantity" : 3
+      },
+      {
+        "itemID" : "strength_draught",
+        "quantity" : 1
+      }
+    ],
+    "character" : {
+      "accuracy" : 40,
+      "chi" : 24,
+      "defence" : 40,
+      "escape" : 40,
+      "hitPoints" : 180,
+      "maxHit" : 40,
+      "prayer" : 40,
+      "stamina" : 9,
+      "staminaRegen" : 3
+    },
+    "prayersUnlocked" : [
+      "ward",
+      "strength"
+    ],
+    "rulesVersion" : 2,
+    "seed" : 4,
+    "speciesID" : "moor_bandit"
+  },
+  "plays" : [
+    {
+      "play" : {
+        "_0" : {
+          "attack" : {
+            "_0" : 0
+          }
+        }
+      }
+    },
+    {
+      "play" : {
+        "_0" : {
+          "attack" : {
+            "_0" : 0
+          }
+        }
+      }
+    },
+    {
+      "play" : {
+        "_0" : {
+          "attack" : {
+            "_0" : 0
+          }
+        }
+      }
+    },
+    {
+      "play" : {
+        "_0" : {
+          "attack" : {
+            "_0" : 0
+          }
+        }
+      }
+    },
+    {
+      "play" : {
+        "_0" : {
+          "attack" : {
+            "_0" : 0
+          }
+        }
+      }
+    }
+  ]
+}

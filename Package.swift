@@ -178,7 +178,14 @@ let package = Package(
                 "HevyKit",
                 .product(name: "HummingbirdTesting", package: "hummingbird"),
                 .product(name: "GRDB", package: "GRDB.swift")
-            ]
+            ],
+            // The committed fight fixture (`FightFixtureGoldenTests`) is
+            // located at build time via `#filePath`, not read out of the
+            // resource bundle SwiftPM would otherwise build for a `.copy`
+            // declaration — declared here only so this directory is
+            // recognised as intentional content rather than warned about as
+            // "unhandled" on every build.
+            resources: [.copy("Fixtures")]
         ),
         .testTarget(
             name: "APNsKitTests",

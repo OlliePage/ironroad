@@ -113,6 +113,7 @@ public struct QAServerClient: Sendable {
         /// `GET /dev/ingest/<id>`.
         public var ingestStatusPathPrefix: String
         public var skillsPath: String
+        public var fightReplayPath: String
         public var requestTimeoutSeconds: Int64
         public var maximumResponseBytes: Int
 
@@ -125,6 +126,7 @@ public struct QAServerClient: Sendable {
             exerciseTemplatesPath: String = "/dev/hevy/exercise-templates",
             ingestStatusPathPrefix: String = "/dev/ingest/",
             skillsPath: String = "/skills",
+            fightReplayPath: String = "/dev/fights/replay",
             requestTimeoutSeconds: Int64 = 10,
             maximumResponseBytes: Int = 16 * 1024 * 1024
         ) {
@@ -136,6 +138,7 @@ public struct QAServerClient: Sendable {
             self.exerciseTemplatesPath = exerciseTemplatesPath
             self.ingestStatusPathPrefix = ingestStatusPathPrefix
             self.skillsPath = skillsPath
+            self.fightReplayPath = fightReplayPath
             self.requestTimeoutSeconds = requestTimeoutSeconds
             self.maximumResponseBytes = maximumResponseBytes
         }
@@ -368,6 +371,43 @@ public struct QAServerClient: Sendable {
         default:
             throw ClientError.unexpectedStatus(
                 method: "GET", path: constants.skillsPath, status: result.status,
+                body: String(decoding: result.body.prefix(1024), as: UTF8.self)
+            )
+        }
+    }
+
+    /// `POST /dev/fights/replay` — runs `FightEngine.run` over `request`'s
+    /// input and play list on the server and returns its log and
+    /// fingerprint. Never a kill, grant or drop override; see
+    /// `QADevRoutes.mount`'s own documentation for what the route
+    /// deliberately does not do.
+    public func replayFight(_ request: QAFightReplayRequest) async throws -> QAFightReplayPayload {
+        let body = try QADevJSON.encoder().encode(request)
+        let result = try await perform(
+            method: .POST, path: constants.fightReplayPath, authorization: webhookSecret, body: body
+        )
+
+        switch result.status {
+        case 200:
+            do {
+                return try QADevJSON.decoder().decode(QAFightReplayPayload.self, from: result.body)
+            } catch {
+                throw ClientError.unexpectedStatus(
+                    method: "POST", path: constants.fightReplayPath, status: result.status,
+                    body: "could not decode the replay payload: \(error)"
+                )
+            }
+        case 401:
+            throw ClientError.unauthorised(path: constants.fightReplayPath)
+        default:
+            // 400 (an unfinished play list, or a body that does not decode
+            // as `QAFightReplayRequest`) and 413 (a body over the route's
+            // limit) both reach here, alongside any other status this
+            // client does not otherwise recognise — mapped into
+            // `.unexpectedStatus`, the client's existing family for exactly
+            // this, rather than a fight-specific case of their own.
+            throw ClientError.unexpectedStatus(
+                method: "POST", path: constants.fightReplayPath, status: result.status,
                 body: String(decoding: result.body.prefix(1024), as: UTF8.self)
             )
         }
