@@ -109,9 +109,11 @@ struct IngestLedgerTests {
         _ = try await ledger.claim(workoutID: "w1")
         await ledger.markCompleted(workoutID: "w1")
 
-        #expect(!(try await ledger.claim(workoutID: "w1")))
+        let reclaimed = try await ledger.claim(workoutID: "w1")
+        #expect(!reclaimed)
         // Even long past the staleness window.
-        #expect(!(try await ledger.claim(workoutID: "w1", staleAfter: 0)))
+        let reclaimedPastWindow = try await ledger.claim(workoutID: "w1", staleAfter: 0)
+        #expect(!reclaimedPastWindow)
     }
 
     @Test("A failed workout can be retried")
@@ -151,15 +153,16 @@ struct IngestLedgerTests {
         let clock = MutableClock(now: Date(timeIntervalSince1970: 1_000))
         let ledger = InMemoryIngestLedger(now: { clock.value })
 
-        #expect(try await ledger.claim(workoutID: "w1", staleAfter: 300))
+        let firstClaim = try await ledger.claim(workoutID: "w1", staleAfter: 300)
+        #expect(firstClaim)
 
         clock.value = Date(timeIntervalSince1970: 1_200)
-        #expect(!(try await ledger.claim(workoutID: "w1", staleAfter: 300)),
-                "200s in, still within the window")
+        let withinWindow = try await ledger.claim(workoutID: "w1", staleAfter: 300)
+        #expect(!withinWindow, "200s in, still within the window")
 
         clock.value = Date(timeIntervalSince1970: 1_400)
-        #expect(try await ledger.claim(workoutID: "w1", staleAfter: 300),
-                "400s in, past the window")
+        let pastWindow = try await ledger.claim(workoutID: "w1", staleAfter: 300)
+        #expect(pastWindow, "400s in, past the window")
     }
 
     @Test("A zero staleness window forcibly reclaims during startup")
@@ -167,10 +170,12 @@ struct IngestLedgerTests {
         let clock = MutableClock(now: Date(timeIntervalSince1970: 1_000))
         let ledger = InMemoryIngestLedger(now: { clock.value })
 
-        #expect(try await ledger.claim(workoutID: "w1"))
-        #expect(try await ledger.claim(workoutID: "w1", staleAfter: 0),
-                "Startup recovery must not need a clock tick or a sleep")
-        #expect(!(try await ledger.claim(workoutID: "w1")))
+        let firstClaim = try await ledger.claim(workoutID: "w1")
+        #expect(firstClaim)
+        let forcedReclaim = try await ledger.claim(workoutID: "w1", staleAfter: 0)
+        #expect(forcedReclaim, "Startup recovery must not need a clock tick or a sleep")
+        let reclaimedAgain = try await ledger.claim(workoutID: "w1")
+        #expect(!reclaimedAgain)
     }
 
     @Test("Concurrent claims yield exactly one winner")

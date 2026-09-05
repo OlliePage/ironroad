@@ -12,7 +12,8 @@ struct FightMigrationTests {
         let database = try IronroadDatabase.inMemory()
         try database.writer.read { db in
             for table in ["fight", "bag_item", "fight_drop", "pile_item"] {
-                try #expect(db.tableExists(table), Comment(rawValue: table))
+                let exists = try db.tableExists(table)
+                #expect(exists, Comment(rawValue: table))
             }
         }
     }
