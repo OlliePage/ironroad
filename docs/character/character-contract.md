@@ -31,6 +31,7 @@ MUST names a conformance test in §12; anything that cannot be tested is a SHOUL
 | Sculpting a production body | §1, §2, §3, §12 |
 | Implementing the appearance function in the app | §2.2–§2.3, §9, §10 |
 | Building the sprite bake | §1.6, §9.5, §11.4 |
+| Making any art for the character (concept, sculpt, texture) | `docs/art/art-pipeline-contract.md` first; then §1, §2, §3, §11.3, §12 |
 | Changing this contract | §10 first, then everything |
 
 The registries in §2 are the contract's data. They are mirrored, verbatim, in
@@ -1983,6 +1984,16 @@ is how the rule was found. Regions for a source without `_IR_REGION` follow the
 dominant joint; the procedural body cannot serve as that rule's fixture because
 its neck and head share one bone segment, so the rule is tested on a synthetic
 mesh and an artist's body is judged by T-REG-02 and T-REG-03.
+
+**13.23 How the art is made is fixed elsewhere.** This contract says what a
+body, a garment or a clip must be; it never said how one comes to exist, and
+the reference body was built as a machine with no look chosen, which is how
+the 2026-09-04 mannequin shipped. `docs/art/art-pipeline-contract.md`
+(ratified 2026-09-05, AD-008) fixes that: a person chooses the look from
+generated concepts, geometry is a Blender script whose export is the §11.3
+source, the in-game camera is the only evidence, and every look decision is
+logged with its author. Nothing here changed; §11.3 already provided for a
+sculpted source, and the pipeline contract is the way one is made.
 
 ---
 
