@@ -536,6 +536,37 @@ already follows for the engine's own in-process golden.
 in-process, without a server, as this rig's own regression guard; `fight
 replay` is the same proof run against a live QA server instead.
 
+## Letting a level fall
+
+Atrophy has no `/dev` route either, and needs none: `SkillDecayService`
+reads the same composition clock everything else does, so `clock advance` is
+the affordance — a long layoff is just a large advance. It evaluates once
+immediately at process start and once a day after that (`03:00 UTC` by
+default), never on demand mid-process, so **restart the QA server** after
+advancing the clock rather than waiting for the next real-time tick:
+
+```sh
+swift run ironroad-qa send full-body-a --repeat 20 --every 2d
+# note the level and total the send above reports, then:
+swift run ironroad-qa clock advance 22d
+# stop the running ironroad-qa-server (Ctrl-C or its documented SIGTERM),
+# then start it again — the restart's first evaluation catches the skill up
+# in one pass, day by day, from whenever it was last fed.
+swift run ironroad-qa-server
+```
+
+Twenty-two days clears lifting's 21-day grace by one day, so `GET /skills`
+now reports `decayed > 0` and `level < peakLevel` for whichever skills the
+fixture trained — `peakLevel` is what the earned history alone would show,
+unmoved by any of this. Nothing below `peak − 12` (lifting's floor) is
+reachable regardless of how long the advance is; see *Atrophy* in
+`ironroad-app-spec.md` for the other three skill groups' own grace,
+half-life and floor.
+
+A mismatch here — `decayed` staying `0` well past grace, or a level lower
+than the spec's own worked numbers predict — means a `SkillDecay.Rules` field
+or `LevelCurve` itself moved; the commit that moved it must say so.
+
 ## Reaching an Energy tier
 
 No route seeds the Energy ledger — it is owned entirely by the iPhone, by

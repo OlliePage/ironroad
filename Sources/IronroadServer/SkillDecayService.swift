@@ -1,0 +1,161 @@
+import Foundation
+import IronroadCore
+import Logging
+import ServiceLifecycle
+
+/// Every tunable the nightly decay evaluation uses.
+public struct SkillDecayPolicy: Sendable, Equatable {
+    /// How often the service wakes to check whether the UTC day has turned
+    /// over. Independent of `evaluationHourUTC`: this is the polling
+    /// cadence, that is the gate on when a new day's first check may act.
+    public let scanInterval: Duration
+    /// The UTC hour a new day's evaluation may run at or after. Keeps the
+    /// nightly sweep off the exact UTC midnight boundary, matching the
+    /// spec's "evaluated nightly" without pinning it to a moment a real
+    /// deploy's other midnight jobs might also want.
+    public let evaluationHourUTC: Int
+
+    public init(
+        scanInterval: Duration = .seconds(60 * 60),
+        evaluationHourUTC: Int = 3
+    ) {
+        precondition(scanInterval > .zero, "Skill decay scan interval must be positive.")
+        precondition(
+            (0...23).contains(evaluationHourUTC),
+            "Skill decay evaluation hour must be a valid UTC hour."
+        )
+        self.scanInterval = scanInterval
+        self.evaluationHourUTC = evaluationHourUTC
+    }
+
+    public static let `default` = SkillDecayPolicy()
+}
+
+/// Evaluates Atrophy once a day, in `RecoveryEnergyXPTimeoutService`'s own
+/// style: injected `now`/`sleep`, one evaluation immediately at process
+/// start, later ones on the configured cadence.
+///
+/// Unlike the Energy timeout sweep — deliberately not user-scoped, because
+/// it must drain every account's expired outcomes — decay is scoped to one
+/// account, because `SkillDecayStore.evaluate` itself is: this deployment
+/// resolves its single owner once, at composition time, and this service
+/// evaluates only that account on every tick.
+public struct SkillDecayService: Service {
+    public typealias Evaluate = @Sendable (_ now: Date) async throws -> SkillDecayBatch
+    typealias Clock = @Sendable () -> Date
+    typealias Sleep = @Sendable (Duration) async throws -> Void
+
+    private let interval: Duration
+    private let evaluationHourUTC: Int
+    private let evaluate: Evaluate
+    private let now: Clock
+    private let sleep: Sleep
+    private let logger: Logger
+
+    public init(
+        store: any SkillDecayStore,
+        user: UserID,
+        policy: SkillDecayPolicy = .default,
+        now: @escaping @Sendable () -> Date = Date.init,
+        logger: Logger = Logger(label: "ironroad.skill-decay")
+    ) {
+        self.init(
+            interval: policy.scanInterval,
+            evaluationHourUTC: policy.evaluationHourUTC,
+            evaluate: { instant in try await store.evaluate(at: instant, for: user) },
+            now: now,
+            sleep: { try await Task.sleep(for: $0) },
+            logger: logger
+        )
+    }
+
+    /// Injectable seams make timing deterministic in unit tests without
+    /// sleeping or depending on wall-clock time.
+    init(
+        interval: Duration,
+        evaluationHourUTC: Int,
+        evaluate: @escaping Evaluate,
+        now: @escaping Clock,
+        sleep: @escaping Sleep,
+        logger: Logger = Logger(label: "ironroad.skill-decay")
+    ) {
+        precondition(interval > .zero)
+        precondition((0...23).contains(evaluationHourUTC))
+        self.interval = interval
+        self.evaluationHourUTC = evaluationHourUTC
+        self.evaluate = evaluate
+        self.now = now
+        self.sleep = sleep
+        self.logger = logger
+    }
+
+    public func run() async throws {
+        do {
+            try await cancelWhenGracefulShutdown {
+                var lastEvaluatedEpochDay: Int?
+                while true {
+                    try Task.checkCancellation()
+                    let instant = now()
+                    if Self.shouldEvaluate(
+                        at: instant,
+                        lastEvaluatedEpochDay: lastEvaluatedEpochDay,
+                        evaluationHourUTC: evaluationHourUTC
+                    ) {
+                        do {
+                            let batch = try await evaluate(instant)
+                            lastEvaluatedEpochDay = Self.epochDay(instant)
+                            if batch.appendedRowCount > 0 {
+                                logger.info("Evaluated skill decay", metadata: [
+                                    "appendedRows": .stringConvertible(batch.appendedRowCount),
+                                    "xpRemoved": .stringConvertible(batch.totalXPRemoved)
+                                ])
+                            }
+                        } catch is CancellationError {
+                            throw CancellationError()
+                        } catch {
+                            // A transient database failure must not terminate
+                            // the HTTP server, and must not advance
+                            // `lastEvaluatedEpochDay` — leaving it unset for
+                            // today means the very next tick tries again,
+                            // rather than waiting a full day.
+                            logger.error("Could not evaluate skill decay", metadata: [
+                                "error": .string(String(describing: error))
+                            ])
+                        }
+                    }
+
+                    try await sleep(interval)
+                }
+            }
+        } catch is CancellationError {
+            // Normal task cancellation and graceful shutdown end the service.
+        }
+    }
+
+    /// A new UTC day, at or after the configured hour, evaluates once. The
+    /// very first tick of a fresh process (`lastEvaluatedEpochDay == nil`)
+    /// always evaluates immediately, matching the Energy timeout service's
+    /// "the first sweep runs immediately at process start" — a restart is
+    /// itself the QA affordance for catching up after time has passed
+    /// underneath a stopped server.
+    static func shouldEvaluate(
+        at instant: Date,
+        lastEvaluatedEpochDay: Int?,
+        evaluationHourUTC: Int
+    ) -> Bool {
+        guard let lastEvaluatedEpochDay else { return true }
+        let day = epochDay(instant)
+        guard day != lastEvaluatedEpochDay else { return false }
+        return utcHour(of: instant) >= evaluationHourUTC
+    }
+
+    static func epochDay(_ date: Date) -> Int {
+        Int((date.timeIntervalSince1970 / 86_400).rounded(.down))
+    }
+
+    private static func utcHour(of date: Date) -> Int {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "UTC") ?? .init(secondsFromGMT: 0)!
+        return calendar.component(.hour, from: date)
+    }
+}

@@ -92,6 +92,28 @@ struct StoresTests {
         #expect(back.level == 40)
     }
 
+    @Test("A decayed skill reports a lower level and its peak")
+    func decayedSkillReportsLowerLevelAndPeak() {
+        let totals = SkillTotals(
+            skill: .chest,
+            earned: Double(LevelCurve.xp(forLevel: 50)),
+            granted: 0,
+            decayed: Double(
+                LevelCurve.xp(forLevel: 50) - LevelCurve.xp(forLevel: 45)
+            )
+        )
+        #expect(totals.peakLevel == 50)
+        #expect(totals.level == 45)
+        #expect(totals.level < totals.peakLevel)
+        #expect(totals.total == Double(LevelCurve.xp(forLevel: 45)))
+
+        // Zero decay (the default) leaves peak and level identical, exactly
+        // the pre-Atrophy behaviour.
+        let undecayed = SkillTotals(skill: .back, earned: 1_000, granted: 0)
+        #expect(undecayed.decayed == 0)
+        #expect(undecayed.peakLevel == undecayed.level)
+    }
+
     @Test("Every skill appears in totals, including untrained ones at level 1")
     func allSkillsPresent() async throws {
         let totals = try await InMemorySkillXPStore().totals(for: .owner)

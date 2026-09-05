@@ -31,22 +31,72 @@ public struct SkillTotals: Sendable, Equatable {
     public let skill: Skill
     public let earned: Double
     public let granted: Double
+    /// Cumulative XP Atrophy has removed, summed from the append-only
+    /// `skill_decay_event` log. Zero for a skill decay has never evaluated.
+    /// Decay never edits `earned` or `granted`, so deleting every decay row
+    /// restores `total` (and `level`) to exactly what they were before —
+    /// the projection discipline the map and Energy already follow.
+    public let decayed: Double
 
-    public var total: Double { earned + granted }
+    /// `earned + granted - decayed`, floored at zero.
+    public var total: Double {
+        let raw = earned + granted - decayed
+        guard !raw.isNaN else { return 0 }
+        return max(0, raw)
+    }
 
-    public var level: Int {
+    public var level: Int { Self.level(forTotal: total) }
+
+    /// The level `earned + granted` alone reaches, ignoring decay. Decay
+    /// only removes, so this is always the ceiling `level` can recover to
+    /// without a fresh session — what the skill grid's downward marker (a
+    /// later, Xcode-gated task) draws against.
+    public var peakLevel: Int { Self.level(forTotal: earned + granted) }
+
+    public init(skill: Skill, earned: Double, granted: Double, decayed: Double = 0) {
+        self.skill = skill
+        self.earned = earned
+        self.granted = granted
+        self.decayed = decayed
+    }
+
+    private static func level(forTotal total: Double) -> Int {
         // Avoid converting an arbitrarily large Double to Int. Levels cap at
         // 99, so values beyond that threshold need no exact conversion.
         let maximumXP = Double(LevelCurve.xp(forLevel: LevelCurve.maximumLevel))
         guard total < maximumXP else { return LevelCurve.maximumLevel }
+        guard total.isFinite, total > 0 else { return LevelCurve.minimumLevel }
         return LevelCurve.level(forXP: Int(total.rounded(.down)))
     }
+}
 
-    public init(skill: Skill, earned: Double, granted: Double) {
-        self.skill = skill
-        self.earned = earned
-        self.granted = granted
+/// One evaluation's appended rows, summarised for a service log line —
+/// never the rows themselves, which stay internal to the store.
+public struct SkillDecayBatch: Sendable, Equatable {
+    public let appendedRowCount: Int
+    public let totalXPRemoved: Double
+
+    public init(appendedRowCount: Int, totalXPRemoved: Double) {
+        precondition(appendedRowCount >= 0)
+        precondition(totalXPRemoved >= 0)
+        self.appendedRowCount = appendedRowCount
+        self.totalXPRemoved = totalXPRemoved
     }
+}
+
+/// Atrophy's append-only decay log, beside the earned history rather than
+/// inside it. `evaluate` catches a skill up day by day from the last day it
+/// was evaluated (or from when it was last fed, if never) to `now`'s day, so
+/// calling it twice on the same day appends nothing the second time and a
+/// thirty-day gap appends one row per day past grace — the projection
+/// (`SkillDecay.projection`) is path-independent either way.
+public protocol SkillDecayStore: Sendable {
+    @discardableResult
+    func evaluate(at now: Date, for user: UserID) async throws -> SkillDecayBatch
+
+    /// Cumulative XP decay has removed, by skill, for `SkillXPStore.totals`
+    /// to subtract. A skill decay has never evaluated is absent, not zero.
+    func decayedBySkill(for user: UserID) async throws -> [Skill: Double]
 }
 
 /// Per-exercise rolling e1RM, needed during server-side ingest.

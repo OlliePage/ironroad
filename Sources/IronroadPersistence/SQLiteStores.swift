@@ -483,32 +483,58 @@ private func readTotals(
     from database: IronroadDatabase,
     for user: UserID
 ) async throws -> [SkillTotals] {
-    let sums: [String: [String: Double]] = try await database.writer.read { db in
-        try Row.fetchAll(
-            db,
-            sql: """
-                SELECT event.skill, event.kind,
-                       SUM(event.xp * (\(recoveryEnergyXPProgressionProjectionSQL))) AS total
-                FROM xp_event event
-                LEFT JOIN recovery_energy_xp_outcome outcome
-                  ON outcome.workout_id = event.workout_id
-                WHERE event.user_id = ?
-                GROUP BY event.skill, event.kind
-                """,
-            arguments: [user.rawValue]
-        ).reduce(into: [:]) { result, row in
-            let skill: String = row["skill"]
-            let kind: String = row["kind"]
-            result[skill, default: [:]][kind] = row["total"]
+    // One read transaction for both queries, so a decay row appended by a
+    // concurrent evaluation between two separate reads cannot leave `earned`
+    // and `decayed` describing two different instants.
+    let (sums, decayed): ([String: [String: Double]], [String: Double]) =
+        try await database.writer.read { db in
+            let sums: [String: [String: Double]] = try Row.fetchAll(
+                db,
+                sql: """
+                    SELECT event.skill, event.kind,
+                           SUM(event.xp * (\(recoveryEnergyXPProgressionProjectionSQL))) AS total
+                    FROM xp_event event
+                    LEFT JOIN recovery_energy_xp_outcome outcome
+                      ON outcome.workout_id = event.workout_id
+                    WHERE event.user_id = ?
+                    GROUP BY event.skill, event.kind
+                    """,
+                arguments: [user.rawValue]
+            ).reduce(into: [:]) { result, row in
+                let skill: String = row["skill"]
+                let kind: String = row["kind"]
+                result[skill, default: [:]][kind] = row["total"]
+            }
+
+            // Atrophy's append-only decay log, summed per skill. Never
+            // joined into the query above: it has no `kind` and no
+            // relationship to `xp_award`, and folding it in as a third
+            // `kind` would make `validateXPForAppend`'s `XPKind` enum lie
+            // about what it enumerates.
+            let decayed: [String: Double] = try Row.fetchAll(
+                db,
+                sql: """
+                    SELECT skill, SUM(xp_removed) AS total
+                    FROM skill_decay_event
+                    WHERE user_id = ?
+                    GROUP BY skill
+                    """,
+                arguments: [user.rawValue]
+            ).reduce(into: [:]) { result, row in
+                let skill: String = row["skill"]
+                result[skill] = row["total"]
+            }
+
+            return (sums, decayed)
         }
-    }
 
     return Skill.allCases.map { skill in
         let values = sums[skill.rawValue] ?? [:]
         return SkillTotals(
             skill: skill,
             earned: values[XPKind.earned.rawValue] ?? 0,
-            granted: values[XPKind.granted.rawValue] ?? 0
+            granted: values[XPKind.granted.rawValue] ?? 0,
+            decayed: decayed[skill.rawValue] ?? 0
         )
     }
 }
