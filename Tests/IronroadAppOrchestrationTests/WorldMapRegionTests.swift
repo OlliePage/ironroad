@@ -302,7 +302,13 @@ struct WorldMapRegionTests {
                 ),
                 node("shallows", .campfire, leg: 9, x: 512, y: 330),
                 node("causeway", .waypoint, leg: 10, x: 512, y: 210),
-                node("anvil", .boss, leg: 11, x: 512, y: 95)
+                WorldMapNode(
+                    id: "anvil",
+                    kind: .boss,
+                    legIndex: 11,
+                    position: MapPoint(x: 512, y: 95),
+                    speciesID: "anvil"
+                )
             ]
         )
 

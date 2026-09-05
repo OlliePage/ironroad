@@ -9,6 +9,8 @@ import SwiftUI
 struct WorldMapNodeMarker: View {
     let node: WorldMapNode
     let isReached: Bool
+    /// Present only when the node can be fought from where the avatar stands.
+    let onTap: (() -> Void)?
 
     private enum Metrics {
         static let waypointDiameter: CGFloat = 14
@@ -52,6 +54,22 @@ struct WorldMapNodeMarker: View {
     }
 
     var body: some View {
+        Group {
+            if let onTap {
+                Button(action: onTap) { marker }
+                    .buttonStyle(.plain)
+                    .accessibilityHint("Opens the encounter")
+            } else {
+                marker
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(accessibilityLabel)
+        .accessibilityAddTraits(onTap != nil ? .isButton : [])
+        .accessibilityIdentifier("phone.map.node.\(node.id)")
+    }
+
+    private var marker: some View {
         ZStack {
             Circle()
                 .fill(isReached ? IronroadStyle.levelUp : IronroadStyle.subdued)
@@ -77,9 +95,6 @@ struct WorldMapNodeMarker: View {
                 )
         }
         .opacity(isReached ? Metrics.reachedOpacity : Metrics.aheadOpacity)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(accessibilityLabel)
-        .accessibilityIdentifier("phone.map.node.\(node.id)")
     }
 
     private var accessibilityLabel: String {

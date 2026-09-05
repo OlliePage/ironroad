@@ -232,7 +232,8 @@ public extension WorldMapRegion {
                 id: "anvil",
                 kind: .boss,
                 legIndex: 11,
-                position: MapPoint(x: 512, y: 95)
+                position: MapPoint(x: 512, y: 95),
+                speciesID: "anvil"
             )
         ]
     )
