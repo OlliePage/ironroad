@@ -935,6 +935,9 @@ public enum WebhookRouter {
                 case .rejected(.replayMismatch):
                     return apiError(.unprocessableContent, code: "replay_mismatch",
                         message: "The server's replay disagrees with the submitted fight.")
+                case .rejected(.staleRules):
+                    return apiError(.gone, code: "fight_rules_retired",
+                        message: "This fight was opened under retired rules. Open a new one.")
                 }
             } catch StrictJSONError.tooLarge {
                 return apiError(.contentTooLarge, code: "payload_too_large",

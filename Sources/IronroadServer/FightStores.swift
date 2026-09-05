@@ -18,6 +18,8 @@ public enum FightRejection: String, Sendable, Equatable {
     case alreadySubmitted
     case invalidPlays
     case replayMismatch
+    /// Opened under a rules version the engine no longer supports.
+    case staleRules
 }
 
 public enum FightSubmission: Sendable, Equatable {

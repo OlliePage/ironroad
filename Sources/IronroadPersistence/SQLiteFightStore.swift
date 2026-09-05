@@ -86,7 +86,7 @@ public struct SQLiteFightStore: FightStore, Sendable {
         return try await database.writer.write { db in
             guard let row = try Row.fetchOne(
                 db,
-                sql: "SELECT input_json, submitted_at FROM fight WHERE id = ? AND user_id = ?",
+                sql: "SELECT input_json, submitted_at, rules_version FROM fight WHERE id = ? AND user_id = ?",
                 arguments: [fightID, user.rawValue]
             ) else {
                 return .rejected(.notFound)
@@ -94,9 +94,13 @@ public struct SQLiteFightStore: FightStore, Sendable {
             if (row["submitted_at"] as Double?) != nil {
                 return .rejected(.alreadySubmitted)
             }
+            let rulesVersion: Int = row["rules_version"]
+            guard let storedRules = CombatRules.supported(schemaVersion: rulesVersion) else {
+                return .rejected(.staleRules)
+            }
             let inputJSON: String = row["input_json"]
             guard let input = try? APIJSONCoding.decode(FightInput.self, from: Data(inputJSON.utf8)),
-                  let storedRules = CombatRules.supported(schemaVersion: input.rulesVersion) else {
+                  input.rulesVersion == storedRules.schemaVersion else {
                 throw SQLiteFightStoreError.corruptRow(fightID)
             }
             // The fight replays under the rules it was opened with, never

@@ -120,7 +120,8 @@ struct FightRouteTests {
             (FightSubmission.rejected(.notFound), HTTPResponse.Status.notFound),
             (.rejected(.alreadySubmitted), .conflict),
             (.rejected(.invalidPlays), .badRequest),
-            (.rejected(.replayMismatch), .unprocessableContent)
+            (.rejected(.replayMismatch), .unprocessableContent),
+            (.rejected(.staleRules), .gone)
           ])
     func submitRejections(submission: FightSubmission, status: HTTPResponse.Status) async throws {
         let store = RecordingFightStore()

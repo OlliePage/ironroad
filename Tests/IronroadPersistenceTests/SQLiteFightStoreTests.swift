@@ -398,4 +398,59 @@ struct SQLiteFightStoreTests {
         #expect(Set(pile.remaining.map(\.itemID)).count == pile.remaining.count)
         #expect(Dictionary(uniqueKeysWithValues: pile.remaining.map { ($0.itemID, $0.quantity) }) == expected)
     }
+
+    @Test("At the Protect Item prayer level a knock-out keeps four items, with nothing lit")
+    func protectItemPerk() async throws {
+        let store = try Self.makeStore()
+        let rules = CombatRules.default
+        // Earn a purse through real wins at a high level, then lose at the perk level.
+        for seed: UInt64 in 1...3 {
+            let ticket = try #require(try await store.open(
+                speciesID: "moor_bandit", levelsBySkill: Self.uniform(99), seed: seed,
+                at: Self.openedAt, for: .owner
+            ))
+            let played = try Self.play(ticket)
+            _ = try await store.submit(fightID: ticket.fightID, plays: played.plays,
+                                       fingerprint: try played.log.fingerprint(), at: Self.submittedAt, for: .owner)
+        }
+        let before = try await store.bag(for: .owner)
+        try #require(before.stacks.reduce(0) { $0 + $1.quantity } >= 5, "the bag needs more than four units to prove a fourth is kept")
+
+        var levels = Self.uniform(1)
+        levels[.prayer] = rules.protectItemPrayerLevel
+        let ticket = try #require(try await store.open(
+            speciesID: "reeve", levelsBySkill: levels, seed: 8, at: Self.submittedAt, for: .owner
+        ))
+        #expect(ticket.input.character.prayer == rules.protectItemPrayerLevel)
+        let played = try Self.play(ticket)
+        try #require(played.log.outcome == .knockedOut)
+        #expect(!played.log.events.contains { if case .prayerLit = $0 { true } else { false } })
+        guard case .accepted(let result) = try await store.submit(
+            fightID: ticket.fightID, plays: played.plays,
+            fingerprint: try played.log.fingerprint(), at: Self.submittedAt, for: .owner
+        ) else { Issue.record("expected acceptance"); return }
+        let expected = DeathResolver.resolve(bag: before.stacks, protectItem: true, rules: rules)
+        #expect(result.kept == expected.kept)
+        #expect(result.kept.reduce(0) { $0 + $1.quantity } == rules.keptItemsOnDeath + rules.protectItemBonus)
+    }
+
+    @Test("A fight opened under retired rules is rejected, not thrown")
+    func staleRules() async throws {
+        let store = try Self.makeStore()
+        let ticket = try #require(try await store.open(
+            speciesID: "moor_bandit", levelsBySkill: Self.uniform(40), seed: 42,
+            at: Self.openedAt, for: .owner
+        ))
+        // Age the row to a rules version the engine no longer supports.
+        try await store.database.writer.write { db in
+            try db.execute(sql: "UPDATE fight SET rules_version = 1 WHERE id = ?", arguments: [ticket.fightID])
+        }
+        let played = try Self.play(ticket)
+        let submission = try await store.submit(
+            fightID: ticket.fightID, plays: played.plays,
+            fingerprint: try played.log.fingerprint(), at: Self.submittedAt, for: .owner
+        )
+        #expect(submission == .rejected(.staleRules))
+        #expect(try await store.records(for: .owner).isEmpty)
+    }
 }
