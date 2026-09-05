@@ -301,6 +301,9 @@ struct PhoneRootScreen: View {
             PhoneInventoryScreen(viewModel: equipmentModel)
         case .wornEquipment:
             PhoneEquipmentScreen(viewModel: equipmentModel)
+        case .bag:
+            // The fight's Bag tab. Task 10 replaces this with the bag panel.
+            EmptyView()
         }
     }
 
