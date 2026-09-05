@@ -38,6 +38,10 @@ job is to work down it.
 | Tests (module tests + `test_conformance.py`, one test per §12 row) | `tools/character/tests/` |
 | Build-everything and dressed-preview scripts | `tools/character/scripts/` |
 | Built assets, specs, manifests, previews | `assets/character/` |
+| Bake package, its tests, profiles, demo appearances | `tools/character/ironroad_bake/`, `tools/character/tests_bake/`, `assets/character/profiles/`, `assets/character/appearances/` |
+| Demo-path design and plans | `docs/superpowers/specs/2026-09-04-avatar-demo-path-design.md`, plans `2026-09-04-bake-and-renderer-plan.md`, `2026-09-04-app-avatar-plan.md`, `2026-09-04-sculpted-body-loader-plan.md` |
+| Swift determinism port, golden vectors | `Sources/IronroadCore/Avatar/`, `Tests/Fixtures/avatar/golden-vectors.json` (from `tools/character/scripts/export_golden_vectors.py`) |
+| Atlas loader, views, bundled bakes | `Apps/Shared/Avatar/`, `Apps/iOS/Resources/Bakes/` |
 | World tools, tests, golden regions | `tools/world/`, `assets/world/` |
 | Pages | atlas `https://claude.ai/code/artifact/ee9703a1-8a58-48cf-8255-3c91eeb7564c`, punch card `https://claude.ai/code/artifact/35bbb7f6-2de1-4c05-9436-c3b3e7fbfb59` |
 | Memory notes (auto-loaded) | `character-and-world-contracts`, `production-avatar-punch-card`, `model-assignment-by-role` |
@@ -180,6 +184,29 @@ tools for files, single plain commands with absolute paths, and note that a
 reboot. Scratch directories are wiped; anything you would need again goes in
 `tools/character/scripts/` or the repo. Workflow runs can be resumed with
 `resumeFromRunId`; cached agent results are under the session's subagents dir.
+
+**The bake lives in its own package.** `tools/character/ironroad_bake/` (tests
+in `tools/character/tests_bake/`) consumes built assets and is not hashed by
+any manifest, so renderer and bake edits never stale the assets; editing
+anything in `ironroad_character/` still does. `python -m ironroad_bake bake
+<appearance.json> <profile.json> [--jobs N]` writes
+`assets/character/bakes/<bake_id>/{atlas.json, sheet.png}` (gitignored). The
+demo set is `tools/character/scripts/bake_demo_set.py` (about two hours with
+`--jobs`); three of its ten bakes are committed under
+`Apps/iOS/Resources/Bakes/` with the index, the rest are ignored by
+`.gitignore` and regenerated. A journey key costs 11 to 15 minutes against
+Gate 1's 60 s; the rasteriser itself takes 47 ms per body, the rest is
+image-space work on the full 3.4 m render-volume canvas.
+
+**Agents stop themselves to wait.** A subagent that arms a monitor or a
+background job and ends its turn is not woken by it; it looks finished with a
+one-line "waiting" result. Resume it by message and tell it to poll with short
+commands inside one turn. An isolated worktree given to an agent is branched
+from `master`, not from this branch; both plan B and plan C agents had to
+`git checkout -b <branch> avatar-p1-texcoords` themselves. The scratchpad
+directory is shared between concurrent sessions, so a log named the same by
+two agents interleaves. An API authentication lapse killed three agents at
+once on 2026-09-05; their work was intact and each resumed by message.
 
 **The numbers on the atlas were measured, not chosen.** Bideltoid 0.52 m,
 shoulders band 8–30 %, monotone tolerance 1 mm, pool 0.48 × 0.36 m with a
