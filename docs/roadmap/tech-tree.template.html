@@ -376,13 +376,15 @@
         <p class="lead" style="margin-top:8px">Area completion is the weighted mean of its nodes' percentages, sizes S = 1, M = 2, L = 3, <em>out</em> nodes excluded. Colour never stands alone: every mark carries its glyph and word.</p>
       </div>
       <div class="panel">
-        <h3>Updating it</h3>
+        <h3>The contract</h3>
         <ol>
-          <li><b>Edit the graph.</b> <code>docs/roadmap/tech-tree.json</code> is the single source of truth. Change a status when the evidence moves; add a node when work starts that has none; name the session on an <em>active</em> node and the blocker on a <em>blocked</em> one.</li>
-          <li><b>Rebuild.</b> The script refuses a graph with unknown ids, cycles, or a shipped node without evidence, then writes <code>index.html</code> and <code>tech-tree.html</code>.</li>
-          <li><b>Commit all three to master.</b> GitHub Pages serves <code>docs/</code> from master, so the page updates a minute or two after the merge. A CI check fails any commit whose built pages are stale.</li>
+          <li><b>Claim before you build.</b> <code>python3 tools/roadmap/claim.py &lt;node-id&gt; "what you are doing"</code> marks the node <em>active</em> with your branch and rebuilds the page. Hooks refuse edits to code on a branch with no claim.</li>
+          <li><b>Release when the evidence moves.</b> <code>claim.py &lt;node-id&gt; --release branch|merged|live --evidence &lt;path&gt;</code>. A merge is refused while a claim is still active; a push is refused when work changed but the graph did not.</li>
+          <li><b>Commit the graph and both built pages with the work.</b> Merging to master publishes this page to its public mirror. CLAUDE.md states the contract; <code>.claude/settings.json</code> and the Roadmap workflow enforce it.</li>
         </ol>
-        <pre>python3 tools/roadmap/build_tech_tree.py</pre>
+        <pre>python3 tools/roadmap/claim.py --list ready
+python3 tools/roadmap/claim.py &lt;node-id&gt; "what you are doing"
+python3 tools/roadmap/claim.py &lt;node-id&gt; --release merged --evidence &lt;path&gt;</pre>
         <p class="lead" id="artifact-line"></p>
         <p class="lead">The schematic that defines the areas and gates is <code>docs/roadmap/production-schematic.md</code>.</p>
       </div>

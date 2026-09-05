@@ -1,8 +1,8 @@
 # Ironroad production schematic
 
 **Date:** 2026-09-05 · **Status:** proposed by Fable, for Ollie to amend ·
-**Companion:** `docs/roadmap/tech-tree.json` (the graph), https://olliepage.github.io/ironroad/roadmap/
-(the page, served by GitHub Pages from `docs/roadmap/index.html` on `master`),
+**Companion:** `docs/roadmap/tech-tree.json` (the graph), https://olliepage.github.io/p-b34bad6f3a43/
+(the page, GitHub Pages on a public mirror repo fed from `docs/roadmap/index.html` on `master`),
 `tools/roadmap/build_tech_tree.py` (validates the graph and renders the page).
 
 This document names the areas a production-ready Ironroad is made of, so that every
@@ -77,30 +77,49 @@ S = 1, M = 2, L = 3 as weights and `out` nodes excluded. It is a reading aid, no
 promise: an area at 60 % with three `blocked` nodes is further from done than one at 50 %
 with none.
 
-## 4. Filing rules for every session
+## 4. The contract, and what enforces it
 
-1. **Start by naming the node.** Before building, find the node in `tech-tree.json`
-   that the work moves, or add one. A session that cannot name its node is either doing
-   two things or doing something that is not on the road to the goal; both are worth
-   knowing.
-2. **A node is one deliverable with one test.** If it needs more than a sentence to say
-   what "done" looks like, split it.
-3. **Depends means "cannot be built until".** Not "related to". The page lays the tree
-   out from these edges, so a false edge misplaces a node.
-4. **Move the status when the evidence moves.** `branch` when the tests pass on the
-   branch; `merged` when it is on `master`; `live` when it is deployed or proven. Never
-   before. The `evidence` field names the file, test or run that proves it.
-5. **Blocked nodes name the blocker.** "Ollie: choose the anchor" is a blocker.
-   "Waiting on art" is not.
-6. **Session notes go on `active` nodes.** The `session` field says which branch and
-   which plan task is being worked, so a second session can see it and not collide.
-7. **Rebuild and commit after every edit.** `python3 tools/roadmap/build_tech_tree.py`
-   validates the graph (unknown ids, cycles, bad statuses, missing evidence on shipped
-   nodes) and writes `docs/roadmap/index.html` and `tech-tree.html`. Commit the JSON and
-   both pages to `master`; GitHub Pages serves `docs/` from `master`, so the page at
-   https://olliepage.github.io/ironroad/roadmap/ updates on merge. A CI check
-   (`.github/workflows/roadmap.yml`) fails a commit whose built pages are stale. Cloud
-   agents follow the same three steps; nothing else is needed.
+This section binds every agent that works here, local or cloud, Claude or otherwise. It is
+stated in `CLAUDE.md` and `AGENTS.md`, and it is enforced by machines, not by memory.
+
+### The rules
+
+1. **Claim before you build.** Before the first edit to a work file on a branch, mark the node
+   the work moves `active` with the branch in its `session`:
+   `python3 tools/roadmap/claim.py <node-id> "what you are doing"`. A session that cannot name
+   its node is either doing two things or doing something that is not on the road to the goal.
+   No node fits? Add one (`claim.py --new …`) under the area whose gate it moves.
+2. **A node is one deliverable with one test.** If "done" needs more than a sentence, split it.
+3. **Depends means "cannot be built until".** Not "related to". The page lays the tree out from
+   these edges, so a false edge misplaces a node.
+4. **Move the status when the evidence moves.** `claim.py <node-id> --release branch --evidence
+   <test or file>` when the tests pass on the branch; `--release merged` in the pull request
+   that lands it (the merge is what makes it true; if the PR is abandoned, revert the release);
+   `live` when it is deployed or proven. Never before.
+5. **Blocked nodes name the blocker.** "Ollie: choose the anchor" is a blocker. "Waiting on
+   art" is not.
+6. **The graph travels with the work.** The claim and release commands rebuild both pages;
+   commit `docs/roadmap/` in the same branch as the code it describes. Never hand-edit a
+   built page.
+
+### The gates
+
+| Where | What refuses | Escape |
+|---|---|---|
+| `.claude/settings.json` → `tools/roadmap/roadmap_guard.py` (every Claude Code session in this repo, local or cloud) | An edit to a work file on a branch with no claimed node. `git push` / `gh pr create` when work files changed but the graph did not, or a built page is stale. `gh pr merge` or a push to master while a claim is still active. Ending a turn that left unclaimed changes to work files. | `export IRONROAD_ROADMAP_GUARD=off` for one session; say why in the PR. |
+| `.github/workflows/roadmap.yml` (every pull request, any agent) | The same three checks, run as `roadmap_guard.py ci`. Fails the check; blocks the merge once the check is required. | None. |
+| Branch protection making that check required | A raw `git push origin HEAD:master` from a shell that bypasses both. | Needs GitHub Pro on this private repo; see the QA lane. |
+
+Paths under `docs/roadmap/`, `tools/roadmap/`, `.claude/`, `.github/`, plus `CLAUDE.md`,
+`AGENTS.md` and `.gitignore`, are exempt: tending the roadmap never needs a claim.
+
+### Publishing
+
+The page is served by GitHub Pages from a public mirror repository that holds only the built
+page (`meta.pagesRepo` in the graph). `tools/roadmap/publish_pages.sh` pushes master's page
+there; the merge hook and the workflow's `publish` job both call it, so a merge to master
+updates the page within a minute or two. The mirror is created once with
+`tools/roadmap/bootstrap_pages_mirror.sh`.
 
 ## 5. Decisions that gate work, as of 2026-09-05
 
@@ -117,7 +136,8 @@ session picks one by default.
 | Authorise the Energy, outcomes and push deployment window | PL deploy, then NT closed-app proof |
 | Apple developer setup: push on both App IDs, the APNs key, signed devices | NT Apple setup, PL physical devices |
 | GitHub billing: payments failed or spending limit reached | QA CI, and therefore the "master is the only truth" gate |
-| GitHub plan: Pages needs Pro on a private repo, or the repo made public | QA tech tree hosted on Pages (the page at the URL above) |
+| Run `tools/roadmap/bootstrap_pages_mirror.sh` once (creates the public mirror, publishes, enables Pages) | QA tech tree hosted on Pages (the page at the URL above) |
+| GitHub plan: Pro would allow branch protection, making the Roadmap check required | QA required checks on master |
 
 ## 6. What the tree says today
 
