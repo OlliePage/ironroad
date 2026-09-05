@@ -240,7 +240,9 @@ Two 5 mm gates (§3.4.4, §3.4.6): a shape key that changes the body outside
 its declared support, or a corner that disagrees with the linear sum outside
 the corrective's support, fails the build naming the key and the
 millimetres. There is no despiking or repair on this path -- if it fails,
-the sculpt itself has to change.
+the sculpt itself has to change. An overreach of at most 5 mm is not an
+error: it is zeroed silently and recorded in the built primitive's
+`key_largest_masked_magnitude_m` extras for the record.
 
 Export exactly as step 3 above (glTF Binary, +Y Up, apply modifiers, UVs and
 normals on), except: include the armature and every shape key (Skinning and

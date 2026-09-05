@@ -11,7 +11,9 @@ and the five key extremes for visual inspection.
 from __future__ import annotations
 
 import copy
+import struct
 import time as time_module
+import zlib
 from pathlib import Path
 
 import numpy as np
@@ -682,6 +684,17 @@ def test_load_sculpted_source_rejects_weights_not_summing_to_one():
         body._load_sculpted_source(doc)
 
 
+def test_load_sculpted_source_rejects_a_negative_weight():
+    """§3.2: weights are non-negative. Sums to exactly 1.0 (1.5 - 0.5), so
+    this is isolated from the sum-to-1 check above."""
+    doc = _minimal_sculpted_document()
+    prim = doc.primitives[0]
+    prim.weights[:, 0] = 1.5
+    prim.weights[:, 1] = -0.5
+    with pytest.raises(ValueError, match="negative"):
+        body._load_sculpted_source(doc)
+
+
 def test_load_sculpted_source_rejects_a_non_deforming_joint():
     doc = _minimal_sculpted_document()
     doc.primitives[0].joints[:, 0] = contract.joint_index("cape_02")
@@ -738,7 +751,11 @@ def test_masked_key_does_not_scale_a_fractional_feather_value():
     scale by the continuous ramp the *procedural* body's own masking uses.
     Scaling an already-shipped, already-masked value a second time is not
     idempotent there, which is what broke the round trip's bit-exactness."""
-    V = np.array([[0.0, 0.0, 0.0], [0.015, 0.0, 0.0], [0.030, 0.0, 0.0]])
+    # Vertex 1 at mask ~= 1/3, not 1/2: a mutant that thresholds at
+    # `mask >= 0.5` instead of `mask > 0.0` would still treat an exact 0.5
+    # as "in support" and pass regardless -- this value only survives the
+    # correct `> 0.0` rule.
+    V = np.array([[0.0, 0.0, 0.0], [0.020, 0.0, 0.0], [0.030, 0.0, 0.0]])
     regions = np.array(
         [contract.region_index("torso_upper"), contract.region_index("torso_upper"), contract.region_index("head")],
         dtype=np.uint8,
@@ -772,7 +789,11 @@ def test_corrective_from_corner_does_not_scale_a_fractional_feather_value():
     """Same sculpted rule as `_masked_key` (Fable correction 2026-09-05):
     the corrective residual ships exactly, unscaled, anywhere the mask is
     greater than 0."""
-    V = np.array([[0.0, 0.0, 0.0], [0.015, 0.0, 0.0], [0.030, 0.0, 0.0]])
+    # Vertex 1 at mask ~= 1/3, not 1/2: a mutant that thresholds at
+    # `mask >= 0.5` instead of `mask > 0.0` would still treat an exact 0.5
+    # as "in support" and pass regardless -- this value only survives the
+    # correct `> 0.0` rule.
+    V = np.array([[0.0, 0.0, 0.0], [0.020, 0.0, 0.0], [0.030, 0.0, 0.0]])
     regions = np.array(
         [contract.region_index("torso_upper"), contract.region_index("torso_upper"), contract.region_index("head")],
         dtype=np.uint8,
@@ -797,6 +818,17 @@ def test_build_body_dispatches_sculpted_to_sculpted_body():
     assert doc.primitives[0].extras["generator"] == "sculpted"
     assert doc.extras["generator"] == "sculpted"
     assert doc.extras["kind"] == "body"
+
+
+def test_sculpted_body_target_order_matches_the_shape_keys_registry_order():
+    """M3 (Opus QA): a reversed (or otherwise shuffled) target order would
+    still satisfy every other check on the built body -- this pins the
+    order itself against the canonical `contract.SHAPE_KEYS` order,
+    restricted to whichever keys are actually present."""
+    built = body.build_body({"generator": "sculpted", "source": _minimal_sculpted_document()})
+    present = built.primitives[0].targets
+    expected = [k.name for k in contract.SHAPE_KEYS if k.name in present]
+    assert list(present.keys()) == expected
 
 
 def test_build_body_rejects_an_unrecognised_generator():
@@ -980,6 +1012,145 @@ def test_sculpted_body_keeps_an_explicit_region_verbatim_rather_than_deriving():
     prim.region = explicit_region
     built = body.build_body({"generator": "sculpted", "source": doc})
     assert_array_equal(built.primitives[0].region, explicit_region)
+
+
+def test_sculpted_body_uses_the_primitives_own_material_not_the_first_listed():
+    """M1 (Opus QA): a primitive may name a material that is not first in
+    `Document.materials`'s own dict order; the build must carry the one the
+    primitive actually references, not whichever happens to be listed
+    first, falling back to the first only when the primitive names none."""
+    doc = _minimal_sculpted_document()
+    prim = doc.primitives[0]
+    prim.material = "actual"
+    doc.materials = {
+        "unused": {
+            "baseColorFactor": (1.0, 0.0, 0.0, 1.0),
+            "metallicFactor": 0.0,
+            "roughnessFactor": 0.5,
+            "baseColorTexture": None,
+            "metallicRoughnessTexture": None,
+            "normalTexture": None,
+            "extras": {},
+        },
+        "actual": {
+            "baseColorFactor": (0.1, 0.2, 0.3, 1.0),
+            "metallicFactor": 0.0,
+            "roughnessFactor": 0.9,
+            "baseColorTexture": None,
+            "metallicRoughnessTexture": None,
+            "normalTexture": None,
+            "extras": {},
+        },
+    }
+    built = body.build_body({"generator": "sculpted", "source": doc})
+    assert built.primitives[0].material == "actual"
+    assert tuple(built.materials["actual"]["baseColorFactor"]) == (0.1, 0.2, 0.3, 1.0)
+
+
+def test_sculpted_body_falls_back_to_the_first_material_when_the_primitive_names_none():
+    doc = _minimal_sculpted_document()
+    prim = doc.primitives[0]
+    prim.material = None
+    doc.materials = {
+        "first": {
+            "baseColorFactor": (0.4, 0.5, 0.6, 1.0),
+            "metallicFactor": 0.0,
+            "roughnessFactor": 0.5,
+            "baseColorTexture": None,
+            "metallicRoughnessTexture": None,
+            "normalTexture": None,
+            "extras": {},
+        },
+    }
+    built = body.build_body({"generator": "sculpted", "source": doc})
+    assert built.primitives[0].material == "first"
+    assert tuple(built.materials["first"]["baseColorFactor"]) == (0.4, 0.5, 0.6, 1.0)
+
+
+def _make_png(width: int, height: int, rgba=(180, 90, 40, 255)) -> bytes:
+    """A minimal valid, uncompressed-content 8-bit RGBA PNG of `width` x `height`."""
+
+    def chunk(tag: bytes, data: bytes) -> bytes:
+        return struct.pack(">I", len(data)) + tag + data + struct.pack(">I", zlib.crc32(tag + data) & 0xFFFFFFFF)
+
+    signature = b"\x89PNG\r\n\x1a\n"
+    ihdr = struct.pack(">IIBBBBB", width, height, 8, 6, 0, 0, 0)  # 8-bit, color type 6 = truecolor + alpha
+    row = bytes(rgba) * width
+    raw = bytearray()
+    for _ in range(height):
+        raw += b"\x00" + row  # filter type 0 (None) per scanline
+    idat = zlib.compress(bytes(raw), 9)
+    return signature + chunk(b"IHDR", ihdr) + chunk(b"IDAT", idat) + chunk(b"IEND", b"")
+
+
+def test_sculpted_body_quantizes_off_lattice_positions_and_deltas():
+    """L1 (Opus QA), §1.5: a source need not already be quantised (an
+    artist's raw export isn't) -- the build puts both positions and every
+    delta on the 0.1 mm lattice regardless of what the source carried."""
+    doc = _minimal_sculpted_document()
+    prim = doc.primitives[0]
+    off_lattice_m = 0.00003  # 0.03 mm: not a multiple of the 0.1 mm quantum
+    prim.positions = prim.positions + off_lattice_m
+    prim.targets["ir_lean"] = prim.targets["ir_lean"] + off_lattice_m
+
+    built = body.build_body({"generator": "sculpted", "source": doc})
+    p = built.primitives[0]
+
+    pos_lattice = np.asarray(p.positions) / contract.QUANTUM_M
+    assert np.allclose(pos_lattice, np.round(pos_lattice), atol=1e-6), "positions are not on the 0.1 mm lattice"
+
+    lean_lattice = np.asarray(p.targets["ir_lean"]) / contract.QUANTUM_M
+    assert np.allclose(lean_lattice, np.round(lean_lattice), atol=1e-6), "ir_lean deltas are not on the 0.1 mm lattice"
+
+
+def test_sculpted_body_carries_texcoords_and_a_base_color_texture():
+    """L2 (Opus QA), §13.21: UVs and a textured material pass through the
+    sculpted loader verbatim, the same as the codec and the garment
+    builds -- the procedural body itself has neither."""
+    doc = _minimal_sculpted_document()
+    prim = doc.primitives[0]
+    n = prim.positions.shape[0]
+    prim.texcoords = np.linspace(0.0, 1.0, n * 2).reshape(n, 2)
+    png = _make_png(2, 2)
+    prim.material = "skin"
+    doc.materials = {
+        "skin": {
+            "baseColorFactor": (1.0, 1.0, 1.0, 1.0),
+            "metallicFactor": 0.0,
+            "roughnessFactor": 0.75,
+            "baseColorTexture": png,
+            "metallicRoughnessTexture": None,
+            "normalTexture": None,
+            "extras": {},
+        },
+    }
+    built = body.build_body({"generator": "sculpted", "source": doc})
+    p = built.primitives[0]
+    assert_array_equal(p.texcoords, prim.texcoords)
+    assert built.materials[p.material]["baseColorTexture"] == png
+
+
+def test_sculpted_body_carries_the_optional_in_between_key_when_present():
+    """L7 (Opus QA), §3.4.3: `ir_mass_upper_h`/`ir_mass_lower_h` are
+    optional in a sculpted source (`_SCULPTED_REQUIRED_TARGETS` does not
+    name them); when present they are masked the same hard way as their
+    own mass key (the identical declared support) and ship in
+    `contract.SHAPE_KEYS` order, after both correctives."""
+    doc = _minimal_sculpted_document()
+    prim = doc.primitives[0]
+    n = prim.positions.shape[0]
+    spine_02 = contract.joint_index("spine_02")  # torso_upper's dominant joint: inside ir_mass_upper's support
+    prim.joints[:, 0] = spine_02
+    prim.targets["ir_mass_upper_h"] = np.zeros((n, 3))
+    prim.targets["ir_mass_upper_h"][:, 0] = 0.01  # already on the 0.1 mm lattice
+
+    built = body.build_body({"generator": "sculpted", "source": doc})
+    present = built.primitives[0].targets
+    assert "ir_mass_upper_h" in present
+    assert_array_equal(present["ir_mass_upper_h"], prim.targets["ir_mass_upper_h"])  # in support: kept exactly
+    expected_order = [k.name for k in contract.SHAPE_KEYS if k.name in present]
+    assert list(present.keys()) == expected_order
+    assert expected_order[-1] == "ir_mass_upper_h"  # after both correctives, per the registry order
 
 
 # -- Task 2's failure cases, on the real, full-scale round-tripped source --

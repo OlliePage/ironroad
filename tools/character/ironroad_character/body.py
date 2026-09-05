@@ -1621,9 +1621,11 @@ _SCULPTED_REQUIRED_TARGETS = (
 
 
 def _resolve_sculpted_source(source) -> gltf.Document:
-    """`source` is a path (resolved relative to the repo root, the same rule
-    `cli._resolve` and `garment._load_document` apply to a spec's own
-    paths) or already a `gltf.Document` (so a test needs no temp file)."""
+    """`source` is a path (resolved relative to the repo root, the same
+    rule `cli._resolve` applies to a spec's own paths -- `garment.
+    _load_document` itself does no resolution; its caller, `cli.cmd_build`,
+    resolves the path before calling it) or already a `gltf.Document` (so
+    a test needs no temp file)."""
     if hasattr(source, "primitives"):
         return source
     path = Path(source)
@@ -1636,14 +1638,10 @@ def _load_sculpted_source(source) -> tuple[gltf.Primitive, gltf.Skeleton, dict]:
     """§11.3's sculpted-source checks, each failing the build and naming the
     first thing wrong: exactly one glTF primitive after the §4.3 merge; a
     skin with the registry's 26 joint names/parents (§2.5), every rest
-    position within 2 mm and rotation within 0.5 deg of it -- the identity
-    check T-SKL-02 makes of a body's own skeleton in `validate.validate_body`
-    (the plan calls this tolerance pair "T-SKL-03's"; T-SKL-03 in the
-    contract and in `validate.py` governs sockets, not joints, and its own
-    §2.5 rotation tolerance is tighter, 0.1 deg; the 2 mm/0.5 deg bound
-    used here is the plan's literal number, kept as specified); at most 4
-    influences per vertex, weighted only to a deforming joint, summing to 1
-    within 1e-5 (§3.2); and the five required target shapes. Returns the
+    position within 2 mm and rotation within 0.5 deg of it (§11.3's own
+    tolerance for a sculpted source's skeleton); at most 4 influences per
+    vertex, weighted only to a deforming joint, non-negative and summing to
+    1 within 1e-5 (§3.2); and the five required target shapes. Returns the
     primitive, the skeleton, and the source document's own materials (keyed
     by name, in `Document.materials`'s own order) -- step 6 needs the
     material the plan's own wording for step 1 does not mention returning."""
@@ -1682,6 +1680,10 @@ def _load_sculpted_source(source) -> tuple[gltf.Primitive, gltf.Skeleton, dict]:
     weights = np.asarray(prim.weights, dtype=np.float64)
     if weights.shape[1] > 4:
         raise ValueError(f"body.py: sculpted source has {weights.shape[1]} influences per vertex, at most 4 (§3.2)")
+    bad_negative = np.nonzero(np.any(weights < 0.0, axis=1))[0]
+    if bad_negative.size:
+        v = int(bad_negative[0])
+        raise ValueError(f"body.py: sculpted source has a negative weight at vertex {v} (§3.2)")
     sums = weights.sum(axis=1)
     bad_sum = np.nonzero(np.abs(sums - 1.0) > 1e-5)[0]
     if bad_sum.size:
@@ -1800,6 +1802,17 @@ def sculpted_body(spec: dict) -> gltf.Document:
     delta_lean, out_lean = _masked_key(np.asarray(prim.targets["ir_lean"], dtype=np.float64), mask_lean)
 
     key_largest_masked_magnitude_m = {"ir_mass_upper": out_upper, "ir_mass_lower": out_lower, "ir_lean": out_lean}
+
+    # §3.4.3's optional in-between keys: the authored mid-shape at their own
+    # mass key's weight = 0.5, not a different growth field, so they are
+    # masked exactly the same hard way, against that same key's support.
+    optional_h_targets: dict[str, np.ndarray] = {}
+    for h_name, h_mask in (("ir_mass_upper_h", mask_upper), ("ir_mass_lower_h", mask_lower)):
+        if h_name in prim.targets:
+            delta_h, out_h = _masked_key(np.asarray(prim.targets[h_name], dtype=np.float64), h_mask)
+            optional_h_targets[h_name] = delta_h
+            key_largest_masked_magnitude_m[h_name] = out_h
+
     for name, largest in key_largest_masked_magnitude_m.items():
         if largest > gate_m:
             raise ValueError(
@@ -1833,6 +1846,7 @@ def sculpted_body(spec: dict) -> gltf.Document:
         "ir_lean": delta_lean,
         "ir_mass_upper_x_lean": delta_corr_upper,
         "ir_mass_lower_x_lean": delta_corr_lower,
+        **optional_h_targets,
     }
     # §1.5: positions and every delta ship quantised to 0.1 mm; V0 already is.
     ordered_targets = {
@@ -1840,7 +1854,13 @@ def sculpted_body(spec: dict) -> gltf.Document:
     }
     N0 = geometry.vertex_normals(V0, F0)
 
-    if materials:
+    if prim.material and prim.material in materials:
+        material_name = prim.material
+        material_entry = dict(materials[material_name])
+    elif materials:
+        # The primitive names no material (or names one absent from the
+        # document, which `_load_sculpted_source` does not itself police):
+        # fall back to the first, in `Document.materials`'s own order.
         material_name = next(iter(materials))
         material_entry = dict(materials[material_name])
     else:

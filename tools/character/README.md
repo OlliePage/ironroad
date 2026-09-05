@@ -140,20 +140,27 @@ The source must carry (§11.3; `docs/character/garment-authoring-guide.md`'s
   linear sum;
 - optionally `_IR_REGION` (else regions are derived from each vertex's
   highest-weighted joint, §2.7); optionally `TEXCOORD_0` and textures,
-  carried verbatim, never re-quantised or authored (§13.21).
+  carried verbatim, never re-quantised or authored (§13.21); optionally
+  §3.4.3's in-between keys `ir_mass_upper_h`/`ir_mass_lower_h`, each masked
+  against its own mass key's declared support, the same as that key.
 
 Two gates, both 5 mm: a plain key (`ir_mass_upper`/`ir_mass_lower`/
 `ir_lean`) that changes the body outside its declared §3.4.4 support, or a
 corrective corner that disagrees with `base + mass + lean` outside its own
 support (§3.4.6), fails the build naming the key or corner and the
 millimetres, rather than repair, project, smooth or despike the sculpt --
-that disagreement is the artist's to fix.
+that disagreement is the artist's to fix. An overreach of at most 5 mm is
+not an error: it is zeroed silently (the sculpted rule is a hard gate at
+the declared support, not a feather) and recorded in the primitive's
+`extras.key_largest_masked_magnitude_m` / `corrective_largest_masked_
+residual_m` for the record.
 
 `scripts/export_sculpted_source.py` round-trips the committed procedural
-body into this shape; rebuilt through the sculpted path it must reproduce
-the same body byte-for-byte (up to the shape keys' own construction, see
-`tests/test_body_build.py`'s round-trip test) -- the acceptance test for
-this path, and for any real artist body after it:
+body into this shape; rebuilt through the sculpted path it reproduces the
+same geometry, keys, weights, regions, skeleton and sockets array for
+array (`tests/test_body_build.py`'s round-trip test) -- the file differs
+only in the build's own extras -- the acceptance test for this path, and
+for any real artist body after it:
 
 ```
 .venv/bin/python tools/character/scripts/export_sculpted_source.py [--out PATH]
