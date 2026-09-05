@@ -270,6 +270,37 @@ trace before the Energy multiplier, so set, exercise, workout and skill totals
 continue to reconcile. The Chest skill detail reports the equipped item as an
 active effect; no client invents ownership, rolls or XP.
 
+### Skill pets
+
+Every scored session rolls, for each skill it earned XP in, for that skill's
+pet — one per skill, fifteen in total, `UNIQUE (user, skill)` so a pet, once
+won, is never lost or re-rolled. Ownership follows a cumulative-probability
+curve over the skill's **peak earned XP** (never granted XP, muscle memory or
+decay), certain at the level-99 total:
+
+```text
+F(x) = min(1, x / xpForCertainty)
+P(a → b) = (F(b) − F(a)) / (1 − F(a))
+```
+
+`a` and `b` are the skill's peak earned XP before and after this session, read
+from the same append-only ledger `/skills` totals do, and the roll is drawn
+from the same injected source the Ironbound Barbell uses, one per qualifying
+skill, in fixed skill order, after the Barbell's own roll. A win is committed
+in the same SQLite transaction as the award, immutable set trace and any
+equipment drop. It follows the Barbell's own visibility rule exactly: hidden
+while the workout's Energy result is pending, visible on `GET /pets` once that
+result is terminal. Pets have no mechanical effect.
+
+```sh
+curl -H "Authorization: $READ_API_KEY" http://127.0.0.1:8080/pets
+```
+
+`GET /pets` reports all fifteen slots, `Skill.allCases` order, each with
+`owned`, `acquiredAt`, `sourceWorkoutID` when owned, and
+`cumulativeProbability` — `F` at the skill's current peak earned XP — reported
+for unowned slots too, so a client can say "15 % by now".
+
 ### Energy and sleep recovery
 
 Energy is one app-derived `0...100` resource. A golden boot represents the

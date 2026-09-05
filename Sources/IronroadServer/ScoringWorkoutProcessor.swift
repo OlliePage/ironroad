@@ -62,6 +62,24 @@ public protocol WorkoutScoreStore: Sendable {
         recoveryEnergyDebit: RecoveryEnergyWorkoutDebit,
         equipmentDrop: WorkoutEquipmentDrop?
     ) async throws
+
+    /// Production persists each skill's pet roll in the same transaction as
+    /// everything else, keyed by skill so a retry can never draw or mint one
+    /// twice. Returns the skills whose pet was newly won by this commit, in
+    /// `Skill.allCases` order, so the caller can log a win without a second
+    /// read; a store that does not implement pets (the fallback below, and
+    /// every existing test double) always returns an empty array.
+    func commit(
+        workoutID: String,
+        xpBySkill: [Skill: Double],
+        kind: XPKind,
+        occurredAt: Date,
+        rollingBests: [String: LiftingXP.RollingBest],
+        workout: WorkoutDetailPayload,
+        recoveryEnergyDebit: RecoveryEnergyWorkoutDebit,
+        equipmentDrop: WorkoutEquipmentDrop?,
+        petRolls: [Skill: Double]
+    ) async throws -> [Skill]
 }
 
 public extension WorkoutScoreStore {
@@ -128,6 +146,33 @@ public extension WorkoutScoreStore {
             workout: workout,
             recoveryEnergyDebit: recoveryEnergyDebit
         )
+    }
+
+    /// Source-compatible fallback for non-production stores. No pet is ever
+    /// rolled here, so the equipment overload runs unchanged and every skill
+    /// reports no win.
+    func commit(
+        workoutID: String,
+        xpBySkill: [Skill: Double],
+        kind: XPKind,
+        occurredAt: Date,
+        rollingBests: [String: LiftingXP.RollingBest],
+        workout: WorkoutDetailPayload,
+        recoveryEnergyDebit: RecoveryEnergyWorkoutDebit,
+        equipmentDrop: WorkoutEquipmentDrop?,
+        petRolls _: [Skill: Double]
+    ) async throws -> [Skill] {
+        try await commit(
+            workoutID: workoutID,
+            xpBySkill: xpBySkill,
+            kind: kind,
+            occurredAt: occurredAt,
+            rollingBests: rollingBests,
+            workout: workout,
+            recoveryEnergyDebit: recoveryEnergyDebit,
+            equipmentDrop: equipmentDrop
+        )
+        return []
     }
 }
 
@@ -315,6 +360,30 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
             acquiredAt: occurredAt
         )
 
+        // One pet roll per skill this session actually earned XP for, drawn
+        // after the Barbell's own roll and in fixed `Skill.allCases` order so
+        // a test can script every roll deterministically.
+        //
+        // The `> 0` gate below reads `baseResult.xpBySkill`, unmodified workout
+        // XP -- the same figure the Barbell's own loot quality reads -- so
+        // equipment can never create a pet-rolling opportunity for itself or
+        // another item that a bare workout would not already have. The curve
+        // itself (`a` and `b` in `SQLiteSkillPetStore`) reads something
+        // different: the XP as written to `xp_event`, i.e. `result.xpBySkill`,
+        // after the equipment modifier. That is correct, not an inconsistency:
+        // `a` is the sum of already-written ledger rows and `b = a + this
+        // session's written XP`, so reading anything other than the ledger's
+        // own value would break the telescoping identity
+        // `1 - P(a->b) == (1 - P(a->m)) * (1 - P(m->b))` across sessions, since
+        // the next session's `a` is that same written sum. So equipment does
+        // move `b` by its boost -- widening the pet's chance for the session it
+        // applies to -- unlike the Barbell's own chance, which stays keyed to
+        // unmodified XP throughout.
+        var petRolls: [Skill: Double] = [:]
+        for skill in Skill.allCases where (baseResult.xpBySkill[skill] ?? 0) > 0 {
+            petRolls[skill] = dropRoll()
+        }
+
         for unrecognised in result.unrecognisedSets {
             logger.warning("Unrecognised set type", metadata: [
                 "workoutID": .string(workoutID),
@@ -327,7 +396,7 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
         // Empty results are committed too. This records that the workout was
         // handled and gives direct callers the same duplicate protection as a
         // workout that happened to award XP.
-        try await scoreStore.commit(
+        let wonPets = try await scoreStore.commit(
             workoutID: workoutID,
             xpBySkill: result.xpBySkill,
             kind: .earned,
@@ -335,8 +404,16 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
             rollingBests: result.rollingBestsByExerciseID,
             workout: workoutHistory,
             recoveryEnergyDebit: recoveryEnergyDebit,
-            equipmentDrop: equipmentDrop
+            equipmentDrop: equipmentDrop,
+            petRolls: petRolls
         )
+
+        for skill in wonPets {
+            logger.info("Skill pet won", metadata: [
+                "workoutID": .string(workoutID),
+                "skill": .string(skill.rawValue)
+            ])
+        }
 
         if result.xpBySkill.isEmpty {
             logger.info("Workout scored nothing", metadata: [

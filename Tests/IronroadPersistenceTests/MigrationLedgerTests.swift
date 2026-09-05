@@ -41,7 +41,8 @@ struct MigrationLedgerTests {
         "v12-skill-decay",
         "v13-journey-spend-log",
         "v14-muscle-memory",
-        "v15-derived-awards"
+        "v15-derived-awards",
+        "v16-skill-pets"
     ]
 
     @Test("The registered ledger is exactly the expected identifiers, in order")

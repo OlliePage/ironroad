@@ -39,6 +39,7 @@ public enum WebhookRouter {
         strengthStandards: (any StrengthStandardsStore)? = nil,
         derivedAwards: (any DerivedAwardStore)? = nil,
         derivedAwardConstants: DerivedAwardConstants = .default,
+        skillPets: (any SkillPetStore)? = nil,
         // The one place a request's account is decided. Defaulted because
         // there is exactly one resolver today; when accounts exist this
         // becomes a required argument rather than a new code path.
@@ -314,6 +315,37 @@ public enum WebhookRouter {
                 )
             } catch {
                 logger.error("Could not read strength standards", metadata: [
+                    "error": .string(String(describing: error))
+                ])
+                return Response(status: .serviceUnavailable)
+            }
+        }
+
+        // Same shape again: a read-only projection, gated by the read key,
+        // 503 when the server was composed without the store. Pets have no
+        // mechanical effect, so unlike equipment there is nothing to equip.
+        router.get("/pets") { request, _ -> Response in
+            guard appAuthenticator.verify(
+                scope: .read,
+                header: request.headers[.authorization]
+            ) == .authenticated else {
+                return Response(status: .unauthorized)
+            }
+            guard let skillPets else {
+                return Response(status: .serviceUnavailable)
+            }
+            do {
+                var buffer = ByteBuffer()
+                try buffer.writeJSONEncodable(
+                    try await skillPets.pets(for: currentUser.user(origin: .apiRequest))
+                )
+                return Response(
+                    status: .ok,
+                    headers: [.contentType: "application/json"],
+                    body: .init(byteBuffer: buffer)
+                )
+            } catch {
+                logger.error("Could not read skill pets", metadata: [
                     "error": .string(String(describing: error))
                 ])
                 return Response(status: .serviceUnavailable)

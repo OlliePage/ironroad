@@ -867,6 +867,28 @@
       "updated": "2026-09-05"
     },
     {
+      "id": "it-pets-server",
+      "area": "items",
+      "title": "Skill pets on the server",
+      "status": "merged",
+      "size": "M",
+      "summary": "Every scored session rolls each fed skill's pet with the spec's conditional probability over peak earned XP (F(x) = x / level-99 XP), atomic with the award, never re-rolled, never lost, hidden until the Energy outcome is terminal like the Barbell; GET /pets lists all fifteen slots with the probability-by-now. The phone's card grid stays it-pets.",
+      "depends": [
+        "it-barbell"
+      ],
+      "evidence": [
+        "HANDOVER.md#skill-pets-on-the-server",
+        "Sources/IronroadCore/SkillPetPayloads.swift",
+        "Sources/IronroadCore/SkillPets.swift",
+        "Sources/IronroadPersistence/SQLiteSkillPetStore.swift",
+        "Tests/IronroadCoreTests/SkillPetsTests.swift",
+        "Tests/IronroadPersistenceTests/SQLiteSkillPetTests.swift",
+        "Tests/IronroadServerTests/SkillPetRouteTests.swift",
+        "docs/superpowers/plans/2026-09-05-skill-pets.md"
+      ],
+      "updated": "2026-09-05"
+    },
+    {
       "id": "wd-shell",
       "area": "world",
       "title": "World map shell",

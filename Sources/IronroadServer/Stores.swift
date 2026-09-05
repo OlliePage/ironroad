@@ -502,6 +502,15 @@ public protocol DerivedAwardStore: Sendable {
     ) async throws -> DerivedAwardRecordResult
 }
 
+/// Read-only skill-pet projection: `GET /pets`. A pet is won by the roll
+/// `WorkoutScoreStore`'s pet-rolling `commit` overload persists beside a
+/// scored workout's award; nothing behind this protocol is ever written, and
+/// like the collection log and strength standards, there is no "mark
+/// complete" affordance — a pet, once won, is never removed or updated.
+public protocol SkillPetStore: Sendable {
+    func pets(for user: UserID) async throws -> SkillPetsPayload
+}
+
 public actor InMemoryRollingBestStore: RollingBestStore {
     // Keyed by user rather than flattened, so a test that leaks across users
     // fails here rather than passing because there happens to be only one.

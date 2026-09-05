@@ -414,7 +414,7 @@ is authorised.
 
 ## Repo state
 
-**1269 Swift tests pass across 159 suites** (Linux toolchain, `./scripts/test.sh`,
+**1445 Swift tests pass across 173 suites** (Linux toolchain, `./scripts/test.sh`,
 2026-09-05), plus 35 iPhone unit tests, seven iPhone UI smoke tests, and 12
 Watch unit tests — the Apple-side counts are unchanged from the last Xcode
 run recorded below and were not re-run in this Linux session. The
@@ -663,10 +663,12 @@ from Hevy on a bad key.
 4. **HealthKit reads for XP** — cardio, mindfulness and flexibility remain
    unimplemented. Sleep read/reconciliation now exists locally only for Energy;
    it never feeds XP and still needs signed physical-device validation.
-5. Pets, quests, diaries → widgets and complication last. The bag has its
-   fight-time slice and the collection log its server read
-   (`GET /collection-log`, under "Collection log on the server" below); the
-   collection log's phone screen is still unbuilt.
+5. Quests, diaries → widgets and complication last. The bag has its
+   fight-time slice, the collection log its server read
+   (`GET /collection-log`, under "Collection log on the server" below) and
+   skill pets theirs (`GET /pets`, under "Skill pets on the server" below);
+   the collection log's phone screen, the pet card grid and active pet, and
+   the pet complication are all still unbuilt.
 6. **Daily step XP.** Deliberately skipped: the spec marks it optional and gives
    no steps-to-energy conversion, so implementing it means inventing the one
    number that decides whether it stays inside its 2,000 XP/day cap.
@@ -876,6 +878,54 @@ server; `BodyMassProviding` is where it will); the phone screen; and any XP,
 drop or cosmetic reward for reaching a standard, which the spec gives none of
 here.
 
+**Skill pets on the server.** `GET /pets` exists: read key, nothing written,
+503 when the server was composed without the store, same shape as
+`/collection-log` and `/strength-standards`. Every scored session rolls, for
+each skill it earned XP in, for that skill's pet, with the spec's conditional
+probability over the skill's **peak earned XP**: `F(x) = min(1,
+x / SkillPetConstants.xpForCertainty)`, certain at the level-99 total
+(`LevelCurve.xp(forLevel: 99)`), and `P(a → b) = (F(b) − F(a)) / (1 − F(a))`
+for one session's move from `a` to `b`. The roll is one more draw from the
+same injected `dropRoll` the Ironbound Barbell uses, one per skill with base
+earned XP in the session, in `Skill.allCases` order, after the Barbell's own
+roll — so a test scripts every roll and production stays uniformly random. A
+win is committed inside `SQLiteWorkoutScoreStore.commit`'s existing write
+transaction, after the workout history row the pet's foreign key needs;
+`UNIQUE (user, skill)` makes "never rolled again" a constraint, and no route,
+store method or migration ever deletes or updates a `skill_pet` row once
+inserted. Visibility follows the Barbell exactly: a pet whose source
+workout's Energy outcome is still pending is owned (the row exists) but is
+not listed by `GET /pets` until that outcome is terminal, so the reveal is
+one moment with the outcome's XP. *Two assumptions for Ollie, both named in
+the implementation plan:* the curve reads **base earned XP, not
+Energy-multiplied** — rolling on the pre-Energy figure is what lets the roll
+be atomic with the award at ingest, while the Energy outcome is still
+pending, and the spec's "the pet curve reads earned XP only" is what makes
+this the natural reading; and pets are **pending-hidden like the Barbell**
+rather than revealed immediately, which is not spelled out for pets
+specifically but keeps one reveal rule across every server-authoritative
+drop. **The cost of this first assumption, for Ollie to weigh before
+this ships:** the level a skill shows the player is computed from
+Energy-projected XP -- fresh legs ×1.1, low energy ×0.75, exhausted ×0.25
+-- but `F(x)` reads the raw, pre-Energy ledger sum, and the two diverge. A
+user who always trains on fresh legs reaches level 99 with `F` only at
+90.9 %, not the certainty the spec's table promises at 99; one who is always
+exhausted reaches `F = 1` -- the pet already certain -- at level 85; one
+always at low energy reaches it at level 96; and because the payload's
+`cumulativeProbability` is computed from that same raw ledger sum, it can
+disagree with the level shown beside it. The alternative -- rolling at
+Energy finalisation on the projected XP rather than at ingest -- was
+rejected in the plan because it would split one session's rewards across two
+transactions and two moments; that trade-off, not this paragraph, is what
+Ollie should overturn if the divergence above is unacceptable, and nothing
+here changes the shipped code's behaviour on that basis alone.
+*Deliberately absent:* the phone's fifteen-slot pet card grid and
+active pet (`it-pets`, Xcode-gated); the watch/phone complication; any reveal
+in the outcome payload — `reward` stays `null`, exactly as it does for the
+Barbell; and the wider drop table the spec describes alongside pets —
+cosmetic fragments, potions, clue scrolls, lamps — none of which this plan
+touches.
+
 The iPhone Skill Detail reads `GET /skills/{skill}/ledger` when it opens. Its
 Active Boosts & Buffs panel renders only server-authoritative effects. An
 equipped Ironbound Barbell appears on Chest and adds 5% only to immutable set
@@ -1066,7 +1116,7 @@ xcodebuild -project Ironroad.xcodeproj -scheme IronroadWatch \
   -destination 'generic/platform=watchOS Simulator' CODE_SIGNING_ALLOWED=NO build
 ```
 
-Current baseline: 1269 Swift tests in 159 suites (Linux, `./scripts/test.sh`,
+Current baseline: 1445 Swift tests in 173 suites (Linux, `./scripts/test.sh`,
 2026-09-05), 35 iPhone unit tests plus seven iPhone UI smoke tests, 12 Watch
 unit tests, and both generic simulator builds — the Apple-side figures are
 carried over from the last Xcode run recorded above, not re-run here.

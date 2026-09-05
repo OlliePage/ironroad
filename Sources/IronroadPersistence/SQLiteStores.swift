@@ -8,6 +8,7 @@ public enum SQLiteStoreValidationError: Error, Equatable, CustomStringConvertibl
     case invalidOccurrenceDate
     case invalidEnergyXPCommitDate
     case invalidWorkoutEventID
+    case invalidPetRoll(skill: Skill)
 
     public var description: String {
         switch self {
@@ -19,6 +20,8 @@ public enum SQLiteStoreValidationError: Error, Equatable, CustomStringConvertibl
             "The server commit time cannot produce a valid Energy XP deadline."
         case .invalidWorkoutEventID:
             "The generated workout event ID is invalid."
+        case .invalidPetRoll(let skill):
+            "The skill pet roll for \(skill.rawValue) is invalid."
         }
     }
 }
@@ -301,6 +304,35 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
         recoveryEnergyDebit: RecoveryEnergyWorkoutDebit,
         equipmentDrop: WorkoutEquipmentDrop?
     ) async throws {
+        _ = try await commit(
+            workoutID: workoutID,
+            xpBySkill: xpBySkill,
+            kind: kind,
+            occurredAt: occurredAt,
+            rollingBests: rollingBests,
+            workout: workout,
+            recoveryEnergyDebit: recoveryEnergyDebit,
+            equipmentDrop: equipmentDrop,
+            petRolls: [:]
+        )
+    }
+
+    /// The full production commit. Everything the equipment-only overload
+    /// above did, plus one pet roll's worth of persistence per skill in
+    /// `petRolls`, in `Skill.allCases` order, after the workout history row
+    /// its foreign key needs. Returns the skills that won a pet here, for the
+    /// caller to log.
+    public func commit(
+        workoutID: String,
+        xpBySkill: [Skill: Double],
+        kind: XPKind,
+        occurredAt: Date,
+        rollingBests: [String: LiftingXP.RollingBest],
+        workout: WorkoutDetailPayload,
+        recoveryEnergyDebit: RecoveryEnergyWorkoutDebit,
+        equipmentDrop: WorkoutEquipmentDrop?,
+        petRolls: [Skill: Double]
+    ) async throws -> [Skill] {
         try validateXPForAppend(xpBySkill)
         try validate(occurredAt: occurredAt)
         try validate(bests: rollingBests)
@@ -327,8 +359,9 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
                 throw SQLiteEquipmentStoreError.invalidDrop
             }
         }
+        try validate(petRolls: petRolls)
 
-        try await database.writer.write { db in
+        return try await database.writer.write { db in
             let committedAt = now()
             let deadlineAt = committedAt.addingTimeInterval(
                 energyXPDeadlinePolicy.gracePeriodSeconds
@@ -373,6 +406,17 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
                     for: user
                 )
             }
+            // The workout_log row this FK needs now exists. Skipped when a
+            // pet for the skill is already owned, so "never rolled again" is
+            // a fast no-op rather than a redundant roll thrown away.
+            let wonPets = try writeSkillPetDrops(
+                petRolls,
+                xpBySkill: xpBySkill,
+                workoutID: workoutID,
+                acquiredAt: occurredAt,
+                to: db,
+                for: user
+            )
             try write(bests: rollingBests, to: db, for: user)
             try writePendingWorkoutEventShell(
                 eventID: eventIDGenerator(),
@@ -386,6 +430,7 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
             if initialScoreFailpoint == .afterEventShell {
                 throw SQLiteInitialScoreInjectedFailure.afterEventShell
             }
+            return wonPets
         }
     }
 }
@@ -764,6 +809,18 @@ func validateFiniteTotals(
         ) ?? 0
         guard (existing + xp).isFinite else {
             throw InvalidXPAppend(skill: skill, xp: xp)
+        }
+    }
+}
+
+/// Every roll must be a unit value in `[0, 1)`, the same shape `dropRoll()`
+/// promises the Barbell. Checked before the transaction so a bad roll is
+/// refused before the award marker is claimed, exactly as a bad rolling-best
+/// or equipment drop is.
+func validate(petRolls: [Skill: Double]) throws {
+    for (skill, roll) in petRolls {
+        guard roll.isFinite, (0..<1).contains(roll) else {
+            throw SQLiteStoreValidationError.invalidPetRoll(skill: skill)
         }
     }
 }

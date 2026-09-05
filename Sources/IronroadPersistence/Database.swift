@@ -1156,6 +1156,37 @@ public struct IronroadDatabase: Sendable {
                 """)
         }
 
+        // One row per (user, skill) forever: `UNIQUE` is what makes "never
+        // rolled again" a constraint rather than a hope, matching
+        // `v8-equipment-drops`'s uniqueness for the Ironbound Barbell. The FK
+        // needs `workout_log`'s row to already exist, so a pet is written
+        // after the workout history it belongs to, in the same transaction.
+        // No route, store method or migration ever deletes or updates a row
+        // here — pets are never removed or lost to decay.
+        migrator.registerMigration("v16-skill-pets") { db in
+            let skills = Skill.allCases.map { "'\($0.rawValue)'" }.joined(separator: ", ")
+            try db.execute(sql: """
+                CREATE TABLE skill_pet (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    user_id TEXT NOT NULL,
+                    skill TEXT NOT NULL CHECK (skill IN (\(skills))),
+                    source_workout_id TEXT NOT NULL,
+                    peak_earned_xp_before DOUBLE NOT NULL CHECK (peak_earned_xp_before >= 0),
+                    peak_earned_xp_after DOUBLE NOT NULL CHECK (peak_earned_xp_after > peak_earned_xp_before),
+                    roll DOUBLE NOT NULL CHECK (roll >= 0 AND roll < 1),
+                    chance DOUBLE NOT NULL CHECK (chance > 0 AND chance <= 1),
+                    acquired_at DOUBLE NOT NULL,
+                    UNIQUE (user_id, skill),
+                    FOREIGN KEY (source_workout_id) REFERENCES workout_log (workout_id)
+                        ON UPDATE RESTRICT ON DELETE RESTRICT
+                )
+                """)
+            try db.execute(sql: """
+                CREATE INDEX idx_skill_pet_user
+                ON skill_pet (user_id)
+                """)
+        }
+
         return migrator
     }
 }

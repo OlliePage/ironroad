@@ -137,6 +137,7 @@ public struct ServerComposition {
             collectionLog: stores.collectionLog,
             strengthStandards: stores.strengthStandards,
             derivedAwards: stores.derivedAwards,
+            skillPets: stores.skillPets,
             currentUser: currentUser,
             workoutEnergyDebits: stores.workoutEnergyDebits,
             workoutEnergyXP: stores.workoutEnergyXP,

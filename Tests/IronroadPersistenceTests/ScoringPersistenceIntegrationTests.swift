@@ -281,6 +281,56 @@ struct ScoringPersistenceIntegrationTests {
         }
     }
 
+    @Test("Production dispatch through `any WorkoutScoreStore` reaches the SQLite pet path, not the protocol-extension fallback")
+    func productionDispatchReachesSQLitePetPath() async throws {
+        let database = try IronroadDatabase.inMemory()
+        let template = HevyExerciseTemplate(
+            id: "bench-template",
+            title: "Barbell Bench Press",
+            type: "weight_reps",
+            primaryMuscleGroup: .chest,
+            secondaryMuscleGroups: [.triceps],
+            isCustom: false
+        )
+        let workout = HevyWorkout(
+            id: "pet-dispatch-workout",
+            startTime: "2026-09-01T10:00:00Z",
+            endTime: "2026-09-01T10:45:00Z",
+            exercises: [
+                HevyExercise(
+                    title: "Barbell Bench Press",
+                    exerciseTemplateID: "bench-template",
+                    sets: [HevySet(type: .normal, weightKg: 100, reps: 5)]
+                )
+            ]
+        )
+        // `scoreStore:` is typed `SQLiteWorkoutScoreStore` here but received by
+        // `ScoringWorkoutProcessor` through its `any WorkoutScoreStore` seam, the
+        // same one production composition uses. A roll of 0 wins every pet the
+        // gate offers, so a `skill_pet` row surviving this path (rather than
+        // silently vanishing into the protocol extension's non-rolling default
+        // `commit` overload) proves the dispatch reaches `SQLiteWorkoutScoreStore`'s
+        // override rather than falling back to a discarded roll.
+        let processor = ScoringWorkoutProcessor(
+            fetchWorkout: { _ in workout },
+            templates: IntegrationTemplates(values: ["bench-template": template]),
+            scoreStore: SQLiteWorkoutScoreStore(database: database, user: .owner),
+            configuration: BodyweightConfiguration(bodyMassKilograms: 80),
+            dropRoll: { 0 }
+        )
+
+        try await processor.process(workoutID: "pet-dispatch-workout")
+
+        let chestPetExists = try await database.writer.read { db in
+            try Bool.fetchOne(
+                db,
+                sql: "SELECT EXISTS (SELECT 1 FROM skill_pet WHERE skill = ?)",
+                arguments: [Skill.chest.rawValue]
+            ) ?? false
+        }
+        #expect(chestPetExists)
+    }
+
     @Test("A recovered duplicate retains one award, event identity, and Energy deadline")
     func testRecoveredDuplicateHasOneAwardAndOneEventIdentity() async throws {
         let database = try IronroadDatabase.inMemory()
