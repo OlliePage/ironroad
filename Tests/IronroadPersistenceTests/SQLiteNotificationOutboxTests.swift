@@ -245,7 +245,8 @@ struct SQLiteNotificationOutboxTests {
             token: newToken,
             expectedRevision: 1,
             appVersion: "2",
-            at: terminalAt.addingTimeInterval(1)
+            at: terminalAt.addingTimeInterval(1),
+            for: .owner
         ) else {
             Issue.record("Registration did not rotate")
             return
@@ -261,6 +262,7 @@ struct SQLiteNotificationOutboxTests {
             try readPushRegistration(
                 installationID: installationID,
                 platform: .ios,
+                for: .owner,
                 from: db
             )
         }
@@ -358,7 +360,8 @@ struct SQLiteNotificationOutboxTests {
             token: try PushToken(hexadecimal: "01020304"),
             expectedRevision: nil,
             appVersion: "1",
-            at: Date(timeIntervalSince1970: 100)
+            at: Date(timeIntervalSince1970: 100),
+            for: .owner
         ) else { throw PushContractError.unavailable }
         return store
     }

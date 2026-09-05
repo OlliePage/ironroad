@@ -42,6 +42,7 @@ struct SQLiteWorkoutOutcomeFinalizer: Sendable {
         workoutID: String,
         terminalEnergy: RecoveryEnergyXPOutcomePayload,
         finalizedAt: Date,
+        for user: UserID,
         in db: Database
     ) throws -> WorkoutOutcomePayload? {
         if failpoint == .afterEnergyUpdate {
@@ -53,9 +54,9 @@ struct SQLiteWorkoutOutcomeFinalizer: Sendable {
             sql: """
                 SELECT event_schema_version
                 FROM recovery_energy_xp_outcome
-                WHERE workout_id = ?
+                WHERE workout_id = ? AND user_id = ?
                 """,
-            arguments: [workoutID]
+            arguments: [workoutID, user.rawValue]
         )
         let shellRow = try Row.fetchOne(
             db,
@@ -64,9 +65,9 @@ struct SQLiteWorkoutOutcomeFinalizer: Sendable {
                        workout_id, workout_title, occurred_at, created_at, state
                 FROM game_event
                 WHERE source = 'hevy' AND source_workout_id = ?
-                  AND schema_version = 1
+                  AND schema_version = 1 AND user_id = ?
                 """,
-            arguments: [workoutID]
+            arguments: [workoutID, user.rawValue]
         )
 
         switch (marker, shellRow) {
@@ -112,10 +113,12 @@ struct SQLiteWorkoutOutcomeFinalizer: Sendable {
 
         let beforeTotals = try readEffectiveSkillTotals(
             excludingWorkoutID: workoutID,
+            for: user,
             from: db
         )
         let baseAwards = try readBaseEarnedXP(
             workoutID: workoutID,
+            for: user,
             from: db
         )
         var awards: [WorkoutOutcomeSkillAward] = []
@@ -183,7 +186,7 @@ struct SQLiteWorkoutOutcomeFinalizer: Sendable {
             skillAwards: awards,
             reward: nil
         )
-        let preferences = try readNotificationPreferences(from: db)
+        let preferences = try readNotificationPreferences(for: user, from: db)
         let presented = try WorkoutOutcomePresenter.make(
             facts: WorkoutOutcomePresentationFacts(
                 workoutTitle: facts.shell.workoutTitle,
@@ -208,7 +211,7 @@ struct SQLiteWorkoutOutcomeFinalizer: Sendable {
                     energy_tier = ?, multiplier_numerator = ?,
                     multiplier_denominator = ?, total_xp = ?,
                     total_level_before = ?, total_level_after = ?
-                WHERE event_id = ? AND state = 'pending'
+                WHERE event_id = ? AND user_id = ? AND state = 'pending'
                 """,
             arguments: [
                 finalizedAt.timeIntervalSince1970,
@@ -219,7 +222,8 @@ struct SQLiteWorkoutOutcomeFinalizer: Sendable {
                 totalXP,
                 totalLevelBefore,
                 totalLevelAfter,
-                shell.eventID
+                shell.eventID,
+                user.rawValue
             ]
         )
         guard db.changesCount == 1 else {
@@ -238,12 +242,13 @@ struct SQLiteWorkoutOutcomeFinalizer: Sendable {
             try db.execute(
                 sql: """
                     INSERT INTO game_event_skill_award (
-                        event_id, ordinal, skill, xp_awarded,
+                        user_id, event_id, ordinal, skill, xp_awarded,
                         total_xp_before, total_xp_after,
                         level_before, level_after
-                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """,
                 arguments: [
+                    user.rawValue,
                     shell.eventID,
                     ordinal,
                     award.skill.rawValue,
@@ -261,12 +266,13 @@ struct SQLiteWorkoutOutcomeFinalizer: Sendable {
         try db.execute(
             sql: """
                 INSERT INTO game_event_presentation (
-                    event_id, content_version, category,
+                    user_id, event_id, content_version, category,
                     category_identifier, title, body, icon_token,
                     action_identifier, action_title, route
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
             arguments: [
+                user.rawValue,
                 shell.eventID,
                 presentation.contentVersion,
                 presentation.category.rawValue,
@@ -283,22 +289,25 @@ struct SQLiteWorkoutOutcomeFinalizer: Sendable {
 
         try db.execute(
             sql: """
-                INSERT INTO event_receipt (event_id, created_at, seen_at)
-                VALUES (?, ?, NULL)
+                INSERT INTO event_receipt (user_id, event_id, created_at, seen_at)
+                VALUES (?, ?, ?, NULL)
                 """,
-            arguments: [shell.eventID, finalizedAt.timeIntervalSince1970]
+            arguments: [user.rawValue, shell.eventID, finalizedAt.timeIntervalSince1970]
         )
         try trigger(.afterReceipt)
 
         if deliveryCreationEnabled, presented.isPushEligible {
+            // Only this user's own registered devices: a push about one
+            // account's workout must never reach another account's phone.
             let registrations = try Row.fetchAll(
                 db,
                 sql: """
                     SELECT installation_id, platform, revision
                     FROM device_push_registration
-                    WHERE enabled = 1
+                    WHERE user_id = ? AND enabled = 1
                     ORDER BY installation_id ASC, platform ASC
-                    """
+                    """,
+                arguments: [user.rawValue]
             )
             for registration in registrations {
                 let deliveryID = deliveryIDGenerator()
@@ -309,12 +318,13 @@ struct SQLiteWorkoutOutcomeFinalizer: Sendable {
                 try db.execute(
                     sql: """
                         INSERT INTO push_delivery (
-                            delivery_id, event_id, installation_id, platform,
+                            user_id, delivery_id, event_id, installation_id, platform,
                             registration_revision, apns_id, collapse_id,
                             state, attempts, created_at, due_at, expires_at
-                        ) VALUES (?, ?, ?, ?, ?, ?, ?, 'pending', 0, ?, ?, ?)
+                        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'pending', 0, ?, ?, ?)
                         """,
                     arguments: [
+                        user.rawValue,
                         deliveryID,
                         shell.eventID,
                         registration["installation_id"] as String,
@@ -333,6 +343,7 @@ struct SQLiteWorkoutOutcomeFinalizer: Sendable {
 
         guard let stored = try readStoredWorkoutOutcome(
             eventID: shell.eventID,
+            for: user,
             from: db
         ) else {
             throw SQLiteWorkoutOutcomeFinalizerError.invalidEvent(
@@ -365,6 +376,7 @@ struct SQLiteWorkoutOutcomeFinalizer: Sendable {
 
 private func readEffectiveSkillTotals(
     excludingWorkoutID workoutID: String,
+    for user: UserID,
     from db: Database
 ) throws -> [Skill: Double] {
     let rows = try Row.fetchAll(
@@ -375,10 +387,10 @@ private func readEffectiveSkillTotals(
             FROM xp_event event
             LEFT JOIN recovery_energy_xp_outcome outcome
               ON outcome.workout_id = event.workout_id
-            WHERE event.workout_id <> ?
+            WHERE event.user_id = ? AND event.workout_id <> ?
             GROUP BY event.skill
             """,
-        arguments: [workoutID]
+        arguments: [user.rawValue, workoutID]
     )
     return try rows.reduce(into: [:]) { totals, row in
         guard let skill = Skill(rawValue: row["skill"] as String) else {
@@ -398,6 +410,7 @@ private func readEffectiveSkillTotals(
 
 private func readBaseEarnedXP(
     workoutID: String,
+    for user: UserID,
     from db: Database
 ) throws -> [Skill: Double] {
     let rows = try Row.fetchAll(
@@ -405,10 +418,10 @@ private func readBaseEarnedXP(
         sql: """
             SELECT skill, SUM(xp) AS total
             FROM xp_event
-            WHERE workout_id = ? AND kind = 'earned'
+            WHERE user_id = ? AND workout_id = ? AND kind = 'earned'
             GROUP BY skill
             """,
-        arguments: [workoutID]
+        arguments: [user.rawValue, workoutID]
     )
     return try rows.reduce(into: [:]) { totals, row in
         guard let skill = Skill(rawValue: row["skill"] as String) else {
@@ -427,6 +440,7 @@ private func readBaseEarnedXP(
 }
 
 private func readNotificationPreferences(
+    for user: UserID,
     from db: Database
 ) throws -> NotificationPreferenceSet {
     guard let row = try Row.fetchOne(
@@ -434,8 +448,9 @@ private func readNotificationPreferences(
         sql: """
             SELECT workout_summaries, level_ups, loot_ready,
                    zero_xp_diagnostics, decay_warnings, bonus_events
-            FROM notification_preference WHERE singleton_id = 1
-            """
+            FROM notification_preference WHERE user_id = ? AND singleton_id = 1
+            """,
+        arguments: [user.rawValue]
     ) else {
         throw SQLiteWorkoutOutcomeFinalizerError.invalidPresentation(
             workoutID: "<preferences>"
@@ -465,6 +480,7 @@ private func storedSource(
 
 func readStoredWorkoutOutcome(
     eventID: String,
+    for user: UserID,
     from db: Database
 ) throws -> WorkoutOutcomePayload? {
     guard let row = try Row.fetchOne(
@@ -487,9 +503,9 @@ func readStoredWorkoutOutcome(
             JOIN game_event_presentation presentation
               ON presentation.event_id = event.event_id
             JOIN event_receipt receipt ON receipt.event_id = event.event_id
-            WHERE event.event_id = ? AND event.state = 'terminal'
+            WHERE event.event_id = ? AND event.user_id = ? AND event.state = 'terminal'
             """,
-        arguments: [eventID]
+        arguments: [eventID, user.rawValue]
     ) else { return nil }
 
     guard let source = WorkoutOutcomeSource(rawValue: row["source"] as String),

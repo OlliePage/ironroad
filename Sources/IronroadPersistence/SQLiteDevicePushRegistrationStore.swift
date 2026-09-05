@@ -1,5 +1,6 @@
 import Foundation
 import GRDB
+import IronroadCore
 import IronroadServer
 
 public struct SQLiteDevicePushRegistrationStore: DevicePushRegistrationStore {
@@ -16,7 +17,8 @@ public struct SQLiteDevicePushRegistrationStore: DevicePushRegistrationStore {
         token: PushToken,
         expectedRevision: Int?,
         appVersion: String,
-        at: Date
+        at: Date,
+        for user: UserID
     ) async throws -> DevicePushRegistrationResult {
         try validatePushRegistrationInput(
             installationID: installationID,
@@ -28,6 +30,7 @@ public struct SQLiteDevicePushRegistrationStore: DevicePushRegistrationStore {
             let current = try readPushRegistration(
                 installationID: installationID,
                 platform: platform,
+                for: user,
                 from: db
             )
             if let current {
@@ -41,18 +44,21 @@ public struct SQLiteDevicePushRegistrationStore: DevicePushRegistrationStore {
             }
 
             // Apple may reassign the same active topic/token to a fresh
-            // installation identity. Disable the prior owner first so the
-            // partial unique index and old delivery revisions remain safe.
+            // installation identity, but only within the same account: a
+            // token belonging to a different user's device is left alone.
+            // Disable the prior owner first so the partial unique index and
+            // old delivery revisions remain safe.
             try db.execute(
                 sql: """
                     UPDATE device_push_registration
                     SET enabled = 0, revision = revision + 1, updated_at = ?
-                    WHERE environment = ? AND topic = ? AND token = ?
+                    WHERE user_id = ? AND environment = ? AND topic = ? AND token = ?
                       AND enabled = 1
                       AND NOT (installation_id = ? AND platform = ?)
                     """,
                 arguments: [
                     at.timeIntervalSince1970,
+                    user.rawValue,
                     environment.rawValue,
                     platform.topic,
                     token.bytes,
@@ -61,14 +67,23 @@ public struct SQLiteDevicePushRegistrationStore: DevicePushRegistrationStore {
                 ]
             )
 
+            // The primary key is (installation_id, platform), not the
+            // triple that includes user_id, because a physical installation
+            // can only ever be one row. Two different users registering the
+            // exact same installation identifier would collide here; that
+            // cannot happen in practice (installation_id is a per-device
+            // UUID the app generates), and closing it for real needs a
+            // migration this workstream does not carry, so it is recorded
+            // rather than fixed.
             let nextRevision = (current?.revision ?? 0) + 1
             try db.execute(
                 sql: """
                     INSERT INTO device_push_registration (
-                        installation_id, platform, environment, topic, token,
+                        user_id, installation_id, platform, environment, topic, token,
                         revision, app_version, enabled, updated_at
-                    ) VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?)
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, ?)
                     ON CONFLICT(installation_id, platform) DO UPDATE SET
+                        user_id = excluded.user_id,
                         environment = excluded.environment,
                         topic = excluded.topic,
                         token = excluded.token,
@@ -78,6 +93,7 @@ public struct SQLiteDevicePushRegistrationStore: DevicePushRegistrationStore {
                         updated_at = excluded.updated_at
                     """,
                 arguments: [
+                    user.rawValue,
                     installationID,
                     platform.rawValue,
                     environment.rawValue,
@@ -91,6 +107,7 @@ public struct SQLiteDevicePushRegistrationStore: DevicePushRegistrationStore {
             guard let stored = try readPushRegistration(
                 installationID: installationID,
                 platform: platform,
+                for: user,
                 from: db
             ) else { throw PushContractError.unavailable }
             return .updated(stored)
@@ -102,7 +119,8 @@ public struct SQLiteDevicePushRegistrationStore: DevicePushRegistrationStore {
         platform: PushPlatform,
         token: PushToken,
         expectedRevision: Int,
-        at: Date
+        at: Date,
+        for user: UserID
     ) async throws -> DevicePushDisableResult {
         try validatePushRegistrationInput(
             installationID: installationID,
@@ -114,6 +132,7 @@ public struct SQLiteDevicePushRegistrationStore: DevicePushRegistrationStore {
             guard let current = try readPushRegistration(
                 installationID: installationID,
                 platform: platform,
+                for: user,
                 from: db
             ) else { return .notFound }
             guard current.revision == expectedRevision,
@@ -124,13 +143,14 @@ public struct SQLiteDevicePushRegistrationStore: DevicePushRegistrationStore {
                 sql: """
                     UPDATE device_push_registration
                     SET enabled = 0, revision = revision + 1, updated_at = ?
-                    WHERE installation_id = ? AND platform = ?
+                    WHERE installation_id = ? AND platform = ? AND user_id = ?
                       AND revision = ? AND token = ?
                     """,
                 arguments: [
                     at.timeIntervalSince1970,
                     installationID,
                     platform.rawValue,
+                    user.rawValue,
                     expectedRevision,
                     token.bytes
                 ]
@@ -139,6 +159,7 @@ public struct SQLiteDevicePushRegistrationStore: DevicePushRegistrationStore {
                 guard let latest = try readPushRegistration(
                     installationID: installationID,
                     platform: platform,
+                    for: user,
                     from: db
                 ) else { return .notFound }
                 return .conflict(current: latest)
@@ -151,6 +172,7 @@ public struct SQLiteDevicePushRegistrationStore: DevicePushRegistrationStore {
 func readPushRegistration(
     installationID: String,
     platform: PushPlatform,
+    for user: UserID,
     from db: Database
 ) throws -> DevicePushRegistration? {
     guard let row = try Row.fetchOne(
@@ -159,9 +181,9 @@ func readPushRegistration(
             SELECT installation_id, platform, environment, topic, token,
                    revision, app_version, enabled, updated_at
             FROM device_push_registration
-            WHERE installation_id = ? AND platform = ?
+            WHERE installation_id = ? AND platform = ? AND user_id = ?
             """,
-        arguments: [installationID, platform.rawValue]
+        arguments: [installationID, platform.rawValue, user.rawValue]
     ) else { return nil }
     guard let storedPlatform = PushPlatform(rawValue: row["platform"] as String),
           let environment = PushEnvironment(rawValue: row["environment"] as String),

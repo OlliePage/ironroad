@@ -219,6 +219,7 @@ public struct SQLiteRecoveryEnergyXPStore: WorkoutEnergyXPStore,
                     workoutID: attestation.workoutID,
                     terminalEnergy: outcome,
                     finalizedAt: transactionNow,
+                    for: user,
                     in: db
                 )
                 return .applied(outcome)
@@ -305,6 +306,7 @@ public struct SQLiteRecoveryEnergyXPStore: WorkoutEnergyXPStore,
                 workoutID: attestation.workoutID,
                 terminalEnergy: outcome,
                 finalizedAt: transactionNow,
+                for: user,
                 in: db
             )
             return .applied(outcome)
@@ -322,24 +324,30 @@ public struct SQLiteRecoveryEnergyXPStore: WorkoutEnergyXPStore,
             throw SQLiteRecoveryEnergyXPError.invalidLimit(limit)
         }
 
-        let workoutIDs = try await database.writer.read { db in
-            try String.fetchAll(
+        // This is the deliberately unscoped sweep: it must finalise every
+        // account's expired outcomes, not just one. Each row still names its
+        // own owner, read alongside its workout ID, so the finalizer below
+        // (which does write user-scoped predicates) always acts as the
+        // correct user rather than a fixed one.
+        let due = try await database.writer.read { db in
+            try Row.fetchAll(
                 db,
                 sql: """
-                    SELECT workout_id
+                    SELECT workout_id, user_id
                     FROM recovery_energy_xp_outcome
                     WHERE status = 'pending' AND deadline_at <= ?
                     ORDER BY deadline_at ASC, workout_id ASC
                     LIMIT ?
                 """,
                 arguments: [now.timeIntervalSince1970, limit + 1]
-            )
+            ).map { ($0["workout_id"] as String, $0["user_id"] as String) }
         }
-        let selected = Array(workoutIDs.prefix(limit))
+        let selected = Array(due.prefix(limit))
         var finalizedCount = 0
         var firstError: (any Error)?
-        for workoutID in selected {
+        for (workoutID, rawUserID) in selected {
             do {
+                let user = try UserID(rawUserID)
                 let finalized = try await database.writer.write { db in
                     guard try finalizeNeutralUnavailable(
                         workoutID: workoutID,
@@ -358,6 +366,7 @@ public struct SQLiteRecoveryEnergyXPStore: WorkoutEnergyXPStore,
                         workoutID: workoutID,
                         terminalEnergy: outcome,
                         finalizedAt: now,
+                        for: user,
                         in: db
                     )
                     return true
@@ -370,7 +379,7 @@ public struct SQLiteRecoveryEnergyXPStore: WorkoutEnergyXPStore,
         if let firstError { throw firstError }
         return WorkoutEnergyXPTimeoutBatch(
             finalizedCount: finalizedCount,
-            hasMore: workoutIDs.count > limit
+            hasMore: due.count > limit
         )
     }
 }

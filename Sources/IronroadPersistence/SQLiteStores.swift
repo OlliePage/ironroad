@@ -356,7 +356,8 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
             try writeRecoveryEnergyWorkoutDebit(
                 recoveryEnergyDebit,
                 pendingXPDeadlineAt: deadlineAt,
-                to: db
+                to: db,
+                for: user
             )
             if let equipmentDrop {
                 try writeEquipmentDrop(
@@ -373,7 +374,8 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
                 workoutTitle: workout.title,
                 occurredAt: occurredAt,
                 createdAt: committedAt,
-                to: db
+                to: db,
+                for: user
             )
             if initialScoreFailpoint == .afterEventShell {
                 throw SQLiteInitialScoreInjectedFailure.afterEventShell
@@ -388,7 +390,8 @@ private func writePendingWorkoutEventShell(
     workoutTitle: String,
     occurredAt: Date,
     createdAt: Date,
-    to db: Database
+    to db: Database,
+    for user: UserID
 ) throws {
     guard WorkoutOutcomeIdentifiers.isValidEventID(eventID) else {
         throw SQLiteStoreValidationError.invalidWorkoutEventID
@@ -399,9 +402,9 @@ private func writePendingWorkoutEventShell(
         sql: """
             UPDATE recovery_energy_xp_outcome
             SET event_schema_version = 1
-            WHERE workout_id = ? AND event_schema_version IS NULL
+            WHERE workout_id = ? AND user_id = ? AND event_schema_version IS NULL
             """,
-        arguments: [workoutID]
+        arguments: [workoutID, user.rawValue]
     )
     guard db.changesCount == 1 else {
         throw SQLiteRecoveryEnergyXPError.invalidStoredOutcome(workoutID: workoutID)
@@ -410,11 +413,12 @@ private func writePendingWorkoutEventShell(
     try db.execute(
         sql: """
             INSERT INTO game_event (
-                event_id, schema_version, source, source_workout_id,
+                user_id, event_id, schema_version, source, source_workout_id,
                 workout_id, workout_title, occurred_at, created_at, state
-            ) VALUES (?, 1, 'hevy', ?, ?, ?, ?, ?, 'pending')
+            ) VALUES (?, ?, 1, 'hevy', ?, ?, ?, ?, ?, 'pending')
             """,
         arguments: [
+            user.rawValue,
             eventID,
             workoutID,
             workoutID,

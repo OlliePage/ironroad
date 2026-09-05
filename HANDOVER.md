@@ -38,25 +38,36 @@ which account a request belongs to, and it ignores the request entirely - the
 read key authenticates the deployment rather than a person. Migration
 `v9-user-scoping` added `user_id` to every user-owned table.
 
-Two mechanical checks keep the seam honest. The first passes; the second does
-not yet, and the gap is recorded below rather than papered over:
+Two mechanical checks keep the seam honest, and both now pass:
 
 ```sh
-# Exactly one hit: the v9 backfill, where historical ownership is decided.
-grep -rn "\.owner\b" Sources/ --include="*.swift" | grep -v CurrentUser.swift | grep -v UserID.swift
+# Four hits: the v9 backfill (Database.swift), a doc comment naming
+# SingleOwnerUserResolver's body (ironroad-qa-server/Entrypoint.swift), and
+# the two in-memory fakes' default seed key (InMemoryWorkoutOutcomeStore,
+# InMemoryNotificationPreferenceStore in WorkoutOutcomes.swift) - test
+# doubles, not a route or a store, so seeding them for the one account that
+# exists is not the seam leaking.
+grep -rn "\.owner\b" Sources/ --include="*.swift" \
+    | grep -v CurrentUser.swift | grep -v UserID.swift
 
-# Exactly one file: the exercise template cache, shared by design.
+# Exactly two files: the exercise template cache, shared by design, and
+# SQLiteStoreSet.swift, which holds no queries at all.
 grep -L "user_id" Sources/IronroadPersistence/SQLite*.swift
 ```
 
-`WorkoutEnergyXPTimeoutStore` is deliberately unscoped - it is a background
-sweep that must finalise every account's expired outcomes.
+`WorkoutEnergyXPTimeoutStore` and `NotificationOutbox.claimDue`/`.complete`
+are deliberately unscoped - both are background sweeps that must finalise or
+drain every account's due work, not one account's. `claimDue` still names its
+leases per row (`delivery_id`), so two workers never double-claim regardless
+of whose delivery it is, and each delivery it produces still targets only its
+own user's devices (below).
 
-**Known gap: the notification stores are not yet scoped.** Migration v10 was
-authored on a branch cut before the seams existed. Its seven tables now all
-carry `user_id` - that was fixed in the migration itself, before it ran
-anywhere, because schema is the expensive half to change later. But five stores
-still query them without a `user_id` predicate and rely on the column default:
+**The five notification stores are now scoped.** Migration v10 was authored
+on a branch cut before the seams existed. Its seven tables carried `user_id`
+from the start - that was fixed in the migration itself, before it ran
+anywhere, because schema is the expensive half to change later - but five
+stores queried them without a `user_id` predicate and relied on the column
+default:
 
     SQLiteGameEventStore
     SQLiteNotificationOutbox
@@ -64,13 +75,38 @@ still query them without a `user_id` predicate and rely on the column default:
     SQLiteDevicePushRegistrationStore
     SQLiteWorkoutOutcomeFinalizer
 
-That is correct today, with one account, and would leak between accounts the
-moment there are two. `notification_preference` was the one that would have
-broken outright rather than merely leaked - its primary key was literally
+Every statement against those tables now names `user_id`, including the two
+places that were a genuine leak rather than a merely theoretical one: the
+finalizer computed a workout's before/after skill totals by summing
+`xp_event` across every account, and its push-delivery creation loop queried
+every enabled device across every account rather than only the workout's own
+owner. `notification_preference` was the one that would have broken outright
+rather than merely leaked - its primary key was literally
 `CHECK (singleton_id = 1)`, so two people could not each hold preferences. Its
-key is now `(user_id, singleton_id)`.
+key is now `(user_id, singleton_id)`. `device_push_registration` keeps its
+existing primary key of `(installation_id, platform)` rather than widening it
+to include `user_id` - installation identifiers are per-device UUIDs the app
+generates, so two different accounts colliding on one is not a realistic
+event, and closing it for real would need a migration this seam does not
+carry; every query against the table still names `user_id` so a caller can
+never read or disable another account's registration by asserting a
+different identity for the same install.
 
-Threading those five is ordinary follow-up work needing no migration.
+Two write paths upstream of these five stores never stamped `user_id` at
+all and relied on the column default, which made the five stores' own
+scoping moot in practice: `writePendingWorkoutEventShell` (in
+`SQLiteStores.swift`, the `game_event` pending-row insert) and
+`writeRecoveryEnergyWorkoutDebit` (in
+`SQLiteRecoveryEnergyWorkoutDebitStore.swift`, the
+`recovery_energy_workout_debit` and `recovery_energy_xp_outcome` inserts).
+Both already receive the committing `UserID` as a parameter and thread it
+everywhere else they write; only these two inserts had been missed. Fixed
+alongside the five, since without them every workout's `game_event` and
+Energy rows were always `owner`'s regardless of who actually did it. The
+same gap remains open in `writeWorkoutHistory` (`workout_log`,
+`workout_exercise`, `workout_set`) - out of scope here because nothing this
+seam reads depends on it, but it is the same shape of bug and belongs to
+whoever next touches workout history.
 
 **Accounts themselves are an explicit non-goal.** Authentication, registration,
 per-user Hevy keys and routing a webhook to a user all need a product design

@@ -170,7 +170,8 @@ public protocol DevicePushRegistrationStore: Sendable {
         token: PushToken,
         expectedRevision: Int?,
         appVersion: String,
-        at: Date
+        at: Date,
+        for user: UserID
     ) async throws -> DevicePushRegistrationResult
 
     func disable(
@@ -178,7 +179,8 @@ public protocol DevicePushRegistrationStore: Sendable {
         platform: PushPlatform,
         token: PushToken,
         expectedRevision: Int,
-        at: Date
+        at: Date,
+        for user: UserID
     ) async throws -> DevicePushDisableResult
 }
 
@@ -255,6 +257,13 @@ public enum PushDeliveryCompletionResult: Sendable, Equatable {
     case staleLease
 }
 
+/// Deliberately not user-scoped, like `WorkoutEnergyXPTimeoutStore`. This is a
+/// background sweep that must drain every account's due deliveries; scoping
+/// `claimDue` to one user would leave every other account's notifications
+/// unsent. A lease is per row (`delivery_id`), so two workers draining the
+/// same outbox never double-claim regardless of whose delivery it is. What
+/// each delivery may reach is still scoped: `SQLiteWorkoutOutcomeFinalizer`
+/// creates a `push_delivery` row only for its own user's registered devices.
 public protocol NotificationOutbox: Sendable {
     func claimDue(
         at: Date,
@@ -280,7 +289,9 @@ public actor InMemoryDevicePushRegistrationStore: DevicePushRegistrationStore {
         let platform: PushPlatform
     }
 
-    private var registrations: [Key: DevicePushRegistration] = [:]
+    // Keyed by user rather than flattened, so a caller that leaks across
+    // users fails here rather than passing by accident.
+    private var registrations: [UserID: [Key: DevicePushRegistration]] = [:]
 
     public init() {}
 
@@ -291,7 +302,8 @@ public actor InMemoryDevicePushRegistrationStore: DevicePushRegistrationStore {
         token: PushToken,
         expectedRevision: Int?,
         appVersion: String,
-        at: Date
+        at: Date,
+        for user: UserID
     ) throws -> DevicePushRegistrationResult {
         try validatePushRegistrationInput(
             installationID: installationID,
@@ -300,7 +312,7 @@ public actor InMemoryDevicePushRegistrationStore: DevicePushRegistrationStore {
             at: at
         )
         let key = Key(installationID: installationID, platform: platform)
-        if let current = registrations[key] {
+        if let current = registrations[user]?[key] {
             guard expectedRevision == current.revision else {
                 return .conflict(current: current)
             }
@@ -308,10 +320,10 @@ public actor InMemoryDevicePushRegistrationStore: DevicePushRegistrationStore {
             throw PushContractError.invalidRevision
         }
 
-        for (otherKey, other) in registrations
+        for (otherKey, other) in registrations[user] ?? [:]
         where otherKey != key && other.enabled && other.environment == environment
             && other.topic == platform.topic && other.token == token {
-            registrations[otherKey] = DevicePushRegistration(
+            registrations[user, default: [:]][otherKey] = DevicePushRegistration(
                 installationID: other.installationID,
                 platform: other.platform,
                 environment: other.environment,
@@ -324,7 +336,7 @@ public actor InMemoryDevicePushRegistrationStore: DevicePushRegistrationStore {
             )
         }
 
-        let revision = (registrations[key]?.revision ?? 0) + 1
+        let revision = (registrations[user]?[key]?.revision ?? 0) + 1
         let registration = DevicePushRegistration(
             installationID: installationID,
             platform: platform,
@@ -336,7 +348,7 @@ public actor InMemoryDevicePushRegistrationStore: DevicePushRegistrationStore {
             appVersion: appVersion,
             updatedAt: at
         )
-        registrations[key] = registration
+        registrations[user, default: [:]][key] = registration
         return .updated(registration)
     }
 
@@ -345,7 +357,8 @@ public actor InMemoryDevicePushRegistrationStore: DevicePushRegistrationStore {
         platform: PushPlatform,
         token: PushToken,
         expectedRevision: Int,
-        at: Date
+        at: Date,
+        for user: UserID
     ) throws -> DevicePushDisableResult {
         try validatePushRegistrationInput(
             installationID: installationID,
@@ -354,11 +367,11 @@ public actor InMemoryDevicePushRegistrationStore: DevicePushRegistrationStore {
             at: at
         )
         let key = Key(installationID: installationID, platform: platform)
-        guard let current = registrations[key] else { return .notFound }
+        guard let current = registrations[user]?[key] else { return .notFound }
         guard current.revision == expectedRevision, current.token == token else {
             return .conflict(current: current)
         }
-        registrations[key] = DevicePushRegistration(
+        registrations[user, default: [:]][key] = DevicePushRegistration(
             installationID: current.installationID,
             platform: current.platform,
             environment: current.environment,

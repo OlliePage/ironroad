@@ -205,21 +205,23 @@ struct StoresTests {
         let outcome = try storeOutcomeFixture().validated()
         let store = InMemoryWorkoutOutcomeStore(outcomes: [outcome])
 
-        let page = try await store.unseen(limit: 20)
+        let page = try await store.unseen(limit: 20, for: .owner)
         #expect(page.outcomes == [outcome])
         #expect(page.unseenCount == 1)
 
         let first = try #require(try await store.markSeen(
             eventID: outcome.id,
-            at: Date(timeIntervalSince1970: 120)
+            at: Date(timeIntervalSince1970: 120),
+            for: .owner
         ))
         let retry = try #require(try await store.markSeen(
             eventID: outcome.id,
-            at: Date(timeIntervalSince1970: 130)
+            at: Date(timeIntervalSince1970: 130),
+            for: .owner
         ))
         #expect(first.seenAt == Date(timeIntervalSince1970: 120))
         #expect(retry.seenAt == first.seenAt)
-        #expect(try await store.unseen(limit: 20).outcomes.isEmpty)
+        #expect(try await store.unseen(limit: 20, for: .owner).outcomes.isEmpty)
     }
 
     @Test("Preference replacement uses a revision compare-and-swap")
@@ -237,13 +239,15 @@ struct StoresTests {
         let updated = try await store.replace(
             disabled,
             expectedRevision: 1,
-            at: storeTestDate
+            at: storeTestDate,
+            for: .owner
         )
         #expect(updated == .updated(.init(revision: 2, preferences: disabled)))
         let stale = try await store.replace(
             .defaults,
             expectedRevision: 1,
-            at: storeTestDate
+            at: storeTestDate,
+            for: .owner
         )
         #expect(stale == .conflict(current: .init(revision: 2, preferences: disabled)))
     }
@@ -259,7 +263,8 @@ struct StoresTests {
             token: token,
             expectedRevision: nil,
             appVersion: "0.1.0",
-            at: storeTestDate
+            at: storeTestDate,
+            for: .owner
         )
         guard case .updated(let registration) = created else {
             Issue.record("Expected registration creation")
@@ -276,7 +281,8 @@ struct StoresTests {
             token: token,
             expectedRevision: nil,
             appVersion: "0.1.0",
-            at: storeTestDate
+            at: storeTestDate,
+            for: .owner
         )
         #expect(conflict == .conflict(current: registration))
     }

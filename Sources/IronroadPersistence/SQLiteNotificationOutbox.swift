@@ -274,21 +274,30 @@ private func loadClaim(
     leaseID: UUID,
     from db: Database
 ) throws -> ClaimedPushDelivery {
+    // This lookup runs inside `claimDue`'s cross-user sweep, so it has no
+    // caller-asserted identity to check a predicate against. It reads the
+    // claim's own owner off the delivery row (written by
+    // `SQLiteWorkoutOutcomeFinalizer` at the same time as the row itself) and
+    // uses that to fetch the matching outcome, rather than trusting the bare
+    // `event_id` join to land on the right account by construction alone.
     guard let row = try Row.fetchOne(
         db,
         sql: """
             SELECT delivery.event_id, delivery.installation_id,
                    delivery.platform, delivery.registration_revision,
                    delivery.apns_id, delivery.collapse_id,
-                   delivery.attempts, delivery.expires_at,
+                   delivery.attempts, delivery.expires_at, delivery.user_id,
                    event.finalized_at, registration.environment,
                    registration.topic, registration.token
             FROM push_delivery delivery
-            JOIN game_event event ON event.event_id = delivery.event_id
+            JOIN game_event event
+              ON event.event_id = delivery.event_id
+             AND event.user_id = delivery.user_id
             JOIN device_push_registration registration
               ON registration.installation_id = delivery.installation_id
              AND registration.platform = delivery.platform
              AND registration.revision = delivery.registration_revision
+             AND registration.user_id = delivery.user_id
              AND registration.enabled = 1
             WHERE delivery.delivery_id = ? AND delivery.state = 'leased'
               AND delivery.lease_id = ?
@@ -300,8 +309,10 @@ private func loadClaim(
           row["topic"] as String == platform.topic,
           let token = try? PushToken(bytes: row["token"] as Data),
           let apnsID = UUID(uuidString: row["apns_id"] as String),
+          let owner = try? UserID(row["user_id"] as String),
           let outcome = try readStoredWorkoutOutcome(
               eventID: row["event_id"],
+              for: owner,
               from: db
           ) else { throw PushContractError.unavailable }
 

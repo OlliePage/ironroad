@@ -129,11 +129,11 @@ export PATH=/opt/swiftroot/usr/bin:$PATH
 
 **Files:** the five stores; `Tests/IronroadPersistenceTests/MultiUserScopingTests.swift`; `HANDOVER.md` *Multi-user seams*.
 
-- [ ] **Step 1: Read the seam.** `Sources/IronroadPersistence/SQLiteFightStore.swift` and `SQLiteSkillLedgerStore.swift` show the pattern: every `SELECT`, `UPDATE`, `INSERT` and `DELETE` names `user_id = ?` and takes `for user: UserID`. `WorkoutEnergyXPTimeoutStore` is the one deliberately unscoped sweep; `SQLiteWorkoutOutcomeFinalizer` is **not** that sweep and must be scoped.
-- [ ] **Step 2: Scope each store.** For each of the five, add the predicate to every statement and thread `UserID` through the protocol if a method lacks it (check `Sources/IronroadServer/Stores.swift` and the router call sites; the resolver already supplies the user at every route). Keep the leased-worker semantics of `SQLiteNotificationOutbox` intact: a lease is per row, and the sweep that drains the outbox may span users only if the protocol says so; if it must, say why in a comment and in the commit.
-- [ ] **Step 3: Prove the leak is closed.** In `MultiUserScopingTests`, for each store: write a row as `.owner` and a row as a second `UserID`, read as each, and assert neither sees the other's. Before scoping, run these tests and confirm they fail (that is the proof the predicate was missing); record which failed.
-- [ ] **Step 4: The handover's checks.** Update the two mechanical checks and the known-gap paragraph in *Multi-user seams* so they state what is now true.
-- [ ] **Step 5: Full suite and commit.** Record the count. Commit: "Scope the five notification stores by account".
+- [x] **Step 1: Read the seam.** `Sources/IronroadPersistence/SQLiteFightStore.swift` and `SQLiteSkillLedgerStore.swift` show the pattern: every `SELECT`, `UPDATE`, `INSERT` and `DELETE` names `user_id = ?` and takes `for user: UserID`. `WorkoutEnergyXPTimeoutStore` is the one deliberately unscoped sweep; `SQLiteWorkoutOutcomeFinalizer` is **not** that sweep and must be scoped.
+- [x] **Step 2: Scope each store.** For each of the five, add the predicate to every statement and thread `UserID` through the protocol if a method lacks it (check `Sources/IronroadServer/Stores.swift` and the router call sites; the resolver already supplies the user at every route). Keep the leased-worker semantics of `SQLiteNotificationOutbox` intact: a lease is per row, and the sweep that drains the outbox may span users only if the protocol says so; if it must, say why in a comment and in the commit.
+- [x] **Step 3: Prove the leak is closed.** In `MultiUserScopingTests`, for each store: write a row as `.owner` and a row as a second `UserID`, read as each, and assert neither sees the other's. Before scoping, run these tests and confirm they fail (that is the proof the predicate was missing); record which failed.
+- [x] **Step 4: The handover's checks.** Update the two mechanical checks and the known-gap paragraph in *Multi-user seams* so they state what is now true.
+- [x] **Step 5: Full suite and commit.** Record the count. Commit: "Scope the five notification stores by account".
 
 **Acceptance criteria.**
 - `grep -L "user_id" Sources/IronroadPersistence/SQLite*.swift` lists only `SQLiteExerciseTemplateCache.swift` and, if it holds no queries, `SQLiteStoreSet.swift`.
