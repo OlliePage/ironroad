@@ -10,6 +10,7 @@ struct PhoneRootScreen: View {
     @StateObject private var equipmentModel: PhoneEquipmentViewModel
     private let runsLiveRefreshes: Bool
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @State private var shell: ShellOverlayPresentation
     @State private var avatarLegIndex: Int = {
@@ -26,6 +27,23 @@ struct PhoneRootScreen: View {
     }()
     @State private var isShowingSettings = false
     @State private var hasEvaluatedOutcomeLaunch = false
+
+    // Task 4 (S1/S4): the baked character on the map. `avatarStore` is the
+    // demo's bundled-only BakeStore (a server-side bake, S2, is out of
+    // scope per the design); until plan A's bake pipeline produces real
+    // output, Apps/iOS/Resources/Bakes/index.json lists zero bakes, so
+    // `avatarBake` stays nil and the map keeps drawing the pixel-art avatar
+    // it always has -- nothing here regresses that.
+    @State private var avatarDirector = AvatarDirector(bakeID: "")
+    @State private var avatarStore: BakeStore = BundledBakeStore(bundle: .main)
+    @State private var avatarBake: LoadedBake?
+    @State private var avatarBakeIsApproximate = false
+    /// The equipment-profile bake (Deviation 6): threaded down through
+    /// PhoneSkillGridScreen to PhoneAdventurerSummaryCard/PhoneCompactAvatarStage/
+    /// PhoneAdventurerAvatar so the Skills screen's compact avatar can show
+    /// it, same as the map does with `avatarBake`.
+    @State private var avatarEquipmentBake: LoadedBake?
+    @State private var newestWorkoutEndDate: Date?
 
     init(
         viewModel: SkillGridViewModel,
@@ -87,7 +105,12 @@ struct PhoneRootScreen: View {
                                     avatarLegIndex: avatarLegIndex,
                                     obscuredBottomFraction: obscuredBottomFraction(
                                         viewportHeight: wellProxy.size.height
-                                    )
+                                    ),
+                                    avatarPresentation: avatarDirector.presentation,
+                                    avatarBake: isBakedAvatarEnabled ? avatarBake : nil,
+                                    avatarWalkDuration: avatarDirector.walkDuration,
+                                    avatarShowsApproximateGlyph: avatarBakeIsApproximate,
+                                    avatarOnClipComplete: { avatarDirector.clipDidComplete() }
                                 )
                                 .accessibilityHidden(!shell.mapIsVisible)
 
@@ -191,7 +214,8 @@ struct PhoneRootScreen: View {
             async let outcomes: Void = outcomeInbox.refresh(
                 evaluateLaunchRule: !hasEvaluatedOutcomeLaunch
             )
-            _ = await (skills, energy, equipment, outcomes)
+            async let workouts: Void = refreshNewestWorkoutEndDate()
+            _ = await (skills, energy, equipment, outcomes, workouts)
             hasEvaluatedOutcomeLaunch = true
         }
         .onChange(of: scenePhase) { _, phase in
@@ -203,11 +227,45 @@ struct PhoneRootScreen: View {
                     async let outcomes: Void = outcomeInbox.refresh()
                     async let notifications: Void = notifications
                         .refreshAuthorizationAndRegistration()
+                    async let workouts: Void = refreshNewestWorkoutEndDate()
                     _ = await (
-                        skills, energy, equipment, outcomes, notifications
+                        skills, energy, equipment, outcomes, notifications, workouts
                     )
                 }
             }
+        }
+        // The bundled index only ever has entries once plan A's bake
+        // pipeline runs (Apps/iOS/Resources/Bakes/index.json lists none
+        // today), so this normally resolves to the empty default and
+        // `avatarBake` stays nil -- re-runs whenever the live appearance key
+        // changes (a level crossing a display step of 25, or the equipped
+        // weapon changing).
+        .task(id: liveAppearanceKey) {
+            await refreshAvatarBake()
+        }
+        .onChange(of: avatarLegIndex) { oldValue, newValue in
+            handleAvatarLegChange(from: oldValue, to: newValue)
+        }
+        // `initial: true` seeds the director from IRONROAD_DEMO_IDLE_DAYS on
+        // first appearance: that override makes `idleDays` a constant, so a
+        // plain `.onChange` (which only fires on a transition) would never
+        // fire at all and the override would be inert.
+        .onChange(of: idleDays, initial: true) { _, newValue in
+            avatarDirector.reduceMotion = reduceMotion
+            avatarDirector.idleDays(newValue)
+        }
+        .onChange(of: reduceMotion) { _, newValue in
+            avatarDirector.reduceMotion = newValue
+        }
+        // Drives AvatarDirector.walkDidFinish(): `.task(id:)` automatically
+        // cancels and restarts this whenever walkDuration changes (a new
+        // walk queued, or it going back to nil), so an in-flight sleep from
+        // a superseded walk never fires late.
+        .task(id: avatarDirector.walkDuration) {
+            guard let duration = avatarDirector.walkDuration, duration > 0 else { return }
+            try? await Task.sleep(for: .seconds(duration))
+            guard !Task.isCancelled else { return }
+            avatarDirector.walkDidFinish()
         }
         .onChange(of: energyStore.xpFinalizationRevision) { _, _ in
             guard runsLiveRefreshes else { return }
@@ -280,7 +338,8 @@ struct PhoneRootScreen: View {
                     xpFinalizationRevision: energyStore.xpFinalizationRevision,
                     openWornEquipment: {
                         shell.select(.wornEquipment)
-                    }
+                    },
+                    equipmentBake: isBakedAvatarEnabled ? avatarEquipmentBake : nil
                 )
                     .toolbar(.hidden, for: .navigationBar)
             }
@@ -321,6 +380,144 @@ struct PhoneRootScreen: View {
         if viewModel.errorMessage != nil, viewModel.hasLoadedOnce { return .cached }
         if viewModel.errorMessage != nil || !viewModel.hasLoadedOnce { return .offline }
         return .live
+    }
+
+    // MARK: - Avatar (Task 4: S1, S4)
+
+    /// The baked-sprite presentation is switchable, OFF by default: this is
+    /// true only for a DEBUG build launched with `--ironroad-baked-avatar`
+    /// or `IRONROAD_BAKED_AVATAR=1`. Off, the map marker and equipment
+    /// avatar draw today's painted art even when a matching bake exists.
+    private var isBakedAvatarEnabled: Bool {
+        #if DEBUG
+            return BakedAvatarToggle.isEnabled(
+                arguments: ProcessInfo.processInfo.arguments,
+                environment: ProcessInfo.processInfo.environment
+            )
+        #else
+            return false
+        #endif
+    }
+
+    #if DEBUG
+        private var demoIdleDaysOverride: Int? {
+            guard let raw = ProcessInfo.processInfo.environment["IRONROAD_DEMO_IDLE_DAYS"],
+                  let parsed = Int(raw)
+            else { return nil }
+            return max(0, parsed)
+        }
+
+        private var demoBakeIDOverride: String? {
+            guard let raw = ProcessInfo.processInfo.environment["IRONROAD_DEMO_BAKE"],
+                  !raw.isEmpty
+            else { return nil }
+            return raw
+        }
+    #endif
+
+    /// Whole days since the newest workout's end (design "The app": camp
+    /// state comes from idle days). Defaults to 0 when there is no workout
+    /// history yet -- offline, or a fresh account -- rather than treating a
+    /// missing date as an infinitely long rest.
+    private var idleDays: Int {
+        #if DEBUG
+            if let demoIdleDaysOverride { return demoIdleDaysOverride }
+        #endif
+        guard let newestWorkoutEndDate else { return 0 }
+        let days = Calendar.current.dateComponents(
+            [.day], from: newestWorkoutEndDate, to: Date()
+        ).day ?? 0
+        return max(0, days)
+    }
+
+    /// The live skill levels driving the appearance key: the server-backed
+    /// grid once loaded, or `PreviewSkillState`'s levels offline/before the
+    /// first load -- the same fallback the skill grid itself uses.
+    private var liveSkillLevels: [Skill: Int] {
+        if viewModel.snapshots.isEmpty {
+            return Dictionary(
+                uniqueKeysWithValues: PreviewSkillState.skills.map { ($0.skill, $0.level) }
+            )
+        }
+        return Dictionary(uniqueKeysWithValues: viewModel.snapshots.map { ($0.skill, $0.level) })
+    }
+
+    /// The app only tracks one worn slot today (`EquipmentSlot.weapon`); the
+    /// other ten §2.8 slots the contract defines have no app-side owner yet,
+    /// so `AppearanceKey`'s slot lookup treats them as empty via its
+    /// `worn[slot] ?? nil` default.
+    private var liveWornItems: [String: String?] {
+        guard let weapon = equipmentModel.equippedWeapon else { return [:] }
+        return ["weapon": weapon.item.id.rawValue]
+    }
+
+    private var liveAppearanceKey: String {
+        let channels = AvatarChannels(levels: liveSkillLevels)
+        let aura = AvatarChannels.auraTier(prayerLevel: liveSkillLevels[.prayer] ?? 1)
+        return AppearanceKey.key(channels: channels, worn: liveWornItems, aura: aura)
+    }
+
+    /// The bundled bake id for `profileID` ("journey" for the map,
+    /// "equipment" for the equipment avatar) whose own recorded
+    /// fingerprints recompute -- via `BakeIndex.matchingBakeID`, the
+    /// design's actual §9.5 bake-id derivation, not a raw `appearance_key`
+    /// string comparison -- to exactly its own bake id, given the live
+    /// appearance key.
+    private func matchingBakeID(profileID: String) -> String? {
+        avatarStore.index.matchingBakeID(forKey: liveAppearanceKey, profileID: profileID)
+    }
+
+    private func resolvedBakeID(profileID: String) -> String {
+        #if DEBUG
+            if let demoBakeIDOverride { return demoBakeIDOverride }
+        #endif
+        return matchingBakeID(profileID: profileID) ?? avatarStore.defaultBakeID
+    }
+
+    private func refreshAvatarBake() async {
+        let journeyBakeID = resolvedBakeID(profileID: "journey")
+        avatarDirector.setBakeID(journeyBakeID)
+        #if DEBUG
+            let usedDemoOverride = demoBakeIDOverride != nil
+        #else
+            let usedDemoOverride = false
+        #endif
+        // True exactly when the live key had no matching bake and the
+        // default was used -- not merely when the resolved id happens to
+        // exist in the index (the default bake id is itself usually a real,
+        // indexed entry, just not one matching the live appearance).
+        avatarBakeIsApproximate = !usedDemoOverride && matchingBakeID(profileID: "journey") == nil
+        avatarBake = try? await avatarStore.atlas(for: journeyBakeID)
+
+        let equipmentBakeID = resolvedBakeID(profileID: "equipment")
+        avatarEquipmentBake = try? await avatarStore.atlas(for: equipmentBakeID)
+    }
+
+    private func refreshNewestWorkoutEndDate() async {
+        guard let configuration = settings.configuration else { return }
+        guard let payload = try? await SkillsAPIClient(
+            baseURL: configuration.url,
+            readKey: configuration.key
+        ).workouts() else { return }
+        newestWorkoutEndDate = payload.workouts.map(\.endedAt).max()
+    }
+
+    private func handleAvatarLegChange(from oldLegIndex: Int, to newLegIndex: Int) {
+        guard let atlas = avatarBake?.atlas,
+              let from = WorldMapRegion.lowlands.node(atLegIndex: oldLegIndex)?.position,
+              let to = WorldMapRegion.lowlands.node(atLegIndex: newLegIndex)?.position
+        else { return }
+        let walkClip = atlas.clip(named: "walk")
+        avatarDirector.reduceMotion = reduceMotion
+        avatarDirector.legChanged(
+            from: from,
+            to: to,
+            yawsDeg: atlas.yawsDeg,
+            rootMotionMetresPerCycle: walkClip?.rootMotionZMPerCycle ?? 1.28,
+            cycleSeconds: Double(walkClip?.frames ?? 32) / Double(walkClip?.fps ?? 30),
+            pixelsPerMetre: atlas.canvas.pixelsPerMetre,
+            spriteScale: AvatarSpriteView.journeyToMapMarkerScale
+        )
     }
 }
 

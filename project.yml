@@ -27,6 +27,13 @@ targets:
     sources:
       - path: Apps/Shared
       - path: Apps/iOS
+      # Folder reference (not a synchronized group), so Bakes/<bake_id>/...
+      # keeps its directory structure in the app bundle -- BundledBakeStore
+      # looks up "Bakes/index.json" and "Bakes/<bake_id>/atlas.json" by
+      # subdirectory. Real bake output is gitignored (assets/character/bakes/);
+      # until plan A's bake pipeline runs, this folder holds only index.json.
+      - path: Apps/iOS/Resources/Bakes
+        type: folder
     dependencies:
       - package: IronroadPackage
         product: IronroadCore
