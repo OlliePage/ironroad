@@ -47,9 +47,9 @@ __all__ = [
 # endpoints differ in texture as well as luminance.
 SKIN_WEATHERED_0 = (0.82, 0.65, 0.55)
 SKIN_WEATHERED_1 = (0.62, 0.45, 0.35)
-_SKIN_SPECKLE_DARKEN = 0.82
+_SKIN_SPECKLE_DARKEN = 0.94
 _SKIN_ROUGHNESS = 0.85
-_SKIN_SPECKLE_ROUGHNESS = 0.92
+_SKIN_SPECKLE_ROUGHNESS_LIFT = 0.05
 
 _CAMP_PROP_IDS: tuple[str, ...] = tuple(p.id for p in contract.CAMP_PROPS)
 _SOCKET_BY_NAME = {s.name: s for s in contract.SOCKETS}
@@ -369,16 +369,29 @@ def _lerp3(a: tuple[float, float, float], b: tuple[float, float, float], t: floa
     return tuple(a[i] + (b[i] - a[i]) * t for i in range(3))
 
 
-def _speckle_mask(F: np.ndarray, weathering: float) -> np.ndarray:
-    """Deterministic per-triangle speckle selection: triangle `t` speckles when a FNV-1a hash of
-    its own index falls below a threshold set by `weathering` (0..1), so the speckled fraction
-    scales with weathering with no randomness and no dependency on triangle order beyond the
-    triangle's own index in `F`."""
-    idx = np.arange(F.shape[0], dtype=np.uint64)
+_SPECKLE_CELL_SIZE_M = 0.04
+
+
+def _speckle_mask(V: np.ndarray, F: np.ndarray, weathering: float) -> np.ndarray:
+    """Deterministic, spatially coherent speckle selection: triangle `t`'s decision is a FNV-1a
+    hash of its own centroid, quantised to `_SPECKLE_CELL_SIZE_M` (4 cm) grid cells, so every
+    triangle whose centroid lands in the same cell -- typically several, since the body's
+    triangles are smaller than 4 cm -- agrees, reading as a few-centimetres-across blotch rather
+    than per-triangle noise (found wrong against §3.7 in review: an earlier per-triangle-index hash
+    was uncorrelated with position and read as static). The speckled fraction still scales with
+    `weathering` (0..1); no randomness, no dependency on triangle order.
+
+    Casting a negative `int64` cell coordinate to `uint64` reinterprets its two's-complement bit
+    pattern (NumPy's documented behaviour for same-width integer casts) -- deterministic and
+    portable, not reliant on any float rounding."""
+    centroids = (V[F[:, 0]] + V[F[:, 1]] + V[F[:, 2]]) / 3.0
+    cells = np.floor(centroids / _SPECKLE_CELL_SIZE_M).astype(np.int64)  # (M, 3)
     h = np.full(F.shape[0], np.uint64(0xCBF29CE484222325), dtype=np.uint64)
-    for shift in range(0, 64, 8):
-        byte = (idx >> np.uint64(shift)) & np.uint64(0xFF)
-        h = (h ^ byte) * np.uint64(0x100000001B3)
+    for axis in range(3):
+        lane = cells[:, axis].astype(np.uint64)
+        for shift in range(0, 64, 8):
+            byte = (lane >> np.uint64(shift)) & np.uint64(0xFF)
+            h = (h ^ byte) * np.uint64(0x100000001B3)
     threshold = np.uint64(round(max(0.0, min(1.0, weathering)) * 1000))
     return (h % np.uint64(1000)) < threshold
 
@@ -388,7 +401,7 @@ def _body_skin_materials(weathering: float) -> tuple[raster.Material, raster.Mat
     speckle = tuple(c * _SKIN_SPECKLE_DARKEN for c in base)
     return (
         raster.Material(base_color=(*base, 1.0), metallic=0.0, roughness=_SKIN_ROUGHNESS, texture_index=None, definition=1.0),
-        raster.Material(base_color=(*speckle, 1.0), metallic=0.0, roughness=_SKIN_SPECKLE_ROUGHNESS, texture_index=None, definition=0.8),
+        raster.Material(base_color=(*speckle, 1.0), metallic=0.0, roughness=_SKIN_ROUGHNESS + _SKIN_SPECKLE_ROUGHNESS_LIFT, texture_index=None, definition=0.8),
     )
 
 
@@ -473,7 +486,7 @@ def frame_geometry(assets: Assets, rig: Rig, state: AppearanceState, clip_name: 
     skin_idx = character.add_material(skin_mat)
     speckle_idx = character.add_material(speckle_mat)
     if body_F_all.shape[0]:
-        mask = _speckle_mask(body_F_all, state.channels["weathering"] / 1000.0)
+        mask = _speckle_mask(body_V, body_F_all, state.channels["weathering"] / 1000.0)
         F_base, F_speckle = body_F_all[~mask], body_F_all[mask]
         if F_base.shape[0]:
             character.batches.append(Batch(V=body_V, F=F_base, normals=body_normals, uvs=None, material_index=skin_idx))

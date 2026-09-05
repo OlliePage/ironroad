@@ -257,14 +257,50 @@ def test_depth_bias_zero_is_a_no_op():
 # --------------------------------------------------------------------------
 
 
+def _degenerate_triangles(centroids: np.ndarray):
+    """`(V, F)` of degenerate (all-three-vertices-equal) triangles, one per row of `centroids`:
+    valid input for `_speckle_mask`, which only ever reads each triangle's centroid."""
+    V = np.repeat(centroids, 3, axis=0)
+    F = np.arange(V.shape[0]).reshape(-1, 3)
+    return V, F
+
+
 def test_speckle_mask_fraction_scales_with_weathering_and_is_deterministic():
-    F = np.arange(3000, dtype=np.int64).reshape(-1, 3)
-    frac_0 = compose._speckle_mask(F, 0.0).mean()
-    frac_half = compose._speckle_mask(F, 0.5).mean()
-    frac_1 = compose._speckle_mask(F, 1.0).mean()
+    # 1200 centroids spread over roughly the body's own coordinate range
+    # (RENDER_VOLUME is +/-1.2 m), landing in many distinct 4 cm cells.
+    t = np.linspace(-1.0, 1.0, 1200)
+    centroids = np.stack([t, 0.6 * np.sin(7.0 * t), 0.9 * np.cos(5.0 * t)], axis=1)
+    V, F = _degenerate_triangles(centroids)
+
+    frac_0 = compose._speckle_mask(V, F, 0.0).mean()
+    frac_half = compose._speckle_mask(V, F, 0.5).mean()
+    frac_1 = compose._speckle_mask(V, F, 1.0).mean()
     assert frac_0 == 0.0
     assert frac_1 == 1.0
-    assert 0.35 < frac_half < 0.65
+    assert 0.30 < frac_half < 0.70
 
-    again = compose._speckle_mask(F, 0.5)
-    np.testing.assert_array_equal(again, compose._speckle_mask(F, 0.5))
+    again = compose._speckle_mask(V, F, 0.5)
+    np.testing.assert_array_equal(again, compose._speckle_mask(V, F, 0.5))
+
+
+def test_speckle_mask_agrees_for_two_triangles_in_the_same_cell():
+    # Both centroids floor to cell (0, 0, 0) at the 4 cm grid (0.01 and 0.02
+    # are both in [0, 0.04)): a coherent, position-based hash must give them
+    # the same decision. A per-triangle-index hash (the earlier, wrong
+    # implementation) would not: these are triangles 0 and 1, adjacent
+    # indices, but that must not be why they agree here.
+    centroids = np.array([[0.01, 0.01, 0.01], [0.02, 0.02, 0.02]])
+    V, F = _degenerate_triangles(centroids)
+    mask = compose._speckle_mask(V, F, 0.5)
+    assert mask[0] == mask[1]
+
+    # The decision is derived from position, not from a triangle's index in
+    # F: reversing the order of two far-apart triangles must swap which
+    # index holds which decision, not change either triangle's own outcome.
+    far_centroids = np.array([[0.01, 0.01, 0.01], [5.0, -3.0, 2.0]])
+    V2, F2 = _degenerate_triangles(far_centroids)
+    mask2 = compose._speckle_mask(V2, F2, 0.5)
+    V3, F3 = _degenerate_triangles(far_centroids[::-1])
+    mask3 = compose._speckle_mask(V3, F3, 0.5)
+    assert mask2[0] == mask3[1]
+    assert mask2[1] == mask3[0]
