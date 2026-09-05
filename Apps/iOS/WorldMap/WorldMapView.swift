@@ -10,6 +10,9 @@ struct WorldMapView: View {
     let region: WorldMapRegion
     let avatarLegIndex: Int
     let obscuredBottomFraction: Double
+    /// Called when the player taps a node that can be fought from where the
+    /// avatar stands: one with a species, on the avatar's own leg.
+    let onSelectNode: (WorldMapNode) -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -53,7 +56,9 @@ struct WorldMapView: View {
                 ForEach(revealed) { node in
                     WorldMapNodeMarker(
                         node: node,
-                        isReached: node.legIndex <= avatarLegIndex
+                        isReached: node.legIndex <= avatarLegIndex,
+                        onTap: node.speciesID != nil && node.legIndex == avatarLegIndex
+                            ? { onSelectNode(node) } : nil
                     )
                     .position(
                         x: CGFloat(node.position.x),
@@ -98,7 +103,8 @@ struct WorldMapView: View {
     WorldMapView(
         region: .lowlands,
         avatarLegIndex: 4,
-        obscuredBottomFraction: 0
+        obscuredBottomFraction: 0,
+        onSelectNode: { _ in }
     )
     .preferredColorScheme(.dark)
 }

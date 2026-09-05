@@ -1,4 +1,5 @@
 import Foundation
+import IronroadCore
 import IronroadServer
 
 /// Request and response bodies for the `/dev` routes, shared with the QA
@@ -85,6 +86,32 @@ public struct QAStashedTemplatesPayload: Codable, Sendable, Equatable {
 
     public init(count: Int) {
         self.count = count
+    }
+}
+
+/// `POST /dev/fights/replay`'s request body: a fixture, not a state poke —
+/// an input and the play list the caller wants to run through the real
+/// engine.
+public struct QAFightReplayRequest: Codable, Sendable, Equatable {
+    public let input: FightInput
+    public let plays: [FightPlay]
+
+    public init(input: FightInput, plays: [FightPlay]) {
+        self.input = input
+        self.plays = plays
+    }
+}
+
+/// `POST /dev/fights/replay`'s success response: the log the engine produced
+/// and its fingerprint, so a caller can compare against a phone-side replay
+/// without recomputing it.
+public struct QAFightReplayPayload: Codable, Sendable, Equatable {
+    public let log: FightLog
+    public let fingerprint: String
+
+    public init(log: FightLog, fingerprint: String) {
+        self.log = log
+        self.fingerprint = fingerprint
     }
 }
 

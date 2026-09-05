@@ -13,6 +13,7 @@ public struct WorldMapNode: Sendable, Equatable, Codable, Identifiable {
         case treasure
         case event
         case boss
+        case den
     }
 
     public let id: String
@@ -21,12 +22,15 @@ public struct WorldMapNode: Sendable, Equatable, Codable, Identifiable {
     public let legIndex: Int
     /// Position in the map plate's own coordinate space, origin top-left.
     public let position: MapPoint
+    /// The species that lives here. Required for a den, nil otherwise.
+    public let speciesID: String?
 
-    public init(id: String, kind: Kind, legIndex: Int, position: MapPoint) {
+    public init(id: String, kind: Kind, legIndex: Int, position: MapPoint, speciesID: String? = nil) {
         self.id = id
         self.kind = kind
         self.legIndex = legIndex
         self.position = position
+        self.speciesID = speciesID
     }
 }
 
@@ -47,6 +51,7 @@ public struct WorldMapRegion: Sendable, Equatable, Codable, Identifiable {
         case multipleBosses
         case bossIsNotFurthest(String)
         case noCampfire
+        case denWithoutSpecies(String)
     }
 
     public let id: String
@@ -139,6 +144,12 @@ public struct WorldMapRegion: Sendable, Equatable, Codable, Identifiable {
         guard nodes.contains(where: { $0.kind == .campfire }) else {
             throw ValidationError.noCampfire
         }
+
+        for node in nodes where node.kind == .den {
+            guard let speciesID = node.speciesID, !speciesID.isEmpty else {
+                throw ValidationError.denWithoutSpecies(node.id)
+            }
+        }
     }
 }
 
@@ -200,9 +211,10 @@ public extension WorldMapRegion {
             ),
             WorldMapNode(
                 id: "moor",
-                kind: .waypoint,
+                kind: .den,
                 legIndex: 8,
-                position: MapPoint(x: 500, y: 450)
+                position: MapPoint(x: 500, y: 450),
+                speciesID: "moor_bandit"
             ),
             WorldMapNode(
                 id: "shallows",
@@ -220,7 +232,8 @@ public extension WorldMapRegion {
                 id: "anvil",
                 kind: .boss,
                 legIndex: 11,
-                position: MapPoint(x: 512, y: 95)
+                position: MapPoint(x: 512, y: 95),
+                speciesID: "anvil"
             )
         ]
     )

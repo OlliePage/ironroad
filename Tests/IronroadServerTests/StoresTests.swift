@@ -46,9 +46,8 @@ struct StoresTests {
             for: .owner
         )
 
-        let chest: SkillTotals = try #require(
-            try await store.totals(for: .owner).first { $0.skill == .chest }
-        )
+        let totals = try await store.totals(for: .owner)
+        let chest: SkillTotals = try #require(totals.first { $0.skill == .chest })
         #expect(chest.earned == 1_500)
         #expect(chest.total == 1_500)
     }
@@ -71,9 +70,8 @@ struct StoresTests {
             for: .owner
         )
 
-        let quads: SkillTotals = try #require(
-            try await store.totals(for: .owner).first { $0.skill == .quads }
-        )
+        let totals = try await store.totals(for: .owner)
+        let quads: SkillTotals = try #require(totals.first { $0.skill == .quads })
         #expect(quads.earned == 1_000)
         #expect(quads.granted == 200)
         #expect(quads.total == 1_200)
@@ -89,9 +87,8 @@ struct StoresTests {
             occurredAt: storeTestDate,
             for: .owner
         )
-        let back: SkillTotals = try #require(
-            try await store.totals(for: .owner).first { $0.skill == .back }
-        )
+        let totals = try await store.totals(for: .owner)
+        let back: SkillTotals = try #require(totals.first { $0.skill == .back })
         #expect(back.level == 40)
     }
 
@@ -146,9 +143,8 @@ struct StoresTests {
             )
         }
 
-        let back: SkillTotals = try #require(
-            try await store.totals(for: .owner).first { $0.skill == .back }
-        )
+        let totals = try await store.totals(for: .owner)
+        let back: SkillTotals = try #require(totals.first { $0.skill == .back })
         #expect(back.earned == 0)
     }
 
@@ -176,9 +172,8 @@ struct StoresTests {
                 occurredAt: storeTestDate,
             for: .owner
             )
-            let chest: SkillTotals = try #require(
-                try await store.totals(for: .owner).first { $0.skill == .chest }
-            )
+            let totals = try await store.totals(for: .owner)
+            let chest: SkillTotals = try #require(totals.first { $0.skill == .chest })
             #expect(chest.earned == 10)
         }
     }

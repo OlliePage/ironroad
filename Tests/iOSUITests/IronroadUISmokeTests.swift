@@ -107,6 +107,40 @@ final class IronroadUISmokeTests: XCTestCase {
         assertLabel("phone.map.node.pedlar", is: "Merchant, ahead")
     }
 
+    func testDemoFightShowsTheHandAndSwapsMapForBag() {
+        // The fight demo is its own launch: a local fight against the bandit
+        // that records nothing, in place of the skills overlay setUp opens.
+        app.terminate()
+        app = XCUIApplication()
+        app.launchArguments = [
+            "--ironroad-ui-smoke",
+            "--ironroad-demo-fight"
+        ]
+        app.launch()
+
+        assertVisible("phone.fight.screen")
+        XCTAssertTrue(element("phone.fight.card.attack-0").exists)
+        XCTAssertTrue(element("phone.fight.card.block").exists)
+        XCTAssertTrue(element("phone.fight.card.catch-breath").exists)
+        XCTAssertTrue(button("phone.navigation.bag").exists)
+        XCTAssertFalse(button("phone.navigation.map").exists)
+        XCTAssertFalse(
+            button("phone.navigation.skills").exists,
+            "the top row folds away in a fight"
+        )
+
+        assertLabel("phone.fight.turn", is: "Turn 1")
+        element("phone.fight.end-turn").tap()
+        let secondTurn = element("phone.fight.turn")
+        let advanced = NSPredicate(format: "label == %@", "Turn 2")
+        expectation(for: advanced, evaluatedWith: secondTurn)
+        waitForExpectations(timeout: 5)
+
+        button("phone.navigation.bag").tap()
+        assertVisible("phone.fight.bag")
+        XCTAssertTrue(element("phone.fight.card.eat-stew").exists)
+    }
+
     private func open(navigation: String, screen: String) {
         let navigationButton = button(navigation)
         XCTAssertTrue(

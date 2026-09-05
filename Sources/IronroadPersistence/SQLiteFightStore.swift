@@ -1,0 +1,421 @@
+import Foundation
+import GRDB
+import IronroadCore
+import IronroadServer
+
+public enum SQLiteFightStoreError: Error, Equatable {
+    case corruptRow(Int64)
+    case invalidDate
+}
+
+/// Fights, the bag and the pile share one type because a submission writes
+/// all three in one transaction.
+public struct SQLiteFightStore: FightStore, Sendable {
+    let database: IronroadDatabase
+    let equipment: any EquipmentStore
+    let rules: CombatRules
+
+    public init(
+        database: IronroadDatabase,
+        equipment: any EquipmentStore,
+        rules: CombatRules = .default
+    ) {
+        self.database = database
+        self.equipment = equipment
+        self.rules = rules
+    }
+
+    // MARK: FightStore
+
+    public func open(
+        speciesID: SpeciesID,
+        levelsBySkill: [Skill: Int],
+        seed: UInt64,
+        at date: Date,
+        for user: UserID
+    ) async throws -> FightTicket? {
+        guard let species = SpeciesRegistry.species(speciesID) else { return nil }
+        guard date.timeIntervalSince1970.isFinite else { throw SQLiteFightStoreError.invalidDate }
+        let barbellEquipped = try await equipment.state(for: user)
+            .equippedItemIDs.contains(.ironboundBarbell)
+        let rules = self.rules
+        return try await database.writer.write { db in
+            let stacks = try readStacks(db, for: user)
+            let wornWeapon = stacks.first { $0.wornSlot == .weapon }?.itemID
+            let armourDefence = stacks
+                .filter { $0.wornSlot != nil && $0.wornSlot != .weapon }
+                .compactMap { ItemCatalog.item($0.itemID)?.defence }
+                .reduce(0, +)
+            let consumables = stacks
+                .filter { [.food, .potion].contains(ItemCatalog.item($0.itemID)?.kind) }
+                .map { ItemStack(itemID: $0.itemID, quantity: $0.quantity) }
+            let character = CombatStatistics.project(levelsBySkill: levelsBySkill, rules: rules)
+            let input = FightInput(
+                character: character,
+                weapon: wornWeapon ?? (barbellEquipped ? ItemID(rawValue: EquipmentItemID.ironboundBarbell.rawValue) : nil),
+                armourDefence: armourDefence,
+                prayersUnlocked: PrayerRegistry.unlocked(atLevel: character.prayer).map(\.id),
+                bag: consumables,
+                speciesID: speciesID,
+                seed: seed,
+                rulesVersion: rules.schemaVersion
+            )
+            try db.execute(
+                sql: """
+                    INSERT INTO fight (user_id, species_id, seed, rules_version, input_json, opened_at)
+                    VALUES (?, ?, ?, ?, ?, ?)
+                    """,
+                arguments: [
+                    user.rawValue, speciesID.rawValue, SeedHex.encode(seed), rules.schemaVersion,
+                    String(decoding: try APIJSONCoding.encode(input), as: UTF8.self),
+                    date.timeIntervalSince1970
+                ]
+            )
+            return FightTicket(fightID: db.lastInsertedRowID, input: input, species: species)
+        }
+    }
+
+    public func submit(
+        fightID: Int64,
+        plays: [FightPlay],
+        fingerprint: String,
+        at date: Date,
+        for user: UserID
+    ) async throws -> FightSubmission {
+        guard date.timeIntervalSince1970.isFinite else { throw SQLiteFightStoreError.invalidDate }
+        return try await database.writer.write { db in
+            guard let row = try Row.fetchOne(
+                db,
+                sql: "SELECT input_json, submitted_at, rules_version FROM fight WHERE id = ? AND user_id = ?",
+                arguments: [fightID, user.rawValue]
+            ) else {
+                return .rejected(.notFound)
+            }
+            if (row["submitted_at"] as Double?) != nil {
+                return .rejected(.alreadySubmitted)
+            }
+            let rulesVersion: Int = row["rules_version"]
+            guard let storedRules = CombatRules.supported(schemaVersion: rulesVersion) else {
+                return .rejected(.staleRules)
+            }
+            let inputJSON: String = row["input_json"]
+            guard let input = try? APIJSONCoding.decode(FightInput.self, from: Data(inputJSON.utf8)),
+                  input.rulesVersion == storedRules.schemaVersion else {
+                throw SQLiteFightStoreError.corruptRow(fightID)
+            }
+            // The fight replays under the rules it was opened with, never
+            // the store's current default.
+            let log: FightLog
+            do {
+                log = try FightEngine.run(input: input, plays: plays, rules: storedRules)
+            } catch is FightError {
+                return .rejected(.invalidPlays)
+            }
+            let computed = try log.fingerprint()
+            guard computed == fingerprint else {
+                return .rejected(.replayMismatch)
+            }
+
+            // Consumption: every unit eaten or drunk must still be in the bag.
+            var consumed: [ItemID: Int] = [:]
+            for event in log.events {
+                switch event {
+                case .ate(let item, _), .drank(let item, _, _, _):
+                    consumed[item, default: 0] += 1
+                default:
+                    break
+                }
+            }
+            let current = try readStacks(db, for: user)
+            for (item, quantity) in consumed {
+                guard (current.first { $0.itemID == item }?.quantity ?? 0) >= quantity else {
+                    return .rejected(.invalidPlays)
+                }
+            }
+            for (item, quantity) in consumed {
+                try adjust(db, item: item, by: -quantity, at: date, for: user)
+            }
+
+            var kept: [ItemStack] = []
+            var dropped: [ItemStack] = []
+            let outcomeName: String
+            switch log.outcome {
+            case .won(let drops):
+                outcomeName = "won"
+                for drop in drops {
+                    try adjust(db, item: drop.itemID, by: drop.quantity, at: date, for: user)
+                    try db.execute(
+                        sql: "INSERT INTO fight_drop (fight_id, user_id, item_id, quantity) VALUES (?, ?, ?, ?)",
+                        arguments: [fightID, user.rawValue, drop.itemID.rawValue, drop.quantity]
+                    )
+                }
+            case .knockedOut:
+                outcomeName = "knocked_out"
+                // Protect Item is a perk of the prayer level, never lit in a fight.
+                let protectItem = input.character.prayer >= storedRules.protectItemPrayerLevel
+                let bag = try readStacks(db, for: user).map { ItemStack(itemID: $0.itemID, quantity: $0.quantity) }
+                let resolution = DeathResolver.resolve(bag: bag, protectItem: protectItem, rules: storedRules)
+                kept = resolution.kept
+                dropped = resolution.dropped
+                for stack in dropped {
+                    try adjust(db, item: stack.itemID, by: -stack.quantity, at: date, for: user)
+                    try db.execute(
+                        sql: """
+                            INSERT INTO pile_item (user_id, fight_id, item_id, quantity, dropped_at)
+                            VALUES (?, ?, ?, ?, ?)
+                            """,
+                        arguments: [user.rawValue, fightID, stack.itemID.rawValue, stack.quantity,
+                                    date.timeIntervalSince1970]
+                    )
+                }
+            case .fled:
+                outcomeName = "fled"
+            }
+
+            // The column keeps its v11 name; it holds the plays.
+            try db.execute(
+                sql: """
+                    UPDATE fight SET submitted_at = ?, choices_json = ?, outcome = ?, fingerprint = ?
+                    WHERE id = ? AND user_id = ?
+                    """,
+                arguments: [
+                    date.timeIntervalSince1970,
+                    String(decoding: try APIJSONCoding.encode(plays), as: UTF8.self),
+                    outcomeName, computed, fightID, user.rawValue
+                ]
+            )
+            let bag = try readBag(db, for: user)
+            return .accepted(FightResultPayload(
+                fightID: fightID, outcome: log.outcome, turns: log.turns, fingerprint: computed,
+                kept: kept, dropped: dropped, bag: bag
+            ))
+        }
+    }
+
+    public func records(for user: UserID) async throws -> [SpeciesRecordCounts] {
+        try await database.writer.read { db in
+            let rows = try Row.fetchAll(
+                db,
+                sql: """
+                    SELECT species_id,
+                        COUNT(*) AS fought,
+                        SUM(CASE WHEN outcome = 'won' THEN 1 ELSE 0 END) AS killed,
+                        SUM(CASE WHEN outcome = 'knocked_out' THEN 1 ELSE 0 END) AS killed_you
+                    FROM fight
+                    WHERE user_id = ? AND submitted_at IS NOT NULL
+                    GROUP BY species_id
+                    ORDER BY species_id
+                    """,
+                arguments: [user.rawValue]
+            )
+            var records: [SpeciesRecordCounts] = []
+            for row in rows {
+                let speciesID: String = row["species_id"]
+                let drops = try Row.fetchAll(
+                    db,
+                    sql: """
+                        SELECT DISTINCT drop_row.item_id
+                        FROM fight_drop drop_row
+                        JOIN fight ON fight.id = drop_row.fight_id
+                        WHERE fight.user_id = ? AND fight.species_id = ?
+                        ORDER BY drop_row.item_id
+                        """,
+                    arguments: [user.rawValue, speciesID]
+                ).map { ItemID(rawValue: $0["item_id"] as String) }
+                records.append(SpeciesRecordCounts(
+                    speciesID: SpeciesID(rawValue: speciesID),
+                    fought: row["fought"], killed: row["killed"], killedYou: row["killed_you"],
+                    dropsSeen: drops
+                ))
+            }
+            return records
+        }
+    }
+
+    // MARK: Rows
+
+    struct StackRow: Sendable, Equatable {
+        let itemID: ItemID
+        let quantity: Int
+        let wornSlot: WornSlot?
+    }
+
+    func readStacks(_ db: Database, for user: UserID) throws -> [StackRow] {
+        try Row.fetchAll(
+            db,
+            sql: """
+                SELECT item_id, quantity, worn_slot FROM bag_item
+                WHERE user_id = ? AND quantity > 0
+                ORDER BY updated_at, item_id
+                """,
+            arguments: [user.rawValue]
+        ).map { row in
+            StackRow(
+                itemID: ItemID(rawValue: row["item_id"]),
+                quantity: row["quantity"],
+                wornSlot: (row["worn_slot"] as String?).flatMap(WornSlot.init(rawValue:))
+            )
+        }
+    }
+
+    func readBag(_ db: Database, for user: UserID) throws -> BagPayload {
+        let stacks = try readStacks(db, for: user)
+        return BagPayload(
+            stacks: stacks.map { ItemStack(itemID: $0.itemID, quantity: $0.quantity) },
+            worn: stacks.compactMap { stack in
+                stack.wornSlot.map { WornItemPayload(slot: $0.rawValue, itemID: stack.itemID.rawValue) }
+            },
+            coins: stacks.first { $0.itemID == ItemCatalog.coins }?.quantity ?? 0
+        )
+    }
+
+    /// Adds `delta` units (negative to remove). A debit that reaches zero
+    /// keeps its row with quantity 0 and loses its worn slot. Debits never
+    /// go through the upsert: SQLite checks the proposed row against
+    /// `CHECK (quantity >= 0)` before it detects the conflict, so a negative
+    /// proposed quantity would be refused outright.
+    func adjust(_ db: Database, item: ItemID, by delta: Int, at date: Date, for user: UserID) throws {
+        if delta >= 0 {
+            try db.execute(
+                sql: """
+                    INSERT INTO bag_item (user_id, item_id, quantity, worn_slot, updated_at)
+                    VALUES (?, ?, ?, NULL, ?)
+                    ON CONFLICT (user_id, item_id) DO UPDATE SET
+                        quantity = quantity + excluded.quantity,
+                        updated_at = excluded.updated_at
+                    """,
+                arguments: [user.rawValue, item.rawValue, delta, date.timeIntervalSince1970]
+            )
+        } else {
+            try db.execute(
+                sql: """
+                    UPDATE bag_item SET
+                        quantity = quantity + ?,
+                        worn_slot = CASE WHEN quantity + ? <= 0 THEN NULL ELSE worn_slot END,
+                        updated_at = ?
+                    WHERE user_id = ? AND item_id = ?
+                    """,
+                arguments: [delta, delta, date.timeIntervalSince1970, user.rawValue, item.rawValue]
+            )
+        }
+    }
+
+    // MARK: BagStore
+
+    public func bag(for user: UserID) async throws -> BagPayload {
+        try await database.writer.read { db in
+            try readBag(db, for: user)
+        }
+    }
+}
+
+extension SQLiteFightStore: BagStore {
+    public func wear(
+        itemID: ItemID?,
+        slot: WornSlot,
+        levelsBySkill: [Skill: Int],
+        at date: Date,
+        for user: UserID
+    ) async throws -> BagUpdateResult {
+        guard date.timeIntervalSince1970.isFinite else { throw SQLiteFightStoreError.invalidDate }
+        return try await database.writer.write { db in
+            // Validate everything before writing anything: a rejection must
+            // leave the bag exactly as it was, including the currently worn
+            // item in this slot.
+            if let itemID {
+                guard let item = ItemCatalog.item(itemID) else { return .unknownItem }
+                guard item.slot == slot else { return .wrongSlot }
+                let owned = try readStacks(db, for: user).contains { $0.itemID == itemID }
+                guard owned else { return .notOwned }
+                if let requirement = item.requirement,
+                   !ItemCatalog.canEquip(item, levelsBySkill: levelsBySkill) {
+                    return .requirementNotMet(requirement)
+                }
+            }
+            try db.execute(
+                sql: "UPDATE bag_item SET worn_slot = NULL, updated_at = ? WHERE user_id = ? AND worn_slot = ?",
+                arguments: [date.timeIntervalSince1970, user.rawValue, slot.rawValue]
+            )
+            if let itemID {
+                try db.execute(
+                    sql: "UPDATE bag_item SET worn_slot = ?, updated_at = ? WHERE user_id = ? AND item_id = ?",
+                    arguments: [slot.rawValue, date.timeIntervalSince1970, user.rawValue, itemID.rawValue]
+                )
+            }
+            return .updated(try readBag(db, for: user))
+        }
+    }
+
+    public func pile(at date: Date, for user: UserID) async throws -> PilePayload {
+        guard date.timeIntervalSince1970.isFinite else { throw SQLiteFightStoreError.invalidDate }
+        return try await database.writer.read { db in
+            try readPile(db, at: date, for: user)
+        }
+    }
+
+    public func recoverPile(at date: Date, for user: UserID) async throws -> PilePayload {
+        guard date.timeIntervalSince1970.isFinite else { throw SQLiteFightStoreError.invalidDate }
+        return try await database.writer.write { db in
+            let pile = try readPile(db, at: date, for: user)
+            for stack in pile.remaining {
+                try adjust(db, item: stack.itemID, by: stack.quantity, at: date, for: user)
+            }
+            try db.execute(
+                sql: "UPDATE pile_item SET recovered_at = ? WHERE user_id = ? AND recovered_at IS NULL",
+                arguments: [date.timeIntervalSince1970, user.rawValue]
+            )
+            return pile
+        }
+    }
+
+    /// Every open pile, each rotted from its own drop time, folded to one
+    /// stack per item in first-appearance drop order. `fightID`, `speciesID`
+    /// and `droppedAt` describe the most recently dropped pile.
+    func readPile(_ db: Database, at date: Date, for user: UserID) throws -> PilePayload {
+        let rows = try Row.fetchAll(
+            db,
+            sql: """
+                SELECT pile.fight_id, pile.item_id, pile.quantity, pile.dropped_at, fight.species_id
+                FROM pile_item pile JOIN fight ON fight.id = pile.fight_id
+                WHERE pile.user_id = ? AND pile.recovered_at IS NULL
+                ORDER BY pile.dropped_at, pile.id
+                """,
+            arguments: [user.rawValue]
+        )
+        guard !rows.isEmpty else { return .empty }
+
+        // The query is already ordered by dropped_at, so a fight's first
+        // appearance in `rows` fixes the merge order.
+        var fightOrder: [Int64] = []
+        var seenFights: Set<Int64> = []
+        var groups: [Int64: [Row]] = [:]
+        for row in rows {
+            let fightID: Int64 = row["fight_id"]
+            if seenFights.insert(fightID).inserted { fightOrder.append(fightID) }
+            groups[fightID, default: []].append(row)
+        }
+
+        var itemOrder: [ItemID] = []
+        var totals: [ItemID: Int] = [:]
+        var latest: (fightID: Int64, speciesID: String, droppedAt: Date)?
+        for fightID in fightOrder {
+            let group = groups[fightID]!
+            let droppedAt = Date(timeIntervalSince1970: group[0]["dropped_at"])
+            let dropped = group.map { ItemStack(itemID: ItemID(rawValue: $0["item_id"]), quantity: $0["quantity"]) }
+            for stack in PileRot.remaining(dropped: dropped, droppedAt: droppedAt, now: date, rules: rules) {
+                if totals[stack.itemID] == nil { itemOrder.append(stack.itemID) }
+                totals[stack.itemID, default: 0] += stack.quantity
+            }
+            if latest == nil || droppedAt > latest!.droppedAt {
+                latest = (fightID, group[0]["species_id"], droppedAt)
+            }
+        }
+
+        let remaining = itemOrder.map { ItemStack(itemID: $0, quantity: totals[$0]!) }
+        guard !remaining.isEmpty else { return .empty }
+        return PilePayload(
+            fightID: latest?.fightID, speciesID: latest?.speciesID,
+            droppedAt: latest?.droppedAt, remaining: remaining
+        )
+    }
+}

@@ -710,16 +710,17 @@
       "id": "it-bag-ui",
       "area": "items",
       "title": "The Bag tab",
-      "status": "active",
+      "status": "merged",
       "size": "M",
       "summary": "During a fight the Map tile becomes the Bag tile, and food and potion cards live behind it. The pure model exists in FightSession; the screen is the fight-hand plan's Task 10.",
-      "session": "Fights session on worktree-fights-and-loot-wip, fight-hand plan Task 10",
       "depends": [
         "it-bag-server",
         "fi-session-model"
       ],
       "evidence": [
         "Apps/Shared/Orchestration/FightSession.swift",
+        "Apps/iOS/Fight/FightBagScreen.swift",
+        "Apps/iOS/PhoneRootScreen.swift",
         "docs/superpowers/plans/2026-09-04-fight-hand-and-screen.md"
       ],
       "updated": "2026-09-05"
@@ -1406,15 +1407,17 @@
       "id": "fi-screens",
       "area": "fights",
       "title": "Fight screens",
-      "status": "active",
+      "status": "merged",
       "size": "L",
       "summary": "Stage, plates, intent panel, hand, action row, loadout strip, coordinator, encounter card, endings: the fight-hand plan's Tasks 8 to 10. Nothing under Apps/iOS/Fight exists yet.",
-      "session": "Fights session on worktree-fights-and-loot-wip, fight-hand plan Tasks 8–10",
       "depends": [
         "fi-session-model",
         "fi-client"
       ],
       "evidence": [
+        "Apps/iOS/Fight/FightScreen.swift",
+        "Tests/IronroadAppOrchestrationTests/FightSessionTests.swift",
+        "Tests/iOSUITests/IronroadUISmokeTests.swift",
         "docs/superpowers/plans/2026-09-04-fight-hand-and-screen.md"
       ],
       "updated": "2026-09-05"

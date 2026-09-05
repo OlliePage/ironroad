@@ -1,0 +1,95 @@
+import Foundation
+import IronroadCore
+
+/// Every sentence the fight screen says, from the log's events. Plain lines,
+/// UK English, and every one passes `FightCopyPolicy`.
+public enum FightCopy {
+    public static func lean(_ lean: Lean) -> String {
+        switch lean {
+        case .maxHit: "Hits hard"
+        case .accuracy: "Hits often"
+        case .defence: "Hard to hurt"
+        }
+    }
+
+    /// What the intent panel says once the compendium has revealed the move.
+    public static func gloss(for move: EnemyMove, of species: Species) -> String {
+        let heaviest = species.moves.map(\.power).max() ?? move.power
+        return move.power >= heaviest ? "Big damage, unless blocked." : "A blow."
+    }
+
+    /// The last event worth a sentence, or an empty line.
+    public static func tellLine(for events: [FightEvent], species: Species) -> String {
+        for event in events.reversed() {
+            if let line = line(for: event, species: species) { return line }
+        }
+        return ""
+    }
+
+    public static func line(for event: FightEvent, species: Species) -> String? {
+        switch event {
+        case .turnStarted, .turnEnded, .staminaRegained, .played, .chiDrained:
+            return nil
+        case .tell(let text):
+            return text
+        case .attacked(let actor, let move, let hit, let damage, let critical, let effectiveness):
+            switch actor {
+            case .character:
+                guard hit else { return "\(move) misses." }
+                var line = "\(move) hits \(species.name) for \(damage)."
+                if critical { line += " A critical." }
+                switch effectiveness {
+                case .superEffective?: line += " Super effective."
+                case .notVeryEffective?: line += " Not very effective."
+                default: break
+                }
+                return line
+            case .enemy:
+                return hit ? "\(move) hits you for \(damage)." : "\(move) misses you."
+            }
+        case .blockRaised(let points):
+            return "Block \(points) raised."
+        case .blocked(let absorbed):
+            return "Blocked \(absorbed)."
+        case .staggered:
+            return "\(species.name) staggers."
+        case .reeled:
+            return "\(species.name) reels and does nothing."
+        case .caughtBreath(let restored, _):
+            return "You catch your breath. Stamina +\(restored)."
+        case .ate(let item, let healed):
+            return "You eat the \(itemName(item)). +\(healed)."
+        case .drank(let item, let effect, let percent, let turns):
+            return "You drink the \(itemName(item)). \(effect.cardLabel) +\(percent)% for \(turns) turns."
+        case .prayerLit(let prayer):
+            return "\(prayerName(prayer)) lit."
+        case .prayerSnuffed(let prayer):
+            return "\(prayerName(prayer)) put out."
+        case .prayersFaded:
+            // "Prayer" is itself a banned word (the Prayer skill's raw
+            // value), so the plate's own term for the icon — "seal"
+            // (the addendum's "round seals") — stands in for it here.
+            return "Your Chi runs dry. Every seal goes out."
+        case .redeemed(let healed):
+            return "Redemption. +\(healed)."
+        case .ranAway(let success, _):
+            return success ? "You get away." : "You cannot get away."
+        case .buffExpired(let effect):
+            return "\(effect.cardLabel) wears off."
+        case .ended(let outcome):
+            switch outcome {
+            case .won: return "\(species.name) falls."
+            case .knockedOut: return "You are knocked out."
+            case .fled: return "You get away."
+            }
+        }
+    }
+
+    private static func itemName(_ id: ItemID) -> String {
+        (ItemCatalog.item(id)?.name ?? id.rawValue).lowercased()
+    }
+
+    private static func prayerName(_ id: PrayerID) -> String {
+        PrayerRegistry.prayer(id)?.name ?? id.rawValue
+    }
+}

@@ -293,14 +293,70 @@ struct WorldMapRegionTests {
                 node("cache", .treasure, leg: 5, x: 470, y: 830),
                 node("cairn", .event, leg: 6, x: 524, y: 705),
                 node("scarp", .waypoint, leg: 7, x: 512, y: 580),
-                node("moor", .waypoint, leg: 8, x: 500, y: 450),
+                WorldMapNode(
+                    id: "moor",
+                    kind: .den,
+                    legIndex: 8,
+                    position: MapPoint(x: 500, y: 450),
+                    speciesID: "moor_bandit"
+                ),
                 node("shallows", .campfire, leg: 9, x: 512, y: 330),
                 node("causeway", .waypoint, leg: 10, x: 512, y: 210),
-                node("anvil", .boss, leg: 11, x: 512, y: 95)
+                WorldMapNode(
+                    id: "anvil",
+                    kind: .boss,
+                    legIndex: 11,
+                    position: MapPoint(x: 512, y: 95),
+                    speciesID: "anvil"
+                )
             ]
         )
 
         #expect(subject == expected)
         try subject.validate()
+    }
+
+    @Test("Seven node kinds, the den among them")
+    func denKindExists() {
+        #expect(WorldMapNode.Kind.allCases.count == 7)
+        #expect(WorldMapNode.Kind(rawValue: "den") == .den)
+    }
+
+    @Test("A den must name its species")
+    func denNeedsASpecies() {
+        func region(speciesID: String?) -> WorldMapRegion {
+            WorldMapRegion(
+                id: "r", name: "R", contentSize: MapSize(width: 100, height: 400),
+                nodes: [
+                    WorldMapNode(id: "a", kind: .waypoint, legIndex: 0, position: MapPoint(x: 50, y: 380)),
+                    WorldMapNode(id: "b", kind: .campfire, legIndex: 1, position: MapPoint(x: 50, y: 300)),
+                    WorldMapNode(id: "c", kind: .den, legIndex: 2, position: MapPoint(x: 50, y: 200), speciesID: speciesID),
+                    WorldMapNode(id: "d", kind: .boss, legIndex: 3, position: MapPoint(x: 50, y: 100))
+                ]
+            )
+        }
+        #expect(throws: WorldMapRegion.ValidationError.denWithoutSpecies("c")) {
+            try region(speciesID: nil).validate()
+        }
+        #expect(throws: WorldMapRegion.ValidationError.denWithoutSpecies("c")) {
+            try region(speciesID: "").validate()
+        }
+        #expect(throws: Never.self) { try region(speciesID: "moor_bandit").validate() }
+    }
+
+    @Test("A node without a species still decodes")
+    func speciesIsOptionalOnTheWire() throws {
+        let json = #"{"id":"x","kind":"waypoint","legIndex":0,"position":{"x":1,"y":2}}"#
+        let node = try JSONDecoder().decode(WorldMapNode.self, from: Data(json.utf8))
+        #expect(node.speciesID == nil)
+    }
+
+    @Test("The lowlands carry one den, on the moor")
+    func lowlandsHaveADen() throws {
+        try WorldMapRegion.lowlands.validate()
+        let dens = WorldMapRegion.lowlands.nodes.filter { $0.kind == .den }
+        #expect(dens.map(\.id) == ["moor"])
+        #expect(dens.first?.speciesID == "moor_bandit")
+        #expect(dens.first?.legIndex == 8)
     }
 }

@@ -1,0 +1,173 @@
+import Foundation
+import Hummingbird
+import HummingbirdTesting
+import IronroadCore
+import Testing
+
+@testable import IronroadServer
+
+@Suite("Bag routes")
+struct BagRouteTests {
+    private static let readKey = "read-key-8f2b41c07e9d4a6583ba1e7c9d05f3a2"
+    private static let writeKey = "write-key-4f9c61a3e28d47b6a05e2c7d91f84b30"
+    private static let webhookSecret = "Bearer 6f2a9c31d84b47e5af0c8b1e5d3746a29e7c05b8"
+    private static let instant = Date(timeIntervalSince1970: 1_788_270_000)
+
+    private struct NoProcessor: WorkoutProcessor {
+        func process(workoutID: String) async throws {}
+    }
+
+    private actor RecordingBagStore: BagStore {
+        private(set) var wears: [(ItemID?, WornSlot, Date)] = []
+        private(set) var recoveries: [Date] = []
+        var wearResult: BagUpdateResult = .updated(.empty)
+
+        func setWearResult(_ value: BagUpdateResult) { wearResult = value }
+
+        func bag(for user: UserID) async throws -> BagPayload {
+            BagPayload(stacks: [ItemStack(itemID: "coins", quantity: 5)], worn: [], coins: 5)
+        }
+
+        func wear(itemID: ItemID?, slot: WornSlot, levelsBySkill: [Skill: Int],
+                  at date: Date, for user: UserID) async throws -> BagUpdateResult {
+            wears.append((itemID, slot, date))
+            return wearResult
+        }
+
+        func pile(at date: Date, for user: UserID) async throws -> PilePayload {
+            PilePayload(fightID: 3, speciesID: "anvil", droppedAt: date,
+                        remaining: [ItemStack(itemID: "stew", quantity: 1)])
+        }
+
+        func recoverPile(at date: Date, for user: UserID) async throws -> PilePayload {
+            recoveries.append(date)
+            return .empty
+        }
+    }
+
+    private func makeApplication(bag: (any BagStore)?) -> some ApplicationProtocol {
+        let ingest = WebhookIngestService(
+            authenticator: WebhookAuthenticator(expectedHeader: Self.webhookSecret),
+            ledger: InMemoryIngestLedger(),
+            processor: NoProcessor(),
+            archive: InMemoryRawBodyArchive(),
+            runner: ImmediateBackgroundRunner()
+        )
+        return Application(router: WebhookRouter.build(
+            ingest: ingest,
+            webhookPath: "/webhooks/hevy",
+            xpStore: InMemorySkillXPStore(),
+            readAPIKey: Self.readKey,
+            appWriteAPIKey: Self.writeKey,
+            bag: bag,
+            now: { Self.instant }
+        ))
+    }
+
+    private static func decode<Value: Decodable>(_ buffer: ByteBuffer, as type: Value.Type) throws -> Value {
+        try APIJSONCoding.decode(type, from: Data(buffer.readableBytesView))
+    }
+
+    @Test("The bag reads with the read key")
+    func readBag() async throws {
+        try await makeApplication(bag: RecordingBagStore()).test(.router) { client in
+            try await client.execute(uri: "/bag", method: .get, headers: [.authorization: Self.readKey]) { response in
+                #expect(response.status == .ok)
+                let bag = try Self.decode(response.body, as: BagPayload.self)
+                #expect(bag.coins == 5)
+            }
+        }
+    }
+
+    @Test("Wearing maps every store answer to a status",
+          arguments: [
+            (BagUpdateResult.updated(.empty), HTTPResponse.Status.ok),
+            (.unknownItem, .notFound),
+            (.notOwned, .conflict),
+            (.wrongSlot, .badRequest),
+            (.requirementNotMet(EquipRequirement(skill: .back, level: 25)), .conflict)
+          ])
+    func wear(result: BagUpdateResult, status: HTTPResponse.Status) async throws {
+        let store = RecordingBagStore()
+        await store.setWearResult(result)
+        try await makeApplication(bag: store).test(.router) { client in
+            try await client.execute(
+                uri: "/bag/worn/weapon", method: .put,
+                headers: [.authorization: Self.writeKey, .contentType: "application/json"],
+                body: ByteBuffer(string: #"{"itemID":"iron_maul"}"#)
+            ) { response in
+                #expect(response.status == status)
+                if case .requirementNotMet = result {
+                    let text = String(decoding: response.body.readableBytesView, as: UTF8.self)
+                    #expect(text.contains("Back 25"))
+                }
+            }
+        }
+        let wears = await store.wears
+        #expect(wears.first?.0 == "iron_maul" && wears.first?.1 == .weapon && wears.first?.2 == Self.instant)
+    }
+
+    @Test("Null unequips, a bad slot is 404, the read key cannot wear")
+    func wearEdges() async throws {
+        let store = RecordingBagStore()
+        try await makeApplication(bag: store).test(.router) { client in
+            try await client.execute(
+                uri: "/bag/worn/weapon", method: .put,
+                headers: [.authorization: Self.writeKey, .contentType: "application/json"],
+                body: ByteBuffer(string: #"{"itemID":null}"#)
+            ) { response in
+                #expect(response.status == .ok)
+            }
+            try await client.execute(
+                uri: "/bag/worn/tail", method: .put,
+                headers: [.authorization: Self.writeKey, .contentType: "application/json"],
+                body: ByteBuffer(string: #"{"itemID":null}"#)
+            ) { response in
+                #expect(response.status == .notFound)
+            }
+            try await client.execute(
+                uri: "/bag/worn/weapon", method: .put,
+                headers: [.authorization: Self.readKey, .contentType: "application/json"],
+                body: ByteBuffer(string: #"{"itemID":null}"#)
+            ) { response in
+                #expect(response.status == .unauthorized)
+            }
+        }
+        let wears = await store.wears
+        #expect(wears.count == 1 && wears.first?.0 == nil)
+    }
+
+    @Test("The pile reads and recovers")
+    func pile() async throws {
+        let store = RecordingBagStore()
+        try await makeApplication(bag: store).test(.router) { client in
+            try await client.execute(uri: "/pile", method: .get, headers: [.authorization: Self.readKey]) { response in
+                #expect(response.status == .ok)
+                let pile = try Self.decode(response.body, as: PilePayload.self)
+                #expect(pile.speciesID == "anvil")
+            }
+            try await client.execute(uri: "/pile/recover", method: .post, headers: [.authorization: Self.readKey]) { response in
+                #expect(response.status == .unauthorized)
+            }
+            try await client.execute(uri: "/pile/recover", method: .post, headers: [.authorization: Self.writeKey]) { response in
+                #expect(response.status == .ok)
+                let recovered = try Self.decode(response.body, as: PilePayload.self)
+                #expect(recovered == .empty)
+            }
+        }
+        #expect(await store.recoveries == [Self.instant])
+    }
+
+    @Test("Without a bag store every bag route is unavailable")
+    func unavailable() async throws {
+        try await makeApplication(bag: nil).test(.router) { client in
+            for (uri, method, key) in [("/bag", HTTPRequest.Method.get, Self.readKey),
+                                       ("/pile", .get, Self.readKey),
+                                       ("/pile/recover", .post, Self.writeKey)] {
+                try await client.execute(uri: uri, method: method, headers: [.authorization: key]) { response in
+                    #expect(response.status == .serviceUnavailable, "\(uri)")
+                }
+            }
+        }
+    }
+}

@@ -14,6 +14,10 @@ DerivedData/
 # Agent worktrees live inside the repo and must never be committed into it.
 .claude/worktrees/
 
+# Subagent-driven-development scratch: ledgers, briefs, reports, review
+# packages. Git history is the record; this directory never is.
+.superpowers/
+
 # Secrets — the Hevy API key and APNs key never enter the repo
 .env
 *.p8

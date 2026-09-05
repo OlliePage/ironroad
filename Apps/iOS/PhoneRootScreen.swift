@@ -8,6 +8,7 @@ struct PhoneRootScreen: View {
     @ObservedObject var notifications: PhoneNotificationCoordinator
     @ObservedObject private var outcomeInbox: PhoneOutcomeInbox
     @StateObject private var equipmentModel: PhoneEquipmentViewModel
+    @StateObject private var fight: PhoneFightCoordinator
     private let runsLiveRefreshes: Bool
     @Environment(\.scenePhase) private var scenePhase
 
@@ -43,6 +44,15 @@ struct PhoneRootScreen: View {
         _equipmentModel = StateObject(
             wrappedValue: PhoneEquipmentViewModel(settings: settings)
         )
+        #if DEBUG
+            let demoFight = CommandLine.arguments.contains("--ironroad-demo-fight")
+        #else
+            let demoFight = false
+        #endif
+        let coordinator = demoFight
+            ? PhoneFightCoordinator.demo()
+            : PhoneFightCoordinator(settings: settings)
+        _fight = StateObject(wrappedValue: coordinator)
 
         #if DEBUG
             var initialShell = ShellOverlayPresentation()
@@ -66,15 +76,19 @@ struct PhoneRootScreen: View {
 
             GeometryReader { proxy in
                 VStack(spacing: 0) {
-                    PhoneFrameNavigationBar(
-                        items: ShellDestination.topRow,
-                        selected: shell.selectedButton,
-                        select: { shell.select($0) },
-                        edge: .top,
-                        connectionState: nil,
-                        openSettings: nil,
-                        unseenOutcomeCount: outcomeInbox.unseenCount
-                    )
+                    // The top row folds away for a fight: there is nowhere
+                    // to go, and the well needs the height.
+                    if !fight.isInFight {
+                        PhoneFrameNavigationBar(
+                            items: ShellDestination.topRow,
+                            selected: shell.selectedButton,
+                            select: { shell.select($0) },
+                            edge: .top,
+                            connectionState: nil,
+                            openSettings: nil,
+                            unseenOutcomeCount: outcomeInbox.unseenCount
+                        )
+                    }
 
                     HStack(spacing: 0) {
                         PhoneShellPillar()
@@ -82,14 +96,33 @@ struct PhoneRootScreen: View {
 
                         GeometryReader { wellProxy in
                             ZStack {
-                                WorldMapView(
-                                    region: .lowlands,
-                                    avatarLegIndex: avatarLegIndex,
-                                    obscuredBottomFraction: obscuredBottomFraction(
-                                        viewportHeight: wellProxy.size.height
+                                if let session = fight.session {
+                                    FightScreen(
+                                        session: session,
+                                        play: { fight.play($0) },
+                                        setPrayer: { fight.setPrayer($0, lit: $1) },
+                                        endTurn: { fight.endTurn() },
+                                        flee: { fight.flee() }
                                     )
-                                )
-                                .accessibilityHidden(!shell.mapIsVisible)
+                                } else {
+                                    WorldMapView(
+                                        region: .lowlands,
+                                        avatarLegIndex: avatarLegIndex,
+                                        obscuredBottomFraction: obscuredBottomFraction(
+                                            viewportHeight: wellProxy.size.height
+                                        ),
+                                        onSelectNode: { node in
+                                            guard let speciesID = node.speciesID else { return }
+                                            shell.dismiss()
+                                            Task { await fight.beginEncounter(speciesID: speciesID) }
+                                        }
+                                    )
+                                    .accessibilityHidden(!shell.mapIsVisible)
+                                }
+
+                                // Below the shell overlay in the stack so
+                                // Home, Log and Settings still open over it.
+                                fightOverlay
 
                                 PhoneShellOverlay(
                                     coverage: shell.coverage,
@@ -118,7 +151,7 @@ struct PhoneRootScreen: View {
                     .frame(maxHeight: .infinity)
 
                     PhoneFrameNavigationBar(
-                        items: ShellDestination.bottomRow,
+                        items: ShellDestination.bottomRow(inFight: fight.isInFight),
                         selected: shell.selectedButton,
                         select: { shell.select($0) },
                         edge: .bottom,
@@ -301,6 +334,56 @@ struct PhoneRootScreen: View {
             PhoneInventoryScreen(viewModel: equipmentModel)
         case .wornEquipment:
             PhoneEquipmentScreen(viewModel: equipmentModel)
+        case .bag:
+            // The fight's Bag tab: food and potions as cards. Empty outside
+            // a fight, when the tile is not shown.
+            FightBagScreen(coordinator: fight, onPlayed: { shell.dismiss() })
+        }
+    }
+
+    /// The fight's own overlays: opening, the encounter card, the endings
+    /// and an open failure. Nothing while idle or mid-fight.
+    @ViewBuilder
+    private var fightOverlay: some View {
+        switch fight.phase {
+        case .opening:
+            ProgressView().tint(IronroadStyle.cream)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(Color.black.opacity(0.5))
+                .accessibilityLabel("Opening the fight")
+        case .encounter(let ticket, let reveal):
+            FightEncounterCard(ticket: ticket, revealState: reveal,
+                               fight: { fight.fight() }, walkOn: { fight.cancelEncounter() })
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(Color.black.opacity(0.6))
+        case .submitting(let session):
+            FightEndingView(session: session, result: nil, isSubmitting: true, failure: nil,
+                            retry: {}, dismiss: {})
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(Color.black.opacity(0.6))
+        case .submitFailed(let session, let message):
+            FightEndingView(session: session, result: nil, isSubmitting: false, failure: message,
+                            retry: { fight.retrySubmit() }, dismiss: { fight.dismissEnding() })
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(Color.black.opacity(0.6))
+        case .ended(let session, let result):
+            FightEndingView(session: session, result: result, isSubmitting: false, failure: nil,
+                            retry: {}, dismiss: { fight.dismissEnding() })
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(Color.black.opacity(0.6))
+        case .failed(let message):
+            VStack(spacing: 8) {
+                Text(message).font(.system(size: 13)).foregroundStyle(IronroadStyle.decayText)
+                    .multilineTextAlignment(.center)
+                Button("Dismiss") { fight.cancelEncounter() }
+                    .font(IronroadStyle.gameFont(size: 14))
+                    .foregroundStyle(IronroadStyle.cream)
+            }
+            .padding(14)
+            .stoneSurface(IronroadStyle.phoneRail, border: IronroadStyle.phoneBevelDark, cornerRadius: 6, seed: 7_950)
+            .accessibilityIdentifier("phone.fight.failed")
+        case .idle, .fighting:
+            EmptyView()
         }
     }
 

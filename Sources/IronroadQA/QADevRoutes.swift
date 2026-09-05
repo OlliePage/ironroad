@@ -1,6 +1,7 @@
 import Foundation
 import HevyKit
 import Hummingbird
+import IronroadCore
 import IronroadServer
 import Logging
 
@@ -11,14 +12,17 @@ import Logging
 /// this type is what makes them reachable at all, and only where a QA
 /// server's own composition calls `mount`.
 ///
-/// Mounts six routes from one call site: the three clock routes
-/// (`GET /clock`, `POST /clock/advance`, `POST /clock/set`) and the three
+/// Mounts seven routes from one call site: the three clock routes
+/// (`GET /clock`, `POST /clock/advance`, `POST /clock/set`), the three
 /// fixture-and-ingest routes (`POST /hevy/workouts`,
-/// `PUT /hevy/exercise-templates`, `GET /ingest/:workoutID`). The latter
-/// three write only through `FixtureStash` and read only through
-/// `IngestLedger.status(workoutID:)` — a stashed workout still reaches XP,
-/// awards and the set trace exclusively through the webhook, the scorer and
-/// the ledger, the same as a live Hevy delivery would.
+/// `PUT /hevy/exercise-templates`, `GET /ingest/:workoutID`), and
+/// `POST /fights/replay`. The fixture-and-ingest three write only through
+/// `FixtureStash` and read only through `IngestLedger.status(workoutID:)` —
+/// a stashed workout still reaches XP, awards and the set trace exclusively
+/// through the webhook, the scorer and the ledger, the same as a live Hevy
+/// delivery would. `POST /fights/replay` is the fight's only dev
+/// affordance: it runs `FightEngine.run` over a caller-supplied input and
+/// play list and returns the log, never a kill, grant or drop override.
 public enum QADevRoutes {
 
     /// Every constant these routes use, so a caller can retune paths, batch
@@ -30,6 +34,7 @@ public enum QADevRoutes {
         public var maximumClockBodyBytes: Int
         public var maximumWorkoutBodyBytes: Int
         public var maximumTemplatesBodyBytes: Int
+        public var maximumFightBodyBytes: Int
         /// A boot-time sanity ceiling on `sweepBatchLimit` — not a promise
         /// about what any given `WorkoutEnergyXPTimeoutStore` will accept.
         /// `WorkoutEnergyXPTimeoutStore` itself declares no range at all;
@@ -47,12 +52,14 @@ public enum QADevRoutes {
             maximumClockBodyBytes: Int = 1_024,
             maximumWorkoutBodyBytes: Int = 1_024 * 1_024,
             maximumTemplatesBodyBytes: Int = 16 * 1_024 * 1_024,
+            maximumFightBodyBytes: Int = 64 * 1_024,
             sweepBatchLimitCeiling: Int = 100
         ) {
             self.pathPrefix = pathPrefix
             self.maximumClockBodyBytes = maximumClockBodyBytes
             self.maximumWorkoutBodyBytes = maximumWorkoutBodyBytes
             self.maximumTemplatesBodyBytes = maximumTemplatesBodyBytes
+            self.maximumFightBodyBytes = maximumFightBodyBytes
             self.sweepBatchLimitCeiling = sweepBatchLimitCeiling
         }
 
@@ -410,6 +417,38 @@ public enum QADevRoutes {
                     "error": .string(String(describing: error))
                 ])
                 return Response(status: .serviceUnavailable)
+            }
+        }
+
+        // The fight's dev affordance is replay: an input and a play list run
+        // through the real engine. Never a kill, grant or drop override.
+        router.post("\(constants.pathPrefix)/fights/replay") { request, _ -> Response in
+            guard isAuthenticated(request) else {
+                return Response(status: .unauthorized)
+            }
+            let data: Data
+            do {
+                let buffer = try await request.body.collect(upTo: constants.maximumFightBodyBytes)
+                data = Data(buffer.readableBytesView)
+            } catch {
+                return Response(status: .contentTooLarge)
+            }
+            do {
+                let replay = try APIJSONCoding.decode(QAFightReplayRequest.self, from: data)
+                let log = try FightEngine.run(input: replay.input, plays: replay.plays)
+                let payload = QAFightReplayPayload(log: log, fingerprint: try log.fingerprint())
+                return Response(
+                    status: .ok,
+                    headers: [.contentType: "application/json"],
+                    body: .init(byteBuffer: ByteBuffer(data: try APIJSONCoding.encode(payload)))
+                )
+            } catch is FightError {
+                return Response(status: .badRequest)
+            } catch is DecodingError {
+                return Response(status: .badRequest)
+            } catch {
+                logger.error("Could not replay a fight", metadata: ["error": .string(String(describing: error))])
+                return Response(status: .internalServerError)
             }
         }
     }

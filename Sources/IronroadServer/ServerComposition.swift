@@ -137,6 +137,8 @@ public struct ServerComposition {
             workoutOutcomes: stores.workoutOutcomes,
             notificationPreferences: stores.notificationPreferences,
             devicePushRegistrations: stores.devicePushRegistrations,
+            fights: stores.fights,
+            bag: stores.bag,
             now: now,
             logger: logger
         )

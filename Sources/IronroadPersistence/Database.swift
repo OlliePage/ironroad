@@ -949,6 +949,81 @@ public struct IronroadDatabase: Sendable {
             }
         }
 
+        // Fights, the bag, the drop audit and the death pile. Every
+        // constraint lives in a CREATE TABLE: no ALTER TABLE ADD COLUMN
+        // with a CHECK, the construct MigrationPortabilityTests rejects.
+        migrator.registerMigration("v11-fights") { db in
+            try db.execute(sql: """
+                CREATE TABLE fight (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    user_id TEXT NOT NULL,
+                    species_id TEXT NOT NULL,
+                    seed TEXT NOT NULL CHECK (length(seed) = 16),
+                    rules_version INTEGER NOT NULL CHECK (rules_version >= 1),
+                    input_json TEXT NOT NULL,
+                    opened_at DOUBLE NOT NULL,
+                    submitted_at DOUBLE,
+                    choices_json TEXT,
+                    outcome TEXT CHECK (outcome IN ('won', 'knocked_out', 'fled')),
+                    fingerprint TEXT CHECK (fingerprint IS NULL OR length(fingerprint) = 16),
+                    CHECK (
+                        (submitted_at IS NULL AND choices_json IS NULL
+                            AND outcome IS NULL AND fingerprint IS NULL)
+                        OR
+                        (submitted_at IS NOT NULL AND choices_json IS NOT NULL
+                            AND outcome IS NOT NULL AND fingerprint IS NOT NULL)
+                    )
+                )
+                """)
+            try db.execute(sql: """
+                CREATE INDEX idx_fight_user_species
+                ON fight (user_id, species_id, submitted_at)
+                """)
+
+            try db.execute(sql: """
+                CREATE TABLE bag_item (
+                    user_id TEXT NOT NULL,
+                    item_id TEXT NOT NULL,
+                    quantity INTEGER NOT NULL CHECK (quantity >= 0),
+                    worn_slot TEXT,
+                    updated_at DOUBLE NOT NULL,
+                    PRIMARY KEY (user_id, item_id)
+                )
+                """)
+            try db.execute(sql: """
+                CREATE UNIQUE INDEX idx_bag_item_worn
+                ON bag_item (user_id, worn_slot) WHERE worn_slot IS NOT NULL
+                """)
+
+            try db.execute(sql: """
+                CREATE TABLE fight_drop (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    fight_id INTEGER NOT NULL
+                        REFERENCES fight(id) ON UPDATE RESTRICT ON DELETE RESTRICT,
+                    user_id TEXT NOT NULL,
+                    item_id TEXT NOT NULL,
+                    quantity INTEGER NOT NULL CHECK (quantity > 0)
+                )
+                """)
+
+            try db.execute(sql: """
+                CREATE TABLE pile_item (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    user_id TEXT NOT NULL,
+                    fight_id INTEGER NOT NULL
+                        REFERENCES fight(id) ON UPDATE RESTRICT ON DELETE RESTRICT,
+                    item_id TEXT NOT NULL,
+                    quantity INTEGER NOT NULL CHECK (quantity > 0),
+                    dropped_at DOUBLE NOT NULL,
+                    recovered_at DOUBLE
+                )
+                """)
+            try db.execute(sql: """
+                CREATE INDEX idx_pile_item_user_open
+                ON pile_item (user_id, recovered_at)
+                """)
+        }
+
         return migrator
     }
 }

@@ -126,6 +126,61 @@ mechanic that arrives without that paragraph is not finished.
 
 ---
 
+## Fights, monsters and loot
+
+**What exists.** One pure fight engine in `IronroadCore`, at rules `v2`:
+`FightHand.cards` derives a fixed hand from the worn weapon, the character's
+defence and armour and the bag; `FightState` steps one `FightPlay` at a time
+(a card, a prayer toggle, End Turn or Run) on a Stamina budget, with Block,
+Chi drain from lit prayers and stagger; `FightEngine.run` folds a play list
+into a `FightLog` whose fingerprint the server checks. `SpeciesRegistry`,
+`ItemCatalog` and `PrayerRegistry` are the content; every number the fight
+uses is a named `CombatRules` field or a registry constant. Persistence adds
+four tables (`fight`, `bag_item`, `fight_drop`, `pile_item`; the `choices_json`
+column keeps its v11 name and holds the plays). Routes: `POST /fights` opens
+with a server-issued seed, `POST /fights/:id/plays` replays and pays out (the
+renamed submit route; a v1 row answers `410 fight_rules_retired`), `GET /bag`,
+`PUT /bag/worn/:slot`, `GET /pile`, `POST /pile/recover`, `GET /fights/records`.
+The QA server's one fight affordance is `POST /dev/fights/replay`. The map has
+the `den` node kind with a species. The app has typed client methods for all
+of it, and the fight screen under `Apps/iOS/Fight`: the encounter card, the
+fight drawn in the map well with the top tile row folded and the Map tile
+become Bag, the Bag tile's panel of food and potion cards, and the three
+endings. `FightSession` (`Apps/Shared/Orchestration`) derives every row the
+screen draws and is tested under `swift test`; views hold no fight logic.
+
+**Deliberately absent.** Gathering nodes; the shop; the walk to the pile;
+species and item art (pixel placeholders in `FightPixelArt` until the
+rendering amendment); the compendium screen and the species card as a
+destination; per-row taking of spoils, which the server's accept-time
+crediting makes cosmetic until a later plan.
+
+**Three standing rules.** A fight reads no session, day or Energy (`FightInput`
+carries no `Date` and no balance; `FightPropertyTests.restDayPlayer` holds it).
+No ledger-side item drops from a fight, and fighting never writes XP. No state
+pokes: replay is the only dev route, and there is no kill, grant or drop-table
+override.
+
+**Two words.** The fleeing button reads **FLEE**, because *run* is a banned
+display word; the mechanic keeps the name Run in code, the log and the spec.
+The fight bar is **Stamina**, never Energy, because Energy is the sleep and
+recovery balance the fight is walled off from.
+
+**Calibration.** Every number lives in `CombatRules` or a registry, and the
+golden fingerprint in `FightEngineTests` moves whenever one of them does; a
+commit that moves it must say which number changed and why. A `twoRoutes` or
+`playGap` failure is answered by content tuning, never by an engine change.
+
+**Gates owed from the Linux session of 2026-09-05.** Tasks 8, 9 and 10 of
+`docs/superpowers/plans/2026-09-04-fight-hand-and-screen.md` landed without
+Xcode: the iOS Simulator and watchOS builds, the iPhone unit and UI test run
+(including `testDemoFightShowsTheHandAndSwapsMapForBag`) and Task 10's
+acceptance run by hand at the moor den were not run. `Ironroad.xcodeproj` was
+regenerated with XcodeGen 2.46.0 built from source on Linux, which reproduces
+the committed project byte for byte.
+
+---
+
 ## How to work
 
 - **Ask before architectural decisions that aren't in the spec.** Propose options

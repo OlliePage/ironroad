@@ -20,7 +20,8 @@ struct ProductionRouterDevRoutesTests {
         (.post, "/dev/clock/set"),
         (.post, "/dev/hevy/workouts"),
         (.put, "/dev/hevy/exercise-templates"),
-        (.get, "/dev/ingest/x")
+        (.get, "/dev/ingest/x"),
+        (.post, "/dev/fights/replay")
     ])
     func devRoutesAreAbsent(method: HTTPRequest.Method, path: String) async throws {
         let ingest = WebhookIngestService(

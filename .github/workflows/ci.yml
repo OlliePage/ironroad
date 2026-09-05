@@ -1,8 +1,11 @@
 name: CI
 
+# Manual only. Runs on push and pull_request were switched off on
+# 2026-09-05: every job had been failing before its first step since the
+# morning of 2026-09-04 (an account-level rejection, not a code failure), and
+# the owner decided Actions is not a gate for this repository. Run it by hand
+# from the Actions tab when wanted; the steps below are unchanged.
 on:
-  push:
-  pull_request:
   workflow_dispatch:
 
 permissions:

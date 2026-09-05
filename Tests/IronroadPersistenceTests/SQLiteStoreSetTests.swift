@@ -59,6 +59,8 @@ struct SQLiteStoreSetTests {
         #expect(stores.workoutEnergyDebits is SQLiteRecoveryEnergyWorkoutDebitStore)
         #expect(stores.workoutEnergyXP is SQLiteRecoveryEnergyXPStore)
         #expect(stores.workoutEnergyXPTimeouts is SQLiteRecoveryEnergyXPStore)
+        #expect(stores.fights is SQLiteFightStore)
+        #expect(stores.bag is SQLiteFightStore)
     }
 
     @Test("One clock stamps the ledger, the score deadline and the template cache")

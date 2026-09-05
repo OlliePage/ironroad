@@ -19,6 +19,9 @@ public enum WebhookRouter {
     /// memory-exhaustion target.
     public static let maximumBodyBytes = 64 * 1024
     public static let maximumAppMutationBodyBytes = 8 * 1_024
+    /// A long fight's choice list outgrows the mutation cap; named so a
+    /// reviewer can find it.
+    public static let maximumFightBodyBytes = 64 * 1_024
 
     public static func build(
         ingest: WebhookIngestService,
@@ -43,6 +46,11 @@ public enum WebhookRouter {
         workoutOutcomes: (any WorkoutOutcomeStore)? = nil,
         notificationPreferences: (any NotificationPreferenceStore)? = nil,
         devicePushRegistrations: (any DevicePushRegistrationStore)? = nil,
+        fights: (any FightStore)? = nil,
+        bag: (any BagStore)? = nil,
+        // The seed is issued here, never chosen by the phone, so luck cannot
+        // be rerolled. Injected so tests and the QA server are deterministic.
+        seedGenerator: @escaping @Sendable () -> UInt64 = { UInt64.random(in: .min ... .max) },
         // The one production call site that stamps a date without an injected
         // clock is the equipment-slot update below. Injected so a QA server
         // can run every store, route and service on one shifted clock.
@@ -844,6 +852,216 @@ public enum WebhookRouter {
             }
         }
 
+        @Sendable func levels(for user: UserID) async throws -> [Skill: Int] {
+            let totals = try await xpStore.totals(for: user)
+            return Dictionary(uniqueKeysWithValues: totals.map { ($0.skill, $0.level) })
+        }
+
+        router.post("/fights") { request, _ -> Response in
+            guard appAuthenticator.verify(
+                scope: .appWrite, header: request.headers[.authorization]
+            ) == .authenticated else {
+                return apiError(.unauthorized, code: "unauthorized",
+                    message: "The supplied credential is not authorised for this route.")
+            }
+            guard let fights else {
+                return apiError(.serviceUnavailable, code: "service_unavailable",
+                    message: "Fights are temporarily unavailable.")
+            }
+            do {
+                let data = try await collectFightBody(request)
+                let open = try decodeExactJSON(FightOpenRequest.self, from: data, keys: ["speciesID"])
+                let user = try currentUser.user(origin: .apiRequest)
+                guard let ticket = try await fights.open(
+                    speciesID: SpeciesID(rawValue: open.speciesID),
+                    levelsBySkill: try await levels(for: user),
+                    seed: seedGenerator(), at: now(), for: user
+                ) else {
+                    return apiError(.notFound, code: "species_not_found", message: "No such species.")
+                }
+                return try apiJSONResponse(.created, FightTicketPayload(
+                    fightID: ticket.fightID, seed: SeedHex.encode(ticket.input.seed),
+                    input: ticket.input, species: ticket.species
+                ))
+            } catch StrictJSONError.tooLarge {
+                return apiError(.contentTooLarge, code: "payload_too_large",
+                    message: "The request body exceeds 64 KiB.")
+            } catch is DecodingError, StrictJSONError.invalid {
+                return apiError(.badRequest, code: "invalid_request",
+                    message: "The request does not match the fight contract.")
+            } catch {
+                logger.error("Could not open a fight", metadata: ["error": .string(String(describing: error))])
+                return apiError(.serviceUnavailable, code: "service_unavailable",
+                    message: "Fights are temporarily unavailable.")
+            }
+        }
+
+        router.post("/fights/:fightID/plays") { request, context -> Response in
+            guard appAuthenticator.verify(
+                scope: .appWrite, header: request.headers[.authorization]
+            ) == .authenticated else {
+                return apiError(.unauthorized, code: "unauthorized",
+                    message: "The supplied credential is not authorised for this route.")
+            }
+            guard let fights else {
+                return apiError(.serviceUnavailable, code: "service_unavailable",
+                    message: "Fights are temporarily unavailable.")
+            }
+            guard let fightID = context.parameters.get("fightID").flatMap({ Int64($0) }) else {
+                return apiError(.notFound, code: "fight_not_found", message: "No such fight.")
+            }
+            do {
+                let data = try await collectFightBody(request)
+                // Not decodeExactJSON: its duplicate-key scan is document-wide,
+                // and a play list repeats "play" many times by design.
+                let submit = try decodeFightJSON(
+                    FightSubmitRequest.self, from: data, keys: ["plays", "fingerprint"]
+                )
+                let user = try currentUser.user(origin: .apiRequest)
+                switch try await fights.submit(
+                    fightID: fightID, plays: submit.plays, fingerprint: submit.fingerprint,
+                    at: now(), for: user
+                ) {
+                case .accepted(let result):
+                    return try apiJSONResponse(.ok, result)
+                case .rejected(.notFound):
+                    return apiError(.notFound, code: "fight_not_found", message: "No such fight.")
+                case .rejected(.alreadySubmitted):
+                    return apiError(.conflict, code: "fight_already_submitted",
+                        message: "This fight has already been played.")
+                case .rejected(.invalidPlays):
+                    return apiError(.badRequest, code: "invalid_plays",
+                        message: "The plays do not play out to an ending.")
+                case .rejected(.replayMismatch):
+                    return apiError(.unprocessableContent, code: "replay_mismatch",
+                        message: "The server's replay disagrees with the submitted fight.")
+                case .rejected(.staleRules):
+                    return apiError(.gone, code: "fight_rules_retired",
+                        message: "This fight was opened under retired rules. Open a new one.")
+                }
+            } catch StrictJSONError.tooLarge {
+                return apiError(.contentTooLarge, code: "payload_too_large",
+                    message: "The request body exceeds 64 KiB.")
+            } catch is DecodingError, StrictJSONError.invalid {
+                return apiError(.badRequest, code: "invalid_request",
+                    message: "The request does not match the fight contract.")
+            } catch {
+                logger.error("Could not submit a fight", metadata: ["error": .string(String(describing: error))])
+                return apiError(.serviceUnavailable, code: "service_unavailable",
+                    message: "Fights are temporarily unavailable.")
+            }
+        }
+
+        router.get("/fights/records") { request, _ -> Response in
+            guard appAuthenticator.verify(
+                scope: .read, header: request.headers[.authorization]
+            ) == .authenticated else {
+                return apiError(.unauthorized, code: "unauthorized",
+                    message: "The supplied credential is not authorised for this route.")
+            }
+            guard let fights else {
+                return apiError(.serviceUnavailable, code: "service_unavailable",
+                    message: "Fights are temporarily unavailable.")
+            }
+            do {
+                let records = try await fights.records(for: try currentUser.user(origin: .apiRequest))
+                return try apiJSONResponse(.ok, Compendium.build(records: records))
+            } catch {
+                logger.error("Could not read fight records", metadata: ["error": .string(String(describing: error))])
+                return apiError(.serviceUnavailable, code: "service_unavailable",
+                    message: "Fights are temporarily unavailable.")
+            }
+        }
+
+        @Sendable func bagUnavailable() -> Response {
+            apiError(.serviceUnavailable, code: "service_unavailable",
+                message: "The bag is temporarily unavailable.")
+        }
+
+        router.get("/bag") { request, _ -> Response in
+            guard appAuthenticator.verify(scope: .read, header: request.headers[.authorization]) == .authenticated else {
+                return apiError(.unauthorized, code: "unauthorized",
+                    message: "The supplied credential is not authorised for this route.")
+            }
+            guard let bag else { return bagUnavailable() }
+            do {
+                return try apiJSONResponse(.ok, try await bag.bag(for: try currentUser.user(origin: .apiRequest)))
+            } catch {
+                logger.error("Could not read the bag", metadata: ["error": .string(String(describing: error))])
+                return bagUnavailable()
+            }
+        }
+
+        router.put("/bag/worn/:slot") { request, context -> Response in
+            guard appAuthenticator.verify(scope: .appWrite, header: request.headers[.authorization]) == .authenticated else {
+                return apiError(.unauthorized, code: "unauthorized",
+                    message: "The supplied credential is not authorised for this route.")
+            }
+            guard let bag else { return bagUnavailable() }
+            guard let slot = context.parameters.get("slot").flatMap(WornSlot.init(rawValue:)) else {
+                return apiError(.notFound, code: "slot_not_found", message: "No such slot.")
+            }
+            do {
+                let data = try await collectAppMutationBody(request)
+                let update = try decodeExactJSON(WornSlotUpdateRequest.self, from: data, keys: ["itemID"])
+                let user = try currentUser.user(origin: .apiRequest)
+                let levelsBySkill = try await levels(for: user)
+                switch try await bag.wear(
+                    itemID: update.itemID.map { ItemID(rawValue: $0) }, slot: slot,
+                    levelsBySkill: levelsBySkill, at: now(), for: user
+                ) {
+                case .updated(let payload):
+                    return try apiJSONResponse(.ok, payload)
+                case .unknownItem:
+                    return apiError(.notFound, code: "item_not_found", message: "No such item.")
+                case .notOwned:
+                    return apiError(.conflict, code: "item_not_owned", message: "That item is not in the bag.")
+                case .wrongSlot:
+                    return apiError(.badRequest, code: "wrong_slot", message: "That item does not fit this slot.")
+                case .requirementNotMet(let requirement):
+                    return apiError(.conflict, code: "requirement_not_met",
+                        message: "Needs \(requirement.skill.displayName) \(requirement.level).")
+                }
+            } catch StrictJSONError.tooLarge {
+                return apiError(.contentTooLarge, code: "payload_too_large",
+                    message: "The request body exceeds 8 KiB.")
+            } catch is DecodingError, StrictJSONError.invalid {
+                return apiError(.badRequest, code: "invalid_request",
+                    message: "The request does not match the bag contract.")
+            } catch {
+                logger.error("Could not update the worn slot", metadata: ["error": .string(String(describing: error))])
+                return bagUnavailable()
+            }
+        }
+
+        router.get("/pile") { request, _ -> Response in
+            guard appAuthenticator.verify(scope: .read, header: request.headers[.authorization]) == .authenticated else {
+                return apiError(.unauthorized, code: "unauthorized",
+                    message: "The supplied credential is not authorised for this route.")
+            }
+            guard let bag else { return bagUnavailable() }
+            do {
+                return try apiJSONResponse(.ok, try await bag.pile(at: now(), for: try currentUser.user(origin: .apiRequest)))
+            } catch {
+                logger.error("Could not read the pile", metadata: ["error": .string(String(describing: error))])
+                return bagUnavailable()
+            }
+        }
+
+        router.post("/pile/recover") { request, _ -> Response in
+            guard appAuthenticator.verify(scope: .appWrite, header: request.headers[.authorization]) == .authenticated else {
+                return apiError(.unauthorized, code: "unauthorized",
+                    message: "The supplied credential is not authorised for this route.")
+            }
+            guard let bag else { return bagUnavailable() }
+            do {
+                return try apiJSONResponse(.ok, try await bag.recoverPile(at: now(), for: try currentUser.user(origin: .apiRequest)))
+            } catch {
+                logger.error("Could not recover the pile", metadata: ["error": .string(String(describing: error))])
+                return bagUnavailable()
+            }
+        }
+
         return router
     }
 
@@ -917,6 +1135,33 @@ private func collectAppMutationBody(_ request: Request) async throws -> Data {
     }
 }
 
+private func collectFightBody(_ request: Request) async throws -> Data {
+    do {
+        let buffer = try await request.body.collect(upTo: WebhookRouter.maximumFightBodyBytes)
+        return Data(buffer.readableBytesView)
+    } catch {
+        throw StrictJSONError.tooLarge
+    }
+}
+
+/// Exact top-level keys, then normal decoding. The duplicate-key scan inside
+/// `validateJSONShape` is document-wide and cannot be used on a choice list,
+/// whose objects repeat the same key by design; every other check (nesting
+/// depth, string/grammar validity) still runs, so a malformed body is caught
+/// before `JSONSerialization` ever sees it.
+private func decodeFightJSON<Value: Decodable>(
+    _ type: Value.Type,
+    from data: Data,
+    keys: Set<String>
+) throws -> Value {
+    try validateJSONShape(data, allowingDuplicateKeys: true)
+    guard let object = try JSONSerialization.jsonObject(with: data) as? [String: Any],
+          Set(object.keys) == keys else {
+        throw StrictJSONError.invalid
+    }
+    return try APIJSONCoding.decode(type, from: data)
+}
+
 private func decodeExactJSON<Value: Decodable>(
     _ type: Value.Type,
     from data: Data,
@@ -934,8 +1179,13 @@ private func decodeExactJSON<Value: Decodable>(
 /// intermediary and the server could otherwise disagree about which revision
 /// or token won. This scanner canonicalises escaped key strings, rejects any
 /// duplicate in the small mutation document, and pins nesting depth before
-/// normal decoding validates the grammar and types.
-private func validateJSONShape(_ data: Data, maximumDepth: Int = 8) throws {
+/// normal decoding validates the grammar and types. `allowingDuplicateKeys`
+/// skips only the duplicate-key accumulation, for callers (a fight's choice
+/// list) whose objects repeat the same key by design; every other check,
+/// including the depth pin, still applies.
+private func validateJSONShape(
+    _ data: Data, maximumDepth: Int = 8, allowingDuplicateKeys: Bool = false
+) throws {
     let bytes = Array(data)
     var index = 0
     var depth = 0
@@ -976,8 +1226,10 @@ private func validateJSONShape(_ data: Data, maximumDepth: Int = 8) throws {
             }
             if lookahead < bytes.count, bytes[lookahead] == 0x3A {
                 let literal = Data(bytes[start...end])
-                guard let key = try? JSONDecoder().decode(String.self, from: literal),
-                      keys.insert(key).inserted else {
+                guard let key = try? JSONDecoder().decode(String.self, from: literal) else {
+                    throw StrictJSONError.invalid
+                }
+                guard allowingDuplicateKeys || keys.insert(key).inserted else {
                     throw StrictJSONError.invalid
                 }
             }

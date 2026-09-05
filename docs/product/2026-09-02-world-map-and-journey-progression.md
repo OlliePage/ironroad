@@ -265,13 +265,19 @@ hit a boss identically, which makes the entire skill grid decorative.
 Two of the four OSRS combat concepts already exist in Ironroad and must not be
 duplicated.
 
-**Hitpoints is Energy.** A `0...100` pool spent by workouts and restored by
+~~**Hitpoints is Energy.** A `0...100` pool spent by workouts and restored by
 sleep is already a hitpoints-and-run-energy analogue. Do not build a second
-pool.
+pool.~~ **Amended 2026-09-03** by
+`docs/product/2026-09-03-fights-monsters-and-loot.md`: Energy leaves combat.
+Hit points are a level statistic from fitness level, full at the start of every
+fight, so the person who trained yesterday is never disadvantaged on their rest
+day. Energy itself is unchanged.
 
 **Prayer keeps its OSRS role.** Prayer is not a combat statistic there; it is a
 resource that temporarily buffs the others. Here the prayer level unlocks and
 extends a **blessing**: one per region, boosting max hit for a single attempt.
+**Amended 2026-09-03** by the same document: the blessing folds into a set of
+prayers, unlocked by prayer level and cast from a pool during a fight.
 
 That leaves three derived statistics. All are read-only projections of skill
 levels; none is trained directly.
@@ -298,6 +304,13 @@ that a specific skill may be mechanically useful. What remains forbidden is any
 surface telling the user what to train.
 
 ### Bosses
+
+> **Amended 2026-09-03** by `docs/product/2026-09-03-fights-monsters-and-loot.md`:
+> a boss is fought in a played, turn-based encounter that is free to start and
+> reads only levels, gear and prayer. The session term in the formula below, the
+> opt-in-per-session commitment, the four-to-six-attempt pacing and regeneration
+> between attempts are all replaced. Killing the boss still ends the region, and
+> its bag is still opened rather than revealed.
 
 A boss has hit points. A committed attempt deals damage:
 
@@ -327,6 +340,14 @@ revealed, consistent with the existing drop treatment. The region archives and
 the next one begins.
 
 ### Death
+
+> **Amended 2026-09-03** by `docs/product/2026-09-03-fights-monsters-and-loot.md`:
+> death is a fight played and lost rather than a probability, and Energy is not
+> an input to it. Risk is shown as the enemy's card beside the character's own
+> statistics. On death the three most valuable items are kept, four with the
+> Protect Item prayer, and the rest drop where the character fell. The world
+> guarantees a minimum gap between a boss and the nearest campfire. The rest of
+> this section stands.
 
 A boss can kill you. Removing the fail state removes the reason a boss matters:
 the nervousness before an attempt, and the satisfaction of returning properly
@@ -565,13 +586,21 @@ These must survive implementation.
 7. **No map outcome — death included — costs XP, a level, a collection log
    entry, a pet or a strength standard. Ever.**
 8. Death occurs only on a committed attempt. Inactivity can never kill, and
-   declining an attempt is free and always available.
+   declining an attempt is free and always available. **Amended 2026-09-03** by
+   `docs/product/2026-09-03-fights-monsters-and-loot.md`: the committed attempt
+   is pressing Fight; declining, walking past and fleeing are all free.
 9. Estimated death risk is shown before the user commits, never after.
+   **Amended 2026-09-03** by the same document: shown as the enemy's card beside
+   the character's own statistics, the carried weapon's type against the
+   weakness, and Run's lock state.
 10. There is no permadeath and no unrecoverable loss of any kind.
 11. Move Points never expire, are never capped, and have movement as their only
     sink.
 12. Coins come from selling loot, never from training directly.
 13. Visible gear is cosmetic and cannot perturb the append-only XP ledger.
+    **Amended 2026-09-03** by `docs/product/2026-09-03-fights-monsters-and-loot.md`:
+    gear also carries fight damage and defence, neither of which touches the
+    ledger, and every piece names a skill and a level to equip.
 14. The map is a projection; it never writes XP, and deleting it loses no level.
 15. The reveal radius always exceeds the largest plausible single spend.
 16. Loot recovery rewards volume and duration, never peak intensity. No mechanic
