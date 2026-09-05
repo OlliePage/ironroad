@@ -92,4 +92,17 @@ struct QADevFightReplayTests {
             }
         }
     }
+
+    @Test("A body over the route's limit is 413, not 400")
+    func replayBodyTooLarge() async throws {
+        try await makeApplication().test(.router) { client in
+            try await client.execute(
+                uri: "/dev/fights/replay", method: .post,
+                headers: [.authorization: Self.webhookSecret, .contentType: "application/json"],
+                body: ByteBuffer(data: Data(repeating: 0x20, count: 64 * 1_024 + 1))
+            ) { response in
+                #expect(response.status == .contentTooLarge)
+            }
+        }
+    }
 }

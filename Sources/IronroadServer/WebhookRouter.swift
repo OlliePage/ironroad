@@ -600,6 +600,13 @@ public enum WebhookRouter {
         }
 
         router.post("/outcomes/:eventID/seen") { request, context -> Response in
+            // Unconfigured before authenticated: an operator who forgot to
+            // set the notification-write key must see 503, never a caller's
+            // credential reported as wrong.
+            guard notificationWriteAPIKey != nil, let workoutOutcomes else {
+                return apiError(.serviceUnavailable, code: "service_unavailable",
+                    message: "The outcome service is temporarily unavailable.")
+            }
             guard appAuthenticator.verify(
                 scope: .notificationWrite,
                 header: request.headers[.authorization]
@@ -611,10 +618,6 @@ public enum WebhookRouter {
                   WorkoutOutcomeIdentifiers.isValidEventID(eventID) else {
                 return apiError(.badRequest, code: "invalid_event_id",
                     message: "The event ID is invalid.")
-            }
-            guard let workoutOutcomes else {
-                return apiError(.serviceUnavailable, code: "service_unavailable",
-                    message: "The outcome service is temporarily unavailable.")
             }
             do {
                 let data = try await collectAppMutationBody(request)
@@ -674,16 +677,16 @@ public enum WebhookRouter {
         }
 
         router.put("/notification-preferences") { request, _ -> Response in
+            guard appWriteAPIKey != nil, let notificationPreferences else {
+                return apiError(.serviceUnavailable, code: "service_unavailable",
+                    message: "Notification preferences are temporarily unavailable.")
+            }
             guard appAuthenticator.verify(
                 scope: .appWrite,
                 header: request.headers[.authorization]
             ) == .authenticated else {
                 return apiError(.unauthorized, code: "unauthorized",
                     message: "The supplied credential is not authorised for this route.")
-            }
-            guard let notificationPreferences else {
-                return apiError(.serviceUnavailable, code: "service_unavailable",
-                    message: "Notification preferences are temporarily unavailable.")
             }
             do {
                 let data = try await collectAppMutationBody(request)
@@ -720,6 +723,10 @@ public enum WebhookRouter {
         }
 
         router.put("/devices/:installationID/push") { request, context -> Response in
+            guard notificationWriteAPIKey != nil, let devicePushRegistrations else {
+                return apiError(.serviceUnavailable, code: "service_unavailable",
+                    message: "Device registration is temporarily unavailable.")
+            }
             guard appAuthenticator.verify(
                 scope: .notificationWrite,
                 header: request.headers[.authorization]
@@ -731,10 +738,6 @@ public enum WebhookRouter {
                   isCanonicalInstallationID(installationID) else {
                 return apiError(.badRequest, code: "invalid_installation_id",
                     message: "The installation ID is invalid.")
-            }
-            guard let devicePushRegistrations else {
-                return apiError(.serviceUnavailable, code: "service_unavailable",
-                    message: "Device registration is temporarily unavailable.")
             }
             do {
                 let data = try await collectAppMutationBody(request)
@@ -790,6 +793,10 @@ public enum WebhookRouter {
         }
 
         router.delete("/devices/:installationID/push") { request, context -> Response in
+            guard notificationWriteAPIKey != nil, let devicePushRegistrations else {
+                return apiError(.serviceUnavailable, code: "service_unavailable",
+                    message: "Device registration is temporarily unavailable.")
+            }
             guard appAuthenticator.verify(
                 scope: .notificationWrite,
                 header: request.headers[.authorization]
@@ -801,10 +808,6 @@ public enum WebhookRouter {
                   isCanonicalInstallationID(installationID) else {
                 return apiError(.badRequest, code: "invalid_installation_id",
                     message: "The installation ID is invalid.")
-            }
-            guard let devicePushRegistrations else {
-                return apiError(.serviceUnavailable, code: "service_unavailable",
-                    message: "Device registration is temporarily unavailable.")
             }
             do {
                 let data = try await collectAppMutationBody(request)
@@ -858,15 +861,15 @@ public enum WebhookRouter {
         }
 
         router.post("/fights") { request, _ -> Response in
+            guard appWriteAPIKey != nil, let fights else {
+                return apiError(.serviceUnavailable, code: "service_unavailable",
+                    message: "Fights are temporarily unavailable.")
+            }
             guard appAuthenticator.verify(
                 scope: .appWrite, header: request.headers[.authorization]
             ) == .authenticated else {
                 return apiError(.unauthorized, code: "unauthorized",
                     message: "The supplied credential is not authorised for this route.")
-            }
-            guard let fights else {
-                return apiError(.serviceUnavailable, code: "service_unavailable",
-                    message: "Fights are temporarily unavailable.")
             }
             do {
                 let data = try await collectFightBody(request)
@@ -897,15 +900,15 @@ public enum WebhookRouter {
         }
 
         router.post("/fights/:fightID/plays") { request, context -> Response in
+            guard appWriteAPIKey != nil, let fights else {
+                return apiError(.serviceUnavailable, code: "service_unavailable",
+                    message: "Fights are temporarily unavailable.")
+            }
             guard appAuthenticator.verify(
                 scope: .appWrite, header: request.headers[.authorization]
             ) == .authenticated else {
                 return apiError(.unauthorized, code: "unauthorized",
                     message: "The supplied credential is not authorised for this route.")
-            }
-            guard let fights else {
-                return apiError(.serviceUnavailable, code: "service_unavailable",
-                    message: "Fights are temporarily unavailable.")
             }
             guard let fightID = context.parameters.get("fightID").flatMap({ Int64($0) }) else {
                 return apiError(.notFound, code: "fight_not_found", message: "No such fight.")
@@ -993,11 +996,11 @@ public enum WebhookRouter {
         }
 
         router.put("/bag/worn/:slot") { request, context -> Response in
+            guard appWriteAPIKey != nil, let bag else { return bagUnavailable() }
             guard appAuthenticator.verify(scope: .appWrite, header: request.headers[.authorization]) == .authenticated else {
                 return apiError(.unauthorized, code: "unauthorized",
                     message: "The supplied credential is not authorised for this route.")
             }
-            guard let bag else { return bagUnavailable() }
             guard let slot = context.parameters.get("slot").flatMap(WornSlot.init(rawValue:)) else {
                 return apiError(.notFound, code: "slot_not_found", message: "No such slot.")
             }
@@ -1049,11 +1052,11 @@ public enum WebhookRouter {
         }
 
         router.post("/pile/recover") { request, _ -> Response in
+            guard appWriteAPIKey != nil, let bag else { return bagUnavailable() }
             guard appAuthenticator.verify(scope: .appWrite, header: request.headers[.authorization]) == .authenticated else {
                 return apiError(.unauthorized, code: "unauthorized",
                     message: "The supplied credential is not authorised for this route.")
             }
-            guard let bag else { return bagUnavailable() }
             do {
                 return try apiJSONResponse(.ok, try await bag.recoverPile(at: now(), for: try currentUser.user(origin: .apiRequest)))
             } catch {
