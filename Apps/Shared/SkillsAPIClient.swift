@@ -11,6 +11,8 @@ enum SkillsAPIError: Error, LocalizedError, Equatable {
     case server(status: Int)
     case transport
     case malformedResponse
+    case replayMismatch
+    case fightRetired
 
     var errorDescription: String? {
         switch self {
@@ -32,6 +34,10 @@ enum SkillsAPIError: Error, LocalizedError, Equatable {
             "Couldn't reach the server."
         case .malformedResponse:
             "The server's response couldn't be read."
+        case .replayMismatch:
+            "The server's replay disagrees with this fight. Nothing was recorded."
+        case .fightRetired:
+            "This fight was opened under retired rules. Open a new one."
         }
     }
 }
@@ -118,6 +124,108 @@ struct SkillsAPIClient: Sendable {
             EquipmentSlotUpdateRequest(itemID: itemID)
         )
         return try await send(request, as: EquipmentStatePayload.self)
+    }
+
+    // MARK: Fights, bag and pile
+
+    func openFight(speciesID: String) async throws -> FightTicketPayload {
+        try await sendAPI(
+            try writeRequest(path: ["fights"], method: "POST", body: FightOpenRequest(speciesID: speciesID)),
+            as: FightTicketPayload.self
+        )
+    }
+
+    func submitFight(fightID: Int64, plays: [FightPlay], fingerprint: String) async throws -> FightResultPayload {
+        try await sendAPI(
+            try writeRequest(
+                path: ["fights", String(fightID), "plays"], method: "POST",
+                body: FightSubmitRequest(plays: plays, fingerprint: fingerprint)
+            ),
+            as: FightResultPayload.self
+        )
+    }
+
+    func fightRecords() async throws -> CompendiumPayload {
+        try await sendAPI(readRequest(path: ["fights", "records"]), as: CompendiumPayload.self)
+    }
+
+    func bag() async throws -> BagPayload {
+        try await sendAPI(readRequest(path: ["bag"]), as: BagPayload.self)
+    }
+
+    func wear(itemID: String?, slot: WornSlot) async throws -> BagPayload {
+        try await sendAPI(
+            try writeRequest(path: ["bag", "worn", slot.rawValue], method: "PUT",
+                             body: WornSlotUpdateRequest(itemID: itemID)),
+            as: BagPayload.self
+        )
+    }
+
+    func pile() async throws -> PilePayload {
+        try await sendAPI(readRequest(path: ["pile"]), as: PilePayload.self)
+    }
+
+    func recoverPile() async throws -> PilePayload {
+        try await sendAPI(try writeRequest(path: ["pile", "recover"], method: "POST", body: nil as Data?),
+                          as: PilePayload.self)
+    }
+
+    private func readRequest(path: [String]) -> URLRequest {
+        var request = URLRequest(url: path.reduce(baseURL) { $0.appendingPathComponent($1) })
+        request.cachePolicy = .reloadIgnoringLocalCacheData
+        request.setValue(readKey, forHTTPHeaderField: "Authorization")
+        request.setValue("application/json", forHTTPHeaderField: "Accept")
+        request.timeoutInterval = 15
+        return request
+    }
+
+    private func writeRequest<Body: Encodable>(path: [String], method: String, body: Body?) throws -> URLRequest {
+        guard let appWriteKey,
+              !appWriteKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        else { throw SkillsAPIError.writeNotConfigured }
+        var request = URLRequest(url: path.reduce(baseURL) { $0.appendingPathComponent($1) })
+        request.httpMethod = method
+        request.setValue(appWriteKey, forHTTPHeaderField: "Authorization")
+        request.setValue("application/json", forHTTPHeaderField: "Accept")
+        request.timeoutInterval = 15
+        if let body {
+            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            request.httpBody = try APIJSONCoding.encode(body)
+        }
+        return request
+    }
+
+    /// Like `send`, but decodes with `APIJSONCoding`: the fight routes encode
+    /// dates as RFC 3339 strings, which a bare `JSONDecoder` rejects, and
+    /// they answer 410 and 422, which `send` does not name.
+    private func sendAPI<Value: Decodable & Sendable>(
+        _ request: URLRequest, as type: Value.Type
+    ) async throws -> Value {
+        let data: Data
+        let response: URLResponse
+        do {
+            (data, response) = try await session.data(for: request)
+        } catch {
+            throw SkillsAPIError.transport
+        }
+        guard let http = response as? HTTPURLResponse else {
+            throw SkillsAPIError.malformedResponse
+        }
+        switch http.statusCode {
+        case 200..<300: break
+        case 400: throw SkillsAPIError.invalidRequest
+        case 401, 403: throw SkillsAPIError.unauthorised
+        case 409: throw SkillsAPIError.conflict
+        case 410: throw SkillsAPIError.fightRetired
+        case 412: throw SkillsAPIError.stale
+        case 422: throw SkillsAPIError.replayMismatch
+        default: throw SkillsAPIError.server(status: http.statusCode)
+        }
+        do {
+            return try APIJSONCoding.decode(type, from: data)
+        } catch {
+            throw SkillsAPIError.malformedResponse
+        }
     }
 
     func recoveryEnergyWorkoutDebits(
