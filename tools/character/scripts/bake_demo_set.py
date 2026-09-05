@@ -132,7 +132,10 @@ def main(argv: list[str] | None = None) -> int:
             profile_sha256 = profile_mod.load_profile(profile_path).sha256
             bakes_map[bake_id] = build_entry(ROOT, atlas_dict["appearance_key"], profile_id, worn, profile_sha256, body_fp, clips_fp, camp_fps)
 
-            if appearance_id == "preview" and profile_id == "journey":
+            # The tunic journey bake is the bundle's default and one of the three
+            # bakes committed (see .gitignore): a garment on the map is the
+            # better fallback than the bare body.
+            if appearance_id == "preview_tunic" and profile_id == "journey":
                 default_bake_id = bake_id
 
     index = build_index(bakes_map, default_bake_id)

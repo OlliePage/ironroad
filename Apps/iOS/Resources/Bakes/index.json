@@ -1,0 +1,150 @@
+{
+  "bakes": {
+    "0c983451e5e7572d8606deda4f4d4c74f16961af9458971faf23b0996ef90a70": {
+      "appearance_key": "7295961205f29372be086e7a872036bd7073ef59a77f3679aacd614e83716ceb",
+      "body_fingerprint": "0fe8327b2562dab9d66bdc05e1a37b1223e8165901bf4df494bae49db486ce40",
+      "camp_fingerprints": {
+        "bedroll": "3f7f7dd5d0c24a2e7f3c9a5119177441d2b07b4a0bbe9593e6ef0475b32d76ea",
+        "fire": "cf432877dcfb9eae406cf38b5eebfc0719a2cef7a32d7f0e06759e2927ebac78",
+        "pack_ground": "3e175d5666eb2910f758e16c939bc9710a767aba67cff6717106e66a84ca0069",
+        "pack_worn": "1e484656ce0206703a7ee3b0f180ef63b2df467be3ce040a032d6cf903035c01"
+      },
+      "clips_fingerprint": "3baeec411896c4d98fca47db8bdfeb51a8ba9143297ab7a7881e9e58638e4640",
+      "profile_id": "equipment",
+      "profile_sha256": "63278b4600ae26941141cdb2dd94668a5806206a030f559aa4ffa909336d3541",
+      "worn_fingerprints": {}
+    },
+    "1661ffb90137c43fb49001741cbe25f1cc760b2f082d308387bef6b3b2be6f94": {
+      "appearance_key": "ae412116961a3c4e0a3cb9067e667de43acbda74469e0e660037ea8ca47ddc33",
+      "body_fingerprint": "0fe8327b2562dab9d66bdc05e1a37b1223e8165901bf4df494bae49db486ce40",
+      "camp_fingerprints": {
+        "bedroll": "3f7f7dd5d0c24a2e7f3c9a5119177441d2b07b4a0bbe9593e6ef0475b32d76ea",
+        "fire": "cf432877dcfb9eae406cf38b5eebfc0719a2cef7a32d7f0e06759e2927ebac78",
+        "pack_ground": "3e175d5666eb2910f758e16c939bc9710a767aba67cff6717106e66a84ca0069",
+        "pack_worn": "1e484656ce0206703a7ee3b0f180ef63b2df467be3ce040a032d6cf903035c01"
+      },
+      "clips_fingerprint": "3baeec411896c4d98fca47db8bdfeb51a8ba9143297ab7a7881e9e58638e4640",
+      "profile_id": "journey",
+      "profile_sha256": "bfcd8e5dfaf0b7f4a4052b5c389be34563fc0df94a05128a053970a3673e1a95",
+      "worn_fingerprints": {
+        "body": "dd73d89287f366c9368556eebeca70d32abea664d108c5e49e1f7f55e5c76e2a"
+      }
+    },
+    "6ce433cfea758860632172c15890bdca033410e5569f98b17100b85c4fe7e7cb": {
+      "appearance_key": "ae412116961a3c4e0a3cb9067e667de43acbda74469e0e660037ea8ca47ddc33",
+      "body_fingerprint": "0fe8327b2562dab9d66bdc05e1a37b1223e8165901bf4df494bae49db486ce40",
+      "camp_fingerprints": {
+        "bedroll": "3f7f7dd5d0c24a2e7f3c9a5119177441d2b07b4a0bbe9593e6ef0475b32d76ea",
+        "fire": "cf432877dcfb9eae406cf38b5eebfc0719a2cef7a32d7f0e06759e2927ebac78",
+        "pack_ground": "3e175d5666eb2910f758e16c939bc9710a767aba67cff6717106e66a84ca0069",
+        "pack_worn": "1e484656ce0206703a7ee3b0f180ef63b2df467be3ce040a032d6cf903035c01"
+      },
+      "clips_fingerprint": "3baeec411896c4d98fca47db8bdfeb51a8ba9143297ab7a7881e9e58638e4640",
+      "profile_id": "equipment",
+      "profile_sha256": "63278b4600ae26941141cdb2dd94668a5806206a030f559aa4ffa909336d3541",
+      "worn_fingerprints": {
+        "body": "dd73d89287f366c9368556eebeca70d32abea664d108c5e49e1f7f55e5c76e2a"
+      }
+    },
+    "6d8a31fa491101f5fce924b2f11c747fa52107f052d1125804b02f4ce0a070a4": {
+      "appearance_key": "7295961205f29372be086e7a872036bd7073ef59a77f3679aacd614e83716ceb",
+      "body_fingerprint": "0fe8327b2562dab9d66bdc05e1a37b1223e8165901bf4df494bae49db486ce40",
+      "camp_fingerprints": {
+        "bedroll": "3f7f7dd5d0c24a2e7f3c9a5119177441d2b07b4a0bbe9593e6ef0475b32d76ea",
+        "fire": "cf432877dcfb9eae406cf38b5eebfc0719a2cef7a32d7f0e06759e2927ebac78",
+        "pack_ground": "3e175d5666eb2910f758e16c939bc9710a767aba67cff6717106e66a84ca0069",
+        "pack_worn": "1e484656ce0206703a7ee3b0f180ef63b2df467be3ce040a032d6cf903035c01"
+      },
+      "clips_fingerprint": "3baeec411896c4d98fca47db8bdfeb51a8ba9143297ab7a7881e9e58638e4640",
+      "profile_id": "journey",
+      "profile_sha256": "bfcd8e5dfaf0b7f4a4052b5c389be34563fc0df94a05128a053970a3673e1a95",
+      "worn_fingerprints": {}
+    },
+    "74cd1c48b16f48d9c65b5fc8f08debb751c1f4bcd9ddae835dc730bed170d38c": {
+      "appearance_key": "c22d2e964c60fdfde7a193aa8f5fe6188b0a1f8ee51d733df1402be4dfec0cb0",
+      "body_fingerprint": "0fe8327b2562dab9d66bdc05e1a37b1223e8165901bf4df494bae49db486ce40",
+      "camp_fingerprints": {
+        "bedroll": "3f7f7dd5d0c24a2e7f3c9a5119177441d2b07b4a0bbe9593e6ef0475b32d76ea",
+        "fire": "cf432877dcfb9eae406cf38b5eebfc0719a2cef7a32d7f0e06759e2927ebac78",
+        "pack_ground": "3e175d5666eb2910f758e16c939bc9710a767aba67cff6717106e66a84ca0069",
+        "pack_worn": "1e484656ce0206703a7ee3b0f180ef63b2df467be3ce040a032d6cf903035c01"
+      },
+      "clips_fingerprint": "3baeec411896c4d98fca47db8bdfeb51a8ba9143297ab7a7881e9e58638e4640",
+      "profile_id": "equipment",
+      "profile_sha256": "63278b4600ae26941141cdb2dd94668a5806206a030f559aa4ffa909336d3541",
+      "worn_fingerprints": {}
+    },
+    "818e762ebc8230b585ed9f37a7fa79edb750e9690189d97140c78dab6d366814": {
+      "appearance_key": "70a0dbbdbab0bf367fb524d9d8031bef6b4a2e7086708bf7218fb5c87bb21776",
+      "body_fingerprint": "0fe8327b2562dab9d66bdc05e1a37b1223e8165901bf4df494bae49db486ce40",
+      "camp_fingerprints": {
+        "bedroll": "3f7f7dd5d0c24a2e7f3c9a5119177441d2b07b4a0bbe9593e6ef0475b32d76ea",
+        "fire": "cf432877dcfb9eae406cf38b5eebfc0719a2cef7a32d7f0e06759e2927ebac78",
+        "pack_ground": "3e175d5666eb2910f758e16c939bc9710a767aba67cff6717106e66a84ca0069",
+        "pack_worn": "1e484656ce0206703a7ee3b0f180ef63b2df467be3ce040a032d6cf903035c01"
+      },
+      "clips_fingerprint": "3baeec411896c4d98fca47db8bdfeb51a8ba9143297ab7a7881e9e58638e4640",
+      "profile_id": "equipment",
+      "profile_sha256": "63278b4600ae26941141cdb2dd94668a5806206a030f559aa4ffa909336d3541",
+      "worn_fingerprints": {}
+    },
+    "81920b6a297dad5ffa34bfe0586a91fcc8593f3b2415d2829e5477e6aa96a438": {
+      "appearance_key": "70a0dbbdbab0bf367fb524d9d8031bef6b4a2e7086708bf7218fb5c87bb21776",
+      "body_fingerprint": "0fe8327b2562dab9d66bdc05e1a37b1223e8165901bf4df494bae49db486ce40",
+      "camp_fingerprints": {
+        "bedroll": "3f7f7dd5d0c24a2e7f3c9a5119177441d2b07b4a0bbe9593e6ef0475b32d76ea",
+        "fire": "cf432877dcfb9eae406cf38b5eebfc0719a2cef7a32d7f0e06759e2927ebac78",
+        "pack_ground": "3e175d5666eb2910f758e16c939bc9710a767aba67cff6717106e66a84ca0069",
+        "pack_worn": "1e484656ce0206703a7ee3b0f180ef63b2df467be3ce040a032d6cf903035c01"
+      },
+      "clips_fingerprint": "3baeec411896c4d98fca47db8bdfeb51a8ba9143297ab7a7881e9e58638e4640",
+      "profile_id": "journey",
+      "profile_sha256": "bfcd8e5dfaf0b7f4a4052b5c389be34563fc0df94a05128a053970a3673e1a95",
+      "worn_fingerprints": {}
+    },
+    "b095b3c0464d63d24af45a754b880b000f772f6a5c9ff9c62d63d5bb07bfe023": {
+      "appearance_key": "75b94b50f889a0afc05f851b0c466cefdbfc2d9d12f8ed306f380ca1cf171095",
+      "body_fingerprint": "0fe8327b2562dab9d66bdc05e1a37b1223e8165901bf4df494bae49db486ce40",
+      "camp_fingerprints": {
+        "bedroll": "3f7f7dd5d0c24a2e7f3c9a5119177441d2b07b4a0bbe9593e6ef0475b32d76ea",
+        "fire": "cf432877dcfb9eae406cf38b5eebfc0719a2cef7a32d7f0e06759e2927ebac78",
+        "pack_ground": "3e175d5666eb2910f758e16c939bc9710a767aba67cff6717106e66a84ca0069",
+        "pack_worn": "1e484656ce0206703a7ee3b0f180ef63b2df467be3ce040a032d6cf903035c01"
+      },
+      "clips_fingerprint": "3baeec411896c4d98fca47db8bdfeb51a8ba9143297ab7a7881e9e58638e4640",
+      "profile_id": "equipment",
+      "profile_sha256": "63278b4600ae26941141cdb2dd94668a5806206a030f559aa4ffa909336d3541",
+      "worn_fingerprints": {}
+    },
+    "b4b44ae93836707c7b1681a65c5fb4c297c9fc25eac51b43f3f0d2acdbfd54c8": {
+      "appearance_key": "c22d2e964c60fdfde7a193aa8f5fe6188b0a1f8ee51d733df1402be4dfec0cb0",
+      "body_fingerprint": "0fe8327b2562dab9d66bdc05e1a37b1223e8165901bf4df494bae49db486ce40",
+      "camp_fingerprints": {
+        "bedroll": "3f7f7dd5d0c24a2e7f3c9a5119177441d2b07b4a0bbe9593e6ef0475b32d76ea",
+        "fire": "cf432877dcfb9eae406cf38b5eebfc0719a2cef7a32d7f0e06759e2927ebac78",
+        "pack_ground": "3e175d5666eb2910f758e16c939bc9710a767aba67cff6717106e66a84ca0069",
+        "pack_worn": "1e484656ce0206703a7ee3b0f180ef63b2df467be3ce040a032d6cf903035c01"
+      },
+      "clips_fingerprint": "3baeec411896c4d98fca47db8bdfeb51a8ba9143297ab7a7881e9e58638e4640",
+      "profile_id": "journey",
+      "profile_sha256": "bfcd8e5dfaf0b7f4a4052b5c389be34563fc0df94a05128a053970a3673e1a95",
+      "worn_fingerprints": {}
+    },
+    "dc0bb0f9e13aae9926adf564e9cdf0daf1d6d249b569bc41e2d4f23736f66f77": {
+      "appearance_key": "75b94b50f889a0afc05f851b0c466cefdbfc2d9d12f8ed306f380ca1cf171095",
+      "body_fingerprint": "0fe8327b2562dab9d66bdc05e1a37b1223e8165901bf4df494bae49db486ce40",
+      "camp_fingerprints": {
+        "bedroll": "3f7f7dd5d0c24a2e7f3c9a5119177441d2b07b4a0bbe9593e6ef0475b32d76ea",
+        "fire": "cf432877dcfb9eae406cf38b5eebfc0719a2cef7a32d7f0e06759e2927ebac78",
+        "pack_ground": "3e175d5666eb2910f758e16c939bc9710a767aba67cff6717106e66a84ca0069",
+        "pack_worn": "1e484656ce0206703a7ee3b0f180ef63b2df467be3ce040a032d6cf903035c01"
+      },
+      "clips_fingerprint": "3baeec411896c4d98fca47db8bdfeb51a8ba9143297ab7a7881e9e58638e4640",
+      "profile_id": "journey",
+      "profile_sha256": "bfcd8e5dfaf0b7f4a4052b5c389be34563fc0df94a05128a053970a3673e1a95",
+      "worn_fingerprints": {}
+    }
+  },
+  "default_bake_id": "1661ffb90137c43fb49001741cbe25f1cc760b2f082d308387bef6b3b2be6f94",
+  "schema": 1
+}
