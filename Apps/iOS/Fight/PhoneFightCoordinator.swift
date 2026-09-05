@@ -75,7 +75,8 @@ final class PhoneFightCoordinator: ObservableObject {
     func fight() {
         guard case .encounter(let ticket, let reveal) = phase else { return }
         do {
-            phase = .fighting(try FightSession(ticket: ticket, revealState: reveal))
+            let session = try FightSession(ticket: ticket, revealState: reveal)
+            phase = .fighting(session)
         } catch {
             phase = .failed(message(for: error))
         }
