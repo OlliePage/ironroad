@@ -48,6 +48,7 @@ public enum WebhookRouter {
         devicePushRegistrations: (any DevicePushRegistrationStore)? = nil,
         fights: (any FightStore)? = nil,
         bag: (any BagStore)? = nil,
+        journey: (any JourneyStore)? = nil,
         // The seed is issued here, never chosen by the phone, so luck cannot
         // be rerolled. Injected so tests and the QA server are deterministic.
         seedGenerator: @escaping @Sendable () -> UInt64 = { UInt64.random(in: .min ... .max) },
@@ -1072,6 +1073,71 @@ public enum WebhookRouter {
             } catch {
                 logger.error("Could not recover the pile", metadata: ["error": .string(String(describing: error))])
                 return bagUnavailable()
+            }
+        }
+
+        @Sendable func journeyUnavailable() -> Response {
+            apiError(.serviceUnavailable, code: "service_unavailable",
+                message: "The journey is temporarily unavailable.")
+        }
+
+        router.get("/journey") { request, _ -> Response in
+            guard appAuthenticator.verify(scope: .read, header: request.headers[.authorization]) == .authenticated else {
+                return apiError(.unauthorized, code: "unauthorized",
+                    message: "The supplied credential is not authorised for this route.")
+            }
+            guard let journey else { return journeyUnavailable() }
+            do {
+                return try apiJSONResponse(
+                    .ok, try await journey.state(for: try currentUser.user(origin: .apiRequest))
+                )
+            } catch {
+                logger.error("Could not read the journey", metadata: ["error": .string(String(describing: error))])
+                return journeyUnavailable()
+            }
+        }
+
+        router.post("/journey/spend") { request, _ -> Response in
+            guard appWriteAPIKey != nil, let journey else { return journeyUnavailable() }
+            guard appAuthenticator.verify(
+                scope: .appWrite, header: request.headers[.authorization]
+            ) == .authenticated else {
+                return apiError(.unauthorized, code: "unauthorized",
+                    message: "The supplied credential is not authorised for this route.")
+            }
+            do {
+                let data = try await collectAppMutationBody(request)
+                let spend = try decodeExactJSON(
+                    JourneySpendRequest.self, from: data, keys: ["regionID", "toLeg", "ordinal"]
+                )
+                let user = try currentUser.user(origin: .apiRequest)
+                switch try await journey.spend(
+                    regionID: spend.regionID, toLeg: spend.toLeg, ordinal: spend.ordinal,
+                    at: now(), for: user
+                ) {
+                case .spent(let state):
+                    return try apiJSONResponse(.ok, state)
+                case .wrongOrdinal:
+                    return apiError(.conflict, code: "wrong_ordinal",
+                        message: "This spend is out of order, or was already recorded.")
+                case .insufficientMovePoints:
+                    return apiError(.conflict, code: "insufficient_move_points",
+                        message: "Not enough Move Points for this leg.")
+                case .unknownRegion:
+                    return apiError(.badRequest, code: "unknown_region", message: "No such region.")
+                case .invalidLeg:
+                    return apiError(.badRequest, code: "invalid_leg",
+                        message: "That leg cannot be reached from here.")
+                }
+            } catch StrictJSONError.tooLarge {
+                return apiError(.contentTooLarge, code: "payload_too_large",
+                    message: "The request body exceeds 8 KiB.")
+            } catch is DecodingError, StrictJSONError.invalid {
+                return apiError(.badRequest, code: "invalid_request",
+                    message: "The request does not match the journey contract.")
+            } catch {
+                logger.error("Could not spend Move Points", metadata: ["error": .string(String(describing: error))])
+                return journeyUnavailable()
             }
         }
 
