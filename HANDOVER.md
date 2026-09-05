@@ -436,7 +436,7 @@ actually runs.
 Task 12's automated results, run from
 `codex/live-workout-notifications`, are (this table's own count is a
 historical quote of that run's literal output — formerly the whole-package
-figure, now superseded by the 1269-tests-in-159-suites count recorded above):
+figure, now superseded by the 1445-tests-in-173-suites count recorded above):
 
 | Gate | Result |
 |---|---|
