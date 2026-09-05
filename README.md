@@ -45,7 +45,7 @@ to verify Keychain, HealthKit and WatchConnectivity behaviour.
 toolchain, runs the Swift package, iPhone and Watch tests, builds both Apple
 targets in Release, builds the release server, and tests/smokes the production
 image on Linux. The current local
-baseline is 670 Swift tests across 90 suites, plus the iPhone and Watch unit
+baseline is 1060 Swift tests across 126 suites, plus the iPhone and Watch unit
 tests and one UI smoke test.
 
 On a filesystem that disallows git lockfile operations (some network and
@@ -140,6 +140,19 @@ The iPhone skill ledger uses this route lazily when a detailed exercise is
 tapped. It matches by the immutable workout/exercise indexes and displays the
 selected skill's attribution for every recorded set—not the set's combined XP
 across all skills.
+
+### QA rig
+
+A second server, `ironroad-qa-server`, and a command-line tool,
+`ironroad-qa`, let the owner replay real captured workouts through the real
+webhook on a controllable clock, reaching any progression state in minutes
+without a cheat route or touching production. `ironroad-qa-server` is
+composed from the same libraries as `ironroad-server`; `ironroad-qa` itself
+links neither `IronroadServer` nor `IronroadPersistence`, and talks to the
+server only over its HTTPS API. The production binary links neither QA
+target. See `docs/operations/qa-rig.md` for prerequisites, the full
+walkthrough, the environment variables, and what the rig deliberately does
+not do.
 
 ### Equipment and the first workout drop
 
@@ -270,7 +283,7 @@ listener. Create the volume once, stage all required values through stdin, and
 deploy only in an authorised window:
 
 ```sh
-fly volumes create fitness_xp_data --size 1 --region lhr
+fly volumes create ironroad_data --size 1 --region lhr
 # Build a mode-600 secrets file using the non-echoing procedure in the
 # notification runbook. Never put secret values in command arguments.
 fly secrets import --app ironroad --stage < '<mode-600-secrets-file>'
@@ -279,8 +292,8 @@ fly deploy
 
 The current production deployment is `https://ironroad.fly.dev`: app
 `ironroad` in `lhr`, configured for one always-on `shared-cpu-1x` 256 MB
-machine, and an encrypted 1 GB `fitness_xp_data` volume mounted at `/data`. Its health check is
-passing, unauthenticated skill reads return 401, the authenticated per-skill
+machine, and an encrypted 1 GB `ironroad_data` volume mounted at `/data`. Its
+health check is passing, unauthenticated skill reads return 401, the authenticated per-skill
 ledger is live, and posting a real Hevy workout to the production webhook moved
 `totalLevel` from 15 to 96.
 
@@ -315,6 +328,9 @@ terminalisation—the authenticated `/outcomes` path.
 | `IronroadServer` | Server only | Hummingbird receiver, scoring processor, persistence protocols, authenticated skills, ledger, workout and Energy-debit read routes, and configuration. |
 | `IronroadPersistence` | Server only | GRDB-backed SQLite ingest, rolling-best, exercise-template, append-only XP, immutable workout-history, per-skill ledger and atomic workout-Energy debit stores. |
 | `ironroad-server` | Server only | The deployable executable. Deliberately thin — it reads the environment and starts the receiver. |
+| `IronroadQA` | QA rig, dev machine only | The clock offset, the fixture stash, the `/dev` routes and the CLI's grammar — a library so it is unit-tested and so the server and the CLI share one set of request and response types. Never a dependency of `ironroad-server` or `IronroadServer`. |
+| `ironroad-qa-server` | QA rig, dev machine only | The second server executable. Composed from the same `SQLiteStoreSet`/`ServerComposition` wiring as `ironroad-server`, with the QA overrides layered on top. |
+| `ironroad-qa` | QA rig, dev machine only | The command-line tool: `capture`, `send`, `clock`, `reset`, `push`. |
 
 ## Settled
 

@@ -630,10 +630,22 @@ public struct IronroadDatabase: Sendable {
                     .joined(separator: " AND ")
             }
 
+            // No CHECK on this column, for the reason recorded on v7 above:
+            // ALTER TABLE ADD COLUMN with a CHECK referencing the column being
+            // added is accepted by macOS SQLite and rejected with a bare
+            // "SQL logic error" by the older SQLite in the jammy container.
+            //
+            // v7 hit this and was fixed. v10 reintroduced it three migrations
+            // later and crash-looped the first deploy that ran it, on
+            // 2026-09-03. A comment on one migration does not protect the next
+            // one, so `DatabaseTests` now rejects the construct outright.
+            //
+            // Nothing is lost. The column has exactly one writer,
+            // `SQLiteStores` line 401, and it assigns the literal 1. No code
+            // path can put another value there.
             try db.execute(sql: """
                 ALTER TABLE recovery_energy_xp_outcome
                 ADD COLUMN event_schema_version INTEGER
-                    CHECK (event_schema_version IS NULL OR event_schema_version = 1)
                 """)
 
             try db.execute(sql: """

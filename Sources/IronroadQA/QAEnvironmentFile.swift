@@ -1,10 +1,10 @@
 import Foundation
 
 /// Reads and writes `qa/data/qa.env`, the one file where the QA webhook
-/// secret, read key and app write key live on disk, so the QA server (which
-/// reads them at start-up) and `ironroad-qa` (which reads and rewrites them
-/// on `reset`) can never disagree about the credential that authenticates
-/// one to the other.
+/// secret, read key, app write key and notification write key live on
+/// disk, so the QA server (which reads them at start-up) and `ironroad-qa`
+/// (which reads and rewrites them on `reset`) can never disagree about the
+/// credential that authenticates one to the other.
 ///
 /// The format is deliberately minimal: one `KEY=value` assignment per line,
 /// `#`-prefixed comments, blank lines ignored, no quoting, no escaping, no
@@ -156,16 +156,28 @@ public enum QAEnvironmentFile {
     /// numbers (splitting on `\r\n` as a character set would insert a spurious
     /// empty element between the `\r` and the `\n` of every line and throw
     /// numbering off).
+    ///
+    /// The split runs over the unicode scalars, not the characters, and that
+    /// is load-bearing rather than stylistic. `\r\n` is a single grapheme
+    /// cluster in Swift, and `String.components(separatedBy: "\n")` splits
+    /// inside that cluster on Darwin but not on Linux — so the same CRLF file
+    /// parsed to different values on the two platforms, with `\r\n` left
+    /// attached to every value on Linux. Scalars behave identically
+    /// everywhere, and `render`'s own guard against smuggled line breaks was
+    /// already written at scalar level for the same reason.
     public static func parse(_ contents: String) throws -> [String: String] {
         var values: [String: String] = [:]
 
-        let rawLines = contents.components(separatedBy: "\n")
-        for (index, rawLine) in rawLines.enumerated() {
-            let number = index + 1
-            var line = rawLine
-            if line.hasSuffix("\r") {
-                line.removeLast()
+        let rawLines: [String] = contents.unicodeScalars
+            .split(separator: "\n", omittingEmptySubsequences: false)
+            .map { scalars in
+                let withoutCarriageReturn = scalars.last == "\r"
+                    ? scalars.dropLast()
+                    : scalars
+                return String(String.UnicodeScalarView(withoutCarriageReturn))
             }
+        for (index, line) in rawLines.enumerated() {
+            let number = index + 1
 
             let trimmed = line.trimmingCharacters(in: .whitespaces)
             if trimmed.isEmpty || trimmed.hasPrefix(commentPrefix) {
@@ -270,12 +282,13 @@ public enum QAEnvironmentFile {
     /// creating its parent directory first. The write is atomic
     /// (`Data.write(options: .atomic)`, the same pattern used by
     /// `QAClock.persist` and `FixtureStash.store`), and — because `file`
-    /// holds the webhook secret, read key and app write key — its POSIX
-    /// permission bits are then set to `0o600` (owner read/write only) so
-    /// it never lands at the process umask's default (typically `0644`,
-    /// world-readable). An atomic write replaces the file's inode, so the
-    /// permission bits from a previous write do not carry over: they are
-    /// set again after every call, not only on first creation.
+    /// holds the webhook secret, read key, app write key and notification
+    /// write key — its POSIX permission bits are then set to `0o600`
+    /// (owner read/write only) so it never lands at the process umask's
+    /// default (typically `0644`, world-readable). An atomic write
+    /// replaces the file's inode, so the permission bits from a previous
+    /// write do not carry over: they are set again after every call, not
+    /// only on first creation.
     public static func write(_ values: [String: String], to file: URL) throws {
         try FileManager.default.createDirectory(
             at: file.deletingLastPathComponent(),

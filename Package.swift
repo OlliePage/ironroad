@@ -110,6 +110,45 @@ let package = Package(
             ]
         ),
 
+        // QA only. Never named by the Dockerfile or CI's release build, so it
+        // is never in the production image. Loopback and TLS only.
+        .executableTarget(
+            name: "ironroad-qa-server",
+            dependencies: [
+                "IronroadQA",
+                "IronroadServer",
+                "IronroadPersistence",
+                .product(name: "Hummingbird", package: "hummingbird"),
+                .product(name: "HummingbirdTLS", package: "hummingbird"),
+                .product(name: "Logging", package: "swift-log")
+            ]
+        ),
+
+        // QA only. Drives the QA server; the one command that touches Hevy
+        // (`capture`) reads HEVY_API_KEY from the environment and never
+        // writes it anywhere.
+        .executableTarget(
+            name: "ironroad-qa",
+            dependencies: [
+                "IronroadQA",
+                "IronroadCore",
+                "HevyKit",
+                .product(name: "AsyncHTTPClient", package: "async-http-client"),
+                .product(name: "HummingbirdTLS", package: "hummingbird"),
+                .product(name: "Logging", package: "swift-log"),
+                // Only for `reset`'s exclusive-lock probe against qa.sqlite
+                // (ResetCommand.swift's `attemptDatabaseProbe`) — a raw,
+                // throwaway connection opened for one PRAGMA statement
+                // (switch the journal mode away from WAL to test for a
+                // holder; deliberately never switched back, since this
+                // database is about to be deleted regardless — see
+                // `attemptDatabaseProbe`'s own documentation), never through
+                // `IronroadPersistence.IronroadDatabase`, which would run
+                // migrations as a side effect of merely checking liveness.
+                .product(name: "GRDB", package: "GRDB.swift")
+            ]
+        ),
+
         .testTarget(
             name: "IronroadCoreTests",
             dependencies: ["IronroadCore"],

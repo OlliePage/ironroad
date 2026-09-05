@@ -112,11 +112,42 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+
+          # `-destination 'name=...,OS=...'` is ambiguous for a watch
+          # simulator that is also paired with an iPhone. xcodebuild sees the
+          # same device twice — once standalone, once as the phone's
+          # PairedSim — and refuses:
+          #
+          #   error: Unable to find a device matching the provided
+          #   destination specifier
+          #   The requested device could not be found because multiple
+          #   devices matched the request.
+          #
+          # which reads like the device is missing when in fact there are too
+          # many of it. The iOS steps are unaffected only because the model
+          # they name is not half of a pair. Resolving the UDID first names
+          # exactly one device, and fails loudly here — rather than inside
+          # xcodebuild — if the pinned model or runtime ever stops existing.
+          udid="$(xcrun simctl list devices --json | python3 -c '
+          import json, sys
+
+          RUNTIME = "com.apple.CoreSimulator.SimRuntime.watchOS-26-5"
+          NAME = "Apple Watch Series 11 (46mm)"
+
+          devices = json.load(sys.stdin)["devices"].get(RUNTIME, [])
+          matches = [d["udid"] for d in devices
+                     if d["name"] == NAME and d.get("isAvailable")]
+          if not matches:
+              sys.exit("No available \"%s\" on %s" % (NAME, RUNTIME))
+          print(matches[0])
+          ')"
+          echo "Watch simulator: $udid"
+
           xcodebuild \
             -project Ironroad.xcodeproj \
             -scheme IronroadWatch \
             -configuration Debug \
-            -destination 'platform=watchOS Simulator,name=Apple Watch Series 11 (46mm),OS=26.5' \
+            -destination "id=$udid" \
             -destination-timeout 120 \
             -derivedDataPath "$RUNNER_TEMP/DerivedData-watchOS-Tests" \
             -clonedSourcePackagesDirPath "$HOME/Library/Caches/IronroadSourcePackages" \
@@ -167,6 +198,36 @@ jobs:
       - name: Check out source
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
+      # This job unpacks a full Swift toolchain image and a slim runtime
+      # image, does a release build inside the first, and then compiles every
+      # target and test again in debug when `swift test` runs — all on the
+      # runner's root filesystem, where Docker keeps its data. Runs have
+      # failed here with "no space left on device" while Docker was still
+      # unpacking the Swift image, before any of this repository's code was
+      # compiled at all.
+      #
+      # The hosted runner ships with large toolchains this job never uses.
+      # Deleting them is the cheapest fix by a wide margin and adds no
+      # third-party action to a workflow that pins every action by digest.
+      # `df -h /` before and after keeps the real numbers in the log, so the
+      # next person reads measurements rather than trusting this comment.
+      - name: Reclaim runner disk space
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "Before:"
+          df -h /
+          sudo rm -rf \
+            /usr/local/lib/android \
+            /usr/share/dotnet \
+            /usr/local/.ghcup \
+            /opt/ghc \
+            /opt/hostedtoolcache/CodeQL \
+            /usr/local/share/boost
+          sudo docker image prune --all --force
+          echo "After:"
+          df -h /
+
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
 
@@ -182,6 +243,24 @@ jobs:
 
       - name: Run tests on Linux
         run: docker run --rm ironroad-build:ci swift test
+
+      # The test image was loaded into the daemon only so the step above could
+      # `docker run` it, and it is the largest single object on the disk. The
+      # production build does not read it — it reuses the `build` stage from
+      # the buildx cache — so dropping the daemon copy costs nothing.
+      #
+      # Deliberately NOT `docker builder prune`: that would discard the very
+      # layers the production build is about to reuse, forcing a full
+      # recompile of ironroad-server (~13 minutes) inside a 30-minute timeout.
+      # For the same reason both cache exports stay at mode=max: mode=min
+      # would stop exporting the intermediate `build` stage, with the same
+      # effect.
+      - name: Drop the test image before the production build
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker rmi ironroad-build:ci || true
+          df -h /
 
       - name: Build production image
         uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6.19.2
