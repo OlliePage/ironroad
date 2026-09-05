@@ -2140,17 +2140,18 @@
       "id": "qa-roadmap-pages",
       "area": "quality",
       "title": "Tech tree hosted on GitHub Pages (public mirror)",
-      "status": "blocked",
+      "status": "live",
       "size": "S",
       "summary": "ironroad stays private; the built page is pushed to a public repo with a random name and served by Pages with a no-index tag. publish_pages.sh, the merge hook and the workflow are in place. The mirror repo itself must be created and Pages switched on by Ollie: one script, tools/roadmap/bootstrap_pages_mirror.sh.",
-      "blocker": "Ollie: run tools/roadmap/bootstrap_pages_mirror.sh once (creates the public mirror, publishes, enables Pages)",
       "depends": [
         "qa-fleet-docs"
       ],
       "evidence": [
-        "tools/roadmap/publish_pages.sh",
+        ".github/workflows/roadmap.yml",
+        "https://github.com/OlliePage/p-b34bad6f3a43",
+        "https://olliepage.github.io/p-b34bad6f3a43/",
         "tools/roadmap/bootstrap_pages_mirror.sh",
-        ".github/workflows/roadmap.yml"
+        "tools/roadmap/publish_pages.sh"
       ],
       "updated": "2026-09-05"
     },
