@@ -44,6 +44,16 @@ public struct IronroadDatabase: Sendable {
         return configuration
     }
 
+    /// The identifiers of every migration registered on `migrator`, in
+    /// registration order. This is the one place a deploy gate or an operator
+    /// document should read the ledger from — never a second, hand-maintained
+    /// list, which is exactly what let `scripts/rehearse-sqlite-migrations.sh`
+    /// and `docs/operations/production-runbook.md` drift out of date as
+    /// migrations were added.
+    public static var registeredMigrationIdentifiers: [String] {
+        migrator.migrations
+    }
+
     static var migrator: DatabaseMigrator {
         var migrator = DatabaseMigrator()
 

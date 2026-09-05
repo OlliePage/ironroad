@@ -12,9 +12,9 @@ the application process; there is no Fly release command because release
 Machines do not mount the production volume.
 
 The completed-workout notification branch adds
-`v9-workout-outcomes-and-push`. Its mandatory deployment delta is
+`v10-workout-outcomes-and-push`. Its mandatory deployment delta is
 `docs/operations/push-notifications.md`: the server now requires a distinct
-`NOTIFICATION_WRITE_API_KEY` even with push disabled, and the first v9 deploy
+`NOTIFICATION_WRITE_API_KEY` even with push disabled, and the first v10 deploy
 must keep `PUSH_ENABLED=false`. Read both runbooks before operating this tree.
 
 Commands are labelled as follows:
@@ -148,7 +148,9 @@ Do this from the repository root. Stop if any gate fails.
    ```
 
    Expected topology: exactly one serving Machine in `lhr`, one
-   `fitness_xp_data` volume mounted at `/data`, `auto_stop_machines = "off"`,
+   `ironroad_data` volume mounted at `/data` (`fly.toml` is authoritative for
+   this name; check it before any step that acts on the mount),
+   `auto_stop_machines = "off"`,
    `min_machines_running = 1`, and a passing `/health` check. The pre-Energy
    service requires `HEVY_API_KEY`, `HEVY_WEBHOOK_SECRET`, `BODY_MASS_KG`, and
    `READ_API_KEY`. The Energy/notification-capable image additionally requires
@@ -221,7 +223,7 @@ fly volumes update <literal-volume-id> -a ironroad \
 Verify the resulting setting with `fly volumes show <literal-volume-id> -a
 ironroad`; do not assume the update succeeded.
 
-## 3. Rehearse v1 through v9 on a copy
+## 3. Rehearse through v11 on a copy
 
 The migration ledger must end in this order:
 
@@ -233,16 +235,21 @@ The migration ledger must end in this order:
 6. `v6-recovery-energy-xp-deadline`
 7. `v7-recovery-energy-xp-evidence-version`
 8. `v8-equipment-drops`
-9. `v9-workout-outcomes-and-push`
+9. `v9-user-scoping`
+10. `v10-workout-outcomes-and-push`
+11. `v11-fights`
 
 `v6` intentionally removes only the obsolete prototype-shaped, lowercase
 48-hex pending challenges identified in its migration test. It does not change
 base XP. `v7` stamps retained outcome rows with evidence/rules version 1. `v8`
-adds the equipment table and partial unique equipped-slot index. `v9` adds the
-pending/terminal event boundary, frozen presentations, unseen receipts,
-revisioned preferences/registrations and durable delivery outbox. A direct
-production upgrade from the currently deployed pre-Energy schema is expected
-to have no v5 prototype outcomes to remove.
+adds the equipment table and partial unique equipped-slot index. `v9` adds a
+`user_id` column (or rebuilds the table to gain one) to every table that
+predates multi-user scoping, backfilled to the single existing account; it
+changes no XP value. `v10` adds the pending/terminal event boundary, frozen
+presentations, unseen receipts, revisioned preferences/registrations and
+durable delivery outbox. `v11` adds the fight, bag, drop-audit and death-pile
+tables. A direct production upgrade from the currently deployed pre-Energy
+schema is expected to have no v5 prototype outcomes to remove.
 
 ### Local fixture rehearsal
 
@@ -277,7 +284,7 @@ snapshot rather than only a fixture:
    volume. Never overwrite or detach the canonical volume for a rehearsal.
 
    ```sh
-   fly volumes create fitness_xp_rehearsal_20260902 \
+   fly volumes create ironroad_rehearsal_20260902 \
      --snapshot-id <literal-snapshot-id> --region lhr -a ironroad
    ```
 
@@ -371,7 +378,7 @@ server schema/read compatibility first, then the iPhone writer, then Watch.
      --command 'stat -c "%u:%g %a %n" /data /data/ironroad.sqlite /data/webhook-archive; find /data -xdev -printf "%U:%G\n" | sort | uniq -c'
    ```
 
-   Confirm this is the literal `fitness_xp_data` mount from preflight, no ingest
+   Confirm this is the literal `ironroad_data` mount from preflight, no ingest
    is active, and the pre-deploy snapshot is recorded. Then make the one-time
    ownership transition. `-xdev` prevents traversal outside that mounted
    filesystem and `chown -h` does not dereference symlinks:
@@ -402,7 +409,7 @@ server schema/read compatibility first, then the iPhone writer, then Watch.
    fly deploy -a ironroad --ha=false --strategy immediate
    ```
 
-   At startup the server atomically applies v4–v9 as needed. Keep
+   At startup the server atomically applies through v11 as needed. Keep
    `PUSH_ENABLED=false` for this first migration. Do not add a separate
    migration command and do not scale to two.
 
@@ -548,10 +555,11 @@ that it is safe.
 
 Once the canonical migration ledger contains `v8-equipment-drops`, or once any
 workout has an Energy debit/outcome, **never attach a pre-Energy image to that
-canonical volume**. Once it contains `v9-workout-outcomes-and-push`, never
-attach a pre-v9 image: it could accept a new workout without its required event
-shell. The normal recovery is a forward-fix image that understands v1 through
-v9. The only older-image recovery is a maintenance restoration of a tested
+canonical volume**. Once it contains `v10-workout-outcomes-and-push`, never
+attach a pre-v10 image: it could accept a new workout without its required
+event shell. The normal recovery is a forward-fix image that understands
+through v11. The only older-image recovery is a maintenance restoration of a
+tested
 snapshot from before that compatibility boundary, with explicit acceptance
 that every canonical change after the snapshot will be lost.
 
@@ -583,14 +591,14 @@ by hand.
 
 Do not restore the database or roll the server back to a pre-Energy image.
 Restoring would discard legitimate post-snapshot workouts, while old server
-code would misread the v8 Energy model or omit the v9 event boundary.
+code would misread the v8 Energy model or omit the v10 event boundary.
 
 1. Stop distributing the new client build.
 2. Leave the Energy-capable server running so pending rows retain their
    pending-as-zero projection and can reach the neutral timeout.
 3. If server behaviour is implicated, first use the notification runbook's
    `PUSH_ENABLED=false` rollback. If code must change, deploy a reviewed
-   forward fix based on the v9 server; do not deploy a pre-v9 image.
+   forward fix based on the v10 server; do not deploy a pre-v10 image.
 4. Reinstall the last signed iPhone/Watch build and restore its matching
    Keychain profile.
 5. Leave pending Energy rows alone. The Energy-capable server's neutral timeout
@@ -615,8 +623,8 @@ selected snapshot.
    restore drill from section 3. Confirm integrity, migrations, baseline XP and
    the latest expected workout.
 4. Select an image that is compatible with the restored snapshot's migration
-   ledger. A v8 snapshot may move forward through v9; a v9 snapshot requires a
-   v1-through-v9 image. Never pair either with the pre-Energy image.
+   ledger. A v9 snapshot may move forward through v11; a v10 snapshot requires a
+   v1-through-v11 image. Never pair either with the pre-Energy image.
 5. **PRODUCTION MUTATION:** clone the stopped source configuration while
    explicitly attaching the tested restored volume. Keep it out of service
    discovery during validation:
@@ -772,7 +780,7 @@ Only one value is accepted, and Hevy and Fly must match exactly, including any
 4. Snapshot before any restart or recovery deployment if the database opened at
    all.
 5. Prefer a schema-compatible forward fix. Never deploy a pre-Energy image
-   against a v8/Energy-era canonical volume or a pre-v9 image against a v9
+   against a v8/Energy-era canonical volume or a pre-v10 image against a v10
    volume; use the section 7 decision tree if restoration is being considered.
 
 ### Reads return `401`
@@ -835,7 +843,7 @@ Canonical volume ID / size / use:
 Volume ownership 10001:10001 / permissions-ok proof:
 Pre-deploy snapshot ID / timestamp:
 Rehearsal volume + isolated Machine IDs:
-Migration ledger v1...v9 verified:
+Migration ledger v1...v11 verified:
 integrity_check / foreign_key_check:
 Baseline total level / latest workout ID:
 Post-deploy total level / latest workout ID:
