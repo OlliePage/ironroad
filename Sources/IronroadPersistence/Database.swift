@@ -1034,6 +1034,35 @@ public struct IronroadDatabase: Sendable {
                 """)
         }
 
+        // Atrophy's append-only decay log, beside `xp_event` rather than
+        // inside it: `xp_event.xp >= 0` and the ledger is append-only by
+        // contract (HANDOVER.md, *Settled*), so a level falling can never be
+        // a negative `xp_event` row. One row per (user, skill, day) past
+        // grace; `UNIQUE` makes a re-evaluation of the same day a no-op
+        // rather than a double debit. Deleting every row here restores every
+        // level to exactly what the earned history says, because nothing in
+        // this table is ever read by anything but the projection that sums
+        // it — `xp_event`, `xp_award`, `workout_set_xp` and `rolling_best`
+        // are untouched.
+        migrator.registerMigration("v12-skill-decay") { db in
+            let skills = Skill.allCases.map { "'\($0.rawValue)'" }.joined(separator: ", ")
+            try db.execute(sql: """
+                CREATE TABLE skill_decay_event (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    user_id TEXT NOT NULL,
+                    skill TEXT NOT NULL CHECK (skill IN (\(skills))),
+                    evaluated_day TEXT NOT NULL,
+                    xp_removed DOUBLE NOT NULL CHECK (xp_removed >= 0),
+                    occurred_at DOUBLE NOT NULL,
+                    UNIQUE (user_id, skill, evaluated_day)
+                )
+                """)
+            try db.execute(sql: """
+                CREATE INDEX idx_skill_decay_event_user_skill
+                ON skill_decay_event (user_id, skill)
+                """)
+        }
+
         return migrator
     }
 }

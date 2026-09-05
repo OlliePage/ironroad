@@ -23,7 +23,9 @@ extension SkillPayload {
             grantedXP: totals.granted,
             totalXP: totals.total,
             xpToNextLevel: LevelCurve.xpToNextLevel(fromXP: wholeXP),
-            progress: LevelCurve.progressThroughLevel(fromXP: wholeXP)
+            progress: LevelCurve.progressThroughLevel(fromXP: wholeXP),
+            decayed: totals.decayed,
+            peakLevel: totals.peakLevel
         )
     }
 }

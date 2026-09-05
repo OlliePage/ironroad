@@ -135,6 +135,53 @@ struct SkillsRouteTests {
         }
     }
 
+    private struct DecayedTotalsStore: SkillXPStore {
+        func append(
+            workoutID: String,
+            xpBySkill: [Skill: Double],
+            kind: XPKind,
+            occurredAt: Date,
+            for user: UserID
+        ) async throws {}
+
+        func totals(for user: UserID) async throws -> [SkillTotals] {
+            Skill.allCases.map { skill in
+                guard skill == .chest else {
+                    return SkillTotals(skill: skill, earned: 0, granted: 0)
+                }
+                return SkillTotals(
+                    skill: .chest,
+                    earned: Double(LevelCurve.xp(forLevel: 50)),
+                    granted: 0,
+                    decayed: Double(
+                        LevelCurve.xp(forLevel: 50) - LevelCurve.xp(forLevel: 45)
+                    )
+                )
+            }
+        }
+    }
+
+    @Test("A decayed skill reports its lower level and its peak")
+    func decayedSkillReportsLowerLevelAndPeak() async throws {
+        try await makeApplication(xpStore: DecayedTotalsStore()).test(.router) { client in
+            try await client.execute(
+                uri: "/skills",
+                method: .get,
+                headers: [.authorization: Self.readKey]
+            ) { response in
+                #expect(response.status == .ok)
+                let decoded = try JSONDecoder().decode(
+                    SkillsPayload.self,
+                    from: Data(buffer: response.body)
+                )
+                let chest = try #require(decoded.skills.first { $0.skill == "chest" })
+                #expect(chest.level == 45)
+                #expect(chest.peakLevel == 50)
+                #expect(chest.decayed > 0)
+            }
+        }
+    }
+
     @Test("The endpoint requires its own key")
     func requiresAuthentication() async throws {
         try await makeApplication(xpStore: InMemorySkillXPStore()).test(.router) { client in

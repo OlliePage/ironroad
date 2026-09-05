@@ -127,6 +127,14 @@ private struct EmptyWorkoutEnergyXPTimeoutStore: WorkoutEnergyXPTimeoutStore {
     }
 }
 
+private struct EmptySkillDecayStore: SkillDecayStore {
+    func evaluate(at now: Date, for user: UserID) async throws -> SkillDecayBatch {
+        SkillDecayBatch(appendedRowCount: 0, totalXPRemoved: 0)
+    }
+
+    func decayedBySkill(for user: UserID) async throws -> [Skill: Double] { [:] }
+}
+
 private struct EmptyBagStore: BagStore {
     func bag(for user: UserID) async throws -> BagPayload { .empty }
     func wear(itemID: ItemID?, slot: WornSlot, levelsBySkill: [Skill: Int],
@@ -249,6 +257,44 @@ struct ServerCompositionTests {
         #expect(composition.services.count == 2)
         #expect(composition.services.contains { $0 is FailedWorkoutRetryService })
         #expect(composition.services.contains { $0 is RecoveryEnergyXPTimeoutService })
+    }
+
+    @Test("A decay store adds a third background service; without one, still just the two")
+    func skillDecayServiceIsOptional() async throws {
+        let archiveDirectory = try makeTemporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: archiveDirectory) }
+
+        let withDecay = try await ServerComposition.build(
+            stores: ServerStores(
+                ingestLedger: InMemoryIngestLedger(),
+                skillXP: InMemorySkillXPStore(),
+                workoutScores: RecordingScoreStore(),
+                exerciseTemplates: StubTemplates(),
+                workoutHistory: EmptyWorkoutHistoryStore(),
+                skillLedger: EmptySkillLedgerStore(),
+                equipment: EmptyEquipmentStore(),
+                workoutEnergyDebits: EmptyWorkoutEnergyDebitStore(),
+                workoutEnergyXP: EmptyWorkoutEnergyXPStore(),
+                workoutEnergyXPTimeouts: EmptyWorkoutEnergyXPTimeoutStore(),
+                skillDecay: EmptySkillDecayStore()
+            ),
+            settings: makeSettings(archiveDirectory: archiveDirectory),
+            fetchWorkout: { id in benchWorkout(id: id) },
+            currentUser: SingleOwnerUserResolver(),
+            logger: Logger(label: "test.server-composition")
+        )
+        #expect(withDecay.services.count == 3)
+        #expect(withDecay.services.contains { $0 is SkillDecayService })
+
+        let withoutDecay = try await ServerComposition.build(
+            stores: makeStores(),
+            settings: makeSettings(archiveDirectory: archiveDirectory),
+            fetchWorkout: { id in benchWorkout(id: id) },
+            currentUser: SingleOwnerUserResolver(),
+            logger: Logger(label: "test.server-composition")
+        )
+        #expect(withoutDecay.services.count == 2)
+        #expect(!withoutDecay.services.contains { $0 is SkillDecayService })
     }
 
     @Test("The injected clock stamps the raw-body archive")

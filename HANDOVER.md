@@ -428,10 +428,18 @@ from Hevy on a bad key.
 
 ### Still outside MVP
 
-1. **Decay** — per-skill grace periods and half-lives, evaluated nightly. Fully
-   specified; unblocked.
+1. **Decay** — per-skill grace periods, half-lives and floors, evaluated
+   nightly by `SkillDecayService` as an append-only `skill_decay_event` log
+   beside the earned history (`v12-skill-decay`); `SkillTotals`/`SkillPayload`
+   now carry `decayed` and `peakLevel`, `GET /skills` reflects both, and
+   `docs/operations/qa-rig.md` has the recipe. **Pause** — the spec's manual
+   toggle capped at four weeks a year — remains outside this: it needs a
+   settings surface and a product answer on how the cap's year boundary
+   behaves, neither of which this workstream had grounds to invent.
 2. **Muscle memory, comeback/neglect bonuses, bonus weekends** — the last needs
-   the multiplier-stacking answer.
+   the multiplier-stacking answer. Muscle memory (2× XP toward a previously
+   held level) changes ingest scoring itself and is decay's own next node,
+   not folded in here.
 3. **HealthKit reads for XP** — cardio, mindfulness and flexibility remain
    unimplemented. Sleep read/reconciliation now exists locally only for Energy;
    it never feeds XP and still needs signed physical-device validation.
