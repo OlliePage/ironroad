@@ -1,5 +1,10 @@
 # Avatar handover
 
+**Superseded on 2026-09-05 by `docs/art/handover.md`.** The art pipeline
+contract (`docs/art/art-pipeline-contract.md`) now governs how the body and
+garments are made; this file remains the record of the demo path (bake,
+Swift integration, bundled bakes) that the art feeds into.
+
 Paste this, or point Claude at it: *"Read docs/character/avatar-handover.md and
 docs/superpowers/plans/2026-09-04-production-avatar-punch-card.md, then pick the
 next unticked item."*

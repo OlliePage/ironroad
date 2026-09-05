@@ -1,0 +1,129 @@
+# Art workstream handover
+
+Paste this, or point Claude at it: *"Read docs/art/handover.md, then
+docs/art/art-pipeline-contract.md and docs/art/decision-log.md, and do the
+next step."*
+
+You are continuing the **Ironroad art workstream**: making the character,
+its garments and, later, the world's props look like the game instead of
+like the machine that renders them. On 2026-09-05 Ollie rejected the
+mannequin the avatar demo shipped with, had the research done on how people
+are actually shipping AI-made game art, and ratified the result as a
+contract. Everything below follows from that contract; read it before you
+touch anything.
+
+## Read first, in this order
+
+1. `docs/art/art-pipeline-contract.md` — binding. Six stages, each with a
+   file output and a gate; roles (Ollie chooses looks, sessions make things,
+   a stranger session scores); what is never done. §0 says which sections
+   you need for your task.
+2. `docs/art/decision-log.md` — every look decision with its author. An
+   `AI` row marked `proposed` is not a requirement. Add a row the moment
+   you decide anything a player will see.
+3. `docs/art/critique-rubric.md` — the score sheet. Read it before you
+   change an asset, not after.
+4. `docs/character/character-contract.md` — what a body, garment, prop or
+   clip must be. §11.3 is the source format a Blender script exports; §12
+   the tests; §13 the decisions not to reopen.
+5. `docs/superpowers/plans/2026-09-04-production-avatar-punch-card.md` —
+   the avatar roadmap. The 2026-09-05 note at the top says which of its
+   items the pipeline absorbed.
+6. `docs/research/2026-09-05-ai-art-workflows.md` — why the contract says
+   what it says, with sources.
+7. `docs/character/avatar-handover.md` — the previous handover: the demo
+   path (bake package, Swift integration, bundled bakes) that this work
+   feeds into.
+
+## Where things stand (2026-09-05)
+
+| Stage | State |
+|---|---|
+| 1 Concept | Tooling works (`codex-imagegen` skill through the Codex CLI). Four images in `design/concepts/character/` with prompt sidecars: an orthographic front/side/back turnaround for modelling, and three style candidates A (painted pixel), B (realistic on the map), C (painterly). **Ollie has not yet chosen** (AD-010). No `design/style/character.png` exists, so by contract §2.1 no body geometry may start. |
+| 2 Geometry | Blender 5.2 installed, `blender-mcp` addon enabled, MCP server registered for Claude Code. `tools/character/blender/_rig.py` builds the registry's 26-bone armature and exports §11.3 sources through the repository codec; its headless fixture passes `body._load_sculpted_source`. No body script yet. |
+| 3 Integration | The demo path exists and works: `ironroad_character build` accepts a sculpted source (`generator: "sculpted"`, Appendix B), `ironroad_bake` renders atlases, the app shows them behind `IRONROAD_BAKED_AVATAR=1`. Nothing has been integrated from a Blender source yet. |
+| 4 Referee | The bake and the simulator are the in-game camera. `design/reviews/` is empty. |
+| 5 Critique | Rubric written. No critique yet. |
+| 6 Log | Ten rows. |
+
+`tools/art/validate_art.py` enforces the contract's five checkable rows and
+runs in `tools/art/tests` (20 tests, about 3 s, one runs Blender headless).
+
+## Next steps, in order
+
+1. **Get the anchor chosen.** Show Ollie the three candidates
+   (`design/concepts/character/2026-09-05-style-*.png`; the sheet sent on
+   2026-09-05 stacked them A, B, C). Fable's recommendation was A, with C's
+   face detail as the equipment-view texture target. When Ollie picks:
+   copy the image to `design/style/character.png`, add a `USER` row to the
+   decision log naming it, and add a row replacing AD-005's palette with the
+   anchor's. If Ollie asks for changes, generate again with the sidecar's
+   prompt as the base and the anchor candidate as `image 1`; keep every
+   candidate he saw, delete the ones he did not.
+2. **The body script**, `tools/character/blender/body.py`, header
+   `# out: assets/character/sources/base_body.source.glb`. It imports
+   `_rig`, builds the armature, and builds the mesh from the orthographic
+   turnaround (`design/concepts/character/2026-09-05-ortho-turnaround-realistic.png`
+   for proportions, the anchor for look): lofted cross-sections per limb and
+   torso segment, mirrored, subdivided to a few thousand triangles, one
+   `_IR_REGION` value per vertex, weights from the bones and then cleaned
+   (four influences, none on `root` or `cape_*`), the three keys and two
+   corner shapes as shape keys that meet the §3.4.5 growth bands, UVs
+   unwrapped with the seam down the back, and a base-colour texture painted
+   in the anchor's palette (a face at 1.690 m, a shaved scalp). Iterate
+   through Blender MCP or `tools/art/blender_rpc.py run`; the script is the
+   source. Test with a headless run followed by
+   `ironroad_character build assets/character/specs/body/base_body.spec.json`
+   after switching the spec to `"generator": "sculpted", "source": "..."`.
+   The conformance suite (`tools/character/tests/test_conformance.py`) is
+   the acceptance test; T-KEY-06 and the growth-band rows are the ones the
+   hand sculpt failed.
+3. **Garments** the same way, one script each: `tunic_linen`,
+   `trousers_linen`, `cuirass_iron` over the gambeson, `brigandine_leather`,
+   replacing `demo_garments.py`'s offsets. Each exports the source and spec
+   §4 and Appendix C name.
+4. **Integration session** (a different session): `build_all.py`, bake the
+   demo set, bundle, and screenshot the journey and equipment views into
+   `design/reviews/<date>-character/`. Do not edit geometry there.
+5. **Critique** by a stranger session with the rubric's prompt; ship at 8.
+   Iterate steps 2 to 5 until it does.
+6. **Then the punch card**: the animation, camp and app items that were
+   waiting on a real body.
+
+## Setup for a fresh session or machine
+
+- Blender: `brew install --cask blender`; install the addon with
+  `Blender -b --python-expr "import bpy; bpy.ops.preferences.addon_install(filepath='addon.py', overwrite=True); bpy.ops.preferences.addon_enable(module='blender_mcp_addon'); bpy.ops.wm.save_userpref()"`
+  where `addon.py` is `ahujasid/blender-mcp`'s, renamed
+  `blender_mcp_addon.py`; register the MCP server with
+  `claude mcp add --scope user blender -- uvx blender-mcp`; launch with
+  `open -na /Applications/Blender.app --args --python tools/art/blender_start.py`
+  and check `python tools/art/blender_rpc.py ping`. Headless runs need no
+  server: `Blender -b --python <script> -- <args>`.
+- Images: `git clone https://github.com/yazelin/codex-imagegen-skill ~/.claude/skills/codex-imagegen`,
+  `codex login`, then
+  `bash ~/.claude/skills/codex-imagegen/codex-imagegen.sh "<prompt>" <out.png> [<refs>...]`.
+  Minutes per image; run in the background; write the sidecar; delete the
+  copy Codex leaves in the worktree.
+- Python: the repository `.venv` (`uv venv && uv pip install -r tools/character/requirements.txt`).
+
+## Conventions that bit us
+
+- Work in your own worktree from `master`; never `git stash` (shared stack).
+- No tool call over ten minutes; long jobs with `nohup` and a monitor.
+- Subagents that end a turn to wait are not woken; poll inside one turn or
+  resume them with a message.
+- Merge documents by hand, never `--ours`/`--theirs`; regenerate
+  `project.pbxproj` rather than merging it, then restore the Bakes resource
+  copy the generator drops.
+- Every generated PNG under `design/concepts/` needs its `.prompt.txt`;
+  every Blender script its `# out:` header; the validator fails otherwise.
+
+## Leftovers
+
+In the `character-contract` worktree, uncommitted: the hand sculpt in
+`tools/character/ironroad_character/body.py` (AD-007, superseded; its
+growth-band derivation fails T-KEY-06's neighbours at chest 15.6 % and
+shoulders 2.4 %) and two plans, `2026-09-05-skin-and-face-texture-plan.md`
+and `2026-09-05-garment-materials-plan.md`, written for the procedural body
+and superseded by steps 2 and 3. Ollie decides whether they are discarded.
