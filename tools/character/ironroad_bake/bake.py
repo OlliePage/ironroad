@@ -176,6 +176,17 @@ def _render_character_layer(
     batches = list(layer.batches)
     if geo["halo_visible"] and "halo" in tier_layers:
         halo_V, halo_F, halo_C = aura.halo_disc(geo["sockets"]["halo"], camera)
+        # Appended, not prepended: raster.rasterize's z-test only overwrites
+        # a pixel on a *strictly* smaller depth, and its tie-break keeps the
+        # *lower* index in F (render.rasterize's sequential "<" test does the
+        # same). Appending the halo's triangles after the body's means a
+        # literal depth tie -- the disc's edge exactly coincident with the
+        # head surface, which real geometry essentially never produces
+        # exactly, but which is the only case this ordering actually
+        # decides -- resolves in the body's favour, consistent with §6's
+        # "sits behind the head" (the disc never wins a tie against it). In
+        # every non-tied pixel the real computed depths decide it regardless
+        # of this order.
         batches = batches + _halo_batches(materials, halo_V, halo_F, halo_C)
 
     geom = None

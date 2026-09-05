@@ -16,7 +16,7 @@ import pytest
 from types import SimpleNamespace
 
 from ironroad_character import contract, render
-from ironroad_bake import bake, compose, profile as profile_mod, raster
+from ironroad_bake import aura, bake, compose, profile as profile_mod, raster
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 ASSETS_ROOT = REPO_ROOT / "assets" / "character"
@@ -287,3 +287,94 @@ def test_rim_and_motes_are_bounded_by_the_characters_own_silhouette(monkeypatch)
         mote_cols = np.where(mote_pixels.any(axis=0))[0]
         assert mote_rows.min() >= ref_rows.min() - 1 and mote_rows.max() <= ref_rows.max() + 1
         assert mote_cols.min() >= ref_cols.min() - 1 and mote_cols.max() <= ref_cols.max() + 1
+
+
+# --------------------------------------------------------------------------
+# The halo's own render path (Opus QA M6: deleting halo_disc/its call site
+# entirely still passed 139/139 before these existed).
+# --------------------------------------------------------------------------
+
+
+def _high_prayer_geo(yaw_deg: float):
+    levels = dict(json.loads(PREVIEW_PATH.read_text())["levels"])
+    levels["prayer"] = 99
+    assets = compose.load_assets(REPO_ROOT, {})
+    rig = compose.build_rig(assets.body)
+    state = compose.appearance_state(levels, {})
+    assert state.aura_tier == 4
+    profile = SimpleNamespace(elevation_deg=20.0, pixels_per_metre=64.0, reduce_motion=False)
+    geo = compose.frame_geometry(assets, rig, state, "idle_stand", 0, yaw_deg, profile)
+    assert geo["halo_visible"]
+    return geo
+
+
+def _halo_band_colors(bands: int = 4) -> list[np.ndarray]:
+    """The exact flat-shaded colour of each of `aura.halo_disc`'s bands (its own formula: lerp
+    white->gold at each band's *midpoint* radius fraction) -- not a continuous gradient, four
+    discrete colours. Whichever part of the disc peeks out from behind the head depends on the
+    view (the small near-white inner band is the most likely to be fully occluded, since it's
+    closest to the head centre), so a real test has to recognise any of the four, not just the
+    innermost one."""
+    return [np.array([aura.WHITE[k] + (aura.GOLD[k] - aura.WHITE[k]) * ((band - 0.5) / bands) for k in range(3)]) for band in range(1, bands + 1)]
+
+
+def _near_halo_mask(rgba: np.ndarray, max_dist: float = 10.0) -> np.ndarray:
+    """Pixels matching (within roundoff/downsample blur) any of the halo's own four band
+    colours -- distinct enough from every skin/material colour in this scene that a small
+    tolerance cannot false-positive on them (checked against the actual measured values below)."""
+    rgb = rgba[..., :3].astype(np.float64)
+    mask = np.zeros(rgba.shape[:2], dtype=bool)
+    for color in _halo_band_colors():
+        dist = np.linalg.norm(rgb - color[None, None, :], axis=-1)
+        mask |= dist <= max_dist
+    return mask & (rgba[..., 3] > 0)
+
+
+def test_halo_present_at_tier4_absent_at_tier3():
+    geo = _high_prayer_geo(yaw_deg=180.0)  # back view: the halo is unobstructed here
+    camera = render.Camera(yaw_deg=180.0, elevation_deg=20.0, pixels_per_metre=64.0)
+    canvas_w, canvas_h = render.canvas_for_render_volume(64.0, 20.0)
+    origin = bake._render_volume_origin(camera)
+
+    # pool, rim and cast are all gold-family too (D4): pool and cast cover
+    # ground-plane areas that can land in the same screen columns as the
+    # head from an elevated camera, and rim's own downsampled, partial-alpha
+    # edge pixels blend to RGB values that coincidentally land within this
+    # check's tolerance of the halo's outer band (measured directly: rim
+    # edge pixels around (245, 207, 93) against band 4's (244, 208, 98)).
+    # None of that is what this test is asking ("is halo gated by tier"), so
+    # isolate exactly that one variable: tier 4's own layer set includes
+    # "halo" and tier 3's doesn't (asserted below); the actual layers used
+    # to render are trimmed to just the halo term so the comparison cannot
+    # be confounded by a different gold-family effect.
+    assert "halo" in contract.AURA_TIERS[4].layers and "halo" not in contract.AURA_TIERS[3].layers
+    tier4_layers = ("halo",)
+    tier3_layers = ()
+
+    with_halo = bake._render_character_layer(geo, camera, origin, canvas_w, canvas_h, a=1.0, tier_layers=tier4_layers, key_hex="deadbeef", frame=0, reduce_motion=False)
+    without_halo = bake._render_character_layer(geo, camera, origin, canvas_w, canvas_h, a=1.0, tier_layers=tier3_layers, key_hex="deadbeef", frame=0, reduce_motion=False)
+
+    with_count = int(_near_halo_mask(with_halo).sum())
+    without_count = int(_near_halo_mask(without_halo).sum())
+    assert with_count > 0
+    assert without_count == 0
+
+
+def test_halo_is_depth_tested_behind_the_head():
+    # render.py's own convention: yaw=0 is the camera looking along -Z "at
+    # the character's face" -- socket_halo sits behind the head from that
+    # angle (§6), so a pixel at the halo's own projected centre must show
+    # skin, not the halo's white/gold, even though tier 4 draws it.
+    geo = _high_prayer_geo(yaw_deg=0.0)
+    camera = render.Camera(yaw_deg=0.0, elevation_deg=20.0, pixels_per_metre=64.0)
+    canvas_w, canvas_h = render.canvas_for_render_volume(64.0, 20.0)
+    origin = bake._render_volume_origin(camera)
+    tier4_layers = contract.AURA_TIERS[4].layers
+
+    with_halo = bake._render_character_layer(geo, camera, origin, canvas_w, canvas_h, a=1.0, tier_layers=tier4_layers, key_hex="deadbeef", frame=0, reduce_motion=False)
+
+    halo_px = bake._project_px(geo["sockets"]["halo"], camera, origin, 64.0)
+    px, py = int(round(halo_px[0])), int(round(halo_px[1]))
+    region_mask = _near_halo_mask(with_halo)[max(py - 2, 0) : py + 3, max(px - 2, 0) : px + 3]
+    assert region_mask.size > 0
+    assert not region_mask.any(), "the halo's own near-white centre shows through the head"
