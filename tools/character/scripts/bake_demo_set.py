@@ -11,8 +11,8 @@ round): top level `schema`/`default_bake_id`/`bakes` (a map keyed by bake
 id, not a list), each entry `appearance_key`/`profile_id`/
 `body_fingerprint`/`clips_fingerprint`/`worn_fingerprints` (by slot id)/
 `camp_fingerprints` (by prop id)/`profile_sha256`. Bake folders land at
-`Bakes/<bake_id>/{atlas.json,sheet.png}`, matching how `BundledBakeStore`
-resolves them.
+`Bakes/<bake_id>/{atlas.json,sheet_0.png,sheet_1.png,...}` (one sheet file
+per page, M5), matching how `BundledBakeStore` resolves them.
 
 Journey bakes are the expensive ones (the design's target: under two minutes
 per key on this machine); this script reports each bake's wall time and
@@ -127,7 +127,10 @@ def main(argv: list[str] | None = None) -> int:
             dest_dir = dest_root / bake_id
             dest_dir.mkdir(parents=True, exist_ok=True)
             shutil.copy2(out_dir / "atlas.json", dest_dir / "atlas.json")
-            shutil.copy2(out_dir / "sheet.png", dest_dir / "sheet.png")
+            # M5: one file per page, named by atlas["sheets"], not a single
+            # hard-coded "sheet.png" (stale since bake.py started paging).
+            for sheet_meta in atlas_dict["sheets"]:
+                shutil.copy2(out_dir / sheet_meta["file"], dest_dir / sheet_meta["file"])
 
             profile_sha256 = profile_mod.load_profile(profile_path).sha256
             bakes_map[bake_id] = build_entry(ROOT, atlas_dict["appearance_key"], profile_id, worn, profile_sha256, body_fp, clips_fp, camp_fps)
