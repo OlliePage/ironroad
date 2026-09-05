@@ -223,20 +223,32 @@ shipped on 2026-09-04; the plan that did it is
 the template for the next item (Fable plan, Sonnet implementer, Opus QA, one
 rebuild at the end).
 
-1. **Get D1 and D2 decided by Ollie** before writing production renderer
-   code. D1 is the render path (recommendation: headless Blender bake, Python
-   rasteriser kept for proofs). D2 is the fidelity target; it settles that
-   fingers, faces and pose-space correctives stay out.
-2. **P2, the sculpted-body loader.** Needs no decision, so start here if
-   Ollie is not available. Test it by re-exporting the procedural body as a
-   sculpted source and building it byte-identically; then the conformance
-   suite is the acceptance test for any artist's body. The loader must carry
-   the source's `TEXCOORD_0` and textures (P1 made the codec do so).
-3. **P3, the `bake` command and the two profiles.** The app is sprite-based;
-   this is the integration point. Golden bake ids (T-DET-05) already exist.
-4. **Then the artist can start** (A1–A4) with a spec sheet you generate from
-   the contract's registries, and the app work (S1–S4) can start against the
-   bake atlas from the procedural body.
+On 2026-09-05 the demo path shipped: P2, P3, P4's Python renderer, P5, P6,
+S1, S3 and S4 (`docs/superpowers/specs/2026-09-04-avatar-demo-path-design.md`
+and its three plans). The app shows the baked character on the map and the
+skills stage behind `--ironroad-baked-avatar`; three bakes are bundled.
+
+1. **D3, the art source, is the only thing that changes the look.** Every
+   piece built is body-agnostic; a sculpted body goes through P2's loader and
+   drops into the bake and the app without a line of app code. Until then
+   Ollie sees a mannequin, and has said so twice.
+2. **Gate 1 speed.** A journey key is 11–15 minutes against 60 s. The
+   rasteriser is 47 ms per body; `bake._composite_over` and the downsample
+   work on the full 3.4 m canvas. Crop the image-space passes to the sprite's
+   extent and touch only alpha>0 pixels (about 2×); then the sprite count
+   (8 yaws × stride 2 is the profile's own choice), the 3× supersample, or
+   leaving Python.
+3. **Sheet paging in the app** (schema 1 with `sheets` and per-rect `page`)
+   so a journey atlas never needs a 56 000 px texture; and the map should
+   draw the atlas's `props` layer once real props exist (A4).
+4. **Small product tweaks** the renders exposed: `socket_halo` sits at
+   1.70 m, below the crown at 1.80 m, so the nimbus reads as a collar; a
+   registry change (§2.6). The map strip under a sheet crops the taller
+   sprite's head.
+5. **S2 for real**: the server is a Swift binary; a server bake means Python
+   in the image or a different host. The loader is behind `BakeStore`.
+6. **Then the artist** (A1–A4) with a spec sheet from the registries, N1 with
+   an animator, N2 after Gate 2.
 
 ## What not to spend time on
 
