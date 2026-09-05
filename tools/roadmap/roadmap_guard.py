@@ -254,8 +254,11 @@ def mode_stop() -> None:
     mb = merge_base(root)
     if not mb:
         return
-    work = {p for p in changed_paths(root, mb, None) if is_work_path(p)}
-    if not work or claims(graph, br):
+    changed = changed_paths(root, mb, None)
+    work = {p for p in changed if is_work_path(p)}
+    # Same rule as `bash` and `ci`: work that already moved the graph (a claim
+    # released with evidence and committed) is not unclaimed work.
+    if not work or claims(graph, br) or GRAPH_REL in changed:
         return
     sample = ", ".join(sorted(work)[:5]) + (" …" if len(work) > 5 else "")
     print(json.dumps({"decision": "block",
