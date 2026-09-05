@@ -33,11 +33,17 @@ public struct WeaponMove: Codable, Sendable, Equatable {
     public let name: String
     public let power: Int
     public let type: DamageType
+    /// Stamina the card costs to play.
+    public let staminaCost: Int
+    /// Chance, on a hit, of staggering the enemy so it loses its next move.
+    public let staggerPercent: Int
 
-    public init(name: String, power: Int, type: DamageType) {
+    public init(name: String, power: Int, type: DamageType, staminaCost: Int = 1, staggerPercent: Int = 0) {
         self.name = name
         self.power = power
         self.type = type
+        self.staminaCost = staminaCost
+        self.staggerPercent = staggerPercent
     }
 }
 

@@ -60,8 +60,24 @@ public enum FightCopyPolicy {
                 strings.append(("item \(item.id.rawValue) move", move.name))
             }
         }
-        for move in ItemCatalog.unarmedMoves(rules: .default) {
-            strings.append(("unarmed move", move.name))
+        // Every card the hand can hold: naked, then each weapon, over a bag
+        // of every consumable, so names, kinds and effect lines are scanned.
+        let consumables = ItemCatalog.all
+            .filter { $0.kind == .food || $0.kind == .potion }
+            .map { ItemStack(itemID: $0.id, quantity: 1) }
+        let weapons: [ItemID?] = [nil] + ItemCatalog.all.filter { $0.kind == .weapon }.map { $0.id }
+        for weapon in weapons {
+            let input = FightInput(
+                character: CombatStatistics.project(levelsBySkill: [:]), weapon: weapon, armourDefence: 0,
+                prayersUnlocked: [], bag: consumables, speciesID: SpeciesRegistry.all[0].id,
+                seed: 0, rulesVersion: CombatRules.default.schemaVersion
+            )
+            for card in FightHand.cards(input: input, bag: consumables) {
+                let context = "card \(card.name) with \(weapon?.rawValue ?? "no weapon")"
+                strings.append(("\(context) name", card.name))
+                strings.append(("\(context) kind", card.kind.displayName))
+                strings.append(("\(context) effect", card.effect))
+            }
         }
         return strings
     }

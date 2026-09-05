@@ -96,4 +96,19 @@ struct ItemCatalogTests {
             }
         }
     }
+
+    @Test("Every weapon's second attack costs at least its first, and the unarmed moves carry the rules' costs")
+    func moveCosts() {
+        for item in ItemCatalog.all where item.kind == .weapon {
+            #expect(item.moves.count == 2, "\(item.id.rawValue)")
+            #expect(item.moves[0].staminaCost == ItemCatalog.firstMoveStaminaCost, "\(item.id.rawValue)")
+            #expect(item.moves[1].staminaCost == ItemCatalog.secondMoveStaminaCost, "\(item.id.rawValue)")
+            #expect(item.moves.allSatisfy { (0...100).contains($0.staggerPercent) }, "\(item.id.rawValue)")
+        }
+        #expect(ItemCatalog.item("iron_maul")!.moves[1].staggerPercent > 0)
+        let rules = CombatRules.default
+        let unarmed = ItemCatalog.unarmedMoves(rules: rules)
+        #expect(unarmed.map(\.staminaCost) == [rules.punchStaminaCost, rules.kickStaminaCost])
+        #expect(unarmed.map(\.staggerPercent) == [0, rules.kickStaggerChancePercent])
+    }
 }

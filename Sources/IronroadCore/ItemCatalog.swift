@@ -7,18 +7,22 @@ import Foundation
 public enum ItemCatalog {
     public static let coins: ItemID = "coins"
     public static let maximumWeaponRequirementSharePercent = 25
+    /// A weapon's first attack is its cheap one and its second its dear one.
+    public static let firstMoveStaminaCost = 1
+    public static let secondMoveStaminaCost = 2
 
     private static func weapon(
         _ id: ItemID, _ name: String, _ skill: Skill, _ level: Int,
         _ type: DamageType, _ first: (String, Int), _ second: (String, Int),
-        sell: Int, ledgerSide: Bool = false
+        staggerPercent: Int = 0, sell: Int, ledgerSide: Bool = false
     ) -> ItemDefinition {
         ItemDefinition(
             id: id, name: name, kind: .weapon, slot: .weapon,
             requirement: EquipRequirement(skill: skill, level: level),
             moves: [
-                WeaponMove(name: first.0, power: first.1, type: type),
-                WeaponMove(name: second.0, power: second.1, type: type)
+                WeaponMove(name: first.0, power: first.1, type: type, staminaCost: firstMoveStaminaCost),
+                WeaponMove(name: second.0, power: second.1, type: type,
+                           staminaCost: secondMoveStaminaCost, staggerPercent: staggerPercent)
             ],
             sellPrice: sell, ledgerSide: ledgerSide, assetName: "Item_\(id.rawValue)"
         )
@@ -54,12 +58,12 @@ public enum ItemCatalog {
         weapon("wood_axe", "Woodcutter's Axe", .shoulders, 5, .slash, ("Chop", 9), ("Cleave", 11), sell: 14),
         weapon("pitch_torch", "Pitch Torch", .triceps, 5, .fire, ("Scorch", 7), ("Flare", 9), sell: 10),
         // Weapons, tier two.
-        weapon("iron_maul", "Iron Maul", .back, 25, .crush, ("Heavy Blow", 16), ("Stagger", 12), sell: 60),
+        weapon("iron_maul", "Iron Maul", .back, 25, .crush, ("Heavy Blow", 16), ("Stagger", 12), staggerPercent: 25, sell: 60),
         weapon("ash_spear", "Ash Spear", .chest, 20, .pierce, ("Thrust", 14), ("Lunge", 17), sell: 55),
         weapon("quarry_blade", "Quarry Blade", .biceps, 25, .slash, ("Slash", 15), ("Riposte", 13), sell: 60),
         weapon("ember_brand", "Ember Brand", .shoulders, 30, .fire, ("Sear", 15), ("Blaze", 18), sell: 65),
         // Weapons, tier three.
-        weapon("reeve_hammer", "Reeve's Hammer", .quads, 55, .crush, ("Crush", 24), ("Earthshaker", 28), sell: 220),
+        weapon("reeve_hammer", "Reeve's Hammer", .quads, 55, .crush, ("Crush", 24), ("Earthshaker", 28), staggerPercent: 25, sell: 220),
         weapon("hart_spear", "Hart Spear", .glutes, 50, .pierce, ("Pierce", 22), ("Impale", 26), sell: 210),
         weapon("abbot_blade", "Abbot's Blade", .hamstrings, 55, .slash, ("Rend", 23), ("Sunder", 27), sell: 220),
         weapon("ash_king_brand", "Ash King's Brand", .calves, 60, .fire, ("Immolate", 24), ("Conflagration", 28), sell: 240),
@@ -98,10 +102,13 @@ public enum ItemCatalog {
         byID[id]
     }
 
+    /// Punch and Kick, every character's attacks. Kick costs more and can stagger.
     public static func unarmedMoves(rules: CombatRules) -> [WeaponMove] {
         [
-            WeaponMove(name: "Punch", power: rules.unarmedPower, type: .crush),
-            WeaponMove(name: "Kick", power: rules.unarmedPower, type: .crush)
+            WeaponMove(name: "Punch", power: rules.unarmedPower, type: .crush,
+                       staminaCost: rules.punchStaminaCost),
+            WeaponMove(name: "Kick", power: rules.unarmedPower, type: .crush,
+                       staminaCost: rules.kickStaminaCost, staggerPercent: rules.kickStaggerChancePercent)
         ]
     }
 
