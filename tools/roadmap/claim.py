@@ -1,0 +1,167 @@
+#!/usr/bin/env python3
+"""Claim, release, add and list roadmap nodes, then rebuild the page.
+
+    claim.py <node-id> "what you are doing"
+        status -> active, session -> "<branch> — what you are doing", updated -> today
+    claim.py <node-id> --release <status> [--evidence PATH ...] [--branch NAME]
+        status -> live|merged|branch|designed|open|blocked|out, session removed
+        (branch requires --branch or is taken from git; blocked requires --blocker)
+    claim.py --new <node-id> --area <area-id> --title "..." --size S|M|L \
+             [--depends a,b] --summary "..." "what you are doing"
+        adds the node (status active, claimed) at the end of its area
+    claim.py --list [ready|active|blocked|<area code>]
+
+Every write runs tools/roadmap/build_tech_tree.py, so the graph is validated
+and both built pages are current. Standard library only.
+"""
+from __future__ import annotations
+
+import datetime as dt
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+GRAPH = ROOT / "docs" / "roadmap" / "tech-tree.json"
+BUILD = ROOT / "tools" / "roadmap" / "build_tech_tree.py"
+
+
+def load() -> dict:
+    return json.loads(GRAPH.read_text(encoding="utf-8"))
+
+
+def save(tree: dict) -> None:
+    GRAPH.write_text(json.dumps(tree, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+
+def branch() -> str:
+    p = subprocess.run(["git", "-C", str(ROOT), "rev-parse", "--abbrev-ref", "HEAD"], capture_output=True, text=True)
+    return p.stdout.strip()
+
+
+def today() -> str:
+    return dt.date.today().isoformat()
+
+
+def rebuild() -> int:
+    return subprocess.run([sys.executable, str(BUILD)], cwd=str(ROOT)).returncode
+
+
+def find(tree: dict, nid: str) -> dict:
+    for n in tree["nodes"]:
+        if n["id"] == nid:
+            return n
+    sys.exit(f"no node '{nid}' in {GRAPH.relative_to(ROOT)}; try --list")
+
+
+def do_list(tree: dict, what: str) -> int:
+    nodes = tree["nodes"]
+    by_id = {n["id"]: n for n in nodes}
+    areas = {a["id"]: a for a in tree["areas"]}
+    settled = {"live", "merged", "branch"}
+    if what == "ready":
+        rows = [n for n in nodes if n["status"] in ("designed", "open")
+                and all(by_id[d]["status"] in settled for d in n["depends"] if d in by_id)]
+    elif what in ("active", "blocked"):
+        rows = [n for n in nodes if n["status"] == what]
+    else:
+        code = what.upper()
+        rows = [n for n in nodes if areas[n["area"]]["code"] == code]
+        if not rows:
+            sys.exit(f"nothing matches '{what}': use ready, active, blocked or an area code "
+                     + "/".join(a["code"] for a in tree["areas"]))
+    for n in rows:
+        extra = n.get("blocker") or n.get("session") or n.get("branch") or ""
+        print(f"{areas[n['area']]['code']}  {n['id']:<26} {n['status']:<9} {n['size']}  {n['title']}" + (f"  · {extra}" if extra else ""))
+    return 0
+
+
+def main(argv: list[str]) -> int:
+    if not argv:
+        print(__doc__)
+        return 2
+    tree = load()
+
+    if argv[0] == "--list":
+        return do_list(tree, argv[1] if len(argv) > 1 else "ready")
+
+    opts: dict[str, list[str]] = {}
+    positional: list[str] = []
+    i = 0
+    while i < len(argv):
+        a = argv[i]
+        if a.startswith("--"):
+            vals: list[str] = []
+            i += 1
+            while i < len(argv) and not argv[i].startswith("--"):
+                vals.append(argv[i])
+                i += 1
+            opts[a] = vals
+        else:
+            positional.append(a)
+            i += 1
+
+    br = branch()
+    if "--new" in opts:
+        nid = opts["--new"][0]
+        if any(n["id"] == nid for n in tree["nodes"]):
+            sys.exit(f"'{nid}' already exists; claim it instead")
+        area = opts.get("--area", [None])[0]
+        if area not in {a["id"] for a in tree["areas"]}:
+            sys.exit("--area must be one of " + ", ".join(a["id"] for a in tree["areas"]))
+        if not positional:
+            sys.exit('say what you are doing: claim.py --new <id> ... "what you are doing"')
+        node = {
+            "id": nid, "area": area, "title": " ".join(opts.get("--title", [nid])),
+            "status": "active", "size": opts.get("--size", ["M"])[0],
+            "summary": " ".join(opts.get("--summary", ["(summary to come)"])),
+            "session": f"{br} — {positional[0]}",
+            "depends": [d for d in ",".join(opts.get("--depends", [])).split(",") if d],
+            "evidence": [], "updated": today(),
+        }
+        last = max((i for i, n in enumerate(tree["nodes"]) if n["area"] == area), default=len(tree["nodes"]) - 1)
+        tree["nodes"].insert(last + 1, node)
+        save(tree)
+        print(f"added and claimed {nid} on {br}")
+        return rebuild()
+
+    nid = positional[0]
+    node = find(tree, nid)
+    if "--release" in opts:
+        status = opts["--release"][0]
+        if status not in {s["id"] for s in tree["statuses"]}:
+            sys.exit("--release must be one of " + ", ".join(s["id"] for s in tree["statuses"]))
+        node["status"] = status
+        node.pop("session", None)
+        if opts.get("--evidence"):
+            node["evidence"] = sorted(set(node.get("evidence", [])) | set(opts["--evidence"]))
+        if status == "branch":
+            node["branch"] = opts.get("--branch", [br])[0]
+        else:
+            node.pop("branch", None)
+        if status == "blocked":
+            if not opts.get("--blocker"):
+                sys.exit("a blocked node needs --blocker \"who: what\"")
+            node["blocker"] = " ".join(opts["--blocker"])
+        else:
+            node.pop("blocker", None)
+        node["updated"] = today()
+        save(tree)
+        print(f"released {nid} -> {status}")
+        return rebuild()
+
+    if len(positional) < 2:
+        sys.exit('say what you are doing: claim.py <node-id> "what you are doing"')
+    if node["status"] in ("live", "merged"):
+        sys.exit(f"{nid} is already {node['status']}; claim a node that still has work in it, or --new")
+    node["status"] = "active"
+    node["session"] = f"{br} — {positional[1]}"
+    node["updated"] = today()
+    save(tree)
+    print(f"claimed {nid} on {br}")
+    return rebuild()
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

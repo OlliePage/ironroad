@@ -1,4 +1,67 @@
 {
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PROJECT_DIR:-.}/tools/roadmap/roadmap_guard.py\" session",
+            "timeout": 15,
+            "statusMessage": "Roadmap contract"
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit|NotebookEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PROJECT_DIR:-.}/tools/roadmap/roadmap_guard.py\" edit",
+            "timeout": 10,
+            "statusMessage": "Roadmap claim check"
+          }
+        ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PROJECT_DIR:-.}/tools/roadmap/roadmap_guard.py\" bash",
+            "timeout": 30,
+            "statusMessage": "Roadmap gate"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PROJECT_DIR:-.}/tools/roadmap/roadmap_guard.py\" published",
+            "timeout": 60,
+            "statusMessage": "Publishing the roadmap page"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PROJECT_DIR:-.}/tools/roadmap/roadmap_guard.py\" stop",
+            "timeout": 15,
+            "statusMessage": "Roadmap contract"
+          }
+        ]
+      }
+    ]
+  },
   "permissions": {
     "allow": [
       "Bash(git status*)",
