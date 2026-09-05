@@ -59,6 +59,8 @@ These are image-model imperfections, not decisions. Build to the document.
 6. **Drains are steep.** The seals sum to 13 Chi a turn against a pool of 19.
    Placeholder numbers; the pool is meant to keep two prayers lit for a
    handful of turns. Calibration, per the document's open list.
+7. **The button reads FLEE, not Run.** *Run* is a banned display word; the
+   mechanic is still called Run.
 
 ## What the picture does not show
 

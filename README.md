@@ -154,6 +154,22 @@ target. See `docs/operations/qa-rig.md` for prerequisites, the full
 walkthrough, the environment variables, and what the rig deliberately does
 not do.
 
+### Fights
+
+The fight engine lives in `IronroadCore` (`FightHand`, `FightState`, `FightEngine`)
+and is pure: a fight reads levels, gear and the prayer level, never a session,
+a day or Energy. The hand is derived from the worn weapon and the bag; a turn is
+any number of card plays on a Stamina budget, then End Turn; prayers light and
+drain Chi. The server opens a fight with a seed (`POST /fights`), the phone
+plays, and the server replays the submitted plays through the same engine
+(`POST /fights/:id/plays`) before paying out. Fighting never writes XP. The bag
+(`GET /bag`, `PUT /bag/worn/:slot`), the death pile (`GET /pile`,
+`POST /pile/recover`) and the compendium (`GET /fights/records`) sit beside it.
+The only dev affordance is `POST /dev/fights/replay` on the QA server; there is
+no kill or grant route. On the phone, `--ironroad-demo-fight` opens a local
+fight that records nothing. See `docs/product/2026-09-03-fights-monsters-and-loot.md`
+and `design/fight/`.
+
 ### Equipment and the first workout drop
 
 The Ironbound Barbell is the first server-authoritative item. Every newly

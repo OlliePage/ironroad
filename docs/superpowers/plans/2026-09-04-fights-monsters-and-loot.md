@@ -6000,6 +6000,8 @@ git commit -m "Thread the fight store through the store set and the composition"
 
 ### Task 21: The dev affordance — `POST /dev/fights/replay`
 
+> **Superseded** by `docs/superpowers/plans/2026-09-04-fight-hand-and-screen.md` Tasks 5, 6 and 11. Do not run.
+
 **Parallelism:** depends on Task 10 only; can run alongside Tasks 15–20.
 
 **Files:**
@@ -6285,6 +6287,8 @@ git commit -m "Add the den node kind and put one on the moor"
 
 ### Task 23: Typed client methods and the app build gates
 
+> **Superseded** by `docs/superpowers/plans/2026-09-04-fight-hand-and-screen.md` Tasks 5, 6 and 11. Do not run.
+
 **Parallelism:** depends on Tasks 14, 18, 19 (route shapes) and 22 (so both app gates run once, at the end).
 
 **Files:**
@@ -6425,6 +6429,8 @@ git commit -m "Give the app typed client methods for fights, the bag and the pil
 ---
 
 ### Task 24: Documentation
+
+> **Superseded** by `docs/superpowers/plans/2026-09-04-fight-hand-and-screen.md` Tasks 5, 6 and 11. Do not run.
 
 **Parallelism:** last.
 

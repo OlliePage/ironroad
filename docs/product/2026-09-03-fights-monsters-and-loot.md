@@ -652,7 +652,9 @@ The fight is the journey view at the encounter stage, so it is not a third
 surface. It takes the map well. While a fight is on, the shell's top row of
 tiles folds away, and in the bottom row the Map tile becomes the **Bag** tile,
 since there is nowhere to go mid-fight and the bag is the one thing the player
-reaches for; Home, Log and Settings stay. Tapping Bag opens the bag over the
+reaches for; Home, Log and Settings stay. The fleeing button reads **Flee**,
+since *run* is a banned display word under the world contract's vocabulary;
+the mechanic keeps the name Run. Tapping Bag opens the bag over the
 stage as it opens everywhere else in the app, with its food and potion stacks
 shown as cards; tapping one plays it and closes the bag. The plates, the intent
 panel, the hand, End Turn, Run and the loadout strip overlay the stage. The
@@ -710,7 +712,9 @@ The standing rule from the QA rig is that each mechanic ships with the dev
 affordance it needs, decided when it is designed, and that there are no state
 pokes. This mechanic's affordance is **replay**: a QA fixture is a seed and a
 play list, run through the real engine by the QA CLI against a species fixture.
-There is no kill route, no grant-item route and no drop-table override. A
+Until the QA CLI lands on master, the route `POST /dev/fights/replay` is that
+affordance, and the CLI will call it. There is no kill route, no grant-item
+route and no drop-table override. A
 fixture that beats the Anvil is a fixture that beats the Anvil.
 
 ## Testing
@@ -954,4 +958,6 @@ None of these has evidence behind it and all must be configurable.
   damage is shown only when it resolves, and the tell's meaning appears on the
   card only at the killed-n-times state.
 - The QA CLI replays a fixture of seed plus plays through the real engine, and
-  no dev route grants an item, a kill or a drop.
+  no dev route grants an item, a kill or a drop. Until the QA CLI lands on
+  master, the route `POST /dev/fights/replay` is that affordance, and the CLI
+  will call it.
