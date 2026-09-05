@@ -2187,6 +2187,22 @@
       "updated": "2026-09-05"
     },
     {
+      "id": "qa-roadmap-history",
+      "area": "quality",
+      "title": "Update log on the tech-tree page",
+      "status": "merged",
+      "size": "S",
+      "summary": "The published page opens with who last changed the graph, in which commit and pull request, how long ago, and a per-update chevron that unfolds a readable diff of the nodes that moved. Computed from git at publish time by build_tech_tree.py --history.",
+      "depends": [
+        "qa-roadmap-pages"
+      ],
+      "evidence": [
+        "tools/roadmap/build_tech_tree.py",
+        "tools/roadmap/publish_pages.sh"
+      ],
+      "updated": "2026-09-05"
+    },
+    {
       "id": "qa-branch-protection",
       "area": "quality",
       "title": "Required checks on master",

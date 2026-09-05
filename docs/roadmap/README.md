@@ -17,9 +17,17 @@ The production schematic and the tech tree that tracks it.
 `OlliePage/p-b34bad6f3a43`, which holds nothing but the built page, `.nojekyll` and a `robots.txt` that keeps it
 out of search engines. `ironroad` itself stays private. `tools/roadmap/publish_pages.sh` pushes
 master's built page to the mirror; the merge hook in `.claude/settings.json` and the `publish` job in
-`.github/workflows/roadmap.yml` both call it. Until Ollie has run
-`tools/roadmap/bootstrap_pages_mirror.sh` once (it creates the repo, publishes and enables Pages), the
-URL is reserved but not live.
+`.github/workflows/roadmap.yml` both call it. The mirror was created once with
+`tools/roadmap/bootstrap_pages_mirror.sh`.
+
+**The update log.** The published page opens with who last changed the graph, in which commit and
+pull request, how long ago, and a chevron per update that unfolds a readable diff (nodes moved,
+added, claimed, released, re-blocked; completion before and after). It is computed from git by
+`build_tech_tree.py --history origin/master` at publish time, so the page always knows its own
+latest commit; the committed `index.html` carries no history because it is built before the commit
+that carries it. "Who" is read from the commits' `Co-Authored-By` trailers (the agent model) and the
+`Claude-Session` trailer (a link to the session); the branch and pull request come from the merge
+commit. Session display names are not in git, so the branch name stands in for them.
 
 **Mirror:** https://claude.ai/code/artifact/83226f18-9293-408c-840b-0bdaaba66308 — a Claude artifact
 snapshot, republished when convenient. Pages is the truth if they differ.

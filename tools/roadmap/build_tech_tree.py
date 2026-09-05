@@ -14,10 +14,21 @@ Outputs, both committed:
     python3 tools/roadmap/build_tech_tree.py --check    # validate, and fail if
                                                         # the committed pages
                                                         # are stale
+
+The published page also carries an update log (who changed the graph, in which
+commit and pull request, how long ago, and what moved), computed from git:
+
+    python3 tools/roadmap/build_tech_tree.py --history origin/master --out DIR [--root REPO] [--limit 20]
+
+The committed pages never embed history: the page is built before the commit
+that carries it, so a page that knew its own commit could never be current.
+publish_pages.sh renders with --history from master at publish time.
 """
 from __future__ import annotations
 
 import json
+import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -26,6 +37,7 @@ DATA = ROOT / "docs" / "roadmap" / "tech-tree.json"
 TEMPLATE = ROOT / "docs" / "roadmap" / "tech-tree.template.html"
 FRAGMENT = ROOT / "docs" / "roadmap" / "tech-tree.html"
 STANDALONE = ROOT / "docs" / "roadmap" / "index.html"
+GRAPH_REL = "docs/roadmap/tech-tree.json"
 PLACEHOLDER = "__TECH_TREE_DATA__"
 BODY_START = '<div class="page">'
 
@@ -180,6 +192,140 @@ def compute(tree: dict) -> dict:
     }
 
 
+# ------------------------------------------------------------------ history
+
+def git(root: Path, *args: str) -> str:
+    try:
+        p = subprocess.run(["git", "-C", str(root), *args], capture_output=True, text=True, timeout=30)
+        return p.stdout if p.returncode == 0 else ""
+    except Exception:
+        return ""
+
+
+def graph_at(root: Path, ref: str) -> dict | None:
+    out = git(root, "show", f"{ref}:{GRAPH_REL}")
+    if not out:
+        return None
+    try:
+        return json.loads(out)
+    except json.JSONDecodeError:
+        return None
+
+
+def percent_of(tree: dict | None) -> int | None:
+    if not tree:
+        return None
+    try:
+        return compute(tree)["overall"]["percent"]
+    except Exception:
+        return None
+
+
+def diff_graph(old: dict | None, new: dict | None) -> list[dict]:
+    """A reader's diff: which nodes moved, were added, claimed, released or re-blocked."""
+    o = {n["id"]: n for n in (old or {}).get("nodes", [])}
+    nw = {n["id"]: n for n in (new or {}).get("nodes", [])}
+    changes: list[dict] = []
+
+    def add(kind: str, node: dict, text: str) -> None:
+        changes.append({"kind": kind, "id": node.get("id", ""), "title": node.get("title", node.get("id", "")), "text": text})
+
+    for nid, b in nw.items():
+        a = o.get(nid)
+        if a is None:
+            add("added", b, f"added as {b.get('status', '?')}")
+            continue
+        if a.get("status") != b.get("status"):
+            add("status", b, f"{a.get('status')} → {b.get('status')}")
+        if a.get("session") != b.get("session"):
+            if b.get("session"):
+                add("claimed", b, f"claimed: {b['session']}")
+            else:
+                add("released", b, "claim released")
+        if a.get("blocker") != b.get("blocker"):
+            if b.get("blocker"):
+                add("blocker", b, f"blocker: {b['blocker']}")
+            elif b.get("status") == a.get("status"):
+                add("blocker", b, "blocker cleared")
+        ev_a, ev_b = set(a.get("evidence", [])), set(b.get("evidence", []))
+        if ev_b - ev_a:
+            add("evidence", b, f"+{len(ev_b - ev_a)} evidence: " + ", ".join(sorted(ev_b - ev_a)[:3]))
+        edited = [k for k in ("title", "summary", "depends", "size", "area") if a.get(k) != b.get(k)]
+        if edited:
+            add("edited", b, "edited: " + ", ".join(edited))
+    for nid, a in o.items():
+        if nid not in nw:
+            add("removed", a, "removed")
+
+    om, nm = (old or {}).get("meta", {}), (new or {}).get("meta", {})
+    for key in sorted(set(om) | set(nm)):
+        if key in ("asOf", "master", "note"):
+            continue
+        if om.get(key) != nm.get(key):
+            changes.append({"kind": "meta", "id": "", "title": f"meta.{key}", "text": f"set to {nm.get(key)}" if nm.get(key) else "removed"})
+
+    order = {"status": 0, "added": 1, "claimed": 2, "released": 3, "blocker": 4, "removed": 5, "evidence": 6, "edited": 7, "meta": 8}
+    changes.sort(key=lambda c: order.get(c["kind"], 9))
+    return changes
+
+
+def summarise(changes: list[dict], pct_from: int | None, pct_to: int | None) -> str:
+    counts = {}
+    for c in changes:
+        counts[c["kind"]] = counts.get(c["kind"], 0) + 1
+    bits = []
+    for kind, word in (("status", "moved"), ("added", "added"), ("claimed", "claimed"), ("released", "released"),
+                       ("blocker", "re-blocked"), ("removed", "removed")):
+        if counts.get(kind):
+            bits.append(f"{counts[kind]} {word}")
+    if not bits and (counts.get("evidence") or counts.get("edited") or counts.get("meta")):
+        bits.append("details edited")
+    if pct_from is not None and pct_to is not None and pct_from != pct_to:
+        bits.append(f"{pct_from} → {pct_to} %")
+    return " · ".join(bits) if bits else "no node changes"
+
+
+def history(root: Path, ref: str, limit: int) -> list[dict]:
+    """One entry per first-parent commit on `ref` that changed the graph."""
+    fmt = "%H%x1f%h%x1f%an%x1f%aI%x1f%s%x1f%b%x1f%P%x1e"
+    out = git(root, "log", "--first-parent", f"-n{limit}", f"--format={fmt}", ref, "--", GRAPH_REL)
+    entries: list[dict] = []
+    for record in out.split("\x1e"):
+        record = record.strip("\n")
+        if not record.strip():
+            continue
+        parts = record.split("\x1f")
+        if len(parts) < 7:
+            continue
+        full, short, author, date, subject, body, parents = parts[:7]
+        parent = parents.split()[0] if parents.split() else None
+        old = graph_at(root, parent) if parent else None
+        new = graph_at(root, full)
+        rng = f"{parent}..{full}" if parent else full
+        bodies = git(root, "log", "--format=%B%x1e", rng, "--", GRAPH_REL) if parent else body
+        agents = sorted({m.strip() for m in re.findall(r"^Co-Authored-By:\s*([^<\n]+?)\s*<", bodies, re.M)})
+        sessions = sorted({m for m in re.findall(r"^Claude-Session:\s*(\S+)", bodies, re.M)})
+        commits = len([b for b in bodies.split("\x1e") if b.strip()]) if parent else 1
+        m = re.match(r"Merge pull request #(\d+) from [^/\s]+/(\S+)", subject)
+        pr = int(m.group(1)) if m else None
+        branch = m.group(2) if m else None
+        title = subject
+        if m:
+            first_body_line = next((ln.strip() for ln in body.splitlines() if ln.strip()), "")
+            title = first_body_line or subject
+        changes = diff_graph(old, new)
+        pct_from, pct_to = percent_of(old), percent_of(new)
+        entries.append({
+            "hash": short, "fullHash": full, "author": author, "date": date, "title": title,
+            "pr": pr, "branch": branch, "agents": agents, "sessions": sessions, "commits": commits,
+            "changes": changes, "percentFrom": pct_from, "percentTo": pct_to,
+            "summary": summarise(changes, pct_from, pct_to),
+        })
+    return entries
+
+
+# ------------------------------------------------------------------ render
+
 def render(tree: dict, computed: dict) -> tuple[str, str]:
     """Return (fragment, standalone). The fragment is the template with the data
     filled in; the standalone wraps it in a complete HTML document for Pages."""
@@ -204,7 +350,37 @@ def render(tree: dict, computed: dict) -> tuple[str, str]:
     return fragment, standalone
 
 
+def parse_args(argv: list[str]) -> dict:
+    opts = {"check": False, "history": None, "out": None, "root": ROOT, "limit": 20}
+    i = 0
+    while i < len(argv):
+        a = argv[i]
+        if a == "--check":
+            opts["check"] = True
+        elif a == "--history":
+            i += 1
+            opts["history"] = argv[i] if i < len(argv) and not argv[i].startswith("--") else "HEAD"
+            if opts["history"] == "HEAD" and (i >= len(argv) or argv[i].startswith("--")):
+                i -= 1
+        elif a == "--out":
+            i += 1
+            opts["out"] = Path(argv[i])
+        elif a == "--root":
+            i += 1
+            opts["root"] = Path(argv[i])
+        elif a == "--limit":
+            i += 1
+            opts["limit"] = int(argv[i])
+        else:
+            raise SystemExit(f"unknown argument {a}")
+        i += 1
+    if opts["check"] and (opts["history"] or opts["out"]):
+        raise SystemExit("--check compares the committed pages, which never carry history or a custom --out")
+    return opts
+
+
 def main(argv: list[str]) -> int:
+    opts = parse_args(argv)
     tree = load()
     findings = validate(tree)
     if findings:
@@ -213,12 +389,15 @@ def main(argv: list[str]) -> int:
             print("  -", f)
         return 1
     computed = compute(tree)
+    computed["history"] = history(opts["root"], opts["history"], opts["limit"]) if opts["history"] else []
+    computed["historyRef"] = opts["history"]
     o = computed["overall"]
     print(f"{len(tree['nodes'])} nodes, {len(tree['areas'])} areas, max depth {computed['maxDepth']}, "
           f"overall {o['percent']} %, frontier {len(computed['frontier'])}, "
-          f"active {len(computed['active'])}, blocked {len(computed['blocked'])}")
+          f"active {len(computed['active'])}, blocked {len(computed['blocked'])}"
+          + (f", history {len(computed['history'])} update(s) from {opts['history']}" if opts["history"] else ""))
     fragment, standalone = render(tree, computed)
-    if "--check" in argv:
+    if opts["check"]:
         stale = [p.relative_to(ROOT) for p, want in ((FRAGMENT, fragment), (STANDALONE, standalone))
                  if not p.exists() or p.read_text(encoding="utf-8") != want]
         if stale:
@@ -228,10 +407,13 @@ def main(argv: list[str]) -> int:
             return 1
         print("built pages are current")
         return 0
-    FRAGMENT.write_text(fragment, encoding="utf-8")
-    STANDALONE.write_text(standalone, encoding="utf-8")
-    print(f"wrote {FRAGMENT.relative_to(ROOT)} ({FRAGMENT.stat().st_size // 1024} KB) "
-          f"and {STANDALONE.relative_to(ROOT)} ({STANDALONE.stat().st_size // 1024} KB)")
+    frag_path, page_path = FRAGMENT, STANDALONE
+    if opts["out"]:
+        opts["out"].mkdir(parents=True, exist_ok=True)
+        frag_path, page_path = opts["out"] / "tech-tree.html", opts["out"] / "index.html"
+    frag_path.write_text(fragment, encoding="utf-8")
+    page_path.write_text(standalone, encoding="utf-8")
+    print(f"wrote {frag_path} ({frag_path.stat().st_size // 1024} KB) and {page_path} ({page_path.stat().st_size // 1024} KB)")
     return 0
 
 
