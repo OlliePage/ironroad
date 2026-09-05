@@ -1676,6 +1676,17 @@ corner), from which the build derives the correctives (§3.4.6); the `ir_` prefi
 rule and T-KEY-01 apply to built bodies, not sources. The reference body is
 procedural and needs no source.
 
+A sculpted source carries one mesh primitive; a skin on the §2.5 joints at the
+registry's rest positions (within 2 mm and 0.5°) with at most four influences
+per vertex; the five targets above; optionally `_IR_REGION` (else regions
+derive from the dominant joint, §2.7); and optionally `TEXCOORD_0` with
+textures (§13.21). The build keeps a sculpted key exactly as authored inside
+its support and its feather, zeroes it beyond the feather, reports the largest
+magnitude removed, and fails past 5 mm; it derives each corrective from its
+corner shape by the same rule (§3.4.6) and never smooths, repairs or projects
+a sculpt. A source that fails §3.4.7 is returned to the artist with T-KEY-06's
+finding (§13.22).
+
 `build` always ends by running `validate` on what it wrote and fails if the
 asset does not conform; an asset that fails validation is never committed.
 
@@ -1960,6 +1971,18 @@ the UV range is reported rather than gated because §3.1 fixes [0, 1] for the
 body alone. The demonstration sources carry a planar projection and the tunic
 a 64 × 64 weave so the committed assets exercise the path; that is plumbing,
 not art, and the proof renderer does not sample it.
+
+**13.22 A sculpt is kept, not corrected.** The procedural build smooths,
+repairs and projects its own keys because the level-set field is its to fix;
+an artist's sculpt is not. The sculpted loader zeroes a key only beyond the
+support feather and gates what it removed at 5 mm, the gate §3.4.6 already sets
+for a corner, so the built keys are the artist's bytes wherever the contract
+lets them act and nothing where it does not. Re-applying the feather ramp would
+have altered a sculpt inside its own support by up to 3 mm on re-export, which
+is how the rule was found. Regions for a source without `_IR_REGION` follow the
+dominant joint; the procedural body cannot serve as that rule's fixture because
+its neck and head share one bone segment, so the rule is tested on a synthetic
+mesh and an artist's body is judged by T-REG-02 and T-REG-03.
 
 ---
 
