@@ -1,0 +1,63 @@
+#!/usr/bin/env bash
+# Publish the built roadmap page to the public GitHub Pages mirror.
+#
+# The ironroad repository is private and the plan does not allow Pages on it, so
+# the page is served from a separate PUBLIC repository holding nothing but the
+# built page. Its name is deliberately random and the page carries
+# <meta name="robots" content="noindex">; obscurity, not secrecy.
+#
+# Reads meta.pagesRepo (owner/name) from docs/roadmap/tech-tree.json. Publishes
+# the page as it stands on origin/master (after a fetch), never the working tree,
+# so a run from any branch or worktree publishes the truth.
+#
+# Locally: pushes over SSH with the developer's key.
+# In CI:   set ROADMAP_PAGES_DEPLOY_KEY (the deploy key's private half).
+# Exit 0 when published or already current; non-zero otherwise, with the reason.
+set -euo pipefail
+
+root=$(git rev-parse --show-toplevel)
+graph="$root/docs/roadmap/tech-tree.json"
+repo=$(python3 -c "import json,sys; print(json.load(open(sys.argv[1]))['meta'].get('pagesRepo',''))" "$graph")
+if [ -z "$repo" ]; then
+  echo "publish_pages: meta.pagesRepo is not set in $graph; nothing to publish to"; exit 2
+fi
+
+git -C "$root" fetch -q origin master 2>/dev/null || true
+src_ref="origin/master"
+git -C "$root" rev-parse -q --verify "$src_ref" >/dev/null 2>&1 || src_ref="HEAD"
+sha=$(git -C "$root" rev-parse --short "$src_ref")
+
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+git -C "$root" show "$src_ref:docs/roadmap/index.html" > "$work/index.html"
+touch "$work/.nojekyll"
+printf 'User-agent: *\nDisallow: /\n' > "$work/robots.txt"
+
+remote="git@github.com:${repo}.git"
+export GIT_TERMINAL_PROMPT=0
+if [ -n "${ROADMAP_PAGES_DEPLOY_KEY:-}" ]; then
+  keyfile="$work/deploy_key"
+  printf '%s\n' "$ROADMAP_PAGES_DEPLOY_KEY" > "$keyfile"
+  chmod 600 "$keyfile"
+  export GIT_SSH_COMMAND="ssh -i $keyfile -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new"
+fi
+
+mirror="$work/mirror"
+if ! git clone -q --depth 1 "$remote" "$mirror" 2>"$work/clone.err"; then
+  # An empty repository cannot be cloned shallowly; start one.
+  if grep -qiE 'empty repository|warning: You appear to have cloned an empty' "$work/clone.err" || git clone -q "$remote" "$mirror" 2>/dev/null; then
+    [ -d "$mirror/.git" ] || { git init -q "$mirror"; git -C "$mirror" remote add origin "$remote"; }
+  else
+    echo "publish_pages: cannot reach $remote"; cat "$work/clone.err"; exit 3
+  fi
+fi
+git -C "$mirror" checkout -q -B main 2>/dev/null || true
+cp "$work/index.html" "$work/.nojekyll" "$work/robots.txt" "$mirror/"
+git -C "$mirror" add -A
+if git -C "$mirror" diff --cached --quiet; then
+  echo "publish_pages: mirror already at ironroad $sha"; exit 0
+fi
+git -C "$mirror" -c user.name="ironroad roadmap" -c user.email="roadmap@ironroad.invalid" \
+  commit -q -m "Roadmap page from ironroad master $sha"
+git -C "$mirror" push -q -u origin main
+echo "publish_pages: published ironroad $sha to https://github.com/$repo (Pages: https://$(echo "$repo" | cut -d/ -f1 | tr 'A-Z' 'a-z').github.io/$(echo "$repo" | cut -d/ -f2)/)"

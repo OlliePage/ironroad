@@ -1,0 +1,30 @@
+# Ironroad, for every agent that works here
+
+Read `HANDOVER.md` first: how to work, what is settled, what is open. This file adds
+the one rule that binds all of it together.
+
+## The roadmap contract
+
+Every piece of work in this repository moves one node on the tech tree
+(`docs/roadmap/tech-tree.json`; the page is the URL in that file's `meta.pagesUrl`). The
+full contract is §4 of `docs/roadmap/production-schematic.md`. In practice:
+
+1. **Claim before you build.** `python3 tools/roadmap/claim.py <node-id> "what you are doing"`
+   marks the node `active` with your branch. Find one with `claim.py --list ready` (or
+   `--list <area code>`); if none fits, add one with `claim.py --new <id> --area <area> --title
+   "..." --size M --depends a,b --summary "..." "what you are doing"`.
+2. **Move it when the evidence moves.** `python3 tools/roadmap/claim.py <node-id> --release
+   branch|merged|live --evidence <path>`. `branch` when the tests pass on your branch, `merged`
+   when it is on master, `live` when it is deployed or proven. Never before.
+3. **Commit the graph and both built pages with the work.** The claim and release commands run
+   the build script; never hand-edit `docs/roadmap/index.html` or `tech-tree.html`.
+
+The rule is enforced, not just written. Hooks in `.claude/settings.json` refuse an edit to a
+work file while no node is claimed on the branch, refuse `git push` or `gh pr create` when work
+changed but the graph did not or a built page is stale, refuse `gh pr merge` while a claim is
+still unreleased, and refuse to end a turn that left unclaimed changes behind.
+`.github/workflows/roadmap.yml` runs the same checks on every pull request. If you must work
+around the guard for one session, `export IRONROAD_ROADMAP_GUARD=off` and say why in the PR.
+
+Everything under `docs/roadmap/`, `tools/roadmap/`, `.claude/`, `.github/`, this file and
+`AGENTS.md` is exempt, so tending the roadmap itself never needs a claim.
