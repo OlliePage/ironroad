@@ -12,6 +12,7 @@ public enum QACommand: Equatable, Sendable {
     case clockSet(Date)
     case push(payloadPath: String, bundleID: String?, device: String)
     case reset
+    case fightReplay(fixturePath: String)
     case help
 }
 
@@ -97,6 +98,7 @@ public enum QACommandLine {
       ironroad-qa clock set <iso8601>
       ironroad-qa push <payload.apns> [--bundle <id>] [--device <udid|booted>]
       ironroad-qa reset
+      ironroad-qa fight replay <fixture-path>
       ironroad-qa help
     """
 
@@ -122,6 +124,8 @@ public enum QACommandLine {
         case "reset":
             guard rest.isEmpty else { throw QACommandLineError.unexpectedArgument(rest[0]) }
             return .reset
+        case "fight":
+            return try parseFight(rest)
         case "help":
             guard rest.isEmpty else { throw QACommandLineError.unexpectedArgument(rest[0]) }
             return .help
@@ -396,6 +400,50 @@ public enum QACommandLine {
         }
 
         return .push(payloadPath: payloadPath, bundleID: bundleID, device: device)
+    }
+
+    // MARK: - fight
+
+    /// The fight's only subcommand today: `fight replay <fixture-path>`.
+    /// Follows `clock`'s shape (a required subcommand token, then that
+    /// subcommand's own positional) rather than `capture`'s (`capture
+    /// templates` is one of two top-level shapes with no further
+    /// subcommand): unlike `clock`, which is a complete command with no
+    /// subcommand at all, `fight` alone is never useful — the grammar this
+    /// task's interface names is `fight replay <fixture-path>`, so a bare
+    /// `fight` is `missingArgument`, not a distinct no-op command.
+    private static func parseFight(_ rest: [String]) throws -> QACommand {
+        guard let sub = rest.first else {
+            throw QACommandLineError.missingArgument(command: "fight", argument: "replay")
+        }
+        let remaining = Array(rest.dropFirst())
+
+        guard sub == "replay" else {
+            throw QACommandLineError.unexpectedArgument(sub)
+        }
+
+        // A missing positional and a flag-shaped one are the same failure,
+        // exactly as every other command's first positional already treats
+        // it (`capture`'s hevy-workout-id, `clock advance`'s duration,
+        // `push`'s payload path): there is no usable fixture path at this
+        // position either way.
+        guard let fixturePath = remaining.first, !fixturePath.hasPrefix("--") else {
+            throw QACommandLineError.missingArgument(command: "fight replay", argument: "fixture-path")
+        }
+        guard !QAText.isBlank(fixturePath) else {
+            throw QACommandLineError.invalidValue(
+                option: "fixture-path",
+                value: fixturePath,
+                reason: "must not be blank"
+            )
+        }
+
+        let extra = Array(remaining.dropFirst())
+        guard extra.isEmpty else {
+            throw QACommandLineError.unexpectedArgument(extra[0])
+        }
+
+        return .fightReplay(fixturePath: fixturePath)
     }
 
     // MARK: - helpers
