@@ -1,7 +1,7 @@
 import Foundation
 
-/// Every constant the fight uses. Frozen as `v1`; a fight opened under v1
-/// replays under v1 forever, exactly as `RecoveryEnergyRules` promises for the
+/// Every constant the fight uses. Frozen as `v2`; a fight opened under v2
+/// replays under v2 forever, exactly as `RecoveryEnergyRules` promises for the
 /// Energy ledger. All of these are calibration, none is a mechanic.
 public struct CombatRules: Sendable, Equatable {
     public let schemaVersion: Int

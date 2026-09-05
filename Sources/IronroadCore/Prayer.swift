@@ -9,7 +9,7 @@ public struct PrayerID: RawRepresentable, Codable, Hashable, Sendable, Expressib
 public enum PrayerEffect: Codable, Sendable, Equatable {
     /// Keep a fourth item on death. Lasts the fight.
     case protectItem
-    /// Ward, Strength and Eagle Eye: a buff for `CombatRules.buffDurationRounds`.
+    /// Ward, Strength and Eagle Eye: a buff for `CombatRules.buffDurationTurns`.
     case buff(PotionEffect, percent: Int)
     /// Restore hit points once when they fall below the rules' threshold.
     case redemption
