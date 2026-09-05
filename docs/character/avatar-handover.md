@@ -49,12 +49,22 @@ job is to work down it.
 ## Verify you are where this document says you are
 
 ```
-git log --oneline -3                      # b77d676 assets rebuilt with TEXCOORD_0, 2e535bc contract §13.21, 8dee66d punch card
+git log --oneline -3                      # c51cf44 manifests after P2, 1ded436 demo set re-baked, 50522aa plan B merged
 cd tools/character && ../../.venv/bin/python -m pytest tests -q --ignore=tests/test_conformance.py --ignore=tests/test_validate_smoke.py
-                                          # 508 passed, 13 skipped, ~5 min
+                                          # 548 passed, 13 skipped, ~6 min
+../../.venv/bin/python -m pytest tests_bake -q                     # 153 passed, ~30 s
 cd ../world && ../../.venv/bin/python -m pytest tests -q          # 273 passed
 PYTHONPATH=tools/character .venv/bin/python -m ironroad_character verify   # 10 manifests, 40 PASS rows, no FAIL
+swift test --filter IronroadCoreTests                              # 219 passed (12 avatar golden-vector tests among them)
+xcodebuild ... test -only-testing:IronroadTests                    # 78 passed in 14 suites (see the app plan for the command)
 ```
+
+To see the demo: build the app for the iPhone 17 Pro simulator (the command
+is in `docs/superpowers/plans/2026-09-04-app-avatar-plan.md`), install it,
+then `SIMCTL_CHILD_IRONROAD_BAKED_AVATAR=1 SIMCTL_CHILD_IRONROAD_DEMO_LEG=4
+SIMCTL_CHILD_IRONROAD_DEMO_IDLE_DAYS=21 xcrun simctl launch booted
+uk.co.ollie.ironroad`: the baked character plays the camp chain at the cart
+node. `--ironroad-demo-skills` shows the equipment-profile stage.
 
 The full conformance suite (`tests/test_conformance.py`) takes about 30
 minutes because it re-runs the garment T-ANM-07 matrix, and

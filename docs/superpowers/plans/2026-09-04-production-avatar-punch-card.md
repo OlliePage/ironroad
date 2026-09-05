@@ -188,10 +188,16 @@ attempt or the guide is wrong.
   each `build` passes first attempt; T-ANM-07 0 violations. **2–3 days each.**
 - [ ] **A4 Props.** Pack worn/ground, fire, bedroll, spear, upright in socket
   frame. *Accept:* T-PRP-01. **2 days.**
-- [ ] **A5 Weathering.** Material variants for the weathering channel
-  (§ material), blended in the renderer. **1–2 days** (after P4).
-- [ ] **A6 Aura.** Pool, rim, motes and halo as the renderer's own layers
-  (shader in Blender or sprites in Python), sized to §2.12. **1 day.**
+- [x] **A5 Weathering.** For the body, done procedurally in the Python
+  renderer (§3.7: skin tone from pallor to weathered plus a coherent 4 cm
+  speckle, driven by the weathering channel; definition from `le` scales
+  the specular). Garments do not weather by the contract's letter. *Shipped
+  2026-09-05.* Textured material variants remain an artist item if wanted.
+- [x] **A6 Aura.** Pool, rim, motes, cast and the halo billboard as the
+  Python renderer's own layers, sized to §6/§2.12, tier-gated by prayer,
+  colours per D4 (the contract names none). *Shipped 2026-09-05 in
+  `ironroad_bake.aura`.* `socket_halo` at 1.70 m sits below the crown, so the
+  nimbus reads as a collar; a §2.6 registry tweak is Ollie's call.
 
 **Gate 2:** conformance suite green on the sculpted body and artist garments;
 the journey bake of the dressed character is reviewed against the reference
