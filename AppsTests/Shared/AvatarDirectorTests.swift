@@ -13,11 +13,13 @@ import Testing
 /// fake.
 @Suite("Avatar director")
 struct AvatarDirectorTests {
-    @Test("A leg change faces the chord's nearest yaw and queues a walk duration")
+    @Test("A leg change facing up-screen (away from the viewer) selects yaw 180: the contract's journey view")
     func legChangeFacesChordAndQueuesWalk() {
         let director = AvatarDirector(bakeID: "bake-1", initialCampState: .standing)
-        // Straight up the screen (dy < 0): heading 0 degrees by this
-        // implementation's atan2(dx, -dy) convention.
+        // Straight up the screen (dy < 0, moving away from the viewer): §1.6
+        // defines yaw 180 as the camera behind the character looking along
+        // +Z (the journey view, "low three-quarter behind") -- walking away
+        // must show the character's back, not their face (yaw 0).
         director.legChanged(
             from: MapPoint(x: 100, y: 100),
             to: MapPoint(x: 100, y: 50),
@@ -28,7 +30,7 @@ struct AvatarDirectorTests {
             spriteScale: 96.0 / 115.0
         )
         #expect(director.presentation.clip == "walk")
-        #expect(director.presentation.yawDegrees == 0)
+        #expect(director.presentation.yawDegrees == 180)
         let duration = try! #require(director.walkDuration)
         #expect(duration > 0)
 
@@ -36,6 +38,24 @@ struct AvatarDirectorTests {
         let pointsPerCycle = 1.28 * 64 * (96.0 / 115.0)
         let expectedDuration = (50.0 / pointsPerCycle) * (32.0 / 30.0)
         #expect(abs(duration - expectedDuration) < 0.0001)
+    }
+
+    @Test("A leg change facing down-screen (toward the viewer) selects yaw 0: the contract's face-on view")
+    func legChangeTowardViewerSelectsYawZero() {
+        let director = AvatarDirector(bakeID: "bake-1", initialCampState: .standing)
+        // Straight down the screen (dy > 0, moving toward the viewer): §1.6
+        // defines yaw 0 as the camera looking along -Z at the character's
+        // face.
+        director.legChanged(
+            from: MapPoint(x: 100, y: 50),
+            to: MapPoint(x: 100, y: 100),
+            yawsDeg: [0, 90, 180, 270],
+            rootMotionMetresPerCycle: 1.28,
+            cycleSeconds: 32.0 / 30.0,
+            pixelsPerMetre: 64,
+            spriteScale: 96.0 / 115.0
+        )
+        #expect(director.presentation.yawDegrees == 0)
     }
 
     @Test("Finishing the walk settles into the current camp state's idle")

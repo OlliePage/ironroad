@@ -89,7 +89,13 @@ public final class AvatarDirector {
         let chordLengthPoints = (dx * dx + dy * dy).squareRoot()
 
         if chordLengthPoints > 0 {
-            let headingDegrees = (atan2(dx, -dy) * 180.0 / .pi).truncatingRemainder(dividingBy: 360)
+            // §1.6: yaw 0 is the camera looking along -Z at the character's
+            // face, yaw 180 is the camera behind them looking along +Z (the
+            // journey view). Map dy < 0 (up-screen, away from the viewer) to
+            // 180 -- we see the character's back -- and dy > 0 (down-screen,
+            // toward the viewer) to 0, so atan2's second argument is `dy`
+            // itself, not `-dy`.
+            let headingDegrees = (atan2(dx, dy) * 180.0 / .pi).truncatingRemainder(dividingBy: 360)
             presentation.yawDegrees = Double(BakeAtlas.nearestYaw(in: yawsDeg, toDegrees: headingDegrees))
         }
 
@@ -102,8 +108,12 @@ public final class AvatarDirector {
     }
 
     /// A walk's computed duration elapsed: return to the current camp
-    /// state's idle (or the next queued transition clip, if a camp-state
-    /// change was queued while walking).
+    /// state's idle. `legChanged` always clears the queue when it starts a
+    /// walk, and `idleDays` (which would otherwise queue a transition
+    /// during one) instead interrupts the walk immediately via its own
+    /// `advanceQueueOrIdle()` call, so the queue is always empty by the
+    /// time this runs -- there is no "resume a queued transition after the
+    /// walk" path today.
     public func walkDidFinish() {
         walkDuration = nil
         advanceQueueOrIdle()
