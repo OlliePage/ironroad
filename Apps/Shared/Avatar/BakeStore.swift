@@ -3,15 +3,54 @@ import Foundation
 import ImageIO
 import IronroadCore
 
-/// A decoded bake: the atlas plus its packed sprite sheet, ready to crop.
-public struct LoadedBake: Sendable {
+/// A decoded bake: the atlas plus lazy, cached access to its sprite sheet
+/// pages. A journey sheet can be up to 2048 x 56784 px -- beyond the 16384 px
+/// GPU texture limit and up to ~465 MB decoded -- so the bake pipeline pages
+/// it (schema 1's additive `"sheets"`/`"page"` fields); decoding every page
+/// up front would defeat the point of paging, so each page's `CGImage` is
+/// decoded once, on its first actual use via `pageImage(_:)`, and cached in
+/// an `NSCache` -- the system can evict a decoded page under memory
+/// pressure, and it is simply redecoded next time it is asked for.
+public final class LoadedBake: @unchecked Sendable {
     public let atlas: BakeAtlas
-    public let sheet: CGImage
+    /// Returns the raw file bytes for `atlas.sheets[page]`, or `nil` if
+    /// `page` is out of range or that page's file is missing. Called at
+    /// most once per page, from `pageImage(_:)`, and never for a page
+    /// nothing has asked for yet.
+    private let pageData: @Sendable (Int) throws -> Data?
+    private let pageImages = NSCache<NSNumber, PageImageBox>()
 
-    public init(atlas: BakeAtlas, sheet: CGImage) {
+    public init(atlas: BakeAtlas, pageData: @escaping @Sendable (Int) throws -> Data?) {
         self.atlas = atlas
-        self.sheet = sheet
+        self.pageData = pageData
     }
+
+    /// The decoded image for `page` (an index into `atlas.sheets`), decoding
+    /// and caching it on first call; a later call for the same `page`
+    /// returns the cached image without calling `pageData` again. `nil` if
+    /// `page` is out of range for `atlas.sheets` (checked here, once, so
+    /// every `pageData` implementation does not have to) or `pageData` has
+    /// no bytes for it.
+    public func pageImage(_ page: Int) throws -> CGImage? {
+        guard atlas.sheets.indices.contains(page) else { return nil }
+        let key = NSNumber(value: page)
+        if let boxed = pageImages.object(forKey: key) {
+            return boxed.image
+        }
+        guard let data = try pageData(page) else { return nil }
+        guard let source = CGImageSourceCreateWithData(data as CFData, nil),
+              let image = CGImageSourceCreateImageAtIndex(source, 0, nil)
+        else {
+            throw BakeStoreError.sheetDecodeFailed("page \(page)")
+        }
+        pageImages.setObject(PageImageBox(image: image), forKey: key)
+        return image
+    }
+}
+
+private final class PageImageBox {
+    let image: CGImage
+    init(image: CGImage) { self.image = image }
 }
 
 /// The bundled index (`Bakes/index.json`): which bake ids exist, what
@@ -112,10 +151,10 @@ public protocol BakeStore: Sendable {
 public final class BundledBakeStore: BakeStore, @unchecked Sendable {
     public let index: BakeIndex
     private let bundle: Bundle
-    // NSCache's own locking makes this safe to share; `LoadedBake` is a
-    // value type so it is boxed in `CachedBake` to satisfy NSCache's
-    // AnyObject value requirement.
-    private let cache = NSCache<NSString, CachedBake>()
+    // NSCache's own locking makes this safe to share. LoadedBake is itself a
+    // class, so no boxing is needed to satisfy NSCache's AnyObject value
+    // requirement.
+    private let cache = NSCache<NSString, LoadedBake>()
 
     /// Reads `Bakes/index.json` from `bundle`'s `Bakes` folder reference, if
     /// present.
@@ -155,10 +194,13 @@ public final class BundledBakeStore: BakeStore, @unchecked Sendable {
 
     public var defaultBakeID: String { index.defaultBakeID ?? "" }
 
+    /// Decodes the atlas and returns a `LoadedBake` wired to load pages from
+    /// this bundle on demand -- no page's file is read or decoded here, not
+    /// even page 0's: that only happens on the first `pageImage(_:)` call.
     public func atlas(for bakeID: String) async throws -> LoadedBake? {
         guard !bakeID.isEmpty else { return nil }
         if let cached = cache.object(forKey: bakeID as NSString) {
-            return cached.bake
+            return cached
         }
         guard let atlasURL = bundle.url(
             forResource: "atlas", withExtension: "json", subdirectory: "Bakes/\(bakeID)"
@@ -169,28 +211,21 @@ public final class BundledBakeStore: BakeStore, @unchecked Sendable {
         let atlasData = try Data(contentsOf: atlasURL)
         let atlas = try JSONDecoder().decode(BakeAtlas.self, from: atlasData)
 
-        let sheetFile = atlas.sheet.file as NSString
-        guard let sheetURL = bundle.url(
-            forResource: sheetFile.deletingPathExtension,
-            withExtension: sheetFile.pathExtension,
-            subdirectory: "Bakes/\(bakeID)"
-        ) else {
-            throw BakeStoreError.sheetMissing(bakeID)
+        let bundle = bundle
+        let bake = LoadedBake(atlas: atlas) { page in
+            // pageImage(_:) already checked `page` against atlas.sheets
+            // before calling this closure.
+            let sheetFile = atlas.sheets[page].file as NSString
+            guard let sheetURL = bundle.url(
+                forResource: sheetFile.deletingPathExtension,
+                withExtension: sheetFile.pathExtension,
+                subdirectory: "Bakes/\(bakeID)"
+            ) else {
+                throw BakeStoreError.sheetMissing("\(bakeID) page \(page)")
+            }
+            return try Data(contentsOf: sheetURL)
         }
-        let sheetData = try Data(contentsOf: sheetURL)
-        guard let source = CGImageSourceCreateWithData(sheetData as CFData, nil),
-              let sheet = CGImageSourceCreateImageAtIndex(source, 0, nil)
-        else {
-            throw BakeStoreError.sheetDecodeFailed(bakeID)
-        }
-
-        let bake = LoadedBake(atlas: atlas, sheet: sheet)
-        cache.setObject(CachedBake(bake: bake), forKey: bakeID as NSString)
+        cache.setObject(bake, forKey: bakeID as NSString)
         return bake
     }
-}
-
-private final class CachedBake {
-    let bake: LoadedBake
-    init(bake: LoadedBake) { self.bake = bake }
 }

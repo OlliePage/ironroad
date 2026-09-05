@@ -472,7 +472,7 @@ struct PhoneAdventurerAvatar: View {
                 Group {
                     if let sprite = bakedSprite(bake: bake, yaw: yaw) {
                         AvatarSpriteView(
-                            sheet: bake.sheet,
+                            sheet: sprite.image,
                             rect: sprite.rect,
                             groundX: sprite.ground.x,
                             groundY: sprite.ground.y,
@@ -508,13 +508,15 @@ struct PhoneAdventurerAvatar: View {
     private func bakedSprite(
         bake: LoadedBake,
         yaw: Int
-    ) -> (rect: BakeAtlas.SpriteRect, ground: (x: Double, y: Double))? {
+    ) -> (image: CGImage, rect: BakeAtlas.SpriteRect, ground: (x: Double, y: Double))? {
         guard let ground = bake.atlas.ground(yaw: yaw) else { return nil }
         let frames = bake.atlas.frames(clip: "idle_stand", yaw: yaw)
         guard !frames.isEmpty else { return nil }
         let index = min(animator.frameIndex, frames.count - 1)
-        guard let rect = frames[index].character else { return nil }
-        return (rect, ground)
+        guard let rect = frames[index].character,
+              let image = try? bake.pageImage(rect.page)
+        else { return nil }
+        return (image, rect, ground)
     }
 
     private var accessibilityLabel: String {

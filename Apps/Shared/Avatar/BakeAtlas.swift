@@ -24,7 +24,7 @@ public struct BakeAtlas: Decodable, Sendable {
         }
     }
 
-    public struct Sheet: Decodable, Sendable {
+    public struct Sheet: Decodable, Sendable, Equatable {
         public let file: String
         public let width: Int
         public let height: Int
@@ -38,9 +38,21 @@ public struct BakeAtlas: Decodable, Sendable {
         public let w: Int
         public let h: Int
         public let origin: [Int]
+        private let rawPage: Int?
 
         public var originX: Double { origin.first.map(Double.init) ?? 0 }
         public var originY: Double { origin.count > 1 ? Double(origin[1]) : 0 }
+        /// Which of `BakeAtlas.sheets` this rect crops from. Journey sheets
+        /// can be up to 2048 x 56784 px -- beyond the 16384 px GPU texture
+        /// limit and up to ~465 MB decoded -- so the bake pipeline pages
+        /// them; a rect with no `"page"` key (every atlas before paging)
+        /// means page 0, the sheet such an atlas already has.
+        public var page: Int { rawPage ?? 0 }
+
+        enum CodingKeys: String, CodingKey {
+            case x, y, w, h, origin
+            case rawPage = "page"
+        }
     }
 
     public struct Frame: Decodable, Sendable {
@@ -82,6 +94,7 @@ public struct BakeAtlas: Decodable, Sendable {
     public let groundByYaw: [String: [Double]]
     public let socketsByYaw: [String: [String: [Double]]]
     public let sheet: Sheet
+    private let rawSheets: [Sheet]?
     public let clips: [Clip]
 
     enum CodingKeys: String, CodingKey {
@@ -92,8 +105,16 @@ public struct BakeAtlas: Decodable, Sendable {
         case yawsDeg = "yaws_deg"
         case groundByYaw = "ground_by_yaw"
         case socketsByYaw = "sockets_by_yaw"
-        case sheet, clips
+        case sheet
+        case rawSheets = "sheets"
+        case clips
     }
+
+    /// Every page's sheet, in page order (`sheets[rect.page]` is the sheet a
+    /// rect crops from). From the top-level `"sheets"` array when a bake is
+    /// paged; otherwise `[sheet]` -- the single sheet every pre-paging atlas
+    /// already has is page 0, and this stays exactly as it was for one.
+    public var sheets: [Sheet] { rawSheets ?? [sheet] }
 
     public func clip(named name: String) -> Clip? {
         clips.first { $0.name == name }
