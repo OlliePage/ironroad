@@ -13,10 +13,13 @@ struct ShellDestinationTests {
     @Test("Every destination except map appears in exactly one row")
     func rowsPartitionTheOverlayDestinations() {
         let rows = ShellDestination.topRow + ShellDestination.bottomRow
-        for destination in ShellDestination.allCases {
+        // The bag stands in for the map's bottom-row slot only in a fight
+        // (`bottomRow(inFight:)`), so it holds no seat in the static rows.
+        for destination in ShellDestination.allCases where destination != .bag {
             let appearances = rows.filter { $0 == destination }.count
             #expect(appearances == 1, "\(destination) appeared \(appearances) times")
         }
+        #expect(ShellDestination.bottomRow(inFight: true).contains(.bag))
     }
 
     @Test("Accessibility identifiers match the existing UI test convention")

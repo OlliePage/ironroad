@@ -1,0 +1,128 @@
+import Foundation
+import IronroadCore
+import Testing
+
+@testable import IronroadAppOrchestration
+
+@Suite("Fight session")
+struct FightSessionTests {
+
+    static func uniform(_ level: Int) -> [Skill: Int] {
+        Dictionary(uniqueKeysWithValues: Skill.allCases.map { ($0, level) })
+    }
+
+    static func ticket(
+        level: Int, species: SpeciesID = "moor_bandit", weapon: ItemID? = nil,
+        bag: [ItemStack] = [], prayerLevel: Int? = nil, seed: UInt64 = 4
+    ) -> FightTicketPayload {
+        var levels = uniform(level)
+        if let prayerLevel { levels[.prayer] = prayerLevel }
+        let character = CombatStatistics.project(levelsBySkill: levels)
+        let input = FightInput(
+            character: character, weapon: weapon, armourDefence: 0,
+            prayersUnlocked: PrayerRegistry.unlocked(atLevel: character.prayer).map(\.id),
+            bag: bag, speciesID: species, seed: seed, rulesVersion: CombatRules.default.schemaVersion
+        )
+        return FightTicketPayload(fightID: 7, seed: SeedHex.encode(seed), input: input, species: SpeciesRegistry.species(species)!)
+    }
+
+    @Test("At open, every row is derived from the ticket")
+    func rows() throws {
+        let rules = CombatRules.default
+        let session = try FightSession(
+            ticket: Self.ticket(level: 40, bag: [ItemStack(itemID: "stew", quantity: 2)], prayerLevel: 35),
+            revealState: .undiscovered
+        )
+        #expect(session.turn == 1)
+        #expect(session.hand.map(\.card.id) == [.attack(0), .attack(1), .block, .catchBreath])
+        #expect(try session.hand.allSatisfy(\.isPlayable))
+        #expect(session.bagCards.map(\.card.id) == [.eat("stew")])
+        #expect(session.bagCards[0].card.count == 2)
+        #expect(session.prayers.map(\.id) == PrayerRegistry.all.map(\.id))
+        #expect(session.prayers.map(\.isUnlocked) == [true, true, false, false, false])
+        #expect(session.prayers.allSatisfy { !$0.isLit })
+        #expect(session.prayers[0].canLight && !session.prayers[2].canLight)
+        #expect(session.protectItem == FightSession.ProtectItemPerk(level: rules.protectItemPrayerLevel, isEarned: true))
+        #expect(session.hitPoints == FightSession.Bar(current: session.state.input.character.hitPoints,
+                                                       maximum: session.state.input.character.hitPoints))
+        #expect(session.stamina.current == session.stamina.maximum)
+        #expect(session.chi.current == session.chi.maximum)
+        #expect(session.enemyHitPoints.maximum == SpeciesRegistry.species("moor_bandit")!.hitPoints)
+        #expect(session.block == 0)
+        #expect(session.traitLine.lean == FightCopy.lean(session.species.lean))
+        #expect(session.traitLine.weakness == nil && session.traitLine.resistances == nil)
+        #expect(session.conditions.isEmpty && session.enemyConditions.isEmpty)
+        #expect(!session.isOver && session.outcome == nil)
+        #expect(try session.submitRequest() == nil)
+    }
+
+    @Test("Affordability and availability follow the state")
+    func availability() throws {
+        // The Anvil: one turn of punches cannot end the fight.
+        var session = try FightSession(ticket: Self.ticket(level: 30, species: "anvil"), revealState: .undiscovered)
+        let rules = CombatRules.default
+        try session.play(.block)
+        #expect(session.hand.first { $0.id == .block }?.isAvailable == false)
+        #expect(session.hand.first { $0.id == .catchBreath }?.isAvailable == false)
+        #expect(session.block == session.state.blockValue)
+        while session.stamina.current >= rules.punchStaminaCost, !session.isOver {
+            try session.play(.attack(0))
+        }
+        try #require(!session.isOver)
+        #expect(session.hand.first { $0.id == .attack(1) }?.isAffordable == false)
+        try session.endTurn()
+        try #require(!session.isOver)
+        #expect(session.hand.first { $0.id == .catchBreath }?.isAvailable == true)
+        #expect(session.block == 0)
+    }
+
+    @Test("Lighting a prayer lights its seal and names the condition")
+    func prayers() throws {
+        var session = try FightSession(ticket: Self.ticket(level: 30, prayerLevel: 40), revealState: .undiscovered)
+        try session.setPrayer("ward", lit: true)
+        #expect(session.prayers.first { $0.id == "ward" }?.isLit == true)
+        #expect(session.conditions == ["WARDED"])
+        try session.setPrayer("ward", lit: false)
+        #expect(session.conditions.isEmpty)
+    }
+
+    @Test("The intent panel hides the move until the compendium has it, and reads Staggered while the enemy reels")
+    func intent() throws {
+        let blind = try FightSession(ticket: Self.ticket(level: 60, species: "anvil"), revealState: .encountered)
+        if case .unknown = blind.intentPanel {} else { Issue.record("expected an unknown intent") }
+        let read = try FightSession(ticket: Self.ticket(level: 60, species: "anvil"), revealState: .killedRepeatedly)
+        guard case .revealed(let move, let gloss, _) = read.intentPanel else {
+            Issue.record("expected a revealed intent"); return
+        }
+        #expect(SpeciesRegistry.species("anvil")!.moves.map(\.name).contains(move))
+        #expect(!gloss.isEmpty)
+        #expect(read.traitLine.weakness != nil)
+
+        var staggered = try FightSession(ticket: Self.ticket(level: 99, species: "iron_golem", seed: 1), revealState: .encountered)
+        var seed: UInt64 = 1
+        while !staggered.state.enemyStaggered, seed < 300 {
+            staggered = try FightSession(ticket: Self.ticket(level: 99, species: "iron_golem", seed: seed), revealState: .encountered)
+            try staggered.play(.attack(1))
+            seed += 1
+        }
+        try #require(staggered.state.enemyStaggered, "Kick never staggered in 300 seeds")
+        #expect(staggered.intentPanel == .staggered)
+        #expect(staggered.enemyConditions == ["STAGGERED"])
+    }
+
+    @Test("A finished session yields the submission the server will replay")
+    func submission() throws {
+        var session = try FightSession(ticket: Self.ticket(level: 99), revealState: .undiscovered)
+        while !session.isOver {
+            if session.stamina.current >= session.state.attackMoves[0].staminaCost {
+                try session.play(.attack(0))
+            } else {
+                try session.endTurn()
+            }
+        }
+        let request = try #require(try session.submitRequest())
+        let log = try FightEngine.run(input: session.state.input, plays: request.plays)
+        #expect(request.fingerprint == (try log.fingerprint()))
+        #expect(session.tellLine == FightCopy.line(for: .ended(session.outcome!), species: session.species))
+    }
+}

@@ -13,6 +13,7 @@ public enum ShellDestination: String, CaseIterable, Identifiable, Sendable {
     case quests
     case inventory
     case wornEquipment
+    case bag
 
     public var id: Self { self }
 
@@ -25,6 +26,7 @@ public enum ShellDestination: String, CaseIterable, Identifiable, Sendable {
         case .quests: "Quests"
         case .inventory: "Inventory"
         case .wornEquipment: "Worn Equipment"
+        case .bag: "Bag"
         }
     }
 
@@ -45,6 +47,9 @@ public enum ShellDestination: String, CaseIterable, Identifiable, Sendable {
         case .quests: "NavQuests"
         case .inventory: "NavInventory"
         case .wornEquipment: "NavEquipment"
+        // The pack glyph; the Inventory tile is folded away whenever Bag
+        // shows, so the icon never appears twice.
+        case .bag: "NavInventory"
         }
     }
 
@@ -57,6 +62,7 @@ public enum ShellDestination: String, CaseIterable, Identifiable, Sendable {
         case .quests: "quests"
         case .inventory: "inventory"
         case .wornEquipment: "worn-equipment"
+        case .bag: "bag"
         }
     }
 
@@ -72,4 +78,10 @@ public enum ShellDestination: String, CaseIterable, Identifiable, Sendable {
     public static let bottomRow: [ShellDestination] = [
         .map, .home, .adventureLog
     ]
+
+    /// During a fight there is nowhere to go, and the bag is the one thing
+    /// the player reaches for, so the Map tile becomes the Bag tile.
+    public static func bottomRow(inFight: Bool) -> [ShellDestination] {
+        inFight ? [.bag, .home, .adventureLog] : bottomRow
+    }
 }

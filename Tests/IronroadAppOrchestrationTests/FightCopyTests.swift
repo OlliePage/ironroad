@@ -1,0 +1,74 @@
+import IronroadCore
+import Testing
+
+@testable import IronroadAppOrchestration
+
+@Suite("Fight copy")
+struct FightCopyTests {
+    static let bandit = SpeciesRegistry.species("moor_bandit")!
+    static let anvil = SpeciesRegistry.species("anvil")!
+
+    @Test("Events read as one plain line each")
+    func lines() {
+        #expect(FightCopy.line(for: .attacked(actor: .character, move: "Punch", hit: true, damage: 7, critical: false, effectiveness: .neutral), species: Self.bandit)
+            == "Punch hits Moor Bandit for 7.")
+        #expect(FightCopy.line(for: .attacked(actor: .character, move: "Punch", hit: true, damage: 9, critical: true, effectiveness: .superEffective), species: Self.bandit)
+            == "Punch hits Moor Bandit for 9. A critical. Super effective.")
+        #expect(FightCopy.line(for: .attacked(actor: .character, move: "Punch", hit: false, damage: 0, critical: false, effectiveness: nil), species: Self.bandit)
+            == "Punch misses.")
+        #expect(FightCopy.line(for: .attacked(actor: .enemy, move: "Cosh", hit: true, damage: 5, critical: false, effectiveness: nil), species: Self.bandit)
+            == "Cosh hits you for 5.")
+        #expect(FightCopy.line(for: .blocked(absorbed: 12), species: Self.bandit) == "Blocked 12.")
+        #expect(FightCopy.line(for: .reeled, species: Self.anvil) == "The Anvil reels and does nothing.")
+        // "Prayer" is itself a banned word (the Prayer skill's raw value; see
+        // `vocabulary()` below), so the line reads "seal" — the addendum's
+        // own term for the icon — rather than "prayer".
+        #expect(FightCopy.line(for: .prayersFaded, species: Self.bandit) == "Your Chi runs dry. Every seal goes out.")
+        #expect(FightCopy.line(for: .ended(.knockedOut), species: Self.bandit) == "You are knocked out.")
+        #expect(FightCopy.line(for: .turnStarted(turn: 3), species: Self.bandit) == nil)
+        #expect(FightCopy.line(for: .chiDrained(amount: 2, chi: 10), species: Self.bandit) == nil)
+    }
+
+    @Test("The tell line is the last thing worth saying, and the gloss marks the heaviest move")
+    func tellLineAndGloss() {
+        let events: [FightEvent] = [
+            .turnEnded(turn: 1),
+            .attacked(actor: .enemy, move: "Cosh", hit: true, damage: 5, critical: false, effectiveness: nil),
+            .turnStarted(turn: 2),
+            .staminaRegained(amount: 2, stamina: 7),
+            .tell(text: "The bandit circles.")
+        ]
+        #expect(FightCopy.tellLine(for: events, species: Self.bandit) == "The bandit circles.")
+        #expect(FightCopy.tellLine(for: [.turnStarted(turn: 1)], species: Self.bandit) == "")
+        let heavy = Self.anvil.moves.max { $0.power < $1.power }!
+        let light = Self.anvil.moves.min { $0.power < $1.power }!
+        #expect(FightCopy.gloss(for: heavy, of: Self.anvil) == "Big damage, unless blocked.")
+        #expect(FightCopy.gloss(for: light, of: Self.anvil) == "A blow.")
+        #expect(FightCopy.lean(.maxHit) == "Hits hard")
+        #expect(FightCopy.lean(.accuracy) == "Hits often")
+        #expect(FightCopy.lean(.defence) == "Hard to hurt")
+    }
+
+    @Test("Every line the copy can produce passes the banned-vocabulary scan")
+    func vocabulary() {
+        var samples: [String] = []
+        for species in SpeciesRegistry.all {
+            let events: [FightEvent] = [
+                .attacked(actor: .character, move: "Punch", hit: true, damage: 3, critical: true, effectiveness: .notVeryEffective),
+                .attacked(actor: .enemy, move: species.moves[0].name, hit: false, damage: 0, critical: false, effectiveness: nil),
+                .blockRaised(points: 4), .blocked(absorbed: 4), .staggered, .reeled,
+                .caughtBreath(restored: 3, stamina: 5), .ate(item: "stew", healed: 30),
+                .drank(item: "strength_draught", effect: .strength, percent: 20, turns: 3),
+                .prayerLit("ward"), .prayerSnuffed("ward"), .prayersFaded, .redeemed(healed: 10),
+                .ranAway(success: false, chancePercent: 50), .ranAway(success: true, chancePercent: 50),
+                .buffExpired(effect: .accuracy), .ended(.won(drops: [])), .ended(.knockedOut), .ended(.fled)
+            ]
+            samples += events.compactMap { FightCopy.line(for: $0, species: species) }
+            samples += species.moves.map { FightCopy.gloss(for: $0, of: species) }
+            samples.append(FightCopy.lean(species.lean))
+        }
+        for sample in samples {
+            #expect(FightCopyPolicy.violations(in: sample).isEmpty, "\(sample)")
+        }
+    }
+}
