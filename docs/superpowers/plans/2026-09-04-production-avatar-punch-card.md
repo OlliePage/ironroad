@@ -84,6 +84,17 @@ endpoints and the aura in the app's gold #F2C94C. D3 stays open: no art source
 exists in this run, the mannequin stands in, and everything built is
 body-agnostic. Ollie can override any of these; each names its reversal.*
 
+*2026-09-05. Ollie rejected the mannequin and ratified
+`docs/art/art-pipeline-contract.md` (decision log AD-008, AD-009): D3 is
+decided as "generate", by the pipeline, not by a service: the look is chosen
+by Ollie from image-model concepts, the body and garments are Blender scripts
+driven through Blender MCP whose export is the §11.3 source, the bake and the
+simulator are the referee, and a stranger session scores against
+`docs/art/critique-rubric.md`. D4's palette is `proposed` until the
+character's style anchor is chosen (AD-010; candidates in
+`design/concepts/character/`). A1–A2 (keys and weights) become part of the
+body script; `tools/character/blender/_rig.py` is its shared part.*
+
 ---
 
 ## Phase 1 — Pipeline gaps (code)
