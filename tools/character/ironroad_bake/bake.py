@@ -24,6 +24,11 @@ __all__ = ["bake", "REPO_ROOT"]
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 _SUPERSAMPLE = 3
+# M5: a page is at most this large (the GPU texture-size limit, and a sane
+# decoded-memory bound); overridable per call by monkeypatching these two
+# names (used by tests that force paging on a tiny sprite set).
+_MAX_SHEET_WIDTH = atlas_mod.DEFAULT_MAX_WIDTH
+_MAX_SHEET_HEIGHT = atlas_mod.DEFAULT_MAX_HEIGHT
 _ROOT_CHILD_SOCKETS = ("pet", "fire", "bedroll", "pack_ground")
 
 
@@ -395,10 +400,14 @@ def bake(appearance_path, profile_path, out_root=None, force: bool = False, jobs
             clip_entry["frames_by_yaw"][yaw_key] = frame_entries
         clips_out.append(clip_entry)
 
-    rects, sheet = atlas_mod.pack(sprite_arrays)
+    rects, sheets = atlas_mod.pack(sprite_arrays, max_width=_MAX_SHEET_WIDTH, max_height=_MAX_SHEET_HEIGHT)
     for (frame_entry, layer_key, origin), rect in zip(pending, rects):
-        frame_entry[layer_key] = {"x": rect["x"], "y": rect["y"], "w": rect["w"], "h": rect["h"], "origin": [origin[0], origin[1]]}
+        frame_entry[layer_key] = {
+            "x": rect["x"], "y": rect["y"], "w": rect["w"], "h": rect["h"], "page": rect["page"],
+            "origin": [origin[0], origin[1]],
+        }
 
+    sheets_meta = [{"file": f"sheet_{i}.png", "width": int(s.shape[1]), "height": int(s.shape[0])} for i, s in enumerate(sheets)]
     atlas_dict = {
         "schema": 1,
         "contract": contract.CONTRACT_VERSION,
@@ -411,10 +420,11 @@ def bake(appearance_path, profile_path, out_root=None, force: bool = False, jobs
         "ground_by_yaw": ground_by_yaw,
         "sockets_by_yaw": sockets_by_yaw,
         "layers": ["character", "props"],
-        "sheet": {"file": "sheet.png", "width": int(sheet.shape[1]), "height": int(sheet.shape[0])},
+        "sheet": sheets_meta[0],  # page 0, kept for a reader that predates paging (M5)
+        "sheets": sheets_meta,
         "clips": clips_out,
     }
-    atlas_mod.write_atlas(out_dir, atlas_dict, sheet)
+    atlas_mod.write_atlas(out_dir, atlas_dict, sheets)
 
     elapsed = time.perf_counter() - start
     print(f"{bake_id}: {len(sprite_arrays)} sprites, {elapsed:.1f}s -> {out_dir}")

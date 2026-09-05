@@ -111,8 +111,8 @@ def test_baking_twice_is_byte_identical(tmp_path):
     profile_path = _write_profile(tmp_path, "tiny", yaws_deg=[180], frames={"stride": 30}, clips=["idle_stand"])
     out1 = bake.bake(PREVIEW_PATH, profile_path, out_root=tmp_path / "bakes1", force=True)
     out2 = bake.bake(PREVIEW_PATH, profile_path, out_root=tmp_path / "bakes2", force=True)
-    sheet1 = (out1 / "sheet.png").read_bytes()
-    sheet2 = (out2 / "sheet.png").read_bytes()
+    sheet1 = (out1 / "sheet_0.png").read_bytes()
+    sheet2 = (out2 / "sheet_0.png").read_bytes()
     atlas1 = (out1 / "atlas.json").read_bytes()
     atlas2 = (out2 / "atlas.json").read_bytes()
     assert sheet1 == sheet2
@@ -129,7 +129,7 @@ def test_parallel_bake_matches_serial_bake_byte_for_byte(tmp_path):
     out_serial = bake.bake(PREVIEW_PATH, profile_path, out_root=tmp_path / "bakes_serial", force=True, jobs=1)
     out_parallel = bake.bake(PREVIEW_PATH, profile_path, out_root=tmp_path / "bakes_parallel", force=True, jobs=3)
     assert out_serial.name == out_parallel.name  # same bake id: jobs is not part of it
-    assert (out_serial / "sheet.png").read_bytes() == (out_parallel / "sheet.png").read_bytes()
+    assert (out_serial / "sheet_0.png").read_bytes() == (out_parallel / "sheet_0.png").read_bytes()
     assert (out_serial / "atlas.json").read_bytes() == (out_parallel / "atlas.json").read_bytes()
 
 
@@ -158,7 +158,8 @@ def test_atlas_validates_against_its_own_schema(tmp_path):
     out_dir = bake.bake(PREVIEW_PATH, profile_path, out_root=tmp_path / "bakes", force=True)
     atlas_dict = json.loads((out_dir / "atlas.json").read_text())
 
-    sheet_w, sheet_h = atlas_dict["sheet"]["width"], atlas_dict["sheet"]["height"]
+    sheets = atlas_dict["sheets"]
+    assert atlas_dict["sheet"] == sheets[0]  # M5: page 0, kept for pre-paging readers
     canvas_w, canvas_h = atlas_dict["canvas"]["width"], atlas_dict["canvas"]["height"]
 
     for yaw, ground in atlas_dict["ground_by_yaw"].items():
@@ -173,11 +174,45 @@ def test_atlas_validates_against_its_own_schema(tmp_path):
                     sprite = frame_entry[layer_key]
                     if sprite is None:
                         continue
-                    assert sprite["x"] + sprite["w"] <= sheet_w
-                    assert sprite["y"] + sprite["h"] <= sheet_h
+                    assert 0 <= sprite["page"] < len(sheets)
+                    page = sheets[sprite["page"]]
+                    assert sprite["x"] + sprite["w"] <= page["width"]
+                    assert sprite["y"] + sprite["h"] <= page["height"]
                     ox, oy = sprite["origin"]
                     assert -1 <= ox <= canvas_w + 1
                     assert -1 <= oy <= canvas_h + 1
+
+
+def test_paging_forces_two_pages_and_every_rect_names_a_real_page(tmp_path, monkeypatch):
+    # M5: force a tiny page height so even this small profile's sprites must
+    # split across pages, and check every sprite rect's "page" indexes a
+    # real entry in "sheets".
+    monkeypatch.setattr(bake, "_MAX_SHEET_HEIGHT", 40)
+    profile_path = _write_profile(tmp_path, "paging_check", yaws_deg=[0, 90, 180], frames={"stride": 60}, clips=["idle_stand"])
+    out_dir = bake.bake(PREVIEW_PATH, profile_path, out_root=tmp_path / "bakes", force=True)
+    atlas_dict = json.loads((out_dir / "atlas.json").read_text())
+
+    sheets = atlas_dict["sheets"]
+    assert len(sheets) >= 2
+    for i, sheet_meta in enumerate(sheets):
+        assert (out_dir / sheet_meta["file"]).exists()
+        # Not a strict <= 40: a single sprite taller than the page limit still
+        # gets its own page rather than being split (same exception pack()'s
+        # own docstring already makes for max_width), and these character
+        # sprites are themselves well over 40px tall -- the real, load-bearing
+        # claim is that paging actually split the sprites onto >1 page.
+
+    seen_pages = set()
+    for clip_entry in atlas_dict["clips"]:
+        for frames in clip_entry["frames_by_yaw"].values():
+            for frame_entry in frames:
+                for layer_key in ("character", "props"):
+                    sprite = frame_entry[layer_key]
+                    if sprite is None:
+                        continue
+                    assert 0 <= sprite["page"] < len(sheets)
+                    seen_pages.add(sprite["page"])
+    assert len(seen_pages) >= 2, "the forced small page height never actually produced sprites on more than one page"
 
 
 # --------------------------------------------------------------------------
@@ -213,8 +248,8 @@ def test_preview_tunic_sheet_differs_from_preview(tmp_path):
     out_bare = bake.bake(PREVIEW_PATH, profile_path, out_root=tmp_path / "bakes_bare", force=True)
     out_tunic = bake.bake(PREVIEW_TUNIC_PATH, profile_path, out_root=tmp_path / "bakes_tunic", force=True)
     assert out_bare != out_tunic  # different worn set -> different bake id
-    sheet_bare = (out_bare / "sheet.png").read_bytes()
-    sheet_tunic = (out_tunic / "sheet.png").read_bytes()
+    sheet_bare = (out_bare / "sheet_0.png").read_bytes()
+    sheet_tunic = (out_tunic / "sheet_0.png").read_bytes()
     assert sheet_bare != sheet_tunic
 
 

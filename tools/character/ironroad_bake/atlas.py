@@ -34,38 +34,70 @@ def crop(rgba: np.ndarray) -> tuple[np.ndarray, tuple[int, int]]:
     return cropped, (x0m, y0m)
 
 
-def pack(sprites: list[np.ndarray], max_width: int = 2048) -> tuple[list[dict], np.ndarray]:
-    """Shelf-pack `sprites` (already-cropped `(h, w, 4)` uint8 RGBA arrays) in the given order.
-    Returns `(rects, sheet)`: `rects[i] = {"x", "y", "w", "h"}` in sheet pixels, `sheet` the packed
-    `(H, W, 4)` uint8 RGBA image (`W` at most `max_width`, unless a single sprite is itself wider)."""
+DEFAULT_MAX_WIDTH = 2048
+DEFAULT_MAX_HEIGHT = 8192
+
+
+def pack(sprites: list[np.ndarray], max_width: int = DEFAULT_MAX_WIDTH, max_height: int = DEFAULT_MAX_HEIGHT) -> tuple[list[dict], list[np.ndarray]]:
+    """Shelf-pack `sprites` (already-cropped `(h, w, 4)` uint8 RGBA arrays) in the given order,
+    paged so no sheet exceeds `max_width x max_height` (a single very large journey bake's shelf-
+    packed sprites easily exceed the ~16384 px GPU texture-size limit and a multi-hundred-MB decode
+    on one page, M5): a shelf that would push the current page's height past `max_height` starts a
+    new page instead, deterministically (page boundaries depend only on sprite order and size, not
+    on anything that varies run to run). Returns `(rects, sheets)`: `rects[i] = {"x", "y", "w", "h",
+    "page"}` in that page's own pixel coordinates (`page` a 0-based index into `sheets`), `sheets`
+    the list of packed `(H, W, 4)` uint8 RGBA images (`W` at most `max_width` unless a single sprite
+    is itself wider; each `H` at most `max_height` unless a single sprite is itself taller)."""
     if not sprites:
-        return [], np.zeros((1, 1, 4), dtype=np.uint8)
+        return [], [np.zeros((1, 1, 4), dtype=np.uint8)]
 
     x = 0
     y = 0
     shelf_h = 0
+    page = 0
     rects: list[dict] = []
+    page_entries: list[tuple[dict, np.ndarray]] = []
+    sheets: list[np.ndarray] = []
+
+    def flush_page() -> None:
+        nonlocal page_entries
+        if not page_entries:
+            return
+        total_height = max((r["y"] + r["h"]) for r, _ in page_entries)
+        total_width = max((r["x"] + r["w"]) for r, _ in page_entries)
+        sheet = np.zeros((total_height, total_width, 4), dtype=np.uint8)
+        for r, spr in page_entries:
+            sheet[r["y"] : r["y"] + r["h"], r["x"] : r["x"] + r["w"]] = spr
+        sheets.append(sheet)
+        page_entries = []
+
     for spr in sprites:
         h, w = spr.shape[0], spr.shape[1]
         if x > 0 and x + w > max_width:
             y += shelf_h
             x = 0
             shelf_h = 0
-        rects.append({"x": x, "y": y, "w": w, "h": h})
+        if y + h > max_height and page_entries:
+            flush_page()
+            page += 1
+            x = 0
+            y = 0
+            shelf_h = 0
+        rect = {"x": x, "y": y, "w": w, "h": h, "page": page}
+        rects.append(rect)
+        page_entries.append((rect, spr))
         x += w
         shelf_h = max(shelf_h, h)
-    total_height = y + shelf_h
-    total_width = max(max((r["x"] + r["w"]) for r in rects), 1)
+    flush_page()
 
-    sheet = np.zeros((total_height, total_width, 4), dtype=np.uint8)
-    for rect, spr in zip(rects, sprites):
-        sheet[rect["y"] : rect["y"] + rect["h"], rect["x"] : rect["x"] + rect["w"]] = spr
-    return rects, sheet
+    return rects, sheets
 
 
-def write_atlas(out_dir, atlas_dict: dict, sheet: np.ndarray) -> None:
-    """Write `atlas.json` (indent 2, sorted keys) and `sheet.png` (`render.encode_png`) under `out_dir`."""
+def write_atlas(out_dir, atlas_dict: dict, sheets: list[np.ndarray]) -> None:
+    """Write `atlas.json` (indent 2, sorted keys) and `sheet_<page>.png` (`render.encode_png`) for
+    every page under `out_dir`."""
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     (out_dir / "atlas.json").write_text(json.dumps(atlas_dict, indent=2, sort_keys=True) + "\n", encoding="utf-8")
-    render.write_png(str(out_dir / "sheet.png"), sheet)
+    for i, sheet in enumerate(sheets):
+        render.write_png(str(out_dir / f"sheet_{i}.png"), sheet)
