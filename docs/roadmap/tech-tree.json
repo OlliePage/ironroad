@@ -5,7 +5,8 @@
     "master": "815161c",
     "artifactUrl": "https://claude.ai/code/artifact/83226f18-9293-408c-840b-0bdaaba66308",
     "schematic": "docs/roadmap/production-schematic.md",
-    "note": "Edit this file, run python3 tools/roadmap/build_tech_tree.py, republish tech-tree.html to artifactUrl."
+    "note": "Edit this file, run python3 tools/roadmap/build_tech_tree.py, commit the JSON and both built pages to master. GitHub Pages serves docs/ from master, so the page updates on merge.",
+    "pagesUrl": "https://olliepage.github.io/ironroad/roadmap/"
   },
   "statuses": [
     {
@@ -2132,6 +2133,24 @@
         "go-companions"
       ],
       "evidence": [],
+      "updated": "2026-09-05"
+    },
+    {
+      "id": "qa-roadmap-pages",
+      "area": "quality",
+      "title": "Tech tree hosted on GitHub Pages",
+      "status": "blocked",
+      "size": "S",
+      "summary": "docs/ is ready to serve (.nojekyll, redirect, built index.html) and a CI check keeps the built pages current, but the API refuses to enable Pages: the repo is private and the current plan does not support Pages for it. Needs GitHub Pro, or the repo made public.",
+      "blocker": "Ollie: GitHub plan (Pro for a private repo, or make ironroad public)",
+      "depends": [
+        "qa-fleet-docs"
+      ],
+      "evidence": [
+        "docs/roadmap/README.md",
+        ".github/workflows/roadmap.yml",
+        "docs/.nojekyll"
+      ],
       "updated": "2026-09-05"
     }
   ],

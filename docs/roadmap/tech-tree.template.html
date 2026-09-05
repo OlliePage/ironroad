@@ -379,8 +379,8 @@
         <h3>Updating it</h3>
         <ol>
           <li><b>Edit the graph.</b> <code>docs/roadmap/tech-tree.json</code> is the single source of truth. Change a status when the evidence moves; add a node when work starts that has none; name the session on an <em>active</em> node and the blocker on a <em>blocked</em> one.</li>
-          <li><b>Rebuild.</b> The script refuses a graph with unknown ids, cycles, or a shipped node without evidence, then writes <code>tech-tree.html</code>.</li>
-          <li><b>Republish</b> the built page to the artifact URL below so every session sees the same map.</li>
+          <li><b>Rebuild.</b> The script refuses a graph with unknown ids, cycles, or a shipped node without evidence, then writes <code>index.html</code> and <code>tech-tree.html</code>.</li>
+          <li><b>Commit all three to master.</b> GitHub Pages serves <code>docs/</code> from master, so the page updates a minute or two after the merge. A CI check fails any commit whose built pages are stale.</li>
         </ol>
         <pre>python3 tools/roadmap/build_tech_tree.py</pre>
         <p class="lead" id="artifact-line"></p>
@@ -439,9 +439,10 @@
         `<span><span class="sw" style="background:${sColor(sid)}"></span><span class="g">${glyph(sid)}</span>${esc(statusById[sid].label)} <b class="num">${c}</b></span>`);
     });
     const line = document.getElementById('artifact-line');
-    line.innerHTML = tree.meta.artifactUrl
-      ? `Published at <a href="${esc(tree.meta.artifactUrl)}">${esc(tree.meta.artifactUrl)}</a>.`
-      : `Artifact URL: record it in <code>tech-tree.json</code> → <code>meta.artifactUrl</code> after the first publish.`;
+    const bits = [];
+    if (tree.meta.pagesUrl) bits.push(`Canonical page: <a href="${esc(tree.meta.pagesUrl)}">${esc(tree.meta.pagesUrl)}</a>`);
+    if (tree.meta.artifactUrl) bits.push(`Claude artifact mirror: <a href="${esc(tree.meta.artifactUrl)}">${esc(tree.meta.artifactUrl)}</a> (republish it when convenient; Pages is the truth)`);
+    line.innerHTML = bits.join('. ') + (bits.length ? '.' : '');
   })();
 
   // ---------- area tiles ----------

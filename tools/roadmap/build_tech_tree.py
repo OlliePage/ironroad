@@ -1,12 +1,19 @@
 #!/usr/bin/env python3
-"""Validate docs/roadmap/tech-tree.json and render docs/roadmap/tech-tree.html.
+"""Validate docs/roadmap/tech-tree.json and render the tech-tree page.
 
 Standard library only. Exits non-zero, printing every finding, when the graph
-is malformed, so a session that edits the JSON cannot publish a page whose
+is malformed, so an agent that edits the JSON cannot publish a page whose
 numbers are wrong.
 
+Outputs, both committed:
+  docs/roadmap/index.html      the standalone page GitHub Pages serves
+  docs/roadmap/tech-tree.html  the same page as an Artifact fragment (no
+                               doctype/head/body; the Artifact host adds them)
+
     python3 tools/roadmap/build_tech_tree.py            # validate + render
-    python3 tools/roadmap/build_tech_tree.py --check    # validate only
+    python3 tools/roadmap/build_tech_tree.py --check    # validate, and fail if
+                                                        # the committed pages
+                                                        # are stale
 """
 from __future__ import annotations
 
@@ -17,8 +24,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 DATA = ROOT / "docs" / "roadmap" / "tech-tree.json"
 TEMPLATE = ROOT / "docs" / "roadmap" / "tech-tree.template.html"
-OUTPUT = ROOT / "docs" / "roadmap" / "tech-tree.html"
+FRAGMENT = ROOT / "docs" / "roadmap" / "tech-tree.html"
+STANDALONE = ROOT / "docs" / "roadmap" / "index.html"
 PLACEHOLDER = "__TECH_TREE_DATA__"
+BODY_START = '<div class="page">'
 
 SIZES = {"S": 1, "M": 2, "L": 3}
 
@@ -171,13 +180,27 @@ def compute(tree: dict) -> dict:
     }
 
 
-def render(tree: dict, computed: dict) -> str:
+def render(tree: dict, computed: dict) -> tuple[str, str]:
+    """Return (fragment, standalone). The fragment is the template with the data
+    filled in; the standalone wraps it in a complete HTML document for Pages."""
     template = TEMPLATE.read_text(encoding="utf-8")
     if PLACEHOLDER not in template:
         raise SystemExit(f"template lacks {PLACEHOLDER}")
+    if BODY_START not in template:
+        raise SystemExit(f"template lacks {BODY_START!r}, which splits head from body")
     payload = json.dumps({"tree": tree, "computed": computed}, ensure_ascii=False)
     payload = payload.replace("</", "<\\/")  # never close the script tag early
-    return template.replace(PLACEHOLDER, payload)
+    fragment = template.replace(PLACEHOLDER, payload)
+    head, body = fragment.split(BODY_START, 1)
+    standalone = (
+        '<!doctype html>\n<html lang="en-GB">\n<head>\n'
+        '<meta charset="utf-8">\n'
+        '<meta name="viewport" content="width=device-width, initial-scale=1">\n'
+        '<meta name="description" content="Ironroad production roadmap: eleven areas, seven gates, '
+        'every node\'s status, branch and blocker.">\n'
+        f"{head.strip()}\n</head>\n<body>\n{BODY_START}{body.rstrip()}\n</body>\n</html>\n"
+    )
+    return fragment, standalone
 
 
 def main(argv: list[str]) -> int:
@@ -193,10 +216,21 @@ def main(argv: list[str]) -> int:
     print(f"{len(tree['nodes'])} nodes, {len(tree['areas'])} areas, max depth {computed['maxDepth']}, "
           f"overall {o['percent']} %, frontier {len(computed['frontier'])}, "
           f"active {len(computed['active'])}, blocked {len(computed['blocked'])}")
+    fragment, standalone = render(tree, computed)
     if "--check" in argv:
+        stale = [p.relative_to(ROOT) for p, want in ((FRAGMENT, fragment), (STANDALONE, standalone))
+                 if not p.exists() or p.read_text(encoding="utf-8") != want]
+        if stale:
+            print("stale built page(s); run the script without --check and commit:")
+            for p in stale:
+                print("  -", p)
+            return 1
+        print("built pages are current")
         return 0
-    OUTPUT.write_text(render(tree, computed), encoding="utf-8")
-    print(f"wrote {OUTPUT.relative_to(ROOT)} ({OUTPUT.stat().st_size // 1024} KB)")
+    FRAGMENT.write_text(fragment, encoding="utf-8")
+    STANDALONE.write_text(standalone, encoding="utf-8")
+    print(f"wrote {FRAGMENT.relative_to(ROOT)} ({FRAGMENT.stat().st_size // 1024} KB) "
+          f"and {STANDALONE.relative_to(ROOT)} ({STANDALONE.stat().st_size // 1024} KB)")
     return 0
 
 
