@@ -1,6 +1,7 @@
 import CoreGraphics
 import Foundation
 import ImageIO
+import IronroadCore
 
 /// A decoded bake: the atlas plus its packed sprite sheet, ready to crop.
 public struct LoadedBake: Sendable {
@@ -56,6 +57,35 @@ public struct BakeIndex: Decodable, Sendable {
     }
 
     public static let empty = BakeIndex(schema: 1, defaultBakeID: nil, bakes: [:])
+
+    /// The bake id, among entries for `profileID`, whose own recorded
+    /// fingerprints recompute -- via `BakeID.bakeID`, with `key` substituted
+    /// for the entry's own `appearanceKey` -- to exactly its own dictionary
+    /// key. This is the design's actual bake selection: it goes through the
+    /// same §9.5 definition the bake pipeline used to name the bake, rather
+    /// than trusting a separately-stored `appearance_key` field to still be
+    /// consistent with it. `wornFingerprints`/`campFingerprints` are stored
+    /// as maps (slot/prop id -> fingerprint); the fixed §2.8 slot order and
+    /// `BakeID.campPropOrder` are imposed here since `bake_id` is
+    /// order-sensitive and a `[String: String]` has none.
+    public func matchingBakeID(forKey key: String, profileID: String) -> String? {
+        for (bakeID, entry) in bakes where entry.profileID == profileID {
+            let wornFingerprints = AppearanceKey.slotOrder.compactMap { entry.wornFingerprints[$0] }
+            let campFingerprints = BakeID.campPropOrder.compactMap { entry.campFingerprints[$0] }
+            let computed = BakeID.bakeID(
+                key: key,
+                profileSHA256: entry.profileSHA256,
+                bodyFingerprint: entry.bodyFingerprint,
+                clipsFingerprint: entry.clipsFingerprint,
+                wornFingerprints: wornFingerprints,
+                campFingerprints: campFingerprints
+            )
+            if computed == bakeID {
+                return bakeID
+            }
+        }
+        return nil
+    }
 }
 
 public enum BakeStoreError: Error, Equatable {
@@ -87,13 +117,38 @@ public final class BundledBakeStore: BakeStore, @unchecked Sendable {
     // AnyObject value requirement.
     private let cache = NSCache<NSString, CachedBake>()
 
-    public init(bundle: Bundle) {
+    /// Reads `Bakes/index.json` from `bundle`'s `Bakes` folder reference, if
+    /// present.
+    public convenience init(bundle: Bundle, onIndexDecodeError: ((Error) -> Void)? = nil) {
+        let url = bundle.url(forResource: "index", withExtension: "json", subdirectory: "Bakes")
+        let data = url.flatMap { try? Data(contentsOf: $0) }
+        self.init(bundle: bundle, indexData: data, onIndexDecodeError: onIndexDecodeError)
+    }
+
+    /// Decodes `indexData` directly (`nil` when there is no `Bakes/index.json`
+    /// at all, e.g. a bundle without a `Bakes` folder -- not an error, since
+    /// that is the shape of every test and app bundle until plan A's bake
+    /// pipeline produces real output). A malformed `indexData` is reported
+    /// through `onIndexDecodeError` -- or, absent a caller-supplied one,
+    /// printed in DEBUG builds -- rather than swallowed by a silent `try?`;
+    /// either way the store falls back to an empty index so a bad
+    /// `index.json` degrades to the pixel-art avatar instead of crashing.
+    public init(bundle: Bundle, indexData: Data?, onIndexDecodeError: ((Error) -> Void)? = nil) {
         self.bundle = bundle
-        if let url = bundle.url(forResource: "index", withExtension: "json", subdirectory: "Bakes"),
-           let data = try? Data(contentsOf: url),
-           let decoded = try? JSONDecoder().decode(BakeIndex.self, from: data) {
-            index = decoded
-        } else {
+        guard let indexData else {
+            index = .empty
+            return
+        }
+        do {
+            index = try JSONDecoder().decode(BakeIndex.self, from: indexData)
+        } catch {
+            if let onIndexDecodeError {
+                onIndexDecodeError(error)
+            } else {
+                #if DEBUG
+                    print("BundledBakeStore: failed to decode Bakes/index.json: \(error)")
+                #endif
+            }
             index = .empty
         }
     }

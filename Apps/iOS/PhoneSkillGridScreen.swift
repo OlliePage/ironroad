@@ -7,6 +7,10 @@ struct PhoneSkillGridScreen: View {
     @ObservedObject var equipmentModel: PhoneEquipmentViewModel
     var xpFinalizationRevision = 0
     var openWornEquipment: () -> Void = {}
+    /// The equipment-profile bake (Deviation 6), forwarded to
+    /// PhoneAdventurerSummaryCard's compact avatar; `nil` falls back to the
+    /// pixel-art avatar, same as everywhere else a bake is optional.
+    var equipmentBake: LoadedBake? = nil
 
     private let columns = Array(
         repeating: GridItem(.flexible(), spacing: 3),
@@ -25,6 +29,7 @@ struct PhoneSkillGridScreen: View {
                         fitnessLevel: viewModel.hasLoadedOnce ? viewModel.fitnessLevel : nil,
                         skillCount: viewModel.snapshots.count,
                         equippedWeapon: equipmentModel.equippedWeapon,
+                        bake: equipmentBake,
                         openWornEquipment: openWornEquipment
                     )
                     statusLine

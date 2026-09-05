@@ -38,6 +38,11 @@ struct PhoneRootScreen: View {
     @State private var avatarStore: BakeStore = BundledBakeStore(bundle: .main)
     @State private var avatarBake: LoadedBake?
     @State private var avatarBakeIsApproximate = false
+    /// The equipment-profile bake (Deviation 6): threaded down through
+    /// PhoneSkillGridScreen to PhoneAdventurerSummaryCard/PhoneCompactAvatarStage/
+    /// PhoneAdventurerAvatar so the Skills screen's compact avatar can show
+    /// it, same as the map does with `avatarBake`.
+    @State private var avatarEquipmentBake: LoadedBake?
     @State private var newestWorkoutEndDate: Date?
 
     init(
@@ -102,9 +107,10 @@ struct PhoneRootScreen: View {
                                         viewportHeight: wellProxy.size.height
                                     ),
                                     avatarPresentation: avatarDirector.presentation,
-                                    avatarBake: avatarBake,
+                                    avatarBake: isBakedAvatarEnabled ? avatarBake : nil,
                                     avatarWalkDuration: avatarDirector.walkDuration,
-                                    avatarShowsApproximateGlyph: avatarBakeIsApproximate
+                                    avatarShowsApproximateGlyph: avatarBakeIsApproximate,
+                                    avatarOnClipComplete: { avatarDirector.clipDidComplete() }
                                 )
                                 .accessibilityHidden(!shell.mapIsVisible)
 
@@ -240,12 +246,26 @@ struct PhoneRootScreen: View {
         .onChange(of: avatarLegIndex) { oldValue, newValue in
             handleAvatarLegChange(from: oldValue, to: newValue)
         }
-        .onChange(of: idleDays) { _, newValue in
+        // `initial: true` seeds the director from IRONROAD_DEMO_IDLE_DAYS on
+        // first appearance: that override makes `idleDays` a constant, so a
+        // plain `.onChange` (which only fires on a transition) would never
+        // fire at all and the override would be inert.
+        .onChange(of: idleDays, initial: true) { _, newValue in
             avatarDirector.reduceMotion = reduceMotion
             avatarDirector.idleDays(newValue)
         }
         .onChange(of: reduceMotion) { _, newValue in
             avatarDirector.reduceMotion = newValue
+        }
+        // Drives AvatarDirector.walkDidFinish(): `.task(id:)` automatically
+        // cancels and restarts this whenever walkDuration changes (a new
+        // walk queued, or it going back to nil), so an in-flight sleep from
+        // a superseded walk never fires late.
+        .task(id: avatarDirector.walkDuration) {
+            guard let duration = avatarDirector.walkDuration, duration > 0 else { return }
+            try? await Task.sleep(for: .seconds(duration))
+            guard !Task.isCancelled else { return }
+            avatarDirector.walkDidFinish()
         }
         .onChange(of: energyStore.xpFinalizationRevision) { _, _ in
             guard runsLiveRefreshes else { return }
@@ -318,7 +338,8 @@ struct PhoneRootScreen: View {
                     xpFinalizationRevision: energyStore.xpFinalizationRevision,
                     openWornEquipment: {
                         shell.select(.wornEquipment)
-                    }
+                    },
+                    equipmentBake: isBakedAvatarEnabled ? avatarEquipmentBake : nil
                 )
                     .toolbar(.hidden, for: .navigationBar)
             }
@@ -362,6 +383,21 @@ struct PhoneRootScreen: View {
     }
 
     // MARK: - Avatar (Task 4: S1, S4)
+
+    /// The baked-sprite presentation is switchable, OFF by default: this is
+    /// true only for a DEBUG build launched with `--ironroad-baked-avatar`
+    /// or `IRONROAD_BAKED_AVATAR=1`. Off, the map marker and equipment
+    /// avatar draw today's painted art even when a matching bake exists.
+    private var isBakedAvatarEnabled: Bool {
+        #if DEBUG
+            return BakedAvatarToggle.isEnabled(
+                arguments: ProcessInfo.processInfo.arguments,
+                environment: ProcessInfo.processInfo.environment
+            )
+        #else
+            return false
+        #endif
+    }
 
     #if DEBUG
         private var demoIdleDaysOverride: Int? {
@@ -421,26 +457,40 @@ struct PhoneRootScreen: View {
         return AppearanceKey.key(channels: channels, worn: liveWornItems, aura: aura)
     }
 
-    /// The bundled index entry for the "journey" profile whose recorded
-    /// appearance key matches the live one, if any.
-    private func resolvedBakeID() -> String {
+    /// The bundled bake id for `profileID` ("journey" for the map,
+    /// "equipment" for the equipment avatar) whose own recorded
+    /// fingerprints recompute -- via `BakeIndex.matchingBakeID`, the
+    /// design's actual §9.5 bake-id derivation, not a raw `appearance_key`
+    /// string comparison -- to exactly its own bake id, given the live
+    /// appearance key.
+    private func matchingBakeID(profileID: String) -> String? {
+        avatarStore.index.matchingBakeID(forKey: liveAppearanceKey, profileID: profileID)
+    }
+
+    private func resolvedBakeID(profileID: String) -> String {
         #if DEBUG
             if let demoBakeIDOverride { return demoBakeIDOverride }
         #endif
-        let key = liveAppearanceKey
-        if let match = avatarStore.index.bakes.first(where: {
-            $0.value.appearanceKey == key && $0.value.profileID == "journey"
-        }) {
-            return match.key
-        }
-        return avatarStore.defaultBakeID
+        return matchingBakeID(profileID: profileID) ?? avatarStore.defaultBakeID
     }
 
     private func refreshAvatarBake() async {
-        let bakeID = resolvedBakeID()
-        avatarDirector.setBakeID(bakeID)
-        avatarBakeIsApproximate = !bakeID.isEmpty && avatarStore.index.bakes[bakeID] == nil
-        avatarBake = try? await avatarStore.atlas(for: bakeID)
+        let journeyBakeID = resolvedBakeID(profileID: "journey")
+        avatarDirector.setBakeID(journeyBakeID)
+        #if DEBUG
+            let usedDemoOverride = demoBakeIDOverride != nil
+        #else
+            let usedDemoOverride = false
+        #endif
+        // True exactly when the live key had no matching bake and the
+        // default was used -- not merely when the resolved id happens to
+        // exist in the index (the default bake id is itself usually a real,
+        // indexed entry, just not one matching the live appearance).
+        avatarBakeIsApproximate = !usedDemoOverride && matchingBakeID(profileID: "journey") == nil
+        avatarBake = try? await avatarStore.atlas(for: journeyBakeID)
+
+        let equipmentBakeID = resolvedBakeID(profileID: "equipment")
+        avatarEquipmentBake = try? await avatarStore.atlas(for: equipmentBakeID)
     }
 
     private func refreshNewestWorkoutEndDate() async {

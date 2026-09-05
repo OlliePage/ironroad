@@ -2,6 +2,11 @@
 /// string, concatenated with no separators. A direct port of
 /// `ironroad_character.appearance.bake_id`.
 public enum BakeID {
+    /// The four §2.14 camp props, in the fixed order the contract's
+    /// `camp_fps` argument uses. Copied from `contract.CAMP_PROPS`' `id`
+    /// column in `tools/character/ironroad_character/contract.py`.
+    public static let campPropOrder: [String] = ["pack_worn", "pack_ground", "fire", "bedroll"]
+
     /// `wornFingerprints` is the fingerprint of each non-null worn item's
     /// manifest, in §2.8 slot order (`AppearanceKey.slotOrder`);
     /// `campFingerprints` is the fingerprint of each §2.14 camp prop's
@@ -25,6 +30,9 @@ public enum BakeID {
         for fingerprint in campFingerprints {
             payload += fingerprint
         }
+        // Python hashes this payload as `.encode("ascii")` (appearance.bake_id);
+        // `.utf8` here produces identical bytes because every concatenated
+        // piece is a lowercase hex string, which is pure ASCII.
         return SHA256.hexDigest(Array(payload.utf8))
     }
 }
