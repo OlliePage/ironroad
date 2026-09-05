@@ -680,10 +680,9 @@
       "id": "it-catalogue",
       "area": "items",
       "title": "Item catalogue and worn slots",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "Eleven worn slots, damage types and the type chart, per-skill equip requirements, the Barbell bridged by id.",
-      "branch": "worktree-fights-and-loot-wip",
       "depends": [
         "it-barbell"
       ],
@@ -691,16 +690,15 @@
         "Sources/IronroadCore/ItemCatalog.swift",
         "Tests/IronroadCoreTests/ItemCatalogTests.swift"
       ],
-      "updated": "2026-09-04"
+      "updated": "2026-09-05"
     },
     {
       "id": "it-bag-server",
       "area": "items",
       "title": "Bag, wearing and the pile on the server",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "GET /bag, PUT /bag/worn/{slot}, GET /pile and POST /pile/recover over the v11 tables; wear validates before it writes.",
-      "branch": "worktree-fights-and-loot-wip",
       "depends": [
         "it-catalogue",
         "fi-persistence"
@@ -1280,10 +1278,9 @@
       "id": "fi-design",
       "area": "fights",
       "title": "Fights, monsters and loot design",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "Approved 2026-09-04, then revised to a fixed hand of cards on a Stamina budget with prayers as Chi toggles. One step removed from today; built for the rest-day player.",
-      "branch": "worktree-fights-and-loot-wip",
       "depends": [
         "wd-shell"
       ],
@@ -1291,16 +1288,15 @@
         "docs/product/2026-09-03-fights-monsters-and-loot.md",
         "design/fight/fight-screen-reference.png"
       ],
-      "updated": "2026-09-04"
+      "updated": "2026-09-05"
     },
     {
       "id": "fi-core",
       "area": "fights",
       "title": "Fight engine",
-      "status": "branch",
+      "status": "merged",
       "size": "L",
       "summary": "Rules v2, statistics from levels, the type chart, nine bosses and nine lesser species, five prayers, the derived hand, the state machine, the fingerprinted log, wild encounters.",
-      "branch": "worktree-fights-and-loot-wip",
       "depends": [
         "fi-design"
       ],
@@ -1315,10 +1311,9 @@
       "id": "fi-persistence",
       "area": "fights",
       "title": "Fight persistence (v11)",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "Fight, bag, drop and pile tables; SQLiteFightStore opens against a seed and replays submissions through the engine.",
-      "branch": "worktree-fights-and-loot-wip",
       "depends": [
         "fi-core"
       ],
@@ -1326,16 +1321,15 @@
         "Sources/IronroadPersistence/SQLiteFightStore.swift",
         "Tests/IronroadPersistenceTests/FightMigrationTests.swift"
       ],
-      "updated": "2026-09-04"
+      "updated": "2026-09-05"
     },
     {
       "id": "fi-routes",
       "area": "fights",
       "title": "Fight routes",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "POST /fights, POST /fights/{id}/plays, GET /fights/records, threaded through the store set and the composition.",
-      "branch": "worktree-fights-and-loot-wip",
       "depends": [
         "fi-persistence"
       ],
@@ -1349,10 +1343,9 @@
       "id": "fi-dev-replay",
       "area": "fights",
       "title": "Dev replay route",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "POST /dev/fights/replay over plays on the QA server only: the mechanic's one dev affordance, and it grants nothing.",
-      "branch": "worktree-fights-and-loot-wip",
       "depends": [
         "fi-routes"
       ],
@@ -1365,10 +1358,9 @@
       "id": "fi-client",
       "area": "fights",
       "title": "Typed client methods",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "openFight, submitFight, fightRecords, the bag and the pile on SkillsAPIClient, surfacing the server's error envelope.",
-      "branch": "worktree-fights-and-loot-wip",
       "depends": [
         "fi-routes"
       ],
@@ -1381,10 +1373,9 @@
       "id": "fi-session-model",
       "area": "fights",
       "title": "Fight screen model",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "FightSession and FightCopy derive every row from the state so views hold no fight logic; the Bag tile joins ShellDestination. Compiled twice and tested under swift test.",
-      "branch": "worktree-fights-and-loot-wip",
       "depends": [
         "fi-core"
       ],
@@ -1398,10 +1389,9 @@
       "id": "fi-den",
       "area": "fights",
       "title": "Den node on the moor",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "WorldMapNode.Kind.den with a species id, and the first den placed on the moor.",
-      "branch": "worktree-fights-and-loot-wip",
       "depends": [
         "fi-core",
         "wd-shell"
@@ -1451,10 +1441,9 @@
       "id": "fi-death",
       "area": "fights",
       "title": "Death, the pile and the walk back",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "Keep three items, four at the Protect Item prayer level, drop the rest at the stage, respawn at the last campfire, rot. Engine and store built; no screen.",
-      "branch": "worktree-fights-and-loot-wip",
       "depends": [
         "fi-core"
       ],
@@ -1462,7 +1451,7 @@
         "Sources/IronroadCore/DeathResolution.swift",
         "Tests/IronroadCoreTests/DeathResolutionTests.swift"
       ],
-      "updated": "2026-09-04"
+      "updated": "2026-09-05"
     },
     {
       "id": "fi-compendium",
@@ -1944,10 +1933,9 @@
       "id": "qa-fight-suite",
       "area": "quality",
       "title": "Fight suites",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "Property tests (two routes to every win, route disjointness, the rest-day player), the golden fight, the banned-vocabulary scan. 891 tests on the branch at Task 18.",
-      "branch": "worktree-fights-and-loot-wip",
       "depends": [
         "fi-core"
       ],
