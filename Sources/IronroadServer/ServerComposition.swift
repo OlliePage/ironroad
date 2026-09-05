@@ -134,6 +134,7 @@ public struct ServerComposition {
             workoutHistory: stores.workoutHistory,
             skillLedger: stores.skillLedger,
             equipment: stores.equipment,
+            collectionLog: stores.collectionLog,
             currentUser: currentUser,
             workoutEnergyDebits: stores.workoutEnergyDebits,
             workoutEnergyXP: stores.workoutEnergyXP,

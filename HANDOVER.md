@@ -613,7 +613,10 @@ from Hevy on a bad key.
 4. **HealthKit reads for XP** — cardio, mindfulness and flexibility remain
    unimplemented. Sleep read/reconciliation now exists locally only for Energy;
    it never feeds XP and still needs signed physical-device validation.
-5. Bag, collection log, pets, quests, diaries → widgets and complication last.
+5. Pets, quests, diaries → widgets and complication last. The bag has its
+   fight-time slice and the collection log its server read
+   (`GET /collection-log`, under "Collection log on the server" below); the
+   collection log's phone screen is still unbuilt.
 6. **Daily step XP.** Deliberately skipped: the spec marks it optional and gives
    no steps-to-energy conversion, so implementing it means inventing the one
    number that decides whether it stays inside its 2,000 XP/day cap.
@@ -749,6 +752,29 @@ score, hidden until that workout's Energy result becomes terminal, and
 surfaced by `GET /equipment`. The iPhone-only write key equips it in the weapon
 socket; the remaining 27 bag slots and ten sockets stay empty rather than
 inventing state.
+
+**Collection log on the server.** `GET /collection-log` exists: read key,
+nothing written, 503 when the server is composed without the store. It is a
+projection rather than a table of its own. The pure builder
+`CollectionLog.build` in IronroadCore reads the exercise template cache
+(`exercise_template`, refreshed wholesale from Hevy's library during ingest)
+and the immutable workout trace (`workout_log`, `workout_exercise`,
+`workout_set`, scoped by `user_id`) through `SQLiteCollectionLogStore` in
+IronroadPersistence, behind the `CollectionLogStore` protocol in
+IronroadServer's `Stores.swift`. Every library template is a slot under the
+lifting skill its Hevy `muscleGroup` maps to, with an `other` group only for
+templates that map to no skill; custom templates are excluded and counted as
+`customTemplatesExcluded`; templates seen in workouts but absent from the
+cache have no slot; and until the first ingest refreshes the cache the route
+answers 200 with `total` 0 rather than touching the Hevy key. Each entry
+reports distinct `sessions`, an Epley `bestEstimatedOneRepMaxKilograms` (same
+divisor as scoring, `LiftingXP.Constants.epleyRepetitionDivisor`),
+`lifetimeVolumeKilograms`, `firstLoggedAt` and a `tier`. The one constant is
+`CollectionLogConstants.tierSessionThresholds`, default 1, 10, 100 — the
+spec's "logged once, 10 sessions, 100 sessions". *Deliberately absent:* the
+phone screen (`it-collection-log`, Xcode-gated); the weigh-in consistency
+entry the spec lists under Weigh-ins, because no weigh-in data exists on the
+server; and any "mark complete" affordance, which the spec forbids.
 
 The iPhone Skill Detail reads `GET /skills/{skill}/ledger` when it opens. Its
 Active Boosts & Buffs panel renders only server-authoritative effects. An

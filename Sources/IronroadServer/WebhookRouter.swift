@@ -35,6 +35,7 @@ public enum WebhookRouter {
         skillLedger: (any SkillLedgerStore)? = nil,
         skillLedgerConstants: SkillLedgerConstants = .default,
         equipment: (any EquipmentStore)? = nil,
+        collectionLog: (any CollectionLogStore)? = nil,
         // The one place a request's account is decided. Defaulted because
         // there is exactly one resolver today; when accounts exist this
         // becomes a required argument rather than a new code path.
@@ -243,6 +244,41 @@ public enum WebhookRouter {
                 )
             } catch {
                 logger.error("Could not read workout detail", metadata: [
+                    "error": .string(String(describing: error))
+                ])
+                return Response(status: .serviceUnavailable)
+            }
+        }
+
+        // The collection log is personal training history like /skills, so
+        // it needs the read key. It reads the template cache and the
+        // workout trace only: a read here never touches the Hevy key, which
+        // is why an unrefreshed cache answers 200 with empty groups rather
+        // than fetching the library on demand.
+        router.get("/collection-log") { request, _ -> Response in
+            guard appAuthenticator.verify(
+                scope: .read,
+                header: request.headers[.authorization]
+            ) == .authenticated else {
+                return Response(status: .unauthorized)
+            }
+            guard let collectionLog else {
+                return Response(status: .serviceUnavailable)
+            }
+            do {
+                var buffer = ByteBuffer()
+                try buffer.writeJSONEncodable(
+                    try await collectionLog.collectionLog(
+                        for: currentUser.user(origin: .apiRequest)
+                    )
+                )
+                return Response(
+                    status: .ok,
+                    headers: [.contentType: "application/json"],
+                    body: .init(byteBuffer: buffer)
+                )
+            } catch {
+                logger.error("Could not read the collection log", metadata: [
                     "error": .string(String(describing: error))
                 ])
                 return Response(status: .serviceUnavailable)

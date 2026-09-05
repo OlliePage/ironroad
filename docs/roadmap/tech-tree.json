@@ -841,6 +841,24 @@
       "updated": "2026-09-05"
     },
     {
+      "id": "it-collection-log-server",
+      "area": "items",
+      "title": "Collection log on the server",
+      "status": "merged",
+      "size": "M",
+      "summary": "GET /collection-log: every library template is a slot grouped by muscle group so the log mirrors the skill grid (filled/total per group); a filled slot carries sessions logged, best e1RM, lifetime volume and first-logged date, and its tier (logged once, 10 sessions, 100 sessions). A projection over the immutable workout trace and the exercise template cache; nothing is written. The phone screen is it-collection-log.",
+      "depends": [
+        "in-read-api"
+      ],
+      "evidence": [
+        "Sources/IronroadCore/CollectionLog.swift",
+        "Sources/IronroadPersistence/SQLiteCollectionLogStore.swift",
+        "Tests/IronroadPersistenceTests/SQLiteCollectionLogStoreTests.swift",
+        "Tests/IronroadServerTests/CollectionLogRouteTests.swift"
+      ],
+      "updated": "2026-09-05"
+    },
+    {
       "id": "wd-shell",
       "area": "world",
       "title": "World map shell",

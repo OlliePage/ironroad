@@ -147,6 +147,31 @@ tapped. It matches by the immutable workout/exercise indexes and displays the
 selected skill's attribution for every recorded set—not the set's combined XP
 across all skills.
 
+`GET /collection-log` returns the spec's collection log as a read-only
+projection over two things the server already holds: the exercise template
+cache, refreshed wholesale from Hevy's library during ingest, and the immutable
+workout trace. It uses the same read key as `/skills`, writes nothing, and
+answers 503 when the server was composed without the store. Every library
+template is a slot, grouped under the lifting skill it maps to—one group per
+skill in grid order, present even when empty, plus an `other` group only when
+templates map to no skill (cardio, neck, abductors, adductors, full body,
+other). An entry carries the template's `title` and Hevy's raw `muscleGroup`
+(kept because several groups map to one skill: lats, upper back, traps and
+lower back all land on Back), `sessions` (distinct workouts in which it was
+logged; 0 is an empty slot), `bestEstimatedOneRepMaxKilograms` (Epley, using
+the same repetition divisor as scoring; null when no set has both weight and
+repetitions), `lifetimeVolumeKilograms`, `firstLoggedAt` and a `tier` that
+climbs 1, 2, 3 as sessions reach 1, 10 and 100. Custom templates are not slots,
+because the spec's item table is Hevy's library; their count is reported as
+`customTemplatesExcluded` so the exclusion stays visible. Until the first
+ingest has refreshed the cache, `total` is 0 and the route answers 200 with
+empty groups rather than fetching Hevy itself, so a read never touches the Hevy
+key. There is no "mark complete" affordance, by the spec's own rule.
+
+```sh
+curl -H "Authorization: $READ_API_KEY" http://127.0.0.1:8080/collection-log
+```
+
 ### QA rig
 
 A second server, `ironroad-qa-server`, and a command-line tool,

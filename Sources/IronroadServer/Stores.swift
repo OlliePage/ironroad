@@ -146,6 +146,15 @@ public protocol ExerciseTemplateProviding: Sendable {
 /// Read-only workout history exposed to the app. This is intentionally
 /// separate from `SkillXPStore`: clients can navigate the Adventure Log, but
 /// there is no API for editing immutable awards.
+/// The collection log's read side: every library template as a slot, filled
+/// by the immutable workout trace. A projection over data ingest already
+/// keeps (`exercise_template`, `workout_log`, `workout_exercise`,
+/// `workout_set`); nothing behind this protocol is ever written, and there
+/// is no "mark complete" — the spec forbids one.
+public protocol CollectionLogStore: Sendable {
+    func collectionLog(for user: UserID) async throws -> CollectionLogPayload
+}
+
 public protocol WorkoutHistoryStore: Sendable {
     func recentWorkouts(
         limit: Int,
