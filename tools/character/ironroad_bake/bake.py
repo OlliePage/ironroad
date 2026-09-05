@@ -143,16 +143,51 @@ def _halo_batches(materials: list, halo_V: np.ndarray, halo_F: np.ndarray, halo_
 
 
 def _composite_over(dst: np.ndarray, src: np.ndarray) -> np.ndarray:
-    """Straight-alpha "src over dst" (the same maths as render.contact_sheet)."""
-    d = dst.astype(np.float64)
-    s = src.astype(np.float64)
-    sa = s[..., 3:4] / 255.0
-    da = d[..., 3:4] / 255.0
+    """Straight-alpha "src over dst" (the same maths as render.contact_sheet). Only pixels where
+    `src`'s own alpha is nonzero go through the float64 maths (the same fancy-index trick
+    `aura.rim_outline` uses): wherever `src` is transparent, "over" leaves `dst` unchanged exactly,
+    and on a render-volume-sized canvas the character's own silhouette is usually a small fraction
+    of it."""
+    out = dst.copy()
+    mask = src[..., 3] > 0
+    if not mask.any():
+        return out
+    d = dst[mask].astype(np.float64)
+    s = src[mask].astype(np.float64)
+    sa = s[:, 3:4] / 255.0
+    da = d[:, 3:4] / 255.0
     out_a = sa + da * (1.0 - sa)
     safe_a = np.where(out_a == 0, 1.0, out_a)
-    out_rgb = (s[..., :3] * sa + d[..., :3] * da * (1.0 - sa)) / safe_a
-    out = np.concatenate([out_rgb, out_a * 255.0], axis=-1)
-    return np.clip(np.round(out), 0, 255).astype(np.uint8)
+    out_rgb = (s[:, :3] * sa + d[:, :3] * da * (1.0 - sa)) / safe_a
+    blended = np.concatenate([out_rgb, out_a * 255.0], axis=-1)
+    out[mask] = np.clip(np.round(blended), 0, 255).astype(np.uint8)
+    return out
+
+
+def _downsample_region(ss_canvas: np.ndarray, ss: int, margin_final_px: int = 4) -> np.ndarray:
+    """`render._downsample_premultiplied(ss_canvas, ss)`, but the per-pixel averaging only runs
+    over `ss_canvas`'s own alpha bbox (plus a margin, in final-resolution pixels, rounded outward
+    to whole `ss`-sized blocks so every touched output pixel's full input block is included) --
+    everywhere else in the returned canvas is left at zero, which is what the full downsample would
+    produce there too, since `_downsample_premultiplied` computes each output pixel independently
+    from its own `ss x ss` input block. On a render-volume-sized canvas the sprite itself is
+    usually a small fraction of it, so this is the same "touch only what's covered" saving as
+    `_composite_over`'s, just for the downsample step."""
+    hs, ws = ss_canvas.shape[0], ss_canvas.shape[1]
+    h, w = hs // ss, ws // ss
+    out = np.zeros((h, w, 4), dtype=np.uint8)
+    alpha_mask = ss_canvas[..., 3] > 0
+    if not alpha_mask.any():
+        return out
+    rows = np.where(alpha_mask.any(axis=1))[0]
+    cols = np.where(alpha_mask.any(axis=0))[0]
+    margin = margin_final_px * ss
+    y0 = max(((int(rows.min()) - margin) // ss) * ss, 0)
+    x0 = max(((int(cols.min()) - margin) // ss) * ss, 0)
+    y1 = min(-(-(int(rows.max()) + 1 + margin) // ss) * ss, hs)
+    x1 = min(-(-(int(cols.max()) + 1 + margin) // ss) * ss, ws)
+    out[y0 // ss : y1 // ss, x0 // ss : x1 // ss] = render._downsample_premultiplied(ss_canvas[y0:y1, x0:x1], ss)
+    return out
 
 
 # --------------------------------------------------------------------------
@@ -227,7 +262,7 @@ def _render_character_layer(
             bounds = (0, 0, canvas.shape[1], canvas.shape[0])
         aura.motes(canvas, key_hex, bounds, a, frame, reduce_motion)
 
-    return render._downsample_premultiplied(canvas, ss)
+    return _downsample_region(canvas, ss)
 
 
 def _render_props_layer(geo: dict, camera: render.Camera, origin: tuple[float, float], canvas_w: int, canvas_h: int) -> np.ndarray | None:
@@ -241,7 +276,7 @@ def _render_props_layer(geo: dict, camera: render.Camera, origin: tuple[float, f
         V, F, ss_camera, canvas_w * ss, canvas_h * ss, origin,
         normals=N, uvs=UV, materials_per_tri=MPT, materials=layer.materials, textures=layer.textures,
     )
-    return render._downsample_premultiplied(geom, ss)
+    return _downsample_region(geom, ss)
 
 
 # --------------------------------------------------------------------------

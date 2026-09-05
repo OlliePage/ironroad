@@ -413,3 +413,76 @@ def test_halo_is_depth_tested_behind_the_head():
     region_mask = _near_halo_mask(with_halo)[max(py - 2, 0) : py + 3, max(px - 2, 0) : px + 3]
     assert region_mask.size > 0
     assert not region_mask.any(), "the halo's own near-white centre shows through the head"
+
+
+# --------------------------------------------------------------------------
+# Performance: _composite_over and _downsample_region must stay byte-
+# identical to the whole-canvas paths they replace.
+# --------------------------------------------------------------------------
+
+
+def _reference_composite_over(dst: np.ndarray, src: np.ndarray) -> np.ndarray:
+    """The original whole-canvas implementation, kept only as an independent oracle."""
+    d = dst.astype(np.float64)
+    s = src.astype(np.float64)
+    sa = s[..., 3:4] / 255.0
+    da = d[..., 3:4] / 255.0
+    out_a = sa + da * (1.0 - sa)
+    safe_a = np.where(out_a == 0, 1.0, out_a)
+    out_rgb = (s[..., :3] * sa + d[..., :3] * da * (1.0 - sa)) / safe_a
+    out = np.concatenate([out_rgb, out_a * 255.0], axis=-1)
+    return np.clip(np.round(out), 0, 255).astype(np.uint8)
+
+
+def test_composite_over_matches_the_whole_canvas_reference():
+    dst = np.zeros((40, 50, 4), dtype=np.uint8)
+    dst[10:30, 10:30] = (80, 40, 20, 200)  # opaque-ish block, will be partially covered
+    src = np.zeros((40, 50, 4), dtype=np.uint8)
+    src[15:35, 5:25] = (200, 50, 10, 120)  # overlaps dst partially, semi-transparent
+    src[0:3, 0:3] = (1, 2, 3, 255)  # a fully separate, fully opaque patch
+
+    expected = _reference_composite_over(dst, src)
+    got = bake._composite_over(dst, src)
+    np.testing.assert_array_equal(got, expected)
+
+
+def test_composite_over_is_a_no_op_where_src_alpha_is_zero():
+    dst = (np.arange(400, dtype=np.int64) % 256).astype(np.uint8).reshape(10, 10, 4)
+    src = np.zeros((10, 10, 4), dtype=np.uint8)  # alpha 0 everywhere
+    got = bake._composite_over(dst, src)
+    np.testing.assert_array_equal(got, dst)
+
+
+def test_downsample_region_matches_the_full_canvas_downsample():
+    ss = 3
+    canvas = np.zeros((30, 45, 4), dtype=np.uint8)
+    canvas[12:21, 18:30] = (10, 20, 30, 255)
+    canvas[13:16, 19:22] = (200, 210, 220, 128)  # a softer patch overlapping it
+
+    expected = render._downsample_premultiplied(canvas, ss)
+    got = bake._downsample_region(canvas, ss)
+    np.testing.assert_array_equal(got, expected)
+
+
+def test_downsample_region_of_a_fully_transparent_canvas_is_all_zero():
+    ss = 3
+    canvas = np.zeros((30, 45, 4), dtype=np.uint8)
+    expected = render._downsample_premultiplied(canvas, ss)
+    got = bake._downsample_region(canvas, ss)
+    np.testing.assert_array_equal(got, expected)
+    assert (got == 0).all()
+
+
+def test_optimised_bake_matches_reference_composite_and_downsample_end_to_end(tmp_path, monkeypatch):
+    # The real, end-to-end claim: a tiny bake's output does not depend on
+    # which compositing/downsampling path rendered it.
+    profile_path = _write_profile(tmp_path, "perf_check", yaws_deg=[180], frames={"stride": 60}, clips=["idle_stand"])
+    out_a = bake.bake(PREVIEW_PATH, profile_path, out_root=tmp_path / "bakes_a", force=True)
+
+    monkeypatch.setattr(bake, "_composite_over", _reference_composite_over)
+    monkeypatch.setattr(bake, "_downsample_region", lambda ss_canvas, ss, margin_final_px=4: render._downsample_premultiplied(ss_canvas, ss))
+    out_b = bake.bake(PREVIEW_PATH, profile_path, out_root=tmp_path / "bakes_b", force=True)
+
+    assert out_a.name == out_b.name
+    assert (out_a / "atlas.json").read_bytes() == (out_b / "atlas.json").read_bytes()
+    assert (out_a / "sheet_0.png").read_bytes() == (out_b / "sheet_0.png").read_bytes()
