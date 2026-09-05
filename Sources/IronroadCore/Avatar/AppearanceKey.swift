@@ -86,6 +86,10 @@ public enum AppearanceKey {
                 result += "\\r"
             case "\t":
                 result += "\\t"
+            case "\u{08}":
+                result += "\\b"
+            case "\u{0C}":
+                result += "\\f"
             default:
                 if scalar.value < 0x20 || scalar.value > 0x7E {
                     if scalar.value > 0xFFFF {

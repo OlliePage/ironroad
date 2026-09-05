@@ -58,14 +58,18 @@ public struct AvatarChannels: Equatable, Sendable {
     }
 
     /// Skill level `[1, 99]` to a per-mille channel unit (§9.1): 0 at level
-    /// 1, 1000 at level 99. Integer (floor) division; every operand here is
-    /// non-negative, so truncating `/` agrees with Python's `//`.
+    /// 1, 1000 at level 99. Swift's truncating `/` matches Python's floor
+    /// `//` for the contract's `[1, 99]` domain, where `(level - 1) * 1000`
+    /// is never negative; this is not checked for a `level` outside that
+    /// range, where the two would disagree.
     public static func u(_ level: Int) -> Int {
         ((level - 1) * 1000) / 98
     }
 
     /// Channel `c` (0...1000) quantised to the display step of 25 (§9.2):
-    /// 41 values, 0, 25, ..., 1000.
+    /// 41 values, 0, 25, ..., 1000. Swift's truncating `/` matches Python's
+    /// floor `//` for that non-negative domain; not checked for a negative
+    /// `c`, where the two would disagree.
     public static func display(_ channel: Int) -> Int {
         (channel / 25) * 25
     }
@@ -86,6 +90,10 @@ public struct AvatarChannels: Equatable, Sendable {
         }
     }
 
+    /// Integer floor of the sum of `u(level)` over `skills`, divided by
+    /// their count -- matching `appearance._mean_u`. Agrees with Python's
+    /// floor `//` for the contract's `[1, 99]` level domain, where every
+    /// `u(level)` is non-negative; not checked outside it.
     private static func meanU(_ levels: [Skill: Int], _ skills: [Skill]) -> Int {
         let sum = skills.reduce(0) { $0 + u(levels[$1] ?? 1) }
         return sum / skills.count
