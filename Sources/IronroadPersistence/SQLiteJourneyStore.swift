@@ -130,8 +130,13 @@ public struct SQLiteJourneyStore: JourneyStore, Sendable {
                 """,
             arguments: [user.rawValue]
         ).compactMap { row -> Journey.Award? in
+            // Only a terminal outcome contributes. A pending one, and a
+            // workout with no outcome row at all, contribute nothing rather
+            // than a provisional figure at full multiplier.
             let status: String? = row["status"]
-            guard status != RecoveryEnergyXPStatus.pending.rawValue else { return nil }
+            guard status == RecoveryEnergyXPStatus.applied.rawValue
+                || status == RecoveryEnergyXPStatus.neutralUnavailable.rawValue
+            else { return nil }
             let workoutID: String = row["workout_id"]
             let baseXP: Double = row["base_xp"]
             let numerator: Int? = row["multiplier_numerator"]

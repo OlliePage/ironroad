@@ -33,6 +33,48 @@ struct SQLiteJourneyStoreTests {
         #expect(terminalState.balance == Journey.movePoints(baseSessionXP: 2_700, multiplier: 1))
     }
 
+    @Test("A workout with no Energy outcome row at all contributes nothing")
+    func missingOutcomeContributesNothing() async throws {
+        // Neither pending nor terminal: a trace with no outcome row must not
+        // be read as terminal at full multiplier.
+        let database = try IronroadDatabase.inMemory()
+        try await database.writer.write { db in
+            try claimAward(workoutID: "w1", kind: .earned, occurredAt: end, in: db, for: .owner)
+            try db.execute(
+                sql: """
+                    INSERT INTO workout_log (workout_id, kind, title, started_at, ended_at, user_id)
+                    VALUES ('w1', 'earned', 'Workout', ?, ?, ?)
+                    """,
+                arguments: [end.timeIntervalSince1970, end.timeIntervalSince1970, UserID.owner.rawValue]
+            )
+            try db.execute(
+                sql: """
+                    INSERT INTO workout_exercise (workout_id, exercise_index, title, template_id, user_id)
+                    VALUES ('w1', 0, 'Bench Press', NULL, ?)
+                    """,
+                arguments: [UserID.owner.rawValue]
+            )
+            try db.execute(
+                sql: """
+                    INSERT INTO workout_set
+                        (workout_id, exercise_index, set_index, set_type, weight_kg, repetitions, is_scored, user_id)
+                    VALUES ('w1', 0, 0, 'normal', 100, 5, 1, ?)
+                    """,
+                arguments: [UserID.owner.rawValue]
+            )
+            try db.execute(
+                sql: """
+                    INSERT INTO workout_set_xp (workout_id, exercise_index, set_index, skill, xp, user_id)
+                    VALUES ('w1', 0, 0, 'chest', 50000, ?)
+                    """,
+                arguments: [UserID.owner.rawValue]
+            )
+        }
+        let store = SQLiteJourneyStore(database: database)
+        let state = try await store.state(for: .owner)
+        #expect(state.balance == 0)
+    }
+
     @Test("A terminal outcome's multiplier reaches the Move Point figure")
     func terminalMultiplierIsApplied() async throws {
         let database = try IronroadDatabase.inMemory()

@@ -339,17 +339,18 @@ func validateWorkoutHistory(
     }
 }
 
-func writeWorkoutHistory(_ workout: WorkoutDetailPayload, to db: Database) throws {
+func writeWorkoutHistory(_ workout: WorkoutDetailPayload, to db: Database, for user: UserID) throws {
     try db.execute(
         sql: """
-            INSERT INTO workout_log (workout_id, title, started_at, ended_at)
-            VALUES (?, ?, ?, ?)
+            INSERT INTO workout_log (workout_id, title, started_at, ended_at, user_id)
+            VALUES (?, ?, ?, ?, ?)
             """,
         arguments: [
             workout.id,
             workout.title,
             workout.startedAt?.timeIntervalSince1970,
-            workout.endedAt.timeIntervalSince1970
+            workout.endedAt.timeIntervalSince1970,
+            user.rawValue
         ]
     )
 
@@ -357,10 +358,10 @@ func writeWorkoutHistory(_ workout: WorkoutDetailPayload, to db: Database) throw
         try db.execute(
             sql: """
                 INSERT INTO workout_exercise
-                    (workout_id, exercise_index, title, template_id)
-                VALUES (?, ?, ?, ?)
+                    (workout_id, exercise_index, title, template_id, user_id)
+                VALUES (?, ?, ?, ?, ?)
                 """,
-            arguments: [workout.id, exercise.index, exercise.title, exercise.templateID]
+            arguments: [workout.id, exercise.index, exercise.title, exercise.templateID, user.rawValue]
         )
         for set in exercise.sets.sorted(by: { $0.index < $1.index }) {
             try db.execute(
@@ -368,8 +369,8 @@ func writeWorkoutHistory(_ workout: WorkoutDetailPayload, to db: Database) throw
                     INSERT INTO workout_set (
                         workout_id, exercise_index, set_index, set_type,
                         weight_kg, repetitions, distance_metres,
-                        duration_seconds, rpe, is_scored, message
-                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                        duration_seconds, rpe, is_scored, message, user_id
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """,
                 arguments: [
                     workout.id,
@@ -382,22 +383,24 @@ func writeWorkoutHistory(_ workout: WorkoutDetailPayload, to db: Database) throw
                     set.durationSeconds,
                     set.rpe,
                     set.isScored ? 1 : 0,
-                    set.message
+                    set.message,
+                    user.rawValue
                 ]
             )
             for attribution in set.attributions {
                 try db.execute(
                     sql: """
                         INSERT INTO workout_set_xp (
-                            workout_id, exercise_index, set_index, skill, xp
-                        ) VALUES (?, ?, ?, ?, ?)
+                            workout_id, exercise_index, set_index, skill, xp, user_id
+                        ) VALUES (?, ?, ?, ?, ?, ?)
                         """,
                     arguments: [
                         workout.id,
                         exercise.index,
                         set.index,
                         attribution.skill,
-                        attribution.xp
+                        attribution.xp,
+                        user.rawValue
                     ]
                 )
             }

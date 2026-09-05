@@ -257,7 +257,7 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
                 to: db,
                 for: user
             )
-            try writeWorkoutHistory(workout, to: db)
+            try writeWorkoutHistory(workout, to: db, for: user)
             try write(bests: rollingBests, to: db, for: user)
         }
     }
@@ -350,7 +350,7 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
                 to: db,
                 for: user
             )
-            try writeWorkoutHistory(workout, to: db)
+            try writeWorkoutHistory(workout, to: db, for: user)
             // The debit's parent history row now exists, but this remains the
             // same GRDB writer transaction as the award and rolling bests.
             try writeRecoveryEnergyWorkoutDebit(

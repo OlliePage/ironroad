@@ -529,4 +529,58 @@ struct MultiUserScopingTests {
         #expect(chestAward.totalXPBefore == 0,
             "another user's XP leaked into this user's level computation")
     }
+
+    @Test("The scored workout's history rows carry the committing user, not the column default")
+    func workoutHistoryRowsCarryTheCommittingUser() async throws {
+        // The workout trace (workout_log, workout_exercise, workout_set,
+        // workout_set_xp) is what the journey read-model sums per account.
+        // Before this was fixed the writer omitted user_id and every row fell
+        // to the v9 column default, so a second account's sessions would
+        // have credited the owner's Move Points.
+        let database = try IronroadDatabase.inMemory()
+        let other = try UserID("someone-else")
+        let occurredAt = Date(timeIntervalSince1970: 1_788_270_000)
+        let attributions = [WorkoutXPAttributionPayload(skill: .chest, xp: 1_500)]
+        let debit = RecoveryEnergyWorkoutDebit(
+            workoutID: "other-w1", startedAt: occurredAt.addingTimeInterval(-3_600),
+            occurredAt: occurredAt, title: "Workout", cost: 10, formulaVersion: 1
+        )
+        let workout = WorkoutDetailPayload(
+            id: "other-w1", title: "Workout", startedAt: debit.startedAt, endedAt: occurredAt,
+            attributions: attributions,
+            exercises: [.init(
+                index: 0, title: "Bench Press", templateID: "fixture",
+                sets: [.init(
+                    index: 0, type: "normal", weightKilograms: 100, repetitions: 5,
+                    distanceMetres: nil, durationSeconds: nil, rpe: nil,
+                    attributions: attributions, isScored: true, message: nil
+                )]
+            )],
+            detailsAvailable: true, detailMessage: nil, recoveryEnergyDebit: debit
+        )
+        try await SQLiteWorkoutScoreStore(
+            database: database, now: { occurredAt }, user: other, eventIDGenerator: { "evt_a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1" }
+        ).commit(
+            workoutID: "other-w1", xpBySkill: [.chest: 1_500], kind: .earned,
+            occurredAt: occurredAt, rollingBests: [:], workout: workout, recoveryEnergyDebit: debit
+        )
+
+        let counts = try await database.writer.read { db -> [String: (own: Int, leaked: Int)] in
+            var result: [String: (own: Int, leaked: Int)] = [:]
+            for table in ["workout_log", "workout_exercise", "workout_set", "workout_set_xp"] {
+                let own = try Int.fetchOne(
+                    db, sql: "SELECT COUNT(*) FROM \(table) WHERE user_id = ?", arguments: [other.rawValue]
+                ) ?? 0
+                let leaked = try Int.fetchOne(
+                    db, sql: "SELECT COUNT(*) FROM \(table) WHERE user_id <> ?", arguments: [other.rawValue]
+                ) ?? 0
+                result[table] = (own, leaked)
+            }
+            return result
+        }
+        for (table, count) in counts {
+            #expect(count.own == 1, "\(table) did not record the committing user")
+            #expect(count.leaked == 0, "\(table) fell to the column default")
+        }
+    }
 }
