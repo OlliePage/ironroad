@@ -121,6 +121,12 @@ there; the merge hook and the workflow's `publish` job both call it, so a merge 
 updates the page within a minute or two. The mirror is created once with
 `tools/roadmap/bootstrap_pages_mirror.sh`.
 
+Pages follows master, so during a session it lags the branch being worked. The live preview
+is the Claude artifact at `meta.artifactUrl`: after every `claim.py` write, the session
+republishes `docs/roadmap/tech-tree.html` to that URL with the Artifact tool. This is the one
+step no hook can perform, because only a Claude session holds the tool; `CLAUDE.md` rule 4 and
+the SessionStart message both name it, and the 2026-09-05 session that forgot it is why they do.
+
 ## 5. Decisions that gate work, as of 2026-09-05
 
 These are Ollie's, and each one unblocks a named node. They are listed here so that no

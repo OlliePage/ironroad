@@ -286,12 +286,21 @@ def mode_session() -> None:
     ready = [n for n in nodes if n.get("status") in ("designed", "open")
              and all(by_id.get(d, {}).get("status") in settled for d in n.get("depends", []))]
     pages = (graph.get("meta") or {}).get("pagesUrl") or "docs/roadmap/index.html"
+    artifact = (graph.get("meta") or {}).get("artifactUrl")
     lines = [
         "ROADMAP CONTRACT (docs/roadmap/production-schematic.md §4; page: " + pages + ").",
         "Every change to code or docs on a branch moves one node in docs/roadmap/tech-tree.json. "
         f"Claim it before editing: {CLAIM_CMD}. When the evidence exists, release it: {RELEASE_CMD}. "
         "Commit the graph and both built pages with the work. Hooks refuse edits without a claim, pushes "
         "whose graph did not move, and merges with an unreleased claim.",
+    ]
+    if artifact:
+        lines.append(
+            "After every claim.py write, republish docs/roadmap/tech-tree.html to the live preview "
+            f"with the Artifact tool (url: {artifact}); Pages only follows master, the preview is what "
+            "Ollie watches during the session, and no hook can do this for you."
+        )
+    lines += [
         f"Branch: {br}. " + (
             "Your claims: " + "; ".join(f"{n['id']} ({n.get('session')})" for n in mine)
             if mine else f"No claim on this branch yet. See what is ready: {LIST_CMD}"),
