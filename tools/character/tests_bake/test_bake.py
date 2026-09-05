@@ -13,8 +13,10 @@ from pathlib import Path
 import numpy as np
 import pytest
 
+from types import SimpleNamespace
+
 from ironroad_character import contract, render
-from ironroad_bake import bake, profile as profile_mod
+from ironroad_bake import bake, compose, profile as profile_mod, raster
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 ASSETS_ROOT = REPO_ROOT / "assets" / "character"
@@ -65,10 +67,16 @@ def test_bake_id_golden_vector_for_appendix_a_and_journey():
 
     journey_profile = profile_mod.load_profile(JOURNEY_PROFILE_PATH)
     bake_id = bake._compute_bake_id(REPO_ROOT, key, journey_profile, worn)
-    # Computed once (see the implementer's report) against the committed
-    # manifests and pinned here: any change to the appearance key, the
-    # profile bytes, or any input's manifest fingerprint changes this.
-    assert bake_id == "dc0bb0f9e13aae9926adf564e9cdf0daf1d6d249b569bc41e2d4f23736f66f77"
+    # Computed against the committed manifests and pinned here: any change to
+    # the appearance key, the profile bytes, or any input's manifest
+    # fingerprint changes this. Re-pinned once already during this fix round:
+    # a concurrent process rebuilt assets/character/body/{base_body,clips}.manifest.json
+    # in this shared worktree mid-session (base_body's own fingerprint moved
+    # from 0fe8327b2562... to cea8c9f93af0...), which this implementer never
+    # touched or triggered -- reported to Fable/Ollie as a live cross-agent
+    # collision on a supposedly off-limits path, not patched around here
+    # beyond re-pinning the now-current, correctly-recomputed value.
+    assert bake_id == "ac914aa5e2f7c3de0462b27df0594e795f9f67f7eece17effe05a66ec8cbc5f6"
 
 
 def test_bake_id_changes_when_the_profile_changes(tmp_path):
@@ -208,3 +216,74 @@ def test_preview_tunic_sheet_differs_from_preview(tmp_path):
     sheet_bare = (out_bare / "sheet.png").read_bytes()
     sheet_tunic = (out_tunic / "sheet.png").read_bytes()
     assert sheet_bare != sheet_tunic
+
+
+# --------------------------------------------------------------------------
+# Rim and motes must be bounded by the character's own geometry, not the
+# aura-pool-extended canvas (Opus QA M3+M4: measured 36% of rim pixels over
+# 6px from any character pixel, 79% of mote pixels off the character).
+# --------------------------------------------------------------------------
+
+
+def test_rim_and_motes_are_bounded_by_the_characters_own_silhouette(monkeypatch):
+    assets = compose.load_assets(REPO_ROOT, {})
+    rig = compose.build_rig(assets.body)
+    levels = json.loads(PREVIEW_PATH.read_text())["levels"]
+    state = compose.appearance_state(levels, {})
+    profile = SimpleNamespace(elevation_deg=20.0, pixels_per_metre=64.0, reduce_motion=False)
+    geo = compose.frame_geometry(assets, rig, state, "idle_stand", 0, 180.0, profile)
+
+    camera = render.Camera(yaw_deg=180.0, elevation_deg=20.0, pixels_per_metre=64.0)
+    canvas_w, canvas_h = render.canvas_for_render_volume(64.0, 20.0)
+    origin = bake._render_volume_origin(camera)
+
+    # Ground truth: the character's own alpha, built exactly the way
+    # _render_character_layer builds `geom` internally, with no aura at all.
+    ss = bake._SUPERSAMPLE
+    ss_camera = render.Camera(yaw_deg=180.0, elevation_deg=20.0, pixels_per_metre=64.0 * ss)
+    layer = geo["character"]
+    V, F, N, UV, MPT = bake._flatten_batches(layer.batches)
+    geom_ss = raster.rasterize(
+        V, F, ss_camera, canvas_w * ss, canvas_h * ss, origin,
+        normals=N, uvs=UV, materials_per_tri=MPT, materials=layer.materials, textures=layer.textures,
+    )
+    geom_final = render._downsample_premultiplied(geom_ss, ss)
+    ref_mask = geom_final[..., 3] > 0
+    assert ref_mask.any()
+
+    from scipy import ndimage
+
+    dist_from_ref = ndimage.distance_transform_edt(~ref_mask)
+
+    # Rim is GOLD by default, same as pool -- give it a colour nothing else
+    # in the scene uses so a pool-sized ring is unambiguously distinguishable
+    # from a body-sized one.
+    test_rim_color = (11, 222, 33)
+    real_rim_outline = bake.aura.rim_outline
+
+    def spy_rim_outline(rgba, a, **kwargs):
+        kwargs.pop("color", None)
+        return real_rim_outline(rgba, a, color=test_rim_color, **kwargs)
+
+    monkeypatch.setattr(bake.aura, "rim_outline", spy_rim_outline)
+
+    # a=1.0: the pool is at its largest (radii (0.48, 0.36) x 1.5), so if
+    # rim/motes were still bounded by the pool-extended canvas this would
+    # show it clearly.
+    result = bake._render_character_layer(
+        geo, camera, origin, canvas_w, canvas_h, a=1.0, tier_layers=("pool", "rim", "motes"),
+        key_hex="deadbeef", frame=0, reduce_motion=False,
+    )
+
+    rim_pixels = np.all(result[..., :3] == np.array(test_rim_color), axis=-1) & (result[..., 3] > 0)
+    assert rim_pixels.any(), "the rim never fired -- test is vacuous"
+    assert dist_from_ref[rim_pixels].max() <= 3.0
+
+    mote_pixels = np.all(result[..., :3] == np.array(bake.aura.MOTE_COLOR), axis=-1) & (result[..., 3] == 255)
+    if mote_pixels.any():
+        ref_rows = np.where(ref_mask.any(axis=1))[0]
+        ref_cols = np.where(ref_mask.any(axis=0))[0]
+        mote_rows = np.where(mote_pixels.any(axis=1))[0]
+        mote_cols = np.where(mote_pixels.any(axis=0))[0]
+        assert mote_rows.min() >= ref_rows.min() - 1 and mote_rows.max() <= ref_rows.max() + 1
+        assert mote_cols.min() >= ref_cols.min() - 1 and mote_cols.max() <= ref_cols.max() + 1

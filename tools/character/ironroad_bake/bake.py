@@ -178,19 +178,32 @@ def _render_character_layer(
         halo_V, halo_F, halo_C = aura.halo_disc(geo["sockets"]["halo"], camera)
         batches = batches + _halo_batches(materials, halo_V, halo_F, halo_C)
 
+    geom = None
     if batches:
         V, F, N, UV, MPT = _flatten_batches(batches)
         geom = raster.rasterize(
             V, F, ss_camera, canvas.shape[1], canvas.shape[0], origin,
             normals=N, uvs=UV, materials_per_tri=MPT, materials=materials, textures=layer.textures,
         )
+        # Rim must outline the character's own silhouette, not the canvas
+        # the aura pool/cast have already extended -- both are gold, so on
+        # the composited canvas rim_outline's dilate-then-subtract finds the
+        # POOL's outer edge instead and draws a ring around that (measured:
+        # 36% of ring pixels landed over 6px from any character pixel).
+        # Drawing it onto `geom` (character alpha only) before compositing
+        # fixes the mask; compositing `geom` last still puts the rim
+        # visually on top of pool/cast wherever they overlap.
+        if "rim" in tier_layers:
+            aura.rim_outline(geom, a, width_px=2.0 * ss)
         canvas = _composite_over(canvas, geom)
 
-    if "rim" in tier_layers:
-        aura.rim_outline(canvas, a, width_px=2.0 * ss)
     if "motes" in tier_layers:
-        alpha_mask = canvas[..., 3] > 0
-        if alpha_mask.any():
+        # Same bug, same fix: bound motes by the character's own alpha
+        # (`geom`), not the pool-extended `canvas` (measured: 79% of mote
+        # pixels landed off the character). Drawn onto the final composited
+        # canvas, on top of everything, once the bounds are right.
+        if geom is not None and (geom[..., 3] > 0).any():
+            alpha_mask = geom[..., 3] > 0
             rows = np.where(alpha_mask.any(axis=1))[0]
             cols = np.where(alpha_mask.any(axis=0))[0]
             bounds = (int(cols.min()), int(rows.min()), int(cols.max()), int(rows.max()))
