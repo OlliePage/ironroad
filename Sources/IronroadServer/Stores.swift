@@ -376,6 +376,35 @@ public func validateXPForAppend(_ xpBySkill: [Skill: Double]) throws {
     }
 }
 
+/// Result of one attempted spend against the append-only journey log.
+public enum JourneySpendResult: Sendable, Equatable {
+    case spent(JourneyStatePayload)
+    /// `ordinal` was not exactly one past the log's last entry: either a
+    /// retry of an already-recorded spend, or a client got out of sequence.
+    case wrongOrdinal
+    case insufficientMovePoints
+    case unknownRegion
+    /// `toLeg` was not strictly ahead of the current position, or past the
+    /// region's authored leg count.
+    case invalidLeg
+}
+
+/// The map's read model and its one genuinely new persisted state: an
+/// append-only spend log. Move Points and position are both projections —
+/// derived from finalised XP awards and the spend log respectively — so
+/// deleting this store's rows loses no skill level and no earned XP.
+public protocol JourneyStore: Sendable {
+    func state(for user: UserID) async throws -> JourneyStatePayload
+
+    func spend(
+        regionID: String,
+        toLeg: Int,
+        ordinal: Int64,
+        at date: Date,
+        for user: UserID
+    ) async throws -> JourneySpendResult
+}
+
 public actor InMemoryRollingBestStore: RollingBestStore {
     // Keyed by user rather than flattened, so a test that leaks across users
     // fails here rather than passing because there happens to be only one.

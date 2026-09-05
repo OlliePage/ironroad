@@ -142,6 +142,7 @@ public struct ServerComposition {
             devicePushRegistrations: stores.devicePushRegistrations,
             fights: stores.fights,
             bag: stores.bag,
+            journey: stores.journey,
             now: now,
             logger: logger
         )

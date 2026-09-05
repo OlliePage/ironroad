@@ -1063,6 +1063,33 @@ public struct IronroadDatabase: Sendable {
                 """)
         }
 
+        // The map's one genuinely new persisted state: what was spent, when,
+        // and on which leg. Move Points and position are both projections
+        // over this log plus the existing, immutable XP tables — neither is
+        // stored here — so deleting every row here loses no skill level and
+        // no earned XP. `UNIQUE (user_id, ordinal)` is what makes a retried
+        // spend request idempotent rather than a double spend.
+        migrator.registerMigration("v13-journey-spend-log") { db in
+            try db.execute(sql: """
+                CREATE TABLE journey_spend (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    user_id TEXT NOT NULL,
+                    ordinal INTEGER NOT NULL,
+                    region_id TEXT NOT NULL,
+                    from_leg INTEGER NOT NULL CHECK (from_leg >= 0),
+                    to_leg INTEGER NOT NULL,
+                    cost INTEGER NOT NULL CHECK (cost > 0),
+                    spent_at DOUBLE NOT NULL,
+                    UNIQUE (user_id, ordinal),
+                    CHECK (to_leg > from_leg)
+                )
+                """)
+            try db.execute(sql: """
+                CREATE INDEX idx_journey_spend_user_ordinal
+                ON journey_spend (user_id, ordinal DESC)
+                """)
+        }
+
         return migrator
     }
 }

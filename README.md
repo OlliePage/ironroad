@@ -170,6 +170,21 @@ no kill or grant route. On the phone, `--ironroad-demo-fight` opens a local
 fight that records nothing. See `docs/product/2026-09-03-fights-monsters-and-loot.md`
 and `design/fight/`.
 
+### Move Points and the journey
+
+The world map's one derived number lives in `IronroadCore` (`Journey`) and is
+pure: `movePoints(baseSessionXP:multiplier:constants:)` converts a session's
+XP — before the level multiplier `P`, after the Energy multiplier — into Move
+Points, and `balance(awards:spends:)`/`position(spends:)` fold the immutable
+award history and the append-only spend log into a balance and a leg index.
+A workout whose Energy outcome is still pending grants no Move Points; the
+terminal figure appears exactly once. The server exposes the read model
+(`GET /journey`) and the only new persisted state, the spend log
+(`POST /journey/spend`), which appends one row and answers 409 on an
+insufficient balance or a wrong ordinal. The phone (`SkillsAPIClient`, the
+map's avatar leg) is not wired here — that is Xcode-gated. See
+`docs/product/2026-09-02-world-map-and-journey-progression.md`.
+
 ### Equipment and the first workout drop
 
 The Ironbound Barbell is the first server-authoritative item. Every newly

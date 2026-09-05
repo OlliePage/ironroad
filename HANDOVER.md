@@ -217,6 +217,38 @@ the committed project byte for byte.
 
 ---
 
+## Move Points and the journey
+
+**What exists.** `Journey` in `IronroadCore` is a pure, dependency-free
+projection, following `RecoveryEnergy`'s precedent: `movePoints(...)` converts
+a session's base XP (before the level multiplier `P`, after the Energy
+multiplier) into Move Points at `JourneyConstants.xpPerMovePoint` (default
+1,000), and `balance(awards:spends:)`/`position(spends:)` fold every finalised
+award and every append-only spend into a balance and a leg index reached. A
+workout whose Energy outcome is still `pending` produces no award at all — not
+a zero-valued one — which is how the terminal-only rule is enforced. The only
+new persisted state is `journey_spend` (migration `v13-journey-spend-log`,
+`UNIQUE (user_id, ordinal)`, so a retried request is idempotent); Move Points
+themselves are never stored, only recomputed live from `workout_set_xp` joined
+to each workout's current `recovery_energy_xp_outcome`. Routes: `GET /journey`
+(`{balance, position, regionID, spendable}`) and `POST /journey/spend`
+(`{regionID, toLeg, ordinal}`, answering `409` on an insufficient balance or a
+wrong ordinal, `400` on an unknown region). `JourneyConstants.movePointsPerLeg`
+(default 1) and `regionLegCounts` (one entry, `lowlands`) are both named,
+configurable fields, per the plan's constant rule.
+
+**Deliberately absent.** The phone: `SkillsAPIClient` is not wired to either
+route, and `IRONROAD_DEMO_LEG` remains the map's only position source until
+that Xcode-gated task. Cardio sessions contribute nothing until cardio XP
+exists — `workout_set_xp` today holds only lifting sets. Shortcuts (a leg
+gated behind a skill level) and wild encounters on the walk (`WildEncounter`
+already takes a spend ordinal; nothing yet calls it from a route) are both
+unbuilt; the spend log's ordinal is exactly the stream `WildEncounter.roll`
+expects, so wiring an encounter roll into `POST /journey/spend` is additive
+when it lands.
+
+---
+
 ## How to work
 
 - **Ask before architectural decisions that aren't in the spec.** Propose options
