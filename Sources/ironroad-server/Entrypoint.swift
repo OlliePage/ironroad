@@ -16,6 +16,20 @@ import ServiceLifecycle
 struct Entrypoint {
 
     static func main() async throws {
+        // A print-only mode for deploy gates that need the true migration
+        // ledger (the rehearsal script, and any future tooling): it must
+        // exit before configuration is read, before any database is opened,
+        // and before the HTTP listener starts, so it never touches a real or
+        // rehearsal database file. `IronroadDatabase.registeredMigrationIdentifiers`
+        // is the migrator's own list — there is no second, hand-maintained
+        // copy for this to drift from.
+        if CommandLine.arguments.dropFirst().contains("--print-migrations") {
+            for identifier in IronroadDatabase.registeredMigrationIdentifiers {
+                print(identifier)
+            }
+            return
+        }
+
         let logger: Logger = {
             var logger = Logger(label: "ironroad")
             logger.logLevel = ProcessInfo.processInfo.environment["LOG_LEVEL"]

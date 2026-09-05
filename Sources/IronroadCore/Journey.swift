@@ -1,0 +1,131 @@
+import Foundation
+
+/// The world map's one derived number (Move Points) and the pure fold over
+/// the append-only spend log that turns it, plus every spend, into a balance
+/// and a position.
+///
+/// Dependency-free, following `RecoveryEnergy`'s precedent: both server and
+/// app can evaluate this without a database, and nothing here ever touches
+/// `xp_event`, `xp_award` or `workout_set_xp` — deleting the feature leaves
+/// every skill level exactly where it was.
+public enum Journey {
+
+    /// Every calibrated number the movement mechanic depends on, named so a
+    /// reviewer can find each one here and nowhere else.
+    public struct Constants: Sendable, Equatable {
+        /// `movePoints = round(baseSessionXP × energyMultiplier / xpPerMovePoint)`.
+        /// The product document's own open calibration decision; 1,000 is the
+        /// divisor its worked table was written against.
+        public var xpPerMovePoint: Double
+        /// Move Points spent per leg advanced. The product document leaves
+        /// this open; 1 is the identity the acceptance table's numbers were
+        /// written against.
+        public var movePointsPerLeg: Int
+        /// Leg count per authored region, keyed by region identifier: the
+        /// number of legs, so the last reachable leg index is one less.
+        /// `WorldMapRegion.lowlands.legCount` lives in the orchestration
+        /// target this server does not import, so this is the server's own
+        /// small mirror of it — one entry until a second region is authored.
+        /// `WorldMapRegionTests.journeyMirrorsTheLegCount` pins the two.
+        public var regionLegCounts: [String: Int]
+
+        public init(
+            xpPerMovePoint: Double = 1_000,
+            movePointsPerLeg: Int = 1,
+            regionLegCounts: [String: Int] = ["lowlands": 12]
+        ) {
+            self.xpPerMovePoint = xpPerMovePoint
+            self.movePointsPerLeg = movePointsPerLeg
+            self.regionLegCounts = regionLegCounts
+        }
+
+        public static let `default` = Constants()
+
+        public func regionLegCount(for regionID: String) -> Int? {
+            regionLegCounts[regionID]
+        }
+    }
+
+    /// One workout's contribution to the Move Point balance.
+    ///
+    /// Never persisted as its own row: the store recomputes this live from
+    /// the immutable set trace and the workout's current Energy outcome, so
+    /// a late-finalised or reprocessed workout replays into the correct
+    /// figure without a second finalisation protocol, and a workout whose
+    /// outcome is still pending simply never produces one of these — that
+    /// omission is how "a pending outcome contributes nothing" is enforced.
+    public struct Award: Sendable, Equatable {
+        public let workoutID: String
+        public let movePoints: Int
+
+        public init(workoutID: String, movePoints: Int) {
+            self.workoutID = workoutID
+            self.movePoints = movePoints
+        }
+    }
+
+    /// One row of the append-only spend log, in the fold's terms.
+    ///
+    /// `legs` is the number of legs *this* spend advanced (`toLeg - fromLeg`
+    /// at the moment it was made), not an absolute position, so both
+    /// `position(spends:)` and `balance(awards:spends:)` are plain,
+    /// order-independent sums over the log.
+    public struct Spend: Sendable, Equatable {
+        public let ordinal: Int64
+        public let legs: Int
+        public let cost: Int
+
+        public init(ordinal: Int64, legs: Int, cost: Int) {
+            self.ordinal = ordinal
+            self.legs = legs
+            self.cost = cost
+        }
+    }
+
+    /// `round(baseSessionXP × multiplier / xpPerMovePoint)`.
+    ///
+    /// `baseSessionXP` is a session's XP **before** the level multiplier `P`
+    /// — `LiftingXP.calculate` never applies one (proved by
+    /// `JourneyTests.baseSetXPIsUnscaledByLevel`), so `workout_set_xp.xp`
+    /// summed across a workout already *is* this figure; nothing here
+    /// recomputes or re-scores it. `multiplier` is the workout's *terminal*
+    /// Energy multiplier: a workout whose outcome is still pending must
+    /// never reach this function in the first place, because there is no
+    /// terminal multiplier yet to pass it.
+    ///
+    /// Never negative or non-finite, regardless of its inputs.
+    public static func movePoints(
+        baseSessionXP: Double,
+        multiplier: Double,
+        constants: Constants = .default
+    ) -> Int {
+        guard baseSessionXP.isFinite, baseSessionXP >= 0,
+              multiplier.isFinite, multiplier >= 0,
+              constants.xpPerMovePoint.isFinite, constants.xpPerMovePoint > 0
+        else { return 0 }
+        let raw = (baseSessionXP * multiplier / constants.xpPerMovePoint).rounded()
+        guard raw.isFinite, raw >= 0 else { return 0 }
+        return raw >= Double(Int.max) ? Int.max : Int(raw)
+    }
+
+    /// The current Move Point balance: every award, minus every spend's
+    /// cost. A plain sum, so replaying the same awards and spends in any
+    /// order produces the same total — which is what lets a late or
+    /// corrected workout reconcile without a second pass, and what lets a
+    /// reprocessed workout leave the balance unchanged rather than double it.
+    public static func balance(awards: [Award], spends: [Spend]) -> Int {
+        let earned = awards.reduce(0) { $0 + $1.movePoints }
+        let spent = spends.reduce(0) { $0 + $1.cost }
+        return earned - spent
+    }
+
+    /// The leg index reached, starting at 0: the sum of every spend's legs.
+    ///
+    /// Each spend's `legs` is already the increment from the position it was
+    /// made at, so summing them reconstructs the absolute position the
+    /// ordinal-ordered spend log was built up to, regardless of the order
+    /// the rows are folded in.
+    public static func position(spends: [Spend]) -> Int {
+        spends.reduce(0) { $0 + $1.legs }
+    }
+}

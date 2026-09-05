@@ -42,22 +42,23 @@ struct SQLiteGameEventStoreTests {
         )
         let store = SQLiteGameEventStore(database: database)
 
-        let page = try await store.unseen(limit: 1)
+        let page = try await store.unseen(limit: 1, for: .owner)
         #expect(page.outcomes.map(\.id) == [secondID])
         #expect(page.unseenCount == 2)
         #expect(page.hasMore)
-        let first = try #require(try await store.outcome(eventID: firstID))
+        let first = try #require(try await store.outcome(eventID: firstID, for: .owner))
         #expect(first.skillAwards.map(\.skill) == [.chest, .triceps])
         #expect(first.presentation.contentVersion == 1)
-        #expect(try await store.outcome(eventID: pendingID) == nil)
+        #expect(try await store.outcome(eventID: pendingID, for: .owner) == nil)
         #expect(try await store.outcome(
-            eventID: "evt_00000000000000000000000000000000"
+            eventID: "evt_00000000000000000000000000000000",
+            for: .owner
         ) == nil)
         await #expect(throws: WorkoutOutcomeStoreError.validation) {
-            try await store.unseen(limit: 0)
+            try await store.unseen(limit: 0, for: .owner)
         }
         await #expect(throws: WorkoutOutcomeStoreError.validation) {
-            try await store.unseen(limit: 51)
+            try await store.unseen(limit: 51, for: .owner)
         }
     }
 
@@ -80,31 +81,34 @@ struct SQLiteGameEventStoreTests {
         let store = SQLiteGameEventStore(database: database)
         let firstSeenAt = Date(timeIntervalSince1970: 30_010)
         let first = try #require(
-            try await store.markSeen(eventID: eventID, at: firstSeenAt)
+            try await store.markSeen(eventID: eventID, at: firstSeenAt, for: .owner)
         )
         let retry = try #require(
             try await store.markSeen(
                 eventID: eventID,
-                at: Date(timeIntervalSince1970: 30_020)
+                at: Date(timeIntervalSince1970: 30_020),
+                for: .owner
             )
         )
         #expect(first.seenAt == firstSeenAt)
         #expect(retry.seenAt == firstSeenAt)
         #expect(retry.presentation == original.presentation)
-        #expect(try await store.unseen(limit: 20).outcomes.isEmpty)
+        #expect(try await store.unseen(limit: 20, for: .owner).outcomes.isEmpty)
 
         let reopened = SQLiteGameEventStore(
             database: try IronroadDatabase(path: path)
         )
-        #expect(try await reopened.outcome(eventID: eventID)?.seenAt == firstSeenAt)
+        #expect(try await reopened.outcome(eventID: eventID, for: .owner)?.seenAt == firstSeenAt)
         #expect(try await reopened.markSeen(
             eventID: "evt_00000000000000000000000000000000",
-            at: firstSeenAt
+            at: firstSeenAt,
+            for: .owner
         ) == nil)
         await #expect(throws: WorkoutOutcomeStoreError.validation) {
             try await reopened.markSeen(
                 eventID: eventID,
-                at: Date(timeIntervalSince1970: 29_999)
+                at: Date(timeIntervalSince1970: 29_999),
+                for: .owner
             )
         }
     }
@@ -132,10 +136,10 @@ struct SQLiteGameEventStoreTests {
 
         let store = SQLiteGameEventStore(database: database)
         await #expect(throws: WorkoutOutcomeStoreError.corruption) {
-            try await store.outcome(eventID: eventID)
+            try await store.outcome(eventID: eventID, for: .owner)
         }
         await #expect(throws: WorkoutOutcomeStoreError.corruption) {
-            try await store.unseen(limit: 20)
+            try await store.unseen(limit: 20, for: .owner)
         }
     }
 }

@@ -446,6 +446,67 @@ struct QACommandLineTests {
         }
     }
 
+    // MARK: - fight replay
+
+    @Test("fight replay <fixture-path> parses to the fightReplay command")
+    func fightReplayParses() throws {
+        let command = try QACommandLine.parse(["fight", "replay", "fixtures/moor-bandit-win.json"])
+        #expect(command == .fightReplay(fixturePath: "fixtures/moor-bandit-win.json"))
+    }
+
+    @Test("fight with no subcommand is a missing argument")
+    func fightMissingSubcommand() {
+        #expect(throws: QACommandLineError.missingArgument(command: "fight", argument: "replay")) {
+            try QACommandLine.parse(["fight"])
+        }
+    }
+
+    @Test("An unrecognised fight subcommand is unexpected")
+    func fightUnknownSubcommand() {
+        #expect(throws: QACommandLineError.unexpectedArgument("bogus")) {
+            try QACommandLine.parse(["fight", "bogus"])
+        }
+    }
+
+    @Test("fight replay with no fixture path is a missing argument")
+    func fightReplayMissingFixturePath() {
+        #expect(throws: QACommandLineError.missingArgument(command: "fight replay", argument: "fixture-path")) {
+            try QACommandLine.parse(["fight", "replay"])
+        }
+    }
+
+    @Test("A flag-shaped fixture path is treated as absent, not as a literal value")
+    func fightReplayFlagShapedFixturePathIsMissing() {
+        #expect(throws: QACommandLineError.missingArgument(command: "fight replay", argument: "fixture-path")) {
+            try QACommandLine.parse(["fight", "replay", "--force"])
+        }
+    }
+
+    @Test("An empty fixture path is rejected")
+    func fightReplayBlankFixturePathRejected() {
+        #expect(throws: QACommandLineError.invalidValue(
+            option: "fixture-path", value: "", reason: "must not be blank"
+        )) {
+            try QACommandLine.parse(["fight", "replay", ""])
+        }
+    }
+
+    @Test("A whitespace-only fixture path is rejected too")
+    func fightReplayWhitespaceFixturePathRejected() {
+        #expect(throws: QACommandLineError.invalidValue(
+            option: "fixture-path", value: "   ", reason: "must not be blank"
+        )) {
+            try QACommandLine.parse(["fight", "replay", "   "])
+        }
+    }
+
+    @Test("A stray trailing argument after fight replay's fixture path is unexpected")
+    func fightReplayTrailingArgumentUnexpected() {
+        #expect(throws: QACommandLineError.unexpectedArgument("extra")) {
+            try QACommandLine.parse(["fight", "replay", "fixture.json", "extra"])
+        }
+    }
+
     // MARK: - reset, help
 
     @Test("reset parses with no arguments")
@@ -505,7 +566,7 @@ struct QACommandLineTests {
 
     @Test("usage mentions every command")
     func usageMentionsEveryCommand() {
-        for keyword in ["capture", "send", "clock", "push", "reset", "help"] {
+        for keyword in ["capture", "send", "clock", "push", "reset", "fight", "help"] {
             #expect(QACommandLine.usage.contains(keyword))
         }
     }

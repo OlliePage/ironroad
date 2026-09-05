@@ -27,6 +27,8 @@ public struct SQLiteStoreSet: Sendable {
     public let devicePushRegistrations: SQLiteDevicePushRegistrationStore
     public let notificationOutbox: SQLiteNotificationOutbox
     public let fights: SQLiteFightStore
+    public let skillDecay: SQLiteSkillDecayStore
+    public let journey: SQLiteJourneyStore
 
     public init(
         database: IronroadDatabase,
@@ -73,6 +75,8 @@ public struct SQLiteStoreSet: Sendable {
         self.devicePushRegistrations = SQLiteDevicePushRegistrationStore(database: database)
         self.notificationOutbox = SQLiteNotificationOutbox(database: database)
         self.fights = SQLiteFightStore(database: database, equipment: self.equipment)
+        self.skillDecay = SQLiteSkillDecayStore(database: database)
+        self.journey = SQLiteJourneyStore(database: database)
     }
 
     /// The same stores behind the server's protocols. `workoutEnergyXP` fills
@@ -94,7 +98,9 @@ public struct SQLiteStoreSet: Sendable {
             devicePushRegistrations: devicePushRegistrations,
             notificationOutbox: notificationOutbox,
             fights: fights,
-            bag: fights
+            bag: fights,
+            skillDecay: skillDecay,
+            journey: journey
         )
     }
 }

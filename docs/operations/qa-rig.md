@@ -27,7 +27,7 @@ the two entrypoints cannot drift apart. It overrides exactly three things:
    constructs a `HevyClient` or names `api.hevyapp.com`
    (`grep -rnE "HevyClient\(|api\.hevyapp\.com" Sources/IronroadQA Sources/ironroad-qa-server`
    is checked to stay empty).
-3. **Six authenticated `/dev/*` routes** (`QADevRoutes`), mounted on top of
+3. **Seven authenticated `/dev/*` routes** (`QADevRoutes`), mounted on top of
    the same router production builds, driving the clock and the fixture
    stash. `ProductionRouterDevRoutesTests` pins that these routes do not
    exist in the production binary at all, because `ironroad-server` never
@@ -395,6 +395,7 @@ dates and sorted keys.
 | `POST /dev/hevy/workouts` | A `HevyWorkout` document (the shape `capture` writes to a fixture file) | `200 {"workoutID":"<id>"}` | `400` (undecodable, or no `id`), `401`, `413` (over 1 MiB), `503` (the stash write itself failed, an unexpected I/O fault) |
 | `PUT /dev/hevy/exercise-templates` | A JSON array of `HevyExerciseTemplate` | `200 {"count":<n>}` | `400`, `401`, `413` (over 16 MiB), `503` (the stash write itself failed) |
 | `GET /dev/ingest/:workoutID` | — | `200 {"since":"<ISO8601>","state":"inFlight"\|"completed"\|"failed","workoutID":"<id>"}` — plus `"error":"<string>"`, sorted first, only when `state` is `"failed"` (the key is omitted, never `null`, otherwise) | `400` (defensive only — the route pattern cannot actually produce a missing `workoutID`), `404` (no such ingest record), `401`, `503` (the ledger read itself failed) |
+| `POST /dev/fights/replay` | `QAFightReplayRequest`: `{"input":<FightInput>,"plays":[<FightPlay>]}` | `200 {"log":<FightLog>,"fingerprint":"<16 hex>"}` (`QAFightReplayPayload`) | `400` (an unfinished play list, a play after the fight ended, or a body that does not decode), `401`, `413` (over 64 KiB), `500` (an unexpected engine failure, logged server-side) |
 
 `PUT /dev/hevy/exercise-templates` always fully replaces the stashed
 library, never merges it — the QA server's own template cache is built with
@@ -502,6 +503,69 @@ minutes, because `--every 2d` advances the *QA* clock rather than waiting.
 **The one case where wall-clock time is the constraint** is Energy, because
 the phone owns that ledger and lives on the Mac's clock. See the next
 section.
+
+## Proving a fight
+
+The fight's only dev affordance is replay — an input and a play list run
+through the real engine (`FightEngine.run`), never a kill, grant or drop
+override. There is no `set-outcome` and no route that touches a fight's HP,
+Stamina or Chi directly.
+
+```sh
+swift run ironroad-qa fight replay Tests/IronroadQATests/Fixtures/fights/moor-bandit-win.json
+```
+
+The fixture is a committed JSON document — `{"input": <FightInput>, "plays":
+[<FightPlay>], "expectedFingerprint": "<16 hex>"}` — living under
+`Tests/IronroadQATests/Fixtures/fights/`, never under `qa/fixtures/` (that
+directory is reserved for the owner's own captured Hevy sessions and is not
+copied into the Linux CI image). `fight replay` reads the fixture, posts its
+`input` and `plays` to `POST /dev/fights/replay`, and compares the server's
+returned fingerprint against the fixture's `expectedFingerprint`.
+
+A match means the command exits `0` having printed both fingerprints and the
+outcome: the engine on the QA server, given this exact input and play list,
+reproduces the exact log recorded when the fixture was made. A mismatch means
+some number the fight reads — a `CombatRules` constant, a `SpeciesRegistry`
+entry, an `ItemCatalog` or `PrayerRegistry` entry — moved since the fixture
+was recorded; the commit that moved it must say so, and the fixture is
+re-recorded deliberately, the same discipline `FightEngineTests.golden`
+already follows for the engine's own in-process golden.
+
+`FightFixtureGoldenTests` (`Tests/IronroadQATests`) pins the same fixture
+in-process, without a server, as this rig's own regression guard; `fight
+replay` is the same proof run against a live QA server instead.
+
+## Letting a level fall
+
+Atrophy has no `/dev` route either, and needs none: `SkillDecayService`
+reads the same composition clock everything else does, so `clock advance` is
+the affordance — a long layoff is just a large advance. It evaluates once
+immediately at process start and once a day after that (`03:00 UTC` by
+default), never on demand mid-process, so **restart the QA server** after
+advancing the clock rather than waiting for the next real-time tick:
+
+```sh
+swift run ironroad-qa send full-body-a --repeat 20 --every 2d
+# note the level and total the send above reports, then:
+swift run ironroad-qa clock advance 22d
+# stop the running ironroad-qa-server (Ctrl-C or its documented SIGTERM),
+# then start it again — the restart's first evaluation catches the skill up
+# in one pass, day by day, from whenever it was last fed.
+swift run ironroad-qa-server
+```
+
+Twenty-two days clears lifting's 21-day grace by one day, so `GET /skills`
+now reports `decayed > 0` and `level < peakLevel` for whichever skills the
+fixture trained — `peakLevel` is what the earned history alone would show,
+unmoved by any of this. Nothing below `peak − 12` (lifting's floor) is
+reachable regardless of how long the advance is; see *Atrophy* in
+`ironroad-app-spec.md` for the other three skill groups' own grace,
+half-life and floor.
+
+A mismatch here — `decayed` staying `0` well past grace, or a level lower
+than the spec's own worked numbers predict — means a `SkillDecay.Rules` field
+or `LevelCurve` itself moved; the commit that moved it must say so.
 
 ## Reaching an Energy tier
 

@@ -345,7 +345,7 @@ struct ReplayClockTests {
         // `now: now` is actually wired through — a coincidence with
         // probability indistinguishable from zero at any real date, so this
         // assertion needs no epoch lead to remain a genuine proof.
-        let outcomesAfterD = try await storeSet2.workoutOutcomes.unseen(limit: 50)
+        let outcomesAfterD = try await storeSet2.workoutOutcomes.unseen(limit: 50, for: .owner)
         let outcomeDPayload = try #require(
             outcomesAfterD.outcomes.first { $0.workoutID == workoutDID }
         )

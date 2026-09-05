@@ -187,17 +187,22 @@ fi
 
 check_database "$database_path"
 
-expected_migrations=$(cat <<'EOF'
-v1
-v2-workout-history
-v3-skill-ledger-index
-v4-recovery-energy-workout-debits
-v5-recovery-energy-xp
-v6-recovery-energy-xp-deadline
-v7-recovery-energy-xp-evidence-version
-v8-equipment-drops
-EOF
-)
+# The ledger this rehearsal expects comes from the package itself, not from a
+# literal list here. A literal drifts the moment a migration is added and
+# nobody remembers to update every place that copied it — which is exactly how
+# this script came to expect only through v8 while the database registered
+# eleven migrations. `ironroad-server --print-migrations` prints
+# `IronroadDatabase.registeredMigrationIdentifiers` and exits before reading
+# configuration, opening a database, or starting a listener.
+#
+# Rejected: a new executable target just for this (a package target is heavier
+# than a flag on an existing one); `swift test --filter MigrationLedgerTests`
+# writing the list to a file (a test with a file-writing side effect, and a
+# second thing to keep in sync with the flag below already proves the same
+# fact more directly in-process).
+echo "Reading the registered migration ledger from the package..."
+expected_migrations=$(swift run --package-path "$repository_root" \
+    ironroad-server --print-migrations)
 actual_migrations=$(sqlite3 -readonly "$database_path" \
     "SELECT identifier FROM grdb_migrations ORDER BY rowid;")
 if [[ "$actual_migrations" != "$expected_migrations" ]]; then
@@ -219,5 +224,6 @@ for index in "${!protected_tables[@]}"; do
     fi
 done
 
+last_migration=$(printf '%s\n' "$actual_migrations" | tail -n 1)
 echo "Migration rehearsal passed: $database_path"
-echo "Applied v1 through v8; integrity and foreign keys pass; protected row counts and XP sum are unchanged."
+echo "Applied through ${last_migration}; integrity and foreign keys pass; protected row counts and XP sum are unchanged."

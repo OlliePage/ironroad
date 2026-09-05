@@ -92,4 +92,39 @@ struct QADevFightReplayTests {
             }
         }
     }
+
+    @Test("A body over the route's limit is 413, not 400")
+    func replayBodyTooLarge() async throws {
+        try await makeApplication().test(.router) { client in
+            try await client.execute(
+                uri: "/dev/fights/replay", method: .post,
+                headers: [.authorization: Self.webhookSecret, .contentType: "application/json"],
+                body: ByteBuffer(data: Data(repeating: 0x20, count: 64 * 1_024 + 1))
+            ) { response in
+                #expect(response.status == .contentTooLarge)
+            }
+        }
+    }
+
+    /// Proves the server's replay and `FightFixtureGoldenTests`' local golden
+    /// agree: the same committed fixture, posted over the real router, must
+    /// come back with the exact fingerprint the fixture pins — the same one
+    /// `FightEngine.run`, called directly in-process, already reproduces.
+    @Test("The committed moor-bandit fixture replays over the route to its recorded fingerprint")
+    func replayOfCommittedFixtureMatchesTheGolden() async throws {
+        let fixture = try FightFixtureGoldenTests.loadFixture()
+        let body = try APIJSONCoding.encode(QAFightReplayRequest(input: fixture.input, plays: fixture.plays))
+
+        try await makeApplication().test(.router) { client in
+            try await client.execute(
+                uri: "/dev/fights/replay", method: .post,
+                headers: [.authorization: Self.webhookSecret, .contentType: "application/json"],
+                body: ByteBuffer(data: body)
+            ) { response in
+                #expect(response.status == .ok)
+                let payload = try APIJSONCoding.decode(QAFightReplayPayload.self, from: Data(response.body.readableBytesView))
+                #expect(payload.fingerprint == fixture.expectedFingerprint)
+            }
+        }
+    }
 }

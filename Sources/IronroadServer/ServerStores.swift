@@ -33,6 +33,17 @@ public struct ServerStores: Sendable {
     public let fights: (any FightStore)?
     public let bag: (any BagStore)?
 
+    // Atrophy touches no route at all — `GET /skills` reads `skillXP` alone,
+    // and the decayed sum it now reports comes from `skillXP.totals` having
+    // already joined this store's rows in. This is optional purely so
+    // `ServerComposition` can skip building `SkillDecayService` when it is
+    // nil, exactly the pattern `pushDelivery` already uses for an optional
+    // background service.
+    public let skillDecay: (any SkillDecayStore)?
+    // Same reason again: a router built without the journey store serves
+    // both journey routes as 503.
+    public let journey: (any JourneyStore)?
+
     public init(
         ingestLedger: any IngestLedger,
         skillXP: any SkillXPStore,
@@ -49,7 +60,9 @@ public struct ServerStores: Sendable {
         devicePushRegistrations: (any DevicePushRegistrationStore)? = nil,
         notificationOutbox: (any NotificationOutbox)? = nil,
         fights: (any FightStore)? = nil,
-        bag: (any BagStore)? = nil
+        bag: (any BagStore)? = nil,
+        skillDecay: (any SkillDecayStore)? = nil,
+        journey: (any JourneyStore)? = nil
     ) {
         self.ingestLedger = ingestLedger
         self.skillXP = skillXP
@@ -67,5 +80,7 @@ public struct ServerStores: Sendable {
         self.notificationOutbox = notificationOutbox
         self.fights = fights
         self.bag = bag
+        self.skillDecay = skillDecay
+        self.journey = journey
     }
 }

@@ -115,6 +115,25 @@ public struct QAFightReplayPayload: Codable, Sendable, Equatable {
     }
 }
 
+/// The `ironroad-qa fight replay` fixture document: a fight input, the play
+/// list that wins it, and the fingerprint recorded from the first passing
+/// run. Committed under `Tests/IronroadQATests/Fixtures/fights/` (never
+/// `qa/fixtures/`, reserved for the owner's captured Hevy sessions), decoded
+/// both by `FightCommands` (the CLI, in the `ironroad-qa` executable target)
+/// and `FightFixtureGoldenTests` (the golden, in `IronroadQATests`), so the
+/// two never drift onto two independently hand-written shapes.
+public struct QAFightFixture: Codable, Sendable, Equatable {
+    public let input: FightInput
+    public let plays: [FightPlay]
+    public let expectedFingerprint: String
+
+    public init(input: FightInput, plays: [FightPlay], expectedFingerprint: String) {
+        self.input = input
+        self.plays = plays
+        self.expectedFingerprint = expectedFingerprint
+    }
+}
+
 /// ISO 8601 dates, sorted keys — one encoder and one decoder for every
 /// `/dev` body, so every route and the CLI's decoder agree on exactly one
 /// date format rather than each falling back to Foundation's default

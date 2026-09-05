@@ -6,11 +6,16 @@ Developer account change, secret rotation, or physical-device installation.
 Those steps are labelled **OPERATOR TODO** and require a separate authorised
 maintenance window.
 
-The current handover records that production still runs as Fly app
-`fitness-xp` with the legacy database filename. Complete section 0 of
-`docs/operations/production-runbook.md` before using any `ironroad` app/URL
-command below. Those commands describe the post-cutover target; they are not
-evidence that the rename or notification release has already happened.
+Per `docs/operations/production-runbook.md` §0, the cutover to Fly app
+`ironroad` happened on 2026-09-03 — superseding the earlier state where
+production still ran as `fitness-xp` with the legacy database filename — but
+that account is the runbook's own record, not independently reproved in this
+session; confirm the live app and release from the Fly dashboard before
+using any `ironroad` app/URL command below. The commands below describe that
+post-cutover target; they are not themselves evidence that the notification
+release has been deployed on top of it. Complete section 0's remaining
+operator steps (re-point the Hevy webhook, re-pair iPhone and Watch) before
+relying on any `ironroad.fly.dev` response being a real workout history.
 
 The production boundary is deliberate:
 

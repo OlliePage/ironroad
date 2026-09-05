@@ -167,7 +167,8 @@ func validateRecoveryEnergyWorkoutDebit(
 func writeRecoveryEnergyWorkoutDebit(
     _ debit: RecoveryEnergyWorkoutDebit,
     pendingXPDeadlineAt: Date,
-    to db: Database
+    to db: Database,
+    for user: UserID
 ) throws {
     guard pendingXPDeadlineAt.timeIntervalSince1970.isFinite else {
         throw SQLiteStoreValidationError.invalidEnergyXPCommitDate
@@ -175,10 +176,11 @@ func writeRecoveryEnergyWorkoutDebit(
     try db.execute(
         sql: """
             INSERT INTO recovery_energy_workout_debit
-                (workout_id, started_at, occurred_at, title, cost, formula_version)
-            VALUES (?, ?, ?, ?, ?, ?)
+                (user_id, workout_id, started_at, occurred_at, title, cost, formula_version)
+            VALUES (?, ?, ?, ?, ?, ?, ?)
             """,
         arguments: [
+            user.rawValue,
             debit.workoutID,
             debit.startedAt?.timeIntervalSince1970,
             debit.occurredAt.timeIntervalSince1970,
@@ -190,13 +192,14 @@ func writeRecoveryEnergyWorkoutDebit(
     try db.execute(
         sql: """
             INSERT INTO recovery_energy_xp_outcome (
-                workout_id, challenge, status, deadline_at,
+                user_id, workout_id, challenge, status, deadline_at,
                 multiplier_numerator, multiplier_denominator,
                 formula_version, evidence_version,
                 issued_energy_rules_version
-            ) VALUES (?, ?, 'pending', ?, 1, 1, ?, ?, ?)
+            ) VALUES (?, ?, ?, 'pending', ?, 1, 1, ?, ?, ?)
             """,
         arguments: [
+            user.rawValue,
             debit.workoutID,
             UUID().uuidString.lowercased(),
             pendingXPDeadlineAt.timeIntervalSince1970,

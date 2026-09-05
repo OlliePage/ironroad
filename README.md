@@ -42,11 +42,17 @@ compile gates only. Use a normally signed iPhone build and a paired Apple Watch
 to verify Keychain, HealthKit and WatchConnectivity behaviour.
 
 `.github/workflows/ci.yml` pins the GitHub macOS 26/Xcode 26.6 and XcodeGen
-toolchain, runs the Swift package, iPhone and Watch tests, builds both Apple
-targets in Release, builds the release server, and tests/smokes the production
-image on Linux. The current local
-baseline is 1060 Swift tests across 126 suites, plus the iPhone and Watch unit
-tests and one UI smoke test.
+toolchain and runs the same gates (Swift package, iPhone and Watch tests, both
+Apple targets in Release, the release server, and testing/smoking the
+production image on Linux), but **it runs only on manual dispatch since
+2026-09-05**: every job had been failing before its first step from
+2026-09-04, an account-level rejection rather than a code failure, so the
+owner switched off its push/pull_request triggers rather than leave a
+permanently red gate; run it by hand from the Actions tab when wanted.
+`./scripts/test.sh` on the Dockerfile's pinned Swift 6.2.4 toolchain is the
+Linux gate a contributor actually runs. The current local baseline is 1269
+Swift tests across 159 suites (Linux), plus the iPhone and Watch unit tests
+and seven iPhone UI smoke tests.
 
 On a filesystem that disallows git lockfile operations (some network and
 container mounts), pass `--scratch-path` somewhere local:
@@ -169,6 +175,21 @@ The only dev affordance is `POST /dev/fights/replay` on the QA server; there is
 no kill or grant route. On the phone, `--ironroad-demo-fight` opens a local
 fight that records nothing. See `docs/product/2026-09-03-fights-monsters-and-loot.md`
 and `design/fight/`.
+
+### Move Points and the journey
+
+The world map's one derived number lives in `IronroadCore` (`Journey`) and is
+pure: `movePoints(baseSessionXP:multiplier:constants:)` converts a session's
+XP — before the level multiplier `P`, after the Energy multiplier — into Move
+Points, and `balance(awards:spends:)`/`position(spends:)` fold the immutable
+award history and the append-only spend log into a balance and a leg index.
+A workout whose Energy outcome is still pending grants no Move Points; the
+terminal figure appears exactly once. The server exposes the read model
+(`GET /journey`) and the only new persisted state, the spend log
+(`POST /journey/spend`), which appends one row and answers 409 on an
+insufficient balance or a wrong ordinal. The phone (`SkillsAPIClient`, the
+map's avatar leg) is not wired here — that is Xcode-gated. See
+`docs/product/2026-09-02-world-map-and-journey-progression.md`.
 
 ### Equipment and the first workout drop
 

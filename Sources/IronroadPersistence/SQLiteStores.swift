@@ -257,7 +257,7 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
                 to: db,
                 for: user
             )
-            try writeWorkoutHistory(workout, to: db)
+            try writeWorkoutHistory(workout, to: db, for: user)
             try write(bests: rollingBests, to: db, for: user)
         }
     }
@@ -350,13 +350,14 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
                 to: db,
                 for: user
             )
-            try writeWorkoutHistory(workout, to: db)
+            try writeWorkoutHistory(workout, to: db, for: user)
             // The debit's parent history row now exists, but this remains the
             // same GRDB writer transaction as the award and rolling bests.
             try writeRecoveryEnergyWorkoutDebit(
                 recoveryEnergyDebit,
                 pendingXPDeadlineAt: deadlineAt,
-                to: db
+                to: db,
+                for: user
             )
             if let equipmentDrop {
                 try writeEquipmentDrop(
@@ -373,7 +374,8 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
                 workoutTitle: workout.title,
                 occurredAt: occurredAt,
                 createdAt: committedAt,
-                to: db
+                to: db,
+                for: user
             )
             if initialScoreFailpoint == .afterEventShell {
                 throw SQLiteInitialScoreInjectedFailure.afterEventShell
@@ -388,7 +390,8 @@ private func writePendingWorkoutEventShell(
     workoutTitle: String,
     occurredAt: Date,
     createdAt: Date,
-    to db: Database
+    to db: Database,
+    for user: UserID
 ) throws {
     guard WorkoutOutcomeIdentifiers.isValidEventID(eventID) else {
         throw SQLiteStoreValidationError.invalidWorkoutEventID
@@ -399,9 +402,9 @@ private func writePendingWorkoutEventShell(
         sql: """
             UPDATE recovery_energy_xp_outcome
             SET event_schema_version = 1
-            WHERE workout_id = ? AND event_schema_version IS NULL
+            WHERE workout_id = ? AND user_id = ? AND event_schema_version IS NULL
             """,
-        arguments: [workoutID]
+        arguments: [workoutID, user.rawValue]
     )
     guard db.changesCount == 1 else {
         throw SQLiteRecoveryEnergyXPError.invalidStoredOutcome(workoutID: workoutID)
@@ -410,11 +413,12 @@ private func writePendingWorkoutEventShell(
     try db.execute(
         sql: """
             INSERT INTO game_event (
-                event_id, schema_version, source, source_workout_id,
+                user_id, event_id, schema_version, source, source_workout_id,
                 workout_id, workout_title, occurred_at, created_at, state
-            ) VALUES (?, 1, 'hevy', ?, ?, ?, ?, ?, 'pending')
+            ) VALUES (?, ?, 1, 'hevy', ?, ?, ?, ?, ?, 'pending')
             """,
         arguments: [
+            user.rawValue,
             eventID,
             workoutID,
             workoutID,
@@ -479,32 +483,58 @@ private func readTotals(
     from database: IronroadDatabase,
     for user: UserID
 ) async throws -> [SkillTotals] {
-    let sums: [String: [String: Double]] = try await database.writer.read { db in
-        try Row.fetchAll(
-            db,
-            sql: """
-                SELECT event.skill, event.kind,
-                       SUM(event.xp * (\(recoveryEnergyXPProgressionProjectionSQL))) AS total
-                FROM xp_event event
-                LEFT JOIN recovery_energy_xp_outcome outcome
-                  ON outcome.workout_id = event.workout_id
-                WHERE event.user_id = ?
-                GROUP BY event.skill, event.kind
-                """,
-            arguments: [user.rawValue]
-        ).reduce(into: [:]) { result, row in
-            let skill: String = row["skill"]
-            let kind: String = row["kind"]
-            result[skill, default: [:]][kind] = row["total"]
+    // One read transaction for both queries, so a decay row appended by a
+    // concurrent evaluation between two separate reads cannot leave `earned`
+    // and `decayed` describing two different instants.
+    let (sums, decayed): ([String: [String: Double]], [String: Double]) =
+        try await database.writer.read { db in
+            let sums: [String: [String: Double]] = try Row.fetchAll(
+                db,
+                sql: """
+                    SELECT event.skill, event.kind,
+                           SUM(event.xp * (\(recoveryEnergyXPProgressionProjectionSQL))) AS total
+                    FROM xp_event event
+                    LEFT JOIN recovery_energy_xp_outcome outcome
+                      ON outcome.workout_id = event.workout_id
+                    WHERE event.user_id = ?
+                    GROUP BY event.skill, event.kind
+                    """,
+                arguments: [user.rawValue]
+            ).reduce(into: [:]) { result, row in
+                let skill: String = row["skill"]
+                let kind: String = row["kind"]
+                result[skill, default: [:]][kind] = row["total"]
+            }
+
+            // Atrophy's append-only decay log, summed per skill. Never
+            // joined into the query above: it has no `kind` and no
+            // relationship to `xp_award`, and folding it in as a third
+            // `kind` would make `validateXPForAppend`'s `XPKind` enum lie
+            // about what it enumerates.
+            let decayed: [String: Double] = try Row.fetchAll(
+                db,
+                sql: """
+                    SELECT skill, SUM(xp_removed) AS total
+                    FROM skill_decay_event
+                    WHERE user_id = ?
+                    GROUP BY skill
+                    """,
+                arguments: [user.rawValue]
+            ).reduce(into: [:]) { result, row in
+                let skill: String = row["skill"]
+                result[skill] = row["total"]
+            }
+
+            return (sums, decayed)
         }
-    }
 
     return Skill.allCases.map { skill in
         let values = sums[skill.rawValue] ?? [:]
         return SkillTotals(
             skill: skill,
             earned: values[XPKind.earned.rawValue] ?? 0,
-            granted: values[XPKind.granted.rawValue] ?? 0
+            granted: values[XPKind.granted.rawValue] ?? 0,
+            decayed: decayed[skill.rawValue] ?? 0
         )
     }
 }

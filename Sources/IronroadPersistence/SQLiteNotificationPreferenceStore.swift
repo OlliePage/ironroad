@@ -10,22 +10,23 @@ public struct SQLiteNotificationPreferenceStore: NotificationPreferenceStore {
         self.database = database
     }
 
-    public func current() async throws -> NotificationPreferencesPayload {
+    public func current(for user: UserID) async throws -> NotificationPreferencesPayload {
         try await database.writer.read { db in
-            try readPreferences(from: db)
+            try readPreferences(for: user, from: db)
         }
     }
 
     public func replace(
         _ preferences: NotificationPreferenceSet,
         expectedRevision: Int,
-        at: Date
+        at: Date,
+        for user: UserID
     ) async throws -> NotificationPreferenceReplaceResult {
         guard expectedRevision >= 1, at.timeIntervalSince1970.isFinite else {
             throw WorkoutOutcomeStoreError.validation
         }
         return try await database.writer.write { db in
-            let current = try readPreferences(from: db)
+            let current = try readPreferences(for: user, from: db)
             guard current.revision == expectedRevision else {
                 return .conflict(current: current)
             }
@@ -36,7 +37,7 @@ public struct SQLiteNotificationPreferenceStore: NotificationPreferenceStore {
                         zero_xp_diagnostics = ?, decay_warnings = ?,
                         bonus_events = ?, revision = revision + 1,
                         updated_at = ?
-                    WHERE singleton_id = 1 AND revision = ?
+                    WHERE user_id = ? AND singleton_id = 1 AND revision = ?
                     """,
                 arguments: [
                     preferences.workoutSummaries ? 1 : 0,
@@ -46,25 +47,30 @@ public struct SQLiteNotificationPreferenceStore: NotificationPreferenceStore {
                     preferences.decayWarnings ? 1 : 0,
                     preferences.bonusEvents ? 1 : 0,
                     at.timeIntervalSince1970,
+                    user.rawValue,
                     expectedRevision
                 ]
             )
             guard db.changesCount == 1 else {
-                return .conflict(current: try readPreferences(from: db))
+                return .conflict(current: try readPreferences(for: user, from: db))
             }
-            return .updated(try readPreferences(from: db))
+            return .updated(try readPreferences(for: user, from: db))
         }
     }
 }
 
-private func readPreferences(from db: Database) throws -> NotificationPreferencesPayload {
+private func readPreferences(
+    for user: UserID,
+    from db: Database
+) throws -> NotificationPreferencesPayload {
     guard let row = try Row.fetchOne(
         db,
         sql: """
             SELECT schema_version, workout_summaries, level_ups, loot_ready,
                    zero_xp_diagnostics, decay_warnings, bonus_events, revision
-            FROM notification_preference WHERE singleton_id = 1
-            """
+            FROM notification_preference WHERE user_id = ? AND singleton_id = 1
+            """,
+        arguments: [user.rawValue]
     ) else { throw WorkoutOutcomeStoreError.corruption }
     let boolColumns = [
         "workout_summaries", "level_ups", "loot_ready",

@@ -814,7 +814,8 @@ struct SQLiteRecoveryEnergyXPStoreTests {
                     formulaVersion: 1
                 ),
                 pendingXPDeadlineAt: Date().addingTimeInterval(86_400),
-                to: db
+                to: db,
+                for: .owner
             )
         }
 
@@ -1191,7 +1192,8 @@ struct SQLiteRecoveryEnergyXPStoreTests {
                     formulaVersion: 1
                 ),
                 pendingXPDeadlineAt: deadlineAt,
-                to: db
+                to: db,
+                for: .owner
             )
         }
     }

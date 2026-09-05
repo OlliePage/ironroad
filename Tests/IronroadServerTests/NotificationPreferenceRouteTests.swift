@@ -134,7 +134,7 @@ struct NotificationPreferenceRouteTests {
             ) { response in
                 #expect(response.status == .contentTooLarge)
             }
-            #expect(await store.current().revision == 1)
+            #expect(await store.current(for: .owner).revision == 1)
         }
     }
 

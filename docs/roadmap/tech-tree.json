@@ -306,15 +306,19 @@
       "id": "pr-decay",
       "area": "progression",
       "title": "Atrophy",
-      "status": "designed",
+      "status": "merged",
       "size": "L",
       "summary": "Per-skill grace periods and half-lives evaluated nightly, with a downward marker on the tile. Fully specified and unblocked; nothing is built.",
       "depends": [
         "in-ledger"
       ],
       "evidence": [
-        "ironroad-app-spec.md#atrophy",
-        "HANDOVER.md#still-outside-mvp"
+        "HANDOVER.md#still-outside-mvp",
+        "Sources/IronroadCore/SkillDecay.swift",
+        "Sources/IronroadServer/SkillDecayService.swift",
+        "Tests/IronroadCoreTests/SkillDecayTests.swift",
+        "Tests/IronroadServerTests/SkillDecayServiceTests.swift",
+        "ironroad-app-spec.md#atrophy"
       ],
       "updated": "2026-09-05"
     },
@@ -839,7 +843,7 @@
       "id": "wd-move-points",
       "area": "world",
       "title": "Move Points and the spend log",
-      "status": "designed",
+      "status": "merged",
       "size": "L",
       "summary": "sessionXP / 1,000 into legs, and the append-only spend log every projection replays from. Designed in the world-map document; not on master.",
       "depends": [
@@ -847,6 +851,10 @@
         "in-ledger"
       ],
       "evidence": [
+        "Sources/IronroadCore/Journey.swift",
+        "Sources/IronroadPersistence/SQLiteJourneyStore.swift",
+        "Tests/IronroadCoreTests/JourneyTests.swift",
+        "Tests/IronroadServerTests/JourneyRouteTests.swift",
         "docs/product/2026-09-02-world-map-and-journey-progression.md#move-points"
       ],
       "updated": "2026-09-05"
@@ -1777,7 +1785,7 @@
       "id": "pl-notification-scoping",
       "area": "platform",
       "title": "Scope the five notification stores",
-      "status": "open",
+      "status": "merged",
       "size": "S",
       "summary": "Five stores query v10 tables without a user_id predicate and rely on the column default. Correct with one account; leaks with two. No migration needed.",
       "depends": [
@@ -1785,7 +1793,8 @@
         "nt-outbox"
       ],
       "evidence": [
-        "HANDOVER.md#multi-user-seams"
+        "HANDOVER.md#multi-user-seams",
+        "Tests/IronroadPersistenceTests/MultiUserScopingTests.swift"
       ],
       "updated": "2026-09-05"
     },

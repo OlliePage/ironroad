@@ -49,7 +49,7 @@ struct SQLiteWorkoutOutcomeFinalizerTests {
 
         try await database.writer.read { db in
             let outcome = try #require(
-                try readStoredWorkoutOutcome(eventID: eventID, from: db)
+                try readStoredWorkoutOutcome(eventID: eventID, for: .owner, from: db)
             )
             #expect(outcome.energyXP.status == .applied)
             #expect(outcome.energyXP.tier == .freshLegs)
@@ -126,10 +126,10 @@ struct SQLiteWorkoutOutcomeFinalizerTests {
 
         try await database.writer.read { db in
             let second = try #require(
-                try readStoredWorkoutOutcome(eventID: secondEventID, from: db)
+                try readStoredWorkoutOutcome(eventID: secondEventID, for: .owner, from: db)
             )
             let first = try #require(
-                try readStoredWorkoutOutcome(eventID: firstEventID, from: db)
+                try readStoredWorkoutOutcome(eventID: firstEventID, for: .owner, from: db)
             )
             let secondAward = try #require(second.skillAwards.first)
             let firstAward = try #require(first.skillAwards.first)
@@ -182,7 +182,7 @@ struct SQLiteWorkoutOutcomeFinalizerTests {
             }
             try await database.writer.read { db in
                 let outcome = try #require(
-                    try readStoredWorkoutOutcome(eventID: eventID, from: db)
+                    try readStoredWorkoutOutcome(eventID: eventID, for: .owner, from: db)
                 )
                 #expect(outcome.energyXP.multiplier == testCase.1)
                 #expect(isClose(outcome.totalXP, testCase.2))
@@ -339,7 +339,7 @@ struct SQLiteWorkoutOutcomeFinalizerTests {
             == .init(finalizedCount: 1, hasMore: false))
         try await reopened.writer.read { db in
             let outcome = try #require(
-                try readStoredWorkoutOutcome(eventID: eventID, from: db)
+                try readStoredWorkoutOutcome(eventID: eventID, for: .owner, from: db)
             )
             #expect(outcome.energyXP.status == .neutralUnavailable)
             #expect(outcome.energyXP.tier == nil)
@@ -383,7 +383,7 @@ struct SQLiteWorkoutOutcomeFinalizerTests {
         #expect(energy.status == .neutralUnavailable)
         try await database.writer.read { db in
             let outcome = try #require(
-                try readStoredWorkoutOutcome(eventID: eventID, from: db)
+                try readStoredWorkoutOutcome(eventID: eventID, for: .owner, from: db)
             )
             #expect(outcome.energyXP.status == .neutralUnavailable)
             #expect(outcome.totalXP == 120)
@@ -610,7 +610,7 @@ struct SQLiteWorkoutOutcomeFinalizerTests {
         }
         let frozen = try await database.writer.read { db in
             try #require(
-                try readStoredWorkoutOutcome(eventID: eventID, from: db)
+                try readStoredWorkoutOutcome(eventID: eventID, for: .owner, from: db)
             ).presentation
         }
 
@@ -627,7 +627,7 @@ struct SQLiteWorkoutOutcomeFinalizerTests {
         }
         try await reopened.writer.read { db in
             let outcome = try #require(
-                try readStoredWorkoutOutcome(eventID: eventID, from: db)
+                try readStoredWorkoutOutcome(eventID: eventID, for: .owner, from: db)
             )
             let deliveryCount = try Int.fetchOne(
                 db,
@@ -663,7 +663,7 @@ struct SQLiteWorkoutOutcomeFinalizerTests {
         }
         let before = try await database.writer.read { db in
             try #require(
-                try readStoredWorkoutOutcome(eventID: eventID, from: db)
+                try readStoredWorkoutOutcome(eventID: eventID, for: .owner, from: db)
             ).presentation
         }
         let second = SQLiteRecoveryEnergyXPStore(
@@ -676,7 +676,7 @@ struct SQLiteWorkoutOutcomeFinalizerTests {
         }
         let after = try await database.writer.read { db in
             try #require(
-                try readStoredWorkoutOutcome(eventID: eventID, from: db)
+                try readStoredWorkoutOutcome(eventID: eventID, for: .owner, from: db)
             ).presentation
         }
         #expect(after == before)
@@ -712,7 +712,7 @@ struct SQLiteWorkoutOutcomeFinalizerTests {
 
         try await database.writer.read { db in
             let outcome = try #require(
-                try readStoredWorkoutOutcome(eventID: eventID, from: db)
+                try readStoredWorkoutOutcome(eventID: eventID, for: .owner, from: db)
             )
             #expect(outcome.presentation.title == "Level up!")
             #expect(outcome.seenAt == nil)
@@ -752,7 +752,7 @@ struct SQLiteWorkoutOutcomeFinalizerTests {
         _ = try await store.apply(attestation(challenge: pending, balance: 100), for: .owner)
         let outcome = try await database.writer.read { db in
             try #require(
-                try readStoredWorkoutOutcome(eventID: eventID, from: db)
+                try readStoredWorkoutOutcome(eventID: eventID, for: .owner, from: db)
             )
         }
         #expect(outcome.reward == nil)

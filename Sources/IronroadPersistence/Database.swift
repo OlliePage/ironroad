@@ -44,6 +44,16 @@ public struct IronroadDatabase: Sendable {
         return configuration
     }
 
+    /// The identifiers of every migration registered on `migrator`, in
+    /// registration order. This is the one place a deploy gate or an operator
+    /// document should read the ledger from — never a second, hand-maintained
+    /// list, which is exactly what let `scripts/rehearse-sqlite-migrations.sh`
+    /// and `docs/operations/production-runbook.md` drift out of date as
+    /// migrations were added.
+    public static var registeredMigrationIdentifiers: [String] {
+        migrator.migrations
+    }
+
     static var migrator: DatabaseMigrator {
         var migrator = DatabaseMigrator()
 
@@ -1021,6 +1031,62 @@ public struct IronroadDatabase: Sendable {
             try db.execute(sql: """
                 CREATE INDEX idx_pile_item_user_open
                 ON pile_item (user_id, recovered_at)
+                """)
+        }
+
+        // Atrophy's append-only decay log, beside `xp_event` rather than
+        // inside it: `xp_event.xp >= 0` and the ledger is append-only by
+        // contract (HANDOVER.md, *Settled*), so a level falling can never be
+        // a negative `xp_event` row. One row per (user, skill, day) past
+        // grace; `UNIQUE` makes a re-evaluation of the same day a no-op
+        // rather than a double debit. Deleting every row here restores every
+        // level to exactly what the earned history says, because nothing in
+        // this table is ever read by anything but the projection that sums
+        // it — `xp_event`, `xp_award`, `workout_set_xp` and `rolling_best`
+        // are untouched.
+        migrator.registerMigration("v12-skill-decay") { db in
+            let skills = Skill.allCases.map { "'\($0.rawValue)'" }.joined(separator: ", ")
+            try db.execute(sql: """
+                CREATE TABLE skill_decay_event (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    user_id TEXT NOT NULL,
+                    skill TEXT NOT NULL CHECK (skill IN (\(skills))),
+                    evaluated_day TEXT NOT NULL,
+                    xp_removed DOUBLE NOT NULL CHECK (xp_removed >= 0),
+                    occurred_at DOUBLE NOT NULL,
+                    UNIQUE (user_id, skill, evaluated_day)
+                )
+                """)
+            try db.execute(sql: """
+                CREATE INDEX idx_skill_decay_event_user_skill
+                ON skill_decay_event (user_id, skill)
+                """)
+        }
+
+        // The map's one genuinely new persisted state: what was spent, when,
+        // and on which leg. Move Points and position are both projections
+        // over this log plus the existing, immutable XP tables — neither is
+        // stored here — so deleting every row here loses no skill level and
+        // no earned XP. `UNIQUE (user_id, ordinal)` is what makes a retried
+        // spend request idempotent rather than a double spend.
+        migrator.registerMigration("v13-journey-spend-log") { db in
+            try db.execute(sql: """
+                CREATE TABLE journey_spend (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    user_id TEXT NOT NULL,
+                    ordinal INTEGER NOT NULL,
+                    region_id TEXT NOT NULL,
+                    from_leg INTEGER NOT NULL CHECK (from_leg >= 0),
+                    to_leg INTEGER NOT NULL,
+                    cost INTEGER NOT NULL CHECK (cost > 0),
+                    spent_at DOUBLE NOT NULL,
+                    UNIQUE (user_id, ordinal),
+                    CHECK (to_leg > from_leg)
+                )
+                """)
+            try db.execute(sql: """
+                CREATE INDEX idx_journey_spend_user_ordinal
+                ON journey_spend (user_id, ordinal DESC)
                 """)
         }
 

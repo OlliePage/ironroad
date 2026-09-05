@@ -453,4 +453,144 @@ struct SQLiteFightStoreTests {
         #expect(submission == .rejected(.staleRules))
         #expect(try await store.records(for: .owner).isEmpty)
     }
+
+    @Test("A fled fight writes no drop and no pile row, and leaves the bag untouched")
+    func fled() async throws {
+        let store = try Self.makeStore()
+        // A moor bandit's escape threshold is far below a level-99 escape
+        // stat, so the first `.run` at most seeds succeeds immediately.
+        var seed: UInt64 = 1
+        var fled: (ticket: FightTicket, plays: [FightPlay], log: FightLog)?
+        while fled == nil && seed < 500 {
+            let ticket = try #require(try await store.open(
+                speciesID: "moor_bandit", levelsBySkill: Self.uniform(99), seed: seed,
+                at: Self.openedAt, for: .owner
+            ))
+            var state = try FightState(input: ticket.input)
+            try state.apply(.run)
+            if state.isOver, state.outcome == .fled {
+                let log = try FightEngine.run(input: ticket.input, plays: state.plays)
+                fled = (ticket, state.plays, log)
+            }
+            seed += 1
+        }
+        let result = try #require(fled, "no immediate flee in 500 seeds")
+
+        let bagBefore = try await store.bag(for: .owner)
+        let submission = try await store.submit(
+            fightID: result.ticket.fightID, plays: result.plays,
+            fingerprint: try result.log.fingerprint(), at: Self.submittedAt, for: .owner
+        )
+        guard case .accepted(let accepted) = submission else {
+            Issue.record("expected acceptance, got \(submission)"); return
+        }
+        #expect(accepted.outcome == .fled)
+        #expect(accepted.kept.isEmpty && accepted.dropped.isEmpty)
+        #expect(try await store.bag(for: .owner) == bagBefore)
+        #expect(try await store.pile(at: Self.submittedAt, for: .owner) == .empty)
+
+        let records = try await store.records(for: .owner)
+        let bandit = try #require(records.first { $0.speciesID == "moor_bandit" })
+        #expect(bandit.fought == 1 && bandit.killed == 0 && bandit.killedYou == 0)
+    }
+
+    @Test("Eating more of an item than the bag holds is rejected, and the bag is left exactly as it was")
+    func eatMoreThanBagHolds() async throws {
+        let store = try Self.makeStore()
+        // Farm bandits until bread drops, exactly as `consumptionIsDebited` does.
+        var seed: UInt64 = 1
+        var breadBefore = 0
+        while breadBefore == 0 && seed < 200 {
+            let ticket = try #require(try await store.open(
+                speciesID: "moor_bandit", levelsBySkill: Self.uniform(99), seed: seed,
+                at: Self.openedAt, for: .owner
+            ))
+            let played = try Self.play(ticket)
+            _ = try await store.submit(fightID: ticket.fightID, plays: played.plays,
+                                       fingerprint: try played.log.fingerprint(), at: Self.submittedAt, for: .owner)
+            breadBefore = try await store.bag(for: .owner).stacks.first { $0.itemID == "bread" }?.quantity ?? 0
+            seed += 1
+        }
+        try #require(breadBefore > 0, "no bread dropped in 200 bandit fights")
+
+        let ticket = try #require(try await store.open(
+            speciesID: "moor_bandit", levelsBySkill: Self.uniform(99), seed: 300,
+            at: Self.submittedAt, for: .owner
+        ))
+        try #require(ticket.input.bag.contains { $0.itemID == "bread" })
+        var state = try FightState(input: ticket.input)
+        try state.apply(.play(.eat("bread")))
+        while !state.isOver {
+            if state.stamina >= state.attackMoves[0].staminaCost {
+                try state.apply(.play(.attack(0)))
+            } else {
+                try state.apply(.endTurn)
+            }
+            try #require(state.turn < 1_000)
+        }
+        let log = try FightEngine.run(input: ticket.input, plays: state.plays)
+
+        // Desync the bag beneath the fight: something else consumed the
+        // last loaf between the fight opening and being submitted, so the
+        // store's live bag can no longer cover what the plays consume.
+        try await store.database.writer.write { db in
+            try db.execute(
+                sql: "UPDATE bag_item SET quantity = 0 WHERE user_id = ? AND item_id = ?",
+                arguments: [UserID.owner.rawValue, "bread"]
+            )
+        }
+        let bagBefore = try await store.bag(for: .owner)
+        let submission = try await store.submit(
+            fightID: ticket.fightID, plays: state.plays,
+            fingerprint: try log.fingerprint(), at: Self.submittedAt, for: .owner
+        )
+        #expect(submission == .rejected(.invalidPlays))
+        #expect(try await store.bag(for: .owner) == bagBefore)
+    }
+
+    // Parameterised over the raw time interval, not a `Date`: Swift Testing
+    // renders each argument for its case name, and `Date`'s description
+    // traps on a non-finite interval on this toolchain — the very crash this
+    // test exists to prove the store itself never reaches.
+    @Test("A non-finite date is rejected by every date-taking entry point before it touches the store",
+          arguments: [Double.infinity, Double.nan])
+    func nonFiniteDateIsRejected(interval: Double) async throws {
+        let store = try Self.makeStore()
+        let date = Date(timeIntervalSince1970: interval)
+        await #expect(throws: SQLiteFightStoreError.invalidDate) {
+            try await store.open(speciesID: "moor_bandit", levelsBySkill: Self.uniform(1),
+                                 seed: 1, at: date, for: .owner)
+        }
+        await #expect(throws: SQLiteFightStoreError.invalidDate) {
+            try await store.submit(fightID: 1, plays: [], fingerprint: "0", at: date, for: .owner)
+        }
+        await #expect(throws: SQLiteFightStoreError.invalidDate) {
+            try await store.wear(itemID: nil, slot: .weapon, levelsBySkill: [:], at: date, for: .owner)
+        }
+        await #expect(throws: SQLiteFightStoreError.invalidDate) {
+            try await store.pile(at: date, for: .owner)
+        }
+        await #expect(throws: SQLiteFightStoreError.invalidDate) {
+            try await store.recoverPile(at: date, for: .owner)
+        }
+    }
+
+    @Test("A garbage input_json row makes submit throw corruptRow, not decode silently")
+    func corruptInputRowThrows() async throws {
+        let store = try Self.makeStore()
+        let ticket = try #require(try await store.open(
+            speciesID: "moor_bandit", levelsBySkill: Self.uniform(40), seed: 42,
+            at: Self.openedAt, for: .owner
+        ))
+        try await store.database.writer.write { db in
+            try db.execute(
+                sql: "UPDATE fight SET input_json = ? WHERE id = ?",
+                arguments: ["not json at all", ticket.fightID]
+            )
+        }
+        await #expect(throws: SQLiteFightStoreError.corruptRow(ticket.fightID)) {
+            try await store.submit(fightID: ticket.fightID, plays: [], fingerprint: "0",
+                                   at: Self.submittedAt, for: .owner)
+        }
+    }
 }

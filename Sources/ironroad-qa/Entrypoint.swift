@@ -176,6 +176,13 @@ struct Entrypoint {
             // `QAServerClient` and no owned `HTTPClient` to build or shut
             // down. See `PushCommand`'s own documentation.
             exit(PushCommand.run(command, settings: settings).rawValue)
+        case .fightReplay:
+            await runFightCommand(
+                command,
+                settings: settings,
+                environment: mergedEnvironment,
+                realEnvironment: realEnvironment
+            )
         default:
             writeStandardError("Not implemented yet.")
             exit(QAExitCode.software.rawValue)
@@ -323,6 +330,39 @@ struct Entrypoint {
             ingestPollInterval: settings.ingestPollInterval,
             ingestPollTimeout: settings.ingestPollTimeout
         )
+
+        do {
+            try await httpClient.shutdown()
+        } catch {
+            // Same reasoning as `runClockCommand`'s identical catch: a
+            // cleanup failure is reported but never overrides the exit code
+            // the command itself already decided.
+            writeStandardError("Warning: could not cleanly shut down the HTTP client: \(error)")
+        }
+
+        exit(exitCode.rawValue)
+    }
+
+    /// Builds a `QAServerClient` via `makeServerClient`, dispatches to
+    /// `FightCommands`, shuts the `HTTPClient` down, then exits with the
+    /// `QAExitCode` the command decided. Never returns.
+    ///
+    /// `fight replay` needs the same two credentials `runClockCommand` does
+    /// — `HEVY_WEBHOOK_SECRET` authenticates `POST /dev/fights/replay`
+    /// exactly as every other `/dev` route requires it — and the same TLS
+    /// certificate, hence sharing `makeServerClient` rather than
+    /// reimplementing the same checks a second time.
+    private static func runFightCommand(
+        _ command: QACommand,
+        settings: QAToolSettings,
+        environment: [String: String],
+        realEnvironment: [String: String]
+    ) async -> Never {
+        let (client, httpClient) = await makeServerClient(
+            settings: settings, environment: environment, realEnvironment: realEnvironment
+        )
+
+        let exitCode = await FightCommands.run(command, client: client)
 
         do {
             try await httpClient.shutdown()

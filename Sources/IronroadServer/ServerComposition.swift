@@ -24,6 +24,7 @@ public struct ServerSettings: Sendable, Equatable {
     public let bodyMassKilograms: Double
     public let failedIngestRetryInterval: Duration
     public let energyXPDeadlinePolicy: WorkoutEnergyXPDeadlinePolicy
+    public let skillDecayPolicy: SkillDecayPolicy
     public let archiveDirectory: URL
 
     public init(
@@ -35,6 +36,7 @@ public struct ServerSettings: Sendable, Equatable {
         bodyMassKilograms: Double,
         failedIngestRetryInterval: Duration,
         energyXPDeadlinePolicy: WorkoutEnergyXPDeadlinePolicy,
+        skillDecayPolicy: SkillDecayPolicy = .default,
         archiveDirectory: URL
     ) {
         self.webhookSecret = webhookSecret
@@ -45,6 +47,7 @@ public struct ServerSettings: Sendable, Equatable {
         self.bodyMassKilograms = bodyMassKilograms
         self.failedIngestRetryInterval = failedIngestRetryInterval
         self.energyXPDeadlinePolicy = energyXPDeadlinePolicy
+        self.skillDecayPolicy = skillDecayPolicy
         self.archiveDirectory = archiveDirectory
     }
 }
@@ -139,6 +142,7 @@ public struct ServerComposition {
             devicePushRegistrations: stores.devicePushRegistrations,
             fights: stores.fights,
             bag: stores.bag,
+            journey: stores.journey,
             now: now,
             logger: logger
         )
@@ -151,6 +155,23 @@ public struct ServerComposition {
             services.append(pushDelivery)
         }
         services.append(energyXPTimeoutService)
+
+        // Optional so a router built without a decay store — every
+        // existing composition before this workstream, and any future one
+        // that has no need of Atrophy — serves exactly as it did before.
+        // Single-account only: `SkillDecayStore.evaluate` is itself
+        // user-scoped, unlike the Energy timeout sweep above, which is
+        // deliberately not.
+        if let skillDecayStore = stores.skillDecay {
+            let skillDecayService = SkillDecayService(
+                store: skillDecayStore,
+                user: try currentUser.user(origin: .backgroundService),
+                policy: settings.skillDecayPolicy,
+                now: now,
+                logger: logger
+            )
+            services.append(skillDecayService)
+        }
 
         return ServerComposition(
             router: router,
