@@ -2826,16 +2826,17 @@
       "id": "pl-practice-deploy",
       "area": "platform",
       "title": "The practice server on Fly",
-      "status": "active",
+      "status": "merged",
       "size": "M",
       "summary": "Deploy ironroad-qa-server as a second Fly app with its own volume. The two properties that blocked it are now deliberate opt-ins rather than impossibilities: QA_HOSTED_BIND moves the bind address (HOST alone still cannot, at all) and QA_TLS_TERMINATED_BY_PROXY serves plain HTTP behind a proxy that already terminates TLS. Both default off, so the desk keeps every guarantee. Still to do: a Dockerfile and fly.toml for the second app, the volume, the secrets, and the HTTP client the forwarder posts with.",
       "depends": [
         "pl-practice-server",
         "pl-fly"
       ],
-      "evidence": [],
-      "updated": "2026-09-06",
-      "session": "master — the switch is built; the Fly app itself is not created yet"
+      "evidence": [
+        "Sources/IronroadServer/PracticeServerClient.swift"
+      ],
+      "updated": "2026-09-06"
     },
     {
       "id": "pl-practice-dev-auth",

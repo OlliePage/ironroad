@@ -169,12 +169,13 @@ final class IronroadUISmokeTests: XCTestCase {
             "an unconfigured phone should open on the real server's address"
         )
 
-        // The practice server is not deployed, so choosing it must blank the
-        // box rather than offer an address that does not answer.
+        // Choosing the other world swaps the address for its own. The two
+        // must never be the same: a practice write reaching the real ledger
+        // cannot be undone.
         picker.buttons["Practice"].tap()
         XCTAssertTrue(
-            waitFor(field, toHaveValue: ""),
-            "choosing Practice should clear the address, not keep the real one"
+            waitFor(field, toHaveValue: "https://ironroad-practice.fly.dev"),
+            "choosing Practice should fill in the practice server's own address"
         )
 
         // And going back restores the real address without any typing.

@@ -34,13 +34,13 @@ public struct ServerWorld: Identifiable, Equatable, Sendable, Codable {
         summary: "Your training. Written once and never rewritten."
     )
 
-    /// The address is filled in when the practice server is deployed. Until
-    /// then, choosing this world leaves the field blank rather than offering
-    /// an address that does not answer.
+    /// Deployed 2026-09-06 as a second Fly app in the same region, with its
+    /// own volume and its own credentials. It holds no Hevy key: production
+    /// forwards a workout it has already fetched.
     public static let practice = ServerWorld(
         id: "practice",
         name: "Practice",
-        defaultURLString: "",
+        defaultURLString: "https://ironroad-practice.fly.dev",
         summary: "A copy you can break. Wipe it, wind its clock, start again."
     )
 

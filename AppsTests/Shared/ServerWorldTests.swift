@@ -22,9 +22,15 @@ struct ServerWorldTests {
         #expect(ServerWorld.all.count == 2)
         #expect(Set(ServerWorld.all.map(\.id)).count == 2)
         #expect(ServerWorld.production.defaultURLString == "https://ironroad.fly.dev")
-        // The practice server is not deployed yet. An address that does not
-        // answer is worse than a blank field, so it ships blank until it is.
-        #expect(ServerWorld.practice.defaultURLString.isEmpty)
+        #expect(
+            ServerWorld.practice.defaultURLString == "https://ironroad-practice.fly.dev"
+        )
+        // Two worlds, two addresses: pointing the practice picker at the
+        // real server would let a test write reach the only ledger that
+        // cannot be rebuilt.
+        #expect(
+            ServerWorld.practice.defaultURLString != ServerWorld.production.defaultURLString
+        )
     }
 
     @Test("A saved address selects its own world, not the first one")
@@ -34,13 +40,17 @@ struct ServerWorldTests {
         #expect(ServerWorld.world(matching: "https://somewhere.else") == nil)
     }
 
-    @Test("An empty address matches no world, including the one with a blank default")
+    @Test("An empty address matches no world")
     func emptyMatchesNothing() {
-        // Practice's default address is empty. If the match were a plain
-        // string compare, every unconfigured phone would open on Practice and
-        // look as though it had been pointed at the wrong server.
         #expect(ServerWorld.world(matching: "") == nil)
         #expect(ServerWorld.world(matching: "   ") == nil)
+    }
+
+    @Test("Each world's own address selects it")
+    func practiceMatchesItsOwnAddress() {
+        #expect(
+            ServerWorld.world(matching: "https://ironroad-practice.fly.dev") == .practice
+        )
     }
 
     @Test("A world nobody has used shows its address and blank keys")
@@ -55,8 +65,11 @@ struct ServerWorldTests {
         #expect(real.notificationWriteKey.isEmpty)
 
         let practice = settings.fields(for: .practice)
-        #expect(practice.urlString.isEmpty)
+        #expect(practice.urlString == ServerWorld.practice.defaultURLString)
+        // The address is not a secret and ships with the app; the keys are,
+        // and are blank until they are entered once.
         #expect(practice.readKey.isEmpty)
+        #expect(practice.appWriteKey.isEmpty)
     }
 
     @Test("Each world keeps its own credentials, so switching back restores them")

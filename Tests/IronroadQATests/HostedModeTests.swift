@@ -65,6 +65,53 @@ struct HostedModeTests {
         }
     }
 
+    @Test("Behind a proxy that terminates TLS, no certificate file is required")
+    func proxyTerminatedTLSNeedsNoCertificate() throws {
+        // On Fly the platform terminates TLS, so there is no certificate on
+        // the machine. Insisting one exists would refuse to boot a correctly
+        // configured deployment -- and did, until this was fixed.
+        let configuration = try QAServerConfiguration.fromEnvironment(
+            environment([
+                QAServerConfiguration.Defaults.hostedBindVariable: "0.0.0.0",
+                QAServerConfiguration.Defaults.proxyTerminatesTLSVariable: "1"
+            ]),
+            fileExists: { _ in false }
+        )
+        #expect(configuration.host == "0.0.0.0")
+    }
+
+    @Test("At the desk, a missing certificate is still refused")
+    func desksStillNeedTheirCertificate() {
+        // The desk case terminates TLS itself, so the file genuinely has to
+        // be there. Only the deliberate opt-out skips the check.
+        for value in [nil, "", "   ", "0"] {
+            var extra: [String: String] = [:]
+            if let value {
+                extra[QAServerConfiguration.Defaults.proxyTerminatesTLSVariable] = value
+            }
+            #expect(throws: QAServerConfiguration.ConfigurationError.self) {
+                _ = try QAServerConfiguration.fromEnvironment(
+                    environment(extra),
+                    fileExists: { _ in false }
+                )
+            }
+        }
+    }
+
+    @Test("The server and its configuration read the opt-out the same way")
+    func oneReadingOfTheOptOut() {
+        // The entrypoint decides whether to serve plain HTTP; the
+        // configuration decides whether a certificate is required. They call
+        // this, so they cannot drift apart.
+        let variable = QAServerConfiguration.Defaults.proxyTerminatesTLSVariable
+        #expect(QAServerConfiguration.Defaults.proxyTerminatesTLS(in: [:]) == false)
+        #expect(QAServerConfiguration.Defaults.proxyTerminatesTLS(in: [variable: ""]) == false)
+        #expect(QAServerConfiguration.Defaults.proxyTerminatesTLS(in: [variable: "  "]) == false)
+        #expect(QAServerConfiguration.Defaults.proxyTerminatesTLS(in: [variable: "0"]) == false)
+        #expect(QAServerConfiguration.Defaults.proxyTerminatesTLS(in: [variable: "1"]))
+        #expect(QAServerConfiguration.Defaults.proxyTerminatesTLS(in: [variable: "true"]))
+    }
+
     @Test("Opting out weakens nothing else the rig owns")
     func hostedModeKeepsTheOtherGuarantees() throws {
         let configuration = try QAServerConfiguration.fromEnvironment(

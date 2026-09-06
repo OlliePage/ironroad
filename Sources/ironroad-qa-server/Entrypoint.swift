@@ -345,9 +345,11 @@ struct Entrypoint {
         // the bound port would mean encrypting twice against a proxy
         // expecting plain HTTP. Off unless deliberately set, so the desk
         // case is untouched and only the deployed copy takes this path.
-        let proxyTerminatesTLS = (ProcessInfo.processInfo.environment[
-            QAServerConfiguration.Defaults.proxyTerminatesTLSVariable
-        ]?.trimmingCharacters(in: .whitespacesAndNewlines)).map { !$0.isEmpty && $0 != "0" } ?? false
+        // The same reading `QAServerConfiguration` uses to decide whether a
+        // certificate is required at all, so the two cannot disagree.
+        let proxyTerminatesTLS = QAServerConfiguration.Defaults.proxyTerminatesTLS(
+            in: ProcessInfo.processInfo.environment
+        )
 
         var tlsConfiguration: TLSConfiguration?
         if proxyTerminatesTLS {

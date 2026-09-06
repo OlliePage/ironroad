@@ -78,6 +78,24 @@ public struct QAServerConfiguration: Sendable, Equatable {
         /// server terminates TLS, so it should serve plain HTTP on its
         /// bound port instead of loading a certificate of its own.
         public static let proxyTerminatesTLSVariable = "QA_TLS_TERMINATED_BY_PROXY"
+
+        /// Whether a proxy in front of this server terminates TLS. The
+        /// derivation below and `ironroad-qa-server`'s entrypoint must agree
+        /// on this exactly. If the entrypoint served plain HTTP while the
+        /// derivation still insisted on a certificate file, a deployment
+        /// behind a proxy could never boot at all; if they disagreed the
+        /// other way it would serve plain HTTP while holding a certificate
+        /// it never used. One reading, used by both.
+        ///
+        /// Off unless deliberately set, and `0` is not "on", so the desk
+        /// case — which terminates TLS itself — is untouched.
+        public static func proxyTerminatesTLS(in environment: [String: String]) -> Bool {
+            guard let raw = environment[proxyTerminatesTLSVariable]?
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+            else { return false }
+            return !raw.isEmpty && raw != "0"
+        }
+
         public var port: Int
         public var certificatePath: String
         public var privateKeyPath: String
@@ -298,19 +316,27 @@ public struct QAServerConfiguration: Sendable, Equatable {
         let base = try ServerConfiguration.fromEnvironment(derived)
 
         let certificatePath = environment["QA_TLS_CERTIFICATE"] ?? defaults.certificatePath
-        guard fileExists(certificatePath) else {
-            throw ConfigurationError.missingTLSFile(
-                variable: "QA_TLS_CERTIFICATE",
-                path: certificatePath
-            )
-        }
-
         let privateKeyPath = environment["QA_TLS_PRIVATE_KEY"] ?? defaults.privateKeyPath
-        guard fileExists(privateKeyPath) else {
-            throw ConfigurationError.missingTLSFile(
-                variable: "QA_TLS_PRIVATE_KEY",
-                path: privateKeyPath
-            )
+
+        // Behind a proxy that terminates TLS there is no certificate to
+        // load, so demanding one would refuse to boot a correctly
+        // configured deployment. The paths are still carried, and are
+        // simply never read. Everything else above — every credential,
+        // range and format rule — has already run, so this weakens nothing
+        // but the requirement that two unused files exist.
+        if !Defaults.proxyTerminatesTLS(in: environment) {
+            guard fileExists(certificatePath) else {
+                throw ConfigurationError.missingTLSFile(
+                    variable: "QA_TLS_CERTIFICATE",
+                    path: certificatePath
+                )
+            }
+            guard fileExists(privateKeyPath) else {
+                throw ConfigurationError.missingTLSFile(
+                    variable: "QA_TLS_PRIVATE_KEY",
+                    path: privateKeyPath
+                )
+            }
         }
 
         return QAServerConfiguration(
