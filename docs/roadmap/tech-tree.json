@@ -3360,14 +3360,17 @@
       "id": "qa-grill-round-three",
       "area": "quality",
       "title": "Round three: the record, the plan, the tree",
-      "status": "active",
+      "status": "merged",
       "size": "M",
       "summary": "The consolidated thirty-seven-decision record replaces the two-round assembly; the pivot plan covers every decision with its architecture and logic changes; the tree carries every node the three rounds create, a third tier, and no blocker a decision closed.",
-      "session": "grill-round-three — Adopting the consolidated three-round decisions record, rewriting the pivot plan around all thirty-seven decisions, and filing the tree changes",
       "depends": [
         "qa-grill-round-two"
       ],
-      "evidence": [],
+      "evidence": [
+        "docs/product/2026-09-06-grill-session-decisions.md",
+        "docs/roadmap/tech-tree.json",
+        "docs/superpowers/plans/2026-09-06-grill-session-pivots.md"
+      ],
       "updated": "2026-09-06"
     },
     {
