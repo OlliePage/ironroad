@@ -273,6 +273,7 @@ struct Entrypoint {
             energyXPDeadlinePolicy: energyXPDeadlinePolicy,
             now: now,
             exerciseTemplateTimeToLive: 0,
+            bodyMass: ConfiguredBodyMass(kilograms: configuration.bodyMassKilograms(for:)),
             refreshExerciseTemplates: stash.refreshExerciseTemplates
         )
 

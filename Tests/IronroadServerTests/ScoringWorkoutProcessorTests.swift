@@ -15,6 +15,24 @@ private struct StubTemplates: ExerciseTemplateProviding {
     }
 }
 
+/// Scripts a fixed sequence of `dropRoll()` values so a test can assert
+/// exactly which roll each draw received. `@unchecked Sendable` because the
+/// processor's serialization gate means these calls never actually overlap;
+/// see the other scripted-clock/fixture test doubles in this codebase for
+/// the same pattern.
+private final class SequencedRolls: @unchecked Sendable {
+    private var values: [Double]
+
+    init(_ values: [Double]) {
+        self.values = values
+    }
+
+    func next() -> Double {
+        guard !values.isEmpty else { return 0.999 }
+        return values.removeFirst()
+    }
+}
+
 private func benchTemplate() -> HevyExerciseTemplate {
     HevyExerciseTemplate(
         id: "t1",
@@ -260,6 +278,50 @@ struct ScoringWorkoutProcessorTests {
         #expect(drop.baseWorkoutXP == commit.xpBySkill.values.reduce(0, +))
     }
 
+    @Test("One pet roll is drawn per skill with XP, after the Barbell roll, in Skill.allCases order")
+    func petRollsDrawnInOrderAfterBarbell() async throws {
+        // benchTemplate() attributes to chest (primary) and triceps
+        // (secondary), which sit in that order in Skill.allCases, so this one
+        // exercise exercises the ordering claim without a bespoke workout.
+        let store = RecordingWorkoutScoreStore()
+        let rolls = SequencedRolls([0.9, 0.11, 0.22])
+        let processor = ScoringWorkoutProcessor(
+            fetchWorkout: { _ in benchWorkout() },
+            templates: StubTemplates(values: ["t1": benchTemplate()]),
+            scoreStore: store,
+            configuration: scoringConfiguration,
+            dropRoll: rolls.next
+        )
+
+        try await processor.process(workoutID: "w1")
+
+        let commit = try #require(await store.commits.first)
+        // The first roll drawn (0.9) was the Barbell's own.
+        #expect(commit.equipmentDrop == nil)
+        #expect(commit.petRolls == [.chest: 0.11, .triceps: 0.22])
+    }
+
+    @Test("A skill with no XP in the session draws no pet roll")
+    func noRollForUnearnedSkill() async throws {
+        let store = RecordingWorkoutScoreStore()
+        let rolls = SequencedRolls(Array(repeating: 0.9, count: 3))
+        let processor = ScoringWorkoutProcessor(
+            fetchWorkout: { _ in benchWorkout() },
+            templates: StubTemplates(values: ["t1": benchTemplate()]),
+            scoreStore: store,
+            configuration: scoringConfiguration,
+            dropRoll: rolls.next
+        )
+
+        try await processor.process(workoutID: "w1")
+
+        let commit = try #require(await store.commits.first)
+        #expect(commit.petRolls.keys.sorted(by: { $0.rawValue < $1.rawValue })
+            == [.chest, .triceps].sorted(by: { $0.rawValue < $1.rawValue }))
+        #expect(commit.petRolls[.back] == nil)
+        #expect(commit.petRolls[.endurance] == nil)
+    }
+
     @Test("Previous bests set the intensity denominator")
     func previousBestSetsIntensity() async throws {
         let oldDate = try #require(
@@ -478,6 +540,7 @@ private struct RecordedWorkoutScore: Sendable {
     let workout: WorkoutDetailPayload?
     let recoveryEnergyDebit: RecoveryEnergyWorkoutDebit?
     let equipmentDrop: WorkoutEquipmentDrop?
+    let petRolls: [Skill: Double]
 }
 
 private actor RecordingWorkoutScoreStore: WorkoutScoreStore {
@@ -581,6 +644,35 @@ private actor RecordingWorkoutScoreStore: WorkoutScoreStore {
         )
     }
 
+    /// Records the pet rolls the processor drew, but never decides a winner
+    /// itself — that judgement needs the persisted peak-XP history, which
+    /// only the real SQLite store has. Always returns no wins, matching the
+    /// protocol-extension fallback other tests already rely on.
+    func commit(
+        workoutID: String,
+        xpBySkill: [Skill: Double],
+        kind: XPKind,
+        occurredAt: Date,
+        rollingBests: [String: LiftingXP.RollingBest],
+        workout: WorkoutDetailPayload,
+        recoveryEnergyDebit: RecoveryEnergyWorkoutDebit,
+        equipmentDrop: WorkoutEquipmentDrop?,
+        petRolls: [Skill: Double]
+    ) throws -> [Skill] {
+        try record(
+            workoutID: workoutID,
+            xpBySkill: xpBySkill,
+            kind: kind,
+            occurredAt: occurredAt,
+            rollingBests: rollingBests,
+            workout: workout,
+            recoveryEnergyDebit: recoveryEnergyDebit,
+            equipmentDrop: equipmentDrop,
+            petRolls: petRolls
+        )
+        return []
+    }
+
     private func record(
         workoutID: String,
         xpBySkill: [Skill: Double],
@@ -589,7 +681,8 @@ private actor RecordingWorkoutScoreStore: WorkoutScoreStore {
         rollingBests: [String: LiftingXP.RollingBest],
         workout: WorkoutDetailPayload?,
         recoveryEnergyDebit: RecoveryEnergyWorkoutDebit?,
-        equipmentDrop: WorkoutEquipmentDrop? = nil
+        equipmentDrop: WorkoutEquipmentDrop? = nil,
+        petRolls: [Skill: Double] = [:]
     ) throws {
         let awardKey = "\(workoutID)|\(kind.rawValue)"
         guard awarded.insert(awardKey).inserted else {
@@ -604,7 +697,8 @@ private actor RecordingWorkoutScoreStore: WorkoutScoreStore {
             rollingBests: rollingBests,
             workout: workout,
             recoveryEnergyDebit: recoveryEnergyDebit,
-            equipmentDrop: equipmentDrop
+            equipmentDrop: equipmentDrop,
+            petRolls: petRolls
         ))
     }
 }

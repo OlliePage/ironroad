@@ -431,4 +431,39 @@ struct SQLiteSkillLedgerStoreTests {
             )
         }
     }
+
+    @Test(
+        "A Hevy-shaped workout (no `derived-` prefix) with a title, earned XP and no trace rows still throws attributionMismatch, rather than being mistaken for a derived award's deliberately traceless shape"
+    )
+    func hevyShapedZeroTraceRowsStillThrows() async throws {
+        let database = try IronroadDatabase.inMemory()
+        try await SQLiteWorkoutScoreStore(database: database, user: .owner).commit(
+            workoutID: "arms-1",
+            xpBySkill: [.biceps: 150, .forearms: 30],
+            kind: .earned,
+            occurredAt: skillLedgerDate,
+            rollingBests: [:],
+            workout: detailedSkillLedgerWorkout(id: "arms-1")
+        )
+        // Simulate the trace being lost after the fact — a titled, earned
+        // Hevy workout with its exercise/set rows gone, the exact shape a
+        // reconciliation bypass keyed on "no trace rows" (rather than on the
+        // `derived-` prefix) would wrongly wave through.
+        try await database.writer.write { db in
+            try db.execute(sql: "DELETE FROM workout_set_xp WHERE workout_id = 'arms-1'")
+            try db.execute(sql: "DELETE FROM workout_set WHERE workout_id = 'arms-1'")
+            try db.execute(sql: "DELETE FROM workout_exercise WHERE workout_id = 'arms-1'")
+        }
+
+        await #expect(throws: SQLiteSkillLedgerError.attributionMismatch(
+            workoutID: "arms-1",
+            skill: .biceps
+        )) {
+            try await SQLiteSkillLedgerStore(database: database).entries(
+                for: .biceps,
+                awardLimit: 50,
+                user: .owner
+            )
+        }
+    }
 }

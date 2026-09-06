@@ -18,12 +18,18 @@ full contract is §4 of `docs/roadmap/production-schematic.md`. In practice:
    when it is on master, `live` when it is deployed or proven. Never before.
 3. **Commit the graph and both built pages with the work.** The claim and release commands run
    the build script; never hand-edit `docs/roadmap/index.html` or `tech-tree.html`.
+4. **Republish the live preview after every claim or release.** The page Ollie watches during a
+   session is the Claude artifact at `meta.artifactUrl` in the graph, not GitHub Pages (which
+   only follows master). After each `claim.py` write, publish `docs/roadmap/tech-tree.html` to
+   that URL with the Artifact tool (`url` set to `meta.artifactUrl`), so the preview shows the
+   branch's state while the work is in flight. No script can do this; the session must.
 
 The rule is enforced, not just written. Hooks in `.claude/settings.json` refuse an edit to a
 work file while no node is claimed on the branch, refuse `git push` or `gh pr create` when work
 changed but the graph did not or a built page is stale, refuse `gh pr merge` while a claim is
 still unreleased, and refuse to end a turn that left unclaimed changes behind.
-`.github/workflows/roadmap.yml` runs the same checks on every pull request. If you must work
+`.github/workflows/roadmap.yml` holds the same checks but runs only on manual dispatch, because
+the account rejects every automatic Actions run (the `qa-ci` node). If you must work
 around the guard for one session, `export IRONROAD_ROADMAP_GUARD=off` and say why in the PR.
 
 Everything under `docs/roadmap/`, `tools/roadmap/`, `.claude/`, `.github/`, this file and

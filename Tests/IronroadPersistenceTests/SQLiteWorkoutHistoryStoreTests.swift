@@ -216,6 +216,36 @@ struct SQLiteWorkoutHistoryStoreTests {
             .totals(for: .owner).first { $0.skill == .chest }?.earned == 0)
     }
 
+    @Test(
+        "A Hevy-shaped workout (no `derived-` prefix) with a title, earned XP and no trace rows still throws attributionMismatch, rather than being mistaken for a derived award's deliberately traceless shape"
+    )
+    func hevyShapedZeroTraceRowsStillThrows() async throws {
+        let database = try IronroadDatabase.inMemory()
+        let store = SQLiteWorkoutScoreStore(database: database, user: .owner)
+        try await store.commit(
+            workoutID: "w-corrupt",
+            xpBySkill: [.chest: 100, .triceps: 33],
+            kind: .earned,
+            occurredAt: historyDate,
+            rollingBests: [:],
+            workout: historyWorkout(id: "w-corrupt")
+        )
+        // Simulate the trace being lost after the fact — a titled, earned
+        // Hevy workout with its exercise/set rows gone, the exact shape a
+        // reconciliation bypass keyed on "no trace rows" (rather than on the
+        // `derived-` prefix) would wrongly wave through.
+        try await database.writer.write { db in
+            try db.execute(sql: "DELETE FROM workout_set_xp WHERE workout_id = 'w-corrupt'")
+            try db.execute(sql: "DELETE FROM workout_set WHERE workout_id = 'w-corrupt'")
+            try db.execute(sql: "DELETE FROM workout_exercise WHERE workout_id = 'w-corrupt'")
+        }
+
+        await #expect(throws: SQLiteWorkoutHistoryError.attributionMismatch(skill: .chest)) {
+            _ = try await SQLiteWorkoutHistoryStore(database: database)
+                .workout(id: "w-corrupt", for: .owner)
+        }
+    }
+
     @Test("The history timestamp must equal the immutable award timestamp")
     func timestampMismatchRejected() async {
         let database = try! IronroadDatabase.inMemory()

@@ -114,6 +114,27 @@ struct StoresTests {
         #expect(undecayed.peakLevel == undecayed.level)
     }
 
+    @Test("The muscle-memory bonus counts towards the total but never towards the peak")
+    func muscleMemoryCountsTowardsTotalNotPeak() {
+        let lost = Double(LevelCurve.xp(forLevel: 50) - LevelCurve.xp(forLevel: 45))
+        let regaining = SkillTotals(
+            skill: .chest,
+            earned: Double(LevelCurve.xp(forLevel: 50)) + 1_000,
+            granted: 0,
+            decayed: lost,
+            muscleMemory: 1_000
+        )
+        // 1,000 base XP earned below the level once held paid 1,000 more.
+        #expect(regaining.total == Double(LevelCurve.xp(forLevel: 45)) + 2_000)
+        #expect(regaining.peakLevel == 50)
+        #expect(regaining.level < regaining.peakLevel)
+
+        // The default is zero, exactly the pre-muscle-memory behaviour.
+        let plain = SkillTotals(skill: .back, earned: 1_000, granted: 0)
+        #expect(plain.muscleMemory == 0)
+        #expect(plain.total == 1_000)
+    }
+
     @Test("Every skill appears in totals, including untrained ones at level 1")
     func allSkillsPresent() async throws {
         let totals = try await InMemorySkillXPStore().totals(for: .owner)
@@ -307,6 +328,32 @@ struct StoresTests {
             for: .owner
         )
         #expect(conflict == .conflict(current: registration))
+    }
+
+    @Test("ConfiguredBodyMass reports the configured figure as a current reading")
+    func configuredBodyMassReportsTheConfiguredFigure() async throws {
+        let provider = ConfiguredBodyMass(kilograms: { _ in 82 })
+        let reading = try await provider.bodyMass(on: storeTestDate, for: .owner)
+        #expect(reading?.kilograms == 82)
+        #expect(reading?.measuredAt == nil)
+        #expect(reading?.source == .configured)
+    }
+
+    @Test(
+        "ConfiguredBodyMass reports no body mass rather than a fabricated reading when misconfigured",
+        arguments: [Double.nan, .infinity, -.infinity, 0, -5] as [Double]
+    )
+    func configuredBodyMassRejectsNonFiniteOrNonPositiveFigures(value: Double) async throws {
+        let provider = ConfiguredBodyMass(kilograms: { _ in value })
+        let reading = try await provider.bodyMass(on: storeTestDate, for: .owner)
+        #expect(reading == nil)
+    }
+
+    @Test("UnknownBodyMass reports no body mass known for any date")
+    func unknownBodyMassReportsNothing() async throws {
+        let provider = UnknownBodyMass()
+        let reading = try await provider.bodyMass(on: storeTestDate, for: .owner)
+        #expect(reading == nil)
     }
 }
 

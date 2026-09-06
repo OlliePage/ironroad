@@ -61,6 +61,23 @@ struct SQLiteStoreSetTests {
         #expect(stores.workoutEnergyXPTimeouts is SQLiteRecoveryEnergyXPStore)
         #expect(stores.fights is SQLiteFightStore)
         #expect(stores.bag is SQLiteFightStore)
+        #expect(stores.collectionLog is SQLiteCollectionLogStore)
+        #expect(set.stores.strengthStandards is SQLiteStrengthStandardsStore)
+    }
+
+    @Test("With no bodyMass argument, strength standards report no body mass known rather than a fabricated zero")
+    func unconfiguredBodyMassIsUnknownRatherThanZero() async throws {
+        let database = try IronroadDatabase.inMemory()
+        let set = SQLiteStoreSet(
+            database: database,
+            user: .owner,
+            energyXPDeadlinePolicy: .default,
+            refreshExerciseTemplates: { [] }
+        )
+
+        let payload = try await set.strengthStandards.strengthStandards(for: .owner)
+
+        #expect(payload.standards.allSatisfy { $0.bodyMassSource == nil })
     }
 
     @Test("One clock stamps the ledger, the score deadline and the template cache")

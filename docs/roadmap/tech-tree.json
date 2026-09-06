@@ -2,7 +2,7 @@
   "meta": {
     "title": "Ironroad Tech Tree",
     "asOf": "2026-09-05",
-    "master": "815161c",
+    "master": "3d1b3d1",
     "artifactUrl": "https://claude.ai/code/artifact/83226f18-9293-408c-840b-0bdaaba66308",
     "schematic": "docs/roadmap/production-schematic.md",
     "note": "Edit this file, run python3 tools/roadmap/build_tech_tree.py (or claim.py, which runs it), commit the JSON and both built pages to master. The page is served by GitHub Pages from the public mirror repo in pagesRepo; tools/roadmap/publish_pages.sh pushes master's built page there (the merge hook and the Roadmap workflow call it).",
@@ -325,14 +325,17 @@
     {
       "id": "pr-muscle-memory",
       "area": "progression",
-      "title": "Muscle memory and comeback bonuses",
-      "status": "designed",
+      "title": "Muscle memory",
+      "status": "merged",
       "size": "M",
-      "summary": "Lost levels return faster than they were earned; comeback and neglect bonuses. Specified in the spec; depends on decay existing.",
+      "summary": "Lost levels return faster than they were earned: XP earned below a level once held pays MuscleMemory.Rules.multiplier (the spec's 2) until the total is back at that level's threshold, written as an append-only bonus log (v14, muscle_memory_event) beside the ledger inside the score commit's transaction. Comeback and neglect bonuses are pr-comeback-neglect.",
       "depends": [
         "pr-decay"
       ],
       "evidence": [
+        "Sources/IronroadCore/MuscleMemory.swift",
+        "Tests/IronroadCoreTests/MuscleMemoryTests.swift",
+        "Tests/IronroadPersistenceTests/SQLiteMuscleMemoryTests.swift",
         "ironroad-app-spec.md#atrophy"
       ],
       "updated": "2026-09-05"
@@ -358,14 +361,18 @@
       "id": "pr-derived-awards",
       "area": "progression",
       "title": "Derived-award route",
-      "status": "open",
+      "status": "merged",
       "size": "M",
       "summary": "A server route that accepts an idempotent on-device award, so HealthKit XP joins the ledger while raw Health data stays on the phone. The architecture names the pattern; no route exists.",
       "depends": [
         "in-ledger"
       ],
       "evidence": [
-        "README.md#architecture-decisions-taken-here"
+        "README.md#architecture-decisions-taken-here",
+        "Sources/IronroadCore/DerivedAwards.swift",
+        "Sources/IronroadPersistence/SQLiteDerivedAwardStore.swift",
+        "Tests/IronroadPersistenceTests/SQLiteDerivedAwardStoreTests.swift",
+        "docs/superpowers/plans/2026-09-05-derived-awards.md"
       ],
       "updated": "2026-09-05"
     },
@@ -403,13 +410,17 @@
       "id": "pr-strength-standards",
       "area": "progression",
       "title": "Strength standards and weigh-ins",
-      "status": "designed",
+      "status": "merged",
       "size": "M",
       "summary": "Bodyweight-relative standards and weigh-ins from the spec; retrospective influence the no-coaching boundary allows.",
       "depends": [
         "pr-skills"
       ],
       "evidence": [
+        "Sources/IronroadCore/StrengthStandards.swift",
+        "Tests/IronroadCoreTests/StrengthStandardsTests.swift",
+        "Tests/IronroadPersistenceTests/SQLiteStrengthStandardsStoreTests.swift",
+        "docs/superpowers/plans/2026-09-05-strength-standards.md",
         "ironroad-app-spec.md#strength-standards"
       ],
       "updated": "2026-09-05"
@@ -426,6 +437,23 @@
         "HANDOVER.md#still-outside-mvp"
       ],
       "updated": "2026-09-03"
+    },
+    {
+      "id": "pr-comeback-neglect",
+      "area": "progression",
+      "title": "Comeback and neglect bonuses",
+      "status": "blocked",
+      "size": "M",
+      "summary": "The comeback bonus (first session after seven idle days pays 2×) stacks with muscle memory, so it waits on the multiplier-stacking decision; the neglect bonus is defined through the level multiplier P, which LiftingXP.calculate does not implement (levels are not an input; JourneyTests.baseSetXPIsUnscaledByLevel pins that).",
+      "depends": [
+        "pr-muscle-memory",
+        "pr-bonus-events"
+      ],
+      "evidence": [
+        "ironroad-app-spec.md"
+      ],
+      "updated": "2026-09-05",
+      "blocker": "Ollie: multiplier stacking (comeback); the level multiplier P is unimplemented (neglect)"
     },
     {
       "id": "en-ledger",
@@ -680,10 +708,9 @@
       "id": "it-catalogue",
       "area": "items",
       "title": "Item catalogue and worn slots",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "Eleven worn slots, damage types and the type chart, per-skill equip requirements, the Barbell bridged by id.",
-      "branch": "worktree-fights-and-loot-wip",
       "depends": [
         "it-barbell"
       ],
@@ -691,16 +718,15 @@
         "Sources/IronroadCore/ItemCatalog.swift",
         "Tests/IronroadCoreTests/ItemCatalogTests.swift"
       ],
-      "updated": "2026-09-04"
+      "updated": "2026-09-05"
     },
     {
       "id": "it-bag-server",
       "area": "items",
       "title": "Bag, wearing and the pile on the server",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "GET /bag, PUT /bag/worn/{slot}, GET /pile and POST /pile/recover over the v11 tables; wear validates before it writes.",
-      "branch": "worktree-fights-and-loot-wip",
       "depends": [
         "it-catalogue",
         "fi-persistence"
@@ -819,6 +845,46 @@
       ],
       "evidence": [
         "ironroad-app-spec.md#diaries"
+      ],
+      "updated": "2026-09-05"
+    },
+    {
+      "id": "it-collection-log-server",
+      "area": "items",
+      "title": "Collection log on the server",
+      "status": "merged",
+      "size": "M",
+      "summary": "GET /collection-log: every library template is a slot grouped by muscle group so the log mirrors the skill grid (filled/total per group); a filled slot carries sessions logged, best e1RM, lifetime volume and first-logged date, and its tier (logged once, 10 sessions, 100 sessions). A projection over the immutable workout trace and the exercise template cache; nothing is written. The phone screen is it-collection-log.",
+      "depends": [
+        "in-read-api"
+      ],
+      "evidence": [
+        "Sources/IronroadCore/CollectionLog.swift",
+        "Sources/IronroadPersistence/SQLiteCollectionLogStore.swift",
+        "Tests/IronroadPersistenceTests/SQLiteCollectionLogStoreTests.swift",
+        "Tests/IronroadServerTests/CollectionLogRouteTests.swift"
+      ],
+      "updated": "2026-09-05"
+    },
+    {
+      "id": "it-pets-server",
+      "area": "items",
+      "title": "Skill pets on the server",
+      "status": "merged",
+      "size": "M",
+      "summary": "Every scored session rolls each fed skill's pet with the spec's conditional probability over peak earned XP (F(x) = x / level-99 XP), atomic with the award, never re-rolled, never lost, hidden until the Energy outcome is terminal like the Barbell; GET /pets lists all fifteen slots with the probability-by-now. The phone's card grid stays it-pets.",
+      "depends": [
+        "it-barbell"
+      ],
+      "evidence": [
+        "HANDOVER.md#skill-pets-on-the-server",
+        "Sources/IronroadCore/SkillPetPayloads.swift",
+        "Sources/IronroadCore/SkillPets.swift",
+        "Sources/IronroadPersistence/SQLiteSkillPetStore.swift",
+        "Tests/IronroadCoreTests/SkillPetsTests.swift",
+        "Tests/IronroadPersistenceTests/SQLiteSkillPetTests.swift",
+        "Tests/IronroadServerTests/SkillPetRouteTests.swift",
+        "docs/superpowers/plans/2026-09-05-skill-pets.md"
       ],
       "updated": "2026-09-05"
     },
@@ -1280,10 +1346,9 @@
       "id": "fi-design",
       "area": "fights",
       "title": "Fights, monsters and loot design",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "Approved 2026-09-04, then revised to a fixed hand of cards on a Stamina budget with prayers as Chi toggles. One step removed from today; built for the rest-day player.",
-      "branch": "worktree-fights-and-loot-wip",
       "depends": [
         "wd-shell"
       ],
@@ -1291,16 +1356,15 @@
         "docs/product/2026-09-03-fights-monsters-and-loot.md",
         "design/fight/fight-screen-reference.png"
       ],
-      "updated": "2026-09-04"
+      "updated": "2026-09-05"
     },
     {
       "id": "fi-core",
       "area": "fights",
       "title": "Fight engine",
-      "status": "branch",
+      "status": "merged",
       "size": "L",
       "summary": "Rules v2, statistics from levels, the type chart, nine bosses and nine lesser species, five prayers, the derived hand, the state machine, the fingerprinted log, wild encounters.",
-      "branch": "worktree-fights-and-loot-wip",
       "depends": [
         "fi-design"
       ],
@@ -1315,10 +1379,9 @@
       "id": "fi-persistence",
       "area": "fights",
       "title": "Fight persistence (v11)",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "Fight, bag, drop and pile tables; SQLiteFightStore opens against a seed and replays submissions through the engine.",
-      "branch": "worktree-fights-and-loot-wip",
       "depends": [
         "fi-core"
       ],
@@ -1326,16 +1389,15 @@
         "Sources/IronroadPersistence/SQLiteFightStore.swift",
         "Tests/IronroadPersistenceTests/FightMigrationTests.swift"
       ],
-      "updated": "2026-09-04"
+      "updated": "2026-09-05"
     },
     {
       "id": "fi-routes",
       "area": "fights",
       "title": "Fight routes",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "POST /fights, POST /fights/{id}/plays, GET /fights/records, threaded through the store set and the composition.",
-      "branch": "worktree-fights-and-loot-wip",
       "depends": [
         "fi-persistence"
       ],
@@ -1349,10 +1411,9 @@
       "id": "fi-dev-replay",
       "area": "fights",
       "title": "Dev replay route",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "POST /dev/fights/replay over plays on the QA server only: the mechanic's one dev affordance, and it grants nothing.",
-      "branch": "worktree-fights-and-loot-wip",
       "depends": [
         "fi-routes"
       ],
@@ -1365,10 +1426,9 @@
       "id": "fi-client",
       "area": "fights",
       "title": "Typed client methods",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "openFight, submitFight, fightRecords, the bag and the pile on SkillsAPIClient, surfacing the server's error envelope.",
-      "branch": "worktree-fights-and-loot-wip",
       "depends": [
         "fi-routes"
       ],
@@ -1381,10 +1441,9 @@
       "id": "fi-session-model",
       "area": "fights",
       "title": "Fight screen model",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "FightSession and FightCopy derive every row from the state so views hold no fight logic; the Bag tile joins ShellDestination. Compiled twice and tested under swift test.",
-      "branch": "worktree-fights-and-loot-wip",
       "depends": [
         "fi-core"
       ],
@@ -1398,10 +1457,9 @@
       "id": "fi-den",
       "area": "fights",
       "title": "Den node on the moor",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "WorldMapNode.Kind.den with a species id, and the first den placed on the moor.",
-      "branch": "worktree-fights-and-loot-wip",
       "depends": [
         "fi-core",
         "wd-shell"
@@ -1451,10 +1509,9 @@
       "id": "fi-death",
       "area": "fights",
       "title": "Death, the pile and the walk back",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "Keep three items, four at the Protect Item prayer level, drop the rest at the stage, respawn at the last campfire, rot. Engine and store built; no screen.",
-      "branch": "worktree-fights-and-loot-wip",
       "depends": [
         "fi-core"
       ],
@@ -1462,7 +1519,7 @@
         "Sources/IronroadCore/DeathResolution.swift",
         "Tests/IronroadCoreTests/DeathResolutionTests.swift"
       ],
-      "updated": "2026-09-04"
+      "updated": "2026-09-05"
     },
     {
       "id": "fi-compendium",
@@ -1944,10 +2001,9 @@
       "id": "qa-fight-suite",
       "area": "quality",
       "title": "Fight suites",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "Property tests (two routes to every win, route disjointness, the rest-day player), the golden fight, the banned-vocabulary scan. 891 tests on the branch at Task 18.",
-      "branch": "worktree-fights-and-loot-wip",
       "depends": [
         "fi-core"
       ],
@@ -1975,17 +2031,19 @@
       "id": "qa-branch-merge",
       "area": "quality",
       "title": "Merge the long-lived branches",
-      "status": "open",
+      "status": "blocked",
       "size": "L",
-      "summary": "avatar-p1-texcoords-wip (84 commits, 264 files) and worktree-fights-and-loot-wip (54 commits, 63 behind master) both add a migration and both edit PhoneRootScreen; PR #9 is conflicting. Rebase, resolve, merge.",
+      "summary": "Rehearsed 2026-09-05 in a worktree (docs/superpowers/plans/2026-09-05-avatar-branch-merge-rehearsal.md): merging avatar-p1-texcoords-wip (bc07af2) into master (3f53b72) conflicts in four files, all resolved with both features intact and project.pbxproj regenerated by XcodeGen 2.46.0; the Swift suite passed on Linux (1281 tests, 160 suites) and tools/world (273) and tools/character/tests_bake (153) passed in full, while tools/character/tests carries one failure (test_camp_reach_poses_do_not_self_intersect) that fails on the avatar branch's own head too. worktree-fights-and-loot-wip is superseded. Owed: a Mac to build the two resolved SwiftUI files and run the iPhone and watchOS tests, and the decision to land it.",
       "depends": [
         "qa-fight-suite",
         "qa-character-suites"
       ],
       "evidence": [
+        "docs/superpowers/plans/2026-09-05-avatar-branch-merge-rehearsal.md",
         "https://github.com/OlliePage/ironroad/pull/9"
       ],
-      "updated": "2026-09-05"
+      "updated": "2026-09-05",
+      "blocker": "Ollie: decide to land the rehearsed merge; a Mac to build the two resolved SwiftUI files"
     },
     {
       "id": "qa-python-toolchain",
@@ -2215,6 +2273,19 @@
         "qa-ci"
       ],
       "evidence": [],
+      "updated": "2026-09-05"
+    },
+    {
+      "id": "qa-linux-workbench",
+      "area": "quality",
+      "title": "Linux workbench without a host toolchain",
+      "status": "merged",
+      "size": "S",
+      "summary": "How a Linux session with no Swift on the host and a restrictive egress policy gets the Dockerfile's pinned toolchain and runs ./scripts/test.sh: the Docker daemon by hand, the image from Google's mirror, apt over HTTPS, the SQLite headers.",
+      "depends": [],
+      "evidence": [
+        "HANDOVER.md"
+      ],
       "updated": "2026-09-05"
     }
   ],

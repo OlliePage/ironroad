@@ -29,6 +29,10 @@ public struct SQLiteStoreSet: Sendable {
     public let fights: SQLiteFightStore
     public let skillDecay: SQLiteSkillDecayStore
     public let journey: SQLiteJourneyStore
+    public let collectionLog: SQLiteCollectionLogStore
+    public let strengthStandards: SQLiteStrengthStandardsStore
+    public let derivedAwards: SQLiteDerivedAwardStore
+    public let skillPets: SQLiteSkillPetStore
 
     public init(
         database: IronroadDatabase,
@@ -37,6 +41,15 @@ public struct SQLiteStoreSet: Sendable {
         now: @escaping @Sendable () -> Date = Date.init,
         exerciseTemplateTimeToLive: TimeInterval = SQLiteExerciseTemplateCache.defaultTimeToLive,
         deliveryCreationEnabled: Bool = false,
+        // Defaults to `UnknownBodyMass` — "no body mass known for any
+        // date" — rather than a fabricated reading, so call sites that never
+        // read strength standards (most tests and fixtures) need no change,
+        // and a forgotten argument fails loudly (every standard reports
+        // unachieved) instead of silently reading a plausible-looking
+        // number. A composition root that serves the route must pass the
+        // real `ConfiguredBodyMass(kilograms: ServerConfiguration
+        // .bodyMassKilograms(for:))`.
+        bodyMass: any BodyMassProviding = UnknownBodyMass(),
         refreshExerciseTemplates: @escaping @Sendable () async throws -> [HevyExerciseTemplate]
     ) {
         self.ingestLedger = SQLiteIngestLedger(
@@ -77,6 +90,10 @@ public struct SQLiteStoreSet: Sendable {
         self.fights = SQLiteFightStore(database: database, equipment: self.equipment)
         self.skillDecay = SQLiteSkillDecayStore(database: database)
         self.journey = SQLiteJourneyStore(database: database)
+        self.collectionLog = SQLiteCollectionLogStore(database: database)
+        self.strengthStandards = SQLiteStrengthStandardsStore(database: database, bodyMass: bodyMass)
+        self.derivedAwards = SQLiteDerivedAwardStore(database: database)
+        self.skillPets = SQLiteSkillPetStore(database: database)
     }
 
     /// The same stores behind the server's protocols. `workoutEnergyXP` fills
@@ -100,7 +117,11 @@ public struct SQLiteStoreSet: Sendable {
             fights: fights,
             bag: fights,
             skillDecay: skillDecay,
-            journey: journey
+            journey: journey,
+            collectionLog: collectionLog,
+            strengthStandards: strengthStandards,
+            derivedAwards: derivedAwards,
+            skillPets: skillPets
         )
     }
 }

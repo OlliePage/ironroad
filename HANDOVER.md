@@ -285,6 +285,56 @@ when it lands.
 
 ---
 
+## Derived awards
+
+**Derived awards.** `POST /awards/derived` (`APP_WRITE_API_KEY`) lets the
+phone submit XP it computed on-device from Health data for the four
+HealthKit skills — endurance, conditioning, flexibility, prayer — so it
+joins the append-only ledger the same way a scored Hevy workout does, per
+the spec's "Any future HealthKit-sourced XP follows the same pattern:
+compute on-device, retain raw Health data on-device, and submit an
+idempotent derived award to the server." No raw Health sample ever reaches
+the server. A derived award is recorded as a session: the existing
+`xp_award` marker, a `workout_log` row titled from a small
+(`DerivedAwardSources`) registry, and one `earned` `xp_event` row, via the
+same `writeAward`/`claimAward` helpers the score commit uses — so `/skills`
+totals, the Adventure Log, Atrophy's grace and muscle memory are all already
+correct for it with no new code of theirs. The one new state is migration
+`v15-derived-awards`'s `derived_award` table, which exists solely to answer
+whether a retried `POST` (idempotent on the client's `awardID`, prefixed
+`derived-` so it can never collide with a Hevy workout id) repeats an
+identical body (`200`, `"duplicate": true`) or a changed one (`409
+derived_award_conflict` — also the answer to a cross-account id collision,
+never a retryable `503`). `DerivedAwards.validate` in `IronroadCore` is the
+one gate: registry membership, a lifting skill is never accepted (lifting XP
+is server-side only), `xp` finite and bounded, and `occurredAt` no more than
+a few minutes in the future. `awardID` is matched with `\A…\z` anchors, not
+`^…$` — ICU's `$` accepts a trailing line terminator, which `\A…\z` does not
+— and `DerivedAwards.isDerivedAwardID` (the same `derived-` prefix constant)
+is the one thing `SQLiteWorkoutHistoryStore` and `SQLiteSkillLedgerStore` are
+allowed to infer from an id: it is what lets their reconciliation checks
+bypass a derived award's deliberately traceless shape while still throwing
+on a Hevy workout that has lost its trace to corruption.
+
+**Assumptions**, each a deliberate call rather than something the spec
+settled: zero XP is accepted and recorded — a session that earned nothing
+still resets Atrophy's grace for that skill; Energy is not debited
+server-side for a derived award, on the view that the phone's own Energy
+ledger already debits itself for a HealthKit session and that is its
+business, not the server's; and the 100,000 XP per-award cap, sized against
+a full day of mindful minutes at the prayer formula's 60 XP/min (86,400).
+
+*Deliberately absent.* The phone's own HealthKit XP computation — the
+on-device formulas themselves land with `pr-cardio` and `pr-flex-prayer`,
+which this route unblocks but does not implement. Move Points: a derived
+award carries no `workout_set_xp` set trace by design, so the map does not
+move for it, consistent with "cardio sessions until cardio XP exists"
+above. Outcomes and push: no outcome shell is written for a derived award,
+so no level-up push follows it either — the spec's "those skills won't push
+instantly."
+
+---
+
 ## How to work
 
 - **Ask before architectural decisions that aren't in the spec.** Propose options
@@ -364,14 +414,16 @@ is authorised.
 
 ## Repo state
 
-**1269 Swift tests pass across 159 suites** (Linux toolchain, `./scripts/test.sh`,
+**1445 Swift tests pass across 173 suites** (Linux toolchain, `./scripts/test.sh`,
 2026-09-05), plus 35 iPhone unit tests, seven iPhone UI smoke tests, and 12
 Watch unit tests — the Apple-side counts are unchanged from the last Xcode
 run recorded below and were not re-run in this Linux session. The
 generated-project check, both full simulator schemes, both generic Apple
 compile gates, and the release server build pass, also as last recorded on
 Xcode. Docker is not installed on this workstation, so the local image-build
-gate is recorded as unavailable below. **CI runs only on manual dispatch
+gate is recorded as unavailable below. A cloud Linux session can still run
+the same gate through the container recipe under "The Linux gate with no
+toolchain on the host" in Running it. **CI runs only on manual dispatch
 since 2026-09-05** (`.github/workflows/ci.yml`): every job had been failing
 before its first step from 2026-09-04, an account-level rejection rather than
 a code failure, so the owner turned off the push/pull_request triggers and
@@ -384,7 +436,7 @@ actually runs.
 Task 12's automated results, run from
 `codex/live-workout-notifications`, are (this table's own count is a
 historical quote of that run's literal output — formerly the whole-package
-figure, now superseded by the 1269-tests-in-159-suites count recorded above):
+figure, now superseded by the 1445-tests-in-173-suites count recorded above):
 
 | Gate | Result |
 |---|---|
@@ -559,15 +611,65 @@ from Hevy on a bad key.
    toggle capped at four weeks a year — remains outside this: it needs a
    settings surface and a product answer on how the cap's year boundary
    behaves, neither of which this workstream had grounds to invent.
-2. **Muscle memory, comeback/neglect bonuses, bonus weekends** — the last needs
-   the multiplier-stacking answer. Muscle memory (2× XP toward a previously
-   held level) changes ingest scoring itself and is decay's own next node,
-   not folded in here.
-3. **HealthKit reads for XP** — cardio, mindfulness and flexibility remain
+2. **Muscle memory.** The spec's one sentence — "XP earned toward a level
+   you've previously held pays 2× until you're back at peak" — is built as a
+   bonus appended beside the session's earned XP, never as a rewrite of it.
+   The rule is pure and dependency-free in
+   `Sources/IronroadCore/MuscleMemory.swift`: `MuscleMemory.Rules.multiplier`
+   (default 2, validated finite and at least 1; exactly 1 switches the
+   mechanic off) is the only number. For a skill whose total (earned + granted
+   + earlier bonuses − decayed) sits below the XP threshold of its `peakLevel`
+   — the level earned + granted alone reaches, ignoring decay, which `/skills`
+   already reports — the session's base XP counts `multiplier` times until the
+   total reaches that threshold, and the extra is written as the bonus. So a
+   skill that fell from 50 to 45 climbs back to 50 on half the base XP, and
+   the mechanic is silent once the total is at or above the threshold. The
+   bonus never moves `peakLevel`, because peak reads earned + granted only;
+   that is what stops the bonus ratcheting its own threshold upwards.
+   Persistence follows the `v12-skill-decay` precedent exactly: migration
+   `v14-muscle-memory` (after `v13-journey-spend-log`) adds an append-only
+   `muscle_memory_event` log (`user_id`, `skill`, `workout_id`, `xp_bonus >=
+   0`, `occurred_at`, `UNIQUE (user_id, workout_id, skill)`) beside
+   `xp_event`, whose CHECK of two kinds is untouched, so earned stays honest
+   (the neglect bonus and the pet curve read earned only, spec lines 680–688)
+   and deleting every `muscle_memory_event` row restores every level to what
+   earned, granted and decay alone say. The bonus is computed and written
+   inside the same SQLite transaction as the workout's earned XP, in
+   `SQLiteWorkoutScoreStore.commit` after the award marker is claimed, so a
+   retried webhook can never write it twice and the totals read inside that
+   transaction cannot race the nightly decay evaluation. `SkillTotals` gains a
+   `muscleMemory` field (`total = earned + granted + muscleMemory − decayed`);
+   the `/skills` payload is unchanged, since `total`, `level`, `decayed` and
+   `peakLevel` already carry what the grid needs. Bonus rows are summed under
+   the same Recovery Energy projection as `xp_event` rows, joined by
+   `workout_id`, so Energy and muscle memory compose multiplicatively — the
+   same way the spec composes Energy with the level multiplier `P`.
+   `docs/operations/qa-rig.md` ("Regaining it") has the proof recipe.
+   *Deliberately absent, each for a reason:* the **comeback bonus** (spec
+   line 231) is not built because it would stack with muscle memory, and
+   multiplier stacking is open decision #1 below; the **neglect bonus** (spec
+   line 232) is not built because it is defined through the level multiplier
+   `P`, which `LiftingXP.calculate` does not implement — levels are not an
+   input to it, and `JourneyTests.baseSetXPIsUnscaledByLevel` pins that; the
+   outcome finaliser's level transition (`readEffectiveSkillTotals` in
+   `SQLiteWorkoutOutcomeFinalizer.swift`) reads `xp_event` only, exactly as it
+   already does for decay, so a level-up notification and the grid can
+   disagree by the bonus just as they can by decay; the in-memory
+   `InMemorySkillXPStore` the route tests use has no muscle memory; and there
+   is no phone UI for it.
+3. **Comeback/neglect bonuses, bonus weekends** — the last needs the
+   multiplier-stacking answer; the first two are not built for the reasons
+   given under muscle memory above.
+4. **HealthKit reads for XP** — cardio, mindfulness and flexibility remain
    unimplemented. Sleep read/reconciliation now exists locally only for Energy;
    it never feeds XP and still needs signed physical-device validation.
-4. Bag, collection log, pets, quests, diaries → widgets and complication last.
-5. **Daily step XP.** Deliberately skipped: the spec marks it optional and gives
+5. Quests, diaries → widgets and complication last. The bag has its
+   fight-time slice, the collection log its server read
+   (`GET /collection-log`, under "Collection log on the server" below) and
+   skill pets theirs (`GET /pets`, under "Skill pets on the server" below);
+   the collection log's phone screen, the pet card grid and active pet, and
+   the pet complication are all still unbuilt.
+6. **Daily step XP.** Deliberately skipped: the spec marks it optional and gives
    no steps-to-energy conversion, so implementing it means inventing the one
    number that decides whether it stays inside its 2,000 XP/day cap.
 
@@ -627,6 +729,18 @@ Ollie's to decide. If you hit one, stop and ask.
 ---
 
 ## Decided while building
+
+**Energy and muscle memory compose multiplicatively.** Decided by Ollie on
+2026-09-05. The muscle-memory bonus rows in `muscle_memory_event` are summed
+under the same Recovery Energy projection as the session's `xp_event` rows,
+joined on `workout_id`, so a session scored at 0.75× Energy pays 0.75× of its
+doubled XP too, and a pending outcome hides the bonus as it hides the
+session. This is the same composition the spec gives Energy with the level
+multiplier `P`: multipliers on a session's XP multiply. The additive
+alternative (bonus computed on base XP and then added un-scaled) was
+considered and rejected because it would let a bonus outrun the session it
+belongs to. Open decision #1 (bonus weekend × lamps) is a different question
+about *stacked events* and stays open.
 
 **Canonical store: SQLite on a Fly volume — for the MVP.** Chosen over CloudKit
 because the server needs the per-exercise rolling e1RM *at ingest time, in the
@@ -690,6 +804,127 @@ score, hidden until that workout's Energy result becomes terminal, and
 surfaced by `GET /equipment`. The iPhone-only write key equips it in the weapon
 socket; the remaining 27 bag slots and ten sockets stay empty rather than
 inventing state.
+
+**Collection log on the server.** `GET /collection-log` exists: read key,
+nothing written, 503 when the server is composed without the store. It is a
+projection rather than a table of its own. The pure builder
+`CollectionLog.build` in IronroadCore reads the exercise template cache
+(`exercise_template`, refreshed wholesale from Hevy's library during ingest)
+and the immutable workout trace (`workout_log`, `workout_exercise`,
+`workout_set`, scoped by `user_id`) through `SQLiteCollectionLogStore` in
+IronroadPersistence, behind the `CollectionLogStore` protocol in
+IronroadServer's `Stores.swift`. Every library template is a slot under the
+lifting skill its Hevy `muscleGroup` maps to, with an `other` group only for
+templates that map to no skill; custom templates are excluded and counted as
+`customTemplatesExcluded`; templates seen in workouts but absent from the
+cache have no slot; and until the first ingest refreshes the cache the route
+answers 200 with `total` 0 rather than touching the Hevy key. Each entry
+reports distinct `sessions`, an Epley `bestEstimatedOneRepMaxKilograms` (same
+divisor as scoring, `LiftingXP.Constants.epleyRepetitionDivisor`),
+`lifetimeVolumeKilograms`, `firstLoggedAt` and a `tier`. The one constant is
+`CollectionLogConstants.tierSessionThresholds`, default 1, 10, 100 — the
+spec's "logged once, 10 sessions, 100 sessions". *Deliberately absent:* the
+phone screen (`it-collection-log`, Xcode-gated); the weigh-in consistency
+entry the spec lists under Weigh-ins, because no weigh-in data exists on the
+server; and any "mark complete" affordance, which the spec forbids.
+
+**Strength standards on the server.** `GET /strength-standards` exists: read
+key, nothing written, 503 when the server is composed without the store. Like
+the collection log, it is a projection rather than a table of its own — the
+pure evaluator `StrengthStandards.evaluate` in IronroadCore reads the
+exercise template cache and the immutable workout trace through
+`SQLiteStrengthStandardsStore` in IronroadPersistence, behind the
+`StrengthStandardsStore` protocol in IronroadServer's `Stores.swift`. The five
+standards (bodyweight bench, bodyweight overhead press, 1.5× squat, 2×
+deadlift, ten strict pull-ups) are registry data in
+`StrengthStandardsRegistry` — a title/type/muscle-group matcher over the
+cached template, in the style of `ScoringWorkoutProcessor`'s Barbell matcher —
+so a mismatched template is fixed by editing an entry, never the engine. A
+ratio standard needs a real working set (`repetitions >=
+StrengthStandardsConstants.minimumRepetitions`, default 2): a single's e1RM is
+its weight, and the spec forbids rewarding an attempted max single. Every
+standard, including the pull-up rep count, also needs the set's Hevy type to
+be in `StrengthStandardsConstants.qualifyingSetTypes` (default `normal`,
+`dropset`, `failure` — the same three kinds `LiftingXP.calculate`'s
+`workingSets` filter scores), so a warm-up or an unrecognised type never
+qualifies. Body mass is
+looked up by the date of the qualifying set through the new
+`BodyMassProviding` protocol, never by today's, so a later change to the
+configured mass cannot re-judge history; `ConfiguredBodyMass` wraps
+`ServerConfiguration.bodyMassKilograms(for:)`, the only source that exists
+until weigh-ins land, and reports no reading (rather than a fabricated one)
+when the configured figure is not finite or not positive. `SQLiteStoreSet.init`
+gained a `bodyMass: any BodyMassProviding` parameter defaulting to
+`UnknownBodyMass` — "no body mass known for any date", never a fabricated 0kg
+reading — so only the two composition roots that actually serve the route
+(`ironroad-server` and `ironroad-qa-server`'s `Entrypoint.swift`) needed to
+pass the real one. Each standard reports `achieved` (the lift happened)
+alongside a narrower `awarded` (`achieved && verified`): the spec's "still
+shown, not awarded" for a standard hit against a stale or future-dated
+measured mass, and `StrengthStandardsPayload.awarded` counts the narrower set
+the same way `achieved` counts the wider one. *Three assumptions for Ollie:*
+a configured body mass has no measurement date and
+is always treated as current (`verified: true`), so changing
+`BODY_MASS_KG` does re-evaluate every standard's history in practice, because
+the server has no record of when the previous figure applied — this ends once
+weigh-ins exist; the pull-up matcher's "must not contain chin" excludes
+chin-ups even though the spec says only "pull-ups"; and a standard first
+achieved against a stale measured mass stays `awarded: false` forever, even
+after a later weigh-in makes the mass current again, because `achievedAt`
+never moves — whether it should become awardable retroactively once the
+reading behind it is fresh is left open. *Deliberately absent:*
+weigh-ins and the weigh-in consistency entry (no weigh-in data reaches the
+server; `BodyMassProviding` is where it will); the phone screen; and any XP,
+drop or cosmetic reward for reaching a standard, which the spec gives none of
+here.
+
+**Skill pets on the server.** `GET /pets` exists: read key, nothing written,
+503 when the server was composed without the store, same shape as
+`/collection-log` and `/strength-standards`. Every scored session rolls, for
+each skill it earned XP in, for that skill's pet, with the spec's conditional
+probability over the skill's **peak earned XP**: `F(x) = min(1,
+x / SkillPetConstants.xpForCertainty)`, certain at the level-99 total
+(`LevelCurve.xp(forLevel: 99)`), and `P(a → b) = (F(b) − F(a)) / (1 − F(a))`
+for one session's move from `a` to `b`. The roll is one more draw from the
+same injected `dropRoll` the Ironbound Barbell uses, one per skill with base
+earned XP in the session, in `Skill.allCases` order, after the Barbell's own
+roll — so a test scripts every roll and production stays uniformly random. A
+win is committed inside `SQLiteWorkoutScoreStore.commit`'s existing write
+transaction, after the workout history row the pet's foreign key needs;
+`UNIQUE (user, skill)` makes "never rolled again" a constraint, and no route,
+store method or migration ever deletes or updates a `skill_pet` row once
+inserted. Visibility follows the Barbell exactly: a pet whose source
+workout's Energy outcome is still pending is owned (the row exists) but is
+not listed by `GET /pets` until that outcome is terminal, so the reveal is
+one moment with the outcome's XP. *Two assumptions for Ollie, both named in
+the implementation plan:* the curve reads **base earned XP, not
+Energy-multiplied** — rolling on the pre-Energy figure is what lets the roll
+be atomic with the award at ingest, while the Energy outcome is still
+pending, and the spec's "the pet curve reads earned XP only" is what makes
+this the natural reading; and pets are **pending-hidden like the Barbell**
+rather than revealed immediately, which is not spelled out for pets
+specifically but keeps one reveal rule across every server-authoritative
+drop. **The cost of this first assumption, for Ollie to weigh before
+this ships:** the level a skill shows the player is computed from
+Energy-projected XP -- fresh legs ×1.1, low energy ×0.75, exhausted ×0.25
+-- but `F(x)` reads the raw, pre-Energy ledger sum, and the two diverge. A
+user who always trains on fresh legs reaches level 99 with `F` only at
+90.9 %, not the certainty the spec's table promises at 99; one who is always
+exhausted reaches `F = 1` -- the pet already certain -- at level 85; one
+always at low energy reaches it at level 96; and because the payload's
+`cumulativeProbability` is computed from that same raw ledger sum, it can
+disagree with the level shown beside it. The alternative -- rolling at
+Energy finalisation on the projected XP rather than at ingest -- was
+rejected in the plan because it would split one session's rewards across two
+transactions and two moments; that trade-off, not this paragraph, is what
+Ollie should overturn if the divergence above is unacceptable, and nothing
+here changes the shipped code's behaviour on that basis alone.
+*Deliberately absent:* the phone's fifteen-slot pet card grid and
+active pet (`it-pets`, Xcode-gated); the watch/phone complication; any reveal
+in the outcome payload — `reward` stays `null`, exactly as it does for the
+Barbell; and the wider drop table the spec describes alongside pets —
+cosmetic fragments, potions, clue scrolls, lamps — none of which this plan
+touches.
 
 The iPhone Skill Detail reads `GET /skills/{skill}/ledger` when it opens. Its
 Active Boosts & Buffs panel renders only server-authoritative effects. An
@@ -881,7 +1116,7 @@ xcodebuild -project Ironroad.xcodeproj -scheme IronroadWatch \
   -destination 'generic/platform=watchOS Simulator' CODE_SIGNING_ALLOWED=NO build
 ```
 
-Current baseline: 1269 Swift tests in 159 suites (Linux, `./scripts/test.sh`,
+Current baseline: 1445 Swift tests in 173 suites (Linux, `./scripts/test.sh`,
 2026-09-05), 35 iPhone unit tests plus seven iPhone UI smoke tests, 12 Watch
 unit tests, and both generic simulator builds — the Apple-side figures are
 carried over from the last Xcode run recorded above, not re-run here.
@@ -918,6 +1153,64 @@ three app credentials are strong values of at least 32 characters.
 `ENERGY_XP_GRACE_PERIOD_SECONDS` defaults to 86,400 and accepts
 60...604,800. `PUSH_ENABLED` defaults to false. See README for the full
 variable table.
+
+### The Linux gate with no toolchain on the host
+
+The Linux gate is `./scripts/test.sh` on the Dockerfile's pinned Swift 6.2.4,
+and it can be run from a machine that has none of the tooling installed. This
+was proven on 2026-09-05 in a Claude Code cloud session (Ubuntu 24.04 x86_64,
+four cores, 15 GB RAM) that had no Swift, no `xcodebuild`, and a Docker client
+with no daemon running. The previous day's Linux session had a toolchain at
+`/opt/swiftroot/usr/bin`; this one did not, so do not assume one is there.
+
+The obvious routes are closed. The environment's egress proxy refuses (HTTP 403
+on CONNECT) download.swift.org, Docker Hub's blob CDN
+(production.cloudfront.docker.com), nixos.org, dl.fedoraproject.org and
+quay.io, so neither the official tarball nor `docker pull swift:6.2.4-jammy`
+works. The proxy only tunnels HTTPS, so plain-HTTP apt sources fail with 405.
+What the policy does allow is Google's mirror of Docker Hub, and the daemon can
+be started by hand:
+
+```sh
+setsid nohup dockerd >/tmp/dockerd.log 2>&1 </dev/null & disown
+until docker info >/dev/null 2>&1; do sleep 1; done
+docker pull mirror.gcr.io/library/swift:6.2.4-jammy
+```
+
+That is the image the Dockerfile pins, so the gate is the same one CI's Linux
+job runs. Start a persistent container with the repository mounted, host
+networking (so it can reach the proxy at 127.0.0.1:39281), the proxy variables
+passed through, and the proxy's CA bundle mounted where `update-ca-certificates`
+will pick it up:
+
+```sh
+docker run -d --name ironroad-swift --network host -v "$PWD":/build -w /build \
+  -v /root/.ccr/ca-bundle.crt:/usr/local/share/ca-certificates/ccr.crt:ro \
+  -e HTTPS_PROXY -e https_proxy -e HTTP_PROXY -e http_proxy -e NO_PROXY -e no_proxy \
+  -e SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt \
+  -e GIT_SSL_CAINFO=/etc/ssl/certs/ca-certificates.crt \
+  mirror.gcr.io/library/swift:6.2.4-jammy sleep infinity
+docker exec ironroad-swift update-ca-certificates
+docker exec ironroad-swift sed -i 's#http://#https://#g' /etc/apt/sources.list
+docker exec ironroad-swift apt-get update
+docker exec ironroad-swift apt-get install -y --no-install-recommends libsqlite3-dev
+docker exec ironroad-swift ./scripts/test.sh -j 3
+```
+
+The apt step switches the image's sources to HTTPS for the same 405 reason and
+installs the SQLite headers GRDB needs, which the base image lacks; the
+Dockerfile's build stage installs the same package. The first run resolved the
+packages through the proxy, compiled everything and finished with the count
+this handover records — "Test run with 1269 tests in 159 suites passed" on
+master 3d1b3d1 — in roughly six minutes end to end on that machine, including
+the image pull. `.build/` lands in the repository directory and is gitignored,
+so later runs are incremental.
+
+Four caveats. The container runs as root, so anything it creates in the
+checkout is root-owned. The daemon dies with the session and must be started
+again next time. `curl` is absent from the image. And nothing Apple-side is
+provable here: the Xcode gates in `.github/workflows/ci.yml` remain owed to a
+Mac exactly as before.
 
 ---
 

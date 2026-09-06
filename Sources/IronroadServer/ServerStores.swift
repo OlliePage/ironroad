@@ -43,6 +43,18 @@ public struct ServerStores: Sendable {
     // Same reason again: a router built without the journey store serves
     // both journey routes as 503.
     public let journey: (any JourneyStore)?
+    /// The collection log's read projection. Optional so a router built for
+    /// tests or an older composition still serves; the route answers 503.
+    public let collectionLog: (any CollectionLogStore)?
+    /// The strength standards read projection. Same reason: optional so an
+    /// older composition still serves, with the route answering 503.
+    public let strengthStandards: (any StrengthStandardsStore)?
+    /// `POST /awards/derived`'s write store. Same reason again: optional so
+    /// a router built without it serves the route as 503.
+    public let derivedAwards: (any DerivedAwardStore)?
+    /// `GET /pets`'s read projection. Same reason again: optional so a
+    /// router built without it serves the route as 503.
+    public let skillPets: (any SkillPetStore)?
 
     public init(
         ingestLedger: any IngestLedger,
@@ -62,8 +74,16 @@ public struct ServerStores: Sendable {
         fights: (any FightStore)? = nil,
         bag: (any BagStore)? = nil,
         skillDecay: (any SkillDecayStore)? = nil,
-        journey: (any JourneyStore)? = nil
+        journey: (any JourneyStore)? = nil,
+        collectionLog: (any CollectionLogStore)? = nil,
+        strengthStandards: (any StrengthStandardsStore)? = nil,
+        derivedAwards: (any DerivedAwardStore)? = nil,
+        skillPets: (any SkillPetStore)? = nil
     ) {
+        self.collectionLog = collectionLog
+        self.strengthStandards = strengthStandards
+        self.derivedAwards = derivedAwards
+        self.skillPets = skillPets
         self.ingestLedger = ingestLedger
         self.skillXP = skillXP
         self.workoutScores = workoutScores

@@ -107,7 +107,7 @@ stated in `CLAUDE.md` and `AGENTS.md`, and it is enforced by machines, not by me
 | Where | What refuses | Escape |
 |---|---|---|
 | `.claude/settings.json` → `tools/roadmap/roadmap_guard.py` (every Claude Code session in this repo, local or cloud) | An edit to a work file on a branch with no claimed node. `git push` / `gh pr create` when work files changed but the graph did not, or a built page is stale. `gh pr merge` or a push to master while a claim is still active. Ending a turn that left unclaimed changes to work files. | `export IRONROAD_ROADMAP_GUARD=off` for one session; say why in the PR. |
-| `.github/workflows/roadmap.yml` (every pull request, any agent) | The same three checks, run as `roadmap_guard.py ci`. Fails the check; blocks the merge once the check is required. | None. |
+| `.github/workflows/roadmap.yml` (manual dispatch only since 2026-09-05; the account rejects every automatic run, see the QA lane) | The same three checks, run as `roadmap_guard.py ci`. Would fail the check and block the merge once the check is required and Actions is billed again. | None. |
 | Branch protection making that check required | A raw `git push origin HEAD:master` from a shell that bypasses both. | Needs GitHub Pro on this private repo; see the QA lane. |
 
 Paths under `docs/roadmap/`, `tools/roadmap/`, `.claude/`, `.github/`, plus `CLAUDE.md`,
@@ -120,6 +120,12 @@ page (`meta.pagesRepo` in the graph). `tools/roadmap/publish_pages.sh` pushes ma
 there; the merge hook and the workflow's `publish` job both call it, so a merge to master
 updates the page within a minute or two. The mirror is created once with
 `tools/roadmap/bootstrap_pages_mirror.sh`.
+
+Pages follows master, so during a session it lags the branch being worked. The live preview
+is the Claude artifact at `meta.artifactUrl`: after every `claim.py` write, the session
+republishes `docs/roadmap/tech-tree.html` to that URL with the Artifact tool. This is the one
+step no hook can perform, because only a Claude session holds the tool; `CLAUDE.md` rule 4 and
+the SessionStart message both name it, and the 2026-09-05 session that forgot it is why they do.
 
 ## 5. Decisions that gate work, as of 2026-09-05
 

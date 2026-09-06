@@ -1090,6 +1090,103 @@ public struct IronroadDatabase: Sendable {
                 """)
         }
 
+        // Muscle memory's append-only bonus log, beside `xp_event` for the
+        // same reason Atrophy's is: `xp_event.kind` is checked to two kinds
+        // and `earned` must stay the honest figure the neglect bonus and the
+        // pet curve read (spec, *The earned / granted ledger*), so the XP a
+        // session pays over its base while a skill climbs back to a level it
+        // has held is its own row here. Written inside the score commit's
+        // transaction, after the `xp_award` marker is claimed, so a retried
+        // webhook cannot append it twice; `UNIQUE (user_id, workout_id,
+        // skill)` makes that a constraint rather than a hope. Summed with
+        // the same Energy projection as `xp_event`, joined on `workout_id`.
+        // Deleting every row here restores every level to what earned,
+        // granted and decay alone say — nothing but the totals projection
+        // reads it.
+        migrator.registerMigration("v14-muscle-memory") { db in
+            let skills = Skill.allCases.map { "'\($0.rawValue)'" }.joined(separator: ", ")
+            try db.execute(sql: """
+                CREATE TABLE muscle_memory_event (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    user_id TEXT NOT NULL,
+                    workout_id TEXT NOT NULL,
+                    skill TEXT NOT NULL CHECK (skill IN (\(skills))),
+                    xp_bonus DOUBLE NOT NULL CHECK (xp_bonus >= 0),
+                    occurred_at DOUBLE NOT NULL,
+                    UNIQUE (user_id, workout_id, skill)
+                )
+                """)
+            try db.execute(sql: """
+                CREATE INDEX idx_muscle_memory_event_user_skill
+                ON muscle_memory_event (user_id, skill)
+                """)
+        }
+
+        // Derived awards' own append-only record, beside `xp_award`,
+        // `xp_event` and `workout_log` rather than instead of them: the
+        // route commits all three the same way a scored Hevy workout does
+        // (`SQLiteDerivedAwardStore.record`), so every existing projection
+        // — `/skills` totals, the Adventure Log, Atrophy's grace, muscle
+        // memory — is already correct for it with no new query of its own.
+        // This table exists solely so a retried `POST /awards/derived` can
+        // be told apart from a changed one: `UNIQUE (user_id, award_id)`
+        // makes that a constraint, and the five compared columns (`source`,
+        // `skill`, `xp`, `occurred_at`, `formula_version`) are exactly what
+        // the plan's idempotency rule compares. Nothing else reads this
+        // table.
+        migrator.registerMigration("v15-derived-awards") { db in
+            let skills = Skill.allCases.map { "'\($0.rawValue)'" }.joined(separator: ", ")
+            try db.execute(sql: """
+                CREATE TABLE derived_award (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    user_id TEXT NOT NULL,
+                    award_id TEXT NOT NULL,
+                    source TEXT NOT NULL,
+                    skill TEXT NOT NULL CHECK (skill IN (\(skills))),
+                    xp DOUBLE NOT NULL CHECK (xp >= 0),
+                    occurred_at DOUBLE NOT NULL,
+                    formula_version INTEGER NOT NULL CHECK (formula_version > 0),
+                    received_at DOUBLE NOT NULL,
+                    UNIQUE (user_id, award_id)
+                )
+                """)
+            try db.execute(sql: """
+                CREATE INDEX idx_derived_award_user_occurred
+                ON derived_award (user_id, occurred_at DESC)
+                """)
+        }
+
+        // One row per (user, skill) forever: `UNIQUE` is what makes "never
+        // rolled again" a constraint rather than a hope, matching
+        // `v8-equipment-drops`'s uniqueness for the Ironbound Barbell. The FK
+        // needs `workout_log`'s row to already exist, so a pet is written
+        // after the workout history it belongs to, in the same transaction.
+        // No route, store method or migration ever deletes or updates a row
+        // here — pets are never removed or lost to decay.
+        migrator.registerMigration("v16-skill-pets") { db in
+            let skills = Skill.allCases.map { "'\($0.rawValue)'" }.joined(separator: ", ")
+            try db.execute(sql: """
+                CREATE TABLE skill_pet (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    user_id TEXT NOT NULL,
+                    skill TEXT NOT NULL CHECK (skill IN (\(skills))),
+                    source_workout_id TEXT NOT NULL,
+                    peak_earned_xp_before DOUBLE NOT NULL CHECK (peak_earned_xp_before >= 0),
+                    peak_earned_xp_after DOUBLE NOT NULL CHECK (peak_earned_xp_after > peak_earned_xp_before),
+                    roll DOUBLE NOT NULL CHECK (roll >= 0 AND roll < 1),
+                    chance DOUBLE NOT NULL CHECK (chance > 0 AND chance <= 1),
+                    acquired_at DOUBLE NOT NULL,
+                    UNIQUE (user_id, skill),
+                    FOREIGN KEY (source_workout_id) REFERENCES workout_log (workout_id)
+                        ON UPDATE RESTRICT ON DELETE RESTRICT
+                )
+                """)
+            try db.execute(sql: """
+                CREATE INDEX idx_skill_pet_user
+                ON skill_pet (user_id)
+                """)
+        }
+
         return migrator
     }
 }
