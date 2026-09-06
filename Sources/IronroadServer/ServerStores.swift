@@ -65,6 +65,9 @@ public struct ServerStores: Sendable {
     /// without it serves the route as 503, and so `ServerComposition` can
     /// skip building `WorkoutReconciliationService` when it is nil.
     public let reconciliation: (any ReconciliationStore)?
+    /// `GET /quests`. Same reason again: optional so a router built without
+    /// it serves the route as 503.
+    public let clueScrolls: (any ClueScrollStore)?
 
     public init(
         ingestLedger: any IngestLedger,
@@ -91,7 +94,8 @@ public struct ServerStores: Sendable {
         skillPets: (any SkillPetStore)? = nil,
         sessionDrops: (any SessionDropStore)? = nil,
         shop: (any ShopStore)? = nil,
-        reconciliation: (any ReconciliationStore)? = nil
+        reconciliation: (any ReconciliationStore)? = nil,
+        clueScrolls: (any ClueScrollStore)? = nil
     ) {
         self.collectionLog = collectionLog
         self.strengthStandards = strengthStandards
@@ -100,6 +104,7 @@ public struct ServerStores: Sendable {
         self.sessionDrops = sessionDrops
         self.shop = shop
         self.reconciliation = reconciliation
+        self.clueScrolls = clueScrolls
         self.ingestLedger = ingestLedger
         self.skillXP = skillXP
         self.workoutScores = workoutScores

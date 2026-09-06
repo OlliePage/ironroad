@@ -1298,6 +1298,109 @@ public struct IronroadDatabase: Sendable {
                 """)
         }
 
+        // The node behaviours' append-only audit (`wd-nodes`, Decision 4 of
+        // `docs/superpowers/plans/2026-09-06-node-behaviours.md`), written
+        // inside `SQLiteJourneyStore.spend`'s existing write transaction, one
+        // row per node walked through that does something: a campfire
+        // `rest`, a treasure or event's pick, or a merchant `visit`. `rest`
+        // and `visit` repeat on every pass and carry no uniqueness; the
+        // partial unique index makes `treasure` and `event` once-only by
+        // constraint, not only by the store's own check-before-write, so a
+        // future bug in that check fails loudly here rather than
+        // double-crediting. `clue_scroll_ref` is this table's one column
+        // reserved for `wd-nodes`' clue-scroll seam (Decision 5) — the
+        // scroll itself is `v21-clue-scroll`'s row, granted by a closure this
+        // migration and store never reference by type.
+        migrator.registerMigration("v20-journey-node-event") { db in
+            try db.execute(sql: """
+                CREATE TABLE journey_node_event (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    user_id TEXT NOT NULL,
+                    region_id TEXT NOT NULL,
+                    leg INTEGER NOT NULL CHECK (leg >= 0),
+                    kind TEXT NOT NULL CHECK (kind IN ('rest', 'treasure', 'event', 'visit')),
+                    spend_ordinal INTEGER NOT NULL,
+                    item_id TEXT,
+                    quantity INTEGER CHECK (quantity IS NULL OR quantity > 0),
+                    clue_scroll_ref TEXT,
+                    occurred_at DOUBLE NOT NULL
+                )
+                """)
+            try db.execute(sql: """
+                CREATE UNIQUE INDEX idx_journey_node_event_once_only
+                ON journey_node_event (user_id, region_id, leg, kind)
+                WHERE kind IN ('treasure', 'event')
+                """)
+            try db.execute(sql: """
+                CREATE INDEX idx_journey_node_event_user_leg
+                ON journey_node_event (user_id, region_id, leg)
+                """)
+            // `SQLiteJourneyStore.state`'s respawn read: the latest `rest`
+            // row for the user, in insertion order.
+            try db.execute(sql: """
+                CREATE INDEX idx_journey_node_event_rest
+                ON journey_node_event (user_id, kind, id DESC)
+                """)
+        }
+
+        // Fixer pass M4: `roll` and `chance` (both nullable — the event
+        // seam's `grant` issues from `SeededStream.passes`, never a unit
+        // roll against a chance, so it always leaves them NULL) persist the
+        // session roll that won an issuance and the chance it beat, mirroring
+        // `session_drop`'s own `roll`/`chance` pair. `v21` is unreleased, so
+        // this is an in-place edit to the migration rather than a new one.
+        //
+        // A clue scroll (`it-quests`): a generated micro-challenge, issued
+        // either by a winning session roll (`source = 'session'`,
+        // `source_ref` the workout id) or by a world event node
+        // (`source = 'event'`, `source_ref = '<region>:<leg>'`, granted
+        // through `SQLiteClueScrollStore.grant` inside `wd-nodes`'s own
+        // transaction — this migration names no type from that plan).
+        // `UNIQUE (user_id, source, source_ref)` is what makes a retried
+        // ingest, or the same event leg walked twice, a no-op rather than a
+        // second scroll. Rows are never deleted; expiry is a projection
+        // (`perished` = not completed and `expires_at <= now`), never a
+        // write. `params_json` is `ClueScrollParameters`, `reward_json` is
+        // `[SessionDropItemPayload]`, both encoded once at issue time so a
+        // later change to history or rules can never move an already-issued
+        // scroll's target or reward underneath it. A completed scroll's
+        // reward is credited into `session_drop` for the completing workout
+        // (sharing that table rather than inventing a second one) with
+        // `roll = 0, chance = 1` — the pair that satisfies `session_drop`'s
+        // own `roll < 1` CHECK while still encoding "always wins", since the
+        // plan's literal "1.0 and 1.0" cannot: `roll` there is constrained
+        // strictly less than one.
+        migrator.registerMigration("v21-clue-scroll") { db in
+            try db.execute(sql: """
+                CREATE TABLE clue_scroll (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    user_id TEXT NOT NULL,
+                    source TEXT NOT NULL CHECK (source IN ('session', 'event')),
+                    source_ref TEXT NOT NULL,
+                    template TEXT NOT NULL,
+                    params_json TEXT NOT NULL,
+                    condition_text TEXT NOT NULL,
+                    skill TEXT,
+                    target INTEGER NOT NULL CHECK (target > 0),
+                    issued_at DOUBLE NOT NULL,
+                    expires_at DOUBLE NOT NULL CHECK (expires_at > issued_at),
+                    completed_at DOUBLE,
+                    completed_workout_id TEXT,
+                    reward_json TEXT NOT NULL,
+                    roll DOUBLE CHECK (roll IS NULL OR (roll >= 0 AND roll < 1)),
+                    chance DOUBLE CHECK (chance IS NULL OR (chance > 0 AND chance <= 1)),
+                    UNIQUE (user_id, source, source_ref)
+                )
+                """)
+            // `quests(at:for:)`'s three lists all filter by `user_id` and
+            // partition on `expires_at` relative to now; `issue`/`grant`'s
+            // cap check reads the same shape.
+            try db.execute(sql: """
+                CREATE INDEX idx_clue_scroll_user_expires
+                ON clue_scroll (user_id, expires_at)
+                """)
+        }
+
         return migrator
     }
 }

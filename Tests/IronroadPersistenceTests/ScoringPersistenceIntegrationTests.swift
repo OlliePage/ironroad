@@ -358,7 +358,10 @@ struct ScoringPersistenceIntegrationTests {
         // wins every entry of `SessionDropTable.default`, so `session_drop`
         // rows surviving this path (rather than vanishing into the
         // protocol-extension fallback that writes nothing) prove dispatch
-        // reaches `SQLiteWorkoutScoreStore`'s `sessionDrops:` override.
+        // reaches `SQLiteWorkoutScoreStore`'s full production `commit`
+        // overload (the one carrying `sessionDrops:` and `clueScrollRoll:`).
+        // A roll of 0 also wins `it-quests`'s extra roll, so a `clue_scroll`
+        // row surviving this path proves the same thing for that step.
         let processor = ScoringWorkoutProcessor(
             fetchWorkout: { _ in workout },
             templates: IntegrationTemplates(values: ["bench-template": template]),
@@ -378,6 +381,15 @@ struct ScoringPersistenceIntegrationTests {
         }
         // Every entry of `SessionDropTable.default` wins at roll 0.
         #expect(sessionDropCount == SessionDropTable.default.entries.count)
+
+        let clueScrollCount = try await database.writer.read { db in
+            try Int.fetchOne(
+                db,
+                sql: "SELECT COUNT(*) FROM clue_scroll WHERE source_ref = ?",
+                arguments: ["drop-dispatch-workout"]
+            ) ?? 0
+        }
+        #expect(clueScrollCount == 1)
     }
 
     @Test("A recovered duplicate retains one award, event identity, and Energy deadline")

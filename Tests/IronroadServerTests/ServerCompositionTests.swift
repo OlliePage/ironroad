@@ -378,6 +378,35 @@ struct ServerCompositionTests {
         #expect(!disabled.services.contains { $0 is WorkoutReconciliationService })
     }
 
+    @Test("An invalid clueScrollRules value fails build(), proving validate() is reached (fixer pass M2+M3)")
+    func invalidClueScrollRulesFailsBuild() async throws {
+        let archiveDirectory = try makeTemporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: archiveDirectory) }
+        var badRules = ClueScrollRules.default
+        badRules.maximumChance = 0
+        let settings = ServerSettings(
+            webhookSecret: webhookSecret,
+            webhookPath: webhookPath,
+            readAPIKey: readAPIKey,
+            appWriteAPIKey: appWriteAPIKey,
+            bodyMassKilograms: 80,
+            failedIngestRetryInterval: .seconds(300),
+            energyXPDeadlinePolicy: .default,
+            archiveDirectory: archiveDirectory,
+            clueScrollRules: badRules
+        )
+
+        await #expect(throws: ClueScrollRules.ValidationError.invalidMaximumChance) {
+            _ = try await ServerComposition.build(
+                stores: makeStores(),
+                settings: settings,
+                fetchWorkout: { id in benchWorkout(id: id) },
+                currentUser: SingleOwnerUserResolver(),
+                logger: Logger(label: "test.server-composition")
+            )
+        }
+    }
+
     @Test("The injected clock stamps the raw-body archive")
     func injectedClockStampsArchive() async throws {
         let archiveDirectory = try makeTemporaryDirectory()

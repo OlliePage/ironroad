@@ -36,6 +36,20 @@ public struct ServerSettings: Sendable, Equatable {
     /// — see the finding this answers: `ShopRules.validate()` existed but was
     /// unreachable from any composition root.
     public let shopRules: ShopRules
+    /// The event node's one configurable rule, already resolved from
+    /// `ServerConfiguration.journeyNodeRules`. Validated in
+    /// `ServerComposition.build` for the same reason `shopRules` is —
+    /// `JourneyNodeRules.validate()` was otherwise unreachable from any
+    /// composition root (fixer pass M5).
+    public let journeyNodeRules: JourneyNodeRules
+    /// `it-quests`'s odds and generation numbers (fixer pass M2+M3): the one
+    /// source of truth, validated in `ServerComposition.build` beside
+    /// `shopRules` and `journeyNodeRules` for the same reason theirs are, and
+    /// threaded into both `SQLiteStoreSet` (the store's cap/generation) and
+    /// `ScoringWorkoutProcessor` (the roll's own chance), so the two can
+    /// never diverge by each reading a different `ClueScrollRules` value.
+    /// Code-configured rather than an environment variable: see HANDOVER.
+    public let clueScrollRules: ClueScrollRules
 
     public init(
         webhookSecret: String,
@@ -51,7 +65,9 @@ public struct ServerSettings: Sendable, Equatable {
         workoutReconciliationInterval: Duration = .seconds(
             ServerConfiguration.Constants.default.defaultWorkoutReconciliationIntervalSeconds
         ),
-        shopRules: ShopRules = .default
+        shopRules: ShopRules = .default,
+        journeyNodeRules: JourneyNodeRules = .default,
+        clueScrollRules: ClueScrollRules = .default
     ) {
         self.webhookSecret = webhookSecret
         self.webhookPath = webhookPath
@@ -65,6 +81,8 @@ public struct ServerSettings: Sendable, Equatable {
         self.archiveDirectory = archiveDirectory
         self.workoutReconciliationInterval = workoutReconciliationInterval
         self.shopRules = shopRules
+        self.journeyNodeRules = journeyNodeRules
+        self.clueScrollRules = clueScrollRules
     }
 }
 
@@ -110,6 +128,20 @@ public struct ServerComposition {
         // `ShopTransactionRefusal.invalidQuantity` documents at the store
         // layer, kept here rather than relied upon there.
         try settings.shopRules.validate()
+        // Same reasoning, for the event node's one configurable rule
+        // (fixer pass M5): `JourneyNodeRules.validate()` existed but had no
+        // caller in production either.
+        try settings.journeyNodeRules.validate()
+        // Same reasoning again, for `it-quests`'s own rules (fixer pass
+        // M2+M3): `ClueScrollRules.validate()` existed but had no caller in
+        // production either, so a bad value would boot clean and stay
+        // silently wrong.
+        try settings.clueScrollRules.validate()
+        // The node-kind mirror itself (fixer pass L7): belt-and-braces,
+        // since `Journey.Constants.default` is the only value ever built
+        // today and `WorldMapRegionTests.journeyMirrorsTheNodeKinds` already
+        // pins it against the authored map.
+        try Journey.Constants.default.validate()
 
         let runner = DetachedBackgroundRunner()
 
@@ -120,6 +152,7 @@ public struct ServerComposition {
             configuration: BodyweightConfiguration(
                 bodyMassKilograms: settings.bodyMassKilograms
             ),
+            clueScrollRules: settings.clueScrollRules,
             logger: logger
         )
 
@@ -180,6 +213,7 @@ public struct ServerComposition {
             journey: stores.journey,
             reconciliation: stores.reconciliation,
             shop: stores.shop,
+            clueScrolls: stores.clueScrolls,
             now: now,
             logger: logger
         )

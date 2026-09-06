@@ -49,6 +49,13 @@ public struct ServerConfiguration: Sendable, Equatable {
         public var defaultShopBuyPriceMultiplier: Int
         public var minimumShopBuyPriceMultiplier: Int
         public var maximumShopBuyPriceMultiplier: Int
+        /// `JourneyNodeRules.eventLampPerMille`'s configured bound — the
+        /// same `0...1,000` `SeededStream.passes(perMille:)` draws against
+        /// (`JourneyNodeRules.validate()`), so a value outside it could
+        /// never be reached exactly as written (fixer pass M5).
+        public var defaultJourneyEventLampPerMille: Int
+        public var minimumJourneyEventLampPerMille: Int
+        public var maximumJourneyEventLampPerMille: Int
 
         public init(
             defaultFailedIngestRetryIntervalSeconds: Int = 300,
@@ -74,7 +81,10 @@ public struct ServerConfiguration: Sendable, Equatable {
             maximumShopRotationSeconds: Double = 604_800,
             defaultShopBuyPriceMultiplier: Int = 4,
             minimumShopBuyPriceMultiplier: Int = 1,
-            maximumShopBuyPriceMultiplier: Int = 100
+            maximumShopBuyPriceMultiplier: Int = 100,
+            defaultJourneyEventLampPerMille: Int = 500,
+            minimumJourneyEventLampPerMille: Int = 0,
+            maximumJourneyEventLampPerMille: Int = 1_000
         ) {
             self.defaultFailedIngestRetryIntervalSeconds =
                 defaultFailedIngestRetryIntervalSeconds
@@ -109,6 +119,9 @@ public struct ServerConfiguration: Sendable, Equatable {
             self.defaultShopBuyPriceMultiplier = defaultShopBuyPriceMultiplier
             self.minimumShopBuyPriceMultiplier = minimumShopBuyPriceMultiplier
             self.maximumShopBuyPriceMultiplier = maximumShopBuyPriceMultiplier
+            self.defaultJourneyEventLampPerMille = defaultJourneyEventLampPerMille
+            self.minimumJourneyEventLampPerMille = minimumJourneyEventLampPerMille
+            self.maximumJourneyEventLampPerMille = maximumJourneyEventLampPerMille
         }
 
         public static let `default` = Constants()
@@ -188,6 +201,13 @@ public struct ServerConfiguration: Sendable, Equatable {
     /// deployment ran `.default` regardless of what an operator set.
     public let shopRules: ShopRules
 
+    /// The event node's one configurable rule, read from
+    /// `IRONROAD_JOURNEY_EVENT_LAMP_PER_MILLE` — without this,
+    /// `JourneyNodeRules.validate()` was unreachable in production and
+    /// every deployment ran `.default` regardless of what an operator set
+    /// (fixer pass M5, the same finding `shopRules` above answers).
+    public let journeyNodeRules: JourneyNodeRules
+
     public let host: String
     public let port: Int
     public let webhookPath: String
@@ -215,6 +235,7 @@ public struct ServerConfiguration: Sendable, Equatable {
         energyXPGracePeriodSeconds: Int,
         workoutReconciliationIntervalSeconds: Int = Constants.default.defaultWorkoutReconciliationIntervalSeconds,
         shopRules: ShopRules = .default,
+        journeyNodeRules: JourneyNodeRules = .default,
         host: String,
         port: Int,
         webhookPath: String,
@@ -241,6 +262,7 @@ public struct ServerConfiguration: Sendable, Equatable {
         self.energyXPGracePeriodSeconds = energyXPGracePeriodSeconds
         self.workoutReconciliationIntervalSeconds = workoutReconciliationIntervalSeconds
         self.shopRules = shopRules
+        self.journeyNodeRules = journeyNodeRules
         self.host = host
         self.port = port
         self.webhookPath = webhookPath
@@ -553,6 +575,18 @@ public struct ServerConfiguration: Sendable, Equatable {
             buyPriceMultiplier: shopBuyPriceMultiplier
         )
 
+        // The event node's one configurable rule (`docs/superpowers/plans/
+        // 2026-09-06-node-behaviours.md` fixer pass, item M5): read here so
+        // `JourneyNodeRules.validate()` is reachable from a real deployment
+        // rather than only from its own test suite, exactly as the shop's
+        // three variables above are.
+        let journeyEventLampPerMille = try boundedInt(
+            "IRONROAD_JOURNEY_EVENT_LAMP_PER_MILLE",
+            default: constants.defaultJourneyEventLampPerMille,
+            range: constants.minimumJourneyEventLampPerMille...constants.maximumJourneyEventLampPerMille
+        )
+        let journeyNodeRules = JourneyNodeRules(eventLampPerMille: journeyEventLampPerMille)
+
         // Fly.io sets PORT. Defaulting is safe here in a way it is not for the
         // secrets: a wrong port fails visibly and immediately.
         let port: Int
@@ -592,6 +626,7 @@ public struct ServerConfiguration: Sendable, Equatable {
             energyXPGracePeriodSeconds: energyXPGrace,
             workoutReconciliationIntervalSeconds: reconciliationInterval,
             shopRules: shopRules,
+            journeyNodeRules: journeyNodeRules,
             // 0.0.0.0 rather than localhost: inside a container, binding the
             // loopback makes the server unreachable from outside it.
             host: environment["HOST"] ?? "0.0.0.0",

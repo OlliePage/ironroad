@@ -70,6 +70,13 @@ struct Entrypoint {
             gracePeriodSeconds: TimeInterval(configuration.energyXPGracePeriodSeconds)
         )
 
+        // `it-quests`'s odds and generation numbers (fixer pass M2+M3):
+        // code-configured, not read from the environment — see HANDOVER —
+        // but still one shared value, threaded into both the store set and
+        // the settings below, so the store's cap/generation and the
+        // processor's own chance can never diverge.
+        let clueScrollRules = ClueScrollRules.default
+
         // Step 3: build the concrete store graph. This is the only line in
         // this file that names a concrete store type; `IronroadServer` sees
         // only the `ServerStores` protocols below.
@@ -79,8 +86,10 @@ struct Entrypoint {
             energyXPDeadlinePolicy: energyXPDeadlinePolicy,
             now: Date.init,
             deliveryCreationEnabled: configuration.pushEnabled,
+            clueScrollRules: clueScrollRules,
             bodyMass: ConfiguredBodyMass(kilograms: configuration.bodyMassKilograms(for:)),
             shopRules: configuration.shopRules,
+            nodeRules: configuration.journeyNodeRules,
             refreshExerciseTemplates: { try await hevy.allExerciseTemplates() }
         )
 
@@ -97,7 +106,9 @@ struct Entrypoint {
             workoutReconciliationInterval: .seconds(
                 configuration.workoutReconciliationIntervalSeconds
             ),
-            shopRules: configuration.shopRules
+            shopRules: configuration.shopRules,
+            journeyNodeRules: configuration.journeyNodeRules,
+            clueScrollRules: clueScrollRules
         )
 
         // Step 4: build push delivery, if enabled. This stays in the

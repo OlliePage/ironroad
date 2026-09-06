@@ -19,6 +19,14 @@ public enum FightCopyPolicy {
 
     /// The banned words found in `text` as whole words, case-insensitively,
     /// in alphabetical order. Empty when the text is clean.
+    ///
+    /// Fixer pass M1 attempted to also match a token whose trailing "s",
+    /// "es", "ed" or "ing" stripped form is banned (so "sets" would match
+    /// banned "set" the way "set" itself already does) but reverted it: it
+    /// broke `FightCopyTests.vocabulary` — `FightCopy.swift`'s Chi-drain
+    /// line "Your Chi runs dry. Every seal goes out." stems "runs" to "run",
+    /// which is banned exactly, and that registry string is not this fixer
+    /// pass's to rewrite. See `FightCopyPolicyTests` for the full note.
     public static func violations(in text: String) -> [String] {
         let lowered = text.lowercased().replacingOccurrences(of: "\u{2019}", with: "'")
         let tokens = lowered

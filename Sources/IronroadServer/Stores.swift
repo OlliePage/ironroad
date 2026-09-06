@@ -450,7 +450,11 @@ public func validateXPForAppend(_ xpBySkill: [Skill: Double]) throws {
 
 /// Result of one attempted spend against the append-only journey log.
 public enum JourneySpendResult: Sendable, Equatable {
-    case spent(JourneyStatePayload)
+    /// `JourneySpendResponsePayload`, not `JourneyStatePayload`: this route's
+    /// success shape now also carries `arrivals` (Decision 6 of
+    /// `docs/superpowers/plans/2026-09-06-node-behaviours.md`), while every
+    /// field the old shape carried is kept under the same name.
+    case spent(JourneySpendResponsePayload)
     /// `ordinal` was not exactly one past the log's last entry: either a
     /// retry of an already-recorded spend, or a client got out of sequence.
     case wrongOrdinal

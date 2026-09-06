@@ -36,6 +36,7 @@ public struct SQLiteStoreSet: Sendable {
     public let sessionDrops: SQLiteSessionDropStore
     public let shop: SQLiteShopStore
     public let reconciliation: SQLiteReconciliationStore
+    public let clueScrolls: SQLiteClueScrollStore
 
     public init(
         database: IronroadDatabase,
@@ -44,6 +45,10 @@ public struct SQLiteStoreSet: Sendable {
         now: @escaping @Sendable () -> Date = Date.init,
         exerciseTemplateTimeToLive: TimeInterval = SQLiteExerciseTemplateCache.defaultTimeToLive,
         deliveryCreationEnabled: Bool = false,
+        // `it-quests`'s odds and generation numbers. `.default` keeps every
+        // existing call site unchanged; also threaded into `workoutScores`
+        // below, so both read the identical rules.
+        clueScrollRules: ClueScrollRules = .default,
         // Defaults to `UnknownBodyMass` — "no body mass known for any
         // date" — rather than a fabricated reading, so call sites that never
         // read strength standards (most tests and fixtures) need no change,
@@ -59,6 +64,11 @@ public struct SQLiteStoreSet: Sendable {
         // value comes from; `.default` keeps every existing call site
         // (fixtures, tests) unchanged.
         shopRules: ShopRules = .default,
+        // The event node's one configurable rule — see `ServerConfiguration`'s
+        // `IRONROAD_JOURNEY_EVENT_LAMP_PER_MILLE`, which is where a real
+        // deployment's value comes from; `.default` keeps every existing
+        // call site (fixtures, tests) unchanged (fixer pass M5).
+        nodeRules: JourneyNodeRules = .default,
         refreshExerciseTemplates: @escaping @Sendable () async throws -> [HevyExerciseTemplate]
     ) {
         self.ingestLedger = SQLiteIngestLedger(
@@ -71,7 +81,8 @@ public struct SQLiteStoreSet: Sendable {
             database: database,
             energyXPDeadlinePolicy: energyXPDeadlinePolicy,
             now: now,
-            user: user
+            user: user,
+            clueScrollRules: clueScrollRules
         )
         self.exerciseTemplates = SQLiteExerciseTemplateCache(
             database: database,
@@ -98,7 +109,26 @@ public struct SQLiteStoreSet: Sendable {
         self.notificationOutbox = SQLiteNotificationOutbox(database: database)
         self.fights = SQLiteFightStore(database: database, equipment: self.equipment)
         self.skillDecay = SQLiteSkillDecayStore(database: database)
-        self.journey = SQLiteJourneyStore(database: database)
+        // The event node's clue-scroll seam
+        // (`docs/superpowers/plans/2026-09-06-node-behaviours.md` Decision
+        // 5), wired to `docs/superpowers/plans/2026-09-06-clue-scrolls.md`'s
+        // store (`v21-clue-scroll`): grants an `event`-sourced scroll inside
+        // the journey store's own write transaction, sharing `clueScrollRules`
+        // with `workoutScores` and `clueScrolls` above so the cap and
+        // generation numbers never diverge by source. Returns only the
+        // granted scroll's own reference, or nil when capped or ineligible —
+        // the closure never names a single type from this plan, matching the
+        // seam's own contract — so the journey store still falls back to a
+        // lamp exactly as it did before this was wired.
+        self.journey = SQLiteJourneyStore(
+            database: database, nodeRules: nodeRules,
+            grantClueScroll: { db, user, at, sourceRef in
+                try SQLiteClueScrollStore.grant(
+                    db: db, user: user, at: at, source: .event, sourceRef: sourceRef,
+                    rules: clueScrollRules
+                )?.sourceRef
+            }
+        )
         self.collectionLog = SQLiteCollectionLogStore(database: database)
         self.strengthStandards = SQLiteStrengthStandardsStore(database: database, bodyMass: bodyMass)
         self.derivedAwards = SQLiteDerivedAwardStore(database: database)
@@ -106,6 +136,7 @@ public struct SQLiteStoreSet: Sendable {
         self.sessionDrops = SQLiteSessionDropStore(database: database)
         self.shop = SQLiteShopStore(database: database, rules: shopRules)
         self.reconciliation = SQLiteReconciliationStore(database: database)
+        self.clueScrolls = SQLiteClueScrollStore(database: database, rules: clueScrollRules)
     }
 
     /// The same stores behind the server's protocols. `workoutEnergyXP` fills
@@ -136,7 +167,8 @@ public struct SQLiteStoreSet: Sendable {
             skillPets: skillPets,
             sessionDrops: sessionDrops,
             shop: shop,
-            reconciliation: reconciliation
+            reconciliation: reconciliation,
+            clueScrolls: clueScrolls
         )
     }
 }

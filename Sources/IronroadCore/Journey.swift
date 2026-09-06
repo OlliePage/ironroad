@@ -28,21 +28,76 @@ public enum Journey {
         /// small mirror of it — one entry until a second region is authored.
         /// `WorldMapRegionTests.journeyMirrorsTheLegCount` pins the two.
         public var regionLegCounts: [String: Int]
+        /// The node kind at each authored leg, keyed by region then leg
+        /// index: the server's own mirror of `WorldMapRegion.lowlands.nodes`
+        /// (Decision 1 of `docs/superpowers/plans/2026-09-06-node-behaviours.md`),
+        /// for the same reason `regionLegCounts` mirrors `legCount` — the
+        /// orchestration target this server does not import.
+        /// `WorldMapRegionTests.journeyMirrorsTheNodeKinds` pins the two
+        /// together, beside `journeyMirrorsTheLegCount`.
+        public var regionNodeKinds: [String: [Int: JourneyNodeKind]]
 
         public init(
             xpPerMovePoint: Double = 1_000,
             movePointsPerLeg: Int = 1,
-            regionLegCounts: [String: Int] = ["lowlands": 12]
+            regionLegCounts: [String: Int] = ["lowlands": 12],
+            regionNodeKinds: [String: [Int: JourneyNodeKind]] = [
+                "lowlands": [
+                    0: .waypoint, 1: .waypoint, 2: .campfire, 3: .merchant,
+                    4: .waypoint, 5: .treasure, 6: .event, 7: .waypoint,
+                    8: .den, 9: .campfire, 10: .waypoint, 11: .boss
+                ]
+            ]
         ) {
             self.xpPerMovePoint = xpPerMovePoint
             self.movePointsPerLeg = movePointsPerLeg
             self.regionLegCounts = regionLegCounts
+            self.regionNodeKinds = regionNodeKinds
         }
 
         public static let `default` = Constants()
 
         public func regionLegCount(for regionID: String) -> Int? {
             regionLegCounts[regionID]
+        }
+
+        /// The node kind at one leg of one region, or nil for a region or leg
+        /// this mirror does not carry.
+        public func nodeKind(regionID: String, leg: Int) -> JourneyNodeKind? {
+            regionNodeKinds[regionID]?[leg]
+        }
+
+        public enum ValidationError: Error, Sendable, Equatable {
+            /// `regionLegCounts` and `regionNodeKinds` do not name the same
+            /// set of regions — a region with a leg count but no node-kind
+            /// mirror (or the reverse) rather than the two drifting apart
+            /// silently.
+            case mismatchedRegions
+            /// A region names a leg count but is missing a node kind for one
+            /// of its legs — every leg `0..<legCount` must resolve to a kind
+            /// or a spend that walks through it has nothing to run.
+            case missingNodeKind(regionID: String, leg: Int)
+        }
+
+        /// Every region `regionLegCounts` names must have a
+        /// `regionNodeKinds` entry naming a kind for each of its
+        /// `0..<legCount` legs, and vice versa — L7 of the node-behaviours
+        /// fixer pass: the two mirrors of `WorldMapRegion` must never be
+        /// allowed to name different regions or leave a leg unmirrored,
+        /// which `WorldMapRegionTests.journeyMirrorsTheNodeKinds` pins for
+        /// the shipped `.default` but this is the general shape check any
+        /// future constants value must also satisfy.
+        public func validate() throws(ValidationError) {
+            guard Set(regionLegCounts.keys) == Set(regionNodeKinds.keys) else {
+                throw .mismatchedRegions
+            }
+            for (regionID, legCount) in regionLegCounts {
+                for leg in 0..<legCount {
+                    guard nodeKind(regionID: regionID, leg: leg) != nil else {
+                        throw .missingNodeKind(regionID: regionID, leg: leg)
+                    }
+                }
+            }
         }
     }
 
@@ -127,5 +182,17 @@ public enum Journey {
     /// the rows are folded in.
     public static func position(spends: [Spend]) -> Int {
         spends.reduce(0) { $0 + $1.legs }
+    }
+
+    /// Every leg a spend from `position` to `toLeg` walks through, in order:
+    /// `position+1 … toLeg` (Decision 2 of
+    /// `docs/superpowers/plans/2026-09-06-node-behaviours.md` — arrival is
+    /// every node walked through, not only the one landed on, because the
+    /// avatar walks the road rather than tunnelling past what is between).
+    /// Empty when `toLeg` is not strictly ahead of `position`. Pure: which
+    /// legs are walked never depends on what is at them.
+    public static func arrivals(from position: Int, to toLeg: Int) -> [Int] {
+        guard toLeg > position else { return [] }
+        return Array((position + 1)...toLeg)
     }
 }

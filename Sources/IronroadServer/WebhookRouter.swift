@@ -69,6 +69,10 @@ public enum WebhookRouter {
         // built without it — every composition before `wd-coins-shop` —
         // serves all three routes as 503.
         shop: (any ShopStore)? = nil,
+        // `GET /quests`. Optional for the same reason every other read
+        // projection here is: a router built without it — every composition
+        // before `it-quests` — serves the route as 503.
+        clueScrolls: (any ClueScrollStore)? = nil,
         // The seed is issued here, never chosen by the phone, so luck cannot
         // be rerolled. Injected so tests and the QA server are deterministic.
         seedGenerator: @escaping @Sendable () -> UInt64 = { UInt64.random(in: .min ... .max) },
@@ -425,6 +429,37 @@ public enum WebhookRouter {
                     "error": .string(String(describing: error))
                 ])
                 return sessionDropsUnavailable()
+            }
+        }
+
+        @Sendable func clueScrollsUnavailable() -> Response {
+            apiError(.serviceUnavailable, code: "service_unavailable",
+                message: "Quests are temporarily unavailable.")
+        }
+
+        // `it-quests`'s read side: every active, completed and perished
+        // clue scroll. Nothing here issues or judges a scroll — that
+        // happens inside the score commit; this only reads what it wrote.
+        router.get("/quests") { request, _ -> Response in
+            guard appAuthenticator.verify(
+                scope: .read, header: request.headers[.authorization]
+            ) == .authenticated else {
+                return apiError(.unauthorized, code: "unauthorized",
+                    message: "The supplied credential is not authorised for this route.")
+            }
+            guard let clueScrolls else { return clueScrollsUnavailable() }
+            do {
+                return try apiJSONResponse(
+                    .ok,
+                    try await clueScrolls.quests(
+                        at: now(), for: try currentUser.user(origin: .apiRequest)
+                    )
+                )
+            } catch {
+                logger.error("Could not read quests", metadata: [
+                    "error": .string(String(describing: error))
+                ])
+                return clueScrollsUnavailable()
             }
         }
 
