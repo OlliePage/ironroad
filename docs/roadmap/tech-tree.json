@@ -2,7 +2,7 @@
   "meta": {
     "title": "Ironroad Tech Tree",
     "asOf": "2026-09-06",
-    "master": "2d8a42e",
+    "master": "25fb06b",
     "artifactUrl": "https://claude.ai/code/artifact/83226f18-9293-408c-840b-0bdaaba66308",
     "schematic": "docs/roadmap/production-schematic.md",
     "note": "Edit this file, run python3 tools/roadmap/build_tech_tree.py (or claim.py, which runs it), commit the JSON and both built pages to master. The page is served by GitHub Pages from the public mirror repo in pagesRepo; tools/roadmap/publish_pages.sh pushes master's built page there (the merge hook and the Roadmap workflow call it).",
@@ -1564,7 +1564,7 @@
       "id": "fi-gathering",
       "area": "fights",
       "title": "Gathering nodes",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "Orchard, spring and herb patch join dens as road nodes, rolled off the spend-log entry, one gather per arrival. Food is a floor, not a swing.",
       "depends": [
@@ -1573,10 +1573,10 @@
       ],
       "evidence": [
         "Tests/IronroadPersistenceTests/SQLiteJourneyGatherTests.swift",
-        "docs/product/2026-09-03-fights-monsters-and-loot.md#gathering-nodes"
+        "docs/product/2026-09-03-fights-monsters-and-loot.md#gathering-nodes",
+        "master 25fb06b (PR #23)"
       ],
-      "updated": "2026-09-06",
-      "branch": "claude/fight-screen-xcode-gates-b45tnt"
+      "updated": "2026-09-06"
     },
     {
       "id": "fi-world-amendments",
@@ -1837,7 +1837,7 @@
       "id": "pl-monitoring",
       "area": "platform",
       "title": "Monitoring and alerts",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "Runbook §9 states the policy. No alert is wired: a silent Hevy failure would still go a fortnight unnoticed, which is the one failure the spec forbids.",
       "depends": [
@@ -1845,10 +1845,10 @@
       ],
       "evidence": [
         "Tests/IronroadServerTests/MonitoringEvaluatorTests.swift",
-        "docs/operations/production-runbook.md#9-monitoring-and-alert-policy"
+        "docs/operations/production-runbook.md#9-monitoring-and-alert-policy",
+        "master 25fb06b (PR #23)"
       ],
-      "updated": "2026-09-06",
-      "branch": "claude/fight-screen-xcode-gates-b45tnt"
+      "updated": "2026-09-06"
     },
     {
       "id": "pl-user-seams",
