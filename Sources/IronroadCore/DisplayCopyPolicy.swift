@@ -17,15 +17,11 @@ import Foundation
 /// `lower back`, `neck`, `quadriceps`, `traps`, `upper back`, `other`).
 ///
 /// `row`, `raise` and `press` are ambiguous English (`row` a queue or a
-/// pull, `raise` a wage or a lift, `press` a crowd or a lift): only the
-/// specific compound exercise names below are banned, and the bare words
-/// stay allowed (`DisplayCopyPolicyTests.phraseFormsOnly` names the choice
-/// for `row` and `raise`; `press` and `presses` ban outright per the
-/// decision record's curated list, because unlike `row`/`raise` no phrase
-/// carve-out was given for it there, and only the unconditional ban gives
-/// full coverage of the built-in exercise fixture without adding a phrase
-/// for every "<word> press" exercise name — see this task's report for the
-/// full reasoning).
+/// pull, `raise` a wage or a lift, `press` a crowd, a button or a lift —
+/// "Press End Turn" is ordinary interface English, not a training action):
+/// only the specific compound exercise names below are banned, and the
+/// bare words stay allowed. `DisplayCopyPolicyTests.phraseFormsOnly` names
+/// the choice for all three.
 public enum DisplayCopyPolicy {
 
     /// The four named, disjoint groups of banned training-action
@@ -42,10 +38,9 @@ public enum DisplayCopyPolicy {
         /// it). `row`, `raise` and `press` are handled as described in
         /// this file's top-level doc comment.
         public static let exercises: Set<String> = [
-            // Core curated list from the decision record (verbatim, plus
-            // "presses" alongside "press").
+            // Core curated list from the decision record (verbatim).
             "squat", "squats", "bench", "deadlift", "deadlifts", "curl", "curls",
-            "press", "presses", "pullup", "chin up", "chin ups",
+            "pullup", "chin up", "chin ups",
             "dip", "dips", "lunge", "lunges", "plank", "planks",
             "burpee", "burpees", "crunch", "crunches",
             "sit up", "sit ups", "pushup", "push up", "push ups",
@@ -63,6 +58,17 @@ public enum DisplayCopyPolicy {
             "lateral raise", "lateral raises", "leg raise", "leg raises",
             "calf raise", "calf raises", "front raise", "y raise",
             "glute ham raise", "knee raise", "lever raise", "plate raise",
+            // "press" phrase forms only (bare "press"/"presses" stay
+            // allowed — the ruling in this task's report: "Press End Turn"
+            // is ordinary interface English, the rule bans training
+            // actions, not the verb). The first eleven are the named
+            // ruling; the rest are the additional named-exercise forms
+            // needed for `curatedListCoversTheFixture` to stay green.
+            "bench press", "overhead press", "leg press", "shoulder press",
+            "chest press", "incline press", "floor press", "push press",
+            "military press", "dumbbell press", "machine press",
+            "pallof press", "squeeze press", "hex press", "jm press",
+            "press under", "triceps press", "calf press", "arnold press",
             // Cardio machines and equipment (equipment nouns, not the
             // broader run/walk/swim/cycle modalities, which stay allowed —
             // "Rowing Machine" is the case named in the task brief).

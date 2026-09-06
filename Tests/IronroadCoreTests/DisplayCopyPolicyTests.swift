@@ -58,14 +58,19 @@ struct DisplayCopyPolicyTests {
         #expect(DisplayCopyPolicy.violations(in: "a row of tiles").isEmpty)
         #expect(!DisplayCopyPolicy.violations(in: "lateral raise").isEmpty)
         #expect(DisplayCopyPolicy.violations(in: "raise the banner").isEmpty)
+        // "press" the interface verb is ordinary English, not a training
+        // action; "bench press" the exercise is (coordinator ruling on
+        // this task's concern 1: bare "press"/"presses" are allowed).
+        #expect(DisplayCopyPolicy.violations(in: "press End Turn").isEmpty)
+        #expect(!DisplayCopyPolicy.violations(in: "bench press").isEmpty)
     }
 
     @Test("A token matches banned only at its exact spelling — no stemming")
     func wholeTokensNoStemming() {
-        // "presses" is banned outright; "pressing" is a different token
-        // and is not in any banned list, so it passes.
-        #expect(DisplayCopyPolicy.violations(in: "three presses").contains("presses"))
-        #expect(DisplayCopyPolicy.violations(in: "pressing on").isEmpty)
+        // "deadlifts" is banned outright; "deadlifting" is a different
+        // token and is not in any banned list, so it passes.
+        #expect(DisplayCopyPolicy.violations(in: "three deadlifts").contains("deadlifts"))
+        #expect(DisplayCopyPolicy.violations(in: "deadlifting today").isEmpty)
         // Likewise "squats" is banned outright; "squatting" is not.
         #expect(DisplayCopyPolicy.violations(in: "squats today").contains("squats"))
         #expect(DisplayCopyPolicy.violations(in: "squatting today").isEmpty)
