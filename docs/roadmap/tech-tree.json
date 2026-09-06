@@ -1197,7 +1197,7 @@
       "id": "it-scroll-rules",
       "area": "items",
       "title": "Scrolls never expire",
-      "status": "designed",
+      "status": "active",
       "size": "S",
       "summary": "No expiry, no perished state, one scroll open at a time, no new scroll while one is live, a container of their own outside the 28-slot bag; sessions_in_window becomes sessions_since_issue. Decision 20.",
       "depends": [
@@ -1206,7 +1206,8 @@
       "evidence": [
         "docs/product/2026-09-06-grill-session-decisions.md#20-clue-scrolls-never-expire"
       ],
-      "updated": "2026-09-06"
+      "updated": "2026-09-06",
+      "session": "g6-collections — Card G6: scroll rules and the curated movement table"
     },
     {
       "id": "it-movement-table",
@@ -2525,23 +2526,6 @@
       "evidence": [
         "Apps/iOS/SettingsScreen.swift",
         "Tests/iOSUITests/IronroadUISmokeTests.swift"
-      ],
-      "updated": "2026-09-06"
-    },
-    {
-      "id": "sh-skill-panel",
-      "area": "shell",
-      "title": "The skills panel reads like OSRS",
-      "status": "merged",
-      "size": "M",
-      "summary": "The Skills tab icon was the same bicep that represents strength, and every tile read current/99, where the 99 is noise. The tab takes a bar-chart icon and the tiles read current over base, leaving the slot OSRS uses for a drained or boosted level.",
-      "depends": [
-        "sh-iphone"
-      ],
-      "evidence": [
-        "Apps/Shared/PixelIcon.swift",
-        "Apps/Shared/SkillAssets.xcassets/Navigation/NavSkills.imageset",
-        "AppsTests/Shared/SkillPanelLevelTests.swift"
       ],
       "updated": "2026-09-06"
     },
