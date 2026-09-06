@@ -2924,9 +2924,9 @@
       "id": "qa-python-toolchain",
       "area": "quality",
       "title": "Python suites in the local gate",
-      "status": "active",
+      "status": "branch",
       "size": "S",
-      "summary": "scripts/test-python.sh gates the character (module + bake), world and art pytest suites locally; scripts/test.sh --python runs it after the Swift suite (plain ./scripts/test.sh is unchanged). Creates .venv and installs the pinned requirements if absent; IRONROAD_FAST=1 by default, --full adds the character conformance suite (~30 min). On this Mac: character 544 pass/4 fail/13 skip, bake 153 pass, world 273 pass, art 20 pass (Blender installed, so its one headless test runs). The 4 character failures are the already-filed ch-body-resculpt-wip (open), not a Card P regression -- qa-character-suites documents the same defect. Proven by breaking and reverting a world test locally, and by a clean 1787-test Swift run with the flag unset.",
+      "summary": "scripts/test-python.sh gates the character (module + bake), world and art pytest suites locally; scripts/test.sh --python runs it after the Swift suite, and --full (only meaningful with --python) forwards to the ~30-min character conformance suite (plain ./scripts/test.sh is unchanged). Creates .venv and installs the pinned requirements only when new or changed (a checksum stamp avoids hitting the network otherwise); IRONROAD_FAST=1 by default. On this Mac: character 544 pass/4 fail/13 skip, bake 153 pass, world 273 pass, art 20 pass (Blender installed) -- python gate: 990 passed, 4 failed, exit 1. The 4 character failures are the already-filed ch-body-resculpt-wip (open), not a Card P regression -- qa-character-suites documents the same defect. Proven by breaking and reverting a world test locally, a clean 1787-test Swift run, and a review pass (--full reaching the gate through scripts/test.sh, offline-safe install, one gate headline on stdout).",
       "depends": [
         "qa-character-suites"
       ],
@@ -2937,8 +2937,7 @@
         "tools/world/tests"
       ],
       "updated": "2026-09-06",
-      "branch": "python-gate",
-      "session": "python-gate — Card P fixes: --full through scripts/test.sh, network-gated pip install, headline stream"
+      "branch": "python-gate"
     },
     {
       "id": "go-server-current",
