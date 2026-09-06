@@ -3388,6 +3388,22 @@
         "research/art/ironroad-art-brief.md"
       ],
       "updated": "2026-09-06"
+    },
+    {
+      "id": "qa-grill-punch-cards",
+      "area": "quality",
+      "title": "Grill workstreams and wave-two plans",
+      "status": "merged",
+      "size": "M",
+      "summary": "docs/superpowers/plans/2026-09-07-grill-workstreams.md: one punch card per outstanding node cluster, waved in decision 15's order, each naming its worktree, plan, tests and QA affordance; plus the task-level plans for wave two (scoring version and projection, strength term and body mass, prayer, the vocabulary scan, cardio on device) and the Python local gate.",
+      "depends": [
+        "qa-grill-round-three"
+      ],
+      "evidence": [
+        "docs/superpowers/plans/2026-09-07-grill-workstreams.md",
+        "docs/superpowers/plans/2026-09-07-scoring-version-and-projection.md"
+      ],
+      "updated": "2026-09-06"
     }
   ],
   "branches": [
