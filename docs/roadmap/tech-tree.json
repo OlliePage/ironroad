@@ -2750,14 +2750,17 @@
       "id": "qa-tree-vision-alignment",
       "area": "quality",
       "title": "The tree builds the pitch",
-      "status": "active",
+      "status": "merged",
       "size": "S",
       "summary": "Every idea in docs/product/2026-09-06-ironroad-pitch.md has a node, every gate's dependencies match its sentence, an eighth gate holds the living world, and no merged node's summary still says it is unbuilt.",
-      "session": "tree-vision — Filing the 21 nodes from the pitch's Appendix D, adding the living-world gate, rewiring the gates to their sentences, refreshing stale summaries",
       "depends": [
         "qa-pitch-doc"
       ],
-      "evidence": [],
+      "evidence": [
+        "docs/product/2026-09-06-ironroad-pitch.md",
+        "docs/roadmap/production-schematic.md",
+        "docs/roadmap/tech-tree.json"
+      ],
       "updated": "2026-09-06"
     }
   ],
