@@ -94,9 +94,12 @@ struct ScoringVersionTests {
         #expect(ScoringVersion.registry[unknownID] == nil)
     }
 
-    @Test("current is v1 in this task, and it is registered")
+    @Test("current is v2, the grill's calibration, now that the projection exists to score under it")
     func currentIsRegistered() {
-        #expect(ScoringVersion.current == ScoringVersion.v1)
+        // Task 3's Step 5: the branch stayed deployable at `v1` through
+        // Tasks 1–2 so the flip could wait for `Projection.replay` and its
+        // calibration (`CalibrationTests`) to land; both are in now.
+        #expect(ScoringVersion.current == ScoringVersion.v2)
         #expect(ScoringVersion.supported(id: ScoringVersion.current.id) == ScoringVersion.current)
     }
 }

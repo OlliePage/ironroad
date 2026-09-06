@@ -84,10 +84,19 @@ public struct ScoringVersion: Sendable, Equatable {
     )
 
     /// The version newly ingested workouts are stamped with. `v1` until the
-    /// grill lands (Task 3's Step 5 flips this to `v2`), so the branch stays
-    /// deployable at every task before then. Computed, not stored, so it
-    /// stays concurrency-safe global state rather than a mutable global var.
-    public static var current: ScoringVersion { v1 }
+    /// grill landed (Task 3's Step 5 flips this to `v2`, now that
+    /// `Projection.replay` exists and the calibration in
+    /// `CalibrationTests` holds). Computed, not stored, so it stays
+    /// concurrency-safe global state rather than a mutable global var.
+    ///
+    /// This does not, by itself, change what `ScoringWorkoutProcessor`
+    /// writes to `xp_event` today — that path still scores with its own
+    /// injected `liftingConstants` (defaulting to `.default`, i.e. `v1`'s),
+    /// independent of this value, and is not rewired here or by this task.
+    /// What this flip changes is the `scoring_version` newly ingested
+    /// workouts and derived awards are stamped with, which is what lets a
+    /// later replay (Task 4) score them under `v2`'s rules.
+    public static var current: ScoringVersion { v2 }
 
     public static let registry: [Int: ScoringVersion] = [
         v1.id: v1,
