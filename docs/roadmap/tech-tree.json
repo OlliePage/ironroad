@@ -159,6 +159,12 @@
         "go-companions",
         "go-living-world"
       ]
+    },
+    "3": {
+      "name": "Friends",
+      "gates": [
+        "go-friends"
+      ]
     }
   },
   "nodes": [
@@ -199,7 +205,7 @@
       "title": "Lifting XP engine",
       "status": "live",
       "size": "L",
-      "summary": "Set XP = reps × 100 × I^2.5 with rolling e1RM bests (21-day hold, 4 per cent a month decay, floor 15 per cent below peak), primary 100 per cent and secondary 33 per cent attribution, bodyweight loads from configured body mass. Unknown set types stay visible and score nothing. The level multiplier P is pr-level-multiplier.",
+      "summary": "Set XP = reps × base × I^2.5 with rolling e1RM bests (21-day hold, 4 per cent a month decay, floor 15 per cent below peak), primary 100 per cent and secondary 33 per cent attribution, bodyweight loads from body mass. Unknown set types stay visible and score nothing. The base constant and P are pr-level-multiplier; the strength term is in-strength-term; replay is in-projection.",
       "depends": [
         "in-hevy-client"
       ],
@@ -215,7 +221,7 @@
       "title": "Append-only ledger and workout trace",
       "status": "live",
       "size": "L",
-      "summary": "XP is written once at ingest with an immutable per-set trace. The per-skill ledger and the workout detail reconcile to the set, and the Barbell modifier is applied before the Energy multiplier.",
+      "summary": "The immutable per-set workout trace is the raw stream every projection replays from (in-projection); XP rows are a projection of it, not a ledger of their own. The per-skill ledger and the workout detail reconcile to the set, and the Barbell modifier is applied before the Energy multiplier.",
       "depends": [
         "in-xp-engine",
         "in-webhook"
@@ -224,7 +230,7 @@
         "Sources/IronroadPersistence",
         "Tests/IronroadPersistenceTests"
       ],
-      "updated": "2026-09-02"
+      "updated": "2026-09-06"
     },
     {
       "id": "in-retry",
@@ -290,6 +296,72 @@
       "updated": "2026-09-05"
     },
     {
+      "id": "in-scoring-version",
+      "area": "ingest",
+      "title": "Formula version on every workout",
+      "status": "designed",
+      "size": "M",
+      "summary": "Every workout_log row carries the version of the scoring formulas that scored it, from a ScoringVersion registry in IronroadCore; replay reads the stamped version, so tuning a constant touches only later sessions, and a deliberate re-score of history is a named, announced one-off. Decision 5.",
+      "depends": [
+        "in-ledger"
+      ],
+      "evidence": [
+        "docs/product/2026-09-06-grill-session-decisions.md#5-every-workout-is-stamped-with-its-formula-version"
+      ],
+      "updated": "2026-09-06"
+    },
+    {
+      "id": "in-projection",
+      "area": "ingest",
+      "title": "XP as a projection of the raw stream",
+      "status": "designed",
+      "size": "L",
+      "summary": "The raw workout stream is the only authoritative state. XP, levels, peaks, the decay log, the muscle-memory ledger, fitness level and Move Points are deterministic projections replayed from it under each workout's stamped version; a Hevy correction re-runs the projection. World state (visited nodes, fights, gathers, purchases, sales, opened drops, pets won, region progress) never replays. Decision 4.",
+      "depends": [
+        "in-scoring-version",
+        "in-reconcile",
+        "pr-decay",
+        "pr-muscle-memory"
+      ],
+      "evidence": [
+        "docs/product/2026-09-06-grill-session-decisions.md#4-xp-and-levels-are-a-projection-of-the-raw-ledger"
+      ],
+      "updated": "2026-09-06"
+    },
+    {
+      "id": "in-strength-term",
+      "area": "ingest",
+      "title": "Absolute-strength term",
+      "status": "designed",
+      "size": "M",
+      "summary": "setXP gains × (e1RM / bodyMass)^0.5 under the new scoring version; body mass is the seven-day rolling average of readings, the last known figure as fallback; a reading dated before scored workouts re-scores them, bounded to a week by the average. Decisions 6 and 35. Assumption A1: the term is part of base XP, so Move Points and drop odds read it. A2: bodyweight exercises get no special case.",
+      "depends": [
+        "in-scoring-version",
+        "pr-weigh-ins"
+      ],
+      "evidence": [
+        "docs/product/2026-09-06-grill-session-decisions.md#6-lifting-xp-gains-an-absolute-strength-term",
+        "docs/product/2026-09-06-grill-session-decisions.md#35-body-mass-enters-as-a-7-day-rolling-average"
+      ],
+      "updated": "2026-09-06"
+    },
+    {
+      "id": "in-backfill",
+      "area": "ingest",
+      "title": "One backfilled session",
+      "status": "designed",
+      "size": "S",
+      "summary": "On connect, the most recent Hevy workout within fourteen days is fetched and scored as the first session; nothing older is imported. Decision 7.",
+      "depends": [
+        "in-hevy-client",
+        "in-scoring-version"
+      ],
+      "evidence": [
+        "docs/product/2026-09-06-grill-session-decisions.md#7-everyone-starts-at-level-1-with-a-prologue-and-one-backfilled-session"
+      ],
+      "updated": "2026-09-06"
+    },
+    {
       "id": "pr-skills",
       "area": "progression",
       "title": "Fifteen skills and the level curve",
@@ -311,7 +383,7 @@
       "title": "Atrophy",
       "status": "merged",
       "size": "L",
-      "summary": "Per-skill grace periods and half-lives evaluated nightly at 03:00 UTC by SkillDecayService into an append-only decay log (v12), with decayed and peakLevel on /skills and a downward marker on the tile. The pause toggle is pr-pause; the warning is nt-decay-warnings.",
+      "summary": "Per-skill grace periods and half-lives evaluated nightly at 03:00 UTC into an append-only decay log (v12), with decayed and peakLevel on /skills and a downward marker on the tile. Prayer and flexibility decay steeply: grace 7 days, half-life 21 days, floor 30 levels below peak (decision 30), against strength's 21, 28 and 12. The pause toggle is pr-pause; the digest is nt-decay-warnings.",
       "depends": [
         "in-ledger"
       ],
@@ -321,7 +393,8 @@
         "Sources/IronroadServer/SkillDecayService.swift",
         "Tests/IronroadCoreTests/SkillDecayTests.swift",
         "Tests/IronroadServerTests/SkillDecayServiceTests.swift",
-        "ironroad-app-spec.md#atrophy"
+        "ironroad-app-spec.md#atrophy",
+        "docs/product/2026-09-06-grill-session-decisions.md#30-prayer-and-flexibility-decay-steeply"
       ],
       "updated": "2026-09-06"
     },
@@ -347,10 +420,9 @@
       "id": "pr-bonus-events",
       "area": "progression",
       "title": "Bonus XP events",
-      "status": "blocked",
+      "status": "designed",
       "size": "M",
-      "summary": "Bonus weekends and stacked multipliers. Whether 1.5× and 2× make 3× or 2.5× decides whether hoarding pays, and that is Ollie's call.",
-      "blocker": "Ollie: multiplier stacking, additive or multiplicative",
+      "summary": "Bonus weekends at 1.5× (never above 2×), roughly monthly, announced Friday. Every session multiplier (Fresh legs, comeback, muscle memory, weekend, gear) multiplies, uncapped. Decisions 1 and 2.",
       "depends": [
         "pr-skills"
       ],
@@ -358,7 +430,7 @@
         "ironroad-app-spec.md#bonus-xp-events",
         "HANDOVER.md#still-open"
       ],
-      "updated": "2026-09-05"
+      "updated": "2026-09-06"
     },
     {
       "id": "pr-derived-awards",
@@ -366,7 +438,7 @@
       "title": "Derived-award route",
       "status": "merged",
       "size": "M",
-      "summary": "POST /awards/derived accepts an idempotent on-device award for endurance, conditioning, flexibility and prayer (v15), so HealthKit XP joins the ledger while raw Health data stays on the phone. The on-device formulas are pr-cardio and pr-flex-prayer.",
+      "summary": "POST /awards/derived accepts an idempotent on-device award (v15): the four cardio and mindfulness sources, and, after pr-cardio-attribution, the lifting skills a cardio modality attributes to; lifting XP from lifting stays server-only. Awards carry base XP; the projection applies P where a skill takes it. Raw Health data never leaves the phone. Decisions 16, 17 and 29.",
       "depends": [
         "in-ledger"
       ],
@@ -385,14 +457,14 @@
       "title": "Cardio XP from HealthKit",
       "status": "designed",
       "size": "L",
-      "summary": "Endurance and conditioning from MyZone bands and the AFK path, computed on device. The median-heart-rate classification flaw is pinned by a test so the fix starts red.",
+      "summary": "Endurance and conditioning from MyZone bands over heart-rate minutes inside a recorded Health workout only, ambient heart rate never; the kilocalorie path is the fallback for a session without heart-rate data, not a second method; the median-heart-rate split stands. Computed on device. Decision 16.",
       "depends": [
         "pr-derived-awards"
       ],
       "evidence": [
         "ironroad-app-spec.md#cardio-xp-myzone-bands"
       ],
-      "updated": "2026-09-05"
+      "updated": "2026-09-06"
     },
     {
       "id": "pr-flex-prayer",
@@ -400,14 +472,15 @@
       "title": "Flexibility and Prayer XP",
       "status": "designed",
       "size": "M",
-      "summary": "Mindful minutes and flexibility from HealthKit on device. Prayer is implemented at 60 XP/min as written with a test pinning level 57, not the spec's 66; the calibration call is open.",
+      "summary": "Prayer at 136 XP per credited minute (60 full, 30 half, none beyond 90; sleep-overlap minutes excluded, Assumption A3: no exclusion when sleep recovery is off), with the full level multiplier P: ten minutes a day reaches 83 in year one and 99 in 3.3 years. Flexibility takes the same P and curve at a rate that has never been set. Decisions 8, 29 and 30.",
       "depends": [
         "pr-derived-awards"
       ],
       "evidence": [
-        "HANDOVER.md#still-open"
+        "HANDOVER.md#still-open",
+        "docs/product/2026-09-06-grill-session-decisions.md#29-prayer-and-flexibility-get-the-full-level-multiplier-prayer-stays-at-136"
       ],
-      "updated": "2026-09-05"
+      "updated": "2026-09-06"
     },
     {
       "id": "pr-strength-standards",
@@ -415,7 +488,7 @@
       "title": "Strength standards",
       "status": "merged",
       "size": "M",
-      "summary": "GET /strength-standards: five standards judged on a real working set of two or more reps against body mass on the day of the lift, never a max single; stale mass greys out rather than awards. Weigh-ins are pr-weigh-ins.",
+      "summary": "GET /strength-standards: five standards judged on a real working set of two or more reps against body mass on the day of the lift, never a max single; stale mass greys out rather than awards. Weigh-ins are pr-weigh-ins. Matching moves to the movement table (it-movement-table).",
       "depends": [
         "pr-skills"
       ],
@@ -445,18 +518,18 @@
       "id": "pr-comeback-neglect",
       "area": "progression",
       "title": "Comeback and neglect bonuses",
-      "status": "blocked",
+      "status": "designed",
       "size": "M",
-      "summary": "The comeback bonus (first session after seven idle days pays 2×) stacks with muscle memory, so it waits on the multiplier-stacking decision; the neglect bonus is defined through the level multiplier P, which LiftingXP.calculate does not implement (levels are not an input; JourneyTests.baseSetXPIsUnscaledByLevel pins that).",
+      "summary": "The comeback bonus (2× on the first session after seven idle days) and the neglect bonus (a skill more than ten levels below the lifting average earns at the average's P), both permitted by decision 1 and stacking multiplicatively by decision 2. Neglect needs P.",
       "depends": [
         "pr-muscle-memory",
-        "pr-bonus-events"
+        "pr-bonus-events",
+        "pr-level-multiplier"
       ],
       "evidence": [
         "ironroad-app-spec.md"
       ],
-      "updated": "2026-09-05",
-      "blocker": "Ollie: multiplier stacking (comeback); the level multiplier P is unimplemented (neglect)"
+      "updated": "2026-09-06"
     },
     {
       "id": "pr-level-multiplier",
@@ -464,13 +537,14 @@
       "title": "Level multiplier P",
       "status": "designed",
       "size": "M",
-      "summary": "P = 1 + 4 × (level/99)², evaluated at ingest against the level at that moment and written once, so XP stays appended. Binding in the spec, absent from LiftingXP.calculate; Move Points keep reading base XP before it, and the neglect bonus needs it.",
+      "summary": "P = 1 + 9 × (level/99)², a maximum of ten, with the lifting base constant raised 2.5× (100 to 250), under one scoring version; prayer and flexibility take the same P; cardio stays flat. Recalibrated to a five-year max for a five-day lifter: 80 at 1.1 years, 90 at 2.5, 99 at 5.0. Evaluated at ingest against the level at that moment under the stamped version; Move Points keep reading base XP before it. Decisions 27 and 29.",
       "depends": [
         "in-xp-engine"
       ],
       "evidence": [
         "ironroad-app-spec.md#level-scaled-set-xp",
-        "Tests/IronroadCoreTests/JourneyTests.swift"
+        "Tests/IronroadCoreTests/JourneyTests.swift",
+        "docs/product/2026-09-06-grill-session-decisions.md#27-the-earn-rate-is-recalibrated-to-a-five-year-max"
       ],
       "updated": "2026-09-06"
     },
@@ -496,7 +570,7 @@
       "title": "Aerobic efficiency",
       "status": "designed",
       "size": "M",
-      "summary": "Power or pace per heartbeat as a trend line with HealthKit's VO2 max alongside: measured, never levelled, never decayed. Where it lives in the shell is the onboarding decision.",
+      "summary": "Power or pace per heartbeat as a trend line with HealthKit's VO2 max alongside: measured, never levelled, never decayed, and shown inside the endurance skill detail and nowhere else. Decision 14.",
       "depends": [
         "pr-cardio"
       ],
@@ -511,12 +585,31 @@
       "title": "Weigh-ins",
       "status": "designed",
       "size": "S",
-      "summary": "Body mass readings with a date from Health behind the BodyMassProviding seam; mass older than 14 days greys out fitness level and the standards; a twelve-week consistency entry in the collection log. Rewards measuring, never the number.",
+      "summary": "Body mass readings with a date from Health behind the BodyMassProviding seam, entering scoring as a seven-day rolling average with the last known figure as fallback; mass older than 14 days greys out the standards. The reward-the-act framing is withdrawn (decision 35). Decisions 6 and 35.",
       "depends": [
         "pr-strength-standards"
       ],
       "evidence": [
-        "ironroad-app-spec.md#weigh-ins"
+        "ironroad-app-spec.md#weigh-ins",
+        "docs/product/2026-09-06-grill-session-decisions.md#35-body-mass-enters-as-a-7-day-rolling-average"
+      ],
+      "updated": "2026-09-06"
+    },
+    {
+      "id": "pr-cardio-attribution",
+      "area": "progression",
+      "title": "Cardio attributes to muscle groups",
+      "status": "designed",
+      "size": "M",
+      "summary": "An authored modality map: running feeds endurance at 100 per cent and conditioning, calves, quads and hamstrings at 33; cycling quads and glutes; swimming back, shoulders and core; rowing back, hamstrings and core (walking and hiking: endurance 100, calves, quads and glutes 33, Assumption A4). The rate is 50 XP per MyZone point, flat, with no level multiplier, and a test pins the cardio and lifting arcs within a stated tolerance. The ascent token goes. The derived-award route accepts attributed lifting XP from the four cardio sources only. Decisions 17 and 28.",
+      "depends": [
+        "pr-cardio",
+        "in-scoring-version",
+        "pr-derived-awards"
+      ],
+      "evidence": [
+        "docs/product/2026-09-06-grill-session-decisions.md#17-cardio-attributes-to-muscle-groups-the-rate-drops",
+        "docs/product/2026-09-06-grill-session-decisions.md#28-cardio-rises-to-50-xp-per-myzone-point-and-is-pinned-by-a-test"
       ],
       "updated": "2026-09-06"
     },
@@ -621,14 +714,14 @@
       "title": "Workout outcomes",
       "status": "merged",
       "size": "L",
-      "summary": "One immutable outcome per workout once Energy is terminal: frozen XP, level transitions, versioned copy, the unseen receipt. Pending Energy is invisible by design.",
+      "summary": "One outcome per workout per scoring: frozen XP, level transitions, versioned copy, the unseen receipt. A correction is a second kind (nt-rollback), never a silent rewrite. Pending Energy is invisible by design. Decisions 4 and 24.",
       "depends": [
         "en-finalisation"
       ],
       "evidence": [
         "Sources/IronroadServer/WorkoutOutcomes.swift"
       ],
-      "updated": "2026-09-03"
+      "updated": "2026-09-06"
     },
     {
       "id": "nt-outbox",
@@ -698,7 +791,7 @@
       "title": "App IDs, APNs key and signed devices",
       "status": "blocked",
       "size": "M",
-      "summary": "Operator-only: enable push on both App IDs, create the .p8, stage its secrets without echo, sign real devices and register both. The runbook's steps 1, 2 and 6.",
+      "summary": "Operator-only: enable push on both App IDs, create the .p8, stage its secrets without echo, sign real devices and register both. The runbook's steps 1, 2 and 6. Starts now, independent of the deploy (decision 15).",
       "blocker": "Ollie: Apple developer account and devices",
       "depends": [
         "nt-apns"
@@ -706,7 +799,7 @@
       "evidence": [
         "docs/operations/push-notifications.md"
       ],
-      "updated": "2026-09-05"
+      "updated": "2026-09-06"
     },
     {
       "id": "nt-closed-app-proof",
@@ -730,12 +823,12 @@
       "title": "Live Activities and active-workout surfaces",
       "status": "out",
       "size": "M",
-      "summary": "Intentionally unimplemented: there is no active-workout tracking by design, so there is nothing for a Live Activity to show.",
+      "summary": "Lifting has no trustworthy start event, so no Live Activity for it. Cardio's live surface is sh-watch-live-cardio (decision 25).",
       "depends": [],
       "evidence": [
         "HANDOVER.md#production-and-remaining-setup"
       ],
-      "updated": "2026-09-03"
+      "updated": "2026-09-06"
     },
     {
       "id": "nt-reward-reveal",
@@ -760,13 +853,29 @@
       "title": "Decay warnings",
       "status": "designed",
       "size": "M",
-      "summary": "A warning 48 hours before a level-down naming the skill and the level at stake, one batched notice when it lands, at most one warning per skill per week; the reserved preference keys.",
+      "summary": "One push a week at most during a layoff, counting rather than naming (three skills drop a level in the next few days); tapping it shows which; tile markers and the inbox carry the detail. Decision 23.",
       "depends": [
         "pr-decay",
         "nt-outcomes"
       ],
       "evidence": [
         "ironroad-app-spec.md#notifications"
+      ],
+      "updated": "2026-09-06"
+    },
+    {
+      "id": "nt-rollback",
+      "area": "outcomes",
+      "title": "Correction notifications",
+      "status": "designed",
+      "size": "M",
+      "summary": "A replay fires one push per correction event, naming the cause (you changed Monday's bench press; chest is 58), never one per skill; the original outcome stays as history. The stone banner shows the largest level-up and counts the rest. Decisions 4 and 24.",
+      "depends": [
+        "in-projection",
+        "nt-outcomes"
+      ],
+      "evidence": [
+        "docs/product/2026-09-06-grill-session-decisions.md#24-corrections-are-a-second-kind-of-notification"
       ],
       "updated": "2026-09-06"
     },
@@ -808,7 +917,7 @@
       "title": "Item catalogue and worn slots",
       "status": "merged",
       "size": "M",
-      "summary": "Eleven worn slots, damage types and the type chart, per-skill equip requirements, the Barbell bridged by id.",
+      "summary": "Eleven worn slots, damage types and the type chart, the Barbell bridged by id. Coins leave under decision 22; per-skill equip requirements are retired and the catalogue grows to sixty or seventy pieces under it-equipment-ladder (decision 32); weapons name the lifting skills they read (fi-damage-skills).",
       "depends": [
         "it-barbell"
       ],
@@ -816,7 +925,7 @@
         "Sources/IronroadCore/ItemCatalog.swift",
         "Tests/IronroadCoreTests/ItemCatalogTests.swift"
       ],
-      "updated": "2026-09-05"
+      "updated": "2026-09-06"
     },
     {
       "id": "it-bag-server",
@@ -840,7 +949,7 @@
       "title": "The Bag tab",
       "status": "merged",
       "size": "M",
-      "summary": "During a fight the Map tile becomes the Bag tile, and food and potion cards live behind it. The pure model exists in FightSession; the screen is the fight-hand plan's Task 10.",
+      "summary": "During a fight the bag is the BAG box of the loadout strip and its stacks are cards in the hand; the bottom tile row keeps Map lit (the art brief supersedes the Map-becomes-Bag layout). The pure model exists in FightSession.",
       "depends": [
         "it-bag-server",
         "fi-session-model"
@@ -849,9 +958,10 @@
         "Apps/Shared/Orchestration/FightSession.swift",
         "Apps/iOS/Fight/FightBagScreen.swift",
         "Apps/iOS/PhoneRootScreen.swift",
-        "docs/superpowers/plans/2026-09-04-fight-hand-and-screen.md"
+        "docs/superpowers/plans/2026-09-04-fight-hand-and-screen.md",
+        "research/art/ironroad-art-brief.md"
       ],
-      "updated": "2026-09-05"
+      "updated": "2026-09-06"
     },
     {
       "id": "it-drop-table",
@@ -859,7 +969,7 @@
       "title": "Session drop table",
       "status": "merged",
       "size": "L",
-      "summary": "Every scored session rolls the spec's seven-entry table (fragments, two potions, four lamp grades) against unmodified base XP, capped at 1,250 XP, written with the award (v17) and unopened until the Energy outcome is terminal; GET /drops and POST /drops/{id}/open. Spending what drops is it-lamps and it-potions; the row to open it from is sh-workout-log.",
+      "summary": "Every scored session rolls the spec's seven-entry table (fragments, two potions, four lamp grades) against unmodified base XP, capped at 1,250 XP, written with the award (v17) and unopened until the Energy outcome is terminal; GET /drops and POST /drops/{id}/open. Spending what drops is it-lamps and it-potions; the row to open it from is sh-workout-log. Under decision 27 every real session clears the 1,250 XP cap by a wide margin, so the odds are effectively flat: re-basing the cap is an open tuning.",
       "depends": [
         "it-barbell"
       ],
@@ -874,17 +984,16 @@
       "id": "it-lamps",
       "area": "items",
       "title": "Lamps and lamp grades",
-      "status": "blocked",
+      "status": "designed",
       "size": "M",
-      "summary": "Echo lamps carry the XP of the session that dropped them and are used from the bag and nowhere else. Whether a stack of three is three lamps or one merged lamp is Ollie's call.",
-      "blocker": "Ollie: lamp stacking",
+      "summary": "Lamps in four grades, spent from the bag one at a time; a batch-spend control applies several sequentially under one confirmation; lamps never merge. Checked under decision 27: at level 94 the grade term gives 41,347 against the session term's 4,315. Decisions 3 and 27.",
       "depends": [
         "it-drop-table"
       ],
       "evidence": [
         "ironroad-app-spec.md#lamp-grades"
       ],
-      "updated": "2026-09-05"
+      "updated": "2026-09-06"
     },
     {
       "id": "it-collection-log",
@@ -1056,6 +1165,69 @@
       "updated": "2026-09-06"
     },
     {
+      "id": "it-drop-reroll",
+      "area": "items",
+      "title": "Unopened drops re-roll",
+      "status": "designed",
+      "size": "S",
+      "summary": "An unopened session drop is re-rolled at the corrected session size under the same seeded stream; an opened one never changes. Decision 4.",
+      "depends": [
+        "in-projection",
+        "it-drop-table"
+      ],
+      "evidence": [
+        "docs/product/2026-09-06-grill-session-decisions.md#4-xp-and-levels-are-a-projection-of-the-raw-ledger"
+      ],
+      "updated": "2026-09-06"
+    },
+    {
+      "id": "it-scroll-rules",
+      "area": "items",
+      "title": "Scrolls never expire",
+      "status": "designed",
+      "size": "S",
+      "summary": "No expiry, no perished state, one scroll open at a time, no new scroll while one is live, a container of their own outside the 28-slot bag; sessions_in_window becomes sessions_since_issue. Decision 20.",
+      "depends": [
+        "it-quests"
+      ],
+      "evidence": [
+        "docs/product/2026-09-06-grill-session-decisions.md#20-clue-scrolls-never-expire"
+      ],
+      "updated": "2026-09-06"
+    },
+    {
+      "id": "it-movement-table",
+      "area": "items",
+      "title": "Curated movement table",
+      "status": "designed",
+      "size": "M",
+      "summary": "About 200 authored canonical movements; each of Hevy's 451 built-in templates maps to one movement and a variant mark (barbell, dumbbell, machine, Smith); bench press is one slot however performed; custom templates feed attribution and sit outside the log. The strength standards match through the same table. Decision 21.",
+      "depends": [
+        "it-collection-log-server"
+      ],
+      "evidence": [
+        "docs/product/2026-09-06-grill-session-decisions.md#21-the-collection-log-is-a-curated-movement-table"
+      ],
+      "updated": "2026-09-06"
+    },
+    {
+      "id": "it-equipment-ladder",
+      "area": "items",
+      "title": "The equipment ladder",
+      "status": "designed",
+      "size": "L",
+      "summary": "A full tier ladder on the five heavy slots (torso, legs, head, hands, feet) and a smaller set of distinctive pieces on the six light ones, sixty to seventy items authored one tier per region; per-skill equip requirements are retired, since level 80 now arrives at 1.1 years. Reforging is cut. Decision 32.",
+      "depends": [
+        "it-catalogue",
+        "wd-region-tiers",
+        "ch-garments"
+      ],
+      "evidence": [
+        "docs/product/2026-09-06-grill-session-decisions.md#32-the-equipment-catalogue-expands-reforging-is-cut"
+      ],
+      "updated": "2026-09-06"
+    },
+    {
       "id": "wd-shell",
       "area": "world",
       "title": "World map shell",
@@ -1192,7 +1364,7 @@
       "title": "World composer",
       "status": "designed",
       "size": "L",
-      "summary": "Framing trees, a focal landmark on the vanishing point, depth bands, weather by world day, light rigs by hour, and the node stages with their pedlar, pilgrim and sentry, all generated from the skill vector and never announced. Variety is not a hierarchy.",
+      "summary": "Framing trees, a focal landmark on the vanishing point, depth bands, weather by world day, light rigs by hour, and the node stages with their pedlar, pilgrim and sentry, all generated from the ninety-day skill vector and never announced in advance. Variety is not a hierarchy.",
       "depends": [
         "wd-generator-swift",
         "wd-journey-view"
@@ -1205,17 +1377,17 @@
     {
       "id": "wd-props-2d",
       "area": "world",
-      "title": "Drawn 2D props and monsters",
+      "title": "Drawn 2D world props",
       "status": "open",
       "size": "L",
-      "summary": "The rendering amendment (sub-project 2 of the game layer): drawn 2D world props and monsters with a 3D-authored character. Runs before any prop authoring. Not started.",
+      "summary": "The rendering amendment for the world: drawn 2D props over the 3D-authored character. Creatures moved to fi-creature-art (two drawings over a blockout, decision 36). Runs before any prop authoring.",
       "depends": [
         "ch-art-contract"
       ],
       "evidence": [
         "docs/product/2026-09-03-fights-monsters-and-loot.md"
       ],
-      "updated": "2026-09-05"
+      "updated": "2026-09-06"
     },
     {
       "id": "wd-shortcuts",
@@ -1223,14 +1395,14 @@
       "title": "Skill-gated shortcuts",
       "status": "designed",
       "size": "M",
-      "summary": "A specific level opens a specific route, permanently. Deliberately late: it needs several regions before an unlock feels like anything.",
+      "summary": "A specific level opens a specific route, permanently; the gate may name the skill (Haul · Back 60) since decision 1. Deliberately late: it needs several regions before an unlock feels like anything.",
       "depends": [
         "wd-generator-swift"
       ],
       "evidence": [
         "docs/product/2026-09-02-world-map-and-journey-progression.md#shortcuts"
       ],
-      "updated": "2026-09-05"
+      "updated": "2026-09-06"
     },
     {
       "id": "wd-coins-shop",
@@ -1238,7 +1410,7 @@
       "title": "Coins, shop and reforging",
       "status": "merged",
       "size": "M",
-      "summary": "Phase 4 of the world design, after death exists because death is the sink that makes an economy necessary. The merchant node's purpose.",
+      "summary": "Built as a coin economy (GET /shop, sell, buy, daily rotation); superseded by wd-move-point-economy, which deletes coins and prices everything in Move Points. The routes and the rotation survive; the currency does not. Decision 22.",
       "depends": [
         "fi-death",
         "it-bag-server"
@@ -1254,15 +1426,14 @@
       "id": "wd-reforge",
       "area": "world",
       "title": "Reforging",
-      "status": "blocked",
+      "status": "out",
       "size": "S",
-      "summary": "The shop's one service: reroll a modifier on gear the user already owns, a coin sink that cannot inflate. Waits on gear having modifiers to reroll; ItemDefinition carries none today.",
+      "summary": "Cut by decision 32: coins are gone, and catalogue depth (it-equipment-ladder) replaces reforged depth. It has no job left.",
       "depends": [
         "wd-coins-shop"
       ],
       "evidence": [],
-      "updated": "2026-09-06",
-      "blocker": "Ollie: gear modifiers are a content decision; nothing to reroll until they exist"
+      "updated": "2026-09-06"
     },
     {
       "id": "wd-journey-phone",
@@ -1290,7 +1461,8 @@
       "size": "S",
       "summary": "The merchant's stall on the phone: today's stock, the coin stack, sell and buy over the three shop routes.",
       "depends": [
-        "wd-coins-shop"
+        "wd-coins-shop",
+        "wd-move-point-economy"
       ],
       "evidence": [
         "docs/superpowers/plans/2026-09-06-coins-and-shop.md"
@@ -1343,6 +1515,75 @@
       ],
       "updated": "2026-09-06",
       "blocker": "Ollie: archive or persist finished regions"
+    },
+    {
+      "id": "wd-move-points-projection",
+      "area": "world",
+      "title": "Move Points as a projection",
+      "status": "designed",
+      "size": "M",
+      "summary": "The balance is the replayed award history minus the spend log plus recorded sales; after a correction it may go negative, and walking resumes only when training has brought it back above zero. Income rises 2.5× under decision 27 and spans 10× across a career. Decisions 4 and 27.",
+      "depends": [
+        "in-projection",
+        "wd-move-points"
+      ],
+      "evidence": [
+        "docs/product/2026-09-06-grill-session-decisions.md#4-xp-and-levels-are-a-projection-of-the-raw-ledger"
+      ],
+      "updated": "2026-09-06"
+    },
+    {
+      "id": "wd-region-tiers",
+      "area": "world",
+      "title": "Regions tiered behind bosses",
+      "status": "designed",
+      "size": "L",
+      "summary": "Defeating a region's boss opens the next terrain, with harder species and a higher Move Point cost per leg; bosses gate the next tier and nothing else; the current region never runs dry. Region progression is world state and never replays. Leg costs must span the 10× career range decision 27 creates (still open). Decisions 9 and 27.",
+      "depends": [
+        "wd-move-points-projection",
+        "wd-nodes",
+        "fi-bosses"
+      ],
+      "evidence": [
+        "docs/product/2026-09-06-grill-session-decisions.md#9-regions-are-tiered-behind-bosses-and-the-current-region-never-runs-dry"
+      ],
+      "updated": "2026-09-06"
+    },
+    {
+      "id": "wd-move-point-economy",
+      "area": "world",
+      "title": "Move Points are the one currency",
+      "status": "designed",
+      "size": "L",
+      "summary": "Coins are deleted. Junk sells for fractional Move Points by rarity (Assumption A8: common 0.25, uncommon 0.5, rare 1.0; gear 2, 4, 8 by tier), buying costs four times selling, the death pile is priced in Move Points, and every figure is a fixed-point Int in thousandths, never a Double. Sales are world state and never replay. Reforging is cut. Decisions 22 and 32.",
+      "depends": [
+        "wd-coins-shop",
+        "wd-move-points-projection",
+        "fi-death",
+        "it-catalogue"
+      ],
+      "evidence": [
+        "docs/product/2026-09-06-grill-session-decisions.md#22-coins-are-deleted-everything-is-priced-in-move-points"
+      ],
+      "updated": "2026-09-06"
+    },
+    {
+      "id": "wd-generator-window",
+      "area": "world",
+      "title": "The generator reads ninety days",
+      "status": "designed",
+      "size": "M",
+      "summary": "generate(seed, levels[15]) becomes a function of the last ninety days of XP by skill rather than lifetime totals, so a maxed grid still has shape and a winter of swimming brings a coast; the app records the window vector and the document hash at region start. The compendium may say afterwards what a biome follows, never before. Decisions 33 and 34.",
+      "depends": [
+        "wd-generator-swift",
+        "wd-composer",
+        "in-projection"
+      ],
+      "evidence": [
+        "docs/product/2026-09-06-grill-session-decisions.md#33-the-world-generator-reads-a-rolling-90-day-window",
+        "docs/product/2026-09-06-grill-session-decisions.md#34-the-world-may-explain-itself-retrospectively-never-prospectively"
+      ],
+      "updated": "2026-09-06"
     },
     {
       "id": "ch-contract",
@@ -1442,14 +1683,14 @@
       "title": "P4 production renderer",
       "status": "open",
       "size": "L",
-      "summary": "Textures, aura and shadow in the bake, and Gate 1's speed. D1 is provisionally the Python rasteriser (AD-003); the atlas is renderer-neutral so Blender is one new writer.",
+      "summary": "Stills renderer: Textures, aura and shadow in the bake, and Gate 1's speed. D1 is provisionally the Python rasteriser (AD-003); the atlas is renderer-neutral so Blender is one new writer.",
       "depends": [
         "ch-bake"
       ],
       "evidence": [
         "docs/superpowers/plans/2026-09-04-production-avatar-punch-card.md"
       ],
-      "updated": "2026-09-05"
+      "updated": "2026-09-06"
     },
     {
       "id": "ch-swift-port",
@@ -1473,7 +1714,7 @@
       "title": "S1/S4 atlas loader and journey placement",
       "status": "merged",
       "size": "M",
-      "summary": "Apps/Shared/Avatar, three bundled bakes, root motion to placement, camp state from the ledger. Off by default behind IRONROAD_BAKED_AVATAR because the mannequin looks worse than the painted figure.",
+      "summary": "Stills consumer: the atlas loader feeds the widget, the complication and notification frames; journey placement and camp state move to ch-realitykit. Decision 13.",
       "depends": [
         "ch-swift-port",
         "ch-bake"
@@ -1487,18 +1728,17 @@
     {
       "id": "ch-bake-location",
       "area": "character",
-      "title": "S2 where the bake runs",
-      "status": "blocked",
+      "title": "Bake for stills",
+      "status": "designed",
       "size": "M",
-      "summary": "The Fly image is a Swift binary with no Python, so the demo bakes on the Mac and bundles. A real ledger needs bakes for keys nobody pre-baked.",
-      "blocker": "Decision: bake host, a Mac and bundle, a Python sidecar on Fly, or a Swift renderer",
+      "summary": "The bake runs on the Mac and ships still frames for the widget, the complication, notifications and share cards; no server bake. The live figure is ch-realitykit. Decision 13.",
       "depends": [
         "ch-renderer"
       ],
       "evidence": [
         "docs/superpowers/specs/2026-09-04-avatar-demo-path-design.md"
       ],
-      "updated": "2026-09-05"
+      "updated": "2026-09-06"
     },
     {
       "id": "ch-art-contract",
@@ -1521,18 +1761,18 @@
       "id": "ch-style-anchor",
       "area": "character",
       "title": "Character style anchor",
-      "status": "blocked",
+      "status": "designed",
       "size": "S",
-      "summary": "Ollie chooses among A painted pixel, B realistic on the map, C painterly (AD-010). By contract no body geometry may start before design/style/character.png exists.",
-      "blocker": "Ollie: pick the anchor from design/concepts/character/",
+      "summary": "Painterly over 3D-authored geometry (decision 11; AD-010 accepted): produce design/style/character.png through the concept stage from the art brief's three renders (A fight, B world, C comparison); style lives in material and post, never in drawn frames.",
       "depends": [
         "ch-art-contract"
       ],
       "evidence": [
         "design/concepts/character",
-        "docs/art/handover.md"
+        "docs/art/handover.md",
+        "research/art/ironroad-art-brief.md"
       ],
-      "updated": "2026-09-05"
+      "updated": "2026-09-06"
     },
     {
       "id": "ch-body-script",
@@ -1641,6 +1881,41 @@
       ],
       "evidence": [
         "docs/product/2026-09-03-journey-view-and-living-world.md"
+      ],
+      "updated": "2026-09-06"
+    },
+    {
+      "id": "ch-realitykit",
+      "area": "character",
+      "title": "Live character in RealityKit, two treatments",
+      "status": "designed",
+      "size": "L",
+      "summary": "RealityKit renders the character in the app from the same geometry, garments and shape keys the bake consumes. Two treatments on one mesh: in the world a perspective follow-camera, hourly light, weather, cape cloth and idle fidgets; in a fight an orthographic three-quarter-rear camera, one flat key, a rim in the enemy's colour, three or four shading bands, a heavy warm-brown outline, killed specular, paper grain, one hard ground ellipse. The device floor is a current-generation iPhone. Decisions 13 and 37.",
+      "depends": [
+        "ch-swift-port",
+        "ch-texcoords",
+        "ch-contract"
+      ],
+      "evidence": [
+        "docs/product/2026-09-06-grill-session-decisions.md#37-the-character-has-two-rendering-treatments",
+        "research/art/ironroad-art-brief.md"
+      ],
+      "updated": "2026-09-06"
+    },
+    {
+      "id": "ch-fight-treatment",
+      "area": "character",
+      "title": "The fight treatment on the same geometry",
+      "status": "designed",
+      "size": "M",
+      "summary": "The orthographic, flat-key, banded, outlined, grain-overlaid pass that turns the world figure into an illustrated card without changing proportion, asymmetry or kit; the comparison sheet (render C) is the acceptance test that both treatments describe one body. Decision 37.",
+      "depends": [
+        "ch-realitykit",
+        "ch-style-anchor"
+      ],
+      "evidence": [
+        "docs/product/2026-09-06-grill-session-decisions.md#37-the-character-has-two-rendering-treatments",
+        "research/art/ironroad-art-brief.md"
       ],
       "updated": "2026-09-06"
     },
@@ -1777,7 +2052,7 @@
       "title": "Fight screens",
       "status": "merged",
       "size": "L",
-      "summary": "Stage, plates, intent panel, hand, action row, loadout strip, coordinator, encounter card and the three endings under Apps/iOS/Fight, driven by FightSession so views hold no fight logic. The simulator build and the hand-played fight are fi-e2e.",
+      "summary": "Stage, plates, intent panel with the stated damage, hand, END TURN and FLEE, loadout strip, coordinator, encounter card and the three endings under Apps/iOS/Fight, driven by FightSession. The art brief §2 to §4 is the current layout. The simulator build and the hand-played fight are fi-e2e.",
       "depends": [
         "fi-session-model",
         "fi-client"
@@ -1786,7 +2061,8 @@
         "Apps/iOS/Fight/FightScreen.swift",
         "Tests/IronroadAppOrchestrationTests/FightSessionTests.swift",
         "Tests/iOSUITests/IronroadUISmokeTests.swift",
-        "docs/superpowers/plans/2026-09-04-fight-hand-and-screen.md"
+        "docs/superpowers/plans/2026-09-04-fight-hand-and-screen.md",
+        "research/art/ironroad-art-brief.md"
       ],
       "updated": "2026-09-06"
     },
@@ -1816,7 +2092,7 @@
       "title": "Death, the pile and the walk back",
       "status": "merged",
       "size": "M",
-      "summary": "Keep three items, four at the Protect Item prayer level, drop the rest at the stage, respawn at the last campfire, rot. Engine and store built; no screen.",
+      "summary": "Keep three items, four at the Protect Item prayer level, drop the rest at the stage, respawn at the last campfire, rot. Engine and store built; no screen. The pile is priced in Move Points under decision 22.",
       "depends": [
         "fi-core"
       ],
@@ -1824,7 +2100,7 @@
         "Sources/IronroadCore/DeathResolution.swift",
         "Tests/IronroadCoreTests/DeathResolutionTests.swift"
       ],
-      "updated": "2026-09-05"
+      "updated": "2026-09-06"
     },
     {
       "id": "fi-compendium",
@@ -1832,14 +2108,14 @@
       "title": "Compendium and bestiary cards",
       "status": "open",
       "size": "M",
-      "summary": "Four reveal states from the registry with no second copy; the wire types exist. The BG3-style card layout is sub-project 3 and is not started.",
+      "summary": "Four reveal states from the registry with no second copy; the wire types exist. The BG3-style card is the creature's own two drawings (decision 36). After a biome has appeared once, the compendium may say what it follows (decision 34).",
       "depends": [
         "fi-core"
       ],
       "evidence": [
         "Sources/IronroadCore/FightPayloads.swift"
       ],
-      "updated": "2026-09-05"
+      "updated": "2026-09-06"
     },
     {
       "id": "fi-gathering",
@@ -1881,7 +2157,7 @@
       "title": "Boss encounters",
       "status": "designed",
       "size": "L",
-      "summary": "The region's boss at its furthest node, campfires kept far from it, the heaviest move's tell the turn before, the compendium revealing its meaning at killed-n-times.",
+      "summary": "The region's boss at its furthest node, campfires kept far from it, the heaviest move's tell the turn before, the compendium revealing its meaning at killed-n-times. A weakness may name a skill since decision 1. A boss win opens the next region (decision 9).",
       "depends": [
         "fi-e2e",
         "wd-nodes"
@@ -1889,7 +2165,7 @@
       "evidence": [
         "docs/product/2026-09-03-fights-monsters-and-loot.md#bosses"
       ],
-      "updated": "2026-09-05"
+      "updated": "2026-09-06"
     },
     {
       "id": "fi-wild-encounters",
@@ -1904,6 +2180,121 @@
       ],
       "evidence": [
         "docs/product/2026-09-03-fights-monsters-and-loot.md"
+      ],
+      "updated": "2026-09-06"
+    },
+    {
+      "id": "fi-open-encounter",
+      "area": "fights",
+      "title": "Open encounters",
+      "status": "designed",
+      "size": "M",
+      "summary": "Issuing a seed opens an encounter; a second POST /fights answers 409 encounter_open while one is unresolved; GET /fights/open returns the same seed and board to resume; it closes only by a win, a death or a Flee. Decision 10.",
+      "depends": [
+        "fi-persistence",
+        "fi-routes",
+        "fi-client"
+      ],
+      "evidence": [
+        "docs/product/2026-09-06-grill-session-decisions.md#10-encounters-are-server-side-objects-open-until-resolved"
+      ],
+      "updated": "2026-09-06"
+    },
+    {
+      "id": "fi-flee",
+      "area": "fights",
+      "title": "Flee as an endurance gamble",
+      "status": "designed",
+      "size": "M",
+      "summary": "CombatRules v3: each species carries a pursuit rating (about 20, 45, 70 by tier) and P(escape) = clamp(0.15, 0.90, 0.5 + (endurance − pursuit) × 0.01); a failed attempt gives the monster a free uncontested turn and costs Stamina; the button shows the percentage, or a padlock and the endurance level it wants below the unlock threshold (Assumption 20 until set). Decision 10a.",
+      "depends": [
+        "fi-core",
+        "fi-open-encounter"
+      ],
+      "evidence": [
+        "docs/product/2026-09-06-grill-session-decisions.md#10a-flee-is-an-endurance-gamble"
+      ],
+      "updated": "2026-09-06"
+    },
+    {
+      "id": "fi-damage-skills",
+      "area": "fights",
+      "title": "Damage from the weapon's lifting skills",
+      "status": "designed",
+      "size": "M",
+      "summary": "Each weapon names the lifting skills it reads (a maul back and shoulders, a bow back and forearms, a blade forearms and triceps, a shield core); max hit is the mean of the worn weapon's skills. The naked hand: Punch reads chest and triceps, Kick quads and glutes (Assumption A6). Decision 18.",
+      "depends": [
+        "fi-core",
+        "it-catalogue"
+      ],
+      "evidence": [
+        "docs/product/2026-09-06-grill-session-decisions.md#18-damage-comes-from-the-weapons-named-lifting-skills"
+      ],
+      "updated": "2026-09-06"
+    },
+    {
+      "id": "fi-hit-points",
+      "area": "fights",
+      "title": "Hit points from lifting and body mass",
+      "status": "designed",
+      "size": "S",
+      "summary": "hitPoints = base + perLevel × mean(lifting) × (bodyMass / 80 kg)^0.5 (Assumption A7; base 20, perLevel 4, mass clamped 40 to 160 kg), body mass the seven-day average; fitness level reads nothing in combat. Decisions 19 and 35.",
+      "depends": [
+        "fi-core",
+        "pr-weigh-ins"
+      ],
+      "evidence": [
+        "docs/product/2026-09-06-grill-session-decisions.md#19-hit-points-come-from-lifting-and-body-mass"
+      ],
+      "updated": "2026-09-06"
+    },
+    {
+      "id": "fi-prayer-effects",
+      "area": "fights",
+      "title": "Five prayers that change kind and timing",
+      "status": "designed",
+      "size": "M",
+      "summary": "Stone Skin negates the telegraphed heavy move; Iron Grip makes the next attack read your highest lifting skill instead of the weapon's two; Second Wind turns Chi into hit points; Quickening takes the turn order; the fifth (Temper, a placeholder name) converts Stamina to Chi and back. No prayer changes a number: play chooses, it never multiplies. Replaces Ward, Strength, Eagle Eye, Steady and Redemption. Decision 31.",
+      "depends": [
+        "fi-core",
+        "fi-damage-skills"
+      ],
+      "evidence": [
+        "docs/product/2026-09-06-grill-session-decisions.md#31-the-five-prayers-change-kind-and-timing-never-magnitude",
+        "research/art/ironroad-art-brief.md"
+      ],
+      "updated": "2026-09-06"
+    },
+    {
+      "id": "fi-telegraph",
+      "area": "fights",
+      "title": "The telegraph, stated three ways",
+      "status": "designed",
+      "size": "S",
+      "summary": "Every enemy move is announced by the wound-up drawing, an intent icon naming the kind of move, and the exact damage number, always; the move's name and gloss are earned through the compendium. Motion is shunt-forward: translate to strike, jolt when hit, fade on death; Reduce Motion turns the shunt into a scale pulse. Decision 36.",
+      "depends": [
+        "fi-screens"
+      ],
+      "evidence": [
+        "docs/product/2026-09-06-grill-session-decisions.md#36-fights-use-shunt-forward-motion-creatures-are-two-drawings-each",
+        "research/art/ironroad-art-brief.md"
+      ],
+      "updated": "2026-09-06"
+    },
+    {
+      "id": "fi-creature-art",
+      "area": "fights",
+      "title": "Two drawings per creature over a blockout",
+      "status": "designed",
+      "size": "L",
+      "summary": "Eighteen species and nine bosses, each an idle drawing and a wound-up drawing hand-drawn over a rough 3D blockout so perspective, proportion and line weight match the flat-rendered character; the same drawings serve as the bestiary cards. One painted backdrop per enemy family, recoloured. Fifty-four drawings, twenty-seven blockouts. Decision 36.",
+      "depends": [
+        "ch-fight-treatment",
+        "ch-style-anchor"
+      ],
+      "evidence": [
+        "docs/product/2026-09-06-grill-session-decisions.md#36-fights-use-shunt-forward-motion-creatures-are-two-drawings-each",
+        "research/art/ironroad-art-brief.md"
       ],
       "updated": "2026-09-06"
     },
@@ -1989,17 +2380,16 @@
       "id": "sh-onboarding",
       "area": "shell",
       "title": "Onboarding",
-      "status": "blocked",
+      "status": "designed",
       "size": "M",
-      "summary": "The first-run flow, and where fitness level and aerobic efficiency live in the interface. Open decision 4 in the handover.",
-      "blocker": "Ollie: onboarding shape",
+      "summary": "Everyone starts at level 1: capture body mass, connect Hevy, backfill one recent session, run the prologue; a first session lands near level 17 under decision 27. Total level leads Home and the widget; fitness level sits on the character and fight screens as a headline that reads nothing; aerobic efficiency lives inside the endurance detail. Decisions 7, 14, 19 and 27.",
       "depends": [
         "sh-iphone"
       ],
       "evidence": [
         "HANDOVER.md#still-open"
       ],
-      "updated": "2026-09-05"
+      "updated": "2026-09-06"
     },
     {
       "id": "sh-complication",
@@ -2043,6 +2433,69 @@
       ],
       "evidence": [
         "docs/product/2026-09-02-energy-and-sleep-recovery.md"
+      ],
+      "updated": "2026-09-06"
+    },
+    {
+      "id": "sh-prologue",
+      "area": "shell",
+      "title": "The prologue",
+      "status": "designed",
+      "size": "M",
+      "summary": "A scripted prologue on install day teaches the game; every string passes the vocabulary scan as strictly as any other surface. Decision 7.",
+      "depends": [
+        "sh-onboarding",
+        "qa-vocabulary-scan"
+      ],
+      "evidence": [
+        "docs/product/2026-09-06-grill-session-decisions.md#7-everyone-starts-at-level-1-with-a-prologue-and-one-backfilled-session"
+      ],
+      "updated": "2026-09-06"
+    },
+    {
+      "id": "sh-watch-live-cardio",
+      "area": "shell",
+      "title": "Live cardio XP on the Watch",
+      "status": "designed",
+      "size": "M",
+      "summary": "During a Watch-recorded cardio workout the Watch shows XP accrued and the distance to the next level, updated on wrist-raise, no haptics, no audio; the figure is provisional and no level-up banner fires from it. The Watch gains a HealthKit read of heart rate and workouts for this alone; both privacy manifests change. Decision 25.",
+      "depends": [
+        "pr-cardio",
+        "sh-watch",
+        "pr-cardio-attribution"
+      ],
+      "evidence": [
+        "docs/product/2026-09-06-grill-session-decisions.md#25-the-watch-shows-live-cardio-xp"
+      ],
+      "updated": "2026-09-06"
+    },
+    {
+      "id": "sh-friends",
+      "area": "shell",
+      "title": "Friends see the grid",
+      "status": "designed",
+      "size": "M",
+      "summary": "A friend graph (invite, accept, remove) and a read of a friend's total level and fifteen-tile grid, nothing else. Decision 26.",
+      "depends": [
+        "pl-auth"
+      ],
+      "evidence": [
+        "docs/product/2026-09-06-grill-session-decisions.md#26-accounts-friends-see-the-grid-and-are-ranked-on-total-level"
+      ],
+      "updated": "2026-09-06"
+    },
+    {
+      "id": "sh-leaderboard",
+      "area": "shell",
+      "title": "Ranked on total level",
+      "status": "designed",
+      "size": "S",
+      "summary": "Leaderboards among friends ranked on total level, which only ever rises. Accepted risk, carried forward. Decision 26.",
+      "depends": [
+        "sh-friends"
+      ],
+      "evidence": [
+        "docs/product/2026-09-06-grill-session-decisions.md#26-accounts-friends-see-the-grid-and-are-ranked-on-total-level"
       ],
       "updated": "2026-09-06"
     },
@@ -2101,16 +2554,20 @@
       "status": "blocked",
       "size": "M",
       "summary": "The v10 migration and the new routes with PUSH_ENABLED=false, after staging APP_WRITE_API_KEY and NOTIFICATION_WRITE_API_KEY. Production still runs the pre-Energy build.",
-      "blocker": "Ollie: authorise the deployment window",
+      "blocker": "Sequenced after in-projection, in-scoring-version, in-strength-term, pr-level-multiplier and pr-flex-prayer land (decision 15): one deploy, not two",
       "depends": [
         "en-finalisation",
         "nt-outbox",
-        "pl-runbook"
+        "pl-runbook",
+        "in-projection",
+        "in-scoring-version",
+        "in-strength-term",
+        "pr-level-multiplier"
       ],
       "evidence": [
         "docs/operations/production-runbook.md#4-energy-equipment-and-notification-deployment-order"
       ],
-      "updated": "2026-09-05"
+      "updated": "2026-09-06"
     },
     {
       "id": "pl-physical-devices",
@@ -2198,15 +2655,18 @@
     {
       "id": "pl-accounts",
       "area": "platform",
-      "title": "Accounts and per-user Hevy keys",
-      "status": "out",
+      "title": "Accounts",
+      "status": "designed",
       "size": "L",
-      "summary": "Authentication, registration, per-user keys and routing a webhook to a user need a product design that does not exist. Adding a user today changes the resolver, not persistence.",
-      "depends": [],
+      "summary": "A second user sees a friend's total level and skill grid, ranked among friends on total level. The resolver is the data seam; authentication, per-user Hevy keys, webhook routing, push tokens per user, deletion and a privacy policy are the work: pl-auth, pl-hevy-per-user, sh-friends, sh-leaderboard, pl-privacy-policy, pl-data-deletion. Decision 26.",
+      "depends": [
+        "pl-auth",
+        "pl-hevy-per-user"
+      ],
       "evidence": [
         "HANDOVER.md#multi-user-seams"
       ],
-      "updated": "2026-09-03"
+      "updated": "2026-09-06"
     },
     {
       "id": "pl-privacy",
@@ -2244,9 +2704,57 @@
       "title": "Export and deletion",
       "status": "open",
       "size": "M",
-      "summary": "A user-facing export and deletion path for the append-only ledger, the privacy audit's blocker. Outside production-ready as the schematic defines it; needed before anyone but the owner uses it.",
+      "summary": "A user-facing export and deletion path for the ledger, the privacy audit's blocker; on the road since decision 26 put a second person on the server.",
       "depends": [
         "pl-privacy"
+      ],
+      "evidence": [
+        "docs/product/2026-09-02-privacy-manifest-audit.md"
+      ],
+      "updated": "2026-09-06"
+    },
+    {
+      "id": "pl-auth",
+      "area": "platform",
+      "title": "Authentication and registration",
+      "status": "designed",
+      "size": "L",
+      "summary": "Accounts with sign-in, registration and a per-user API credential in place of the deployment-wide read and write keys; SingleOwnerUserResolver becomes a session resolver. Decision 26. Needs its own technical design before its plan.",
+      "depends": [
+        "pl-user-seams",
+        "pl-notification-scoping"
+      ],
+      "evidence": [
+        "docs/product/2026-09-06-grill-session-decisions.md#26-accounts-friends-see-the-grid-and-are-ranked-on-total-level"
+      ],
+      "updated": "2026-09-06"
+    },
+    {
+      "id": "pl-hevy-per-user",
+      "area": "platform",
+      "title": "Per-user Hevy credentials and webhook routing",
+      "status": "designed",
+      "size": "M",
+      "summary": "Each account holds its own Hevy key and webhook secret; a delivery is routed to its user by the secret it carries; Hevy Pro is required, which sets the addressable population. Decision 26.",
+      "depends": [
+        "pl-auth",
+        "in-webhook"
+      ],
+      "evidence": [
+        "docs/product/2026-09-06-grill-session-decisions.md#26-accounts-friends-see-the-grid-and-are-ranked-on-total-level"
+      ],
+      "updated": "2026-09-06"
+    },
+    {
+      "id": "pl-privacy-policy",
+      "area": "platform",
+      "title": "Privacy policy and distribution",
+      "status": "designed",
+      "size": "S",
+      "summary": "A published privacy policy, the App Store Connect labels aligned, log retention audited, and a TestFlight path so a friend can install it; the six blockers the privacy audit lists become work. Decision 26.",
+      "depends": [
+        "pl-privacy",
+        "pl-data-deletion"
       ],
       "evidence": [
         "docs/product/2026-09-02-privacy-manifest-audit.md"
@@ -2447,7 +2955,9 @@
         "pl-secrets",
         "pl-backups",
         "pl-user-seams",
-        "pl-notification-scoping"
+        "pl-notification-scoping",
+        "in-projection",
+        "in-scoring-version"
       ],
       "evidence": [],
       "updated": "2026-09-06"
@@ -2519,7 +3029,12 @@
         "pr-aerobic-efficiency",
         "pr-derived-awards",
         "nt-decay-warnings",
-        "in-custom-templates"
+        "in-custom-templates",
+        "in-projection",
+        "in-scoring-version",
+        "in-strength-term",
+        "nt-rollback",
+        "pr-cardio-attribution"
       ],
       "evidence": [],
       "updated": "2026-09-06"
@@ -2544,7 +3059,16 @@
         "wd-journey-phone",
         "fi-gathering",
         "fi-wild-encounters",
-        "sh-style"
+        "sh-style",
+        "fi-open-encounter",
+        "fi-flee",
+        "fi-damage-skills",
+        "fi-hit-points",
+        "fi-prayer-effects",
+        "fi-telegraph",
+        "wd-move-points-projection",
+        "wd-region-tiers",
+        "wd-move-point-economy"
       ],
       "evidence": [],
       "updated": "2026-09-06"
@@ -2573,7 +3097,10 @@
         "it-cosmetics",
         "it-equipment-screen",
         "nt-reward-reveal",
-        "it-charged-items"
+        "it-charged-items",
+        "it-drop-reroll",
+        "it-scroll-rules",
+        "it-movement-table"
       ],
       "evidence": [],
       "updated": "2026-09-06"
@@ -2592,7 +3119,10 @@
         "sh-complication",
         "sh-widget",
         "sh-accessibility",
-        "en-polish"
+        "en-polish",
+        "sh-prologue",
+        "in-backfill",
+        "sh-watch-live-cardio"
       ],
       "evidence": [],
       "updated": "2026-09-06"
@@ -2625,7 +3155,34 @@
         "fi-world-amendments",
         "ch-skillcapes",
         "ch-pet-rig",
-        "ch-bake-location"
+        "ch-bake-location",
+        "ch-realitykit",
+        "ch-fight-treatment",
+        "fi-creature-art",
+        "it-equipment-ladder",
+        "wd-generator-window",
+        "wd-region-tiers"
+      ],
+      "evidence": [],
+      "updated": "2026-09-06"
+    },
+    {
+      "id": "go-friends",
+      "area": "goal",
+      "title": "A friend installs it",
+      "status": "open",
+      "size": "L",
+      "gate": true,
+      "tier": 3,
+      "summary": "An account, a Hevy key of their own, their grid on your phone and yours on theirs, ranked on total level; a privacy policy and a deletion path; TestFlight. Decision 26 (Assumption A9: this is part of production-ready).",
+      "depends": [
+        "pl-accounts",
+        "pl-auth",
+        "pl-hevy-per-user",
+        "sh-friends",
+        "sh-leaderboard",
+        "pl-privacy-policy",
+        "pl-data-deletion"
       ],
       "evidence": [],
       "updated": "2026-09-06"
@@ -2638,7 +3195,7 @@
       "size": "L",
       "gate": true,
       "tier": 0,
-      "summary": "All eight gates read true.",
+      "summary": "All nine gates read true.",
       "depends": [
         "go-server-current",
         "go-devices",
@@ -2647,7 +3204,8 @@
         "go-game-loop",
         "go-collections",
         "go-companions",
-        "go-living-world"
+        "go-living-world",
+        "go-friends"
       ],
       "evidence": [],
       "updated": "2026-09-06"
@@ -2795,6 +3353,39 @@
       "evidence": [
         "docs/product/2026-09-06-grill-session-decisions.md",
         "docs/superpowers/plans/2026-09-06-grill-session-pivots.md"
+      ],
+      "updated": "2026-09-06"
+    },
+    {
+      "id": "qa-grill-round-three",
+      "area": "quality",
+      "title": "Round three: the record, the plan, the tree",
+      "status": "merged",
+      "size": "M",
+      "summary": "The consolidated thirty-seven-decision record replaces the two-round assembly; the pivot plan covers every decision with its architecture and logic changes; the tree carries every node the three rounds create, a third tier, and no blocker a decision closed.",
+      "depends": [
+        "qa-grill-round-two"
+      ],
+      "evidence": [
+        "docs/product/2026-09-06-grill-session-decisions.md",
+        "docs/roadmap/tech-tree.json",
+        "docs/superpowers/plans/2026-09-06-grill-session-pivots.md"
+      ],
+      "updated": "2026-09-06"
+    },
+    {
+      "id": "qa-vocabulary-scan",
+      "area": "quality",
+      "title": "The speech rule, enforced",
+      "status": "designed",
+      "size": "S",
+      "summary": "The banned-vocabulary scan narrows from muscle groups and modalities to training actions (exercises, loads, rep counts, frequencies, sessions) and widens from fight copy to every display string, the prologue included; skill names and world requirements are allowed. The fight surface additionally speaks only in Hit points, Stamina and Chi by style, naming a skill only on a lock label. Decision 1; the art brief §4.",
+      "depends": [
+        "qa-fight-suite"
+      ],
+      "evidence": [
+        "docs/product/2026-09-06-grill-session-decisions.md#1-the-no-instruction-rule-is-split-in-two",
+        "research/art/ironroad-art-brief.md"
       ],
       "updated": "2026-09-06"
     }
