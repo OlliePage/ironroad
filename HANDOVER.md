@@ -721,6 +721,29 @@ reference material, not a gate. `./scripts/test.sh` on the
 Dockerfile's pinned Swift 6.2.4 toolchain is the Linux gate a contributor
 actually runs.
 
+### Branch prune — 2026-09-06
+
+Thirty of the thirty-one remote branches that were already merged into `master` were
+deleted (Ollie authorised the prune in session). The one merged branch kept is
+`fix-settings-placeholder`, because a live worktree still holds it; deleting the remote
+would pull the push target out from under another session.
+
+One branch was **not** merged and was deleted anyway, deliberately, after this record was
+written:
+
+- **`worktree-fights-and-loot-wip`** — superseded. Its single commit, "WIP rescued from an
+  abandoned worktree: surface the server's error envelope", touched
+  `Apps/Shared/SkillsAPIClient.swift` and `Apps/iOS/RecoveryEnergyStore.swift` to surface
+  the server's error envelope in the phone client. That change alters Energy retry
+  semantics — the client would stop treating an enveloped failure as retryable — and the
+  fight-hand plan settled the surface differently. The work is not wanted in that shape.
+  Nothing else on the branch was unique to it.
+
+A branch's cost rises with its age: an unmerged branch is a claim about work someone
+intends to finish, and thirty stale ones make that claim meaningless. If any of the above
+is needed again, it is recoverable from the reflog on the machine that pushed it, and the
+superseded commit's content is described here in full.
+
 ### Completed-workout notification verification — 2026-09-03
 
 Task 12's automated results, run from
