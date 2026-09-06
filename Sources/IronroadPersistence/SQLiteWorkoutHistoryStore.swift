@@ -189,7 +189,7 @@ public struct SQLiteWorkoutHistoryStore: WorkoutHistoryStore {
                     attributions: attributions,
                     exercises: [],
                     detailsAvailable: false,
-                    detailMessage: "Set details weren’t recorded for this earlier workout.",
+                    detailMessage: IngestCopy.earlierResultDetailUnavailable.message,
                     recoveryEnergyDebit: recoveryEnergyDebit,
                     recoveryEnergyXP: energyXP
                 )

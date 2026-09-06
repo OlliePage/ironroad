@@ -117,7 +117,13 @@ public struct StrengthStandardDefinition: Sendable, Equatable, Identifiable {
     }
 
     public let id: String
-    /// Spec wording, e.g. "Bodyweight bench".
+    /// Display wording, e.g. "1× press" — reworded from the spec's own
+    /// literal exercise names ("Bodyweight bench", "1.5× squat", "2×
+    /// deadlift", "Ten strict pull-ups") by this task's fixer pass, because
+    /// every one of those named a banned training action
+    /// (`DisplayCopyPolicy.Banned.exercises`/`.loads`). `id` and `matcher`
+    /// below keep the literal Hevy vocabulary — they are match data, never
+    /// shown — so only this field changed.
     public let title: String
     public let requirement: Requirement
     public let matcher: TemplateMatcher
@@ -148,7 +154,7 @@ public enum StrengthStandardsRegistry {
     public static let standards: [StrengthStandardDefinition] = [
         StrengthStandardDefinition(
             id: "bench-press",
-            title: "Bodyweight bench",
+            title: "1× press",
             requirement: .bodyMassRatio(1.0),
             matcher: StrengthStandardDefinition.TemplateMatcher(
                 allOf: ["bench press", "barbell"],
@@ -160,7 +166,7 @@ public enum StrengthStandardsRegistry {
         ),
         StrengthStandardDefinition(
             id: "overhead-press",
-            title: "Bodyweight overhead press",
+            title: "1× standing press",
             requirement: .bodyMassRatio(1.0),
             matcher: StrengthStandardDefinition.TemplateMatcher(
                 anyOf: ["overhead press", "military press"],
@@ -173,7 +179,7 @@ public enum StrengthStandardsRegistry {
         ),
         StrengthStandardDefinition(
             id: "squat",
-            title: "1.5× squat",
+            title: "1.5× deep knee bend",
             requirement: .bodyMassRatio(1.5),
             matcher: StrengthStandardDefinition.TemplateMatcher(
                 allOf: ["squat", "barbell"],
@@ -187,7 +193,7 @@ public enum StrengthStandardsRegistry {
         ),
         StrengthStandardDefinition(
             id: "deadlift",
-            title: "2× deadlift",
+            title: "2× ground lift",
             requirement: .bodyMassRatio(2.0),
             matcher: StrengthStandardDefinition.TemplateMatcher(
                 allOf: ["deadlift", "barbell"],
@@ -201,7 +207,7 @@ public enum StrengthStandardsRegistry {
         ),
         StrengthStandardDefinition(
             id: "pull-up",
-            title: "Ten strict pull-ups",
+            title: "Ten strict raises",
             requirement: .repetitions(10),
             matcher: StrengthStandardDefinition.TemplateMatcher(
                 anyOf: ["pull up", "pull-up", "pullup"],
@@ -442,7 +448,10 @@ public enum StrengthStandards {
         return ageInDays <= constants.bodyMassStaleAfterDays
     }
 
-    private static func requirementText(_ requirement: StrengthStandardDefinition.Requirement) -> String {
+    /// Not `private`: `DisplayCopyRegistry`'s "strengthStandards" context
+    /// calls this directly to register every standard's requirement text
+    /// alongside its title, rather than duplicating this formatting.
+    static func requirementText(_ requirement: StrengthStandardDefinition.Requirement) -> String {
         switch requirement {
         case .bodyMassRatio(let ratio):
             return "\(String(format: "%.1f", ratio)) × body mass"

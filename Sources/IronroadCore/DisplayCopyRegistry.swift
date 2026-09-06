@@ -1,0 +1,195 @@
+import Foundation
+
+/// A registry of every user-visible string table the app knows about, keyed
+/// by context, so one test can enumerate the lot and assert that none of it
+/// names a training action (`DisplayCopyPolicy.violations(in:)`). Any target
+/// that owns display copy registers its own table here — this type only
+/// holds the shared mechanism; the orchestration target registers
+/// `FightCopy.line` samples from its own module, and later targets (the
+/// prologue, the digest, the Watch live copy) do the same from theirs.
+///
+/// `register(context:strings:)` is idempotent per `context`: calling it
+/// again with the same context name replaces the earlier closure rather
+/// than adding a duplicate entry, so a table's registration call can safely
+/// run more than once — from more than one test in the same process, or
+/// from a lazy "register at first use" call site — without the registry
+/// ever listing a context twice.
+public enum DisplayCopyRegistry {
+    private static let lock = NSLock()
+    nonisolated(unsafe) private static var tables: [String: @Sendable () -> [String]] = [:]
+    nonisolated(unsafe) private static var order: [String] = []
+    nonisolated(unsafe) private static var didRegisterCoreTables = false
+
+    /// Registers `strings` under `context`. Calling this again with the
+    /// same `context` replaces the earlier closure in place — the registry
+    /// stays idempotent no matter how many times a table's owner calls in.
+    public static func register(context: String, strings: @escaping @Sendable () -> [String]) {
+        lock.lock()
+        defer { lock.unlock() }
+        registerLocked(context: context, strings: strings)
+    }
+
+    /// The body of `register(context:strings:)`, without its own locking —
+    /// callers that already hold `lock` (namely `registerCoreTables()`) call
+    /// this instead, so a whole batch of registrations happens under one
+    /// lock acquisition rather than one each. That matters here, not just
+    /// for tidiness: `register(context:strings:)` acquiring and releasing
+    /// the lock once per call would let a second, concurrent caller of
+    /// `registerCoreTables()` observe `didRegisterCoreTables` already `true`
+    /// (set at the start of the first call) while the first call was still
+    /// only partway through registering its tables — swift-testing runs
+    /// `@Test` functions concurrently by default, and this raced in
+    /// practice: `everyRegisteredStringPasses` sometimes observed an empty
+    /// registry because `registryIsIdempotent`'s own call to
+    /// `registerCoreTables()` had already flipped the flag.
+    private static func registerLocked(context: String, strings: @escaping @Sendable () -> [String]) {
+        if tables[context] == nil {
+            order.append(context)
+        }
+        tables[context] = strings
+    }
+
+    /// Every registered context's strings, context first, in registration
+    /// order. Registers Core's own tables first if nothing has touched the
+    /// registry yet (`registerCoreTables()` is idempotent, so this is safe
+    /// to call from every caller, not only the first). Each context's
+    /// closure is called fresh every time, so results always reflect
+    /// current registry content rather than a snapshot frozen at
+    /// registration time.
+    public static func allDisplayStrings() -> [(context: String, text: String)] {
+        registerCoreTables()
+        lock.lock()
+        let snapshot = order.map { ($0, tables[$0]!) }
+        lock.unlock()
+        return snapshot.flatMap { context, strings in strings().map { (context, $0) } }
+    }
+
+    /// Every registered context's name. Registers Core's own tables first,
+    /// the same as `allDisplayStrings()`.
+    public static func registeredContexts() -> Set<String> {
+        registerCoreTables()
+        lock.lock()
+        defer { lock.unlock() }
+        return Set(tables.keys)
+    }
+
+    /// Registers every one of Core's own display-copy tables: species,
+    /// prayers, items and cards (reusing `FightCopyPolicy.allDisplayStrings()`
+    /// rather than re-enumerating the fight registries a second time),
+    /// `EnglishWorkoutOutcomeContentV1`'s rendered copy, a sample of every
+    /// clue-scroll template's condition text, the gather tables, the
+    /// fragment sets, every strength standard's title and requirement text,
+    /// every derived-award source's title, and `IngestCopy`'s messages.
+    ///
+    /// Idempotent and safe to call more than once: `register(context:
+    /// strings:)` itself replaces rather than duplicates, and this method
+    /// additionally short-circuits after its first call so the (mildly
+    /// expensive) `FightCopyPolicy.allDisplayStrings()` call and the
+    /// outcome-content rendering only ever run once per process.
+    public static func registerCoreTables() {
+        lock.lock()
+        defer { lock.unlock() }
+        guard !didRegisterCoreTables else { return }
+        didRegisterCoreTables = true
+
+        // Computed once and captured by all four closures below, rather
+        // than re-walking every species/prayer/item/card combination once
+        // per context.
+        let fightDisplayStrings = FightCopyPolicy.allDisplayStrings()
+        registerLocked(context: "species") {
+            fightDisplayStrings.filter { $0.context.hasPrefix("species ") }.map(\.text)
+        }
+        registerLocked(context: "prayers") {
+            fightDisplayStrings.filter { $0.context.hasPrefix("prayer ") }.map(\.text)
+        }
+        registerLocked(context: "items") {
+            fightDisplayStrings.filter { $0.context.hasPrefix("item ") }.map(\.text)
+        }
+        registerLocked(context: "cards") {
+            fightDisplayStrings.filter { $0.context.hasPrefix("card ") }.map(\.text)
+        }
+        registerLocked(context: "outcomeContent") {
+            outcomeContentStrings()
+        }
+        registerLocked(context: "clueScrolls") {
+            clueScrollStrings()
+        }
+        registerLocked(context: "gatherTables") {
+            GatherTables.all.values.map(\.name).sorted()
+        }
+        registerLocked(context: "fragmentSets") {
+            FragmentSets.all.map(\.name)
+        }
+        registerLocked(context: "strengthStandards") {
+            StrengthStandardsRegistry.standards.flatMap {
+                [$0.title, StrengthStandards.requirementText($0.requirement)]
+            }
+        }
+        registerLocked(context: "derivedAwards") {
+            DerivedAwardSources.all.map(\.title)
+        }
+        registerLocked(context: "ingest") {
+            IngestCopy.allCases.map(\.message)
+        }
+    }
+
+    /// `EnglishWorkoutOutcomeContentV1`'s rendered title, body and action
+    /// title for every content key it actually supports — `.decayWarning`
+    /// and `.bonusEvent` throw `unsupportedContentKey` and are never
+    /// rendered by this provider, so they are not sampled. Arguments are
+    /// fixed, unremarkable sample data — never the wall clock, never a
+    /// fixture read at runtime — so results are stable from call to call.
+    private static func outcomeContentStrings() -> [String] {
+        let provider = EnglishWorkoutOutcomeContentV1()
+        let oneAward = WorkoutOutcomeSkillAward(
+            skill: .chest, xpAwarded: 100, totalXPBefore: 0, totalXPAfter: 100,
+            levelBefore: 1, levelAfter: 2
+        )
+        let twoAwards = [
+            oneAward,
+            WorkoutOutcomeSkillAward(
+                skill: .back, xpAwarded: 50, totalXPBefore: 0, totalXPAfter: 50,
+                levelBefore: 3, levelAfter: 4
+            )
+        ]
+        let noAwardArguments = WorkoutOutcomeContentArguments(
+            workoutTitle: "Sample", wholeXP: 0, skillAwards: []
+        )
+        let singleArguments = WorkoutOutcomeContentArguments(
+            workoutTitle: "Sample", wholeXP: 100, skillAwards: [oneAward]
+        )
+        let multiArguments = WorkoutOutcomeContentArguments(
+            workoutTitle: "Sample", wholeXP: 150, skillAwards: twoAwards
+        )
+        let samples: [(WorkoutOutcomeContentKey, WorkoutOutcomeContentArguments)] = [
+            (.summary, noAwardArguments),
+            (.zeroXP, noAwardArguments),
+            (.singleLevel, singleArguments),
+            (.multiLevel, multiArguments),
+            (.sealedReward, noAwardArguments)
+        ]
+        return samples.flatMap { key, arguments -> [String] in
+            guard let content = try? provider.content(for: key, arguments: arguments) else {
+                return []
+            }
+            return [content.title, content.body, content.actionTitle]
+        }
+    }
+
+    /// One representative condition string per clue-scroll template, the
+    /// same shape `ClueScrollsTests.conditionTextPassesBannedWordScan`
+    /// already samples for the fight's own stricter rule. `DisplayCopyPolicy`
+    /// allows every `Skill.displayName` by construction, so — unlike that
+    /// test — no subtraction of the named skill is needed here.
+    private static func clueScrollStrings() -> [String] {
+        let cases: [(ClueScrollTemplateID, ClueScrollParameters)] = [
+            (.setsOnSkill, ClueScrollParameters(skill: .chest, target: 10)),
+            (.untrainedSkills, ClueScrollParameters(skills: [.back, .quads], target: 2, windowDays: 30)),
+            (.volumeOnSkill, ClueScrollParameters(skill: .shoulders, target: 1_100)),
+            (.sessionsInWindow, ClueScrollParameters(target: 3))
+        ]
+        return cases.map { id, params in
+            ClueScrollTemplates.template(for: id).conditionText(params: params)
+        }
+    }
+}

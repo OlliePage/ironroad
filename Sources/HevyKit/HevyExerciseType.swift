@@ -1,3 +1,4 @@
+import IronroadCore
 import Foundation
 
 /// What Hevy's bare-string `type` field on an exercise template means for
@@ -70,7 +71,7 @@ public func resolveLoad(
     switch type {
     case .weightAndReps:
         guard let weight = setWeightKilograms, weight.isFinite, weight > 0 else {
-            return .unscorable(reason: "No positive weight was logged for a weighted exercise.")
+            return .unscorable(reason: IngestCopy.noPositiveWeightLogged.message)
         }
         return .load(weight)
 
@@ -79,13 +80,13 @@ public func resolveLoad(
 
     case .weightedBodyweight:
         guard let added = nonnegativeOptionalWeight(setWeightKilograms) else {
-            return .unscorable(reason: "Added weight was not a non-negative finite value.")
+            return .unscorable(reason: IngestCopy.addedWeightInvalid.message)
         }
         return positiveLoad(bodyMass + added)
 
     case .assistedBodyweight:
         guard let assistance = nonnegativeOptionalWeight(setWeightKilograms) else {
-            return .unscorable(reason: "Assistance was not a non-negative finite value.")
+            return .unscorable(reason: IngestCopy.assistanceInvalid.message)
         }
         // Assistance at or beyond body mass leaves no positive load. Zero
         // would look successfully scored while awarding nothing; a negative
@@ -96,7 +97,7 @@ public func resolveLoad(
         return .notLifting
 
     case .unrecognised(let raw):
-        return .unscorable(reason: "Unrecognised exercise type ‘\(raw)’.")
+        return .unscorable(reason: IngestCopy.unrecognisedLoadTypeMessage(raw: raw))
     }
 }
 
@@ -108,7 +109,7 @@ private func nonnegativeOptionalWeight(_ value: Double?) -> Double? {
 
 private func positiveLoad(_ value: Double) -> LoadResolution {
     guard value.isFinite, value > 0 else {
-        return .unscorable(reason: "Resolved load was not a positive weight.")
+        return .unscorable(reason: IngestCopy.resolvedLoadNotPositive.message)
     }
     return .load(value)
 }

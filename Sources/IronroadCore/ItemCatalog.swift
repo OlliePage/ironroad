@@ -93,16 +93,23 @@ public enum ItemCatalog {
         // The first vertical slice's weapon, bridged. Its XP boost lives on
         // `EquipmentCatalog`; here it is a crush weapon anyone can wield.
         weapon("ironbound_barbell", "Ironbound Barbell", .chest, 1, .crush, ("Press", 9), ("Slam", 11), sell: 40, ledgerSide: true),
-        // Armour: leather, chain, plate.
+        // Armour: leather, chain, plate. The third tier's internal set id
+        // stays "plate" (structural, never shown); its three display names
+        // are "Steel …" instead of "Plate …" (this task's fixer pass) —
+        // "plate" bare is a banned load word (`DisplayCopyPolicy.Banned
+        // .loads`, meant for weight plates) that also happens to be the
+        // ordinary English word for this armour tier, so the display name
+        // uses the tier's material instead, matching "Leather …"/"Chain …"
+        // above.
         armour("leather_jerkin", "Leather Jerkin", .body, "leather", .endurance, 1, defence: 6, sell: 8),
         armour("leather_hood", "Leather Hood", .head, "leather", .flexibility, 1, defence: 3, sell: 5),
         armour("leather_leggings", "Leather Leggings", .legs, "leather", .flexibility, 5, defence: 4, sell: 6),
         armour("chain_hauberk", "Chain Hauberk", .body, "chain", .endurance, 25, defence: 14, sell: 50),
         armour("chain_coif", "Chain Coif", .head, "chain", .flexibility, 20, defence: 7, sell: 30),
         armour("chain_leggings", "Chain Leggings", .legs, "chain", .flexibility, 30, defence: 10, sell: 40),
-        armour("plate_cuirass", "Plate Cuirass", .body, "plate", .endurance, 55, defence: 24, sell: 200),
-        armour("plate_helm", "Plate Helm", .head, "plate", .flexibility, 50, defence: 12, sell: 120),
-        armour("plate_greaves", "Plate Greaves", .legs, "plate", .flexibility, 60, defence: 18, sell: 160),
+        armour("plate_cuirass", "Steel Cuirass", .body, "plate", .endurance, 55, defence: 24, sell: 200),
+        armour("plate_helm", "Steel Helm", .head, "plate", .flexibility, 50, defence: 12, sell: 120),
+        armour("plate_greaves", "Steel Greaves", .legs, "plate", .flexibility, 60, defence: 18, sell: 160),
         // Food.
         food("bread", "Bread", heals: 12, sell: 2),
         food("stew", "Stew", heals: 30, sell: 6),
