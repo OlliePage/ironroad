@@ -3532,6 +3532,22 @@
         "ironroad-app-spec.md"
       ],
       "updated": "2026-09-06"
+    },
+    {
+      "id": "qa-branch-prune",
+      "area": "quality",
+      "title": "Prune the superseded branches",
+      "status": "branch",
+      "size": "S",
+      "summary": "Thirty of thirty-one remote branches already merged into master are deleted; the settings-placeholder branch is kept because a live worktree holds it. The one unmerged branch, worktree-fights-and-loot-wip, is recorded as superseded in HANDOVER.md before deletion: its only commit surfaces the server's error envelope in the phone client, which changes Energy retry semantics and is not wanted.",
+      "depends": [
+        "qa-branch-merge"
+      ],
+      "evidence": [
+        "HANDOVER.md"
+      ],
+      "updated": "2026-09-06",
+      "branch": "branch-prune"
     }
   ],
   "branches": [
