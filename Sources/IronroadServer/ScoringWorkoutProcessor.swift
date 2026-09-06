@@ -145,6 +145,35 @@ public protocol WorkoutScoreStore: Sendable {
         clueScrollRoll: Double?,
         clueScrollChance: Double?
     ) async throws -> (pets: [Skill], clueScrollOutcome: ClueScrollIssueOutcome)
+
+    /// `v23-scoring-version`: production also stamps the version this
+    /// workout was scored under (`scoringVersion`), persists the adapter's
+    /// per-exercise attribution shares (`attribution`, keyed by source
+    /// exercise index, written to `workout_exercise_attribution`), and
+    /// persists every unit roll this commit drew (`unitRolls`, written to
+    /// `session_drop_roll` in array order — the seven `SessionDropTable
+    /// .default.entries` rolls, the fragment-set pick roll, then the
+    /// clue-scroll roll), so a later replay (S1) can reuse them rather than
+    /// drawing fresh ones. A store that does not implement this (the
+    /// fallback below, and every existing test double) discards all three
+    /// and behaves exactly as it did before this task.
+    func commit(
+        workoutID: String,
+        xpBySkill: [Skill: Double],
+        kind: XPKind,
+        occurredAt: Date,
+        rollingBests: [String: LiftingXP.RollingBest],
+        workout: WorkoutDetailPayload,
+        recoveryEnergyDebit: RecoveryEnergyWorkoutDebit,
+        equipmentDrop: WorkoutEquipmentDrop?,
+        petRolls: [Skill: Double],
+        sessionDrops: [SessionDropRoll],
+        clueScrollRoll: Double?,
+        clueScrollChance: Double?,
+        scoringVersion: Int,
+        attribution: [Int: [Skill: Double]],
+        unitRolls: [Double]
+    ) async throws -> (pets: [Skill], clueScrollOutcome: ClueScrollIssueOutcome)
 }
 
 public extension WorkoutScoreStore {
@@ -334,6 +363,44 @@ public extension WorkoutScoreStore {
         )
         return (pets: pets, clueScrollOutcome: .lost)
     }
+
+    /// Source-compatible fallback for non-production stores and every
+    /// existing test double (`v23-scoring-version`): the overload above
+    /// runs unchanged, discarding the version, the attribution and the unit
+    /// rolls exactly as a store with no replay-support of its own always
+    /// has.
+    func commit(
+        workoutID: String,
+        xpBySkill: [Skill: Double],
+        kind: XPKind,
+        occurredAt: Date,
+        rollingBests: [String: LiftingXP.RollingBest],
+        workout: WorkoutDetailPayload,
+        recoveryEnergyDebit: RecoveryEnergyWorkoutDebit,
+        equipmentDrop: WorkoutEquipmentDrop?,
+        petRolls: [Skill: Double],
+        sessionDrops: [SessionDropRoll],
+        clueScrollRoll: Double?,
+        clueScrollChance: Double?,
+        scoringVersion _: Int,
+        attribution _: [Int: [Skill: Double]],
+        unitRolls _: [Double]
+    ) async throws -> (pets: [Skill], clueScrollOutcome: ClueScrollIssueOutcome) {
+        try await commit(
+            workoutID: workoutID,
+            xpBySkill: xpBySkill,
+            kind: kind,
+            occurredAt: occurredAt,
+            rollingBests: rollingBests,
+            workout: workout,
+            recoveryEnergyDebit: recoveryEnergyDebit,
+            equipmentDrop: equipmentDrop,
+            petRolls: petRolls,
+            sessionDrops: sessionDrops,
+            clueScrollRoll: clueScrollRoll,
+            clueScrollChance: clueScrollChance
+        )
+    }
 }
 
 /// A fetched response that is unsafe to turn into append-only XP.
@@ -477,6 +544,37 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
             ])
         }
 
+        // `v23-scoring-version`'s per-exercise attribution, keyed by source
+        // Hevy exercise index (matching `workout_exercise.exercise_index`,
+        // not `adapted.exercises`' merged template id): each adapted
+        // exercise's raw shares (primary 1.0, each secondary 0.33 — they do
+        // not sum to 1, `MuscleGroupAttribution.attribution`'s own doc)
+        // normalised to fractions of their own sum, exactly the ratio the
+        // migration's backfill recovers from `workout_set_xp`
+        // (`xp / SUM(xp)`, and `xp = setXP * share` for every set of one
+        // exercise, so the two are the same ratio). Repeated uses of one
+        // template in this workout share the same shares, one row per
+        // source index the template actually scored a set for; an instance
+        // that scored nothing gets no entry, matching "no scored set, no
+        // rows" for that instance specifically, not just the template as a
+        // whole.
+        var attributionsByExerciseIndex: [Int: [Skill: Double]] = [:]
+        for exercise in adapted.exercises {
+            let totalShare = exercise.attribution.reduce(0) { $0 + $1.share }
+            guard totalShare.isFinite, totalShare > 0 else { continue }
+            var normalisedShares: [Skill: Double] = [:]
+            for attribution in exercise.attribution {
+                normalisedShares[attribution.skill, default: 0] += attribution.share / totalShare
+            }
+            let sourceIndices = Set(
+                (adapted.setSourcesByExerciseID[exercise.id] ?? [])
+                    .map(\.sourceExerciseIndex)
+            )
+            for sourceIndex in sourceIndices {
+                attributionsByExerciseIndex[sourceIndex] = normalisedShares
+            }
+        }
+
         let exerciseIDs = adapted.exercises.map(\.id)
         let storedBests = try await scoreStore.bests(forExerciseIDs: exerciseIDs)
         let exercises = adapted.exercises.map { exercise in
@@ -553,27 +651,30 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
             petRolls[skill] = dropRoll()
         }
 
-        // The session loot table (`it-drop-table`), drawn last: one unit roll
-        // per `SessionDropTable.default.entries`, in that fixed order, plus
-        // one more for the fragment-set pick, so a test can script every roll
-        // deterministically. Reads the same unmodified `baseWorkoutXP` as the
-        // Barbell's own roll, for the same reason: equipment must never
-        // improve drop odds.
-        let sessionDropUnitRolls = (0..<(SessionDropTable.default.entries.count + 1))
+        // The session loot table (`it-drop-table`) plus `it-quests`'s own
+        // roll, drawn last, together, into one array (`v23-scoring-version`):
+        // one unit roll per `SessionDropTable.default.entries`, in that
+        // fixed order, one more for the fragment-set pick, then one more for
+        // the clue scroll — nine rolls total, so a test can script every
+        // roll deterministically and `SQLiteWorkoutScoreStore.commit` can
+        // persist exactly these for a later replay to reuse
+        // (`session_drop_roll`). Reads the same unmodified `baseWorkoutXP`
+        // as the Barbell's own roll throughout, for the same reason:
+        // equipment must never improve drop odds.
+        let unitRolls = (0..<(SessionDropTable.default.entries.count + 2))
             .map { _ in dropRoll() }
+        let sessionDropUnitRolls = Array(unitRolls[0..<(SessionDropTable.default.entries.count + 1)])
         let sessionDrops = SessionDropTable.default.roll(
             baseWorkoutXP: baseWorkoutXP,
             unitRolls: sessionDropUnitRolls
         )
 
-        // `it-quests`'s one extra unit roll, drawn last of all — after the
-        // session table's own pick — against the same unmodified
-        // `baseWorkoutXP` every other roll here reads, so equipment can
-        // never improve these odds either. The win/lose decision is made
-        // right here, not by the store: `clueScrollRoll` carries the roll
-        // only when it won, `nil` on a loss, mirroring `equipmentDrop`'s own
-        // nil-on-loss shape even though a roll was always drawn.
-        let clueScrollUnitRoll = dropRoll()
+        // The win/lose decision is made right here, not by the store:
+        // `clueScrollRoll` carries the roll only when it won, `nil` on a
+        // loss, mirroring `equipmentDrop`'s own nil-on-loss shape even
+        // though a roll was always drawn (and is always stored, win or
+        // lose, as the last entry of `unitRolls`).
+        let clueScrollUnitRoll = unitRolls[SessionDropTable.default.entries.count + 1]
         let clueScrollChance = clueScrollRules.chance(baseWorkoutXP: baseWorkoutXP)
         let clueScrollRoll: Double? = clueScrollUnitRoll < clueScrollChance ? clueScrollUnitRoll : nil
 
@@ -601,7 +702,10 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
             petRolls: petRolls,
             sessionDrops: sessionDrops,
             clueScrollRoll: clueScrollRoll,
-            clueScrollChance: clueScrollChance
+            clueScrollChance: clueScrollChance,
+            scoringVersion: ScoringVersion.current.id,
+            attribution: attributionsByExerciseIndex,
+            unitRolls: unitRolls
         )
 
         // Fixer pass L2: a winning roll that could not actually be issued

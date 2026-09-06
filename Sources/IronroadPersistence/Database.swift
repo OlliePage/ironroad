@@ -1434,6 +1434,137 @@ public struct IronroadDatabase: Sendable {
                 """)
         }
 
+        // S1's raw stream: what ingest already wrote, plus a version and the
+        // per-exercise attribution and unit rolls a replay needs to
+        // reproduce it exactly (Decision 2 of
+        // `.superpowers/sdd/2026-09-07-scoring-version-and-projection`).
+        //
+        // No `ALTER TABLE … ADD COLUMN … CHECK`, the construct
+        // `MigrationPortabilityTests` rejects (v7 and v10's shipped defect):
+        // each of the three new columns is a plain `ADD COLUMN`, its own SQL
+        // literal, with no CHECK in the same string; `projection_run.reason`
+        // is the only new CHECK, and it lives in that table's own
+        // `CREATE TABLE`.
+        //
+        // `workout_exercise_attribution` is backfilled for every workout that
+        // predates this migration from `workout_set_xp`'s own ratios —
+        // `backfillWorkoutExerciseAttribution(in:)` below, the one
+        // implementation of that backfill this migration and
+        // `SQLiteStoresTests.migrationBackfillsAttributionFromSetXP` both
+        // exercise. `session_drop_roll` and `projection_run` start empty:
+        // there is nothing to backfill into either — no roll was ever
+        // persisted before this migration, and no replay has ever run.
+        migrator.registerMigration("v23-scoring-version") { db in
+            try db.execute(sql: """
+                ALTER TABLE workout_log
+                ADD COLUMN scoring_version INTEGER NOT NULL DEFAULT 1
+                """)
+            try db.execute(sql: """
+                ALTER TABLE workout_log
+                ADD COLUMN deleted_at DOUBLE
+                """)
+            try db.execute(sql: """
+                ALTER TABLE derived_award
+                ADD COLUMN scoring_version INTEGER NOT NULL DEFAULT 1
+                """)
+
+            try db.execute(sql: """
+                CREATE TABLE workout_exercise_attribution (
+                    user_id TEXT NOT NULL,
+                    workout_id TEXT NOT NULL,
+                    exercise_index INTEGER NOT NULL,
+                    skill TEXT NOT NULL,
+                    share DOUBLE NOT NULL,
+                    PRIMARY KEY (user_id, workout_id, exercise_index, skill),
+                    FOREIGN KEY (workout_id, exercise_index)
+                        REFERENCES workout_exercise (workout_id, exercise_index)
+                        ON UPDATE RESTRICT ON DELETE RESTRICT
+                )
+                """)
+            try backfillWorkoutExerciseAttribution(in: db)
+
+            // No FOREIGN KEY to `workout_log` here, deliberately: the plan's
+            // Decision 2 DDL for this table names none (unlike
+            // `workout_exercise_attribution`, above), so this migration
+            // follows it literally rather than adding one on a hunch.
+            try db.execute(sql: """
+                CREATE TABLE session_drop_roll (
+                    user_id TEXT NOT NULL,
+                    workout_id TEXT NOT NULL,
+                    entry_index INTEGER NOT NULL,
+                    roll DOUBLE NOT NULL CHECK (roll >= 0 AND roll < 1),
+                    PRIMARY KEY (user_id, workout_id, entry_index)
+                )
+                """)
+
+            try db.execute(sql: """
+                CREATE TABLE projection_run (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    user_id TEXT NOT NULL,
+                    reason TEXT NOT NULL CHECK (reason IN (
+                        'hevy_edit', 'hevy_delete', 'weigh_in', 'rescore', 'dev_replay'
+                    )),
+                    from_workout_id TEXT,
+                    started_at DOUBLE NOT NULL,
+                    finished_at DOUBLE NOT NULL,
+                    workouts_replayed INTEGER NOT NULL,
+                    levels_changed_json TEXT NOT NULL
+                )
+                """)
+        }
+
         return migrator
     }
+}
+
+/// The one implementation of `workout_exercise_attribution`'s backfill
+/// (Decision 2): for each `(user_id, workout_id, exercise_index)`, take the
+/// lowest `set_index` whose `SUM(xp)` over `workout_set_xp` is positive —
+/// the exercise's first *scored* set — and insert `share = xp / SUM(xp)` per
+/// skill on that one set. An exercise with no scored set (every candidate
+/// set summing to zero, or none at all) matches no row in the inner query
+/// and therefore gets no attribution rows, exactly as `workout_set_xp`
+/// itself already recorded no XP for it.
+///
+/// The division is safe by construction: `HAVING SUM(xp) > 0` only ever
+/// selects a set whose total is positive, so this never divides by zero.
+///
+/// Called both from the `v23-scoring-version` migration above and from
+/// `SQLiteStoresTests.migrationBackfillsAttributionFromSetXP`, which seeds a
+/// pre-v23 shape by inserting `workout_set_xp` rows directly and then runs
+/// the real migration — so this is exercised as the migration exercises it,
+/// not as a second, hand-rolled implementation of the same arithmetic.
+func backfillWorkoutExerciseAttribution(in db: Database) throws {
+    try db.execute(sql: """
+        INSERT INTO workout_exercise_attribution
+            (user_id, workout_id, exercise_index, skill, share)
+        SELECT chosen.user_id, chosen.workout_id, chosen.exercise_index,
+               chosen.skill, chosen.xp / totals.total_xp AS share
+        FROM (
+            SELECT set_xp.user_id, set_xp.workout_id, set_xp.exercise_index,
+                   set_xp.set_index, set_xp.skill, set_xp.xp
+            FROM workout_set_xp set_xp
+            WHERE set_xp.set_index = (
+                SELECT inner_xp.set_index
+                FROM workout_set_xp inner_xp
+                WHERE inner_xp.user_id = set_xp.user_id
+                  AND inner_xp.workout_id = set_xp.workout_id
+                  AND inner_xp.exercise_index = set_xp.exercise_index
+                GROUP BY inner_xp.set_index
+                HAVING SUM(inner_xp.xp) > 0
+                ORDER BY inner_xp.set_index ASC
+                LIMIT 1
+            )
+        ) chosen
+        JOIN (
+            SELECT user_id, workout_id, exercise_index, set_index,
+                   SUM(xp) AS total_xp
+            FROM workout_set_xp
+            GROUP BY user_id, workout_id, exercise_index, set_index
+        ) totals
+          ON totals.user_id = chosen.user_id
+         AND totals.workout_id = chosen.workout_id
+         AND totals.exercise_index = chosen.exercise_index
+         AND totals.set_index = chosen.set_index
+        """)
 }

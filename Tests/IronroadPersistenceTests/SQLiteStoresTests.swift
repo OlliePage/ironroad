@@ -343,6 +343,179 @@ struct SQLiteStoresTests {
         }
     }
 
+    @Test("commit stamps workout_log.scoring_version with the version passed, not the column's SQL default")
+    func commitStampsTheCurrentVersion() async throws {
+        let database = try IronroadDatabase.inMemory()
+        let store = SQLiteWorkoutScoreStore(database: database, user: .owner)
+        let workout = Self.workoutWithEnergy(id: "w-version", at: storeDate)
+
+        // Deliberately v2, not `ScoringVersion.current.id` (v1): v1's id
+        // happens to equal `workout_log.scoring_version`'s own SQL
+        // `DEFAULT 1`, so a test that passed v1 could pass even if the
+        // Swift call site never bound the column at all. v2 cannot.
+        _ = try await store.commit(
+            workoutID: workout.id,
+            xpBySkill: [.chest: 100],
+            kind: .earned,
+            occurredAt: storeDate,
+            rollingBests: [:],
+            workout: workout,
+            recoveryEnergyDebit: try #require(workout.recoveryEnergyDebit),
+            equipmentDrop: nil,
+            petRolls: [:],
+            sessionDrops: [],
+            clueScrollRoll: nil,
+            clueScrollChance: nil,
+            scoringVersion: ScoringVersion.v2.id,
+            attribution: [:],
+            unitRolls: []
+        )
+
+        let storedVersion = try await database.writer.read { db in
+            try Int.fetchOne(
+                db,
+                sql: "SELECT scoring_version FROM workout_log WHERE workout_id = ?",
+                arguments: [workout.id]
+            )
+        }
+        #expect(storedVersion == ScoringVersion.v2.id)
+    }
+
+    @Test("commit writes one workout_exercise_attribution row per exercise-skill share, and nine session_drop_roll rows in entry order")
+    func commitWritesAttributionAndRolls() async throws {
+        let database = try IronroadDatabase.inMemory()
+        let store = SQLiteWorkoutScoreStore(database: database, user: .owner)
+        let workout = Self.workoutWithTwoExercises(id: "w-attribution", at: storeDate)
+        let attribution: [Int: [Skill: Double]] = [
+            0: [.chest: 0.67, .triceps: 0.33],
+            1: [.quads: 1.0]
+        ]
+        // Nine distinct, easily-distinguished unit rolls: the seven
+        // `SessionDropTable.default.entries` rolls, the fragment pick, then
+        // the clue-scroll roll, in that fixed order.
+        let unitRolls: [Double] = (0..<9).map { Double($0) / 10 }
+
+        _ = try await store.commit(
+            workoutID: workout.id,
+            xpBySkill: [.chest: 167, .triceps: 33, .quads: 200],
+            kind: .earned,
+            occurredAt: storeDate,
+            rollingBests: [:],
+            workout: workout,
+            recoveryEnergyDebit: try #require(workout.recoveryEnergyDebit),
+            equipmentDrop: nil,
+            petRolls: [:],
+            sessionDrops: [],
+            clueScrollRoll: nil,
+            clueScrollChance: nil,
+            scoringVersion: ScoringVersion.current.id,
+            attribution: attribution,
+            unitRolls: unitRolls
+        )
+
+        let attributionRows = try await database.writer.read { db in
+            try Row.fetchAll(
+                db,
+                sql: """
+                    SELECT exercise_index, skill, share
+                    FROM workout_exercise_attribution
+                    WHERE workout_id = ?
+                    ORDER BY exercise_index, skill
+                    """,
+                arguments: [workout.id]
+            )
+        }
+        #expect(attributionRows.count == 3)
+        let byExerciseAndSkill: [String: Double] = Dictionary(
+            uniqueKeysWithValues: attributionRows.map {
+                (
+                    "\($0["exercise_index"] as Int)-\($0["skill"] as String)",
+                    $0["share"] as Double
+                )
+            }
+        )
+        #expect(byExerciseAndSkill["0-chest"] == 0.67)
+        #expect(byExerciseAndSkill["0-triceps"] == 0.33)
+        #expect(byExerciseAndSkill["1-quads"] == 1.0)
+
+        let rollRows = try await database.writer.read { db in
+            try Row.fetchAll(
+                db,
+                sql: """
+                    SELECT entry_index, roll FROM session_drop_roll
+                    WHERE workout_id = ? ORDER BY entry_index
+                    """,
+                arguments: [workout.id]
+            )
+        }
+        #expect(rollRows.map { $0["entry_index"] as Int } == Array(0..<9))
+        #expect(rollRows.map { $0["roll"] as Double } == unitRolls)
+    }
+
+    private static func workoutWithTwoExercises(id: String, at occurredAt: Date) -> WorkoutDetailPayload {
+        let debit = RecoveryEnergyWorkoutDebit(
+            workoutID: id,
+            startedAt: occurredAt.addingTimeInterval(-3_600),
+            occurredAt: occurredAt,
+            title: "Push Day",
+            cost: 20,
+            formulaVersion: 1
+        )
+        return WorkoutDetailPayload(
+            id: id,
+            title: "Push Day",
+            startedAt: debit.startedAt,
+            endedAt: occurredAt,
+            attributions: [
+                .init(skill: .chest, xp: 167),
+                .init(skill: .triceps, xp: 33),
+                .init(skill: .quads, xp: 200)
+            ],
+            exercises: [
+                .init(
+                    index: 0,
+                    title: "Bench Press",
+                    templateID: "bench",
+                    sets: [.init(
+                        index: 0,
+                        type: "normal",
+                        weightKilograms: 100,
+                        repetitions: 5,
+                        distanceMetres: nil,
+                        durationSeconds: nil,
+                        rpe: nil,
+                        attributions: [
+                            .init(skill: .chest, xp: 167),
+                            .init(skill: .triceps, xp: 33)
+                        ],
+                        isScored: true,
+                        message: nil
+                    )]
+                ),
+                .init(
+                    index: 1,
+                    title: "Leg Press",
+                    templateID: "leg-press",
+                    sets: [.init(
+                        index: 0,
+                        type: "normal",
+                        weightKilograms: 150,
+                        repetitions: 8,
+                        distanceMetres: nil,
+                        durationSeconds: nil,
+                        rpe: nil,
+                        attributions: [.init(skill: .quads, xp: 200)],
+                        isScored: true,
+                        message: nil
+                    )]
+                )
+            ],
+            detailsAvailable: true,
+            detailMessage: nil,
+            recoveryEnergyDebit: debit
+        )
+    }
+
     private static func workoutWithEnergy(id: String, at occurredAt: Date) -> WorkoutDetailPayload {
         let debit = RecoveryEnergyWorkoutDebit(
             workoutID: id,
@@ -379,5 +552,91 @@ struct SQLiteStoresTests {
             detailMessage: nil,
             recoveryEnergyDebit: debit
         )
+    }
+
+    @Test("v23's migration backfills workout_exercise_attribution from workout_set_xp's own ratios")
+    func migrationBackfillsAttributionFromSetXP() throws {
+        // A pre-v23 shape, seeded by inserting `workout_set_xp` rows
+        // directly through SQL a v22 schema would accept — `IronroadDatabase
+        // .inMemory()` always migrates to head on open, so this is the only
+        // way to exercise the real migration's backfill rather than a
+        // second, hand-rolled implementation of the same arithmetic.
+        let queue = try DatabaseQueue()
+        let migrator = IronroadDatabase.migrator
+        try migrator.migrate(queue, upTo: "v22-journey-gather")
+
+        try queue.write { db in
+            try db.execute(sql: """
+                INSERT INTO xp_award (workout_id, kind, occurred_at, user_id)
+                VALUES ('legacy-attr', 'earned', 100, 'owner')
+                """)
+            try db.execute(sql: """
+                INSERT INTO workout_log
+                    (workout_id, title, started_at, ended_at, user_id)
+                VALUES ('legacy-attr', 'Push Day', 40, 100, 'owner')
+                """)
+            try db.execute(sql: """
+                INSERT INTO workout_exercise
+                    (workout_id, exercise_index, title, template_id, user_id)
+                VALUES
+                    ('legacy-attr', 0, 'Squat', 'squat', 'owner'),
+                    ('legacy-attr', 1, 'Bench Press', 'bench', 'owner'),
+                    ('legacy-attr', 2, 'Static Hold', 'hold', 'owner')
+                """)
+            try db.execute(sql: """
+                INSERT INTO workout_set (
+                    workout_id, exercise_index, set_index, set_type,
+                    weight_kg, repetitions, is_scored, message, user_id
+                ) VALUES
+                    ('legacy-attr', 0, 0, 'normal', 140, 5, 1, NULL, 'owner'),
+                    ('legacy-attr', 1, 0, 'normal', 0, 0, 0, 'unscored', 'owner'),
+                    ('legacy-attr', 1, 1, 'normal', 100, 5, 1, NULL, 'owner'),
+                    ('legacy-attr', 2, 0, 'normal', 0, 0, 0, 'unscored', 'owner')
+                """)
+            // Exercise 0 has one scored set, one skill: share 1.0.
+            // Exercise 1's set 0 sums to zero (unscored) and must be
+            // skipped in favour of the lowest set that sums positive — set
+            // 1, chest 67 + triceps 33 = 100, giving triceps share exactly
+            // 0.33.
+            // Exercise 2 has no `workout_set_xp` rows at all: no scored
+            // set, so it must get no attribution rows.
+            try db.execute(sql: """
+                INSERT INTO workout_set_xp (
+                    workout_id, exercise_index, set_index, skill, xp, user_id
+                ) VALUES
+                    ('legacy-attr', 0, 0, 'quads', 120, 'owner'),
+                    ('legacy-attr', 1, 0, 'chest', 0, 'owner'),
+                    ('legacy-attr', 1, 1, 'chest', 67, 'owner'),
+                    ('legacy-attr', 1, 1, 'triceps', 33, 'owner')
+                """)
+        }
+
+        try migrator.migrate(queue)
+
+        let rows = try queue.read { db in
+            try Row.fetchAll(
+                db,
+                sql: """
+                    SELECT exercise_index, skill, share
+                    FROM workout_exercise_attribution
+                    WHERE workout_id = 'legacy-attr'
+                    ORDER BY exercise_index, skill
+                    """
+            )
+        }
+        let byExerciseAndSkill: [String: Double] = Dictionary(
+            uniqueKeysWithValues: rows.map {
+                (
+                    "\($0["exercise_index"] as Int)-\($0["skill"] as String)",
+                    $0["share"] as Double
+                )
+            }
+        )
+
+        #expect(rows.count == 3)
+        #expect(byExerciseAndSkill["0-quads"] == 1.0)
+        #expect(abs((byExerciseAndSkill["1-triceps"] ?? -1) - 0.33) < 0.001)
+        #expect(abs((byExerciseAndSkill["1-chest"] ?? -1) - 0.67) < 0.001)
+        #expect(rows.allSatisfy { ($0["exercise_index"] as Int) != 2 })
     }
 }

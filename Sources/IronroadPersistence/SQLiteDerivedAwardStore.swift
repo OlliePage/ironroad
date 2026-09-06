@@ -26,10 +26,31 @@ public struct SQLiteDerivedAwardStore: DerivedAwardStore {
         self.muscleMemoryRules = muscleMemoryRules
     }
 
+    /// Source-compatible shim for every caller predating
+    /// `v23-scoring-version` (every existing test double implementing this
+    /// protocol): stamps the current scoring version, exactly as the
+    /// production route now does explicitly below.
     public func record(
         _ request: DerivedAwardRequest,
         source: DerivedAwardSource,
         receivedAt: Date,
+        for user: UserID
+    ) async throws -> DerivedAwardRecordResult {
+        try await record(
+            request, source: source, receivedAt: receivedAt,
+            scoringVersion: ScoringVersion.current.id, for: user
+        )
+    }
+
+    /// `v23-scoring-version`: stamps `derived_award.scoring_version` and
+    /// `workout_log.scoring_version` with `scoringVersion`, so a later
+    /// replay (S1) can score this award under exactly the rules it was
+    /// recorded under.
+    public func record(
+        _ request: DerivedAwardRequest,
+        source: DerivedAwardSource,
+        receivedAt: Date,
+        scoringVersion: Int,
         for user: UserID
     ) async throws -> DerivedAwardRecordResult {
         try validate(occurredAt: request.occurredAt)
@@ -82,6 +103,7 @@ public struct SQLiteDerivedAwardStore: DerivedAwardStore {
                     detailsAvailable: true,
                     detailMessage: nil
                 ),
+                scoringVersion: scoringVersion,
                 to: db,
                 for: user
             )
@@ -98,8 +120,8 @@ public struct SQLiteDerivedAwardStore: DerivedAwardStore {
                 sql: """
                     INSERT INTO derived_award
                         (user_id, award_id, source, skill, xp, occurred_at,
-                         formula_version, received_at)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                         formula_version, received_at, scoring_version)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """,
                 arguments: [
                     user.rawValue,
@@ -109,7 +131,8 @@ public struct SQLiteDerivedAwardStore: DerivedAwardStore {
                     request.xp,
                     request.occurredAt.timeIntervalSince1970,
                     request.formulaVersion,
-                    receivedAt.timeIntervalSince1970
+                    receivedAt.timeIntervalSince1970,
+                    scoringVersion
                 ]
             )
             return .recorded(try totals(for: request.skill, in: db, for: user))

@@ -504,6 +504,33 @@ public protocol DerivedAwardStore: Sendable {
         receivedAt: Date,
         for user: UserID
     ) async throws -> DerivedAwardRecordResult
+
+    /// `v23-scoring-version`: production also stamps the version this award
+    /// was recorded under (`derived_award.scoring_version` and
+    /// `workout_log.scoring_version`), so a later replay (S1) can score it
+    /// under exactly those rules. A store predating this — every existing
+    /// test double — keeps its original four-argument implementation
+    /// unchanged; the default below discards the version and calls through
+    /// to it.
+    func record(
+        _ request: DerivedAwardRequest,
+        source: DerivedAwardSource,
+        receivedAt: Date,
+        scoringVersion: Int,
+        for user: UserID
+    ) async throws -> DerivedAwardRecordResult
+}
+
+public extension DerivedAwardStore {
+    func record(
+        _ request: DerivedAwardRequest,
+        source: DerivedAwardSource,
+        receivedAt: Date,
+        scoringVersion _: Int,
+        for user: UserID
+    ) async throws -> DerivedAwardRecordResult {
+        try await record(request, source: source, receivedAt: receivedAt, for: user)
+    }
 }
 
 /// Read-only skill-pet projection: `GET /pets`. A pet is won by the roll

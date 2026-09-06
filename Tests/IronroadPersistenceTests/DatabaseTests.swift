@@ -47,6 +47,70 @@ struct DatabaseTests {
         #expect(tables.contains("journey_node_event"))
         #expect(tables.contains("clue_scroll"))
         #expect(tables.contains("journey_gather"))
+        #expect(tables.contains("workout_exercise_attribution"))
+        #expect(tables.contains("session_drop_roll"))
+        #expect(tables.contains("projection_run"))
+    }
+
+    @Test("v23-scoring-version adds scoring_version to workout_log and derived_award, and deleted_at to workout_log")
+    func v23AddedColumnsExist() throws {
+        let database = try IronroadDatabase.inMemory()
+
+        func column(_ name: String, on table: String) throws -> Row {
+            try #require(try database.writer.read { db in
+                try Row.fetchAll(db, sql: "SELECT * FROM pragma_table_info('\(table)')")
+                    .first { $0["name"] as String == name }
+            })
+        }
+
+        let workoutLogVersion = try column("scoring_version", on: "workout_log")
+        #expect(workoutLogVersion["type"] as String == "INTEGER")
+        #expect(workoutLogVersion["notnull"] as Int == 1)
+        #expect(workoutLogVersion["dflt_value"] as String? == "1")
+
+        let workoutLogDeletedAt = try column("deleted_at", on: "workout_log")
+        #expect(workoutLogDeletedAt["type"] as String == "DOUBLE")
+        #expect(workoutLogDeletedAt["notnull"] as Int == 0)
+        #expect(workoutLogDeletedAt["dflt_value"] as String? == nil)
+
+        let derivedAwardVersion = try column("scoring_version", on: "derived_award")
+        #expect(derivedAwardVersion["type"] as String == "INTEGER")
+        #expect(derivedAwardVersion["notnull"] as Int == 1)
+        #expect(derivedAwardVersion["dflt_value"] as String? == "1")
+    }
+
+    @Test("v23-scoring-version's three new tables carry the plan's exact columns")
+    func v23NewTablesHaveExpectedColumns() throws {
+        let database = try IronroadDatabase.inMemory()
+        let expectedColumns: [String: [String]] = [
+            "workout_exercise_attribution": [
+                "user_id", "workout_id", "exercise_index", "skill", "share"
+            ],
+            "session_drop_roll": [
+                "user_id", "workout_id", "entry_index", "roll"
+            ],
+            "projection_run": [
+                "id", "user_id", "reason", "from_workout_id", "started_at",
+                "finished_at", "workouts_replayed", "levels_changed_json"
+            ]
+        ]
+
+        try database.writer.read { db in
+            for (table, expected) in expectedColumns {
+                let names = try String.fetchAll(
+                    db,
+                    sql: "SELECT name FROM pragma_table_info('\(table)') ORDER BY cid"
+                )
+                #expect(names == expected, "\(table) columns")
+            }
+
+            #expect(try foreignKeyShape(
+                table: "workout_exercise_attribution", in: db
+            ) == [
+                "workout_id->workout_exercise.workout_id|RESTRICT|RESTRICT",
+                "exercise_index->workout_exercise.exercise_index|RESTRICT|RESTRICT"
+            ])
+        }
     }
 
     @Test("clue_scroll carries nullable roll and chance columns, bounded by CHECK constraints (fixer pass M4)")
