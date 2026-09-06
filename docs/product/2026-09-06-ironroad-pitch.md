@@ -141,7 +141,7 @@ A golden boot for the balance, a moon for sleep. Workout cost `clamp(8, 35, 8 + 
 ### 5.3 Loot and collections (server merged; screens designed)
 
 - **Session drop table.** Seven entries rolled independently, no pity, no smoothing, quality scaling with session XP and capping at 1,250 XP so a junk session rolls a junk table.
-- **Lamps in four grades.** `max(grade × nextLevelCost, multiplier × sessionXP)`: 2, 5, 10 and 25 per cent of the next level. A Radiant lamp at level 94 is nearly three weeks of training arriving at once, *"and an event is what an ultra-rare drop should be."*
+- **Lamps in four grades.** `max(grade × nextLevelCost, multiplier × sessionXP)`: 2, 5, 10 and 25 per cent of the next level. A Radiant lamp at level 94 is nearly three weeks of training arriving at once — computed at the pre-decision-27 base and not yet recalibrated — *"and an event is what an ultra-rare drop should be."*
 - **Skill pets.** One per skill. Chance rises with progress on an exact conditional curve and reaches certainty at 99, so nobody hits 200 million XP without one. Level 92 is the coin flip.
 - **Clue scrolls.** Generated micro-challenges with no expiry, one open at a time, in its own container (decision 20), judged automatically from later workouts, rewarded with a casket. *"This is the quest system, but earned rather than prescribed, so the app never nags."*
 - **Collection log.** A curated table of about 200 canonical movements is the item table, with variant marks (decision 21); tiers at 1, 10 and 100 sessions. The empty slots quietly point out that you have trained hamstrings with nothing but a leg curl for two years.

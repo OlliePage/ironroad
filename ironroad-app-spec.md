@@ -518,11 +518,14 @@ makes the choice a real one. The neglect bonus pushes the other way, and neither
 is the app telling anyone what to train.
 
 **Open, Ollie's:** re-base the *Lamp grades* figures above — the level-74
-crossover, the sessions-saved table, the confetti framing — against decision
-27, and reconcile decision 27's own lamp check, which quotes "the session
-term's 4,315" at level 94, with this section's worked example, which gives
-roughly 5 to 9 per cent of a level for the same case depending on whether
-`S` is applied. The three do not currently agree.
+crossover, the sessions-saved table, the confetti framing, and the matching
+figures elsewhere (the superseded *Lamps* blockquote's 2%-of-a-level and
+level-79 crossover; the pitch's 1.5 per cent and its Radiant-lamp "nearly
+three weeks" count) — against decision 27, and reconcile decision 27's own
+lamp check, which quotes "the session term's 4,315" at level 94, with this
+section's worked example, which gives roughly 5 to 9 per cent of a level
+for the same case depending on whether `S` is applied. The three do not
+currently agree.
 
 ### PROPOSED: charged XP items are the late-game carrot
 
