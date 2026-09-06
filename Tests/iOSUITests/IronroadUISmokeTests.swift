@@ -131,6 +131,20 @@ final class IronroadUISmokeTests: XCTestCase {
         waitForExpectations(timeout: 10)
     }
 
+    func testSkillTilesDoNotDenominateInTheLevelCap() {
+        // Every tile used to read `level / 99`. The cap is the same on all
+        // fifteen and says nothing; the panel now reads current over base.
+        assertVisible("phone.skills.screen")
+        let labels = app.descendants(matching: .any)
+            .allElementsBoundByIndex
+            .compactMap { $0.label.isEmpty ? nil : $0.label }
+        let capped = labels.filter { $0.contains("of 99") }
+        XCTAssertTrue(
+            capped.isEmpty,
+            "no skill surface should read against the level cap; found: \(capped.prefix(3))"
+        )
+    }
+
     func testSettingsNeverPassesItsPlaceholderOffAsAValue() {
         // The server field was seeded with the production address as its
         // placeholder, which iOS drew in link blue, so an empty field looked
