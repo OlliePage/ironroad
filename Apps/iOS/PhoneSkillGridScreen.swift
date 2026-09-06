@@ -193,7 +193,7 @@ private struct PhoneSkillTile: View {
                             .shadow(color: .black, radius: 0, x: 1, y: 1)
                     }
 
-                    StackedLevel(level: snapshot.level, size: 18)
+                    StackedLevel(current: snapshot.displayedCurrentLevel, base: snapshot.level, size: 18)
                         .frame(width: 40, height: 36)
                 }
             }
@@ -230,7 +230,7 @@ private struct PhoneSkillTile: View {
             }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(snapshot.skill.displayName), level \(snapshot.level) of 99")
+        .accessibilityLabel(snapshot.displayedCurrentLevel == snapshot.level ? "\(snapshot.skill.displayName), level \(snapshot.level)" : "\(snapshot.skill.displayName), level \(snapshot.displayedCurrentLevel) of a base \(snapshot.level)")
         .accessibilityValue(accessibilityValue)
     }
 

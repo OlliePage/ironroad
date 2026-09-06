@@ -2529,6 +2529,23 @@
       "updated": "2026-09-06"
     },
     {
+      "id": "sh-skill-panel",
+      "area": "shell",
+      "title": "The skills panel reads like OSRS",
+      "status": "merged",
+      "size": "M",
+      "summary": "The Skills tab icon was the same bicep that represents strength, and every tile read current/99, where the 99 is noise. The tab takes a bar-chart icon and the tiles read current over base, leaving the slot OSRS uses for a drained or boosted level.",
+      "depends": [
+        "sh-iphone"
+      ],
+      "evidence": [
+        "Apps/Shared/PixelIcon.swift",
+        "Apps/Shared/SkillAssets.xcassets/Navigation/NavSkills.imageset",
+        "AppsTests/Shared/SkillPanelLevelTests.swift"
+      ],
+      "updated": "2026-09-06"
+    },
+    {
       "id": "pl-fly",
       "area": "platform",
       "title": "Fly deployment",

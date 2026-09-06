@@ -32,6 +32,7 @@ qa/certs/
 
 # Python toolchain for tools/character and bytecode from every Python tool; never committed.
 .venv/
+.venv-*/
 __pycache__/
 .pytest_cache/
 
