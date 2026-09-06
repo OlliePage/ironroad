@@ -93,6 +93,58 @@ struct JourneyRouteTests {
         #expect(calls == [.owner])
     }
 
+    @Test("GET /journey carries recentGathers through to the wire, newest first")
+    func readsJourneyStateRecentGathers() async throws {
+        let store = RecordingJourneyStore()
+        let occurredAt = Date(timeIntervalSince1970: 1_788_269_000)
+        await store.setStateResult(
+            JourneyStatePayload(
+                balance: 42, position: 7, regionID: "lowlands", spendable: 42,
+                recentGathers: [
+                    JourneyRecentGatherPayload(
+                        leg: 10, tableID: "spring", spendOrdinal: 2,
+                        items: [JourneyArrivalItemPayload(itemID: "stew", quantity: 1)],
+                        occurredAt: occurredAt
+                    ),
+                    JourneyRecentGatherPayload(
+                        leg: 4, tableID: "orchard", spendOrdinal: 1, items: [], occurredAt: occurredAt
+                    )
+                ]
+            )
+        )
+        try await makeApplication(journey: store).test(.router) { client in
+            try await client.execute(
+                uri: "/journey", method: .get,
+                headers: [.authorization: Self.readKey]
+            ) { response in
+                #expect(response.status == .ok)
+                let state = try Self.decode(response.body, as: JourneyStatePayload.self)
+                #expect(state.recentGathers?.map(\.leg) == [10, 4])
+                #expect(state.recentGathers?.map(\.tableID) == ["spring", "orchard"])
+                #expect(state.recentGathers?[0].items.first?.itemID == "stew")
+                #expect(state.recentGathers?[1].items.isEmpty == true)
+            }
+        }
+    }
+
+    @Test("GET /journey omits recentGathers entirely when the store reports none")
+    func readsJourneyStateWithoutRecentGathers() async throws {
+        let store = RecordingJourneyStore()
+        await store.setStateResult(
+            JourneyStatePayload(balance: 42, position: 7, regionID: "lowlands", spendable: 42)
+        )
+        try await makeApplication(journey: store).test(.router) { client in
+            try await client.execute(
+                uri: "/journey", method: .get,
+                headers: [.authorization: Self.readKey]
+            ) { response in
+                #expect(response.status == .ok)
+                let body = String(decoding: response.body.readableBytesView, as: UTF8.self)
+                #expect(!body.contains("recentGathers"))
+            }
+        }
+    }
+
     @Test("A spend that succeeds advances the journey and returns the new state")
     func spendSucceedsAndAdvances() async throws {
         let store = RecordingJourneyStore()
@@ -150,6 +202,68 @@ struct JourneyRouteTests {
                 #expect(payload.arrivals.map(\.leg) == [5, 6])
                 #expect(payload.arrivals[0].outcome?.item?.itemID == "lamp_standard")
                 #expect(payload.arrivals[1].outcome?.clueScroll == "scroll-1")
+            }
+        }
+    }
+
+    @Test("A spend's response carries a gather arrival's items")
+    func spendReturnsGatherArrival() async throws {
+        let store = RecordingJourneyStore()
+        await store.setSpendResult(
+            .spent(JourneySpendResponsePayload(
+                balance: 5, position: 4, regionID: "lowlands", spendable: 5,
+                respawnLeg: nil, nodeKind: "gather",
+                arrivals: [
+                    JourneyArrivalPayload(leg: 4, kind: "gather", outcome: .gather(
+                        JourneyArrivalGatherPayload(
+                            tableID: "orchard", name: "Orchard",
+                            items: [JourneyArrivalItemPayload(itemID: "bread", quantity: 2)]
+                        )
+                    ))
+                ]
+            ))
+        )
+        try await makeApplication(journey: store).test(.router) { client in
+            try await client.execute(
+                uri: "/journey/spend", method: .post,
+                headers: [.authorization: Self.writeKey, .contentType: "application/json"],
+                body: ByteBuffer(string: #"{"regionID":"lowlands","toLeg":4,"ordinal":1}"#)
+            ) { response in
+                #expect(response.status == .ok)
+                let payload = try Self.decode(response.body, as: JourneySpendResponsePayload.self)
+                #expect(payload.nodeKind == "gather")
+                #expect(payload.arrivals.first?.outcome?.gather?.tableID == "orchard")
+                #expect(payload.arrivals.first?.outcome?.gather?.name == "Orchard")
+                #expect(payload.arrivals.first?.outcome?.gather?.items.first?.itemID == "bread")
+                #expect(payload.arrivals.first?.outcome?.gather?.items.first?.quantity == 2)
+            }
+        }
+    }
+
+    @Test("A bare gather arrival still carries a gather outcome, with no items")
+    func spendReturnsBareGatherArrival() async throws {
+        let store = RecordingJourneyStore()
+        await store.setSpendResult(
+            .spent(JourneySpendResponsePayload(
+                balance: 5, position: 4, regionID: "lowlands", spendable: 5,
+                respawnLeg: nil, nodeKind: "gather",
+                arrivals: [
+                    JourneyArrivalPayload(leg: 4, kind: "gather", outcome: .gather(
+                        JourneyArrivalGatherPayload(tableID: "orchard", name: "Orchard", items: [])
+                    ))
+                ]
+            ))
+        )
+        try await makeApplication(journey: store).test(.router) { client in
+            try await client.execute(
+                uri: "/journey/spend", method: .post,
+                headers: [.authorization: Self.writeKey, .contentType: "application/json"],
+                body: ByteBuffer(string: #"{"regionID":"lowlands","toLeg":4,"ordinal":1}"#)
+            ) { response in
+                #expect(response.status == .ok)
+                let payload = try Self.decode(response.body, as: JourneySpendResponsePayload.self)
+                #expect(payload.arrivals.first?.outcome?.gather?.tableID == "orchard")
+                #expect(payload.arrivals.first?.outcome?.gather?.items.isEmpty == true)
             }
         }
     }

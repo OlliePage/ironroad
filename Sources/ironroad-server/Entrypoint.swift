@@ -16,6 +16,12 @@ import ServiceLifecycle
 struct Entrypoint {
 
     static func main() async throws {
+        // `pl-monitoring`'s `reconciliationStale` staleness reference (fixer
+        // pass M3) when no pass has ever completed: the process's own start
+        // time, captured before anything else runs so it is as close to
+        // "true boot" as this file can make it.
+        let processStartedAt = Date()
+
         // A print-only mode for deploy gates that need the true migration
         // ledger (the rehearsal script, and any future tooling): it must
         // exit before configuration is read, before any database is opened,
@@ -77,6 +83,13 @@ struct Entrypoint {
         // processor's own chance can never diverge.
         let clueScrollRules = ClueScrollRules.default
 
+        // `pl-monitoring`'s named thresholds (Decision 5): code-configured,
+        // not read from the environment, for the same reason `clueScrollRules`
+        // above is — threaded into both the store set and the settings below
+        // so the store's own numbers and the route that judges against them
+        // can never diverge.
+        let monitoringThresholds = MonitoringThresholds.default
+
         // Step 3: build the concrete store graph. This is the only line in
         // this file that names a concrete store type; `IronroadServer` sees
         // only the `ServerStores` protocols below.
@@ -90,6 +103,17 @@ struct Entrypoint {
             bodyMass: ConfiguredBodyMass(kilograms: configuration.bodyMassKilograms(for:)),
             shopRules: configuration.shopRules,
             nodeRules: configuration.journeyNodeRules,
+            monitoringThresholds: monitoringThresholds,
+            workoutReconciliationIntervalSeconds: TimeInterval(
+                configuration.workoutReconciliationIntervalSeconds
+            ),
+            monitoringReconciliationReferenceAt: processStartedAt,
+            monitoringFilesystemUsePercent: {
+                try MonitoringFilesystem.usePercent(forDatabasePath: configuration.databasePath)
+            },
+            monitoringArchiveCount: {
+                try MonitoringFilesystem.archiveFileCount(in: configuration.archiveDirectory)
+            },
             refreshExerciseTemplates: { try await hevy.allExerciseTemplates() }
         )
 
@@ -108,7 +132,8 @@ struct Entrypoint {
             ),
             shopRules: configuration.shopRules,
             journeyNodeRules: configuration.journeyNodeRules,
-            clueScrollRules: clueScrollRules
+            clueScrollRules: clueScrollRules,
+            monitoringThresholds: monitoringThresholds
         )
 
         // Step 4: build push delivery, if enabled. This stays in the

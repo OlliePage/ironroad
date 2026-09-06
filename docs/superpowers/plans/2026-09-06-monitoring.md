@@ -29,15 +29,15 @@ own check. No paging service is built: the report is what a monitor pages on.
 
    | Signal | Measured from | warn | critical |
    |---|---|---:|---:|
-   | `webhookSilence` | now − `MAX(ingest.since)` for this user (the last claim), in days; `null` and `ok` when no workout has ever arrived | **5** days | **10** days |
+   | `webhookSilence` | now − `MAX(ingest.since)` for this user restricted to `state = 'completed'` (fixer pass H1: `since` is rewritten by every state transition, including the retry sweep's own reclaim, so an unrestricted `MAX` lets one permanently failing workout pin this at "seconds ago" forever), in days; `null` and `ok` when no workout has ever completed | **5** days | **10** days |
    | `failedIngests` | count of `ingest.state = 'failed'` | **1** | **5** |
    | `staleInFlight` | count of `ingest.state = 'inFlight'` older than `staleInFlightSeconds` (**3,600**) | **1** | **5** |
-   | `overdueEnergy` | count of `recovery_energy_xp_outcome.status = 'pending'` with `deadline_at < now − overdueGraceSeconds` (**3,600**: the sweep should have finalised them) | **1** | **10** |
-   | `reconciliationStale` | now − `reconciliation_cursor.last_pass_at` in hours, when the service is configured (interval > 0); `ok` with `null` when not | **2 ×** the configured interval | **4 ×** |
-   | `unscoredWorkouts` | count of `workout_revision.kind = 'unscored'` observed in the last `unscoredWindowDays` (**14**) | **1** | **3** |
+   | `overdueEnergy` | count of `recovery_energy_xp_outcome.status = 'pending'` with `deadline_at <= now − overdueGraceSeconds` (**3,600**: the sweep should have finalised them; fixer pass L7 made the comparison inclusive, matching every other window filter here) | **1** | **10** |
+   | `reconciliationStale` | now − `reconciliation_cursor.last_pass_at` in hours, when the service is configured (interval > 0 **and** the service is actually built — fixer pass M3); falls back to the process's own start time when no pass has ever completed, so a reconciliation subsystem that has never once succeeded does not read `ok` forever; `ok` with `null` when not configured | **2 ×** the configured interval | **4 ×** |
+   | `unscoredWorkouts` | count of `workout_revision.kind = 'unscored'` rows still unscored right now — no matching `xp_award` (fixer pass H2: `observed_at` is written once and never refreshed, so an age window against it let a permanently unscored workout age out to `ok`) | **1** | **3** |
    | `deadLetterPushes` | count of `push_delivery.state = 'dead_letter'` created in the last `deadLetterWindowDays` (**7**) | **1** | **5** |
-   | `filesystemUse` | percentage used of the volume holding `databasePath` (`FileManager.attributesOfFileSystem(forPath:)`) | **70** | **85** |
-   | `archiveCount` | files under `archiveDirectory` | **1,000** | **5,000** |
+   | `filesystemUse` | percentage used of the volume holding `databasePath` (`FileManager.attributesOfFileSystem(forPath:)`); `ok` with `null` and a note when this deployment supplies no closure (fixer pass L5), `critical` with the closure's own error in the note when it throws (fixer pass L8) | **70** | **85** |
+   | `archiveCount` | files under `archiveDirectory`; unmeasured/erroring the same way `filesystemUse` is | **1,000** | **5,000** |
 
    **Assumption:** every number except the two filesystem percentages, which are the runbook's.
    The status of the whole report is the worst signal.
@@ -65,27 +65,27 @@ own check. No paging service is built: the report is what a monitor pages on.
 ## Tasks
 
 ### Task 1 — Evaluator and payloads
-- [ ] `Sources/IronroadServer/Monitoring.swift`: `MonitoringThresholds`, `MonitoringSignalID`,
+- [x] `Sources/IronroadServer/Monitoring.swift`: `MonitoringThresholds`, `MonitoringSignalID`,
       `MonitoringMeasurements`, `MonitoringSignalStatus`, `MonitoringReportPayload`/`MonitoringSignalPayload`
       (in `IronroadCore` if the phone might ever read it; otherwise beside the service, the
       reconciliation payloads' precedent), `MonitoringEvaluator.evaluate`, `MonitoringStore` protocol.
-- [ ] Tests (`MonitoringEvaluatorTests`): every signal at ok, at the warn boundary, at the critical
+- [x] Tests (`MonitoringEvaluatorTests`): every signal at ok, at the warn boundary, at the critical
       boundary; the worst signal wins; null measurements; `validate()` refuses warn ≥ critical and
       non-positive windows.
 
 ### Task 2 — Store
-- [ ] `SQLiteMonitoringStore: MonitoringStore` (`measure(at:for:)`), one read transaction, plus the
+- [x] `SQLiteMonitoringStore: MonitoringStore` (`measure(at:for:)`), one read transaction, plus the
       filesystem and archive measurements through injected closures so tests need no real volume.
-- [ ] Tests (`SQLiteMonitoringStoreTests`): each measurement from seeded rows (an old ingest row, a
+- [x] Tests (`SQLiteMonitoringStoreTests`): each measurement from seeded rows (an old ingest row, a
       failed one, a stale in-flight one, an overdue pending outcome, a stale cursor, an unscored
       revision, a dead-letter push, none of the above); user scoping.
 
 ### Task 3 — Route, composition, docs
-- [ ] `GET /health/report` per Decisions 2 and 4; optional `monitoring:` in `WebhookRouter.build`
+- [x] `GET /health/report` per Decisions 2 and 4; optional `monitoring:` in `WebhookRouter.build`
       (`503 monitoring_unavailable` when nil); `ServerSettings.monitoringThresholds` validated in
       `build`; `SQLiteStoreSet`/`ServerStores`/`Entrypoint` wiring. `MonitoringRouteTests` for 200,
       503, 401, the store-error path, and the log cadence (LogRecorder pattern).
-- [ ] README route paragraph; runbook §9 per Decision 6; HANDOVER *Platform* paragraph with the
+- [x] README route paragraph; runbook §9 per Decision 6; HANDOVER *Platform* paragraph with the
       assumptions.
 
 ## Verification

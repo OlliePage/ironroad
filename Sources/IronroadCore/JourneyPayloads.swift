@@ -22,10 +22,19 @@ public struct JourneyStatePayload: Codable, Sendable, Equatable {
     /// carries no `nodeKind` key at all, and this type must still decode
     /// that body rather than fail the whole payload over one missing field.
     public let nodeKind: String?
+    /// The most recent gathers, newest first, bounded by
+    /// `JourneyNodeRules.maximumRecentGathersListed` (fixer item 8 of the
+    /// gathering-nodes plan): read-side recovery for a client that lost the
+    /// spend response, so what was gathered is never lost with it. Optional
+    /// on the wire in both directions, the `nodeKind` precedent: nil rather
+    /// than an empty array when a caller (or an older decoded body) carries
+    /// none.
+    public let recentGathers: [JourneyRecentGatherPayload]?
 
     public init(
         balance: Int, position: Int, regionID: String, spendable: Int,
-        respawnLeg: Int? = nil, nodeKind: String? = nil
+        respawnLeg: Int? = nil, nodeKind: String? = nil,
+        recentGathers: [JourneyRecentGatherPayload]? = nil
     ) {
         self.balance = balance
         self.position = position
@@ -33,6 +42,7 @@ public struct JourneyStatePayload: Codable, Sendable, Equatable {
         self.spendable = spendable
         self.respawnLeg = respawnLeg
         self.nodeKind = nodeKind
+        self.recentGathers = recentGathers
     }
 }
 
@@ -63,28 +73,73 @@ public struct JourneyArrivalItemPayload: Codable, Sendable, Equatable {
     }
 }
 
+/// What one gather arrival rolled (Decision 5 of
+/// `docs/superpowers/plans/2026-09-06-gathering-nodes.md`): `items` is empty
+/// for a bare patch — "the patch was bare" is still a recorded gather, never
+/// an absent outcome. `name` is `GatherTable.name` (fixer item 9): put on
+/// the wire rather than dropped, so the phone can render "Orchard" instead
+/// of the raw table id.
+public struct JourneyArrivalGatherPayload: Codable, Sendable, Equatable {
+    public let tableID: String
+    public let name: String
+    public let items: [JourneyArrivalItemPayload]
+
+    public init(tableID: String, name: String, items: [JourneyArrivalItemPayload]) {
+        self.tableID = tableID
+        self.name = name
+        self.items = items
+    }
+}
+
+/// One past gather, read back on `GET /journey` (fixer item 8): recovery for
+/// a client that lost the spend response — what a gather rolled is still on
+/// record even when the response that first reported it never arrived.
+/// Newest first, bounded by `JourneyNodeRules.maximumRecentGathersListed`.
+public struct JourneyRecentGatherPayload: Codable, Sendable, Equatable {
+    public let leg: Int
+    public let tableID: String
+    public let spendOrdinal: Int64
+    public let items: [JourneyArrivalItemPayload]
+    public let occurredAt: Date
+
+    public init(
+        leg: Int, tableID: String, spendOrdinal: Int64,
+        items: [JourneyArrivalItemPayload], occurredAt: Date
+    ) {
+        self.leg = leg
+        self.tableID = tableID
+        self.spendOrdinal = spendOrdinal
+        self.items = items
+        self.occurredAt = occurredAt
+    }
+}
+
 /// What one arrival's node behaviour paid (Decision 6): exactly one field is
 /// ever non-nil — `{rest: true}` for a campfire, `{item: {...}}` for a
 /// treasure or a lamp-paying event, `{clueScroll: ref}` for an event that
-/// granted one through the seam, `{shop: true}` for a merchant, or
-/// `{alreadyClaimed: true}` for a repeated treasure or event visit. A
-/// waypoint, den or boss carries no outcome at all — `JourneyArrivalPayload
-/// .outcome` is nil for those, not this type with every field nil.
+/// granted one through the seam, `{shop: true}` for a merchant, `{gather:
+/// {...}}` for a gather node, or `{alreadyClaimed: true}` for a repeated
+/// treasure or event visit. A waypoint, den or boss carries no outcome at
+/// all — `JourneyArrivalPayload.outcome` is nil for those, not this type
+/// with every field nil.
 public struct JourneyArrivalOutcomePayload: Codable, Sendable, Equatable {
     public let rest: Bool?
     public let item: JourneyArrivalItemPayload?
     public let clueScroll: String?
     public let shop: Bool?
+    public let gather: JourneyArrivalGatherPayload?
     public let alreadyClaimed: Bool?
 
     public init(
         rest: Bool? = nil, item: JourneyArrivalItemPayload? = nil,
-        clueScroll: String? = nil, shop: Bool? = nil, alreadyClaimed: Bool? = nil
+        clueScroll: String? = nil, shop: Bool? = nil,
+        gather: JourneyArrivalGatherPayload? = nil, alreadyClaimed: Bool? = nil
     ) {
         self.rest = rest
         self.item = item
         self.clueScroll = clueScroll
         self.shop = shop
+        self.gather = gather
         self.alreadyClaimed = alreadyClaimed
     }
 
@@ -92,6 +147,7 @@ public struct JourneyArrivalOutcomePayload: Codable, Sendable, Equatable {
     public static func item(_ item: JourneyArrivalItemPayload) -> Self { .init(item: item) }
     public static func clueScroll(_ ref: String) -> Self { .init(clueScroll: ref) }
     public static let shop = JourneyArrivalOutcomePayload(shop: true)
+    public static func gather(_ gather: JourneyArrivalGatherPayload) -> Self { .init(gather: gather) }
     public static let alreadyClaimed = JourneyArrivalOutcomePayload(alreadyClaimed: true)
 }
 

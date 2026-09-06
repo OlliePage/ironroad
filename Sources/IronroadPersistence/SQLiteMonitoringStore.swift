@@ -1,0 +1,199 @@
+import Foundation
+import GRDB
+import IronroadCore
+import IronroadServer
+
+/// `GET /health/report`'s persistence. Reads only — nothing here ever writes
+/// `ingest`, `recovery_energy_xp_outcome`, `reconciliation_cursor`,
+/// `workout_revision`, `push_delivery` or `xp_award`, and nothing in those
+/// tables is read any differently because this store exists (the same
+/// guarantee `SQLiteReconciliationStore` documents for its own tables). The
+/// `xp_award` read is `unscoredWorkouts`' own "still unscored right now"
+/// check (fixer pass H2) — a plain `SELECT`, never a write.
+///
+/// The filesystem and archive measurements are injected closures, exactly so
+/// no test needs a real volume: `measure(at:for:)` calls them directly rather
+/// than touching `FileManager` itself. Production supplies real ones
+/// (`Sources/IronroadServer/MonitoringFilesystem.swift`); every other caller
+/// — including every other `SQLiteStoreSet` consumer, which never asks about
+/// monitoring at all — supplies neither, so the signal reports unmeasured
+/// (fixer pass L5) rather than the misleading `0` a fabricated reading would
+/// give.
+public struct SQLiteMonitoringStore: MonitoringStore {
+    private let database: IronroadDatabase
+    private let thresholds: MonitoringThresholds
+    /// "The existing setting" (Decision 5) — `ServerSettings
+    /// .workoutReconciliationInterval` in seconds, or nil when the caller has
+    /// none to give (every non-production composition today). Not queried
+    /// from the database: it is server configuration, not observed state.
+    private let reconciliationIntervalSeconds: TimeInterval?
+    /// The process's own start time (fixer pass M3), supplied by `Entrypoint`
+    /// beside the interval above. Not queried either — the same reasoning.
+    private let reconciliationReferenceAt: Date?
+    /// Optional (fixer pass L5): nil means this deployment measures nothing
+    /// for the signal, reported `ok`/null, "Not measured in this
+    /// deployment." — production always supplies both; only test doubles and
+    /// compositions with no volume of their own leave either nil.
+    private let filesystemUsePercent: (@Sendable () throws -> Double)?
+    private let archiveCount: (@Sendable () throws -> Int)?
+
+    public init(
+        database: IronroadDatabase,
+        thresholds: MonitoringThresholds = .default,
+        reconciliationIntervalSeconds: TimeInterval? = nil,
+        reconciliationReferenceAt: Date? = nil,
+        filesystemUsePercent: (@Sendable () throws -> Double)? = nil,
+        archiveCount: (@Sendable () throws -> Int)? = nil
+    ) {
+        self.database = database
+        self.thresholds = thresholds
+        self.reconciliationIntervalSeconds = reconciliationIntervalSeconds
+        self.reconciliationReferenceAt = reconciliationReferenceAt
+        self.filesystemUsePercent = filesystemUsePercent
+        self.archiveCount = archiveCount
+    }
+
+    public func measure(at now: Date, for user: UserID) async throws -> MonitoringMeasurements {
+        let staleInFlightCutoff = now.addingTimeInterval(-thresholds.staleInFlightSeconds)
+            .timeIntervalSince1970
+        let overdueEnergyCutoff = now.addingTimeInterval(-thresholds.overdueGraceSeconds)
+            .timeIntervalSince1970
+        let deadLetterCutoff = now.addingTimeInterval(-Double(thresholds.deadLetterWindowDays) * 86_400)
+            .timeIntervalSince1970
+
+        // One read transaction for every query the resolved user's tables
+        // need (Decision 3). `deadLetterPushes` alone is deployment-wide —
+        // `push_delivery` is not scoped by `user_id` in this query, matching
+        // `NotificationOutbox.claimDue`/`.complete`'s own deliberate
+        // cross-account sweep (see HANDOVER's *Multi-user seams*).
+        let rows = try await database.writer.read { db -> (
+            lastIngestClaimAt: Double?,
+            failedIngests: Int,
+            staleInFlight: Int,
+            overdueEnergy: Int,
+            reconciliationLastPassAt: Double?,
+            unscoredWorkouts: Int,
+            deadLetterPushes: Int
+        ) in
+            // `MAX(since)` restricted to `completed` rows (fixer pass H1):
+            // `since` is rewritten by every state transition, including
+            // `claimFailedWorkoutIDs`' own reclaim every retry pass, so a
+            // permanently failing workout would otherwise keep pinning this
+            // at "seconds ago" forever, hiding a Hevy feed that has actually
+            // gone silent behind a workout that never once succeeded.
+            let lastIngestClaimAt = try Double.fetchOne(
+                db,
+                sql: "SELECT MAX(since) FROM ingest WHERE user_id = ? AND state = 'completed'",
+                arguments: [user.rawValue]
+            )
+            let failedIngests = try Int.fetchOne(
+                db,
+                sql: "SELECT COUNT(*) FROM ingest WHERE user_id = ? AND state = 'failed'",
+                arguments: [user.rawValue]
+            ) ?? 0
+            let staleInFlight = try Int.fetchOne(
+                db,
+                sql: """
+                    SELECT COUNT(*) FROM ingest
+                    WHERE user_id = ? AND state = 'inFlight' AND since <= ?
+                    """,
+                arguments: [user.rawValue, staleInFlightCutoff]
+            ) ?? 0
+            // `<=`, not `<` (fixer pass L7): the same inclusive convention
+            // every other window filter here already uses (`staleInFlight`'s
+            // `since <= ?`, `unscoredWorkouts`'/`deadLetterPushes`' own
+            // `>= ?`), so a row exactly at the cutoff is never the one
+            // signal that reads differently depending on which side of the
+            // window it names.
+            let overdueEnergy = try Int.fetchOne(
+                db,
+                sql: """
+                    SELECT COUNT(*) FROM recovery_energy_xp_outcome
+                    WHERE user_id = ? AND status = 'pending' AND deadline_at <= ?
+                    """,
+                arguments: [user.rawValue, overdueEnergyCutoff]
+            ) ?? 0
+            let reconciliationLastPassAt = try Double.fetchOne(
+                db,
+                sql: "SELECT last_pass_at FROM reconciliation_cursor WHERE user_id = ?",
+                arguments: [user.rawValue]
+            )
+            // Revisions still unscored right now (fixer pass H2), not merely
+            // observed unscored inside some age window: `observed_at` is
+            // written once and never refreshed, so a window against it would
+            // let a permanently unscored workout "age out" to `ok` — the one
+            // failure this signal exists to catch. `NOT EXISTS` against
+            // `xp_award` is a read only: nothing here writes that table or
+            // reads it any differently than `SQLiteReconciliationStore`
+            // already does for its own scoring-fact lookups.
+            let unscoredWorkouts = try Int.fetchOne(
+                db,
+                sql: """
+                    SELECT COUNT(*) FROM workout_revision r
+                    WHERE r.user_id = ? AND r.kind = 'unscored'
+                        AND NOT EXISTS (
+                            SELECT 1 FROM xp_award a
+                            WHERE a.user_id = r.user_id AND a.workout_id = r.workout_id
+                        )
+                    """,
+                arguments: [user.rawValue]
+            ) ?? 0
+            let deadLetterPushes = try Int.fetchOne(
+                db,
+                sql: """
+                    SELECT COUNT(*) FROM push_delivery
+                    WHERE state = 'dead_letter' AND created_at >= ?
+                    """,
+                arguments: [deadLetterCutoff]
+            ) ?? 0
+
+            return (
+                lastIngestClaimAt, failedIngests, staleInFlight, overdueEnergy,
+                reconciliationLastPassAt, unscoredWorkouts, deadLetterPushes
+            )
+        }
+
+        // Each filesystem closure's error is caught on its own (fixer pass
+        // L8): a throwing `archiveCount` must not also blank out
+        // `filesystemUsePercent`, and neither may throw the whole
+        // measurement — the route still needs every other signal's real
+        // value even when the volume is unreadable. Absent entirely (L5)
+        // reports as unmeasured, never as an error.
+        var filesystemUsePercentValue: Double?
+        var filesystemUseError: String?
+        if let filesystemUsePercent {
+            do {
+                filesystemUsePercentValue = try filesystemUsePercent()
+            } catch {
+                filesystemUseError = String(describing: error)
+            }
+        }
+
+        var archiveCountValue: Int?
+        var archiveCountError: String?
+        if let archiveCount {
+            do {
+                archiveCountValue = try archiveCount()
+            } catch {
+                archiveCountError = String(describing: error)
+            }
+        }
+
+        return MonitoringMeasurements(
+            lastIngestClaimAt: rows.lastIngestClaimAt.map(Date.init(timeIntervalSince1970:)),
+            failedIngests: rows.failedIngests,
+            staleInFlight: rows.staleInFlight,
+            overdueEnergy: rows.overdueEnergy,
+            reconciliationLastPassAt: rows.reconciliationLastPassAt.map(Date.init(timeIntervalSince1970:)),
+            reconciliationIntervalSeconds: (reconciliationIntervalSeconds ?? 0) > 0
+                ? reconciliationIntervalSeconds : nil,
+            reconciliationReferenceAt: reconciliationReferenceAt,
+            unscoredWorkouts: rows.unscoredWorkouts,
+            deadLetterPushes: rows.deadLetterPushes,
+            filesystemUsePercent: filesystemUsePercentValue,
+            archiveCount: archiveCountValue,
+            filesystemUseError: filesystemUseError,
+            archiveCountError: archiveCountError
+        )
+    }
+}

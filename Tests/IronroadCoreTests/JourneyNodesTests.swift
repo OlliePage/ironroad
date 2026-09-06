@@ -12,8 +12,8 @@ struct JourneyNodesTests {
         "The default constants mirror every authored lowlands leg's kind",
         arguments: [
             (0, JourneyNodeKind.waypoint), (1, .waypoint), (2, .campfire), (3, .merchant),
-            (4, .waypoint), (5, .treasure), (6, .event), (7, .waypoint), (8, .den),
-            (9, .campfire), (10, .waypoint), (11, .boss)
+            (4, .gather), (5, .treasure), (6, .event), (7, .waypoint), (8, .den),
+            (9, .campfire), (10, .gather), (11, .boss)
         ]
     )
     func mirrorsEveryLowlandsLeg(leg: Int, expected: JourneyNodeKind) {
@@ -177,6 +177,24 @@ struct JourneyNodesTests {
         }
     }
 
+    // MARK: maximumRecentGathersListed (fixer item 8)
+
+    @Test("The default names 20 recent gathers")
+    func defaultMaximumRecentGathersListed() {
+        #expect(JourneyNodeRules.default.maximumRecentGathersListed == 20)
+    }
+
+    @Test("A zero or negative maximumRecentGathersListed is rejected")
+    func maximumRecentGathersListedMustBePositive() {
+        #expect(throws: Never.self) { try JourneyNodeRules(maximumRecentGathersListed: 1).validate() }
+        #expect(throws: JourneyNodeRules.ValidationError.invalidMaximumRecentGathersListed) {
+            try JourneyNodeRules(maximumRecentGathersListed: 0).validate()
+        }
+        #expect(throws: JourneyNodeRules.ValidationError.invalidMaximumRecentGathersListed) {
+            try JourneyNodeRules(maximumRecentGathersListed: -1).validate()
+        }
+    }
+
     // MARK: Journey.Constants.validate() (fixer pass L7)
 
     @Test("The default constants validate: every mirrored leg names a node kind")
@@ -208,6 +226,55 @@ struct JourneyNodesTests {
         }
     }
 
+    // MARK: Gather tables mirror (fi-gathering)
+
+    @Test("The default constants mirror every gather leg's table id")
+    func mirrorsGatherTables() {
+        #expect(Journey.Constants.default.gatherTableID(regionID: "lowlands", leg: 4) == "orchard")
+        #expect(Journey.Constants.default.gatherTableID(regionID: "lowlands", leg: 10) == "spring")
+    }
+
+    @Test("A non-gather leg names no gather table")
+    func nonGatherLegHasNoGatherTable() {
+        #expect(Journey.Constants.default.gatherTableID(regionID: "lowlands", leg: 3) == nil)
+    }
+
+    @Test("An unknown region or leg reports no gather table")
+    func unknownRegionOrLegHasNoGatherTable() {
+        #expect(Journey.Constants.default.gatherTableID(regionID: "nowhere", leg: 4) == nil)
+        #expect(Journey.Constants.default.gatherTableID(regionID: "lowlands", leg: 99) == nil)
+    }
+
+    @Test("A gather leg missing a gather-table entry is rejected")
+    func missingGatherTableIsRejected() {
+        var tables = Journey.Constants.default.regionGatherTables
+        tables["lowlands"]?[4] = nil
+        let constants = Journey.Constants(
+            regionLegCounts: Journey.Constants.default.regionLegCounts,
+            regionNodeKinds: Journey.Constants.default.regionNodeKinds,
+            regionGatherTables: tables
+        )
+        #expect(throws: Journey.Constants.ValidationError.missingGatherTable(regionID: "lowlands", leg: 4)) {
+            try constants.validate()
+        }
+    }
+
+    @Test("A gather leg naming an unknown table id is rejected")
+    func unknownGatherTableIsRejected() {
+        var tables = Journey.Constants.default.regionGatherTables
+        tables["lowlands"]?[4] = "not-a-real-table"
+        let constants = Journey.Constants(
+            regionLegCounts: Journey.Constants.default.regionLegCounts,
+            regionNodeKinds: Journey.Constants.default.regionNodeKinds,
+            regionGatherTables: tables
+        )
+        #expect(throws: Journey.Constants.ValidationError.unknownGatherTable(
+            regionID: "lowlands", leg: 4, tableID: "not-a-real-table"
+        )) {
+            try constants.validate()
+        }
+    }
+
     // MARK: JourneyStatePayload.nodeKind is optional (fixer pass L4)
 
     @Test("A response body from before nodeKind existed still decodes, as nil")
@@ -222,5 +289,6 @@ struct JourneyNodesTests {
         #expect(decoded.spendable == 10)
         #expect(decoded.respawnLeg == nil)
         #expect(decoded.nodeKind == nil)
+        #expect(decoded.recentGathers == nil)
     }
 }

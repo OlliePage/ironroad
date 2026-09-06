@@ -153,6 +153,14 @@ private struct EmptyReconciliationStore: ReconciliationStore {
     }
 }
 
+/// Reports fixed measurements, unconditionally — for pinning `/health/report`
+/// behaviour that depends on what `ServerComposition.build` itself decides
+/// (fixer pass M3), rather than on anything a real store would compute.
+private struct FixedMonitoringStore: MonitoringStore {
+    let measurements: MonitoringMeasurements
+    func measure(at now: Date, for user: UserID) async throws -> MonitoringMeasurements { measurements }
+}
+
 private func emptyWorkoutEvents(since: Date, page: Int, pageSize: Int) async throws -> HevyPage<HevyWorkoutEvent> {
     HevyPage(page: page, pageCount: page, items: [])
 }
@@ -404,6 +412,102 @@ struct ServerCompositionTests {
                 currentUser: SingleOwnerUserResolver(),
                 logger: Logger(label: "test.server-composition")
             )
+        }
+    }
+
+    @Test("An invalid monitoringThresholds value fails build(), proving validate() is reached (fixer pass L6)")
+    func invalidMonitoringThresholdsFailsBuild() async throws {
+        let archiveDirectory = try makeTemporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: archiveDirectory) }
+        // warn >= critical, the same shape `invalidClueScrollRulesFailsBuild`
+        // pins for `ClueScrollRules`.
+        let badThresholds = MonitoringThresholds(failedIngestsWarnCount: 5, failedIngestsCriticalCount: 5)
+        let settings = ServerSettings(
+            webhookSecret: webhookSecret,
+            webhookPath: webhookPath,
+            readAPIKey: readAPIKey,
+            appWriteAPIKey: appWriteAPIKey,
+            bodyMassKilograms: 80,
+            failedIngestRetryInterval: .seconds(300),
+            energyXPDeadlinePolicy: .default,
+            archiveDirectory: archiveDirectory,
+            monitoringThresholds: badThresholds
+        )
+
+        await #expect(throws: MonitoringThresholds.ValidationError.warnNotBelowCritical(.failedIngests)) {
+            _ = try await ServerComposition.build(
+                stores: makeStores(),
+                settings: settings,
+                fetchWorkout: { id in benchWorkout(id: id) },
+                currentUser: SingleOwnerUserResolver(),
+                logger: Logger(label: "test.server-composition")
+            )
+        }
+    }
+
+    @Test("""
+    reconciliationStale reports unconfigured when the reconciliation service itself is not built, \
+    even if the monitoring store's own interval says otherwise (fixer pass M3)
+    """)
+    func reconciliationStaleFollowsWhetherServiceIsBuilt() async throws {
+        let archiveDirectory = try makeTemporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: archiveDirectory) }
+
+        // The store's own measurements say "configured, never passed, and
+        // long overdue" — exactly what a real deployment would report if
+        // `Entrypoint` always threaded the interval (and a process start far
+        // in the past) into `SQLiteStoreSet` regardless of whether the
+        // service ends up built. `reconciliationReferenceAt` decades ago
+        // guarantees this would evaluate `critical` on its own (fixer pass
+        // M3's own fallback), so this test actually exercises the
+        // `reconciliationConfigured` override rather than merely happening
+        // to land on `ok` regardless of it.
+        let measurements = MonitoringMeasurements(
+            reconciliationLastPassAt: nil,
+            reconciliationIntervalSeconds: 21_600,
+            reconciliationReferenceAt: Date(timeIntervalSince1970: 0)
+        )
+        let stores = ServerStores(
+            ingestLedger: InMemoryIngestLedger(),
+            skillXP: InMemorySkillXPStore(),
+            workoutScores: RecordingScoreStore(),
+            exerciseTemplates: StubTemplates(),
+            workoutHistory: EmptyWorkoutHistoryStore(),
+            skillLedger: EmptySkillLedgerStore(),
+            equipment: EmptyEquipmentStore(),
+            workoutEnergyDebits: EmptyWorkoutEnergyDebitStore(),
+            workoutEnergyXP: EmptyWorkoutEnergyXPStore(),
+            workoutEnergyXPTimeouts: EmptyWorkoutEnergyXPTimeoutStore(),
+            reconciliation: EmptyReconciliationStore(),
+            monitoring: FixedMonitoringStore(measurements: measurements)
+        )
+
+        // No `fetchWorkoutEvents`: `WorkoutReconciliationService` itself is
+        // never built (the `noClosure` case already proven above), even
+        // though a store and a positive interval are both present.
+        let composition = try await ServerComposition.build(
+            stores: stores,
+            settings: makeSettings(archiveDirectory: archiveDirectory),
+            fetchWorkout: { id in benchWorkout(id: id) },
+            currentUser: SingleOwnerUserResolver(),
+            logger: Logger(label: "test.server-composition")
+        )
+        #expect(!composition.services.contains { $0 is WorkoutReconciliationService })
+
+        try await Application(router: composition.router).test(.router) { client in
+            try await client.execute(
+                uri: "/health/report", method: .get, headers: [.authorization: readAPIKey]
+            ) { response in
+                #expect(response.status == .ok)
+                let payload = try APIJSONCoding.decode(
+                    MonitoringReportPayload.self, from: Data(buffer: response.body)
+                )
+                let reconciliationStale = try #require(
+                    payload.signals.first { $0.id == .reconciliationStale }
+                )
+                #expect(reconciliationStale.status == .ok)
+                #expect(reconciliationStale.value == nil)
+            }
         }
     }
 

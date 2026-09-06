@@ -37,6 +37,7 @@ public struct SQLiteStoreSet: Sendable {
     public let shop: SQLiteShopStore
     public let reconciliation: SQLiteReconciliationStore
     public let clueScrolls: SQLiteClueScrollStore
+    public let monitoring: SQLiteMonitoringStore
 
     public init(
         database: IronroadDatabase,
@@ -69,6 +70,24 @@ public struct SQLiteStoreSet: Sendable {
         // deployment's value comes from; `.default` keeps every existing
         // call site (fixtures, tests) unchanged (fixer pass M5).
         nodeRules: JourneyNodeRules = .default,
+        // `pl-monitoring`'s named thresholds and "the existing setting"
+        // (Decision 5) its `reconciliationStale` signal scales against.
+        // `.default`/`nil` keep every existing call site (fixtures, tests)
+        // unchanged; a real deployment passes its own thresholds and
+        // `ServerConfiguration.workoutReconciliationIntervalSeconds`.
+        monitoringThresholds: MonitoringThresholds = .default,
+        workoutReconciliationIntervalSeconds: TimeInterval? = nil,
+        // The process's own start time (fixer pass M3), supplied by
+        // `Entrypoint` beside the interval above; nil keeps every existing
+        // call site (fixtures, tests) unchanged.
+        monitoringReconciliationReferenceAt: Date? = nil,
+        // Injected so no test needs a real volume (Task 2); optional (fixer
+        // pass L5) so a caller with nothing to measure need supply neither —
+        // the signal then reports unmeasured rather than a fabricated `0`.
+        // Production supplies real ones
+        // (`Sources/IronroadServer/MonitoringFilesystem.swift`).
+        monitoringFilesystemUsePercent: (@Sendable () throws -> Double)? = nil,
+        monitoringArchiveCount: (@Sendable () throws -> Int)? = nil,
         refreshExerciseTemplates: @escaping @Sendable () async throws -> [HevyExerciseTemplate]
     ) {
         self.ingestLedger = SQLiteIngestLedger(
@@ -137,6 +156,14 @@ public struct SQLiteStoreSet: Sendable {
         self.shop = SQLiteShopStore(database: database, rules: shopRules)
         self.reconciliation = SQLiteReconciliationStore(database: database)
         self.clueScrolls = SQLiteClueScrollStore(database: database, rules: clueScrollRules)
+        self.monitoring = SQLiteMonitoringStore(
+            database: database,
+            thresholds: monitoringThresholds,
+            reconciliationIntervalSeconds: workoutReconciliationIntervalSeconds,
+            reconciliationReferenceAt: monitoringReconciliationReferenceAt,
+            filesystemUsePercent: monitoringFilesystemUsePercent,
+            archiveCount: monitoringArchiveCount
+        )
     }
 
     /// The same stores behind the server's protocols. `workoutEnergyXP` fills
@@ -168,7 +195,8 @@ public struct SQLiteStoreSet: Sendable {
             sessionDrops: sessionDrops,
             shop: shop,
             reconciliation: reconciliation,
-            clueScrolls: clueScrolls
+            clueScrolls: clueScrolls,
+            monitoring: monitoring
         )
     }
 }

@@ -1,0 +1,650 @@
+import Foundation
+import IronroadCore
+import Logging
+
+/// The nine signals `GET /health/report` evaluates, matching the monitoring
+/// plan's Decision 1 table exactly. Raw values, matching each case's own
+/// name, so `MonitoringSignalPayload.id` encodes verbatim.
+public enum MonitoringSignalID: String, Sendable, Equatable, Codable, CaseIterable {
+    case webhookSilence
+    case failedIngests
+    case staleInFlight
+    case overdueEnergy
+    case reconciliationStale
+    case unscoredWorkouts
+    case deadLetterPushes
+    case filesystemUse
+    case archiveCount
+}
+
+/// Whether a signal (or the whole report) is within bounds. `Comparable` so
+/// "the worst signal wins" (Decision 1) is a plain `max()` over the report's
+/// signals.
+public enum MonitoringSignalStatus: String, Sendable, Equatable, Codable, CaseIterable, Comparable {
+    case ok
+    case warn
+    case critical
+
+    private var severity: Int {
+        switch self {
+        case .ok: 0
+        case .warn: 1
+        case .critical: 2
+        }
+    }
+
+    public static func < (lhs: Self, rhs: Self) -> Bool {
+        lhs.severity < rhs.severity
+    }
+}
+
+/// The unit a signal's `value`/`warnAt`/`criticalAt` are expressed in.
+public enum MonitoringUnit: String, Sendable, Equatable, Codable {
+    case days
+    case hours
+    case percent
+    case count
+}
+
+/// Every tunable `MonitoringEvaluator.evaluate` and `SQLiteMonitoringStore`
+/// need, named per the spec's "no number without a name" rule exactly as
+/// `ReconciliationConstants` is. Every number here is an **Assumption**
+/// (the plan's Decision 1) except `filesystemUseWarnPercent` and
+/// `filesystemUseCriticalPercent`, which are the runbook's own
+/// (`docs/operations/production-runbook.md`, *Capacity thresholds*).
+public struct MonitoringThresholds: Sendable, Equatable {
+    public var webhookSilenceWarnDays: Double
+    public var webhookSilenceCriticalDays: Double
+
+    public var failedIngestsWarnCount: Int
+    public var failedIngestsCriticalCount: Int
+
+    public var staleInFlightWarnCount: Int
+    public var staleInFlightCriticalCount: Int
+    /// How old an `inFlight` ingest row must be before it counts as stale.
+    public var staleInFlightSeconds: TimeInterval
+
+    public var overdueEnergyWarnCount: Int
+    public var overdueEnergyCriticalCount: Int
+    /// How far past its `deadline_at` a pending outcome must be before it
+    /// counts as overdue — the sweep should have finalised it well before
+    /// this, so a genuinely overdue row means the sweep itself is stuck.
+    public var overdueGraceSeconds: TimeInterval
+
+    /// `reconciliationStale`'s warn/critical bounds are multiples of the
+    /// configured reconciliation interval (Decision 1), not fixed numbers —
+    /// the interval itself "comes from the existing setting" (Decision 5),
+    /// never duplicated here.
+    public var reconciliationStaleWarnMultiplier: Double
+    public var reconciliationStaleCriticalMultiplier: Double
+
+    public var unscoredWorkoutsWarnCount: Int
+    public var unscoredWorkoutsCriticalCount: Int
+
+    public var deadLetterPushesWarnCount: Int
+    public var deadLetterPushesCriticalCount: Int
+    public var deadLetterWindowDays: Int
+
+    public var filesystemUseWarnPercent: Double
+    public var filesystemUseCriticalPercent: Double
+
+    public var archiveCountWarnCount: Int
+    public var archiveCountCriticalCount: Int
+
+    /// Decision 4's log cadence: a `warn` signal logs at most once per this
+    /// many seconds, so a monitor polling every five minutes does not also
+    /// write a warning line every five minutes.
+    public var warnLogIntervalSeconds: TimeInterval
+
+    public init(
+        webhookSilenceWarnDays: Double = 5,
+        webhookSilenceCriticalDays: Double = 10,
+        failedIngestsWarnCount: Int = 1,
+        failedIngestsCriticalCount: Int = 5,
+        staleInFlightWarnCount: Int = 1,
+        staleInFlightCriticalCount: Int = 5,
+        staleInFlightSeconds: TimeInterval = 3_600,
+        overdueEnergyWarnCount: Int = 1,
+        overdueEnergyCriticalCount: Int = 10,
+        overdueGraceSeconds: TimeInterval = 3_600,
+        reconciliationStaleWarnMultiplier: Double = 2,
+        reconciliationStaleCriticalMultiplier: Double = 4,
+        unscoredWorkoutsWarnCount: Int = 1,
+        unscoredWorkoutsCriticalCount: Int = 3,
+        deadLetterPushesWarnCount: Int = 1,
+        deadLetterPushesCriticalCount: Int = 5,
+        deadLetterWindowDays: Int = 7,
+        filesystemUseWarnPercent: Double = 70,
+        filesystemUseCriticalPercent: Double = 85,
+        archiveCountWarnCount: Int = 1_000,
+        archiveCountCriticalCount: Int = 5_000,
+        warnLogIntervalSeconds: TimeInterval = 21_600
+    ) {
+        self.webhookSilenceWarnDays = webhookSilenceWarnDays
+        self.webhookSilenceCriticalDays = webhookSilenceCriticalDays
+        self.failedIngestsWarnCount = failedIngestsWarnCount
+        self.failedIngestsCriticalCount = failedIngestsCriticalCount
+        self.staleInFlightWarnCount = staleInFlightWarnCount
+        self.staleInFlightCriticalCount = staleInFlightCriticalCount
+        self.staleInFlightSeconds = staleInFlightSeconds
+        self.overdueEnergyWarnCount = overdueEnergyWarnCount
+        self.overdueEnergyCriticalCount = overdueEnergyCriticalCount
+        self.overdueGraceSeconds = overdueGraceSeconds
+        self.reconciliationStaleWarnMultiplier = reconciliationStaleWarnMultiplier
+        self.reconciliationStaleCriticalMultiplier = reconciliationStaleCriticalMultiplier
+        self.unscoredWorkoutsWarnCount = unscoredWorkoutsWarnCount
+        self.unscoredWorkoutsCriticalCount = unscoredWorkoutsCriticalCount
+        self.deadLetterPushesWarnCount = deadLetterPushesWarnCount
+        self.deadLetterPushesCriticalCount = deadLetterPushesCriticalCount
+        self.deadLetterWindowDays = deadLetterWindowDays
+        self.filesystemUseWarnPercent = filesystemUseWarnPercent
+        self.filesystemUseCriticalPercent = filesystemUseCriticalPercent
+        self.archiveCountWarnCount = archiveCountWarnCount
+        self.archiveCountCriticalCount = archiveCountCriticalCount
+        self.warnLogIntervalSeconds = warnLogIntervalSeconds
+    }
+
+    public static let `default` = MonitoringThresholds()
+
+    public enum ValidationError: Error, Equatable, CustomStringConvertible {
+        case warnNotBelowCritical(MonitoringSignalID)
+        case nonPositiveWindow(String)
+
+        public var description: String {
+            switch self {
+            case .warnNotBelowCritical(let id):
+                "\(id.rawValue)'s warn threshold must be strictly below its critical threshold."
+            case .nonPositiveWindow(let name):
+                "\(name) must be positive."
+            }
+        }
+    }
+
+    /// Refuses warn ≥ critical for every signal, and a non-positive window
+    /// or log interval — the same belt-and-braces reasoning
+    /// `ShopRules.validate()`/`JourneyNodeRules.validate()` document, kept
+    /// here rather than relied upon at the call site.
+    public func validate() throws {
+        guard webhookSilenceWarnDays < webhookSilenceCriticalDays else {
+            throw ValidationError.warnNotBelowCritical(.webhookSilence)
+        }
+        guard failedIngestsWarnCount < failedIngestsCriticalCount else {
+            throw ValidationError.warnNotBelowCritical(.failedIngests)
+        }
+        guard staleInFlightWarnCount < staleInFlightCriticalCount else {
+            throw ValidationError.warnNotBelowCritical(.staleInFlight)
+        }
+        guard overdueEnergyWarnCount < overdueEnergyCriticalCount else {
+            throw ValidationError.warnNotBelowCritical(.overdueEnergy)
+        }
+        guard reconciliationStaleWarnMultiplier < reconciliationStaleCriticalMultiplier else {
+            throw ValidationError.warnNotBelowCritical(.reconciliationStale)
+        }
+        guard unscoredWorkoutsWarnCount < unscoredWorkoutsCriticalCount else {
+            throw ValidationError.warnNotBelowCritical(.unscoredWorkouts)
+        }
+        guard deadLetterPushesWarnCount < deadLetterPushesCriticalCount else {
+            throw ValidationError.warnNotBelowCritical(.deadLetterPushes)
+        }
+        guard filesystemUseWarnPercent < filesystemUseCriticalPercent else {
+            throw ValidationError.warnNotBelowCritical(.filesystemUse)
+        }
+        guard archiveCountWarnCount < archiveCountCriticalCount else {
+            throw ValidationError.warnNotBelowCritical(.archiveCount)
+        }
+        guard staleInFlightSeconds > 0 else {
+            throw ValidationError.nonPositiveWindow("staleInFlightSeconds")
+        }
+        guard overdueGraceSeconds > 0 else {
+            throw ValidationError.nonPositiveWindow("overdueGraceSeconds")
+        }
+        guard deadLetterWindowDays > 0 else {
+            throw ValidationError.nonPositiveWindow("deadLetterWindowDays")
+        }
+        guard warnLogIntervalSeconds > 0 else {
+            throw ValidationError.nonPositiveWindow("warnLogIntervalSeconds")
+        }
+    }
+}
+
+/// Everything `SQLiteMonitoringStore` gathers for one account, before
+/// `MonitoringEvaluator` judges any of it against `MonitoringThresholds`.
+/// Raw dates and counts rather than pre-computed days/hours, so the
+/// evaluator — not the store — owns every "now minus X" calculation and can
+/// be pinned at exact boundaries with an injected `now`.
+public struct MonitoringMeasurements: Sendable, Equatable {
+    /// `MAX(ingest.since)` for the resolved user — the last claim of any
+    /// kind, successful or not. Nil when no workout has ever been claimed.
+    public var lastIngestClaimAt: Date?
+    /// `COUNT(ingest.state = 'failed')` for the resolved user.
+    public var failedIngests: Int
+    /// `COUNT(ingest.state = 'inFlight')` for the resolved user, already
+    /// filtered to rows older than `MonitoringThresholds.staleInFlightSeconds`.
+    public var staleInFlight: Int
+    /// `COUNT(recovery_energy_xp_outcome.status = 'pending')` for the
+    /// resolved user, already filtered to rows whose `deadline_at` is more
+    /// than `MonitoringThresholds.overdueGraceSeconds` in the past.
+    public var overdueEnergy: Int
+    /// `reconciliation_cursor.last_pass_at` for the resolved user. Nil when
+    /// no pass has ever completed.
+    public var reconciliationLastPassAt: Date?
+    /// The configured `WorkoutReconciliationService` interval — "the
+    /// existing setting" Decision 5 names — or nil when the service is not
+    /// configured (`0`, per `ServerSettings.workoutReconciliationInterval`'s
+    /// own disable switch, or the reconciliation service itself not actually
+    /// built — see `reconciliationConfigured` at the route).
+    public var reconciliationIntervalSeconds: TimeInterval?
+    /// The process's own start time, supplied by `Entrypoint` beside the
+    /// interval (fixer pass M3). Reconciliation's very first pass runs
+    /// immediately at service start-up, but if it never subsequently
+    /// succeeds, `reconciliationLastPassAt` stays nil forever and the old
+    /// "no pass yet, so ok" branch would too — a reconciliation subsystem
+    /// that has never once succeeded would read `ok` indefinitely. Used only
+    /// as the staleness reference when `reconciliationLastPassAt` is nil;
+    /// nil here (not configured, or a caller that never supplies one) keeps
+    /// the original "freshly deployed, not yet evidence of staleness"
+    /// behaviour.
+    public var reconciliationReferenceAt: Date?
+    /// `COUNT(workout_revision.kind = 'unscored')` for the resolved user
+    /// whose workout has not since been scored — still unscored right now,
+    /// not merely observed unscored within some window (fixer pass H2: an
+    /// `observed_at` age window let a permanently unscored workout "age out"
+    /// to `ok` once it passed the window, while still unscored).
+    public var unscoredWorkouts: Int
+    /// `COUNT(push_delivery.state = 'dead_letter')`, already filtered to
+    /// rows created in the last `MonitoringThresholds.deadLetterWindowDays`.
+    /// Deployment-wide, not scoped to the resolved user: the outbox itself
+    /// is deployment-wide by design (see HANDOVER's *Multi-user seams*).
+    public var deadLetterPushes: Int
+    /// Percentage used of the volume holding `databasePath`. Deployment-wide
+    /// by its nature — one volume serves every account. Nil when this
+    /// deployment supplied no filesystem closure (fixer pass L5) — rendered
+    /// as `ok`/null, "Not measured in this deployment.", the same shape
+    /// `reconciliationStale` already uses when unconfigured.
+    public var filesystemUsePercent: Double?
+    /// Files under `archiveDirectory`. Deployment-wide for the same reason.
+    /// Nil under the same condition as `filesystemUsePercent`.
+    public var archiveCount: Int?
+    /// Set when a filesystem closure was supplied but threw (fixer pass L8):
+    /// the error's description, so the route can mark only `filesystemUse`
+    /// critical with this in its `note`, rather than the whole report
+    /// throwing and every signal going dark. Nil whenever
+    /// `filesystemUsePercent` was measured, or not measured because no
+    /// closure was supplied at all.
+    public var filesystemUseError: String?
+    /// The `archiveCount` counterpart to `filesystemUseError`.
+    public var archiveCountError: String?
+
+    public init(
+        lastIngestClaimAt: Date? = nil,
+        failedIngests: Int = 0,
+        staleInFlight: Int = 0,
+        overdueEnergy: Int = 0,
+        reconciliationLastPassAt: Date? = nil,
+        reconciliationIntervalSeconds: TimeInterval? = nil,
+        reconciliationReferenceAt: Date? = nil,
+        unscoredWorkouts: Int = 0,
+        deadLetterPushes: Int = 0,
+        filesystemUsePercent: Double? = 0,
+        archiveCount: Int? = 0,
+        filesystemUseError: String? = nil,
+        archiveCountError: String? = nil
+    ) {
+        self.lastIngestClaimAt = lastIngestClaimAt
+        self.failedIngests = failedIngests
+        self.staleInFlight = staleInFlight
+        self.overdueEnergy = overdueEnergy
+        self.reconciliationLastPassAt = reconciliationLastPassAt
+        self.reconciliationIntervalSeconds = reconciliationIntervalSeconds
+        self.reconciliationReferenceAt = reconciliationReferenceAt
+        self.unscoredWorkouts = unscoredWorkouts
+        self.deadLetterPushes = deadLetterPushes
+        self.filesystemUsePercent = filesystemUsePercent
+        self.archiveCount = archiveCount
+        self.filesystemUseError = filesystemUseError
+        self.archiveCountError = archiveCountError
+    }
+}
+
+/// The persistence seam Task 2 needs. Concrete storage
+/// (`SQLiteMonitoringStore`) lives in `IronroadPersistence`, which may depend
+/// on this protocol but never the reverse — the same rule `ReconciliationStore`
+/// follows.
+public protocol MonitoringStore: Sendable {
+    func measure(at now: Date, for user: UserID) async throws -> MonitoringMeasurements
+}
+
+/// One row of `GET /health/report`'s `signals` array.
+public struct MonitoringSignalPayload: Codable, Sendable, Equatable {
+    public let id: MonitoringSignalID
+    public let status: MonitoringSignalStatus
+    /// Nil exactly when the signal has nothing to measure yet: no workout
+    /// ever claimed (`webhookSilence`); reconciliation not configured or
+    /// never yet completed a pass with no reference to fall back on
+    /// (`reconciliationStale`); or `filesystemUse`/`archiveCount` when this
+    /// deployment supplied no closure for it, or the closure it supplied
+    /// threw (fixer pass L5/L8). Never nil for any other signal.
+    public let value: Double?
+    public let unit: MonitoringUnit
+    /// Nil only for `reconciliationStale` when reconciliation is not
+    /// configured — its bounds are multiples of an interval that does not
+    /// exist in that case. Present for every other signal always, including
+    /// an unmeasured or erroring `filesystemUse`/`archiveCount`, whose bounds
+    /// are fixed numbers rather than derived from anything.
+    public let warnAt: Double?
+    public let criticalAt: Double?
+    /// Set on a store-error report (every signal, the error's kind); on an
+    /// unconfigured `reconciliationStale`; on an unmeasured `filesystemUse`
+    /// or `archiveCount` ("Not measured in this deployment."); or on either
+    /// of those two when its own closure threw (that closure's error,
+    /// marking only that signal critical rather than the whole report —
+    /// fixer pass L8). Nil otherwise.
+    public let note: String?
+
+    public init(
+        id: MonitoringSignalID,
+        status: MonitoringSignalStatus,
+        value: Double?,
+        unit: MonitoringUnit,
+        warnAt: Double?,
+        criticalAt: Double?,
+        note: String? = nil
+    ) {
+        self.id = id
+        self.status = status
+        self.value = value
+        self.unit = unit
+        self.warnAt = warnAt
+        self.criticalAt = criticalAt
+        self.note = note
+    }
+}
+
+/// `GET /health/report`'s full response body.
+public struct MonitoringReportPayload: Codable, Sendable, Equatable {
+    /// The worst of `signals`' own statuses (Decision 1).
+    public let status: MonitoringSignalStatus
+    public let checkedAt: Date
+    public let signals: [MonitoringSignalPayload]
+
+    public init(status: MonitoringSignalStatus, checkedAt: Date, signals: [MonitoringSignalPayload]) {
+        self.status = status
+        self.checkedAt = checkedAt
+        self.signals = signals
+    }
+}
+
+/// The report as a pure fold: every branch of Decision 1/2, with no storage,
+/// no clock read and no I/O, so every branch — ok, the warn boundary, the
+/// critical boundary, a null measurement — is a table test with hand-built
+/// measurements. `WebhookRouter`'s `/health/report` route is the only
+/// production caller.
+public enum MonitoringEvaluator {
+    public static func evaluate(
+        measurements: MonitoringMeasurements,
+        thresholds: MonitoringThresholds,
+        now: Date
+    ) -> MonitoringReportPayload {
+        let signals: [MonitoringSignalPayload] = [
+            fixedSignal(
+                id: .webhookSilence,
+                value: measurements.lastIngestClaimAt.map { now.timeIntervalSince($0) / 86_400 },
+                unit: .days,
+                warn: thresholds.webhookSilenceWarnDays,
+                critical: thresholds.webhookSilenceCriticalDays
+            ),
+            countSignal(
+                id: .failedIngests,
+                count: measurements.failedIngests,
+                warn: thresholds.failedIngestsWarnCount,
+                critical: thresholds.failedIngestsCriticalCount
+            ),
+            countSignal(
+                id: .staleInFlight,
+                count: measurements.staleInFlight,
+                warn: thresholds.staleInFlightWarnCount,
+                critical: thresholds.staleInFlightCriticalCount
+            ),
+            countSignal(
+                id: .overdueEnergy,
+                count: measurements.overdueEnergy,
+                warn: thresholds.overdueEnergyWarnCount,
+                critical: thresholds.overdueEnergyCriticalCount
+            ),
+            reconciliationStaleSignal(measurements: measurements, thresholds: thresholds, now: now),
+            countSignal(
+                id: .unscoredWorkouts,
+                count: measurements.unscoredWorkouts,
+                warn: thresholds.unscoredWorkoutsWarnCount,
+                critical: thresholds.unscoredWorkoutsCriticalCount
+            ),
+            countSignal(
+                id: .deadLetterPushes,
+                count: measurements.deadLetterPushes,
+                warn: thresholds.deadLetterPushesWarnCount,
+                critical: thresholds.deadLetterPushesCriticalCount
+            ),
+            possiblyUnmeasuredSignal(
+                id: .filesystemUse,
+                value: measurements.filesystemUsePercent,
+                error: measurements.filesystemUseError,
+                unit: .percent,
+                warn: thresholds.filesystemUseWarnPercent,
+                critical: thresholds.filesystemUseCriticalPercent
+            ),
+            possiblyUnmeasuredSignal(
+                id: .archiveCount,
+                value: measurements.archiveCount.map(Double.init),
+                error: measurements.archiveCountError,
+                unit: .count,
+                warn: Double(thresholds.archiveCountWarnCount),
+                critical: Double(thresholds.archiveCountCriticalCount)
+            )
+        ]
+
+        return MonitoringReportPayload(
+            status: signals.map(\.status).max() ?? .ok,
+            checkedAt: now,
+            signals: signals
+        )
+    }
+
+    /// Decision 2's store-error path: every signal reports `critical` with
+    /// the error's kind in `note`, so a store fault is visible rather than
+    /// guessed at as `ok`. Never a crash, never a bare `500` — the route
+    /// still answers with this envelope, at `503`.
+    public static func unavailable(
+        thresholds: MonitoringThresholds,
+        now: Date,
+        errorKind: String
+    ) -> MonitoringReportPayload {
+        let note = "Could not gather monitoring measurements: \(errorKind)"
+        let signals = MonitoringSignalID.allCases.map { id in
+            MonitoringSignalPayload(
+                id: id,
+                status: .critical,
+                value: nil,
+                unit: unit(for: id),
+                warnAt: nil,
+                criticalAt: nil,
+                note: note
+            )
+        }
+        return MonitoringReportPayload(status: .critical, checkedAt: now, signals: signals)
+    }
+
+    private static func fixedSignal(
+        id: MonitoringSignalID,
+        value: Double?,
+        unit: MonitoringUnit,
+        warn: Double,
+        critical: Double
+    ) -> MonitoringSignalPayload {
+        MonitoringSignalPayload(
+            id: id,
+            status: value.map { status(value: $0, warn: warn, critical: critical) } ?? .ok,
+            value: value,
+            unit: unit,
+            warnAt: warn,
+            criticalAt: critical
+        )
+    }
+
+    private static func countSignal(
+        id: MonitoringSignalID,
+        count: Int,
+        warn: Int,
+        critical: Int
+    ) -> MonitoringSignalPayload {
+        let value = Double(count)
+        return MonitoringSignalPayload(
+            id: id,
+            status: status(value: value, warn: Double(warn), critical: Double(critical)),
+            value: value,
+            unit: .count,
+            warnAt: Double(warn),
+            criticalAt: Double(critical)
+        )
+    }
+
+    /// A signal that may have nothing to report at all — no closure supplied
+    /// for this deployment — or whose own closure errored (fixer pass
+    /// L5/L8), on top of the ordinary warn/critical evaluation every other
+    /// fixed-bound signal gets. An error takes priority over a present value
+    /// (there is none, by construction: the store never both measures and
+    /// errors the same signal) and is reported `critical` regardless of
+    /// where the number would otherwise have landed — the measurement itself
+    /// is what failed, so "would this number have been fine" is not the
+    /// question.
+    private static func possiblyUnmeasuredSignal(
+        id: MonitoringSignalID,
+        value: Double?,
+        error: String?,
+        unit: MonitoringUnit,
+        warn: Double,
+        critical: Double
+    ) -> MonitoringSignalPayload {
+        if let error {
+            return MonitoringSignalPayload(
+                id: id, status: .critical, value: nil, unit: unit,
+                warnAt: warn, criticalAt: critical,
+                note: "Could not measure \(id.rawValue): \(error)"
+            )
+        }
+        guard let value else {
+            return MonitoringSignalPayload(
+                id: id, status: .ok, value: nil, unit: unit,
+                warnAt: warn, criticalAt: critical,
+                note: "Not measured in this deployment."
+            )
+        }
+        return MonitoringSignalPayload(
+            id: id, status: status(value: value, warn: warn, critical: critical),
+            value: value, unit: unit, warnAt: warn, criticalAt: critical
+        )
+    }
+
+    /// `reconciliationStale`'s bounds scale with the configured interval
+    /// (Decision 1), so — unlike every other signal — they cannot be read
+    /// straight off `thresholds`.
+    private static func reconciliationStaleSignal(
+        measurements: MonitoringMeasurements,
+        thresholds: MonitoringThresholds,
+        now: Date
+    ) -> MonitoringSignalPayload {
+        guard let intervalSeconds = measurements.reconciliationIntervalSeconds, intervalSeconds > 0 else {
+            return MonitoringSignalPayload(
+                id: .reconciliationStale,
+                status: .ok,
+                value: nil,
+                unit: .hours,
+                warnAt: nil,
+                criticalAt: nil,
+                note: "Reconciliation is not configured."
+            )
+        }
+
+        let intervalHours = intervalSeconds / 3_600
+        let warnAt = intervalHours * thresholds.reconciliationStaleWarnMultiplier
+        let criticalAt = intervalHours * thresholds.reconciliationStaleCriticalMultiplier
+
+        // No pass has ever completed. Rather than reading that as "freshly
+        // deployed, not yet evidence of staleness" forever (fixer pass M3 —
+        // a reconciliation subsystem that has never once succeeded would
+        // otherwise read `ok` indefinitely), fall back to the process's own
+        // start time: a real gap since boot, even with no pass to measure
+        // from. Only when neither is known — this deployment supplied no
+        // reference at all — does "not yet evidence of staleness" still hold.
+        guard let reference = measurements.reconciliationLastPassAt ?? measurements.reconciliationReferenceAt else {
+            return MonitoringSignalPayload(
+                id: .reconciliationStale,
+                status: .ok,
+                value: nil,
+                unit: .hours,
+                warnAt: warnAt,
+                criticalAt: criticalAt
+            )
+        }
+
+        let hoursStale = now.timeIntervalSince(reference) / 3_600
+        return MonitoringSignalPayload(
+            id: .reconciliationStale,
+            status: status(value: hoursStale, warn: warnAt, critical: criticalAt),
+            value: hoursStale,
+            unit: .hours,
+            warnAt: warnAt,
+            criticalAt: criticalAt
+        )
+    }
+
+    /// At-or-above the boundary counts as that boundary's status (Decision
+    /// 1's warn/critical numbers name the point the state changes at, not
+    /// the last point before it changes).
+    private static func status(value: Double, warn: Double, critical: Double) -> MonitoringSignalStatus {
+        if value >= critical { return .critical }
+        if value >= warn { return .warn }
+        return .ok
+    }
+
+    private static func unit(for id: MonitoringSignalID) -> MonitoringUnit {
+        switch id {
+        case .webhookSilence: .days
+        case .failedIngests, .staleInFlight, .overdueEnergy,
+             .unscoredWorkouts, .deadLetterPushes, .archiveCount: .count
+        case .reconciliationStale: .hours
+        case .filesystemUse: .percent
+        }
+    }
+}
+
+/// Decision 4's log cadence, held across calls: a `warn` signal logs at most
+/// once per `MonitoringThresholds.warnLogIntervalSeconds`, so a monitor
+/// polling `/health/report` every five minutes does not also write a warning
+/// line every five minutes. An actor because the route can be called
+/// concurrently. `critical` is never throttled — Decision 4 logs it "every
+/// call" — so this gate is consulted for `warn` signals only.
+public actor MonitoringWarnLogGate {
+    private var lastLoggedAt: [MonitoringSignalID: Date] = [:]
+
+    public init() {}
+
+    /// The subset of `warnSignalIDs` eligible to log now — never logged, or
+    /// last logged at least `interval` ago — recording `now` against each of
+    /// those before returning, so the same signal is not reported eligible
+    /// twice inside one interval even under concurrent calls.
+    public func eligibleForLogging(
+        _ warnSignalIDs: [MonitoringSignalID],
+        at now: Date,
+        interval: TimeInterval
+    ) -> [MonitoringSignalID] {
+        var eligible: [MonitoringSignalID] = []
+        for id in warnSignalIDs {
+            if let last = lastLoggedAt[id], now.timeIntervalSince(last) < interval {
+                continue
+            }
+            eligible.append(id)
+            lastLoggedAt[id] = now
+        }
+        return eligible
+    }
+}

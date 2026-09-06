@@ -76,29 +76,29 @@ kind is reachable today. Nothing a gather yields is ledger-side, by test.
 ## Tasks
 
 ### Task 1 — Map and mirror
-- [ ] `WorldMapNode.Kind.gather`, `gatherTableID`, validation; lowlands legs 4 and 10; the iOS
+- [x] `WorldMapNode.Kind.gather`, `gatherTableID`, validation; lowlands legs 4 and 10; the iOS
       marker glyph by text edit; `WorldMapRegionTests` updated (any test counting kinds or
       waypoints) plus `journeyMirrorsTheGatherTables`.
-- [ ] `JourneyNodeKind.gather`; `Journey.Constants.regionNodeKinds`/`regionGatherTables`;
+- [x] `JourneyNodeKind.gather`; `Journey.Constants.regionNodeKinds`/`regionGatherTables`;
       `validate()` extended; `JourneyNodesTests` extended.
 
 ### Task 2 — Core: `GatherTables`
-- [ ] `Sources/IronroadCore/GatherTables.swift`: `GatherTable {id, name, entries: [DropEntry]}`,
+- [x] `Sources/IronroadCore/GatherTables.swift`: `GatherTable {id, name, entries: [DropEntry]}`,
       `GatherTables.all`, `GatherTables.table(_:)`, `GatherTables.roll(tableID:stream:)` via `DropRoll`
       (a `DropTable` with `coinsMaximum: 0`), `GatherTables.streamName(regionID:nodeID:)`.
-- [ ] Tests (`GatherTablesTests`): every table id resolves; disjoint from ledger-side and coins;
+- [x] Tests (`GatherTablesTests`): every table id resolves; disjoint from ledger-side and coins;
       determinism per (user, region, node, ordinal) and difference across ordinals; quantity within
       range; a bare roll is `[]`; names pass the banned-word scan.
 
 ### Task 3 — Persistence and route
-- [ ] Migration `v22-journey-gather`; pin in `MigrationLedgerTests`/`DatabaseTests`; runbook ledger.
-- [ ] `SQLiteJourneyStore.spend` gathers on arrival per Decisions 3–5; the arrival payload gains the
+- [x] Migration `v22-journey-gather`; pin in `MigrationLedgerTests`/`DatabaseTests`; runbook ledger.
+- [x] `SQLiteJourneyStore.spend` gathers on arrival per Decisions 3–5; the arrival payload gains the
       `gather` outcome; `JourneySpendResponsePayload` unchanged otherwise.
-- [ ] Tests (`SQLiteJourneyGatherTests`): arrival credits the bag and writes the row; the same
+- [x] Tests (`SQLiteJourneyGatherTests`): arrival credits the bag and writes the row; the same
       (leg, ordinal) cannot be written twice; a later arrival at the same leg gathers again with a
       different roll; a bare patch writes a row with no items and credits nothing; rollback with the
       spend; other user invisible; the golden yield for `.owner` at leg 4 ordinal 1 pinned.
-- [ ] `JourneyRouteTests` sees the `gather` outcome; README and HANDOVER updated with every
+- [x] `JourneyRouteTests` sees the `gather` outcome; README and HANDOVER updated with every
       assumption and the uncompiled iOS glyph note.
 
 ## Verification

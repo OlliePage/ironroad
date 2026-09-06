@@ -223,7 +223,7 @@ fly volumes update <literal-volume-id> -a ironroad \
 Verify the resulting setting with `fly volumes show <literal-volume-id> -a
 ironroad`; do not assume the update succeeded.
 
-## 3. Rehearse through v21 on a copy
+## 3. Rehearse through v22 on a copy
 
 The migration ledger must end in this order (pinned by
 `Tests/IronroadPersistenceTests/MigrationLedgerTests.swift`, which both this
@@ -251,6 +251,7 @@ into, at `IronroadDatabase.registeredMigrationIdentifiers`):
 19. `v19-workout-reconciliation`
 20. `v20-journey-node-event`
 21. `v21-clue-scroll`
+22. `v22-journey-gather`
 
 `v6` intentionally removes only the obsolete prototype-shaped, lowercase
 48-hex pending challenges identified in its migration test. It does not change
@@ -753,6 +754,11 @@ is deliberately not automated here.
 
 Until automated observability is added, use these minimum checks:
 
+- External monitor: `GET /health/report` with the read key every five
+  minutes; page on `503`, review `warn` weekly. It evaluates every named
+  threshold in `Sources/IronroadServer/Monitoring.swift`, so the three
+  by-hand checks marked below are now covered by it — kept here only as
+  the manual fallback if the route itself is unreachable.
 - External `/health`: every minute; alert after two consecutive failures.
 - Authenticated `/skills`: every five minutes from a secret-capable monitor;
   emit status/latency only, never response bodies.
@@ -760,15 +766,22 @@ Until automated observability is added, use these minimum checks:
 - Log alerts: immediately for `critical`, `Workout ingest failed`, `Could not
   schedule failed workout retries`, `Could not finalize expired Energy XP`,
   `Cannot open the database`, and restart loops.
-- Energy challenge age/count: hourly. A challenge beyond its deadline should
-  be finalized neutral by the server sweep; a growing overdue count is an
+- Energy challenge age/count: hourly (**covered by `GET /health/report`'s
+  `overdueEnergy` signal**). A challenge beyond its deadline should be
+  finalized neutral by the server sweep; a growing overdue count is an
   incident.
-- Volume use and archive count: daily; use the thresholds above.
+- Volume use and archive count: daily; use the thresholds above (**covered
+  by `GET /health/report`'s `filesystemUse` and `archiveCount` signals**).
 - End-to-end real Hevy canary: after every deploy and at least monthly.
-- `GET /reconciliation`: weekly. This is where a silent Hevy failure now
-  shows — a growing `unscored` list, or a `lastPassAt` that stops advancing,
-  is the incident; the service logs a warning on every Hevy error but never
-  stops itself, so nothing else will page for it.
+- `GET /reconciliation`: weekly. `reconciliationStale` (a `lastPassAt` that
+  stops advancing) and `unscoredWorkouts` (still-unscored workouts right now,
+  not merely ones seen unscored recently — fixer pass H2) are **covered by
+  `GET /health/report`**; the service logs a warning on every Hevy error but
+  never stops itself, so nothing else will page for it. **Not covered**: the
+  route only latches on a workout still being unscored, so an edited or
+  deleted workout that Hevy already rescored is invisible to it — reading the
+  `revisions` list itself remains the only place to see edits and deletions,
+  and is still worth the weekly look.
 
 The current service has no durable log drain or metrics exporter. Adding those,
 plus a backup job that exercises restore, remains a production-readiness task.
