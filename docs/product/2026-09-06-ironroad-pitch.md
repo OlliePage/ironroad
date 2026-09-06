@@ -200,9 +200,9 @@ The point for an investor is not the tooling. It is that the founder has demonst
 
 ---
 
-## 7. Where it stands: the seven gates
+## 7. Where it stands: the eight gates
 
-The roadmap defines production-ready as seven gates. It does not mean the App Store.
+The roadmap defines production-ready as eight gates. It does not mean the App Store. The eighth, the living world, was added on 6 September after this document's coverage check found the first seven did not reach it.
 
 | Tier | Gate | Status | What unblocks it |
 |---|---|---|---|
@@ -212,7 +212,8 @@ The roadmap defines production-ready as seven gates. It does not mean the App St
 | 2 | Every XP source live | Designed | The on-device HealthKit path for cardio, flexibility and prayer. |
 | 2 | The game loop on the phone | In progress | Fight screens are merged; the first hand-played fight against a local server is the next task. Phone wiring for Move Points is Xcode-gated. |
 | 2 | The collections | Server built | Drops, pets, quests, collection log and standards exist as routes; the screens are designed. |
-| 2 | Companion surfaces | Designed | Onboarding, the complication, the widget. |
+| 2 | Companion surfaces | Designed | Onboarding, the complication, the widget, the morning restoration moment, accessibility. |
+| 2 | The living world | Designed and blocked | The generator port, composer, route map, shortcuts, drawn props, music, bosses, shop, compendium, skillcapes, the pet on the road. Two of its nodes wait on the owner. |
 
 Tree today: 22 nodes live, 45 merged, 13 on a branch, 14 designed, 22 open, 13 blocked, 3 out of scope. The three Tier 1 gates are each one operator action away.
 
@@ -488,7 +489,7 @@ Roughly two thirds of what this document describes has a node; the built and des
 
 ### D.3 Nodes this document suggests
 
-Proposed, not filed. Ids follow the tree's conventions; `depends` means "cannot be built until".
+Filed on 6 September 2026 as the nodes below, in the same change that added the eighth gate; statuses as of filing. `depends` means "cannot be built until".
 
 | Proposed id | Area | Size | Depends | Summary |
 |---|---|---|---|---|

@@ -156,7 +156,8 @@
         "go-progression",
         "go-game-loop",
         "go-collections",
-        "go-companions"
+        "go-companions",
+        "go-living-world"
       ]
     }
   },
@@ -198,7 +199,7 @@
       "title": "Lifting XP engine",
       "status": "live",
       "size": "L",
-      "summary": "Level-scaled set XP, rolling e1RM bests, primary 100 % and secondary 33 % attribution, bodyweight loads from configured body mass. Unknown set types stay visible and score nothing.",
+      "summary": "Set XP = reps × 100 × I^2.5 with rolling e1RM bests (21-day hold, 4 per cent a month decay, floor 15 per cent below peak), primary 100 per cent and secondary 33 per cent attribution, bodyweight loads from configured body mass. Unknown set types stay visible and score nothing. The level multiplier P is pr-level-multiplier.",
       "depends": [
         "in-hevy-client"
       ],
@@ -206,7 +207,7 @@
         "Sources/IronroadCore",
         "Tests/IronroadCoreTests"
       ],
-      "updated": "2026-09-01"
+      "updated": "2026-09-06"
     },
     {
       "id": "in-ledger",
@@ -262,7 +263,7 @@
       "title": "Edited and deleted workouts",
       "status": "merged",
       "size": "M",
-      "summary": "Hevy may not re-fire the webhook on an edit, so the original figure stands. The spec names a reconciliation pass over /v1/workout-events as the fallback. Nothing is built.",
+      "summary": "Hevy may not re-fire the webhook on an edit, so the original figure stands. WorkoutReconciliationService pages /v1/workouts/events every six hours and records edited, deleted and unscored workouts append-only (v19); GET /reconciliation lists them. Detection only: what to do about an edit is Ollie's call.",
       "depends": [
         "in-webhook"
       ],
@@ -310,7 +311,7 @@
       "title": "Atrophy",
       "status": "merged",
       "size": "L",
-      "summary": "Per-skill grace periods and half-lives evaluated nightly, with a downward marker on the tile. Fully specified and unblocked; nothing is built.",
+      "summary": "Per-skill grace periods and half-lives evaluated nightly at 03:00 UTC by SkillDecayService into an append-only decay log (v12), with decayed and peakLevel on /skills and a downward marker on the tile. The pause toggle is pr-pause; the warning is nt-decay-warnings.",
       "depends": [
         "in-ledger"
       ],
@@ -322,7 +323,7 @@
         "Tests/IronroadServerTests/SkillDecayServiceTests.swift",
         "ironroad-app-spec.md#atrophy"
       ],
-      "updated": "2026-09-05"
+      "updated": "2026-09-06"
     },
     {
       "id": "pr-muscle-memory",
@@ -365,7 +366,7 @@
       "title": "Derived-award route",
       "status": "merged",
       "size": "M",
-      "summary": "A server route that accepts an idempotent on-device award, so HealthKit XP joins the ledger while raw Health data stays on the phone. The architecture names the pattern; no route exists.",
+      "summary": "POST /awards/derived accepts an idempotent on-device award for endurance, conditioning, flexibility and prayer (v15), so HealthKit XP joins the ledger while raw Health data stays on the phone. The on-device formulas are pr-cardio and pr-flex-prayer.",
       "depends": [
         "in-ledger"
       ],
@@ -376,7 +377,7 @@
         "Tests/IronroadPersistenceTests/SQLiteDerivedAwardStoreTests.swift",
         "docs/superpowers/plans/2026-09-05-derived-awards.md"
       ],
-      "updated": "2026-09-05"
+      "updated": "2026-09-06"
     },
     {
       "id": "pr-cardio",
@@ -411,10 +412,10 @@
     {
       "id": "pr-strength-standards",
       "area": "progression",
-      "title": "Strength standards and weigh-ins",
+      "title": "Strength standards",
       "status": "merged",
       "size": "M",
-      "summary": "Bodyweight-relative standards and weigh-ins from the spec; retrospective influence the no-coaching boundary allows.",
+      "summary": "GET /strength-standards: five standards judged on a real working set of two or more reps against body mass on the day of the lift, never a max single; stale mass greys out rather than awards. Weigh-ins are pr-weigh-ins.",
       "depends": [
         "pr-skills"
       ],
@@ -425,7 +426,7 @@
         "docs/superpowers/plans/2026-09-05-strength-standards.md",
         "ironroad-app-spec.md#strength-standards"
       ],
-      "updated": "2026-09-05"
+      "updated": "2026-09-06"
     },
     {
       "id": "pr-steps",
@@ -456,6 +457,68 @@
       ],
       "updated": "2026-09-05",
       "blocker": "Ollie: multiplier stacking (comeback); the level multiplier P is unimplemented (neglect)"
+    },
+    {
+      "id": "pr-level-multiplier",
+      "area": "progression",
+      "title": "Level multiplier P",
+      "status": "designed",
+      "size": "M",
+      "summary": "P = 1 + 4 × (level/99)², evaluated at ingest against the level at that moment and written once, so XP stays appended. Binding in the spec, absent from LiftingXP.calculate; Move Points keep reading base XP before it, and the neglect bonus needs it.",
+      "depends": [
+        "in-xp-engine"
+      ],
+      "evidence": [
+        "ironroad-app-spec.md#level-scaled-set-xp",
+        "Tests/IronroadCoreTests/JourneyTests.swift"
+      ],
+      "updated": "2026-09-06"
+    },
+    {
+      "id": "pr-pause",
+      "area": "progression",
+      "title": "Decay pause",
+      "status": "designed",
+      "size": "S",
+      "summary": "A manual toggle for injury, illness or a planned deload that suspends decay and pile rot, capped at four weeks a year; needs a settings surface and the year-boundary rule.",
+      "depends": [
+        "pr-decay"
+      ],
+      "evidence": [
+        "ironroad-app-spec.md#atrophy",
+        "HANDOVER.md#still-outside-mvp"
+      ],
+      "updated": "2026-09-06"
+    },
+    {
+      "id": "pr-aerobic-efficiency",
+      "area": "progression",
+      "title": "Aerobic efficiency",
+      "status": "designed",
+      "size": "M",
+      "summary": "Power or pace per heartbeat as a trend line with HealthKit's VO2 max alongside: measured, never levelled, never decayed. Where it lives in the shell is the onboarding decision.",
+      "depends": [
+        "pr-cardio"
+      ],
+      "evidence": [
+        "ironroad-app-spec.md#headline-numbers"
+      ],
+      "updated": "2026-09-06"
+    },
+    {
+      "id": "pr-weigh-ins",
+      "area": "progression",
+      "title": "Weigh-ins",
+      "status": "designed",
+      "size": "S",
+      "summary": "Body mass readings with a date from Health behind the BodyMassProviding seam; mass older than 14 days greys out fitness level and the standards; a twelve-week consistency entry in the collection log. Rewards measuring, never the number.",
+      "depends": [
+        "pr-strength-standards"
+      ],
+      "evidence": [
+        "ironroad-app-spec.md#weigh-ins"
+      ],
+      "updated": "2026-09-06"
     },
     {
       "id": "en-ledger",
@@ -675,6 +738,39 @@
       "updated": "2026-09-03"
     },
     {
+      "id": "nt-reward-reveal",
+      "area": "outcomes",
+      "title": "Sealed reward in the outcome",
+      "status": "designed",
+      "size": "M",
+      "summary": "Outcome content version 2: the session's sealed drop and a completed clue scroll travel in the push and the reveal, opened from the row rather than read. Phase 2 of the outcomes design.",
+      "depends": [
+        "nt-outcomes",
+        "it-drop-table",
+        "it-quests"
+      ],
+      "evidence": [
+        "docs/superpowers/plans/2026-09-02-live-workout-outcomes-design.md"
+      ],
+      "updated": "2026-09-06"
+    },
+    {
+      "id": "nt-decay-warnings",
+      "area": "outcomes",
+      "title": "Decay warnings",
+      "status": "designed",
+      "size": "M",
+      "summary": "A warning 48 hours before a level-down naming the skill and the level at stake, one batched notice when it lands, at most one warning per skill per week; the reserved preference keys.",
+      "depends": [
+        "pr-decay",
+        "nt-outcomes"
+      ],
+      "evidence": [
+        "ironroad-app-spec.md#notifications"
+      ],
+      "updated": "2026-09-06"
+    },
+    {
       "id": "it-barbell",
       "area": "items",
       "title": "Ironbound Barbell vertical slice",
@@ -763,7 +859,7 @@
       "title": "Session drop table",
       "status": "merged",
       "size": "L",
-      "summary": "Lamps, potions, cosmetic fragments and caskets rolled per session and opened from the workout row rather than revealed. Only the Barbell exists today.",
+      "summary": "Every scored session rolls the spec's seven-entry table (fragments, two potions, four lamp grades) against unmodified base XP, capped at 1,250 XP, written with the award (v17) and unopened until the Energy outcome is terminal; GET /drops and POST /drops/{id}/open. Spending what drops is it-lamps and it-potions; the row to open it from is sh-workout-log.",
       "depends": [
         "it-barbell"
       ],
@@ -796,14 +892,14 @@
       "title": "Collection log",
       "status": "designed",
       "size": "M",
-      "summary": "Muscle-group sections with filled/total counts, tier pips, sessions and best e1RM per entry. Mostly a view over data ingest already has.",
+      "summary": "Muscle-group sections with filled/total counts, tier pips, sessions and best e1RM per entry, and the strength-standards strip beneath. Mostly a view over data the server already serves.",
       "depends": [
         "in-read-api"
       ],
       "evidence": [
         "ironroad-app-spec.md#collection-log"
       ],
-      "updated": "2026-09-05"
+      "updated": "2026-09-06"
     },
     {
       "id": "it-pets",
@@ -827,7 +923,7 @@
       "title": "Quests and clue scrolls",
       "status": "merged",
       "size": "M",
-      "summary": "Conditions, days remaining and countable progress; completion detected from a qualifying workout and pushed like a level-up; expired scrolls shown as perished.",
+      "summary": "Clue scrolls on the server (v21): four templates, a seven-day expiry, judged inside each later score commit, paid into the session-drop casket; GET /quests lists active, completed and perished. The tab is it-quests-ui; the completion push is nt-reward-reveal.",
       "depends": [
         "it-drop-table",
         "nt-outcomes"
@@ -895,6 +991,71 @@
       "updated": "2026-09-05"
     },
     {
+      "id": "it-potions",
+      "area": "items",
+      "title": "Potions",
+      "status": "designed",
+      "size": "S",
+      "summary": "Drinking the Preservation potion (one skill's decay paused three days) and the Bonus XP potion (the next session doubled), from the bag and nowhere else. The doubling stacks with lamps and weekends, so it follows the stacking decision.",
+      "depends": [
+        "it-drop-table",
+        "pr-decay",
+        "pr-bonus-events"
+      ],
+      "evidence": [
+        "ironroad-app-spec.md#what-drops"
+      ],
+      "updated": "2026-09-06"
+    },
+    {
+      "id": "it-charged-items",
+      "area": "items",
+      "title": "Charged XP items",
+      "status": "blocked",
+      "size": "M",
+      "summary": "The late-game carrot: a charged doubler denominated in levels, re-winnable so the chase survives being caught, rarity rising on the pet curve, the skill the player's choice.",
+      "depends": [
+        "it-lamps"
+      ],
+      "evidence": [
+        "ironroad-app-spec.md#proposed-charged-xp-items-are-the-late-game-carrot"
+      ],
+      "updated": "2026-09-06",
+      "blocker": "Ollie: charge size per rarity, 2× or a rarer 3×, whether granted XP consumes charges, the name"
+    },
+    {
+      "id": "it-cosmetics",
+      "area": "items",
+      "title": "Cosmetics applied",
+      "status": "designed",
+      "size": "M",
+      "summary": "Fragment sets unlocking tile frames, alternative skill icons and grid palettes; a skill-grid border at 100 per cent of a diary; chosen and shown on the skill grid. Pure prestige.",
+      "depends": [
+        "it-drop-table",
+        "it-diaries"
+      ],
+      "evidence": [
+        "ironroad-app-spec.md#rewards",
+        "ironroad-app-spec.md#what-drops"
+      ],
+      "updated": "2026-09-06"
+    },
+    {
+      "id": "it-quests-ui",
+      "area": "items",
+      "title": "The Quests tab",
+      "status": "designed",
+      "size": "M",
+      "summary": "Reads GET /quests: each scroll's condition, days remaining and countable progress, perished scrolls shown rather than deleted, and the casket-opening flow for a completed one.",
+      "depends": [
+        "it-quests"
+      ],
+      "evidence": [
+        "ironroad-app-spec.md#screens"
+      ],
+      "updated": "2026-09-06"
+    },
+    {
       "id": "wd-shell",
       "area": "world",
       "title": "World map shell",
@@ -917,7 +1078,7 @@
       "title": "Move Points and the spend log",
       "status": "merged",
       "size": "L",
-      "summary": "sessionXP / 1,000 into legs, and the append-only spend log every projection replays from. Designed in the world-map document; not on master.",
+      "summary": "Journey in IronroadCore: round(baseSessionXP × energyMultiplier / 1,000) into legs, and the append-only spend log (v13) every projection replays from; GET /journey and POST /journey/spend with ordinal idempotency. The phone is wd-journey-phone.",
       "depends": [
         "wd-shell",
         "in-ledger"
@@ -929,7 +1090,7 @@
         "Tests/IronroadServerTests/JourneyRouteTests.swift",
         "docs/product/2026-09-02-world-map-and-journey-progression.md#move-points"
       ],
-      "updated": "2026-09-05"
+      "updated": "2026-09-06"
     },
     {
       "id": "wd-nodes",
@@ -1033,7 +1194,7 @@
       "title": "World composer",
       "status": "designed",
       "size": "L",
-      "summary": "Framing trees, a focal landmark on the vanishing point, depth bands, generated from the skill vector and never announced. Variety is not a hierarchy.",
+      "summary": "Framing trees, a focal landmark on the vanishing point, depth bands, weather by world day, light rigs by hour, and the node stages with their pedlar, pilgrim and sentry, all generated from the skill vector and never announced. Variety is not a hierarchy.",
       "depends": [
         "wd-generator-swift",
         "wd-journey-view"
@@ -1041,7 +1202,7 @@
       "evidence": [
         "docs/product/2026-09-03-journey-view-and-living-world.md#the-world-must-be-composed-procedurally"
       ],
-      "updated": "2026-09-05"
+      "updated": "2026-09-06"
     },
     {
       "id": "wd-props-2d",
@@ -1104,6 +1265,86 @@
       "evidence": [],
       "updated": "2026-09-06",
       "blocker": "Ollie: gear modifiers are a content decision; nothing to reroll until they exist"
+    },
+    {
+      "id": "wd-journey-phone",
+      "area": "world",
+      "title": "Move Points on the phone",
+      "status": "designed",
+      "size": "M",
+      "summary": "SkillsAPIClient reads GET /journey and posts spends; the avatar's leg comes from the server and a spend is a tap on the road, walking through every node on the way; IRONROAD_DEMO_LEG retired. Xcode-gated.",
+      "depends": [
+        "wd-move-points",
+        "wd-nodes",
+        "wd-shell"
+      ],
+      "evidence": [
+        "docs/superpowers/plans/2026-09-05-linux-workstreams.md",
+        "docs/product/2026-09-02-world-map-and-journey-progression.md"
+      ],
+      "updated": "2026-09-06"
+    },
+    {
+      "id": "wd-shop-ui",
+      "area": "world",
+      "title": "The shop screen",
+      "status": "designed",
+      "size": "S",
+      "summary": "The merchant's stall on the phone: today's stock, the coin stack, sell and buy over the three shop routes.",
+      "depends": [
+        "wd-coins-shop"
+      ],
+      "evidence": [
+        "docs/superpowers/plans/2026-09-06-coins-and-shop.md"
+      ],
+      "updated": "2026-09-06"
+    },
+    {
+      "id": "wd-audio",
+      "area": "world",
+      "title": "Adaptive music",
+      "status": "designed",
+      "size": "M",
+      "summary": "The four-layer mix (weight, drone, tempo, air) with floor gains, driven by the skill vector and never announced: a change of training is a change of mix, never a switch.",
+      "depends": [
+        "wd-composer"
+      ],
+      "evidence": [
+        "docs/product/2026-09-03-journey-view-and-living-world.md"
+      ],
+      "updated": "2026-09-06"
+    },
+    {
+      "id": "wd-campfire-services",
+      "area": "world",
+      "title": "Campfire services",
+      "status": "blocked",
+      "size": "S",
+      "summary": "What a campfire does beyond setting the respawn point. The world design says restore and upgrade; the Energy rule says recovery is not the world's to write.",
+      "depends": [
+        "wd-nodes"
+      ],
+      "evidence": [
+        "docs/product/2026-09-02-world-map-and-journey-progression.md"
+      ],
+      "updated": "2026-09-06",
+      "blocker": "Ollie: whether a campfire restores Energy and upgrades gear, or only sets respawn"
+    },
+    {
+      "id": "wd-region-lifecycle",
+      "area": "world",
+      "title": "Region lifecycle",
+      "status": "blocked",
+      "size": "S",
+      "summary": "Archive or persist a finished region; a killed boss's region is never regenerated; what the map shows of the road behind.",
+      "depends": [
+        "wd-generator-swift"
+      ],
+      "evidence": [
+        "docs/product/2026-09-02-world-map-and-journey-progression.md"
+      ],
+      "updated": "2026-09-06",
+      "blocker": "Ollie: archive or persist finished regions"
     },
     {
       "id": "ch-contract",
@@ -1367,6 +1608,37 @@
       "updated": "2026-09-05"
     },
     {
+      "id": "ch-skillcapes",
+      "area": "character",
+      "title": "Skillcapes",
+      "status": "designed",
+      "size": "S",
+      "summary": "Fifteen cape-slot garments equipped on peak level at 99: trophies that say what you did while the body says what you are.",
+      "depends": [
+        "ch-garments"
+      ],
+      "evidence": [
+        "docs/product/2026-09-03-journey-view-and-living-world.md"
+      ],
+      "updated": "2026-09-06"
+    },
+    {
+      "id": "ch-pet-rig",
+      "area": "character",
+      "title": "The pet on the road",
+      "status": "designed",
+      "size": "M",
+      "summary": "The active pet with its own rig, following 0.9 m behind on the road and rising 0.4 s before the character at the camp.",
+      "depends": [
+        "ch-app-loader",
+        "it-pets"
+      ],
+      "evidence": [
+        "docs/product/2026-09-03-journey-view-and-living-world.md"
+      ],
+      "updated": "2026-09-06"
+    },
+    {
       "id": "fi-design",
       "area": "fights",
       "title": "Fights, monsters and loot design",
@@ -1499,7 +1771,7 @@
       "title": "Fight screens",
       "status": "merged",
       "size": "L",
-      "summary": "Stage, plates, intent panel, hand, action row, loadout strip, coordinator, encounter card, endings: the fight-hand plan's Tasks 8 to 10. Nothing under Apps/iOS/Fight exists yet.",
+      "summary": "Stage, plates, intent panel, hand, action row, loadout strip, coordinator, encounter card and the three endings under Apps/iOS/Fight, driven by FightSession so views hold no fight logic. The simulator build and the hand-played fight are fi-e2e.",
       "depends": [
         "fi-session-model",
         "fi-client"
@@ -1510,7 +1782,7 @@
         "Tests/iOSUITests/IronroadUISmokeTests.swift",
         "docs/superpowers/plans/2026-09-04-fight-hand-and-screen.md"
       ],
-      "updated": "2026-09-05"
+      "updated": "2026-09-06"
     },
     {
       "id": "fi-e2e",
@@ -1612,6 +1884,22 @@
         "docs/product/2026-09-03-fights-monsters-and-loot.md#bosses"
       ],
       "updated": "2026-09-05"
+    },
+    {
+      "id": "fi-wild-encounters",
+      "area": "fights",
+      "title": "Wild encounters",
+      "status": "designed",
+      "size": "S",
+      "summary": "The per-leg roll off the spend-log entry that interrupts the walk with a lesser species of the biome, reproducible on replay; the engine's roll exists, the wiring into the spend does not.",
+      "depends": [
+        "fi-core",
+        "wd-nodes"
+      ],
+      "evidence": [
+        "docs/product/2026-09-03-fights-monsters-and-loot.md"
+      ],
+      "updated": "2026-09-06"
     },
     {
       "id": "sh-iphone",
@@ -1736,6 +2024,21 @@
         "ironroad-app-spec.md#build-order"
       ],
       "updated": "2026-09-05"
+    },
+    {
+      "id": "sh-accessibility",
+      "area": "shell",
+      "title": "Accessibility",
+      "status": "open",
+      "size": "M",
+      "summary": "Reduce Motion (static motes, no walk cycle), VoiceOver equivalents for the grid, Energy, fights and the road, and never colour alone, as a checked rule rather than a sentence.",
+      "depends": [
+        "sh-iphone"
+      ],
+      "evidence": [
+        "docs/product/2026-09-02-energy-and-sleep-recovery.md"
+      ],
+      "updated": "2026-09-06"
     },
     {
       "id": "pl-fly",
@@ -1915,19 +2218,49 @@
       "updated": "2026-09-02"
     },
     {
+      "id": "pl-alerting",
+      "area": "platform",
+      "title": "Alerting",
+      "status": "open",
+      "size": "S",
+      "summary": "An external monitor polling GET /health/report that pages on 503, so a silent Hevy failure is noticed in days, not a fortnight. The gate's 'an alert fires when Hevy deliveries stop'.",
+      "depends": [
+        "pl-monitoring"
+      ],
+      "evidence": [
+        "docs/operations/production-runbook.md"
+      ],
+      "updated": "2026-09-06"
+    },
+    {
+      "id": "pl-data-deletion",
+      "area": "platform",
+      "title": "Export and deletion",
+      "status": "open",
+      "size": "M",
+      "summary": "A user-facing export and deletion path for the append-only ledger, the privacy audit's blocker. Outside production-ready as the schematic defines it; needed before anyone but the owner uses it.",
+      "depends": [
+        "pl-privacy"
+      ],
+      "evidence": [
+        "docs/product/2026-09-02-privacy-manifest-audit.md"
+      ],
+      "updated": "2026-09-06"
+    },
+    {
       "id": "qa-swift-suite",
       "area": "quality",
       "title": "Swift test suite",
       "status": "live",
       "size": "L",
-      "summary": "1,060 tests across 126 suites, plus iPhone and Watch unit tests and one UI smoke; scripts/test.sh carries the Hevy-isolation gate as a real check.",
+      "summary": "1,775 tests across 198 suites at the last recorded Linux run (2026-09-05), plus 35 iPhone, 12 Watch and seven UI smoke tests; scripts/test.sh carries the Hevy-isolation gate as a real check.",
       "depends": [],
       "evidence": [
         "scripts/test.sh",
         "Tests",
         "AppsTests"
       ],
-      "updated": "2026-09-04"
+      "updated": "2026-09-06"
     },
     {
       "id": "qa-ci",
@@ -2101,13 +2434,20 @@
       "size": "M",
       "gate": true,
       "tier": 1,
-      "summary": "The Fly server runs the current master with every migration applied and every route live, and an alert fires when Hevy deliveries stop.",
+      "summary": "The Fly server runs the current master with every migration applied and every route live, backups and secrets in place, the seams scoped, and an alert fires when Hevy deliveries stop.",
       "depends": [
         "pl-deploy-energy-push",
-        "pl-monitoring"
+        "pl-monitoring",
+        "in-retry",
+        "in-reconcile",
+        "pl-alerting",
+        "pl-secrets",
+        "pl-backups",
+        "pl-user-seams",
+        "pl-notification-scoping"
       ],
       "evidence": [],
-      "updated": "2026-09-05"
+      "updated": "2026-09-06"
     },
     {
       "id": "go-devices",
@@ -2117,13 +2457,18 @@
       "size": "M",
       "gate": true,
       "tier": 1,
-      "summary": "Signed iPhone and Watch builds; one closed-app workout arrives as a push on both.",
+      "summary": "Signed iPhone and Watch builds with their privacy manifests; one closed-app workout arrives as a push on both and reveals on both.",
       "depends": [
         "pl-physical-devices",
-        "nt-closed-app-proof"
+        "nt-closed-app-proof",
+        "nt-iphone",
+        "nt-watch",
+        "en-watch",
+        "sh-connection",
+        "pl-privacy"
       ],
       "evidence": [],
-      "updated": "2026-09-05"
+      "updated": "2026-09-06"
     },
     {
       "id": "go-master-truth",
@@ -2133,10 +2478,17 @@
       "size": "M",
       "gate": true,
       "tier": 1,
-      "summary": "Every long-lived branch merged, and the local gates (scripts/test.sh, the roadmap check, the Xcode gates) green on master at the merge. No hosted CI by decision.",
+      "summary": "Every long-lived branch merged, every suite green under the local gates, the Python suites running beside the Swift ones.",
       "depends": [
         "qa-branch-merge",
-        "qa-python-toolchain"
+        "qa-python-toolchain",
+        "qa-swift-suite",
+        "qa-ci",
+        "qa-rig",
+        "qa-fixtures",
+        "qa-world-suite",
+        "qa-art-validator",
+        "qa-character-suites"
       ],
       "evidence": [],
       "updated": "2026-09-06"
@@ -2149,15 +2501,25 @@
       "size": "L",
       "gate": true,
       "tier": 2,
-      "summary": "Lifting, cardio, flexibility, prayer and decay all move levels.",
+      "summary": "Lifting, cardio, flexibility and prayer all move levels; decay, muscle memory and the level multiplier shape them; the comeback, neglect and weekend bonuses, the pause, strength standards, weigh-ins and aerobic efficiency exist; decay is announced before it lands.",
       "depends": [
         "pr-decay",
         "pr-cardio",
         "pr-flex-prayer",
-        "pr-muscle-memory"
+        "pr-muscle-memory",
+        "pr-level-multiplier",
+        "pr-bonus-events",
+        "pr-comeback-neglect",
+        "pr-pause",
+        "pr-strength-standards",
+        "pr-weigh-ins",
+        "pr-aerobic-efficiency",
+        "pr-derived-awards",
+        "nt-decay-warnings",
+        "in-custom-templates"
       ],
       "evidence": [],
-      "updated": "2026-09-05"
+      "updated": "2026-09-06"
     },
     {
       "id": "go-game-loop",
@@ -2167,17 +2529,22 @@
       "size": "L",
       "gate": true,
       "tier": 2,
-      "summary": "Walk the road as your character, arrive at nodes, fight at a den, carry a bag, die and walk back.",
+      "summary": "Walk the road as your character, arrive at nodes and gather, meet what the road rolls, fight at a den, carry a bag, die and walk back.",
       "depends": [
         "wd-journey-view",
         "ch-signoff",
         "fi-e2e",
         "fi-death",
         "it-bag-ui",
-        "wd-move-points"
+        "wd-move-points",
+        "wd-nodes",
+        "wd-journey-phone",
+        "fi-gathering",
+        "fi-wild-encounters",
+        "sh-style"
       ],
       "evidence": [],
-      "updated": "2026-09-05"
+      "updated": "2026-09-06"
     },
     {
       "id": "go-collections",
@@ -2187,17 +2554,26 @@
       "size": "L",
       "gate": true,
       "tier": 2,
-      "summary": "Bag, collection log, pets, quests and diaries exist, with drops to fill them and a workout log to open them from.",
+      "summary": "Bag, collection log, pets, quests and diaries exist, with drops to fill them, a workout log to open them from, lamps, potions and charged items to spend, and cosmetics to wear.",
       "depends": [
         "it-drop-table",
         "it-collection-log",
         "it-pets",
         "it-quests",
         "it-diaries",
-        "sh-workout-log"
+        "sh-workout-log",
+        "it-lamps",
+        "it-potions",
+        "it-pets-server",
+        "it-collection-log-server",
+        "it-quests-ui",
+        "it-cosmetics",
+        "it-equipment-screen",
+        "nt-reward-reveal",
+        "it-charged-items"
       ],
       "evidence": [],
-      "updated": "2026-09-05"
+      "updated": "2026-09-06"
     },
     {
       "id": "go-companions",
@@ -2207,14 +2583,49 @@
       "size": "M",
       "gate": true,
       "tier": 2,
-      "summary": "Onboarding, the Watch complication and the iPhone widget.",
+      "summary": "Onboarding, the Watch complication, the iPhone widget, the morning restoration moment, and the app usable with Reduce Motion and VoiceOver.",
       "depends": [
         "sh-onboarding",
         "sh-complication",
-        "sh-widget"
+        "sh-widget",
+        "sh-accessibility",
+        "en-polish"
       ],
       "evidence": [],
-      "updated": "2026-09-05"
+      "updated": "2026-09-06"
+    },
+    {
+      "id": "go-living-world",
+      "area": "goal",
+      "title": "The living world",
+      "status": "open",
+      "size": "L",
+      "gate": true,
+      "tier": 2,
+      "summary": "A region generated from the fifteen levels and composed, not painted: biomes, weather, light and music; the parchment route map, forks and skill-gated shortcuts; drawn props and monsters; a boss at the end, a merchant on the way, the compendium filling; skillcapes, the halo and a pet on the road. Never announced.",
+      "depends": [
+        "wd-contract",
+        "wd-generator",
+        "wd-generator-swift",
+        "wd-composer",
+        "wd-route-map",
+        "wd-shortcuts",
+        "wd-props-2d",
+        "wd-audio",
+        "wd-coins-shop",
+        "wd-shop-ui",
+        "wd-reforge",
+        "wd-region-lifecycle",
+        "wd-campfire-services",
+        "fi-bosses",
+        "fi-compendium",
+        "fi-world-amendments",
+        "ch-skillcapes",
+        "ch-pet-rig",
+        "ch-bake-location"
+      ],
+      "evidence": [],
+      "updated": "2026-09-06"
     },
     {
       "id": "go-prod-ready",
@@ -2224,7 +2635,7 @@
       "size": "L",
       "gate": true,
       "tier": 0,
-      "summary": "All seven gates read true.",
+      "summary": "All eight gates read true.",
       "depends": [
         "go-server-current",
         "go-devices",
@@ -2232,10 +2643,11 @@
         "go-progression",
         "go-game-loop",
         "go-collections",
-        "go-companions"
+        "go-companions",
+        "go-living-world"
       ],
       "evidence": [],
-      "updated": "2026-09-05"
+      "updated": "2026-09-06"
     },
     {
       "id": "qa-roadmap-pages",

@@ -342,7 +342,7 @@ def render(tree: dict, computed: dict) -> tuple[str, str]:
         '<!doctype html>\n<html lang="en-GB">\n<head>\n'
         '<meta charset="utf-8">\n'
         '<meta name="viewport" content="width=device-width, initial-scale=1">\n'
-        '<meta name="description" content="Ironroad production roadmap: eleven areas, seven gates, '
+        '<meta name="description" content="Ironroad production roadmap: eleven areas, eight gates, '
         'every node\'s status, branch and blocker.">\n'
         '<meta name="robots" content="noindex, nofollow">\n'
         f"{head.strip()}\n</head>\n<body>\n{BODY_START}{body.rstrip()}\n</body>\n</html>\n"

@@ -20,7 +20,7 @@ Hevy with the phone in a pocket moves levels and arrives as a push; and the game
 spec and the product designs describe exists on the phone end to end. It does not mean
 the App Store. The README says so, and nothing here changes it.
 
-The goal is reached through seven gates, in two tiers. Tier 1 is the operational core
+The goal is reached through eight gates, in two tiers. Tier 1 is the operational core
 and is close. Tier 2 is the whole game and is where most of the remaining work lives.
 
 | Tier | Gate | Reads true when |
@@ -32,6 +32,7 @@ and is close. Tier 2 is the whole game and is where most of the remaining work l
 | 2 | **The game loop on the phone** | Walk the road as your character, arrive at nodes, fight at a den, carry a bag, die and walk back. |
 | 2 | **The collections** | Bag, collection log, pets, quests and diaries exist, with drops to fill them. |
 | 2 | **Companion surfaces** | Onboarding, the Watch complication and the iPhone widget. |
+| 2 | **The living world** | A region generated from the fifteen levels: biomes, weather, light and music; the route map, forks and shortcuts; drawn props and monsters; bosses, the shop and the compendium; skillcapes, the halo and a pet on the road. Added 2026-09-06. |
 
 ## 2. The eleven areas
 
@@ -53,7 +54,7 @@ areas, it is two nodes, or it is filed under the area that would be blocked with
 | PL | **Platform & Operations** | Running it: Fly, secrets, migrations, backups, monitoring, physical-device proof, privacy, the multi-user seams. | Deploy windows and device signing are Ollie's; the nodes say so. |
 | QA | **Quality & Tooling** | Knowing it works: the Swift suites, CI, the QA rig, the Python conformance suites, the art validator, the fleet's process, branch hygiene. | The QA rig is a tool; the mechanics it exercises belong to their own areas. |
 
-The twelfth lane on the tree, **GO Production ready**, holds only the seven gates and the
+The twelfth lane on the tree, **GO Production ready**, holds only the eight gates and the
 goal node. Nothing is filed there.
 
 ## 3. Status vocabulary
@@ -170,4 +171,13 @@ compendium's card layout, workout-edit reconciliation, and running the Python su
 CI. Everything else that is not built has a design.
 
 The three Tier 1 gates are each one operator action away: a deploy window, a signing
-session, and a billing fix.
+session, and merging the two long-lived branches.
+
+**2026-09-06.** The pitch document's coverage check (`docs/product/2026-09-06-ironroad-pitch.md`,
+Appendix D) found 47 nodes on no road to the goal and 20 ideas in the pitch with no node. This
+revision added the eighth gate, the living world, filed 21 nodes from that appendix, and widened
+every gate's dependencies until its closure matched its sentence, so the goal now reads "the game
+the spec and the product designs describe" literally: 142 of 156 nodes sit upstream of it. Six
+merged nodes whose summaries still said they were unbuilt were rewritten. The nodes that remain
+off every road are the process ones under QA (the fleet docs, the roadmap tooling, the pitch's own
+nodes) and the export-and-deletion path, which is outside production-ready by definition.
