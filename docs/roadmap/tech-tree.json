@@ -299,7 +299,7 @@
       "id": "in-scoring-version",
       "area": "ingest",
       "title": "Formula version on every workout",
-      "status": "designed",
+      "status": "active",
       "size": "M",
       "summary": "Every workout_log row carries the version of the scoring formulas that scored it, from a ScoringVersion registry in IronroadCore; replay reads the stamped version, so tuning a constant touches only later sessions, and a deliberate re-score of history is a named, announced one-off. Decision 5.",
       "depends": [
@@ -308,7 +308,8 @@
       "evidence": [
         "docs/product/2026-09-06-grill-session-decisions.md#5-every-workout-is-stamped-with-its-formula-version"
       ],
-      "updated": "2026-09-06"
+      "updated": "2026-09-06",
+      "session": "s1-projection — S1 Task 1: the ScoringVersion registry"
     },
     {
       "id": "in-projection",
