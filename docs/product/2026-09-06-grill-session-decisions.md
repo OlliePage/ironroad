@@ -1,7 +1,9 @@
 # Grill session — decisions taken
 
-**Date:** 6 September 2026 · **Status:** decided by Ollie; binding · **Origin:** an
-adversarial walk through `docs/product/2026-09-06-ironroad-pitch.md` and its Appendix B.
+**Date:** 6 September 2026, two sessions · **Status:** decided by Ollie; binding · **Origin:** an
+adversarial walk through `docs/product/2026-09-06-ironroad-pitch.md` and its Appendix B (round one, decisions 1 to 15),
+then a second session on cardio, the fight's inputs, collections, the economy, notifications, the Watch and accounts
+(round two, decisions 16 to 26, with consistency findings across both rounds).
 
 This record is Ollie's, reproduced verbatim below the rule. Where it contradicts
 `ironroad-app-spec.md`, `README.md`, `HANDOVER.md`, the product designs under
@@ -179,8 +181,116 @@ Rationale. Two of today's decisions rewrite the scoring transaction the pending 
 
 A formula-version column and version registry. The projection engine, replay job and rollback notifications. Move Point balance as a projection, including negative balances. Unopened-drop re-rolling. Body mass at ingest and weigh-in-triggered re-scoring. The prayer credited-minute curve and the sleep-overlap exclusion. Region tiering with per-tier movement costs and respawning encounters. The open-encounter server object. Per-species pursuit ratings and the Flee roll. The RealityKit render path. The scripted prologue. A narrowed vocabulary scan that also covers prologue strings.
 
-## Still open
+## Still open (after round one; superseded by round two's list below)
 
 The endurance level at which Flee unlocks. The flexibility rate and its credited-minute curve. The exact bonus-weekend figure within the ≤ 2× ceiling. Whether the drop table's 1,250 XP quality cap already neutralises XP inflation on drops — checkable in the code, not in the document. Reforging as the coin sink. Accounts and per-user Hevy keys, which still need a product design that does not exist.
 
-Not yet grilled: the fight system in detail, the collection log and clue scrolls, the notification outbox, the shop economy and the four-to-one buy-sell spread, the Watch's role beyond push, and the cardio calibration between the MyZone and kilocalorie paths.
+Not yet grilled after round one: the fight system in detail, the collection log and clue scrolls, the notification outbox, the shop economy and the four-to-one buy-sell spread, the Watch's role beyond push, and the cardio calibration between the MyZone and kilocalorie paths. Round two took all of these.
+
+---
+
+# Round two
+
+Eleven further decisions, covering cardio calibration, the fight's inputs, collections, the economy, notifications, the Watch and accounts.
+
+## 16. Cardio reads recorded workouts only
+
+Decided. Only heart-rate minutes inside a workout recorded in Health count. Ambient heart rate does not. The kilocalorie path is documented as the fallback for sessions arriving without heart-rate data, not as a second scoring method.
+
+Why the max is not a choice. max(MEP × 60, 480 × kcal / bodyMass) requires kcal > bodyMass × MEP / 8 for the kilocalorie path to win, which for an 80 kg person at zone one means burning over 600 kilocalories in an hour at a heart rate of 100. It never fires when heart rate is present. Section 4's own hike confirms it: four hours mostly in low bands is about 300 MyZone points and the quoted 18,000 XP, against 8,400 on the kilocalorie path.
+
+What ambient reading would have cost. Four hours a day of ordinary life above 50 per cent of maximum heart rate is 240 points, 14,400 XP a day, 5.3 million a year, and endurance level 89 for existing — the step-count idle game failure Section 1 opens with.
+
+## 17. Cardio attributes to muscle groups; the rate drops
+
+Decided. Cardio modalities attribute like lifting does. Running feeds endurance at 100 per cent and conditioning, calves, quads and hamstrings at 33; cycling feeds quads and glutes; swimming feeds back, shoulders and core; rowing feeds back, hamstrings and core. The rate falls from 60 XP per MyZone point to roughly 20 so total session value stays comparable. This replaces the two-per-cent-per-100-metres ascent token.
+
+Why. At 60 XP a point, an hour's gentle walk paid endurance 3,600 while a heavy leg session paid each of five muscles 1,840 — a walk beating hard legs two to one per skill, and a steady run beating it nearly six to one. More importantly, a distance runner's calves, quads and hamstrings earned nothing at all, in a product whose home screen is fifteen muscle tiles.
+
+Note against Section 5.1. The claim of no hand-maintained mapping now needs qualifying. Lifting attribution stays automatic from Hevy's template data; the cardio modality map is authored, though at perhaps ten modalities against Hevy's thousands of exercises it is small enough to maintain.
+
+## 18. Damage comes from the weapon's named lifting skills
+
+Decided. Each weapon names the lifting skills it reads — a maul reads back and shoulders, a bow back and forearms, a blade forearms and triceps, a shield core. Damage from lifting, Stamina from cardio, Chi from prayer.
+
+Why. Nothing in the specification said where damage came from, so the eleven lifting skills entered combat only through fitness level's 50 per cent term — itself halved by its own min(lifting) component. For a realistic lifter with a mean of 57 and calves at 25, lifting contributed 0.36 × mean against cardio's 0.4 × mean. A runner walked into fights with about forty per cent more health than a serious lifter and more Stamina, and the lifter was compensated with nothing.
+
+This also gives every one of the eleven tiles a distinct job, makes gear selection follow the body actually built, and states a requirement rather than a prescription, so decision 1 permits it as written. Combined with decision 17, a runner's legs now level, so gear choice becomes meaningful for endurance athletes too.
+
+## 19. Hit points come from lifting and body mass
+
+Decided. Muscle absorbs damage. Cardio owns Stamina and Flee. Fitness level becomes a derived headline that no mechanic depends on — which is what combat level is in Old School RuneScape.
+
+A pleasant accident. Body mass is now an input to both setXP and hit points, in opposite directions: understating it raises XP and lowers health. The lie costs in combat exactly what it buys in progression, so neither can be optimised alone.
+
+## 20. Clue scrolls never expire
+
+Decided. No clock at all. A scroll completes whenever training happens to satisfy it. One scroll open at a time, with no new scroll dropping while one is live, and scrolls live in their own container rather than the 28-slot bag.
+
+Why the seven-day expiry had to go. A scroll drops at ten per cent a session, so four sessions a week is about twenty-one a year. At roughly fifteen per cent perishing, a calendar expiry manufactures three small failures a year, arriving during exactly the weeks Section 4 promises the character will sit patiently by the fire and nothing will nag. The rejection table kills consecutive-day streaks for being anti-rest-day mechanics, and then ran the quest system on a calendar.
+
+## 21. The collection log is a curated movement table
+
+Decided. Roughly 200 canonical movements, authored. Bench press is one slot however it was performed, with barbell, dumbbell, machine and Smith recorded as marks inside it. Custom and unrecognised exercises still feed muscle attribution normally but sit outside the log.
+
+Why. (Assumption: Hevy ships several hundred built-in templates and permits unlimited user-created ones — verifiable in the code, not from the pitch.) Section 5.3 says the empty slots quietly point out that you have trained hamstrings with nothing but a leg curl for two years, and that message only lands if the empty slots are ones a person could plausibly fill. Against forty hamstring entries of which most are duplicates or machines your gym does not own, emptiness reads as noise. The tier depths are correct and unchanged: a hundred sessions is about a year of benching twice a week.
+
+## 22. Coins are deleted; everything is priced in Move Points
+
+Decided. One currency. Junk loot sells for fractional Move Points scaled by rarity — session drops, gathered items and fight spoils alike. The death pile is priced in Move Points as Section 8.3 proposed. Buying still costs four times selling.
+
+Why coins had to go. Coins had supply and no demand. Death cost none, consumables dropped free from gathers, and the merchant's daily rotation ran out of things worth buying. Reforging was the only proposed sink and remains unbuilt. Move Points, by contrast, acquired a scaling sink in decision 9 when tiered terrain made later legs cost more.
+
+Why it does not become perpetual motion. Four sessions a week is 28 drop entries; if half are junk at a quarter point each that is 3.5 Move Points a week against 108 from training mid-career, about three per cent. On the world side, eight legs a day past two gathers yields around 3.5 points a week for 56 legs spent. The loop is net negative by roughly two orders of magnitude, and Commitment 1 protects the XP ledger specifically — it already states that gathering never touches it.
+
+Engineering. Fractions must be fixed-point integers, thousandths of a point or similar, never floating point, or the byte-for-byte agreement between the Python and Swift implementations that Section 6.2 depends on breaks the first time a rounding differs.
+
+Accepted risk. No invariant test pins the ratio of loot-derived to training-derived Move Points. The margin is real today and the pricing is a tuning knob with no guard on it.
+
+## 23. Decay warnings become one weekly digest
+
+Decided. At most one push a week during a layoff, counting rather than naming: three skills drop a level in the next few days. Tapping it shows which. Tile markers and the inbox carry the detail.
+
+Why. One warning per skill per week across fifteen skills reaches fifteen pushes a week. Cardio grace lapses at seven days and strength at twenty-one, so the barrage begins in week two of a break and peaks around weeks four to six — the exact stretch the design promises will be silent.
+
+## 24. Corrections are a second kind of notification
+
+Decided. Decision 4 makes "one immutable outcome per workout" false, since XP now replays. Corrections fire one push per correction event rather than one per affected skill, and name the cause — you changed Monday's bench press; chest is 58 — so the message reads as the user's own edit rather than as the app taking something away. The stone banner shows the largest level-up and counts the rest, since a run now levels five skills at once.
+
+## 25. The Watch shows live cardio XP
+
+Decided. During a Watch-recorded cardio workout the Watch displays XP accrued and the distance to the next level. The Live Activities rejection was reasoned from lifting, where the webhook only fires at the end; cardio has a start event and live heart-rate data.
+
+Guards. The live figure is provisional; the finalised score is the authority and a level-up banner never fires from the preview. No haptics and no audio, and the figure updates on wrist-raise rather than ticking continuously, so it remains a number the runner chooses to consult rather than one that arrives unbidden.
+
+Accepted risk. Distance-to-next-level is a target rather than a record, displayed at high heart rate to someone whose judgement is compromised by effort. It is the closest thing in the design to prescription, and the one surface where the app could plausibly contribute to an injury.
+
+## 26. Accounts: friends see the grid, and are ranked on total level
+
+Decided. A second user sees a friend's total level and skill grid, with leaderboards among friends ranked on total level.
+
+What this retires. The absence of a leaderboard has been the standing defence in five places across both rounds: prayer at 136 XP a minute with only a sleep guard, flexibility on the same footing with no rate set, logged weights with no plausibility ceiling, body mass typed into a field, and the unpinned loot-to-Move-Points ratio. All five now sit beneath a ranked board.
+
+The inversion worth knowing. After decision 16 the two cardio skills are the only inputs in the system that cannot be typed into a field, since they require a recorded workout with heart-rate data from a Watch on a wrist. The other thirteen are self-reported.
+
+Accepted risk. Ranking on total level ranks thirteen self-reported skills plus prayer. An honest ten-minute prayer practice reaches level 66 in year one; an unattended daytime timer reaches 86 — a twenty-level lead on the ranked number, worth roughly two lifting skills of a year's real training.
+
+Also true. The claim that accounts are a change to one resolver holds for data scoping only. Authentication, per-user Hevy credentials, webhook routing from Hevy's identifiers, push tokens per user, deletion paths and a privacy policy all sit outside it, and Section 10 says webhooks are registered by hand — so the second user costs an afternoon rather than a signup. Hevy's API also requires a Pro subscription, so the addressable population is Hevy's paying users rather than its users.
+
+## Consistency findings across both rounds
+
+One contradiction is now live and unresolved. Decision 8 set prayer at 136 XP per minute. Decision 17 dropped cardio to roughly 20 XP per MyZone point, which is 20 XP a minute walking, 60 running at zone three, and 80 doing hard intervals. Sitting still therefore pays 1.7 times what maximal-intensity interval training pays, per minute, in a fitness game. Neither decision is wrong on its own and together they are indefensible. The cheapest resolution is to bring prayer down to somewhere between 40 and 60 XP a minute, which is also where the round-one recommendation sat; the alternative is raising cardio, which reopens the calibration in decision 17.
+
+Two decisions reinforce each other, unplanned. Cardio attributing to muscle groups (17) and damage reading lifting skills (18) mean an endurance athlete's legs now level and therefore now fight. Neither decision was made for that reason.
+
+The ten-per-cent ceiling on new rolling bests remains unadopted and has now been implicated three times: it would rescue a user who mistypes a weight and never notices, protect the leaderboards introduced in decision 26, and close the last unguarded input in the lifting path. One line of code.
+
+## New work created in round two
+
+The cardio modality-to-muscle map. Recorded-workout gating on Health reads. Per-weapon lifting-skill damage tables. Hit points derived from lifting and body mass. A scroll container and the one-open-at-a-time rule. A curated 200-movement collection table with variant marks. Removal of coins throughout, fixed-point fractional Move Point pricing, and Move Point pricing on the death pile. The weekly decay digest. Correction notifications. The Watch live cardio surface. Accounts, authentication, per-user Hevy credentials, webhook routing, friend graphs and leaderboards.
+
+## Still open
+
+The prayer-against-cardio rate contradiction above. The endurance level at which Flee unlocks. The flexibility rate and its credited-minute curve. The exact bonus-weekend figure within the ≤ 2× ceiling. Whether the drop table's 1,250 XP quality cap already neutralises inflation on drops — checkable in the code, not in the document. Reforging, which survives decision 22 as a Move Point sink if it is wanted at all.
+
+Not yet grilled: the eighteen species and five prayers in detail, the equipment catalogue's per-skill requirements, the world generator's biome affinities and floors, diaries and weigh-ins, the compendium's four reveal states, and onboarding's HealthKit consent sequence.

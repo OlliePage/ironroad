@@ -2781,6 +2781,22 @@
         "docs/superpowers/plans/2026-09-06-grill-session-pivots.md"
       ],
       "updated": "2026-09-06"
+    },
+    {
+      "id": "qa-grill-round-two",
+      "area": "quality",
+      "title": "Round two on the decisions and the plan",
+      "status": "merged",
+      "size": "S",
+      "summary": "docs/product/2026-09-06-grill-session-decisions.md carries decisions 16 to 26 and both rounds' consistency findings verbatim; the pivot plan covers all twenty-six with their nodes, corrections and sub-plans, and names the two contradictions between rounds.",
+      "depends": [
+        "qa-grill-session-plan"
+      ],
+      "evidence": [
+        "docs/product/2026-09-06-grill-session-decisions.md",
+        "docs/superpowers/plans/2026-09-06-grill-session-pivots.md"
+      ],
+      "updated": "2026-09-06"
     }
   ],
   "branches": [
