@@ -852,7 +852,7 @@
       "id": "nt-decay-warnings",
       "area": "outcomes",
       "title": "Decay warnings",
-      "status": "active",
+      "status": "designed",
       "size": "M",
       "summary": "One push a week at most during a layoff, counting rather than naming (three skills drop a level in the next few days); tapping it shows which; tile markers and the inbox carry the detail. Decision 23.",
       "depends": [
@@ -862,8 +862,7 @@
       "evidence": [
         "ironroad-app-spec.md#notifications"
       ],
-      "updated": "2026-09-06",
-      "session": "n1-digest — N1 task 1 of 5 done, reviewed and fixed, pushed on n1-digest; tasks 2-5 (copy, v32 migration, store, wiring) not started, briefs extracted"
+      "updated": "2026-09-06"
     },
     {
       "id": "nt-rollback",
@@ -1208,7 +1207,7 @@
         "docs/product/2026-09-06-grill-session-decisions.md#20-clue-scrolls-never-expire"
       ],
       "updated": "2026-09-06",
-      "session": "g6-collections — Card G6: scroll rules and the curated movement table"
+      "session": "g6-collections — G6 tasks 1-3 done and pushed on g6-collections (1811 tests green, UNREVIEWED); task 4 (spec corrections) and the whole movement-table half not started"
     },
     {
       "id": "it-movement-table",
@@ -2790,79 +2789,6 @@
       "evidence": [
         "docs/product/2026-09-02-privacy-manifest-audit.md"
       ],
-      "updated": "2026-09-06"
-    },
-    {
-      "id": "pl-practice-server",
-      "area": "platform",
-      "title": "The practice server",
-      "status": "designed",
-      "size": "L",
-      "summary": "A second hosted server Ollie can break. Production forwards each workout it has already fetched from Hevy into the practice server's fixture stash and drives its ingest, so the practice server needs no Hevy key and the isolation gate is untouched. Chosen 2026-09-06 over pointing Hevy at two servers, which would rest on an unverified Hevy capability. The receiving half already exists as POST /dev/hevy/workouts and GET /dev/ingest/:workoutID.",
-      "depends": [
-        "qa-rig",
-        "pl-fly"
-      ],
-      "evidence": [
-        "docs/superpowers/specs/2026-09-06-practice-server-design.md"
-      ],
-      "updated": "2026-09-06"
-    },
-    {
-      "id": "pl-practice-forwarder",
-      "area": "platform",
-      "title": "Production forwards a copy",
-      "status": "designed",
-      "size": "M",
-      "summary": "After the scoring transaction commits, production posts the workout it already fetched to the practice server and drives its ingest. Strictly fire-and-forget: a slow or dead practice server can neither delay Hevy's five-second acknowledgement nor fail an ingest, and a failure is logged and never retried into the real ledger.",
-      "depends": [
-        "pl-practice-server",
-        "in-webhook"
-      ],
-      "evidence": [],
-      "updated": "2026-09-06"
-    },
-    {
-      "id": "pl-practice-deploy",
-      "area": "platform",
-      "title": "The practice server on Fly",
-      "status": "active",
-      "size": "M",
-      "summary": "Deploy ironroad-qa-server as a second Fly app with its own volume. The two properties that blocked it are now deliberate opt-ins rather than impossibilities: QA_HOSTED_BIND moves the bind address (HOST alone still cannot, at all) and QA_TLS_TERMINATED_BY_PROXY serves plain HTTP behind a proxy that already terminates TLS. Both default off, so the desk keeps every guarantee. Still to do: a Dockerfile and fly.toml for the second app, the volume, the secrets, and the HTTP client the forwarder posts with.",
-      "depends": [
-        "pl-practice-server",
-        "pl-fly"
-      ],
-      "evidence": [],
-      "updated": "2026-09-06",
-      "session": "master — the switch is built; the Fly app itself is not created yet"
-    },
-    {
-      "id": "pl-practice-dev-auth",
-      "area": "platform",
-      "title": "Harden the dev routes for the internet",
-      "status": "designed",
-      "size": "S",
-      "summary": "The seven /dev routes were written for loopback. Exposed publicly they need a credential of production strength, a refusal that does not distinguish a wrong key from a missing one, and a decision about whether the destructive reset is reachable at all.",
-      "depends": [
-        "pl-practice-deploy"
-      ],
-      "evidence": [],
-      "updated": "2026-09-06"
-    },
-    {
-      "id": "sh-practice-app",
-      "area": "shell",
-      "title": "A practice app beside the real one",
-      "status": "blocked",
-      "size": "M",
-      "summary": "A second instance of the app on the same phone, pointed at the practice server: its own bundle id, Keychain and icon, so both worlds are available at once instead of re-typing a server address. Ollie asked for this; re-pointing the single app is the free alternative and the decision has not been taken.",
-      "blocker": "Ollie: a second app on the phone, or re-point the one app",
-      "depends": [
-        "pl-practice-deploy",
-        "sh-connection"
-      ],
-      "evidence": [],
       "updated": "2026-09-06"
     },
     {
