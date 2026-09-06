@@ -131,6 +131,36 @@ final class IronroadUISmokeTests: XCTestCase {
         waitForExpectations(timeout: 10)
     }
 
+    func testSettingsNeverPassesItsPlaceholderOffAsAValue() {
+        // The server field was seeded with the production address as its
+        // placeholder, which iOS drew in link blue, so an empty field looked
+        // filled and Done refused a form that appeared complete. The smoke
+        // profile loads no stored values, so this is that exact empty state.
+        button("phone.navigation.settings").tap()
+        assertVisible("phone.settings.screen")
+
+        let field = app.textFields["phone.settings.server-url"].firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        // placeholderValue, not value: an empty field's `value` is empty, so
+        // asserting on it passes whatever the placeholder says. Proved by
+        // restoring the old placeholder and watching this fail.
+        let placeholder = field.placeholderValue ?? ""
+        XCTAssertFalse(placeholder.isEmpty, "the server field should carry a format hint")
+        XCTAssertFalse(
+            placeholder.contains("ironroad.fly.dev"),
+            "an empty server field must not display the real address as its placeholder: it reads as filled in"
+        )
+
+        // And the refusal must be visible beside the fields, not buried in
+        // the footer's small print.
+        button("phone.settings.save").tap()
+        assertVisible("phone.settings.error")
+        XCTAssertTrue(
+            element("phone.settings.screen").exists,
+            "a refused save keeps Settings open, so the message can be read"
+        )
+    }
+
     func testDemoFightShowsTheHandAndSwapsMapForBag() {
         // The fight demo is its own launch: a local fight against the bandit
         // that records nothing, in place of the skills overlay setUp opens.

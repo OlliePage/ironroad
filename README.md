@@ -26,10 +26,10 @@ Rest day ──▶ walk the road ──▶ campfire, merchant, treasure, den ─
 ```
 
 Seven commitments hold it together, each enforced by a test rather than a
-sentence: training is the only way to earn; the app never issues an instruction;
-rest is designed in, not punished; the formulas follow physiology; nothing is
-ever taken from a workout performed; nothing interlocks, so hoarding and
-combining are yours; and delight is unannounced.
+sentence: training is the only way to earn; no screen ever names a training
+action; rest is designed in, not punished; the formulas follow physiology;
+nothing is ever taken from training that actually happened; nothing interlocks,
+so hoarding and combining are yours; and delight is unannounced.
 
 The full pitch, the systems and where each stands, every idea had and every idea
 rejected, and the map of all of it onto the tech tree, is
@@ -37,9 +37,10 @@ rejected, and the map of all of it onto the tech tree, is
 The tree itself is `docs/roadmap/tech-tree.json`, published at the URL in its
 `meta.pagesUrl`.
 
-Today it serves one person: no accounts, no sharing, not shipping to the App
-Store. Rows, stores and routes are already scoped by a user id, so adding
-accounts later changes one resolver rather than the persistence layer.
+Today it serves one person. Friends are decided (decision 26): a second user
+will see a friend's grid and be ranked on total level, which needs accounts,
+per-user Hevy keys, a privacy policy, a deletion path and a TestFlight build;
+rows, stores and routes are already scoped by a user id.
 
 `ironroad-app-spec.md` is the authority on mechanics, formulas and constants.
 The Claude Design bundle is the authority on appearance. Where they disagree,
@@ -189,6 +190,10 @@ tapped. It matches by the immutable workout/exercise indexes and displays the
 selected skill's attribution for every recorded set—not the set's combined XP
 across all skills.
 
+**Superseded by decision 21.** The item table becomes a curated table of about
+200 canonical movements with variant marks; what follows describes the
+per-template log as built.
+
 `GET /collection-log` returns the spec's collection log as a read-only
 projection over two things the server already holds: the exercise template
 cache, refreshed wholesale from Hevy's library during ingest, and the immutable
@@ -274,6 +279,12 @@ fight that records nothing. See `docs/product/2026-09-03-fights-monsters-and-loo
 and `design/fight/`.
 
 ### Coins and the shop
+
+**Superseded by decision 22.** Coins are deleted; everything is priced in Move
+Points in fixed-point thousandths; junk sells for fractional points by rarity;
+buying still costs four times selling; the death pile is priced in Move
+Points. The routes and the daily rotation survive. What follows describes the
+coin economy as built and still on master.
 
 The merchant's three verbs, over `bag_item` and its own append-only audit
 table: `GET /shop` reads today's stock and the caller's coins; `POST
@@ -470,7 +481,9 @@ curl -X POST -H "Authorization: $APP_WRITE_API_KEY" \
 ### Clue scrolls
 
 A scored session may also drop a clue scroll (`it-quests`): a generated
-micro-challenge with a seven-day expiry, drawn from one more unit roll after
+micro-challenge with no expiry (decision 20; the seven-day clock and the
+perished state below are as built and are being removed), drawn from one more
+unit roll after
 the session table's own, against the same unmodified `baseWorkoutXP` every
 other roll reads (uncommon: 10 % cap at 1,250 XP, **Assumption**). A win while
 the user already holds `ClueScrollRules.maximumActiveScrolls` (**3**,
@@ -488,6 +501,9 @@ scroll issues. Generation is deterministic
 (`SeededStream(seed: FNV1a64.hash(user), name: "clue:<workoutID>")`), so a
 retried ingest reproduces the identical scroll and `UNIQUE (user_id, source,
 source_ref)` makes a second write a no-op regardless.
+
+Under decision 20 one scroll is open at a time, no new scroll drops while one
+is live, and scrolls live in their own container.
 
 Every active scroll is judged against every later scored workout's trace, in
 the same transaction as that workout's own award, after `session_drop` is
@@ -661,7 +677,8 @@ reaches the server, only the finished XP figure:
 `source` must be one of `healthkit.workout.endurance`,
 `healthkit.workout.conditioning`, `healthkit.mindful-minutes` or
 `healthkit.flexibility`, each feeding exactly the one skill its name implies;
-a lifting skill is never accepted, since lifting XP is server-side only.
+a lifting skill is accepted only from the four cardio sources under the
+modality map (decision 17); lifting XP from lifting is server-side only.
 `awardID` must match `\Aderived-<uuid>\z` (anchored to the whole string, not
 merely `^…$`, so a trailing newline cannot slip a second id past validation
 and mint the same session twice) so it can never collide with a Hevy workout
@@ -776,9 +793,14 @@ terminalisation—the authenticated `/outcomes` path.
 
 These were argued through. They are not open for relitigation.
 
-- **XP is appended, never recomputed.** Calculated once at ingest and written.
-  Changing a constant later affects only future sessions. Levels never move
-  retroactively.
+- **XP is a projection of the raw workout stream.** Every workout carries the
+  scoring version that scored it; a correction in Hevy replays the projection
+  under the stamped versions, so a constant tuned today touches only later
+  sessions. Levels may roll back after a correction, with a notification
+  naming the cause. Nothing is ever taken from training that actually happened.
+- **The earn rate is a five-year max.** Base 250, `P` to ten, cardio 50 a
+  point flat, prayer 136 a minute with `P` and a steep decay (decisions 27 to
+  30).
 - **Lifting XP is computed server-side**, triggered by Hevy webhooks, so a
   level-up push arrives while you are still in the gym with the app closed.
   There is no sync button anywhere in the app.
@@ -790,7 +812,9 @@ These were argued through. They are not open for relitigation.
 - **Fail loudly.** If the Hevy API is down or the key has expired, surface an
   error. Silent failure means levels quietly stop moving.
 - **Skills cap at 99.** Nothing beyond that is in scope.
-- **No coaching.** The app reports; it never says what to train.
+- **The speech rule.** No screen names a training action: no exercise, load,
+  rep count, frequency or session. The world may state requirements about
+  itself; the user draws the inference.
 - **Energy is recovery, not progression.** Workouts spend the golden-boot
   balance; elapsed rest and optional sleep restore it. The moon is a restoration
   source, never a skill, XP source or second balance.
@@ -798,9 +822,9 @@ These were argued through. They are not open for relitigation.
 ## Architecture decisions taken here
 
 **Swift end to end, one artifact, hosted on Fly.io.** The dominant maintenance
-risk is that XP is append-only: any drift between two implementations of the
-level curve or the decay maths is permanently baked into training history and
-cannot be corrected afterwards. One language removes that risk — the shared
+risk is that XP is a projection replayed on the server and read on two
+devices: two implementations of the level curve or the decay maths would
+disagree the moment one changed. One language removes that risk — the shared
 maths lives in `IronroadCore`, compiled into both the server and the app.
 
 Cloudflare Workers was considered and rejected: it runs JavaScript, TypeScript,
@@ -815,15 +839,15 @@ webhook endpoint.
 
 Deliberately undecided. Flag them; do not pick one and move on.
 
-1. **Multiplier stacking** — additive or multiplicative. Bonus weekend at 1.5×
-   with an amplified lamp at 2× is either 3× or 2.5×, which determines whether
-   hoarding is worth doing.
-2. **Lamp stacking** — each echo lamp carries the XP of the session that
-   dropped it, so a stack of three is either three distinct lamps you choose
-   between or one merged lamp.
-3. **Endurance vs conditioning classification** — median HR misclassifies
-   interval sessions.
-4. **Onboarding**, and where fitness level and aerobic efficiency live in the UI.
+Closed on 2026-09-06 by `docs/product/2026-09-06-grill-session-decisions.md`:
+multiplier stacking (multiplicative, uncapped, weekends 1.5× and never above
+2×), lamp stacking (never merge), endurance-versus-conditioning (unchanged),
+onboarding (level 1, one backfilled session, a prologue; total level leads
+Home and the widget, fitness level a headline on the character and fight
+screens, aerobic efficiency inside the endurance detail). Still open: the
+flexibility rate; the endurance level at which Flee unlocks; the exact
+weekend figure under 2×; re-basing the drop cap; re-pricing tiered terrain
+against the 10× Move Point span.
 
 ## Decided while building
 
@@ -849,7 +873,9 @@ collapse into `back`. Of the six with no home, `forearms` became a skill in its
 own right; `abductors`, `adductors`, `neck`, `full_body` and `other` score
 nothing rather than being folded somewhere on a hunch. `cardio` is deliberately
 unmapped too — endurance and conditioning are HealthKit's alone, and a
-cardio-tagged lift must not create lifting-sourced cardio XP.
+cardio-tagged lift must not create lifting-sourced cardio XP. The converse is
+now true by decision 17: a recorded cardio workout feeds the muscle groups its
+modality names, and that XP arrives as a derived award.
 
 Two consequences are now recorded in the canonical spec and pinned in tests:
 

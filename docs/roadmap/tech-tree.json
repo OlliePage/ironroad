@@ -299,7 +299,7 @@
       "id": "in-scoring-version",
       "area": "ingest",
       "title": "Formula version on every workout",
-      "status": "designed",
+      "status": "active",
       "size": "M",
       "summary": "Every workout_log row carries the version of the scoring formulas that scored it, from a ScoringVersion registry in IronroadCore; replay reads the stamped version, so tuning a constant touches only later sessions, and a deliberate re-score of history is a named, announced one-off. Decision 5.",
       "depends": [
@@ -308,7 +308,8 @@
       "evidence": [
         "docs/product/2026-09-06-grill-session-decisions.md#5-every-workout-is-stamped-with-its-formula-version"
       ],
-      "updated": "2026-09-06"
+      "updated": "2026-09-06",
+      "session": "master — S1: the ScoringVersion registry and the projection"
     },
     {
       "id": "in-projection",
@@ -789,17 +790,17 @@
       "id": "nt-apple-setup",
       "area": "outcomes",
       "title": "App IDs, APNs key and signed devices",
-      "status": "blocked",
+      "status": "active",
       "size": "M",
-      "summary": "Operator-only: enable push on both App IDs, create the .p8, stage its secrets without echo, sign real devices and register both. The runbook's steps 1, 2 and 6. Starts now, independent of the deploy (decision 15).",
-      "blocker": "Ollie: Apple developer account and devices",
+      "summary": "Runbook step 1 is done as of 2026-09-06: automatic signing with provisioning updates enabled Push Notifications on both uk.co.ollie.ironroad and .watch, registered the Apple Watch in the developer account, and the signed products carry aps-environment=development — with HealthKit and background delivery on the phone and neither on the Watch, exactly as step 1.5 requires. Only step 2 remains and it is operator-only: create the APNs token-auth .p8 in the portal, which Apple shows once, and stage its secrets with the runbook's non-echoing script.",
       "depends": [
         "nt-apns"
       ],
       "evidence": [
         "docs/operations/push-notifications.md"
       ],
-      "updated": "2026-09-06"
+      "updated": "2026-09-06",
+      "session": "master — App IDs and devices done; the APNs .p8 is the only operator step left"
     },
     {
       "id": "nt-closed-app-proof",
@@ -1119,18 +1120,30 @@
     {
       "id": "it-charged-items",
       "area": "items",
-      "title": "Charged XP items",
-      "status": "blocked",
+      "title": "The Whetstone",
+      "status": "designed",
       "size": "M",
-      "summary": "The late-game carrot: a charged doubler denominated in levels, re-winnable so the chase survives being caught, rarity rising on the pet curve, the skill the player's choice.",
+      "summary": "The late-game carrot, settled 2026-09-06: a Whetstone holds half a level of bonus XP and doubles earned XP only, so lamps and bonus events pass through untouched and burn no charge; one charge size whatever the rarity; no rarer 3x tier; the player picks the skill; rarity rises on the pet curve. Re-winnable, so the chase survives being caught.",
       "depends": [
         "it-lamps"
       ],
       "evidence": [
-        "ironroad-app-spec.md#proposed-charged-xp-items-are-the-late-game-carrot"
+        "ironroad-app-spec.md#the-whetstone-is-the-late-game-carrot"
       ],
-      "updated": "2026-09-06",
-      "blocker": "Ollie: charge size per rarity, 2× or a rarer 3×, whether granted XP consumes charges, the name"
+      "updated": "2026-09-06"
+    },
+    {
+      "id": "it-degradation",
+      "area": "items",
+      "title": "Gear degrades with use",
+      "status": "open",
+      "size": "M",
+      "summary": "Worn gear wears out, which is what a campfire repairs and what gives Move Points a sink besides walking. Nothing describes it yet: 'degradation' appears once in the spec, as an aside about OSRS charges. Needs the rule (what wears, how fast, what a worn item does at zero) before wd-campfire-services can be built.",
+      "depends": [
+        "it-catalogue"
+      ],
+      "evidence": [],
+      "updated": "2026-09-06"
     },
     {
       "id": "it-cosmetics",
@@ -1488,33 +1501,32 @@
       "id": "wd-campfire-services",
       "area": "world",
       "title": "Campfire services",
-      "status": "blocked",
+      "status": "designed",
       "size": "S",
-      "summary": "What a campfire does beyond setting the respawn point. The world design says restore and upgrade; the Energy rule says recovery is not the world's to write.",
+      "summary": "Settled 2026-09-06: a campfire sets the respawn point and repairs degraded gear, priced in Move Points, so mending competes with walking. It does not restore Energy — Energy is a real-world cooldown and recovery is not the world's to write. Needs it-degradation, since nothing degrades yet.",
       "depends": [
+        "it-degradation",
         "wd-nodes"
       ],
       "evidence": [
-        "docs/product/2026-09-02-world-map-and-journey-progression.md"
+        "docs/product/2026-09-02-world-map-and-journey-progression.md#nodes"
       ],
-      "updated": "2026-09-06",
-      "blocker": "Ollie: whether a campfire restores Energy and upgrades gear, or only sets respawn"
+      "updated": "2026-09-06"
     },
     {
       "id": "wd-region-lifecycle",
       "area": "world",
       "title": "Region lifecycle",
-      "status": "blocked",
+      "status": "designed",
       "size": "S",
-      "summary": "Archive or persist a finished region; a killed boss's region is never regenerated; what the map shows of the road behind.",
+      "summary": "Settled 2026-09-06: the road runs one way, in the Slay the Spire shape. Campfires and killed bosses are the checkpoints that move the save forward; everything behind the last checkpoint archives and is never regenerated. A region whose checkpoint is not yet reached persists, and a death returns you to its beginning.",
       "depends": [
         "wd-generator-swift"
       ],
       "evidence": [
-        "docs/product/2026-09-02-world-map-and-journey-progression.md"
+        "docs/product/2026-09-02-world-map-and-journey-progression.md#death"
       ],
-      "updated": "2026-09-06",
-      "blocker": "Ollie: archive or persist finished regions"
+      "updated": "2026-09-06"
     },
     {
       "id": "wd-move-points-projection",
@@ -1618,16 +1630,17 @@
     {
       "id": "ch-body-resculpt-wip",
       "area": "character",
-      "title": "Retire the abandoned body re-sculpt",
-      "status": "open",
+      "title": "The abandoned body re-sculpt, retired",
+      "status": "merged",
       "size": "S",
-      "summary": "The avatar line's last commit (bc07af2) was a rescued WIP re-sculpt of the procedural body inside body.py, superseded the same day by AD-009 (Blender scripts). It leaves five tests red: test_chest_width_growth_band, test_growth_bands[L-case0/1], test_camp_reach_poses_do_not_self_intersect and test_T_ANM_07 (sit_down). Revert the WIP's body changes (or finish them to the bands) and rebuild the manifests so the module suite is green again.",
+      "summary": "bc07af2 rescued an unreviewed, untested re-sculpt of the procedural body into body.py; AD-009 superseded the approach the same day (geometry is a Blender script now), and it left five tests red. body.py is reverted to its pre-WIP state, which is the state the committed assets were built from: the module suite is green (606 pass, 15 skip) and every manifest verifies, so no rebuild was needed. The two plan documents the WIP also carried are kept.",
       "depends": [
         "ch-pipeline"
       ],
       "evidence": [
         "tools/character/ironroad_character/body.py",
-        "tools/character/tests/test_body_build.py"
+        "tools/character/tests/test_body_build.py",
+        "tools/character/tests/test_conformance.py"
       ],
       "updated": "2026-09-06"
     },
@@ -2500,6 +2513,22 @@
       "updated": "2026-09-06"
     },
     {
+      "id": "sh-connection-ux",
+      "area": "shell",
+      "title": "Settings screen tells you why it refused",
+      "status": "merged",
+      "size": "S",
+      "summary": "The server field's placeholder was the real server address, rendered in link blue, so an empty field looked filled in; Done then failed in silence with the reason buried at the end of a paragraph of small print. Found on a real phone, 2026-09-06.",
+      "depends": [
+        "sh-connection"
+      ],
+      "evidence": [
+        "Apps/iOS/SettingsScreen.swift",
+        "Tests/iOSUITests/IronroadUISmokeTests.swift"
+      ],
+      "updated": "2026-09-06"
+    },
+    {
       "id": "pl-fly",
       "area": "platform",
       "title": "Fly deployment",
@@ -2573,18 +2602,18 @@
       "id": "pl-physical-devices",
       "area": "platform",
       "title": "Signed builds on real devices",
-      "status": "blocked",
+      "status": "active",
       "size": "M",
-      "summary": "Keychain, HealthKit background delivery and WatchConnectivity between physical devices can only be proven on a normally signed iPhone with a paired Watch.",
-      "blocker": "Ollie: devices and signing",
+      "summary": "Signed Debug builds are installed on real hardware as of 2026-09-06: uk.co.ollie.ironroad on the paired iPhone 17 Pro and uk.co.ollie.ironroad.watch on the Apple Watch Ultra, the Watch copy propagated from the phone. The Watch was registered in the developer account by automatic provisioning. What that does not yet prove is behaviour: Keychain, HealthKit background delivery and WatchConnectivity all need the app driven by hand on both devices, with connection settings entered and Health access granted. The 12 Watch unit tests could not be driven onto the Watch from the command line (the runner crashes before it connects); they are pure logic with no device dependency and pass on the simulator, so this is a convenience, not a gap.",
       "depends": [
         "sh-connection",
         "en-sleep"
       ],
       "evidence": [
-        "HANDOVER.md#production-and-remaining-setup"
+        "docs/operations/push-notifications.md"
       ],
-      "updated": "2026-09-05"
+      "updated": "2026-09-06",
+      "session": "master — both apps installed on real hardware; the behaviours still need exercising by hand"
     },
     {
       "id": "pl-backups",
@@ -2831,7 +2860,7 @@
       "title": "Character and bake suites",
       "status": "merged",
       "size": "M",
-      "summary": "On master since 2026-09-06. Module suite under IRONROAD_FAST=1: 602 pass, 14 skip, 5 fail; bake tests 153 pass; the five failures (chest width and growth bands, camp-reach self-intersection, T-ANM-07 sit_down) reproduce identically on a pristine checkout of the branch's last commit bc07af2, the abandoned anatomical re-sculpt superseded by AD-009, so they pre-date the merge; see ch-body-resculpt-wip. Manifests hash every module, so any edit means a full rebuild.",
+      "summary": "On master since 2026-09-06. Module suite under IRONROAD_FAST=1: 606 pass, 15 skip, none failing since the abandoned re-sculpt was retired (ch-body-resculpt-wip); bake tests 153 pass; every manifest verifies. Manifests hash every module, so any edit means a full rebuild before the assets and the code agree again.",
       "depends": [
         "ch-pipeline"
       ],
@@ -2924,16 +2953,17 @@
       "id": "qa-python-toolchain",
       "area": "quality",
       "title": "Python suites in the local gate",
-      "status": "open",
+      "status": "merged",
       "size": "S",
-      "summary": "The character, world and art suites run only when someone remembers. scripts/test.sh (or a gate script beside it) should run them when the tools are present, so a merged branch cannot rot them unnoticed. No hosted CI by decision.",
+      "summary": "scripts/test-python.sh gates the character (module + bake), world and art pytest suites locally; scripts/test.sh --python runs it after the Swift suite, and --full (only meaningful with --python) forwards to the ~30-min character conformance suite (plain ./scripts/test.sh is unchanged). Creates .venv and installs the pinned requirements only when new or changed (a checksum stamp avoids hitting the network otherwise); IRONROAD_FAST=1 by default. On this Mac: character 544 pass/4 fail/13 skip, bake 153 pass, world 273 pass, art 20 pass (Blender installed) -- python gate: 990 passed, 4 failed, exit 1. The 4 character failures are the already-filed ch-body-resculpt-wip (open), not a Card P regression -- qa-character-suites documents the same defect. Proven by breaking and reverting a world test locally, a clean 1787-test Swift run, and a review pass (--full reaching the gate through scripts/test.sh, offline-safe install, one gate headline on stdout).",
       "depends": [
         "qa-character-suites"
       ],
       "evidence": [
+        "scripts/test-python.sh",
+        "scripts/test.sh",
         "tools/character/tests",
-        "tools/world/tests",
-        "scripts/test.sh"
+        "tools/world/tests"
       ],
       "updated": "2026-09-06"
     },
@@ -3405,6 +3435,24 @@
       "evidence": [
         "docs/superpowers/plans/2026-09-07-grill-workstreams.md",
         "docs/superpowers/plans/2026-09-07-scoring-version-and-projection.md"
+      ],
+      "updated": "2026-09-06"
+    },
+    {
+      "id": "qa-grill-docs",
+      "area": "quality",
+      "title": "The documents after the grill",
+      "status": "merged",
+      "size": "M",
+      "summary": "Every passage the three rounds named as false is corrected: spec, README, HANDOVER, pitch, four product designs, the privacy audit, both contracts, the decision log, lessons-learned.",
+      "depends": [
+        "qa-grill-round-three"
+      ],
+      "evidence": [
+        "HANDOVER.md",
+        "README.md",
+        "docs/product/2026-09-06-ironroad-pitch.md",
+        "ironroad-app-spec.md"
       ],
       "updated": "2026-09-06"
     }

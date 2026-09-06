@@ -53,10 +53,18 @@ job is to work down it.
 
 ## Verify you are where this document says you are
 
+`scripts/test-python.sh` (`./scripts/test.sh --python` runs it after the
+Swift suite) now wraps the character, bake, world and art pytest lines
+below into one gate (`qa-python-toolchain`), creating `.venv` and installing
+`tools/character/requirements.txt` / `tools/world/requirements.txt` if
+needed. The manual invocations still work for running one suite on its own:
+
 ```
 git log --oneline -3                      # c51cf44 manifests after P2, 1ded436 demo set re-baked, 50522aa plan B merged
 cd tools/character && ../../.venv/bin/python -m pytest tests -q --ignore=tests/test_conformance.py --ignore=tests/test_validate_smoke.py
-                                          # 548 passed, 13 skipped, ~6 min
+                                          # 544 passed, 4 failed, 13 skipped, ~4-6 min --
+                                          # the 4 failures are the already-filed ch-body-resculpt-wip
+                                          # (open), not a fresh regression; see HANDOVER.md Running it
 ../../.venv/bin/python -m pytest tests_bake -q                     # 153 passed, ~30 s
 cd ../world && ../../.venv/bin/python -m pytest tests -q          # 273 passed
 PYTHONPATH=tools/character .venv/bin/python -m ironroad_character verify   # 10 manifests, 40 PASS rows, no FAIL

@@ -477,6 +477,14 @@ MUST succeed for every seed under the default parameters (W-GEN-01: 200
 consecutive seeds generate and validate); the steps below are designed so that
 no draw can leave a constraint unsatisfiable.
 
+> **Amended 2026-09-06 (grill decision 33).** The generator's input is not
+> lifetime `levels[15]`: it is the last ninety days of XP by skill, normalised
+> to the same 0 to 1000 channel range, so a maxed grid still has shape and a
+> season of different training visibly changes what generates next. The
+> region-start record stores this vector alongside the document hash. This is
+> a specification amendment only; the reference implementation's Python is out
+> of scope for this pass and is not touched here.
+
 ### 4.0 Draw discipline
 
 Every random choice draws from a named **stream** (§8.1). A stream is identified
@@ -1112,6 +1120,15 @@ implementation carries the list in `ironroad_world.copy.BANNED`, W-REG-01
 checks it equals §9.4 ∪ Appendix D, and W-COPY-02 checks every §2.9 display
 form is clear of it. Retrospective influence is allowed by the design; this rule
 is how the world stays on the right side of the line without a reviewer.
+
+> **Amended 2026-09-06 (grill decision 1).** The speech rule narrows: skill
+> names, verbs and world requirements are now allowed on a display string,
+> and only a training action — an exercise, a load, a rep count, a frequency,
+> a session — is banned. W-COPY-01's list narrows to those training-action
+> words; the per-skill id ban and the Hevy muscle-group-name ban above are
+> withdrawn. This is a specification amendment only; the reference
+> implementation's Python (`ironroad_world.copy.BANNED`) is out of scope for
+> this pass and is not touched here.
 
 ### 9.5 The compendium reads the registry
 
