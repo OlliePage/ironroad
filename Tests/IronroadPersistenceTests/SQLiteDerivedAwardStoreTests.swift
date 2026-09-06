@@ -347,10 +347,12 @@ struct SQLiteDerivedAwardStoreTests {
         let store = SQLiteDerivedAwardStore(database: database)
         let request = makeRequest()
 
-        // Deliberately v2, not `ScoringVersion.current.id` (v1): v1's id
-        // happens to equal both stamped columns' own SQL `DEFAULT 1`, so a
-        // test that passed v1 could pass even if the Swift call site never
-        // bound either column. v2 cannot.
+        // Deliberately v2: both stamped columns' own SQL `DEFAULT 1` equals
+        // v1's id, so a test that passed v1 could pass even if the Swift
+        // call site never bound either column. v2 cannot — this holds
+        // regardless of what `ScoringVersion.current` resolves to, since
+        // this test passes the version explicitly and never reads `current`
+        // at all.
         _ = try await store.record(
             request, source: enduranceSource, receivedAt: dayZero,
             scoringVersion: ScoringVersion.v2.id, for: .owner

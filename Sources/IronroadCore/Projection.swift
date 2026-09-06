@@ -227,7 +227,17 @@ public struct ProjectedXPEvent: Sendable, Equatable {
     }
 }
 
-/// The `muscle_memory_event` row this fold would write.
+/// **Not** the `muscle_memory_event` row as that table stores it today: the
+/// live column holds the *raw* bonus (priced pre-`P`, pre-Energy — ruling A,
+/// controller, 2026-09-06), and `readTotals` re-applies the Energy
+/// projection at read time, the same way it does for `xp_event`. `xpBonus`
+/// here is already Energy-scaled (never `P`-scaled — see `Fold.credit`'s own
+/// doc comment), matching `ProjectedXPEvent.xp`'s "already final" contract
+/// so both can be summed straight into a total without a second projection
+/// pass. A materialiser that writes `xpBonus` straight into
+/// `muscle_memory_event.xp_bonus` unchanged would therefore double-scale it
+/// by Energy the next time `readTotals` runs (Task 4: divide back out first,
+/// or stop the column ever being read through that projection again).
 public struct ProjectedMuscleMemoryEvent: Sendable, Equatable {
     public let workoutID: String
     public let skill: Skill

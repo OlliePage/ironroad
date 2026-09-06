@@ -89,13 +89,14 @@ public struct ScoringVersion: Sendable, Equatable {
     /// `CalibrationTests` holds). Computed, not stored, so it stays
     /// concurrency-safe global state rather than a mutable global var.
     ///
-    /// This does not, by itself, change what `ScoringWorkoutProcessor`
-    /// writes to `xp_event` today — that path still scores with its own
-    /// injected `liftingConstants` (defaulting to `.default`, i.e. `v1`'s),
-    /// independent of this value, and is not rewired here or by this task.
-    /// What this flip changes is the `scoring_version` newly ingested
-    /// workouts and derived awards are stamped with, which is what lets a
-    /// later replay (Task 4) score them under `v2`'s rules.
+    /// `ScoringWorkoutProcessor` resolves this value once per workout and
+    /// scores with *its* `lifting` constants, then stamps `scoring_version`
+    /// with the same value's `id` — so a row's stamp always describes the
+    /// constants it was actually scored under (S1-projection ruling B,
+    /// 2026-09-06: before that fix, the processor scored with an
+    /// independent `.default` regardless of this value, so a workout
+    /// stamped `v2` could be scored at `v1`'s base — the stamp would have
+    /// been a lie a later replay would legitimately disagree with).
     public static var current: ScoringVersion { v2 }
 
     public static let registry: [Int: ScoringVersion] = [

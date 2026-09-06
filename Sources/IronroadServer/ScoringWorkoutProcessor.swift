@@ -421,8 +421,8 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
     private let configuration: BodyweightConfiguration
     /// `nil` (the default) means "score with the constants of whichever
     /// version this workout is stamped with" — resolved fresh in
-    /// `processSerially` from `ScoringVersion.supported(id:)` so the stamp
-    /// and the constants used to produce the XP behind it can never diverge
+    /// `processSerially` from `ScoringVersion.current` so the stamp and the
+    /// constants used to produce the XP behind it can never diverge
     /// (S1-projection ruling B, 2026-09-06: flipping `ScoringVersion
     /// .current` must not silently leave ingest scoring at a stale base
     /// while stamping a newer version onto the row). Non-nil overrides that
@@ -606,9 +606,14 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
         // independently (once to pick constants, once to stamp) is exactly
         // how a flip of `.current` could leave a row stamped with a version
         // whose constants were never actually applied to it (S1-projection
-        // ruling B, 2026-09-06).
-        let stampedScoringVersion = ScoringVersion.supported(id: ScoringVersion.current.id)
-            ?? .v1
+        // ruling B, 2026-09-06). Read directly, not round-tripped through
+        // `supported(id:)`: `current` already *is* the `ScoringVersion`
+        // value, so a lookup-with-fallback here would only ever matter if
+        // `current` were somehow unregistered — and a silent `.v1` fallback
+        // in that case would itself diverge from `SQLiteStores.swift` and
+        // `SQLiteDerivedAwardStore.swift`, which stamp `current.id` with no
+        // such fallback.
+        let stampedScoringVersion = ScoringVersion.current
         let baseResult = try LiftingXP.calculate(
             exercises: exercises,
             at: occurredAt,

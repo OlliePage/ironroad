@@ -349,10 +349,12 @@ struct SQLiteStoresTests {
         let store = SQLiteWorkoutScoreStore(database: database, user: .owner)
         let workout = Self.workoutWithEnergy(id: "w-version", at: storeDate)
 
-        // Deliberately v2, not `ScoringVersion.current.id` (v1): v1's id
-        // happens to equal `workout_log.scoring_version`'s own SQL
-        // `DEFAULT 1`, so a test that passed v1 could pass even if the
-        // Swift call site never bound the column at all. v2 cannot.
+        // Deliberately v2: `workout_log.scoring_version`'s own SQL
+        // `DEFAULT 1` equals v1's id, so a test that passed v1 could pass
+        // even if the Swift call site never bound the column at all. v2
+        // cannot — this holds regardless of what `ScoringVersion.current`
+        // resolves to, since this test passes the version explicitly and
+        // never reads `current` at all.
         _ = try await store.commit(
             workoutID: workout.id,
             xpBySkill: [.chest: 100],
