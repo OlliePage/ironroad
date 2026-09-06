@@ -53,13 +53,25 @@ struct SettingsScreen: View {
                 .listRowBackground(IronroadStyle.frame)
 
                 Section {
-                    TextField("https://ironroad.fly.dev", text: $serverURLString)
+                    // The placeholder must never be the address the owner is
+                    // meant to type. It was, and on a real phone it rendered
+                    // in link blue, so an empty field was indistinguishable
+                    // from a filled one and Done refused a form that looked
+                    // complete (2026-09-06).
+                    TextField("https://example.com", text: $serverURLString)
                         .textContentType(.URL)
                         .keyboardType(.URL)
                         .autocorrectionDisabled()
                         .textInputAutocapitalization(.never)
                         .foregroundStyle(IronroadStyle.cream)
                         .accessibilityIdentifier("phone.settings.server-url")
+
+                    if let error = settings.persistenceErrorMessage {
+                        Label(error, systemImage: "exclamationmark.triangle.fill")
+                            .foregroundStyle(.red)
+                            .font(.footnote)
+                            .accessibilityIdentifier("phone.settings.error")
+                    }
 
                     SecureField("Access key", text: $readKey)
                         .textContentType(.password)
@@ -88,10 +100,6 @@ struct SettingsScreen: View {
                             "The least-privilege notification write key is copied to your watch for registration and outcome receipts."
                         )
                         Text("The phone never contacts Hevy or downloads workouts from Hevy.")
-                        if let error = settings.persistenceErrorMessage {
-                            Text(error)
-                                .foregroundStyle(.red)
-                        }
                     }
                 }
                 .listRowBackground(IronroadStyle.well)
