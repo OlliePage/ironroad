@@ -2765,6 +2765,22 @@
         "docs/roadmap/tech-tree.json"
       ],
       "updated": "2026-09-06"
+    },
+    {
+      "id": "qa-grill-session-plan",
+      "area": "quality",
+      "title": "Grill decisions and the pivot plan",
+      "status": "merged",
+      "size": "S",
+      "summary": "docs/product/2026-09-06-grill-session-decisions.md records the fifteen decisions verbatim; docs/superpowers/plans/2026-09-06-grill-session-pivots.md turns them into exact tree edits, exact document corrections, and the sub-plans to commission, in the ship order decision 15 sets.",
+      "depends": [
+        "qa-tree-vision-alignment"
+      ],
+      "evidence": [
+        "docs/product/2026-09-06-grill-session-decisions.md",
+        "docs/superpowers/plans/2026-09-06-grill-session-pivots.md"
+      ],
+      "updated": "2026-09-06"
     }
   ],
   "branches": [
