@@ -117,6 +117,49 @@ struct ScoringPersistenceIntegrationTests {
                 db,
                 sql: "SELECT COUNT(*) FROM game_event WHERE state = 'terminal'"
             ) == 0)
+
+            // `v23-scoring-version`: what the real processor, through the
+            // real `SQLiteWorkoutScoreStore`, actually persists — not a
+            // hand-built fixture. `session_drop_roll` carries all nine
+            // rolls this commit drew (the seven `SessionDropTable
+            // .default.entries` rolls, the fragment pick, then the
+            // clue-scroll roll), win or lose, in entry order, regardless of
+            // this test's unscripted `dropRoll()`.
+            let rollRows = try Row.fetchAll(
+                db,
+                sql: """
+                    SELECT entry_index, roll FROM session_drop_roll
+                    WHERE workout_id = ? ORDER BY entry_index
+                    """,
+                arguments: ["realistic-bench-workout"]
+            )
+            #expect(rollRows.map { $0["entry_index"] as Int } == Array(0..<9))
+            #expect(rollRows.allSatisfy {
+                let roll = $0["roll"] as Double
+                return roll.isFinite && (0..<1).contains(roll)
+            })
+
+            // `workout_exercise_attribution` carries the fixture template's
+            // muscle groups (chest primary, triceps secondary) with
+            // absolute shares, exactly as `MuscleGroupAttribution.Constants
+            // .default` computed them — 1.0 for the primary, 0.33 for the
+            // secondary, not a normalised split of the two.
+            let attributionRows = try Row.fetchAll(
+                db,
+                sql: """
+                    SELECT exercise_index, skill, share
+                    FROM workout_exercise_attribution
+                    WHERE workout_id = ?
+                    ORDER BY skill
+                    """,
+                arguments: ["realistic-bench-workout"]
+            )
+            #expect(attributionRows.allSatisfy { $0["exercise_index"] as Int == 0 })
+            let sharesBySkill = Dictionary(uniqueKeysWithValues: attributionRows.map {
+                ($0["skill"] as String, $0["share"] as Double)
+            })
+            #expect(sharesBySkill[Skill.chest.rawValue] == 1.0)
+            #expect(sharesBySkill[Skill.triceps.rawValue] == 0.33)
         }
 
         let debitStore = SQLiteRecoveryEnergyWorkoutDebitStore(database: database)

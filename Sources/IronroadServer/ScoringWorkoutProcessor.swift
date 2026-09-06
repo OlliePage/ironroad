@@ -554,14 +554,16 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
         // .default`; ruling, 2026-09-07: normalising to fractions of their
         // own sum would recover a different number — a quarter less per
         // set — than what ingest actually paid, which a replay must
-        // reproduce exactly). The migration's backfill recovers the same
-        // raw shares from `workout_set_xp` as `xp / MAX(xp)` rather than
-        // `xp / SUM(xp)`, for the same reason. Repeated uses of one
-        // template in this workout share the same shares, one row per
-        // source index the template actually scored a set for; an instance
-        // that scored nothing gets no entry, matching "no scored set, no
-        // rows" for that instance specifically, not just the template as a
-        // whole.
+        // reproduce exactly). A workout ingested before this task shipped
+        // has no attribution rows at all and is not backfilled — no formula
+        // can recover these absolute shares from their own already-summed
+        // `workout_set_xp` XP without misrecovering some real shape
+        // (Database.swift's `v23-scoring-version` migration comment), so
+        // that workout is frozen instead. Repeated uses of one template in
+        // this workout share the same shares, one row per source index the
+        // template actually scored a set for; an instance that scored
+        // nothing gets no entry, matching "no scored set, no rows" for that
+        // instance specifically, not just the template as a whole.
         var attributionsByExerciseIndex: [Int: [Skill: Double]] = [:]
         for exercise in adapted.exercises {
             guard !exercise.attribution.isEmpty else { continue }

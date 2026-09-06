@@ -559,13 +559,21 @@ struct SQLiteStoresTests {
         )
     }
 
-    @Test("v23's migration backfills workout_exercise_attribution from workout_set_xp's own ratios")
-    func migrationBackfillsAttributionFromSetXP() throws {
-        // A pre-v23 shape, seeded by inserting `workout_set_xp` rows
-        // directly through SQL a v22 schema would accept — `IronroadDatabase
-        // .inMemory()` always migrates to head on open, so this is the only
-        // way to exercise the real migration's backfill rather than a
-        // second, hand-rolled implementation of the same arithmetic.
+    @Test("v23's migration leaves a legacy workout with no attribution rows, and its workout_set_xp untouched — it is frozen")
+    func migrationLeavesLegacyWorkoutsWithoutAttribution() throws {
+        // A pre-v23 shape, seeded by inserting rows directly through SQL a
+        // v22 schema would accept — `IronroadDatabase.inMemory()` always
+        // migrates to head on open, so this is the only way to exercise the
+        // real migration against a workout that predates it. There is no
+        // backfill (ruling, 2026-09-07: every candidate formula for
+        // recovering absolute, un-normalised shares from their own
+        // already-summed `workout_set_xp` XP misrecovers some real shape
+        // `MuscleGroupAttribution` produces — an unmapped primary with only
+        // mapped secondaries, or a primary and secondary collapsing onto
+        // one skill — so a legacy workout simply has no
+        // `workout_exercise_attribution` rows after this migration, and
+        // that absence marks it frozen for the projection to read exactly
+        // as scored rather than recomputed).
         let queue = try DatabaseQueue()
         let migrator = IronroadDatabase.migrator
         try migrator.migrate(queue, upTo: "v22-journey-gather")
@@ -583,70 +591,60 @@ struct SQLiteStoresTests {
             try db.execute(sql: """
                 INSERT INTO workout_exercise
                     (workout_id, exercise_index, title, template_id, user_id)
-                VALUES
-                    ('legacy-attr', 0, 'Squat', 'squat', 'owner'),
-                    ('legacy-attr', 1, 'Bench Press', 'bench', 'owner'),
-                    ('legacy-attr', 2, 'Static Hold', 'hold', 'owner')
+                VALUES ('legacy-attr', 0, 'Bench Press', 'bench', 'owner')
                 """)
             try db.execute(sql: """
                 INSERT INTO workout_set (
                     workout_id, exercise_index, set_index, set_type,
                     weight_kg, repetitions, is_scored, message, user_id
                 ) VALUES
-                    ('legacy-attr', 0, 0, 'normal', 140, 5, 1, NULL, 'owner'),
-                    ('legacy-attr', 1, 0, 'normal', 0, 0, 0, 'unscored', 'owner'),
-                    ('legacy-attr', 1, 1, 'normal', 100, 5, 1, NULL, 'owner'),
-                    ('legacy-attr', 2, 0, 'normal', 0, 0, 0, 'unscored', 'owner')
+                    ('legacy-attr', 0, 0, 'normal', 100, 5, 1, NULL, 'owner')
                 """)
-            // Exercise 0 has one scored set, one skill: share 1.0.
-            // Exercise 1's set 0 sums to zero (unscored) and must be
-            // skipped in favour of the lowest set that sums positive — set
-            // 1, chest (the primary, its raw share always 1.0, so its XP is
-            // always the set's base) 100 and triceps (a secondary, raw
-            // share 0.33) 33 = 33% of that same base — giving chest share
-            // exactly 1.0 (its own XP over the set's max, itself) and
-            // triceps share exactly 0.33 (33 / 100), **not** 33 / (100+33):
-            // shares are absolute, not fractions of the set's total XP —
-            // ruling, 2026-09-07.
-            // Exercise 2 has no `workout_set_xp` rows at all: no scored
-            // set, so it must get no attribution rows.
             try db.execute(sql: """
                 INSERT INTO workout_set_xp (
                     workout_id, exercise_index, set_index, skill, xp, user_id
                 ) VALUES
-                    ('legacy-attr', 0, 0, 'quads', 120, 'owner'),
-                    ('legacy-attr', 1, 0, 'chest', 0, 'owner'),
-                    ('legacy-attr', 1, 1, 'chest', 100, 'owner'),
-                    ('legacy-attr', 1, 1, 'triceps', 33, 'owner')
+                    ('legacy-attr', 0, 0, 'chest', 100, 'owner'),
+                    ('legacy-attr', 0, 0, 'triceps', 33, 'owner')
                 """)
+        }
+
+        let setXPBefore = try queue.read { db in
+            try Row.fetchAll(
+                db,
+                sql: """
+                    SELECT exercise_index, set_index, skill, xp
+                    FROM workout_set_xp
+                    WHERE workout_id = 'legacy-attr'
+                    ORDER BY exercise_index, set_index, skill
+                    """
+            ).map { Array($0.databaseValues) }
         }
 
         try migrator.migrate(queue)
 
-        let rows = try queue.read { db in
-            try Row.fetchAll(
+        let attributionRowCount = try queue.read { db in
+            try Int.fetchOne(
                 db,
                 sql: """
-                    SELECT exercise_index, skill, share
-                    FROM workout_exercise_attribution
+                    SELECT COUNT(*) FROM workout_exercise_attribution
                     WHERE workout_id = 'legacy-attr'
-                    ORDER BY exercise_index, skill
                     """
             )
         }
-        let byExerciseAndSkill: [String: Double] = Dictionary(
-            uniqueKeysWithValues: rows.map {
-                (
-                    "\($0["exercise_index"] as Int)-\($0["skill"] as String)",
-                    $0["share"] as Double
-                )
-            }
-        )
+        #expect(attributionRowCount == 0)
 
-        #expect(rows.count == 3)
-        #expect(byExerciseAndSkill["0-quads"] == 1.0)
-        #expect(byExerciseAndSkill["1-chest"] == 1.0)
-        #expect(abs((byExerciseAndSkill["1-triceps"] ?? -1) - 0.33) < 0.001)
-        #expect(rows.allSatisfy { ($0["exercise_index"] as Int) != 2 })
+        let setXPAfter = try queue.read { db in
+            try Row.fetchAll(
+                db,
+                sql: """
+                    SELECT exercise_index, set_index, skill, xp
+                    FROM workout_set_xp
+                    WHERE workout_id = 'legacy-attr'
+                    ORDER BY exercise_index, set_index, skill
+                    """
+            ).map { Array($0.databaseValues) }
+        }
+        #expect(setXPAfter == setXPBefore)
     }
 }

@@ -1446,14 +1446,38 @@ public struct IronroadDatabase: Sendable {
         // is the only new CHECK, and it lives in that table's own
         // `CREATE TABLE`.
         //
-        // `workout_exercise_attribution` is backfilled for every workout that
-        // predates this migration from `workout_set_xp`'s own ratios —
-        // `backfillWorkoutExerciseAttribution(in:)` below, the one
-        // implementation of that backfill this migration and
-        // `SQLiteStoresTests.migrationBackfillsAttributionFromSetXP` both
-        // exercise. `session_drop_roll` and `projection_run` start empty:
-        // there is nothing to backfill into either — no roll was ever
-        // persisted before this migration, and no replay has ever run.
+        // `workout_exercise_attribution` is deliberately **not** backfilled.
+        // A first attempt derived it from `workout_set_xp`'s own ratios, but
+        // review found every candidate formula misrecovers real shapes
+        // `MuscleGroupAttribution` produces: an unmapped primary with mapped
+        // secondaries (every share 0.33, so `xp / MAX(xp)` backfills every
+        // one at 1.0 — three times what ingest paid), and a primary and
+        // secondary collapsing onto one skill (share 1.33, so `xp /
+        // MAX(xp)` backfills it at 1.0 and shorts a co-secondary by about a
+        // quarter). `xp / SUM(xp)` is no better — it was the version this
+        // shipped with first, and it fails those same shapes differently.
+        // There is no formula that recovers absolute, un-normalised shares
+        // from their own already-summed XP, so the backfill can only ever
+        // approximate, and approximating here means a replay of an old
+        // workout would pay different XP than the workout actually earned —
+        // "nothing is ever taken from training that actually happened" cuts
+        // both ways.
+        //
+        // So a workout that predates this migration simply has no
+        // `workout_exercise_attribution` rows, and that absence is itself
+        // meaningful: it marks the workout **frozen**. The projection
+        // (Tasks 3 and 4) reads a frozen workout's per-skill XP straight
+        // from its `workout_set_xp` rows as recorded, rather than
+        // recomputing it from attribution and today's constants, while
+        // still folding its sets into the rolling-best state (e1RM needs no
+        // attribution). That is exact rather than approximate, and it is
+        // what "the stamped version wins" already means for a `v1` workout
+        // replayed under a `v1`-vs-`v2` boundary: it replays as it was
+        // scored. A Hevy edit re-ingests the workout (Task 6) and writes
+        // real attribution rows then, making it recomputable from that
+        // point on. `session_drop_roll` and `projection_run` also start
+        // empty, for the ordinary reason: no roll was ever persisted before
+        // this migration, and no replay has ever run.
         migrator.registerMigration("v23-scoring-version") { db in
             try db.execute(sql: """
                 ALTER TABLE workout_log
@@ -1481,7 +1505,6 @@ public struct IronroadDatabase: Sendable {
                         ON UPDATE RESTRICT ON DELETE RESTRICT
                 )
                 """)
-            try backfillWorkoutExerciseAttribution(in: db)
 
             // No FOREIGN KEY to `workout_log` here, deliberately: the plan's
             // Decision 2 DDL for this table names none (unlike
@@ -1515,69 +1538,4 @@ public struct IronroadDatabase: Sendable {
 
         return migrator
     }
-}
-
-/// The one implementation of `workout_exercise_attribution`'s backfill
-/// (Decision 2, corrected on ruling — attribution shares are **absolute**,
-/// not fractions of one: the spec pays the primary muscle 100% of a set's
-/// XP and each secondary 33% *on top*, e.g. a bench press tagged triceps
-/// and shoulders pays 100% + 33% + 33% = 166%, `MuscleGroupAttribution
-/// .Constants.default`. Dividing by the set's XP total would recover
-/// fractions of that 166%, which is a different number from the raw share
-/// ingest writes, and would pay a replay a quarter less than ingest did).
-///
-/// For each `(user_id, workout_id, exercise_index)`, take the lowest
-/// `set_index` whose `SUM(xp)` over `workout_set_xp` is positive — the
-/// exercise's first *scored* set — and insert `share = xp / MAX(xp)` per
-/// skill on that one set: the primary's share is always exactly 1.0, so its
-/// XP is always the set's base XP and therefore always the maximum XP any
-/// skill on that set carries (every secondary's share is 0.33, strictly
-/// less), which makes `MAX(xp)` recover that base and `xp / MAX(xp)`
-/// recover each skill's raw share exactly. An exercise with no scored set
-/// (every candidate set summing to zero, or none at all) matches no row in
-/// the inner query and therefore gets no attribution rows, exactly as
-/// `workout_set_xp` itself already recorded no XP for it.
-///
-/// The division is safe by construction: `HAVING SUM(xp) > 0` only ever
-/// selects a set with at least one positive `xp` row (every row satisfies
-/// `xp >= 0`), so `MAX(xp)` over that same set is always positive too.
-///
-/// Called both from the `v23-scoring-version` migration above and from
-/// `SQLiteStoresTests.migrationBackfillsAttributionFromSetXP`, which seeds a
-/// pre-v23 shape by inserting `workout_set_xp` rows directly and then runs
-/// the real migration — so this is exercised as the migration exercises it,
-/// not as a second, hand-rolled implementation of the same arithmetic.
-func backfillWorkoutExerciseAttribution(in db: Database) throws {
-    try db.execute(sql: """
-        INSERT INTO workout_exercise_attribution
-            (user_id, workout_id, exercise_index, skill, share)
-        SELECT chosen.user_id, chosen.workout_id, chosen.exercise_index,
-               chosen.skill, chosen.xp / totals.max_xp AS share
-        FROM (
-            SELECT set_xp.user_id, set_xp.workout_id, set_xp.exercise_index,
-                   set_xp.set_index, set_xp.skill, set_xp.xp
-            FROM workout_set_xp set_xp
-            WHERE set_xp.set_index = (
-                SELECT inner_xp.set_index
-                FROM workout_set_xp inner_xp
-                WHERE inner_xp.user_id = set_xp.user_id
-                  AND inner_xp.workout_id = set_xp.workout_id
-                  AND inner_xp.exercise_index = set_xp.exercise_index
-                GROUP BY inner_xp.set_index
-                HAVING SUM(inner_xp.xp) > 0
-                ORDER BY inner_xp.set_index ASC
-                LIMIT 1
-            )
-        ) chosen
-        JOIN (
-            SELECT user_id, workout_id, exercise_index, set_index,
-                   MAX(xp) AS max_xp
-            FROM workout_set_xp
-            GROUP BY user_id, workout_id, exercise_index, set_index
-        ) totals
-          ON totals.user_id = chosen.user_id
-         AND totals.workout_id = chosen.workout_id
-         AND totals.exercise_index = chosen.exercise_index
-         AND totals.set_index = chosen.set_index
-        """)
 }

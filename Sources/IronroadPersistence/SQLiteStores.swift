@@ -1118,11 +1118,11 @@ func validate(clueScrollRoll: Double?, clueScrollChance: Double?) throws {
     }
 }
 
-/// Every share must be finite and non-negative, the same shape the migration
-/// backfill's own `share = xp / SUM(xp)` guarantees (`workout_set_xp.xp` is
-/// itself `CHECK (xp >= 0)`, so no legitimate share is ever negative).
-/// Checked before the transaction, the same as every other roll and share
-/// this store persists.
+/// Every share must be finite and non-negative — the same bound the
+/// adapter's own raw shares satisfy (a primary's 1.0 and each secondary's
+/// 0.33, `MuscleGroupAttribution.Constants.default`, both absolute and
+/// never negative). Checked before the transaction, the same as every
+/// other roll and share this store persists.
 func validate(attribution: [Int: [Skill: Double]]) throws {
     for (exerciseIndex, shares) in attribution {
         for (skill, share) in shares {
