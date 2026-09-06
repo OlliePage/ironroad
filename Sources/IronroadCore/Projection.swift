@@ -445,11 +445,27 @@ private struct Fold {
             factorBySkill[skill] = p * energyFactor
         }
 
+        // Ruling A (controller, 2026-09-06): muscle memory is priced on
+        // `base` — before `P` and before the Energy multiplier — never on
+        // `finalXP`. Today's live pipeline writes `muscle_memory_event` in
+        // `writeAward`, which runs before the Energy outcome step even
+        // exists in the same transaction, so it can only ever price the
+        // bonus off the raw, unscaled XP `LiftingXP.calculate` returned;
+        // `P` does not exist there at all. The bonus this fold credits
+        // then carries the *same* Energy factor as the session's own XP
+        // (matching `readTotals`'s read-time projection, which sums
+        // `muscle_memory_event` under the identical Energy projection as
+        // `xp_event`) but never `P` — there is no precedent either way for
+        // `P` scaling the bonus, and the ruling's own instruction is to
+        // keep it out, so it stays out rather than being guessed back in.
         for skill in baseXPBySkill.keys.sorted(by: { $0.rawValue < $1.rawValue }) {
             let base = baseXPBySkill[skill] ?? 0
             let finalXP = base * (factorBySkill[skill] ?? 1)
+            let energyFactorForMuscleMemory = workout.frozen != nil ? 1 : (workout.energyMultiplier ?? 0)
             credit(
                 skill: skill,
+                baseXPForMuscleMemory: base,
+                energyFactorForMuscleMemory: energyFactorForMuscleMemory,
                 finalXP: finalXP,
                 workoutID: workout.id,
                 occurredAt: workout.occurredAt,
@@ -512,8 +528,13 @@ private struct Fold {
                 : 1
             let base = award.xpBySkill[skill] ?? 0
             let finalXP = base * p
+            // Ruling A: priced on `base`, never `finalXP` — see the
+            // matching comment in `apply(workout:)`. A derived award has no
+            // Energy concept at all, so its bonus's Energy factor is 1.
             credit(
                 skill: skill,
+                baseXPForMuscleMemory: base,
+                energyFactorForMuscleMemory: 1,
                 finalXP: finalXP,
                 workoutID: award.id,
                 occurredAt: award.occurredAt,
@@ -539,8 +560,19 @@ private struct Fold {
     /// skill's decay anchor to this entry, regardless of whether it carried
     /// any XP: a session that happened resets grace even before its Energy
     /// outcome resolves, exactly as `xp_event.occurred_at` does today.
+    ///
+    /// The bonus itself is priced on `baseXPForMuscleMemory` — the session's
+    /// raw, pre-`P`, pre-Energy XP for this skill, not `finalXP` — then
+    /// scaled by `energyFactorForMuscleMemory` alone (ruling A, controller,
+    /// 2026-09-06): today's live pipeline prices the bonus in `writeAward`
+    /// before the Energy outcome even exists in the same transaction, off
+    /// the raw XP `LiftingXP.calculate` returned, and only scales it by
+    /// Energy later, at read time, under the identical projection `xp_event`
+    /// itself reads under. `P` never enters the bonus at all.
     private mutating func credit(
         skill: Skill,
+        baseXPForMuscleMemory: Double,
+        energyFactorForMuscleMemory: Double,
         finalXP: Double,
         workoutID: String,
         occurredAt: Date,
@@ -550,9 +582,11 @@ private struct Fold {
         let preTotal = total(for: skill)
         let prePeakLevel = levelForXP(earnedXP[skill] ?? 0)
 
-        let bonus = MuscleMemory.bonus(
-            baseXP: finalXP, total: preTotal, peakLevel: prePeakLevel, rules: muscleMemoryRules
+        let rawBonus = MuscleMemory.bonus(
+            baseXP: baseXPForMuscleMemory, total: preTotal, peakLevel: prePeakLevel,
+            rules: muscleMemoryRules
         )
+        let bonus = rawBonus * energyFactorForMuscleMemory
 
         earnedXP[skill, default: 0] += finalXP
         if bonus > 0 {

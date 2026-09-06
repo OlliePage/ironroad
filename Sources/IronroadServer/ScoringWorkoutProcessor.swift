@@ -419,7 +419,16 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
     private let templates: any ExerciseTemplateProviding
     private let scoreStore: any WorkoutScoreStore
     private let configuration: BodyweightConfiguration
-    private let liftingConstants: LiftingXP.Constants
+    /// `nil` (the default) means "score with the constants of whichever
+    /// version this workout is stamped with" — resolved fresh in
+    /// `processSerially` from `ScoringVersion.supported(id:)` so the stamp
+    /// and the constants used to produce the XP behind it can never diverge
+    /// (S1-projection ruling B, 2026-09-06: flipping `ScoringVersion
+    /// .current` must not silently leave ingest scoring at a stale base
+    /// while stamping a newer version onto the row). Non-nil overrides that
+    /// for a test that genuinely wants a constants value independent of the
+    /// stamped version.
+    private let liftingConstants: LiftingXP.Constants?
     private let dropRoll: @Sendable () -> Double
     /// `it-quests`'s odds (fixer pass M2+M3): the one source of truth is
     /// `ServerSettings.clueScrollRules`, threaded here so this processor's
@@ -435,7 +444,7 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
         templates: any ExerciseTemplateProviding,
         scoreStore: any WorkoutScoreStore,
         configuration: BodyweightConfiguration,
-        liftingConstants: LiftingXP.Constants = .default,
+        liftingConstants: LiftingXP.Constants? = nil,
         dropRoll: @escaping @Sendable () -> Double = {
             Double.random(in: 0..<1)
         },
@@ -460,7 +469,7 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
         rollingBests: any RollingBestStore,
         xpStore: any SkillXPStore,
         configuration: BodyweightConfiguration,
-        liftingConstants: LiftingXP.Constants = .default,
+        liftingConstants: LiftingXP.Constants? = nil,
         dropRoll: @escaping @Sendable () -> Double = {
             Double.random(in: 0..<1)
         },
@@ -591,10 +600,19 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
             )
         }
 
+        // The version this workout is stamped with, resolved once and used
+        // for both the constants XP is actually computed under and the
+        // stamp itself — reading `ScoringVersion.current` twice
+        // independently (once to pick constants, once to stamp) is exactly
+        // how a flip of `.current` could leave a row stamped with a version
+        // whose constants were never actually applied to it (S1-projection
+        // ruling B, 2026-09-06).
+        let stampedScoringVersion = ScoringVersion.supported(id: ScoringVersion.current.id)
+            ?? .v1
         let baseResult = try LiftingXP.calculate(
             exercises: exercises,
             at: occurredAt,
-            constants: liftingConstants
+            constants: liftingConstants ?? stampedScoringVersion.lifting
         )
         let equipmentState = try await scoreStore.equipmentState()
         let result = EquipmentXPModifier.applying(
@@ -708,7 +726,7 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
             sessionDrops: sessionDrops,
             clueScrollRoll: clueScrollRoll,
             clueScrollChance: clueScrollChance,
-            scoringVersion: ScoringVersion.current.id,
+            scoringVersion: stampedScoringVersion.id,
             attribution: attributionsByExerciseIndex,
             unitRolls: unitRolls
         )

@@ -85,6 +85,37 @@ struct ScoringWorkoutProcessorTests {
         #expect(commit.kind == .earned)
     }
 
+    @Test("A workout scores at the stamped version's base — v2's 250, 2.5× v1's 100")
+    func scoresAtTheStampedVersionsBase() async throws {
+        // S1-projection ruling B (2026-09-06): the processor takes its
+        // lifting constants from the version it stamps
+        // (`ScoringVersion.current`, `.v2` as of Task 3's Step 5), not from
+        // an independent default, so a workout stamped `v2` is genuinely
+        // scored under `v2`'s constants rather than silently staying at
+        // `v1`'s base while claiming to be `v2`. A fresh account (level 1)
+        // holds `P` at 1 for both runs regardless — `P` does not exist
+        // anywhere in this pipeline at all, only inside `Projection.replay`
+        // — so this comparison is purely about `workingSetScale`, not
+        // muddied by the level multiplier.
+        let defaultStore = RecordingWorkoutScoreStore()
+        try await makeProcessor(store: defaultStore).process(workoutID: "w1")
+        let defaultChest = try #require(await defaultStore.commits.first?.xpBySkill[.chest])
+
+        let v1Store = RecordingWorkoutScoreStore()
+        try await ScoringWorkoutProcessor(
+            fetchWorkout: { _ in benchWorkout() },
+            templates: StubTemplates(values: ["t1": benchTemplate()]),
+            scoreStore: v1Store,
+            configuration: scoringConfiguration,
+            liftingConstants: ScoringVersion.v1.lifting
+        ).process(workoutID: "w1")
+        let v1Chest = try #require(await v1Store.commits.first?.xpBySkill[.chest])
+
+        #expect(ScoringVersion.current == .v2)
+        #expect(v1Chest > 0)
+        #expect(abs(defaultChest - v1Chest * 2.5) < 1e-9)
+    }
+
     @Test("The immutable workout drill-down comes from the scored set result")
     func recordsWorkoutDrillDown() async throws {
         let store = RecordingWorkoutScoreStore()
@@ -321,6 +352,15 @@ struct ScoringWorkoutProcessorTests {
                 templates: templates,
                 scoreStore: store,
                 configuration: scoringConfiguration,
+                // Pinned to v1's base explicitly: this fixture's whole point
+                // is comparing unmodified against equipment-boosted XP well
+                // clear of `SessionDropTable`'s odds cap, a property of the
+                // *fixture's numbers*, not of whichever scoring version
+                // happens to be current — v2's base is 2.5× v1's, which on
+                // its own would push this fixture's unmodified XP straight
+                // to the cap and silently defeat the comparison
+                // (S1-projection ruling B, 2026-09-06).
+                liftingConstants: ScoringVersion.v1.lifting,
                 dropRoll: SequencedRolls(scriptedRolls).next
             ).process(workoutID: "equipment-drop-workout")
         }
@@ -401,10 +441,17 @@ struct ScoringWorkoutProcessorTests {
             Array(repeating: 0.9, count: 11) + [clueScrollRoll]
         }
 
+        // Pinned to v1's base explicitly, for the same reason
+        // `sessionDropOddsIgnoreEquipmentBoost` is above: this fixture's
+        // point is comparing unmodified against boosted XP well clear of
+        // `ClueScrollRules`'s odds cap, and v2's 2.5× base would otherwise
+        // push both straight to the cap and defeat the comparison
+        // (S1-projection ruling B, 2026-09-06).
         let base = RecordingWorkoutScoreStore()
         try await ScoringWorkoutProcessor(
             fetchWorkout: { _ in workout }, templates: templates, scoreStore: base,
             configuration: scoringConfiguration,
+            liftingConstants: ScoringVersion.v1.lifting,
             dropRoll: SequencedRolls(losingRolls(clueScrollRoll: 0.999)).next
         ).process(workoutID: "clue-equipment-workout")
         let unmodifiedXP = try #require(await base.commits.first?.xpBySkill.values.reduce(0, +))
@@ -413,6 +460,7 @@ struct ScoringWorkoutProcessorTests {
         try await ScoringWorkoutProcessor(
             fetchWorkout: { _ in workout }, templates: templates, scoreStore: equippedForXP,
             configuration: scoringConfiguration,
+            liftingConstants: ScoringVersion.v1.lifting,
             dropRoll: SequencedRolls(losingRolls(clueScrollRoll: 0.999)).next
         ).process(workoutID: "clue-equipment-workout")
         let boostedXP = try #require(await equippedForXP.commits.first?.xpBySkill.values.reduce(0, +))
@@ -431,6 +479,7 @@ struct ScoringWorkoutProcessorTests {
         try await ScoringWorkoutProcessor(
             fetchWorkout: { _ in workout }, templates: templates, scoreStore: equipped,
             configuration: scoringConfiguration,
+            liftingConstants: ScoringVersion.v1.lifting,
             dropRoll: SequencedRolls(losingRolls(clueScrollRoll: midRoll)).next
         ).process(workoutID: "clue-equipment-workout")
 

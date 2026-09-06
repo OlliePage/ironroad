@@ -512,6 +512,68 @@ struct ProjectionTests {
         close(bonus, topUpBaseXP)
     }
 
+    @Test("Muscle memory prices on base XP, before P and before a partial Energy multiplier — ruling A")
+    func muscleMemoryPricesBeforeEnergyAndP() throws {
+        // A frozen entry sets chest's earned XP to exactly the level-20
+        // threshold — a held peak, established without going through `P`
+        // or the Energy multiplier at all, so this setup step cannot itself
+        // be the thing under test.
+        let peakXP = Double(LevelCurve.xp(forLevel: 20))
+        let setup = workout(
+            id: "setup", occurredAt: epoch,
+            exercises: [exercise(id: "bench", sets: [normalSet(weight: 100, reps: 5)], attribution: [])],
+            frozen: FrozenWorkoutRecord(setXP: [
+                .init(exerciseIndex: 0, setIndex: 0, skill: .chest, xp: peakXP)
+            ])
+        )
+
+        // Well past lifting's v1 grace (21 days) and several half-lives (28
+        // days), so the running total sits far enough below the peak that
+        // the whole of the top-up session's base XP falls inside the
+        // doubling gap, regardless of the exact decay amount.
+        let laterDate = daysAfterEpoch(200)
+        let topUpExercise = exercise(id: "row", sets: [normalSet(weight: 80, reps: 5)])
+        let topUp = workoutEntry(
+            id: "top-up", occurredAt: laterDate, exercises: [topUpExercise],
+            energyMultiplier: 0.75
+        )
+
+        let state = try Projection.replay(
+            stream: [setup, .workout(topUp)],
+            versions: versions,
+            evaluateDecayThrough: laterDate
+        )
+
+        // "What today's pipeline produces": `writeAward` prices the bonus
+        // in the same transaction as `LiftingXP.calculate`'s own raw
+        // output, before Energy is even known (it is applied later, at read
+        // time, by the same projection `xp_event` itself reads under) — so
+        // the reference bonus here is computed directly from the raw,
+        // unattributed-by-P, unscaled-by-Energy base XP, then scaled by
+        // 0.75 alone.
+        let topUpBaseXP = try #require(
+            try LiftingXP.calculate(exercises: [topUpExercise], at: laterDate, constants: .default)
+                .xpBySkill[.chest]
+        )
+        let rawBonus = MuscleMemory.bonus(
+            baseXP: topUpBaseXP, total: 0, peakLevel: 20, rules: .default
+        )
+        // The gap back to the peak (roughly 3,600 XP, per the decay
+        // constants above) is far larger than `topUpBaseXP` (~340), so the
+        // whole base pays the multiplier and `total`'s exact decayed value
+        // does not change the answer — `rawBonus == topUpBaseXP` either way.
+        close(rawBonus, topUpBaseXP)
+
+        let bonus = state.muscleMemoryEvents.first { $0.workoutID == "top-up" && $0.skill == .chest }?.xpBonus
+        close(bonus, rawBonus * 0.75)
+
+        // And explicitly not priced on the P/Energy-scaled `finalXP`: v1 has
+        // no `P` (coefficient 0), so the only way this could differ from
+        // the raw-priced answer is if Energy had already been folded in —
+        // which would give `rawBonus` unscaled (0.75× too high).
+        #expect(abs((bonus ?? 0) - rawBonus) > 1)
+    }
+
     @Test("A frozen entry replays its recorded XP byte for byte")
     func frozenEntriesReproduceTheirRecordedXP() throws {
         let recorded: [FrozenSetXP] = [
