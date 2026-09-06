@@ -1619,16 +1619,17 @@
     {
       "id": "ch-body-resculpt-wip",
       "area": "character",
-      "title": "Retire the abandoned body re-sculpt",
-      "status": "open",
+      "title": "The abandoned body re-sculpt, retired",
+      "status": "merged",
       "size": "S",
-      "summary": "The avatar line's last commit (bc07af2) was a rescued WIP re-sculpt of the procedural body inside body.py, superseded the same day by AD-009 (Blender scripts). It leaves five tests red: test_chest_width_growth_band, test_growth_bands[L-case0/1], test_camp_reach_poses_do_not_self_intersect and test_T_ANM_07 (sit_down). Revert the WIP's body changes (or finish them to the bands) and rebuild the manifests so the module suite is green again.",
+      "summary": "bc07af2 rescued an unreviewed, untested re-sculpt of the procedural body into body.py; AD-009 superseded the approach the same day (geometry is a Blender script now), and it left five tests red. body.py is reverted to its pre-WIP state, which is the state the committed assets were built from: the module suite is green (606 pass, 15 skip) and every manifest verifies, so no rebuild was needed. The two plan documents the WIP also carried are kept.",
       "depends": [
         "ch-pipeline"
       ],
       "evidence": [
         "tools/character/ironroad_character/body.py",
-        "tools/character/tests/test_body_build.py"
+        "tools/character/tests/test_body_build.py",
+        "tools/character/tests/test_conformance.py"
       ],
       "updated": "2026-09-06"
     },
@@ -2832,7 +2833,7 @@
       "title": "Character and bake suites",
       "status": "merged",
       "size": "M",
-      "summary": "On master since 2026-09-06. Module suite under IRONROAD_FAST=1: 602 pass, 14 skip, 5 fail; bake tests 153 pass; the five failures (chest width and growth bands, camp-reach self-intersection, T-ANM-07 sit_down) reproduce identically on a pristine checkout of the branch's last commit bc07af2, the abandoned anatomical re-sculpt superseded by AD-009, so they pre-date the merge; see ch-body-resculpt-wip. Manifests hash every module, so any edit means a full rebuild.",
+      "summary": "On master since 2026-09-06. Module suite under IRONROAD_FAST=1: 606 pass, 15 skip, none failing since the abandoned re-sculpt was retired (ch-body-resculpt-wip); bake tests 153 pass; every manifest verifies. Manifests hash every module, so any edit means a full rebuild before the assets and the code agree again.",
       "depends": [
         "ch-pipeline"
       ],
