@@ -3409,7 +3409,7 @@
       "id": "qa-grill-docs",
       "area": "quality",
       "title": "The documents after the grill",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Every passage the three rounds named as false is corrected: spec, README, HANDOVER, pitch, four product designs, the privacy audit, both contracts, the decision log, lessons-learned.",
       "depends": [
@@ -3418,11 +3418,11 @@
       "evidence": [
         "HANDOVER.md",
         "README.md",
+        "docs/product/2026-09-06-ironroad-pitch.md",
         "ironroad-app-spec.md"
       ],
       "updated": "2026-09-06",
-      "branch": "grill-docs",
-      "session": "grill-docs — sweeping in remaining style-anchor and closed-decision references in the pitch"
+      "branch": "grill-docs"
     }
   ],
   "branches": [
