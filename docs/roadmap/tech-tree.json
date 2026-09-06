@@ -299,7 +299,7 @@
       "id": "in-scoring-version",
       "area": "ingest",
       "title": "Formula version on every workout",
-      "status": "active",
+      "status": "designed",
       "size": "M",
       "summary": "Every workout_log row carries the version of the scoring formulas that scored it, from a ScoringVersion registry in IronroadCore; replay reads the stamped version, so tuning a constant touches only later sessions, and a deliberate re-score of history is a named, announced one-off. Decision 5.",
       "depends": [
@@ -308,8 +308,7 @@
       "evidence": [
         "docs/product/2026-09-06-grill-session-decisions.md#5-every-workout-is-stamped-with-its-formula-version"
       ],
-      "updated": "2026-09-06",
-      "session": "HEAD — S1 Task 1: the ScoringVersion registry"
+      "updated": "2026-09-06"
     },
     {
       "id": "in-projection",
@@ -3378,7 +3377,7 @@
       "id": "qa-vocabulary-scan",
       "area": "quality",
       "title": "The speech rule, enforced",
-      "status": "designed",
+      "status": "active",
       "size": "S",
       "summary": "The banned-vocabulary scan narrows from muscle groups and modalities to training actions (exercises, loads, rep counts, frequencies, sessions) and widens from fight copy to every display string, the prologue included; skill names and world requirements are allowed. The fight surface additionally speaks only in Hit points, Stamina and Chi by style, naming a skill only on a lock label. Decision 1; the art brief §4.",
       "depends": [
@@ -3388,7 +3387,8 @@
         "docs/product/2026-09-06-grill-session-decisions.md#1-the-no-instruction-rule-is-split-in-two",
         "research/art/ironroad-art-brief.md"
       ],
-      "updated": "2026-09-06"
+      "updated": "2026-09-06",
+      "session": "s4-copy — S4 Task 1: DisplayCopyPolicy and its lists"
     },
     {
       "id": "qa-grill-punch-cards",
