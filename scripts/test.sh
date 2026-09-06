@@ -22,13 +22,17 @@
 # Installing Xcode makes all of this unnecessary. The detection below notices
 # and gets out of the way, so this script will not need removing later.
 #
-# Usage: ./scripts/test.sh [--python] [any additional `swift test` arguments]
+# Usage: ./scripts/test.sh [--python [--full]] [any additional `swift test` arguments]
 #
 # `--python` runs `scripts/test-python.sh` after the Swift suite passes (the
 # character, world and art pytest suites; about six minutes with the default
 # IRONROAD_FAST=1). Plain `./scripts/test.sh` never touches Python -- not
 # every card needs it -- so `--python` is opt in; it is stripped out before
-# the remaining arguments reach `swift test`.
+# the remaining arguments reach `swift test`, and so is `--full`, which is
+# forwarded to `scripts/test-python.sh` instead (it runs the ~30-minute
+# character conformance suite; see that script for what it does). `--full`
+# without `--python` has nothing to run it against, so it is dropped with a
+# note rather than reaching `swift test`, which does not understand it.
 #
 # Also enforces the QA rig's isolation guarantee: nothing in `Sources/IronroadQA`
 # or `Sources/ironroad-qa-server` may construct a `HevyClient` or name
@@ -42,14 +46,25 @@
 set -euo pipefail
 
 run_python=0
+run_full=0
 swift_args=()
 for arg in "$@"; do
-    if [ "$arg" = "--python" ]; then
-        run_python=1
-    else
-        swift_args+=("$arg")
-    fi
+    case "$arg" in
+        --python)
+            run_python=1
+            ;;
+        --full)
+            run_full=1
+            ;;
+        *)
+            swift_args+=("$arg")
+            ;;
+    esac
 done
+if [ "$run_full" -eq 1 ] && [ "$run_python" -eq 0 ]; then
+    echo "note: --full has no effect without --python; ignoring." >&2
+    run_full=0
+fi
 
 isolation_scan_paths=(Sources/IronroadQA Sources/ironroad-qa-server)
 if isolation_hits="$(grep -rnE 'HevyClient\(|api\.hevyapp\.com' "${isolation_scan_paths[@]}")"; then
@@ -83,6 +98,9 @@ fi
 if [ "$run_python" -eq 1 ]; then
     echo "note: --python: running scripts/test-python.sh after the Swift suite." >&2
     swift test ${flags[@]+"${flags[@]}"} ${swift_args[@]+"${swift_args[@]}"}
+    if [ "$run_full" -eq 1 ]; then
+        exec "$(dirname "${BASH_SOURCE[0]}")/test-python.sh" --full
+    fi
     exec "$(dirname "${BASH_SOURCE[0]}")/test-python.sh"
 fi
 exec swift test ${flags[@]+"${flags[@]}"} ${swift_args[@]+"${swift_args[@]}"}

@@ -9,7 +9,11 @@
 # and installs the pinned requirements from `tools/character/requirements.txt`
 # and `tools/world/requirements.txt` into it. `tools/art` has no requirements
 # of its own -- its tests import `ironroad_character` and `numpy`, both
-# already on the venv from the character install.
+# already on the venv from the character install. Install only touches the
+# network (pip resolving and downloading from PyPI) when the venv is new or
+# a requirements file's content changed since the last install, tracked by a
+# checksum stamp at `.venv/.requirements-stamp`; otherwise the gate runs
+# offline and does not die if the network is unreachable.
 #
 # Each suite runs from inside its own package directory rather than the repo
 # root: `tools/character/tests` and `tools/world/tests` both define a
@@ -49,18 +53,48 @@ case "${1-}" in
 esac
 
 venv="$repo_root/.venv"
+venv_created=0
 if [ ! -d "$venv" ]; then
     echo "note: creating $venv" >&2
     python3 -m venv "$venv"
+    venv_created=1
 fi
 
 pip="$venv/bin/pip"
 pytest="$venv/bin/pytest"
 
-echo "note: installing tools/character and tools/world requirements into $venv" >&2
-"$pip" install --upgrade pip
-"$pip" install -r "$repo_root/tools/character/requirements.txt"
-"$pip" install -r "$repo_root/tools/world/requirements.txt"
+# Only touches the network (pip install, which resolves and downloads from
+# PyPI) when the venv is new or a requirements file actually changed, so the
+# gate does not hit the network -- and die if it cannot reach it -- on every
+# invocation. The stamp holds a checksum of both requirements files' content,
+# not their mtimes, so touching a file without changing it does not trigger
+# a reinstall.
+req_character="$repo_root/tools/character/requirements.txt"
+req_world="$repo_root/tools/world/requirements.txt"
+stamp="$venv/.requirements-stamp"
+
+checksum_of() {
+    if command -v shasum >/dev/null 2>&1; then
+        cat "$@" | shasum -a 256 | cut -d' ' -f1
+    else
+        cat "$@" | sha256sum | cut -d' ' -f1
+    fi
+}
+
+wanted_checksum="$(checksum_of "$req_character" "$req_world")"
+current_checksum=""
+if [ -f "$stamp" ]; then
+    current_checksum="$(cat "$stamp")"
+fi
+
+if [ "$venv_created" -eq 1 ] || [ "$wanted_checksum" != "$current_checksum" ]; then
+    echo "note: installing tools/character and tools/world requirements into $venv" >&2
+    "$pip" install -r "$req_character"
+    "$pip" install -r "$req_world"
+    printf '%s\n' "$wanted_checksum" > "$stamp"
+else
+    echo "note: requirements unchanged since the last install; skipping pip (no network touched)." >&2
+fi
 
 if [ "$full" -eq 1 ]; then
     echo "note: --full runs tests/test_conformance.py and tests/test_validate_smoke.py" >&2
@@ -74,13 +108,16 @@ log_dir="$(mktemp -d)"
 trap 'rm -rf "$log_dir"' EXIT
 
 total=0
+total_failed=0
 all_ok=1
 
 # Runs one suite from inside its own directory, streams its output, adds its
-# "N passed" count (0 if none) to the running total, and records whether it
-# passed -- without aborting the script, so a red suite still lets the
-# remaining suites run and report their own counts. The overall exit code
-# reflects every suite, not just the first to fail.
+# "N passed"/"N failed" counts (0 if absent) to the running totals, and
+# records whether it passed -- without aborting the script, so a red suite
+# still lets the remaining suites run and report their own counts. The
+# overall exit code reflects every suite, not just the first to fail.
+# The per-suite count line and the final headline share one stream (stdout)
+# so a failure is never split across streams from what actually failed.
 run_suite() {
     local label="$1" dir="$2"
     shift 2
@@ -93,11 +130,14 @@ run_suite() {
     fi
     local summary
     summary="$(tail -n 1 "$log")"
-    local n
+    local n nf
     n="$(printf '%s\n' "$summary" | grep -oE '[0-9]+ passed' | grep -oE '[0-9]+' || true)"
     n="${n:-0}"
-    echo "note: $label: $summary" >&2
+    nf="$(printf '%s\n' "$summary" | grep -oE '[0-9]+ failed' | grep -oE '[0-9]+' || true)"
+    nf="${nf:-0}"
+    echo "python gate: $label: $summary"
     total=$((total + n))
+    total_failed=$((total_failed + nf))
 }
 
 if [ "$full" -eq 1 ]; then
@@ -110,8 +150,9 @@ run_suite character-tests_bake tools/character tests_bake -q
 run_suite world-tests tools/world tests -q
 run_suite art-tests tools/art tests -q
 
-echo "python gate: $total passed"
-if [ "$all_ok" -eq 0 ]; then
-    echo "python gate: FAILED -- see the suite output above" >&2
+if [ "$all_ok" -eq 1 ]; then
+    echo "python gate: $total passed"
+else
+    echo "python gate: $total passed, $total_failed failed"
     exit 1
 fi
