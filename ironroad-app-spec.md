@@ -489,8 +489,10 @@ though the specific numbers below have not been checked against this one.
 Every figure below — the crossover level above, the sessions-saved counts in
 the table, and the two sentences after it — was computed at the
 pre-decision-27 base and awaits recalibration against decision 27 (open
-item, end of this subsection); only the grade percentages themselves
-(2/5/10/25) are binding.
+item, end of this subsection). Of the figures in this subsection, the grade
+percentages (2/5/10/25) are the design's own; the rest are illustrations —
+and, per the head of this subsection, the percentages themselves remain
+open to calibration too.
 
 | Grade | % of next level | Rarity | Sessions of that skill saved at 94 | at 98 |
 |---|---:|---|---:|---:|
@@ -658,12 +660,12 @@ Pets have no mechanical effect at all: they sit on the skill tile and on the wat
 **Lamps** (uncommon). All lamps pay out in XP based on the session that dropped them, so the reward is set by the work you actually did — an easy session yields a small lamp, a hard one a large lamp. There is no separate size tier; the session is the size.
 
 > **Superseded by *Lamp grades* in Rewards, which is binding.** Session-sized
-> lamps decay into confetti at high level — at 94 a lamp is 2% of a level,
-> computed at the pre-decision-27 base and not yet recalibrated (see *Lamp
-> grades*' open item). A lamp now pays
-> `max(grade × nextLevelCost, gradeMultiplier × sessionXP)`, so the
-> session-scaled values below still describe the low-level case and are correct
-> below about level 79. Above it the grade percentage takes over.
+> lamps decay into confetti at high level — at 94 a lamp is 2% of a level. A
+> lamp now pays `max(grade × nextLevelCost, gradeMultiplier × sessionXP)`, so
+> the session-scaled values below still describe the low-level case, said to
+> hold below about level 79. Both figures were computed at the
+> pre-decision-27 base and are not yet recalibrated (see *Lamp grades*' open
+> item). Above level 79 the grade percentage takes over.
 
 Several distinct lamp types, each with a different pull:
 

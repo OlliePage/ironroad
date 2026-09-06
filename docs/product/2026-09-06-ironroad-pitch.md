@@ -141,7 +141,7 @@ A golden boot for the balance, a moon for sleep. Workout cost `clamp(8, 35, 8 + 
 ### 5.3 Loot and collections (server merged; screens designed)
 
 - **Session drop table.** Seven entries rolled independently, no pity, no smoothing, quality scaling with session XP and capping at 1,250 XP so a junk session rolls a junk table.
-- **Lamps in four grades.** `max(grade × nextLevelCost, multiplier × sessionXP)`: 2, 5, 10 and 25 per cent of the next level. A Radiant lamp at level 94 is nearly three weeks of training arriving at once, *"and an event is what an ultra-rare drop should be."* Checked under the new curve: still an event.
+- **Lamps in four grades.** `max(grade × nextLevelCost, multiplier × sessionXP)`: 2, 5, 10 and 25 per cent of the next level. A Radiant lamp at level 94 is nearly three weeks of training arriving at once, *"and an event is what an ultra-rare drop should be."*
 - **Skill pets.** One per skill. Chance rises with progress on an exact conditional curve and reaches certainty at 99, so nobody hits 200 million XP without one. Level 92 is the coin flip.
 - **Clue scrolls.** Generated micro-challenges with no expiry, one open at a time, in its own container (decision 20), judged automatically from later workouts, rewarded with a casket. *"This is the quest system, but earned rather than prescribed, so the app never nags."*
 - **Collection log.** A curated table of about 200 canonical movements is the item table, with variant marks (decision 21); tiers at 1, 10 and 100 sessions. The empty slots quietly point out that you have trained hamstrings with nothing but a leg curl for two years.
@@ -263,7 +263,7 @@ Multiple lamp variants (echo, banked echo, focused, amplified, best-session, ave
 | Hit points filled from Energy | The rest-day player would open a fight with a half-full bar on exactly the day they play. Energy left combat entirely. |
 | A flat 1.5× neglect bonus | Under a quadratic level multiplier a flat bonus left the lagging skill still falling behind. Replaced by borrowing the average's multiplier. |
 | Scaling XP on lift progress instead of level | Rewards starting weak and is fragile to one light exploratory session. Level is accumulated progress with the gaming removed. |
-| Session-sized lamps only | At level 94 a session-sized lamp is 1.5 per cent of a level: confetti. Lamp grades pay a percentage of the next level. |
+| Session-sized lamps only | At level 94 a session-sized lamp is 1.5 per cent of a level: confetti — computed at the pre-decision-27 base and not yet recalibrated. Lamp grades pay a percentage of the next level. |
 | Achievements for a max single | The badge would cause the injury. Standards are judged on working sets of two or more reps. |
 | Permadeath or hardcore mode | Unrecoverable loss in a training app means the user deletes it. |
 | A "cooler biome" ban | Would have forbidden variety itself. Variety is not a hierarchy. |
