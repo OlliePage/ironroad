@@ -3409,7 +3409,7 @@
       "id": "qa-grill-docs",
       "area": "quality",
       "title": "The documents after the grill",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Every passage the three rounds named as false is corrected: spec, README, HANDOVER, pitch, four product designs, the privacy audit, both contracts, the decision log, lessons-learned.",
       "depends": [
@@ -3422,8 +3422,7 @@
         "ironroad-app-spec.md"
       ],
       "updated": "2026-09-06",
-      "branch": "grill-docs",
-      "session": "grill-docs — round 5: disclose the lamp-grades reconciliation gap instead of recomputing it"
+      "branch": "grill-docs"
     }
   ],
   "branches": [
