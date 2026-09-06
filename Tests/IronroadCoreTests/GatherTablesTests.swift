@@ -249,7 +249,7 @@ struct GatherTablesTests {
 
     @Test("Every gather table's own name passes the fight's banned-vocabulary scan", arguments: Array(GatherTables.all.values))
     func namesPassTheBannedWordScan(table: GatherTable) {
-        #expect(FightCopyPolicy.violations(in: table.name).isEmpty, "\(table.id): \"\(table.name)\"")
+        #expect(FightSurfaceStyle.violations(in: table.name).isEmpty, "\(table.id): \"\(table.name)\"")
     }
 
     // MARK: streamName

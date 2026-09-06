@@ -67,11 +67,12 @@ struct FightSurfaceStyleTests {
         }
     }
 
-    // research/art/ironroad-art-brief.md §3 ("A locked prayer shows greyed
-    // under a padlock with the level it wants — PRAYER 35") and §4 ("Below
-    // the unlock threshold, Flee shows a padlock and the endurance level it
-    // wants in place of the number"): the fight surface may name a skill on
-    // a lock label, and nowhere else. `violations(lockLabel:)` is a
+    // research/art/ironroad-art-brief.md §3, "The hand and the turn"
+    // ("A locked prayer shows greyed under a padlock with the level it
+    // wants — PRAYER 35" and "Below the unlock threshold, Flee shows a
+    // padlock and the endurance level it wants in place of the number"):
+    // the fight surface may name a skill on a lock label, and nowhere
+    // else. `violations(lockLabel:)` is a
     // distinct entry point rather than a parameter on `violations(in:)`, so
     // no other call site can pick up the same hole by accident — every
     // skill name stays banned under the ordinary `violations(in:)` entry

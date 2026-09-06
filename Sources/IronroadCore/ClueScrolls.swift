@@ -310,8 +310,9 @@ public protocol ClueScrollTemplate: Sendable {
 
 /// "Log {n} scored efforts for {skill} in one sitting" — `n` from
 /// `setsRange`, skill drawn from the eligible lifting skills. Worded
-/// "efforts", not "sets" (fixer pass M1): `FightCopyPolicy.violations(in:)`
-/// stems trailing "s"/"es"/"ed"/"ing", so "sets" would match banned "set".
+/// "efforts", not "sets" (fixer pass M1): the scan is exact-token, not
+/// stemming, and "set" and "sets" are both banned outright, so "sets"
+/// would match.
 struct SetsOnSkillTemplate: ClueScrollTemplate {
     let id: ClueScrollTemplateID = .setsOnSkill
 

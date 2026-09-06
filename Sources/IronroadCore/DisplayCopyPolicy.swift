@@ -3,7 +3,7 @@ import Foundation
 /// The app-wide speech rule: no screen may name a training action — an
 /// exercise, a load, a rep or set count, a frequency, or a session — while
 /// skill names, muscle words, modality words and world requirements stay
-/// allowed. This is deliberately looser than `FightCopyPolicy` (the fight's
+/// allowed. This is deliberately looser than `FightSurfaceStyle` (the fight's
 /// own stricter style, which also bans muscle and modality words and every
 /// skill name; it never widens to the rest of the app).
 ///

@@ -2,7 +2,7 @@ import Foundation
 import IronroadCore
 
 /// Every sentence the fight screen says, from the log's events. Plain lines,
-/// UK English, and every one passes `FightCopyPolicy`.
+/// UK English, and every one passes `FightSurfaceStyle`.
 public enum FightCopy {
     public static func lean(_ lean: Lean) -> String {
         switch lean {
@@ -104,13 +104,14 @@ public enum FightCopy {
     }
 
     /// Every event kind `line(for:species:)` renders a sentence for
-    /// (`turnStarted`, `turnEnded`, `staminaRegained`, `played`,
-    /// `chiDrained` and `tell` all return `nil` and are skipped, `tell`
-    /// because its text is a species move's own display string, already
-    /// sampled by `FightSurfaceStyle.allDisplayStrings()`), sampled once per
-    /// species so the drop table, move names and enemy names in the
-    /// interpolated lines vary too, plus one `gloss(for:of:)` per move and
-    /// one `lean(_:)` line per species.
+    /// (`turnStarted`, `turnEnded`, `staminaRegained`, `played` and
+    /// `chiDrained` return `nil` and are skipped; `tell` is left out of the
+    /// sampled events below, not because it returns `nil` — it returns its
+    /// text — but because that text is a species move's own display
+    /// string, already sampled by `FightSurfaceStyle.allDisplayStrings()`),
+    /// sampled once per species so the drop table, move names and enemy
+    /// names in the interpolated lines vary too, plus one `gloss(for:of:)`
+    /// per move and one `lean(_:)` line per species.
     private static func allSampleLines() -> [String] {
         var samples: [String] = []
         for species in SpeciesRegistry.all {

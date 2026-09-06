@@ -77,7 +77,7 @@ public struct DerivedAwardSource: Sendable, Equatable, Identifiable {
     public let id: String
     /// The `workout_log` title a recorded award of this source is given.
     /// UK English, and clear of the fight's banned-vocabulary word list
-    /// (`FightCopyPolicy.bannedWords`) even though nothing in the fight ever
+    /// (`FightSurfaceStyle.bannedWords`) even though nothing in the fight ever
     /// shows it — checked once here rather than left to chance. In
     /// particular, none of these titles names its own skill: "endurance",
     /// "conditioning", "flexibility" and "session" are all on that list.

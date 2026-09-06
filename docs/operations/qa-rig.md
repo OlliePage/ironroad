@@ -75,6 +75,11 @@ All four must pass. The whole-package test count is not repeated here
 because every task that adds a test moves it — a pass is what this step
 proves, not a specific number.
 
+Among those gates is the vocabulary scan — `DisplayCopyPolicy` (the
+app-wide speech rule) and `DisplayCopyRegistry` (the registry proving
+every string table is enumerated and clean) — which can be run on its own:
+`./scripts/test.sh --filter "DisplayCopyPolicyTests|DisplayCopyRegistryTests"`.
+
 **2. Generate the certificate**
 
 ```sh

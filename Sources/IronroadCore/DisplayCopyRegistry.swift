@@ -74,7 +74,7 @@ public enum DisplayCopyRegistry {
     }
 
     /// Registers every one of Core's own display-copy tables: species,
-    /// prayers, items and cards (reusing `FightCopyPolicy.allDisplayStrings()`
+    /// prayers, items and cards (reusing `FightSurfaceStyle.allDisplayStrings()`
     /// rather than re-enumerating the fight registries a second time),
     /// `EnglishWorkoutOutcomeContentV1`'s rendered copy, a sample of every
     /// clue-scroll template's condition text, the gather tables, the
@@ -84,7 +84,7 @@ public enum DisplayCopyRegistry {
     /// Idempotent and safe to call more than once: `register(context:
     /// strings:)` itself replaces rather than duplicates, and this method
     /// additionally short-circuits after its first call so the (mildly
-    /// expensive) `FightCopyPolicy.allDisplayStrings()` call and the
+    /// expensive) `FightSurfaceStyle.allDisplayStrings()` call and the
     /// outcome-content rendering only ever run once per process.
     public static func registerCoreTables() {
         lock.lock()
@@ -95,7 +95,7 @@ public enum DisplayCopyRegistry {
         // Computed once and captured by all four closures below, rather
         // than re-walking every species/prayer/item/card combination once
         // per context.
-        let fightDisplayStrings = FightCopyPolicy.allDisplayStrings()
+        let fightDisplayStrings = FightSurfaceStyle.allDisplayStrings()
         registerLocked(context: "species") {
             fightDisplayStrings.filter { $0.context.hasPrefix("species ") }.map(\.text)
         }

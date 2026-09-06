@@ -10,7 +10,7 @@ import Testing
 // coverage depending on someone remembering to grep for a new literal.
 // `Core registers its own tables at first use` (the plan's Decision 3) —
 // `registerCoreTables()` covers species, prayers, items, cards (reusing
-// `FightCopyPolicy.allDisplayStrings()` rather than re-enumerating those
+// `FightSurfaceStyle.allDisplayStrings()` rather than re-enumerating those
 // registries), `EnglishWorkoutOutcomeContentV1`'s rendered copy, a sample of
 // every clue-scroll template, the gather tables, the fragment sets, every
 // strength standard's title and requirement text, every derived-award

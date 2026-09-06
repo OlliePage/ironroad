@@ -266,7 +266,7 @@ struct ClueScrollTemplatesTests {
             let allowedSkillWords = Set(
                 (params.skill.map { [$0] } ?? params.skills).map { $0.displayName.lowercased() }
             )
-            let violations = Set(FightCopyPolicy.violations(in: text)).subtracting(allowedSkillWords)
+            let violations = Set(FightSurfaceStyle.violations(in: text)).subtracting(allowedSkillWords)
             #expect(violations.isEmpty, "\(id): \"\(text)\" contains \(violations)")
         }
     }

@@ -7,7 +7,7 @@ import Testing
 // training action (an exercise, a load, a rep or set count, a frequency, a
 // session), while skill names, muscle words, modality words and world
 // requirements stay allowed. It is deliberately looser than
-// `FightCopyPolicy` (the fight's stricter style rule, which also bans
+// `FightSurfaceStyle` (the fight's stricter style rule, which also bans
 // muscle and modality words and every skill name) — see
 // `.superpowers/sdd/2026-09-07-vocabulary-scan/task-1-brief.md` for the
 // decision record this suite implements.
@@ -121,7 +121,7 @@ struct DisplayCopyPolicyTests {
 
     /// The words the task brief binds as "allowed by construction": every
     /// `Skill.displayName`, the modality words, and the Hevy muscle-group
-    /// words (`FightCopyPolicy.swift`'s Appendix D list). This is the
+    /// words (`FightSurfaceStyle.swift`'s Appendix D list). This is the
     /// assertion the brief describes but the first round of this task
     /// never actually wrote — `DisplayCopyPolicy`'s own top-doc comment
     /// names the same three groups.

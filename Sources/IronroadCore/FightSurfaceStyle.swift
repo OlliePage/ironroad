@@ -9,10 +9,6 @@ import Foundation
 /// within that scope: it also bans every muscle and modality word and every
 /// skill name outright, with one named exception (`violations(lockLabel:)`
 /// below). It never widens to the rest of the app.
-///
-/// Named `FightSurfaceStyle`; `FightCopyPolicy` is a temporary alias kept so
-/// every call site written against the old name still compiles (removed
-/// once every call site is migrated).
 public enum FightSurfaceStyle {
     /// §9.4's own words, the fifteen skill ids, and Appendix D's Hevy
     /// muscle-group names. Multi-word entries are matched as phrases.
@@ -104,8 +100,3 @@ public enum FightSurfaceStyle {
         return strings
     }
 }
-
-/// Temporary compatibility name for every call site written before the
-/// rename to `FightSurfaceStyle`. Deleted once those call sites are
-/// migrated (a later task); do not add new uses of this name.
-public typealias FightCopyPolicy = FightSurfaceStyle

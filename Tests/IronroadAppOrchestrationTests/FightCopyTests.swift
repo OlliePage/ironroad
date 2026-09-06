@@ -68,7 +68,7 @@ struct FightCopyTests {
             samples.append(FightCopy.lean(species.lean))
         }
         for sample in samples {
-            #expect(FightCopyPolicy.violations(in: sample).isEmpty, "\(sample)")
+            #expect(FightSurfaceStyle.violations(in: sample).isEmpty, "\(sample)")
         }
     }
 
