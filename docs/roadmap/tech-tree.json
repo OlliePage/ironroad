@@ -1929,19 +1929,19 @@
     {
       "id": "qa-ci",
       "area": "quality",
-      "title": "CI pipeline",
-      "status": "blocked",
+      "title": "Gates are local; hosted CI is off by decision",
+      "status": "live",
       "size": "M",
-      "summary": "macOS 26 / Xcode 26.6 tests and Release builds, Linux tests and the production image. Every run since 2026-09-04 10:00 fails in seconds: GitHub reports account payments failed or the spending limit reached.",
-      "blocker": "Ollie: GitHub billing",
+      "summary": "GitHub Actions minutes cost money on a private repository and this hobby project must cost nothing, so both workflows are manual-dispatch reference only and no run is expected. The gates that matter are free and local: ./scripts/test.sh on the pinned toolchain, the roadmap hooks, the Xcode gates on Ollie's Mac, and the QA rig.",
       "depends": [
         "qa-swift-suite"
       ],
       "evidence": [
-        ".github/workflows/ci.yml",
-        "https://github.com/OlliePage/ironroad/actions/runs/33899834888"
+        ".claude/settings.json",
+        "scripts/test.sh",
+        "tools/roadmap/roadmap_guard.py"
       ],
-      "updated": "2026-09-05"
+      "updated": "2026-09-06"
     },
     {
       "id": "qa-rig",
@@ -2076,18 +2076,19 @@
     {
       "id": "qa-python-toolchain",
       "area": "quality",
-      "title": "Python suites in CI",
+      "title": "Python suites in the local gate",
       "status": "open",
       "size": "S",
-      "summary": "The character, world and art suites run only on the Mac; nothing runs them in CI, so a merged branch can rot them unnoticed.",
+      "summary": "The character, world and art suites run only when someone remembers. scripts/test.sh (or a gate script beside it) should run them when the tools are present, so a merged branch cannot rot them unnoticed. No hosted CI by decision.",
       "depends": [
-        "qa-ci",
         "qa-character-suites"
       ],
       "evidence": [
-        ".github/workflows/ci.yml"
+        "tools/character/tests",
+        "tools/world/tests",
+        "scripts/test.sh"
       ],
-      "updated": "2026-09-05"
+      "updated": "2026-09-06"
     },
     {
       "id": "go-server-current",
@@ -2129,14 +2130,13 @@
       "size": "M",
       "gate": true,
       "tier": 1,
-      "summary": "Every long-lived branch merged, CI green, the Python suites running in CI.",
+      "summary": "Every long-lived branch merged, and the local gates (scripts/test.sh, the roadmap check, the Xcode gates) green on master at the merge. No hosted CI by decision.",
       "depends": [
         "qa-branch-merge",
-        "qa-ci",
         "qa-python-toolchain"
       ],
       "evidence": [],
-      "updated": "2026-09-05"
+      "updated": "2026-09-06"
     },
     {
       "id": "go-progression",
@@ -2292,16 +2292,15 @@
       "id": "qa-branch-protection",
       "area": "quality",
       "title": "Required checks on master",
-      "status": "blocked",
+      "status": "out",
       "size": "S",
-      "summary": "Making the Roadmap and CI checks required on master would stop a raw git push from bypassing the hooks. Branch protection on a private repo needs GitHub Pro, the same plan step as Pages, and Actions must be billing-clean for a required check to ever pass.",
-      "blocker": "Ollie: GitHub plan (Pro) and Actions billing",
+      "summary": "Branch protection needs GitHub Pro on a private repository, and this project pays GitHub nothing by decision. The hooks already refuse a merge with an unreleased claim; a raw push around them is a fleet-rule breach, not a hole worth paying to close.",
       "depends": [
         "qa-roadmap-contract",
         "qa-ci"
       ],
       "evidence": [],
-      "updated": "2026-09-05"
+      "updated": "2026-09-06"
     },
     {
       "id": "qa-linux-workbench",

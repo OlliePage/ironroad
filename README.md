@@ -44,11 +44,10 @@ to verify Keychain, HealthKit and WatchConnectivity behaviour.
 `.github/workflows/ci.yml` pins the GitHub macOS 26/Xcode 26.6 and XcodeGen
 toolchain and runs the same gates (Swift package, iPhone and Watch tests, both
 Apple targets in Release, the release server, and testing/smoking the
-production image on Linux), but **it runs only on manual dispatch since
-2026-09-05**: every job had been failing before its first step from
-2026-09-04, an account-level rejection rather than a code failure, so the
-owner switched off its push/pull_request triggers rather than leave a
-permanently red gate; run it by hand from the Actions tab when wanted.
+production image on Linux), but **it runs only on manual dispatch**: hosted Actions minutes cost money
+on a private repository and this is a hobby project that should cost nothing,
+so its push/pull_request triggers are off by decision (Ollie, 2026-09-06) and
+the file is reference material, not a gate. The gates are local and free.
 `./scripts/test.sh` on the Dockerfile's pinned Swift 6.2.4 toolchain is the
 Linux gate a contributor actually runs. The current local baseline is 1269
 Swift tests across 159 suites (Linux), plus the iPhone and Watch unit tests

@@ -16,8 +16,9 @@ The production schematic and the tech tree that tracks it.
 **Canonical:** https://olliepage.github.io/p-b34bad6f3a43/ — GitHub Pages, served from the public mirror repo
 `OlliePage/p-b34bad6f3a43`, which holds nothing but the built page, `.nojekyll` and a `robots.txt` that keeps it
 out of search engines. `ironroad` itself stays private. `tools/roadmap/publish_pages.sh` pushes
-master's built page to the mirror; the merge hook in `.claude/settings.json` and the `publish` job in
-`.github/workflows/roadmap.yml` both call it. The mirror was created once with
+master's built page to the mirror; the merge hook in `.claude/settings.json` calls it after every
+merge to master (the workflow's `publish` job is manual-only reference: hosted Actions is off by
+decision, because this hobby project pays GitHub nothing). The mirror was created once with
 `tools/roadmap/bootstrap_pages_mirror.sh`.
 
 **The update log.** The published page opens with who last changed the graph, in which commit and
@@ -35,7 +36,7 @@ snapshot, republished when convenient. Pages is the truth if they differ.
 ## The contract (any agent, local or cloud)
 
 Every change to code or docs moves one node here, and the graph travels in the same commits as the
-work. `CLAUDE.md` states it; hooks and CI enforce it; §4 of the schematic is the full text.
+work. `CLAUDE.md` states it; the hooks enforce it; §4 of the schematic is the full text.
 
 ```sh
 python3 tools/roadmap/claim.py --list ready                          # what could start now
@@ -56,8 +57,8 @@ git add docs/roadmap && git commit -m "Roadmap: <what moved>"
 ```
 
 `python3 tools/roadmap/build_tech_tree.py --check` validates and fails if the committed
-pages are stale; `.github/workflows/roadmap.yml` runs it on every push and pull request
-that touches `docs/roadmap/` or `tools/roadmap/`. The script refuses to render when the
+pages are stale; the push hook runs it before every `git push` and `gh pr create`. Hosted
+Actions is off by decision, so nothing runs it on GitHub. The script refuses to render when the
 graph has an unknown id, a cycle, a shipped node without evidence, a blocked node without
 a blocker, an active node without a session, or a branch node without a branch. Fix the
 finding it prints; never hand-edit a built page.

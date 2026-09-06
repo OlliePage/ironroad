@@ -107,8 +107,8 @@ stated in `CLAUDE.md` and `AGENTS.md`, and it is enforced by machines, not by me
 | Where | What refuses | Escape |
 |---|---|---|
 | `.claude/settings.json` → `tools/roadmap/roadmap_guard.py` (every Claude Code session in this repo, local or cloud) | An edit to a work file on a branch with no claimed node. `git push` / `gh pr create` when work files changed but the graph did not, or a built page is stale. `gh pr merge` or a push to master while a claim is still active. Ending a turn that left unclaimed changes to work files. | `export IRONROAD_ROADMAP_GUARD=off` for one session; say why in the PR. |
-| `.github/workflows/roadmap.yml` (manual dispatch only since 2026-09-05; the account rejects every automatic run, see the QA lane) | The same three checks, run as `roadmap_guard.py ci`. Would fail the check and block the merge once the check is required and Actions is billed again. | None. |
-| Branch protection making that check required | A raw `git push origin HEAD:master` from a shell that bypasses both. | Needs GitHub Pro on this private repo; see the QA lane. |
+| `.github/workflows/roadmap.yml` (manual dispatch only; hosted Actions is off by decision because this hobby project pays GitHub nothing) | Reference for the same three checks, run as `roadmap_guard.py ci`. Not a gate: nothing runs it on GitHub. | None. |
+| Branch protection making a check required | A raw `git push origin HEAD:master` from a shell that bypasses the hooks. | Out by decision: it needs GitHub Pro on a private repo. A raw push around the hooks is a fleet-rule breach, not a hole worth paying to close. |
 
 Paths under `docs/roadmap/`, `tools/roadmap/`, `.claude/`, `.github/`, plus `CLAUDE.md`,
 `AGENTS.md` and `.gitignore`, are exempt: tending the roadmap never needs a claim.
@@ -149,9 +149,7 @@ session picks one by default.
 | Onboarding shape, and where fitness level and aerobic efficiency live | SH onboarding |
 | Authorise the Energy, outcomes and push deployment window | PL deploy, then NT closed-app proof |
 | Apple developer setup: push on both App IDs, the APNs key, signed devices | NT Apple setup, PL physical devices |
-| GitHub billing: payments failed or spending limit reached | QA CI, and therefore the "master is the only truth" gate |
 | Run `tools/roadmap/bootstrap_pages_mirror.sh` once (creates the public mirror, publishes, enables Pages) | QA tech tree hosted on Pages (the page at the URL above) |
-| GitHub plan: Pro would allow branch protection, making the Roadmap check required | QA required checks on master |
 
 ## 6. What the tree says today
 

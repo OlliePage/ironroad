@@ -34,8 +34,9 @@ The rule is enforced, not just written. Hooks in `.claude/settings.json` refuse 
 work file while no node is claimed on the branch, refuse `git push` or `gh pr create` when work
 changed but the graph did not or a built page is stale, refuse `gh pr merge` while a claim is
 still unreleased, and refuse to end a turn that left unclaimed changes behind.
-`.github/workflows/roadmap.yml` holds the same checks but runs only on manual dispatch, because
-the account rejects every automatic Actions run (the `qa-ci` node). If you must work
+`.github/workflows/roadmap.yml` holds the same checks for a manual run only: hosted GitHub Actions
+is off by decision, because this is a hobby project on a private repo and Actions minutes cost
+money; the hooks and `./scripts/test.sh` are the gates, and they are free. If you must work
 around the guard for one session, `export IRONROAD_ROADMAP_GUARD=off` and say why in the PR.
 
 Everything under `docs/roadmap/`, `tools/roadmap/`, `.claude/`, `.github/`, this file and
