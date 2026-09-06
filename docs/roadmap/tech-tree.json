@@ -309,7 +309,7 @@
         "docs/product/2026-09-06-grill-session-decisions.md#5-every-workout-is-stamped-with-its-formula-version"
       ],
       "updated": "2026-09-06",
-      "session": "master — S1: the ScoringVersion registry and the projection"
+      "session": "s1-projection — S1 tasks 1-4 of 10 done and pushed on s1-projection (1826 tests green); task 4 is UNREVIEWED; open: Move Points read XP with P baked in, decision 3 prices them before P"
     },
     {
       "id": "in-projection",
@@ -790,17 +790,17 @@
       "id": "nt-apple-setup",
       "area": "outcomes",
       "title": "App IDs, APNs key and signed devices",
-      "status": "active",
+      "status": "blocked",
       "size": "M",
-      "summary": "Runbook step 1 is done as of 2026-09-06: automatic signing with provisioning updates enabled Push Notifications on both uk.co.ollie.ironroad and .watch, registered the Apple Watch in the developer account, and the signed products carry aps-environment=development — with HealthKit and background delivery on the phone and neither on the Watch, exactly as step 1.5 requires. Only step 2 remains and it is operator-only: create the APNs token-auth .p8 in the portal, which Apple shows once, and stage its secrets with the runbook's non-echoing script.",
+      "summary": "Operator-only: enable push on both App IDs, create the .p8, stage its secrets without echo, sign real devices and register both. The runbook's steps 1, 2 and 6. Starts now, independent of the deploy (decision 15).",
+      "blocker": "Ollie: Apple developer account and devices",
       "depends": [
         "nt-apns"
       ],
       "evidence": [
         "docs/operations/push-notifications.md"
       ],
-      "updated": "2026-09-06",
-      "session": "master — App IDs and devices done; the APNs .p8 is the only operator step left"
+      "updated": "2026-09-06"
     },
     {
       "id": "nt-closed-app-proof",
@@ -852,7 +852,7 @@
       "id": "nt-decay-warnings",
       "area": "outcomes",
       "title": "Decay warnings",
-      "status": "active",
+      "status": "designed",
       "size": "M",
       "summary": "One push a week at most during a layoff, counting rather than naming (three skills drop a level in the next few days); tapping it shows which; tile markers and the inbox carry the detail. Decision 23.",
       "depends": [
@@ -862,8 +862,7 @@
       "evidence": [
         "ironroad-app-spec.md#notifications"
       ],
-      "updated": "2026-09-06",
-      "session": "n1-digest — Card N1: the weekly decay digest"
+      "updated": "2026-09-06"
     },
     {
       "id": "nt-rollback",
@@ -1121,30 +1120,18 @@
     {
       "id": "it-charged-items",
       "area": "items",
-      "title": "The Whetstone",
-      "status": "designed",
+      "title": "Charged XP items",
+      "status": "blocked",
       "size": "M",
-      "summary": "The late-game carrot, settled 2026-09-06: a Whetstone holds half a level of bonus XP and doubles earned XP only, so lamps and bonus events pass through untouched and burn no charge; one charge size whatever the rarity; no rarer 3x tier; the player picks the skill; rarity rises on the pet curve. Re-winnable, so the chase survives being caught.",
+      "summary": "The late-game carrot: a charged doubler denominated in levels, re-winnable so the chase survives being caught, rarity rising on the pet curve, the skill the player's choice.",
       "depends": [
         "it-lamps"
       ],
       "evidence": [
-        "ironroad-app-spec.md#the-whetstone-is-the-late-game-carrot"
+        "ironroad-app-spec.md#proposed-charged-xp-items-are-the-late-game-carrot"
       ],
-      "updated": "2026-09-06"
-    },
-    {
-      "id": "it-degradation",
-      "area": "items",
-      "title": "Gear degrades with use",
-      "status": "open",
-      "size": "M",
-      "summary": "Worn gear wears out, which is what a campfire repairs and what gives Move Points a sink besides walking. Nothing describes it yet: 'degradation' appears once in the spec, as an aside about OSRS charges. Needs the rule (what wears, how fast, what a worn item does at zero) before wd-campfire-services can be built.",
-      "depends": [
-        "it-catalogue"
-      ],
-      "evidence": [],
-      "updated": "2026-09-06"
+      "updated": "2026-09-06",
+      "blocker": "Ollie: charge size per rarity, 2× or a rarer 3×, whether granted XP consumes charges, the name"
     },
     {
       "id": "it-cosmetics",
@@ -1198,7 +1185,7 @@
       "id": "it-scroll-rules",
       "area": "items",
       "title": "Scrolls never expire",
-      "status": "active",
+      "status": "designed",
       "size": "S",
       "summary": "No expiry, no perished state, one scroll open at a time, no new scroll while one is live, a container of their own outside the 28-slot bag; sessions_in_window becomes sessions_since_issue. Decision 20.",
       "depends": [
@@ -1207,8 +1194,7 @@
       "evidence": [
         "docs/product/2026-09-06-grill-session-decisions.md#20-clue-scrolls-never-expire"
       ],
-      "updated": "2026-09-06",
-      "session": "g6-collections — Card G6: scroll rules and the curated movement table"
+      "updated": "2026-09-06"
     },
     {
       "id": "it-movement-table",
@@ -1503,32 +1489,33 @@
       "id": "wd-campfire-services",
       "area": "world",
       "title": "Campfire services",
-      "status": "designed",
+      "status": "blocked",
       "size": "S",
-      "summary": "Settled 2026-09-06: a campfire sets the respawn point and repairs degraded gear, priced in Move Points, so mending competes with walking. It does not restore Energy — Energy is a real-world cooldown and recovery is not the world's to write. Needs it-degradation, since nothing degrades yet.",
+      "summary": "What a campfire does beyond setting the respawn point. The world design says restore and upgrade; the Energy rule says recovery is not the world's to write.",
       "depends": [
-        "it-degradation",
         "wd-nodes"
       ],
       "evidence": [
-        "docs/product/2026-09-02-world-map-and-journey-progression.md#nodes"
+        "docs/product/2026-09-02-world-map-and-journey-progression.md"
       ],
-      "updated": "2026-09-06"
+      "updated": "2026-09-06",
+      "blocker": "Ollie: whether a campfire restores Energy and upgrades gear, or only sets respawn"
     },
     {
       "id": "wd-region-lifecycle",
       "area": "world",
       "title": "Region lifecycle",
-      "status": "designed",
+      "status": "blocked",
       "size": "S",
-      "summary": "Settled 2026-09-06: the road runs one way, in the Slay the Spire shape. Campfires and killed bosses are the checkpoints that move the save forward; everything behind the last checkpoint archives and is never regenerated. A region whose checkpoint is not yet reached persists, and a death returns you to its beginning.",
+      "summary": "Archive or persist a finished region; a killed boss's region is never regenerated; what the map shows of the road behind.",
       "depends": [
         "wd-generator-swift"
       ],
       "evidence": [
-        "docs/product/2026-09-02-world-map-and-journey-progression.md#death"
+        "docs/product/2026-09-02-world-map-and-journey-progression.md"
       ],
-      "updated": "2026-09-06"
+      "updated": "2026-09-06",
+      "blocker": "Ollie: archive or persist finished regions"
     },
     {
       "id": "wd-move-points-projection",
@@ -1632,17 +1619,16 @@
     {
       "id": "ch-body-resculpt-wip",
       "area": "character",
-      "title": "The abandoned body re-sculpt, retired",
-      "status": "merged",
+      "title": "Retire the abandoned body re-sculpt",
+      "status": "open",
       "size": "S",
-      "summary": "bc07af2 rescued an unreviewed, untested re-sculpt of the procedural body into body.py; AD-009 superseded the approach the same day (geometry is a Blender script now), and it left five tests red. body.py is reverted to its pre-WIP state, which is the state the committed assets were built from: the module suite is green (606 pass, 15 skip) and every manifest verifies, so no rebuild was needed. The two plan documents the WIP also carried are kept.",
+      "summary": "The avatar line's last commit (bc07af2) was a rescued WIP re-sculpt of the procedural body inside body.py, superseded the same day by AD-009 (Blender scripts). It leaves five tests red: test_chest_width_growth_band, test_growth_bands[L-case0/1], test_camp_reach_poses_do_not_self_intersect and test_T_ANM_07 (sit_down). Revert the WIP's body changes (or finish them to the bands) and rebuild the manifests so the module suite is green again.",
       "depends": [
         "ch-pipeline"
       ],
       "evidence": [
         "tools/character/ironroad_character/body.py",
-        "tools/character/tests/test_body_build.py",
-        "tools/character/tests/test_conformance.py"
+        "tools/character/tests/test_body_build.py"
       ],
       "updated": "2026-09-06"
     },
@@ -2515,22 +2501,6 @@
       "updated": "2026-09-06"
     },
     {
-      "id": "sh-connection-ux",
-      "area": "shell",
-      "title": "Settings screen tells you why it refused",
-      "status": "merged",
-      "size": "S",
-      "summary": "The server field's placeholder was the real server address, rendered in link blue, so an empty field looked filled in; Done then failed in silence with the reason buried at the end of a paragraph of small print. Found on a real phone, 2026-09-06.",
-      "depends": [
-        "sh-connection"
-      ],
-      "evidence": [
-        "Apps/iOS/SettingsScreen.swift",
-        "Tests/iOSUITests/IronroadUISmokeTests.swift"
-      ],
-      "updated": "2026-09-06"
-    },
-    {
       "id": "pl-fly",
       "area": "platform",
       "title": "Fly deployment",
@@ -2604,18 +2574,18 @@
       "id": "pl-physical-devices",
       "area": "platform",
       "title": "Signed builds on real devices",
-      "status": "active",
+      "status": "blocked",
       "size": "M",
-      "summary": "Signed Debug builds are installed on real hardware as of 2026-09-06: uk.co.ollie.ironroad on the paired iPhone 17 Pro and uk.co.ollie.ironroad.watch on the Apple Watch Ultra, the Watch copy propagated from the phone. The Watch was registered in the developer account by automatic provisioning. What that does not yet prove is behaviour: Keychain, HealthKit background delivery and WatchConnectivity all need the app driven by hand on both devices, with connection settings entered and Health access granted. The 12 Watch unit tests could not be driven onto the Watch from the command line (the runner crashes before it connects); they are pure logic with no device dependency and pass on the simulator, so this is a convenience, not a gap.",
+      "summary": "Keychain, HealthKit background delivery and WatchConnectivity between physical devices can only be proven on a normally signed iPhone with a paired Watch.",
+      "blocker": "Ollie: devices and signing",
       "depends": [
         "sh-connection",
         "en-sleep"
       ],
       "evidence": [
-        "docs/operations/push-notifications.md"
+        "HANDOVER.md#production-and-remaining-setup"
       ],
-      "updated": "2026-09-06",
-      "session": "master — both apps installed on real hardware; the behaviours still need exercising by hand"
+      "updated": "2026-09-05"
     },
     {
       "id": "pl-backups",
@@ -2793,81 +2763,6 @@
       "updated": "2026-09-06"
     },
     {
-      "id": "pl-practice-server",
-      "area": "platform",
-      "title": "The practice server",
-      "status": "designed",
-      "size": "L",
-      "summary": "A second hosted server Ollie can break. Production forwards each workout it has already fetched from Hevy into the practice server's fixture stash and drives its ingest, so the practice server needs no Hevy key and the isolation gate is untouched. Chosen 2026-09-06 over pointing Hevy at two servers, which would rest on an unverified Hevy capability. The receiving half already exists as POST /dev/hevy/workouts and GET /dev/ingest/:workoutID.",
-      "depends": [
-        "qa-rig",
-        "pl-fly"
-      ],
-      "evidence": [
-        "docs/superpowers/specs/2026-09-06-practice-server-design.md"
-      ],
-      "updated": "2026-09-06"
-    },
-    {
-      "id": "pl-practice-forwarder",
-      "area": "platform",
-      "title": "Production forwards a copy",
-      "status": "merged",
-      "size": "M",
-      "summary": "Production offers a copy of each scored workout to the practice server, after the ledger row is completed and on the background runner, never inline. Off unless PRACTICE_SERVER_URL and PRACTICE_SERVER_DEV_KEY are both set and the URL is HTTPS. The forward cannot throw, so it cannot reach ingest's failure branch, and a hanging practice server cannot spend Hevy's five-second budget. The HTTP client that actually posts is pl-practice-deploy's, once there is somewhere to post to.",
-      "depends": [
-        "pl-practice-server",
-        "in-webhook"
-      ],
-      "evidence": [
-        "Sources/IronroadServer/PracticeForwarding.swift",
-        "Tests/IronroadServerTests/PracticeForwardingTests.swift"
-      ],
-      "updated": "2026-09-06"
-    },
-    {
-      "id": "pl-practice-deploy",
-      "area": "platform",
-      "title": "The practice server on Fly",
-      "status": "blocked",
-      "size": "M",
-      "summary": "Deploy ironroad-qa-server as a second Fly app with its own volume. Found on 2026-09-06, and understated in the design: the loopback binding is not merely a default but a designed-in impossibility — QAServerConfiguration overwrites HOST unconditionally and Defaults.host is deliberately not an init parameter, so no caller can construct one that binds elsewhere, with the reason written into the type: 'a QA server holding a parallel game ledger has no business answering on a LAN interface'. TLS is likewise mandatory and self-terminated, while Fly's proxy terminates TLS and speaks plain HTTP inside. Hosting therefore means deliberately removing both, behind an opt-in that cannot happen by accident.",
-      "depends": [
-        "pl-practice-server",
-        "pl-fly"
-      ],
-      "evidence": [],
-      "updated": "2026-09-06",
-      "blocker": "Ollie: the QA server is loopback-only by construction; hosting it means removing that guarantee"
-    },
-    {
-      "id": "pl-practice-dev-auth",
-      "area": "platform",
-      "title": "Harden the dev routes for the internet",
-      "status": "designed",
-      "size": "S",
-      "summary": "The seven /dev routes were written for loopback. Exposed publicly they need a credential of production strength, a refusal that does not distinguish a wrong key from a missing one, and a decision about whether the destructive reset is reachable at all.",
-      "depends": [
-        "pl-practice-deploy"
-      ],
-      "evidence": [],
-      "updated": "2026-09-06"
-    },
-    {
-      "id": "sh-practice-app",
-      "area": "shell",
-      "title": "Re-point the one app",
-      "status": "out",
-      "size": "M",
-      "summary": "Decided 2026-09-06: no second app on the phone. Switching worlds is typing a different server address into Settings, which the app already supports and which costs nothing to keep alive; a second app would need its own bundle id, signing profile, icon and Keychain for the sake of having both worlds at once.",
-      "depends": [
-        "pl-practice-deploy",
-        "sh-connection"
-      ],
-      "evidence": [],
-      "updated": "2026-09-06"
-    },
-    {
       "id": "qa-swift-suite",
       "area": "quality",
       "title": "Swift test suite",
@@ -2937,7 +2832,7 @@
       "title": "Character and bake suites",
       "status": "merged",
       "size": "M",
-      "summary": "On master since 2026-09-06. Module suite under IRONROAD_FAST=1: 606 pass, 15 skip, none failing since the abandoned re-sculpt was retired (ch-body-resculpt-wip); bake tests 153 pass; every manifest verifies. Manifests hash every module, so any edit means a full rebuild before the assets and the code agree again.",
+      "summary": "On master since 2026-09-06. Module suite under IRONROAD_FAST=1: 602 pass, 14 skip, 5 fail; bake tests 153 pass; the five failures (chest width and growth bands, camp-reach self-intersection, T-ANM-07 sit_down) reproduce identically on a pristine checkout of the branch's last commit bc07af2, the abandoned anatomical re-sculpt superseded by AD-009, so they pre-date the merge; see ch-body-resculpt-wip. Manifests hash every module, so any edit means a full rebuild.",
       "depends": [
         "ch-pipeline"
       ],
@@ -3030,17 +2925,16 @@
       "id": "qa-python-toolchain",
       "area": "quality",
       "title": "Python suites in the local gate",
-      "status": "merged",
+      "status": "open",
       "size": "S",
-      "summary": "scripts/test-python.sh gates the character (module + bake), world and art pytest suites locally; scripts/test.sh --python runs it after the Swift suite, and --full (only meaningful with --python) forwards to the ~30-min character conformance suite (plain ./scripts/test.sh is unchanged). Creates .venv and installs the pinned requirements only when new or changed (a checksum stamp avoids hitting the network otherwise); IRONROAD_FAST=1 by default. On this Mac: character 544 pass/4 fail/13 skip, bake 153 pass, world 273 pass, art 20 pass (Blender installed) -- python gate: 990 passed, 4 failed, exit 1. The 4 character failures are the already-filed ch-body-resculpt-wip (open), not a Card P regression -- qa-character-suites documents the same defect. Proven by breaking and reverting a world test locally, a clean 1787-test Swift run, and a review pass (--full reaching the gate through scripts/test.sh, offline-safe install, one gate headline on stdout).",
+      "summary": "The character, world and art suites run only when someone remembers. scripts/test.sh (or a gate script beside it) should run them when the tools are present, so a merged branch cannot rot them unnoticed. No hosted CI by decision.",
       "depends": [
         "qa-character-suites"
       ],
       "evidence": [
-        "scripts/test-python.sh",
-        "scripts/test.sh",
         "tools/character/tests",
-        "tools/world/tests"
+        "tools/world/tests",
+        "scripts/test.sh"
       ],
       "updated": "2026-09-06"
     },
@@ -3484,16 +3378,13 @@
       "id": "qa-vocabulary-scan",
       "area": "quality",
       "title": "The speech rule, enforced",
-      "status": "merged",
+      "status": "designed",
       "size": "S",
-      "summary": "The banned-vocabulary scan narrows from muscle groups and modalities to training actions (exercises, loads, rep counts, frequencies, sessions) and widens from fight copy to every display string, the prologue included; skill names and world requirements are allowed. The fight surface additionally speaks only in Hit points, Stamina and Chi by style, naming a skill only on a lock label. Decision 1; the art brief §4. Enforced across every IronroadCore string table, which a registry test requires to be registered and clean; the fight surface has its own stricter rule. Honest limit: the SwiftUI literals under Apps/ were scoped out of this plan and are not scanned, and the whole-branch review found real violations there that no tier exempts (the watch's daily and weekly quest headers, and the Energy spend line). Registration is a convention, not yet a mechanism: nothing forces the next string table to register.",
+      "summary": "The banned-vocabulary scan narrows from muscle groups and modalities to training actions (exercises, loads, rep counts, frequencies, sessions) and widens from fight copy to every display string, the prologue included; skill names and world requirements are allowed. The fight surface additionally speaks only in Hit points, Stamina and Chi by style, naming a skill only on a lock label. Decision 1; the art brief §4.",
       "depends": [
         "qa-fight-suite"
       ],
       "evidence": [
-        "Sources/IronroadCore/DisplayCopyPolicy.swift",
-        "Sources/IronroadCore/DisplayCopyRegistry.swift",
-        "Tests/IronroadCoreTests/DisplayCopyPolicyTests.swift",
         "docs/product/2026-09-06-grill-session-decisions.md#1-the-no-instruction-rule-is-split-in-two",
         "research/art/ironroad-art-brief.md"
       ],
@@ -3512,39 +3403,6 @@
       "evidence": [
         "docs/superpowers/plans/2026-09-07-grill-workstreams.md",
         "docs/superpowers/plans/2026-09-07-scoring-version-and-projection.md"
-      ],
-      "updated": "2026-09-06"
-    },
-    {
-      "id": "qa-grill-docs",
-      "area": "quality",
-      "title": "The documents after the grill",
-      "status": "merged",
-      "size": "M",
-      "summary": "Every passage the three rounds named as false is corrected: spec, README, HANDOVER, pitch, four product designs, the privacy audit, both contracts, the decision log, lessons-learned.",
-      "depends": [
-        "qa-grill-round-three"
-      ],
-      "evidence": [
-        "HANDOVER.md",
-        "README.md",
-        "docs/product/2026-09-06-ironroad-pitch.md",
-        "ironroad-app-spec.md"
-      ],
-      "updated": "2026-09-06"
-    },
-    {
-      "id": "qa-branch-prune",
-      "area": "quality",
-      "title": "Prune the superseded branches",
-      "status": "merged",
-      "size": "S",
-      "summary": "Thirty of thirty-one remote branches already merged into master are deleted; the settings-placeholder branch is kept because a live worktree holds it. The one unmerged branch, worktree-fights-and-loot-wip, is recorded as superseded in HANDOVER.md before deletion: its only commit surfaces the server's error envelope in the phone client, which changes Energy retry semantics and is not wanted.",
-      "depends": [
-        "qa-branch-merge"
-      ],
-      "evidence": [
-        "HANDOVER.md"
       ],
       "updated": "2026-09-06"
     }
