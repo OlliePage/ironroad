@@ -852,7 +852,7 @@
       "id": "nt-decay-warnings",
       "area": "outcomes",
       "title": "Decay warnings",
-      "status": "designed",
+      "status": "active",
       "size": "M",
       "summary": "One push a week at most during a layoff, counting rather than naming (three skills drop a level in the next few days); tapping it shows which; tile markers and the inbox carry the detail. Decision 23.",
       "depends": [
@@ -862,7 +862,8 @@
       "evidence": [
         "ironroad-app-spec.md#notifications"
       ],
-      "updated": "2026-09-06"
+      "updated": "2026-09-06",
+      "session": "n1-digest — Card N1: the weekly decay digest"
     },
     {
       "id": "nt-rollback",
