@@ -2,7 +2,7 @@
   "meta": {
     "title": "Ironroad Tech Tree",
     "asOf": "2026-09-06",
-    "master": "288b5e2",
+    "master": "2d8a42e",
     "artifactUrl": "https://claude.ai/code/artifact/83226f18-9293-408c-840b-0bdaaba66308",
     "schematic": "docs/roadmap/production-schematic.md",
     "note": "Edit this file, run python3 tools/roadmap/build_tech_tree.py (or claim.py, which runs it), commit the JSON and both built pages to master. The page is served by GitHub Pages from the public mirror repo in pagesRepo; tools/roadmap/publish_pages.sh pushes master's built page there (the merge hook and the Roadmap workflow call it).",
@@ -825,7 +825,7 @@
       "id": "it-quests",
       "area": "items",
       "title": "Quests and clue scrolls",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "Conditions, days remaining and countable progress; completion detected from a qualifying workout and pushed like a level-up; expired scrolls shown as perished.",
       "depends": [
@@ -834,10 +834,10 @@
       ],
       "evidence": [
         "Tests/IronroadPersistenceTests/SQLiteClueScrollTests.swift",
-        "ironroad-app-spec.md#screens"
+        "ironroad-app-spec.md#screens",
+        "master 2d8a42e (PR #22)"
       ],
-      "updated": "2026-09-06",
-      "branch": "claude/fight-screen-xcode-gates-b45tnt"
+      "updated": "2026-09-06"
     },
     {
       "id": "it-diaries",
@@ -935,7 +935,7 @@
       "id": "wd-nodes",
       "area": "world",
       "title": "Node behaviours",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "Campfire sets the respawn point, treasure and event nodes do something on arrival, the merchant opens the shop. Den and gather arrive with fights.",
       "depends": [
@@ -943,10 +943,10 @@
       ],
       "evidence": [
         "Tests/IronroadPersistenceTests/SQLiteJourneyNodeTests.swift",
-        "docs/product/2026-09-02-world-map-and-journey-progression.md#nodes"
+        "docs/product/2026-09-02-world-map-and-journey-progression.md#nodes",
+        "master 2d8a42e (PR #22)"
       ],
-      "updated": "2026-09-06",
-      "branch": "claude/fight-screen-xcode-gates-b45tnt"
+      "updated": "2026-09-06"
     },
     {
       "id": "wd-contract",
