@@ -386,8 +386,13 @@ struct SQLiteStoresTests {
         let database = try IronroadDatabase.inMemory()
         let store = SQLiteWorkoutScoreStore(database: database, user: .owner)
         let workout = Self.workoutWithTwoExercises(id: "w-attribution", at: storeDate)
+        // Absolute shares, exactly as the adapter computes them — primary
+        // 1.0, each secondary 0.33 *on top*, summing above 1 rather than to
+        // it (ruling, 2026-09-07): a bench press tagged chest (primary) and
+        // triceps (secondary) pays 100% + 33% of the set's base XP, not a
+        // 67%/33% split of it.
         let attribution: [Int: [Skill: Double]] = [
-            0: [.chest: 0.67, .triceps: 0.33],
+            0: [.chest: 1.0, .triceps: 0.33],
             1: [.quads: 1.0]
         ]
         // Nine distinct, easily-distinguished unit rolls: the seven
@@ -434,7 +439,7 @@ struct SQLiteStoresTests {
                 )
             }
         )
-        #expect(byExerciseAndSkill["0-chest"] == 0.67)
+        #expect(byExerciseAndSkill["0-chest"] == 1.0)
         #expect(byExerciseAndSkill["0-triceps"] == 0.33)
         #expect(byExerciseAndSkill["1-quads"] == 1.0)
 
@@ -596,8 +601,13 @@ struct SQLiteStoresTests {
             // Exercise 0 has one scored set, one skill: share 1.0.
             // Exercise 1's set 0 sums to zero (unscored) and must be
             // skipped in favour of the lowest set that sums positive — set
-            // 1, chest 67 + triceps 33 = 100, giving triceps share exactly
-            // 0.33.
+            // 1, chest (the primary, its raw share always 1.0, so its XP is
+            // always the set's base) 100 and triceps (a secondary, raw
+            // share 0.33) 33 = 33% of that same base — giving chest share
+            // exactly 1.0 (its own XP over the set's max, itself) and
+            // triceps share exactly 0.33 (33 / 100), **not** 33 / (100+33):
+            // shares are absolute, not fractions of the set's total XP —
+            // ruling, 2026-09-07.
             // Exercise 2 has no `workout_set_xp` rows at all: no scored
             // set, so it must get no attribution rows.
             try db.execute(sql: """
@@ -606,7 +616,7 @@ struct SQLiteStoresTests {
                 ) VALUES
                     ('legacy-attr', 0, 0, 'quads', 120, 'owner'),
                     ('legacy-attr', 1, 0, 'chest', 0, 'owner'),
-                    ('legacy-attr', 1, 1, 'chest', 67, 'owner'),
+                    ('legacy-attr', 1, 1, 'chest', 100, 'owner'),
                     ('legacy-attr', 1, 1, 'triceps', 33, 'owner')
                 """)
         }
@@ -635,8 +645,8 @@ struct SQLiteStoresTests {
 
         #expect(rows.count == 3)
         #expect(byExerciseAndSkill["0-quads"] == 1.0)
+        #expect(byExerciseAndSkill["1-chest"] == 1.0)
         #expect(abs((byExerciseAndSkill["1-triceps"] ?? -1) - 0.33) < 0.001)
-        #expect(abs((byExerciseAndSkill["1-chest"] ?? -1) - 0.67) < 0.001)
         #expect(rows.allSatisfy { ($0["exercise_index"] as Int) != 2 })
     }
 }

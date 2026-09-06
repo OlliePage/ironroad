@@ -547,12 +547,16 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
         // `v23-scoring-version`'s per-exercise attribution, keyed by source
         // Hevy exercise index (matching `workout_exercise.exercise_index`,
         // not `adapted.exercises`' merged template id): each adapted
-        // exercise's raw shares (primary 1.0, each secondary 0.33 — they do
-        // not sum to 1, `MuscleGroupAttribution.attribution`'s own doc)
-        // normalised to fractions of their own sum, exactly the ratio the
-        // migration's backfill recovers from `workout_set_xp`
-        // (`xp / SUM(xp)`, and `xp = setXP * share` for every set of one
-        // exercise, so the two are the same ratio). Repeated uses of one
+        // exercise's shares, written **absolute, exactly as the adapter
+        // computed them** — primary 1.0, each secondary 0.33 *on top*, e.g.
+        // a bench press tagged triceps and shoulders pays 100% + 33% + 33% =
+        // 166% of the set's base XP (`MuscleGroupAttribution.Constants
+        // .default`; ruling, 2026-09-07: normalising to fractions of their
+        // own sum would recover a different number — a quarter less per
+        // set — than what ingest actually paid, which a replay must
+        // reproduce exactly). The migration's backfill recovers the same
+        // raw shares from `workout_set_xp` as `xp / MAX(xp)` rather than
+        // `xp / SUM(xp)`, for the same reason. Repeated uses of one
         // template in this workout share the same shares, one row per
         // source index the template actually scored a set for; an instance
         // that scored nothing gets no entry, matching "no scored set, no
@@ -560,18 +564,17 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
         // whole.
         var attributionsByExerciseIndex: [Int: [Skill: Double]] = [:]
         for exercise in adapted.exercises {
-            let totalShare = exercise.attribution.reduce(0) { $0 + $1.share }
-            guard totalShare.isFinite, totalShare > 0 else { continue }
-            var normalisedShares: [Skill: Double] = [:]
+            guard !exercise.attribution.isEmpty else { continue }
+            var shares: [Skill: Double] = [:]
             for attribution in exercise.attribution {
-                normalisedShares[attribution.skill, default: 0] += attribution.share / totalShare
+                shares[attribution.skill, default: 0] += attribution.share
             }
             let sourceIndices = Set(
                 (adapted.setSourcesByExerciseID[exercise.id] ?? [])
                     .map(\.sourceExerciseIndex)
             )
             for sourceIndex in sourceIndices {
-                attributionsByExerciseIndex[sourceIndex] = normalisedShares
+                attributionsByExerciseIndex[sourceIndex] = shares
             }
         }
 
