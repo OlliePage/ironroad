@@ -2829,15 +2829,16 @@
       "id": "pl-practice-deploy",
       "area": "platform",
       "title": "The practice server on Fly",
-      "status": "designed",
+      "status": "blocked",
       "size": "M",
-      "summary": "Deploy ironroad-qa-server as a second Fly app with its own volume. It terminates TLS itself with a self-signed localhost certificate and binds a configured host, both written for a desk; on Fly it needs the platform's certificate and 0.0.0.0. The production image still never names the QA target.",
+      "summary": "Deploy ironroad-qa-server as a second Fly app with its own volume. Found on 2026-09-06, and understated in the design: the loopback binding is not merely a default but a designed-in impossibility — QAServerConfiguration overwrites HOST unconditionally and Defaults.host is deliberately not an init parameter, so no caller can construct one that binds elsewhere, with the reason written into the type: 'a QA server holding a parallel game ledger has no business answering on a LAN interface'. TLS is likewise mandatory and self-terminated, while Fly's proxy terminates TLS and speaks plain HTTP inside. Hosting therefore means deliberately removing both, behind an opt-in that cannot happen by accident.",
       "depends": [
         "pl-practice-server",
         "pl-fly"
       ],
       "evidence": [],
-      "updated": "2026-09-06"
+      "updated": "2026-09-06",
+      "blocker": "Ollie: the QA server is loopback-only by construction; hosting it means removing that guarantee"
     },
     {
       "id": "pl-practice-dev-auth",
