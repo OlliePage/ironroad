@@ -84,6 +84,14 @@ public enum DecayDigest {
         }
 
         guard slipping > 0 || atRisk > 0 else { return nil }
+        // Reaching here means at least one state tripped a branch, so
+        // `mostRecent` was assigned on that iteration and the `?? 0` arm cannot
+        // run. It is written rather than force-unwrapped because the compiler
+        // cannot see that, and a zero gap is the harmless answer if the
+        // reasoning above ever stops holding.
+        //
+        // The count truncates: 6.99 elapsed days is six, because the digest
+        // reports days that have fully passed, not days rounded to.
         let gap = mostRecent.map { max(0, Int(date.timeIntervalSince($0) / 86_400)) } ?? 0
         return DecayDigestFacts(
             skillsSlipping: slipping, skillsAtRisk: atRisk, daysSinceMostRecentSession: gap
