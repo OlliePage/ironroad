@@ -310,8 +310,15 @@ public protocol ClueScrollTemplate: Sendable {
 
 /// "Log {n} scored efforts for {skill} in one sitting" — `n` from
 /// `setsRange`, skill drawn from the eligible lifting skills. Worded
-/// "efforts", not "sets" (fixer pass M1): `FightCopyPolicy.violations(in:)`
-/// stems trailing "s"/"es"/"ed"/"ing", so "sets" would match banned "set".
+/// "efforts", not "sets" (fixer pass M1): a deliberate style choice, not
+/// one any scan currently enforces. `ClueScrollsTests
+/// .conditionTextPassesBannedWordScan` runs this text through
+/// `FightSurfaceStyle`, whose `bannedWords` bans "set" but not "sets"
+/// (`FightSurfaceStyleTests.stemmingWasRevertedBecauseAnExistingRegistryStringWouldFail`
+/// asserts `violations(in: "Three sets of ten").isEmpty`); and under
+/// `DisplayCopyPolicy`, `clueScrolls` is a `.quest` context, exempt from
+/// `counts` (`set`/`sets`/`rep`/`reps`) entirely. Either scan would let
+/// "sets" straight through — this wording is chosen, not caught.
 struct SetsOnSkillTemplate: ClueScrollTemplate {
     let id: ClueScrollTemplateID = .setsOnSkill
 
@@ -395,7 +402,12 @@ struct UntrainedSkillsTemplate: ClueScrollTemplate {
 /// "Move {v} kg for {skill} in one sitting" — `v` is `volumeTargetMultiplier`
 /// times the skill's best session volume in the window, rounded up to
 /// `volumeRounding` kg; ineligible without any skill carrying volume
-/// history.
+/// history. `kg` is fine here even though it is a banned load word:
+/// clue scrolls are `DisplayCopyPolicy.ContextTier.quest`
+/// (`DisplayCopyRegistry.swift`'s "clueScrolls", listed in
+/// `DisplayCopyPolicy.Contexts.quest`) — coordinator ruling on this task's
+/// report — which is exempt from `loads` and `counts`: a quest may name a
+/// skill and a numeric target, it just may never name the movement to use.
 struct VolumeOnSkillTemplate: ClueScrollTemplate {
     let id: ClueScrollTemplateID = .volumeOnSkill
 

@@ -117,7 +117,13 @@ public struct StrengthStandardDefinition: Sendable, Equatable, Identifiable {
     }
 
     public let id: String
-    /// Spec wording, e.g. "Bodyweight bench".
+    /// Spec wording, e.g. "Bodyweight bench". A strength standard is a
+    /// `DisplayCopyPolicy.ContextTier.record` context (`Sources/IronroadCore
+    /// /DisplayCopyRegistry.swift`'s "strengthStandards", listed in
+    /// `DisplayCopyPolicy.Contexts.record`) — coordinator ruling on this
+    /// task's report: a record may name the movement it measures and the
+    /// threshold it takes to meet it, so this stays the spec's own literal
+    /// exercise name rather than a reworded stand-in.
     public let title: String
     public let requirement: Requirement
     public let matcher: TemplateMatcher
@@ -442,7 +448,10 @@ public enum StrengthStandards {
         return ageInDays <= constants.bodyMassStaleAfterDays
     }
 
-    private static func requirementText(_ requirement: StrengthStandardDefinition.Requirement) -> String {
+    /// Not `private`: `DisplayCopyRegistry`'s "strengthStandards" context
+    /// calls this directly to register every standard's requirement text
+    /// alongside its title, rather than duplicating this formatting.
+    static func requirementText(_ requirement: StrengthStandardDefinition.Requirement) -> String {
         switch requirement {
         case .bodyMassRatio(let ratio):
             return "\(String(format: "%.1f", ratio)) × body mass"

@@ -160,7 +160,7 @@ struct SQLiteWorkoutHistoryStoreTests {
         let detail = try #require(try await history.workout(id: "legacy", for: .owner))
         #expect(detail.detailsAvailable == false)
         #expect(detail.exercises.isEmpty)
-        #expect(detail.detailMessage?.contains("weren’t recorded") == true)
+        #expect(detail.detailMessage?.contains("wasn’t recorded") == true)
         #expect(detail.totalXP == 250)
         #expect(detail.recoveryEnergyDebit == nil)
     }

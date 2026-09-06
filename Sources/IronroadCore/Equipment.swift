@@ -175,7 +175,7 @@ public enum EquipmentCatalog {
     public static let ironboundBarbell = EquipmentItemDefinition(
         id: .ironboundBarbell,
         name: "Ironbound Barbell",
-        lore: "A plate-loaded weapon wrapped for one more heavy set.",
+        lore: "A plate-loaded weapon wrapped for one more heavy lift.",
         slot: .weapon,
         rarity: .common,
         assetName: "EquipmentIronboundBarbell",

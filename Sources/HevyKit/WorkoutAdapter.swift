@@ -91,7 +91,7 @@ public enum WorkoutAdapter {
                 skipped.append(SkippedExercise(
                     exerciseTitle: title,
                     templateID: exercise.exerciseTemplateID,
-                    reason: "No exercise template was available, so there is nothing to attribute it to.",
+                    reason: IngestCopy.noExerciseTemplate.message,
                     sourceExerciseIndex: sourceExerciseIndex
                 ))
                 continue
@@ -105,8 +105,8 @@ public enum WorkoutAdapter {
                     exerciseTitle: title,
                     templateID: templateID,
                     reason: template.isCustom == true
-                        ? "Custom exercise templates are not scored."
-                        : "The template did not say whether it is custom, so it was not scored.",
+                        ? IngestCopy.customExerciseNotScored.message
+                        : IngestCopy.customTemplateFlagMissing.message,
                     sourceExerciseIndex: sourceExerciseIndex
                 ))
                 continue
@@ -117,7 +117,7 @@ public enum WorkoutAdapter {
                 skipped.append(SkippedExercise(
                     exerciseTitle: title,
                     templateID: templateID,
-                    reason: "Timed or measured work is not scored as lifting.",
+                    reason: IngestCopy.timedOrMeasuredNotScored.message,
                     sourceExerciseIndex: sourceExerciseIndex
                 ))
                 continue
@@ -126,7 +126,7 @@ public enum WorkoutAdapter {
                 skipped.append(SkippedExercise(
                     exerciseTitle: title,
                     templateID: templateID,
-                    reason: "Unrecognised exercise type ‘\(raw)’ was not scored.",
+                    reason: IngestCopy.unrecognisedExerciseTypeMessage(raw: raw),
                     sourceExerciseIndex: sourceExerciseIndex
                 ))
                 continue
@@ -142,7 +142,7 @@ public enum WorkoutAdapter {
                 skipped.append(SkippedExercise(
                     exerciseTitle: title,
                     templateID: templateID,
-                    reason: "None of its muscle groups map to a skill.",
+                    reason: IngestCopy.noMuscleGroupMapping.message,
                     sourceExerciseIndex: sourceExerciseIndex
                 ))
                 continue
@@ -175,7 +175,7 @@ public enum WorkoutAdapter {
                     skipped.append(SkippedExercise(
                         exerciseTitle: title,
                         templateID: templateID,
-                        reason: "Missing or invalid repetitions. This set hasn’t been scored.",
+                        reason: IngestCopy.missingOrInvalidRepetitions.message,
                         sourceExerciseIndex: sourceExerciseIndex,
                         sourceSetIndex: sourceSetIndex
                     ))

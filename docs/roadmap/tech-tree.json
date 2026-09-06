@@ -3424,18 +3424,20 @@
       "id": "qa-vocabulary-scan",
       "area": "quality",
       "title": "The speech rule, enforced",
-      "status": "active",
+      "status": "merged",
       "size": "S",
-      "summary": "The banned-vocabulary scan narrows from muscle groups and modalities to training actions (exercises, loads, rep counts, frequencies, sessions) and widens from fight copy to every display string, the prologue included; skill names and world requirements are allowed. The fight surface additionally speaks only in Hit points, Stamina and Chi by style, naming a skill only on a lock label. Decision 1; the art brief §4.",
+      "summary": "The banned-vocabulary scan narrows from muscle groups and modalities to training actions (exercises, loads, rep counts, frequencies, sessions) and widens from fight copy to every display string, the prologue included; skill names and world requirements are allowed. The fight surface additionally speaks only in Hit points, Stamina and Chi by style, naming a skill only on a lock label. Decision 1; the art brief §4. Enforced across every IronroadCore string table, which a registry test requires to be registered and clean; the fight surface has its own stricter rule. Honest limit: the SwiftUI literals under Apps/ were scoped out of this plan and are not scanned, and the whole-branch review found real violations there that no tier exempts (the watch's daily and weekly quest headers, and the Energy spend line). Registration is a convention, not yet a mechanism: nothing forces the next string table to register.",
       "depends": [
         "qa-fight-suite"
       ],
       "evidence": [
+        "Sources/IronroadCore/DisplayCopyPolicy.swift",
+        "Sources/IronroadCore/DisplayCopyRegistry.swift",
+        "Tests/IronroadCoreTests/DisplayCopyPolicyTests.swift",
         "docs/product/2026-09-06-grill-session-decisions.md#1-the-no-instruction-rule-is-split-in-two",
         "research/art/ironroad-art-brief.md"
       ],
-      "updated": "2026-09-06",
-      "session": "HEAD — S4 Task 1: DisplayCopyPolicy and its lists"
+      "updated": "2026-09-06"
     },
     {
       "id": "qa-grill-punch-cards",
