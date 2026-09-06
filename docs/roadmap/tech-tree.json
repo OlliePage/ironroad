@@ -863,7 +863,7 @@
         "ironroad-app-spec.md#notifications"
       ],
       "updated": "2026-09-06",
-      "session": "n1-digest — Card N1: the weekly decay digest"
+      "session": "n1-digest — N1 task 1 of 5 done, reviewed and fixed, pushed on n1-digest; tasks 2-5 (copy, v32 migration, store, wiring) not started, briefs extracted"
     },
     {
       "id": "nt-rollback",
@@ -2812,17 +2812,14 @@
       "id": "pl-practice-forwarder",
       "area": "platform",
       "title": "Production forwards a copy",
-      "status": "merged",
+      "status": "designed",
       "size": "M",
-      "summary": "Production offers a copy of each scored workout to the practice server, after the ledger row is completed and on the background runner, never inline. Off unless PRACTICE_SERVER_URL and PRACTICE_SERVER_DEV_KEY are both set and the URL is HTTPS. The forward cannot throw, so it cannot reach ingest's failure branch, and a hanging practice server cannot spend Hevy's five-second budget. The HTTP client that actually posts is pl-practice-deploy's, once there is somewhere to post to.",
+      "summary": "After the scoring transaction commits, production posts the workout it already fetched to the practice server and drives its ingest. Strictly fire-and-forget: a slow or dead practice server can neither delay Hevy's five-second acknowledgement nor fail an ingest, and a failure is logged and never retried into the real ledger.",
       "depends": [
         "pl-practice-server",
         "in-webhook"
       ],
-      "evidence": [
-        "Sources/IronroadServer/PracticeForwarding.swift",
-        "Tests/IronroadServerTests/PracticeForwardingTests.swift"
-      ],
+      "evidence": [],
       "updated": "2026-09-06"
     },
     {
@@ -2856,10 +2853,11 @@
     {
       "id": "sh-practice-app",
       "area": "shell",
-      "title": "Re-point the one app",
-      "status": "out",
+      "title": "A practice app beside the real one",
+      "status": "blocked",
       "size": "M",
-      "summary": "Decided 2026-09-06: no second app on the phone. Switching worlds is typing a different server address into Settings, which the app already supports and which costs nothing to keep alive; a second app would need its own bundle id, signing profile, icon and Keychain for the sake of having both worlds at once.",
+      "summary": "A second instance of the app on the same phone, pointed at the practice server: its own bundle id, Keychain and icon, so both worlds are available at once instead of re-typing a server address. Ollie asked for this; re-pointing the single app is the free alternative and the decision has not been taken.",
+      "blocker": "Ollie: a second app on the phone, or re-point the one app",
       "depends": [
         "pl-practice-deploy",
         "sh-connection"
@@ -3530,21 +3528,6 @@
         "README.md",
         "docs/product/2026-09-06-ironroad-pitch.md",
         "ironroad-app-spec.md"
-      ],
-      "updated": "2026-09-06"
-    },
-    {
-      "id": "qa-branch-prune",
-      "area": "quality",
-      "title": "Prune the superseded branches",
-      "status": "merged",
-      "size": "S",
-      "summary": "Thirty of thirty-one remote branches already merged into master are deleted; the settings-placeholder branch is kept because a live worktree holds it. The one unmerged branch, worktree-fights-and-loot-wip, is recorded as superseded in HANDOVER.md before deletion: its only commit surfaces the server's error envelope in the phone client, which changes Energy retry semantics and is not wanted.",
-      "depends": [
-        "qa-branch-merge"
-      ],
-      "evidence": [
-        "HANDOVER.md"
       ],
       "updated": "2026-09-06"
     }
