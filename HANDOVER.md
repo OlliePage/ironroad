@@ -702,6 +702,16 @@ is authorised.
 
 ---
 
+## Wave two, in flight
+
+Three cards from the grill workstreams are part-built on their own branches and are
+NOT merged: `s1-projection` (task 4 of 10), `g6-collections` (tasks 1 to 3 of 8) and
+`n1-digest` (task 1 of 5). Two of them carry commits that pass their suites but have
+never had a task review. Read
+`docs/superpowers/2026-09-08-wave-two-handover.md` before touching any of them: it names
+every branch, every unreviewed commit range, the open Move Points question that blocks
+S1's task 6, and the order to resume in.
+
 ## Repo state
 
 **1775 Swift tests pass across 198 suites** (Linux toolchain, `./scripts/test.sh`,
