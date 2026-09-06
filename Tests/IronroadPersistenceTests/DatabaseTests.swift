@@ -66,8 +66,8 @@ struct DatabaseTests {
                     sql: """
                         INSERT INTO clue_scroll (
                             user_id, source, source_ref, template, params_json, condition_text,
-                            target, issued_at, expires_at, reward_json, roll, chance
-                        ) VALUES ('owner', 'event', ?, 'sessions_in_window', '{}', 'text', 3, 0, 1, '[]', ?, ?)
+                            target, issued_at, reward_json, roll, chance
+                        ) VALUES ('owner', 'event', ?, 'sessions_since_issue', '{}', 'text', 3, 0, '[]', ?, ?)
                         """,
                     arguments: [sourceRef, roll, chance]
                 )
@@ -96,6 +96,17 @@ struct DatabaseTests {
             try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM clue_scroll")
         }
         #expect(rowCount == 2)
+    }
+
+    @Test("clue_scroll has no expiry column after v29")
+    func clueScrollHasNoExpiryColumn() throws {
+        let database = try IronroadDatabase.inMemory()
+        try database.writer.read { db in
+            let columns = try db.columns(in: "clue_scroll").map(\.name)
+            #expect(!columns.contains("expires_at"))
+            #expect(columns.contains("issued_at"))
+            #expect(columns.contains("completed_at"))
+        }
     }
 
     @Test("journey_gather's table_id is bounded by a CHECK constraint against an empty string (fixer item 2)")
