@@ -3409,7 +3409,7 @@
       "id": "qa-grill-docs",
       "area": "quality",
       "title": "The documents after the grill",
-      "status": "branch",
+      "status": "active",
       "size": "M",
       "summary": "Every passage the three rounds named as false is corrected: spec, README, HANDOVER, pitch, four product designs, the privacy audit, both contracts, the decision log, lessons-learned.",
       "depends": [
@@ -3422,7 +3422,8 @@
         "ironroad-app-spec.md"
       ],
       "updated": "2026-09-06",
-      "branch": "grill-docs"
+      "branch": "grill-docs",
+      "session": "grill-docs — final adjudication: mark the pitch's Radiant-lamp figure, widen the spec's open item to four figures"
     }
   ],
   "branches": [
