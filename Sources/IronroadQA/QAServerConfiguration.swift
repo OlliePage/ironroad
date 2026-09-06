@@ -31,9 +31,17 @@ import IronroadServer
 ///   that this configuration value carries no credential to construct one
 ///   *with* — no code in this module does, or needs to, since the fixture
 ///   stash stands in for Hevy entirely.)
-/// - `HOST` is overwritten with `defaults.host` ("127.0.0.1"), unconditionally.
-///   The design makes this non-configurable: a QA server holding a parallel
-///   game ledger has no business answering on a LAN interface.
+/// - `HOST` is overwritten with `defaults.host` ("127.0.0.1") unless hosted
+///   mode is deliberately switched on. A QA server holding a parallel game
+///   ledger has no business answering on a LAN interface, so the default
+///   remains loopback and no amount of `HOST=` in the environment changes it.
+///   Setting `QA_HOSTED_BIND` to an address opts out, once, loudly, and is
+///   meant for exactly one caller: the copy deployed behind a platform proxy
+///   so it can be reached away from the desk
+///   (`docs/superpowers/specs/2026-09-06-practice-server-design.md`). The
+///   opt-out is a distinct variable rather than `HOST` itself precisely so
+///   that a stray `HOST` in a shell, a Dockerfile or a launchd plist cannot
+///   do it by accident.
 /// - `PORT` is set to the caller's `PORT`, or `defaults.port` if unset — so a
 ///   bad `PORT` is still production's own `.invalid` rejection.
 /// - `DATABASE_PATH` and `WEBHOOK_ARCHIVE_DIR` are set beneath the resolved
@@ -57,14 +65,19 @@ public struct QAServerConfiguration: Sendable, Equatable {
     /// this type.
     public struct Defaults: Sendable, Equatable {
         public var dataDirectory: String
-        /// Always "127.0.0.1". This is the one constant whose entire point
-        /// is immutability — see the type's documentation — so it is
-        /// deliberately not an `init` parameter: there is no way to
-        /// construct a `Defaults` that binds anywhere else. Kept as a named
-        /// property purely so the derivation logic has one place to read
-        /// "the value HOST is forced to" from, rather than a literal
-        /// repeated at the call site.
+        /// The address the server is forced to unless hosted mode is on.
+        /// Still not an `init` parameter, and still not reachable through
+        /// `HOST`: the only way past it is `QA_HOSTED_BIND`, read once in
+        /// `derive` and named so it cannot be set by accident.
         public let host: String = "127.0.0.1"
+        /// The environment variable that opts a single deployment out of
+        /// loopback. Named here so the derivation and its tests read the
+        /// same string.
+        public static let hostedBindVariable = "QA_HOSTED_BIND"
+        /// The environment variable that says a proxy in front of this
+        /// server terminates TLS, so it should serve plain HTTP on its
+        /// bound port instead of loading a certificate of its own.
+        public static let proxyTerminatesTLSVariable = "QA_TLS_TERMINATED_BY_PROXY"
         public var port: Int
         public var certificatePath: String
         public var privateKeyPath: String
@@ -266,7 +279,11 @@ public struct QAServerConfiguration: Sendable, Equatable {
 
         var derived = environment
         derived["HEVY_API_KEY"] = defaults.absentHevyKeyPlaceholder
-        derived["HOST"] = defaults.host
+        // Loopback unless this one variable says otherwise. `HOST` itself is
+        // still overwritten, so the opt-out cannot happen by accident.
+        let hostedBind = environment[Defaults.hostedBindVariable]?
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        derived["HOST"] = (hostedBind?.isEmpty == false) ? hostedBind! : defaults.host
         derived["PORT"] = environment["PORT"] ?? String(defaults.port)
         derived["DATABASE_PATH"] = dataDirectory
             .appendingPathComponent(defaults.databaseFileName)
