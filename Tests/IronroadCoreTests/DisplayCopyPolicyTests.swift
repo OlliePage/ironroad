@@ -43,6 +43,10 @@ struct DisplayCopyPolicyTests {
         #expect(!DisplayCopyPolicy.violations(in: "5x5").isEmpty)
         #expect(!DisplayCopyPolicy.violations(in: "12 reps").isEmpty)
         #expect(!DisplayCopyPolicy.violations(in: "3 sets").isEmpty)
+        // The decision record's other counts pattern, `x\d+`: a bare count
+        // with the number written first, not just the two-sided "5x5".
+        #expect(!DisplayCopyPolicy.violations(in: "x5").isEmpty)
+        #expect(!DisplayCopyPolicy.violations(in: "x12").isEmpty)
     }
 
     @Test("Schedule and frequency vocabulary is refused")
@@ -84,7 +88,7 @@ struct DisplayCopyPolicyTests {
             ("counts", DisplayCopyPolicy.Banned.counts),
             ("schedules", DisplayCopyPolicy.Banned.schedules),
         ]
-        for word in ["muscle", "chest", "back", "endurance"] {
+        for word in ["muscle", "chest", "back", "endurance", "row", "raise", "press", "lunge", "thrust", "slam"] {
             for group in groups {
                 #expect(!group.words.contains(word), "\(group.name) should not ban the allowed word \"\(word)\"")
             }
@@ -94,6 +98,38 @@ struct DisplayCopyPolicyTests {
                 let overlap = groups[i].words.intersection(groups[j].words)
                 #expect(overlap.isEmpty, "\(groups[i].name) and \(groups[j].name) share \(overlap)")
             }
+        }
+    }
+
+    /// The words the task brief binds as "allowed by construction": every
+    /// `Skill.displayName`, the modality words, and the Hevy muscle-group
+    /// words (`FightCopyPolicy.swift`'s Appendix D list). This is the
+    /// assertion the brief describes but the first round of this task
+    /// never actually wrote — `DisplayCopyPolicy`'s own top-doc comment
+    /// names the same three groups.
+    @Test("Every Skill.displayName, every modality word and every Hevy muscle-group word pass")
+    func allowsEveryConstructedAllowedWord() {
+        for skill in Skill.allCases {
+            #expect(
+                DisplayCopyPolicy.violations(in: skill.displayName).isEmpty,
+                "Skill.displayName \"\(skill.displayName)\" should pass"
+            )
+        }
+
+        let modalityWords = [
+            "muscle", "cardio", "lift", "lifting", "run", "running",
+            "walk", "swim", "cycle", "stretch", "meditate",
+        ]
+        for word in modalityWords {
+            #expect(DisplayCopyPolicy.violations(in: word).isEmpty, "\"\(word)\" should pass")
+        }
+
+        let hevyMuscleGroupWords = [
+            "abdominals", "abductors", "adductors", "full body", "lats",
+            "lower back", "neck", "quadriceps", "traps", "upper back", "other",
+        ]
+        for word in hevyMuscleGroupWords {
+            #expect(DisplayCopyPolicy.violations(in: word).isEmpty, "\"\(word)\" should pass")
         }
     }
 
@@ -125,6 +161,26 @@ struct DisplayCopyPolicyTests {
         "swimming", "walking", "yoga",
     ]
 
+    /// One fixture title the word/phrase scan genuinely cannot reach, kept
+    /// separate from `fixtureTitlesThatAreNotExercises` above because it
+    /// *is* an exercise (unlike that list, which is purely modalities):
+    /// "Lunge", with no other word in the title at all. `lunge` cannot ban
+    /// bare (it is also a fight move name — `SpeciesRegistry.swift`'s
+    /// "Lunge" — and ordinary English, the same ambiguity as `row`/
+    /// `raise`/`press`), and a phrase needs at least two words, so there is
+    /// no way to write a rule that catches this exact four-letter title
+    /// without also catching the move name it is deliberately built not to
+    /// touch. Every other `*Lunge*` fixture title (13 total) has some other
+    /// qualifying word and is caught by a phrase in
+    /// `DisplayCopyPolicy.Banned.exercises` (`walking lunge`, `reverse
+    /// lunge`, `lateral lunge`, `curtsy lunge`, `jumping lunge`, `lunge
+    /// barbell`, `lunge dumbbell`, `dumbbell lunge`) — see this task's
+    /// report for the full reasoning, and for the coordinator ruling that
+    /// made bare `lunge` (along with `thrust` and `slam`) allowed.
+    private static let fixtureTitlesExemptFromTheWordScan: Set<String> = [
+        "lunge",
+    ]
+
     private static let fixtureURL = URL(fileURLWithPath: #filePath)
         .deletingLastPathComponent()   // IronroadCoreTests
         .deletingLastPathComponent()   // Tests
@@ -133,12 +189,12 @@ struct DisplayCopyPolicyTests {
         .appendingPathComponent("fixtures", isDirectory: true)
         .appendingPathComponent("exercise-templates.json", isDirectory: false)
 
-    @Test(
-        "Every built-in Hevy exercise template title is either caught by the banned exercise vocabulary or named as not an exercise",
-        .enabled(if: FileManager.default.fileExists(atPath: DisplayCopyPolicyTests.fixtureURL.path),
-                 "qa/fixtures/exercise-templates.json is not present in this checkout")
-    )
+    @Test("Every built-in Hevy exercise template title is either caught by the banned exercise vocabulary or named as not an exercise")
     func curatedListCoversTheFixture() throws {
+        try #require(
+            FileManager.default.fileExists(atPath: Self.fixtureURL.path),
+            "qa/fixtures/exercise-templates.json is not present in this checkout"
+        )
         let data = try Data(contentsOf: Self.fixtureURL)
         let rows = try JSONDecoder().decode([FixtureRow].self, from: data)
         let builtIn = rows.filter { !$0.isCustom }
@@ -148,6 +204,7 @@ struct DisplayCopyPolicyTests {
         for row in builtIn {
             let lowered = row.title.lowercased()
             if Self.fixtureTitlesThatAreNotExercises.contains(lowered) { continue }
+            if Self.fixtureTitlesExemptFromTheWordScan.contains(lowered) { continue }
             if DisplayCopyPolicy.violations(in: row.title).isEmpty {
                 uncovered.append(row.title)
             }
