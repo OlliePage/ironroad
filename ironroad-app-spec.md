@@ -363,15 +363,22 @@ skill, and a five-day lifter's session under decision 27 pays roughly 20,000
 to 25,000 XP split across every muscle group it touched. At today's base of
 250, a realistic figure for one muscle group on a day it is trained is five
 working sets near 85%, which is `5 × 10 × 250 × 0.85^2.5 ≈ 8,330 XP`, and a
-given group is trained about twice a week.
+given group is trained about 1.4 times a week. That worked example omits the
+strength term `S`; reconciled against the arc below, it implies an `S` of
+about 0.55 for a lifter working near their own best — an inference from
+decision 27's own published figures, not itself a decision (assumption A1
+territory; Ollie may want to set it directly).
 
 Before decision 27, at the old base of 100 and coefficient 4, the real arc
 for a five-day lifter reached level 80 in 5.1 years, 90 in 11.4 and 99 in
-23.8 — the understatement decision 27 corrects to 1.1, 2.5 and 5.0 years, not
-to be confused with the three-times-a-week specialist's 2.3 years to 99
-(*Level-scaled set XP*, below). A single level costing decades was not an
-achievement, it was a dead number; the base constant and `P`'s coefficient
-were recalibrated for exactly this reason.
+23.8 — a dead number, not an achievement, and not to be confused with the
+three-times-a-week specialist's 2.3 years to 99 (*Level-scaled set XP*,
+below). It was round one's own original table, modelling that specialist
+case and presenting it as the general arc, that understated the real
+five-day-lifter timeline by roughly a factor of five; recomputing it
+correctly is what produced this dead arc, which decision 27 then corrects to
+1.1, 2.5 and 5.0 years. The base constant and `P`'s coefficient were
+recalibrated for exactly this reason.
 
 A flat multiplier cannot fix a problem this size, and it is worth being
 precise about why. A constant factor shifts an exponential sideways without
@@ -443,11 +450,17 @@ pushes the other way. Watch it rather than pre-emptively correcting it.
 
 **Binding.** The percentages remain open to calibration; the mechanism does not.
 
-Lamps originally paid a multiple of the session that dropped them. That breaks
-exactly where it is most needed: at level 94 one muscle group earns about 12,000 XP in a session and a
-level costs 826,944, so a session-sized lamp is **1.5% of a level** — confetti.
-RuneScape has the same problem with fixed-XP quest rewards and it is not a
-property worth inheriting.
+Lamps originally paid a multiple of the session that dropped them. Under
+decision 27, `P` is 9.11 at level 94, so one muscle group's worked-example
+session (above, 8,330 XP before `P` and `S`) earns about
+`8,330 × 9.11 ≈ 75,900 XP` there, against a level cost of 826,944 — a
+session-sized lamp from a session like that is now about **9.2% of a
+level**, no longer confetti. But it is still whatever that particular
+session happened to be worth, and an easy or low-volume session earns far
+less. RuneScape has the same problem with fixed-XP quest rewards, and a
+reward sized to one variable session does not solve it either: what a grade
+guarantees, and a session's own size does not, is the same fixed share of a
+level regardless of how that day's training went.
 
 A lamp pays the greater of two amounts, in the skill it is spent on:
 
