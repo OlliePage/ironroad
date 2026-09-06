@@ -3404,6 +3404,20 @@
         "docs/superpowers/plans/2026-09-07-scoring-version-and-projection.md"
       ],
       "updated": "2026-09-06"
+    },
+    {
+      "id": "qa-grill-docs",
+      "area": "quality",
+      "title": "The documents after the grill",
+      "status": "active",
+      "size": "M",
+      "summary": "Every passage the three rounds named as false is corrected: spec, README, HANDOVER, pitch, four product designs, the privacy audit, both contracts, the decision log, lessons-learned.",
+      "session": "grill-docs — Card D: the documents after the grill",
+      "depends": [
+        "qa-grill-round-three"
+      ],
+      "evidence": [],
+      "updated": "2026-09-06"
     }
   ],
   "branches": [
