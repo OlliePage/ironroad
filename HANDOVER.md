@@ -118,10 +118,42 @@ same gap remains open in `writeWorkoutHistory` (`workout_log`,
 seam reads depends on it, but it is the same shape of bug and belongs to
 whoever next touches workout history.
 
-**Accounts themselves are an explicit non-goal.** Authentication, registration,
-per-user Hevy keys and routing a webhook to a user all need a product design
-document that does not exist. Adding a second user today would be a change to
-the resolver, not to the persistence layer - which was the entire point.
+**Accounts are decided (decision 26) and need a technical design.** Friends
+see the grid and are ranked on total level. Authentication, per-user Hevy
+keys, webhook routing by secret, push tokens per user, deletion and a
+privacy policy are the nodes `pl-auth`, `pl-hevy-per-user`, `sh-friends`,
+`sh-leaderboard`, `pl-privacy-policy`, `pl-data-deletion`. The resolver stays
+the only place that decides identity.
+
+---
+
+## The grill decisions (2026-09-06)
+
+`docs/product/2026-09-06-grill-session-decisions.md` is binding and
+`docs/superpowers/plans/2026-09-06-grill-session-pivots.md` is the plan. Read
+both before touching scoring, fights, the world, the character or
+onboarding. In one line each: the speech rule replaces the no-coaching rule;
+multipliers stack multiplicatively; lamps never merge; XP is a projection
+with a version stamp per workout; setXP gains a strength term; everyone
+starts at level 1 with a prologue and one backfilled session; prayer is 136
+XP per credited minute; regions tier behind bosses; encounters stay open;
+Flee is an endurance gamble; the character is painterly, follows current
+level, and renders live in RealityKit with the bake kept for stills; total
+level leads Home; architecture lands before one deploy. Cardio reads
+recorded workouts only and attributes to muscle groups at 50 XP a point;
+damage comes from the weapon's lifting skills and hit points from lifting
+and body mass; scrolls never expire; the collection log is a curated
+movement table; coins are deleted and Move Points are the currency; decay
+warnings are a weekly digest; corrections are a second notification; the
+Watch shows live cardio XP; friends see the grid and are ranked on total
+level. The earn rate is a five-year max with `P` to ten; cardio is 50 a
+point, flat, pinned to lifting by a test; prayer and flexibility take `P`
+and decay steeply; the five prayers change kind and timing, never a number;
+the catalogue becomes a sixty-to-seventy-piece ladder and reforging is cut;
+the generator reads ninety days; the world may explain itself afterwards;
+body mass is a seven-day average; fights shunt and creatures are two
+drawings; the character has two treatments on one geometry; the anti-cheat
+frame is withdrawn.
 
 ---
 
@@ -210,7 +242,13 @@ override.
 **Two words.** The fleeing button reads **FLEE**, because *run* is a banned
 display word; the mechanic keeps the name Run in code, the log and the spec.
 The fight bar is **Stamina**, never Energy, because Energy is the sleep and
-recovery balance the fight is walled off from.
+recovery balance the fight is walled off from. Flee is an endurance gamble
+against the species' pursuit rating with a free enemy turn on failure and a
+Stamina cost (decision 10a); a fight is a server-side encounter that stays
+open until a win, a death or a Flee, one at a time (decision 10); damage
+reads the weapon's named lifting skills and hit points read lifting and body
+mass (decisions 18 and 19). All unbuilt: `fi-flee`, `fi-open-encounter`,
+`fi-damage-skills`, `fi-hit-points`.
 
 **Calibration.** Every number lives in `CombatRules` or a registry, and the
 golden fingerprint in `FightEngineTests` moves whenever one of them does; a
@@ -339,7 +377,8 @@ cannot be exhaustive without the two new cases, and cannot be built on this
 toolchain — treat it the same as every other Xcode-gated change in this file.
 
 **Clue scrolls (`it-quests`).** A scored session may also drop a clue scroll:
-a generated micro-challenge with a seven-day expiry, drawn from one more unit
+a generated micro-challenge with a seven-day expiry (superseded by decision
+20; as built, see below), drawn from one more unit
 roll after the session table's own, judged automatically against every later
 scored workout's trace inside that workout's own score commit, and rewarded
 through the same `session_drop` bundle the ordinary session table pays into —
@@ -359,6 +398,9 @@ it. `sessions_in_window`'s own progress (both live, at read time, and at
 judge time) counts any earned `xp_award` row in the window, including a
 zero-XP session — it is a session count, not an XP count, so a session that
 earned nothing still counts toward it.
+
+Decision 20 removes the expiry, the perished state and the three-scroll cap:
+one open at a time, in its own container; `it-scroll-rules`.
 
 **Assumptions the next session may want to revisit, per the plan.** Every
 number on `ClueScrollRules` (Decision 1–2): the odds shape and cap point
@@ -942,10 +984,14 @@ transient ledger fault never stops `FailedWorkoutRetryService` or
 
 ## Settled — do not relitigate
 
-- **XP is appended, never recomputed.** Calculated once at ingest and written.
-  Changing a constant later affects only future sessions. Levels never move
-  retroactively. *This constraint drives most other decisions — a mistake at
-  ingest is permanent, because there is no recompute to fix it with.*
+- **XP is a projection of the raw workout stream.** Every workout carries the
+  scoring version that scored it; a correction in Hevy replays the projection
+  under the stamped versions, so a constant tuned today touches only later
+  sessions. Levels may roll back after a correction, with a notification
+  naming the cause. Nothing is ever taken from training that actually happened.
+- **The earn rate is a five-year max.** Base 250, `P` to ten, cardio 50 a
+  point flat, prayer 136 a minute with `P` and a steep decay (decisions 27 to
+  30).
 - **Lifting XP is computed server-side**, triggered by Hevy's completed-workout
   webhook. After Recovery Energy terminalises the result, a level-up push can
   arrive with the app closed. There is no active-workout tracking or Hevy poll.
@@ -958,7 +1004,9 @@ transient ledger fault never stops `FailedWorkoutRetryService` or
 - **Fail loudly.** If Hevy is down or the key expired, surface it. Silent failure
   means levels quietly stop moving and it goes unnoticed for a fortnight.
 - **Skills cap at 99.** Nothing beyond is in scope.
-- **No coaching.** The app reports; it never says what to train.
+- **The speech rule.** No screen names a training action: no exercise, load,
+  rep count, frequency or session. The world may state requirements about
+  itself; the user draws the inference.
 - **Swift end to end, one artifact, Hummingbird 2, hosted on Fly.io.** Because XP
   is append-only, any drift between two implementations of the level curve or the
   decay maths is permanently baked into training history. One language removes
@@ -972,24 +1020,15 @@ transient ledger fault never stops `FailedWorkoutRetryService` or
 
 Ollie's to decide. If you hit one, stop and ask.
 
-1. **Multiplier stacking** — additive or multiplicative. Bonus weekend 1.5× with
-   an amplified lamp 2× is either 3× or 2.5×, which determines whether hoarding
-   pays.
-2. **Lamp stacking** — each echo lamp carries the XP of the session that dropped
-   it, so a stack of three is either three distinct lamps or one merged lamp.
-3. **Endurance vs conditioning classification.** The spec's median-HR rule is
-   implemented as written, *including its known flaw*: forty minutes alternating
-   zone 5 with walking recovery has a median in zone 2, so the hardest session of
-   the week scores as endurance. There is a test asserting that misclassification
-   as current behaviour, so replacing the median with time-above-zone-3 starts
-   from a red test rather than a rewrite.
-4. **Onboarding**, and where fitness level and aerobic efficiency live in the UI.
-5. **Prayer calibration.** The spec says 10 mindful minutes a day is "about 220k
-   XP a year — level 66 or so". The XP is right (219,000); the level is not — on
-   the RuneScape curve that is **level 57**. Level 66 needs 496,254 XP, i.e.
-   22.7 min/day at 60 XP/min. Implemented at 60 XP/min as written, with a test
-   pinning 57 and explicitly asserting it is *not* 66. Either the constant or the
-   sentence needs changing; that is a calibration call, not a bug fix.
+Closed on 2026-09-06 by `docs/product/2026-09-06-grill-session-decisions.md`:
+multiplier stacking (multiplicative, uncapped, weekends 1.5× and never above
+2×), lamp stacking (never merge), endurance-versus-conditioning (unchanged),
+onboarding (level 1, one backfilled session, a prologue; total level leads
+Home and the widget, fitness level a headline on the character and fight
+screens, aerobic efficiency inside the endurance detail). Still open: the
+flexibility rate; the endurance level at which Flee unlocks; the exact
+weekend figure under 2×; re-basing the drop cap; re-pricing tiered terrain
+against the 10× Move Point span.
 
 ---
 
@@ -1300,6 +1339,9 @@ This is a judgement call, not from the spec.
 **The raw-body archive keeps an allowlist of headers, never a denylist.** It is
 written to disk and the authorization header is the only thing protecting a
 public endpoint; a denylist fails open the moment a header is renamed.
+
+Superseded by decision 22 (`wd-move-point-economy`): coins go, Move Points in
+thousandths are the currency, the pile is priced in them.
 
 **Coins and the shop on the server.** `GET /shop`, `POST /shop/sell` and
 `POST /shop/buy` exist: read/app-write keys, 503 when the server is composed
@@ -1656,4 +1698,5 @@ Mac exactly as before.
   changes, APNs token-auth secrets, independently registered physical iPhone
   and Watch builds, and a real closed-app workout proof remain operator-only
   steps. Use `docs/operations/push-notifications.md`. Active-workout Live
-  Activities and widgets remain intentionally unimplemented.
+  Activities for lifting — intentionally unimplemented; the Watch shows live
+  cardio XP during a Watch-recorded workout (decision 25).

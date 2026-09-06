@@ -12,6 +12,23 @@ so and records why. Nothing here overrides `ironroad-app-spec.md` or
 `docs/product/2026-09-02-energy-and-sleep-recovery.md`, and no constant here has
 been calibrated against real training data.
 
+> **Amended 2026-09-06 (grill decisions 10, 10a, 18, 19, 31, 36).** Encounters
+> are server-side objects open until resolved; only one may be open;
+> re-entering resumes the same seed. Run becomes Flee, an endurance gamble
+> against a per-species pursuit rating with a free enemy turn on failure and a
+> Stamina cost. Damage reads the weapon's named lifting skills; hit points
+> read lifting and body mass; fitness level reads nothing. The five prayers
+> change kind and timing, never magnitude — Stone Skin, Iron Grip, Second
+> Wind, Quickening and a Stamina-Chi converter, none of which multiplies a
+> number (decision 31). Creatures use shunt-forward motion rather than attack
+> animations — translate to strike, jolt when hit, fade rather than play a
+> death animation — with the telegraph stated three ways, always: the
+> wound-up pose, an intent icon and the exact stated damage (decision 36).
+> `research/art/ironroad-art-brief.md` is the current fight-screen layout and
+> language. The *Run* and *statistics* sections below stand only until
+> `fi-flee`, `fi-damage-skills`, `fi-hit-points`, `fi-prayer-effects` and
+> `fi-telegraph` land.
+
 **Related product authority:** `ironroad-app-spec.md`, especially the
 no-coaching boundary, the fifteen skills, Headline numbers, Drops and the Bag;
 the Energy document for what Energy is and is not; the world contract

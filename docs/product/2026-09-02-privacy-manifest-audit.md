@@ -61,10 +61,18 @@ for apps that contact no tracking domains.
 The iOS target reads only `sleepAnalysis`, after an explicit optional action.
 It requests no Health writes. Sleep intervals, stages, source identifiers,
 sample UUIDs, metadata, and query anchor remain in protected local storage and
-are excluded from backup. The Watch has no HealthKit capability. The only
-HealthKit-derived value represented in the server write schema is a bounded
-pre-workout Energy balance plus evidence/version/cursor fields; it contains no
-sleep duration or sample identity.
+are excluded from backup. The Watch has no HealthKit capability (until
+decision 25, which gives the Watch a read of heart rate and workouts during a
+Watch-recorded cardio workout, and nothing else). The only HealthKit-derived
+value represented in the server write schema is a bounded pre-workout Energy
+balance plus evidence/version/cursor fields; it contains no sleep duration or
+sample identity.
+
+**Dated note, 2026-09-06.** Under decision 25 the Watch manifest gains Health
+(heart rate, workouts) declared as linked to the user for App Functionality,
+scoped to a Watch-recorded cardio workout only. The six release blockers
+below are live work under decision 26 (`pl-privacy-policy`,
+`pl-data-deletion`).
 
 ## Watch collection
 
