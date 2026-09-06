@@ -3379,7 +3379,7 @@
       "id": "qa-vocabulary-scan",
       "area": "quality",
       "title": "The speech rule, enforced",
-      "status": "designed",
+      "status": "active",
       "size": "S",
       "summary": "The banned-vocabulary scan narrows from muscle groups and modalities to training actions (exercises, loads, rep counts, frequencies, sessions) and widens from fight copy to every display string, the prologue included; skill names and world requirements are allowed. The fight surface additionally speaks only in Hit points, Stamina and Chi by style, naming a skill only on a lock label. Decision 1; the art brief §4.",
       "depends": [
@@ -3389,7 +3389,8 @@
         "docs/product/2026-09-06-grill-session-decisions.md#1-the-no-instruction-rule-is-split-in-two",
         "research/art/ironroad-art-brief.md"
       ],
-      "updated": "2026-09-06"
+      "updated": "2026-09-06",
+      "session": "HEAD — S4 Task 1: DisplayCopyPolicy and its lists"
     },
     {
       "id": "qa-grill-punch-cards",
@@ -3406,6 +3407,24 @@
         "docs/superpowers/plans/2026-09-07-scoring-version-and-projection.md"
       ],
       "updated": "2026-09-06"
+    },
+    {
+      "id": "qa-grill-docs",
+      "area": "quality",
+      "title": "The documents after the grill",
+      "status": "branch",
+      "size": "M",
+      "summary": "Every passage the three rounds named as false is corrected: spec, README, HANDOVER, pitch, four product designs, the privacy audit, both contracts, the decision log, lessons-learned.",
+      "depends": [
+        "qa-grill-round-three"
+      ],
+      "evidence": [
+        "HANDOVER.md",
+        "README.md",
+        "ironroad-app-spec.md"
+      ],
+      "updated": "2026-09-06",
+      "branch": "grill-docs"
     }
   ],
   "branches": [
