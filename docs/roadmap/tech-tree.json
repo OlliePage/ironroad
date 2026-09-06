@@ -792,7 +792,7 @@
       "title": "App IDs, APNs key and signed devices",
       "status": "active",
       "size": "M",
-      "summary": "Runbook steps 1 and 5 are done as of 2026-09-06: automatic signing with provisioning updates enabled Push Notifications on uk.co.ollie.ironroad and .watch, and a signed Debug build installed on the paired iPhone carries aps-environment=development plus HealthKit and background delivery, with the Watch app carrying push and no HealthKit. What remains is operator-only: create the APNs .p8 in the portal and stage its secrets (runbook step 2).",
+      "summary": "Runbook step 1 is done as of 2026-09-06: automatic signing with provisioning updates enabled Push Notifications on both uk.co.ollie.ironroad and .watch, registered the Apple Watch in the developer account, and the signed products carry aps-environment=development — with HealthKit and background delivery on the phone and neither on the Watch, exactly as step 1.5 requires. Only step 2 remains and it is operator-only: create the APNs token-auth .p8 in the portal, which Apple shows once, and stage its secrets with the runbook's non-echoing script.",
       "depends": [
         "nt-apns"
       ],
@@ -800,7 +800,7 @@
         "docs/operations/push-notifications.md"
       ],
       "updated": "2026-09-06",
-      "session": "master — push enabled on both App IDs and a signed build installed; the .p8 key remains"
+      "session": "master — App IDs and devices done; the APNs .p8 is the only operator step left"
     },
     {
       "id": "nt-closed-app-proof",
@@ -2588,7 +2588,7 @@
       "title": "Signed builds on real devices",
       "status": "active",
       "size": "M",
-      "summary": "A signed Debug build is installed on the paired iPhone 17 Pro (2026-09-06), so Keychain and HealthKit background delivery can now be exercised on real hardware. The Watch half is not possible yet: no Apple Watch is paired to this Mac, and WatchConnectivity needs the pair.",
+      "summary": "Signed Debug builds are installed on real hardware as of 2026-09-06: uk.co.ollie.ironroad on the paired iPhone 17 Pro and uk.co.ollie.ironroad.watch on the Apple Watch Ultra, the Watch copy propagated from the phone. The Watch was registered in the developer account by automatic provisioning. What that does not yet prove is behaviour: Keychain, HealthKit background delivery and WatchConnectivity all need the app driven by hand on both devices, with connection settings entered and Health access granted. The 12 Watch unit tests could not be driven onto the Watch from the command line (the runner crashes before it connects); they are pure logic with no device dependency and pass on the simulator, so this is a convenience, not a gap.",
       "depends": [
         "sh-connection",
         "en-sleep"
@@ -2597,7 +2597,7 @@
         "docs/operations/push-notifications.md"
       ],
       "updated": "2026-09-06",
-      "session": "master — the iPhone half is done; the Watch is not paired to this Mac"
+      "session": "master — both apps installed on real hardware; the behaviours still need exercising by hand"
     },
     {
       "id": "pl-backups",
