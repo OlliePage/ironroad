@@ -220,7 +220,7 @@ public enum SpeciesRegistry {
             biomes: ["forge_road", "basalt_quarry"],
             lean: .defence, weakness: .fire, resistances: [.slash, .pierce],
             maxHit: 30, accuracy: 20, defence: 40, hitPoints: 120,
-            moves: [EnemyMove(name: "Slam", power: 18),
+            moves: [EnemyMove(name: "Pound", power: 18),
                     EnemyMove(name: "Quake", power: 26, tell: "The golem winds up.")],
             pattern: .heaviestEvery(rounds: 3), escapeThreshold: 40, art: "species_iron_golem",
             drops: DropTable(coinsMinimum: 20, coinsMaximum: 60, entries: [

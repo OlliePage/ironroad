@@ -16,14 +16,37 @@ import Foundation
 /// (`abdominals`, `abductors`, `adductors`, `full body`, `lats`,
 /// `lower back`, `neck`, `quadriceps`, `traps`, `upper back`, `other`).
 ///
-/// `row`, `raise`, `press`, `lunge`, `thrust` and `slam` are ambiguous
-/// English, and some of them are also fight move names (`SpeciesRegistry`'s
-/// "Lunge" and "Thrust", `ItemCatalog`'s "Slam"): only the specific
+/// `row`, `raise`, `press`, `lunge`, `thrust`, `slam`, `plate` and `pound`
+/// are ambiguous English, and some of them are also fight move names or
+/// item names (`SpeciesRegistry`'s "Lunge", "Thrust" and "Pound",
+/// `ItemCatalog`'s "Slam" and its "Plate …" armour): only the specific
 /// compound exercise names below are banned, and the bare words stay
 /// allowed. `DisplayCopyPolicyTests.phraseFormsOnly` names the choice for
 /// `row`, `raise` and `press`; the plural or phrase-only treatment of
 /// `lunge`/`thrust`/`slam` is asserted by `curatedListCoversTheFixture` and
-/// `listsAreNamedAndDisjoint`'s allowed-word check.
+/// `listsAreNamedAndDisjoint`'s allowed-word check; `plate` and `pound`
+/// (coordinator ruling on this task's report) are allowed bare with no
+/// banned phrase form at all — they never named a real exercise on their
+/// own, only "Plate Press" and "Plate Squeeze (Svend Press)" needed a
+/// phrase to keep `curatedListCoversTheFixture` green once the bare words
+/// stopped catching them.
+///
+/// **Context tiers.** The four banned groups above are "instruction copy"'s
+/// full strictness — copy that could read as the app telling the player
+/// what training action to take. Two narrower tiers exist for copy that
+/// only *names what already happened*, never instructs (coordinator ruling,
+/// this task's report): `ContextTier.record` (a strength standard, the
+/// collection log, the movement-name table it reads from — legitimate
+/// retrospective surfaces the spec itself carves out) may name the movement
+/// and the load/rep/set threshold it was met at, but never a frequency;
+/// `ContextTier.quest` (a clue scroll) may name a skill and a numeric
+/// target, but never the specific movement to use. `Contexts.tier(for:)`
+/// looks a `DisplayCopyRegistry` context name up against the two named
+/// context sets below; every context not listed is `.instruction`, the
+/// strict default. `violations(in:)` (no context) always means instruction
+/// copy, so every pre-existing call site's meaning is unchanged;
+/// `violations(in:context:)` is the tier-aware entry point
+/// `DisplayCopyRegistryTests` uses.
 public enum DisplayCopyPolicy {
 
     /// The four named, disjoint groups of banned training-action
@@ -89,6 +112,16 @@ public enum DisplayCopyPolicy {
             "walking lunge", "reverse lunge", "lateral lunge", "curtsy lunge",
             "jumping lunge", "lunge barbell", "lunge dumbbell", "dumbbell lunge",
             "hip thrust", "hip thrusts", "ball slam", "ball slams",
+            // "plate" phrase forms only (bare "plate"/"plates" stay allowed
+            // — coordinator ruling on this task's report: they are ordinary
+            // English, including "Plate Cuirass"/"Plate Helm"/"Plate
+            // Greaves" armour names, the same reasoning as row/raise/press/
+            // lunge/thrust/slam. "Overhead Plate Raise", "Plate Curl" and
+            // "Plate Front Raise" are already covered by "plate raise",
+            // "curl" and "front raise" respectively; "Plate Press" and
+            // "Plate Squeeze (Svend Press)" needed their own phrase once
+            // bare "plate" stopped catching them.
+            "plate press", "plate squeeze",
             // Cardio machines and equipment (equipment nouns, not the
             // broader run/walk/swim/cycle modalities, which stay allowed —
             // "Rowing Machine" is the case named in the task brief).
@@ -127,11 +160,21 @@ public enum DisplayCopyPolicy {
             "torso rotation", "cable twist", "v up", "wrist roller",
         ]
 
-        /// Words that name a specific load: mass units and equipment for
-        /// carrying it. Verbatim from the decision record.
+        /// Words that name a specific load: mass units and the word for
+        /// training with only body mass. Not verbatim from the decision
+        /// record any more: `pound`, `pounds`, `plate` and `plates` were
+        /// dropped (coordinator ruling on this task's report) — they are
+        /// ordinary English (armour plate, `SpeciesRegistry`'s move named
+        /// "Pound") with no training-specific meaning of their own, the
+        /// same reasoning as `press`/`row`/`raise`. No separate numeric
+        /// pattern was ever needed for a unit written hard against a
+        /// number ("5kg"): `CopyTokeniser` splits on digits as separators,
+        /// so "5kg" already tokenises to the bare word "kg", which these
+        /// unit tokens catch directly. `bodyweight` stays: `ContextTier
+        /// .record` is the one tier exempt from it (a bodyweight-based
+        /// strength standard is exactly what that tier exists for).
         public static let loads: Set<String> = [
-            "kg", "kgs", "kilogram", "kilograms", "lb", "lbs", "pound", "pounds",
-            "plate", "plates", "bodyweight",
+            "kg", "kgs", "kilogram", "kilograms", "lb", "lbs", "bodyweight",
         ]
 
         /// Words that name a rep or set count. Verbatim from the decision
@@ -154,12 +197,51 @@ public enum DisplayCopyPolicy {
         ]
     }
 
-    /// Every banned word across the four groups, used by `violations(in:)`.
-    private static let allBannedWords: Set<String> =
-        Banned.exercises
-            .union(Banned.loads)
-            .union(Banned.counts)
-            .union(Banned.schedules)
+    /// The three ways registered copy is judged (coordinator ruling on this
+    /// task's report). Every context not named in `Contexts.record` or
+    /// `Contexts.quest` is judged at `.instruction`, the strict default —
+    /// this file's top-level doc comment explains the reasoning for each
+    /// tier.
+    public enum ContextTier: Sendable, Equatable {
+        /// The default: all four banned groups apply
+        /// (`exercises`, `loads`, `counts`, `schedules`).
+        case instruction
+        /// A retrospective record. Exempt from `exercises`, `loads` and
+        /// `counts`; still bound by `schedules` — a record may name the
+        /// movement it measures and the threshold it was met at, but never
+        /// a training frequency or session.
+        case record
+        /// A generated quest. Exempt from `loads` and `counts`; still bound
+        /// by `exercises` and `schedules` — a quest may name a skill and a
+        /// numeric target, but never the specific movement to use.
+        case quest
+    }
+
+    /// The named, `DisplayCopyRegistry`-context-keyed sets that decide a
+    /// context's `ContextTier` — the one place that decision is made, so no
+    /// call site scatters its own `if context == "…"` check.
+    public enum Contexts {
+        /// Retrospective surfaces the spec itself carves out: a strength
+        /// standard, the collection log, and the curated movement-name
+        /// table the collection log reads from (not yet registered as of
+        /// this task — the context name is reserved for the card that
+        /// builds it).
+        public static let record: Set<String> = [
+            "collectionLog", "strengthStandards", "movementTable",
+        ]
+        /// Generated quests.
+        public static let quest: Set<String> = ["clueScrolls"]
+
+        /// `context`'s tier: `.record` or `.quest` if named above,
+        /// `.instruction` for everything else, including a context this
+        /// type has never heard of — an unrecognised context is never
+        /// assumed to be looser than the default.
+        public static func tier(for context: String) -> ContextTier {
+            if record.contains(context) { return .record }
+            if quest.contains(context) { return .quest }
+            return .instruction
+        }
+    }
 
     /// Matches shorthand rep-by-set notation ("5x5", "5 x 5") that the
     /// exact-token scan cannot see: tokenisation drops digits as
@@ -179,11 +261,39 @@ public enum DisplayCopyPolicy {
         pattern: "(?<![a-z])x\\d+", options: [.caseInsensitive]
     )
 
-    /// The banned words and phrases found in `text`, case-insensitively,
-    /// in alphabetical order (the numeric shorthand matches, if any, are
-    /// appended after the word-list matches). Empty when `text` is clean.
+    /// The banned words and phrases found in `text` under the
+    /// `.instruction` tier — every pre-existing call site's meaning is
+    /// unchanged. Equivalent to `violations(in: text, tier: .instruction)`.
     public static func violations(in text: String) -> [String] {
-        var found = CopyTokeniser.violations(in: text, bannedWords: allBannedWords)
+        violations(in: text, tier: .instruction)
+    }
+
+    /// The banned words and phrases found in `text`, judged under
+    /// `context`'s tier (`Contexts.tier(for:)`) rather than the strict
+    /// default. The tier-aware entry point `DisplayCopyRegistryTests` uses.
+    public static func violations(in text: String, context: String) -> [String] {
+        violations(in: text, tier: Contexts.tier(for: context))
+    }
+
+    /// The banned words and phrases found in `text` under `tier`,
+    /// case-insensitively, in alphabetical order (the numeric shorthand
+    /// matches, if any, are appended after the word-list matches; a tier
+    /// exempt from `counts` skips the numeric shorthand check too, since
+    /// both patterns exist only to catch `counts` vocabulary a plain
+    /// word-token scan cannot see). Empty when `text` is clean under that
+    /// tier.
+    public static func violations(in text: String, tier: ContextTier) -> [String] {
+        var bannedWords = Banned.schedules
+        if tier != .record {
+            bannedWords.formUnion(Banned.exercises)
+        }
+        if tier == .instruction {
+            bannedWords.formUnion(Banned.loads)
+            bannedWords.formUnion(Banned.counts)
+        }
+        var found = CopyTokeniser.violations(in: text, bannedWords: bannedWords)
+        guard tier == .instruction else { return found }
+
         let lowered = text.lowercased()
         let range = NSRange(lowered.startIndex..<lowered.endIndex, in: lowered)
         for pattern in [repsBySetsPattern, xCountPattern] {

@@ -15,6 +15,13 @@ import Testing
 // every clue-scroll template, the gather tables, the fragment sets, every
 // strength standard's title and requirement text, every derived-award
 // source's title, and `IngestCopy`'s messages.
+//
+// Not every context is judged at the same strictness: `strengthStandards`
+// is a `DisplayCopyPolicy.ContextTier.record` context and `clueScrolls` a
+// `.quest` context (coordinator ruling on this task's report,
+// `DisplayCopyPolicy.Contexts`), so `everyRegisteredStringPasses` checks
+// each entry through `DisplayCopyPolicy.violations(in:context:)` rather
+// than the strict-default `violations(in:)`.
 @Suite("Display copy registry")
 struct DisplayCopyRegistryTests {
 
@@ -24,7 +31,12 @@ struct DisplayCopyRegistryTests {
         #expect(!all.isEmpty)
 
         for entry in all {
-            let violations = DisplayCopyPolicy.violations(in: entry.text)
+            // Context-aware: a record context (`strengthStandards`, and
+            // later `collectionLog`/`movementTable`) or a quest context
+            // (`clueScrolls`) is judged at its own, narrower tier
+            // (`DisplayCopyPolicy.Contexts.tier(for:)`) rather than the
+            // strict instruction default every other context still gets.
+            let violations = DisplayCopyPolicy.violations(in: entry.text, context: entry.context)
             #expect(
                 violations.isEmpty,
                 "\(entry.context): \"\(entry.text)\" contains \(violations)"

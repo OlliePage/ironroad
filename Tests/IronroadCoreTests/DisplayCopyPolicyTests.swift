@@ -35,7 +35,22 @@ struct DisplayCopyPolicyTests {
     @Test("Load vocabulary is refused")
     func refusesLoads() {
         #expect(!DisplayCopyPolicy.violations(in: "add 5 kg").isEmpty)
-        #expect(!DisplayCopyPolicy.violations(in: "two plates").isEmpty)
+        #expect(!DisplayCopyPolicy.violations(in: "10 lbs").isEmpty)
+        #expect(!DisplayCopyPolicy.violations(in: "train at bodyweight").isEmpty)
+    }
+
+    @Test("\"plate\" and \"pound\" are ambiguous English: bare stays allowed, only the named phrase forms are banned")
+    func plateAndPoundPhraseFormsOnly() {
+        // Coordinator ruling on this task's report: "plate" and "pound" are
+        // ordinary English (armour plate, a fight move named "Pound") with
+        // no training-specific meaning of their own — the same reasoning as
+        // row/raise/press/lunge/thrust/slam. Only the two fixture titles
+        // that genuinely needed a phrase to stay covered are banned.
+        #expect(DisplayCopyPolicy.violations(in: "Plate Cuirass").isEmpty)
+        #expect(DisplayCopyPolicy.violations(in: "two plates").isEmpty)
+        #expect(DisplayCopyPolicy.violations(in: "The golem's Pound connects").isEmpty)
+        #expect(!DisplayCopyPolicy.violations(in: "Plate Press").isEmpty)
+        #expect(!DisplayCopyPolicy.violations(in: "Plate Squeeze").isEmpty)
     }
 
     @Test("Rep and set count vocabulary is refused")
@@ -88,7 +103,10 @@ struct DisplayCopyPolicyTests {
             ("counts", DisplayCopyPolicy.Banned.counts),
             ("schedules", DisplayCopyPolicy.Banned.schedules),
         ]
-        for word in ["muscle", "chest", "back", "endurance", "row", "raise", "press", "lunge", "thrust", "slam"] {
+        for word in [
+            "muscle", "chest", "back", "endurance", "row", "raise", "press",
+            "lunge", "thrust", "slam", "plate", "pound",
+        ] {
             for group in groups {
                 #expect(!group.words.contains(word), "\(group.name) should not ban the allowed word \"\(word)\"")
             }
@@ -131,6 +149,55 @@ struct DisplayCopyPolicyTests {
         for word in hevyMuscleGroupWords {
             #expect(DisplayCopyPolicy.violations(in: word).isEmpty, "\"\(word)\" should pass")
         }
+    }
+
+    // MARK: - Context tiers
+
+    @Test("Contexts.tier looks the two named context sets up, defaulting to instruction")
+    func contextsTierLookup() {
+        #expect(DisplayCopyPolicy.Contexts.tier(for: "strengthStandards") == .record)
+        #expect(DisplayCopyPolicy.Contexts.tier(for: "collectionLog") == .record)
+        #expect(DisplayCopyPolicy.Contexts.tier(for: "movementTable") == .record)
+        #expect(DisplayCopyPolicy.Contexts.tier(for: "clueScrolls") == .quest)
+        #expect(DisplayCopyPolicy.Contexts.tier(for: "outcomeContent") == .instruction)
+        #expect(DisplayCopyPolicy.Contexts.tier(for: "someBrandNewContextNobodyRegisteredYet") == .instruction)
+    }
+
+    @Test("A record context is exempt from exercises, loads and counts, but not schedules")
+    func recordContextTier() {
+        // A strength standard, the collection log, and the movement table it
+        // reads from may name their movement and the load/rep/set threshold
+        // it took to meet it, outright — the retrospective record the
+        // coordinator ruling on this task's report carves out.
+        #expect(DisplayCopyPolicy.violations(in: "Bodyweight bench", context: "strengthStandards").isEmpty)
+        #expect(DisplayCopyPolicy.violations(in: "1.5× squat", context: "strengthStandards").isEmpty)
+        #expect(DisplayCopyPolicy.violations(in: "Ten strict pull-ups", context: "strengthStandards").isEmpty)
+        #expect(DisplayCopyPolicy.violations(in: "12 reps at 100 kg", context: "collectionLog").isEmpty)
+        // A record still may never name a frequency or session.
+        #expect(!DisplayCopyPolicy.violations(in: "Bench three times a week", context: "strengthStandards").isEmpty)
+        #expect(!DisplayCopyPolicy.violations(in: "your session", context: "movementTable").isEmpty)
+    }
+
+    @Test("A quest context is exempt from loads and counts, but not exercises or schedules")
+    func questContextTier() {
+        // A clue scroll may name a skill and a numeric target outright.
+        #expect(DisplayCopyPolicy.violations(in: "Move 1100 kg for Shoulders in one sitting", context: "clueScrolls").isEmpty)
+        #expect(DisplayCopyPolicy.violations(in: "Log 10 scored efforts for Chest in one sitting", context: "clueScrolls").isEmpty)
+        // A quest still may never name the specific movement to use, or a
+        // frequency.
+        #expect(!DisplayCopyPolicy.violations(in: "barbell row", context: "clueScrolls").isEmpty)
+        #expect(!DisplayCopyPolicy.violations(in: "your session", context: "clueScrolls").isEmpty)
+    }
+
+    @Test("An unrecognised context stays at the strict instruction default")
+    func unrecognisedContextDefaultsToInstruction() {
+        let baseline = DisplayCopyPolicy.violations(in: "Bodyweight bench")
+        #expect(!baseline.isEmpty)
+        #expect(DisplayCopyPolicy.violations(in: "Bodyweight bench", context: "outcomeContent") == baseline)
+        #expect(
+            DisplayCopyPolicy.violations(in: "Bodyweight bench", context: "someBrandNewContextNobodyRegisteredYet")
+                == baseline
+        )
     }
 
     // MARK: - Fixture coverage

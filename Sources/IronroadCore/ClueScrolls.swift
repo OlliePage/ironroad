@@ -392,15 +392,15 @@ struct UntrainedSkillsTemplate: ClueScrollTemplate {
     }
 }
 
-/// "Move {v} in weight for {skill} in one sitting" — `v` is
-/// `volumeTargetMultiplier` times the skill's best session volume in the
-/// window, rounded up to `volumeRounding` kg; ineligible without any skill
-/// carrying volume history. Worded "in weight", not "kg" (fixer pass, this
-/// task): `kg`/`kilogram(s)` are banned load words under
-/// `DisplayCopyPolicy.Banned.loads`, and the exact kilogram figure is
-/// already available separately on `params.target` for the client to format
-/// in whatever units it likes — the condition text only needs to name what
-/// is being measured.
+/// "Move {v} kg for {skill} in one sitting" — `v` is `volumeTargetMultiplier`
+/// times the skill's best session volume in the window, rounded up to
+/// `volumeRounding` kg; ineligible without any skill carrying volume
+/// history. `kg` is fine here even though it is a banned load word:
+/// clue scrolls are `DisplayCopyPolicy.ContextTier.quest`
+/// (`DisplayCopyRegistry.swift`'s "clueScrolls", listed in
+/// `DisplayCopyPolicy.Contexts.quest`) — coordinator ruling on this task's
+/// report — which is exempt from `loads` and `counts`: a quest may name a
+/// skill and a numeric target, it just may never name the movement to use.
 struct VolumeOnSkillTemplate: ClueScrollTemplate {
     let id: ClueScrollTemplateID = .volumeOnSkill
 
@@ -426,7 +426,7 @@ struct VolumeOnSkillTemplate: ClueScrollTemplate {
     }
 
     func conditionText(params: ClueScrollParameters) -> String {
-        "Move \(params.target) in weight for \(params.skill?.displayName ?? "") in one sitting"
+        "Move \(params.target) kg for \(params.skill?.displayName ?? "") in one sitting"
     }
 
     func progress(

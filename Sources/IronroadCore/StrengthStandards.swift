@@ -117,13 +117,13 @@ public struct StrengthStandardDefinition: Sendable, Equatable, Identifiable {
     }
 
     public let id: String
-    /// Display wording, e.g. "1× press" — reworded from the spec's own
-    /// literal exercise names ("Bodyweight bench", "1.5× squat", "2×
-    /// deadlift", "Ten strict pull-ups") by this task's fixer pass, because
-    /// every one of those named a banned training action
-    /// (`DisplayCopyPolicy.Banned.exercises`/`.loads`). `id` and `matcher`
-    /// below keep the literal Hevy vocabulary — they are match data, never
-    /// shown — so only this field changed.
+    /// Spec wording, e.g. "Bodyweight bench". A strength standard is a
+    /// `DisplayCopyPolicy.ContextTier.record` context (`Sources/IronroadCore
+    /// /DisplayCopyRegistry.swift`'s "strengthStandards", listed in
+    /// `DisplayCopyPolicy.Contexts.record`) — coordinator ruling on this
+    /// task's report: a record may name the movement it measures and the
+    /// threshold it takes to meet it, so this stays the spec's own literal
+    /// exercise name rather than a reworded stand-in.
     public let title: String
     public let requirement: Requirement
     public let matcher: TemplateMatcher
@@ -154,7 +154,7 @@ public enum StrengthStandardsRegistry {
     public static let standards: [StrengthStandardDefinition] = [
         StrengthStandardDefinition(
             id: "bench-press",
-            title: "1× press",
+            title: "Bodyweight bench",
             requirement: .bodyMassRatio(1.0),
             matcher: StrengthStandardDefinition.TemplateMatcher(
                 allOf: ["bench press", "barbell"],
@@ -166,7 +166,7 @@ public enum StrengthStandardsRegistry {
         ),
         StrengthStandardDefinition(
             id: "overhead-press",
-            title: "1× standing press",
+            title: "Bodyweight overhead press",
             requirement: .bodyMassRatio(1.0),
             matcher: StrengthStandardDefinition.TemplateMatcher(
                 anyOf: ["overhead press", "military press"],
@@ -179,7 +179,7 @@ public enum StrengthStandardsRegistry {
         ),
         StrengthStandardDefinition(
             id: "squat",
-            title: "1.5× deep knee bend",
+            title: "1.5× squat",
             requirement: .bodyMassRatio(1.5),
             matcher: StrengthStandardDefinition.TemplateMatcher(
                 allOf: ["squat", "barbell"],
@@ -193,7 +193,7 @@ public enum StrengthStandardsRegistry {
         ),
         StrengthStandardDefinition(
             id: "deadlift",
-            title: "2× ground lift",
+            title: "2× deadlift",
             requirement: .bodyMassRatio(2.0),
             matcher: StrengthStandardDefinition.TemplateMatcher(
                 allOf: ["deadlift", "barbell"],
@@ -207,7 +207,7 @@ public enum StrengthStandardsRegistry {
         ),
         StrengthStandardDefinition(
             id: "pull-up",
-            title: "Ten strict raises",
+            title: "Ten strict pull-ups",
             requirement: .repetitions(10),
             matcher: StrengthStandardDefinition.TemplateMatcher(
                 anyOf: ["pull up", "pull-up", "pullup"],
