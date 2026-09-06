@@ -38,6 +38,7 @@ public struct SQLiteStoreSet: Sendable {
     public let reconciliation: SQLiteReconciliationStore
     public let clueScrolls: SQLiteClueScrollStore
     public let monitoring: SQLiteMonitoringStore
+    public let projection: SQLiteProjectionStore
 
     public init(
         database: IronroadDatabase,
@@ -164,6 +165,7 @@ public struct SQLiteStoreSet: Sendable {
             filesystemUsePercent: monitoringFilesystemUsePercent,
             archiveCount: monitoringArchiveCount
         )
+        self.projection = SQLiteProjectionStore(database: database)
     }
 
     /// The same stores behind the server's protocols. `workoutEnergyXP` fills
@@ -196,7 +198,8 @@ public struct SQLiteStoreSet: Sendable {
             shop: shop,
             reconciliation: reconciliation,
             clueScrolls: clueScrolls,
-            monitoring: monitoring
+            monitoring: monitoring,
+            projection: projection
         )
     }
 }

@@ -510,6 +510,71 @@ public protocol SessionDropStore: Sendable {
     ) async throws -> SessionDropOpenResult
 }
 
+/// Why a replay ran, stamped on the `projection_run` row (`v23-scoring-version`,
+/// Decision 2). The CHECK constraint on `projection_run.reason` names exactly
+/// these five raw values, and `rescore`'s raw value is its own case name —
+/// there is no separate literal to keep in step with the constraint.
+public enum ProjectionReason: String, Sendable, Equatable, CaseIterable {
+    case hevyEdit = "hevy_edit"
+    case hevyDelete = "hevy_delete"
+    case weighIn = "weigh_in"
+    case rescore
+    case devReplay = "dev_replay"
+}
+
+/// What one `ProjectionStore.replay` call did. `levelsChanged` carries only
+/// the skills whose level actually moved between the totals read just before
+/// the rewrite and just after it, in the same transaction.
+///
+/// `Equatable` is hand-written rather than synthesized: `[Skill: (before:
+/// Int, after: Int)]`'s value is a bare tuple, which never conforms to
+/// `Equatable` as a protocol (only ever gaining the free-standing `==`
+/// operator for its arity), so `Dictionary`'s own conditional conformance —
+/// which needs `Value: Equatable` — cannot apply and the compiler has
+/// nothing to synthesize from.
+public struct ProjectionRunReceipt: Sendable, Equatable {
+    public let runID: Int64
+    public let workoutsReplayed: Int
+    public let levelsChanged: [Skill: (before: Int, after: Int)]
+
+    public init(
+        runID: Int64,
+        workoutsReplayed: Int,
+        levelsChanged: [Skill: (before: Int, after: Int)]
+    ) {
+        self.runID = runID
+        self.workoutsReplayed = workoutsReplayed
+        self.levelsChanged = levelsChanged
+    }
+
+    public static func == (lhs: Self, rhs: Self) -> Bool {
+        guard lhs.runID == rhs.runID, lhs.workoutsReplayed == rhs.workoutsReplayed,
+              lhs.levelsChanged.count == rhs.levelsChanged.count
+        else { return false }
+        for (skill, value) in lhs.levelsChanged {
+            guard let other = rhs.levelsChanged[skill],
+                  other.before == value.before, other.after == value.after
+            else { return false }
+        }
+        return true
+    }
+}
+
+/// The materialiser: turns `Projection.replay`'s pure fold into the rows
+/// every read path already trusts (`xp_event`, `muscle_memory_event`,
+/// `workout_set_xp`, `skill_decay_event`, `rolling_best`), rewriting only
+/// from the anchor forward and leaving every world-state table — journeys,
+/// fights, the bag, the shop, pets, drops — untouched
+/// (`SQLiteProjectionStoreTests.worldStateNeverReplays`, Decision 4).
+public protocol ProjectionStore: Sendable {
+    func replay(
+        fromDate anchor: Date?,
+        reason: ProjectionReason,
+        now: Date,
+        for user: UserID
+    ) async throws -> ProjectionRunReceipt
+}
+
 public actor InMemoryRollingBestStore: RollingBestStore {
     // Keyed by user rather than flattened, so a test that leaks across users
     // fails here rather than passing because there happens to be only one.
