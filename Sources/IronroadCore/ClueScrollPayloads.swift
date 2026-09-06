@@ -1,9 +1,10 @@
 import Foundation
 
-/// `GET /quests`: one clue scroll, wherever it sits — active, completed or
-/// perished. `progress` is computed live (Decision 6): the best session's
-/// count in `[issuedAt, min(now, expiresAt)]`, never the single session that
-/// happened to be judged when it last changed.
+/// `GET /quests`: one clue scroll, wherever it sits — active or completed.
+/// `progress` is computed live (Decision 6): the best session's count from
+/// `issuedAt` to now, never the single session that happened to be judged
+/// when it last changed. Decision 20 removed the scroll's own expiry, so
+/// there is no third, "perished" state left to report.
 public struct ClueScrollPayload: Codable, Sendable, Equatable, Identifiable {
     public let id: String
     public let template: String
@@ -17,9 +18,6 @@ public struct ClueScrollPayload: Codable, Sendable, Equatable, Identifiable {
     public let target: Int
     public let progress: Int
     public let issuedAt: Date
-    public let expiresAt: Date
-    /// `ceil((expiresAt − now) / secondsPerDay)`, never negative.
-    public let daysRemaining: Int
     public let completedAt: Date?
     public let completedWorkoutID: String?
     public let reward: [SessionDropItemPayload]
@@ -33,8 +31,6 @@ public struct ClueScrollPayload: Codable, Sendable, Equatable, Identifiable {
         target: Int,
         progress: Int,
         issuedAt: Date,
-        expiresAt: Date,
-        daysRemaining: Int,
         completedAt: Date?,
         completedWorkoutID: String?,
         reward: [SessionDropItemPayload]
@@ -47,8 +43,6 @@ public struct ClueScrollPayload: Codable, Sendable, Equatable, Identifiable {
         self.target = target
         self.progress = progress
         self.issuedAt = issuedAt
-        self.expiresAt = expiresAt
-        self.daysRemaining = daysRemaining
         self.completedAt = completedAt
         self.completedWorkoutID = completedWorkoutID
         self.reward = reward
@@ -56,21 +50,20 @@ public struct ClueScrollPayload: Codable, Sendable, Equatable, Identifiable {
 }
 
 /// `GET /quests`'s full response: scrolls never occupy a bag slot, so this
-/// is their only home. `completed` and `perished` are bounded by
+/// is their only home. `completed` is bounded by
 /// `ClueScrollConstants.maximumListed`, newest first; `active` is not
 /// bounded here, only structurally by `ClueScrollRules.maximumActiveScrolls`.
+/// Decision 20 removed expiry entirely, so there is no more `perished`
+/// list: nothing a scroll holds can ever lapse, it lives until completed.
 public struct QuestsPayload: Codable, Sendable, Equatable {
     public let active: [ClueScrollPayload]
     public let completed: [ClueScrollPayload]
-    public let perished: [ClueScrollPayload]
 
     public init(
         active: [ClueScrollPayload],
-        completed: [ClueScrollPayload],
-        perished: [ClueScrollPayload]
+        completed: [ClueScrollPayload]
     ) {
         self.active = active
         self.completed = completed
-        self.perished = perished
     }
 }

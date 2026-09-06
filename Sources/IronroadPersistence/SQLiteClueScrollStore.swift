@@ -76,13 +76,22 @@ func issueClueScroll(
     roll: Double? = nil,
     chance: Double? = nil
 ) throws -> (outcome: ClueScrollIssueOutcome, record: ClueScrollRecord?) {
+    // An idempotent retry for a `(user, source, sourceRef)` that already
+    // issued must return that same row unconditionally, never be weighed
+    // against the cap as if it were a fresh attempt: with Decision 20's
+    // `maximumActiveScrolls == 1`, the row this very retry is looking for
+    // is itself the one occupying that one slot, so checking the cap first
+    // would spuriously report `.capped` on every retry after the first.
+    if let existing = try fetchClueScrollRecord(
+        db: db, user: user, source: source, sourceRef: sourceRef
+    ) {
+        return (.issued(ref: sourceRef), existing)
+    }
+
     let activeCount = try Int.fetchOne(
         db,
-        sql: """
-            SELECT COUNT(*) FROM clue_scroll
-            WHERE user_id = ? AND completed_at IS NULL AND expires_at > ?
-            """,
-        arguments: [user.rawValue, date.timeIntervalSince1970]
+        sql: "SELECT COUNT(*) FROM clue_scroll WHERE user_id = ? AND completed_at IS NULL",
+        arguments: [user.rawValue]
     ) ?? 0
     guard activeCount < rules.maximumActiveScrolls else { return (.capped, nil) }
 
@@ -106,20 +115,18 @@ func issueClueScroll(
         ]),
         as: UTF8.self
     )
-    let expiresAt = date.addingTimeInterval(rules.expiryDays * ClueScrollConstants.secondsPerDay)
-
     try db.execute(
         sql: """
             INSERT INTO clue_scroll (
                 user_id, source, source_ref, template, params_json, condition_text,
-                skill, target, issued_at, expires_at, reward_json, roll, chance
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                skill, target, issued_at, reward_json, roll, chance
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT (user_id, source, source_ref) DO NOTHING
             """,
         arguments: [
             user.rawValue, source.rawValue, sourceRef, generated.templateID.rawValue,
             paramsJSON, generated.conditionText, generated.params.skill?.rawValue,
-            generated.target, date.timeIntervalSince1970, expiresAt.timeIntervalSince1970,
+            generated.target, date.timeIntervalSince1970,
             rewardJSON, roll, chance
         ]
     )
@@ -135,14 +142,14 @@ func issueClueScroll(
 
 // MARK: - Judge (Decisions 3-4)
 
-/// Evaluates every one of the user's active scrolls (issued, not completed,
-/// `expiresAt > occurredAt`) against `session`, completing every one that is
-/// satisfied and crediting its reward into `session_drop` for `workoutID` —
-/// the bundle the user already opens from that workout row, the spec's
-/// casket. A scroll whose own `sourceRef` is `workoutID` (issued by this
-/// very workout, when `source == .session`) is excluded, so a scroll can
-/// never complete itself; this relies on `issueClueScroll` running after
-/// this function within the same commit, not on the filter alone.
+/// Evaluates every one of the user's active scrolls (issued, not completed)
+/// against `session`, completing every one that is satisfied and crediting
+/// its reward into `session_drop` for `workoutID` — the bundle the user
+/// already opens from that workout row, the spec's casket. A scroll whose
+/// own `sourceRef` is `workoutID` (issued by this very workout, when
+/// `source == .session`) is excluded, so a scroll can never complete
+/// itself; this relies on `issueClueScroll` running after this function
+/// within the same commit, not on the filter alone.
 func judgeClueScrolls(
     db: Database,
     workoutID: String,
@@ -150,31 +157,27 @@ func judgeClueScrolls(
     session: ClueScrollSession,
     for user: UserID
 ) throws {
-    // `expires_at > occurredAt` (fixer pass L1): the same open-at-the-end
-    // comparator the cap check and `readQuests`' active list use for "now",
-    // applied here to "this workout's own `occurredAt`" — one comparator
-    // everywhere, rather than the judge alone treating the boundary as
-    // closed. A workout landing exactly at `expiresAt` therefore never
-    // completes the scroll it would otherwise satisfy; one landing a moment
-    // earlier still does.
+    // Decision 20 deleted the scroll clock: every uncompleted scroll is
+    // live, so the boundary comparator this comment once described
+    // (fixer pass L1, `expires_at > occurredAt`) no longer exists.
     let rows = try Row.fetchAll(
         db,
         sql: """
             SELECT id, source, source_ref, template, params_json, condition_text,
-                   skill, target, issued_at, expires_at, reward_json
+                   skill, target, issued_at, reward_json
             FROM clue_scroll
-            WHERE user_id = ? AND completed_at IS NULL AND expires_at > ?
+            WHERE user_id = ? AND completed_at IS NULL
               AND NOT (source = 'session' AND source_ref = ?)
             ORDER BY id
             """,
-        arguments: [user.rawValue, occurredAt.timeIntervalSince1970, workoutID]
+        arguments: [user.rawValue, workoutID]
     )
 
     for row in rows {
         let record = try clueScrollRecord(from: row)
 
         var sessionsInWindow = 0
-        if record.templateID == .sessionsInWindow {
+        if record.templateID == .sessionsSinceIssue {
             sessionsInWindow = try Int.fetchOne(
                 db,
                 sql: """
@@ -184,7 +187,7 @@ func judgeClueScrolls(
                     """,
                 arguments: [
                     user.rawValue, record.issuedAt.timeIntervalSince1970,
-                    record.expiresAt.timeIntervalSince1970
+                    occurredAt.timeIntervalSince1970
                 ]
             ) ?? 0
         }
@@ -299,7 +302,7 @@ func clueScrollHistory(
     }
     // `seenWorkoutIDs.count` (fixer pass L4), not a second `COUNT(*)` query
     // against `workout_log`: nothing in `ClueScrollTemplates.all` ever reads
-    // `ClueScrollHistory.sessionCount` (`sessions_in_window`'s own progress
+    // `ClueScrollHistory.sessionCount` (`sessions_since_issue`'s own progress
     // is counted separately, straight from `xp_award`, by the judge and the
     // read path below), so the extra round-trip bought nothing. This reuses
     // the workout ids the primary query already collected, at the small
@@ -320,18 +323,18 @@ func readQuests(
         db,
         sql: """
             SELECT id, source, source_ref, template, params_json, condition_text,
-                   skill, target, issued_at, expires_at, reward_json
+                   skill, target, issued_at, reward_json
             FROM clue_scroll
-            WHERE user_id = ? AND completed_at IS NULL AND expires_at > ?
+            WHERE user_id = ? AND completed_at IS NULL
             ORDER BY issued_at DESC, id DESC
             """,
-        arguments: [user.rawValue, date.timeIntervalSince1970]
+        arguments: [user.rawValue]
     )
     let completedRows = try Row.fetchAll(
         db,
         sql: """
             SELECT id, source, source_ref, template, params_json, condition_text,
-                   skill, target, issued_at, expires_at, completed_at, completed_workout_id,
+                   skill, target, issued_at, completed_at, completed_workout_id,
                    reward_json
             FROM clue_scroll
             WHERE user_id = ? AND completed_at IS NOT NULL
@@ -340,50 +343,40 @@ func readQuests(
             """,
         arguments: [user.rawValue, ClueScrollConstants.maximumListed]
     )
-    let perishedRows = try Row.fetchAll(
-        db,
-        sql: """
-            SELECT id, source, source_ref, template, params_json, condition_text,
-                   skill, target, issued_at, expires_at, reward_json
-            FROM clue_scroll
-            WHERE user_id = ? AND completed_at IS NULL AND expires_at <= ?
-            ORDER BY expires_at DESC, id DESC
-            LIMIT ?
-            """,
-        arguments: [user.rawValue, date.timeIntervalSince1970, ClueScrollConstants.maximumListed]
-    )
 
     // Fixer pass L7: only `active` ever needs a live figure — a `completed`
-    // scroll already has its stored `target` (below), and a `perished` one
-    // has none, since it can never complete and nobody is waiting on its
-    // count to move. Reading `perished` live too was pure waste: an
-    // unbounded page of long-dead scrolls, each paying its own query, for a
-    // number the payload never uses to decide anything.
+    // scroll already has its stored `target` (below). Decision 20 removed
+    // the whole `perished` state: nothing a scroll holds can lapse any
+    // more, so there is no third list left to read.
     let active = try liveProgress(for: activeRows, at: date, db: db, for: user)
     let completed = try completedRows.map { row -> ClueScrollPayload in
         let record = try clueScrollRecord(from: row)
         return payload(from: record, progress: record.target)
     }
-    let perished = try perishedRows.map { row -> ClueScrollPayload in
-        payload(from: try clueScrollRecord(from: row), progress: 0, now: date)
-    }
 
-    return QuestsPayload(active: active, completed: completed, perished: perished)
+    return QuestsPayload(active: active, completed: completed)
 }
 
 /// A distinct `[issuedAt, windowEnd]` span, used only to key the caches
-/// below: several active scrolls issued around the same moment, with the
-/// same `expiresAt` bound by `min(now, expiresAt)`, share one span.
+/// below: several active scrolls issued around the same moment share one
+/// span. `windowEnd` is always the evaluation instant now that Decision 20
+/// removed the scroll's own clock (see `progressWindow(for:at:)`).
 private struct ClueScrollWindow: Hashable {
     let from: Date
     let to: Date
 }
 
+/// Decision 20: with no expiry there is no window to clamp to. Progress runs
+/// from the scroll's own `issuedAt` to the evaluation instant.
+private func progressWindow(for record: ClueScrollRecord, at date: Date) -> (from: Date, to: Date) {
+    (from: record.issuedAt, to: date)
+}
+
 /// Every active scroll's payload, with progress computed live — the best
-/// session in `[issuedAt, min(now, expiresAt)]` — never merely the progress
-/// it last had at judge time. The two per-window reads below (the set/volume
-/// scan `sets_on_skill`/`untrained_skills`/`volume_on_skill` share, and
-/// `sessions_in_window`'s own `xp_award` count) are each read at most once
+/// session in `[issuedAt, now]` — never merely the progress it last had at
+/// judge time. The two per-window reads below (the set/volume scan
+/// `sets_on_skill`/`untrained_skills`/`volume_on_skill` share, and
+/// `sessions_since_issue`'s own `xp_award` count) are each read at most once
 /// per distinct `ClueScrollWindow` across every row, not once per scroll
 /// (fixer pass L7).
 private func liveProgress(
@@ -394,11 +387,11 @@ private func liveProgress(
 
     return try rows.map { row in
         let record = try clueScrollRecord(from: row)
-        let windowEnd = min(date, record.expiresAt)
-        let window = ClueScrollWindow(from: record.issuedAt, to: windowEnd)
+        let bounds = progressWindow(for: record, at: date)
+        let window = ClueScrollWindow(from: bounds.from, to: bounds.to)
 
         let progress: Int
-        if record.templateID == .sessionsInWindow {
+        if record.templateID == .sessionsSinceIssue {
             if let cached = sessionCountCache[window] {
                 progress = cached
             } else {
@@ -413,14 +406,14 @@ private func liveProgress(
                 sessionCountCache[window] = count
                 progress = count
             }
-        } else if windowEnd < record.issuedAt {
+        } else if window.to < record.issuedAt {
             progress = 0
         } else {
             let sessions: [String: ClueScrollSession]
             if let cached = sessionsCache[window] {
                 sessions = cached
             } else {
-                let fetched = try sessionsInWindow(db: db, user: user, from: window.from, to: window.to)
+                let fetched = try sessionsSinceIssue(db: db, user: user, from: window.from, to: window.to)
                 sessionsCache[window] = fetched
                 sessions = fetched
             }
@@ -444,7 +437,7 @@ private func liveProgress(
                 .max() ?? 0
         }
 
-        return payload(from: record, progress: progress, now: date)
+        return payload(from: record, progress: progress)
     }
 }
 
@@ -453,7 +446,7 @@ private func liveProgress(
 /// `clueScrollHistory` uses, without the best-per-skill collapse: the
 /// caller needs one `ClueScrollSession` per session, not one figure per
 /// skill.
-private func sessionsInWindow(
+private func sessionsSinceIssue(
     db: Database, user: UserID, from: Date, to: Date
 ) throws -> [String: ClueScrollSession] {
     guard to >= from else { return [:] }
@@ -495,14 +488,9 @@ private func sessionsInWindow(
 }
 
 private func payload(
-    from record: ClueScrollRecord, progress: Int, now: Date? = nil
+    from record: ClueScrollRecord, progress: Int
 ) -> ClueScrollPayload {
-    let reference = now ?? record.completedAt ?? record.expiresAt
-    let daysRemaining = max(
-        0,
-        Int((record.expiresAt.timeIntervalSince(reference) / ClueScrollConstants.secondsPerDay).rounded(.up))
-    )
-    return ClueScrollPayload(
+    ClueScrollPayload(
         id: String(record.id),
         template: record.templateID.rawValue,
         conditionText: record.conditionText,
@@ -516,8 +504,6 @@ private func payload(
         target: record.target,
         progress: progress,
         issuedAt: record.issuedAt,
-        expiresAt: record.expiresAt,
-        daysRemaining: daysRemaining,
         completedAt: record.completedAt,
         completedWorkoutID: record.completedWorkoutID,
         reward: [SessionDropItemPayload(itemID: record.rewardItemID.rawValue, quantity: record.rewardQuantity)]
@@ -533,7 +519,7 @@ private func fetchClueScrollRecord(
         db,
         sql: """
             SELECT id, source, source_ref, template, params_json, condition_text,
-                   skill, target, issued_at, expires_at, completed_at, completed_workout_id,
+                   skill, target, issued_at, completed_at, completed_workout_id,
                    reward_json
             FROM clue_scroll
             WHERE user_id = ? AND source = ? AND source_ref = ?
@@ -571,7 +557,6 @@ private func clueScrollRecord(from row: Row) throws -> ClueScrollRecord {
         conditionText: row["condition_text"],
         target: row["target"],
         issuedAt: Date(timeIntervalSince1970: row["issued_at"]),
-        expiresAt: Date(timeIntervalSince1970: row["expires_at"]),
         completedAt: completedAtSeconds.map(Date.init(timeIntervalSince1970:)),
         completedWorkoutID: row["completed_workout_id"],
         rewardItemID: ItemID(rawValue: firstReward.itemID),
