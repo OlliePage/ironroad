@@ -511,7 +511,7 @@ a lamp on a high-level skill is worth more than spending it on a low one, which
 makes the choice a real one. The neglect bonus pushes the other way, and neither
 is the app telling anyone what to train.
 
-### PROPOSED: charged XP items are the late-game carrot
+### The Whetstone is the late-game carrot
 
 Equipment is not garnish. An earlier draft of this section said it was, and
 bounded XP boosts to "small, single-skill and few". That was too weak, for a
@@ -562,9 +562,25 @@ P(drop this session) = (F(b) - F(a)) / (1 - F(a))
 The carrot appears when it is needed, gets no more likely for someone farming
 easy sessions, and needs no pity counter.
 
-Open: the charge size per rarity tier, whether a doubler is 2x or a rarer 3x
-exists, and whether charges are consumed by granted XP as well as earned. Naming
-is open too; something in the forge idiom fits the equipment art.
+**Settled 2026-09-06 (Ollie).** The item is the **Whetstone**: you take it to
+the blade and it wears down, so the mechanic reads without a word of
+explanation.
+
+- **It doubles earned XP only.** Granted XP — lamps, potions, bonus events —
+  passes through untouched and burns no charge. The Whetstone is a reward for
+  showing up, and there is no lamp-and-doubler combination to optimise. The
+  earned/granted ledger below already tracks the two separately, so this rule
+  costs nothing to enforce.
+- **One charge size: half a level.** Every Whetstone holds half a level of
+  bonus XP whatever its rarity, halving the remaining grind once, at any level
+  — the table above is the whole calibration. Rarity governs how often one
+  appears, never how much it holds.
+- **A doubler only.** No rarer 3x tier. One item to find and understand, and
+  the rarity curve already makes it scarce exactly when the grind starts to
+  bite.
+
+What remains open is only where the Whetstone sits in the session drop table,
+which is the drop table's decision rather than this one's.
 
 ### Permanent boosts stay small
 

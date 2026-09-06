@@ -339,6 +339,16 @@ Killing a boss ends the region. The boss drops a bag that is opened rather than
 revealed, consistent with the existing drop treatment. The region archives and
 the next one begins.
 
+**The road runs one way** (Ollie, 2026-09-06). This is a forward-only game in
+the Slay the Spire shape: you do not walk back. Checkpoints are what move the
+save forward, and there are two — resting at a campfire, and killing a boss.
+Everything behind the last checkpoint **archives**: it is kept as a record of
+where you have been, and it is never regenerated or re-walked. A region whose
+checkpoint you have not yet reached **persists** instead, and a death returns
+you to its beginning, because the save has not moved. So archiving is not a
+property of finishing a region; it is a property of passing a checkpoint, and
+a killed boss is simply the checkpoint that also ends a region.
+
 ### Death
 
 > **Amended 2026-09-03** by `docs/product/2026-09-03-fights-monsters-and-loot.md`:
@@ -453,8 +463,8 @@ accident.
 
 | Node | What happens |
 |---|---|
-| Campfire | Restore Energy, upgrade equipment, and **set the respawn point** |
-| Merchant | Sell unwanted loot for coins; buy gear; one reforge service |
+| Campfire | **Set the respawn point**, and repair degraded gear for Move Points |
+| Merchant | Sell unwanted loot for Move Points; buy gear |
 | Treasure | A guaranteed drop |
 | Event | A clue scroll or a lamp |
 | Boss | The region's encounter |
@@ -465,6 +475,16 @@ mechanically invisible. On a map a rest is a node the user lands on — a
 legitimate move rather than an absence — without awarding any XP for not
 training. Making it the respawn point goes further: resting now decides how far
 back a death throws you.
+
+**A campfire does not restore Energy** (Ollie, 2026-09-06). Energy is a
+cooldown in the real world — elapsed rest and sleep restore it — and the world
+does not get to write recovery. An earlier draft of the table above said a
+campfire restores Energy and upgrades equipment; both are withdrawn. What it
+does instead is repair degraded gear, priced in Move Points, which are the
+game's one currency now that coins are gone. Repair therefore competes directly
+with walking: every point spent mending is a point not spent on the road, which
+is the trade that makes a campfire a decision rather than a free service. This
+depends on gear degrading in the first place, which nothing yet describes.
 
 The map therefore makes rest strategically valuable without awarding a single
 point of XP for it, and without any surface mentioning recovery. That is the
@@ -664,7 +684,9 @@ and must be configurable rather than inlined.
 - reveal radius, expressed in legs rather than pixels;
 - region length, and therefore how long a region takes in weeks;
 - shop stock size, sale prices, and reforge cost;
-- whether regions archive or the world persists and is revisited;
+- ~~whether regions archive or the world persists and is revisited~~ — settled
+  2026-09-06: the road runs one way, and everything behind the last checkpoint
+  archives. See *The road runs one way* above;
 - how many equipment slots are visible on the avatar;
 - whether a region's boss must be killed to progress, or can be walked past;
 - gate distribution across the fifteen skills.

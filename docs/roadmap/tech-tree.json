@@ -790,17 +790,17 @@
       "id": "nt-apple-setup",
       "area": "outcomes",
       "title": "App IDs, APNs key and signed devices",
-      "status": "blocked",
+      "status": "active",
       "size": "M",
-      "summary": "Operator-only: enable push on both App IDs, create the .p8, stage its secrets without echo, sign real devices and register both. The runbook's steps 1, 2 and 6. Starts now, independent of the deploy (decision 15).",
-      "blocker": "Ollie: Apple developer account and devices",
+      "summary": "Runbook steps 1 and 5 are done as of 2026-09-06: automatic signing with provisioning updates enabled Push Notifications on uk.co.ollie.ironroad and .watch, and a signed Debug build installed on the paired iPhone carries aps-environment=development plus HealthKit and background delivery, with the Watch app carrying push and no HealthKit. What remains is operator-only: create the APNs .p8 in the portal and stage its secrets (runbook step 2).",
       "depends": [
         "nt-apns"
       ],
       "evidence": [
         "docs/operations/push-notifications.md"
       ],
-      "updated": "2026-09-06"
+      "updated": "2026-09-06",
+      "session": "master — push enabled on both App IDs and a signed build installed; the .p8 key remains"
     },
     {
       "id": "nt-closed-app-proof",
@@ -1120,18 +1120,30 @@
     {
       "id": "it-charged-items",
       "area": "items",
-      "title": "Charged XP items",
-      "status": "blocked",
+      "title": "The Whetstone",
+      "status": "designed",
       "size": "M",
-      "summary": "The late-game carrot: a charged doubler denominated in levels, re-winnable so the chase survives being caught, rarity rising on the pet curve, the skill the player's choice.",
+      "summary": "The late-game carrot, settled 2026-09-06: a Whetstone holds half a level of bonus XP and doubles earned XP only, so lamps and bonus events pass through untouched and burn no charge; one charge size whatever the rarity; no rarer 3x tier; the player picks the skill; rarity rises on the pet curve. Re-winnable, so the chase survives being caught.",
       "depends": [
         "it-lamps"
       ],
       "evidence": [
-        "ironroad-app-spec.md#proposed-charged-xp-items-are-the-late-game-carrot"
+        "ironroad-app-spec.md#the-whetstone-is-the-late-game-carrot"
       ],
-      "updated": "2026-09-06",
-      "blocker": "Ollie: charge size per rarity, 2× or a rarer 3×, whether granted XP consumes charges, the name"
+      "updated": "2026-09-06"
+    },
+    {
+      "id": "it-degradation",
+      "area": "items",
+      "title": "Gear degrades with use",
+      "status": "open",
+      "size": "M",
+      "summary": "Worn gear wears out, which is what a campfire repairs and what gives Move Points a sink besides walking. Nothing describes it yet: 'degradation' appears once in the spec, as an aside about OSRS charges. Needs the rule (what wears, how fast, what a worn item does at zero) before wd-campfire-services can be built.",
+      "depends": [
+        "it-catalogue"
+      ],
+      "evidence": [],
+      "updated": "2026-09-06"
     },
     {
       "id": "it-cosmetics",
@@ -1489,33 +1501,32 @@
       "id": "wd-campfire-services",
       "area": "world",
       "title": "Campfire services",
-      "status": "blocked",
+      "status": "designed",
       "size": "S",
-      "summary": "What a campfire does beyond setting the respawn point. The world design says restore and upgrade; the Energy rule says recovery is not the world's to write.",
+      "summary": "Settled 2026-09-06: a campfire sets the respawn point and repairs degraded gear, priced in Move Points, so mending competes with walking. It does not restore Energy — Energy is a real-world cooldown and recovery is not the world's to write. Needs it-degradation, since nothing degrades yet.",
       "depends": [
+        "it-degradation",
         "wd-nodes"
       ],
       "evidence": [
-        "docs/product/2026-09-02-world-map-and-journey-progression.md"
+        "docs/product/2026-09-02-world-map-and-journey-progression.md#nodes"
       ],
-      "updated": "2026-09-06",
-      "blocker": "Ollie: whether a campfire restores Energy and upgrades gear, or only sets respawn"
+      "updated": "2026-09-06"
     },
     {
       "id": "wd-region-lifecycle",
       "area": "world",
       "title": "Region lifecycle",
-      "status": "blocked",
+      "status": "designed",
       "size": "S",
-      "summary": "Archive or persist a finished region; a killed boss's region is never regenerated; what the map shows of the road behind.",
+      "summary": "Settled 2026-09-06: the road runs one way, in the Slay the Spire shape. Campfires and killed bosses are the checkpoints that move the save forward; everything behind the last checkpoint archives and is never regenerated. A region whose checkpoint is not yet reached persists, and a death returns you to its beginning.",
       "depends": [
         "wd-generator-swift"
       ],
       "evidence": [
-        "docs/product/2026-09-02-world-map-and-journey-progression.md"
+        "docs/product/2026-09-02-world-map-and-journey-progression.md#death"
       ],
-      "updated": "2026-09-06",
-      "blocker": "Ollie: archive or persist finished regions"
+      "updated": "2026-09-06"
     },
     {
       "id": "wd-move-points-projection",
@@ -2575,18 +2586,18 @@
       "id": "pl-physical-devices",
       "area": "platform",
       "title": "Signed builds on real devices",
-      "status": "blocked",
+      "status": "active",
       "size": "M",
-      "summary": "Keychain, HealthKit background delivery and WatchConnectivity between physical devices can only be proven on a normally signed iPhone with a paired Watch.",
-      "blocker": "Ollie: devices and signing",
+      "summary": "A signed Debug build is installed on the paired iPhone 17 Pro (2026-09-06), so Keychain and HealthKit background delivery can now be exercised on real hardware. The Watch half is not possible yet: no Apple Watch is paired to this Mac, and WatchConnectivity needs the pair.",
       "depends": [
         "sh-connection",
         "en-sleep"
       ],
       "evidence": [
-        "HANDOVER.md#production-and-remaining-setup"
+        "docs/operations/push-notifications.md"
       ],
-      "updated": "2026-09-05"
+      "updated": "2026-09-06",
+      "session": "master — the iPhone half is done; the Watch is not paired to this Mac"
     },
     {
       "id": "pl-backups",
