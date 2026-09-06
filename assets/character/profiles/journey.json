@@ -1,0 +1,11 @@
+{
+  "contract": "1.0.0",
+  "kind": "bake_profile",
+  "id": "journey",
+  "yaws_deg": [180, 225, 270, 315, 0, 45, 90, 135],
+  "elevation_deg": 20,
+  "pixels_per_metre": 64,
+  "frames": {"stride": 2},
+  "reduce_motion": false,
+  "canvas": "derived"
+}

@@ -1,0 +1,23 @@
+{
+  "contract": "1.0.0",
+  "kind": "appearance",
+  "id": "novice",
+  "levels": {
+    "chest": 1,
+    "back": 1,
+    "shoulders": 1,
+    "biceps": 1,
+    "triceps": 1,
+    "forearms": 1,
+    "quads": 1,
+    "hamstrings": 1,
+    "glutes": 1,
+    "calves": 1,
+    "core": 1,
+    "endurance": 1,
+    "conditioning": 1,
+    "flexibility": 1,
+    "prayer": 1
+  },
+  "worn": {}
+}

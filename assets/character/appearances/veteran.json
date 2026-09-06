@@ -1,0 +1,23 @@
+{
+  "contract": "1.0.0",
+  "kind": "appearance",
+  "id": "veteran",
+  "levels": {
+    "chest": 90,
+    "back": 90,
+    "shoulders": 90,
+    "biceps": 90,
+    "triceps": 90,
+    "forearms": 90,
+    "quads": 90,
+    "hamstrings": 90,
+    "glutes": 90,
+    "calves": 90,
+    "core": 90,
+    "endurance": 90,
+    "conditioning": 90,
+    "flexibility": 90,
+    "prayer": 99
+  },
+  "worn": {}
+}

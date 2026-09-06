@@ -13,6 +13,10 @@ You are continuing work on **Ironroad**: a personal iOS + watchOS app that turns
 logged training into RuneScape-style skill levels. Single user, no accounts, no
 sharing, not shipping to the App Store.
 
+For the **avatar** (the character contract, its pipeline and the road to the
+production character) read `docs/character/avatar-handover.md` instead; it has
+its own reading order, dragons and next items.
+
 `ironroad-app-spec.md` in the repo root is the authority on mechanics, formulas
 and constants. `design/` holds the Claude Design bundle and is the authority on
 appearance. Where they disagree, the spec wins on behaviour and the design wins
