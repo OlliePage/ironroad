@@ -145,6 +145,46 @@ final class IronroadUISmokeTests: XCTestCase {
         )
     }
 
+    func testSettingsPicksAServerByNameInsteadOfTyping() {
+        // Typing the address by hand is what went wrong before. The picker
+        // is the fix, so it has to be present and it has to fill the box.
+        button("phone.navigation.settings").tap()
+        assertVisible("phone.settings.screen")
+
+        let picker = app.segmentedControls
+            .matching(identifier: "phone.settings.world")
+            .firstMatch
+        XCTAssertTrue(
+            picker.waitForExistence(timeout: 5),
+            "Settings should offer the server worlds by name"
+        )
+
+        let field = app.textFields["phone.settings.server-url"].firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        // The smoke profile is unconfigured, so Settings opens on the real
+        // world with its address already filled in.
+        XCTAssertEqual(
+            field.value as? String,
+            "https://ironroad.fly.dev",
+            "an unconfigured phone should open on the real server's address"
+        )
+
+        // The practice server is not deployed, so choosing it must blank the
+        // box rather than offer an address that does not answer.
+        picker.buttons["Practice"].tap()
+        XCTAssertTrue(
+            waitFor(field, toHaveValue: ""),
+            "choosing Practice should clear the address, not keep the real one"
+        )
+
+        // And going back restores the real address without any typing.
+        picker.buttons["Real"].tap()
+        XCTAssertTrue(
+            waitFor(field, toHaveValue: "https://ironroad.fly.dev"),
+            "choosing Real again should restore its address"
+        )
+    }
+
     func testSettingsNeverPassesItsPlaceholderOffAsAValue() {
         // The server field was seeded with the production address as its
         // placeholder, which iOS drew in link blue, so an empty field looked
@@ -257,6 +297,25 @@ final class IronroadUISmokeTests: XCTestCase {
             file: file,
             line: line
         )
+    }
+
+    /// A text field's value settles a beat after the picker changes, so this
+    /// polls rather than reading once.
+    private func waitFor(
+        _ field: XCUIElement,
+        toHaveValue expected: String,
+        timeout: TimeInterval = 5
+    ) -> Bool {
+        let deadline = Date().addingTimeInterval(timeout)
+        while Date() < deadline {
+            // An empty iOS text field reports its placeholder as its value,
+            // so a blank box reads as the placeholder, never as "".
+            let value = field.value as? String ?? ""
+            if value == expected { return true }
+            if expected.isEmpty, value == field.placeholderValue { return true }
+            usleep(100_000)
+        }
+        return false
     }
 
     private func button(_ identifier: String) -> XCUIElement {

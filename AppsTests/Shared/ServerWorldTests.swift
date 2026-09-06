@@ -1,0 +1,204 @@
+import Foundation
+import Testing
+
+@testable import Ironroad
+
+/// A profile that keeps its remembered worlds in memory. Every test here is
+/// about what the picker shows, so none of them should touch — or leave
+/// anything behind in — this device's real Keychain.
+@MainActor
+private func isolatedSettings() -> ConnectionSettings {
+    ConnectionSettings(
+        defaults: UserDefaults(suiteName: "ironroad.tests.\(UUID().uuidString)")!,
+        activatesConnectivity: false,
+        loadsStoredValues: false
+    )
+}
+
+@Suite("Server worlds")
+struct ServerWorldTests {
+    @Test("The two worlds are distinct and only the real one ships an address")
+    func theCatalogue() {
+        #expect(ServerWorld.all.count == 2)
+        #expect(Set(ServerWorld.all.map(\.id)).count == 2)
+        #expect(ServerWorld.production.defaultURLString == "https://ironroad.fly.dev")
+        // The practice server is not deployed yet. An address that does not
+        // answer is worse than a blank field, so it ships blank until it is.
+        #expect(ServerWorld.practice.defaultURLString.isEmpty)
+    }
+
+    @Test("A saved address selects its own world, not the first one")
+    func matchingAnAddress() {
+        #expect(ServerWorld.world(matching: "https://ironroad.fly.dev") == .production)
+        #expect(ServerWorld.world(matching: "  https://ironroad.fly.dev  ") == .production)
+        #expect(ServerWorld.world(matching: "https://somewhere.else") == nil)
+    }
+
+    @Test("An empty address matches no world, including the one with a blank default")
+    func emptyMatchesNothing() {
+        // Practice's default address is empty. If the match were a plain
+        // string compare, every unconfigured phone would open on Practice and
+        // look as though it had been pointed at the wrong server.
+        #expect(ServerWorld.world(matching: "") == nil)
+        #expect(ServerWorld.world(matching: "   ") == nil)
+    }
+
+    @Test("A world nobody has used shows its address and blank keys")
+    @MainActor
+    func fieldsBeforeAnythingIsRemembered() {
+        let settings = isolatedSettings()
+
+        let real = settings.fields(for: .production)
+        #expect(real.urlString == ServerWorld.production.defaultURLString)
+        #expect(real.readKey.isEmpty)
+        #expect(real.appWriteKey.isEmpty)
+        #expect(real.notificationWriteKey.isEmpty)
+
+        let practice = settings.fields(for: .practice)
+        #expect(practice.urlString.isEmpty)
+        #expect(practice.readKey.isEmpty)
+    }
+
+    @Test("Each world keeps its own credentials, so switching back restores them")
+    @MainActor
+    func eachWorldIsRememberedSeparately() {
+        let settings = isolatedSettings()
+        let realKeys = ServerWorldCredentials(
+            urlString: "https://ironroad.fly.dev",
+            readKey: "8f2c1d94ab7e",
+            appWriteKey: "0b55e7a3c118",
+            notificationWriteKey: "c40d9e6218fa"
+        )
+        let practiceKeys = ServerWorldCredentials(
+            urlString: "https://ironroad-practice.fly.dev",
+            readKey: "77e4b0a29d63",
+            appWriteKey: "1ac86f30b592",
+            notificationWriteKey: "e912d7c05b4a"
+        )
+
+        #expect(settings.remember(realKeys, for: .production))
+        #expect(settings.remember(practiceKeys, for: .practice))
+
+        // The point of the whole feature: the second visit to a world costs a
+        // tap, and picking one world never overwrites the other.
+        #expect(settings.fields(for: .production) == realKeys)
+        #expect(settings.fields(for: .practice) == practiceKeys)
+    }
+
+    @Test("Remembering a world again replaces only that world")
+    @MainActor
+    func rememberingTwiceReplaces() {
+        let settings = isolatedSettings()
+        let first = ServerWorldCredentials(
+            urlString: "https://ironroad.fly.dev",
+            readKey: "aa19f47c2b6d",
+            appWriteKey: "",
+            notificationWriteKey: ""
+        )
+        let rotated = ServerWorldCredentials(
+            urlString: "https://ironroad.fly.dev",
+            readKey: "63be08d5147f",
+            appWriteKey: "",
+            notificationWriteKey: ""
+        )
+        let untouched = ServerWorldCredentials(
+            urlString: "https://ironroad-practice.fly.dev",
+            readKey: "2f7a91cb3e80",
+            appWriteKey: "",
+            notificationWriteKey: ""
+        )
+
+        settings.remember(first, for: .production)
+        settings.remember(untouched, for: .practice)
+        settings.remember(rotated, for: .production)
+
+        // A rotated key must not leave the superseded one recoverable behind
+        // it, and must not disturb the other world.
+        #expect(settings.remembered(world: .production) == rotated)
+        #expect(settings.remembered(world: .practice) == untouched)
+        #expect(settings.rememberedWorlds().count == 2)
+    }
+
+    @Test("Forgetting a world empties its fields back to the world's own default")
+    @MainActor
+    func forgetting() {
+        let settings = isolatedSettings()
+        settings.remember(
+            ServerWorldCredentials(
+                urlString: "https://ironroad.fly.dev",
+                readKey: "d3081be5629c",
+                appWriteKey: "",
+                notificationWriteKey: ""
+            ),
+            for: .production
+        )
+
+        #expect(settings.forget(world: .production))
+        #expect(settings.remembered(world: .production) == nil)
+        #expect(settings.fields(for: .production).readKey.isEmpty)
+        // Forgetting something that was never remembered is not an error.
+        #expect(settings.forget(world: .practice))
+    }
+
+    @Test("A preview profile never reads or writes the device's remembered worlds")
+    @MainActor
+    func previewProfileIsIsolated() {
+        // Two preview profiles must not see each other's worlds. If either
+        // one reached the Keychain they would, and a UI test would pre-fill
+        // from whatever an earlier run left behind.
+        let first = ConnectionSettings.preview()
+        let second = ConnectionSettings.preview()
+
+        first.remember(
+            ServerWorldCredentials(
+                urlString: "https://ironroad.fly.dev",
+                readKey: "9c1f4a70de23",
+                appWriteKey: "",
+                notificationWriteKey: ""
+            ),
+            for: .production
+        )
+
+        #expect(second.rememberedWorlds().isEmpty)
+    }
+
+    @Test("A real profile's worlds survive into the next launch")
+    @MainActor
+    func durableProfileOutlivesTheInstance() {
+        // Every other test here runs in memory, which would pass just as well
+        // if the Keychain write were never wired up. This one is the real
+        // path, so it restores whatever this simulator had beforehand.
+        let before = ConnectionSettings(
+            defaults: UserDefaults(suiteName: "ironroad.tests.\(UUID().uuidString)")!,
+            activatesConnectivity: false,
+            loadsStoredValues: true
+        )
+        let saved = before.rememberedWorlds()
+        defer {
+            for world in ServerWorld.all {
+                if let original = saved[world.id] {
+                    before.remember(original, for: world)
+                } else {
+                    before.forget(world: world)
+                }
+            }
+        }
+
+        let probe = ServerWorldCredentials(
+            urlString: "https://ironroad-practice.fly.dev",
+            readKey: "5b7e2f04ca91",
+            appWriteKey: "e08c34a715bd",
+            notificationWriteKey: "71d69fb2408e"
+        )
+        #expect(before.remember(probe, for: .practice))
+
+        // A second instance stands in for the next launch: it shares nothing
+        // with the first except durable storage.
+        let after = ConnectionSettings(
+            defaults: UserDefaults(suiteName: "ironroad.tests.\(UUID().uuidString)")!,
+            activatesConnectivity: false,
+            loadsStoredValues: true
+        )
+        #expect(after.remembered(world: .practice) == probe)
+    }
+}

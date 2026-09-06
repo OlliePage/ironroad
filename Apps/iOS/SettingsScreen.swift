@@ -12,6 +12,9 @@ struct SettingsScreen: View {
     @State private var readKey: String
     @State private var appWriteKey: String
     @State private var notificationWriteKey: String
+    /// Which world the fields describe. Seeded from the saved address so an
+    /// existing profile opens on its own world instead of the first one.
+    @State private var selectedWorldID: String
 
     init(
         settings: ConnectionSettings,
@@ -21,10 +24,41 @@ struct SettingsScreen: View {
         self.settings = settings
         self.energyStore = energyStore
         self.notifications = notifications
-        _serverURLString = State(initialValue: settings.serverURLString)
-        _readKey = State(initialValue: settings.readKey)
-        _appWriteKey = State(initialValue: settings.appWriteKey)
-        _notificationWriteKey = State(initialValue: settings.notificationWriteKey)
+        let world = ServerWorld.world(matching: settings.serverURLString)
+            ?? ServerWorld.production
+        _selectedWorldID = State(initialValue: world.id)
+
+        // A phone that has never been configured opens on the real world with
+        // its address already in the box, which is the point of the picker.
+        // A phone that has been configured shows what it is actually
+        // connected to, never a remembered value that differs from it.
+        if settings.serverURLString.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            let fields = settings.fields(for: world)
+            _serverURLString = State(initialValue: fields.urlString)
+            _readKey = State(initialValue: fields.readKey)
+            _appWriteKey = State(initialValue: fields.appWriteKey)
+            _notificationWriteKey = State(initialValue: fields.notificationWriteKey)
+        } else {
+            _serverURLString = State(initialValue: settings.serverURLString)
+            _readKey = State(initialValue: settings.readKey)
+            _appWriteKey = State(initialValue: settings.appWriteKey)
+            _notificationWriteKey = State(initialValue: settings.notificationWriteKey)
+        }
+    }
+
+    private var selectedWorld: ServerWorld {
+        ServerWorld.world(withID: selectedWorldID) ?? .production
+    }
+
+    /// Choosing a world fills the fields from what was remembered for it, or
+    /// from its address with the keys blank. Nothing is connected until Done:
+    /// this only changes what the boxes say.
+    private func selectWorld(_ world: ServerWorld) {
+        let fields = settings.fields(for: world)
+        serverURLString = fields.urlString
+        readKey = fields.readKey
+        appWriteKey = fields.appWriteKey
+        notificationWriteKey = fields.notificationWriteKey
     }
 
     var body: some View {
@@ -53,6 +87,22 @@ struct SettingsScreen: View {
                 .listRowBackground(IronroadStyle.frame)
 
                 Section {
+                    Picker("World", selection: $selectedWorldID) {
+                        ForEach(ServerWorld.all) { world in
+                            Text(world.name).tag(world.id)
+                        }
+                    }
+                    .pickerStyle(.segmented)
+                    .accessibilityIdentifier("phone.settings.world")
+                    .onChange(of: selectedWorldID) { _, newValue in
+                        guard let world = ServerWorld.world(withID: newValue) else { return }
+                        selectWorld(world)
+                    }
+
+                    Text(selectedWorld.summary)
+                        .font(.footnote)
+                        .foregroundStyle(IronroadStyle.muted)
+
                     // The placeholder must never be the address the owner is
                     // meant to type. It was, and on a real phone it rendered
                     // in link blue, so an empty field was indistinguishable
@@ -275,6 +325,21 @@ struct SettingsScreen: View {
                             appWriteKey: appWriteKey,
                             notificationWriteKey: notificationWriteKey
                         ) {
+                            // Remember only what was accepted, and only after
+                            // it was: a refused save must not leave a bad
+                            // address remembered against a world. Failing to
+                            // remember is an inconvenience and never a reason
+                            // to hold the sheet open, so the result is
+                            // deliberately ignored.
+                            settings.remember(
+                                ServerWorldCredentials(
+                                    urlString: serverURLString,
+                                    readKey: readKey,
+                                    appWriteKey: appWriteKey,
+                                    notificationWriteKey: notificationWriteKey
+                                ),
+                                for: selectedWorld
+                            )
                             dismiss()
                         }
                     }

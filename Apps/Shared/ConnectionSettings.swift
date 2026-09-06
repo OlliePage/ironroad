@@ -52,6 +52,11 @@ final class ConnectionSettings: NSObject, ObservableObject {
             "ironroad.watchConnectionProfile.v2"
         static let legacyWatchConnectionProfileKeychainAccount =
             "ironroad.watchConnectionProfile.v1"
+        /// Credentials remembered per world, so switching between the real
+        /// server and the practice one is a tap rather than retyping an
+        /// address and three keys. Separate from the active profile above:
+        /// this is a convenience cache the connection itself never reads.
+        static let serverWorldsKeychainAccount = "ironroad.serverWorlds.v1"
         static let phoneConnectionProfileMigrationComplete =
             "ironroad.phoneConnectionProfile.v3.migrated"
         static let watchConnectionProfileMigrationComplete =
@@ -170,6 +175,13 @@ final class ConnectionSettings: NSObject, ObservableObject {
     private var persistedNotificationWriteKey: String
     private var hasPersistedConnectionProfile: Bool
     private var persistedConnectivityGeneration: Int64
+    /// False for the preview/smoke profile, which must not read or write the
+    /// device's real remembered worlds: a UI test would otherwise pre-fill
+    /// from whatever an earlier run happened to leave in the Keychain.
+    private let remembersWorldsDurably: Bool
+    /// Where remembered worlds live when they are not durable. Only the
+    /// preview/smoke profile uses it, and it dies with the instance.
+    private var transientRememberedWorlds: [String: ServerWorldCredentials] = [:]
 
     override convenience init() {
         self.init(defaults: .standard, activatesConnectivity: true, loadsStoredValues: true)
@@ -509,6 +521,7 @@ final class ConnectionSettings: NSObject, ObservableObject {
         persistedNotificationWriteKey = storedNotificationWriteKey
         hasPersistedConnectionProfile = hasStoredConnectionProfile
         persistedConnectivityGeneration = storedConnectivityGeneration
+        remembersWorldsDurably = loadsStoredValues
         recoveryEnergySnapshot = storedEnergySnapshot ?? .initial()
         persistenceErrorMessage = initialPersistenceErrorMessage
         super.init()
@@ -1252,4 +1265,75 @@ extension ConnectionSettings: WCSessionDelegate {
             session.activate()
         }
     #endif
+}
+
+// MARK: - Remembered worlds
+
+/// Picking a server by name instead of typing an address, with each world's
+/// credentials remembered so the second visit costs a tap.
+///
+/// Deliberately a layer *over* the active profile rather than a replacement
+/// for it: `save(serverURLString:readKey:appWriteKey:notificationWriteKey:)`
+/// remains the only thing that changes what the app is connected to, and the
+/// watch still receives only that. This store is a convenience cache, and if
+/// it is empty, unreadable or wrong, the app connects exactly as before.
+extension ConnectionSettings {
+    /// Everything remembered, keyed by world id. Empty until something is
+    /// saved, and empty rather than throwing if the Keychain refuses.
+    public func rememberedWorlds() -> [String: ServerWorldCredentials] {
+        guard remembersWorldsDurably else { return transientRememberedWorlds }
+        guard let data = Self.loadData(account: Keys.serverWorldsKeychainAccount),
+              let decoded = try? JSONDecoder().decode(
+                  [String: ServerWorldCredentials].self, from: data
+              )
+        else { return [:] }
+        return decoded
+    }
+
+    /// What was last saved for one world, if anything.
+    public func remembered(world: ServerWorld) -> ServerWorldCredentials? {
+        rememberedWorlds()[world.id]
+    }
+
+    /// Remember a world's credentials. Returns false if the Keychain refused,
+    /// which the caller may ignore: failing to remember is an inconvenience,
+    /// not a failure to connect.
+    @discardableResult
+    public func remember(
+        _ credentials: ServerWorldCredentials,
+        for world: ServerWorld
+    ) -> Bool {
+        var all = rememberedWorlds()
+        all[world.id] = credentials
+        return write(all)
+    }
+
+    /// Forget one world. Used when a world's credentials are known to be
+    /// stale, and by the tests.
+    @discardableResult
+    public func forget(world: ServerWorld) -> Bool {
+        var all = rememberedWorlds()
+        guard all.removeValue(forKey: world.id) != nil else { return true }
+        return write(all)
+    }
+
+    private func write(_ all: [String: ServerWorldCredentials]) -> Bool {
+        guard remembersWorldsDurably else {
+            transientRememberedWorlds = all
+            return true
+        }
+        guard let data = try? JSONEncoder().encode(all) else { return false }
+        return Self.storeData(data, account: Keys.serverWorldsKeychainAccount) == errSecSuccess
+    }
+
+    /// What the fields should show when a world is chosen: what was
+    /// remembered for it, or its default address and empty keys.
+    public func fields(for world: ServerWorld) -> ServerWorldCredentials {
+        remembered(world: world) ?? ServerWorldCredentials(
+            urlString: world.defaultURLString,
+            readKey: "",
+            appWriteKey: "",
+            notificationWriteKey: ""
+        )
+    }
 }

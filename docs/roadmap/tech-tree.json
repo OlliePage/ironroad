@@ -2866,6 +2866,23 @@
       "updated": "2026-09-06"
     },
     {
+      "id": "sh-server-worlds",
+      "area": "shell",
+      "title": "Pick a world, not an address",
+      "status": "merged",
+      "size": "M",
+      "summary": "Settings offers the servers by name — Real and Practice — pre-filling the address and remembering each world's keys in the Keychain, so switching is a tap rather than typing an address and three credentials. Asked for after the placeholder mistake made typing an address the evening's most expensive act.",
+      "depends": [
+        "sh-connection-ux"
+      ],
+      "evidence": [
+        "Apps/Shared/ServerWorld.swift",
+        "AppsTests/Shared/ServerWorldTests.swift",
+        "Tests/iOSUITests/IronroadUISmokeTests.swift"
+      ],
+      "updated": "2026-09-06"
+    },
+    {
       "id": "qa-swift-suite",
       "area": "quality",
       "title": "Swift test suite",
