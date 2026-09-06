@@ -1,7 +1,7 @@
 import Foundation
 
-/// The read shape for `GET /journey` and the success shape `POST
-/// /journey/spend` returns once a spend is recorded.
+/// The read shape for `GET /journey`, and the state half of what `POST
+/// /journey/spend` returns once a spend is recorded (`JourneySpendResponsePayload`).
 public struct JourneyStatePayload: Codable, Sendable, Equatable {
     public let balance: Int
     public let position: Int
@@ -9,12 +9,30 @@ public struct JourneyStatePayload: Codable, Sendable, Equatable {
     /// `balance / movePointsPerLeg`: the number of legs affordable right now,
     /// at the current region's leg cost.
     public let spendable: Int
+    /// The leg of the latest campfire rest — the respawn point a future
+    /// death will walk back to (`fi-death`, not built here) — nil until one
+    /// has happened. New field, optional on the wire: Decision 6 of
+    /// `docs/superpowers/plans/2026-09-06-node-behaviours.md`.
+    public let respawnLeg: Int?
+    /// `JourneyNodeKind`'s raw value at `position`. Optional on the wire in
+    /// both directions (Decision 6, extended by
+    /// `docs/superpowers/plans/2026-09-06-node-behaviours.md`'s fixer pass,
+    /// item L4): the server always supplies the real one today, but an
+    /// older server's response body — one built before this field existed —
+    /// carries no `nodeKind` key at all, and this type must still decode
+    /// that body rather than fail the whole payload over one missing field.
+    public let nodeKind: String?
 
-    public init(balance: Int, position: Int, regionID: String, spendable: Int) {
+    public init(
+        balance: Int, position: Int, regionID: String, spendable: Int,
+        respawnLeg: Int? = nil, nodeKind: String? = nil
+    ) {
         self.balance = balance
         self.position = position
         self.regionID = regionID
         self.spendable = spendable
+        self.respawnLeg = respawnLeg
+        self.nodeKind = nodeKind
     }
 }
 
@@ -31,5 +49,101 @@ public struct JourneySpendRequest: Codable, Sendable, Equatable {
         self.regionID = regionID
         self.toLeg = toLeg
         self.ordinal = ordinal
+    }
+}
+
+/// One item paid by a node's behaviour, on the wire.
+public struct JourneyArrivalItemPayload: Codable, Sendable, Equatable {
+    public let itemID: String
+    public let quantity: Int
+
+    public init(itemID: String, quantity: Int) {
+        self.itemID = itemID
+        self.quantity = quantity
+    }
+}
+
+/// What one arrival's node behaviour paid (Decision 6): exactly one field is
+/// ever non-nil — `{rest: true}` for a campfire, `{item: {...}}` for a
+/// treasure or a lamp-paying event, `{clueScroll: ref}` for an event that
+/// granted one through the seam, `{shop: true}` for a merchant, or
+/// `{alreadyClaimed: true}` for a repeated treasure or event visit. A
+/// waypoint, den or boss carries no outcome at all — `JourneyArrivalPayload
+/// .outcome` is nil for those, not this type with every field nil.
+public struct JourneyArrivalOutcomePayload: Codable, Sendable, Equatable {
+    public let rest: Bool?
+    public let item: JourneyArrivalItemPayload?
+    public let clueScroll: String?
+    public let shop: Bool?
+    public let alreadyClaimed: Bool?
+
+    public init(
+        rest: Bool? = nil, item: JourneyArrivalItemPayload? = nil,
+        clueScroll: String? = nil, shop: Bool? = nil, alreadyClaimed: Bool? = nil
+    ) {
+        self.rest = rest
+        self.item = item
+        self.clueScroll = clueScroll
+        self.shop = shop
+        self.alreadyClaimed = alreadyClaimed
+    }
+
+    public static let rest = JourneyArrivalOutcomePayload(rest: true)
+    public static func item(_ item: JourneyArrivalItemPayload) -> Self { .init(item: item) }
+    public static func clueScroll(_ ref: String) -> Self { .init(clueScroll: ref) }
+    public static let shop = JourneyArrivalOutcomePayload(shop: true)
+    public static let alreadyClaimed = JourneyArrivalOutcomePayload(alreadyClaimed: true)
+}
+
+/// One node walked through by a spend (Decision 2), in leg order.
+public struct JourneyArrivalPayload: Codable, Sendable, Equatable {
+    public let leg: Int
+    public let kind: String
+    public let outcome: JourneyArrivalOutcomePayload?
+
+    public init(leg: Int, kind: String, outcome: JourneyArrivalOutcomePayload? = nil) {
+        self.leg = leg
+        self.kind = kind
+        self.outcome = outcome
+    }
+}
+
+/// `POST /journey/spend`'s success shape: every field `JourneyStatePayload`
+/// carries — this route's success shape used to be exactly that payload, so
+/// every existing field is kept, under the same names — plus the ordered
+/// `arrivals` Decision 6 adds.
+public struct JourneySpendResponsePayload: Codable, Sendable, Equatable {
+    public let balance: Int
+    public let position: Int
+    public let regionID: String
+    public let spendable: Int
+    public let respawnLeg: Int?
+    public let nodeKind: String
+    public let arrivals: [JourneyArrivalPayload]
+
+    public init(
+        balance: Int, position: Int, regionID: String, spendable: Int,
+        respawnLeg: Int?, nodeKind: String, arrivals: [JourneyArrivalPayload]
+    ) {
+        self.balance = balance
+        self.position = position
+        self.regionID = regionID
+        self.spendable = spendable
+        self.respawnLeg = respawnLeg
+        self.nodeKind = nodeKind
+        self.arrivals = arrivals
+    }
+
+    public init(state: JourneyStatePayload, arrivals: [JourneyArrivalPayload]) {
+        self.init(
+            balance: state.balance, position: state.position, regionID: state.regionID,
+            spendable: state.spendable, respawnLeg: state.respawnLeg,
+            // The spend response's own `nodeKind` stays non-optional — the
+            // store that produces one always knows the real kind — so a nil
+            // `state.nodeKind` (an older decoded body, never this store's
+            // own output) falls back to `waypoint` rather than failing here.
+            nodeKind: state.nodeKind ?? JourneyNodeKind.waypoint.rawValue,
+            arrivals: arrivals
+        )
     }
 }

@@ -44,6 +44,57 @@ struct DatabaseTests {
         #expect(tables.contains("shop_transaction"))
         #expect(tables.contains("workout_revision"))
         #expect(tables.contains("reconciliation_cursor"))
+        #expect(tables.contains("journey_node_event"))
+        #expect(tables.contains("clue_scroll"))
+    }
+
+    @Test("clue_scroll carries nullable roll and chance columns, bounded by CHECK constraints (fixer pass M4)")
+    func clueScrollHasRollAndChanceColumns() async throws {
+        let database = try IronroadDatabase.inMemory()
+        let columns: [Row] = try await database.writer.read { db in
+            try Row.fetchAll(db, sql: "SELECT * FROM pragma_table_info('clue_scroll') ORDER BY cid")
+        }
+        let rollColumn = try #require(columns.first { $0["name"] as String == "roll" })
+        let chanceColumn = try #require(columns.first { $0["name"] as String == "chance" })
+        #expect(rollColumn["notnull"] as Int == 0)
+        #expect(chanceColumn["notnull"] as Int == 0)
+
+        func insert(sourceRef: String, roll: Double?, chance: Double?) async throws {
+            try await database.writer.write { db in
+                try db.execute(
+                    sql: """
+                        INSERT INTO clue_scroll (
+                            user_id, source, source_ref, template, params_json, condition_text,
+                            target, issued_at, expires_at, reward_json, roll, chance
+                        ) VALUES ('owner', 'event', ?, 'sessions_in_window', '{}', 'text', 3, 0, 1, '[]', ?, ?)
+                        """,
+                    arguments: [sourceRef, roll, chance]
+                )
+            }
+        }
+
+        // Both NULL (the event seam's own shape) and a valid roll/chance
+        // pair both insert cleanly.
+        try await insert(sourceRef: "ref-null", roll: nil, chance: nil)
+        try await insert(sourceRef: "ref-ok", roll: 0.05, chance: 0.1)
+
+        // `roll` must be strictly less than 1.
+        await #expect(throws: (any Error).self) {
+            try await insert(sourceRef: "ref-bad-roll", roll: 1.0, chance: 0.5)
+        }
+        // `chance` must not exceed 1.
+        await #expect(throws: (any Error).self) {
+            try await insert(sourceRef: "ref-bad-chance", roll: 0.05, chance: 1.5)
+        }
+        // `chance` must be strictly positive.
+        await #expect(throws: (any Error).self) {
+            try await insert(sourceRef: "ref-zero-chance", roll: 0, chance: 0)
+        }
+
+        let rowCount = try await database.writer.read { db in
+            try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM clue_scroll")
+        }
+        #expect(rowCount == 2)
     }
 
     @Test("The skill ledger has a reverse-chronological lookup index")

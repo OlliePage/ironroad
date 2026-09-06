@@ -301,6 +301,77 @@ regardless. If a future switch over `ItemKind` is added under `Apps/iOS`, it
 cannot be exhaustive without the two new cases, and cannot be built on this
 toolchain — treat it the same as every other Xcode-gated change in this file.
 
+**Clue scrolls (`it-quests`).** A scored session may also drop a clue scroll:
+a generated micro-challenge with a seven-day expiry, drawn from one more unit
+roll after the session table's own, judged automatically against every later
+scored workout's trace inside that workout's own score commit, and rewarded
+through the same `session_drop` bundle the ordinary session table pays into —
+the spec's casket, opened the same way. `ClueScrollGenerator.generate` is
+deterministic (`SeededStream(seed: FNV1a64.hash(user), name:
+"clue:<sourceRef>")`), so a retried ingest reproduces the identical scroll,
+and `UNIQUE (user_id, source, source_ref)` (migration `v21-clue-scroll`) makes
+a second write a no-op regardless. All four templates —`sets_on_skill`,
+`untrained_skills`, `volume_on_skill`, `sessions_in_window` — are judgeable
+from `workout_set`, `workout_set_xp` and `workout_log` alone; the spec's own
+hike example ("a hike with 400m of ascent") needs HealthKit and cardio XP,
+neither of which exists yet, so it stays out of scope until then. `GET
+/quests` is the Quests tab's only read: active, completed and perished
+scrolls, with progress computed live from the trace rather than frozen at
+whatever it was worth the last time a workout happened to be judged against
+it. `sessions_in_window`'s own progress (both live, at read time, and at
+judge time) counts any earned `xp_award` row in the window, including a
+zero-XP session — it is a session count, not an XP count, so a session that
+earned nothing still counts toward it.
+
+**Assumptions the next session may want to revisit, per the plan.** Every
+number on `ClueScrollRules` (Decision 1–2): the odds shape and cap point
+mirror the drop table's own, the ranges and multipliers are new and untested
+against real play — now code-configured in exactly one place
+(`ServerSettings.clueScrollRules`, fixer pass M2+M3), validated in
+`ServerComposition.build` and threaded into both `SQLiteStoreSet`'s stores
+and `ScoringWorkoutProcessor` so the roll's own chance and the store's
+cap/generation can never diverge; no environment variable exists for it yet.
+`ClueScrollRules.maximumActiveScrolls == 3`: unread scrolls stop accruing
+past this, rather than queuing. `rewardFragments == 2` fragments of a set
+chosen by the scroll's own stream (Decision 4): cosmetic, the spec only says
+a casket. The expiry boundary is **open at the end** everywhere (fixer pass
+L1 revised the original closed-interval reading): a scroll is active iff
+`expires_at > now`, and a workout completes an active scroll iff
+`occurred_at < expires_at` — landing exactly at `expiresAt` no longer
+completes it. Judging existing scrolls before issuing a new one from the
+same commit (so a scroll can never complete itself) remains this
+implementer's reading of the plan, not literal plan text. The reward write's
+`roll = 0, chance = 1` pair (Decision 4 asked for "1.0 and 1.0", which
+`session_drop`'s own `roll < 1` CHECK constraint cannot admit) is a
+resolution of that conflict, not the plan's literal figures — flag it if a
+later session tightens `session_drop`'s constraints further.
+`ScoringWorkoutProcessor` decides a clue-scroll roll's win/loss itself,
+against the unmodified `baseWorkoutXP` already in scope, and passes the
+persistence layer the roll and the chance it beat only when it won (both
+`nil` on a loss) — the persistence layer re-validates that pair (roll finite
+in `[0, 1)`, chance finite in `(0, 1]`, roll strictly beneath chance, fixer
+pass M4) before the transaction opens, the same pattern every session-drop
+entry already gets, and persists both on the issued row (`roll`, `chance`
+columns) for audit.
+
+**No push in this plan (Decision 8).** Level-ups reach the phone through the
+versioned, immutable workout outcome content; "a completed clue scroll
+pushes like a level-up" needs a new content version and a phone-side
+presentation change, both left to whoever next touches outcome content. The
+Quests tab itself — reading `GET /quests`, showing condition text, days
+remaining and countable progress, and a casket-opening flow for a completed
+scroll — is unbuilt; nothing here touches `Apps/`.
+
+**Seam for the event node (Decision 7) — wired.** `SQLiteClueScrollStore
+.grant(db:user:at:source:sourceRef:)` is `static`, so `wd-nodes` (or any
+future caller) can issue a scroll inside its own transaction via a closure,
+without either plan importing the other's types. It applies the same
+`maximumActiveScrolls` cap a session win does. `SQLiteStoreSet` now passes
+the real closure to `SQLiteJourneyStore`'s `grantClueScroll` seam, sharing
+its own `clueScrollRules` with `workoutScores` and `clueScrolls`, so an event
+node's roll and a session's roll both read the identical rules; the fallback
+to a lamp when the seam declines (capped, or nothing eligible) is unchanged.
+
 ---
 
 ## Move Points and the journey
@@ -332,6 +403,52 @@ already takes a spend ordinal; nothing yet calls it from a route) are both
 unbuilt; the spend log's ordinal is exactly the stream `WildEncounter.roll`
 expects, so wiring an encounter roll into `POST /journey/spend` is additive
 when it lands.
+
+**Node behaviours (`wd-nodes`).** Arriving at a node does something on the
+server, inside the same write transaction as the spend that got there,
+recorded append-only to `journey_node_event` (migration
+`v20-journey-node-event`) and reported in the spend's response. Decision 2:
+arrival is every leg a spend walks through — `position+1 … toLeg`, in order
+(`Journey.arrivals(from:to:)`) — not only the leg landed on
+(**Assumption**: the avatar walks the road, so a multi-leg spend never
+tunnels past a campfire). `Journey.Constants.regionNodeKinds` is the
+server's own mirror of `WorldMapRegion.lowlands`'s node kinds
+(`JourneyNodeKind`, a `String` enum with `WorldMapNode.Kind`'s raw values),
+pinned against it by `WorldMapRegionTests.journeyMirrorsTheNodeKinds` beside
+the existing `journeyMirrorsTheLegCount`. A campfire records a `rest` and
+becomes the respawn point — the leg of the latest one — and repeats on every
+pass; a treasure node credits one guaranteed item from `TreasureTable
+.default` (**Assumption**: `lamp_standard` 400, `lamp_greater` 150,
+`lamp_radiant` 50, `stew` 200, `pie` 200 per mille), once per `(user, region,
+leg)`; an event node pays a lamp at `JourneyNodeRules.eventLampPerMille`
+(**500**, **Assumption**) graded by `TreasureTable.lampWeights`, or
+otherwise a clue scroll through `SQLiteJourneyStore.init`'s optional
+`grantClueScroll` closure seam (Decision 5: a closure, not a shared type, so
+this plan never references the sibling clue-scroll plan's own types —
+now wired: `SQLiteStoreSet` passes the real closure, calling
+`SQLiteClueScrollStore.grant(source: .event, ...)` with its own shared
+`clueScrollRules`) — falling back to a lamp whenever that seam is absent or
+returns nil (capped, or nothing eligible for the account's history), so an
+event node always pays (**Assumption**) — also once per `(user, region,
+leg)`; a merchant node
+records a `visit` and the response says `shop: true` (`GET /shop` is the
+merchant itself); waypoints, dens and bosses record nothing. A partial
+unique index on `journey_node_event (user_id, region_id, leg, kind) WHERE
+kind IN ('treasure', 'event')` makes the once-only rule a database
+constraint, never only a check in the store's own code. `JourneyStatePayload`
+gains `respawnLeg` (nil until a campfire has been rested at) and `nodeKind`
+for the current position; `POST /journey/spend`'s success shape
+(`JourneySpendResponsePayload` — every field the old `JourneyStatePayload`
+shape carried is kept, under the same names) gains `arrivals: [{leg, kind,
+outcome}]`, where `outcome` is `{rest: true}`, `{item: {itemID, quantity}}`,
+`{clueScroll: ref}`, `{shop: true}` or absent, and a repeated treasure or
+event arrival reports `{alreadyClaimed: true}` instead of rolling again.
+Every new field is optional on the wire, so the phone's decoder — not yet
+wired to either route — is unaffected either way. **Death does not yet use
+the respawn point**: the walk back to it, on a knock-out or a flee, is
+`fi-death`'s deliberately absent piece; this plan exists only to give that
+future work the persisted leg number it will need, and nothing here changes
+where a fight leaves the avatar.
 
 ---
 
@@ -464,7 +581,7 @@ is authorised.
 
 ## Repo state
 
-**1585 Swift tests pass across 183 suites** (Linux toolchain, `./scripts/test.sh`,
+**1672 Swift tests pass across 192 suites** (Linux toolchain, `./scripts/test.sh`,
 2026-09-05), plus 35 iPhone unit tests, seven iPhone UI smoke tests, and 12
 Watch unit tests — the Apple-side counts are unchanged from the last Xcode
 run recorded below and were not re-run in this Linux session. The
@@ -486,7 +603,7 @@ actually runs.
 Task 12's automated results, run from
 `codex/live-workout-notifications`, are (this table's own count is a
 historical quote of that run's literal output — formerly the whole-package
-figure, now superseded by the 1585-tests-in-183-suites count recorded above):
+figure, now superseded by the 1672-tests-in-192-suites count recorded above):
 
 | Gate | Result |
 |---|---|
@@ -1231,7 +1348,7 @@ xcodebuild -project Ironroad.xcodeproj -scheme IronroadWatch \
   -destination 'generic/platform=watchOS Simulator' CODE_SIGNING_ALLOWED=NO build
 ```
 
-Current baseline: 1585 Swift tests in 183 suites (Linux, `./scripts/test.sh`,
+Current baseline: 1672 Swift tests in 192 suites (Linux, `./scripts/test.sh`,
 2026-09-05), 35 iPhone unit tests plus seven iPhone UI smoke tests, 12 Watch
 unit tests, and both generic simulator builds — the Apple-side figures are
 carried over from the last Xcode run recorded above, not re-run here.

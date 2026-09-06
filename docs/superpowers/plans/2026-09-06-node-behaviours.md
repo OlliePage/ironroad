@@ -83,33 +83,33 @@ the number it will need.
 ## Tasks
 
 ### Task 1 — Core: node kinds mirror, treasure table, rules, payloads
-- [ ] `JourneyNodeKind`; `Journey.Constants.regionNodeKinds` with the lowlands mirror and
+- [x] `JourneyNodeKind`; `Journey.Constants.regionNodeKinds` with the lowlands mirror and
       `nodeKind(regionID:leg:)`; `JourneyNodeRules` (+`.default`, `validate()`); `TreasureTable`
       (`default`, `lampWeights`, `pick(stream:) -> ItemStack`); `Journey.arrivals(from:to:)` (the leg
       range, pure); `JourneyArrivalPayload`, the new `JourneyStatePayload` fields and the spend
       response shape (a new `JourneySpendResponsePayload` if the success shape is today just the
       state payload; keep every existing field).
-- [ ] `WorldMapRegionTests.journeyMirrorsTheNodeKinds` (in `Tests/`, beside the leg-count pin; check
+- [x] `WorldMapRegionTests.journeyMirrorsTheNodeKinds` (in `Tests/`, beside the leg-count pin; check
       where that test lives and put it there).
-- [ ] Tests (`JourneyNodesTests`): the mirror; treasure pick determinism and weights; the arrival
+- [x] Tests (`JourneyNodesTests`): the mirror; treasure pick determinism and weights; the arrival
       range for single and multi-leg spends; `validate()`.
 
 ### Task 2 — Persistence
-- [ ] Migration `v20-journey-node-event` and its partial unique index; pin in
+- [x] Migration `v20-journey-node-event` and its partial unique index; pin in
       `MigrationLedgerTests`/`DatabaseTests`; runbook ledger.
-- [ ] `SQLiteJourneyStore.spend` runs the behaviours per Decisions 2–5 inside its transaction;
+- [x] `SQLiteJourneyStore.spend` runs the behaviours per Decisions 2–5 inside its transaction;
       `state` reads `respawnLeg` (latest `rest`) and `nodeKind`. Use the shared `bagAdjust`.
-- [ ] Tests (`SQLiteJourneyNodeTests`): campfire sets and updates the respawn leg; treasure credits
+- [x] Tests (`SQLiteJourneyNodeTests`): campfire sets and updates the respawn leg; treasure credits
       once and reports `alreadyClaimed` the second time, with the audit row; event pays a lamp with a
       nil seam, a scroll with a recording seam that returns a ref, and a lamp when the seam returns
       nil; merchant visit; a multi-leg spend walks through every node in order; everything rolls
       back with the spend if the spend fails; other user invisible.
 
 ### Task 3 — Server: route payloads, docs
-- [ ] `POST /journey/spend` returns the arrivals; `GET /journey` returns the new fields;
+- [x] `POST /journey/spend` returns the arrivals; `GET /journey` returns the new fields;
       `JourneyRouteTests` extended. `SQLiteStoreSet`/`ServerComposition` pass `grantClueScroll: nil`
       with a comment naming the clue-scroll plan as the provider.
-- [ ] README route paragraphs; HANDOVER *Move Points and the journey* paragraph extended with every
+- [x] README route paragraphs; HANDOVER *Move Points and the journey* paragraph extended with every
       assumption and the statement that death does not yet use the respawn point.
 
 ## Verification

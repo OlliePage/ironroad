@@ -325,6 +325,28 @@ struct WorldMapRegionTests {
         #expect(mirrored == WorldMapRegion.lowlands.legCount)
     }
 
+    @Test("The server's journey constants mirror the authored region's node kinds")
+    func journeyMirrorsTheNodeKinds() {
+        // Same reasoning as `journeyMirrorsTheLegCount`, one node at a time:
+        // `Journey.Constants.regionNodeKinds` cannot import this target
+        // either, so this is the one place both are visible, and it pins
+        // every leg rather than trusting a handful of samples.
+        for node in WorldMapRegion.lowlands.nodes {
+            let mirrored = Journey.Constants.default.nodeKind(
+                regionID: WorldMapRegion.lowlands.id, leg: node.legIndex
+            )
+            #expect(mirrored?.rawValue == node.kind.rawValue, "leg \(node.legIndex) (\(node.id))")
+        }
+        // Two-directional (fixer pass L2): every authored node is checked
+        // above, but that alone would not notice a *surplus* leg on the
+        // server's side — one this map never authored. Matching counts
+        // rules that out too.
+        #expect(
+            Journey.Constants.default.regionNodeKinds[WorldMapRegion.lowlands.id]?.count
+                == WorldMapRegion.lowlands.nodes.count
+        )
+    }
+
     @Test("Seven node kinds, the den among them")
     func denKindExists() {
         #expect(WorldMapNode.Kind.allCases.count == 7)

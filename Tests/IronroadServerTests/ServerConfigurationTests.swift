@@ -56,6 +56,7 @@ struct ServerConfigurationTests {
         #expect(configuration.shopRules == ShopRules(
             rotatingGearCount: 3, rotationSeconds: 86_400, buyPriceMultiplier: 4
         ))
+        #expect(configuration.journeyNodeRules == JourneyNodeRules(eventLampPerMille: 500))
         #expect(configuration.port == 8080)
         #expect(configuration.webhookPath == "/webhooks/hevy")
         // Loopback would make the server unreachable from outside a container.
@@ -251,6 +252,29 @@ struct ServerConfigurationTests {
             #expect(throws: ServerConfiguration.ConfigurationError.self) {
                 try ServerConfiguration.fromEnvironment(
                     environment(extra: ["IRONROAD_SHOP_BUY_PRICE_MULTIPLIER": value])
+                )
+            }
+        }
+    }
+
+    @Test("The event node's lamp chance is configurable and bounded 0...1,000 per mille")
+    func journeyEventLampPerMilleIsConfigurableAndBounded() throws {
+        let configured = try ServerConfiguration.fromEnvironment(
+            environment(extra: ["IRONROAD_JOURNEY_EVENT_LAMP_PER_MILLE": "250"])
+        )
+        #expect(configured.journeyNodeRules.eventLampPerMille == 250)
+
+        for bound in ["0", "1000"] {
+            let atBound = try ServerConfiguration.fromEnvironment(
+                environment(extra: ["IRONROAD_JOURNEY_EVENT_LAMP_PER_MILLE": bound])
+            )
+            #expect(atBound.journeyNodeRules.eventLampPerMille == Int(bound))
+        }
+
+        for value in ["", "half", "-1", "1001"] {
+            #expect(throws: ServerConfiguration.ConfigurationError.self) {
+                try ServerConfiguration.fromEnvironment(
+                    environment(extra: ["IRONROAD_JOURNEY_EVENT_LAMP_PER_MILLE": value])
                 )
             }
         }

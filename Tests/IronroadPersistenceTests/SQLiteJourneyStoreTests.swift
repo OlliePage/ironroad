@@ -186,10 +186,86 @@ struct SQLiteJourneyStoreTests {
         #expect(ownerState.balance == 50 - 1)
         #expect(otherState.balance == 5 - 1)
 
+        // `ownerState`/`otherState` are now `JourneySpendResponsePayload`
+        // (Decision 6 of `docs/superpowers/plans/2026-09-06-node-behaviours.md`
+        // added `arrivals`), so `GET /journey`'s `JourneyStatePayload` is
+        // compared field by field rather than by full struct equality.
         let ownerRead = try await store.state(for: .owner)
         let otherRead = try await store.state(for: other)
-        #expect(ownerRead == ownerState)
-        #expect(otherRead == otherState)
+        #expect(ownerRead.balance == ownerState.balance)
+        #expect(ownerRead.position == ownerState.position)
+        #expect(ownerRead.regionID == ownerState.regionID)
+        #expect(ownerRead.spendable == ownerState.spendable)
+        #expect(ownerRead.respawnLeg == ownerState.respawnLeg)
+        #expect(ownerRead.nodeKind == ownerState.nodeKind)
+        #expect(otherRead.balance == otherState.balance)
+        #expect(otherRead.position == otherState.position)
+        #expect(otherRead.regionID == otherState.regionID)
+        #expect(otherRead.spendable == otherState.spendable)
+        #expect(otherRead.respawnLeg == otherState.respawnLeg)
+        #expect(otherRead.nodeKind == otherState.nodeKind)
+    }
+
+    // MARK: The store's seeding is pinned, per-user (fixer pass M1)
+
+    @Test("The treasure at leg 5 is exactly the seeded stream's own pick — a golden value")
+    func treasureAtLegFiveIsGolden() async throws {
+        let database = try IronroadDatabase.inMemory()
+        try await insertWorkout(database, workoutID: "w1", user: .owner, baseXP: 50_000, endedAt: end)
+        try await finalizeApplied(
+            database, workoutID: "w1", user: .owner, numerator: 1, denominator: 1, at: end
+        )
+        let store = SQLiteJourneyStore(database: database)
+
+        guard case .spent(let response) = try await store.spend(
+            regionID: "lowlands", toLeg: 5, ordinal: 1, at: end, for: .owner
+        ) else {
+            Issue.record("Expected the spend to succeed")
+            return
+        }
+        // Computed once, directly from the real stream:
+        // `SeededStream(seed: FNV1a64.hash(Array(UserID.owner.rawValue
+        // .utf8)), name: "treasure:lowlands", ordinals: [5])` drawn over
+        // `TreasureTable.default`. This value moves only if `.owner`'s raw
+        // value, the "treasure:<region>" stream name, or
+        // `TreasureTable.default`'s own entries move — any of which is a
+        // deliberate recalibration, not an accident.
+        #expect(response.arrivals.last?.outcome?.item?.itemID == "stew")
+    }
+
+    @Test("Two different users draw different treasure at the same leg")
+    func treasureDiffersBetweenUsers() async throws {
+        let database = try IronroadDatabase.inMemory()
+        let other = try UserID("other-user")
+        try await insertWorkout(database, workoutID: "w1", user: .owner, baseXP: 50_000, endedAt: end)
+        try await finalizeApplied(
+            database, workoutID: "w1", user: .owner, numerator: 1, denominator: 1, at: end
+        )
+        try await insertWorkout(database, workoutID: "w2", user: other, baseXP: 50_000, endedAt: end)
+        try await finalizeApplied(
+            database, workoutID: "w2", user: other, numerator: 1, denominator: 1, at: end
+        )
+        let store = SQLiteJourneyStore(database: database)
+
+        guard case .spent(let ownerResponse) = try await store.spend(
+            regionID: "lowlands", toLeg: 5, ordinal: 1, at: end, for: .owner
+        ) else {
+            Issue.record("Expected owner's spend to succeed")
+            return
+        }
+        guard case .spent(let otherResponse) = try await store.spend(
+            regionID: "lowlands", toLeg: 5, ordinal: 1, at: end, for: other
+        ) else {
+            Issue.record("Expected other's spend to succeed")
+            return
+        }
+        // At least one of the treasure or event legs must differ between
+        // two users; leg 5 (treasure) already does, per the golden value
+        // above and its counterpart for `other-user`.
+        #expect(
+            ownerResponse.arrivals.last?.outcome?.item?.itemID
+                != otherResponse.arrivals.last?.outcome?.item?.itemID
+        )
     }
 
     @Test("Reprocessing the same workout leaves its award unchanged")

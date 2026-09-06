@@ -223,7 +223,7 @@ fly volumes update <literal-volume-id> -a ironroad \
 Verify the resulting setting with `fly volumes show <literal-volume-id> -a
 ironroad`; do not assume the update succeeded.
 
-## 3. Rehearse through v19 on a copy
+## 3. Rehearse through v21 on a copy
 
 The migration ledger must end in this order (pinned by
 `Tests/IronroadPersistenceTests/MigrationLedgerTests.swift`, which both this
@@ -249,6 +249,8 @@ into, at `IronroadDatabase.registeredMigrationIdentifiers`):
 17. `v17-session-drop`
 18. `v18-shop-transaction`
 19. `v19-workout-reconciliation`
+20. `v20-journey-node-event`
+21. `v21-clue-scroll`
 
 `v6` intentionally removes only the obsolete prototype-shaped, lowercase
 48-hex pending challenges identified in its migration test. It does not change

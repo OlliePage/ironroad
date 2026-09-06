@@ -100,6 +100,51 @@ public protocol WorkoutScoreStore: Sendable {
         petRolls: [Skill: Double],
         sessionDrops: [SessionDropRoll]
     ) async throws -> [Skill]
+
+    /// Production also judges every one of the user's active clue scrolls
+    /// against this workout and, on a win, issues a new one — both inside
+    /// the same transaction as everything else (`it-quests`). `clueScrollRoll`
+    /// is the extra unit roll drawn after the session table, but only when
+    /// it won: the processor has already checked it against `ClueScrollRules
+    /// .chance(baseWorkoutXP:)` using the same unmodified `baseWorkoutXP`
+    /// every other roll reads, so equipment can never improve these odds
+    /// either. `nil` on a losing roll, or when the caller does not
+    /// participate in clue scrolls at all (the fallback below, and every
+    /// existing test double).
+    func commit(
+        workoutID: String,
+        xpBySkill: [Skill: Double],
+        kind: XPKind,
+        occurredAt: Date,
+        rollingBests: [String: LiftingXP.RollingBest],
+        workout: WorkoutDetailPayload,
+        recoveryEnergyDebit: RecoveryEnergyWorkoutDebit,
+        equipmentDrop: WorkoutEquipmentDrop?,
+        petRolls: [Skill: Double],
+        sessionDrops: [SessionDropRoll],
+        clueScrollRoll: Double?
+    ) async throws -> [Skill]
+
+    /// Everything the overload above did, plus `clueScrollChance` — the
+    /// chance `clueScrollRoll` beat (fixer pass M4). A production store
+    /// re-validates `clueScrollRoll < clueScrollChance` before persisting
+    /// either, the same re-check every `sessionDrops` entry already gets,
+    /// and persists both alongside the issued scroll for audit. `nil` for
+    /// the fallback below (every caller that predates this re-check).
+    func commit(
+        workoutID: String,
+        xpBySkill: [Skill: Double],
+        kind: XPKind,
+        occurredAt: Date,
+        rollingBests: [String: LiftingXP.RollingBest],
+        workout: WorkoutDetailPayload,
+        recoveryEnergyDebit: RecoveryEnergyWorkoutDebit,
+        equipmentDrop: WorkoutEquipmentDrop?,
+        petRolls: [Skill: Double],
+        sessionDrops: [SessionDropRoll],
+        clueScrollRoll: Double?,
+        clueScrollChance: Double?
+    ) async throws -> (pets: [Skill], clueScrollOutcome: ClueScrollIssueOutcome)
 }
 
 public extension WorkoutScoreStore {
@@ -222,6 +267,73 @@ public extension WorkoutScoreStore {
             petRolls: petRolls
         )
     }
+
+    /// Source-compatible fallback for non-production stores. Nothing here
+    /// issues or judges a clue scroll; the session-drops overload runs
+    /// unchanged and its own wins are returned untouched.
+    func commit(
+        workoutID: String,
+        xpBySkill: [Skill: Double],
+        kind: XPKind,
+        occurredAt: Date,
+        rollingBests: [String: LiftingXP.RollingBest],
+        workout: WorkoutDetailPayload,
+        recoveryEnergyDebit: RecoveryEnergyWorkoutDebit,
+        equipmentDrop: WorkoutEquipmentDrop?,
+        petRolls: [Skill: Double],
+        sessionDrops: [SessionDropRoll],
+        clueScrollRoll _: Double?
+    ) async throws -> [Skill] {
+        try await commit(
+            workoutID: workoutID,
+            xpBySkill: xpBySkill,
+            kind: kind,
+            occurredAt: occurredAt,
+            rollingBests: rollingBests,
+            workout: workout,
+            recoveryEnergyDebit: recoveryEnergyDebit,
+            equipmentDrop: equipmentDrop,
+            petRolls: petRolls,
+            sessionDrops: sessionDrops
+        )
+    }
+
+    /// Source-compatible fallback for non-production stores and every
+    /// caller that predates `clueScrollChance` (fixer pass M4): the
+    /// unvalidated-chance overload above runs unchanged, and `clueScrollRoll`
+    /// is discarded exactly as it always was by a store with no clue-scroll
+    /// participation of its own — `.lost` regardless of whether a roll was
+    /// actually passed, since a non-participating store has no real outcome
+    /// to report.
+    func commit(
+        workoutID: String,
+        xpBySkill: [Skill: Double],
+        kind: XPKind,
+        occurredAt: Date,
+        rollingBests: [String: LiftingXP.RollingBest],
+        workout: WorkoutDetailPayload,
+        recoveryEnergyDebit: RecoveryEnergyWorkoutDebit,
+        equipmentDrop: WorkoutEquipmentDrop?,
+        petRolls: [Skill: Double],
+        sessionDrops: [SessionDropRoll],
+        clueScrollRoll: Double?,
+        clueScrollChance _: Double?
+    ) async throws -> (pets: [Skill], clueScrollOutcome: ClueScrollIssueOutcome) {
+        let pets = try await commit(
+            workoutID: workoutID,
+            xpBySkill: xpBySkill,
+            kind: kind,
+            occurredAt: occurredAt,
+            rollingBests: rollingBests,
+            workout: workout,
+            recoveryEnergyDebit: recoveryEnergyDebit,
+            equipmentDrop: equipmentDrop,
+            petRolls: petRolls,
+            sessionDrops: sessionDrops,
+            clueScrollRoll: clueScrollRoll
+        )
+        return (pets: pets, clueScrollOutcome: .lost)
+    }
 }
 
 /// A fetched response that is unsafe to turn into append-only XP.
@@ -242,6 +354,11 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
     private let configuration: BodyweightConfiguration
     private let liftingConstants: LiftingXP.Constants
     private let dropRoll: @Sendable () -> Double
+    /// `it-quests`'s odds (fixer pass M2+M3): the one source of truth is
+    /// `ServerSettings.clueScrollRules`, threaded here so this processor's
+    /// own chance and `SQLiteClueScrollStore`'s cap/generation can never
+    /// diverge by reading two different `ClueScrollRules` values.
+    private let clueScrollRules: ClueScrollRules
     private let logger: Logger
     private let serialization = ScoringSerializationGate()
 
@@ -255,6 +372,7 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
         dropRoll: @escaping @Sendable () -> Double = {
             Double.random(in: 0..<1)
         },
+        clueScrollRules: ClueScrollRules = .default,
         logger: Logger = Logger(label: "ironroad.scoring")
     ) {
         self.fetchWorkout = fetchWorkout
@@ -263,6 +381,7 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
         self.configuration = configuration
         self.liftingConstants = liftingConstants
         self.dropRoll = dropRoll
+        self.clueScrollRules = clueScrollRules
         self.logger = logger
     }
 
@@ -278,6 +397,7 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
         dropRoll: @escaping @Sendable () -> Double = {
             Double.random(in: 0..<1)
         },
+        clueScrollRules: ClueScrollRules = .default,
         logger: Logger = Logger(label: "ironroad.scoring"),
         user: UserID
     ) {
@@ -292,6 +412,7 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
             configuration: configuration,
             liftingConstants: liftingConstants,
             dropRoll: dropRoll,
+            clueScrollRules: clueScrollRules,
             logger: logger
         )
     }
@@ -445,6 +566,17 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
             unitRolls: sessionDropUnitRolls
         )
 
+        // `it-quests`'s one extra unit roll, drawn last of all — after the
+        // session table's own pick — against the same unmodified
+        // `baseWorkoutXP` every other roll here reads, so equipment can
+        // never improve these odds either. The win/lose decision is made
+        // right here, not by the store: `clueScrollRoll` carries the roll
+        // only when it won, `nil` on a loss, mirroring `equipmentDrop`'s own
+        // nil-on-loss shape even though a roll was always drawn.
+        let clueScrollUnitRoll = dropRoll()
+        let clueScrollChance = clueScrollRules.chance(baseWorkoutXP: baseWorkoutXP)
+        let clueScrollRoll: Double? = clueScrollUnitRoll < clueScrollChance ? clueScrollUnitRoll : nil
+
         for unrecognised in result.unrecognisedSets {
             logger.warning("Unrecognised set type", metadata: [
                 "workoutID": .string(workoutID),
@@ -457,7 +589,7 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
         // Empty results are committed too. This records that the workout was
         // handled and gives direct callers the same duplicate protection as a
         // workout that happened to award XP.
-        let wonPets = try await scoreStore.commit(
+        let (wonPets, clueScrollOutcome) = try await scoreStore.commit(
             workoutID: workoutID,
             xpBySkill: result.xpBySkill,
             kind: .earned,
@@ -467,8 +599,21 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
             recoveryEnergyDebit: recoveryEnergyDebit,
             equipmentDrop: equipmentDrop,
             petRolls: petRolls,
-            sessionDrops: sessionDrops
+            sessionDrops: sessionDrops,
+            clueScrollRoll: clueScrollRoll,
+            clueScrollChance: clueScrollChance
         )
+
+        // Fixer pass L2: a winning roll that could not actually be issued
+        // (the user already held `maximumActiveScrolls` unexpired,
+        // uncompleted scrolls) must be visible in the logs, not silently
+        // dropped — the only other trace of that roll is the "won" log
+        // above, which says nothing about whether it ever became a scroll.
+        if clueScrollOutcome == .capped {
+            logger.info("Clue scroll win capped", metadata: [
+                "workoutID": .string(workoutID)
+            ])
+        }
 
         for skill in wonPets {
             logger.info("Skill pet won", metadata: [
@@ -483,6 +628,14 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
                 "itemID": .string(drop.itemID.rawValue),
                 "chance": .stringConvertible(drop.chance),
                 "roll": .stringConvertible(drop.roll)
+            ])
+        }
+
+        if let clueScrollRoll {
+            logger.info("Clue scroll roll won", metadata: [
+                "workoutID": .string(workoutID),
+                "roll": .stringConvertible(clueScrollRoll),
+                "chance": .stringConvertible(clueScrollChance)
             ])
         }
 

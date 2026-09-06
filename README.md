@@ -263,11 +263,41 @@ Points, and `balance(awards:spends:)`/`position(spends:)` fold the immutable
 award history and the append-only spend log into a balance and a leg index.
 A workout whose Energy outcome is still pending grants no Move Points; the
 terminal figure appears exactly once. The server exposes the read model
-(`GET /journey`) and the only new persisted state, the spend log
-(`POST /journey/spend`), which appends one row and answers 409 on an
-insufficient balance or a wrong ordinal. The phone (`SkillsAPIClient`, the
-map's avatar leg) is not wired here — that is Xcode-gated. See
-`docs/product/2026-09-02-world-map-and-journey-progression.md`.
+(`GET /journey`) and the spend log (`POST /journey/spend`), which appends one
+row and answers 409 on an insufficient balance or a wrong ordinal. The phone
+(`SkillsAPIClient`, the map's avatar leg) is not wired here — that is
+Xcode-gated. See `docs/product/2026-09-02-world-map-and-journey-progression.md`.
+
+**Node behaviours (`wd-nodes`).** A spend arrives at every leg it walks
+through — `position+1 … toLeg`, in order — not only the leg it lands on
+(**Assumption**: the avatar walks the road, so a multi-leg spend does not
+tunnel past what is between). `Journey.Constants.regionNodeKinds` mirrors
+`WorldMapRegion.lowlands`'s node kinds (`JourneyNodeKind`, pinned against it
+by `WorldMapRegionTests.journeyMirrorsTheNodeKinds`), and each behaviour runs
+inside `SQLiteJourneyStore.spend`'s existing write transaction, after the
+`journey_spend` insert, so a failing behaviour rolls back the whole spend: a
+campfire records a `rest` and becomes the respawn point (the leg of the
+latest one, repeats on every pass); a treasure node credits one item from
+`TreasureTable.default` (**Assumption**: `lamp_standard` 400, `lamp_greater`
+150, `lamp_radiant` 50, `stew` 200, `pie` 200 per mille), once per `(user,
+region, leg)`; an event node pays a lamp at `JourneyNodeRules
+.eventLampPerMille` (**500**, **Assumption**) graded by `TreasureTable
+.lampWeights`, or otherwise a clue scroll through an optional closure seam
+(`grantClueScroll`, wired to `wd-nodes`' sibling clue-scroll plan; nil today)
+— falling back to a lamp whenever that seam is absent or has nothing to
+grant, so the node always pays — also once per `(user, region, leg)`; a
+merchant node records a `visit` and the response says `shop: true`;
+waypoints, dens and bosses record nothing. Every behaviour is append-only to
+`journey_node_event` (migration `v20-journey-node-event`), and a partial
+unique index on `(user_id, region_id, leg, kind) WHERE kind IN ('treasure',
+'event')` makes the once-only rule a constraint, not only a check in code.
+`JourneyStatePayload` gains `respawnLeg` (nil until a campfire has been
+rested at) and `nodeKind`; `POST /journey/spend`'s success shape
+(`JourneySpendResponsePayload`, every existing field kept) gains `arrivals:
+[{leg, kind, outcome}]`, where a repeated treasure or event reports
+`{alreadyClaimed: true}`. Death does not yet use the respawn point — the walk
+back to it is `fi-death`'s deliberately absent piece; this plan only gives it
+the persisted number it will need.
 
 ### Equipment and the first workout drop
 
@@ -367,6 +397,54 @@ list. Nothing here spends a lamp or drinks a potion — that is `it-lamps`.
 curl -H "Authorization: $READ_API_KEY" http://127.0.0.1:8080/drops
 curl -X POST -H "Authorization: $APP_WRITE_API_KEY" \
   http://127.0.0.1:8080/drops/<workoutID>/open
+```
+
+### Clue scrolls
+
+A scored session may also drop a clue scroll (`it-quests`): a generated
+micro-challenge with a seven-day expiry, drawn from one more unit roll after
+the session table's own, against the same unmodified `baseWorkoutXP` every
+other roll reads (uncommon: 10 % cap at 1,250 XP, **Assumption**). A win while
+the user already holds `ClueScrollRules.maximumActiveScrolls` (**3**,
+**Assumption**) unexpired, uncompleted scrolls is skipped and logged, so
+scrolls never pile up unread. One of four templates is drawn — `sets_on_skill`
+("Log *n* scored sets for *Skill* in one sitting"), `untrained_skills` ("One
+sitting touching *k* skills you have not trained in the last 30 days"),
+`volume_on_skill` ("Move *v* kg for *Skill* in one sitting") and
+`sessions_in_window` ("Log *n* sessions before this scroll perishes") — each
+judgeable from `workout_set`, `workout_set_xp` and `workout_log` alone; the
+spec's hike example needs HealthKit and cardio XP, neither of which exists
+yet, so it is out of scope. A template with no eligible parameters for the
+user's last 90 days of lifting history is skipped; if none is eligible, no
+scroll issues. Generation is deterministic
+(`SeededStream(seed: FNV1a64.hash(user), name: "clue:<workoutID>")`), so a
+retried ingest reproduces the identical scroll and `UNIQUE (user_id, source,
+source_ref)` makes a second write a no-op regardless.
+
+Every active scroll is judged against every later scored workout's trace, in
+the same transaction as that workout's own award, after `session_drop` is
+written. A workout at or before a scroll's `expiresAt` can complete it (a
+closed interval); after, never; a scroll can never be completed by the very
+workout that issued it. Completion pays **2** (**Assumption**) fragments of a
+set chosen by the scroll's own stream, credited into `session_drop` for the
+completing workout — the same bundle the user already opens from that
+workout row, the spec's casket — summing into any fragment of the same set
+that workout also rolled from the ordinary session table.
+
+`GET /quests` (read key) lists every scroll: `active`, `completed` and
+`perished` (not completed, past expiry — a perished scroll is shown, never
+deleted), each `{id, template, conditionText, skill?, target, progress,
+issuedAt, expiresAt, daysRemaining, completedAt?, completedWorkoutID?,
+reward}`. `progress` for an active or perished scroll is computed live — the
+best session in `[issuedAt, min(now, expiresAt)]` — not merely whatever it
+was worth the last time a workout was judged against it. `completed` and
+`perished` are bounded at **50** entries, newest first; `active` is not,
+bounded already by the cap above. Nothing here pushes: a completed scroll
+reaching the phone as a level-up-style notification needs a new version of
+the versioned, immutable workout outcome content, not a change here.
+
+```sh
+curl -H "Authorization: $READ_API_KEY" http://127.0.0.1:8080/quests
 ```
 
 ### Reconciliation

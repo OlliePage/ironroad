@@ -313,7 +313,8 @@ struct ScoringWorkoutProcessorTests {
         // `SessionDropTable.default.entries` order (fragment first) plus the
         // fragment-set pick; 0 wins the fragment entry outright and picks
         // `FragmentSets.all[0]` regardless of what chance it is scored at.
-        let scriptedRolls = [0.9, 0.9, 0.9, 0, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0]
+        // 12: `it-quests`'s extra roll (loses; not asserted on here).
+        let scriptedRolls = [0.9, 0.9, 0.9, 0, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0, 0.9]
         for store in [equipped, base] {
             try await ScoringWorkoutProcessor(
                 fetchWorkout: { _ in workout },
@@ -346,6 +347,94 @@ struct ScoringWorkoutProcessorTests {
 
         #expect(abs(equippedDrop.chance - expectedChance) < 1e-10)
         #expect(equippedDrop.chance < boostedChance)
+    }
+
+    @Test("Equipment cannot improve clue-scroll odds either: a roll between chance(unmodified) and chance(boosted) never issues a scroll")
+    func clueScrollOddsIgnoreEquipmentBoost() async throws {
+        // Same barbell/dumbbell fixture as the session-drop odds test above.
+        let templates = StubTemplates(values: [
+            "barbell": HevyExerciseTemplate(
+                id: "barbell",
+                title: "Bench Press (Barbell)",
+                type: "weight_reps",
+                primaryMuscleGroup: .chest,
+                secondaryMuscleGroups: [.triceps],
+                isCustom: false
+            ),
+            "dumbbell": HevyExerciseTemplate(
+                id: "dumbbell",
+                title: "Bench Press (Dumbbell)",
+                type: "weight_reps",
+                primaryMuscleGroup: .chest,
+                secondaryMuscleGroups: [.triceps],
+                isCustom: false
+            )
+        ])
+        let workout = HevyWorkout(
+            id: "clue-equipment-workout",
+            startTime: "2026-09-01T10:00:00Z",
+            exercises: [
+                HevyExercise(
+                    title: "Bench Press (Barbell)",
+                    exerciseTemplateID: "barbell",
+                    sets: [HevySet(type: .normal, weightKg: 100, reps: 5)]
+                ),
+                HevyExercise(
+                    title: "Bench Press (Dumbbell)",
+                    exerciseTemplateID: "dumbbell",
+                    sets: [HevySet(type: .normal, weightKg: 50, reps: 5)]
+                )
+            ]
+        )
+        let equippedState = EquipmentStatePayload(items: [
+            OwnedEquipmentItemPayload(
+                item: EquipmentCatalog.ironboundBarbell,
+                sourceWorkoutID: "drop-workout",
+                acquiredAt: Date(timeIntervalSince1970: 1),
+                isEquipped: true
+            )
+        ])
+
+        // Losing rolls for the Barbell, both pets and all eight session-drop
+        // draws (11 rolls); only the trailing clue-scroll roll varies below.
+        func losingRolls(clueScrollRoll: Double) -> [Double] {
+            Array(repeating: 0.9, count: 11) + [clueScrollRoll]
+        }
+
+        let base = RecordingWorkoutScoreStore()
+        try await ScoringWorkoutProcessor(
+            fetchWorkout: { _ in workout }, templates: templates, scoreStore: base,
+            configuration: scoringConfiguration,
+            dropRoll: SequencedRolls(losingRolls(clueScrollRoll: 0.999)).next
+        ).process(workoutID: "clue-equipment-workout")
+        let unmodifiedXP = try #require(await base.commits.first?.xpBySkill.values.reduce(0, +))
+
+        let equippedForXP = RecordingWorkoutScoreStore(equipment: equippedState)
+        try await ScoringWorkoutProcessor(
+            fetchWorkout: { _ in workout }, templates: templates, scoreStore: equippedForXP,
+            configuration: scoringConfiguration,
+            dropRoll: SequencedRolls(losingRolls(clueScrollRoll: 0.999)).next
+        ).process(workoutID: "clue-equipment-workout")
+        let boostedXP = try #require(await equippedForXP.commits.first?.xpBySkill.values.reduce(0, +))
+
+        let chanceUnmodified = ClueScrollRules.default.chance(baseWorkoutXP: unmodifiedXP)
+        let chanceBoosted = ClueScrollRules.default.chance(baseWorkoutXP: boostedXP)
+        #expect(
+            chanceUnmodified < chanceBoosted,
+            "the fixture must actually boost XP for this test to prove anything"
+        )
+
+        // Strictly between the two chances: would have won against the
+        // boosted (wrong) figure, must lose against the real, unmodified one.
+        let midRoll = (chanceUnmodified + chanceBoosted) / 2
+        let equipped = RecordingWorkoutScoreStore(equipment: equippedState)
+        try await ScoringWorkoutProcessor(
+            fetchWorkout: { _ in workout }, templates: templates, scoreStore: equipped,
+            configuration: scoringConfiguration,
+            dropRoll: SequencedRolls(losingRolls(clueScrollRoll: midRoll)).next
+        ).process(workoutID: "clue-equipment-workout")
+
+        #expect(await equipped.commits.first?.clueScrollRoll == nil)
     }
 
     @Test("A winning workout roll is carried into the atomic score commit")
@@ -420,10 +509,12 @@ struct ScoringWorkoutProcessorTests {
         // .default.entries` order (fragment, preservation, bonus XP, lesser,
         // standard, greater, radiant lamp), plus the trailing fragment-set
         // pick: only the fragment entry wins, and the pick (0) resolves to
-        // `FragmentSets.all[0]`.
+        // `FragmentSets.all[0]`. 12: `it-quests`'s extra roll, drawn last of
+        // all — 0 wins it too, against the same unmodified `baseWorkoutXP`.
         let rolls = SequencedRolls([
             0.9, 0.9, 0.9,
             0, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9,
+            0,
             0
         ])
         let processor = ScoringWorkoutProcessor(
@@ -442,12 +533,40 @@ struct ScoringWorkoutProcessorTests {
         #expect(drop.itemID == FragmentSets.ironFrame.itemID)
         #expect(drop.roll == 0)
         #expect(drop.quantity == 1)
+        #expect(commit.clueScrollRoll == 0)
+    }
+
+    @Test("The clue scroll roll is drawn last of all, and nil when it loses")
+    func clueScrollRollDrawnLastAndNilOnLoss() async throws {
+        let store = RecordingWorkoutScoreStore()
+        // The same eleven rolls as the session-drop test above, but the
+        // twelfth (the clue scroll roll) loses this time.
+        let rolls = SequencedRolls([
+            0.9, 0.9, 0.9,
+            0, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9,
+            0,
+            0.999
+        ])
+        let processor = ScoringWorkoutProcessor(
+            fetchWorkout: { _ in benchWorkout() },
+            templates: StubTemplates(values: ["t1": benchTemplate()]),
+            scoreStore: store,
+            configuration: scoringConfiguration,
+            dropRoll: rolls.next
+        )
+
+        try await processor.process(workoutID: "w1")
+
+        let commit = try #require(await store.commits.first)
+        #expect(commit.clueScrollRoll == nil)
     }
 
     @Test("A retried ingest draws rolls again but the store's duplicate guard writes nothing twice")
     func retriedIngestReRollsNothing() async throws {
         let store = RecordingWorkoutScoreStore()
-        let rolls = SequencedRolls(Array(repeating: 0, count: 22))
+        // Twelve rolls per attempt (Barbell, two pets, eight session-table
+        // rolls, `it-quests`'s extra roll) times two full attempts.
+        let rolls = SequencedRolls(Array(repeating: 0, count: 24))
         let processor = ScoringWorkoutProcessor(
             fetchWorkout: { _ in benchWorkout() },
             templates: StubTemplates(values: ["t1": benchTemplate()]),
@@ -462,6 +581,7 @@ struct ScoringWorkoutProcessorTests {
         // win every entry with a nonzero chance) — proving the table
         // actually engaged, not merely that nothing crashed.
         #expect(await store.commits.first?.sessionDrops.isEmpty == false)
+        #expect(await store.commits.first?.clueScrollRoll == 0)
 
         await #expect(throws: DuplicateXPAppend.self) {
             try await processor.process(workoutID: "w1")
@@ -699,6 +819,7 @@ private struct RecordedWorkoutScore: Sendable {
     let equipmentDrop: WorkoutEquipmentDrop?
     let petRolls: [Skill: Double]
     let sessionDrops: [SessionDropRoll]
+    let clueScrollRoll: Double?
 }
 
 private actor RecordingWorkoutScoreStore: WorkoutScoreStore {
@@ -861,6 +982,38 @@ private actor RecordingWorkoutScoreStore: WorkoutScoreStore {
         return []
     }
 
+    /// Records the extra unit roll the processor drew for `it-quests`, after
+    /// the session drop rolls; like every overload above, this never decides
+    /// a real pet winner (always `[]`), unaffected by clue scrolls.
+    func commit(
+        workoutID: String,
+        xpBySkill: [Skill: Double],
+        kind: XPKind,
+        occurredAt: Date,
+        rollingBests: [String: LiftingXP.RollingBest],
+        workout: WorkoutDetailPayload,
+        recoveryEnergyDebit: RecoveryEnergyWorkoutDebit,
+        equipmentDrop: WorkoutEquipmentDrop?,
+        petRolls: [Skill: Double],
+        sessionDrops: [SessionDropRoll],
+        clueScrollRoll: Double?
+    ) throws -> [Skill] {
+        try record(
+            workoutID: workoutID,
+            xpBySkill: xpBySkill,
+            kind: kind,
+            occurredAt: occurredAt,
+            rollingBests: rollingBests,
+            workout: workout,
+            recoveryEnergyDebit: recoveryEnergyDebit,
+            equipmentDrop: equipmentDrop,
+            petRolls: petRolls,
+            sessionDrops: sessionDrops,
+            clueScrollRoll: clueScrollRoll
+        )
+        return []
+    }
+
     private func record(
         workoutID: String,
         xpBySkill: [Skill: Double],
@@ -871,7 +1024,8 @@ private actor RecordingWorkoutScoreStore: WorkoutScoreStore {
         recoveryEnergyDebit: RecoveryEnergyWorkoutDebit?,
         equipmentDrop: WorkoutEquipmentDrop? = nil,
         petRolls: [Skill: Double] = [:],
-        sessionDrops: [SessionDropRoll] = []
+        sessionDrops: [SessionDropRoll] = [],
+        clueScrollRoll: Double? = nil
     ) throws {
         let awardKey = "\(workoutID)|\(kind.rawValue)"
         guard awarded.insert(awardKey).inserted else {
@@ -888,7 +1042,8 @@ private actor RecordingWorkoutScoreStore: WorkoutScoreStore {
             recoveryEnergyDebit: recoveryEnergyDebit,
             equipmentDrop: equipmentDrop,
             petRolls: petRolls,
-            sessionDrops: sessionDrops
+            sessionDrops: sessionDrops,
+            clueScrollRoll: clueScrollRoll
         ))
     }
 }

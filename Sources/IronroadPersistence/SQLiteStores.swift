@@ -11,6 +11,7 @@ public enum SQLiteStoreValidationError: Error, Equatable, CustomStringConvertibl
     case invalidPetRoll(skill: Skill)
     case invalidSessionDropRoll(itemID: ItemID)
     case duplicateSessionDropItemID(itemID: ItemID)
+    case invalidClueScrollRoll
 
     public var description: String {
         switch self {
@@ -28,6 +29,8 @@ public enum SQLiteStoreValidationError: Error, Equatable, CustomStringConvertibl
             "The session drop roll for \(itemID.rawValue) is invalid."
         case .duplicateSessionDropItemID(let itemID):
             "The session drop roll for \(itemID.rawValue) was rolled more than once in the same commit."
+        case .invalidClueScrollRoll:
+            "The clue scroll roll or the chance it claims to have beaten is invalid."
         }
     }
 }
@@ -138,18 +141,23 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
     /// The muscle-memory rule an earned award pays under (`MuscleMemory` in
     /// IronroadCore). `.default` is the spec's 2×; 1 switches it off.
     private let muscleMemoryRules: MuscleMemory.Rules
+    /// `it-quests`'s odds and generation numbers, read by the clue-scroll
+    /// judge/issue step the `clueScrollRoll:` commit overload runs.
+    private let clueScrollRules: ClueScrollRules
 
     public init(
         database: IronroadDatabase,
         energyXPDeadlinePolicy: WorkoutEnergyXPDeadlinePolicy = .default,
         now: @escaping @Sendable () -> Date = Date.init,
         user: UserID,
-        muscleMemoryRules: MuscleMemory.Rules = .default
+        muscleMemoryRules: MuscleMemory.Rules = .default,
+        clueScrollRules: ClueScrollRules = .default
     ) {
         self.database = database
         self.energyXPDeadlinePolicy = energyXPDeadlinePolicy
         self.now = now
         self.user = user
+        self.clueScrollRules = clueScrollRules
         self.eventIDGenerator = {
             "evt_" + UUID().uuidString
                 .replacingOccurrences(of: "-", with: "")
@@ -166,9 +174,11 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
         user: UserID,
         eventIDGenerator: @escaping @Sendable () -> String,
         initialScoreFailpoint: SQLiteInitialScoreFailpoint = .none,
-        muscleMemoryRules: MuscleMemory.Rules = .default
+        muscleMemoryRules: MuscleMemory.Rules = .default,
+        clueScrollRules: ClueScrollRules = .default
     ) {
         self.muscleMemoryRules = muscleMemoryRules
+        self.clueScrollRules = clueScrollRules
         self.database = database
         self.energyXPDeadlinePolicy = energyXPDeadlinePolicy
         self.now = now
@@ -355,6 +365,14 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
     /// plus the session drop table's roll (`it-drop-table`), written after
     /// the pet rows in the same transaction. Returns the skills that won a
     /// pet here, unaffected by `sessionDrops`, for the caller to log.
+    /// Source-compatible fallback for callers predating `it-quests` (every
+    /// existing direct caller of this exact overload — the session-drop
+    /// persistence tests among them): delegates to the full production
+    /// commit below with no clue-scroll roll. The judge step still runs
+    /// against this workout's trace either way — `it-quests` never needed a
+    /// winning roll to *judge* an already-active scroll, only to *issue* a
+    /// new one — but with no scrolls in play in any of those callers' fixed
+    /// state, it is a no-op query, not a behaviour change.
     public func commit(
         workoutID: String,
         xpBySkill: [Skill: Double],
@@ -367,6 +385,82 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
         petRolls: [Skill: Double],
         sessionDrops: [SessionDropRoll]
     ) async throws -> [Skill] {
+        try await commit(
+            workoutID: workoutID,
+            xpBySkill: xpBySkill,
+            kind: kind,
+            occurredAt: occurredAt,
+            rollingBests: rollingBests,
+            workout: workout,
+            recoveryEnergyDebit: recoveryEnergyDebit,
+            equipmentDrop: equipmentDrop,
+            petRolls: petRolls,
+            sessionDrops: sessionDrops,
+            clueScrollRoll: nil
+        )
+    }
+
+    /// Source-compatible fallback for callers that predate `clueScrollChance`
+    /// (fixer pass M4 — every existing direct caller of this exact overload,
+    /// `SQLiteClueScrollTests`'s own commit helper among them): delegates to
+    /// the full production commit below with no chance to re-validate
+    /// against, so a roll persists with `chance` left `NULL` on the row
+    /// rather than being refused for a check it was never given the means to
+    /// pass.
+    public func commit(
+        workoutID: String,
+        xpBySkill: [Skill: Double],
+        kind: XPKind,
+        occurredAt: Date,
+        rollingBests: [String: LiftingXP.RollingBest],
+        workout: WorkoutDetailPayload,
+        recoveryEnergyDebit: RecoveryEnergyWorkoutDebit,
+        equipmentDrop: WorkoutEquipmentDrop?,
+        petRolls: [Skill: Double],
+        sessionDrops: [SessionDropRoll],
+        clueScrollRoll: Double?
+    ) async throws -> [Skill] {
+        try await commit(
+            workoutID: workoutID,
+            xpBySkill: xpBySkill,
+            kind: kind,
+            occurredAt: occurredAt,
+            rollingBests: rollingBests,
+            workout: workout,
+            recoveryEnergyDebit: recoveryEnergyDebit,
+            equipmentDrop: equipmentDrop,
+            petRolls: petRolls,
+            sessionDrops: sessionDrops,
+            clueScrollRoll: clueScrollRoll,
+            clueScrollChance: nil
+        ).pets
+    }
+
+    /// The full production commit. Everything the overload above did, plus
+    /// `it-quests`: after `writeSessionDrops`, every one of the user's
+    /// active clue scrolls is judged against this workout's trace
+    /// (Decisions 3-4), and — only on a winning roll — a new one is issued
+    /// (Decisions 1-2). Both run inside this same transaction, so a retried
+    /// ingest can never judge or issue twice: `claimAward` throws before
+    /// either step is reached. `clueScrollChance` is re-validated against
+    /// `clueScrollRoll` before the transaction opens, the pet-roll pattern
+    /// (fixer pass M4); both are persisted on the issued row. The returned
+    /// `clueScrollOutcome` (fixer pass L2) is `.lost` when no roll was ever
+    /// passed, and otherwise whatever the issue step itself decided.
+    public func commit(
+        workoutID: String,
+        xpBySkill: [Skill: Double],
+        kind: XPKind,
+        occurredAt: Date,
+        rollingBests: [String: LiftingXP.RollingBest],
+        workout: WorkoutDetailPayload,
+        recoveryEnergyDebit: RecoveryEnergyWorkoutDebit,
+        equipmentDrop: WorkoutEquipmentDrop?,
+        petRolls: [Skill: Double],
+        sessionDrops: [SessionDropRoll],
+        clueScrollRoll: Double?,
+        clueScrollChance: Double?
+    ) async throws -> (pets: [Skill], clueScrollOutcome: ClueScrollIssueOutcome) {
         try validateXPForAppend(xpBySkill)
         try validate(occurredAt: occurredAt)
         try validate(bests: rollingBests)
@@ -395,6 +489,7 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
         }
         try validate(petRolls: petRolls)
         try validate(sessionDrops: sessionDrops)
+        try validate(clueScrollRoll: clueScrollRoll, clueScrollChance: clueScrollChance)
 
         return try await database.writer.write { db in
             let committedAt = now()
@@ -459,6 +554,34 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
                 to: db,
                 for: user
             )
+            // `it-quests`: judge every active scroll against this workout's
+            // trace first, then issue a new one from this session's own
+            // roll — in that order, so a scroll issued by this very workout
+            // is never a candidate to be completed by it (it does not exist
+            // yet when the judge query runs).
+            let clueScrollSession = ClueScrollSession.from(workout: workout)
+            try judgeClueScrolls(
+                db: db,
+                workoutID: workoutID,
+                occurredAt: occurredAt,
+                session: clueScrollSession,
+                for: user
+            )
+            let clueScrollOutcome: ClueScrollIssueOutcome
+            if let clueScrollRoll {
+                clueScrollOutcome = try issueClueScroll(
+                    db: db,
+                    user: user,
+                    at: occurredAt,
+                    source: .session,
+                    sourceRef: workoutID,
+                    rules: clueScrollRules,
+                    roll: clueScrollRoll,
+                    chance: clueScrollChance
+                ).outcome
+            } else {
+                clueScrollOutcome = .lost
+            }
             try write(bests: rollingBests, to: db, for: user)
             try writePendingWorkoutEventShell(
                 eventID: eventIDGenerator(),
@@ -472,7 +595,7 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
             if initialScoreFailpoint == .afterEventShell {
                 throw SQLiteInitialScoreInjectedFailure.afterEventShell
             }
-            return wonPets
+            return (pets: wonPets, clueScrollOutcome: clueScrollOutcome)
         }
     }
 }
@@ -889,6 +1012,28 @@ func validate(sessionDrops: [SessionDropRoll]) throws {
         guard seenItemIDs.insert(drop.itemID).inserted else {
             throw SQLiteStoreValidationError.duplicateSessionDropItemID(itemID: drop.itemID)
         }
+    }
+}
+
+/// The same pre-transaction re-check `sessionDrops` gets, for `it-quests`'s
+/// own roll (fixer pass M4): `nil` is always fine (no roll drawn, or a
+/// caller that predates `clueScrollChance`, source-compatibly passing
+/// `nil`); a non-nil roll must be a finite unit value in `[0, 1)` on its
+/// own, and — only when a chance is actually supplied to check it against —
+/// that chance must be finite in `(0, 1]` with the roll strictly beneath it.
+/// A caller that supplies a roll with no chance to validate it against
+/// (the source-compatible fallback overload) is deliberately not refused
+/// here: it simply persists with `chance` left `NULL` on the row.
+func validate(clueScrollRoll: Double?, clueScrollChance: Double?) throws {
+    guard let clueScrollRoll else { return }
+    guard clueScrollRoll.isFinite, (0..<1).contains(clueScrollRoll) else {
+        throw SQLiteStoreValidationError.invalidClueScrollRoll
+    }
+    guard let clueScrollChance else { return }
+    guard clueScrollChance.isFinite, clueScrollChance > 0, clueScrollChance <= 1,
+          clueScrollRoll < clueScrollChance
+    else {
+        throw SQLiteStoreValidationError.invalidClueScrollRoll
     }
 }
 

@@ -72,9 +72,13 @@ outcome copy is versioned and immutable, so "pushes like a level-up" is a later 
    not completed, `expires_at > occurredAt`), evaluate each against this workout (and, for
    `sessions_in_window`, the count of `xp_award` rows with `occurred_at` in
    `[issued_at, expires_at]`), and for each satisfied scroll stamp `completed_at =
-   occurredAt`, `completed_workout_id = workoutID`, and write the reward. A workout whose
-   `occurred_at` is after `expires_at` never completes a scroll; one exactly at it does
-   (closed interval, **Assumption**). A scroll issued by this very workout is not judged by it.
+   occurredAt`, `completed_workout_id = workoutID`, and write the reward. A scroll is active
+   iff `expires_at > now`, the same comparator the cap check and `GET /quests`' active list
+   use; a workout completes an active scroll iff `occurred_at < expires_at` — **open at the
+   end**, not closed (fixer pass L1 revises the original closed-interval **Assumption** below:
+   a workout landing exactly at `expires_at` now never completes the scroll, matching every
+   other site's own treatment of that same boundary). A scroll issued by this very workout is
+   not judged by it.
 4. **The reward is cosmetic and arrives through the drops bundle.** `ClueScrollRules
    .rewardFragments` (**2**, **Assumption**) fragments of a set chosen by the scroll's own
    stream, written to `session_drop` for the completing workout — the bundle the user opens
@@ -114,38 +118,38 @@ outcome copy is versioned and immutable, so "pushes like a level-up" is a later 
 ## Tasks
 
 ### Task 1 — Core: rules, templates, generator, judge, payloads
-- [ ] `Sources/IronroadCore/ClueScrolls.swift`: `ClueScrollRules` (+`.default`, `validate()`),
+- [x] `Sources/IronroadCore/ClueScrolls.swift`: `ClueScrollRules` (+`.default`, `validate()`),
       `ClueScrollConstants`, `ClueScrollSource`, `ClueScrollTemplate` (id, `conditionText(params:)`,
       `eligible(history:rules:)`, `draw(stream:history:rules:) -> ClueScrollParameters?`),
       `ClueScrollTemplates.all` in the table's order, `ClueScrollHistory`, `ClueScrollGenerator
       .generate(...)`, `ClueScrollJudge.evaluate(scroll:session:sessionsInWindow:) -> Int` (progress
       for one session; completion is `progress >= target`), `ClueScrollSession` (the per-session
       facts: scored-set count per skill, volume per skill, skills touched), `chance(baseWorkoutXP:)`.
-- [ ] `ClueScrollPayloads.swift`: `ClueScrollPayload`, `QuestsPayload`.
-- [ ] Tests (`ClueScrollsTests`): determinism (same seed, same scroll); every template's eligibility
+- [x] `ClueScrollPayloads.swift`: `ClueScrollPayload`, `QuestsPayload`.
+- [x] Tests (`ClueScrollsTests`): determinism (same seed, same scroll); every template's eligibility
       and parameter bounds; `untrained_skills` capped at the available count; `volume_on_skill`
       rounding; the judge on hand-built sessions for all four; chance shape; `validate()`; condition
       strings pass the banned-word scan.
 
 ### Task 2 — Persistence
-- [ ] Migration `v21-clue-scroll`; pin in `MigrationLedgerTests`/`DatabaseTests`; runbook ledger.
-- [ ] `SQLiteClueScrollStore: ClueScrollStore` (protocol in `IronroadServer/ClueScrollStores.swift`,
+- [x] Migration `v21-clue-scroll`; pin in `MigrationLedgerTests`/`DatabaseTests`; runbook ledger.
+- [x] `SQLiteClueScrollStore: ClueScrollStore` (protocol in `IronroadServer/ClueScrollStores.swift`,
       the `FightStores.swift` precedent): `quests(at:for:)`, and the internal `issue(db:…)`,
       `judge(db:workoutID:occurredAt:user:)`, `history(db:at:user:)` used by the commit path, plus
       `grant(...)` per Decision 7. `SQLiteWorkoutScoreStore.commit` gains `clueScrollRoll: Double?`
       (nil when the processor drew none — the two-argument overloads pass nil) and calls issue/judge
       per Decisions 1–4 after `writeSessionDrops`.
-- [ ] Tests (`SQLiteClueScrollTests`): issue on a winning roll and not on a losing one; the cap;
+- [x] Tests (`SQLiteClueScrollTests`): issue on a winning roll and not on a losing one; the cap;
       retry writes one row; judge completes and writes the reward with the summed-quantity conflict
       case; a scroll is not judged by its own workout; expiry boundary; perished projection;
       progress for each template; other user invisible; `grant` inside a caller transaction.
 
 ### Task 3 — Server: processor, route, docs
-- [ ] `ScoringWorkoutProcessor` draws the extra roll and passes it; update every scripted-roll test
+- [x] `ScoringWorkoutProcessor` draws the extra roll and passes it; update every scripted-roll test
       (`ScoringWorkoutProcessorTests` currently scripts 11 rolls per pass) and the integration test.
-- [ ] `GET /quests` per Decision 6; `QuestRouteTests`. Wire `clueScrolls:` optionally in
+- [x] `GET /quests` per Decision 6; `QuestRouteTests`. Wire `clueScrolls:` optionally in
       `WebhookRouter.build`, `ServerStores`, `SQLiteStoreSet`, `ServerComposition`.
-- [ ] README route paragraph; HANDOVER *Items* paragraph ("Clue scrolls") with every assumption,
+- [x] README route paragraph; HANDOVER *Items* paragraph ("Clue scrolls") with every assumption,
       Decision 8, and the HealthKit-conditions note.
 
 ## Verification

@@ -22,7 +22,10 @@ struct JourneyRouteTests {
         private(set) var spendCalls: [(regionID: String, toLeg: Int, ordinal: Int64, user: UserID)] = []
         var stateResult = JourneyStatePayload(balance: 10, position: 2, regionID: "lowlands", spendable: 10)
         var spendResult: JourneySpendResult = .spent(
-            JourneyStatePayload(balance: 5, position: 5, regionID: "lowlands", spendable: 5)
+            JourneySpendResponsePayload(
+                balance: 5, position: 5, regionID: "lowlands", spendable: 5,
+                respawnLeg: nil, nodeKind: "waypoint", arrivals: []
+            )
         )
 
         func setStateResult(_ value: JourneyStatePayload) { stateResult = value }
@@ -94,7 +97,10 @@ struct JourneyRouteTests {
     func spendSucceedsAndAdvances() async throws {
         let store = RecordingJourneyStore()
         await store.setSpendResult(
-            .spent(JourneyStatePayload(balance: 5, position: 3, regionID: "lowlands", spendable: 5))
+            .spent(JourneySpendResponsePayload(
+                balance: 5, position: 3, regionID: "lowlands", spendable: 5,
+                respawnLeg: nil, nodeKind: "merchant", arrivals: []
+            ))
         )
         try await makeApplication(journey: store).test(.router) { client in
             try await client.execute(
@@ -106,6 +112,7 @@ struct JourneyRouteTests {
                 let state = try Self.decode(response.body, as: JourneyStatePayload.self)
                 #expect(state.balance == 5)
                 #expect(state.position == 3)
+                #expect(state.nodeKind == "merchant")
             }
         }
         let calls = await store.spendCalls
@@ -114,6 +121,37 @@ struct JourneyRouteTests {
         #expect(calls.first?.toLeg == 3)
         #expect(calls.first?.ordinal == 1)
         #expect(calls.first?.user == .owner)
+    }
+
+    @Test("A spend's response carries the arrivals walked through, in order")
+    func spendReturnsArrivals() async throws {
+        let store = RecordingJourneyStore()
+        await store.setSpendResult(
+            .spent(JourneySpendResponsePayload(
+                balance: 5, position: 6, regionID: "lowlands", spendable: 5,
+                respawnLeg: 2, nodeKind: "event",
+                arrivals: [
+                    JourneyArrivalPayload(leg: 5, kind: "treasure", outcome: .item(
+                        JourneyArrivalItemPayload(itemID: "lamp_standard", quantity: 1)
+                    )),
+                    JourneyArrivalPayload(leg: 6, kind: "event", outcome: .clueScroll("scroll-1"))
+                ]
+            ))
+        )
+        try await makeApplication(journey: store).test(.router) { client in
+            try await client.execute(
+                uri: "/journey/spend", method: .post,
+                headers: [.authorization: Self.writeKey, .contentType: "application/json"],
+                body: ByteBuffer(string: #"{"regionID":"lowlands","toLeg":6,"ordinal":1}"#)
+            ) { response in
+                #expect(response.status == .ok)
+                let payload = try Self.decode(response.body, as: JourneySpendResponsePayload.self)
+                #expect(payload.respawnLeg == 2)
+                #expect(payload.arrivals.map(\.leg) == [5, 6])
+                #expect(payload.arrivals[0].outcome?.item?.itemID == "lamp_standard")
+                #expect(payload.arrivals[1].outcome?.clueScroll == "scroll-1")
+            }
+        }
     }
 
     @Test("Insufficient Move Points answers 409")
