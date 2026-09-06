@@ -20,6 +20,10 @@ public enum FightCopyPolicy {
     /// The banned words found in `text` as whole words, case-insensitively,
     /// in alphabetical order. Empty when the text is clean.
     ///
+    /// Implemented on the shared `CopyTokeniser` (also used by
+    /// `DisplayCopyPolicy`): lowercase, apostrophe normalisation, split on
+    /// non-letters, whole-token and phrase matching, no stemming.
+    ///
     /// Fixer pass M1 attempted to also match a token whose trailing "s",
     /// "es", "ed" or "ing" stripped form is banned (so "sets" would match
     /// banned "set" the way "set" itself already does) but reverted it: it
@@ -28,21 +32,7 @@ public enum FightCopyPolicy {
     /// which is banned exactly, and that registry string is not this fixer
     /// pass's to rewrite. See `FightCopyPolicyTests` for the full note.
     public static func violations(in text: String) -> [String] {
-        let lowered = text.lowercased().replacingOccurrences(of: "\u{2019}", with: "'")
-        let tokens = lowered
-            .split(whereSeparator: { !$0.isLetter && $0 != "'" })
-            .map { token -> String in
-                var stem = String(token)
-                if stem.hasSuffix("'s") { stem.removeLast(2) } else if stem.hasSuffix("'") { stem.removeLast() }
-                return stem
-            }
-        let joined = tokens.joined(separator: " ")
-        return bannedWords.sorted().filter { word in
-            if word.contains(" ") {
-                return (" " + joined + " ").contains(" " + word + " ")
-            }
-            return tokens.contains(word)
-        }
+        CopyTokeniser.violations(in: text, bannedWords: bannedWords)
     }
 
     /// Every user-visible string in the fight's registries, with a context
