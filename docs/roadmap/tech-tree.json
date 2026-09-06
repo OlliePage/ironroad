@@ -2,7 +2,7 @@
   "meta": {
     "title": "Ironroad Tech Tree",
     "asOf": "2026-09-06",
-    "master": "5fc9790",
+    "master": "288b5e2",
     "artifactUrl": "https://claude.ai/code/artifact/83226f18-9293-408c-840b-0bdaaba66308",
     "schematic": "docs/roadmap/production-schematic.md",
     "note": "Edit this file, run python3 tools/roadmap/build_tech_tree.py (or claim.py, which runs it), commit the JSON and both built pages to master. The page is served by GitHub Pages from the public mirror repo in pagesRepo; tools/roadmap/publish_pages.sh pushes master's built page there (the merge hook and the Roadmap workflow call it).",
@@ -260,7 +260,7 @@
       "id": "in-reconcile",
       "area": "ingest",
       "title": "Edited and deleted workouts",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "Hevy may not re-fire the webhook on an edit, so the original figure stands. The spec names a reconciliation pass over /v1/workout-events as the fallback. Nothing is built.",
       "depends": [
@@ -268,10 +268,10 @@
       ],
       "evidence": [
         "Tests/IronroadServerTests/WorkoutReconciliationTests.swift",
-        "ironroad-app-spec.md#architecture"
+        "ironroad-app-spec.md#architecture",
+        "master 288b5e2 (PR #21)"
       ],
-      "updated": "2026-09-06",
-      "branch": "claude/fight-screen-xcode-gates-b45tnt"
+      "updated": "2026-09-06"
     },
     {
       "id": "in-custom-templates",
@@ -761,7 +761,7 @@
       "id": "it-drop-table",
       "area": "items",
       "title": "Session drop table",
-      "status": "branch",
+      "status": "merged",
       "size": "L",
       "summary": "Lamps, potions, cosmetic fragments and caskets rolled per session and opened from the workout row rather than revealed. Only the Barbell exists today.",
       "depends": [
@@ -769,10 +769,10 @@
       ],
       "evidence": [
         "Tests/IronroadPersistenceTests/SQLiteSessionDropTests.swift",
-        "ironroad-app-spec.md#drops"
+        "ironroad-app-spec.md#drops",
+        "master 288b5e2 (PR #21)"
       ],
-      "updated": "2026-09-06",
-      "branch": "claude/fight-screen-xcode-gates-b45tnt"
+      "updated": "2026-09-06"
     },
     {
       "id": "it-lamps",
@@ -1073,7 +1073,7 @@
       "id": "wd-coins-shop",
       "area": "world",
       "title": "Coins, shop and reforging",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "Phase 4 of the world design, after death exists because death is the sink that makes an economy necessary. The merchant node's purpose.",
       "depends": [
@@ -1082,10 +1082,10 @@
       ],
       "evidence": [
         "Tests/IronroadPersistenceTests/SQLiteShopStoreTests.swift",
-        "docs/product/2026-09-02-world-map-and-journey-progression.md#coins-and-the-shop"
+        "docs/product/2026-09-02-world-map-and-journey-progression.md#coins-and-the-shop",
+        "master 288b5e2 (PR #21)"
       ],
-      "updated": "2026-09-06",
-      "branch": "claude/fight-screen-xcode-gates-b45tnt"
+      "updated": "2026-09-06"
     },
     {
       "id": "wd-reforge",
