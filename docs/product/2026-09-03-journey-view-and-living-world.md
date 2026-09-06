@@ -12,6 +12,16 @@ reopened here. Nothing here overrides `ironroad-app-spec.md`.
 whose 85 px budget and 2D compositor are made obsolete by this document; its
 spec/manifest/fingerprint discipline is not.
 
+> **Amended 2026-09-06 (grill decisions 33, 37).** The close view described
+> below is one of two rendering treatments on the same live RealityKit
+> geometry: the open world's perspective follow-camera, with hourly dynamic
+> light, weather and cloth simulation, against the fight's orthographic,
+> flat, heavily outlined card. Both are driven by the same fifteen levels and
+> eleven worn items; nothing about the character is stored (decision 37). The
+> world the character walks through is generated from the last ninety days
+> of XP by skill, not lifetime totals, so a maxed grid still has shape and a
+> season of different training visibly changes what appears (decision 33).
+
 ## Summary
 
 The map stops being a chart you read and becomes a place you live in. The

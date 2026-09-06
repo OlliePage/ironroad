@@ -383,3 +383,34 @@ have invited someone to re-propose all four.
 **What to do.** In a design document, record the rejected options beside the
 chosen one, with the test that killed them. It is the cheapest defence against
 relitigating a settled decision.
+
+### The economy rule failed its own formula
+*2026-09-06*
+
+**What happened.** Four world-map designs were rejected for "paying
+differently for different training" while `P = 1 + 4(L/99)²` paid an
+identical set 2.8× more in a strong skill than a weak one.
+
+**Why it matters.** A rule that the core formula cannot pass is not a rule;
+it is a preference wearing one.
+
+**What to do.** Compute the rule's own test against the existing numbers
+before rejecting anything on it. The replacement, the speech rule, is
+checkable by a scan, which is why it survived.
+
+### Two calibrations, each right alone
+*2026-09-06*
+
+**What happened.** Round one set prayer at 136 XP a minute to honour the
+spec's level-66 target. Round two cut cardio to about 20 XP a point so a
+walk stopped beating a leg day per skill. Each was argued from its own
+section and both were right there; together, sitting still paid 1.7× hard
+intervals per minute — resolved by raising cardio to 50, not by lowering
+prayer. And a third: the round-one time-to-level table modelled a specialist
+and presented it as the arc, understating the timeline fivefold.
+
+**Why it matters.** A calibration table must say whose training it models.
+
+**What to do.** A rate is only ever set relative to the other rates, so a
+calibration change must be checked against the per-minute table of every
+source before it is decided, not after.

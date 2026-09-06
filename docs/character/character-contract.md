@@ -1995,6 +1995,19 @@ source, the in-game camera is the only evidence, and every look decision is
 logged with its author. Nothing here changed; §11.3 already provided for a
 sculpted source, and the pipeline contract is the way one is made.
 
+**13.24 (2026-09-06, grill decisions 11, 13, 37).** Style is painterly over
+the 3D-authored geometry, applied through material and post (decision 11).
+The app renders the character live in RealityKit from the same assets, under
+two treatments on one mesh: the open world's perspective follow-camera with
+hourly light and cloth, and the fight's orthographic, flat, heavily outlined
+card (decisions 13, 37). Nothing here is a withdrawal — §13.2 already
+anticipates "a runtime path" being built from the committed glTF; this
+decides that it is, and that it carries two treatments rather than one. The
+bake remains the source of every still frame (widget, complication,
+notifications, share cards). Creature blockouts share the fight treatment's
+camera, so perspective, proportion and line weight agree with the
+flat-rendered character exactly. Nothing in §3 to §12 changes.
+
 ---
 
 ## Appendix A. Worked derivation and golden vectors

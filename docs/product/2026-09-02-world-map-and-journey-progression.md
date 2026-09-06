@@ -13,6 +13,23 @@ no-coaching boundary, Bonus XP Events, Drops, Rewards and Screens;
 **Concept art:** `design/world/` (see its README for what each plate
 establishes and what is wrong with it).
 
+> **Amended 2026-09-06 (grill decisions 1, 4, 9, 22, 32, 33, 34).** The four
+> designs this document rejected as prescription are permitted again; the
+> economy rule they failed was withdrawn. Move Points are a projection and
+> may go negative after a correction. Regions are tiered behind bosses with a
+> per-tier leg cost, and the current region never runs dry. Coins are
+> deleted: Move Points in fixed-point thousandths are the one currency, junk
+> sells for fractional points by rarity, buying costs four times selling, and
+> the death pile is priced in points. *Coins and the shop* below describes
+> what was built and is being replaced. The equipment catalogue expands to a
+> full tier ladder authored one tier per region, sixty to seventy pieces on
+> the five heavy slots plus a smaller set of distinctive light-slot pieces;
+> reforging is removed, its job replaced by catalogue depth (decision 32).
+> The world generator reads the last ninety days of XP by skill rather than
+> lifetime totals, so a maxed grid still has shape (decision 33). A biome
+> simply appears the first time; afterwards the compendium may say what it
+> follows, never before (decision 34).
+
 ## Summary
 
 Ironroad gains a travelled world. A completed workout earns **Move Points**, a
