@@ -4,7 +4,7 @@ The production schematic and the tech tree that tracks it.
 
 | File | What it is |
 |---|---|
-| `production-schematic.md` | The eleven areas, the eight gates, the status vocabulary and the filing rules. Read this first. |
+| `production-schematic.md` | The eleven areas, the nine gates, the status vocabulary and the filing rules. Read this first. |
 | `tech-tree.json` | The graph: every node with its area, status, size, dependencies, evidence and, where relevant, its branch, blocker or session. **The single source of truth.** |
 | `tech-tree.template.html` | The page, with a `__TECH_TREE_DATA__` placeholder. |
 | `index.html` | The built standalone page GitHub Pages serves. Generated; do not hand-edit. |

@@ -20,7 +20,7 @@ Hevy with the phone in a pocket moves levels and arrives as a push; and the game
 spec and the product designs describe exists on the phone end to end. It does not mean
 the App Store. The README says so, and nothing here changes it.
 
-The goal is reached through eight gates, in two tiers. Tier 1 is the operational core
+The goal is reached through nine gates, in three tiers. Tier 1 is the operational core
 and is close. Tier 2 is the whole game and is where most of the remaining work lives.
 
 | Tier | Gate | Reads true when |
@@ -32,7 +32,8 @@ and is close. Tier 2 is the whole game and is where most of the remaining work l
 | 2 | **The game loop on the phone** | Walk the road as your character, arrive at nodes, fight at a den, carry a bag, die and walk back. |
 | 2 | **The collections** | Bag, collection log, pets, quests and diaries exist, with drops to fill them. |
 | 2 | **Companion surfaces** | Onboarding, the Watch complication and the iPhone widget. |
-| 2 | **The living world** | A region generated from the fifteen levels: biomes, weather, light and music; the route map, forks and shortcuts; drawn props and monsters; bosses, the shop and the compendium; skillcapes, the halo and a pet on the road. Added 2026-09-06. |
+| 2 | **The living world** | A region generated from the last ninety days of training: biomes, weather, light and music; the route map, forks and shortcuts; drawn props and creatures; bosses, the shop, the compendium and the equipment ladder; the character under two treatments; skillcapes, the halo and a pet on the road. Added 2026-09-06. |
+| 3 | **A friend installs it** | An account, a Hevy key of their own, their grid on your phone and yours on theirs, ranked on total level; a privacy policy and a deletion path; TestFlight. Added 2026-09-06 (grill decision 26). |
 
 ## 2. The eleven areas
 
@@ -54,7 +55,7 @@ areas, it is two nodes, or it is filed under the area that would be blocked with
 | PL | **Platform & Operations** | Running it: Fly, secrets, migrations, backups, monitoring, physical-device proof, privacy, the multi-user seams. | Deploy windows and device signing are Ollie's; the nodes say so. |
 | QA | **Quality & Tooling** | Knowing it works: the Swift suites, CI, the QA rig, the Python conformance suites, the art validator, the fleet's process, branch hygiene. | The QA rig is a tool; the mechanics it exercises belong to their own areas. |
 
-The twelfth lane on the tree, **GO Production ready**, holds only the eight gates and the
+The twelfth lane on the tree, **GO Production ready**, holds only the nine gates and the
 goal node. Nothing is filed there.
 
 ## 3. Status vocabulary
@@ -136,21 +137,32 @@ republishes `docs/roadmap/tech-tree.html` to that URL with the Artifact tool. Th
 step no hook can perform, because only a Claude session holds the tool; `CLAUDE.md` rule 4 and
 the SessionStart message both name it, and the 2026-09-05 session that forgot it is why they do.
 
-## 5. Decisions that gate work, as of 2026-09-05
+## 5. Decisions that gate work, as of 2026-09-06 (after three grill rounds)
 
-These are Ollie's, and each one unblocks a named node. They are listed here so that no
-session picks one by default.
+These are Ollie's, and each one unblocks a named node or settles a tuning. Every earlier
+entry in this table was closed on 2026-09-06 by `docs/product/2026-09-06-grill-session-decisions.md`.
+The plan that carries them is `docs/superpowers/plans/2026-09-06-grill-session-pivots.md`.
 
-| Decision | Unblocks |
-|---|---|
-| Multiplier stacking: additive or multiplicative | PR bonus events |
-| Lamp stacking: three lamps or one merged lamp | IT lamps |
-| Character style anchor: A painted pixel, B realistic on the map, C painterly | CH body script and everything downstream of it |
-| Where the bake runs: Mac and bundle, a Python sidecar, or a Swift renderer | CH bake location, then the server side of the avatar |
-| Onboarding shape, and where fitness level and aerobic efficiency live | SH onboarding |
-| Authorise the Energy, outcomes and push deployment window | PL deploy, then NT closed-app proof |
-| Apple developer setup: push on both App IDs, the APNs key, signed devices | NT Apple setup, PL physical devices |
-| Run `tools/roadmap/bootstrap_pages_mirror.sh` once (creates the public mirror, publishes, enables Pages) | QA tech tree hosted on Pages (the page at the URL above) |
+| Decision | Unblocks or settles | Default until taken |
+|---|---|---|
+| The flexibility rate | PR flexibility (the flexibility half of `pr-flex-prayer`) | none; prayer ships first |
+| The endurance level at which Flee unlocks | FI flee | 20 |
+| The bonus-weekend figure under the 2× ceiling | PR bonus events | 1.5× |
+| Re-base the drop table's 1,250 XP cap, or accept flat odds | IT drop table tuning | flat odds |
+| Re-price tiered terrain over the 10× Move Point span | WD region tiers | 1, 2, 4, 7, 10 per tier |
+| Second Wind and Temper conversion rates | FI prayer effects | 1:1 |
+| The cardio-versus-lifting arc tolerance | PR cardio attribution | 25 per cent in years-to-level |
+| A1 the strength term inside base XP | IN strength term | inside |
+| A2 bodyweight exercises under the strength term | IN strength term | no special case |
+| A3 sleep-overlap exclusion when sleep recovery is off | PR flexibility and prayer | no exclusion |
+| A4 walking and hiking in the modality map | PR cardio attribution | endurance 100; calves, quads, glutes 33 |
+| A6 the naked hand's skills | FI damage skills | Punch chest and triceps; Kick quads and glutes |
+| A7 the hit-point formula | FI hit points | 20 + 4 × mean(lifting) × (mass/80)^0.5 |
+| A8 the rarity price table | WD Move Point economy | 0.25 / 0.5 / 1.0; gear 2 / 4 / 8 |
+| A9 friends inside production-ready | GO friends | inside |
+| Apple developer setup: push on both App IDs, the APNs key, signed devices | NT Apple setup, PL physical devices | starts now (decision 15) |
+| Authorise the one deploy once the scoring architecture lands | PL deploy, then NT closed-app proof | after S1 to S5 (decision 15) |
+| The accounts technical design | PL auth and everything under the friends gate | to be written |
 
 ## 6. What the tree says today
 
@@ -181,3 +193,11 @@ the spec and the product designs describe" literally: 142 of 156 nodes sit upstr
 merged nodes whose summaries still said they were unbuilt were rewritten. The nodes that remain
 off every road are the process ones under QA (the fleet docs, the roadmap tooling, the pitch's own
 nodes) and the export-and-deletion path, which is outside production-ready by definition.
+
+**2026-09-06, evening.** Three grill rounds produced thirty-seven decisions
+(`docs/product/2026-09-06-grill-session-decisions.md`). The tree now carries thirty-one nodes
+for the work they create, a third tier with the gate "A friend installs it", six blockers
+closed, two nodes retired (`wd-reforge`, `nt-live-activities`), and the deploy sequenced
+behind the scoring architecture; 177 of 192 nodes sit upstream of the goal, and the six that
+remain blocked wait on Ollie's Apple setup, the deploy window, or a decision the rounds left
+open. The plan is `docs/superpowers/plans/2026-09-06-grill-session-pivots.md`.
