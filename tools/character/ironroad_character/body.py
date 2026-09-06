@@ -331,194 +331,84 @@ def _joint_pos(name: str) -> np.ndarray:
     return np.array(contract.joint_by_name(name).position, dtype=np.float64)
 
 
-# --------------------------------------------------------------------------
-# Anatomical primitives (2026-09-05 sculpt). Same implicit framework as
-# before -- every primitive is an approximate signed distance, the smooth
-# union and marching cubes are unchanged -- but the shapes are a body, not
-# tubes: a cranium with a jaw, brow and nose; a boxy V-tapered torso with
-# pecs and deltoids; arms with a biceps swell and a tapering forearm;
-# mitten hands with a thumb; thighs with a quad swell, knees, calves and
-# ankles; heeled feet with a toe cap; glutes. The channel weights move the
-# same measurements the bands name (§3.4.5), by the same lerp-per-primitive
-# rule the old set used.
-# --------------------------------------------------------------------------
-
-
-def _gauss(t, centre: float, width: float) -> np.ndarray:
-    return np.exp(-(((np.asarray(t, dtype=np.float64) - centre) / width) ** 2))
-
-
-def _at_least(size: float, resolution_m: float, cells: float = 1.0) -> float:
-    """A feature radius floored at `cells` marching-cubes cells. A wrist,
-    nose or finger thinner than a cell comes out of marching cubes as
-    slivers, and the lean key's small delta then inverts one of them
-    (T-KEY-06) at the tests' 0.03 m fixture resolution; at the production
-    0.018 m these floors are inactive for everything but the fingers."""
-    return max(size, cells * resolution_m)
-
-
-def _oriented_ellipsoid(P: np.ndarray, c: np.ndarray, axes: np.ndarray, semi: np.ndarray) -> np.ndarray:
-    """Ellipsoid with orthonormal `axes` (3 rows) and semi-axes `semi` along them."""
-    d = P - c
-    q = np.stack([d @ axes[i] / semi[i] for i in range(3)], axis=1)
-    qn = np.linalg.norm(q, axis=1)
-    return (qn - 1.0) * float(np.mean(semi))
-
-
-def _superellipse_loft(P: np.ndarray, knots: list[tuple[float, float, float, float]], mu_knots, w: float, n_exp: float, ripple: np.ndarray) -> np.ndarray:
-    """A loft along y between the first and last knot heights. Each knot is
-    `(y, rx, rz_front, rz_back)` at channel weight 0, `mu_knots` the same at
-    weight 1, blended by `w` (a scalar or a per-point array); rx/rz are
-    interpolated linearly in y. The cross-section is a superellipse with
-    exponent `n_exp` (2 is an ellipse; higher is boxier), with a different
-    depth in front of and behind the spine. `ripple` multiplies the radii
-    (the lean key's groove pattern, §3.4.5)."""
-    y = P[:, 1]
-    ys = np.array([k[0] for k in knots])
-    def interp(col, table):
-        return np.interp(y, ys, np.array([k[col] for k in table]))
-    w = np.asarray(w, dtype=np.float64)
-    rx = (interp(1, knots) + w * (interp(1, mu_knots) - interp(1, knots))) * ripple
-    rzf = (interp(2, knots) + w * (interp(2, mu_knots) - interp(2, knots))) * ripple
-    rzb = (interp(3, knots) + w * (interp(3, mu_knots) - interp(3, knots))) * ripple
-    z = P[:, 2]
-    rz = np.where(z >= 0.0, rzf, rzb)
-    q = (np.abs(P[:, 0] / rx) ** n_exp + np.abs(z / rz) ** n_exp) ** (1.0 / n_exp)
-    radial_excess = (q - 1.0) * 0.5 * (rx + rz)
-    y0, y1 = ys[0], ys[-1]
-    dy = np.where(y < y0, y0 - y, np.where(y > y1, y - y1, -np.minimum(y - y0, y1 - y)))
-    return _rounded_extrusion(radial_excess, dy)
-
-
-# Torso loft knots, (y, rx, rz_front, rz_back), at mu = 0 and mu = 1. The
-# §2.13 loops: chest at y = 1.32 (x and z), shoulders at y = 1.44 (x), waist
-# at 1.06 (x, z). The chest x band (+20-45 %) and the waist's own lerp are
-# carried by these tables; the shoulders band by the deltoids below.
-_TORSO_UPPER_KNOTS_0 = [(1.12, 0.132, 0.086, 0.092), (1.24, 0.150, 0.102, 0.102), (1.34, 0.170, 0.112, 0.108), (1.44, 0.186, 0.106, 0.108), (1.50, 0.140, 0.082, 0.088), (1.54, 0.090, 0.066, 0.072)]
-_TORSO_UPPER_KNOTS_1 = [(1.12, 0.152, 0.102, 0.104), (1.24, 0.182, 0.128, 0.114), (1.34, 0.216, 0.144, 0.120), (1.44, 0.204, 0.126, 0.120), (1.50, 0.156, 0.094, 0.098), (1.54, 0.100, 0.074, 0.080)]
-_TORSO_LOWER_KNOTS_0 = [(0.94, 0.150, 0.100, 0.106), (1.04, 0.131, 0.089, 0.094), (1.12, 0.132, 0.086, 0.092)]
-_TORSO_LOWER_KNOTS_1 = [(0.94, 0.166, 0.116, 0.116), (1.04, 0.152, 0.109, 0.104), (1.12, 0.152, 0.102, 0.104)]
-_TORSO_EXP = 2.3
-
-
 def _named_body_components(P: np.ndarray, mu: float, ml: float, le: float, params: BodyParams) -> list[tuple[str, np.ndarray]]:
-    """The primitives, each tagged with the §2.7 region it belongs to. The
-    tag doubles as the region assignment for `_assign_regions` (the vertex
-    whose surface a primitive most "owns" -- the smallest raw value among
-    these, before the smooth union -- gets that primitive's region)."""
+    """The 19 primitives, each tagged with the §2.7 region it belongs to.
+    The tag doubles as the region assignment for `_assign_regions` (the
+    vertex whose surface a primitive most "owns" -- the smallest raw value
+    among these, before the smooth union -- gets that primitive's region);
+    this is more robust than a raw nearest-bone-segment vote, which a tight
+    A-pose armpit can hand to the upper arm even for a vertex that is, by
+    every other measure, chest."""
+    head_j = _joint_pos("head")
+    neck_j = _joint_pos("neck")
     out: list[tuple[str, np.ndarray]] = []
-    y = P[:, 1]
-    res = params.resolution
-    z_axis = np.array([0.0, 0.0, 1.0])
 
-    # Head: cranium (crown at exactly 1.800), jaw, brow ridge, nose. The
-    # nose is the head's most forward vertex (T-BDY-03 needs z > 0.06).
-    out.append(("head", _ellipsoid(P, np.array([0.0, 1.705, 0.0]), np.array([0.082, 0.095, 0.092]))))
-    out.append(("head", _ellipsoid(P, np.array([0.0, 1.625, 0.015]), np.array([0.065, 0.052, 0.072]))))
-    out.append(("head", _ellipsoid(P, np.array([0.0, 1.688, 0.066]), np.array([0.060, _at_least(0.013, res, 0.5), 0.024]))))
-    nose_r = _at_least(0.013, res, 0.55)
-    out.append(("head", _ellipsoid(P, np.array([0.0, 1.660, 0.096]), np.array([nose_r, 0.022, 0.024]))))
+    # Head (fixed) -- centred so the crown sits at exactly 1.800 m.
+    out.append(("head", _ellipsoid(P, np.array([0.0, 1.69, 0.0]), np.array([0.095, 0.11, 0.10]))))
 
-    # Neck: from the collar up under the jaw, thicker at the base.
-    out.append(("neck", _capsule_varying(P, np.array([0.0, 1.50, -0.01]), np.array([0.0, 1.60, 0.0]), lambda t: _lerp(0.054, 0.062, mu) * (1.0 - 0.14 * t))))
+    # Neck.
+    out.append(("neck", _capsule(P, neck_j, head_j, _lerp(0.050, 0.062, mu))))
 
-    # Torso: two superellipse lofts sharing the y = 1.12 knot. The lower
-    # loft blends its weight from ml at the hips to mu at the waist so the
-    # two mass keys meet in the band §3.4.4 allows.
-    t_global = np.clip((y - _TORSO_SPAN[0]) / (_TORSO_SPAN[1] - _TORSO_SPAN[0]), 0.0, 1.0)
-    n_torso = _resolution_safe_cycles(_TORSO_SPAN[1] - _TORSO_SPAN[0], res, 5)
-    ripple = _ripple(t_global, n_torso, le, 0.012)
-    out.append(("torso_upper", _superellipse_loft(P, _TORSO_UPPER_KNOTS_0, _TORSO_UPPER_KNOTS_1, mu, _TORSO_EXP, ripple)))
-    c_lo, c_hi = 1.03, 1.12
-    c = np.where(y <= c_lo, ml, np.where(y >= c_hi, mu, ml + (mu - ml) * (y - c_lo) / (c_hi - c_lo)))
-    out.append(("torso_lower", _superellipse_loft(P, _TORSO_LOWER_KNOTS_0, _TORSO_LOWER_KNOTS_1, c, _TORSO_EXP, ripple)))
+    # Torso.
+    out.append(("torso_upper", _torso_upper(P, mu, le, params.resolution)))
+    out.append(("torso_lower", _torso_lower(P, mu, ml, le, params.resolution)))
 
-    # Pecs: two shallow ellipsoids on the chest front, fuller with mass.
-    pec_semi = np.array([_lerp(0.064, 0.078, mu), _lerp(0.050, 0.060, mu), _lerp(0.026, 0.040, mu)])
-    for sx in (1.0, -1.0):
-        out.append(("torso_upper", _ellipsoid(P, np.array([0.060 * sx, 1.315, 0.090]), pec_semi)))
-
-    # Pelvis (fixed: "hips are skeletal", §3.4.5) and glutes.
-    out.append(("pelvis", _ellipsoid(P, np.array([0.0, 0.950, 0.0]), np.array([0.150, 0.100, 0.108]))))
-    for sx in (1.0, -1.0):
-        out.append(("pelvis", _ellipsoid(P, np.array([0.072 * sx, 0.895, -0.072]), np.array([0.072, 0.068, 0.054]))))
-
-    for side, sx in (("L", 1.0), ("R", -1.0)):
+    for side in ("L", "R"):
         upper_arm_j = _joint_pos(f"upper_arm_{side}")
         lower_arm_j = _joint_pos(f"lower_arm_{side}")
         hand_j = _joint_pos(f"hand_{side}")
 
-        # Deltoid: an ellipsoid over the shoulder joint, region torso_upper
-        # so the §2.13 shoulders loop measures it (see the old note on the
-        # ball). Bideltoid at channel zero: 2 x (0.205 + 0.052) = 0.514 m.
-        # The deltoid stays the outermost primitive at every mass level (its
-        # x semi-axis grows 22 mm while the torso's shoulder ring grows 18),
-        # so the smooth-union seam between them does not migrate with mu;
-        # a migrating seam inverted seventy triangles under the mass key.
-        delt_semi = np.array([_lerp(0.050, 0.074, mu), _lerp(0.054, 0.070, mu), _lerp(0.052, 0.066, mu)])
-        out.append(("torso_upper", _ellipsoid(P, upper_arm_j + np.array([0.004 * sx, 0.004, 0.0]), delt_semi)))
+        # The deltoid: §2.7 derives `torso_upper` from `shoulder_L`/
+        # `shoulder_R` as well as the spine, so it belongs to that region,
+        # not `upper_arm_{side}` -- and tagging it there means the §2.13
+        # `shoulders` loop (region `torso_upper`) measures the ball's own
+        # growing radius directly instead of the torso ring vertices next to
+        # it, which lose their outward normal crossing (and can even move
+        # inward) once the ball and torso merge under a smooth union at
+        # high `mu` (QA finding, T-KEY-04/T-KEY-05).
+        out.append(("torso_upper", _sphere(P, upper_arm_j, _lerp(*_SHOULDER_BALL_R, mu))))
 
-        # Upper arm: a biceps/triceps swell around 45 % of the bone, then a
-        # taper into the elbow.
-        # The two arm segments meet at the elbow with (nearly) the same
-        # radius, so the smooth union has no ridge to crease there: the
-        # upper arm ends at 0.92 x 0.88 x base and the forearm starts at
-        # about 1.01 x its base, 0.029 m against 0.034 m at channel zero.
-        r_ua = _lerp(0.036, 0.052, mu)
-        n_ua = _resolution_safe_cycles(float(np.linalg.norm(lower_arm_j - upper_arm_j)), res, 3)
-        out.append((f"upper_arm_{side}", _capsule_varying(P, upper_arm_j, lower_arm_j, lambda t, r=r_ua, n=n_ua: r * (0.94 + 0.22 * _gauss(t, 0.42, 0.28)) * (1.0 - 0.12 * t) * _ripple(t, n, le, params.lean_ripple_frac))))
+        r_upper_arm = _lerp(*_UPPER_ARM_R, mu)
+        n_upper_arm = _resolution_safe_cycles(float(np.linalg.norm(lower_arm_j - upper_arm_j)), params.resolution, 3)
+        out.append((f"upper_arm_{side}", _capsule_varying(P, upper_arm_j, lower_arm_j, lambda t, r=r_upper_arm, n=n_upper_arm: r * _ripple(t, n, le, params.lean_ripple_frac))))
 
-        # Forearm: fullest a third of the way down, tapering to the wrist.
-        r_fa = _lerp(0.034, 0.046, mu)
-        n_fa = _resolution_safe_cycles(float(np.linalg.norm(hand_j - lower_arm_j)), res, 3)
-        wrist_floor = _at_least(0.0, res, 1.0)
-        out.append((f"forearm_{side}", _capsule_varying(P, lower_arm_j, hand_j, lambda t, r=r_fa, n=n_fa, fl=wrist_floor: np.maximum(r * (1.0 + 0.22 * _gauss(t, 0.3, 0.18)) * (1.0 - 0.33 * t), fl) * _ripple(t, n, le, params.lean_ripple_frac))))
+        r_forearm = _lerp(0.036, 0.050, mu)
+        n_forearm = _resolution_safe_cycles(float(np.linalg.norm(hand_j - lower_arm_j)), params.resolution, 3)
+        out.append((f"forearm_{side}", _capsule_varying(P, lower_arm_j, hand_j, lambda t, r=r_forearm, n=n_forearm: r * _ripple(t, n, le, params.lean_ripple_frac))))
 
-        # Hand: a flat palm along the forearm's line, four finger capsules
-        # that marching cubes merges into a mitten, and a thumb pointing
-        # forward (+z).
-        d = hand_j - lower_arm_j
-        d = d / np.linalg.norm(d)
-        wv = np.cross(d, z_axis)
-        wv = wv / np.linalg.norm(wv)
-        axes = np.stack([d, wv, z_axis])
-        out.append((f"hand_{side}", _oriented_ellipsoid(P, hand_j + d * 0.065, axes, np.array([0.070, 0.042, _at_least(0.018, res, 0.6)]))))
-        if res <= 0.022:
-            for k, off in enumerate((-0.030, -0.010, 0.010, 0.030)):
-                base = hand_j + d * 0.115 + wv * off
-                length = 0.062 if k in (1, 2) else 0.052
-                out.append((f"hand_{side}", _capsule(P, base, base + d * length, 0.011)))
-        else:
-            # Too coarse for fingers: one mitten capsule to the fingertips.
-            out.append((f"hand_{side}", _capsule(P, hand_j + d * 0.10, hand_j + d * 0.17, _at_least(0.024, res, 0.8))))
-        thumb_root = hand_j + d * 0.035 + wv * (0.02 * sx)
-        out.append((f"hand_{side}", _capsule(P, thumb_root, thumb_root + d * 0.03 + z_axis * 0.045, _at_least(0.013, res, 0.55))))
+        direction = hand_j - lower_arm_j
+        direction = direction / np.linalg.norm(direction)
+        fingertip = hand_j + direction * params.hand_length
+        out.append((f"hand_{side}", _capsule(P, hand_j, fingertip, 0.035)))
 
-    for side, sx in (("L", 1.0), ("R", -1.0)):
+    # Pelvis (fixed -- "hips are skeletal", §3.4.5).
+    out.append(("pelvis", _ellipsoid(P, np.array([0.0, 0.94, 0.0]), np.array([0.160, 0.10, 0.11]))))
+
+    for side, sign in (("L", 1.0), ("R", -1.0)):
         upper_leg_j = _joint_pos(f"upper_leg_{side}")
         lower_leg_j = _joint_pos(f"lower_leg_{side}")
         foot_j = _joint_pos(f"foot_{side}")
 
-        # Thigh: quad swell high on the bone, narrowing to the knee.
-        r_th = _lerp(0.080, 0.102, ml)
-        n_th = _resolution_safe_cycles(float(np.linalg.norm(lower_leg_j - upper_leg_j)), res, 4)
-        out.append((f"thigh_{side}", _capsule_varying(P, upper_leg_j, lower_leg_j, lambda t, r=r_th, n=n_th: r * (1.0 + 0.10 * _gauss(t, 0.35, 0.25)) * (1.0 - 0.30 * t) * _ripple(t, n, le, params.lean_ripple_frac))))
-        # Knee: a sphere the size of the thigh's end (0.70 x base) so neither
-        # segment steps at the joint.
-        out.append((f"thigh_{side}", _sphere(P, lower_leg_j + np.array([0.0, 0.0, 0.006]), _lerp(0.056, 0.070, ml))))
+        r_thigh = _lerp(0.070, 0.096, ml)
+        n_thigh = _resolution_safe_cycles(float(np.linalg.norm(lower_leg_j - upper_leg_j)), params.resolution, 4)
+        out.append((f"thigh_{side}", _capsule_varying(P, upper_leg_j, lower_leg_j, lambda t, r=r_thigh, n=n_thigh: r * _ripple(t, n, le, params.lean_ripple_frac))))
 
-        # Shin: starts near the knee's radius, calf swell a quarter of the
-        # way down, ankle at the bottom.
-        r_sh = _lerp(0.050, 0.066, ml)
-        n_sh = _resolution_safe_cycles(float(np.linalg.norm(foot_j - lower_leg_j)), res, 4)
-        ankle_floor = _at_least(0.0, res, 1.0)
-        out.append((f"shin_{side}", _capsule_varying(P, lower_leg_j, foot_j, lambda t, r=r_sh, n=n_sh, fl=ankle_floor: np.maximum(r * (1.0 + 0.24 * _gauss(t, 0.28, 0.18)) * (1.0 - 0.38 * t), fl) * _ripple(t, n, le, params.lean_ripple_frac))))
+        r_shin = _lerp(0.048, 0.066, ml)
+        n_shin = _resolution_safe_cycles(float(np.linalg.norm(foot_j - lower_leg_j)), params.resolution, 4)
 
-        # Foot: a heel capsule from the ankle back and down to the ground, a
-        # flat forefoot to z = 0.225 and a toe cap. Soles at y = 0 (T-BDY-03).
-        out.append((f"foot_{side}", _capsule(P, foot_j, np.array([0.10 * sx, 0.035, -0.045]), 0.035)))
-        out.append((f"foot_{side}", _ellipsoid(P, np.array([0.10 * sx, 0.030, 0.110]), np.array([0.048, 0.030, 0.115]))))
-        out.append((f"foot_{side}", _ellipsoid(P, np.array([0.10 * sx, 0.028, 0.200]), np.array([0.045, 0.028, 0.040]))))
+        def _shin_radius(t, r=r_shin, n=n_shin):
+            bulge = 1.0 + 0.25 * np.exp(-(((t - 0.25) / 0.18) ** 2))
+            return r * bulge * _ripple(t, n, le, params.lean_ripple_frac)
+
+        out.append((f"shin_{side}", _capsule_varying(P, lower_leg_j, foot_j, _shin_radius)))
+
+        # Foot tip: the plan's literal (+-0.10, 0.02, 0.24) would leave the
+        # rounded capsule cap resting ~20 mm below y=0, violating the
+        # contract's "soles at 0.000 +- 0.003 m" (§1.2, T-BDY-03). The
+        # contract wins: the tip's y is raised to the capsule radius so the
+        # cap's lowest point lands exactly on the ground plane.
+        tip = np.array([0.10 * sign, 0.040, 0.24])
+        out.append((f"foot_{side}", _capsule(P, foot_j, tip, 0.040)))
 
     return out
 

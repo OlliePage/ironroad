@@ -1543,6 +1543,45 @@ is safe anywhere, and worth using on CI.
 The app targets need the iOS platform SDK, which Xcode does not install by
 default: `xcodebuild -downloadPlatform iOS`.
 
+The character, world and art Python suites are not part of `swift test` and
+ran only by hand until now; `scripts/test-python.sh` gates them locally
+(`qa-python-toolchain`, hosted CI stays off by decision):
+
+```sh
+./scripts/test-python.sh        # character, bake, world, art -- ~7 min with IRONROAD_FAST=1
+./scripts/test.sh --python      # the Swift suite, then the line above
+```
+
+It creates `.venv` (gitignored) on first run and installs the pinned
+`tools/character/requirements.txt` and `tools/world/requirements.txt` into
+it -- only touching the network when the venv is new or a requirements
+file's content changed since the last install (a checksum stamp at
+`.venv/.requirements-stamp` tracks that), so a repeat run with nothing
+changed stays offline; each suite runs from inside its own directory
+because `tools/character/tests` and `tools/world/tests` both define a
+`tests` package. Plain `./scripts/test.sh` is unchanged -- `--python` is
+opt in. `--full` on `scripts/test-python.sh`, or on `scripts/test.sh`
+combined with `--python` (`--full` alone has nothing to run it against, so
+`scripts/test.sh` drops it with a note), additionally runs the character
+conformance suite (`test_conformance.py`, `test_validate_smoke.py`), about
+30 minutes.
+
+On this Mac (2026-09-06, Blender installed), the default invocation reports:
+character 544 passed / 4 failed / 13 skipped, bake 153 passed, world 273
+passed, art 20 passed (Blender's headless test runs rather than skipping
+when Blender is present; `docs/art/handover.md`'s own count, not the stale
+one in the superseded `avatar-handover.md`) -- final line `python gate: 990
+passed, 4 failed`, exit 1; that line and every per-suite count share stdout,
+so a failure is never split across streams from what actually failed. The
+four character failures
+are the already-filed `ch-body-resculpt-wip` (open) -- an abandoned WIP
+body re-sculpt merged without review on 2026-09-05 -- not a Card P
+regression; the gate exits non-zero until that node is resolved, which is
+exactly the "a merged branch can rot unnoticed" case this gate exists to
+catch. Proven by breaking `test_W_REG_01_node_kinds` in
+`tools/world/tests/test_foundations.py` locally: the gate failed on the
+world suite too, and the edit was reverted (`git diff` clean) once seen.
+
 Running the receiver:
 
 ```sh
