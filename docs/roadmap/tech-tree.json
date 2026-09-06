@@ -2812,14 +2812,17 @@
       "id": "pl-practice-forwarder",
       "area": "platform",
       "title": "Production forwards a copy",
-      "status": "designed",
+      "status": "merged",
       "size": "M",
-      "summary": "After the scoring transaction commits, production posts the workout it already fetched to the practice server and drives its ingest. Strictly fire-and-forget: a slow or dead practice server can neither delay Hevy's five-second acknowledgement nor fail an ingest, and a failure is logged and never retried into the real ledger.",
+      "summary": "Production offers a copy of each scored workout to the practice server, after the ledger row is completed and on the background runner, never inline. Off unless PRACTICE_SERVER_URL and PRACTICE_SERVER_DEV_KEY are both set and the URL is HTTPS. The forward cannot throw, so it cannot reach ingest's failure branch, and a hanging practice server cannot spend Hevy's five-second budget. The HTTP client that actually posts is pl-practice-deploy's, once there is somewhere to post to.",
       "depends": [
         "pl-practice-server",
         "in-webhook"
       ],
-      "evidence": [],
+      "evidence": [
+        "Sources/IronroadServer/PracticeForwarding.swift",
+        "Tests/IronroadServerTests/PracticeForwardingTests.swift"
+      ],
       "updated": "2026-09-06"
     },
     {
@@ -2852,11 +2855,10 @@
     {
       "id": "sh-practice-app",
       "area": "shell",
-      "title": "A practice app beside the real one",
-      "status": "blocked",
+      "title": "Re-point the one app",
+      "status": "out",
       "size": "M",
-      "summary": "A second instance of the app on the same phone, pointed at the practice server: its own bundle id, Keychain and icon, so both worlds are available at once instead of re-typing a server address. Ollie asked for this; re-pointing the single app is the free alternative and the decision has not been taken.",
-      "blocker": "Ollie: a second app on the phone, or re-point the one app",
+      "summary": "Decided 2026-09-06: no second app on the phone. Switching worlds is typing a different server address into Settings, which the app already supports and which costs nothing to keep alive; a second app would need its own bundle id, signing profile, icon and Keychain for the sake of having both worlds at once.",
       "depends": [
         "pl-practice-deploy",
         "sh-connection"
