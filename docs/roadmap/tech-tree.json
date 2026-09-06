@@ -2770,14 +2770,16 @@
       "id": "qa-grill-session-plan",
       "area": "quality",
       "title": "Grill decisions and the pivot plan",
-      "status": "active",
+      "status": "merged",
       "size": "S",
       "summary": "docs/product/2026-09-06-grill-session-decisions.md records the fifteen decisions verbatim; docs/superpowers/plans/2026-09-06-grill-session-pivots.md turns them into exact tree edits, exact document corrections, and the sub-plans to commission, in the ship order decision 15 sets.",
-      "session": "grill-plan — Recording the 2026-09-06 grill decisions and writing the plan that turns them into tree changes, documentation corrections and commissioned sub-plans",
       "depends": [
         "qa-tree-vision-alignment"
       ],
-      "evidence": [],
+      "evidence": [
+        "docs/product/2026-09-06-grill-session-decisions.md",
+        "docs/superpowers/plans/2026-09-06-grill-session-pivots.md"
+      ],
       "updated": "2026-09-06"
     }
   ],
