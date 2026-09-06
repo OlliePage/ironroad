@@ -1,7 +1,45 @@
 # Ironroad
 
-A personal iOS + watchOS app that turns logged training into RuneScape-style skill levels.
-Single user, no accounts, no sharing, not shipping to the App Store.
+An iPhone and Apple Watch game whose only input is the training you already do.
+You finish a workout in your logging app; before you have left the gym your phone
+tells you Chest is now level 61. Fifteen skills on a RuneScape level curve. A
+character whose body is a pure function of those levels. A world generated from
+what you actually trained, so a swimmer's Ironroad does not look like a lifter's.
+And a game you play on rest days: loot, fights, pets, quests, a shop, a road to walk.
+
+It never tells you what to train. It has no streaks. It has no sync button. Levels
+fall if you stop, and come back faster when you return, because that is what
+bodies do. The gym is the game controller, and the game is the receipt.
+
+## What we are building
+
+```
+Hevy workout ──webhook──▶ server scores it ──▶ XP appended to 15 skills ──▶ push: "Chest 61"
+                                    │
+                                    ├─▶ Energy debited (recovery), restored by rest and sleep
+                                    ├─▶ Move Points banked (1 per 1,000 base XP)
+                                    ├─▶ loot rolled: lamps, potions, fragments, a pet, a clue scroll
+                                    └─▶ the character's body, the world and the camp state re-derive
+
+Rest day ──▶ walk the road ──▶ campfire, merchant, treasure, den ──▶ fight on a hand of cards
+                                                                       └─▶ spoils to the bag, never XP
+```
+
+Seven commitments hold it together, each enforced by a test rather than a
+sentence: training is the only way to earn; the app never issues an instruction;
+rest is designed in, not punished; the formulas follow physiology; nothing is
+ever taken from a workout performed; nothing interlocks, so hoarding and
+combining are yours; and delight is unannounced.
+
+The full pitch, the systems and where each stands, every idea had and every idea
+rejected, and the map of all of it onto the tech tree, is
+[`docs/product/2026-09-06-ironroad-pitch.md`](docs/product/2026-09-06-ironroad-pitch.md).
+The tree itself is `docs/roadmap/tech-tree.json`, published at the URL in its
+`meta.pagesUrl`.
+
+Today it serves one person: no accounts, no sharing, not shipping to the App
+Store. Rows, stores and routes are already scoped by a user id, so adding
+accounts later changes one resolver rather than the persistence layer.
 
 `ironroad-app-spec.md` is the authority on mechanics, formulas and constants.
 The Claude Design bundle is the authority on appearance. Where they disagree,

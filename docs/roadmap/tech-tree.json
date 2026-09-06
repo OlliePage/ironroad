@@ -2319,14 +2319,16 @@
       "id": "qa-pitch-doc",
       "area": "quality",
       "title": "Pitch, vision and tree coverage",
-      "status": "active",
+      "status": "merged",
       "size": "S",
       "summary": "docs/product/2026-09-06-ironroad-pitch.md says what Ironroad is, why it is different, and every idea had, with an appendix mapping each idea to a node here and naming the ideas no node covers; README opens with its intro.",
-      "session": "pitch-doc — Landing the investor pitch under docs/product, the README intro drawn from it, and the tree-coverage appendix",
       "depends": [
         "qa-fleet-docs"
       ],
-      "evidence": [],
+      "evidence": [
+        "README.md",
+        "docs/product/2026-09-06-ironroad-pitch.md"
+      ],
       "updated": "2026-09-06"
     }
   ],
