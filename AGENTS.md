@@ -23,6 +23,12 @@ full contract is §4 of `docs/roadmap/production-schematic.md`. In practice:
    only follows master). After each `claim.py` write, publish `docs/roadmap/tech-tree.html` to
    that URL with the Artifact tool (`url` set to `meta.artifactUrl`), so the preview shows the
    branch's state while the work is in flight. No script can do this; the session must.
+5. **Roadmap-only changes go straight to master; they never wait for a pull request.** The
+   status page must not lag the truth, so after committing a claim or release on the branch,
+   run `tools/roadmap/push_roadmap_to_master.sh "<what moved>"`: it commits the graph and both
+   built pages on top of `origin/master`, pushes that one commit to master, and publishes the
+   page mirror (Ollie, 2026-09-06). Code and docs still travel by pull request; only the three
+   files under `docs/roadmap/` take this road.
 
 The rule is enforced, not just written. Hooks in `.claude/settings.json` refuse an edit to a
 work file while no node is claimed on the branch, refuse `git push` or `gh pr create` when work

@@ -14,6 +14,9 @@
 #
 # Locally: pushes over SSH with the developer's key.
 # In CI:   set ROADMAP_PAGES_DEPLOY_KEY (the deploy key's private half).
+# Cloud:   set ROADMAP_PAGES_REMOTE to the mirror's HTTPS URL when the session's
+#          git proxy holds the credential (a Claude session that attached the
+#          mirror repository with add_repo); SSH is not available there.
 # Exit 0 when published or already current; non-zero otherwise, with the reason.
 set -euo pipefail
 
@@ -43,7 +46,7 @@ mkdir -p "$root/.build/roadmap" && cp "$work/site/tech-tree.html" "$root/.build/
 touch "$work/.nojekyll"
 printf 'User-agent: *\nDisallow: /\n' > "$work/robots.txt"
 
-remote="git@github.com:${repo}.git"
+remote="${ROADMAP_PAGES_REMOTE:-git@github.com:${repo}.git}"
 export GIT_TERMINAL_PROMPT=0
 if [ -n "${ROADMAP_PAGES_DEPLOY_KEY:-}" ]; then
   keyfile="$work/deploy_key"
