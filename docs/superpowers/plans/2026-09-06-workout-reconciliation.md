@@ -78,33 +78,33 @@ decision for Ollie, and this plan turns "we cannot know if it matters" into a li
 ## Tasks
 
 ### Task 1 — Core and server: the pass as a pure fold, the service
-- [ ] `Sources/IronroadServer/WorkoutReconciliation.swift`: `ReconciliationConstants`;
+- [x] `Sources/IronroadServer/WorkoutReconciliation.swift`: `ReconciliationConstants`;
       `WorkoutRevision {workoutID, kind, hevyUpdatedAt?, scoredAt?}`; `ReconciliationStore` protocol
       (`cursor(for:)`, `scoringFacts(for workoutIDs:) -> [String: ScoringFact]` where `ScoringFact`
       is `.scored(at:)`, `.inFlight`, `.unknown`; `record(_ revisions:observedAt:for:)`,
       `advanceCursor(to:lastPassAt:for:)`, `list(for:)`); `ReconciliationPass.classify(events:
       facts:) -> (revisions: [WorkoutRevision], skipped: [String: Int])` as a pure function per
       Decision 2; `WorkoutReconciliationService` per Decision 3.
-- [ ] `ServerSettings.workoutReconciliationInterval` from the env var with the bounds in Decision 3;
+- [x] `ServerSettings.workoutReconciliationInterval` from the env var with the bounds in Decision 3;
       `ServerComposition.build` gains `fetchWorkoutEvents: ((Date, Int) async throws ->
       HevyPage<HevyWorkoutEvent>)? = nil` and appends the service when non-nil and the interval is
       positive; `ironroad-server/main.swift` passes `client.workoutEvents`.
-- [ ] Tests (`WorkoutReconciliationTests`): every branch of Decision 2 with hand-built events; paging
+- [x] Tests (`WorkoutReconciliationTests`): every branch of Decision 2 with hand-built events; paging
       stops at `pageCount` and at the page cap; a thrown fetch leaves the cursor alone and the
       service alive; the cursor overlap; the env var bounds and the `0` disable.
 
 ### Task 2 — Persistence
-- [ ] Migration per Decision 4; pin in `MigrationLedgerTests`/`DatabaseTests`; runbook ledger.
-- [ ] `SQLiteReconciliationStore: ReconciliationStore`; wire into `SQLiteStoreSet` and `ServerStores`
+- [x] Migration per Decision 4; pin in `MigrationLedgerTests`/`DatabaseTests`; runbook ledger.
+- [x] `SQLiteReconciliationStore: ReconciliationStore`; wire into `SQLiteStoreSet` and `ServerStores`
       (an optional slot, like `derivedAwards`).
-- [ ] Tests (`SQLiteReconciliationStoreTests`): facts for scored, in-flight and unknown ids; the
+- [x] Tests (`SQLiteReconciliationStoreTests`): facts for scored, in-flight and unknown ids; the
       UNIQUE absorbs a repeat; cursor round trip; list order, bound, `standingXP` from `xp_event`,
       other user invisible.
 
 ### Task 3 — Route, docs
-- [ ] `GET /reconciliation` per Decision 5 (`503` when the store is nil, `401`, `200`);
+- [x] `GET /reconciliation` per Decision 5 (`503` when the store is nil, `401`, `200`);
       `ReconciliationRouteTests`.
-- [ ] README route paragraph; HANDOVER *Ingest* paragraph ("Reconciliation") stating plainly that
+- [x] README route paragraph; HANDOVER *Ingest* paragraph ("Reconciliation") stating plainly that
       XP is untouched and that the correction policy is Ollie's; runbook §9 gains the one line that
       `GET /reconciliation` is where a silent failure now shows.
 

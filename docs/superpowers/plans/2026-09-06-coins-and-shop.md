@@ -79,38 +79,49 @@ on gear modifiers, and this node's summary says so.
 ## Tasks
 
 ### Task 1 — Core: `ShopRules`, `ShopStock`, payloads
-- [ ] `Sources/IronroadCore/Shop.swift`: `ShopRules {rotatingGearCount, rotationSeconds,
+- [x] `Sources/IronroadCore/Shop.swift`: `ShopRules {rotatingGearCount, rotationSeconds,
       buyPriceMultiplier}` with `.default` and `validate()`; `ShopConstants`; `ShopStock.day(at:rules:)`,
       `ShopStock.rotatesAt(day:rules:)`, `ShopStock.userSeed(_:)`, `ShopStock.stock(userSeed:day:rules:)
       -> [ShopStockEntry]`; `ShopStock.buyPrice(_:rules:)`; `ShopStock.sellable(_:worn:) -> Result`.
-- [ ] `ShopPayloads.swift`: `ShopPayload`, `ShopStockEntryPayload`, `ShopTransactionRequest`,
+- [x] `ShopPayloads.swift`: `ShopPayload`, `ShopStockEntryPayload`, `ShopTransactionRequest`,
       `ShopTransactionResponse`.
-- [ ] Tests (`ShopTests`): determinism (same inputs, same list; next day differs for some seed);
+- [x] Tests (`ShopTests`): determinism (same inputs, same list; next day differs for some seed);
       staples always present; exactly `rotatingGearCount` gear, distinct, none ledger-side; price
       arithmetic; the sellable rule for coins, worn, ledger-side; the id pattern refuses a trailing
       newline; `validate()` refuses zero or negative fields.
 
 ### Task 2 — Persistence: `v18-shop-transaction`, `SQLiteShopStore`
-- [ ] Migration per Decision 5; pin in `MigrationLedgerTests`/`DatabaseTests`; runbook ledger.
-- [ ] `ShopStore` protocol (`IronroadServer/Stores.swift`): `stock(at:for:)`, `sell(_:at:for:)`,
+- [x] Migration per Decision 5; pin in `MigrationLedgerTests`/`DatabaseTests`; runbook ledger.
+- [x] `ShopStore` protocol (`IronroadServer/Stores.swift`): `stock(at:for:)`, `sell(_:at:for:)`,
       `buy(_:at:for:)` returning a `ShopTransactionResult` (`.recorded`, `.duplicate`, `.conflict`,
       `.refused(reason)`). `SQLiteShopStore` implements it over `bag_item` using the fight store's
       `adjust` (extract to a shared helper rather than copying). Wire into `SQLiteStoreSet` and
       `ServerStores`.
-- [ ] Tests (`SQLiteShopStoreTests`): sell moves quantity to coins and writes the row atomically;
+
+      Implementation note: the protocol/result/refusal types live in a new
+      `Sources/IronroadServer/ShopStores.swift` rather than inside the large, contested
+      `Stores.swift`, mirroring the existing `FightStores.swift` precedent — `Stores.swift` itself
+      was not edited. The `adjust` extraction had already been done by the session-drop
+      implementer as a free function `bagAdjust` in `SQLiteFightStore.swift`; `SQLiteShopStore`
+      reuses that directly rather than re-extracting.
+- [x] Tests (`SQLiteShopStoreTests`): sell moves quantity to coins and writes the row atomically;
       buy the reverse; replay is a no-op with `duplicate`; conflict; refusals; the other user sees
       nothing; the full-bag behaviour pinned to the fight store's; a worn item cannot be sold.
 
 ### Task 3 — Server: routes, docs, roadmap
-- [ ] The three routes per Decision 6, registered through an optional `shop:` parameter of
+- [x] The three routes per Decision 6, registered through an optional `shop:` parameter of
       `WebhookRouter.build`. `ShopRouteTests` for every status.
-- [ ] README route paragraphs; HANDOVER *World* paragraph ("Coins and the shop on the server") with
+- [x] README route paragraphs; HANDOVER *World* paragraph ("Coins and the shop on the server") with
       the assumptions of Decisions 1–3 and the reforge deferral.
 - [ ] Roadmap: `python3 tools/roadmap/claim.py --new wd-reforge --area world --title "Reforging"
       --size S --depends wd-coins-shop --summary "The shop's one service: reroll a modifier on gear
       the user owns. Waits on gear having modifiers to reroll; ItemDefinition carries none."
       "Deferred from wd-coins-shop"` then release it `blocked` with blocker "Gear has no modifiers
       yet (a content decision for Ollie)". The architect releases `wd-coins-shop` after review.
+
+      **Left unticked deliberately**: the implementer's brief for this session explicitly excludes
+      running `tools/roadmap/claim.py` and reserves the `wd-reforge` node (and releasing
+      `wd-coins-shop`) for the architect. No roadmap command was run from this session.
 
 ## Verification
 

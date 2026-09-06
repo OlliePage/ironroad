@@ -80,6 +80,7 @@ struct Entrypoint {
             now: Date.init,
             deliveryCreationEnabled: configuration.pushEnabled,
             bodyMass: ConfiguredBodyMass(kilograms: configuration.bodyMassKilograms(for:)),
+            shopRules: configuration.shopRules,
             refreshExerciseTemplates: { try await hevy.allExerciseTemplates() }
         )
 
@@ -92,7 +93,11 @@ struct Entrypoint {
             bodyMassKilograms: configuration.bodyMassKilograms(for: user),
             failedIngestRetryInterval: .seconds(configuration.failedIngestRetryIntervalSeconds),
             energyXPDeadlinePolicy: energyXPDeadlinePolicy,
-            archiveDirectory: configuration.archiveDirectory
+            archiveDirectory: configuration.archiveDirectory,
+            workoutReconciliationInterval: .seconds(
+                configuration.workoutReconciliationIntervalSeconds
+            ),
+            shopRules: configuration.shopRules
         )
 
         // Step 4: build push delivery, if enabled. This stays in the
@@ -151,6 +156,9 @@ struct Entrypoint {
                 fetchWorkout: { try await hevy.workout(id: $0) },
                 currentUser: currentUser,
                 pushDelivery: pushDeliveryService,
+                fetchWorkoutEvents: { since, page, pageSize in
+                    try await hevy.workoutEvents(since: since, page: page, pageSize: pageSize)
+                },
                 logger: logger
             )
         } catch {

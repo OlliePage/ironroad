@@ -234,70 +234,26 @@ public struct SQLiteFightStore: FightStore, Sendable {
 
     // MARK: Rows
 
-    struct StackRow: Sendable, Equatable {
-        let itemID: ItemID
-        let quantity: Int
-        let wornSlot: WornSlot?
-    }
+    typealias StackRow = BagStackRow
 
+    /// Delegates to the free function beside `bagAdjust` so `SQLiteShopStore`
+    /// (`ShopStores.swift`'s own read of `bag_item`, `docs/superpowers/plans/
+    /// 2026-09-06-coins-and-shop.md`) shares one definition of this
+    /// projection rather than a verbatim copy.
     func readStacks(_ db: Database, for user: UserID) throws -> [StackRow] {
-        try Row.fetchAll(
-            db,
-            sql: """
-                SELECT item_id, quantity, worn_slot FROM bag_item
-                WHERE user_id = ? AND quantity > 0
-                ORDER BY updated_at, item_id
-                """,
-            arguments: [user.rawValue]
-        ).map { row in
-            StackRow(
-                itemID: ItemID(rawValue: row["item_id"]),
-                quantity: row["quantity"],
-                wornSlot: (row["worn_slot"] as String?).flatMap(WornSlot.init(rawValue:))
-            )
-        }
+        try bagReadStacks(db, for: user)
     }
 
     func readBag(_ db: Database, for user: UserID) throws -> BagPayload {
-        let stacks = try readStacks(db, for: user)
-        return BagPayload(
-            stacks: stacks.map { ItemStack(itemID: $0.itemID, quantity: $0.quantity) },
-            worn: stacks.compactMap { stack in
-                stack.wornSlot.map { WornItemPayload(slot: $0.rawValue, itemID: stack.itemID.rawValue) }
-            },
-            coins: stacks.first { $0.itemID == ItemCatalog.coins }?.quantity ?? 0
-        )
+        try bagReadBag(db, for: user)
     }
 
-    /// Adds `delta` units (negative to remove). A debit that reaches zero
-    /// keeps its row with quantity 0 and loses its worn slot. Debits never
-    /// go through the upsert: SQLite checks the proposed row against
-    /// `CHECK (quantity >= 0)` before it detects the conflict, so a negative
-    /// proposed quantity would be refused outright.
+    /// Adds `delta` units (negative to remove). Shares `bagAdjust`, the one
+    /// definition of a bag credit or debit, with any other store that needs
+    /// to touch `bag_item` inside its own transaction (`it-drop-table`'s
+    /// session drop open route, `SQLiteSessionDropStore.swift`).
     func adjust(_ db: Database, item: ItemID, by delta: Int, at date: Date, for user: UserID) throws {
-        if delta >= 0 {
-            try db.execute(
-                sql: """
-                    INSERT INTO bag_item (user_id, item_id, quantity, worn_slot, updated_at)
-                    VALUES (?, ?, ?, NULL, ?)
-                    ON CONFLICT (user_id, item_id) DO UPDATE SET
-                        quantity = quantity + excluded.quantity,
-                        updated_at = excluded.updated_at
-                    """,
-                arguments: [user.rawValue, item.rawValue, delta, date.timeIntervalSince1970]
-            )
-        } else {
-            try db.execute(
-                sql: """
-                    UPDATE bag_item SET
-                        quantity = quantity + ?,
-                        worn_slot = CASE WHEN quantity + ? <= 0 THEN NULL ELSE worn_slot END,
-                        updated_at = ?
-                    WHERE user_id = ? AND item_id = ?
-                    """,
-                arguments: [delta, delta, date.timeIntervalSince1970, user.rawValue, item.rawValue]
-            )
-        }
+        try bagAdjust(db, item: item, by: delta, at: date, for: user)
     }
 
     // MARK: BagStore
@@ -418,4 +374,83 @@ extension SQLiteFightStore: BagStore {
             droppedAt: latest?.droppedAt, remaining: remaining
         )
     }
+}
+
+/// The one definition of a bag credit or debit, shared by every store that
+/// touches `bag_item` inside its own transaction: a fight's consumption and
+/// payout, the pile's recovery (both above, via `SQLiteFightStore.adjust`),
+/// and the session drop table's `open(workoutID:at:for:)`, in
+/// `SQLiteSessionDropStore.swift` — the free function `writeSessionDrops`
+/// there only inserts `session_drop` rows and never touches `bag_item`, so it
+/// does not go through this. Adds `delta` units
+/// (negative to remove). A debit that reaches zero keeps its row with
+/// quantity 0 and loses its worn slot. Debits never go through the upsert:
+/// SQLite checks the proposed row against `CHECK (quantity >= 0)` before it
+/// detects the conflict, so a negative proposed quantity would be refused
+/// outright.
+func bagAdjust(_ db: Database, item: ItemID, by delta: Int, at date: Date, for user: UserID) throws {
+    if delta >= 0 {
+        try db.execute(
+            sql: """
+                INSERT INTO bag_item (user_id, item_id, quantity, worn_slot, updated_at)
+                VALUES (?, ?, ?, NULL, ?)
+                ON CONFLICT (user_id, item_id) DO UPDATE SET
+                    quantity = quantity + excluded.quantity,
+                    updated_at = excluded.updated_at
+                """,
+            arguments: [user.rawValue, item.rawValue, delta, date.timeIntervalSince1970]
+        )
+    } else {
+        try db.execute(
+            sql: """
+                UPDATE bag_item SET
+                    quantity = quantity + ?,
+                    worn_slot = CASE WHEN quantity + ? <= 0 THEN NULL ELSE worn_slot END,
+                    updated_at = ?
+                WHERE user_id = ? AND item_id = ?
+                """,
+            arguments: [delta, delta, date.timeIntervalSince1970, user.rawValue, item.rawValue]
+        )
+    }
+}
+
+/// One `bag_item` row: `SQLiteFightStore.readStacks` and `SQLiteShopStore`'s
+/// own read of the bag share this shape rather than each declaring their own.
+struct BagStackRow: Sendable, Equatable {
+    let itemID: ItemID
+    let quantity: Int
+    let wornSlot: WornSlot?
+}
+
+/// The one definition of "every stack a user holds", shared by
+/// `SQLiteFightStore.readStacks` and `SQLiteShopStore` (`ShopStores.swift`),
+/// which previously carried a verbatim copy of this query and the one below.
+func bagReadStacks(_ db: Database, for user: UserID) throws -> [BagStackRow] {
+    try Row.fetchAll(
+        db,
+        sql: """
+            SELECT item_id, quantity, worn_slot FROM bag_item
+            WHERE user_id = ? AND quantity > 0
+            ORDER BY updated_at, item_id
+            """,
+        arguments: [user.rawValue]
+    ).map { row in
+        BagStackRow(
+            itemID: ItemID(rawValue: row["item_id"]),
+            quantity: row["quantity"],
+            wornSlot: (row["worn_slot"] as String?).flatMap(WornSlot.init(rawValue:))
+        )
+    }
+}
+
+/// The `BagPayload` projection of `bagReadStacks`, shared the same way.
+func bagReadBag(_ db: Database, for user: UserID) throws -> BagPayload {
+    let stacks = try bagReadStacks(db, for: user)
+    return BagPayload(
+        stacks: stacks.map { ItemStack(itemID: $0.itemID, quantity: $0.quantity) },
+        worn: stacks.compactMap { stack in
+            stack.wornSlot.map { WornItemPayload(slot: $0.rawValue, itemID: stack.itemID.rawValue) }
+        },
+        coins: stacks.first { $0.itemID == ItemCatalog.coins }?.quantity ?? 0
+    )
 }

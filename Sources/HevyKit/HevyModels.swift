@@ -415,10 +415,13 @@ extension HevyPage: Decodable {
 
 // MARK: - Timestamps
 
-enum HevyTimestamp {
+/// Public so callers outside `HevyKit` — the reconciliation pass parses a
+/// workout event's `updated_at`/`deleted_at` the same way `HevyWorkout`'s own
+/// `startDate`/`endDate` do — never reimplement this format tolerance.
+public enum HevyTimestamp {
     /// `start_time`, `end_time`, `created_at` and `updated_at` carry no
     /// declared format, so parse with and without fractional seconds.
-    static func parse(_ string: String?) -> Date? {
+    public static func parse(_ string: String?) -> Date? {
         guard let string else { return nil }
         let withFractional = ISO8601DateFormatter()
         withFractional.formatOptions = [.withInternetDateTime, .withFractionalSeconds]

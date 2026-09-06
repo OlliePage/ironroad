@@ -9,6 +9,8 @@ public enum SQLiteStoreValidationError: Error, Equatable, CustomStringConvertibl
     case invalidEnergyXPCommitDate
     case invalidWorkoutEventID
     case invalidPetRoll(skill: Skill)
+    case invalidSessionDropRoll(itemID: ItemID)
+    case duplicateSessionDropItemID(itemID: ItemID)
 
     public var description: String {
         switch self {
@@ -22,6 +24,10 @@ public enum SQLiteStoreValidationError: Error, Equatable, CustomStringConvertibl
             "The generated workout event ID is invalid."
         case .invalidPetRoll(let skill):
             "The skill pet roll for \(skill.rawValue) is invalid."
+        case .invalidSessionDropRoll(let itemID):
+            "The session drop roll for \(itemID.rawValue) is invalid."
+        case .duplicateSessionDropItemID(let itemID):
+            "The session drop roll for \(itemID.rawValue) was rolled more than once in the same commit."
         }
     }
 }
@@ -317,11 +323,9 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
         )
     }
 
-    /// The full production commit. Everything the equipment-only overload
-    /// above did, plus one pet roll's worth of persistence per skill in
-    /// `petRolls`, in `Skill.allCases` order, after the workout history row
-    /// its foreign key needs. Returns the skills that won a pet here, for the
-    /// caller to log.
+    /// Delegates to the full production commit below with no session drops,
+    /// for callers (every existing test double, and any caller predating
+    /// `it-drop-table`) that never pass any.
     public func commit(
         workoutID: String,
         xpBySkill: [Skill: Double],
@@ -332,6 +336,36 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
         recoveryEnergyDebit: RecoveryEnergyWorkoutDebit,
         equipmentDrop: WorkoutEquipmentDrop?,
         petRolls: [Skill: Double]
+    ) async throws -> [Skill] {
+        try await commit(
+            workoutID: workoutID,
+            xpBySkill: xpBySkill,
+            kind: kind,
+            occurredAt: occurredAt,
+            rollingBests: rollingBests,
+            workout: workout,
+            recoveryEnergyDebit: recoveryEnergyDebit,
+            equipmentDrop: equipmentDrop,
+            petRolls: petRolls,
+            sessionDrops: []
+        )
+    }
+
+    /// The full production commit. Everything the pet overload above did,
+    /// plus the session drop table's roll (`it-drop-table`), written after
+    /// the pet rows in the same transaction. Returns the skills that won a
+    /// pet here, unaffected by `sessionDrops`, for the caller to log.
+    public func commit(
+        workoutID: String,
+        xpBySkill: [Skill: Double],
+        kind: XPKind,
+        occurredAt: Date,
+        rollingBests: [String: LiftingXP.RollingBest],
+        workout: WorkoutDetailPayload,
+        recoveryEnergyDebit: RecoveryEnergyWorkoutDebit,
+        equipmentDrop: WorkoutEquipmentDrop?,
+        petRolls: [Skill: Double],
+        sessionDrops: [SessionDropRoll]
     ) async throws -> [Skill] {
         try validateXPForAppend(xpBySkill)
         try validate(occurredAt: occurredAt)
@@ -360,6 +394,7 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
             }
         }
         try validate(petRolls: petRolls)
+        try validate(sessionDrops: sessionDrops)
 
         return try await database.writer.write { db in
             let committedAt = now()
@@ -414,6 +449,13 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
                 xpBySkill: xpBySkill,
                 workoutID: workoutID,
                 acquiredAt: occurredAt,
+                to: db,
+                for: user
+            )
+            try writeSessionDrops(
+                sessionDrops,
+                workoutID: workoutID,
+                occurredAt: occurredAt,
                 to: db,
                 for: user
             )
@@ -821,6 +863,31 @@ func validate(petRolls: [Skill: Double]) throws {
     for (skill, roll) in petRolls {
         guard roll.isFinite, (0..<1).contains(roll) else {
             throw SQLiteStoreValidationError.invalidPetRoll(skill: skill)
+        }
+    }
+}
+
+/// The store's own re-check of a session drop roll, independent of
+/// `SessionDropTable.roll`'s own recovery from a malformed input: a corrupt
+/// or out-of-range roll must fail this write with a thrown error rather than
+/// reach SQL. Checked before the transaction, the same as `petRolls`. Also
+/// rejects a duplicate `itemID` within the same commit: `session_drop`'s
+/// `UNIQUE (user_id, workout_id, item_id)` would otherwise only be hit inside
+/// the transaction, rolling back the whole XP award alongside it — the worst
+/// failure this codebase has, so this check refuses it before that
+/// transaction is ever opened.
+func validate(sessionDrops: [SessionDropRoll]) throws {
+    var seenItemIDs: Set<ItemID> = []
+    for drop in sessionDrops {
+        guard drop.quantity > 0,
+              drop.roll.isFinite, (0..<1).contains(drop.roll),
+              drop.chance.isFinite, drop.chance > 0, drop.chance <= 1,
+              drop.roll < drop.chance
+        else {
+            throw SQLiteStoreValidationError.invalidSessionDropRoll(itemID: drop.itemID)
+        }
+        guard seenItemIDs.insert(drop.itemID).inserted else {
+            throw SQLiteStoreValidationError.duplicateSessionDropItemID(itemID: drop.itemID)
         }
     }
 }

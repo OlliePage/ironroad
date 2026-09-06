@@ -33,6 +33,9 @@ public struct SQLiteStoreSet: Sendable {
     public let strengthStandards: SQLiteStrengthStandardsStore
     public let derivedAwards: SQLiteDerivedAwardStore
     public let skillPets: SQLiteSkillPetStore
+    public let sessionDrops: SQLiteSessionDropStore
+    public let shop: SQLiteShopStore
+    public let reconciliation: SQLiteReconciliationStore
 
     public init(
         database: IronroadDatabase,
@@ -50,6 +53,12 @@ public struct SQLiteStoreSet: Sendable {
         // real `ConfiguredBodyMass(kilograms: ServerConfiguration
         // .bodyMassKilograms(for:))`.
         bodyMass: any BodyMassProviding = UnknownBodyMass(),
+        // The merchant's three configurable rules (rotating gear count,
+        // rotation seconds, buy price multiplier) — see `ServerConfiguration`'s
+        // `IRONROAD_SHOP_*` variables, which is where a real deployment's
+        // value comes from; `.default` keeps every existing call site
+        // (fixtures, tests) unchanged.
+        shopRules: ShopRules = .default,
         refreshExerciseTemplates: @escaping @Sendable () async throws -> [HevyExerciseTemplate]
     ) {
         self.ingestLedger = SQLiteIngestLedger(
@@ -94,6 +103,9 @@ public struct SQLiteStoreSet: Sendable {
         self.strengthStandards = SQLiteStrengthStandardsStore(database: database, bodyMass: bodyMass)
         self.derivedAwards = SQLiteDerivedAwardStore(database: database)
         self.skillPets = SQLiteSkillPetStore(database: database)
+        self.sessionDrops = SQLiteSessionDropStore(database: database)
+        self.shop = SQLiteShopStore(database: database, rules: shopRules)
+        self.reconciliation = SQLiteReconciliationStore(database: database)
     }
 
     /// The same stores behind the server's protocols. `workoutEnergyXP` fills
@@ -121,7 +133,10 @@ public struct SQLiteStoreSet: Sendable {
             collectionLog: collectionLog,
             strengthStandards: strengthStandards,
             derivedAwards: derivedAwards,
-            skillPets: skillPets
+            skillPets: skillPets,
+            sessionDrops: sessionDrops,
+            shop: shop,
+            reconciliation: reconciliation
         )
     }
 }

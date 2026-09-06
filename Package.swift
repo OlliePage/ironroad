@@ -166,6 +166,12 @@ let package = Package(
             name: "IronroadServerTests",
             dependencies: [
                 "IronroadServer",
+                // Only `ShopRouteTests`' end-to-end overflow-guard test needs
+                // the real `SQLiteShopStore`: a fake store cannot exercise the
+                // quantity guard the fix actually lives behind
+                // (`SQLiteShopStore.perform`), so that one test wires the
+                // production store into the router over an in-memory database.
+                "IronroadPersistence",
                 .product(name: "HummingbirdTesting", package: "hummingbird")
             ]
         ),

@@ -331,6 +331,55 @@ struct ScoringPersistenceIntegrationTests {
         #expect(chestPetExists)
     }
 
+    @Test("Production dispatch through `any WorkoutScoreStore` reaches the SQLite session drop path")
+    func productionDispatchWritesSessionDrop() async throws {
+        let database = try IronroadDatabase.inMemory()
+        let template = HevyExerciseTemplate(
+            id: "bench-template",
+            title: "Barbell Bench Press",
+            type: "weight_reps",
+            primaryMuscleGroup: .chest,
+            secondaryMuscleGroups: [.triceps],
+            isCustom: false
+        )
+        let workout = HevyWorkout(
+            id: "drop-dispatch-workout",
+            startTime: "2026-09-01T10:00:00Z",
+            endTime: "2026-09-01T10:45:00Z",
+            exercises: [
+                HevyExercise(
+                    title: "Barbell Bench Press",
+                    exerciseTemplateID: "bench-template",
+                    sets: [HevySet(type: .normal, weightKg: 100, reps: 5)]
+                )
+            ]
+        )
+        // Same proof as the pet test above, for `it-drop-table`: a roll of 0
+        // wins every entry of `SessionDropTable.default`, so `session_drop`
+        // rows surviving this path (rather than vanishing into the
+        // protocol-extension fallback that writes nothing) prove dispatch
+        // reaches `SQLiteWorkoutScoreStore`'s `sessionDrops:` override.
+        let processor = ScoringWorkoutProcessor(
+            fetchWorkout: { _ in workout },
+            templates: IntegrationTemplates(values: ["bench-template": template]),
+            scoreStore: SQLiteWorkoutScoreStore(database: database, user: .owner),
+            configuration: BodyweightConfiguration(bodyMassKilograms: 80),
+            dropRoll: { 0 }
+        )
+
+        try await processor.process(workoutID: "drop-dispatch-workout")
+
+        let sessionDropCount = try await database.writer.read { db in
+            try Int.fetchOne(
+                db,
+                sql: "SELECT COUNT(*) FROM session_drop WHERE workout_id = ?",
+                arguments: ["drop-dispatch-workout"]
+            ) ?? 0
+        }
+        // Every entry of `SessionDropTable.default` wins at roll 0.
+        #expect(sessionDropCount == SessionDropTable.default.entries.count)
+    }
+
     @Test("A recovered duplicate retains one award, event identity, and Energy deadline")
     func testRecoveredDuplicateHasOneAwardAndOneEventIdentity() async throws {
         let database = try IronroadDatabase.inMemory()

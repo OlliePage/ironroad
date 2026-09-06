@@ -1187,6 +1187,117 @@ public struct IronroadDatabase: Sendable {
                 """)
         }
 
+        // The session loot table's roll (`it-drop-table`), append-only like
+        // `skill_pet` and `equipment_drop`. A retried ingest never re-rolls
+        // because `claimAward` throws `DuplicateXPAppend` earlier in the same
+        // transaction, before this table is ever written to, not because the
+        // roll is somehow skipped: the processor draws fresh rolls and calls
+        // commit on every retry regardless. `UNIQUE (user_id, workout_id,
+        // item_id)` is the backstop for that guard, not the mechanism itself,
+        // and nothing ever deletes or updates a row except `opened_at`,
+        // stamped once by `POST /drops/{workoutID}/open`. The FK needs
+        // `workout_log`'s row to already exist, so this is written after the
+        // workout history row in the same commit transaction, exactly as
+        // `skill_pet` is.
+        migrator.registerMigration("v17-session-drop") { db in
+            try db.execute(sql: """
+                CREATE TABLE session_drop (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    user_id TEXT NOT NULL,
+                    workout_id TEXT NOT NULL,
+                    item_id TEXT NOT NULL,
+                    quantity INTEGER NOT NULL CHECK (quantity > 0),
+                    roll DOUBLE NOT NULL CHECK (roll >= 0 AND roll < 1),
+                    chance DOUBLE NOT NULL CHECK (chance > 0 AND chance <= 1),
+                    occurred_at DOUBLE NOT NULL,
+                    opened_at DOUBLE,
+                    UNIQUE (user_id, workout_id, item_id),
+                    FOREIGN KEY (workout_id) REFERENCES workout_log (workout_id)
+                        ON UPDATE RESTRICT ON DELETE RESTRICT
+                )
+                """)
+            // `list(for:)`'s query is `WHERE user_id = ? ORDER BY occurred_at
+            // DESC`; index that, not `opened_at`, which nothing queries by.
+            try db.execute(sql: """
+                CREATE INDEX idx_session_drop_user_occurred
+                ON session_drop (user_id, occurred_at)
+                """)
+        }
+
+        // The merchant's one persisted state: an append-only audit of every
+        // sale and purchase, written in the same SQLite transaction as the
+        // `bag_item` mutation it authorises (Decision 5 of
+        // `docs/superpowers/plans/2026-09-06-coins-and-shop.md`).
+        // `UNIQUE (user_id, transaction_id)` is what makes a retried
+        // `POST /shop/sell` or `POST /shop/buy` idempotent rather than a
+        // double transaction; `day` records which rotation the purchase was
+        // validated against, for audit only — nothing recomputes stock from
+        // it. Deleting every row here loses only the sale/purchase history,
+        // never a skill level or earned XP: the coins it moved already live
+        // in `bag_item`, exactly as a fight drop's coins do.
+        migrator.registerMigration("v18-shop-transaction") { db in
+            try db.execute(sql: """
+                CREATE TABLE shop_transaction (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    user_id TEXT NOT NULL,
+                    transaction_id TEXT NOT NULL,
+                    kind TEXT NOT NULL CHECK (kind IN ('sell', 'buy')),
+                    item_id TEXT NOT NULL,
+                    quantity INTEGER NOT NULL CHECK (quantity > 0),
+                    coins INTEGER NOT NULL CHECK (coins > 0),
+                    day INTEGER NOT NULL,
+                    occurred_at DOUBLE NOT NULL,
+                    UNIQUE (user_id, transaction_id)
+                )
+                """)
+            try db.execute(sql: """
+                CREATE INDEX idx_shop_transaction_user
+                ON shop_transaction (user_id, occurred_at DESC)
+                """)
+        }
+
+        // Detection, not correction: no row here ever feeds `xp_award`,
+        // `xp_event` or `workout_log`, and nothing in those tables is ever
+        // read differently because of it. `hevy_updated_at`/`scored_at` are
+        // nullable — `.unscored` has neither a prior Hevy edit timestamp
+        // that always parsed nor a scoring moment at all, and a `.deleted`
+        // revision has no `hevy_updated_at` at all when Hevy sent no
+        // `deleted_at` — so a table-level `UNIQUE (..., hevy_updated_at)`
+        // would be wrong: SQLite treats NULLs as pairwise distinct in a
+        // UNIQUE constraint, so every repeat of a nil-timestamp `.deleted`
+        // would insert a fresh row rather than being absorbed. The identity
+        // is expressed as its own index instead, folding the null case onto
+        // one sentinel value so repeats collide as intended.
+        migrator.registerMigration("v19-workout-reconciliation") { db in
+            try db.execute(sql: """
+                CREATE TABLE workout_revision (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    user_id TEXT NOT NULL,
+                    workout_id TEXT NOT NULL,
+                    kind TEXT NOT NULL CHECK (kind IN ('edited', 'deleted', 'unscored')),
+                    hevy_updated_at DOUBLE,
+                    scored_at DOUBLE,
+                    observed_at DOUBLE NOT NULL
+                )
+                """)
+            try db.execute(sql: """
+                CREATE UNIQUE INDEX idx_workout_revision_identity
+                ON workout_revision (user_id, workout_id, kind, COALESCE(hevy_updated_at, -1))
+                """)
+            try db.execute(sql: """
+                CREATE INDEX idx_workout_revision_recent
+                ON workout_revision (user_id, observed_at DESC, id DESC)
+                """)
+
+            try db.execute(sql: """
+                CREATE TABLE reconciliation_cursor (
+                    user_id TEXT PRIMARY KEY NOT NULL,
+                    since DOUBLE NOT NULL,
+                    last_pass_at DOUBLE NOT NULL
+                )
+                """)
+        }
+
         return migrator
     }
 }

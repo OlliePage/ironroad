@@ -100,59 +100,62 @@ user opens it. Nothing here spends a lamp or drinks a potion: using them is `it-
    existing rules on death and in the pile; the spec's untouchables are XP, levels, the log,
    pets and standards, not bag contents. Nothing to build, one test to pin (Task 3).
 7. **Idempotence and retries.** `session_drop` has `UNIQUE (user_id, workout_id, item_id)`;
-   the commit that writes it is the same commit that writes `xp_award`, so a retried ingest
-   never re-rolls (it never reaches the commit). Opening is idempotent per 3.
+   the commit that writes it is the same commit that writes `xp_award`. A retried ingest does
+   draw fresh rolls and does call `commit` — nothing skips that — but `claimAward` throws
+   `DuplicateXPAppend` earlier in that same transaction, before `session_drop` is ever written,
+   so no second row is ever committed; the `UNIQUE` constraint is the backstop for that guard,
+   not the mechanism itself. Opening is idempotent per 3.
 
 ## Tasks
 
 ### Task 1 — Core: catalogue, `SessionDropTable`, payloads
-- [ ] `ItemKind.lamp`, `ItemKind.fragment`; the nine items in `ItemCatalog.all` per Decision 4;
+- [x] `ItemKind.lamp`, `ItemKind.fragment`; the nine items in `ItemCatalog.all` per Decision 4;
       `FragmentSets` registry (`all`, `fragmentsToUnlock`, `set(for itemID:)`).
-- [ ] `Sources/IronroadCore/SessionDrops.swift`: `SessionDropEntry {itemID?, kind, maximumChance,
+- [x] `Sources/IronroadCore/SessionDrops.swift`: `SessionDropEntry {itemID?, kind, maximumChance,
       baseXPPerUnitChance}`; `SessionDropTable.default` (the table in Decision 2, entry order as
       listed); `SessionDropTable.chance(entry:baseWorkoutXP:)`; `SessionDropTable.roll(baseWorkoutXP:
       unitRolls: [Double]) -> [SessionDropRoll]` where `unitRolls` has exactly `entries.count + 1`
       values (the last is the fragment-set pick) and `SessionDropRoll {itemID, quantity: 1, roll,
       chance}`; `SessionDropConstants`. Rolls outside `[0, 1)` or non-finite are a precondition
       failure in core and a validation error in the store (Task 2), the pet rolls' pattern.
-- [ ] `SessionDropPayloads.swift`: `SessionDropBundlePayload`, `SessionDropsPayload`,
+- [x] `SessionDropPayloads.swift`: `SessionDropBundlePayload`, `SessionDropsPayload`,
       `FragmentSetProgressPayload`, `OpenDropsResponse {workoutID, items, opened: true, duplicate}`.
-- [ ] Tests (`SessionDropsTests`): chance shape (zero at 0 XP, linear, capped at 1,250 XP for every
+- [x] Tests (`SessionDropsTests`): chance shape (zero at 0 XP, linear, capped at 1,250 XP for every
       entry); a scripted roll set that drops everything and one that drops nothing; the fragment
       pick thirds; every new item resolves and is `ledgerSide`; `FightHand` never makes a card of a
       ledger-side potion; the fight registry's drop tables still contain no ledger-side item.
-- [ ] `FightSession` (and any `Apps/iOS` switch you find by grep) compiles with the two new kinds.
+- [x] `FightSession` (and any `Apps/iOS` switch you find by grep) compiles with the two new kinds.
 
 ### Task 2 — Persistence: `v17-session-drop`, commit path, open path
-- [ ] Migration `v17-session-drop`: `session_drop (id, user_id, workout_id, item_id, quantity > 0,
+- [x] Migration `v17-session-drop`: `session_drop (id, user_id, workout_id, item_id, quantity > 0,
       roll, chance, occurred_at, opened_at NULL, UNIQUE (user_id, workout_id, item_id))`, index on
       `(user_id, opened_at)`. Pin the ledger in `MigrationLedgerTests` and `DatabaseTests`;
       runbook ledger through v17.
-- [ ] `SQLiteWorkoutScoreStore.commit` gains `sessionDrops: [SessionDropRoll]` (validated before
+- [x] `SQLiteWorkoutScoreStore.commit` gains `sessionDrops: [SessionDropRoll]` (validated before
       the transaction like `petRolls`; the two-argument overloads pass `[]`), written after the pet
       rows. `SQLiteSkillXPStore` gets the same seam if it shares `writeAward`.
-- [ ] `SQLiteSessionDropStore: SessionDropStore` (protocol in `IronroadServer/Stores.swift`):
+- [x] `SQLiteSessionDropStore: SessionDropStore` (protocol in `IronroadServer/Stores.swift`):
       `list(for:)` per Decision 5 (terminal test is the same `recovery_energy_xp_outcome` join the
       pet store uses; copy it, do not paraphrase it), `open(workoutID:at:for:)` per Decision 3 in
       one transaction using `SQLiteFightStore`'s bag `adjust` (extract it to a shared helper rather
       than duplicating it). Wire into `SQLiteStoreSet` and `ServerStores`.
-- [ ] Tests (`SQLiteSessionDropTests`): rows written atomically with the award and absent when the
+- [x] Tests (`SQLiteSessionDropTests`): rows written atomically with the award and absent when the
       commit fails; `pending` omits items; open credits the bag and stamps the row; duplicate open
       is a no-op with `duplicate: true`; open on a workout that never rolled anything; a workout
       of another user is invisible; the full-bag behaviour pinned to `SQLiteFightStore.submit`'s.
 
 ### Task 3 — Server: processor and routes
-- [ ] `ScoringWorkoutProcessor`: draw `SessionDropTable.default.entries.count + 1` unit rolls after
+- [x] `ScoringWorkoutProcessor`: draw `SessionDropTable.default.entries.count + 1` unit rolls after
       the pet rolls, roll the table, pass `sessionDrops` to `commit`. Log each drop at info with
       `workoutID`, `itemID`, `chance`, `roll`.
-- [ ] `GET /drops` (read key) and `POST /drops/{workoutID}/open` (app-write key; `503` when the
+- [x] `GET /drops` (read key) and `POST /drops/{workoutID}/open` (app-write key; `503` when the
       store is nil, `401`, `404 unknown_workout`, `409 drops_pending`, `200`). Register in
       `WebhookRouter.build` with an optional `sessionDrops:` parameter, as `derivedAwards:` is.
-- [ ] Tests: `SessionDropRouteTests` (every status above with an in-memory store);
+- [x] Tests: `SessionDropRouteTests` (every status above with an in-memory store);
       `ScoringWorkoutProcessorTests` extended so scripted rolls produce the expected drops and a
       retried ingest re-rolls nothing; `ScoringPersistenceIntegrationTests` proves production
       dispatch writes `session_drop`; `DeathResolution` with a lamp in the bag (Decision 6).
-- [ ] README route paragraphs; HANDOVER *Items* paragraph ("Session drops on the server"), the
+- [x] README route paragraphs; HANDOVER *Items* paragraph ("Session drops on the server"), the
       Xcode note from Decision 4, and the assumptions of Decisions 2 and 4.
 
 ## Verification

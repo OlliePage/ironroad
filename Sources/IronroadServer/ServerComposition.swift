@@ -1,6 +1,7 @@
 import Foundation
 import HevyKit
 import Hummingbird
+import IronroadCore
 import Logging
 import ServiceLifecycle
 
@@ -26,6 +27,15 @@ public struct ServerSettings: Sendable, Equatable {
     public let energyXPDeadlinePolicy: WorkoutEnergyXPDeadlinePolicy
     public let skillDecayPolicy: SkillDecayPolicy
     public let archiveDirectory: URL
+    /// Cadence for `WorkoutReconciliationService`. Zero (or below) leaves the
+    /// service unbuilt regardless of whether `ServerComposition.build`
+    /// receives a `fetchWorkoutEvents` closure — see Decision 3.
+    public let workoutReconciliationInterval: Duration
+    /// The merchant's three configurable rules, already resolved from
+    /// `ServerConfiguration.shopRules`. Validated in `ServerComposition.build`
+    /// — see the finding this answers: `ShopRules.validate()` existed but was
+    /// unreachable from any composition root.
+    public let shopRules: ShopRules
 
     public init(
         webhookSecret: String,
@@ -37,7 +47,11 @@ public struct ServerSettings: Sendable, Equatable {
         failedIngestRetryInterval: Duration,
         energyXPDeadlinePolicy: WorkoutEnergyXPDeadlinePolicy,
         skillDecayPolicy: SkillDecayPolicy = .default,
-        archiveDirectory: URL
+        archiveDirectory: URL,
+        workoutReconciliationInterval: Duration = .seconds(
+            ServerConfiguration.Constants.default.defaultWorkoutReconciliationIntervalSeconds
+        ),
+        shopRules: ShopRules = .default
     ) {
         self.webhookSecret = webhookSecret
         self.webhookPath = webhookPath
@@ -49,6 +63,8 @@ public struct ServerSettings: Sendable, Equatable {
         self.energyXPDeadlinePolicy = energyXPDeadlinePolicy
         self.skillDecayPolicy = skillDecayPolicy
         self.archiveDirectory = archiveDirectory
+        self.workoutReconciliationInterval = workoutReconciliationInterval
+        self.shopRules = shopRules
     }
 }
 
@@ -78,9 +94,23 @@ public struct ServerComposition {
         // pool can fail, and exiting on that failure is entrypoint policy,
         // exactly as the recovery `exit(74)` is. Nil when push is disabled.
         pushDelivery: (any Service)? = nil,
+        // Nil for the QA server, which gets no reconciliation service — see
+        // Decision 3. Production passes `client.workoutEvents`.
+        fetchWorkoutEvents: (
+            @Sendable (Date, Int, Int) async throws -> HevyPage<HevyWorkoutEvent>
+        )? = nil,
         now: @escaping @Sendable () -> Date = Date.init,
         logger: Logger
     ) async throws -> ServerComposition {
+        // `ShopRules.validate()` had no caller anywhere in production before
+        // this: an operator's `IRONROAD_SHOP_*` misconfiguration would boot
+        // clean and stay silently wrong. `ServerConfiguration.fromEnvironment`
+        // already bounds each field individually, so this should never
+        // actually throw — it is the same belt-and-braces reasoning
+        // `ShopTransactionRefusal.invalidQuantity` documents at the store
+        // layer, kept here rather than relied upon there.
+        try settings.shopRules.validate()
+
         let runner = DetachedBackgroundRunner()
 
         let processor = ScoringWorkoutProcessor(
@@ -138,6 +168,7 @@ public struct ServerComposition {
             strengthStandards: stores.strengthStandards,
             derivedAwards: stores.derivedAwards,
             skillPets: stores.skillPets,
+            sessionDrops: stores.sessionDrops,
             currentUser: currentUser,
             workoutEnergyDebits: stores.workoutEnergyDebits,
             workoutEnergyXP: stores.workoutEnergyXP,
@@ -147,6 +178,8 @@ public struct ServerComposition {
             fights: stores.fights,
             bag: stores.bag,
             journey: stores.journey,
+            reconciliation: stores.reconciliation,
+            shop: stores.shop,
             now: now,
             logger: logger
         )
@@ -175,6 +208,25 @@ public struct ServerComposition {
                 logger: logger
             )
             services.append(skillDecayService)
+        }
+
+        // Both a store and a fetch closure are required, and the interval
+        // must be positive — `0` is the documented disable switch (Decision
+        // 3). The QA server passes neither, so it gets no service.
+        if let reconciliationStore = stores.reconciliation,
+           let fetchWorkoutEvents,
+           settings.workoutReconciliationInterval > .zero {
+            let reconciliationService = WorkoutReconciliationService(
+                store: reconciliationStore,
+                user: try currentUser.user(origin: .backgroundService),
+                fetchEvents: { since, page, pageSize in
+                    try await fetchWorkoutEvents(since, page, pageSize)
+                },
+                interval: settings.workoutReconciliationInterval,
+                now: now,
+                logger: logger
+            )
+            services.append(reconciliationService)
         }
 
         return ServerComposition(

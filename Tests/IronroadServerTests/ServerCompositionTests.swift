@@ -143,6 +143,20 @@ private struct EmptyBagStore: BagStore {
     func recoverPile(at date: Date, for user: UserID) async throws -> PilePayload { .empty }
 }
 
+private struct EmptyReconciliationStore: ReconciliationStore {
+    func cursor(for user: UserID) async throws -> ReconciliationCursor? { nil }
+    func scoringFacts(workoutIDs: [String], for user: UserID) async throws -> [String: ScoringFact] { [:] }
+    func record(_ revisions: [WorkoutRevision], observedAt: Date, for user: UserID) async throws {}
+    func advanceCursor(to since: Date, lastPassAt: Date, for user: UserID) async throws {}
+    func list(for user: UserID) async throws -> ReconciliationPayload {
+        ReconciliationPayload(lastPassAt: nil, since: nil, revisions: [])
+    }
+}
+
+private func emptyWorkoutEvents(since: Date, page: Int, pageSize: Int) async throws -> HevyPage<HevyWorkoutEvent> {
+    HevyPage(page: page, pageCount: page, items: [])
+}
+
 private func makeTemporaryDirectory() throws -> URL {
     let url = FileManager.default.temporaryDirectory
         .appendingPathComponent("server-composition-tests-\(UUID().uuidString)")
@@ -295,6 +309,73 @@ struct ServerCompositionTests {
         )
         #expect(withoutDecay.services.count == 2)
         #expect(!withoutDecay.services.contains { $0 is SkillDecayService })
+    }
+
+    @Test("Reconciliation needs a store, a fetch closure and a positive interval, all three")
+    func reconciliationServiceRequiresStoreClosureAndPositiveInterval() async throws {
+        let archiveDirectory = try makeTemporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: archiveDirectory) }
+
+        func stores() -> ServerStores {
+            ServerStores(
+                ingestLedger: InMemoryIngestLedger(),
+                skillXP: InMemorySkillXPStore(),
+                workoutScores: RecordingScoreStore(),
+                exerciseTemplates: StubTemplates(),
+                workoutHistory: EmptyWorkoutHistoryStore(),
+                skillLedger: EmptySkillLedgerStore(),
+                equipment: EmptyEquipmentStore(),
+                workoutEnergyDebits: EmptyWorkoutEnergyDebitStore(),
+                workoutEnergyXP: EmptyWorkoutEnergyXPStore(),
+                workoutEnergyXPTimeouts: EmptyWorkoutEnergyXPTimeoutStore(),
+                reconciliation: EmptyReconciliationStore()
+            )
+        }
+
+        // A store, a closure and a positive interval (the default settings'
+        // six hours): the service is appended.
+        let complete = try await ServerComposition.build(
+            stores: stores(),
+            settings: makeSettings(archiveDirectory: archiveDirectory),
+            fetchWorkout: { id in benchWorkout(id: id) },
+            currentUser: SingleOwnerUserResolver(),
+            fetchWorkoutEvents: emptyWorkoutEvents,
+            logger: Logger(label: "test.server-composition")
+        )
+        #expect(complete.services.contains { $0 is WorkoutReconciliationService })
+
+        // A store and a positive interval, but no fetch closure: absent.
+        let noClosure = try await ServerComposition.build(
+            stores: stores(),
+            settings: makeSettings(archiveDirectory: archiveDirectory),
+            fetchWorkout: { id in benchWorkout(id: id) },
+            currentUser: SingleOwnerUserResolver(),
+            logger: Logger(label: "test.server-composition")
+        )
+        #expect(!noClosure.services.contains { $0 is WorkoutReconciliationService })
+
+        // A store and a closure, but `0` — the documented disable switch —
+        // for the interval: absent.
+        let zeroInterval = ServerSettings(
+            webhookSecret: webhookSecret,
+            webhookPath: webhookPath,
+            readAPIKey: readAPIKey,
+            appWriteAPIKey: appWriteAPIKey,
+            bodyMassKilograms: 80,
+            failedIngestRetryInterval: .seconds(300),
+            energyXPDeadlinePolicy: .default,
+            archiveDirectory: archiveDirectory,
+            workoutReconciliationInterval: .zero
+        )
+        let disabled = try await ServerComposition.build(
+            stores: stores(),
+            settings: zeroInterval,
+            fetchWorkout: { id in benchWorkout(id: id) },
+            currentUser: SingleOwnerUserResolver(),
+            fetchWorkoutEvents: emptyWorkoutEvents,
+            logger: Logger(label: "test.server-composition")
+        )
+        #expect(!disabled.services.contains { $0 is WorkoutReconciliationService })
     }
 
     @Test("The injected clock stamps the raw-body archive")

@@ -40,6 +40,10 @@ struct DatabaseTests {
         #expect(tables.contains("muscle_memory_event"))
         #expect(tables.contains("derived_award"))
         #expect(tables.contains("skill_pet"))
+        #expect(tables.contains("session_drop"))
+        #expect(tables.contains("shop_transaction"))
+        #expect(tables.contains("workout_revision"))
+        #expect(tables.contains("reconciliation_cursor"))
     }
 
     @Test("The skill ledger has a reverse-chronological lookup index")

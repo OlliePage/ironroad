@@ -24,6 +24,31 @@ public struct ServerConfiguration: Sendable, Equatable {
         public var defaultPushMaximumConcurrency: Int
         public var defaultPushMaximumAttempts: Int
         public var defaultPushShutdownTimeoutSeconds: Double
+        /// Cadence for `WorkoutReconciliationService`'s periodic pass against
+        /// `/v1/workouts/events`. Six hours, per the plan's **Assumption**:
+        /// the feed is a fallback an operator reaches for, not a heartbeat,
+        /// so it should not let a fortnight of silence go unnoticed but need
+        /// not run often. `0` disables the service outright.
+        public var defaultWorkoutReconciliationIntervalSeconds: Int
+        public var minimumWorkoutReconciliationIntervalSeconds: Int
+        public var maximumWorkoutReconciliationIntervalSeconds: Int
+        /// `ShopRules.rotatingGearCount`'s configured bound. The upper bound
+        /// is a "catalogue-safe" ceiling, per the finding this answers,
+        /// rather than the catalogue's own size: `ShopStock.stock` already
+        /// draws without replacement and stops once the candidates run out,
+        /// so a value larger than the catalogue is merely generous, never
+        /// unsafe.
+        public var defaultShopRotatingGearCount: Int
+        public var minimumShopRotatingGearCount: Int
+        public var maximumShopRotatingGearCount: Int
+        /// `ShopRules.rotationSeconds`'s configured bound.
+        public var defaultShopRotationSeconds: Double
+        public var minimumShopRotationSeconds: Double
+        public var maximumShopRotationSeconds: Double
+        /// `ShopRules.buyPriceMultiplier`'s configured bound.
+        public var defaultShopBuyPriceMultiplier: Int
+        public var minimumShopBuyPriceMultiplier: Int
+        public var maximumShopBuyPriceMultiplier: Int
 
         public init(
             defaultFailedIngestRetryIntervalSeconds: Int = 300,
@@ -37,7 +62,19 @@ public struct ServerConfiguration: Sendable, Equatable {
             defaultPushLeaseTTLSeconds: Double = 30,
             defaultPushMaximumConcurrency: Int = 4,
             defaultPushMaximumAttempts: Int = 20,
-            defaultPushShutdownTimeoutSeconds: Double = 10
+            defaultPushShutdownTimeoutSeconds: Double = 10,
+            defaultWorkoutReconciliationIntervalSeconds: Int = 21_600,
+            minimumWorkoutReconciliationIntervalSeconds: Int = 300,
+            maximumWorkoutReconciliationIntervalSeconds: Int = 604_800,
+            defaultShopRotatingGearCount: Int = 3,
+            minimumShopRotatingGearCount: Int = 1,
+            maximumShopRotatingGearCount: Int = 20,
+            defaultShopRotationSeconds: Double = 86_400,
+            minimumShopRotationSeconds: Double = 3_600,
+            maximumShopRotationSeconds: Double = 604_800,
+            defaultShopBuyPriceMultiplier: Int = 4,
+            minimumShopBuyPriceMultiplier: Int = 1,
+            maximumShopBuyPriceMultiplier: Int = 100
         ) {
             self.defaultFailedIngestRetryIntervalSeconds =
                 defaultFailedIngestRetryIntervalSeconds
@@ -57,6 +94,21 @@ public struct ServerConfiguration: Sendable, Equatable {
             self.defaultPushMaximumConcurrency = defaultPushMaximumConcurrency
             self.defaultPushMaximumAttempts = defaultPushMaximumAttempts
             self.defaultPushShutdownTimeoutSeconds = defaultPushShutdownTimeoutSeconds
+            self.defaultWorkoutReconciliationIntervalSeconds =
+                defaultWorkoutReconciliationIntervalSeconds
+            self.minimumWorkoutReconciliationIntervalSeconds =
+                minimumWorkoutReconciliationIntervalSeconds
+            self.maximumWorkoutReconciliationIntervalSeconds =
+                maximumWorkoutReconciliationIntervalSeconds
+            self.defaultShopRotatingGearCount = defaultShopRotatingGearCount
+            self.minimumShopRotatingGearCount = minimumShopRotatingGearCount
+            self.maximumShopRotatingGearCount = maximumShopRotatingGearCount
+            self.defaultShopRotationSeconds = defaultShopRotationSeconds
+            self.minimumShopRotationSeconds = minimumShopRotationSeconds
+            self.maximumShopRotationSeconds = maximumShopRotationSeconds
+            self.defaultShopBuyPriceMultiplier = defaultShopBuyPriceMultiplier
+            self.minimumShopBuyPriceMultiplier = minimumShopBuyPriceMultiplier
+            self.maximumShopBuyPriceMultiplier = maximumShopBuyPriceMultiplier
         }
 
         public static let `default` = Constants()
@@ -125,6 +177,17 @@ public struct ServerConfiguration: Sendable, Equatable {
     /// Expiry records the neutral 1.00x fallback, never a tiredness penalty.
     public let energyXPGracePeriodSeconds: Int
 
+    /// Cadence for `WorkoutReconciliationService`'s pass against
+    /// `/v1/workouts/events`. `0` disables the service.
+    public let workoutReconciliationIntervalSeconds: Int
+
+    /// The merchant's three configurable rules, read from
+    /// `IRONROAD_SHOP_ROTATING_GEAR_COUNT`, `IRONROAD_SHOP_ROTATION_SECONDS`
+    /// and `IRONROAD_SHOP_BUY_PRICE_MULTIPLIER` — without this,
+    /// `ShopRules.validate()` was unreachable in production and every
+    /// deployment ran `.default` regardless of what an operator set.
+    public let shopRules: ShopRules
+
     public let host: String
     public let port: Int
     public let webhookPath: String
@@ -150,6 +213,8 @@ public struct ServerConfiguration: Sendable, Equatable {
         databasePath: String,
         failedIngestRetryIntervalSeconds: Int,
         energyXPGracePeriodSeconds: Int,
+        workoutReconciliationIntervalSeconds: Int = Constants.default.defaultWorkoutReconciliationIntervalSeconds,
+        shopRules: ShopRules = .default,
         host: String,
         port: Int,
         webhookPath: String,
@@ -174,6 +239,8 @@ public struct ServerConfiguration: Sendable, Equatable {
         self.databasePath = databasePath
         self.failedIngestRetryIntervalSeconds = failedIngestRetryIntervalSeconds
         self.energyXPGracePeriodSeconds = energyXPGracePeriodSeconds
+        self.workoutReconciliationIntervalSeconds = workoutReconciliationIntervalSeconds
+        self.shopRules = shopRules
         self.host = host
         self.port = port
         self.webhookPath = webhookPath
@@ -444,6 +511,48 @@ public struct ServerConfiguration: Sendable, Equatable {
             )
         }
 
+        // `0` disables the service outright, so the bounded-range check only
+        // applies once that escape hatch is ruled out.
+        let reconciliationIntervalRaw = environment["IRONROAD_RECONCILE_INTERVAL_SECONDS"]
+            ?? String(constants.defaultWorkoutReconciliationIntervalSeconds)
+        guard let reconciliationInterval = Int(reconciliationIntervalRaw),
+              reconciliationInterval == 0
+                || (reconciliationInterval >= constants.minimumWorkoutReconciliationIntervalSeconds
+                    && reconciliationInterval <= constants.maximumWorkoutReconciliationIntervalSeconds)
+        else {
+            throw ConfigurationError.invalid(
+                variable: "IRONROAD_RECONCILE_INTERVAL_SECONDS",
+                reason: "must be 0 to disable the service, or a whole number from "
+                    + "\(constants.minimumWorkoutReconciliationIntervalSeconds) to "
+                    + "\(constants.maximumWorkoutReconciliationIntervalSeconds) seconds"
+            )
+        }
+
+        // The merchant's three configurable rules (`docs/superpowers/plans/
+        // 2026-09-06-coins-and-shop.md`, Decisions 1-2): read here so
+        // `ShopRules.validate()` is reachable from a real deployment rather
+        // than only from its own test suite.
+        let shopRotatingGearCount = try boundedInt(
+            "IRONROAD_SHOP_ROTATING_GEAR_COUNT",
+            default: constants.defaultShopRotatingGearCount,
+            range: constants.minimumShopRotatingGearCount...constants.maximumShopRotatingGearCount
+        )
+        let shopRotationSeconds = try boundedDouble(
+            "IRONROAD_SHOP_ROTATION_SECONDS",
+            default: constants.defaultShopRotationSeconds,
+            range: constants.minimumShopRotationSeconds...constants.maximumShopRotationSeconds
+        )
+        let shopBuyPriceMultiplier = try boundedInt(
+            "IRONROAD_SHOP_BUY_PRICE_MULTIPLIER",
+            default: constants.defaultShopBuyPriceMultiplier,
+            range: constants.minimumShopBuyPriceMultiplier...constants.maximumShopBuyPriceMultiplier
+        )
+        let shopRules = ShopRules(
+            rotatingGearCount: shopRotatingGearCount,
+            rotationSeconds: shopRotationSeconds,
+            buyPriceMultiplier: shopBuyPriceMultiplier
+        )
+
         // Fly.io sets PORT. Defaulting is safe here in a way it is not for the
         // secrets: a wrong port fails visibly and immediately.
         let port: Int
@@ -481,6 +590,8 @@ public struct ServerConfiguration: Sendable, Equatable {
             databasePath: databasePath,
             failedIngestRetryIntervalSeconds: retryInterval,
             energyXPGracePeriodSeconds: energyXPGrace,
+            workoutReconciliationIntervalSeconds: reconciliationInterval,
+            shopRules: shopRules,
             // 0.0.0.0 rather than localhost: inside a container, binding the
             // loopback makes the server unreachable from outside it.
             host: environment["HOST"] ?? "0.0.0.0",

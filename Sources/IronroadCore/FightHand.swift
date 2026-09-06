@@ -118,7 +118,13 @@ public enum FightHand {
                     damageType: nil, effect: "Heal \(item.heals).", count: stack.quantity
                 ))
             case .potion:
-                guard let effect = item.potion else { continue }
+                // A ledger-side potion (the session drop table's Bonus XP
+                // and Preservation potions) has no fight effect and must
+                // never become a card; `item.potion == nil` already implies
+                // this today, but the guard is explicit so a future
+                // ledger-side potion with a fight-shaped effect still cannot
+                // slip into the hand.
+                guard !item.ledgerSide, let effect = item.potion else { continue }
                 cards.append(Card(
                     id: .drink(item.id), name: item.name, kind: .potion, staminaCost: rules.consumableStaminaCost,
                     damageType: nil,
