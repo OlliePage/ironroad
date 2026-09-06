@@ -2924,18 +2924,20 @@
       "id": "qa-python-toolchain",
       "area": "quality",
       "title": "Python suites in the local gate",
-      "status": "open",
+      "status": "branch",
       "size": "S",
       "summary": "The character, world and art suites run only when someone remembers. scripts/test.sh (or a gate script beside it) should run them when the tools are present, so a merged branch cannot rot them unnoticed. No hosted CI by decision.",
       "depends": [
         "qa-character-suites"
       ],
       "evidence": [
+        "scripts/test-python.sh",
+        "scripts/test.sh",
         "tools/character/tests",
-        "tools/world/tests",
-        "scripts/test.sh"
+        "tools/world/tests"
       ],
-      "updated": "2026-09-06"
+      "updated": "2026-09-06",
+      "branch": "python-gate"
     },
     {
       "id": "go-server-current",
