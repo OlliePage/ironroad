@@ -1113,26 +1113,24 @@
       "id": "wd-contract",
       "area": "world",
       "title": "World contract v1.0.0",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "Map graph, nodes, bosses, generator 1.0.0, composer and route map, decide-once. Amendments from the fight design are owed.",
-      "branch": "avatar-p1-texcoords-wip",
       "depends": [
         "wd-shell"
       ],
       "evidence": [
         "docs/world/world-contract.md"
       ],
-      "updated": "2026-09-04"
+      "updated": "2026-09-06"
     },
     {
       "id": "wd-generator",
       "area": "world",
       "title": "Procedural generator (Python reference)",
-      "status": "branch",
+      "status": "merged",
       "size": "L",
       "summary": "tools/world: SplitMix64 and FNV-1a streams with explicit ordinals, nine bosses so every tier covers all three leans, golden regions.",
-      "branch": "avatar-p1-texcoords-wip",
       "depends": [
         "wd-contract"
       ],
@@ -1140,7 +1138,7 @@
         "tools/world",
         "assets/world"
       ],
-      "updated": "2026-09-04"
+      "updated": "2026-09-06"
     },
     {
       "id": "wd-generator-swift",
@@ -1350,25 +1348,23 @@
       "id": "ch-contract",
       "area": "character",
       "title": "Character contract v1.0.0 (§13.22)",
-      "status": "branch",
+      "status": "merged",
       "size": "L",
       "summary": "26-joint skeleton at registry rest, 17 regions, five growth axes, eleven slots, halo, camp states, pipeline rules. Decide-once; §13 lists what not to reopen.",
-      "branch": "avatar-p1-texcoords-wip",
       "depends": [],
       "evidence": [
         "docs/character/character-contract.md",
         "docs/character/garment-authoring-guide.md"
       ],
-      "updated": "2026-09-05"
+      "updated": "2026-09-06"
     },
     {
       "id": "ch-pipeline",
       "area": "character",
       "title": "Reference pipeline and conformance suite",
-      "status": "branch",
+      "status": "merged",
       "size": "L",
       "summary": "Procedural body, three demo garments, seventeen clips, hashed manifests; 548 module tests, conformance 59 pass / 1 skip. Proves the contract; is not the game's look.",
-      "branch": "avatar-p1-texcoords-wip",
       "depends": [
         "ch-contract"
       ],
@@ -1376,48 +1372,61 @@
         "tools/character/ironroad_character",
         "tools/character/tests/test_conformance.py"
       ],
-      "updated": "2026-09-05"
+      "updated": "2026-09-06"
+    },
+    {
+      "id": "ch-body-resculpt-wip",
+      "area": "character",
+      "title": "Retire the abandoned body re-sculpt",
+      "status": "open",
+      "size": "S",
+      "summary": "The avatar line's last commit (bc07af2) was a rescued WIP re-sculpt of the procedural body inside body.py, superseded the same day by AD-009 (Blender scripts). It leaves five tests red: test_chest_width_growth_band, test_growth_bands[L-case0/1], test_camp_reach_poses_do_not_self_intersect and test_T_ANM_07 (sit_down). Revert the WIP's body changes (or finish them to the bands) and rebuild the manifests so the module suite is green again.",
+      "depends": [
+        "ch-pipeline"
+      ],
+      "evidence": [
+        "tools/character/ironroad_character/body.py",
+        "tools/character/tests/test_body_build.py"
+      ],
+      "updated": "2026-09-06"
     },
     {
       "id": "ch-texcoords",
       "area": "character",
       "title": "P1 texture coordinates",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "UVs through the glTF codec and the builds; T-GAR-14 ties a textured material to pieces with UVs.",
-      "branch": "avatar-p1-texcoords-wip",
       "depends": [
         "ch-pipeline"
       ],
       "evidence": [
         "docs/superpowers/plans/2026-09-04-p1-texcoords-and-proof-renderer.md"
       ],
-      "updated": "2026-09-04"
+      "updated": "2026-09-06"
     },
     {
       "id": "ch-sculpted-loader",
       "area": "character",
       "title": "P2 sculpted body loader",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "generator: \"sculpted\" reads an artist's or script's source with its weights, regions, keys and corners; T-KEY-06 fails the build with the reason. No sculpted body exists yet.",
-      "branch": "avatar-p1-texcoords-wip",
       "depends": [
         "ch-pipeline"
       ],
       "evidence": [
         "docs/superpowers/plans/2026-09-04-sculpted-body-loader-plan.md"
       ],
-      "updated": "2026-09-05"
+      "updated": "2026-09-06"
     },
     {
       "id": "ch-bake",
       "area": "character",
       "title": "P3/P5/P6 bake command",
-      "status": "branch",
+      "status": "merged",
       "size": "L",
       "summary": "python -m ironroad_bake bake with the journey and equipment profiles, the worn set and camp props, deterministic twice. About 4.6 min per journey key against Gate 1's 60 s.",
-      "branch": "avatar-p1-texcoords-wip",
       "depends": [
         "ch-texcoords"
       ],
@@ -1425,7 +1434,7 @@
         "tools/character/ironroad_bake",
         "tools/character/tests_bake"
       ],
-      "updated": "2026-09-05"
+      "updated": "2026-09-06"
     },
     {
       "id": "ch-renderer",
@@ -1446,10 +1455,9 @@
       "id": "ch-swift-port",
       "area": "character",
       "title": "S3 determinism port",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "levels → channels → appearance key → bake id, and camp state, in IronroadCore against the Python golden vectors.",
-      "branch": "avatar-p1-texcoords-wip",
       "depends": [
         "ch-contract"
       ],
@@ -1457,16 +1465,15 @@
         "Sources/IronroadCore/Avatar",
         "Tests/Fixtures/avatar/golden-vectors.json"
       ],
-      "updated": "2026-09-05"
+      "updated": "2026-09-06"
     },
     {
       "id": "ch-app-loader",
       "area": "character",
       "title": "S1/S4 atlas loader and journey placement",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "Apps/Shared/Avatar, three bundled bakes, root motion to placement, camp state from the ledger. Off by default behind IRONROAD_BAKED_AVATAR because the mannequin looks worse than the painted figure.",
-      "branch": "avatar-p1-texcoords-wip",
       "depends": [
         "ch-swift-port",
         "ch-bake"
@@ -1475,7 +1482,7 @@
         "Apps/Shared/Avatar",
         "docs/superpowers/plans/2026-09-04-app-avatar-plan.md"
       ],
-      "updated": "2026-09-05"
+      "updated": "2026-09-06"
     },
     {
       "id": "ch-bake-location",
@@ -1497,10 +1504,9 @@
       "id": "ch-art-contract",
       "area": "character",
       "title": "Art pipeline contract, decision log, rubric",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "Six stages: concept by image model with a human choosing, geometry as Blender scripts through Blender MCP, integration, the game camera as referee, blind scored critique, a USER/AI decision log. Ratified 2026-09-05 (AD-008).",
-      "branch": "avatar-p1-texcoords-wip",
       "depends": [
         "ch-contract"
       ],
@@ -1509,7 +1515,7 @@
         "docs/art/decision-log.md",
         "docs/art/critique-rubric.md"
       ],
-      "updated": "2026-09-05"
+      "updated": "2026-09-06"
     },
     {
       "id": "ch-style-anchor",
@@ -2315,43 +2321,41 @@
       "id": "qa-character-suites",
       "area": "quality",
       "title": "Character and bake suites",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
-      "summary": "548 module tests, 153 bake tests, conformance 59 pass / 1 skip, 40 manifests verified. Manifests hash every module, so any edit means a full rebuild.",
-      "branch": "avatar-p1-texcoords-wip",
+      "summary": "On master since 2026-09-06. Module suite under IRONROAD_FAST=1: 602 pass, 14 skip, 5 fail; bake tests 153 pass; the five failures (chest width and growth bands, camp-reach self-intersection, T-ANM-07 sit_down) reproduce identically on a pristine checkout of the branch's last commit bc07af2, the abandoned anatomical re-sculpt superseded by AD-009, so they pre-date the merge; see ch-body-resculpt-wip. Manifests hash every module, so any edit means a full rebuild.",
       "depends": [
         "ch-pipeline"
       ],
       "evidence": [
         "tools/character/tests",
-        "tools/character/tests_bake"
+        "tools/character/tests_bake",
+        "docs/superpowers/plans/2026-09-05-avatar-branch-merge-rehearsal.md"
       ],
-      "updated": "2026-09-05"
+      "updated": "2026-09-06"
     },
     {
       "id": "qa-world-suite",
       "area": "quality",
       "title": "World suite",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "273 tests and the golden regions.",
-      "branch": "avatar-p1-texcoords-wip",
       "depends": [
         "wd-generator"
       ],
       "evidence": [
         "tools/world/tests"
       ],
-      "updated": "2026-09-04"
+      "updated": "2026-09-06"
     },
     {
       "id": "qa-art-validator",
       "area": "quality",
       "title": "Art validator",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "validate_art.py enforces T-ART-01 to 05 in about three seconds, one test running Blender headless.",
-      "branch": "avatar-p1-texcoords-wip",
       "depends": [
         "ch-art-contract"
       ],
@@ -2359,7 +2363,7 @@
         "tools/art/validate_art.py",
         "tools/art/tests"
       ],
-      "updated": "2026-09-05"
+      "updated": "2026-09-06"
     },
     {
       "id": "qa-fight-suite",
@@ -2395,9 +2399,9 @@
       "id": "qa-branch-merge",
       "area": "quality",
       "title": "Merge the long-lived branches",
-      "status": "blocked",
+      "status": "merged",
       "size": "L",
-      "summary": "Rehearsed 2026-09-05 in a worktree (docs/superpowers/plans/2026-09-05-avatar-branch-merge-rehearsal.md): merging avatar-p1-texcoords-wip (bc07af2) into master (3f53b72) conflicts in four files, all resolved with both features intact and project.pbxproj regenerated by XcodeGen 2.46.0; the Swift suite passed on Linux (1281 tests, 160 suites) and tools/world (273) and tools/character/tests_bake (153) passed in full, while tools/character/tests carries one failure (test_camp_reach_poses_do_not_self_intersect) that fails on the avatar branch's own head too. worktree-fights-and-loot-wip is superseded. Owed: a Mac to build the two resolved SwiftUI files and run the iPhone and watchOS tests, and the decision to land it.",
+      "summary": "Landed on 2026-09-06: avatar-p1-texcoords-wip (84 commits, 264 files) merged into master on the Mac following the rehearsal, the four conflicts resolved as recorded, project.pbxproj regenerated with the excludes fix. Gates on the merged tree: Swift suite 1,787 tests in 199 suites; Release iOS and Watch builds; 78 iPhone unit and 8 UI tests; 12 Watch tests; world 273, bake 153; the character module suite carries five pre-existing failures filed as ch-body-resculpt-wip. worktree-fights-and-loot-wip is superseded.",
       "depends": [
         "qa-fight-suite",
         "qa-character-suites"
@@ -2406,8 +2410,7 @@
         "docs/superpowers/plans/2026-09-05-avatar-branch-merge-rehearsal.md",
         "https://github.com/OlliePage/ironroad/pull/9"
       ],
-      "updated": "2026-09-05",
-      "blocker": "Ollie: decide to land the rehearsed merge; a Mac to build the two resolved SwiftUI files"
+      "updated": "2026-09-06"
     },
     {
       "id": "qa-python-toolchain",
@@ -2776,27 +2779,13 @@
     },
     {
       "name": "avatar-p1-texcoords-wip",
-      "role": "line",
-      "ahead": 84,
+      "role": "merged",
+      "ahead": 0,
       "files": 264,
       "last": "2026-09-05 11:44",
       "worktree": ".claude/worktrees/character-contract",
-      "note": "The avatar line. Contains worktree-character-contract (PR #9, conflicting), avatar-p1-texcoords, avatar-plan-b and avatar-plan-c; master is fully merged in. Top commit is rescued WIP: the anatomical body re-sculpt superseded by AD-009.",
-      "nodes": [
-        "ch-contract",
-        "ch-pipeline",
-        "ch-texcoords",
-        "ch-sculpted-loader",
-        "ch-bake",
-        "ch-swift-port",
-        "ch-app-loader",
-        "ch-art-contract",
-        "wd-contract",
-        "wd-generator",
-        "qa-character-suites",
-        "qa-world-suite",
-        "qa-art-validator"
-      ]
+      "note": "Landed on master on 2026-09-06 (84 commits, 264 files) following the rehearsed merge; PR #9 is closed by it. Delete the branch and the three contained ones (avatar-p1-texcoords, avatar-plan-b, avatar-plan-c, worktree-character-contract).",
+      "nodes": []
     },
     {
       "name": "worktree-fights-and-loot-wip",
@@ -2825,40 +2814,40 @@
     },
     {
       "name": "worktree-character-contract",
-      "role": "contained",
-      "ahead": 78,
+      "role": "merged",
+      "ahead": 0,
       "files": 242,
       "last": "2026-09-05 07:25",
-      "note": "PR #9, open and conflicting. Every commit is in avatar-p1-texcoords-wip; close the PR in favour of the -wip line or retarget it.",
+      "note": "Contained in avatar-p1-texcoords-wip, which landed on 2026-09-06. Delete.",
       "nodes": []
     },
     {
       "name": "avatar-p1-texcoords",
-      "role": "contained",
-      "ahead": 83,
+      "role": "merged",
+      "ahead": 0,
       "files": 261,
       "last": "2026-09-05 08:55",
-      "note": "Contained in avatar-p1-texcoords-wip.",
+      "note": "Contained in avatar-p1-texcoords-wip, which landed on 2026-09-06. Delete.",
       "nodes": []
     },
     {
       "name": "avatar-plan-b",
-      "role": "contained",
-      "ahead": 57,
+      "role": "merged",
+      "ahead": 0,
       "files": 234,
       "last": "2026-09-05 05:15",
       "worktree": ".claude/worktrees/agent-ae73b762fc31ac5b6",
-      "note": "Agent worktree, merged into the avatar line. Remove the worktree and the branch.",
+      "note": "Contained in avatar-p1-texcoords-wip, which landed on 2026-09-06. Delete.",
       "nodes": []
     },
     {
       "name": "avatar-plan-c",
-      "role": "contained",
-      "ahead": 35,
+      "role": "merged",
+      "ahead": 0,
       "files": 170,
       "last": "2026-09-05 04:53",
       "worktree": ".claude/worktrees/agent-af2f4e30b05db62c3",
-      "note": "Agent worktree, merged into the avatar line. Remove the worktree and the branch.",
+      "note": "Contained in avatar-p1-texcoords-wip, which landed on 2026-09-06. Delete.",
       "nodes": []
     },
     {
