@@ -217,7 +217,7 @@ The roadmap defines production-ready as eight gates. It does not mean the App St
 
 Tree today: 22 nodes live, 45 merged, 13 on a branch, 14 designed, 22 open, 13 blocked, 3 out of scope. The three Tier 1 gates are each one operator action away.
 
-Decisions waiting on the owner, each of which unblocks a named node: multiplier stacking (additive or multiplicative), lamp stacking, the character style anchor, where the sprite bake runs, onboarding shape, the Energy deploy window, Apple setup.
+Decisions waiting on the owner, each of which unblocks a named node: which of the three concept renders becomes the fixed reference image, `design/style/character.png` — the style anchor itself is decided, painterly over the 3D-authored geometry (decision 11, AD-010) — the Energy deploy window, Apple setup.
 
 ---
 
@@ -321,8 +321,8 @@ Multiple lamp variants (echo, banked echo, focused, amplified, best-session, ave
 
 1. **Weeks 1 to 2: close Tier 1.** Deploy Energy, outcomes and push. Sign real devices, prove one closed-app workout as a push on iPhone and Watch. Merge the avatar and fight branches and put the Python suites under the local gate. Wire an alert to the health report so a silent Hevy failure pages someone.
 2. **Weeks 2 to 6: the game loop on the phone.** Move Points on the map, the first hand-played fight, the bag, death and the walk back. Lamps spent, pets shown, quests and drops opened from the workout log.
-3. **Weeks 3 to 10: the look.** Choose the style anchor, commission or script the body and three garments through the pipeline, pass the blind rubric, ship the baked character and the camp states.
-4. **Weeks 6 to 12: every XP source live.** HealthKit cardio, flexibility and prayer on device; decay warnings; the comeback and neglect bonuses once the stacking decision is taken.
+3. **Weeks 3 to 10: the look.** Painterly is chosen (decision 11, AD-010); pick which concept render becomes the fixed reference image, commission or script the body and three garments through the pipeline, pass the blind rubric, ship the baked character and the camp states.
+4. **Weeks 6 to 12: every XP source live.** HealthKit cardio, flexibility and prayer on device; decay warnings; the comeback and neglect bonuses, now that multiplier stacking is decided (decision 2).
 5. **Week 12: a closed cohort.** Privacy policy, deletion path, TestFlight for a dozen people who train and log. The first retention numbers.
 
 ---
@@ -384,12 +384,12 @@ All paths relative to the repository root.
 | **5.1 Progression** | | |
 | Fifteen skills, the curve, total and fitness level | `pr-skills` | covered |
 | Set XP, e1RM, attribution, warm-ups, failure sets, the trace | `in-xp-engine`, `in-ledger` | covered |
-| Level scaling `P` | `pr-comeback-neglect` (its blocker names it) | partial: binding, unimplemented, no node of its own |
+| Level scaling `P` | `pr-level-multiplier` | covered |
 | Atrophy | `pr-decay` | covered |
 | The pause toggle, four weeks a year | | none |
 | Muscle memory | `pr-muscle-memory` | covered |
-| Comeback and neglect bonuses | `pr-comeback-neglect` | covered (blocked) |
-| Bonus weekends | `pr-bonus-events` | covered (blocked) |
+| Comeback and neglect bonuses | `pr-comeback-neglect` | covered (multiplier stacking decided, decision 2) |
+| Bonus weekends | `pr-bonus-events` | covered (the multiplier itself is decided, decision 2; the exact weekend figure under 2× is still open) |
 | Cardio XP on device, the AFK path, the ascent bonus | `pr-cardio` | covered |
 | Flexibility and prayer on device | `pr-flex-prayer` | covered |
 | Derived-award route | `pr-derived-awards` | covered |
@@ -405,7 +405,7 @@ All paths relative to the repository root.
 | Morning restoration moment, calibration | `en-polish` | covered |
 | **5.3 Loot and collections** | | |
 | Session drop table and fragment sets | `it-drop-table` | covered |
-| Lamp grades and spending a lamp | `it-lamps` | covered (blocked) |
+| Lamp grades and spending a lamp | `it-lamps` | covered (lamp stacking decided, decision 3: lamps never merge) |
 | Drinking the Preservation and Bonus XP potions | | none |
 | Charged XP items, the late-game carrot | | none |
 | Cosmetics applied: tile frames, icon sets, palettes, diary borders | | none |
@@ -428,7 +428,7 @@ All paths relative to the repository root.
 | Gathering | `fi-gathering` | covered |
 | Coins and the shop on the server | `wd-coins-shop` | covered |
 | The shop screen | | none |
-| Reforging | `wd-reforge` | covered (blocked) |
+| Reforging | `wd-reforge` | covered (cut, decision 32 — coins are gone and catalogue depth replaces its job; the node is retired, not blocked) |
 | World contract, generator, Swift port | `wd-contract`, `wd-generator`, `wd-generator-swift` | covered |
 | Journey view, route map, composer, shortcuts, drawn props | `wd-journey-view`, `wd-route-map`, `wd-composer`, `wd-shortcuts`, `wd-props-2d` | covered |
 | Weather and light rigs in the app | `wd-contract`, `wd-composer` | partial: in the contract, no app node |
