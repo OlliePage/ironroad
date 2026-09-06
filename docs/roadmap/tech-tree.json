@@ -825,7 +825,7 @@
       "id": "it-quests",
       "area": "items",
       "title": "Quests and clue scrolls",
-      "status": "designed",
+      "status": "active",
       "size": "M",
       "summary": "Conditions, days remaining and countable progress; completion detected from a qualifying workout and pushed like a level-up; expired scrolls shown as perished.",
       "depends": [
@@ -835,7 +835,8 @@
       "evidence": [
         "ironroad-app-spec.md#screens"
       ],
-      "updated": "2026-09-05"
+      "updated": "2026-09-06",
+      "session": "claude/fight-screen-xcode-gates-b45tnt — Clue scrolls on the server: rolled per session, generated from a template registry, judged from the workout trace in the score commit, perishing at seven days, rewarded through the drops bundle"
     },
     {
       "id": "it-diaries",
@@ -933,7 +934,7 @@
       "id": "wd-nodes",
       "area": "world",
       "title": "Node behaviours",
-      "status": "designed",
+      "status": "active",
       "size": "M",
       "summary": "Campfire sets the respawn point, treasure and event nodes do something on arrival, the merchant opens the shop. Den and gather arrive with fights.",
       "depends": [
@@ -942,7 +943,8 @@
       "evidence": [
         "docs/product/2026-09-02-world-map-and-journey-progression.md#nodes"
       ],
-      "updated": "2026-09-05"
+      "updated": "2026-09-06",
+      "session": "claude/fight-screen-xcode-gates-b45tnt — Node behaviours on the server: campfire sets the respawn point, treasure pays a guaranteed drop once, event pays a lamp or a clue scroll once, merchant is recorded; all on arrival inside the spend transaction"
     },
     {
       "id": "wd-contract",
