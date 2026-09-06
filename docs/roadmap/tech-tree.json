@@ -2513,6 +2513,22 @@
       "updated": "2026-09-06"
     },
     {
+      "id": "sh-connection-ux",
+      "area": "shell",
+      "title": "Settings screen tells you why it refused",
+      "status": "merged",
+      "size": "S",
+      "summary": "The server field's placeholder was the real server address, rendered in link blue, so an empty field looked filled in; Done then failed in silence with the reason buried at the end of a paragraph of small print. Found on a real phone, 2026-09-06.",
+      "depends": [
+        "sh-connection"
+      ],
+      "evidence": [
+        "Apps/iOS/SettingsScreen.swift",
+        "Tests/iOSUITests/IronroadUISmokeTests.swift"
+      ],
+      "updated": "2026-09-06"
+    },
+    {
       "id": "pl-fly",
       "area": "platform",
       "title": "Fly deployment",
