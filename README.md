@@ -92,6 +92,7 @@ override only the webhook-secret check locally.
 | `DATABASE_PATH` | `./ironroad.sqlite` | SQLite database; set to `/data/ironroad.sqlite` on Fly |
 | `FAILED_INGEST_RETRY_INTERVAL_SECONDS` | `300` | How often failed post-acknowledgement workout jobs are retried; accepted range 30–86,400 seconds |
 | `ENERGY_XP_GRACE_PERIOD_SECONDS` | `86400` | Server-clock window for complete phone evidence before neutral `1.00x` finalisation; accepted range 60–604,800 seconds |
+| `IRONROAD_RECONCILE_INTERVAL_SECONDS` | `21600` | How often `WorkoutReconciliationService` pages `/v1/workouts/events` looking for edits and deletions the webhook missed; accepted range 300–604,800 seconds, or `0` to disable the service outright |
 | `PORT` | `8080` | Fly.io sets this |
 | `HOST` | `0.0.0.0` | Loopback would be unreachable from outside a container |
 | `HEVY_WEBHOOK_PATH` | `/webhooks/hevy` | |
@@ -231,6 +232,28 @@ no kill or grant route. On the phone, `--ironroad-demo-fight` opens a local
 fight that records nothing. See `docs/product/2026-09-03-fights-monsters-and-loot.md`
 and `design/fight/`.
 
+### Coins and the shop
+
+The merchant's three verbs, over `bag_item` and its own append-only audit
+table: `GET /shop` reads today's stock and the caller's coins; `POST
+/shop/sell` and `POST /shop/buy` move a bag item and a coin stack in one
+SQLite transaction each. Stock is a pure function of the user and the day
+(`ShopStock.stock(userSeed:day:rules:)` in `IronroadCore`): every non-ledger-side
+`food` and `potion` is always stocked, plus `ShopRules.rotatingGearCount`
+(default 3) distinct weapons and armour drawn without replacement for that
+user and day. Selling pays `sellPrice × quantity`; buying costs `sellPrice ×
+ShopRules.buyPriceMultiplier × quantity` (default multiplier 4). A catalogue
+item may be sold unless it is coins, worn, or ledger-side (the Ironbound
+Barbell, lamps, fragments and the ledger potions are never sellable). Both
+routes take `{transactionID, itemID, quantity}`; `transactionID` matches
+`ShopConstants.transactionIDPattern` (the derived-award id shape with a
+`shop-` prefix), and a replay of the same id with the same body answers `200`
+with `"duplicate": true` rather than a second transaction. Reforging is
+**deferred** to `wd-reforge`: gear carries no modifiers to reroll yet. See
+`docs/superpowers/plans/2026-09-06-coins-and-shop.md` and
+`docs/product/2026-09-02-world-map-and-journey-progression.md`, *Coins and
+the shop*.
+
 ### Move Points and the journey
 
 The world map's one derived number lives in `IronroadCore` (`Journey`) and is
@@ -300,6 +323,80 @@ curl -H "Authorization: $READ_API_KEY" http://127.0.0.1:8080/pets
 `owned`, `acquiredAt`, `sourceWorkoutID` when owned, and
 `cumulativeProbability` — `F` at the skill's current peak earned XP — reported
 for unowned slots too, so a client can say "15 % by now".
+
+### Session drops
+
+Every scored session also rolls the spec's session loot table
+(`it-drop-table`): cosmetic fragments, the Preservation and Bonus XP potions,
+and four lamp grades. Each of the table's seven entries rolls independently —
+no pity, no smoothing — against the same unmodified `baseWorkoutXP` the
+Barbell and every pet read, after the Barbell's and every pet's own roll:
+
+```text
+chance = min(entry.maximumChance, baseWorkoutXP / entry.baseXPPerUnitChance)
+```
+
+Every entry reaches its cap at 1,250 XP, the same session size at which the
+Barbell reaches its own 25 % cap (**Assumption**: every rate in
+`SessionDropTable.default` — the spec fixes the rarity words and the shape,
+not the numbers). The fragment entry, on a win, draws a second unit roll over
+`FragmentSets.all` (equal thirds) to pick which cosmetic set it counts toward;
+`FragmentSets.fragmentsToUnlock` is **5** (**Assumption**). All nine items are
+ledger-side: never a fight drop, never a hand card, `sellPrice` 0 for lamps
+and potions, 1 for a fragment, and ordinary bag content otherwise — including
+on death, where a lamp's zero sell price makes it the first thing lost.
+
+The roll is written append-only, atomically with the award, in a new
+`session_drop` row per winning entry, and stays unopened on the workout until
+its Energy outcome is terminal — the Barbell and pet rule exactly. `GET
+/drops` lists one bundle per workout that rolled at least one drop, newest
+first, each `{workoutID, occurredAt, state, items}` where `state` is
+`pending` (items **omitted**, not merely hidden), `unopened` or `opened`,
+plus `fragmentSets: [{setID, name, collected, needed, unlocked}]` projected
+over opened fragments in the bag. `POST /drops/{workoutID}/open` (app-write
+key) credits every item in one bundle to the bag and stamps it opened, in one
+transaction, using the same bag-adjust helper `SQLiteFightStore.submit` uses
+for a fight's payout — no slot cap, because there is none there either. It
+answers `409 drops_pending` while the outcome is pending, `404
+unknown_workout` for an unknown or another user's workout, and a repeat call
+answers `200` with `"duplicate": true` and the same items rather than
+crediting twice; a workout that rolled nothing answers `200` with an empty
+list. Nothing here spends a lamp or drinks a potion — that is `it-lamps`.
+
+```sh
+curl -H "Authorization: $READ_API_KEY" http://127.0.0.1:8080/drops
+curl -X POST -H "Authorization: $APP_WRITE_API_KEY" \
+  http://127.0.0.1:8080/drops/<workoutID>/open
+```
+
+### Reconciliation
+
+An edit or a delete made to a workout after Ironroad has already scored it may
+never re-fire the webhook, and a webhook delivery that never arrives at all is
+the same blind spot from the other side. `WorkoutReconciliationService` runs a
+pass immediately at startup and then every `IRONROAD_RECONCILE_INTERVAL_SECONDS`,
+paging Hevy's `/v1/workouts/events` since its last cursor and comparing each
+event against what the server already knows. It **detects drift; it never
+corrects it** — no row in `xp_award`, `xp_event` or `workout_log` is written or
+read any differently because this service exists, and the append-only figure
+already on the books keeps standing. What to do about a genuine edit is a
+product decision the spec leaves open; this service turns "we cannot know if
+it matters" into a list an operator can read. A Hevy error ends that pass
+without moving the cursor and is logged rather than raised, so a Hevy outage
+never stops the server.
+
+```sh
+curl -H "Authorization: $READ_API_KEY" http://127.0.0.1:8080/reconciliation
+```
+
+`GET /reconciliation` answers 503 when the server was composed without the
+store, otherwise the same read key as `/skills` returns `lastPassAt`, `since`
+and up to `ReconciliationConstants.maximumRevisionsListed` (200) revisions,
+newest first: each carries the `workoutID`, its `kind` (`edited`, `deleted` or
+`unscored`), Hevy's own timestamp, the moment Ironroad originally scored it
+where one exists, and — joined in from the existing tables, never recomputed —
+the workout's `title` and `standingXP`, the sum of its `earned` `xp_event`
+rows, both `null`/`0` for `unscored`.
 
 ### Energy and sleep recovery
 

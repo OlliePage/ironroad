@@ -80,6 +80,26 @@ public protocol WorkoutScoreStore: Sendable {
         equipmentDrop: WorkoutEquipmentDrop?,
         petRolls: [Skill: Double]
     ) async throws -> [Skill]
+
+    /// Production persists the session drop table's roll (`it-drop-table`)
+    /// in the same transaction as everything else, after the pet rows.
+    /// Nothing here spends or reveals a drop early — that is
+    /// `SessionDropStore`'s `open`, on a later, separate request. A store
+    /// that does not implement session drops (the fallback below, and every
+    /// existing test double) writes nothing and still returns the pet wins,
+    /// unaffected.
+    func commit(
+        workoutID: String,
+        xpBySkill: [Skill: Double],
+        kind: XPKind,
+        occurredAt: Date,
+        rollingBests: [String: LiftingXP.RollingBest],
+        workout: WorkoutDetailPayload,
+        recoveryEnergyDebit: RecoveryEnergyWorkoutDebit,
+        equipmentDrop: WorkoutEquipmentDrop?,
+        petRolls: [Skill: Double],
+        sessionDrops: [SessionDropRoll]
+    ) async throws -> [Skill]
 }
 
 public extension WorkoutScoreStore {
@@ -173,6 +193,34 @@ public extension WorkoutScoreStore {
             equipmentDrop: equipmentDrop
         )
         return []
+    }
+
+    /// Source-compatible fallback for non-production stores. Nothing here
+    /// writes a session drop; the pet overload runs unchanged and its own
+    /// wins are returned untouched.
+    func commit(
+        workoutID: String,
+        xpBySkill: [Skill: Double],
+        kind: XPKind,
+        occurredAt: Date,
+        rollingBests: [String: LiftingXP.RollingBest],
+        workout: WorkoutDetailPayload,
+        recoveryEnergyDebit: RecoveryEnergyWorkoutDebit,
+        equipmentDrop: WorkoutEquipmentDrop?,
+        petRolls: [Skill: Double],
+        sessionDrops _: [SessionDropRoll]
+    ) async throws -> [Skill] {
+        try await commit(
+            workoutID: workoutID,
+            xpBySkill: xpBySkill,
+            kind: kind,
+            occurredAt: occurredAt,
+            rollingBests: rollingBests,
+            workout: workout,
+            recoveryEnergyDebit: recoveryEnergyDebit,
+            equipmentDrop: equipmentDrop,
+            petRolls: petRolls
+        )
     }
 }
 
@@ -384,6 +432,19 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
             petRolls[skill] = dropRoll()
         }
 
+        // The session loot table (`it-drop-table`), drawn last: one unit roll
+        // per `SessionDropTable.default.entries`, in that fixed order, plus
+        // one more for the fragment-set pick, so a test can script every roll
+        // deterministically. Reads the same unmodified `baseWorkoutXP` as the
+        // Barbell's own roll, for the same reason: equipment must never
+        // improve drop odds.
+        let sessionDropUnitRolls = (0..<(SessionDropTable.default.entries.count + 1))
+            .map { _ in dropRoll() }
+        let sessionDrops = SessionDropTable.default.roll(
+            baseWorkoutXP: baseWorkoutXP,
+            unitRolls: sessionDropUnitRolls
+        )
+
         for unrecognised in result.unrecognisedSets {
             logger.warning("Unrecognised set type", metadata: [
                 "workoutID": .string(workoutID),
@@ -405,13 +466,23 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
             workout: workoutHistory,
             recoveryEnergyDebit: recoveryEnergyDebit,
             equipmentDrop: equipmentDrop,
-            petRolls: petRolls
+            petRolls: petRolls,
+            sessionDrops: sessionDrops
         )
 
         for skill in wonPets {
             logger.info("Skill pet won", metadata: [
                 "workoutID": .string(workoutID),
                 "skill": .string(skill.rawValue)
+            ])
+        }
+
+        for drop in sessionDrops {
+            logger.info("Session drop rolled", metadata: [
+                "workoutID": .string(workoutID),
+                "itemID": .string(drop.itemID.rawValue),
+                "chance": .stringConvertible(drop.chance),
+                "roll": .stringConvertible(drop.roll)
             ])
         }
 

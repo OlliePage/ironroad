@@ -52,6 +52,10 @@ struct ServerConfigurationTests {
         #expect(configuration.databasePath == "./ironroad.sqlite")
         #expect(configuration.failedIngestRetryIntervalSeconds == 300)
         #expect(configuration.energyXPGracePeriodSeconds == 86_400)
+        #expect(configuration.workoutReconciliationIntervalSeconds == 21_600)
+        #expect(configuration.shopRules == ShopRules(
+            rotatingGearCount: 3, rotationSeconds: 86_400, buyPriceMultiplier: 4
+        ))
         #expect(configuration.port == 8080)
         #expect(configuration.webhookPath == "/webhooks/hevy")
         // Loopback would make the server unreachable from outside a container.
@@ -155,6 +159,98 @@ struct ServerConfigurationTests {
             #expect(throws: ServerConfiguration.ConfigurationError.self) {
                 try ServerConfiguration.fromEnvironment(
                     environment(extra: ["ENERGY_XP_GRACE_PERIOD_SECONDS": value])
+                )
+            }
+        }
+    }
+
+    @Test("The workout reconciliation interval is configurable, bounded, and can be disabled")
+    func workoutReconciliationInterval() throws {
+        let configured = try ServerConfiguration.fromEnvironment(
+            environment(extra: ["IRONROAD_RECONCILE_INTERVAL_SECONDS": "3600"])
+        )
+        #expect(configured.workoutReconciliationIntervalSeconds == 3_600)
+
+        // Zero is the documented disable switch, not a value the bounded
+        // range should ever reject.
+        let disabled = try ServerConfiguration.fromEnvironment(
+            environment(extra: ["IRONROAD_RECONCILE_INTERVAL_SECONDS": "0"])
+        )
+        #expect(disabled.workoutReconciliationIntervalSeconds == 0)
+
+        for value in ["", "later", "1", "299", "604801", "-1"] {
+            #expect(throws: ServerConfiguration.ConfigurationError.self) {
+                try ServerConfiguration.fromEnvironment(
+                    environment(extra: ["IRONROAD_RECONCILE_INTERVAL_SECONDS": value])
+                )
+            }
+        }
+    }
+
+    @Test("The shop's rotating gear count is configurable and bounded 1...20")
+    func shopRotatingGearCountIsConfigurableAndBounded() throws {
+        let configured = try ServerConfiguration.fromEnvironment(
+            environment(extra: ["IRONROAD_SHOP_ROTATING_GEAR_COUNT": "5"])
+        )
+        #expect(configured.shopRules.rotatingGearCount == 5)
+
+        for bound in ["1", "20"] {
+            let atBound = try ServerConfiguration.fromEnvironment(
+                environment(extra: ["IRONROAD_SHOP_ROTATING_GEAR_COUNT": bound])
+            )
+            #expect(atBound.shopRules.rotatingGearCount == Int(bound))
+        }
+
+        for value in ["", "many", "0", "21", "-1"] {
+            #expect(throws: ServerConfiguration.ConfigurationError.self) {
+                try ServerConfiguration.fromEnvironment(
+                    environment(extra: ["IRONROAD_SHOP_ROTATING_GEAR_COUNT": value])
+                )
+            }
+        }
+    }
+
+    @Test("The shop's rotation period is configurable and bounded 3,600...604,800 seconds")
+    func shopRotationSecondsIsConfigurableAndBounded() throws {
+        let configured = try ServerConfiguration.fromEnvironment(
+            environment(extra: ["IRONROAD_SHOP_ROTATION_SECONDS": "7200"])
+        )
+        #expect(configured.shopRules.rotationSeconds == 7_200)
+
+        for bound: (String, Double) in [("3600", 3_600), ("604800", 604_800)] {
+            let atBound = try ServerConfiguration.fromEnvironment(
+                environment(extra: ["IRONROAD_SHOP_ROTATION_SECONDS": bound.0])
+            )
+            #expect(atBound.shopRules.rotationSeconds == bound.1)
+        }
+
+        for value in ["", "a day", "3599", "604801", "-1"] {
+            #expect(throws: ServerConfiguration.ConfigurationError.self) {
+                try ServerConfiguration.fromEnvironment(
+                    environment(extra: ["IRONROAD_SHOP_ROTATION_SECONDS": value])
+                )
+            }
+        }
+    }
+
+    @Test("The shop's buy price multiplier is configurable and bounded 1...100")
+    func shopBuyPriceMultiplierIsConfigurableAndBounded() throws {
+        let configured = try ServerConfiguration.fromEnvironment(
+            environment(extra: ["IRONROAD_SHOP_BUY_PRICE_MULTIPLIER": "7"])
+        )
+        #expect(configured.shopRules.buyPriceMultiplier == 7)
+
+        for bound in ["1", "100"] {
+            let atBound = try ServerConfiguration.fromEnvironment(
+                environment(extra: ["IRONROAD_SHOP_BUY_PRICE_MULTIPLIER": bound])
+            )
+            #expect(atBound.shopRules.buyPriceMultiplier == Int(bound))
+        }
+
+        for value in ["", "quadruple", "0", "101", "-1"] {
+            #expect(throws: ServerConfiguration.ConfigurationError.self) {
+                try ServerConfiguration.fromEnvironment(
+                    environment(extra: ["IRONROAD_SHOP_BUY_PRICE_MULTIPLIER": value])
                 )
             }
         }

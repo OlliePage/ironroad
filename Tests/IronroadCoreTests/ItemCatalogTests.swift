@@ -70,12 +70,18 @@ struct ItemCatalogTests {
         #expect(ItemCatalog.canEquip(bread, levelsBySkill: [:]))
     }
 
-    @Test("The Barbell is the only ledger-side item and is wieldable at level one")
+    @Test("The Barbell is ledger-side and wieldable at level one; the session drop table's content is ledger-side too")
     func barbellBridge() {
         let ledgerSide = ItemCatalog.all.filter(\.ledgerSide)
-        #expect(ledgerSide.map(\.id) == ["ironbound_barbell"])
-        #expect(ledgerSide[0].requirement == EquipRequirement(skill: .chest, level: 1))
-        #expect(ledgerSide[0].id.rawValue == EquipmentItemID.ironboundBarbell.rawValue)
+        let barbell = ledgerSide.first { $0.id == "ironbound_barbell" }
+        #expect(barbell?.requirement == EquipRequirement(skill: .chest, level: 1))
+        #expect(barbell?.id.rawValue == EquipmentItemID.ironboundBarbell.rawValue)
+        #expect(Set(ledgerSide.map(\.id.rawValue)) == Set([
+            "ironbound_barbell",
+            "preservation_potion", "bonus_xp_potion",
+            "lamp_lesser", "lamp_standard", "lamp_greater", "lamp_radiant",
+            "fragment_iron_frame", "fragment_ash_icons", "fragment_moor_palette"
+        ]))
     }
 
     @Test("Unarmed moves come from the rules")
@@ -85,14 +91,24 @@ struct ItemCatalogTests {
         #expect(moves.allSatisfy { $0.power == CombatRules.default.unarmedPower && $0.type == .crush })
     }
 
-    @Test("Food heals, potions buff, coins are coins")
+    @Test("Food heals, potions buff, coins are coins, lamps and fragments are ledger-side")
     func consumables() {
         for item in ItemCatalog.all {
             switch item.kind {
             case .food: #expect(item.heals > 0 && item.potion == nil)
-            case .potion: #expect(item.potion != nil && item.potionPercent > 0 && item.heals == 0)
+            case .potion:
+                // A fight-side potion buffs and is never ledger-side; the
+                // session drop table's Bonus XP and Preservation potions are
+                // ledger-side and carry no fight effect at all.
+                if item.ledgerSide {
+                    #expect(item.potion == nil && item.potionPercent == 0 && item.heals == 0)
+                } else {
+                    #expect(item.potion != nil && item.potionPercent > 0 && item.heals == 0)
+                }
             case .coin: #expect(item.id == ItemCatalog.coins && item.sellPrice == 1)
             case .weapon, .armour, .cosmetic: #expect(item.heals == 0 && item.potion == nil)
+            case .lamp, .fragment:
+                #expect(item.ledgerSide && item.heals == 0 && item.potion == nil)
             }
         }
     }

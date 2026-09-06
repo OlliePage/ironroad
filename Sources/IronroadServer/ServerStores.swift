@@ -55,6 +55,16 @@ public struct ServerStores: Sendable {
     /// `GET /pets`'s read projection. Same reason again: optional so a
     /// router built without it serves the route as 503.
     public let skillPets: (any SkillPetStore)?
+    /// `GET /drops` and `POST /drops/{workoutID}/open`. Same reason again:
+    /// optional so a router built without it serves both routes as 503.
+    public let sessionDrops: (any SessionDropStore)?
+    /// `GET /shop`, `POST /shop/sell` and `POST /shop/buy`. Same reason
+    /// again: optional so a router built without it serves all three as 503.
+    public let shop: (any ShopStore)?
+    /// `GET /reconciliation`. Same reason again: optional so a router built
+    /// without it serves the route as 503, and so `ServerComposition` can
+    /// skip building `WorkoutReconciliationService` when it is nil.
+    public let reconciliation: (any ReconciliationStore)?
 
     public init(
         ingestLedger: any IngestLedger,
@@ -78,12 +88,18 @@ public struct ServerStores: Sendable {
         collectionLog: (any CollectionLogStore)? = nil,
         strengthStandards: (any StrengthStandardsStore)? = nil,
         derivedAwards: (any DerivedAwardStore)? = nil,
-        skillPets: (any SkillPetStore)? = nil
+        skillPets: (any SkillPetStore)? = nil,
+        sessionDrops: (any SessionDropStore)? = nil,
+        shop: (any ShopStore)? = nil,
+        reconciliation: (any ReconciliationStore)? = nil
     ) {
         self.collectionLog = collectionLog
         self.strengthStandards = strengthStandards
         self.derivedAwards = derivedAwards
         self.skillPets = skillPets
+        self.sessionDrops = sessionDrops
+        self.shop = shop
+        self.reconciliation = reconciliation
         self.ingestLedger = ingestLedger
         self.skillXP = skillXP
         self.workoutScores = workoutScores

@@ -51,6 +51,29 @@ public enum ItemCatalog {
                        potionPercent: percent, sellPrice: sell, assetName: "Item_\(id.rawValue)")
     }
 
+    /// A ledger-side potion the session drop table awards: no fight-side
+    /// effect, so `potion` stays nil and `FightHand.cards` never turns it
+    /// into a card. Spending one is `it-lamps`.
+    private static func ledgerSidePotion(_ id: ItemID, _ name: String) -> ItemDefinition {
+        ItemDefinition(id: id, name: name, kind: .potion, sellPrice: 0, ledgerSide: true,
+                       assetName: "Item_\(id.rawValue)")
+    }
+
+    /// A lamp is XP, not coins: `sellPrice` is 0 so it never inflates the
+    /// bag's sell-price ordering on death.
+    private static func lamp(_ id: ItemID, _ name: String) -> ItemDefinition {
+        ItemDefinition(id: id, name: name, kind: .lamp, sellPrice: 0, ledgerSide: true,
+                       assetName: "Item_\(id.rawValue)")
+    }
+
+    /// The fragment→set mapping lives once, in `FragmentSets`; the item
+    /// itself carries no `setID` (`ItemDefinition.setID` is armour's own set
+    /// grouping, a different mechanism).
+    private static func fragment(_ id: ItemID, _ name: String) -> ItemDefinition {
+        ItemDefinition(id: id, name: name, kind: .fragment, sellPrice: 1,
+                       ledgerSide: true, assetName: "Item_\(id.rawValue)")
+    }
+
     public static let all: [ItemDefinition] = [
         // Weapons, tier one.
         weapon("moor_cudgel", "Moor Cudgel", .back, 1, .crush, ("Clout", 8), ("Heavy Clout", 10), sell: 12),
@@ -84,15 +107,28 @@ public enum ItemCatalog {
         food("bread", "Bread", heals: 12, sell: 2),
         food("stew", "Stew", heals: 30, sell: 6),
         food("pie", "Pie", heals: 60, sell: 15),
-        // Potions, fight-side only. The spec's Bonus XP and Preservation
-        // potions are ledger-side and are not items here.
+        // Potions, fight-side only.
         potion("strength_draught", "Strength Draught", .strength, percent: 20, sell: 8),
         potion("hawkeye_tonic", "Hawkeye Tonic", .accuracy, percent: 15, sell: 8),
         potion("stoneskin_draught", "Stoneskin Draught", .defence, percent: 20, sell: 8),
         // Coins and one cosmetic.
         ItemDefinition(id: coins, name: "Coins", kind: .coin, sellPrice: 1, assetName: "Item_coins"),
         ItemDefinition(id: "tattered_cape", name: "Tattered Cape", kind: .cosmetic, slot: .cape,
-                       sellPrice: 3, assetName: "Item_tattered_cape")
+                       sellPrice: 3, assetName: "Item_tattered_cape"),
+        // The session drop table's content (`it-drop-table`), all ledger-side:
+        // never a fight drop, never a hand card. Lamps spend into XP
+        // (`it-lamps`, not yet built); the Bonus XP and Preservation potions
+        // are the ledger-side potions the spec names; fragments collect into
+        // `FragmentSets`.
+        ledgerSidePotion("preservation_potion", "Preservation Potion"),
+        ledgerSidePotion("bonus_xp_potion", "Bonus XP Potion"),
+        lamp("lamp_lesser", "Lesser Lamp"),
+        lamp("lamp_standard", "Standard Lamp"),
+        lamp("lamp_greater", "Greater Lamp"),
+        lamp("lamp_radiant", "Radiant Lamp"),
+        fragment("fragment_iron_frame", "Iron Frame Fragment"),
+        fragment("fragment_ash_icons", "Ash Icon Fragment"),
+        fragment("fragment_moor_palette", "Moor Palette Fragment")
     ]
 
     private static let byID: [ItemID: ItemDefinition] =

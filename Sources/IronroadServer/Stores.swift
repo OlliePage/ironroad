@@ -511,6 +511,32 @@ public protocol SkillPetStore: Sendable {
     func pets(for user: UserID) async throws -> SkillPetsPayload
 }
 
+/// `POST /drops/{workoutID}/open`'s outcome.
+public enum SessionDropOpenResult: Sendable, Equatable {
+    /// Includes the no-op case of a workout that rolled nothing at all
+    /// (`items` empty, `duplicate` false) and a repeat open of an
+    /// already-credited bundle (`duplicate` true).
+    case opened(OpenDropsResponse)
+    /// The workout's Energy XP outcome is not yet terminal.
+    case pending
+    /// No such workout for this user — unknown, or another user's.
+    case unknownWorkout
+}
+
+/// Read and open side of the session loot table `it-drop-table` rolls beside
+/// every scored workout's award (`WorkoutScoreStore`'s `sessionDrops:`
+/// commit parameter). Nothing behind this protocol ever rolls anything; it
+/// only reads what was written and, on open, credits the bag.
+public protocol SessionDropStore: Sendable {
+    func list(for user: UserID) async throws -> SessionDropsPayload
+
+    func open(
+        workoutID: String,
+        at date: Date,
+        for user: UserID
+    ) async throws -> SessionDropOpenResult
+}
+
 public actor InMemoryRollingBestStore: RollingBestStore {
     // Keyed by user rather than flattened, so a test that leaks across users
     // fails here rather than passing because there happens to be only one.

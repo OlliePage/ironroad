@@ -253,6 +253,56 @@ merged and can be deleted.
 
 ---
 
+## Items
+
+**Session drops on the server (`it-drop-table`).** Every scored workout rolls
+the spec's session loot table — cosmetic fragments, the Preservation potion,
+the Bonus XP potion and four lamp grades — exactly where and how the
+Ironbound Barbell and skill pets are rolled: `ScoringWorkoutProcessor` draws
+one `dropRoll()` unit roll per `SessionDropTable.default.entries` (seven),
+plus one more for the fragment-set pick, after the Barbell's and every pet's
+own roll, all against the same unmodified `baseWorkoutXP`. A win is written
+append-only to a new `session_drop` row (migration `v17-session-drop`) in the
+same SQLite transaction as the award, after the pet rows; it stays unopened
+and invisible until the workout's Energy outcome is terminal, matching the
+Barbell and pet visibility rule exactly. `GET /drops` (read key) lists every
+workout that rolled at least one drop, newest first, plus a `fragmentSets`
+projection over opened fragments in the bag; `POST /drops/{workoutID}/open`
+(app-write key) credits one bundle to the bag and stamps it opened, in one
+transaction, sharing `SQLiteFightStore`'s own bag-credit helper (now a free
+function, `bagAdjust`) rather than a second implementation of it — which also
+means there is no 28-slot cap on this path, because there was never one on
+the fight payout path either; the "28-slot iPhone Inventory" language in
+README.md's *Equipment and the first workout drop* section is a client
+display detail, not a server-side limit.
+All nine new items (`ItemCatalog.all`) are ledger-side: never a fight drop
+table entry, never a `FightHand` card (an explicit `!ledgerSide` guard was
+added to the hand's potion case as defence in depth, not pinned by a test
+that exercises it — every ledger-side item's nil `potion` effect already
+excludes it today, so the test instead proves both halves of that: no item in
+`ItemCatalog.all.filter(\.ledgerSide)` yields a card, and none of them
+carries a non-nil `potion`, the condition that keeps the guard redundant for
+now), and ordinary bag content everywhere else, including death and pile
+rot, where a lamp's zero sell price makes it the first thing lost.
+
+**Assumptions the next session may want to revisit, per the plan.** Every one
+of the fourteen numbers in `SessionDropTable.default` (Decision 2): the
+rarity words and the "quality scales with XP" shape are the spec's, the rates
+and the 1,250-XP cap point are not. `FragmentSets.fragmentsToUnlock == 5`
+(Decision 4): the spec says only "collect enough of a set". Lamp and potion
+`sellPrice` of 0 (Decision 4): "a lamp is XP, not coins".
+
+**Xcode note.** `ItemKind` gained `.lamp` and `.fragment`. Grepping
+`Apps/Shared` and `Apps/iOS` for an exhaustive `switch` over `ItemKind` at the
+time this was built found none — `FightHand.cards`'s own switch already falls
+through a `default: continue` for unhandled kinds — so nothing there needed a
+new case, and nothing here could be compiled or proven on this Linux session
+regardless. If a future switch over `ItemKind` is added under `Apps/iOS`, it
+cannot be exhaustive without the two new cases, and cannot be built on this
+toolchain — treat it the same as every other Xcode-gated change in this file.
+
+---
+
 ## Move Points and the journey
 
 **What exists.** `Journey` in `IronroadCore` is a pure, dependency-free
@@ -414,7 +464,7 @@ is authorised.
 
 ## Repo state
 
-**1445 Swift tests pass across 173 suites** (Linux toolchain, `./scripts/test.sh`,
+**1585 Swift tests pass across 183 suites** (Linux toolchain, `./scripts/test.sh`,
 2026-09-05), plus 35 iPhone unit tests, seven iPhone UI smoke tests, and 12
 Watch unit tests — the Apple-side counts are unchanged from the last Xcode
 run recorded below and were not re-run in this Linux session. The
@@ -436,7 +486,7 @@ actually runs.
 Task 12's automated results, run from
 `codex/live-workout-notifications`, are (this table's own count is a
 historical quote of that run's literal output — formerly the whole-package
-figure, now superseded by the 1445-tests-in-173-suites count recorded above):
+figure, now superseded by the 1585-tests-in-183-suites count recorded above):
 
 | Gate | Result |
 |---|---|
@@ -600,6 +650,23 @@ unauthenticated caller away from the parser, ledger and archive; claiming
 score twice. Measured acknowledgement latency is 0.8 ms against Hevy's 5 s
 budget. Verified end to end against the real binary, including a genuine 401
 from Hevy on a bad key.
+
+### Reconciliation
+
+The webhook is the only path that ever scores a workout; this is not a second
+one. `WorkoutReconciliationService` periodically pages Hevy's
+`/v1/workouts/events` fallback (`in-reconcile`) and records, append-only, every
+edit or delete Hevy reports after Ironroad scored a workout and every workout
+Hevy has that Ironroad never heard of at all — a missed webhook. **It changes
+no XP.** `xp_award`, `xp_event`, `workout_log` and every projection over them
+are written and read exactly as before this workstream; the only new tables
+are `workout_revision` and `reconciliation_cursor`. What to do about a genuine
+edit — append a correction, ignore it, ask — is a product decision for Ollie,
+not one this pass makes on its own; it turns "we cannot know if it matters"
+into a list at `GET /reconciliation` he can read. A Hevy error during a pass
+is logged and the cursor stays put; it never stops the service, exactly as a
+transient ledger fault never stops `FailedWorkoutRetryService` or
+`SkillDecayService`, whose shape this service borrows.
 
 ### Still outside MVP
 
@@ -1036,6 +1103,48 @@ This is a judgement call, not from the spec.
 written to disk and the authorization header is the only thing protecting a
 public endpoint; a denylist fails open the moment a header is renamed.
 
+**Coins and the shop on the server.** `GET /shop`, `POST /shop/sell` and
+`POST /shop/buy` exist: read/app-write keys, 503 when the server is composed
+without the store. Stock is a pure function of the user and the day
+(`ShopStock.stock(userSeed:day:rules:)` in `IronroadCore`): every non-ledger-side
+`food` and `potion` is always stocked, unlimited quantity, plus
+`ShopRules.rotatingGearCount` (default 3, **Assumption**) distinct weapons and
+armour drawn without replacement from a `SeededStream` keyed on the user and
+the day (`ShopRules.rotationSeconds`, default 86,400 — **Assumption**: a visit
+is a UTC day until `wd-nodes` makes the merchant a place you arrive at). No
+equip-level ceiling on stock — the equip requirement is the gate, as the
+fights design says. Selling pays `sellPrice × quantity`; buying costs
+`sellPrice × ShopRules.buyPriceMultiplier × quantity` (default multiplier 4,
+**Assumption**: the sell-for-a-quarter convention that makes selling a sink
+rather than a swap). A bag item may be sold unless it is coins, worn
+(`worn_slot IS NULL`), or ledger-side — the Ironbound Barbell is unique and
+never re-rolls, and lamps, fragments and the ledger potions are XP-shaped,
+not coin-shaped (**Assumption**). Every sell or buy is one SQLite transaction
+against `bag_item` and the new append-only `shop_transaction` audit table
+(migration `v18-shop-transaction`), reusing `bagAdjust`
+(`SQLiteFightStore.swift`) for the credit or debit rather than a second
+definition of a bag mutation; `UNIQUE (user_id, transaction_id)` makes a
+retried request idempotent (`200`, `"duplicate": true` on an identical
+replay, `409 shop_transaction_conflict` on a changed one), and a transaction
+id is unique per user, not global — unlike the derived-award precedent,
+which chose global to catch cross-account collisions, a collision here is
+harmless because every query is already keyed by user. Buying applies no
+capacity limit: `SQLiteFightStore.submit` applies none when it credits a
+fight's drops, so the shop follows that same precedent exactly rather than
+inventing a 28-slot rule neither store enforces yet. `ShopRules.rotatingGearCount`,
+`.rotationSeconds` and `.buyPriceMultiplier` are configurable in production via
+`IRONROAD_SHOP_ROTATING_GEAR_COUNT`, `IRONROAD_SHOP_ROTATION_SECONDS` and
+`IRONROAD_SHOP_BUY_PRICE_MULTIPLIER` (`ServerConfiguration`, validated by
+`ShopRules.validate()` at `ServerComposition.build`). `bag_item` rows are
+keyed by user and item, not by individual unit, so wearing one copy of an
+item marks the whole stack worn — a second bought copy is unsellable until
+the worn one is taken off, a pre-existing model limit the shop is merely the
+first feature to reach. Reforging is
+**deferred** to `wd-reforge` — gear carries no modifiers to reroll yet
+(`ItemDefinition` has none) — so the shop's one advertised service stays
+unbuilt until that lands. *Deliberately absent:* the phone screen; any
+notion of a "visit" beyond the UTC-day rotation; and reforging itself.
+
 ---
 
 ## Operational resilience and known gaps
@@ -1051,8 +1160,10 @@ duplicate award marker repairs the ledger to completed instead of appending
 again. The retry service stops before the background runner drains on graceful
 shutdown, so no producer can enqueue work behind the drain.
 
-**No reconciliation pass yet.** Workouts edited after completion may not re-fire
-the webhook, leaving the original figure standing.
+**Reconciliation is a fallback, not a guarantee.** See *Ingest* → *Reconciliation*
+above: `WorkoutReconciliationService` pages Hevy's events feed and surfaces drift
+at `GET /reconciliation`, but it changes no XP — deciding what to do about a
+genuine edit is still Ollie's, not this pass's.
 
 ---
 
@@ -1102,6 +1213,10 @@ These cost real time to establish. Don't rediscover them.
   hitting an undocumented path — don't copy them.
 - The widely mirrored community OpenAPI document omits webhooks entirely. Don't
   treat it as complete.
+- **`/v1/workouts/events`'s ordering is not established anywhere** — nothing in
+  the docs or the live account says the feed is oldest-first — so
+  `WorkoutReconciliationService` deliberately advances its cursor without
+  assuming any order: see `runOnePass`'s cursor rule.
 
 ---
 
@@ -1116,7 +1231,7 @@ xcodebuild -project Ironroad.xcodeproj -scheme IronroadWatch \
   -destination 'generic/platform=watchOS Simulator' CODE_SIGNING_ALLOWED=NO build
 ```
 
-Current baseline: 1445 Swift tests in 173 suites (Linux, `./scripts/test.sh`,
+Current baseline: 1585 Swift tests in 183 suites (Linux, `./scripts/test.sh`,
 2026-09-05), 35 iPhone unit tests plus seven iPhone UI smoke tests, 12 Watch
 unit tests, and both generic simulator builds — the Apple-side figures are
 carried over from the last Xcode run recorded above, not re-run here.

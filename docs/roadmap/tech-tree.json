@@ -260,17 +260,18 @@
       "id": "in-reconcile",
       "area": "ingest",
       "title": "Edited and deleted workouts",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Hevy may not re-fire the webhook on an edit, so the original figure stands. The spec names a reconciliation pass over /v1/workout-events as the fallback. Nothing is built.",
       "depends": [
         "in-webhook"
       ],
       "evidence": [
+        "Tests/IronroadServerTests/WorkoutReconciliationTests.swift",
         "ironroad-app-spec.md#architecture"
       ],
       "updated": "2026-09-06",
-      "session": "claude/fight-screen-xcode-gates-b45tnt — Reconciliation pass over Hevy workout events: detect workouts edited or deleted after scoring, record them append-only and surface them; XP untouched"
+      "branch": "claude/fight-screen-xcode-gates-b45tnt"
     },
     {
       "id": "in-custom-templates",
@@ -760,17 +761,18 @@
       "id": "it-drop-table",
       "area": "items",
       "title": "Session drop table",
-      "status": "active",
+      "status": "branch",
       "size": "L",
       "summary": "Lamps, potions, cosmetic fragments and caskets rolled per session and opened from the workout row rather than revealed. Only the Barbell exists today.",
       "depends": [
         "it-barbell"
       ],
       "evidence": [
+        "Tests/IronroadPersistenceTests/SQLiteSessionDropTests.swift",
         "ironroad-app-spec.md#drops"
       ],
       "updated": "2026-09-06",
-      "session": "claude/fight-screen-xcode-gates-b45tnt — Session drop table on the server: every scored session rolls the spec's ledger-side drops into the bag, atomic with the award, audited, visible when Energy is terminal"
+      "branch": "claude/fight-screen-xcode-gates-b45tnt"
     },
     {
       "id": "it-lamps",
@@ -1071,7 +1073,7 @@
       "id": "wd-coins-shop",
       "area": "world",
       "title": "Coins, shop and reforging",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Phase 4 of the world design, after death exists because death is the sink that makes an economy necessary. The merchant node's purpose.",
       "depends": [
@@ -1079,10 +1081,11 @@
         "it-bag-server"
       ],
       "evidence": [
+        "Tests/IronroadPersistenceTests/SQLiteShopStoreTests.swift",
         "docs/product/2026-09-02-world-map-and-journey-progression.md#coins-and-the-shop"
       ],
       "updated": "2026-09-06",
-      "session": "claude/fight-screen-xcode-gates-b45tnt — Coins and the shop on the server: sell bag items for coins, buy from a small rotating stock; reforge deferred until gear has modifiers"
+      "branch": "claude/fight-screen-xcode-gates-b45tnt"
     },
     {
       "id": "wd-reforge",

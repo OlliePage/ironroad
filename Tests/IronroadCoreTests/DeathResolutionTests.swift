@@ -67,6 +67,29 @@ struct DeathResolutionTests {
         #expect(PileRot.remaining(dropped: dropped, droppedAt: droppedAt, now: droppedAt.addingTimeInterval(-day)) == dropped)
     }
 
+    @Test("A lamp (sellPrice 0) is the bag's least valuable unit and drops before anything with a price")
+    func lampFollowsTheBagsOwnRule() {
+        // Decision 6 of `it-drop-table`: nothing new to build for death, only
+        // to pin — a lamp, potion or fragment is ordinary bag content, valued
+        // at its `sellPrice` exactly like any other item.
+        #expect(ItemCatalog.item("lamp_lesser")?.sellPrice == 0)
+
+        let bag = [
+            ItemStack(itemID: "iron_maul", quantity: 1),
+            ItemStack(itemID: "stew", quantity: 3),
+            ItemStack(itemID: "lamp_lesser", quantity: 1)
+        ]
+        let resolution = DeathResolver.resolve(bag: bag, protectItem: false)
+        #expect(resolution.kept.first { $0.itemID == "lamp_lesser" } == nil)
+        #expect(resolution.dropped.contains(ItemStack(itemID: "lamp_lesser", quantity: 1)))
+
+        // Protect Item's extra slot is filled by the next most valuable
+        // stack, not the lamp: the higher-value units already exhaust it.
+        let protected = DeathResolver.resolve(bag: bag, protectItem: true)
+        #expect(protected.kept.first { $0.itemID == "lamp_lesser" } == nil)
+        #expect(protected.dropped.contains(ItemStack(itemID: "lamp_lesser", quantity: 1)))
+    }
+
     @Test("Two stacks of one item share that item's budget")
     func duplicateStacksShareTheBudget() {
         let bag = [ItemStack(itemID: "stew", quantity: 3), ItemStack(itemID: "stew", quantity: 3)]

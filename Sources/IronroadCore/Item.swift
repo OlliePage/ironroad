@@ -15,6 +15,12 @@ public enum ItemKind: String, Codable, Sendable, CaseIterable {
     case potion
     case coin
     case cosmetic
+    /// Ledger-side only: spends into bonus or protected XP. `it-lamps`
+    /// builds the spend; nothing here uses one.
+    case lamp
+    /// Ledger-side only: one cosmetic set's collectable piece. `FragmentSets`
+    /// is the registry of sets a fragment counts toward.
+    case fragment
 }
 
 /// One skill and a level. Below it the item can be held, sold and admired,

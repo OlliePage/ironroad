@@ -40,6 +40,11 @@ public enum WebhookRouter {
         derivedAwards: (any DerivedAwardStore)? = nil,
         derivedAwardConstants: DerivedAwardConstants = .default,
         skillPets: (any SkillPetStore)? = nil,
+        // `GET /drops` and `POST /drops/{workoutID}/open`. Optional for the
+        // same reason every other read/write pair here is: a router built
+        // without it — every composition before `it-drop-table` — serves
+        // both routes as 503.
+        sessionDrops: (any SessionDropStore)? = nil,
         // The one place a request's account is decided. Defaulted because
         // there is exactly one resolver today; when accounts exist this
         // becomes a required argument rather than a new code path.
@@ -54,6 +59,16 @@ public enum WebhookRouter {
         fights: (any FightStore)? = nil,
         bag: (any BagStore)? = nil,
         journey: (any JourneyStore)? = nil,
+        // `GET /reconciliation`'s read side. Optional for the same reason
+        // every other read projection here is: a router built without it —
+        // every composition before this workstream — serves the route as
+        // 503.
+        reconciliation: (any ReconciliationStore)? = nil,
+        // `GET /shop`, `POST /shop/sell` and `POST /shop/buy`. Optional for
+        // the same reason every other read/write set here is: a router
+        // built without it — every composition before `wd-coins-shop` —
+        // serves all three routes as 503.
+        shop: (any ShopStore)? = nil,
         // The seed is issued here, never chosen by the phone, so luck cannot
         // be rerolled. Injected so tests and the QA server are deterministic.
         seedGenerator: @escaping @Sendable () -> UInt64 = { UInt64.random(in: .min ... .max) },
@@ -349,6 +364,96 @@ public enum WebhookRouter {
                     "error": .string(String(describing: error))
                 ])
                 return Response(status: .serviceUnavailable)
+            }
+        }
+
+        @Sendable func sessionDropsUnavailable() -> Response {
+            apiError(.serviceUnavailable, code: "service_unavailable",
+                message: "Session drops are temporarily unavailable.")
+        }
+
+        // `it-drop-table`'s read side: every workout that rolled at least one
+        // session drop, plus fragment set progress.
+        router.get("/drops") { request, _ -> Response in
+            guard appAuthenticator.verify(
+                scope: .read, header: request.headers[.authorization]
+            ) == .authenticated else {
+                return apiError(.unauthorized, code: "unauthorized",
+                    message: "The supplied credential is not authorised for this route.")
+            }
+            guard let sessionDrops else { return sessionDropsUnavailable() }
+            do {
+                return try apiJSONResponse(
+                    .ok, try await sessionDrops.list(for: try currentUser.user(origin: .apiRequest))
+                )
+            } catch {
+                logger.error("Could not read session drops", metadata: [
+                    "error": .string(String(describing: error))
+                ])
+                return sessionDropsUnavailable()
+            }
+        }
+
+        // Credits one workout's session drop bundle to the bag. Idempotent:
+        // a repeat call answers 200 with `duplicate: true` and the same
+        // items, rather than crediting twice.
+        router.post("/drops/:workoutID/open") { request, context -> Response in
+            guard appWriteAPIKey != nil, let sessionDrops else { return sessionDropsUnavailable() }
+            guard appAuthenticator.verify(
+                scope: .appWrite, header: request.headers[.authorization]
+            ) == .authenticated else {
+                return apiError(.unauthorized, code: "unauthorized",
+                    message: "The supplied credential is not authorised for this route.")
+            }
+            guard let workoutID = context.parameters.get("workoutID") else {
+                return apiError(.notFound, code: "unknown_workout", message: "No such workout.")
+            }
+            do {
+                switch try await sessionDrops.open(
+                    workoutID: workoutID, at: now(), for: try currentUser.user(origin: .apiRequest)
+                ) {
+                case .opened(let response):
+                    return try apiJSONResponse(.ok, response)
+                case .pending:
+                    return apiError(.conflict, code: "drops_pending",
+                        message: "This workout's Energy result is not final yet.")
+                case .unknownWorkout:
+                    return apiError(.notFound, code: "unknown_workout", message: "No such workout.")
+                }
+            } catch {
+                logger.error("Could not open session drops", metadata: [
+                    "error": .string(String(describing: error))
+                ])
+                return sessionDropsUnavailable()
+            }
+        }
+
+        // Detection, not correction: this route changes no XP. It surfaces
+        // the drift `WorkoutReconciliationService` finds so a silent Hevy
+        // failure is visible instead of quiet — the runbook's one failure
+        // the spec forbids.
+        router.get("/reconciliation") { request, _ -> Response in
+            guard appAuthenticator.verify(
+                scope: .read,
+                header: request.headers[.authorization]
+            ) == .authenticated else {
+                return apiError(.unauthorized, code: "unauthorized",
+                    message: "The supplied credential is not authorised for this route.")
+            }
+            guard let reconciliation else {
+                return apiError(.serviceUnavailable, code: "service_unavailable",
+                    message: "Workout reconciliation is temporarily unavailable.")
+            }
+            do {
+                return try apiJSONResponse(
+                    .ok, try await reconciliation.list(for: currentUser.user(origin: .apiRequest))
+                )
+            } catch {
+                logger.error("Could not read workout reconciliation", metadata: [
+                    "error": .string(String(describing: error))
+                ])
+                return apiError(.serviceUnavailable, code: "service_unavailable",
+                    message: "Workout reconciliation is temporarily unavailable.")
             }
         }
 
@@ -1328,6 +1433,123 @@ public enum WebhookRouter {
             }
         }
 
+        @Sendable func shopUnavailable() -> Response {
+            apiError(.serviceUnavailable, code: "service_unavailable",
+                message: "The shop is temporarily unavailable.")
+        }
+
+        router.get("/shop") { request, _ -> Response in
+            guard appAuthenticator.verify(scope: .read, header: request.headers[.authorization]) == .authenticated else {
+                return apiError(.unauthorized, code: "unauthorized",
+                    message: "The supplied credential is not authorised for this route.")
+            }
+            guard let shop else { return shopUnavailable() }
+            do {
+                return try apiJSONResponse(
+                    .ok, try await shop.stock(at: now(), for: try currentUser.user(origin: .apiRequest))
+                )
+            } catch {
+                logger.error("Could not read the shop", metadata: ["error": .string(String(describing: error))])
+                return shopUnavailable()
+            }
+        }
+
+        // Selling and buying share one request shape (Decision 5 of
+        // `docs/superpowers/plans/2026-09-06-coins-and-shop.md`) and one
+        // idempotency contract: the same `transactionID` and the same
+        // `{kind, itemID, quantity}` replays `200` with `duplicate: true`;
+        // the same id under a different body is `409
+        // shop_transaction_conflict`. Only the refusal-code mapping differs
+        // between the two verbs (Decisions 3 and 4), so that alone is split
+        // into `sellRefusalResponse`/`buyRefusalResponse` below.
+        router.post("/shop/sell") { request, _ -> Response in
+            guard appWriteAPIKey != nil, let shop else { return shopUnavailable() }
+            guard appAuthenticator.verify(
+                scope: .appWrite, header: request.headers[.authorization]
+            ) == .authenticated else {
+                return apiError(.unauthorized, code: "unauthorized",
+                    message: "The supplied credential is not authorised for this route.")
+            }
+            do {
+                let data = try await collectShopBody(request)
+                let transaction = try decodeExactJSON(
+                    ShopTransactionRequest.self, from: data,
+                    keys: ["transactionID", "itemID", "quantity"]
+                )
+                guard matchesShopTransactionIDPattern(transaction.transactionID) else {
+                    return apiError(.badRequest, code: "shop_request_invalid",
+                        message: "transactionID must be a lowercase UUID prefixed with 'shop-'.",
+                        reason: "transactionID")
+                }
+                switch try await shop.sell(
+                    transaction, at: now(), for: try currentUser.user(origin: .apiRequest)
+                ) {
+                case .recorded(let response):
+                    return try apiJSONResponse(.ok, response)
+                case .duplicate(let response):
+                    return try apiJSONResponse(.ok, response)
+                case .conflict:
+                    return apiError(.conflict, code: "shop_transaction_conflict",
+                        message: "This transaction id was already recorded with a different body.")
+                case .refused(let refusal):
+                    return sellRefusalResponse(refusal)
+                }
+            } catch StrictJSONError.tooLarge {
+                return apiError(.contentTooLarge, code: "payload_too_large",
+                    message: "The request body exceeds \(ShopConstants.maximumBodyBytes) bytes.")
+            } catch is DecodingError, StrictJSONError.invalid {
+                return apiError(.badRequest, code: "shop_request_invalid",
+                    message: "The request does not match the shop transaction contract.")
+            } catch {
+                logger.error("Could not sell an item", metadata: ["error": .string(String(describing: error))])
+                return shopUnavailable()
+            }
+        }
+
+        router.post("/shop/buy") { request, _ -> Response in
+            guard appWriteAPIKey != nil, let shop else { return shopUnavailable() }
+            guard appAuthenticator.verify(
+                scope: .appWrite, header: request.headers[.authorization]
+            ) == .authenticated else {
+                return apiError(.unauthorized, code: "unauthorized",
+                    message: "The supplied credential is not authorised for this route.")
+            }
+            do {
+                let data = try await collectShopBody(request)
+                let transaction = try decodeExactJSON(
+                    ShopTransactionRequest.self, from: data,
+                    keys: ["transactionID", "itemID", "quantity"]
+                )
+                guard matchesShopTransactionIDPattern(transaction.transactionID) else {
+                    return apiError(.badRequest, code: "shop_request_invalid",
+                        message: "transactionID must be a lowercase UUID prefixed with 'shop-'.",
+                        reason: "transactionID")
+                }
+                switch try await shop.buy(
+                    transaction, at: now(), for: try currentUser.user(origin: .apiRequest)
+                ) {
+                case .recorded(let response):
+                    return try apiJSONResponse(.ok, response)
+                case .duplicate(let response):
+                    return try apiJSONResponse(.ok, response)
+                case .conflict:
+                    return apiError(.conflict, code: "shop_transaction_conflict",
+                        message: "This transaction id was already recorded with a different body.")
+                case .refused(let refusal):
+                    return buyRefusalResponse(refusal)
+                }
+            } catch StrictJSONError.tooLarge {
+                return apiError(.contentTooLarge, code: "payload_too_large",
+                    message: "The request body exceeds \(ShopConstants.maximumBodyBytes) bytes.")
+            } catch is DecodingError, StrictJSONError.invalid {
+                return apiError(.badRequest, code: "shop_request_invalid",
+                    message: "The request does not match the shop transaction contract.")
+            } catch {
+                logger.error("Could not buy an item", metadata: ["error": .string(String(describing: error))])
+                return shopUnavailable()
+            }
+        }
+
         return router
     }
 
@@ -1431,6 +1653,86 @@ private func collectDerivedAwardBody(
         return Data(buffer.readableBytesView)
     } catch {
         throw StrictJSONError.tooLarge
+    }
+}
+
+private func collectShopBody(_ request: Request) async throws -> Data {
+    do {
+        let buffer = try await request.body.collect(upTo: ShopConstants.maximumBodyBytes)
+        return Data(buffer.readableBytesView)
+    } catch {
+        throw StrictJSONError.tooLarge
+    }
+}
+
+/// Mirrors `DerivedAwards.validate`'s own belt-and-braces whole-string
+/// check: `range(of:options:.regularExpression)` alone would accept a match
+/// that merely starts at the right place, and `ShopConstants
+/// .transactionIDPattern`'s `\A…\z` anchors are what stop a trailing line
+/// terminator slipping past `^…$` under Foundation's ICU regex engine.
+private func matchesShopTransactionIDPattern(_ id: String) -> Bool {
+    guard let match = id.range(
+        of: ShopConstants.transactionIDPattern, options: .regularExpression
+    ) else { return false }
+    return match == id.startIndex..<id.endIndex
+}
+
+/// Decision 3's "anything else is `409 shop_refuses` with a reason": every
+/// case `ShopStore.sell` can actually return. `.notInStock` and
+/// `.insufficientCoins` are buy-only and never reach here, but the switch
+/// stays exhaustive rather than partial so a future case added to the
+/// shared `ShopTransactionRefusal` cannot fall through silently.
+private func sellRefusalResponse(_ refusal: ShopTransactionRefusal) -> Response {
+    switch refusal {
+    case .invalidQuantity:
+        return apiError(.badRequest, code: "shop_request_invalid",
+            message: "quantity must be at least 1.", reason: "quantity")
+    case .unknownItem:
+        return apiError(.conflict, code: "shop_refuses",
+            message: "That item does not exist.", reason: "unknown_item")
+    case .isCoins:
+        return apiError(.conflict, code: "shop_refuses",
+            message: "Coins cannot be sold.", reason: "is_coins")
+    case .worn:
+        return apiError(.conflict, code: "shop_refuses",
+            message: "A worn item cannot be sold.", reason: "worn")
+    case .ledgerSide:
+        return apiError(.conflict, code: "shop_refuses",
+            message: "This item cannot be sold.", reason: "ledger_side")
+    case .insufficientHeld:
+        return apiError(.conflict, code: "shop_refuses",
+            message: "Not enough of that item is held.", reason: "insufficient_held")
+    case .notInStock, .insufficientCoins:
+        // Unreachable: `ShopStore.sell` never returns either case. Kept only
+        // so the switch stays exhaustive; the reason is neutral rather than
+        // borrowing another case's meaning, which `"unknown_item"` would.
+        return apiError(.conflict, code: "shop_refuses",
+            message: "That item cannot be sold.", reason: "refused")
+    }
+}
+
+/// Decision 4's two named buy refusals. `.isCoins`, `.worn`,
+/// `.ledgerSide` and `.insufficientHeld` are sell-only and never reach
+/// here; an unrecognised item id is reported the same as one simply absent
+/// from today's stock, since both describe "you cannot buy that", the one
+/// buy-side question Decision 4 asks.
+private func buyRefusalResponse(_ refusal: ShopTransactionRefusal) -> Response {
+    switch refusal {
+    case .invalidQuantity:
+        return apiError(.badRequest, code: "shop_request_invalid",
+            message: "quantity must be at least 1.", reason: "quantity")
+    case .notInStock, .unknownItem:
+        return apiError(.conflict, code: "not_in_stock",
+            message: "That item is not in today's stock.")
+    case .insufficientCoins:
+        return apiError(.conflict, code: "insufficient_coins",
+            message: "Not enough coins for that purchase.")
+    case .isCoins, .worn, .ledgerSide, .insufficientHeld:
+        // Unreachable: `ShopStore.buy` never returns any of these
+        // sell-only cases. Kept only so the switch stays exhaustive; the
+        // reason is neutral rather than borrowing another case's meaning.
+        return apiError(.conflict, code: "not_in_stock",
+            message: "That item is not in today's stock.", reason: "refused")
     }
 }
 

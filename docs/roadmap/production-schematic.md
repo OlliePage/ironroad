@@ -121,6 +121,14 @@ there; the merge hook and the workflow's `publish` job both call it, so a merge 
 updates the page within a minute or two. The mirror is created once with
 `tools/roadmap/bootstrap_pages_mirror.sh`.
 
+Roadmap-only changes do not wait for a pull request (Ollie, 2026-09-06): a claim or release
+committed on a branch is pushed to master on its own by `tools/roadmap/push_roadmap_to_master.sh`,
+which stacks the graph and both built pages on `origin/master` as one commit, pushes it, and
+runs `publish_pages.sh`. Code still travels by pull request; the three roadmap files take this
+road so the status page never lags the truth. From a cloud session, `publish_pages.sh` pushes
+the mirror over HTTPS when `ROADMAP_PAGES_REMOTE` names it and the session has attached the
+mirror repository; on a Mac it uses SSH as before.
+
 Pages follows master, so during a session it lags the branch being worked. The live preview
 is the Claude artifact at `meta.artifactUrl`: after every `claim.py` write, the session
 republishes `docs/roadmap/tech-tree.html` to that URL with the Artifact tool. This is the one

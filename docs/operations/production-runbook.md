@@ -223,7 +223,7 @@ fly volumes update <literal-volume-id> -a ironroad \
 Verify the resulting setting with `fly volumes show <literal-volume-id> -a
 ironroad`; do not assume the update succeeded.
 
-## 3. Rehearse through v16 on a copy
+## 3. Rehearse through v19 on a copy
 
 The migration ledger must end in this order (pinned by
 `Tests/IronroadPersistenceTests/MigrationLedgerTests.swift`, which both this
@@ -246,6 +246,9 @@ into, at `IronroadDatabase.registeredMigrationIdentifiers`):
 14. `v14-muscle-memory`
 15. `v15-derived-awards`
 16. `v16-skill-pets`
+17. `v17-session-drop`
+18. `v18-shop-transaction`
+19. `v19-workout-reconciliation`
 
 `v6` intentionally removes only the obsolete prototype-shaped, lowercase
 48-hex pending challenges identified in its migration test. It does not change
@@ -272,8 +275,26 @@ loses only that idempotency check, never the XP it already appended. `v16`
 adds the append-only `skill_pet` log beside `xp_event` and `workout_log`,
 one row per skill a pet is won for; it removes no `xp_event` row, and
 deleting a `skill_pet` row loses only the pet, never the XP it was rolled
-against. A direct production upgrade from the currently deployed pre-Energy
-schema is expected to have no v5 prototype outcomes to remove.
+against. `v17` adds the append-only `session_drop` table beside `xp_event` and
+`workout_log`, one row per winning entry of the session loot table
+(`it-drop-table`), written in the same transaction as the award, after the
+pet rows; `UNIQUE (user_id, workout_id, item_id)` is what makes a retried
+ingest's "never re-rolled again" a constraint, `opened_at` is stamped once by
+`POST /drops/{workoutID}/open`, and deleting a row here loses only that loot
+roll, never the XP it was rolled against. `v18` adds `shop_transaction`, the merchant's append-only sale/purchase
+audit beside `bag_item`; every sell or buy writes one row here in the same
+SQLite transaction as its `bag_item` credit or debit, `UNIQUE (user_id,
+transaction_id)` is what makes a retried `POST /shop/sell` or `POST
+/shop/buy` idempotent, and deleting every row here loses only the sale/purchase
+history, never a skill level or earned XP — the coins it moved already live in
+`bag_item`, exactly as a fight drop's coins do. `v19` adds the append-only
+`workout_revision` log and the
+`reconciliation_cursor` table `WorkoutReconciliationService` uses; neither
+table is ever read by, or feeds, `xp_award`, `xp_event` or `workout_log` —
+deleting every row of both loses only the detected drift, never the XP a
+scored workout already carries. A direct production upgrade from the
+currently deployed pre-Energy schema is expected to have no v5 prototype
+outcomes to remove.
 
 ### Local fixture rehearsal
 
@@ -742,6 +763,10 @@ Until automated observability is added, use these minimum checks:
   incident.
 - Volume use and archive count: daily; use the thresholds above.
 - End-to-end real Hevy canary: after every deploy and at least monthly.
+- `GET /reconciliation`: weekly. This is where a silent Hevy failure now
+  shows — a growing `unscored` list, or a `lastPassAt` that stops advancing,
+  is the incident; the service logs a warning on every Hevy error but never
+  stops itself, so nothing else will page for it.
 
 The current service has no durable log drain or metrics exporter. Adding those,
 plus a backup job that exercises restore, remains a production-readiness task.
