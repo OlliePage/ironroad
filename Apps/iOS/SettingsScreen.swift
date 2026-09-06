@@ -59,14 +59,17 @@ struct SettingsScreen: View {
                         .autocorrectionDisabled()
                         .textInputAutocapitalization(.never)
                         .foregroundStyle(IronroadStyle.cream)
+                        .accessibilityIdentifier("phone.settings.server-url")
 
                     SecureField("Access key", text: $readKey)
                         .textContentType(.password)
                         .foregroundStyle(IronroadStyle.cream)
+                        .accessibilityIdentifier("phone.settings.read-key")
 
                     SecureField("App write key", text: $appWriteKey)
                         .textContentType(.password)
                         .foregroundStyle(IronroadStyle.cream)
+                        .accessibilityIdentifier("phone.settings.app-write-key")
 
                     SecureField("Notification write key", text: $notificationWriteKey)
                         .textContentType(.password)

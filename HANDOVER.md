@@ -213,32 +213,41 @@ golden fingerprint in `FightEngineTests` moves whenever one of them does; a
 commit that moves it must say which number changed and why. A `twoRoutes` or
 `playGap` failure is answered by content tuning, never by an engine change.
 
-**Handover from the Linux session of 2026-09-05 (PR #11, merged).** Tasks 8
-to 11 of `docs/superpowers/plans/2026-09-04-fight-hand-and-screen.md` are on
-master with `fi-screens` and `it-bag-ui` at `merged` on the tech tree. The
-Swift suite passed on the Linux toolchain after every task (1269 tests, 159
-suites at the end of the day, `FightEngineTests.golden` unmoved), and
-`Ironroad.xcodeproj` was regenerated with XcodeGen 2.46.0 built from source,
-which reproduces the committed project byte for byte. Nothing was built or run
-on a simulator or device. The next session, on a Mac with Xcode 26.6, owes
-these in order:
+**The fight screen's Xcode gates, run on the Mac (2026-09-06).** Tasks 8
+to 11 of `docs/superpowers/plans/2026-09-04-fight-hand-and-screen.md` landed
+from Linux (PR #11) with nothing built or run on a simulator. The four gates
+that session owed were then run here, on Xcode 26.6, in its order:
 
-1. Build the `Ironroad` scheme for the iOS Simulator and the `IronroadWatch`
-   scheme for watchOS (Task 8 Step 5, Task 9 Step 4). `.github/workflows/ci.yml`
-   holds the exact `xcodebuild` invocations and the pinned simulators (iPhone 17
-   on iOS 26.5; Apple Watch Series 11 46mm on watchOS 26.5).
-2. Run the iPhone unit and UI tests (Task 10 Step 6), including
-   `testDemoFightShowsTheHandAndSwapsMapForBag`, which launches with
-   `--ironroad-ui-smoke --ironroad-demo-fight` and checks that the hand appears
-   and the Map tile becomes the Bag tile after a turn.
-3. Play a fight by hand against a local server (Task 10 Step 7): `swift run
-   ironroad-server`, point the app's connection settings at it, tap the moor
-   bandit den on the avatar's current leg, fight to a win, a knock-out and a
-   flight; confirm the fingerprint matches on submit, the bag credit lands and
-   the pile behaves. Record it in the commit message. This is the evidence for
-   `fi-e2e`: claim that node first, release it with the commit.
-4. Clear the build gate still owed from c66df5b (skipped for memory on the
-   previous machine).
+1. **Builds.** The `Ironroad` scheme in Release with the embedded Watch app,
+   and `IronroadWatch` for watchOS, both built. `scripts/regenerate-project.sh
+   --check` reproduces the committed project from any folder name: XcodeGen
+   names the package group after the checkout's folder, and the script restores
+   the committed name and id, so the two-line drift every worktree used to
+   produce is gone. (This also clears the build gate owed from c66df5b.)
+2. **Tests.** `./scripts/test.sh` first; then on the iPhone 17 Pro simulator
+   35 unit tests and 8 UI tests, including `testDemoFightShowsTheHandAndSwapsMapForBag`
+   and the new `testTappingTheDenUnderTheAvatarReachesTheFight`; on the Apple
+   Watch Series 11 (46mm) simulator, 12 unit tests. All passed.
+3. **The fight, played from the phone** (Task 10 Step 7) as
+   `scripts/fight-acceptance.sh`, against the QA rig: `IronroadFightAcceptanceTests`
+   points Settings at `https://localhost:8443`, launches on the moor den's leg,
+   taps the den, plays attack-or-breathe to the ending, then opens a second
+   fight to flee. On a fresh rig (total level 15) the ledger was **knocked
+   out**: fight 1, fingerprint `4f0df8438a4f98ad`, KEPT and LEFT WHERE YOU FELL
+   shown, the bag empty so nothing to keep. After sixty replays of
+   `full-body-a` (total level 418) it **won**: fight 3, fingerprint
+   `f5c2dc8992c4fc22`, SPOILS shown, 5 coins credited to `/bag`. Both endings
+   passed the server's replay, which is the fingerprint proof. **Flight** stayed
+   locked on both ledgers and is engine-tested only: the escape statistic is
+   the cardio level, the moor bandit's threshold is 5, and no fixture moves
+   cardio until HealthKit XP exists (`pr-cardio`).
+4. **A defect the phone found.** The avatar marker is drawn over the node it
+   stands on, which is the only node that can be fought, and it swallowed every
+   tap: no den could be fought on a real phone. Fixed with
+   `.allowsHitTesting(false)` on the marker in `WorldMapView`, guarded by the
+   den-tap smoke test.
+
+`fi-e2e` is released to `merged` with this commit as its evidence.
 
 Before touching anything: FLEE stays FLEE on the button and Run in code, log
 and spec. Enemy art is looked up by species name and falls back to a pixel

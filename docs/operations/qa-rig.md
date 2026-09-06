@@ -172,9 +172,9 @@ xcrun simctl install booted .build/DerivedData-qa/Build/Products/Debug-iphonesim
 xcrun simctl launch booted uk.co.ollie.ironroad
 ```
 
-Do not run `xcodegen generate` first — the checked-in project is used as it
-is. If it was run anyway, `git checkout -- Ironroad.xcodeproj/project.pbxproj`
-before committing anything else.
+Do not regenerate the project first — the checked-in project is used as it
+is. If you must (a new file), use `scripts/regenerate-project.sh`, which keeps
+the result byte-identical whatever the checkout's folder is called.
 
 **7. Point the app at the QA server**
 
@@ -535,6 +535,22 @@ already follows for the engine's own in-process golden.
 `FightFixtureGoldenTests` (`Tests/IronroadQATests`) pins the same fixture
 in-process, without a server, as this rig's own regression guard; `fight
 replay` is the same proof run against a live QA server instead.
+
+### On the phone
+
+`scripts/fight-acceptance.sh win|knockout` is the fight-hand plan's acceptance
+run (Task 10 Step 7) as a command. With the rig up (steps 2 to 5 above) and
+the phone simulator booted with the certificate trusted, it runs the UI test
+`IronroadFightAcceptanceTests`, which points the app's Settings at
+`https://localhost:8443` with the keys from `qa/data/qa.env`, launches with
+the avatar on the moor den's leg, taps the den, plays attack-or-breathe until
+the ending, then opens a second fight and flees. Every ending on screen has
+passed the server's replay (a fingerprint mismatch is refused at submit), so
+the ending is the fingerprint proof; the script then prints the `fight` rows,
+`/fights/records`, `/bag` and `/pile` so the spoils and the pile can be read
+against what the screen showed. A fresh rig's level-1 ledger is knocked out
+(`knockout`); after the replays under "Reaching a level" it wins (`win`).
+Flight is skipped when Run is locked for the ledger, and says so.
 
 ## Letting a level fall
 

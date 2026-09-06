@@ -1516,18 +1516,21 @@
       "id": "fi-e2e",
       "area": "fights",
       "title": "A full fight on the phone",
-      "status": "open",
+      "status": "merged",
       "size": "M",
-      "summary": "Task 10 step 7: play a fight at the moor den against a local server; the server's replay matches the phone's log, the spoils land in the bag, a knock-out keeps three items.",
+      "summary": "Played from the phone against the QA rig by scripts/fight-acceptance.sh: a fresh ledger is knocked out (fight 1, fingerprint 4f0df8438a4f98ad) and a levelled one wins with the spoils credited (fight 3, f5c2dc8992c4fc22); every ending passes the server's replay. Flight stays locked until cardio XP exists (the escape statistic is the cardio level). The run found and fixed the avatar marker swallowing taps on the node it stands on.",
       "depends": [
         "fi-screens",
         "fi-den",
         "fi-dev-replay"
       ],
       "evidence": [
-        "docs/superpowers/plans/2026-09-04-fight-hand-and-screen.md"
+        "Apps/iOS/WorldMap/WorldMapView.swift",
+        "Tests/iOSUITests/IronroadFightAcceptanceTests.swift",
+        "docs/superpowers/plans/2026-09-04-fight-hand-and-screen.md",
+        "scripts/fight-acceptance.sh"
       ],
-      "updated": "2026-09-05"
+      "updated": "2026-09-06"
     },
     {
       "id": "fi-death",
