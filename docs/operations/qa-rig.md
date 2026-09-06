@@ -79,6 +79,10 @@ Among those gates is the vocabulary scan — `DisplayCopyPolicy` (the
 app-wide speech rule) and `DisplayCopyRegistry` (the registry proving
 every string table is enumerated and clean) — which can be run on its own:
 `./scripts/test.sh --filter "DisplayCopyPolicyTests|DisplayCopyRegistryTests"`.
+The registry only checks what registers with it: a shipped display string
+table must call `DisplayCopyRegistry.register(context:strings:)` and be
+added to `DisplayCopyRegistryTests`'s required-contexts list, or it ships
+unchecked — nothing currently forces that to happen.
 
 **2. Generate the certificate**
 

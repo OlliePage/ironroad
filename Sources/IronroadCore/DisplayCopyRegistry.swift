@@ -79,7 +79,9 @@ public enum DisplayCopyRegistry {
     /// `EnglishWorkoutOutcomeContentV1`'s rendered copy, a sample of every
     /// clue-scroll template's condition text, the gather tables, the
     /// fragment sets, every strength standard's title and requirement text,
-    /// every derived-award source's title, and `IngestCopy`'s messages.
+    /// every derived-award source's title, `IngestCopy`'s messages, and the
+    /// equipment catalogue's item names, lore and a sample of its
+    /// active-effect detail text.
     ///
     /// Idempotent and safe to call more than once: `register(context:
     /// strings:)` itself replaces rather than duplicates, and this method
@@ -130,6 +132,9 @@ public enum DisplayCopyRegistry {
         }
         registerLocked(context: "ingest") {
             IngestCopy.allCases.map(\.message)
+        }
+        registerLocked(context: "equipment") {
+            equipmentStrings()
         }
     }
 
@@ -191,5 +196,22 @@ public enum DisplayCopyRegistry {
         return cases.map { id, params in
             ClueScrollTemplates.template(for: id).conditionText(params: params)
         }
+    }
+
+    /// Every equipment item's name and lore, plus a sample of the XP-boost
+    /// detail text `EquipmentCatalog.activeEffects` renders on the skill
+    /// detail screen — each item's own first boost is enough to catch the
+    /// shared detail sentence shape; enumerating every skill/item
+    /// combination would only repeat it.
+    private static func equipmentStrings() -> [String] {
+        var strings = EquipmentCatalog.all.flatMap { [$0.name, $0.lore] }
+        for item in EquipmentCatalog.all {
+            guard let boost = item.xpBoosts.first else { continue }
+            strings += EquipmentCatalog.activeEffects(
+                for: boost.skill,
+                equippedItemIDs: [item.id]
+            ).map(\.detail)
+        }
+        return strings
     }
 }

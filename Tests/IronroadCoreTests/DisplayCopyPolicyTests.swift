@@ -36,6 +36,10 @@ struct DisplayCopyPolicyTests {
     func refusesLoads() {
         #expect(!DisplayCopyPolicy.violations(in: "add 5 kg").isEmpty)
         #expect(!DisplayCopyPolicy.violations(in: "10 lbs").isEmpty)
+        // Isolated on the bare word: "train at bodyweight" below also fails
+        // because "train" is itself a `schedules` word, so it alone proves
+        // nothing about "bodyweight"'s membership in `loads`.
+        #expect(!DisplayCopyPolicy.violations(in: "bodyweight").isEmpty)
         #expect(!DisplayCopyPolicy.violations(in: "train at bodyweight").isEmpty)
     }
 
@@ -237,7 +241,7 @@ struct DisplayCopyPolicyTests {
     /// `raise`/`press`), and a phrase needs at least two words, so there is
     /// no way to write a rule that catches this exact four-letter title
     /// without also catching the move name it is deliberately built not to
-    /// touch. Every other `*Lunge*` fixture title (13 total) has some other
+    /// touch. Every other `*Lunge*` fixture title (12 total) has some other
     /// qualifying word and is caught by a phrase in
     /// `DisplayCopyPolicy.Banned.exercises` (`walking lunge`, `reverse
     /// lunge`, `lateral lunge`, `curtsy lunge`, `jumping lunge`, `lunge

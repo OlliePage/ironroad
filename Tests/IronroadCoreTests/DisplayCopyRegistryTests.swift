@@ -14,7 +14,8 @@ import Testing
 // registries), `EnglishWorkoutOutcomeContentV1`'s rendered copy, a sample of
 // every clue-scroll template, the gather tables, the fragment sets, every
 // strength standard's title and requirement text, every derived-award
-// source's title, and `IngestCopy`'s messages.
+// source's title, `IngestCopy`'s messages, and the equipment catalogue's
+// item names, lore and a sample of its active-effect detail text.
 //
 // Not every context is judged at the same strictness: `strengthStandards`
 // is a `DisplayCopyPolicy.ContextTier.record` context and `clueScrolls` a
@@ -45,7 +46,8 @@ struct DisplayCopyRegistryTests {
 
         let requiredContexts: Set<String> = [
             "species", "prayers", "items", "cards", "outcomeContent", "clueScrolls",
-            "gatherTables", "fragmentSets", "strengthStandards", "derivedAwards", "ingest"
+            "gatherTables", "fragmentSets", "strengthStandards", "derivedAwards", "ingest",
+            "equipment"
         ]
         let registeredContexts = DisplayCopyRegistry.registeredContexts()
         #expect(

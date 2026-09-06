@@ -310,9 +310,15 @@ public protocol ClueScrollTemplate: Sendable {
 
 /// "Log {n} scored efforts for {skill} in one sitting" — `n` from
 /// `setsRange`, skill drawn from the eligible lifting skills. Worded
-/// "efforts", not "sets" (fixer pass M1): the scan is exact-token, not
-/// stemming, and "set" and "sets" are both banned outright, so "sets"
-/// would match.
+/// "efforts", not "sets" (fixer pass M1): a deliberate style choice, not
+/// one any scan currently enforces. `ClueScrollsTests
+/// .conditionTextPassesBannedWordScan` runs this text through
+/// `FightSurfaceStyle`, whose `bannedWords` bans "set" but not "sets"
+/// (`FightSurfaceStyleTests.stemmingWasRevertedBecauseAnExistingRegistryStringWouldFail`
+/// asserts `violations(in: "Three sets of ten").isEmpty`); and under
+/// `DisplayCopyPolicy`, `clueScrolls` is a `.quest` context, exempt from
+/// `counts` (`set`/`sets`/`rep`/`reps`) entirely. Either scan would let
+/// "sets" straight through — this wording is chosen, not caught.
 struct SetsOnSkillTemplate: ClueScrollTemplate {
     let id: ClueScrollTemplateID = .setsOnSkill
 

@@ -2,7 +2,7 @@
   "Simulator Target Bundle": "uk.co.ollie.ironroad",
   "aps": {
     "alert": {
-      "title": "Workout scored",
+      "title": "Scored",
       "body": "+497 XP from Bench Day."
     },
     "category": "IRONROAD_WORKOUT_SUMMARY_V1"

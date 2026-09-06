@@ -44,7 +44,7 @@ public enum FightSurfaceStyle {
     /// `violations(in:)`, except that every skill name is allowed — the one
     /// place the fight surface may say one: a lock label naming the skill
     /// and level a locked prayer or a locked Flee needs ("PRAYER 35",
-    /// "ENDURANCE 30" — `research/art/ironroad-art-brief.md` §3 and §4). A
+    /// "ENDURANCE 30" — `research/art/ironroad-art-brief.md` §3). A
     /// distinct entry point rather than a parameter on `violations(in:)`, so
     /// the exemption cannot be reached by accident from a call site that
     /// means the ordinary, stricter rule; every other banned word (muscle,

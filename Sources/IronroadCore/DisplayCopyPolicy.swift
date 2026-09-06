@@ -47,6 +47,20 @@ import Foundation
 /// copy, so every pre-existing call site's meaning is unchanged;
 /// `violations(in:context:)` is the tier-aware entry point
 /// `DisplayCopyRegistryTests` uses.
+///
+/// **The registration convention.** This type only judges strings it is
+/// handed; nothing makes a new display-string table hand itself in.
+/// `DisplayCopyRegistryTests.everyRegisteredStringPasses` only enumerates
+/// what `DisplayCopyRegistry.registeredContexts()` returns, so a table that
+/// never calls `DisplayCopyRegistry.register(context:strings:)` is
+/// invisible to it — this is exactly how `EquipmentCatalog`'s lore shipped
+/// unchecked (this task's report). Not yet a mechanism, so stated here as
+/// the convention it must be until it is one: a shipped display string
+/// table registers with `DisplayCopyRegistry`, and the required-contexts
+/// list in `DisplayCopyRegistryTests` is the only thing holding that —
+/// every new table needs its context added there or it ships unchecked.
+/// Scanning `Apps/`'s SwiftUI string literals directly is out of this
+/// plan's scope and is being recorded elsewhere.
 public enum DisplayCopyPolicy {
 
     /// The four named, disjoint groups of banned training-action
@@ -132,8 +146,8 @@ public enum DisplayCopyPolicy {
             // too ordinary a word to ban outright); "sled push" phrase
             // instead. Bare "hold"/"holds" dropped (three fixture titles
             // relied on them and every one is `<name> Hold`, all better
-            // named as phrases) for "front lever hold", "handstand hold"
-            // and "l-sit hold". Bare "crossovers" dropped: it earned
+            // named as phrases) for "lever hold", "handstand hold" and
+            // "l sit hold". Bare "crossovers" dropped: it earned
             // nothing (both "Crossovers" titles already carry "fly");
             // singular "crossover" stays for "Single Arm Cable Crossover".
             "pull", "pulldown", "pulldowns",
@@ -225,7 +239,13 @@ public enum DisplayCopyPolicy {
         /// standard, the collection log, and the curated movement-name
         /// table the collection log reads from (not yet registered as of
         /// this task — the context name is reserved for the card that
-        /// builds it).
+        /// builds it). Reserving a name here is not itself the
+        /// justification: a tier is granted by choosing a name, so when
+        /// `collectionLog` and `movementTable` are each first registered,
+        /// the card that registers them must re-justify the `.record`
+        /// exemption for that surface specifically — it must not be
+        /// assumed to follow silently from the name already sitting in
+        /// this set.
         public static let record: Set<String> = [
             "collectionLog", "strengthStandards", "movementTable",
         ]
