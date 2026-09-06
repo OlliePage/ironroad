@@ -488,7 +488,7 @@ Filed on 6 September 2026 as the nodes below, in the same change that added the 
 
 | Proposed id | Area | Size | Depends | Summary |
 |---|---|---|---|---|
-| `pr-level-multiplier` | PR | M | `in-xp-engine` | `P = 1 + 4(L/99)²` evaluated at ingest against the level at that moment and written once; the neglect bonus needs it. Move Points keep reading base XP before it. |
+| `pr-level-multiplier` | PR | M | `in-xp-engine` | `P = 1 + 9 × (level/99)²`, max ten, with the lifting base raised 2.5× (100 to 250); evaluated against the level at that moment under the stamped scoring version, not written once — a replay reproduces it exactly. Move Points keep reading base XP before it (decisions 27, 29). |
 | `pr-pause` | PR | S | `pr-decay` | The decay pause for injury, illness or a planned deload, capped at four weeks a year, with its settings surface and the year-boundary rule. |
 | `pr-aerobic-efficiency` | PR | M | `pr-cardio` | Power or pace per heartbeat as a trend line, VO2 max alongside; measured, never levelled, and where it lives in the shell. |
 | `pr-weigh-ins` | PR | S | `pr-strength-standards` | Body mass readings with a date from Health; stale mass greys out standards; the twelve-week consistency entry in the collection log. |

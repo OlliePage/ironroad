@@ -346,10 +346,12 @@ keeping — level 92 being halfway to 99 in XP terms is what makes the late game
 an achievement. But RuneScape solves its own curve with something Ironroad does
 not have.
 
-Session XP here is **intensity-relative**: `I = weight / e1RM_best` stays
-roughly constant as you get stronger, and the MyZone bands are percentages of
-your own max heart rate. A hard session pays about 10,000 XP at level 40 and
-about 10,000 XP at level 90. Session XP is scale-free for life.
+Session XP here is **intensity-relative**, before `P` is applied: `I = weight
+/ e1RM_best` stays roughly constant as you get stronger, and the MyZone bands
+are percentages of your own max heart rate. A hard session pays about
+25,000 XP at level 40 and about 25,000 XP at level 90, before `P`. Session XP
+is scale-free in intensity terms for life — which is exactly why `P` exists:
+to scale that level-independent base by the level receiving it (below).
 
 In RuneScape it is not. Normal logs are 25 XP, yews 175, magic logs 250 — a
 **tenfold throughput increase** unlocked by levelling. That, not multipliers, is
@@ -357,17 +359,19 @@ how the curve is beaten. RS3's skilling outfits add roughly 5% on top and are
 garnish.
 
 **Measure this per muscle group, not per session.** A level belongs to one
-skill, and a whole session's 8-10k XP is split across every muscle group it
-touched. A realistic figure for one muscle group on a day it is trained is five
+skill, and a five-day lifter's session under decision 27 pays roughly 20,000
+to 25,000 XP split across every muscle group it touched. At today's base of
+250, a realistic figure for one muscle group on a day it is trained is five
 working sets near 85%, which is `5 × 10 × 250 × 0.85^2.5 ≈ 8,330 XP`, and a
 given group is trained about twice a week.
 
-Before decision 27's recalibration, the real arc — for a five-day lifter, not
-the twice-a-week specialist case this section models — reached level 80 in
-5.1 years, 90 in 11.4 and 99 in 23.8: a single level costing years, not an
-achievement but a dead number. The base constant and `P`'s coefficient were
-recalibrated for exactly this reason (decision 27); *Level-scaled set XP*
-below gives the arc they now produce.
+Before decision 27, at the old base of 100 and coefficient 4, the real arc
+for a five-day lifter reached level 80 in 5.1 years, 90 in 11.4 and 99 in
+23.8 — the understatement decision 27 corrects to 1.1, 2.5 and 5.0 years, not
+to be confused with the three-times-a-week specialist's 2.3 years to 99
+(*Level-scaled set XP*, below). A single level costing decades was not an
+achievement, it was a dead number; the base constant and `P`'s coefficient
+were recalibrated for exactly this reason.
 
 A flat multiplier cannot fix a problem this size, and it is worth being
 precise about why. A constant factor shifts an exponential sideways without
