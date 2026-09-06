@@ -29,3 +29,6 @@ secrets/
 qa/data/
 qa/certs/
 .claude/settings.local.json
+
+# Python bytecode from the roadmap tools
+__pycache__/

@@ -634,11 +634,11 @@ compile gates, and the release server build pass, also as last recorded on
 Xcode. Docker is not installed on this workstation, so the local image-build
 gate is recorded as unavailable below. A cloud Linux session can still run
 the same gate through the container recipe under "The Linux gate with no
-toolchain on the host" in Running it. **CI runs only on manual dispatch
-since 2026-09-05** (`.github/workflows/ci.yml`): every job had been failing
-before its first step from 2026-09-04, an account-level rejection rather than
-a code failure, so the owner turned off the push/pull_request triggers and
-runs it by hand from the Actions tab when wanted. `./scripts/test.sh` on the
+toolchain on the host" in Running it. **Hosted CI is off by decision**
+(`.github/workflows/ci.yml` runs on manual dispatch only): Actions minutes
+cost money on a private repository and this hobby project must cost nothing
+(Ollie, 2026-09-06), so the push/pull_request triggers are off and the file is
+reference material, not a gate. `./scripts/test.sh` on the
 Dockerfile's pinned Swift 6.2.4 toolchain is the Linux gate a contributor
 actually runs.
 
