@@ -74,15 +74,23 @@ log_dir="$(mktemp -d)"
 trap 'rm -rf "$log_dir"' EXIT
 
 total=0
+all_ok=1
 
-# Runs one suite from inside its own directory, streams its output, and adds
-# its "N passed" count (0 if none) to the running total.
+# Runs one suite from inside its own directory, streams its output, adds its
+# "N passed" count (0 if none) to the running total, and records whether it
+# passed -- without aborting the script, so a red suite still lets the
+# remaining suites run and report their own counts. The overall exit code
+# reflects every suite, not just the first to fail.
 run_suite() {
     local label="$1" dir="$2"
     shift 2
     local log="$log_dir/$label.log"
     echo "== $label ==" >&2
-    ( cd "$repo_root/$dir" && "$pytest" "$@" ) 2>&1 | tee "$log"
+    if ( cd "$repo_root/$dir" && "$pytest" "$@" ) 2>&1 | tee "$log"; then
+        :
+    else
+        all_ok=0
+    fi
     local summary
     summary="$(tail -n 1 "$log")"
     local n
@@ -103,3 +111,7 @@ run_suite world-tests tools/world tests -q
 run_suite art-tests tools/art tests -q
 
 echo "python gate: $total passed"
+if [ "$all_ok" -eq 0 ]; then
+    echo "python gate: FAILED -- see the suite output above" >&2
+    exit 1
+fi
