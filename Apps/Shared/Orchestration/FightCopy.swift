@@ -92,4 +92,48 @@ public enum FightCopy {
     private static func prayerName(_ id: PrayerID) -> String {
         PrayerRegistry.prayer(id)?.name ?? id.rawValue
     }
+
+    /// Registers a sample of every line `line(for:species:)` can produce,
+    /// across every species, with `DisplayCopyRegistry` under context
+    /// `fightCopy` — the orchestration target's own contribution, alongside
+    /// Core's registered tables. The app calls this once at launch (G4);
+    /// `FightCopyTests.registersWithTheDisplayCopyRegistry` calls it
+    /// directly and checks the result against `DisplayCopyPolicy`.
+    public static func registerDisplayStrings() {
+        DisplayCopyRegistry.register(context: "fightCopy") { allSampleLines() }
+    }
+
+    /// Every event kind `line(for:species:)` renders a sentence for
+    /// (`turnStarted`, `turnEnded`, `staminaRegained`, `played`,
+    /// `chiDrained` and `tell` all return `nil` and are skipped, `tell`
+    /// because its text is a species move's own display string, already
+    /// sampled by `FightSurfaceStyle.allDisplayStrings()`), sampled once per
+    /// species so the drop table, move names and enemy names in the
+    /// interpolated lines vary too, plus one `gloss(for:of:)` per move and
+    /// one `lean(_:)` line per species.
+    private static func allSampleLines() -> [String] {
+        var samples: [String] = []
+        for species in SpeciesRegistry.all {
+            let events: [FightEvent] = [
+                .attacked(
+                    actor: .character, move: "Punch", hit: true, damage: 3,
+                    critical: true, effectiveness: .notVeryEffective
+                ),
+                .attacked(
+                    actor: .enemy, move: species.moves[0].name, hit: false, damage: 0,
+                    critical: false, effectiveness: nil
+                ),
+                .blockRaised(points: 4), .blocked(absorbed: 4), .staggered, .reeled,
+                .caughtBreath(restored: 3, stamina: 5), .ate(item: "stew", healed: 30),
+                .drank(item: "strength_draught", effect: .strength, percent: 20, turns: 3),
+                .prayerLit("ward"), .prayerSnuffed("ward"), .prayersFaded, .redeemed(healed: 10),
+                .ranAway(success: false, chancePercent: 50), .ranAway(success: true, chancePercent: 50),
+                .buffExpired(effect: .accuracy), .ended(.won(drops: [])), .ended(.knockedOut), .ended(.fled)
+            ]
+            samples += events.compactMap { line(for: $0, species: species) }
+            samples += species.moves.map { gloss(for: $0, of: species) }
+            samples.append(lean(species.lean))
+        }
+        return samples
+    }
 }

@@ -3,7 +3,17 @@ import Foundation
 /// The world contract §9.4's banned vocabulary, applied to everything the
 /// fight shows. Structural identifiers (`ItemID`, `SpeciesID`, asset names,
 /// JSON keys) are never scanned; display strings always are.
-public enum FightCopyPolicy {
+///
+/// This is the fight's own, stricter style rule — narrower in scope than
+/// `DisplayCopyPolicy` (which governs the rest of the app) but harder-line
+/// within that scope: it also bans every muscle and modality word and every
+/// skill name outright, with one named exception (`violations(lockLabel:)`
+/// below). It never widens to the rest of the app.
+///
+/// Named `FightSurfaceStyle`; `FightCopyPolicy` is a temporary alias kept so
+/// every call site written against the old name still compiles (removed
+/// once every call site is migrated).
+public enum FightSurfaceStyle {
     /// §9.4's own words, the fifteen skill ids, and Appendix D's Hevy
     /// muscle-group names. Multi-word entries are matched as phrases.
     public static let bannedWords: Set<String> = Set(
@@ -30,9 +40,23 @@ public enum FightCopyPolicy {
     /// broke `FightCopyTests.vocabulary` — `FightCopy.swift`'s Chi-drain
     /// line "Your Chi runs dry. Every seal goes out." stems "runs" to "run",
     /// which is banned exactly, and that registry string is not this fixer
-    /// pass's to rewrite. See `FightCopyPolicyTests` for the full note.
+    /// pass's to rewrite. See `FightSurfaceStyleTests` for the full note.
     public static func violations(in text: String) -> [String] {
         CopyTokeniser.violations(in: text, bannedWords: bannedWords)
+    }
+
+    /// `violations(in:)`, except that every skill name is allowed — the one
+    /// place the fight surface may say one: a lock label naming the skill
+    /// and level a locked prayer or a locked Flee needs ("PRAYER 35",
+    /// "ENDURANCE 30" — `research/art/ironroad-art-brief.md` §3 and §4). A
+    /// distinct entry point rather than a parameter on `violations(in:)`, so
+    /// the exemption cannot be reached by accident from a call site that
+    /// means the ordinary, stricter rule; every other banned word (muscle,
+    /// modality, schedule and the rest) is still caught here exactly as it
+    /// is under `violations(in:)`.
+    public static func violations(lockLabel text: String) -> [String] {
+        let skillNames = Set(Skill.allCases.map(\.rawValue))
+        return CopyTokeniser.violations(in: text, bannedWords: bannedWords.subtracting(skillNames))
     }
 
     /// Every user-visible string in the fight's registries, with a context
@@ -80,3 +104,8 @@ public enum FightCopyPolicy {
         return strings
     }
 }
+
+/// Temporary compatibility name for every call site written before the
+/// rename to `FightSurfaceStyle`. Deleted once those call sites are
+/// migrated (a later task); do not add new uses of this name.
+public typealias FightCopyPolicy = FightSurfaceStyle

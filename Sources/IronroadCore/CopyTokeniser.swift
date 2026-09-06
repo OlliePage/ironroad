@@ -11,7 +11,7 @@ import Foundation
 /// recognised because it itself contains a space).
 ///
 /// There is deliberately no stemming: a banned word only matches its exact
-/// spelling. `FightCopyPolicy`'s doc comment records why a stemming
+/// spelling. `FightSurfaceStyle`'s doc comment records why a stemming
 /// extension was tried and reverted for that policy; the same reasoning
 /// applies here, and `DisplayCopyPolicy`'s `wholeTokensNoStemming` test
 /// asserts it directly.
