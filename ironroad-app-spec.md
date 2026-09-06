@@ -365,9 +365,10 @@ to 25,000 XP split across every muscle group it touched. At today's base of
 working sets near 85%, which is `5 × 10 × 250 × 0.85^2.5 ≈ 8,330 XP`, and a
 given group is trained about 1.4 times a week. That worked example omits the
 strength term `S`; reconciled against the arc below, it implies an `S` of
-about 0.55 for a lifter working near their own best — an inference from
-decision 27's own published figures, not itself a decision (assumption A1
-territory; Ollie may want to set it directly).
+about 0.55 — the constant that reconciles the worked example with the
+published arc, not a figure with a settled physical reading, and an
+inference from decision 27's own published figures rather than a decision
+itself (assumption A1 territory; Ollie may want to set it directly).
 
 Before decision 27, at the old base of 100 and coefficient 4, the real arc
 for a five-day lifter reached level 80 in 5.1 years, 90 in 11.4 and 99 in
@@ -450,17 +451,24 @@ pushes the other way. Watch it rather than pre-emptively correcting it.
 
 **Binding.** The percentages remain open to calibration; the mechanism does not.
 
-Lamps originally paid a multiple of the session that dropped them. Under
-decision 27, `P` is 9.11 at level 94, so one muscle group's worked-example
-session (above, 8,330 XP before `P` and `S`) earns about
-`8,330 × 9.11 ≈ 75,900 XP` there, against a level cost of 826,944 — a
-session-sized lamp from a session like that is now about **9.2% of a
-level**, no longer confetti. But it is still whatever that particular
-session happened to be worth, and an easy or low-volume session earns far
-less. RuneScape has the same problem with fixed-XP quest rewards, and a
-reward sized to one variable session does not solve it either: what a grade
-guarantees, and a session's own size does not, is the same fixed share of a
-level regardless of how that day's training went.
+Lamps originally paid a multiple of the session that dropped them. Whether
+that still breaks down the same way at high level is unresolved, and the
+figures below have not been recalibrated to settle it. At level 94, `P` is
+9.11, so one muscle group's worked-example session (above, 8,330 XP before
+`P` and `S`) is roughly **5 to 9 per cent** of the 826,944-XP level cost,
+depending on whether the inferred `S ≈ 0.55` is applied: `8,330 × 9.11 ≈
+75,900 XP` without it (9.2%), or `8,330 × 0.55 × 9.11 ≈ 41,750 XP` with it
+(5.0%). Decision 27's own lamp check, though, quotes "the session term's
+4,315" at level 94 — about **0.5 per cent**. These three do not reconcile,
+and it is a gap in decision 27's own arithmetic rather than something this
+pass can close by choosing one. RuneScape has the same problem with
+fixed-XP quest rewards, and it is not a property worth inheriting whichever
+figure is right: a session-sized reward is at the mercy of whatever that
+particular session happened to be worth, where a grade guarantees a fixed
+share of a level. The crossover level, the sessions-saved table and the
+confetti framing below were all computed at the pre-decision-27 base and
+have not been recalibrated against decision 27 (open item, end of this
+subsection).
 
 A lamp pays the greater of two amounts, in the skill it is spent on:
 
@@ -475,7 +483,14 @@ whole range.
 The percentage path only overtakes the session path at about **level 74**. Below
 that, levels are cheap and a percentage of one is negligible, so a low-level
 lamp keeps paying what it always did. Above it, the percentage takes over and the
-lamp stays meaningful for life.
+lamp stays meaningful for life — that mechanism holds at any base, even
+though the specific numbers below have not been checked against this one.
+
+Every figure below — the crossover level above, the sessions-saved counts in
+the table, and the two sentences after it — was computed at the
+pre-decision-27 base and awaits recalibration against decision 27 (open
+item, end of this subsection); only the grade percentages themselves
+(2/5/10/25) are binding.
 
 | Grade | % of next level | Rarity | Sessions of that skill saved at 94 | at 98 |
 |---|---:|---|---:|---:|
@@ -484,10 +499,11 @@ lamp stays meaningful for life.
 | Greater | 10% | rare | 5.4 | 7.5 |
 | Radiant | 25% | ultra rare | 13.5 | 18.8 |
 
-The top grade is deliberately above the 10% ceiling first considered. At 10% a
-lamp saves five sessions at level 94, which is pleasant but forgettable. At 25%
-it is nearly three weeks of training arriving at once, which is an event — and an
-event is what an ultra-rare drop should be.
+The top grade is deliberately above the 10% ceiling first considered: at the
+old base, 10% saved five sessions at level 94 (pleasant but forgettable) and
+25% saved nearly three weeks of training (an event) — the shape the ceiling
+is meant to produce, an ultra-rare drop feeling like an event, though those
+specific counts await recalibration.
 
 **Hoarding is allowed and expected.** Lamps do not expire and are not capped,
 per the freedom-to-combine principle below, so four Radiant lamps saved and spent
@@ -498,6 +514,13 @@ app has no opinion about it.
 a lamp on a high-level skill is worth more than spending it on a low one, which
 makes the choice a real one. The neglect bonus pushes the other way, and neither
 is the app telling anyone what to train.
+
+**Open, Ollie's:** re-base the *Lamp grades* figures above — the level-74
+crossover, the sessions-saved table, the confetti framing — against decision
+27, and reconcile decision 27's own lamp check, which quotes "the session
+term's 4,315" at level 94, with this section's worked example, which gives
+roughly 5 to 9 per cent of a level for the same case depending on whether
+`S` is applied. The three do not currently agree.
 
 ### PROPOSED: charged XP items are the late-game carrot
 
@@ -635,8 +658,10 @@ Pets have no mechanical effect at all: they sit on the skill tile and on the wat
 **Lamps** (uncommon). All lamps pay out in XP based on the session that dropped them, so the reward is set by the work you actually did — an easy session yields a small lamp, a hard one a large lamp. There is no separate size tier; the session is the size.
 
 > **Superseded by *Lamp grades* in Rewards, which is binding.** Session-sized
-> lamps decay into confetti at high level — at 94 a lamp is 2% of a level. A
-> lamp now pays `max(grade × nextLevelCost, gradeMultiplier × sessionXP)`, so the
+> lamps decay into confetti at high level — at 94 a lamp is 2% of a level,
+> computed at the pre-decision-27 base and not yet recalibrated (see *Lamp
+> grades*' open item). A lamp now pays
+> `max(grade × nextLevelCost, gradeMultiplier × sessionXP)`, so the
 > session-scaled values below still describe the low-level case and are correct
 > below about level 79. Above it the grade percentage takes over.
 
