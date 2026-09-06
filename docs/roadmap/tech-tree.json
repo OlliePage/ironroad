@@ -2926,7 +2926,7 @@
       "title": "Python suites in the local gate",
       "status": "branch",
       "size": "S",
-      "summary": "The character, world and art suites run only when someone remembers. scripts/test.sh (or a gate script beside it) should run them when the tools are present, so a merged branch cannot rot them unnoticed. No hosted CI by decision.",
+      "summary": "scripts/test-python.sh gates the character (module + bake), world and art pytest suites locally; scripts/test.sh --python runs it after the Swift suite, and --full (only meaningful with --python) forwards to the ~30-min character conformance suite (plain ./scripts/test.sh is unchanged). Creates .venv and installs the pinned requirements only when new or changed (a checksum stamp avoids hitting the network otherwise); IRONROAD_FAST=1 by default. On this Mac: character 544 pass/4 fail/13 skip, bake 153 pass, world 273 pass, art 20 pass (Blender installed) -- python gate: 990 passed, 4 failed, exit 1. The 4 character failures are the already-filed ch-body-resculpt-wip (open), not a Card P regression -- qa-character-suites documents the same defect. Proven by breaking and reverting a world test locally, a clean 1787-test Swift run, and a review pass (--full reaching the gate through scripts/test.sh, offline-safe install, one gate headline on stdout).",
       "depends": [
         "qa-character-suites"
       ],
