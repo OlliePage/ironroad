@@ -1,0 +1,23 @@
+{
+  "contract": "1.0.0",
+  "kind": "appearance",
+  "id": "preview",
+  "levels": {
+    "chest": 62,
+    "back": 64,
+    "shoulders": 58,
+    "biceps": 55,
+    "triceps": 57,
+    "forearms": 44,
+    "quads": 61,
+    "hamstrings": 52,
+    "glutes": 54,
+    "calves": 38,
+    "core": 47,
+    "endurance": 66,
+    "conditioning": 49,
+    "flexibility": 33,
+    "prayer": 45
+  },
+  "worn": {}
+}

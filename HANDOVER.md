@@ -13,6 +13,10 @@ You are continuing work on **Ironroad**: a personal iOS + watchOS app that turns
 logged training into RuneScape-style skill levels. Single user, no accounts, no
 sharing, not shipping to the App Store.
 
+For the **avatar** (the character contract, its pipeline and the road to the
+production character) read `docs/character/avatar-handover.md` instead; it has
+its own reading order, dragons and next items.
+
 `ironroad-app-spec.md` in the repo root is the authority on mechanics, formulas
 and constants. `design/` holds the Claude Design bundle and is the authority on
 appearance. Where they disagree, the spec wins on behaviour and the design wins
@@ -248,6 +252,30 @@ that session owed were then run here, on Xcode 26.6, in its order:
    den-tap smoke test.
 
 `fi-e2e` is released to `merged` with this commit as its evidence.
+
+**The avatar line landed (2026-09-06).** `avatar-p1-texcoords-wip` (84 commits,
+264 files: both contracts, the character pipeline and its assets, the bake,
+the Swift determinism port, the atlas loader and bundled demo bakes, the art
+pipeline contract, the world tools) was merged into master on the Mac
+following `docs/superpowers/plans/2026-09-05-avatar-branch-merge-rehearsal.md`
+exactly: the same four conflicts, resolved as that record says, the
+`project.yml` excludes fix applied, and `project.pbxproj` regenerated with
+`scripts/regenerate-project.sh` rather than merged. Gates on the merged tree,
+all green: the Swift suite (1,787 tests in 199 suites), the Release iOS build
+with the embedded Watch app, 78 iPhone unit and 8 UI tests, 12 Watch unit
+tests, `tools/world` (273) and `tools/character/tests_bake` (153). The
+character module suite under `IRONROAD_FAST=1` is 602 pass, 14 skip and
+**five failures** (`test_chest_width_growth_band`, `test_growth_bands[L-case0]`
+and `[L-case1]`, `test_camp_reach_poses_do_not_self_intersect`,
+`test_T_ANM_07` at `sit_down`); the same five fail identically on a pristine
+checkout of the branch's last commit `bc07af2`, the abandoned anatomical
+re-sculpt that AD-009 superseded, so they pre-date the merge and are filed
+as `ch-body-resculpt-wip`: revert that WIP's body changes or finish them,
+then rebuild the manifests. The style anchor (`ch-style-anchor`) still gates
+every real body; landing the branch stopped it rotting, nothing more.
+`worktree-fights-and-loot-wip` is superseded and PR #9 is closed by this
+merge; the four avatar branches can be deleted once their worktrees are
+released.
 
 Before touching anything: FLEE stays FLEE on the button and Run in code, log
 and spec. Enemy art is looked up by species name and falls back to a pixel

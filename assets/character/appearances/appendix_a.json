@@ -1,0 +1,23 @@
+{
+  "contract": "1.0.0",
+  "kind": "appearance",
+  "id": "appendix_a",
+  "levels": {
+    "chest": 60,
+    "back": 55,
+    "shoulders": 50,
+    "biceps": 45,
+    "triceps": 45,
+    "forearms": 30,
+    "quads": 20,
+    "hamstrings": 15,
+    "glutes": 25,
+    "calves": 10,
+    "core": 40,
+    "endurance": 70,
+    "conditioning": 35,
+    "flexibility": 20,
+    "prayer": 99
+  },
+  "worn": {}
+}

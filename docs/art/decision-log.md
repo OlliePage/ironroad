@@ -1,0 +1,22 @@
+# Ironroad art decision log
+
+Every decision that changes what the player sees, or how art is made, gets a
+row here at the moment it is taken (art pipeline contract §2.6). `origin` is
+`USER` when Ollie decided it and `AI` when a session proposed it. An `AI`
+row is `proposed` until Ollie accepts it, and no session may treat a
+`proposed` row as a requirement. Statuses: `in build`, `proposed`,
+`rejected`, `superseded by AD-nnn`, `anchor`. Ids are sequential and never
+reused. `tools/art/validate_art.py` checks the table's shape (T-ART-03).
+
+| Id | Date | Decision | Origin | Status | Evidence |
+|---|---|---|---|---|---|
+| AD-001 | 2026-09-02 | The map is a place, not a diagram: tilted three-quarter bird's eye over continuous terrain, painted pixel art, dark palette. The plates in `design/world/` are the world's style anchors. | USER | anchor | `design/world/README.md` |
+| AD-002 | 2026-09-03 | The character contract is decide-once: 26-joint skeleton at registry rest positions, 17 regions, five keys, growth bands, canonical space. Art must fit it; it does not bend to art. | USER | in build | `docs/character/character-contract.md` |
+| AD-003 | 2026-09-04 | D1 render path: the Python rasteriser (`ironroad_bake`), deterministic, not Blender, for the sprite bake. | AI | in build | `docs/superpowers/specs/2026-09-04-avatar-demo-path-design.md` |
+| AD-004 | 2026-09-04 | D2 fidelity: journey view 64 px/m, equipment view 160 px/m, no finger or face rig. | AI | in build | same design doc |
+| AD-005 | 2026-09-04 | D4 palette: linen #BFB88C, gambeson #9E9475, iron #8C8F94, strap and skin endpoints, aura gold #F2C94C. | AI | proposed | same design doc; to be replaced by the character anchor's palette |
+| AD-006 | 2026-09-04 | D3 art source: none in the demo run; the procedural mannequin stands in for the body. | AI | rejected | Ollie, 2026-09-05: "you're happy with this, are you?" |
+| AD-007 | 2026-09-05 | Re-sculpt the body inside the procedural generator (implicit-surface anatomy in `body.py`). | AI | superseded by AD-009 | uncommitted work in `tools/character/ironroad_character/body.py` |
+| AD-008 | 2026-09-05 | Adopt the six-stage art pipeline: concept by image model with a human choosing, geometry as scripts, integration in a separate session, in-game camera as referee, blind scored critique with the rubric written first, and this log with USER/AI origins. | USER | in build | `docs/art/art-pipeline-contract.md`, `docs/research/2026-09-05-ai-art-workflows.md` |
+| AD-009 | 2026-09-05 | Geometry is authored as Blender Python scripts driven through Blender MCP; concept images are generated with the Codex image skill to the target style. | USER | in build | contract §3.1, §3.2 |
+| AD-010 | 2026-09-05 | Character style anchor: to be chosen by Ollie from the concept candidates in `design/concepts/character/`. The realistic turnaround (`design/character/turnaround-reference.png`) and the painted map figure disagree; the choice fixes which world the character lives in. Candidates generated 2026-09-05: A painted pixel (`2026-09-05-style-a-painted-pixel.png`), B realistic figure on the map (`2026-09-05-style-b-realistic-on-map.png`), C painterly (`2026-09-05-style-c-painterly.png`). | AI | proposed | `design/concepts/character/` |

@@ -1,0 +1,4 @@
+prompt: Orthographic character turnaround sheet for 3D modelling reference: the same shaved-head athletic warrior as image 1 (top-left figure: sleeveless undyed linen tunic, calf-length linen trousers, bare feet with cloth wraps), shown three times side by side in a strict A-pose with arms 45 degrees down and feet shoulder width apart: front view, left side view, back view. Exact same height and proportions in all three, aligned on a shared ground line and a shared crown line, joints at the same heights. Flat even studio lighting, no cast shadows, plain light grey background, no text, no labels, no grid, no props. Realistic stylised game-character rendering matching image 1.
+image 1: design/character/turnaround-reference.png
+tool: codex-imagegen (Codex CLI $imagegen, gpt-image), 2026-09-05
+purpose: modelling reference for the Blender body script (front, side, back aligned); not a style candidate.

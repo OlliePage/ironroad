@@ -1,0 +1,12 @@
+{
+  "contract": "1.0.0",
+  "kind": "bake_profile",
+  "id": "equipment",
+  "yaws_deg": [0, 45, 90, 135, 180, 225, 270, 315],
+  "elevation_deg": 10,
+  "pixels_per_metre": 160,
+  "frames": {"stride": 2},
+  "reduce_motion": false,
+  "canvas": "derived",
+  "clips": ["idle_stand"]
+}
