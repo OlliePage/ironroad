@@ -1401,6 +1401,39 @@ public struct IronroadDatabase: Sendable {
                 """)
         }
 
+        // One gather per arrival, by constraint (`fi-gathering`, Decision 4
+        // of `docs/superpowers/plans/2026-09-06-gathering-nodes.md`): a
+        // gather node's roll, written inside `SQLiteJourneyStore.spend`'s
+        // existing write transaction beside `journey_node_event`. A second
+        // arrival at the same leg is a later spend with a later
+        // `spend_ordinal`, so `UNIQUE (user_id, region_id, leg,
+        // spend_ordinal)` lets it gather again — "leaving and coming back" —
+        // while the same spend can never be replayed into a second roll.
+        // `items_json` is `[JourneyArrivalItemPayload]`, empty for a bare
+        // patch: a roll that yields nothing is still a recorded gather,
+        // never a missing row. `table_id`'s own `CHECK` (fixer item 2) rules
+        // out the bare-string placeholder a misconfigured constants value
+        // used to write; the store itself now throws before ever reaching
+        // this insert. No index beyond the unique one: it is the leftmost
+        // prefix of `UNIQUE (user_id, region_id, leg, spend_ordinal)`
+        // already, and nothing reads this table by `(user_id, region_id,
+        // leg)` alone (fixer item 7).
+        migrator.registerMigration("v22-journey-gather") { db in
+            try db.execute(sql: """
+                CREATE TABLE journey_gather (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    user_id TEXT NOT NULL,
+                    region_id TEXT NOT NULL,
+                    leg INTEGER NOT NULL CHECK (leg >= 0),
+                    table_id TEXT NOT NULL CHECK (table_id <> ''),
+                    spend_ordinal INTEGER NOT NULL,
+                    items_json TEXT NOT NULL,
+                    occurred_at DOUBLE NOT NULL,
+                    UNIQUE (user_id, region_id, leg, spend_ordinal)
+                )
+                """)
+        }
+
         return migrator
     }
 }

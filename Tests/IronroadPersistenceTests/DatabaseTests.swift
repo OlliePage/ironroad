@@ -46,6 +46,7 @@ struct DatabaseTests {
         #expect(tables.contains("reconciliation_cursor"))
         #expect(tables.contains("journey_node_event"))
         #expect(tables.contains("clue_scroll"))
+        #expect(tables.contains("journey_gather"))
     }
 
     @Test("clue_scroll carries nullable roll and chance columns, bounded by CHECK constraints (fixer pass M4)")
@@ -95,6 +96,53 @@ struct DatabaseTests {
             try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM clue_scroll")
         }
         #expect(rowCount == 2)
+    }
+
+    @Test("journey_gather's table_id is bounded by a CHECK constraint against an empty string (fixer item 2)")
+    func journeyGatherTableIDCannotBeEmpty() async throws {
+        let database = try IronroadDatabase.inMemory()
+
+        func insert(tableID: String, leg: Int) async throws {
+            try await database.writer.write { db in
+                try db.execute(
+                    sql: """
+                        INSERT INTO journey_gather
+                            (user_id, region_id, leg, table_id, spend_ordinal, items_json, occurred_at)
+                        VALUES ('owner', 'lowlands', ?, ?, 1, '[]', 0)
+                        """,
+                    arguments: [leg, tableID]
+                )
+            }
+        }
+
+        try await insert(tableID: "orchard", leg: 4)
+        await #expect(throws: (any Error).self) {
+            try await insert(tableID: "", leg: 10)
+        }
+
+        let rowCount = try await database.writer.read { db in
+            try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM journey_gather")
+        }
+        #expect(rowCount == 1)
+    }
+
+    @Test("journey_gather carries no index beyond its own unique constraint (fixer item 7)")
+    func journeyGatherHasNoRedundantIndex() throws {
+        let database = try IronroadDatabase.inMemory()
+        let indexes = try database.writer.read { db in
+            try String.fetchAll(
+                db,
+                sql: """
+                    SELECT name FROM sqlite_master
+                    WHERE type = 'index' AND tbl_name = 'journey_gather'
+                    """
+            )
+        }
+        // The leftmost prefix of `UNIQUE (user_id, region_id, leg,
+        // spend_ordinal)` already serves any lookup by
+        // `(user_id, region_id, leg)`; nothing reads this table any other
+        // way, so `idx_journey_gather_user_leg` was dropped.
+        #expect(!indexes.contains("idx_journey_gather_user_leg"))
     }
 
     @Test("The skill ledger has a reverse-chronological lookup index")

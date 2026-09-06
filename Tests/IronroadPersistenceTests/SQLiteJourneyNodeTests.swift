@@ -342,9 +342,11 @@ struct SQLiteJourneyNodeTests {
         }
         #expect(response.arrivals.map(\.leg) == [1, 2, 3, 4, 5, 6, 7, 8, 9])
         #expect(response.arrivals.map(\.kind) == [
-            "waypoint", "campfire", "merchant", "waypoint", "treasure", "event", "waypoint", "den", "campfire"
+            "waypoint", "campfire", "merchant", "gather", "treasure", "event", "waypoint", "den", "campfire"
         ])
         #expect(response.arrivals[0].outcome == nil) // banner, waypoint
+        // crossing, gather: always carries an outcome, even a bare patch.
+        #expect(response.arrivals[3].outcome?.gather?.tableID == "orchard")
         #expect(response.arrivals[6].outcome == nil) // scarp, waypoint
         #expect(response.arrivals[7].outcome == nil) // moor, den
         #expect(response.respawnLeg == 9)
@@ -357,7 +359,8 @@ struct SQLiteJourneyNodeTests {
             grantClueScroll: { _, _, _, _ in throw SeamFailure() }
         )
         // From 0 to 6 walks through the campfire (leg 2), the merchant (leg
-        // 3) and the treasure (leg 5) before the event (leg 6) throws.
+        // 3), the gather at the crossing (leg 4) and the treasure (leg 5)
+        // before the event (leg 6) throws.
         await #expect(throws: SeamFailure.self) {
             _ = try await store.spend(regionID: "lowlands", toLeg: 6, ordinal: 1, at: end, for: .owner)
         }
@@ -376,6 +379,11 @@ struct SQLiteJourneyNodeTests {
             try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM journey_node_event WHERE user_id = ?", arguments: [UserID.owner.rawValue])
         }
         #expect(nodeEventRows == 0)
+
+        let gatherRows = try await database.writer.read { db in
+            try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM journey_gather WHERE user_id = ?", arguments: [UserID.owner.rawValue])
+        }
+        #expect(gatherRows == 0)
 
         let bagRows = try await database.writer.read { db in
             try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM bag_item WHERE user_id = ?", arguments: [UserID.owner.rawValue])

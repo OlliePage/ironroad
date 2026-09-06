@@ -1564,7 +1564,7 @@
       "id": "fi-gathering",
       "area": "fights",
       "title": "Gathering nodes",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Orchard, spring and herb patch join dens as road nodes, rolled off the spend-log entry, one gather per arrival. Food is a floor, not a swing.",
       "depends": [
@@ -1572,10 +1572,11 @@
         "wd-nodes"
       ],
       "evidence": [
+        "Tests/IronroadPersistenceTests/SQLiteJourneyGatherTests.swift",
         "docs/product/2026-09-03-fights-monsters-and-loot.md#gathering-nodes"
       ],
       "updated": "2026-09-06",
-      "session": "claude/fight-screen-xcode-gates-b45tnt — Gathering nodes on the server: a gather node kind on the map and its mirror, per-node yield tables rolled per arrival from the spend log, one gather per arrival, never ledger-side"
+      "branch": "claude/fight-screen-xcode-gates-b45tnt"
     },
     {
       "id": "fi-world-amendments",
@@ -1836,17 +1837,18 @@
       "id": "pl-monitoring",
       "area": "platform",
       "title": "Monitoring and alerts",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Runbook §9 states the policy. No alert is wired: a silent Hevy failure would still go a fortnight unnoticed, which is the one failure the spec forbids.",
       "depends": [
         "pl-fly"
       ],
       "evidence": [
+        "Tests/IronroadServerTests/MonitoringEvaluatorTests.swift",
         "docs/operations/production-runbook.md#9-monitoring-and-alert-policy"
       ],
       "updated": "2026-09-06",
-      "session": "claude/fight-screen-xcode-gates-b45tnt — Monitoring on the server: a deep health report with named thresholds over webhook silence, failed ingests, overdue Energy, reconciliation drift, dead-letter pushes and storage, answering 503 when critical so an external monitor can page"
+      "branch": "claude/fight-screen-xcode-gates-b45tnt"
     },
     {
       "id": "pl-user-seams",

@@ -1,0 +1,509 @@
+import Foundation
+import GRDB
+import IronroadCore
+import IronroadServer
+import Testing
+
+@testable import IronroadPersistence
+
+@Suite("SQLite monitoring store")
+struct SQLiteMonitoringStoreTests {
+    private static let now = Date(timeIntervalSince1970: 2_000_000_000)
+
+    private func writeIngest(
+        workoutID: String, state: String, since: Date, user: UserID, to db: Database
+    ) throws {
+        try db.execute(
+            sql: "INSERT INTO ingest (workout_id, state, since, user_id) VALUES (?, ?, ?, ?)",
+            arguments: [workoutID, state, since.timeIntervalSince1970, user.rawValue]
+        )
+    }
+
+    /// The FK chain `recovery_energy_workout_debit` needs — an `xp_award`
+    /// marker and a `workout_log` row — with no `xp_event`, which nothing
+    /// this suite measures reads. Mirrors `SQLiteReconciliationStoreTests`'
+    /// own `writeScoredWorkout` helper.
+    private func writeMinimalScoredWorkout(
+        id: String, occurredAt: Date, user: UserID, to db: Database
+    ) throws {
+        try db.execute(
+            sql: "INSERT INTO xp_award (workout_id, kind, occurred_at, user_id) VALUES (?, 'earned', ?, ?)",
+            arguments: [id, occurredAt.timeIntervalSince1970, user.rawValue]
+        )
+        try db.execute(
+            sql: """
+                INSERT INTO workout_log (workout_id, kind, title, started_at, ended_at, user_id)
+                VALUES (?, 'earned', 'Test workout', ?, ?, ?)
+                """,
+            arguments: [
+                id, occurredAt.timeIntervalSince1970 - 3_600,
+                occurredAt.timeIntervalSince1970, user.rawValue
+            ]
+        )
+    }
+
+    /// A pending Energy XP outcome with an explicit `deadline_at`, via the
+    /// same internal write path production uses
+    /// (`writeRecoveryEnergyWorkoutDebit`), so the row shape can never drift
+    /// from what a real debit produces.
+    private func writePendingEnergyOutcome(
+        workoutID: String, deadlineAt: Date, occurredAt: Date, user: UserID, to db: Database
+    ) throws {
+        try writeMinimalScoredWorkout(id: workoutID, occurredAt: occurredAt, user: user, to: db)
+        try writeRecoveryEnergyWorkoutDebit(
+            RecoveryEnergyWorkoutDebit(
+                workoutID: workoutID,
+                startedAt: occurredAt.addingTimeInterval(-600),
+                occurredAt: occurredAt,
+                title: "Test workout",
+                cost: 10,
+                formulaVersion: 1
+            ),
+            pendingXPDeadlineAt: deadlineAt,
+            to: db,
+            for: user
+        )
+    }
+
+    private func writeReconciliationCursor(
+        since: Date, lastPassAt: Date, user: UserID, to db: Database
+    ) throws {
+        try db.execute(
+            sql: """
+                INSERT INTO reconciliation_cursor (user_id, since, last_pass_at)
+                VALUES (?, ?, ?)
+                """,
+            arguments: [user.rawValue, since.timeIntervalSince1970, lastPassAt.timeIntervalSince1970]
+        )
+    }
+
+    private func writeWorkoutRevision(
+        workoutID: String, kind: String, observedAt: Date, user: UserID, to db: Database
+    ) throws {
+        try db.execute(
+            sql: """
+                INSERT INTO workout_revision (user_id, workout_id, kind, observed_at)
+                VALUES (?, ?, ?, ?)
+                """,
+            arguments: [user.rawValue, workoutID, kind, observedAt.timeIntervalSince1970]
+        )
+    }
+
+    /// Drives one push delivery all the way to `dead_letter`, through the
+    /// real write paths (`NotificationPersistenceTestSupport`, the real
+    /// outbox), so `created_at` is whatever `finalizedAt` production would
+    /// actually stamp rather than a hand-picked value.
+    private func writeDeadLetterPush(
+        database: IronroadDatabase,
+        installationID: String,
+        workoutID: String,
+        eventID: String,
+        deliveryID: String,
+        finalizedAt: Date,
+        user: UserID
+    ) async throws {
+        guard case .updated = try await SQLiteDevicePushRegistrationStore(database: database).register(
+            installationID: installationID,
+            platform: .ios,
+            environment: .sandbox,
+            token: try PushToken(hexadecimal: "01020304"),
+            expectedRevision: nil,
+            appVersion: "1",
+            at: finalizedAt.addingTimeInterval(-100),
+            for: user
+        ) else {
+            Issue.record("Device registration did not report .updated")
+            return
+        }
+        try await NotificationPersistenceTestSupport.score(
+            database: database, workoutID: workoutID, eventID: eventID, user: user
+        )
+        _ = try await NotificationPersistenceTestSupport.finalize(
+            database: database,
+            workoutID: workoutID,
+            finalizedAt: finalizedAt,
+            deliveryCreationEnabled: true,
+            deliveryIDGenerator: { deliveryID },
+            apnsIDGenerator: UUID.init,
+            user: user
+        )
+        let outbox = SQLiteNotificationOutbox(database: database)
+        let claims = try await outbox.claimDue(at: finalizedAt, limit: 10, leaseTTL: 30)
+        guard let claim = claims.first(where: { $0.deliveryID == deliveryID }) else {
+            Issue.record("Expected delivery \(deliveryID) was not claimable")
+            return
+        }
+        let result = try await outbox.complete(
+            claim, result: .permanentFailure(reason: "test_dead_letter"),
+            at: finalizedAt.addingTimeInterval(1), retryAt: nil
+        )
+        #expect(result == .applied)
+    }
+
+    @Test("webhookSilence: MAX(ingest.since) for the resolved user, or nil when there is none")
+    func webhookSilenceMeasuresLastClaim() async throws {
+        let database = try IronroadDatabase.inMemory()
+        let earlier = Self.now.addingTimeInterval(-10 * 86_400)
+        let later = Self.now.addingTimeInterval(-2 * 86_400)
+        try await database.writer.write { db in
+            try writeIngest(workoutID: "w1", state: "completed", since: earlier, user: .owner, to: db)
+            try writeIngest(workoutID: "w2", state: "completed", since: later, user: .owner, to: db)
+        }
+        let store = SQLiteMonitoringStore(database: database)
+
+        let measurements = try await store.measure(at: Self.now, for: .owner)
+
+        #expect(measurements.lastIngestClaimAt == later)
+    }
+
+    @Test("""
+    webhookSilence ignores non-completed rows (fixer pass H1): a permanently \
+    failing workout's own since must not pin this at "seconds ago" forever
+    """)
+    func webhookSilenceIgnoresNonCompletedRows() async throws {
+        let database = try IronroadDatabase.inMemory()
+        // A workout that keeps failing and getting reclaimed by
+        // `claimFailedWorkoutIDs` every retry pass — its own `since` is
+        // rewritten every 300 seconds, most recently just now.
+        let stillFailing = Self.now
+        // The last workout that actually succeeded: eleven days ago.
+        let lastCompleted = Self.now.addingTimeInterval(-11 * 86_400)
+        try await database.writer.write { db in
+            try writeIngest(workoutID: "w-failing", state: "failed", since: stillFailing, user: .owner, to: db)
+            try writeIngest(workoutID: "w-completed", state: "completed", since: lastCompleted, user: .owner, to: db)
+        }
+        let store = SQLiteMonitoringStore(database: database)
+
+        let measurements = try await store.measure(at: Self.now, for: .owner)
+
+        #expect(measurements.lastIngestClaimAt == lastCompleted)
+        let report = MonitoringEvaluator.evaluate(
+            measurements: measurements, thresholds: .default, now: Self.now
+        )
+        let webhookSilence = try #require(report.signals.first { $0.id == .webhookSilence })
+        #expect(webhookSilence.value == 11)
+    }
+
+    @Test("webhookSilence is nil when the resolved user has never claimed a workout")
+    func webhookSilenceNilWhenNoClaim() async throws {
+        let database = try IronroadDatabase.inMemory()
+        let store = SQLiteMonitoringStore(database: database)
+
+        let measurements = try await store.measure(at: Self.now, for: .owner)
+
+        #expect(measurements.lastIngestClaimAt == nil)
+    }
+
+    @Test("failedIngests counts only 'failed' rows for the resolved user")
+    func failedIngestsCounted() async throws {
+        let database = try IronroadDatabase.inMemory()
+        try await database.writer.write { db in
+            try writeIngest(workoutID: "w1", state: "failed", since: Self.now, user: .owner, to: db)
+            try writeIngest(workoutID: "w2", state: "failed", since: Self.now, user: .owner, to: db)
+            try writeIngest(workoutID: "w3", state: "completed", since: Self.now, user: .owner, to: db)
+            try writeIngest(workoutID: "w4", state: "inFlight", since: Self.now, user: .owner, to: db)
+        }
+        let store = SQLiteMonitoringStore(database: database)
+
+        let measurements = try await store.measure(at: Self.now, for: .owner)
+
+        #expect(measurements.failedIngests == 2)
+    }
+
+    @Test("staleInFlight counts only inFlight rows at or older than staleInFlightSeconds")
+    func staleInFlightCounted() async throws {
+        let database = try IronroadDatabase.inMemory()
+        let thresholds = MonitoringThresholds(staleInFlightSeconds: 3_600)
+        try await database.writer.write { db in
+            // Exactly at the cutoff: `since <= cutoff` counts it.
+            try writeIngest(
+                workoutID: "stale", state: "inFlight",
+                since: Self.now.addingTimeInterval(-3_600), user: .owner, to: db
+            )
+            try writeIngest(
+                workoutID: "fresh", state: "inFlight",
+                since: Self.now.addingTimeInterval(-1_800), user: .owner, to: db
+            )
+        }
+        let store = SQLiteMonitoringStore(database: database, thresholds: thresholds)
+
+        let measurements = try await store.measure(at: Self.now, for: .owner)
+
+        #expect(measurements.staleInFlight == 1)
+    }
+
+    @Test("overdueEnergy counts only pending outcomes at or past deadline_at plus the grace period")
+    func overdueEnergyCounted() async throws {
+        let database = try IronroadDatabase.inMemory()
+        let thresholds = MonitoringThresholds(overdueGraceSeconds: 3_600)
+        try await database.writer.write { db in
+            try writePendingEnergyOutcome(
+                workoutID: "w1",
+                deadlineAt: Self.now.addingTimeInterval(-7_200),
+                occurredAt: Self.now.addingTimeInterval(-8_000),
+                user: .owner, to: db
+            )
+            // Exactly at the cutoff (fixer pass L7): `deadline_at <= cutoff`
+            // counts it, the same inclusive convention `staleInFlight`'s own
+            // `since <= ?` already uses.
+            try writePendingEnergyOutcome(
+                workoutID: "w-at-cutoff",
+                deadlineAt: Self.now.addingTimeInterval(-3_600),
+                occurredAt: Self.now.addingTimeInterval(-4_000),
+                user: .owner, to: db
+            )
+            try writePendingEnergyOutcome(
+                workoutID: "w2",
+                deadlineAt: Self.now.addingTimeInterval(-1_800),
+                occurredAt: Self.now.addingTimeInterval(-2_000),
+                user: .owner, to: db
+            )
+        }
+        let store = SQLiteMonitoringStore(database: database, thresholds: thresholds)
+
+        let measurements = try await store.measure(at: Self.now, for: .owner)
+
+        #expect(measurements.overdueEnergy == 2)
+    }
+
+    @Test("reconciliationStale reads last_pass_at for the resolved user, and the configured interval")
+    func reconciliationStaleReadsCursorAndInterval() async throws {
+        let database = try IronroadDatabase.inMemory()
+        let lastPassAt = Self.now.addingTimeInterval(-9 * 3_600)
+        try await database.writer.write { db in
+            try writeReconciliationCursor(
+                since: Self.now.addingTimeInterval(-30 * 86_400),
+                lastPassAt: lastPassAt, user: .owner, to: db
+            )
+        }
+        let store = SQLiteMonitoringStore(
+            database: database, reconciliationIntervalSeconds: 21_600
+        )
+
+        let measurements = try await store.measure(at: Self.now, for: .owner)
+
+        #expect(measurements.reconciliationLastPassAt == lastPassAt)
+        #expect(measurements.reconciliationIntervalSeconds == 21_600)
+    }
+
+    @Test("reconciliationIntervalSeconds is nil when the configured interval is not positive")
+    func reconciliationIntervalNilWhenNotConfigured() async throws {
+        let database = try IronroadDatabase.inMemory()
+        let store = SQLiteMonitoringStore(database: database, reconciliationIntervalSeconds: 0)
+
+        let measurements = try await store.measure(at: Self.now, for: .owner)
+
+        #expect(measurements.reconciliationIntervalSeconds == nil)
+    }
+
+    @Test("reconciliationReferenceAt is passed through untouched (fixer pass M3): server configuration, not observed state")
+    func reconciliationReferenceAtIsPassedThrough() async throws {
+        let database = try IronroadDatabase.inMemory()
+        let processStartedAt = Self.now.addingTimeInterval(-2 * 3_600)
+        let store = SQLiteMonitoringStore(
+            database: database,
+            reconciliationIntervalSeconds: 21_600,
+            reconciliationReferenceAt: processStartedAt
+        )
+
+        let measurements = try await store.measure(at: Self.now, for: .owner)
+
+        #expect(measurements.reconciliationReferenceAt == processStartedAt)
+    }
+
+    @Test("""
+    unscoredWorkouts counts a revision observed unscored 30 days ago and never since scored — \
+    an age window against observed_at would have let this age out to ok (fixer pass H2)
+    """)
+    func unscoredWorkoutsCountsAnOldStillUnscoredRevision() async throws {
+        let database = try IronroadDatabase.inMemory()
+        try await database.writer.write { db in
+            try writeWorkoutRevision(
+                workoutID: "w-still-unscored", kind: "unscored",
+                observedAt: Self.now.addingTimeInterval(-30 * 86_400), user: .owner, to: db
+            )
+        }
+        let store = SQLiteMonitoringStore(database: database)
+
+        let measurements = try await store.measure(at: Self.now, for: .owner)
+
+        #expect(measurements.unscoredWorkouts == 1)
+    }
+
+    @Test("""
+    unscoredWorkouts does not count a revision observed unscored recently whose workout has since \
+    been awarded — an age window against observed_at alone would still count it (fixer pass H2)
+    """)
+    func unscoredWorkoutsExcludesARevisionSinceScored() async throws {
+        let database = try IronroadDatabase.inMemory()
+        try await database.writer.write { db in
+            try writeMinimalScoredWorkout(id: "w-now-scored", occurredAt: Self.now, user: .owner, to: db)
+            try writeWorkoutRevision(
+                workoutID: "w-now-scored", kind: "unscored",
+                observedAt: Self.now.addingTimeInterval(-1 * 86_400), user: .owner, to: db
+            )
+            // A non-`unscored` kind never counts, regardless of age or award.
+            try writeWorkoutRevision(
+                workoutID: "w-edited", kind: "edited",
+                observedAt: Self.now.addingTimeInterval(-1 * 86_400), user: .owner, to: db
+            )
+        }
+        let store = SQLiteMonitoringStore(database: database)
+
+        let measurements = try await store.measure(at: Self.now, for: .owner)
+
+        #expect(measurements.unscoredWorkouts == 0)
+    }
+
+    @Test("deadLetterPushes counts dead-letter deliveries within the window, across every account")
+    func deadLetterPushesCountedAcrossAccounts() async throws {
+        let database = try IronroadDatabase.inMemory()
+        let thresholds = MonitoringThresholds(deadLetterWindowDays: 7)
+        let other = try UserID("someoneElse")
+        try await writeDeadLetterPush(
+            database: database,
+            installationID: "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
+            workoutID: "recent-owner",
+            eventID: "evt_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            deliveryID: "delivery-recent-owner",
+            finalizedAt: Self.now.addingTimeInterval(-1 * 86_400),
+            user: .owner
+        )
+        try await writeDeadLetterPush(
+            database: database,
+            installationID: "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb",
+            workoutID: "recent-other",
+            eventID: "evt_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            deliveryID: "delivery-recent-other",
+            finalizedAt: Self.now.addingTimeInterval(-2 * 86_400),
+            user: other
+        )
+        try await writeDeadLetterPush(
+            database: database,
+            installationID: "cccccccc-cccc-cccc-cccc-cccccccccccc",
+            workoutID: "too-old",
+            eventID: "evt_cccccccccccccccccccccccccccccccc",
+            deliveryID: "delivery-too-old",
+            finalizedAt: Self.now.addingTimeInterval(-8 * 86_400),
+            user: .owner
+        )
+        let store = SQLiteMonitoringStore(database: database, thresholds: thresholds)
+
+        let measurements = try await store.measure(at: Self.now, for: .owner)
+
+        // Deployment-wide (Decision 3): the other account's dead letter still
+        // counts, exactly as `NotificationOutbox.claimDue` sweeps every
+        // account's due work rather than one.
+        #expect(measurements.deadLetterPushes == 2)
+    }
+
+    @Test("filesystemUse and archiveCount come from the injected closures, never real disk")
+    func filesystemAndArchiveAreInjected() async throws {
+        let database = try IronroadDatabase.inMemory()
+        let store = SQLiteMonitoringStore(
+            database: database,
+            filesystemUsePercent: { 42.5 },
+            archiveCount: { 7 }
+        )
+
+        let measurements = try await store.measure(at: Self.now, for: .owner)
+
+        #expect(measurements.filesystemUsePercent == 42.5)
+        #expect(measurements.archiveCount == 7)
+    }
+
+    @Test("filesystemUsePercent and archiveCount are nil when this deployment supplies neither closure (fixer pass L5)")
+    func filesystemAndArchiveAreNilWhenNoClosureSupplied() async throws {
+        let database = try IronroadDatabase.inMemory()
+        let store = SQLiteMonitoringStore(database: database)
+
+        let measurements = try await store.measure(at: Self.now, for: .owner)
+
+        #expect(measurements.filesystemUsePercent == nil)
+        #expect(measurements.archiveCount == nil)
+        #expect(measurements.filesystemUseError == nil)
+        #expect(measurements.archiveCountError == nil)
+    }
+
+    @Test("""
+    A throwing filesystem closure is caught on its own (fixer pass L8): measure() does not throw, \
+    filesystemUsePercent is nil with its error recorded, and archiveCount — the other closure — \
+    is measured completely unaffected
+    """)
+    func filesystemErrorIsCaughtIndividually() async throws {
+        struct Boom: Error, CustomStringConvertible {
+            var description: String { "Boom" }
+        }
+        let database = try IronroadDatabase.inMemory()
+        let store = SQLiteMonitoringStore(
+            database: database,
+            filesystemUsePercent: { throw Boom() },
+            archiveCount: { 7 }
+        )
+
+        let measurements = try await store.measure(at: Self.now, for: .owner)
+
+        #expect(measurements.filesystemUsePercent == nil)
+        #expect(measurements.filesystemUseError?.contains("Boom") == true)
+        #expect(measurements.archiveCount == 7)
+        #expect(measurements.archiveCountError == nil)
+    }
+
+    @Test("A throwing archiveCount closure is likewise caught on its own, leaving filesystemUsePercent measured")
+    func archiveCountErrorIsCaughtIndividually() async throws {
+        struct Boom: Error, CustomStringConvertible {
+            var description: String { "Boom" }
+        }
+        let database = try IronroadDatabase.inMemory()
+        let store = SQLiteMonitoringStore(
+            database: database,
+            filesystemUsePercent: { 42.5 },
+            archiveCount: { throw Boom() }
+        )
+
+        let measurements = try await store.measure(at: Self.now, for: .owner)
+
+        #expect(measurements.filesystemUsePercent == 42.5)
+        #expect(measurements.filesystemUseError == nil)
+        #expect(measurements.archiveCount == nil)
+        #expect(measurements.archiveCountError?.contains("Boom") == true)
+    }
+
+    @Test("Every user-owned count is scoped to the resolved user; another account's rows are invisible")
+    func countsAreUserScoped() async throws {
+        let database = try IronroadDatabase.inMemory()
+        let other = try UserID("someoneElse")
+        try await database.writer.write { db in
+            try writeIngest(workoutID: "w1", state: "failed", since: Self.now, user: other, to: db)
+            try writeIngest(
+                workoutID: "w2", state: "inFlight",
+                since: Self.now.addingTimeInterval(-7_200), user: other, to: db
+            )
+            try writePendingEnergyOutcome(
+                workoutID: "w3",
+                deadlineAt: Self.now.addingTimeInterval(-7_200),
+                occurredAt: Self.now.addingTimeInterval(-8_000),
+                user: other, to: db
+            )
+            try writeWorkoutRevision(
+                workoutID: "w4", kind: "unscored", observedAt: Self.now, user: other, to: db
+            )
+            try writeReconciliationCursor(
+                since: Self.now.addingTimeInterval(-86_400),
+                lastPassAt: Self.now.addingTimeInterval(-3_600), user: other, to: db
+            )
+        }
+        let store = SQLiteMonitoringStore(
+            database: database, reconciliationIntervalSeconds: 21_600
+        )
+
+        let measurements = try await store.measure(at: Self.now, for: .owner)
+
+        #expect(measurements.lastIngestClaimAt == nil)
+        #expect(measurements.failedIngests == 0)
+        #expect(measurements.staleInFlight == 0)
+        #expect(measurements.overdueEnergy == 0)
+        #expect(measurements.unscoredWorkouts == 0)
+        #expect(measurements.reconciliationLastPassAt == nil)
+    }
+}

@@ -68,6 +68,10 @@ public struct ServerStores: Sendable {
     /// `GET /quests`. Same reason again: optional so a router built without
     /// it serves the route as 503.
     public let clueScrolls: (any ClueScrollStore)?
+    /// `GET /health/report`. Same reason again: optional so a router built
+    /// without it serves the route as 503, and so composition roots that
+    /// never gather monitoring measurements need change nothing.
+    public let monitoring: (any MonitoringStore)?
 
     public init(
         ingestLedger: any IngestLedger,
@@ -95,7 +99,8 @@ public struct ServerStores: Sendable {
         sessionDrops: (any SessionDropStore)? = nil,
         shop: (any ShopStore)? = nil,
         reconciliation: (any ReconciliationStore)? = nil,
-        clueScrolls: (any ClueScrollStore)? = nil
+        clueScrolls: (any ClueScrollStore)? = nil,
+        monitoring: (any MonitoringStore)? = nil
     ) {
         self.collectionLog = collectionLog
         self.strengthStandards = strengthStandards
@@ -105,6 +110,7 @@ public struct ServerStores: Sendable {
         self.shop = shop
         self.reconciliation = reconciliation
         self.clueScrolls = clueScrolls
+        self.monitoring = monitoring
         self.ingestLedger = ingestLedger
         self.skillXP = skillXP
         self.workoutScores = workoutScores

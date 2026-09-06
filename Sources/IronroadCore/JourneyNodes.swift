@@ -16,6 +16,7 @@ public enum JourneyNodeKind: String, Sendable, Equatable, Codable, CaseIterable 
     case event
     case boss
     case den
+    case gather
 }
 
 /// The one calibrated number a node behaviour needs beyond the treasure
@@ -27,24 +28,34 @@ public struct JourneyNodeRules: Sendable, Equatable {
     /// Chance, in a thousand, that an event node pays a lamp outright rather
     /// than rolling the clue-scroll seam. **Assumption**, per the plan.
     public var eventLampPerMille: Int
+    /// How many past gathers `GET /journey`'s `recentGathers` reports,
+    /// newest first (fixer item 8 of the gathering-nodes plan) — read-side
+    /// recovery for a client that lost a spend response. **Assumption**: 20.
+    public var maximumRecentGathersListed: Int
 
-    public init(eventLampPerMille: Int = 500) {
+    public init(eventLampPerMille: Int = 500, maximumRecentGathersListed: Int = 20) {
         self.eventLampPerMille = eventLampPerMille
+        self.maximumRecentGathersListed = maximumRecentGathersListed
     }
 
     public static let `default` = JourneyNodeRules()
 
     public enum ValidationError: Error, Sendable, Equatable {
         case invalidEventLampPerMille
+        case invalidMaximumRecentGathersListed
     }
 
     /// Refuses a rules value whose `eventLampPerMille` sits outside
     /// `0...1,000` — the same denominator `SeededStream.passes(perMille:)`
     /// draws against, so a value outside it could never be reached exactly
-    /// as written.
+    /// as written — or whose `maximumRecentGathersListed` is not positive,
+    /// which would report an always-empty list.
     public func validate() throws(ValidationError) {
         guard eventLampPerMille >= 0, eventLampPerMille <= SeededStream.perMilleDenominator else {
             throw .invalidEventLampPerMille
+        }
+        guard maximumRecentGathersListed >= 1 else {
+            throw .invalidMaximumRecentGathersListed
         }
     }
 }

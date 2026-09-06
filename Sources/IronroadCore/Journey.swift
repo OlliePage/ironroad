@@ -36,6 +36,14 @@ public enum Journey {
         /// `WorldMapRegionTests.journeyMirrorsTheNodeKinds` pins the two
         /// together, beside `journeyMirrorsTheLegCount`.
         public var regionNodeKinds: [String: [Int: JourneyNodeKind]]
+        /// The gather table id at each gather leg, keyed by region then leg
+        /// index — the server's own mirror of `WorldMapRegion.lowlands`'s
+        /// `gatherTableID`s, for the same reason `regionNodeKinds` mirrors
+        /// the node kinds. `WorldMapRegionTests.journeyMirrorsTheGatherTables`
+        /// pins the two together. A leg absent here that is not a `.gather`
+        /// leg is fine; every `.gather` leg must have an entry, checked by
+        /// `validate()`.
+        public var regionGatherTables: [String: [Int: String]]
 
         public init(
             xpPerMovePoint: Double = 1_000,
@@ -44,15 +52,19 @@ public enum Journey {
             regionNodeKinds: [String: [Int: JourneyNodeKind]] = [
                 "lowlands": [
                     0: .waypoint, 1: .waypoint, 2: .campfire, 3: .merchant,
-                    4: .waypoint, 5: .treasure, 6: .event, 7: .waypoint,
-                    8: .den, 9: .campfire, 10: .waypoint, 11: .boss
+                    4: .gather, 5: .treasure, 6: .event, 7: .waypoint,
+                    8: .den, 9: .campfire, 10: .gather, 11: .boss
                 ]
+            ],
+            regionGatherTables: [String: [Int: String]] = [
+                "lowlands": [4: "orchard", 10: "spring"]
             ]
         ) {
             self.xpPerMovePoint = xpPerMovePoint
             self.movePointsPerLeg = movePointsPerLeg
             self.regionLegCounts = regionLegCounts
             self.regionNodeKinds = regionNodeKinds
+            self.regionGatherTables = regionGatherTables
         }
 
         public static let `default` = Constants()
@@ -67,6 +79,12 @@ public enum Journey {
             regionNodeKinds[regionID]?[leg]
         }
 
+        /// The gather table id at one leg of one region, or nil for a
+        /// region, leg, or non-gather leg this mirror does not carry.
+        public func gatherTableID(regionID: String, leg: Int) -> String? {
+            regionGatherTables[regionID]?[leg]
+        }
+
         public enum ValidationError: Error, Sendable, Equatable {
             /// `regionLegCounts` and `regionNodeKinds` do not name the same
             /// set of regions — a region with a leg count but no node-kind
@@ -77,6 +95,13 @@ public enum Journey {
             /// of its legs — every leg `0..<legCount` must resolve to a kind
             /// or a spend that walks through it has nothing to run.
             case missingNodeKind(regionID: String, leg: Int)
+            /// A `.gather` leg names no entry in `regionGatherTables` — a
+            /// gather node with nothing to roll.
+            case missingGatherTable(regionID: String, leg: Int)
+            /// A `.gather` leg's table id does not resolve in
+            /// `GatherTables.all` — a gather node whose roll can never
+            /// succeed.
+            case unknownGatherTable(regionID: String, leg: Int, tableID: String)
         }
 
         /// Every region `regionLegCounts` names must have a
@@ -93,8 +118,15 @@ public enum Journey {
             }
             for (regionID, legCount) in regionLegCounts {
                 for leg in 0..<legCount {
-                    guard nodeKind(regionID: regionID, leg: leg) != nil else {
+                    guard let kind = nodeKind(regionID: regionID, leg: leg) else {
                         throw .missingNodeKind(regionID: regionID, leg: leg)
+                    }
+                    guard kind == .gather else { continue }
+                    guard let tableID = gatherTableID(regionID: regionID, leg: leg) else {
+                        throw .missingGatherTable(regionID: regionID, leg: leg)
+                    }
+                    guard GatherTables.table(tableID) != nil else {
+                        throw .unknownGatherTable(regionID: regionID, leg: leg, tableID: tableID)
                     }
                 }
             }

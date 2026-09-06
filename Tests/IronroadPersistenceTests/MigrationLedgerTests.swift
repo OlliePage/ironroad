@@ -47,7 +47,8 @@ struct MigrationLedgerTests {
         "v18-shop-transaction",
         "v19-workout-reconciliation",
         "v20-journey-node-event",
-        "v21-clue-scroll"
+        "v21-clue-scroll",
+        "v22-journey-gather"
     ]
 
     @Test("The registered ledger is exactly the expected identifiers, in order")

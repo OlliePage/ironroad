@@ -50,6 +50,12 @@ public struct ServerSettings: Sendable, Equatable {
     /// never diverge by each reading a different `ClueScrollRules` value.
     /// Code-configured rather than an environment variable: see HANDOVER.
     public let clueScrollRules: ClueScrollRules
+    /// `GET /health/report`'s named thresholds (`pl-monitoring`, Decision 5):
+    /// code-configured rather than an environment variable, for the same
+    /// reason `clueScrollRules` is — nine numbers are a file, not a
+    /// deployment flag. Validated in `ServerComposition.build` beside the
+    /// three rules above.
+    public let monitoringThresholds: MonitoringThresholds
 
     public init(
         webhookSecret: String,
@@ -67,7 +73,8 @@ public struct ServerSettings: Sendable, Equatable {
         ),
         shopRules: ShopRules = .default,
         journeyNodeRules: JourneyNodeRules = .default,
-        clueScrollRules: ClueScrollRules = .default
+        clueScrollRules: ClueScrollRules = .default,
+        monitoringThresholds: MonitoringThresholds = .default
     ) {
         self.webhookSecret = webhookSecret
         self.webhookPath = webhookPath
@@ -83,6 +90,7 @@ public struct ServerSettings: Sendable, Equatable {
         self.shopRules = shopRules
         self.journeyNodeRules = journeyNodeRules
         self.clueScrollRules = clueScrollRules
+        self.monitoringThresholds = monitoringThresholds
     }
 }
 
@@ -137,6 +145,10 @@ public struct ServerComposition {
         // production either, so a bad value would boot clean and stay
         // silently wrong.
         try settings.clueScrollRules.validate()
+        // Same reasoning again, for `pl-monitoring`'s own thresholds:
+        // `MonitoringThresholds.validate()` existed but had no caller in
+        // production either.
+        try settings.monitoringThresholds.validate()
         // The node-kind mirror itself (fixer pass L7): belt-and-braces,
         // since `Journey.Constants.default` is the only value ever built
         // today and `WorldMapRegionTests.journeyMirrorsTheNodeKinds` already
@@ -187,6 +199,18 @@ public struct ServerComposition {
             ])
         }
 
+        // Named once here (fixer pass M3) rather than re-derived at the
+        // reconciliation-service block below, so `/health/report`'s own
+        // `reconciliationStale` signal — built independently of this
+        // condition, since `SQLiteMonitoringStore` is constructed before
+        // this function ever runs — can never disagree with it: a positive
+        // interval whose service is not actually built further down must
+        // not read as "configured" to the route. Repeats exactly the guard
+        // `WorkoutReconciliationService` is built behind, further down.
+        let reconciliationConfigured = stores.reconciliation != nil
+            && fetchWorkoutEvents != nil
+            && settings.workoutReconciliationInterval > .zero
+
         let router = WebhookRouter.build(
             ingest: ingest,
             webhookPath: settings.webhookPath,
@@ -214,6 +238,9 @@ public struct ServerComposition {
             reconciliation: stores.reconciliation,
             shop: stores.shop,
             clueScrolls: stores.clueScrolls,
+            monitoring: stores.monitoring,
+            monitoringThresholds: settings.monitoringThresholds,
+            reconciliationConfigured: reconciliationConfigured,
             now: now,
             logger: logger
         )
@@ -247,6 +274,9 @@ public struct ServerComposition {
         // Both a store and a fetch closure are required, and the interval
         // must be positive — `0` is the documented disable switch (Decision
         // 3). The QA server passes neither, so it gets no service.
+        // `reconciliationConfigured` above already names this exact
+        // condition for the route; kept as an explicit `if let` here too so
+        // the service itself gets the unwrapped store and closure.
         if let reconciliationStore = stores.reconciliation,
            let fetchWorkoutEvents,
            settings.workoutReconciliationInterval > .zero {

@@ -450,6 +450,50 @@ the respawn point**: the walk back to it, on a knock-out or a flee, is
 future work the persisted leg number it will need, and nothing here changes
 where a fight leaves the avatar.
 
+**Gathering nodes (`fi-gathering`).** A second new node kind, `gather`,
+following `wd-nodes`'s own shape: `WorldMapNode.Kind` and `JourneyNodeKind`
+both gain it, `WorldMapNode` gains `gatherTableID` (the `speciesID`/den
+precedent — required for a gather, nil otherwise, checked by `validate()`'s
+new `gatherWithoutTable`), and the lowlands' leg 4 (`crossing`) and leg 10
+(`causeway`) — previously plain waypoints — each carry one
+(**Assumption**: two of the three original waypoints, leaving the gate and
+the scarp as plain road; positions and ids unchanged so the plate art still
+fits). `GatherTables.all` in `IronroadCore` is the registry: four tables
+(**Assumption**, every weight and quantity; items are existing catalogue
+content, nothing new authored) — `orchard` (bread, pie, stew), `spring`
+(Stoneskin Draught, Hawkeye Tonic, stew), `herb_patch` (Strength Draught,
+Hawkeye Tonic, bread) and `warren` (stew, pie, Tattered Cape) — of which only
+`orchard` (`crossing`) and `spring` (`causeway`) are reachable in the
+lowlands today; `herb_patch` and `warren` are authored ahead of a future
+region or generator placement (`wd-generator-swift`, out of scope here). A
+gather rolls `DropRoll`'s way — every entry independently at its own rate,
+quantity drawn in its own range, never coins — over `SeededStream(seed:
+FNV1a64.hash(user.rawValue.utf8), name: "gather:<region>:<leg>", ordinals:
+[spendOrdinal])`: the design's (region seed, node id, arrival ordinal), the
+user id standing in for the region seed the server does not yet hold (the
+treasure node's own precedent), and the leg number standing in for
+`WorldMapNode`'s own string id, since `SQLiteJourneyStore` never holds that.
+A roll that yields nothing is still a recorded gather — "the patch was bare"
+— with an empty item list, never a missing row. **One gather per arrival**:
+migration `v22-journey-gather` adds `journey_gather` (`user_id, region_id,
+leg, table_id, spend_ordinal, items_json, occurred_at`), append-only, with
+`UNIQUE (user_id, region_id, leg, spend_ordinal)` — a later arrival at the
+same leg is a later spend with a later ordinal, so it gathers again (the
+design's "leaving and coming back"), while the exact same spend can never be
+replayed into a second roll. `SQLiteJourneyStore.spend` runs the gather
+inside its existing write transaction beside every other node behaviour,
+credited to the bag with the shared `bagAdjust`, and rolled back with the
+spend on any later failure. No gather table entry is ever ledger-side or
+pays coins, pinned the same shape as the species-drop-table test
+(`GatherTablesTests.disjointFromLedger`). The arrival outcome adds one more
+shape to `JourneyArrivalOutcomePayload`: `{gather: {tableID, items:
+[{itemID, quantity}]}}`, optional on the wire like every other outcome
+field. **Xcode note**: `Apps/iOS/WorldMap/WorldMapNodeMarker.swift`'s
+exhaustive node-glyph switch gained `case .gather: "leaf.fill"` by text edit
+only — this Linux session cannot compile `Apps/iOS`, so it was not built or
+proven here, the same as every other Xcode-gated change in this file (see
+*Items*' own Xcode note on `ItemKind`, above).
+
 ---
 
 ## Derived awards
@@ -581,7 +625,7 @@ is authorised.
 
 ## Repo state
 
-**1672 Swift tests pass across 192 suites** (Linux toolchain, `./scripts/test.sh`,
+**1775 Swift tests pass across 198 suites** (Linux toolchain, `./scripts/test.sh`,
 2026-09-05), plus 35 iPhone unit tests, seven iPhone UI smoke tests, and 12
 Watch unit tests — the Apple-side counts are unchanged from the last Xcode
 run recorded below and were not re-run in this Linux session. The
@@ -603,7 +647,7 @@ actually runs.
 Task 12's automated results, run from
 `codex/live-workout-notifications`, are (this table's own count is a
 historical quote of that run's literal output — formerly the whole-package
-figure, now superseded by the 1672-tests-in-192-suites count recorded above):
+figure, now superseded by the 1775-tests-in-198-suites count recorded above):
 
 | Gate | Result |
 |---|---|
@@ -1262,6 +1306,60 @@ first feature to reach. Reforging is
 unbuilt until that lands. *Deliberately absent:* the phone screen; any
 notion of a "visit" beyond the UTC-day rotation; and reforging itself.
 
+**Platform monitoring.** `GET /health/report` (`pl-monitoring`) evaluates the
+nine signals `docs/operations/production-runbook.md` §9 otherwise told an
+operator to check by hand, against named thresholds
+(`Sources/IronroadServer/Monitoring.swift`'s `MonitoringThresholds`), and
+answers `503` when the worst of them is `critical` — so the external monitor
+the runbook already prescribes for the bare `/health` can page on the real
+failures, a silent Hevy feed first among them, instead of only on liveness.
+A store error itself makes the report `critical` with the error's kind noted
+on every signal, never a crash and never a bare `500`. Every number here is
+an **Assumption** except the two filesystem percentages (70%/85%), which are
+the runbook's own: **5**/**10** days of webhook silence, **1**/**5** failed
+or stale-in-flight ingests, **1**/**10** overdue Energy outcomes,
+**2×**/**4×** the configured reconciliation interval, **1**/**3** still-
+unscored workouts, **1**/**5** dead-letter pushes in **7** days, and
+**1,000**/**5,000** archived files. Thresholds are code-configured
+(`ServerSettings.monitoringThresholds`), not an environment variable —
+**Assumption**: nine numbers are a file, not a deployment flag, the same
+reasoning `clueScrollRules` already uses. `deadLetterPushes` and the two
+filesystem signals are deliberately unscoped, like
+`NotificationOutbox.claimDue`/`.complete` above: the outbox and the volume
+are both deployment-wide, not per-account; `overdueEnergy` is the opposite
+case worth naming — it is user-scoped even though the sweep it watches
+(`RecoveryEnergyXPTimeoutService`/`WorkoutEnergyXPTimeoutStore.finalizeExpired`)
+is deliberately deployment-wide, exactly like the `WorkoutEnergyXPTimeoutStore`
+entry above. This plan adds no migration and changes no XP row: it only reads
+`ingest`, `recovery_energy_xp_outcome`, `reconciliation_cursor`,
+`workout_revision`, `push_delivery` and `xp_award`.
+
+A first fixer pass corrected four measurements that had drifted from what
+the runbook actually needed. `webhookSilence` now reads
+`MAX(ingest.since)` restricted to `state = 'completed'` (H1): `since` is
+rewritten by every state transition, including the retry sweep's own
+reclaim every five minutes, so an unrestricted `MAX` let one permanently
+failing workout pin this signal at "seconds ago" forever, hiding a Hevy feed
+that had actually gone silent. `unscoredWorkouts` now counts revisions that
+are still unscored right now — no matching `xp_award` row — rather than ones
+merely observed unscored inside a 14-day window (H2): `observed_at` is
+written once and never refreshed, so the old window let a permanently
+unscored workout age out to `ok` while still unscored, the one failure this
+signal exists to catch. `overdueEnergy`'s window comparison is now `<=`
+rather than `<` (L7), the same inclusive convention every other window
+filter here already used. `reconciliationStale` now falls back to the
+process's own start time (`reconciliationReferenceAt`, supplied by
+`Entrypoint` beside the interval) when no pass has ever completed, so a
+reconciliation subsystem that has never once succeeded does not read `ok`
+indefinitely — and reports "not configured" whenever
+`WorkoutReconciliationService` itself was not actually built (store, fetch
+closure and a positive interval, all three), never merely from the store's
+own interval setting, so the two can never disagree. The two filesystem
+signals are now optional end to end: a deployment that supplies neither
+closure reports `ok`/null, "Not measured in this deployment."; a closure
+that throws marks only its own signal `critical` with the error in `note`,
+never the whole report.
+
 ---
 
 ## Operational resilience and known gaps
@@ -1348,7 +1446,7 @@ xcodebuild -project Ironroad.xcodeproj -scheme IronroadWatch \
   -destination 'generic/platform=watchOS Simulator' CODE_SIGNING_ALLOWED=NO build
 ```
 
-Current baseline: 1672 Swift tests in 192 suites (Linux, `./scripts/test.sh`,
+Current baseline: 1775 Swift tests in 198 suites (Linux, `./scripts/test.sh`,
 2026-09-05), 35 iPhone unit tests plus seven iPhone UI smoke tests, 12 Watch
 unit tests, and both generic simulator builds — the Apple-side figures are
 carried over from the last Xcode run recorded above, not re-run here.

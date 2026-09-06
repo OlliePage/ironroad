@@ -299,6 +299,33 @@ rested at) and `nodeKind`; `POST /journey/spend`'s success shape
 back to it is `fi-death`'s deliberately absent piece; this plan only gives it
 the persisted number it will need.
 
+**Gathering nodes (`fi-gathering`).** `WorldMapNode.Kind` and `JourneyNodeKind`
+both gain `gather`; the lowlands' leg 4 (`crossing`) and leg 10 (`causeway`),
+previously plain waypoints, each carry a `gatherTableID` (**Assumption**: two
+of the three original waypoints, leaving the gate and the scarp as plain
+road) — `crossing` rolls `orchard`, `causeway` rolls `spring`.
+`GatherTables.all` in `IronroadCore` holds four tables (**Assumption**, every
+weight and quantity; `herb_patch` and `warren` are authored for a future
+region, not reachable in the lowlands today): `orchard` (bread, pie, stew),
+`spring` (Stoneskin Draught, Hawkeye Tonic, stew), `herb_patch` (Strength
+Draught, Hawkeye Tonic, bread) and `warren` (stew, pie, Tattered Cape). A
+gather rolls `DropRoll`'s way — every entry independently at its own rate, no
+coins — over a stream keyed to `(user, "gather:<region>:<leg>",
+[spendOrdinal])`, so a later arrival at the same leg (leaving and coming
+back) rolls again while the exact same spend can never be replayed into a
+second roll: `journey_gather` (migration `v22-journey-gather`) is append-only
+with `UNIQUE (user_id, region_id, leg, spend_ordinal)`. A roll that yields
+nothing is still a recorded gather, with an empty item list. The gather runs
+inside `SQLiteJourneyStore.spend`'s existing write transaction beside the
+other node behaviours, credited to the bag with the same `bagAdjust` the
+treasure and event nodes use; the arrival outcome is `{gather: {tableID,
+items: [{itemID, quantity}]}}`. No gather table entry is ever ledger-side or
+pays coins, pinned the same way species drop tables are
+(`GatherTablesTests.disjointFromLedger`). `Apps/iOS/WorldMap
+/WorldMapNodeMarker.swift`'s node-glyph switch gained `case .gather:
+"leaf.fill"` by text edit only; it was not compiled on this Linux session,
+the same as every other Xcode-gated change in this file.
+
 ### Equipment and the first workout drop
 
 The Ironbound Barbell is the first server-authoritative item. Every newly
@@ -475,6 +502,40 @@ newest first: each carries the `workoutID`, its `kind` (`edited`, `deleted` or
 where one exists, and — joined in from the existing tables, never recomputed —
 the workout's `title` and `standingXP`, the sum of its `earned` `xp_event`
 rows, both `null`/`0` for `unscored`.
+
+### Monitoring
+
+`GET /health/report` (read key) evaluates every signal
+`docs/operations/production-runbook.md` §9 otherwise tells an operator to
+check by hand against named thresholds
+(`Sources/IronroadServer/Monitoring.swift`'s `MonitoringThresholds`), so the
+external monitor the runbook already prescribes for the bare `/health` can
+page on the real failures — a silent Hevy feed first among them — instead of
+only on liveness. It answers `200` for `ok` and `warn`, `503` for `critical`,
+and is never cached (`Cache-Control: no-store`); a store error itself makes
+the report `critical`, with the error's kind in every signal's `note`, never
+a crash and never a bare `500`. The bare `/health` above is unchanged and
+stays Fly's own liveness check.
+
+```sh
+curl -H "Authorization: $READ_API_KEY" http://127.0.0.1:8080/health/report
+```
+
+The body is `{status, checkedAt, signals: [{id, status, value?, unit,
+warnAt?, criticalAt?, note?}]}`; `status` is the worst of `signals`' own
+statuses. The nine signals: `webhookSilence` (days since the last workout
+claim), `failedIngests`, `staleInFlight`, `overdueEnergy` (a pending Energy
+XP outcome stuck past its deadline), `reconciliationStale` (hours since
+`WorkoutReconciliationService`'s last pass, judged against multiples of its
+own configured interval — `null`/`ok` when the service is not configured),
+`unscoredWorkouts` (a `GET /reconciliation` `unscored` revision — the
+runbook's own "this is where a silent Hevy failure now shows"),
+`deadLetterPushes`, `filesystemUse` and `archiveCount` (the runbook's own
+Capacity thresholds, 70%/85%). `deadLetterPushes` and the two disk signals
+are deployment-wide, not scoped to one account — the outbox and the volume
+both are, by their nature. Thresholds are code-configured
+(`ServerSettings.monitoringThresholds`), not an environment variable — see
+HANDOVER.
 
 ### Energy and sleep recovery
 

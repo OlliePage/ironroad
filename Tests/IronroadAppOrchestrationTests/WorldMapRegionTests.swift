@@ -290,7 +290,13 @@ struct WorldMapRegionTests {
                 node("banner", .waypoint, leg: 1, x: 512, y: 1_320),
                 node("hearth", .campfire, leg: 2, x: 486, y: 1_195),
                 node("pedlar", .merchant, leg: 3, x: 548, y: 1_070),
-                node("crossing", .waypoint, leg: 4, x: 512, y: 950),
+                WorldMapNode(
+                    id: "crossing",
+                    kind: .gather,
+                    legIndex: 4,
+                    position: MapPoint(x: 512, y: 950),
+                    gatherTableID: "orchard"
+                ),
                 node("cache", .treasure, leg: 5, x: 470, y: 830),
                 node("cairn", .event, leg: 6, x: 524, y: 705),
                 node("scarp", .waypoint, leg: 7, x: 512, y: 580),
@@ -302,7 +308,13 @@ struct WorldMapRegionTests {
                     speciesID: "moor_bandit"
                 ),
                 node("shallows", .campfire, leg: 9, x: 512, y: 330),
-                node("causeway", .waypoint, leg: 10, x: 512, y: 210),
+                WorldMapNode(
+                    id: "causeway",
+                    kind: .gather,
+                    legIndex: 10,
+                    position: MapPoint(x: 512, y: 210),
+                    gatherTableID: "spring"
+                ),
                 WorldMapNode(
                     id: "anvil",
                     kind: .boss,
@@ -347,10 +359,11 @@ struct WorldMapRegionTests {
         )
     }
 
-    @Test("Seven node kinds, the den among them")
+    @Test("Eight node kinds, the den and the gather among them")
     func denKindExists() {
-        #expect(WorldMapNode.Kind.allCases.count == 7)
+        #expect(WorldMapNode.Kind.allCases.count == 8)
         #expect(WorldMapNode.Kind(rawValue: "den") == .den)
+        #expect(WorldMapNode.Kind(rawValue: "gather") == .gather)
     }
 
     @Test("A den must name its species")
@@ -375,6 +388,31 @@ struct WorldMapRegionTests {
         #expect(throws: Never.self) { try region(speciesID: "moor_bandit").validate() }
     }
 
+    @Test("A gather must name its table")
+    func gatherNeedsATable() {
+        func region(gatherTableID: String?) -> WorldMapRegion {
+            WorldMapRegion(
+                id: "r", name: "R", contentSize: MapSize(width: 100, height: 400),
+                nodes: [
+                    WorldMapNode(id: "a", kind: .waypoint, legIndex: 0, position: MapPoint(x: 50, y: 380)),
+                    WorldMapNode(id: "b", kind: .campfire, legIndex: 1, position: MapPoint(x: 50, y: 300)),
+                    WorldMapNode(
+                        id: "c", kind: .gather, legIndex: 2, position: MapPoint(x: 50, y: 200),
+                        gatherTableID: gatherTableID
+                    ),
+                    WorldMapNode(id: "d", kind: .boss, legIndex: 3, position: MapPoint(x: 50, y: 100))
+                ]
+            )
+        }
+        #expect(throws: WorldMapRegion.ValidationError.gatherWithoutTable("c")) {
+            try region(gatherTableID: nil).validate()
+        }
+        #expect(throws: WorldMapRegion.ValidationError.gatherWithoutTable("c")) {
+            try region(gatherTableID: "").validate()
+        }
+        #expect(throws: Never.self) { try region(gatherTableID: "orchard").validate() }
+    }
+
     @Test("A node without a species still decodes")
     func speciesIsOptionalOnTheWire() throws {
         let json = #"{"id":"x","kind":"waypoint","legIndex":0,"position":{"x":1,"y":2}}"#
@@ -389,5 +427,32 @@ struct WorldMapRegionTests {
         #expect(dens.map(\.id) == ["moor"])
         #expect(dens.first?.speciesID == "moor_bandit")
         #expect(dens.first?.legIndex == 8)
+    }
+
+    @Test("The lowlands carry two gather nodes: the crossing's orchard and the causeway's spring")
+    func lowlandsHaveTwoGatherNodes() throws {
+        try WorldMapRegion.lowlands.validate()
+        let gathers = WorldMapRegion.lowlands.nodes.filter { $0.kind == .gather }
+        #expect(gathers.map(\.id) == ["crossing", "causeway"])
+        #expect(gathers.map(\.gatherTableID) == ["orchard", "spring"])
+        #expect(gathers.map(\.legIndex) == [4, 10])
+    }
+
+    @Test("The server's journey constants mirror the authored region's gather tables")
+    func journeyMirrorsTheGatherTables() {
+        // Same reasoning as `journeyMirrorsTheNodeKinds`: `Journey.Constants
+        // .regionGatherTables` cannot import this target, so this is the one
+        // place both are visible.
+        let gatherNodes = WorldMapRegion.lowlands.nodes.filter { $0.kind == .gather }
+        for node in gatherNodes {
+            let mirrored = Journey.Constants.default.gatherTableID(
+                regionID: WorldMapRegion.lowlands.id, leg: node.legIndex
+            )
+            #expect(mirrored == node.gatherTableID, "leg \(node.legIndex) (\(node.id))")
+        }
+        #expect(
+            Journey.Constants.default.regionGatherTables[WorldMapRegion.lowlands.id]?.count
+                == gatherNodes.count
+        )
     }
 }

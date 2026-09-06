@@ -5,6 +5,13 @@ import IronroadServer
 
 public enum SQLiteJourneyStoreError: Error, Equatable {
     case invalidDate
+    /// A `.gather` leg named in `Journey.Constants.regionNodeKinds` has no
+    /// matching entry in `regionGatherTables` (fixer item 2): a
+    /// misconfigured constants value the store refuses to paper over with a
+    /// bare, tableless patch rather than throw. `Constants.validate()`
+    /// catches this ahead of time for any value actually deployed; this is
+    /// the store's own last-resort guard.
+    case missingGatherTable(regionID: String, leg: Int)
 }
 
 /// The map's read model and its two persisted states: the append-only spend
@@ -56,9 +63,10 @@ public struct SQLiteJourneyStore: JourneyStore, Sendable {
             let awards = try self.readAwards(db, for: user)
             let spends = try self.readSpends(db, for: user)
             let respawnLeg = try self.readRespawnLeg(db, regionID: Self.currentRegionID, for: user)
+            let recentGathers = try self.readRecentGathers(db, regionID: Self.currentRegionID, for: user)
             return self.state(
                 regionID: Self.currentRegionID, awards: awards, spends: spends,
-                respawnLeg: respawnLeg
+                respawnLeg: respawnLeg, recentGathers: recentGathers
             )
         }
     }
@@ -125,7 +133,8 @@ public struct SQLiteJourneyStore: JourneyStore, Sendable {
         regionID: String,
         awards: [Journey.Award],
         spends: [Journey.Spend],
-        respawnLeg: Int?
+        respawnLeg: Int?,
+        recentGathers: [JourneyRecentGatherPayload]? = nil
     ) -> JourneyStatePayload {
         let balance = Journey.balance(awards: awards, spends: spends)
         let position = Journey.position(spends: spends)
@@ -136,7 +145,8 @@ public struct SQLiteJourneyStore: JourneyStore, Sendable {
             ?? JourneyNodeKind.waypoint.rawValue
         return JourneyStatePayload(
             balance: balance, position: position, regionID: regionID,
-            spendable: spendable, respawnLeg: respawnLeg, nodeKind: nodeKind
+            spendable: spendable, respawnLeg: respawnLeg, nodeKind: nodeKind,
+            recentGathers: recentGathers
         )
     }
 
@@ -208,9 +218,61 @@ public struct SQLiteJourneyStore: JourneyStore, Sendable {
             )
             return .shop
 
+        case .gather:
+            // No once-only check: gather is once *per arrival*, enforced by
+            // `journey_gather`'s own `UNIQUE (user_id, region_id, leg,
+            // spend_ordinal)` (Decision 4) rather than the once-per-leg
+            // `journey_node_event` index treasure and event use — a later
+            // spend at the same leg carries a later ordinal and gathers
+            // again.
+            return try runGatherBehaviour(db, regionID: regionID, leg: leg, ordinal: ordinal, at: date, for: user)
+
         case .waypoint, .den, .boss:
             return nil
         }
+    }
+
+    /// A gather node's roll (Decision 3 of
+    /// `docs/superpowers/plans/2026-09-06-gathering-nodes.md`): every entry
+    /// in the node's table rolls independently, over a stream keyed to
+    /// (user, region, leg, spend ordinal) — the design's (region seed, node
+    /// id, arrival ordinal), the user's own id standing in for the region
+    /// seed the server does not yet hold. A roll that yields nothing is
+    /// still recorded, with an empty item list — "the patch was bare" is a
+    /// gather, not a missing one.
+    private func runGatherBehaviour(
+        _ db: Database, regionID: String, leg: Int, ordinal: Int64, at date: Date, for user: UserID
+    ) throws -> JourneyArrivalOutcomePayload {
+        guard let tableID = constants.gatherTableID(regionID: regionID, leg: leg) else {
+            throw SQLiteJourneyStoreError.missingGatherTable(regionID: regionID, leg: leg)
+        }
+        var stream = SeededStream(
+            seed: FNV1a64.hash(Array(user.rawValue.utf8)),
+            name: GatherTables.streamName(regionID: regionID, nodeID: leg), ordinals: [ordinal]
+        )
+        let items = GatherTables.roll(tableID: tableID, stream: &stream)
+        let itemPayloads = items.map { JourneyArrivalItemPayload(itemID: $0.itemID.rawValue, quantity: $0.quantity) }
+        let itemsJSON = String(decoding: try APIJSONCoding.encode(itemPayloads), as: UTF8.self)
+        try db.execute(
+            sql: """
+                INSERT INTO journey_gather
+                    (user_id, region_id, leg, table_id, spend_ordinal, items_json, occurred_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
+                """,
+            arguments: [
+                user.rawValue, regionID, leg, tableID, ordinal, itemsJSON, date.timeIntervalSince1970
+            ]
+        )
+        for item in items {
+            try bagAdjust(db, item: item.itemID, by: item.quantity, at: date, for: user)
+        }
+        // `GatherTables.table(tableID)` is expected to resolve — `tableID`
+        // came from `constants.gatherTableID`, and `Constants.validate()`
+        // checks every gather leg's table id resolves in the registry — but
+        // this falls back to the raw id rather than crash if a value that
+        // skipped validation ever reaches here.
+        let name = GatherTables.table(tableID)?.name ?? tableID
+        return .gather(JourneyArrivalGatherPayload(tableID: tableID, name: name, items: itemPayloads))
     }
 
     /// A fresh event node's pay-out (never called once already claimed —
@@ -310,6 +372,41 @@ public struct SQLiteJourneyStore: JourneyStore, Sendable {
                 """,
             arguments: [user.rawValue, regionID]
         )
+    }
+
+    /// The most recent gathers, newest first, bounded by
+    /// `nodeRules.maximumRecentGathersListed` (fixer item 8): read-side
+    /// recovery for a client that lost the spend response naming what a
+    /// gather rolled. `items_json` decodes as `[JourneyArrivalItemPayload]`,
+    /// the exact shape `runGatherBehaviour` wrote it in.
+    private func readRecentGathers(
+        _ db: Database, regionID: String, for user: UserID
+    ) throws -> [JourneyRecentGatherPayload] {
+        let rows = try Row.fetchAll(
+            db,
+            sql: """
+                SELECT leg, table_id, spend_ordinal, items_json, occurred_at
+                FROM journey_gather
+                WHERE user_id = ? AND region_id = ?
+                ORDER BY id DESC
+                LIMIT ?
+                """,
+            arguments: [user.rawValue, regionID, nodeRules.maximumRecentGathersListed]
+        )
+        var result: [JourneyRecentGatherPayload] = []
+        result.reserveCapacity(rows.count)
+        for row in rows {
+            let itemsJSON: String = row["items_json"]
+            let items = try APIJSONCoding.decode(
+                [JourneyArrivalItemPayload].self, from: Data(itemsJSON.utf8)
+            )
+            let occurredAt: Double = row["occurred_at"]
+            result.append(JourneyRecentGatherPayload(
+                leg: row["leg"], tableID: row["table_id"], spendOrdinal: row["spend_ordinal"],
+                items: items, occurredAt: Date(timeIntervalSince1970: occurredAt)
+            ))
+        }
+        return result
     }
 
     // MARK: Move Points read model

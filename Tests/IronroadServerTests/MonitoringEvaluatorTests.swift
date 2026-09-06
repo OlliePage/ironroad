@@ -1,0 +1,517 @@
+import Foundation
+import Testing
+
+@testable import IronroadServer
+
+@Suite("Monitoring evaluator")
+struct MonitoringEvaluatorTests {
+    private static let now = Date(timeIntervalSince1970: 2_000_000_000)
+    /// Every measurement at its most innocuous value — used as the base for
+    /// every test that flips exactly one signal.
+    private static let allOK = MonitoringMeasurements(
+        lastIngestClaimAt: now,
+        failedIngests: 0,
+        staleInFlight: 0,
+        overdueEnergy: 0,
+        reconciliationLastPassAt: now,
+        reconciliationIntervalSeconds: 21_600,
+        unscoredWorkouts: 0,
+        deadLetterPushes: 0,
+        filesystemUsePercent: 10,
+        archiveCount: 0
+    )
+
+    private func signal(
+        _ report: MonitoringReportPayload, _ id: MonitoringSignalID
+    ) throws -> MonitoringSignalPayload {
+        try #require(report.signals.first { $0.id == id })
+    }
+
+    // MARK: - Every signal at ok
+
+    @Test("Every signal is ok, and so is the report, when every measurement is innocuous")
+    func allOKReportsOK() throws {
+        let report = MonitoringEvaluator.evaluate(
+            measurements: Self.allOK, thresholds: .default, now: Self.now
+        )
+
+        #expect(report.status == .ok)
+        #expect(report.signals.count == MonitoringSignalID.allCases.count)
+        for id in MonitoringSignalID.allCases {
+            #expect(try signal(report, id).status == .ok, "\(id) was not ok")
+        }
+    }
+
+    // MARK: - webhookSilence
+
+    @Test("webhookSilence is ok just under the warn boundary, warn at it, critical at its own boundary")
+    func webhookSilenceBoundaries() throws {
+        let thresholds = MonitoringThresholds(webhookSilenceWarnDays: 5, webhookSilenceCriticalDays: 10)
+
+        func withSilence(days: Double) -> MonitoringReportPayload {
+            var measurements = Self.allOK
+            measurements.lastIngestClaimAt = Self.now.addingTimeInterval(-days * 86_400)
+            return MonitoringEvaluator.evaluate(measurements: measurements, thresholds: thresholds, now: Self.now)
+        }
+
+        #expect(try signal(withSilence(days: 4.999), .webhookSilence).status == .ok)
+        #expect(try signal(withSilence(days: 5), .webhookSilence).status == .warn)
+        #expect(try signal(withSilence(days: 9.999), .webhookSilence).status == .warn)
+        #expect(try signal(withSilence(days: 10), .webhookSilence).status == .critical)
+
+        let atWarn = withSilence(days: 5)
+        #expect(try signal(atWarn, .webhookSilence).value == 5)
+        #expect(try signal(atWarn, .webhookSilence).unit == .days)
+        #expect(try signal(atWarn, .webhookSilence).warnAt == 5)
+        #expect(try signal(atWarn, .webhookSilence).criticalAt == 10)
+    }
+
+    @Test("webhookSilence is ok with a null value when no workout has ever been claimed")
+    func webhookSilenceNullWhenNeverClaimed() throws {
+        var measurements = Self.allOK
+        measurements.lastIngestClaimAt = nil
+        let report = MonitoringEvaluator.evaluate(measurements: measurements, thresholds: .default, now: Self.now)
+
+        let webhookSilence = try signal(report, .webhookSilence)
+        #expect(webhookSilence.status == .ok)
+        #expect(webhookSilence.value == nil)
+    }
+
+    // MARK: - Simple count signals (failedIngests, staleInFlight, overdueEnergy,
+    // unscoredWorkouts, deadLetterPushes, archiveCount)
+
+    @Test("failedIngests is ok below warn, warn at the boundary, critical at the boundary")
+    func failedIngestsBoundaries() throws {
+        let thresholds = MonitoringThresholds(failedIngestsWarnCount: 1, failedIngestsCriticalCount: 5)
+
+        func withCount(_ count: Int) -> MonitoringReportPayload {
+            var measurements = Self.allOK
+            measurements.failedIngests = count
+            return MonitoringEvaluator.evaluate(measurements: measurements, thresholds: thresholds, now: Self.now)
+        }
+
+        #expect(try signal(withCount(0), .failedIngests).status == .ok)
+        #expect(try signal(withCount(1), .failedIngests).status == .warn)
+        #expect(try signal(withCount(4), .failedIngests).status == .warn)
+        #expect(try signal(withCount(5), .failedIngests).status == .critical)
+        #expect(try signal(withCount(5), .failedIngests).value == 5)
+        #expect(try signal(withCount(5), .failedIngests).unit == .count)
+    }
+
+    @Test("staleInFlight is ok below warn, warn at the boundary, critical at the boundary")
+    func staleInFlightBoundaries() throws {
+        let thresholds = MonitoringThresholds(staleInFlightWarnCount: 1, staleInFlightCriticalCount: 5)
+
+        func withCount(_ count: Int) -> MonitoringSignalStatus {
+            var measurements = Self.allOK
+            measurements.staleInFlight = count
+            return try! signal(
+                MonitoringEvaluator.evaluate(measurements: measurements, thresholds: thresholds, now: Self.now),
+                .staleInFlight
+            ).status
+        }
+
+        #expect(withCount(0) == .ok)
+        #expect(withCount(1) == .warn)
+        #expect(withCount(5) == .critical)
+    }
+
+    @Test("overdueEnergy is ok below warn, warn at the boundary, critical at the boundary")
+    func overdueEnergyBoundaries() throws {
+        let thresholds = MonitoringThresholds(overdueEnergyWarnCount: 1, overdueEnergyCriticalCount: 10)
+
+        func withCount(_ count: Int) -> MonitoringSignalStatus {
+            var measurements = Self.allOK
+            measurements.overdueEnergy = count
+            return try! signal(
+                MonitoringEvaluator.evaluate(measurements: measurements, thresholds: thresholds, now: Self.now),
+                .overdueEnergy
+            ).status
+        }
+
+        #expect(withCount(0) == .ok)
+        #expect(withCount(1) == .warn)
+        #expect(withCount(9) == .warn)
+        #expect(withCount(10) == .critical)
+    }
+
+    @Test("unscoredWorkouts is ok below warn, warn at the boundary, critical at the boundary")
+    func unscoredWorkoutsBoundaries() throws {
+        let thresholds = MonitoringThresholds(unscoredWorkoutsWarnCount: 1, unscoredWorkoutsCriticalCount: 3)
+
+        func withCount(_ count: Int) -> MonitoringSignalStatus {
+            var measurements = Self.allOK
+            measurements.unscoredWorkouts = count
+            return try! signal(
+                MonitoringEvaluator.evaluate(measurements: measurements, thresholds: thresholds, now: Self.now),
+                .unscoredWorkouts
+            ).status
+        }
+
+        #expect(withCount(0) == .ok)
+        #expect(withCount(1) == .warn)
+        #expect(withCount(2) == .warn)
+        #expect(withCount(3) == .critical)
+    }
+
+    @Test("deadLetterPushes is ok below warn, warn at the boundary, critical at the boundary")
+    func deadLetterPushesBoundaries() throws {
+        let thresholds = MonitoringThresholds(deadLetterPushesWarnCount: 1, deadLetterPushesCriticalCount: 5)
+
+        func withCount(_ count: Int) -> MonitoringSignalStatus {
+            var measurements = Self.allOK
+            measurements.deadLetterPushes = count
+            return try! signal(
+                MonitoringEvaluator.evaluate(measurements: measurements, thresholds: thresholds, now: Self.now),
+                .deadLetterPushes
+            ).status
+        }
+
+        #expect(withCount(0) == .ok)
+        #expect(withCount(1) == .warn)
+        #expect(withCount(5) == .critical)
+    }
+
+    @Test("archiveCount is ok below warn, warn at the boundary, critical at the boundary")
+    func archiveCountBoundaries() throws {
+        let thresholds = MonitoringThresholds(archiveCountWarnCount: 1_000, archiveCountCriticalCount: 5_000)
+
+        func withCount(_ count: Int) -> MonitoringSignalStatus {
+            var measurements = Self.allOK
+            measurements.archiveCount = count
+            return try! signal(
+                MonitoringEvaluator.evaluate(measurements: measurements, thresholds: thresholds, now: Self.now),
+                .archiveCount
+            ).status
+        }
+
+        #expect(withCount(999) == .ok)
+        #expect(withCount(1_000) == .warn)
+        #expect(withCount(4_999) == .warn)
+        #expect(withCount(5_000) == .critical)
+    }
+
+    // MARK: - filesystemUse (the runbook's own numbers)
+
+    @Test("filesystemUse is ok below 70%, warn at 70%, critical at 85%")
+    func filesystemUseBoundaries() throws {
+        let thresholds = MonitoringThresholds(filesystemUseWarnPercent: 70, filesystemUseCriticalPercent: 85)
+
+        func withPercent(_ percent: Double) -> MonitoringSignalStatus {
+            var measurements = Self.allOK
+            measurements.filesystemUsePercent = percent
+            return try! signal(
+                MonitoringEvaluator.evaluate(measurements: measurements, thresholds: thresholds, now: Self.now),
+                .filesystemUse
+            ).status
+        }
+
+        #expect(withPercent(69.99) == .ok)
+        #expect(withPercent(70) == .warn)
+        #expect(withPercent(84.99) == .warn)
+        #expect(withPercent(85) == .critical)
+    }
+
+    // MARK: - filesystemUse and archiveCount can be unmeasured or erroring (fixer pass L5/L8)
+
+    @Test("filesystemUse and archiveCount report ok with a null value and a note when this deployment measures neither")
+    func unmeasuredFilesystemAndArchiveReportOK() throws {
+        var measurements = Self.allOK
+        measurements.filesystemUsePercent = nil
+        measurements.archiveCount = nil
+        let report = MonitoringEvaluator.evaluate(measurements: measurements, thresholds: .default, now: Self.now)
+
+        let filesystemUse = try signal(report, .filesystemUse)
+        #expect(filesystemUse.status == .ok)
+        #expect(filesystemUse.value == nil)
+        #expect(filesystemUse.warnAt == 70)
+        #expect(filesystemUse.criticalAt == 85)
+        #expect(filesystemUse.note == "Not measured in this deployment.")
+
+        let archiveCount = try signal(report, .archiveCount)
+        #expect(archiveCount.status == .ok)
+        #expect(archiveCount.value == nil)
+        #expect(archiveCount.note == "Not measured in this deployment.")
+    }
+
+    @Test("A filesystem or archive measurement error marks only its own signal critical, never the whole report")
+    func filesystemOrArchiveErrorMarksOnlyItsOwnSignalCritical() throws {
+        var measurements = Self.allOK
+        measurements.filesystemUsePercent = nil
+        measurements.filesystemUseError = "Boom"
+        let report = MonitoringEvaluator.evaluate(measurements: measurements, thresholds: .default, now: Self.now)
+
+        let filesystemUse = try signal(report, .filesystemUse)
+        #expect(filesystemUse.status == .critical)
+        #expect(filesystemUse.value == nil)
+        #expect(filesystemUse.note?.contains("Boom") == true)
+
+        // Every other signal, archiveCount included, keeps its own ok status.
+        #expect(try signal(report, .archiveCount).status == .ok)
+        for id in MonitoringSignalID.allCases where id != .filesystemUse {
+            #expect(try signal(report, id).status == .ok, "\(id) should be unaffected by filesystemUse's error")
+        }
+        #expect(report.status == .critical)
+    }
+
+    // MARK: - reconciliationStale (dynamic bounds)
+
+    @Test("reconciliationStale's bounds scale with the configured interval, at 2x warn and 4x critical")
+    func reconciliationStaleBoundariesScaleWithInterval() throws {
+        let thresholds = MonitoringThresholds(
+            reconciliationStaleWarnMultiplier: 2, reconciliationStaleCriticalMultiplier: 4
+        )
+        let intervalSeconds: TimeInterval = 6 * 3_600 // 6-hour interval → warn 12h, critical 24h
+
+        func withStaleness(hours: Double) -> MonitoringSignalPayload {
+            var measurements = Self.allOK
+            measurements.reconciliationIntervalSeconds = intervalSeconds
+            measurements.reconciliationLastPassAt = Self.now.addingTimeInterval(-hours * 3_600)
+            return try! signal(
+                MonitoringEvaluator.evaluate(measurements: measurements, thresholds: thresholds, now: Self.now),
+                .reconciliationStale
+            )
+        }
+
+        #expect(withStaleness(hours: 11.99).status == .ok)
+        #expect(withStaleness(hours: 12).status == .warn)
+        #expect(withStaleness(hours: 23.99).status == .warn)
+        #expect(withStaleness(hours: 24).status == .critical)
+
+        let atWarn = withStaleness(hours: 12)
+        #expect(atWarn.warnAt == 12)
+        #expect(atWarn.criticalAt == 24)
+        #expect(atWarn.unit == .hours)
+    }
+
+    @Test("reconciliationStale is ok with a null value and null bounds when not configured")
+    func reconciliationStaleNullWhenNotConfigured() throws {
+        var measurements = Self.allOK
+        measurements.reconciliationIntervalSeconds = nil
+        let report = MonitoringEvaluator.evaluate(measurements: measurements, thresholds: .default, now: Self.now)
+
+        let reconciliationStale = try signal(report, .reconciliationStale)
+        #expect(reconciliationStale.status == .ok)
+        #expect(reconciliationStale.value == nil)
+        #expect(reconciliationStale.warnAt == nil)
+        #expect(reconciliationStale.criticalAt == nil)
+        #expect(reconciliationStale.note != nil)
+    }
+
+    @Test("A zero configured interval is treated as not configured")
+    func reconciliationStaleZeroIntervalIsNotConfigured() throws {
+        var measurements = Self.allOK
+        measurements.reconciliationIntervalSeconds = 0
+        let report = MonitoringEvaluator.evaluate(measurements: measurements, thresholds: .default, now: Self.now)
+
+        #expect(try signal(report, .reconciliationStale).status == .ok)
+        #expect(try signal(report, .reconciliationStale).value == nil)
+    }
+
+    @Test("reconciliationStale is ok when configured but no pass has completed yet, and no reference is known either")
+    func reconciliationStaleOKWhenNoPassYet() throws {
+        var measurements = Self.allOK
+        measurements.reconciliationIntervalSeconds = 21_600
+        measurements.reconciliationLastPassAt = nil
+        measurements.reconciliationReferenceAt = nil
+        let report = MonitoringEvaluator.evaluate(measurements: measurements, thresholds: .default, now: Self.now)
+
+        let reconciliationStale = try signal(report, .reconciliationStale)
+        #expect(reconciliationStale.status == .ok)
+        #expect(reconciliationStale.value == nil)
+        // The bounds are still reported, since the interval is known.
+        #expect(reconciliationStale.warnAt != nil)
+    }
+
+    // MARK: - reconciliationStale falls back to the process reference (fixer pass M3)
+
+    @Test("""
+    reconciliationStale measures from reconciliationReferenceAt when no pass has ever completed, \
+    so a reconciliation subsystem that has never once succeeded does not read ok forever
+    """)
+    func reconciliationStaleUsesReferenceWhenNeverPassed() throws {
+        var measurements = Self.allOK
+        measurements.reconciliationIntervalSeconds = 21_600 // 6-hour interval → warn 12h, critical 24h
+        measurements.reconciliationLastPassAt = nil
+        measurements.reconciliationReferenceAt = Self.now.addingTimeInterval(-30 * 3_600) // 30h ago
+        let report = MonitoringEvaluator.evaluate(measurements: measurements, thresholds: .default, now: Self.now)
+
+        let reconciliationStale = try signal(report, .reconciliationStale)
+        #expect(reconciliationStale.status == .critical)
+        #expect(reconciliationStale.value == 30)
+    }
+
+    @Test("reconciliationStale prefers an actual last pass over the process reference when both are known")
+    func reconciliationStalePrefersLastPassOverReference() throws {
+        var measurements = Self.allOK
+        measurements.reconciliationIntervalSeconds = 21_600 // warn 12h, critical 24h
+        measurements.reconciliationLastPassAt = Self.now.addingTimeInterval(-1 * 3_600) // 1h ago: fresh
+        measurements.reconciliationReferenceAt = Self.now.addingTimeInterval(-30 * 3_600) // would be critical
+        let report = MonitoringEvaluator.evaluate(measurements: measurements, thresholds: .default, now: Self.now)
+
+        let reconciliationStale = try signal(report, .reconciliationStale)
+        #expect(reconciliationStale.status == .ok)
+        #expect(reconciliationStale.value == 1)
+    }
+
+    // MARK: - The worst signal wins
+
+    @Test("The report's overall status is the worst of its signals' own statuses")
+    func overallStatusIsWorstSignal() throws {
+        var oneCritical = Self.allOK
+        oneCritical.failedIngests = 999
+        let critical = MonitoringEvaluator.evaluate(measurements: oneCritical, thresholds: .default, now: Self.now)
+        #expect(critical.status == .critical)
+
+        var oneWarn = Self.allOK
+        oneWarn.deadLetterPushes = 1
+        let warn = MonitoringEvaluator.evaluate(measurements: oneWarn, thresholds: .default, now: Self.now)
+        #expect(warn.status == .warn)
+
+        var warnAndCritical = Self.allOK
+        warnAndCritical.deadLetterPushes = 1
+        warnAndCritical.failedIngests = 999
+        let mixed = MonitoringEvaluator.evaluate(measurements: warnAndCritical, thresholds: .default, now: Self.now)
+        #expect(mixed.status == .critical)
+    }
+
+    // MARK: - Null measurements generally
+
+    @Test("Every nullable measurement can be nil at once without crashing, and reports ok")
+    func everyNullableMeasurementAtOnce() throws {
+        let measurements = MonitoringMeasurements(
+            lastIngestClaimAt: nil,
+            failedIngests: 0,
+            staleInFlight: 0,
+            overdueEnergy: 0,
+            reconciliationLastPassAt: nil,
+            reconciliationIntervalSeconds: nil,
+            unscoredWorkouts: 0,
+            deadLetterPushes: 0,
+            filesystemUsePercent: 0,
+            archiveCount: 0
+        )
+
+        let report = MonitoringEvaluator.evaluate(measurements: measurements, thresholds: .default, now: Self.now)
+
+        #expect(report.status == .ok)
+        #expect(try signal(report, .webhookSilence).value == nil)
+        #expect(try signal(report, .reconciliationStale).value == nil)
+    }
+
+    // MARK: - checkedAt
+
+    @Test("checkedAt is the evaluator's own injected now, not any measurement's date")
+    func checkedAtIsInjectedNow() {
+        let report = MonitoringEvaluator.evaluate(measurements: Self.allOK, thresholds: .default, now: Self.now)
+        #expect(report.checkedAt == Self.now)
+    }
+
+    // MARK: - The store-error path (Decision 2)
+
+    @Test("unavailable() reports every signal critical with the error's kind in note")
+    func unavailableReportsEveryCriticalSignal() {
+        let report = MonitoringEvaluator.unavailable(
+            thresholds: .default, now: Self.now, errorKind: "SomeStoreError"
+        )
+
+        #expect(report.status == .critical)
+        #expect(report.checkedAt == Self.now)
+        #expect(report.signals.count == MonitoringSignalID.allCases.count)
+        for signal in report.signals {
+            #expect(signal.status == .critical)
+            #expect(signal.value == nil)
+            #expect(signal.note?.contains("SomeStoreError") == true)
+        }
+    }
+
+    // MARK: - MonitoringThresholds.validate()
+
+    @Test("validate() refuses warn >= critical for every signal")
+    func validateRefusesWarnAtOrAboveCritical() {
+        #expect(throws: MonitoringThresholds.ValidationError.warnNotBelowCritical(.webhookSilence)) {
+            try MonitoringThresholds(webhookSilenceWarnDays: 10, webhookSilenceCriticalDays: 10).validate()
+        }
+        #expect(throws: MonitoringThresholds.ValidationError.warnNotBelowCritical(.failedIngests)) {
+            try MonitoringThresholds(failedIngestsWarnCount: 5, failedIngestsCriticalCount: 5).validate()
+        }
+        #expect(throws: MonitoringThresholds.ValidationError.warnNotBelowCritical(.staleInFlight)) {
+            try MonitoringThresholds(staleInFlightWarnCount: 6, staleInFlightCriticalCount: 5).validate()
+        }
+        #expect(throws: MonitoringThresholds.ValidationError.warnNotBelowCritical(.overdueEnergy)) {
+            try MonitoringThresholds(overdueEnergyWarnCount: 10, overdueEnergyCriticalCount: 10).validate()
+        }
+        #expect(throws: MonitoringThresholds.ValidationError.warnNotBelowCritical(.reconciliationStale)) {
+            try MonitoringThresholds(
+                reconciliationStaleWarnMultiplier: 4, reconciliationStaleCriticalMultiplier: 4
+            ).validate()
+        }
+        #expect(throws: MonitoringThresholds.ValidationError.warnNotBelowCritical(.unscoredWorkouts)) {
+            try MonitoringThresholds(unscoredWorkoutsWarnCount: 3, unscoredWorkoutsCriticalCount: 3).validate()
+        }
+        #expect(throws: MonitoringThresholds.ValidationError.warnNotBelowCritical(.deadLetterPushes)) {
+            try MonitoringThresholds(deadLetterPushesWarnCount: 5, deadLetterPushesCriticalCount: 5).validate()
+        }
+        #expect(throws: MonitoringThresholds.ValidationError.warnNotBelowCritical(.filesystemUse)) {
+            try MonitoringThresholds(filesystemUseWarnPercent: 85, filesystemUseCriticalPercent: 85).validate()
+        }
+        #expect(throws: MonitoringThresholds.ValidationError.warnNotBelowCritical(.archiveCount)) {
+            try MonitoringThresholds(archiveCountWarnCount: 5_000, archiveCountCriticalCount: 5_000).validate()
+        }
+    }
+
+    @Test("validate() refuses a non-positive window or log interval")
+    func validateRefusesNonPositiveWindows() {
+        #expect(throws: MonitoringThresholds.ValidationError.nonPositiveWindow("staleInFlightSeconds")) {
+            try MonitoringThresholds(staleInFlightSeconds: 0).validate()
+        }
+        #expect(throws: MonitoringThresholds.ValidationError.nonPositiveWindow("overdueGraceSeconds")) {
+            try MonitoringThresholds(overdueGraceSeconds: -1).validate()
+        }
+        #expect(throws: MonitoringThresholds.ValidationError.nonPositiveWindow("deadLetterWindowDays")) {
+            try MonitoringThresholds(deadLetterWindowDays: 0).validate()
+        }
+        #expect(throws: MonitoringThresholds.ValidationError.nonPositiveWindow("warnLogIntervalSeconds")) {
+            try MonitoringThresholds(warnLogIntervalSeconds: 0).validate()
+        }
+    }
+
+    @Test(".default validates cleanly")
+    func defaultValidates() throws {
+        try MonitoringThresholds.default.validate()
+    }
+
+    // MARK: - MonitoringWarnLogGate
+
+    @Test("A warn signal is eligible immediately, then not again until the interval has elapsed")
+    func warnLogGateThrottlesPerSignal() async {
+        let gate = MonitoringWarnLogGate()
+        let start = Self.now
+
+        let first = await gate.eligibleForLogging([.failedIngests], at: start, interval: 21_600)
+        #expect(first == [.failedIngests])
+
+        let tooSoon = await gate.eligibleForLogging(
+            [.failedIngests], at: start.addingTimeInterval(21_599), interval: 21_600
+        )
+        #expect(tooSoon.isEmpty)
+
+        let afterInterval = await gate.eligibleForLogging(
+            [.failedIngests], at: start.addingTimeInterval(21_600), interval: 21_600
+        )
+        #expect(afterInterval == [.failedIngests])
+    }
+
+    @Test("Each signal's cooldown is tracked independently")
+    func warnLogGateTracksSignalsIndependently() async {
+        let gate = MonitoringWarnLogGate()
+        let start = Self.now
+
+        _ = await gate.eligibleForLogging([.failedIngests], at: start, interval: 21_600)
+        let mixed = await gate.eligibleForLogging(
+            [.failedIngests, .deadLetterPushes], at: start.addingTimeInterval(60), interval: 21_600
+        )
+
+        #expect(mixed == [.deadLetterPushes])
+    }
+}

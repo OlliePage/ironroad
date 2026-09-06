@@ -14,6 +14,7 @@ public struct WorldMapNode: Sendable, Equatable, Codable, Identifiable {
         case event
         case boss
         case den
+        case gather
     }
 
     public let id: String
@@ -24,13 +25,20 @@ public struct WorldMapNode: Sendable, Equatable, Codable, Identifiable {
     public let position: MapPoint
     /// The species that lives here. Required for a den, nil otherwise.
     public let speciesID: String?
+    /// The gather table id rolled here. Required for a gather, nil otherwise —
+    /// the den precedent (`speciesID`), extended for the gathering-nodes plan.
+    public let gatherTableID: String?
 
-    public init(id: String, kind: Kind, legIndex: Int, position: MapPoint, speciesID: String? = nil) {
+    public init(
+        id: String, kind: Kind, legIndex: Int, position: MapPoint,
+        speciesID: String? = nil, gatherTableID: String? = nil
+    ) {
         self.id = id
         self.kind = kind
         self.legIndex = legIndex
         self.position = position
         self.speciesID = speciesID
+        self.gatherTableID = gatherTableID
     }
 }
 
@@ -52,6 +60,7 @@ public struct WorldMapRegion: Sendable, Equatable, Codable, Identifiable {
         case bossIsNotFurthest(String)
         case noCampfire
         case denWithoutSpecies(String)
+        case gatherWithoutTable(String)
     }
 
     public let id: String
@@ -150,6 +159,12 @@ public struct WorldMapRegion: Sendable, Equatable, Codable, Identifiable {
                 throw ValidationError.denWithoutSpecies(node.id)
             }
         }
+
+        for node in nodes where node.kind == .gather {
+            guard let gatherTableID = node.gatherTableID, !gatherTableID.isEmpty else {
+                throw ValidationError.gatherWithoutTable(node.id)
+            }
+        }
     }
 }
 
@@ -187,9 +202,10 @@ public extension WorldMapRegion {
             ),
             WorldMapNode(
                 id: "crossing",
-                kind: .waypoint,
+                kind: .gather,
                 legIndex: 4,
-                position: MapPoint(x: 512, y: 950)
+                position: MapPoint(x: 512, y: 950),
+                gatherTableID: "orchard"
             ),
             WorldMapNode(
                 id: "cache",
@@ -224,9 +240,10 @@ public extension WorldMapRegion {
             ),
             WorldMapNode(
                 id: "causeway",
-                kind: .waypoint,
+                kind: .gather,
                 legIndex: 10,
-                position: MapPoint(x: 512, y: 210)
+                position: MapPoint(x: 512, y: 210),
+                gatherTableID: "spring"
             ),
             WorldMapNode(
                 id: "anvil",
