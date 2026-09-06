@@ -74,8 +74,12 @@ xcodebuild -project Ironroad.xcodeproj -scheme IronroadWatch \
 ```
 
 The checked-in project is generated from `project.yml` with XcodeGen 2.46.0.
-Run `xcodegen generate` after changing app files, frameworks, capabilities or
-build settings; do not hand-edit project structure. Unsigned generic builds are
+Run `scripts/regenerate-project.sh` after changing app files, frameworks,
+capabilities or build settings; do not hand-edit project structure. The script
+wraps `xcodegen generate` and restores the package group's name, which
+XcodeGen otherwise takes from the checkout's folder, so a worktree or a clone
+not called `ironroad` produces the committed project byte for byte
+(`--check` fails if it does not). Unsigned generic builds are
 compile gates only. Use a normally signed iPhone build and a paired Apple Watch
 to verify Keychain, HealthKit and WatchConnectivity behaviour.
 

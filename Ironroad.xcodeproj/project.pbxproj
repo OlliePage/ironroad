@@ -102,6 +102,7 @@
 		C2D102F0D89D9DC1C4ADCB1C /* FightHandView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0258C44460E408D445D76997 /* FightHandView.swift */; };
 		C38C42FCA0A875E643090D35 /* FightPreviewData.swift in Sources */ = {isa = PBXBuildFile; fileRef = 648052E5D88135AFCFC318B2 /* FightPreviewData.swift */; };
 		C6593166BA749A2A0018E697 /* FightBagScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = E063EEC9DA120B8736A6EF66 /* FightBagScreen.swift */; };
+		C709ADE63AFCB50E05332C7B /* IronroadFightAcceptanceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 70998008A18A3C1EFDA83166 /* IronroadFightAcceptanceTests.swift */; };
 		C777D3431736416E6607BB55 /* PhoneOutcomeInbox.swift in Sources */ = {isa = PBXBuildFile; fileRef = D6602237B8480FF810BB1FE2 /* PhoneOutcomeInbox.swift */; };
 		CC1160EDAE68EF025EEB14FA /* ShellDestination.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8E255ACE4E3F5D9D8129B225 /* ShellDestination.swift */; };
 		CC586B00D263836BE85C2213 /* SkillAssets.manifest.json in Resources */ = {isa = PBXBuildFile; fileRef = F9B28516C8FD9DEDB71EA133 /* SkillAssets.manifest.json */; };
@@ -219,6 +220,7 @@
 		679FE3E1953C8206CE1508A2 /* FightStageView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FightStageView.swift; sourceTree = "<group>"; };
 		6C512A0420B39E4918079CD4 /* ShellOverlayPresentation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShellOverlayPresentation.swift; sourceTree = "<group>"; };
 		6C71A84391A0DC97D09308BE /* WatchNotificationCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchNotificationCoordinator.swift; sourceTree = "<group>"; };
+		70998008A18A3C1EFDA83166 /* IronroadFightAcceptanceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IronroadFightAcceptanceTests.swift; sourceTree = "<group>"; };
 		719E17EF0340367A67E014CE /* FightTellLine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FightTellLine.swift; sourceTree = "<group>"; };
 		729481406210603BD2019ED3 /* IronroadStyle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IronroadStyle.swift; sourceTree = "<group>"; };
 		7353DA7AC51471B1B749BD1F /* PhoneEnergyDetailScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneEnergyDetailScreen.swift; sourceTree = "<group>"; };
@@ -469,6 +471,7 @@
 		B15B5D1FC3F6531138D2EB81 /* iOSUITests */ = {
 			isa = PBXGroup;
 			children = (
+				70998008A18A3C1EFDA83166 /* IronroadFightAcceptanceTests.swift */,
 				C846EF6E3A3BA44240D833AB /* IronroadUISmokeTests.swift */,
 			);
 			path = iOSUITests;
@@ -738,6 +741,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				C709ADE63AFCB50E05332C7B /* IronroadFightAcceptanceTests.swift in Sources */,
 				6EDB387C21DAA7DD49EED59B /* IronroadUISmokeTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

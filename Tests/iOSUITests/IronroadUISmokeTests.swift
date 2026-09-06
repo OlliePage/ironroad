@@ -107,6 +107,30 @@ final class IronroadUISmokeTests: XCTestCase {
         assertLabel("phone.map.node.pedlar", is: "Merchant, ahead")
     }
 
+    func testTappingTheDenUnderTheAvatarReachesTheFight() {
+        // The avatar is drawn on the node it stands on, and that node is the
+        // only one that can be fought. A tap on it must reach the coordinator,
+        // not the avatar. In smoke mode there is no server, so the coordinator
+        // answers with its failure card; the encounter card would mean a
+        // server answered. Either proves the tap arrived.
+        app.terminate()
+        app = XCUIApplication()
+        app.launchArguments = ["--ironroad-ui-smoke"]
+        app.launchEnvironment["IRONROAD_DEMO_LEG"] = "8"
+        app.launch()
+
+        let den = element("phone.map.node.moor")
+        XCTAssertTrue(den.waitForExistence(timeout: 5))
+        XCTAssertEqual(den.label, "Den, reached")
+        den.tap()
+
+        let reached = NSPredicate { _, _ in
+            self.element("phone.fight.failed").exists || self.element("phone.fight.encounter").exists
+        }
+        expectation(for: reached, evaluatedWith: nil)
+        waitForExpectations(timeout: 10)
+    }
+
     func testDemoFightShowsTheHandAndSwapsMapForBag() {
         // The fight demo is its own launch: a local fight against the bandit
         // that records nothing, in place of the skills overlay setUp opens.

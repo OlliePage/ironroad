@@ -66,8 +66,14 @@ struct WorldMapView: View {
                     )
                 }
 
+                // The avatar stands on the node it has reached, which is the
+                // only node that can be fought, so it must never take the
+                // tap meant for that node. Found by the first fight played
+                // on a phone (2026-09-06): the den under the avatar was
+                // unreachable.
                 WorldMapAvatarMarker()
                     .position(x: CGFloat(focus.x), y: CGFloat(focus.y))
+                    .allowsHitTesting(false)
             }
             .frame(
                 width: CGFloat(region.contentSize.width),
