@@ -87,7 +87,7 @@ public enum LiftingXP {
         /// UK English, and deliberately not an accusation: nothing is wrong
         /// with the training, only with what this build knows.
         public var message: String {
-            "Unrecognised set type ‘\(rawType)’. This set hasn’t been scored."
+            IngestCopy.unrecognisedSetTypeMessage(raw: rawType)
         }
     }
 
@@ -374,7 +374,9 @@ public enum LiftingXP {
                             setIndex: index,
                             xpBySkill: [:],
                             isScored: false,
-                            message: "Only the first \(constants.maximumWarmupSetsPerExercise) warm-up sets per exercise earn XP."
+                            message: IngestCopy.warmupSetsCappedMessage(
+                                maximum: constants.maximumWarmupSetsPerExercise
+                            )
                         ))
                         continue
                     }

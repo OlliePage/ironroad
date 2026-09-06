@@ -68,14 +68,14 @@ struct UnrecognisedSetTests {
         #expect(reported.rawType == "myorep_match")
     }
 
-    @Test("The message names the type and says the set was not scored")
+    @Test("The message names the type and says the effort was not scored")
     func gracefulMessage() {
         let reported = LiftingXP.UnrecognisedSet(
             exerciseID: "squat",
             setIndex: 1,
             rawType: "myorep_match"
         )
-        #expect(reported.message == "Unrecognised set type ‘myorep_match’. This set hasn’t been scored.")
+        #expect(reported.message == "Unrecognised effort type ‘myorep_match’. This effort hasn’t been scored.")
     }
 
     @Test("It cannot inflate the rolling best and depress everything else")

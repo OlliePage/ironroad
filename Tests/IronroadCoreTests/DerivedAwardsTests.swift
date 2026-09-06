@@ -46,7 +46,7 @@ struct DerivedAwardsTests {
     @Test("Every source title is clear of the fight's banned-vocabulary word list")
     func titlesPassCopyPolicy() {
         for source in DerivedAwardSources.all {
-            let violations = FightCopyPolicy.violations(in: source.title)
+            let violations = FightSurfaceStyle.violations(in: source.title)
             #expect(violations.isEmpty, "\(source.id): \"\(source.title)\" contains \(violations)")
         }
     }
