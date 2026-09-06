@@ -1197,7 +1197,7 @@
       "id": "it-scroll-rules",
       "area": "items",
       "title": "Scrolls never expire",
-      "status": "designed",
+      "status": "active",
       "size": "S",
       "summary": "No expiry, no perished state, one scroll open at a time, no new scroll while one is live, a container of their own outside the 28-slot bag; sessions_in_window becomes sessions_since_issue. Decision 20.",
       "depends": [
@@ -1206,7 +1206,8 @@
       "evidence": [
         "docs/product/2026-09-06-grill-session-decisions.md#20-clue-scrolls-never-expire"
       ],
-      "updated": "2026-09-06"
+      "updated": "2026-09-06",
+      "session": "g6-collections — Card G6: scroll rules and the curated movement table"
     },
     {
       "id": "it-movement-table",
