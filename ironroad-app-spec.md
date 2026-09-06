@@ -15,7 +15,9 @@ This file is the authority on **mechanics, formulas and constants**. The Claude
 Design bundle in `design/` is the authority on **appearance**. Where they
 disagree, the spec wins on behaviour and the design wins on appearance.
 
-Four product design documents extend this spec and, where they contradict it,
+The grill decisions record is binding and wins over every passage below it
+names as superseded, until that passage is corrected. Four product design
+documents extend this spec besides it and, where they contradict it,
 supersede it. Each says so explicitly and records what it changed and why:
 
 | Document | Extends |
@@ -96,18 +98,10 @@ readings (decision 35).
 **The shape is quadratic on purpose.** A linear `P` cannot serve both ends of
 the curve: enough help at level 95 means far too much at level 50, and enough at
 level 50 leaves the late game a wall. A quadratic is nearly flat early and rises
-steeply late, which is where the problem is. Measured per muscle group, trained
-twice a week:
-
-| | Level 70 reached | 94 → 95 | 98 → 99 |
-|---|---:|---:|---:|
-| No `P` | 2.13 yr | 2.39 yr | 3.55 yr |
-| Linear, `1 + L/99` | 1.35 yr | 1.22 yr | 1.78 yr |
-| **Quadratic, `1 + 4(L/99)²`** | **0.90 yr** | **0.52 yr** | **0.72 yr** |
-
-The quadratic is the only one that hits this spec's own calibration target of
-reaching level 70 in about a year while also making a late level cost months
-rather than years. The `4` is the constant to tune; the shape is not.
+steeply late, which is where the problem is. The coefficient is 9, not 4
+(decision 27); see *Level-scaled set XP* below for the arc it produces: a
+five-day lifter reaches 80 at 1.1 years, 90 at 2.5, 95 at 3.6 and 99 at 5.0.
+The coefficient is the constant to tune; the shape is not.
 
 `P` is evaluated against the level at that moment, under the scoring version
 stamped on the workout; a replay reproduces it exactly (see *Architecture*).
@@ -189,7 +183,7 @@ XP(L) = floor( (1/4) × Σ[n=1..L-1] floor(n + 300 × 2^(n/7)) )
 
 Level 92 being the halfway point to 99 is the property worth preserving — it's why the late game feels like an achievement rather than a formality.
 
-Calibration target: a five-day lifter maxes in five years; someone training hard and consistently is in the top few per cent inside five years, and the curve should say so (decision 27). If early testing overshoots, scale the `× 100` constant in `setXP` down rather than touching the curve.
+Calibration target: a five-day lifter maxes in five years; someone training hard and consistently is in the top few per cent inside five years, and the curve should say so (decision 27). If early testing overshoots, scale the `× 250` constant in `setXP` down rather than touching the curve.
 
 ## Headline numbers
 
@@ -290,7 +284,7 @@ Retrospective, not prescriptive. Everything below auto-detects from Hevy or Heal
 
 ### Collection log
 
-A curated table of about 200 canonical movements is the item table (decision 21). Bench press is one slot however it was performed; barbell, dumbbell, machine and Smith are marks inside it. Custom and unrecognised templates feed attribution and sit outside the log. Hevy's library is 451 built-in templates on the owner's account, of which most are variants. Grouped by muscle group so it mirrors the skill grid — "Back: 23/61", "Calves: 3/9".
+A curated table of about 200 canonical movements is the item table (decision 21). Bench press is one slot however it was performed; barbell, dumbbell, machine and Smith are marks inside it. Custom and unrecognised templates feed attribution and sit outside the log. Hevy's library is 451 built-in templates on the owner's account, of which most are variants (the owner's captured fixture; **Assumption** that the shape generalises to other accounts). Grouped by muscle group so it mirrors the skill grid — "Back: 23/61", "Calves: 3/9".
 
 Each filled entry stores sessions logged, best e1RM, lifetime volume, first-logged date. That makes the log double as your PR book. The empty slots do the work RuneScape's do: they quietly point out that you've trained hamstrings with nothing but a leg curl for two years.
 
@@ -365,19 +359,21 @@ garnish.
 **Measure this per muscle group, not per session.** A level belongs to one
 skill, and a whole session's 8-10k XP is split across every muscle group it
 touched. A realistic figure for one muscle group on a day it is trained is five
-working sets near 85%, which is `5 × 10 × 100 × 0.85^2.5 ≈ 3,330 XP`, and a
+working sets near 85%, which is `5 × 10 × 250 × 0.85^2.5 ≈ 8,330 XP`, and a
 given group is trained about twice a week.
 
-On that basis, without any correction, a single level costing two to three years is not an achievement, it is a dead
-number. And the spec's own calibration target — a well-trained muscle group
-reaching level 70 in about a year — is missed by **2.13×** before any of this,
-so the correction below repairs a target that was already broken rather than
-inventing a new one.
+Before decision 27's recalibration, the real arc — for a five-day lifter, not
+the twice-a-week specialist case this section models — reached level 80 in
+5.1 years, 90 in 11.4 and 99 in 23.8: a single level costing years, not an
+achievement but a dead number. The base constant and `P`'s coefficient were
+recalibrated for exactly this reason (decision 27); *Level-scaled set XP*
+below gives the arc they now produce.
 
-A flat multiplier cannot fix this, and it is worth being precise about why. A
-constant factor shifts an exponential sideways without changing its shape: a
-+10% item turns 2.39 years into 2.17. Copying RS3's ~5% skilling outfits without
-RuneScape's tenfold content scaling buys six weeks out of two and a half years.
+A flat multiplier cannot fix a problem this size, and it is worth being
+precise about why. A constant factor shifts an exponential sideways without
+changing its shape: a modest percentage bonus barely dents a multi-year gap.
+Copying RS3's ~5% skilling outfits without RuneScape's tenfold content
+scaling would have bought weeks against years.
 
 ### Level-scaled set XP
 
@@ -408,16 +404,17 @@ A specialist training one muscle three times a week reaches 99 in 2.3 years.
 
 **Why quadratic and not linear.** A linear `P` cannot serve both ends of the
 curve. Tuned to fix the late game it inflates the early game; tuned for the
-early game it leaves 94 → 95 at 1.22 years. A quadratic is nearly flat at low
+early game it leaves the late game a wall. A quadratic is nearly flat at low
 levels and rises steeply where the wall actually is:
 
-| Shape | `P` at 50 | `P` at 99 | Level 70 | 94 → 95 |
-|---|---:|---:|---:|---:|
-| Linear `1 + L/99` | 1.51 | 2.00 | 1.35 yr | 1.22 yr |
-| Linear `1 + 3L/99` | 2.52 | 4.00 | 0.78 yr | 0.62 yr |
-| **Quadratic `1 + 4(L/99)²`** | 2.02 | 5.00 | **0.90 yr** | **0.52 yr** |
+| Shape | `P` at 50 | `P` at 99 |
+|---|---:|---:|
+| Linear `1 + L/99` | 1.51 | 2.00 |
+| Linear `1 + 3L/99` | 2.52 | 4.00 |
+| **Quadratic `1 + 9(L/99)²` (decision 27)** | **3.3** | **10.0** |
 
-The `4` is the constant to tune. The shape is not.
+See the table above for the arc this produces. The coefficient — 9, not the
+earlier 4 — is the constant to tune; the shape is not.
 
 **The property worth keeping survives.** Measured in elapsed time rather than
 XP, level 92 lands 57% of the way to 99. Still past halfway, still the hard part.
@@ -729,12 +726,13 @@ Webhook mechanics, confirmed:
 - Hevy expects an HTTP 200 within 5 seconds or it resends. So acknowledge immediately and process asynchronously — otherwise a slow response produces a retry and, without protection, double XP.
 - Ingest must be idempotent on workout ID, because retries are expected behaviour rather than an edge case.
 
-Two gaps to design around. Completion-only firing means no mid-workout XP, so the push lands when you hit finish, not per set. And edits made to a workout after completion may not re-fire the webhook — with append-only XP that leaves the original figure standing. `/v1/workout-events` exposes update and delete events, so a periodic reconciliation pass against it is the fallback if editing turns out to matter.
+Two gaps to design around. Completion-only firing means no mid-workout XP, so the push lands when you hit finish, not per set. And edits made to a workout after completion may not re-fire the webhook — until reconciliation catches it, the projection has not replayed and the original figure stands. `/v1/workout-events` exposes update and delete events, so a periodic reconciliation pass against it is the fallback if editing turns out to matter.
 
 **HealthKit XP is computed on-device.** Health data never leaves the phone, so cardio, flexibility and prayer are calculated when the app or a background task runs, then written up to the shared store. Those skills won't push instantly the way lifting does — acceptable, since the gym is the case that needs to feel alive. Awards carry base XP; the projection applies `P` where a skill takes it (decision 29).
 
 **Sync through the server's SQLite authority.** The Fly-hosted server owns
-append-only XP, workout traces, drop ownership and the current loadout. iPhone
+the projected XP and the raw workout trace it is replayed from, drop
+ownership and the current loadout. iPhone
 and Watch read the same authenticated API instead of independently computing
 progression. The iPhone owns the privacy-bounded Energy/sleep ledger and sends
 only derived Energy evidence to a narrowly authenticated finalisation route;
