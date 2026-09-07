@@ -1395,14 +1395,14 @@
       "title": "Drawn 2D world props",
       "status": "open",
       "size": "L",
-      "summary": "The rendering amendment for the world: drawn 2D props over the 3D-authored character. Creatures moved to fi-creature-art (two drawings over a blockout, decision 36). Runs before any prop authoring.",
+      "summary": "The rendering amendment for the world: are props drawn 2D over the 3D-authored character, or modelled? Creatures moved to fi-creature-art (two drawings over a blockout, decision 36). Must now also sort each prop class between the drawn, scripted and generated-mesh routes (ch-mesh-inputs). Ollie's look decision; runs before any prop authoring.",
       "depends": [
         "ch-art-contract"
       ],
       "evidence": [
         "docs/product/2026-09-03-fights-monsters-and-loot.md"
       ],
-      "updated": "2026-09-06"
+      "updated": "2026-09-07"
     },
     {
       "id": "wd-shortcuts",
@@ -1598,6 +1598,34 @@
         "docs/product/2026-09-06-grill-session-decisions.md#34-the-world-may-explain-itself-retrospectively-never-prospectively"
       ],
       "updated": "2026-09-06"
+    },
+    {
+      "id": "wd-hero-meshes",
+      "area": "world",
+      "title": "Hero world assets by the generated-mesh route",
+      "status": "open",
+      "size": "L",
+      "summary": "Ruins, stalls, carts, gates and the six boss assets: the complex, one-off, non-repeating world art a script is bad at. Generated mesh in, script decimates to the §11.3 budget and exports. Shape depends on whether props are drawn or modelled.",
+      "depends": [
+        "wd-props-2d",
+        "ch-mesh-inputs"
+      ],
+      "evidence": [],
+      "updated": "2026-09-07"
+    },
+    {
+      "id": "wd-stage-props",
+      "area": "world",
+      "title": "Script-authored stage props",
+      "status": "open",
+      "size": "M",
+      "summary": "Trail stone, fire, bedroll, anvil, stall, chest, cairn, gate and the tree and rock families: 200-1500 triangles each, needed as families with variation, so written as Blender scripts rather than generated. The other half of the sorting table.",
+      "depends": [
+        "wd-props-2d",
+        "ch-mesh-inputs"
+      ],
+      "evidence": [],
+      "updated": "2026-09-07"
     },
     {
       "id": "ch-contract",
@@ -1933,6 +1961,22 @@
         "research/art/ironroad-art-brief.md"
       ],
       "updated": "2026-09-06"
+    },
+    {
+      "id": "ch-mesh-inputs",
+      "area": "character",
+      "title": "Generated meshes as script inputs",
+      "status": "designed",
+      "size": "M",
+      "summary": "Meshy, CC0 kits and any generated mesh may be a committed input to a script or a drawing, never an exported source: provenance sidecar, licence in the decision log, a script does every downstream step, the manifest hashes the script's output. Amends art contract §6.",
+      "depends": [
+        "ch-art-contract"
+      ],
+      "evidence": [
+        "docs/superpowers/plans/2026-09-07-generated-mesh-inputs.md",
+        "docs/superpowers/specs/2026-09-07-generated-mesh-inputs.md"
+      ],
+      "updated": "2026-09-07"
     },
     {
       "id": "fi-design",
@@ -2305,13 +2349,28 @@
       "summary": "Eighteen species and nine bosses, each an idle drawing and a wound-up drawing hand-drawn over a rough 3D blockout so perspective, proportion and line weight match the flat-rendered character; the same drawings serve as the bestiary cards. One painted backdrop per enemy family, recoloured. Fifty-four drawings, twenty-seven blockouts. Decision 36.",
       "depends": [
         "ch-fight-treatment",
-        "ch-style-anchor"
+        "ch-style-anchor",
+        "fi-blockout-trial"
       ],
       "evidence": [
         "docs/product/2026-09-06-grill-session-decisions.md#36-fights-use-shunt-forward-motion-creatures-are-two-drawings-each",
         "research/art/ironroad-art-brief.md"
       ],
       "updated": "2026-09-06"
+    },
+    {
+      "id": "fi-blockout-trial",
+      "area": "fights",
+      "title": "One creature blockout, end to end",
+      "status": "open",
+      "size": "S",
+      "summary": "The go/no-go spike: one creature through the whole generated-mesh route — image, mesh, decimate, pose to the fight camera, drawn over — scored blind against the rubric before twenty-seven blockouts are commissioned. Decides whether the subscription is bought.",
+      "depends": [
+        "ch-mesh-inputs",
+        "ch-style-anchor"
+      ],
+      "evidence": [],
+      "updated": "2026-09-07"
     },
     {
       "id": "sh-iphone",
