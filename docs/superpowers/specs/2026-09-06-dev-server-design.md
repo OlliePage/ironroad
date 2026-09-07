@@ -1,9 +1,9 @@
-# The practice server — design
+# The dev server — design
 
 **Date:** 2026-09-06 · **Status:** proposed, for Ollie to approve
 **Decided by Ollie in this session:** Hevy speaks to the real server only; the
-real server passes a copy of each workout to a practice server; a separate
-instance of the app talks to the practice server.
+real server passes a copy of each workout to a dev server; a separate
+instance of the app talks to the dev server.
 
 ## The problem
 
@@ -17,7 +17,7 @@ in the gym and watch it arrive somewhere he is free to break.
 ## Why the obvious answer does not work
 
 Hevy's delivery carries a workout id and nothing else; the server then calls
-Hevy back for the workout itself. The practice server cannot make that call:
+Hevy back for the workout itself. The dev server cannot make that call:
 `ironroad-qa-server` holds no Hevy key by construction, and `scripts/test.sh`
 fails the build if anything under `Sources/IronroadQA` or
 `Sources/ironroad-qa-server` so much as names `api.hevyapp.com`. That gate is
@@ -35,13 +35,13 @@ subscription is allowed at all is unknown. A design should not rest on that.
                                       │ fetches 4821 from Hevy, scores it,
                                       │ writes XP        (unchanged, authoritative)
                                       │
-                                      └──a copy of the fetched workout──▶ practice
+                                      └──a copy of the fetched workout──▶ dev
                                                                             │ scores it
-  real app ──reads──▶ production        practice app ──reads──▶ practice ────┘
+  real app ──reads──▶ production        dev app ──reads──▶ dev ────┘
 ```
 
 Production keeps the only Hevy key and the only webhook registration. It
-forwards what it has already fetched, so the practice server needs no key, no
+forwards what it has already fetched, so the dev server needs no key, no
 Hevy call, and no change to the isolation gate.
 
 ## What already exists
@@ -56,15 +56,15 @@ against routes that already exist, not a new ingest path.
 ## What has to be built
 
 1. **A forwarder in production.** Once a workout is fetched and its scoring
-   transaction has committed, post the fetched body to the practice server's
+   transaction has committed, post the fetched body to the dev server's
    stash route, then call its ingest route.
-2. **The practice server as a Fly app.** `ironroad-qa-server` binds a
+2. **The dev server as a Fly app.** `ironroad-qa-server` binds a
    configured host and terminates TLS itself with a self-signed certificate for
    `localhost`. On Fly it needs the platform's certificate and `0.0.0.0`.
 3. **Hardened `/dev` authentication.** These routes were written for loopback.
    On the public internet they need a credential of production strength and a
    refusal that does not distinguish a wrong key from a missing one.
-4. **A second app instance** (Ollie's choice), so the practice app sits beside
+4. **A second app instance** (Ollie's choice), so the dev app sits beside
    the real one on the phone rather than the real one being re-pointed: its own
    bundle id, its own Keychain, its own icon.
 
@@ -72,16 +72,16 @@ against routes that already exist, not a new ingest path.
 
 - **Production must not notice.** The forward is fire-and-forget: it happens
   after the scoring transaction has committed, its failure is logged and never
-  retried into the real ledger, and a slow or dead practice server can neither
+  retried into the real ledger, and a slow or dead dev server can neither
   delay the acknowledgement Hevy waits five seconds for nor fail an ingest. If
   the forward can ever change production's outcome, the design is wrong.
-- **The isolation gate stays exactly as written.** The practice server gains no
+- **The isolation gate stays exactly as written.** The dev server gains no
   Hevy key, and the grep that proves it stays empty.
 - **The `/dev` routes stay out of the production binary.** `ironroad-server`
   does not link the target that defines them, and
   `ProductionRouterDevRoutesTests` pins that. Deploying a second app does not
   change it; that app is the other binary.
-- **No state pokes.** The practice server reaches every state by replaying a
+- **No state pokes.** The dev server reaches every state by replaying a
   real workout through the real scorer. This adds a new *source* of workouts,
   never a new way to invent one.
 
@@ -96,7 +96,7 @@ setup to keep alongside the real one.
 
 ## What this does not decide
 
-Whether the practice server later gets its own Hevy key so it can pull history
+Whether the dev server later gets its own Hevy key so it can pull history
 on demand. That is the backfill tool, and it carries a different cost: it would
 end the isolation guarantee outright. The two decisions stay separate.
 

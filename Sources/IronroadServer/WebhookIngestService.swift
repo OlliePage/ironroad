@@ -55,10 +55,10 @@ public struct WebhookIngestService: Sendable {
     private let processor: any WorkoutProcessor
     private let archive: any RawBodyArchive
     private let runner: any BackgroundRunner
-    /// The practice server, if one is configured. Off by default: production
-    /// runs with `NoPracticeServer` unless the pair of environment values is
+    /// The dev server, if one is configured. Off by default: production
+    /// runs with `NoDevServer` unless the pair of environment values is
     /// present.
-    private let practice: any PracticeForwarding
+    private let dev: any DevForwarding
     private let logger: Logger
     private let now: @Sendable () -> Date
 
@@ -68,7 +68,7 @@ public struct WebhookIngestService: Sendable {
         processor: any WorkoutProcessor,
         archive: any RawBodyArchive,
         runner: any BackgroundRunner,
-        practice: any PracticeForwarding = NoPracticeServer(),
+        dev: any DevForwarding = NoDevServer(),
         logger: Logger = Logger(label: "ironroad.ingest"),
         now: @escaping @Sendable () -> Date = { Date() }
     ) {
@@ -77,7 +77,7 @@ public struct WebhookIngestService: Sendable {
         self.processor = processor
         self.archive = archive
         self.runner = runner
-        self.practice = practice
+        self.dev = dev
         self.logger = logger
         self.now = now
     }
@@ -262,10 +262,10 @@ public struct WebhookIngestService: Sendable {
 
     /// Fire-and-forget by construction: scheduled, never awaited to
     /// completion here, and `forward` cannot throw. A failure inside the
-    /// practice server is its own problem and is logged there.
-    private func forwardToPractice(workoutID: String) async {
-        await runner.run { [practice] in
-            await practice.forward(workoutID: workoutID)
+    /// dev server is its own problem and is logged there.
+    private func forwardToDev(workoutID: String) async {
+        await runner.run { [dev] in
+            await dev.forward(workoutID: workoutID)
         }
     }
 
@@ -275,9 +275,9 @@ public struct WebhookIngestService: Sendable {
             logger.info("Workout ingested", metadata: ["workoutID": .string(workoutID)])
             // The workout is scored and the ledger says so. Only now, and on
             // the background runner rather than inline, is a copy offered to
-            // the practice server -- so a slow or dead one cannot delay this
+            // the dev server -- so a slow or dead one cannot delay this
             // path, and cannot reach the failure branch below.
-            await forwardToPractice(workoutID: workoutID)
+            await forwardToDev(workoutID: workoutID)
         } catch {
             // The work is done and the XP is written, but the ledger does not
             // know it. Startup recovery will retry the work; the append-only

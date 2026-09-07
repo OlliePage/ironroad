@@ -23,13 +23,13 @@ struct ServerWorldTests {
         #expect(Set(ServerWorld.all.map(\.id)).count == 2)
         #expect(ServerWorld.production.defaultURLString == "https://ironroad.fly.dev")
         #expect(
-            ServerWorld.practice.defaultURLString == "https://ironroad-practice.fly.dev"
+            ServerWorld.dev.defaultURLString == "https://ironroad-dev.fly.dev"
         )
-        // Two worlds, two addresses: pointing the practice picker at the
+        // Two worlds, two addresses: pointing the dev picker at the
         // real server would let a test write reach the only ledger that
         // cannot be rebuilt.
         #expect(
-            ServerWorld.practice.defaultURLString != ServerWorld.production.defaultURLString
+            ServerWorld.dev.defaultURLString != ServerWorld.production.defaultURLString
         )
     }
 
@@ -47,9 +47,9 @@ struct ServerWorldTests {
     }
 
     @Test("Each world's own address selects it")
-    func practiceMatchesItsOwnAddress() {
+    func devMatchesItsOwnAddress() {
         #expect(
-            ServerWorld.world(matching: "https://ironroad-practice.fly.dev") == .practice
+            ServerWorld.world(matching: "https://ironroad-dev.fly.dev") == .dev
         )
     }
 
@@ -64,12 +64,12 @@ struct ServerWorldTests {
         #expect(real.appWriteKey.isEmpty)
         #expect(real.notificationWriteKey.isEmpty)
 
-        let practice = settings.fields(for: .practice)
-        #expect(practice.urlString == ServerWorld.practice.defaultURLString)
+        let dev = settings.fields(for: .dev)
+        #expect(dev.urlString == ServerWorld.dev.defaultURLString)
         // The address is not a secret and ships with the app; the keys are,
         // and are blank until they are entered once.
-        #expect(practice.readKey.isEmpty)
-        #expect(practice.appWriteKey.isEmpty)
+        #expect(dev.readKey.isEmpty)
+        #expect(dev.appWriteKey.isEmpty)
     }
 
     @Test("Each world keeps its own credentials, so switching back restores them")
@@ -82,20 +82,20 @@ struct ServerWorldTests {
             appWriteKey: "0b55e7a3c118",
             notificationWriteKey: "c40d9e6218fa"
         )
-        let practiceKeys = ServerWorldCredentials(
-            urlString: "https://ironroad-practice.fly.dev",
+        let devKeys = ServerWorldCredentials(
+            urlString: "https://ironroad-dev.fly.dev",
             readKey: "77e4b0a29d63",
             appWriteKey: "1ac86f30b592",
             notificationWriteKey: "e912d7c05b4a"
         )
 
         #expect(settings.remember(realKeys, for: .production))
-        #expect(settings.remember(practiceKeys, for: .practice))
+        #expect(settings.remember(devKeys, for: .dev))
 
         // The point of the whole feature: the second visit to a world costs a
         // tap, and picking one world never overwrites the other.
         #expect(settings.fields(for: .production) == realKeys)
-        #expect(settings.fields(for: .practice) == practiceKeys)
+        #expect(settings.fields(for: .dev) == devKeys)
     }
 
     @Test("Remembering a world again replaces only that world")
@@ -115,20 +115,20 @@ struct ServerWorldTests {
             notificationWriteKey: ""
         )
         let untouched = ServerWorldCredentials(
-            urlString: "https://ironroad-practice.fly.dev",
+            urlString: "https://ironroad-dev.fly.dev",
             readKey: "2f7a91cb3e80",
             appWriteKey: "",
             notificationWriteKey: ""
         )
 
         settings.remember(first, for: .production)
-        settings.remember(untouched, for: .practice)
+        settings.remember(untouched, for: .dev)
         settings.remember(rotated, for: .production)
 
         // A rotated key must not leave the superseded one recoverable behind
         // it, and must not disturb the other world.
         #expect(settings.remembered(world: .production) == rotated)
-        #expect(settings.remembered(world: .practice) == untouched)
+        #expect(settings.remembered(world: .dev) == untouched)
         #expect(settings.rememberedWorlds().count == 2)
     }
 
@@ -150,7 +150,7 @@ struct ServerWorldTests {
         #expect(settings.remembered(world: .production) == nil)
         #expect(settings.fields(for: .production).readKey.isEmpty)
         // Forgetting something that was never remembered is not an error.
-        #expect(settings.forget(world: .practice))
+        #expect(settings.forget(world: .dev))
     }
 
     @Test("A preview profile never reads or writes the device's remembered worlds")
@@ -198,12 +198,12 @@ struct ServerWorldTests {
         }
 
         let probe = ServerWorldCredentials(
-            urlString: "https://ironroad-practice.fly.dev",
+            urlString: "https://ironroad-dev.fly.dev",
             readKey: "5b7e2f04ca91",
             appWriteKey: "e08c34a715bd",
             notificationWriteKey: "71d69fb2408e"
         )
-        #expect(before.remember(probe, for: .practice))
+        #expect(before.remember(probe, for: .dev))
 
         // A second instance stands in for the next launch: it shares nothing
         // with the first except durable storage.
@@ -212,6 +212,6 @@ struct ServerWorldTests {
             activatesConnectivity: false,
             loadsStoredValues: true
         )
-        #expect(after.remembered(world: .practice) == probe)
+        #expect(after.remembered(world: .dev) == probe)
     }
 }

@@ -53,7 +53,7 @@ final class ConnectionSettings: NSObject, ObservableObject {
         static let legacyWatchConnectionProfileKeychainAccount =
             "ironroad.watchConnectionProfile.v1"
         /// Credentials remembered per world, so switching between the real
-        /// server and the practice one is a tap rather than retyping an
+        /// server and the dev one is a tap rather than retyping an
         /// address and three keys. Separate from the active profile above:
         /// this is a convenience cache the connection itself never reads.
         static let serverWorldsKeychainAccount = "ironroad.serverWorlds.v1"
@@ -1290,9 +1290,16 @@ extension ConnectionSettings {
         return decoded
     }
 
-    /// What was last saved for one world, if anything.
+    /// What was last saved for one world, if anything. Falls back to the ids
+    /// this world used to have, so the Prod/Dev rename does not silently
+    /// empty a phone's saved credentials.
     public func remembered(world: ServerWorld) -> ServerWorldCredentials? {
-        rememberedWorlds()[world.id]
+        let all = rememberedWorlds()
+        if let current = all[world.id] { return current }
+        for legacy in world.legacyStorageIDs {
+            if let found = all[legacy] { return found }
+        }
+        return nil
     }
 
     /// Remember a world's credentials. Returns false if the Keychain refused,

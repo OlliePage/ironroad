@@ -170,19 +170,98 @@ final class IronroadUISmokeTests: XCTestCase {
         )
 
         // Choosing the other world swaps the address for its own. The two
-        // must never be the same: a practice write reaching the real ledger
+        // must never be the same: a dev write reaching the real ledger
         // cannot be undone.
-        picker.buttons["Practice"].tap()
+        picker.buttons["Dev"].tap()
         XCTAssertTrue(
-            waitFor(field, toHaveValue: "https://ironroad-practice.fly.dev"),
-            "choosing Practice should fill in the practice server's own address"
+            waitFor(field, toHaveValue: "https://ironroad-dev.fly.dev"),
+            "choosing Dev should fill in the dev server's own address"
         )
 
         // And going back restores the real address without any typing.
-        picker.buttons["Real"].tap()
+        picker.buttons["Prod"].tap()
         XCTAssertTrue(
             waitFor(field, toHaveValue: "https://ironroad.fly.dev"),
-            "choosing Real again should restore its address"
+            "choosing Prod again should restore its address"
+        )
+    }
+
+    func testOneSetupCodeFillsInEverything() {
+        // The whole point of the code: paste once, and the address and the
+        // keys are all there. Four separate pastes is what this replaced.
+        button("phone.navigation.settings").tap()
+        assertVisible("phone.settings.screen")
+
+        let field = app.textFields["phone.settings.setup-code"].firstMatch
+        XCTAssertTrue(
+            field.waitForExistence(timeout: 5),
+            "Settings should offer one place to paste a setup code"
+        )
+        field.tap()
+        // Built by tools/connection/setup_code.py; the same vector
+        // SetupCodeTests pins.
+        field.typeText(
+            "IRONROAD1.eyJhIjoiYXBwa2V5MDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCIsIm4iOiJub3RpZmtleTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwIiwiciI6InJlYWRrZXkwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCJ1IjoiaHR0cHM6Ly9pcm9ucm9hZC1kZXYuZmx5LmRldiIsInYiOjF9"
+        )
+
+        button("phone.settings.setup-code.apply").tap()
+
+        let serverField = app.textFields["phone.settings.server-url"].firstMatch
+        XCTAssertTrue(
+            waitFor(serverField, toHaveValue: "https://ironroad-dev.fly.dev"),
+            "the code should fill in the server address without any typing"
+        )
+        // And it should move the picker to match, rather than leaving the
+        // control contradicting the fields.
+        let picker = app.segmentedControls
+            .matching(identifier: "phone.settings.world")
+            .firstMatch
+        XCTAssertTrue(picker.buttons["Dev"].isSelected, "the code should select its own world")
+
+        // The keys are filled in too, behind the fold. A DisclosureGroup is
+        // a button; the fields inside it do not exist until it is open,
+        // which is the point of folding them away.
+        XCTAssertFalse(
+            app.secureTextFields["phone.settings.read-key"].firstMatch.exists,
+            "the three keys should start folded away, not in the owner's face"
+        )
+        XCTAssertTrue(
+            app.buttons["Enter each key separately"].firstMatch.waitForExistence(timeout: 5),
+            "the individual keys should still be reachable, just not first"
+        )
+
+        // The keys landed too, proved by what they are for rather than by
+        // reading a secure field: Done refuses a form with no access key, so
+        // a sheet that closes is a sheet whose keys were filled in.
+        button("phone.settings.save").tap()
+        XCTAssertTrue(
+            element("phone.settings.screen").waitForNonExistence(timeout: 5),
+            "one pasted code should be enough to connect"
+        )
+    }
+
+    func testABadSetupCodeSaysWhatIsWrong() {
+        // A wrong paste is an ordinary thing to do. It must say what to do
+        // next, and it must not touch the fields it could not fill.
+        button("phone.navigation.settings").tap()
+        assertVisible("phone.settings.screen")
+
+        let field = app.textFields["phone.settings.setup-code"].firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        field.tap()
+        field.typeText("not a setup code")
+        button("phone.settings.setup-code.apply").tap()
+
+        let message = element("phone.settings.setup-code.message")
+        XCTAssertTrue(message.waitForExistence(timeout: 5), "a refused code must say so")
+        // SwiftUI splits a Label into an icon and its text, so the wording
+        // lives on a descendant rather than on the identified container.
+        let named = app.staticTexts.containing(
+            NSPredicate(format: "label CONTAINS %@", "IRONROAD1")
+        ).firstMatch
+        XCTAssertTrue(
+            named.waitForExistence(timeout: 5),
+            "the refusal should name what a code looks like, not just say invalid"
         )
     }
 

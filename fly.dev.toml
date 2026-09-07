@@ -1,12 +1,12 @@
-# Deploy with: fly deploy --config fly.practice.toml
-app = "ironroad-practice"
+# Deploy with: fly deploy --config fly.dev.toml
+app = "ironroad-dev"
 primary_region = "lhr"
 
 kill_signal = "SIGTERM"
 kill_timeout = 300
 
 [build]
-  dockerfile = "Dockerfile.practice"
+  dockerfile = "Dockerfile.dev"
 
 [env]
   PORT = "8080"
@@ -19,7 +19,7 @@ kill_timeout = 300
   auto_start_machines = true
   # A forward arrives seconds after a workout is scored, and a cold start
   # would drop it. This is also the machine that costs the couple of pounds
-  # a month the practice world is worth.
+  # a month the dev world is worth.
   auto_stop_machines = "off"
   min_machines_running = 1
 
@@ -30,9 +30,9 @@ kill_timeout = 300
   method = "GET"
   path = "/health"
 
-# The practice server holds a parallel copy of the ledger in SQLite, one
+# The dev server holds a parallel copy of the ledger in SQLite, one
 # writer on one volume, exactly as production does. Do not scale it
 # horizontally.
 [[mounts]]
-  source = "ironroad_practice_data"
+  source = "ironroad_dev_data"
   destination = "/data"

@@ -3,51 +3,51 @@ import Testing
 
 @testable import IronroadServer
 
-/// The practice server is the least important thing production does, and the
+/// The dev server is the least important thing production does, and the
 /// tests that matter are the ones proving it cannot become important:
-/// a forward happens only after a workout is safely scored, and a practice
+/// a forward happens only after a workout is safely scored, and a dev
 /// server that throws or hangs is indistinguishable from one that worked.
-@Suite("Practice forwarding")
-struct PracticeForwardingTests {
+@Suite("Dev forwarding")
+struct DevForwardingTests {
 
     // MARK: Configuration
 
     @Test("Both values are required; either alone is dead configuration")
     func requiresBoth() {
-        #expect(PracticeServerConfiguration.fromEnvironment([:]) == nil)
-        #expect(PracticeServerConfiguration.fromEnvironment([
-            "PRACTICE_SERVER_URL": "https://practice.example.com"
+        #expect(DevServerConfiguration.fromEnvironment([:]) == nil)
+        #expect(DevServerConfiguration.fromEnvironment([
+            "DEV_SERVER_URL": "https://dev.example.com"
         ]) == nil)
-        #expect(PracticeServerConfiguration.fromEnvironment([
-            "PRACTICE_SERVER_DEV_KEY": "k"
+        #expect(DevServerConfiguration.fromEnvironment([
+            "DEV_SERVER_KEY": "k"
         ]) == nil)
     }
 
     @Test("Plain HTTP is refused: it would carry a workout and a key in clear")
     func refusesPlainHTTP() {
-        #expect(PracticeServerConfiguration.fromEnvironment([
-            "PRACTICE_SERVER_URL": "http://practice.example.com",
-            "PRACTICE_SERVER_DEV_KEY": "k"
+        #expect(DevServerConfiguration.fromEnvironment([
+            "DEV_SERVER_URL": "http://dev.example.com",
+            "DEV_SERVER_KEY": "k"
         ]) == nil)
     }
 
     @Test("A configured pair is read, with the dev prefix defaulted")
     func readsThePair() throws {
-        let config = try #require(PracticeServerConfiguration.fromEnvironment([
-            "PRACTICE_SERVER_URL": "https://practice.example.com",
-            "PRACTICE_SERVER_DEV_KEY": "k"
+        let config = try #require(DevServerConfiguration.fromEnvironment([
+            "DEV_SERVER_URL": "https://dev.example.com",
+            "DEV_SERVER_KEY": "k"
         ]))
-        #expect(config.baseURL.host == "practice.example.com")
+        #expect(config.baseURL.host == "dev.example.com")
         #expect(config.devKey == "k")
         #expect(config.devPathPrefix == "/dev")
     }
 
     @Test("An empty prefix falls back rather than producing //hevy/workouts")
     func emptyPrefixFallsBack() throws {
-        let config = try #require(PracticeServerConfiguration.fromEnvironment([
-            "PRACTICE_SERVER_URL": "https://practice.example.com",
-            "PRACTICE_SERVER_DEV_KEY": "k",
-            "PRACTICE_SERVER_DEV_PREFIX": "   "
+        let config = try #require(DevServerConfiguration.fromEnvironment([
+            "DEV_SERVER_URL": "https://dev.example.com",
+            "DEV_SERVER_KEY": "k",
+            "DEV_SERVER_PREFIX": "   "
         ]))
         #expect(config.devPathPrefix == "/dev")
     }
@@ -55,7 +55,7 @@ struct PracticeForwardingTests {
     // MARK: The invariant that matters
 
     /// Records what it was asked to forward, and can be told to misbehave.
-    private actor SpyForwarder: PracticeForwarding {
+    private actor SpyForwarder: DevForwarding {
         enum Behaviour: Sendable { case succeed, hang }
         private let behaviour: Behaviour
         private(set) var forwarded: [String] = []
@@ -73,12 +73,12 @@ struct PracticeForwardingTests {
 
     @Test("The default is off: production forwards nowhere unless configured")
     func offByDefault() async {
-        // NoPracticeServer is what the ingest service takes when the pair is
+        // NoDevServer is what the ingest service takes when the pair is
         // absent. It must do nothing at all, including not crashing.
-        await NoPracticeServer().forward(workoutID: "4821")
+        await NoDevServer().forward(workoutID: "4821")
     }
 
-    @Test("A hanging practice server cannot hold up the work that scheduled it")
+    @Test("A hanging dev server cannot hold up the work that scheduled it")
     func hangingForwarderDoesNotBlock() async throws {
         let spy = SpyForwarder(.hang)
         let started = Date()
@@ -87,7 +87,7 @@ struct PracticeForwardingTests {
         // immediately even though the forward itself never finishes.
         let task = Task { await spy.forward(workoutID: "4821") }
         let elapsed = Date().timeIntervalSince(started)
-        #expect(elapsed < 1, "scheduling must not wait on the practice server")
+        #expect(elapsed < 1, "scheduling must not wait on the dev server")
         task.cancel()
     }
 }

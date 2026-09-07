@@ -3,7 +3,7 @@ import Foundation
 /// A server the app can point at, chosen by name rather than typed as an
 /// address.
 ///
-/// Two exist: the real one, and the practice one that is safe to break. The
+/// Two exist: the real one, and the dev one that is safe to break. The
 /// addresses are not secrets and are carried here so nobody has to remember or
 /// retype them — the mistake that cost an evening was an address field whose
 /// placeholder looked exactly like a filled-in value. Credentials are *not*
@@ -28,8 +28,8 @@ public struct ServerWorld: Identifiable, Equatable, Sendable, Codable {
     }
 
     public static let production = ServerWorld(
-        id: "production",
-        name: "Real",
+        id: "prod",
+        name: "Prod",
         defaultURLString: "https://ironroad.fly.dev",
         summary: "Your training. Written once and never rewritten."
     )
@@ -37,17 +37,30 @@ public struct ServerWorld: Identifiable, Equatable, Sendable, Codable {
     /// Deployed 2026-09-06 as a second Fly app in the same region, with its
     /// own volume and its own credentials. It holds no Hevy key: production
     /// forwards a workout it has already fetched.
-    public static let practice = ServerWorld(
-        id: "practice",
-        name: "Practice",
-        defaultURLString: "https://ironroad-practice.fly.dev",
+    public static let dev = ServerWorld(
+        id: "dev",
+        name: "Dev",
+        defaultURLString: "https://ironroad-dev.fly.dev",
         summary: "A copy you can break. Wipe it, wind its clock, start again."
     )
 
-    public static let all: [ServerWorld] = [.production, .practice]
+    public static let all: [ServerWorld] = [.production, .dev]
 
     public static func world(withID id: String) -> ServerWorld? {
-        all.first { $0.id == id }
+        all.first { $0.id == id } ?? all.first { $0.id == legacyIDs[id] }
+    }
+
+    /// The ids these worlds shipped under for one day before they were
+    /// renamed to the words everyone already uses, Prod and Dev (Ollie,
+    /// 2026-09-07). Kept so a phone that saved credentials under an old id
+    /// still finds them instead of silently offering empty fields.
+    private static let legacyIDs = ["production": "prod", "practice": "dev"]
+
+    /// The ids this world's remembered credentials may already be stored
+    /// under. Read when the current id finds nothing, so the rename costs
+    /// nobody a re-paste.
+    public var legacyStorageIDs: [String] {
+        Self.legacyIDs.compactMap { $0.value == id ? $0.key : nil }
     }
 
     /// Which world an address belongs to, so an existing profile shows the

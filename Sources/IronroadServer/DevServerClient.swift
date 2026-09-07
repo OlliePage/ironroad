@@ -2,12 +2,12 @@ import Foundation
 import HevyKit
 import Logging
 
-/// Speaks the two calls that put a workout into the practice server: stash
+/// Speaks the two calls that put a workout into the dev server: stash
 /// the workout body, then fire the same webhook route Hevy fires on
-/// production. The practice server's `fetchWorkout` reads the stash instead
+/// production. The dev server's `fetchWorkout` reads the stash instead
 /// of Hevy, so the workout then travels the real webhook, the real scorer and
 /// the real ledger — a new *source* of workouts, never a new way to invent
-/// one (`docs/superpowers/specs/2026-09-06-practice-server-design.md`).
+/// one (`docs/superpowers/specs/2026-09-06-dev-server-design.md`).
 ///
 /// **Transport is injected, not owned.** `IronroadServer` deliberately has no
 /// HTTP client dependency: the executable that composes production already
@@ -15,10 +15,10 @@ import Logging
 /// reason `ScoringWorkoutProcessor` takes a `fetchWorkout` closure.
 ///
 /// **Nothing here can fail an ingest.** `forward` returns Void and catches
-/// everything, matching `PracticeForwarding`'s contract. A refused stash, a
+/// everything, matching `DevForwarding`'s contract. A refused stash, a
 /// timeout, a 500, a DNS failure and a wrong key are all one outcome: a log
-/// line, and production carries on exactly as if no practice server existed.
-public struct PracticeServerClient: PracticeForwarding {
+/// line, and production carries on exactly as if no dev server existed.
+public struct DevServerClient: DevForwarding {
 
     /// One outbound call. A value rather than a live request object so a test
     /// can assert on exactly what would go over the wire.
@@ -30,7 +30,7 @@ public struct PracticeServerClient: PracticeForwarding {
 
         public let method: Method
         public let url: URL
-        /// Sent verbatim as `Authorization`. The practice server compares it
+        /// Sent verbatim as `Authorization`. The dev server compares it
         /// in constant time against its own webhook secret, the same check
         /// production applies to Hevy's deliveries.
         public let authorization: String
@@ -63,22 +63,22 @@ public struct PracticeServerClient: PracticeForwarding {
     /// scoring, not a second call to Hevy. A second call would spend Hevy's
     /// rate limit on the least important thing production does, and could
     /// return a different workout than the one that was scored. Nothing
-    /// wires this up yet; that is `pl-practice-forwarder`'s job, and it is
+    /// wires this up yet; that is `pl-dev-forwarder`'s job, and it is
     /// the one thing that node must get right.
     public typealias WorkoutSource = @Sendable (String) async throws -> HevyWorkout
 
-    private let configuration: PracticeServerConfiguration
+    private let configuration: DevServerConfiguration
     private let webhookPath: String
     private let transport: Transport
     private let workoutSource: WorkoutSource
     private let logger: Logger
 
     public init(
-        configuration: PracticeServerConfiguration,
+        configuration: DevServerConfiguration,
         webhookPath: String,
         transport: @escaping Transport,
         workoutSource: @escaping WorkoutSource,
-        logger: Logger = Logger(label: "ironroad.practice")
+        logger: Logger = Logger(label: "ironroad.dev")
     ) {
         self.configuration = configuration
         self.webhookPath = webhookPath
@@ -88,7 +88,7 @@ public struct PracticeServerClient: PracticeForwarding {
     }
 
     /// `POST <devPathPrefix>/hevy/workouts` — the route that writes a
-    /// workout into the practice server's fixture stash.
+    /// workout into the dev server's fixture stash.
     public func stashRequest(for workout: HevyWorkout) throws -> Request {
         Request(
             method: .post,
@@ -120,7 +120,7 @@ public struct PracticeServerClient: PracticeForwarding {
             }
 
             // Only after the body is on the other side: firing the webhook
-            // first would make the practice server look up a workout that is
+            // first would make the dev server look up a workout that is
             // not there yet and record a failed ingest of its own.
             let fired = try await transport(webhookRequest(for: workoutID))
             guard Self.isSuccess(fired) else {
@@ -128,7 +128,7 @@ public struct PracticeServerClient: PracticeForwarding {
                 return
             }
 
-            logger.info("Forwarded a workout to the practice server", metadata: [
+            logger.info("Forwarded a workout to the dev server", metadata: [
                 "workoutID": .string(workoutID)
             ])
         } catch {
@@ -140,7 +140,7 @@ public struct PracticeServerClient: PracticeForwarding {
     }
 
     private func log(workoutID: String, step: String, detail: String) {
-        logger.warning("Could not forward a workout to the practice server", metadata: [
+        logger.warning("Could not forward a workout to the dev server", metadata: [
             "workoutID": .string(workoutID),
             "step": .string(step),
             "detail": .string(detail)
@@ -165,7 +165,7 @@ public struct PracticeServerClient: PracticeForwarding {
     }
 
     /// `.sortedKeys` so a request body is byte-stable and a test can compare
-    /// it. The practice server decodes with a plain `JSONDecoder`, matching
+    /// it. The dev server decodes with a plain `JSONDecoder`, matching
     /// `FixtureCodec`, so no key or date strategy may be set here.
     private static func encoder() -> JSONEncoder {
         let encoder = JSONEncoder()

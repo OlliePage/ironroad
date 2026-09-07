@@ -38,7 +38,7 @@ import IronroadServer
 ///   Setting `QA_HOSTED_BIND` to an address opts out, once, loudly, and is
 ///   meant for exactly one caller: the copy deployed behind a platform proxy
 ///   so it can be reached away from the desk
-///   (`docs/superpowers/specs/2026-09-06-practice-server-design.md`). The
+///   (`docs/superpowers/specs/2026-09-06-dev-server-design.md`). The
 ///   opt-out is a distinct variable rather than `HOST` itself precisely so
 ///   that a stray `HOST` in a shell, a Dockerfile or a launchd plist cannot
 ///   do it by accident.

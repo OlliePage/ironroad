@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Ironroad Tech Tree",
-    "asOf": "2026-09-06",
+    "asOf": "2026-09-07",
     "master": "25fb06b",
     "artifactUrl": "https://claude.ai/code/artifact/83226f18-9293-408c-840b-0bdaaba66308",
     "schematic": "docs/roadmap/production-schematic.md",
@@ -2793,74 +2793,89 @@
       "updated": "2026-09-06"
     },
     {
-      "id": "pl-practice-server",
+      "id": "pl-dev-server",
       "area": "platform",
-      "title": "The practice server",
+      "title": "The dev server",
       "status": "designed",
       "size": "L",
-      "summary": "A second hosted server Ollie can break. Production forwards each workout it has already fetched from Hevy into the practice server's fixture stash and drives its ingest, so the practice server needs no Hevy key and the isolation gate is untouched. Chosen 2026-09-06 over pointing Hevy at two servers, which would rest on an unverified Hevy capability. The receiving half already exists as POST /dev/hevy/workouts and GET /dev/ingest/:workoutID.",
+      "summary": "A second hosted server Ollie can break. Production forwards each workout it has already fetched from Hevy into the dev server's fixture stash and drives its ingest, so the dev server needs no Hevy key and the isolation gate is untouched. Chosen 2026-09-06 over pointing Hevy at two servers, which would rest on an unverified Hevy capability. The receiving half already exists as POST /dev/hevy/workouts and GET /dev/ingest/:workoutID.",
       "depends": [
         "qa-rig",
         "pl-fly"
       ],
       "evidence": [
-        "docs/superpowers/specs/2026-09-06-practice-server-design.md"
+        "docs/superpowers/specs/2026-09-06-dev-server-design.md"
       ],
       "updated": "2026-09-06"
     },
     {
-      "id": "pl-practice-forwarder",
+      "id": "pl-dev-forwarder",
       "area": "platform",
       "title": "Production forwards a copy",
       "status": "designed",
       "size": "M",
-      "summary": "After the scoring transaction commits, production posts the workout it already fetched to the practice server and drives its ingest. Strictly fire-and-forget: a slow or dead practice server can neither delay Hevy's five-second acknowledgement nor fail an ingest, and a failure is logged and never retried into the real ledger.",
+      "summary": "After the scoring transaction commits, production posts the workout it already fetched to the dev server and drives its ingest. Strictly fire-and-forget: a slow or dead dev server can neither delay Hevy's five-second acknowledgement nor fail an ingest, and a failure is logged and never retried into the real ledger.",
       "depends": [
-        "pl-practice-server",
+        "pl-dev-server",
         "in-webhook"
       ],
       "evidence": [],
       "updated": "2026-09-06"
     },
     {
-      "id": "pl-practice-deploy",
+      "id": "pl-dev-deploy",
       "area": "platform",
-      "title": "The practice server on Fly",
+      "title": "The dev server on Fly",
       "status": "merged",
       "size": "M",
       "summary": "Deploy ironroad-qa-server as a second Fly app with its own volume. The two properties that blocked it are now deliberate opt-ins rather than impossibilities: QA_HOSTED_BIND moves the bind address (HOST alone still cannot, at all) and QA_TLS_TERMINATED_BY_PROXY serves plain HTTP behind a proxy that already terminates TLS. Both default off, so the desk keeps every guarantee. Still to do: a Dockerfile and fly.toml for the second app, the volume, the secrets, and the HTTP client the forwarder posts with.",
       "depends": [
-        "pl-practice-server",
+        "pl-dev-server",
         "pl-fly"
       ],
       "evidence": [
-        "Sources/IronroadServer/PracticeServerClient.swift"
+        "Sources/IronroadServer/DevServerClient.swift"
       ],
       "updated": "2026-09-06"
     },
     {
-      "id": "pl-practice-dev-auth",
+      "id": "pl-dev-auth",
       "area": "platform",
       "title": "Harden the dev routes for the internet",
       "status": "designed",
       "size": "S",
       "summary": "The seven /dev routes were written for loopback. Exposed publicly they need a credential of production strength, a refusal that does not distinguish a wrong key from a missing one, and a decision about whether the destructive reset is reachable at all.",
       "depends": [
-        "pl-practice-deploy"
+        "pl-dev-deploy"
       ],
       "evidence": [],
       "updated": "2026-09-06"
     },
     {
-      "id": "sh-practice-app",
+      "id": "pl-dev-rename",
+      "area": "platform",
+      "title": "Practice becomes Dev",
+      "status": "merged",
+      "size": "S",
+      "summary": "The second server was called practice, which is neither standard nor true. Renamed throughout to dev, the word everyone already uses beside prod: the Fly app, its volume, the forwarding types and their environment variables, the roadmap nodes, the docs and the world picker's own labels, which now read Prod and Dev. Ollie, 2026-09-07.",
+      "depends": [
+        "pl-dev-deploy"
+      ],
+      "evidence": [
+        "docs/operations/dev-server.md"
+      ],
+      "updated": "2026-09-07"
+    },
+    {
+      "id": "sh-dev-app",
       "area": "shell",
-      "title": "A practice app beside the real one",
+      "title": "A dev app beside the real one",
       "status": "blocked",
       "size": "M",
-      "summary": "A second instance of the app on the same phone, pointed at the practice server: its own bundle id, Keychain and icon, so both worlds are available at once instead of re-typing a server address. Ollie asked for this; re-pointing the single app is the free alternative and the decision has not been taken.",
+      "summary": "A second instance of the app on the same phone, pointed at the dev server: its own bundle id, Keychain and icon, so both worlds are available at once instead of re-typing a server address. Ollie asked for this; re-pointing the single app is the free alternative and the decision has not been taken.",
       "blocker": "Ollie: a second app on the phone, or re-point the one app",
       "depends": [
-        "pl-practice-deploy",
+        "pl-dev-deploy",
         "sh-connection"
       ],
       "evidence": [],
@@ -3578,6 +3593,38 @@
         "AppsTests/Shared/SkillPanelLevelTests.swift"
       ],
       "updated": "2026-09-06"
+    },
+    {
+      "id": "sh-server-worlds",
+      "area": "shell",
+      "title": "Pick a world, not an address",
+      "status": "merged",
+      "size": "M",
+      "summary": "Settings offers the servers by name — Real and Dev — pre-filling the address and remembering each world's keys in the Keychain, so switching is a tap rather than typing an address and three credentials. Asked for after the placeholder mistake made typing an address the evening's most expensive act.",
+      "depends": [
+        "sh-connection-ux"
+      ],
+      "evidence": [
+        "Apps/Shared/ServerWorld.swift",
+        "AppsTests/Shared/ServerWorldTests.swift",
+        "Tests/iOSUITests/IronroadUISmokeTests.swift"
+      ],
+      "updated": "2026-09-06"
+    },
+    {
+      "id": "sh-setup-code",
+      "area": "shell",
+      "title": "One code, not four keys",
+      "status": "merged",
+      "size": "M",
+      "summary": "Connecting the phone asked for a server address and three separate keys, pasted one at a time. One setup code now carries all four; Settings takes a single paste and fills everything in. The three keys stay separate on the wire because least privilege is a real design decision, but the owner never sees them individually. Asked for by Ollie 2026-09-07: no app on the App Store makes you paste four long keys into a game.",
+      "depends": [
+        "sh-server-worlds"
+      ],
+      "evidence": [
+        "tools/connection/setup_code.py"
+      ],
+      "updated": "2026-09-07"
     }
   ],
   "branches": [

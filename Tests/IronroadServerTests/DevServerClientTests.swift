@@ -6,13 +6,13 @@ import Testing
 
 /// What the client puts on the wire, and — the part that actually matters —
 /// that nothing it meets out there can escape back into production.
-@Suite("Practice server client")
-struct PracticeServerClientTests {
+@Suite("Dev server client")
+struct DevServerClientTests {
 
     /// Records every request and answers a scripted status for each, so a
     /// test can say "the stash succeeded and the webhook did not".
     private actor Wire {
-        private(set) var requests: [PracticeServerClient.Request] = []
+        private(set) var requests: [DevServerClient.Request] = []
         private var statuses: [Int]
         private let error: (any Error)?
 
@@ -21,22 +21,22 @@ struct PracticeServerClientTests {
             self.error = error
         }
 
-        func perform(_ request: PracticeServerClient.Request) throws -> Int {
+        func perform(_ request: DevServerClient.Request) throws -> Int {
             requests.append(request)
             if let error { throw error }
             return statuses.isEmpty ? 200 : statuses.removeFirst()
         }
 
-        var recorded: [PracticeServerClient.Request] { requests }
+        var recorded: [DevServerClient.Request] { requests }
     }
 
     private struct Boom: Error {}
 
     private func configuration(
-        base: String = "https://practice.example.com",
+        base: String = "https://dev.example.com",
         prefix: String = "/dev"
-    ) -> PracticeServerConfiguration {
-        PracticeServerConfiguration(
+    ) -> DevServerConfiguration {
+        DevServerConfiguration(
             baseURL: URL(string: base)!,
             devKey: "b41e7c09da625f3810e4b7c2960af53d",
             devPathPrefix: prefix
@@ -53,11 +53,11 @@ struct PracticeServerClientTests {
 
     private func client(
         wire: Wire,
-        configuration: PracticeServerConfiguration? = nil,
+        configuration: DevServerConfiguration? = nil,
         workoutSource: (@Sendable (String) async throws -> HevyWorkout)? = nil
-    ) -> PracticeServerClient {
+    ) -> DevServerClient {
         let workout = workout
-        return PracticeServerClient(
+        return DevServerClient(
             configuration: configuration ?? self.configuration(),
             webhookPath: "/webhooks/hevy",
             transport: { try await wire.perform($0) },
@@ -75,22 +75,22 @@ struct PracticeServerClientTests {
 
         let stash = try #require(sent.first)
         #expect(stash.method == .post)
-        #expect(stash.url.absoluteString == "https://practice.example.com/dev/hevy/workouts")
+        #expect(stash.url.absoluteString == "https://dev.example.com/dev/hevy/workouts")
         #expect(stash.authorization == "b41e7c09da625f3810e4b7c2960af53d")
-        // The stashed body is the workout itself, in the shape the practice
+        // The stashed body is the workout itself, in the shape the dev
         // server's plain JSONDecoder reads.
         let decoded = try JSONDecoder().decode(HevyWorkout.self, from: stash.body)
         #expect(decoded == workout)
 
         let fired = try #require(sent.last)
         #expect(fired.method == .post)
-        #expect(fired.url.absoluteString == "https://practice.example.com/webhooks/hevy")
+        #expect(fired.url.absoluteString == "https://dev.example.com/webhooks/hevy")
         #expect(String(data: fired.body, encoding: .utf8) == #"{"workoutId":"4821"}"#)
     }
 
     @Test("The webhook is never fired for a workout the stash refused")
     func stashRefusedStopsThere() async throws {
-        // Firing anyway would make the practice server look up a workout
+        // Firing anyway would make the dev server look up a workout
         // that is not there and record an ingest failure of its own.
         let wire = Wire(statuses: [500, 200])
         await client(wire: wire).forward(workoutID: "4821")
@@ -100,7 +100,7 @@ struct PracticeServerClientTests {
         #expect(sent.first?.url.path == "/dev/hevy/workouts")
     }
 
-    @Test("A practice server that throws is indistinguishable from one that worked")
+    @Test("A dev server that throws is indistinguishable from one that worked")
     func aThrowingServerIsSwallowed() async {
         // The whole contract in one test: forward returns, and returns
         // nothing, however badly the other end behaves.
@@ -126,15 +126,15 @@ struct PracticeServerClientTests {
         let wire = Wire()
         let joined = client(
             wire: wire,
-            configuration: configuration(base: "https://practice.example.com/", prefix: "dev/")
+            configuration: configuration(base: "https://dev.example.com/", prefix: "dev/")
         )
         #expect(
             try joined.stashRequest(for: workout).url.absoluteString
-                == "https://practice.example.com/dev/hevy/workouts"
+                == "https://dev.example.com/dev/hevy/workouts"
         )
         #expect(
             try joined.webhookRequest(for: "4821").url.absoluteString
-                == "https://practice.example.com/webhooks/hevy"
+                == "https://dev.example.com/webhooks/hevy"
         )
     }
 
@@ -147,17 +147,17 @@ struct PracticeServerClientTests {
         )
         #expect(
             try custom.stashRequest(for: workout).url.absoluteString
-                == "https://practice.example.com/internal/dev/hevy/workouts"
+                == "https://dev.example.com/internal/dev/hevy/workouts"
         )
     }
 
     @Test("Only a 2xx counts as delivered")
     func successRange() {
-        #expect(PracticeServerClient.isSuccess(200))
-        #expect(PracticeServerClient.isSuccess(204))
-        #expect(!PracticeServerClient.isSuccess(199))
-        #expect(!PracticeServerClient.isSuccess(302))
-        #expect(!PracticeServerClient.isSuccess(401))
-        #expect(!PracticeServerClient.isSuccess(500))
+        #expect(DevServerClient.isSuccess(200))
+        #expect(DevServerClient.isSuccess(204))
+        #expect(!DevServerClient.isSuccess(199))
+        #expect(!DevServerClient.isSuccess(302))
+        #expect(!DevServerClient.isSuccess(401))
+        #expect(!DevServerClient.isSuccess(500))
     }
 }

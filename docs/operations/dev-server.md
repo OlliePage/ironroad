@@ -1,25 +1,25 @@
-# The practice server
+# The dev server
 
 A second copy of Ironroad's server that you are free to break, deployed
 2026-09-06. Same code as production, different binary: it runs
 `ironroad-qa-server`, which holds no Hevy key and cannot get one — the build
 fails if its code so much as names Hevy's address.
 
-- **Address:** `https://ironroad-practice.fly.dev`
-- **Fly app:** `ironroad-practice`, region `lhr`, one machine, always on
-- **Volume:** `ironroad_practice_data`, 1 GB, mounted at `/data`
-- **In the phone:** Settings, then the World picker, then Practice
+- **Address:** `https://ironroad-dev.fly.dev`
+- **Fly app:** `ironroad-dev`, region `lhr`, one machine, always on
+- **Volume:** `ironroad_dev_data`, 1 GB, mounted at `/data`
+- **In the phone:** Settings, then paste a setup code (below)
 
 The design and the reasoning behind it are in
-`docs/superpowers/specs/2026-09-06-practice-server-design.md`.
+`docs/superpowers/specs/2026-09-06-dev-server-design.md`.
 
 ## What is deployed
 
-`Dockerfile.practice` and `fly.practice.toml`, alongside production's own
+`Dockerfile.dev` and `fly.dev.toml`, alongside production's own
 `Dockerfile` and `fly.toml`. Deploy with:
 
 ```
-fly deploy --config fly.practice.toml -a ironroad-practice --remote-only
+fly deploy --config fly.dev.toml -a ironroad-dev --remote-only
 ```
 
 Two environment variables in the image turn on hosting, and both are off
@@ -34,12 +34,30 @@ everywhere else, so the desk rig keeps every guarantee it has:
 webhook archive on the volume. `DATABASE_PATH` and `WEBHOOK_ARCHIVE_DIR` are
 derived beneath it and must not be set: setting them is ignored.
 
+## Connecting a phone to it
+
+One paste. `tools/connection/setup_code.py` bundles a server's address and all
+three of its keys into a single code, which Settings takes in one field and
+expands back into every value:
+
+```
+python3 tools/connection/setup_code.py --env <keys.env> --world dev --copy
+```
+
+`--copy` puts it on the clipboard rather than printing it, because a setup
+code is worth exactly as much as the keys inside it. `--world prod` builds the
+one for the real server.
+
+The format is version 1 of `Apps/Shared/SetupCode.swift`, and
+`SetupCodeTests` pins a golden vector produced by that script, so the Mac and
+the phone cannot drift apart without a test failing.
+
 ## Its credentials are its own
 
 Five secrets, none shared with production, all generated fresh at deployment:
 `HEVY_WEBHOOK_SECRET`, `READ_API_KEY`, `APP_WRITE_API_KEY`,
 `NOTIFICATION_WRITE_API_KEY`, `BODY_MASS_KG`. Rotate one with
-`fly secrets set NAME=value -a ironroad-practice`.
+`fly secrets set NAME=value -a ironroad-dev`.
 
 The webhook secret is also what the seven `/dev` routes require, sent verbatim
 in `Authorization`. A missing key and a wrong key are both a bare 401.
@@ -47,10 +65,10 @@ in `Authorization`. A missing key and a wrong key are both a bare 401.
 ## Driving it by hand
 
 `ironroad-qa` is built for this; these are the same calls it makes, if you
-want them in a terminal. `$K` is the practice `HEVY_WEBHOOK_SECRET`.
+want them in a terminal. `$K` is the dev `HEVY_WEBHOOK_SECRET`.
 
 ```
-B=https://ironroad-practice.fly.dev
+B=https://ironroad-dev.fly.dev
 # The exercise library the scorer matches against. Once is enough.
 curl -X PUT -H "Authorization: $K" -H 'Content-Type: application/json' \
      --data-binary @qa/fixtures/exercise-templates.json "$B/dev/hevy/exercise-templates"
@@ -88,5 +106,5 @@ across 9 skills, invisible until the clock moved 25 hours, then visible on
 - **Touch production.** Different app, different volume, different
   credentials. Nothing on this machine can write to the real ledger.
 - **Receive workouts on its own.** Until the forwarder lands
-  (`pl-practice-forwarder`), workouts arrive only by hand, through the
+  (`pl-dev-forwarder`), workouts arrive only by hand, through the
   `/dev` routes above.

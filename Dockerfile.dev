@@ -1,9 +1,9 @@
-# The practice server: the same image recipe as production, building the
+# The dev server: the same image recipe as production, building the
 # other binary. `ironroad-qa-server` holds no Hevy key by construction and
 # `scripts/test.sh` fails the build if its code so much as names Hevy's
 # address, so this image cannot reach Hevy however it is configured. It is
 # fed by production forwarding a workout it has already fetched
-# (docs/superpowers/specs/2026-09-06-practice-server-design.md).
+# (docs/superpowers/specs/2026-09-06-dev-server-design.md).
 #
 # Digests are pinned to the same reviewed toolchain as Dockerfile, and are
 # refreshed together with it, never independently.
