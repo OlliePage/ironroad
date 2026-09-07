@@ -72,6 +72,14 @@ targets:
           APS_ENVIRONMENT: development
         Release:
           APS_ENVIRONMENT: production
+    postBuildScripts:
+      # Embeds this Mac's Secrets/worlds.json so picking a world in Settings
+      # fills in its address and keys. A machine without that file builds
+      # fine and simply stores none. See the script's own header for why the
+      # file is never committed.
+      - script: "\"$SRCROOT/tools/connection/embed_world_credentials.sh\""
+        name: Embed stored server keys
+        basedOnDependencyAnalysis: false
     scheme:
       gatherCoverageData: false
       testTargets:

@@ -192,19 +192,30 @@ final class IronroadUISmokeTests: XCTestCase {
         button("phone.navigation.settings").tap()
         assertVisible("phone.settings.screen")
 
+        // Nothing to type is the point: the keys and the paste field are
+        // folded away until someone asks for them.
+        XCTAssertFalse(
+            app.secureTextFields["phone.settings.read-key"].firstMatch.exists,
+            "the three keys should start folded away, not in the owner's face"
+        )
+
+        openTheManualRoute()
         let field = app.textFields["phone.settings.setup-code"].firstMatch
         XCTAssertTrue(
             field.waitForExistence(timeout: 5),
-            "Settings should offer one place to paste a setup code"
+            "the fold should hold one place to paste a setup code"
         )
         field.tap()
         // Built by tools/connection/setup_code.py; the same vector
         // SetupCodeTests pins.
         field.typeText(
             "IRONROAD1.eyJhIjoiYXBwa2V5MDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCIsIm4iOiJub3RpZmtleTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwIiwiciI6InJlYWRrZXkwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCJ1IjoiaHR0cHM6Ly9pcm9ucm9hZC1kZXYuZmx5LmRldiIsInYiOjF9"
+            + "\n"
         )
 
-        button("phone.settings.setup-code.apply").tap()
+        // Back to the top: the address and the picker are above the fold the
+        // code was typed into, and a Form does not keep off-screen rows.
+        scrollSettingsToTop()
 
         let serverField = app.textFields["phone.settings.server-url"].firstMatch
         XCTAssertTrue(
@@ -217,18 +228,6 @@ final class IronroadUISmokeTests: XCTestCase {
             .matching(identifier: "phone.settings.world")
             .firstMatch
         XCTAssertTrue(picker.buttons["Dev"].isSelected, "the code should select its own world")
-
-        // The keys are filled in too, behind the fold. A DisclosureGroup is
-        // a button; the fields inside it do not exist until it is open,
-        // which is the point of folding them away.
-        XCTAssertFalse(
-            app.secureTextFields["phone.settings.read-key"].firstMatch.exists,
-            "the three keys should start folded away, not in the owner's face"
-        )
-        XCTAssertTrue(
-            app.buttons["Enter each key separately"].firstMatch.waitForExistence(timeout: 5),
-            "the individual keys should still be reachable, just not first"
-        )
 
         // The keys landed too, proved by what they are for rather than by
         // reading a secure field: Done refuses a form with no access key, so
@@ -246,17 +245,25 @@ final class IronroadUISmokeTests: XCTestCase {
         button("phone.navigation.settings").tap()
         assertVisible("phone.settings.screen")
 
+        openTheManualRoute()
         let field = app.textFields["phone.settings.setup-code"].firstMatch
         XCTAssertTrue(field.waitForExistence(timeout: 5))
         field.tap()
-        field.typeText("not a setup code")
-        button("phone.settings.setup-code.apply").tap()
+        // Return applies it; the button below can be under the keyboard.
+        field.typeText("not a setup code\n")
 
-        let message = element("phone.settings.setup-code.message")
-        XCTAssertTrue(message.waitForExistence(timeout: 5), "a refused code must say so")
+        // A refused code must leave the sheet open, or the message it wrote
+        // could never be read.
+        XCTAssertTrue(
+            element("phone.settings.screen").exists,
+            "a refused code must not close Settings"
+        )
+
+        let message = reveal("phone.settings.setup-code.message")
+        XCTAssertTrue(message.exists, "a refused code must say so")
         // SwiftUI splits a Label into an icon and its text, so the wording
         // lives on a descendant rather than on the identified container.
-        let named = app.staticTexts.containing(
+        let named = app.staticTexts.matching(
             NSPredicate(format: "label CONTAINS %@", "IRONROAD1")
         ).firstMatch
         XCTAssertTrue(
@@ -377,6 +384,46 @@ final class IronroadUISmokeTests: XCTestCase {
             file: file,
             line: line
         )
+    }
+
+    /// Scrolls until the named element is on screen, or gives up. A Form
+    /// renders only visible rows, so an assertion about one below the fold
+    /// or behind the keyboard fails for a reason that has nothing to do with
+    /// what is being tested.
+    @discardableResult
+    private func reveal(_ identifier: String, attempts: Int = 6) -> XCUIElement {
+        let target = element(identifier)
+        for _ in 0..<attempts where !target.exists {
+            app.swipeUp()
+        }
+        return target
+    }
+
+    /// Scrolls the Settings form back to its first row.
+    private func scrollSettingsToTop() {
+        for _ in 0..<5 where !app.segmentedControls["phone.settings.world"].firstMatch.exists {
+            app.swipeDown()
+        }
+    }
+
+    /// Opens the fold that holds the setup code and the three key fields.
+    /// They are behind it because the ordinary way to connect is to pick a
+    /// server, not to type anything.
+    private func openTheManualRoute() {
+        let disclosure = button("phone.settings.keys-disclosure")
+        XCTAssertTrue(
+            disclosure.waitForExistence(timeout: 5),
+            "the manual route should still be reachable, just not first"
+        )
+        disclosure.tap()
+
+        // A Form renders only the rows on screen, so what the fold reveals
+        // does not exist until it is scrolled to. Nothing to do with whether
+        // the fold opened.
+        let field = app.textFields["phone.settings.setup-code"].firstMatch
+        for _ in 0..<5 where !field.exists {
+            app.swipeUp()
+        }
     }
 
     /// A text field's value settles a beat after the picker changes, so this

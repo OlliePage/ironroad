@@ -20,6 +20,10 @@ DerivedData/
 
 # Secrets — the Hevy API key and APNs key never enter the repo
 .env
+# Every server's keys, read at build time and embedded in the app so the
+# owner picks a world instead of pasting credentials. Never committed:
+# this repo has a public page mirror and is worked on by agents.
+Secrets/
 *.p8
 secrets/
 

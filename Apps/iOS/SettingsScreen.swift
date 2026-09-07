@@ -156,47 +156,19 @@ struct SettingsScreen: View {
                         .font(.footnote)
                         .foregroundStyle(IronroadStyle.muted)
 
-                    // The ordinary way in. One code carries the address and
-                    // all three keys, because pasting four long secrets one
-                    // at a time is not something a game should ask
-                    // (Ollie, 2026-09-07).
-                    HStack {
-                        TextField("Paste your setup code", text: $setupCode)
-                            .textContentType(.none)
-                            .autocorrectionDisabled()
-                            .textInputAutocapitalization(.never)
-                            .foregroundStyle(IronroadStyle.cream)
-                            .accessibilityIdentifier("phone.settings.setup-code")
-
-                        Button("Paste") {
-                            guard let pasted = UIPasteboard.general.string else {
-                                setupCodeFailed = true
-                                setupCodeMessage = "There is nothing on the clipboard."
-                                return
-                            }
-                            applySetupCode(pasted)
-                        }
-                        .buttonStyle(.borderless)
-                        .accessibilityIdentifier("phone.settings.setup-code.paste")
-                    }
-
-                    if !setupCode.isEmpty {
-                        Button("Use this code") {
-                            applySetupCode(setupCode)
-                        }
-                        .accessibilityIdentifier("phone.settings.setup-code.apply")
-                    }
-
-                    if let message = setupCodeMessage {
+                    // Picking a world is the whole of setup on a build that
+                    // carries its owner's keys: the address and all three
+                    // keys arrive with the choice, and Done connects
+                    // (Ollie, 2026-09-07). Said out loud, because fields
+                    // that fill themselves are otherwise unnerving.
+                    if BundledWorlds.isAvailable {
                         Label(
-                            message,
-                            systemImage: setupCodeFailed
-                                ? "exclamationmark.triangle.fill"
-                                : "checkmark.circle.fill"
+                            "This build carries your keys. Pick a server and tap Done.",
+                            systemImage: "checkmark.circle.fill"
                         )
                         .font(.footnote)
-                        .foregroundStyle(setupCodeFailed ? .red : IronroadStyle.progress)
-                        .accessibilityIdentifier("phone.settings.setup-code.message")
+                        .foregroundStyle(IronroadStyle.progress)
+                        .accessibilityIdentifier("phone.settings.stored-keys")
                     }
 
                     // The placeholder must never be the address the owner is
@@ -223,7 +195,70 @@ struct SettingsScreen: View {
                     // in, and the only reasons to open this are rotating one
                     // key on its own and reading an error about a specific
                     // one.
-                    DisclosureGroup("Enter each key separately", isExpanded: $showsIndividualKeys) {
+                    // An explicit button rather than a DisclosureGroup: the
+                    // group's header did not reliably toggle under UI test,
+                    // and a control whose only job is to show four fields
+                    // should not be the subtle part of the screen.
+                    Button {
+                        showsIndividualKeys.toggle()
+                    } label: {
+                        HStack {
+                            Text(showsIndividualKeys ? "Hide the keys" : "Enter the keys myself")
+                            Spacer()
+                            Image(
+                                systemName: showsIndividualKeys
+                                    ? "chevron.up" : "chevron.down"
+                            )
+                            .foregroundStyle(IronroadStyle.muted)
+                        }
+                    }
+                    .accessibilityIdentifier("phone.settings.keys-disclosure")
+
+                    if showsIndividualKeys {
+                        HStack {
+                            TextField("Paste a setup code", text: $setupCode)
+                                .textContentType(.none)
+                                .autocorrectionDisabled()
+                                .textInputAutocapitalization(.never)
+                                .foregroundStyle(IronroadStyle.cream)
+                                .accessibilityIdentifier("phone.settings.setup-code")
+                                .submitLabel(.done)
+                                // Return applies it. One less control to
+                                // find, and the button below can sit under
+                                // the keyboard where it is hard to reach.
+                                .onSubmit { applySetupCode(setupCode) }
+
+                            Button("Paste") {
+                                guard let pasted = UIPasteboard.general.string else {
+                                    setupCodeFailed = true
+                                    setupCodeMessage = "There is nothing on the clipboard."
+                                    return
+                                }
+                                applySetupCode(pasted)
+                            }
+                            .buttonStyle(.borderless)
+                            .accessibilityIdentifier("phone.settings.setup-code.paste")
+                        }
+
+                        if let message = setupCodeMessage {
+                            Label(
+                                message,
+                                systemImage: setupCodeFailed
+                                    ? "exclamationmark.triangle.fill"
+                                    : "checkmark.circle.fill"
+                            )
+                            .font(.footnote)
+                            .foregroundStyle(setupCodeFailed ? .red : IronroadStyle.progress)
+                            .accessibilityIdentifier("phone.settings.setup-code.message")
+                        }
+
+                        if !setupCode.isEmpty {
+                            Button("Use this code") {
+                                applySetupCode(setupCode)
+                            }
+                            .accessibilityIdentifier("phone.settings.setup-code.apply")
+                        }
+
                         SecureField("Access key", text: $readKey)
                             .textContentType(.password)
                             .foregroundStyle(IronroadStyle.cream)
@@ -239,13 +274,12 @@ struct SettingsScreen: View {
                             .foregroundStyle(IronroadStyle.cream)
                             .accessibilityIdentifier("phone.settings.notification-write-key")
                     }
-                    .accessibilityIdentifier("phone.settings.keys-disclosure")
                 } header: {
                     Text("Server")
                 } footer: {
                     VStack(alignment: .leading, spacing: 6) {
                         Text(
-                            "A setup code carries the address and all three keys at once. Paste one and everything below fills itself in."
+                            "Choosing a server fills in its address and keys from the ones stored in this build, so there is nothing to type."
                         )
                         Text(
                             "The keys stay separate underneath: the watch receives the read and notification keys and never the app write key, which finalizes Energy-adjusted XP from this iPhone alone."

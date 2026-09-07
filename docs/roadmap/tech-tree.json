@@ -3684,6 +3684,21 @@
         "tools/connection/setup_code.py"
       ],
       "updated": "2026-09-07"
+    },
+    {
+      "id": "sh-stored-keys",
+      "area": "shell",
+      "title": "Pick a world, paste nothing",
+      "status": "merged",
+      "size": "M",
+      "summary": "Every server's keys are stored on the owner's Mac in a gitignored file and embedded in the app at build time, so choosing Prod or Dev fills in the address and all three keys and there is nothing to paste. A first launch with nothing configured connects to Prod on its own. Asked for by Ollie 2026-09-07 after the setup code still required a paste. The keys are in the built app, deliberately: personal app, personal phone.",
+      "depends": [
+        "sh-setup-code"
+      ],
+      "evidence": [
+        "tools/connection/embed_world_credentials.sh"
+      ],
+      "updated": "2026-09-07"
     }
   ],
   "branches": [

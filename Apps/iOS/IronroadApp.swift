@@ -57,6 +57,14 @@ struct IronroadApp: App {
             }
         #endif
 
+        // A phone that has never been configured connects itself to the real
+        // server using the keys inside this build, so a fresh install shows
+        // training instead of an empty Settings sheet (Ollie, 2026-09-07).
+        // It refuses if anything is already configured, and does nothing at
+        // all in the UI-smoke profile or on a build made without stored
+        // keys, so it can never replace a choice someone made.
+        settings.connectToDefaultWorldIfUnconfigured()
+
         _settings = StateObject(wrappedValue: settings)
         _viewModel = StateObject(wrappedValue: SkillGridViewModel(settings: settings))
         _energyStore = StateObject(

@@ -36,21 +36,45 @@ derived beneath it and must not be set: setting them is ignored.
 
 ## Connecting a phone to it
 
-One paste. `tools/connection/setup_code.py` bundles a server's address and all
-three of its keys into a single code, which Settings takes in one field and
-expands back into every value:
+Nothing to type. Both servers' keys live in `Secrets/worlds.json` on the Mac
+that builds the app; `tools/connection/embed_world_credentials.sh` copies that
+file into the app bundle at build time, and choosing Prod or Dev in Settings
+fills in that server's address and all three of its keys. A first launch with
+nothing configured connects to Prod on its own.
+
+`Secrets/` is gitignored and must stay that way. This repository has a public
+page mirror and is worked on by agents, so a key in a tracked file is a key in
+public. The file looks like this:
+
+```json
+{"version": 1, "worlds": {
+  "prod": {"urlString": "https://ironroad.fly.dev", "readKey": "...",
+           "appWriteKey": "...", "notificationWriteKey": "..."},
+  "dev":  {"urlString": "https://ironroad-dev.fly.dev", "readKey": "...",
+           "appWriteKey": "...", "notificationWriteKey": "..."}}}
+```
+
+A build on a machine without it succeeds and simply carries no keys, and the
+app then asks for them as it always did.
+
+**Anyone holding the built app holds these keys.** That is the deliberate
+trade for a personal app on a personal phone, and it is why the file is never
+committed and never logged. Do not copy the pattern into anything with more
+than one user.
+
+### Moving keys to another phone
+
+`tools/connection/setup_code.py` bundles one server's address and keys into a
+single pasteable code, for a phone whose build carries none:
 
 ```
 python3 tools/connection/setup_code.py --env <keys.env> --world dev --copy
 ```
 
-`--copy` puts it on the clipboard rather than printing it, because a setup
-code is worth exactly as much as the keys inside it. `--world prod` builds the
-one for the real server.
-
-The format is version 1 of `Apps/Shared/SetupCode.swift`, and
-`SetupCodeTests` pins a golden vector produced by that script, so the Mac and
-the phone cannot drift apart without a test failing.
+`--copy` puts it on the clipboard rather than printing it. In Settings it goes
+under "Enter the keys myself". The format is version 1 of
+`Apps/Shared/SetupCode.swift`, and `SetupCodeTests` pins a golden vector from
+that script, so the Mac and the phone cannot drift apart silently.
 
 ## Its credentials are its own
 

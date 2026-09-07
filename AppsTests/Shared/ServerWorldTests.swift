@@ -7,11 +7,16 @@ import Testing
 /// about what the picker shows, so none of them should touch — or leave
 /// anything behind in — this device's real Keychain.
 @MainActor
-private func isolatedSettings() -> ConnectionSettings {
+private func isolatedSettings(loadsStoredValues: Bool = false) -> ConnectionSettings {
     ConnectionSettings(
         defaults: UserDefaults(suiteName: "ironroad.tests.\(UUID().uuidString)")!,
         activatesConnectivity: false,
-        loadsStoredValues: false
+        loadsStoredValues: loadsStoredValues,
+        // No stored keys. These tests are about what the app knows when it
+        // has been told nothing -- and a test that reached the real ones
+        // would print them into a build log on the first failure, which is
+        // exactly how this rule was learned.
+        bundledCredentials: { _ in nil }
     )
 }
 
@@ -53,7 +58,7 @@ struct ServerWorldTests {
         )
     }
 
-    @Test("A world nobody has used shows its address and blank keys")
+    @Test("A world nobody has used, on a build carrying no keys, shows only its address")
     @MainActor
     func fieldsBeforeAnythingIsRemembered() {
         let settings = isolatedSettings()
@@ -181,11 +186,7 @@ struct ServerWorldTests {
         // Every other test here runs in memory, which would pass just as well
         // if the Keychain write were never wired up. This one is the real
         // path, so it restores whatever this simulator had beforehand.
-        let before = ConnectionSettings(
-            defaults: UserDefaults(suiteName: "ironroad.tests.\(UUID().uuidString)")!,
-            activatesConnectivity: false,
-            loadsStoredValues: true
-        )
+        let before = isolatedSettings(loadsStoredValues: true)
         let saved = before.rememberedWorlds()
         defer {
             for world in ServerWorld.all {
@@ -207,11 +208,7 @@ struct ServerWorldTests {
 
         // A second instance stands in for the next launch: it shares nothing
         // with the first except durable storage.
-        let after = ConnectionSettings(
-            defaults: UserDefaults(suiteName: "ironroad.tests.\(UUID().uuidString)")!,
-            activatesConnectivity: false,
-            loadsStoredValues: true
-        )
+        let after = isolatedSettings(loadsStoredValues: true)
         #expect(after.remembered(world: .dev) == probe)
     }
 }

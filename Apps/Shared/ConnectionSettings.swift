@@ -182,6 +182,11 @@ final class ConnectionSettings: NSObject, ObservableObject {
     /// Where remembered worlds live when they are not durable. Only the
     /// preview/smoke profile uses it, and it dies with the instance.
     private var transientRememberedWorlds: [String: ServerWorldCredentials] = [:]
+    /// The keys that shipped inside this build, if any. Injected rather than
+    /// read statically so a test can supply its own, and so the preview
+    /// profile can be handed none: a UI test must see an unconfigured phone
+    /// whether or not the machine that built it had a Secrets/worlds.json.
+    private let bundledCredentials: @Sendable (ServerWorld) -> ServerWorldCredentials?
 
     override convenience init() {
         self.init(defaults: .standard, activatesConnectivity: true, loadsStoredValues: true)
@@ -190,7 +195,9 @@ final class ConnectionSettings: NSObject, ObservableObject {
     init(
         defaults: UserDefaults,
         activatesConnectivity: Bool,
-        loadsStoredValues: Bool
+        loadsStoredValues: Bool,
+        bundledCredentials: @escaping @Sendable (ServerWorld) -> ServerWorldCredentials?
+            = { BundledWorlds.credentials(for: $0) }
     ) {
         let legacyServerURLString = loadsStoredValues
             ? defaults.string(forKey: Keys.serverURL) ?? ""
@@ -522,6 +529,7 @@ final class ConnectionSettings: NSObject, ObservableObject {
         hasPersistedConnectionProfile = hasStoredConnectionProfile
         persistedConnectivityGeneration = storedConnectivityGeneration
         remembersWorldsDurably = loadsStoredValues
+        self.bundledCredentials = bundledCredentials
         recoveryEnergySnapshot = storedEnergySnapshot ?? .initial()
         persistenceErrorMessage = initialPersistenceErrorMessage
         super.init()
@@ -556,7 +564,11 @@ final class ConnectionSettings: NSObject, ObservableObject {
         let settings = ConnectionSettings(
             defaults: .standard,
             activatesConnectivity: false,
-            loadsStoredValues: false
+            loadsStoredValues: false,
+            // No stored keys, deliberately. A UI test must meet a phone that
+            // has never been configured, and it must meet the same one on a
+            // machine that happens to hold this owner's real keys.
+            bundledCredentials: { _ in nil }
         )
         settings.recoveryEnergySnapshot = snapshot
         return settings
@@ -1333,14 +1345,43 @@ extension ConnectionSettings {
         return Self.storeData(data, account: Keys.serverWorldsKeychainAccount) == errSecSuccess
     }
 
-    /// What the fields should show when a world is chosen: what was
-    /// remembered for it, or its default address and empty keys.
+    /// What the fields should show when a world is chosen, in order of how
+    /// much the app knows: what was saved for this world last time, then the
+    /// keys that shipped inside this build, then the address alone.
+    ///
+    /// The middle step is why choosing a world is the whole of setup on
+    /// Ollie's own builds, and why a build made without `Secrets/worlds.json`
+    /// still behaves exactly as it used to.
     public func fields(for world: ServerWorld) -> ServerWorldCredentials {
-        remembered(world: world) ?? ServerWorldCredentials(
+        if let remembered = remembered(world: world) { return remembered }
+        if let bundled = bundledCredentials(world) { return bundled }
+        return ServerWorldCredentials(
             urlString: world.defaultURLString,
             readKey: "",
             appWriteKey: "",
             notificationWriteKey: ""
+        )
+    }
+
+    /// Connects a phone that has never been configured to the real server,
+    /// using the keys inside this build. Answers whether it did.
+    ///
+    /// Deliberately narrow. It refuses if anything at all is already
+    /// configured, so it can never replace credentials someone chose, and it
+    /// is a no-op on a build that carries no stored keys.
+    @discardableResult
+    public func connectToDefaultWorldIfUnconfigured() -> Bool {
+        guard configuration == nil,
+              serverURLString.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+              readKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+              let bundled = bundledCredentials(.production)
+        else { return false }
+
+        return save(
+            serverURLString: bundled.urlString,
+            readKey: bundled.readKey,
+            appWriteKey: bundled.appWriteKey,
+            notificationWriteKey: bundled.notificationWriteKey
         )
     }
 }
