@@ -140,6 +140,11 @@ final class IronroadUISmokeTests: XCTestCase {
         XCTAssertTrue(element("phone.shell.overlay").waitForNonExistence(timeout: 5))
         button("phone.navigation.skills").tap()
         assertVisible("phone.skill.chest.detail")
+        XCTAssertTrue(element("phone.skill.chest.detail").isHittable)
+        let back = app.navigationBars.buttons.firstMatch
+        XCTAssertTrue(back.isHittable, "The retained detail must still provide a Back control")
+        back.tap()
+        XCTAssertTrue(button("phone.skills.chest").isHittable)
     }
 
     func testRapidToggleDoesNotLetAnOldCloseHideTheReopenedPanel() {

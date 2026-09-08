@@ -72,8 +72,24 @@ player. Scoring, server data and the Watch interface are unchanged.
 
 ## Verification
 
-Validation and simulator captures are recorded with the release after the
-native checks complete. The reveal completion uses SwiftUI's
+Validated on 2026-09-08 with Xcode 26.6, using a separate iPhone 17 Pro simulator
+on iOS 26.5. The UI profile is isolated and shows an empty inventory and initial
+levels; these captures do not claim to show the owner's live account.
+
+- `./scripts/test.sh`: 1,816 tests in 205 suites passed after reconciling master.
+- iPhone target: 119 unit tests and all 17 UI smoke tests passed. Two existing
+  server-backed fight acceptance tests skipped because their fixture keys were
+  not supplied. Navigation tests cover both rails, close/reopen, rapid reversal,
+  retained skill detail, Map inspection and zoom retention, Settings save/cancel,
+  covered world controls and the full Skills/Inventory grids.
+- iPhone and Watch simulator builds pass; project regeneration is current after
+  opening Xcode, including all five Watch scheme normalization tests.
+- Native renders were inspected against the accepted concept:
+  [Skills](../../design/concepts/navigation/2026-09-08-native-skills.png),
+  [Inventory](../../design/concepts/navigation/2026-09-08-native-inventory.png),
+  [Map](../../design/concepts/navigation/2026-09-08-native-map.png).
+
+The reveal completion uses SwiftUI's
 [animation completion API](https://developer.apple.com/documentation/swiftui/animationcompletioncriteria);
 retained navigation uses the iOS 18+
 [navigation container background](https://developer.apple.com/documentation/swiftui/view/containerbackground(_:for:)).

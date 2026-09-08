@@ -25,7 +25,7 @@ simulator captures are included as the before reference. The first concept used
 shorter opaque panels; Ollie's follow-up asked for full coverage and translucency,
 which this revision explores. The v1 files remain only for comparison.
 
-## What the current app does
+## Baseline before this change
 
 - `Apps/iOS/WorldMap/PhoneShellOverlay.swift` aligns every panel to the bottom,
   always enters from `.bottom`, adds a grab handle, and only accepts downward
@@ -39,9 +39,9 @@ which this revision explores. The v1 files remain only for comparison.
   `--ironroad-demo-skills` for the Skills capture. Its displayed levels are demo
   level-one values. The captures prove appearance, not freshness of that binary.
 
-## Interaction rules to take into implementation
+## Accepted interaction rules
 
-| Action | Proposed response |
+| Action | Accepted response |
 | --- | --- |
 | Tap Skills, Quests, Inventory or Equipment | Reveal the attached panel down from the exact upper tab. |
 | Tap Map, Home, Log or Settings | Reveal the attached panel up from the exact lower tab. |
@@ -136,7 +136,7 @@ Use the real button bounds in a common shell coordinate space. A panel host
 needs the destination, source rectangle, source edge and available well
 rectangle. Only the mask/chrome changes on opening; content remains at its
 readable size. Preserve the existing retained navigation trees and their scroll
-positions when switching tabs. Settings would join this shell presentation.
+positions when switching tabs. Settings joins this shell presentation.
 
 The map camera currently receives an obscured-bottom fraction and moves the
 avatar into the exposed strip. For full-height translucent overlays, retain the
