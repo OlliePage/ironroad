@@ -4090,6 +4090,20 @@
       ],
       "updated": "2026-09-08",
       "releaseRequired": true
+    },
+    {
+      "id": "qa-device-refresh-20260908",
+      "area": "quality",
+      "title": "Latest app build on phone and Watch, 8 September",
+      "status": "active",
+      "size": "S",
+      "summary": "Refresh the current merged app on the owner iPhone 17 Pro and Apple Watch Ultra. Verify project regeneration, signed builds, bundled world selection, installation and launch. This is not completion of the proposed live 3D renderer or the wider HealthKit, WatchConnectivity and closed-app notification proofs.",
+      "session": "codex/device-refresh-2026-09-08 — Regenerate the latest merged Xcode project, build signed iPhone and Watch apps, and install and launch on the paired devices when reachable; record limits without closing broader device QA.",
+      "depends": [
+        "sh-stored-keys"
+      ],
+      "evidence": [],
+      "updated": "2026-09-08"
     }
   ],
   "branches": [
