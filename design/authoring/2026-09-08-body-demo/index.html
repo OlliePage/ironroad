@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Ironroad — body motion study</title>
+  <style>
+    :root { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: #eeeae0; background: #11191b; }
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 28px; }
+    main { max-width: 990px; margin: auto; display: grid; grid-template-columns: minmax(220px, min(402px, calc((100svh - 80px) * 402 / 874))) minmax(0, 1fr); gap: 42px; align-items: start; }
+    .screen { position: sticky; top: 28px; background: #080e10; border: 1px solid #394347; border-radius: 24px; padding: 8px; box-shadow: 0 20px 80px #0006; }
+    video { width: 100%; height: auto; aspect-ratio: 402 / 874; display: block; border-radius: 17px; }
+    .eyebrow { text-transform: uppercase; letter-spacing: .15em; font-size: 12px; color: #cbb891; }
+    h1 { font-size: clamp(28px, 4vw, 42px); line-height: 1.1; font-weight: 550; letter-spacing: -.03em; margin: 16px 0; }
+    p, li { line-height: 1.55; color: #b9c3c1; font-size: 15px; }
+    .badge { display: inline-block; border: 1px solid #7a653e; color: #e7c285; border-radius: 6px; padding: 7px 10px; font-size: 12px; }
+    nav { display: flex; flex-wrap: wrap; gap: 9px; margin: 24px 0 12px; }
+    button { appearance: none; background: #223134; color: #eeeae0; border: 1px solid #506165; border-radius: 9px; min-height: 46px; padding: 10px 13px; font: inherit; font-size: 14px; cursor: pointer; }
+    button:hover, button[aria-current="true"] { background: #415655; border-color: #cbb891; }
+    button:disabled { cursor: default; opacity: .55; }
+    button:focus-visible, a:focus-visible, video:focus-visible { outline: 3px solid #e7c285; outline-offset: 4px; }
+    a { color: #e7c285; text-underline-offset: 3px; }
+    ul { padding-left: 20px; margin-top: 10px; }
+    .status { min-height: 1.6em; font-size: 13px; color: #cbb891; }
+    .note { border-top: 1px solid #344145; padding-top: 18px; margin-top: 24px; }
+    .links { font-size: 13px; margin-top: 22px; }
+    @media (max-width: 680px) { body { padding: 20px 16px; } main { grid-template-columns: 1fr; gap: 24px; max-width: 402px; } h1 { font-size: 30px; } .screen { position: static; padding: 5px; } }
+  </style>
+</head>
+<body>
+<main>
+  <div class="screen">
+    <video id="reel" controls playsinline preload="metadata" poster="poster.png" aria-label="21-second anatomical body authoring study: turnaround, walking and growth" aria-describedby="limitations" tabindex="0">
+      <source src="body-demo.mp4" type="video/mp4">
+      Your browser cannot play this video. <a href="body-demo.mp4">Open the MP4</a>.
+    </video>
+  </div>
+  <section class="intro">
+    <div class="eyebrow">Ironroad / actual mesh study / 08 Sep 2026</div>
+    <h1>The body, in motion.</h1>
+    <span class="badge">Authoring preview — not a game capture</span>
+    <p>The new anatomical source, its real growth shapes and the existing walking rig. No generated animation, replacement mesh or camera zoom during growth.</p>
+    <nav aria-label="Video chapters">
+      <button type="button" data-start="0" data-end="6" aria-current="true" aria-controls="reel" disabled>01 · Turnaround</button>
+      <button type="button" data-start="6" data-end="12" aria-current="false" aria-controls="reel" disabled>02 · Walk</button>
+      <button type="button" data-start="12" data-end="21" aria-current="false" aria-controls="reel" disabled>03 · Growth</button>
+      <button type="button" id="replay" aria-controls="reel" disabled>Replay all</button>
+    </nav>
+    <p id="status" class="status" role="status" aria-atomic="true">21 seconds · 30 fps · iPhone 17 Pro reference ratio</p>
+    <p>Growth adds upper-body mass first, then lower-body mass, then definition. Height stays fixed. The walk continues throughout.</p>
+    <div class="note">
+      <p>What this makes easier to judge:</p>
+      <ul>
+        <li>Silhouette from the front, sides and back.</li>
+        <li>How the current rig deforms the new body.</li>
+        <li>Whether growth remains visible during movement.</li>
+      </ul>
+      <p id="limitations">Still unfinished: shoulder joins, facial UVs and materials, natural arm swing, equipment, and the map/fight scene. This is a technical inspection reel, not approval of the hero’s appearance or proof of phone performance.</p>
+    </div>
+    <p class="links"><a href="body-demo.mp4">Open the movie</a> · <a href="README.md">Reproduce &amp; limitations</a> · <a href="demo.json">Evidence receipt</a></p>
+    <noscript><p>Use the video’s controls to seek to 0:00, 0:06 or 0:12.</p></noscript>
+  </section>
+</main>
+<script>
+  const reel = document.getElementById('reel');
+  const status = document.getElementById('status');
+  const chapters = [...document.querySelectorAll('[data-start]')];
+  const replay = document.getElementById('replay');
+  let pendingSeek = null;
+  let request = 0;
+  function updateChapter() {
+    const time = pendingSeek ?? reel.currentTime;
+    chapters.forEach((button, index) => button.setAttribute('aria-current', String(
+      time >= Number(button.dataset.start) &&
+      (time < Number(button.dataset.end) || (reel.ended && index === chapters.length - 1))
+    )));
+  }
+  function seekWhenReady() {
+    if (pendingSeek === null || reel.readyState === 0) return;
+    const time = pendingSeek;
+    pendingSeek = null;
+    reel.currentTime = time;
+    updateChapter();
+  }
+  function fallback(message = 'Press play in the video, or use “Open the movie” below.') {
+    status.textContent = message;
+  }
+  function start(time) {
+    const thisRequest = ++request;
+    pendingSeek = time;
+    updateChapter();
+    status.textContent = 'Loading the selected chapter…';
+    try {
+      seekWhenReady();
+      // Call play in the click/keyboard gesture, including before metadata is
+      // available. Awaiting metadata first can lose Safari's user activation.
+      const playback = reel.play();
+      Promise.resolve(playback).then(() => {
+        if (thisRequest === request) status.textContent = 'Playing the actual-mesh authoring reel.';
+      }).catch(() => { if (thisRequest === request) fallback(); });
+    } catch (_) {
+      if (thisRequest === request) fallback();
+    }
+  }
+  function movieError() {
+    ++request;
+    pendingSeek = null;
+    fallback('The movie could not load. Try “Open the movie” below.');
+  }
+  chapters.forEach(button => button.addEventListener('click', () => start(Number(button.dataset.start))));
+  replay.addEventListener('click', () => start(0));
+  [...chapters, replay].forEach(button => { button.disabled = false; });
+  reel.addEventListener('loadedmetadata', () => {
+    try { seekWhenReady(); } catch (_) { fallback(); }
+  });
+  reel.addEventListener('timeupdate', updateChapter);
+  reel.addEventListener('playing', () => { status.textContent = 'Playing the actual-mesh authoring reel.'; });
+  reel.addEventListener('pause', () => {
+    if (!reel.ended && pendingSeek === null) status.textContent = 'Paused. Press play or choose a chapter.';
+  });
+  reel.addEventListener('error', movieError);
+  // With a <source> child, an unsupported/missing movie can fail on the source
+  // element without dispatching a bubbling error on the video itself.
+  reel.querySelector('source').addEventListener('error', movieError);
+  reel.addEventListener('ended', () => {
+    ++request;
+    pendingSeek = null;
+    updateChapter();
+    status.textContent = 'End of study. Replay or choose a chapter.';
+  });
+  // No autoplay: playback is always a deliberate action, including Reduce Motion.
+</script>
+</body>
+</html>

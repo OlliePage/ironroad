@@ -8,6 +8,10 @@
 > freeze, fitted garments or phone replacement has occurred.
 > See `ch-body-uv-seams` in the same report before attempting a seamed atlas;
 > the existing export helper and raw-index topology check are not yet aligned.
+> The [motion-study workflow](../../design/authoring/2026-09-08-body-demo/README.md)
+> adds a local turnaround/walk/growth viewer for this unchanged source.
+> Check its dated `demo.json` receipt for completion; an MP4 appearing during
+> rendering is not evidence of a finished reel or of game integration.
 
 > **Live technical proof (2026-09-08):**
 > [signed iPhone evidence](2026-09-08-runtime-proof.md) and

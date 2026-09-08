@@ -101,6 +101,47 @@ No shipped GLB, garment, prop, spec, hashed character-pipeline module, USDZ
 or app file changed. The shipped-asset conformance suite is a separate
 regression check; it must not be presented as validation of this new source.
 
+## Motion-study workflow — same source, separate evidence
+
+The [local viewer](../../design/authoring/2026-09-08-body-demo/index.html) and
+[reproduction notes](../../design/authoring/2026-09-08-body-demo/README.md)
+make this study inspectable in motion: a 0–6 s rest-mesh turnaround,
+6–12 s in-place walk and 12–21 s sequential upper/lower/definition growth
+while the same walking clock continues. The completed output is 630 frames
+at 30 fps, 804 × 1748, with camera scale fixed during growth.
+
+`tools/character/scripts/body_demo.py` samples the unchanged source through
+the real sculpted loader, morph evaluator, gait composer and linear skinning.
+Blender draws the temporary vertex cache; the Swift verifier decodes the
+encoded movie and extracts its stills. No source geometry, clip, built asset,
+garment fit, USDZ or application code changes for this reel.
+
+A preparation check projects all 630 posed meshes inside the frame, below
+the header and above the footer, at the fixed camera scale. This checks the
+sampled geometry's framing, not the encoded movie's completion or quality.
+
+**Completed motion-study evidence:** `demo.json` records `complete: true`,
+630 rendered and decoded frames, 21 seconds at 30 fps, and 804 × 1748 output.
+Movie SHA-256:
+`f1d2523266e934e05bfb1b947ad3d847142912419bda86e898abcba644481620`.
+The encoded stills show the actual walking and growth states. An additional
+AVFoundation check confirms H.264 and exact `frame / 30` presentation times.
+
+Combined demo, viewer, art and roadmap tests: **84 passed in 9.87 s**, with no
+skips; eleven quick source checks also pass (88 deselected). Independent
+technical review found no current blocker. Offline Chrome QA exercised
+chapter seeks, native keyboard activation/replay, decoded-frame progress,
+missing-source feedback and six viewport widths. These are technical checks,
+not an independent art critique or phone playback test. The source
+regeneration and full conformance results above belong to the earlier source
+checkpoint; they are not new runs of the motion-study workflow.
+
+This is authoring/debugging evidence only. It exposes the existing shoulders,
+face/UV projection and basic gait; it does not pass natural-motion,
+posed-collision, art-approval or phone-performance gates. `ch-body-script`
+stays active. Integration of the unchanged source belongs to a different
+session under art-pipeline §2.3 and is outside this authoring reel's scope.
+
 ## Open UV-seam interoperability defect
 
 Production UV work has a pipeline gap, not just a painting task. The existing

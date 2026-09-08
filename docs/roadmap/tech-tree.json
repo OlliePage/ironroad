@@ -1838,10 +1838,14 @@
         "docs/art/handover.md#next-steps-in-order",
         "docs/character/2026-09-08-body-source.md",
         "tools/character/blender/body.py",
-        "tools/character/tests_source/test_body_source.py"
+        "tools/character/tests_source/test_body_source.py",
+        "tools/character/scripts/body_demo.py",
+        "tools/character/tests_source/test_body_demo.py",
+        "design/authoring/2026-09-08-body-demo/README.md",
+        "design/authoring/2026-09-08-body-demo/demo.json"
       ],
       "updated": "2026-09-08",
-      "session": "codex/avatar-body-source — Prepare an actual-mesh turnaround, walking and growth authoring video; preserve source geometry and keep phone integration separate"
+      "session": "codex/avatar-body-source — Actual-mesh turnaround/walk/growth reel rendered and decoded; body remains unapproved with anatomy, UV/material and posed-motion gates open. No phone integration."
     },
     {
       "id": "ch-garments",
