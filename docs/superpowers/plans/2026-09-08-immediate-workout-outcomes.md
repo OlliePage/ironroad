@@ -106,7 +106,7 @@ injection for tests. APNs network delivery remains outside these transactions.
 
 | Trigger and live state | Action and exact call path | Stable keys / stale guard | Failure, batching and visible result | Proof |
 |---|---|---|---|---|
-| `POST /webhooks/hevy`; new workout; immediate policy | Processor → full score commit → neutral transition → outcome finalizer | Existing `(user, workoutID, earned)` award claim; persisted event source key; receipt event ID; existing unique event/device/revision delivery key | One workout transaction; rollback the entire score on any failure. One terminal readable receipt, existing rendered summary/level copy. No phone consent action. | `immediateScoreIsTerminalBeforeReturn`, `immediateFailureRollsBackWholeScore` |
+| `POST /webhooks/hevy`; new workout; immediate policy | Processor → full score commit → neutral transition → outcome finalizer | Existing global `(workout_id, kind = earned)` award claim, with user-scoped reads/writes; persisted event source key; receipt event ID; existing unique event/device/revision delivery key | One workout transaction; rollback the entire score on any failure. One terminal readable receipt, existing rendered summary/level copy. No phone consent action. | `immediateScoreIsTerminalBeforeReturn`, `immediateFailureRollsBackWholeScore` |
 | Same trigger; new workout; evidence policy | Existing full score commit creates pending Energy and event shell | Same award/source keys | One workout transaction; no public outcome/receipt/delivery until terminalisation | `evidenceDefaultStillWaits` |
 | `PUT /energy/workouts/:workoutID/xp-finalisation`; evidence pending, complete valid claim before deadline | Existing `apply` → finalizer in one writer transaction | User + challenge + versions + debit cursor; pending compare-and-set | One workout; same tier/rational and existing copy; full terminal-write rollback on failure | Existing boundary suite plus `evidencePolicySurvivesModeSwitch` |
 | Same route; unavailable evidence before deadline | Existing informative pending result | User + challenge; pending row remains unchanged | No terminal write; no receipt | Existing unavailable-evidence test |
@@ -119,7 +119,9 @@ injection for tests. APNs network delivery remains outside these transactions.
 Allocation cap is not applicable: this transaction records the scorer's exact
 award, with no allocation or batch-apply control. Random event/delivery IDs are
 identities generated inside the award's transaction, not idempotency keys;
-existing relational uniqueness supplies idempotency.
+existing relational uniqueness supplies idempotency. The physical award key is
+`(workout_id, kind)`, not a per-user composite key. W1 preserves it and does not
+claim that two users can reuse a source workout ID.
 
 ## Stats and receipt reconciliation
 

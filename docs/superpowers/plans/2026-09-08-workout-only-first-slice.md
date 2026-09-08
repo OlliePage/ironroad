@@ -64,7 +64,8 @@ agents commit their own claimed/released graph with their work and hand it back.
 
 - [x] Review the product contract and all links/work-order prerequisites. Independent
   source review confirmed W1/W2 can start on master; 45 local links passed. The
-  remaining F1 migration reservation was corrected to v34+.
+  remaining F1 migration reservation was corrected to v34+, and the W1 award
+  key now matches the database’s existing global `(workout_id, kind)` constraint.
 - [ ] Commit graph and both generated pages; publish only those three files to
   master via the roadmap script. Preserve concurrent nodes by reconciling latest
   master before publishing. The Claude Artifact tool is unavailable in this session;
