@@ -1822,23 +1822,6 @@
       "branch": "codex/v-rising-art-concepts"
     },
     {
-      "id": "ch-body-uv-seams",
-      "area": "character",
-      "title": "Body UV seams without topology cracks",
-      "status": "open",
-      "branch": "codex/avatar-body-source",
-      "size": "M",
-      "summary": "Resolve the seam split gap between Blender's face-corner UVs, per-render-vertex glTF attributes and T-BDY-02's raw-index manifold gate. Preserve distinct seam UVs and consistent normals, weights and growth deltas while still rejecting genuine cracks or disconnected surfaces. A minimal unchanged-surface split currently fails; no validator relaxation is approved.",
-      "depends": [
-        "ch-texcoords",
-        "ch-sculpted-loader"
-      ],
-      "evidence": [
-        "docs/character/2026-09-08-body-source.md#open-uv-seam-interoperability-defect"
-      ],
-      "updated": "2026-09-08"
-    },
-    {
       "id": "ch-body-script",
       "area": "character",
       "title": "Blender body script (A1/A2)",
@@ -1858,7 +1841,7 @@
         "tools/character/tests_source/test_body_source.py"
       ],
       "updated": "2026-09-08",
-      "session": "codex/avatar-body-source — Author the anatomical Blender body source with face, UV skin, contract rig and growth keys; stage-two validation only, separate integration and art sign-off"
+      "session": "codex/avatar-body-source — Prepare an actual-mesh turnaround, walking and growth authoring video; preserve source geometry and keep phone integration separate"
     },
     {
       "id": "ch-garments",
@@ -3841,7 +3824,7 @@
       "id": "sh-tab-panel-concept",
       "area": "shell",
       "title": "Translucent directional tab overlay concept",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "Reviewable render and clickable study for full-height translucent overlays attached to the selected tab. Includes 450 ms reversible motion, full Skills and Inventory grids, and a functional Map destination with original parchment terrain, position and nearby landmarks, zoom, pan, fit and locate. Concept only; native app and production route-map implementation remain separate.",
       "depends": [
@@ -3857,23 +3840,49 @@
         "design/concepts/navigation/2026-09-08-tab-panels.md"
       ],
       "updated": "2026-09-08",
-      "releaseExemption": "Review artefact only; implementing or approving the shell redesign is a separate deliverable.",
-      "branch": "codex/tab-panel-concept"
+      "releaseExemption": "Review artefact only; implementing or approving the shell redesign is a separate deliverable."
     },
     {
       "id": "sh-tab-overlays",
       "area": "shell",
       "title": "Native directional tab overlays and parchment map",
-      "status": "active",
+      "status": "merged",
       "size": "M",
       "summary": "Implement the approved translucent tab panels in SwiftUI, with 450 ms directional retraction, full Skills and Inventory grids, a useful parchment Map, retained navigation and Xcode/simulator verification.",
-      "session": "codex/native-tab-panels — Port the accepted tab concept into the native app and merge the verified implementation to master",
       "depends": [
         "sh-iphone",
         "sh-tab-panel-concept",
         "wd-shell"
       ],
-      "evidence": [],
+      "evidence": [
+        "Apps/iOS/WorldMap/PhoneParchmentMapScreen.swift",
+        "Apps/iOS/WorldMap/PhoneShellOverlay.swift",
+        "Tests/iOSUITests/IronroadUISmokeTests.swift",
+        "design/concepts/navigation/2026-09-08-native-inventory.png",
+        "design/concepts/navigation/2026-09-08-native-map.png",
+        "design/concepts/navigation/2026-09-08-native-skills.png",
+        "docs/product/2026-09-08-native-tab-overlays.md"
+      ],
+      "updated": "2026-09-08"
+    },
+    {
+      "id": "sh-brand-icon",
+      "area": "shell",
+      "title": "Approved Iron Road icon and brand assets",
+      "status": "merged",
+      "size": "M",
+      "summary": "The owner-approved rich Iron Road icon replaces FS in both Xcode app catalogues and the current design source, with matching companion artwork and previews for different sizes and uses.",
+      "depends": [
+        "sh-style",
+        "ch-brand-exploration"
+      ],
+      "evidence": [
+        "Apps/Shared/SkillAssets.md",
+        "design/branding/README.md",
+        "design/branding/index.html",
+        "design/branding/validation.md",
+        "https://github.com/OlliePage/ironroad/pull/53"
+      ],
       "updated": "2026-09-08"
     },
     {
@@ -3901,18 +3910,23 @@
       "area": "character",
       "title": "Iron Road icon and brand exploration",
       "releaseExemption": "Optional identity exploration; this node explicitly does not install or approve a production identity.",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "A reviewable icon and identity proposal centred on the barbell maul, with existing-art audit, visual concepts and small-size previews. Does not install or approve a production identity.",
       "depends": [],
       "evidence": [
         "design/concepts/branding/2026-09-08/README.md",
         "design/concepts/branding/2026-09-08/index.html",
+        "design/concepts/branding/2026-09-08/revision-03/README.md",
+        "design/concepts/branding/2026-09-08/revision-03/index.html",
+        "design/concepts/branding/2026-09-08/revision-04/README.md",
+        "design/concepts/branding/2026-09-08/revision-04/iron-road-rpg-icon-v4.png",
+        "design/concepts/branding/2026-09-08/revision-05/README.md",
+        "design/concepts/branding/2026-09-08/revision-05/iron-road-rpg-icon-v5.png",
         "design/concepts/branding/2026-09-08/validation.md"
       ],
       "updated": "2026-09-08",
-      "branch": "codex/iron-road-brand-concepts",
-      "session": "codex/iron-road-brand-concepts — Correct the maul shaft and plate alignment, restore plausible barbell proportions, and add a receding road beneath the weapon in the app-icon concept"
+      "branch": "codex/iron-road-brand-concepts"
     },
     {
       "id": "wd-movement-markers",
@@ -4189,6 +4203,23 @@
       ],
       "updated": "2026-09-08",
       "blocker": "Device connection: unlock the paired Watch and make it reachable from Xcode; installation and launch remain unconfirmed after disconnect and network-tunnel timeout."
+    },
+    {
+      "id": "ch-body-uv-seams",
+      "area": "character",
+      "title": "Body UV seams without topology cracks",
+      "status": "open",
+      "branch": "codex/avatar-body-source",
+      "size": "M",
+      "summary": "Resolve the seam split gap between Blender's face-corner UVs, per-render-vertex glTF attributes and T-BDY-02's raw-index manifold gate. Preserve distinct seam UVs and consistent normals, weights and growth deltas while still rejecting genuine cracks or disconnected surfaces. A minimal unchanged-surface split currently fails; no validator relaxation is approved.",
+      "depends": [
+        "ch-texcoords",
+        "ch-sculpted-loader"
+      ],
+      "evidence": [
+        "docs/character/2026-09-08-body-source.md#open-uv-seam-interoperability-defect"
+      ],
+      "updated": "2026-09-08"
     }
   ],
   "branches": [
