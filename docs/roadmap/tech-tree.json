@@ -3814,6 +3814,25 @@
       "releaseExemption": "Owner-only credential convenience; friend distribution must strip owner keys under pl-friend-build."
     },
     {
+      "id": "sh-tab-panel-concept",
+      "area": "shell",
+      "title": "Translucent directional tab overlay concept",
+      "status": "branch",
+      "size": "S",
+      "summary": "Reviewable render and clickable motion study for full-height translucent overlays attached to the selected upper or lower tab, with the world and avatar visible beneath. This node tracks the concept only; the app implementation and design approval remain separate.",
+      "depends": [
+        "sh-iphone"
+      ],
+      "evidence": [
+        "design/concepts/navigation/2026-09-08-tab-panels-v2.html",
+        "design/concepts/navigation/2026-09-08-tab-panels-v2.png",
+        "design/concepts/navigation/2026-09-08-tab-panels.md"
+      ],
+      "updated": "2026-09-08",
+      "releaseExemption": "Review artefact only; implementing or approving the shell redesign is a separate deliverable.",
+      "branch": "codex/tab-panel-concept"
+    },
+    {
       "id": "ch-runtime-proof",
       "area": "character",
       "title": "Growth and skinning on a real phone",
