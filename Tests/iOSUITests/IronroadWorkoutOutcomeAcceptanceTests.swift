@@ -1,0 +1,262 @@
+import Foundation
+import XCTest
+
+/// Real phone UI against a disposable, HTTPS loopback QA server. The runner
+/// stashes templates and one uniquely identified workout before this test;
+/// the test fires its ordinary webhook only after Settings is connected.
+/// Prefix these variables with TEST_RUNNER_ when invoking xcodebuild:
+/// IRONROAD_OUTCOME_ACCEPTANCE_URL, _READ_KEY, _WRITE_KEY,
+/// _NOTIFICATION_WRITE_KEY, _WEBHOOK_SECRET and _WORKOUT_ID.
+/// No application fixture mode, push delivery or Hevy connection is involved.
+@MainActor
+final class IronroadWorkoutOutcomeAcceptanceTests: XCTestCase {
+    private var app: XCUIApplication!
+    private var configuration: Configuration!
+
+    override func setUp() async throws {
+        continueAfterFailure = false
+        configuration = try Configuration(environment: ProcessInfo.processInfo.environment)
+        let initial = try await unseenOutcomes()
+        guard initial.unseenCount == 0, initial.outcomes.isEmpty else {
+            throw AcceptanceFailure.requiresEmptyDisposableInbox
+        }
+        app = XCUIApplication()
+        app.launchArguments = ["--ironroad-demo-skills"]
+        app.launch()
+        pointAppAtLocalServer()
+    }
+
+    override func tearDown() async throws {
+        if testRun?.hasSucceeded == false, app != nil {
+            capture("Failed workout outcome interaction")
+        }
+        app?.terminate()
+        app = nil
+        configuration = nil
+    }
+
+    func testRealWorkoutSkipAndStoredLevelActionReachStats() async throws {
+        button("phone.navigation.skills").tap()
+        XCTAssertTrue(element("phone.skills.screen").waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["TOTAL LEVEL 15"].waitForExistence(timeout: 10),
+                      "The disposable server's initial Stats must load before the workout arrives.")
+
+        // Keep the app away while the webhook is processed: no banner can
+        // render and acknowledge the result before we capture its stored facts.
+        XCUIDevice.shared.press(.home)
+        try await fireStashedWorkoutWebhook()
+        let outcome = try await waitForTerminalOutcome()
+        XCTAssertEqual(outcome.presentation.actionIdentifier, "viewLevels",
+                       "Use a real first-workout fixture that crosses a skill level.")
+        XCTAssertGreaterThan(outcome.totalXP, 0)
+        XCTAssertGreaterThan(outcome.totalLevelAfter, 15)
+
+        // Existing scene activation discovers the workout; W2 adds no timer.
+        app.activate()
+        let banner = element("phone.outcome.banner")
+        XCTAssertTrue(banner.waitForExistence(timeout: 15))
+        XCTAssertTrue(banner.label.contains(outcome.presentation.title),
+                      "The banner must expose the title stored by the server.")
+        banner.tap()
+
+        // Do not take a screenshot before this tap: the normal reveal takes
+        // under two seconds, and capturing it could consume the Skip window.
+        let skip = app.buttons["Skip"].firstMatch
+        XCTAssertTrue(skip.waitForExistence(timeout: 2), "Skip must be reachable during the real reveal.")
+        let action = button("phone.outcome.action")
+        XCTAssertFalse(action.exists, "The final action should still be awaiting the reveal.")
+        skip.tap()
+        XCTAssertTrue(action.exists, "Skip must reveal the final facts and stored action immediately.")
+
+        for _ in 0..<8 where !action.isHittable { app.swipeUp() }
+        XCTAssertTrue(action.isHittable, "The real stored action must receive a touch.")
+        XCTAssertEqual(action.label, outcome.presentation.actionTitle)
+        XCTAssertTrue(app.staticTexts[outcome.workoutTitle].firstMatch.exists)
+        capture("Skipped canonical workout facts and stored action")
+
+        action.tap()
+        XCTAssertTrue(element("phone.outcome.detail").waitForNonExistence(timeout: 5))
+        let stats = element("phone.skills.screen")
+        XCTAssertTrue(stats.waitForExistence(timeout: 10))
+        XCTAssertTrue(stats.isHittable, "The stored View levels action must open the Stats destination.")
+        XCTAssertTrue(app.staticTexts["TOTAL LEVEL \(outcome.totalLevelAfter)"].waitForExistence(timeout: 10),
+                      "Stats must display the terminal outcome's total level.")
+        capture("Stored level action opened current Stats")
+        try await waitForSeenReceipt(eventID: outcome.id)
+    }
+
+    private func pointAppAtLocalServer() {
+        let settings = button("phone.navigation.settings")
+        XCTAssertTrue(settings.waitForExistence(timeout: 10))
+        settings.tap()
+        XCTAssertTrue(element("phone.settings.screen").waitForExistence(timeout: 5))
+        replaceText(in: app.textFields["phone.settings.server-url"].firstMatch,
+                    with: configuration.baseURL.absoluteString)
+        button("phone.settings.keys-disclosure").tap()
+        replaceText(in: app.secureTextFields["phone.settings.read-key"].firstMatch,
+                    with: configuration.readKey)
+        replaceText(in: app.secureTextFields["phone.settings.app-write-key"].firstMatch,
+                    with: configuration.writeKey)
+        replaceText(in: app.secureTextFields["phone.settings.notification-write-key"].firstMatch,
+                    with: configuration.notificationWriteKey)
+        button("phone.settings.save").tap()
+        XCTAssertTrue(element("phone.settings.screen").waitForNonExistence(timeout: 5),
+                      "The local QA profile must save before firing its workout webhook.")
+    }
+
+    private func replaceText(in field: XCUIElement, with value: String) {
+        for _ in 0..<8 where !field.exists || !field.isHittable { app.swipeUp() }
+        XCTAssertTrue(field.exists && field.isHittable, "A required connection field must be reachable.")
+        field.tap()
+        let existing = field.value as? String ?? ""
+        if !existing.isEmpty, existing != field.placeholderValue {
+            field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: existing.count + 8))
+        }
+        field.typeText(value)
+    }
+
+    private func fireStashedWorkoutWebhook() async throws {
+        var request = URLRequest(url: endpoint(configuration.webhookPath))
+        request.httpMethod = "POST"
+        request.setValue(configuration.webhookSecret, forHTTPHeaderField: "Authorization")
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.httpBody = try JSONSerialization.data(withJSONObject: ["workoutId": configuration.workoutID])
+        _ = try await data(for: request)
+    }
+
+    private func unseenOutcomes() async throws -> OutcomeList {
+        let url = endpoint("/outcomes", query: [
+            .init(name: "state", value: "unseen"), .init(name: "limit", value: "20")
+        ])
+        return try await read(OutcomeList.self, from: url)
+    }
+
+    private func waitForTerminalOutcome() async throws -> Outcome {
+        let deadline = Date().addingTimeInterval(20)
+        while Date() < deadline {
+            let page = try await unseenOutcomes()
+            if let outcome = page.outcomes.first(where: { $0.sourceWorkoutID == configuration.workoutID }) {
+                XCTAssertEqual(page.unseenCount, 1)
+                XCTAssertEqual(page.outcomes.count, 1)
+                return outcome
+            }
+            try await Task.sleep(for: .milliseconds(200))
+        }
+        throw AcceptanceFailure.terminalOutcomeTimedOut
+    }
+
+    private func waitForSeenReceipt(eventID: String) async throws {
+        let deadline = Date().addingTimeInterval(10)
+        while Date() < deadline {
+            let outcome = try await read(Outcome.self, from: endpoint("/outcomes/" + eventID))
+            if outcome.seenAt != nil { return }
+            try await Task.sleep(for: .milliseconds(200))
+        }
+        throw AcceptanceFailure.seenReceiptTimedOut
+    }
+
+    private func read<Value: Decodable>(_ type: Value.Type, from url: URL) async throws -> Value {
+        var request = URLRequest(url: url)
+        request.setValue(configuration.readKey, forHTTPHeaderField: "Authorization")
+        return try JSONDecoder().decode(type, from: await data(for: request))
+    }
+
+    private func data(for request: URLRequest) async throws -> Data {
+        var request = request
+        request.timeoutInterval = 15
+        request.cachePolicy = .reloadIgnoringLocalCacheData
+        let (data, response) = try await URLSession.shared.data(for: request)
+        guard let response = response as? HTTPURLResponse, response.statusCode == 200 else {
+            throw AcceptanceFailure.requestRejected
+        }
+        return data
+    }
+
+    private func endpoint(_ path: String, query: [URLQueryItem] = []) -> URL {
+        var components = URLComponents(url: configuration.baseURL, resolvingAgainstBaseURL: false)!
+        components.path = path
+        components.queryItems = query.isEmpty ? nil : query
+        return components.url!
+    }
+
+    private func capture(_ name: String) {
+        let screenshot = XCTAttachment(screenshot: app.screenshot())
+        screenshot.name = name
+        screenshot.lifetime = .keepAlways
+        add(screenshot)
+        var hierarchy = app.debugDescription
+        for credential in configuration.credentials { hierarchy = hierarchy.replacingOccurrences(of: credential, with: "<redacted>") }
+        let tree = XCTAttachment(string: hierarchy)
+        tree.name = name + " hierarchy"
+        tree.lifetime = .keepAlways
+        add(tree)
+    }
+
+    private func element(_ identifier: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(identifier: identifier).firstMatch
+    }
+
+    private func button(_ identifier: String) -> XCUIElement {
+        app.buttons.matching(identifier: identifier).firstMatch
+    }
+
+    private struct Configuration {
+        let baseURL: URL
+        let readKey: String
+        let writeKey: String
+        let notificationWriteKey: String
+        let webhookSecret: String
+        let workoutID: String
+        let webhookPath: String
+        var credentials: [String] { [readKey, writeKey, notificationWriteKey, webhookSecret] }
+
+        init(environment: [String: String]) throws {
+            let prefix = "IRONROAD_OUTCOME_ACCEPTANCE_"
+            let required = ["URL", "READ_KEY", "WRITE_KEY", "NOTIFICATION_WRITE_KEY", "WEBHOOK_SECRET", "WORKOUT_ID"]
+            if required.allSatisfy({ environment[prefix + $0] == nil }) {
+                throw XCTSkip("Set the IRONROAD_OUTCOME_ACCEPTANCE_* local QA variables to run outcome acceptance.")
+            }
+            guard required.allSatisfy({ !(environment[prefix + $0] ?? "").isEmpty }),
+                  let url = URL(string: environment[prefix + "URL"]!), url.scheme == "https",
+                  ["localhost", "127.0.0.1", "[::1]", "::1"].contains(url.host ?? "") else {
+                throw AcceptanceFailure.requiresCompleteLocalConfiguration
+            }
+            baseURL = url
+            readKey = environment[prefix + "READ_KEY"]!
+            writeKey = environment[prefix + "WRITE_KEY"]!
+            notificationWriteKey = environment[prefix + "NOTIFICATION_WRITE_KEY"]!
+            webhookSecret = environment[prefix + "WEBHOOK_SECRET"]!
+            workoutID = environment[prefix + "WORKOUT_ID"]!
+            webhookPath = environment[prefix + "WEBHOOK_PATH"] ?? "/webhooks/hevy"
+        }
+    }
+
+    private struct OutcomeList: Decodable {
+        let outcomes: [Outcome]
+        let unseenCount: Int
+    }
+
+    private struct Outcome: Decodable {
+        let id: String
+        let sourceWorkoutID: String
+        let workoutTitle: String
+        let totalXP: Double
+        let totalLevelAfter: Int
+        let presentation: Presentation
+        let seenAt: String?
+    }
+
+    private struct Presentation: Decodable {
+        let title: String
+        let actionIdentifier: String
+        let actionTitle: String
+    }
+
+    private enum AcceptanceFailure: Error {
+        case requiresCompleteLocalConfiguration
+        case requiresEmptyDisposableInbox
+        case requestRejected
+        case terminalOutcomeTimedOut
+        case seenReceiptTimedOut
+    }
+}
