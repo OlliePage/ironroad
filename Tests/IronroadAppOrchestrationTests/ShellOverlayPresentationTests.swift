@@ -1,232 +1,107 @@
 @testable import IronroadAppOrchestration
-import Foundation
 import Testing
 
 @Suite("Shell destinations")
 struct ShellDestinationTests {
-    @Test("Map is present and sits in the bottom row")
-    func mapIsInTheBottomRow() {
-        #expect(ShellDestination.allCases.contains(.map))
-        #expect(ShellDestination.bottomRow.contains(.map))
-    }
-
-    @Test("Every destination except map appears in exactly one row")
-    func rowsPartitionTheOverlayDestinations() {
+    @Test("The eight tabs each occupy one seat; Bag replaces Map only in fights")
+    func rowsPartitionTheDestinations() {
         let rows = ShellDestination.topRow + ShellDestination.bottomRow
-        // The bag stands in for the map's bottom-row slot only in a fight
-        // (`bottomRow(inFight:)`), so it holds no seat in the static rows.
+        #expect(rows.count == 8)
         for destination in ShellDestination.allCases where destination != .bag {
-            let appearances = rows.filter { $0 == destination }.count
-            #expect(appearances == 1, "\(destination) appeared \(appearances) times")
+            #expect(rows.filter { $0 == destination }.count == 1)
         }
+        #expect(!ShellDestination.bottomRow(inFight: true).contains(.map))
         #expect(ShellDestination.bottomRow(inFight: true).contains(.bag))
+        #expect(ShellDestination.bottomRow(inFight: true).contains(.settings))
     }
 
-    @Test("Accessibility identifiers match the existing UI test convention")
-    func accessibilityComponentsAreStable() {
+    @Test("Existing accessibility identifiers and texture seeds stay stable")
+    func stableIdentifiers() {
         #expect(ShellDestination.adventureLog.accessibilityIDComponent == "adventure-log")
         #expect(ShellDestination.wornEquipment.accessibilityIDComponent == "worn-equipment")
-        #expect(ShellDestination.map.accessibilityIDComponent == "map")
-    }
-
-    @Test("Seeds are unique so stone textures do not repeat between buttons")
-    func seedsAreUnique() {
-        let seeds = ShellDestination.allCases.map(\.seed)
-        #expect(Set(seeds).count == seeds.count)
+        #expect(ShellDestination.map.seed == 2_000)
+        #expect(ShellDestination.bag.seed == 2_007)
+        #expect(Set(ShellDestination.allCases.map(\.seed)).count == ShellDestination.allCases.count)
     }
 }
 
 @Suite("Shell overlay presentation")
 struct ShellOverlayPresentationTests {
-    @Test("The shell starts on the map with nothing open")
-    func startsOnMap() {
+    @Test("The uncovered journey has no selected tab")
+    func startsOnJourney() {
         let shell = ShellOverlayPresentation()
-        #expect(shell.isShowingMap)
-        #expect(shell.openDestination == nil)
+        #expect(shell.isShowingJourney)
+        #expect(shell.selectedButton == nil)
+        #expect(shell.retainedDestinations.isEmpty)
         #expect(shell.depth == 0)
-        #expect(shell.selectedButton == .map)
     }
 
-    @Test("Selecting a closed destination opens it over the map")
-    func selectingOpensAnOverlay() {
+    @Test("Every destination opens and toggles closed, including Map and Settings", arguments: ShellDestination.allCases)
+    func eachTabIsADestination(_ destination: ShellDestination) {
         var shell = ShellOverlayPresentation()
-        shell.select(.skills)
-        #expect(shell.openDestination == .skills)
-        #expect(!shell.isShowingMap)
+        shell.select(destination)
+        #expect(shell.openDestination == destination)
+        #expect(shell.selectedButton == destination)
+        #expect(!shell.isShowingJourney)
         #expect(shell.depth == 1)
-        #expect(shell.selectedButton == .skills)
+        shell.select(destination)
+        #expect(shell.isShowingJourney)
+        #expect(shell.selectedButton == nil)
+        #expect(shell.retainedDestinations == [destination])
     }
 
-    @Test("Selecting the open destination again dismisses to the map")
-    func theButtonIsAToggle() {
-        var shell = ShellOverlayPresentation()
-        shell.select(.inventory)
-        shell.select(.inventory)
-        #expect(shell.isShowingMap)
-        #expect(shell.selectedButton == .map)
-    }
-
-    @Test("Selecting a different destination swaps directly without a map flash")
-    func selectingAnotherSwapsDirectly() {
+    @Test("Map switches straight from another panel and retains both trees")
+    func mapSwitchesDirectly() {
         var shell = ShellOverlayPresentation()
         shell.select(.skills)
-        shell.select(.quests)
-        #expect(shell.openDestination == .quests)
-        #expect(!shell.isShowingMap)
-    }
-
-    @Test("Selecting map dismisses whatever is open")
-    func mapAlwaysDismisses() {
-        var shell = ShellOverlayPresentation()
-        shell.select(.wornEquipment)
+        shell.push()
         shell.select(.map)
-        #expect(shell.isShowingMap)
-    }
-
-    @Test("Selecting map while already on the map is a no-op")
-    func mapOnMapIsHarmless() {
-        var shell = ShellOverlayPresentation()
-        shell.select(.map)
-        #expect(shell.isShowingMap)
-        #expect(shell.depth == 0)
-    }
-
-    @Test("An overlay at its first level leaves a strip of map visible")
-    func firstLevelIsPartial() {
-        var shell = ShellOverlayPresentation()
-        shell.select(.skills)
-        #expect(shell.coverage == .partial)
-        #expect(shell.mapIsVisible)
-    }
-
-    @Test("Pushing past the first level covers the map entirely")
-    func secondLevelIsFullScreen() {
-        var shell = ShellOverlayPresentation()
-        shell.select(.skills)
-        shell.push()
-        #expect(shell.depth == 2)
-        #expect(shell.coverage == .full)
-        #expect(!shell.mapIsVisible)
-    }
-
-    @Test("Popping back returns the map strip")
-    func poppingRestoresPartial() {
-        var shell = ShellOverlayPresentation()
-        shell.select(.skills)
-        shell.push()
-        shell.pop()
+        #expect(shell.openDestination == .map)
         #expect(shell.depth == 1)
-        #expect(shell.coverage == .partial)
+        #expect(shell.depth(for: .skills) == 2)
+        #expect(shell.retainedDestinations == [.map, .skills])
     }
 
-    @Test("Popping never falls below the overlay's own first level")
-    func popIsFloored() {
-        var shell = ShellOverlayPresentation()
-        shell.select(.skills)
-        shell.pop()
-        shell.pop()
-        #expect(shell.depth == 1)
-        #expect(shell.openDestination == .skills)
-    }
-
-    @Test("The toggle dismisses from any depth, not just the first")
-    func toggleDismissesFromDepth() {
+    @Test("Closing and reopening preserves independent navigation depths")
+    func retainedDepths() {
         var shell = ShellOverlayPresentation()
         shell.select(.skills)
         shell.push()
         shell.push()
-        shell.select(.skills)
-        #expect(shell.isShowingMap)
-    }
-
-    @Test("Reopening an overlay restores the depth it was left at")
-    func depthIsRemembered() {
-        var shell = ShellOverlayPresentation()
-        shell.select(.skills)
-        shell.push()
-        shell.select(.skills)      // dismiss to map
-        shell.select(.quests)      // somewhere else entirely
-        shell.select(.skills)      // back again
-        #expect(shell.depth == 2)
-        #expect(shell.coverage == .full)
-    }
-
-    @Test("Depths are remembered per destination and do not leak between them")
-    func depthsAreIndependent() {
-        var shell = ShellOverlayPresentation()
-        shell.select(.skills)
-        shell.push()
-        shell.select(.quests)
-        #expect(shell.depth == 1)
-    }
-
-    @Test("Push and pop on the map are ignored")
-    func depthChangesNeedAnOpenOverlay() {
-        var shell = ShellOverlayPresentation()
-        shell.push()
-        shell.pop()
-        #expect(shell.isShowingMap)
-        #expect(shell.depth == 0)
-    }
-
-    @Test("Visited overlays stay retained across dismissal and direct switches")
-    func visitedOverlaysStayRetained() {
-        var shell = ShellOverlayPresentation()
         shell.select(.inventory)
+        shell.push()
         shell.dismiss()
-        #expect(shell.retainedDestinations == [.inventory])
-
         shell.select(.skills)
-        shell.select(.quests)
-        #expect(shell.retainedDestinations.contains(.inventory))
-        #expect(shell.retainedDestinations.contains(.skills))
-        #expect(shell.retainedDestinations.contains(.quests))
-    }
-
-    @Test("Retained overlays use destination order rather than visit order")
-    func retainedOverlaysHaveStableOrder() {
-        var shell = ShellOverlayPresentation()
-        shell.select(.wornEquipment)
-        shell.select(.home)
+        #expect(shell.depth == 3)
+        shell.pop()
         shell.select(.inventory)
-
-        #expect(shell.retainedDestinations == [.home, .inventory, .wornEquipment])
+        #expect(shell.depth == 2)
+        #expect(shell.depth(for: .skills) == 2)
     }
 
-    @Test("External depth updates are independent and drive retained coverage")
-    func externalDepthUpdatesAreIndependent() {
+    @Test("A tab closes at any depth without resetting it")
+    func toggleFromDetail() {
         var shell = ShellOverlayPresentation()
-        shell.select(.skills)
-        shell.select(.quests)
-        shell.setDepth(3, for: .skills)
-
-        #expect(shell.depth(for: .skills) == 3)
-        #expect(shell.coverage(for: .skills) == .full)
-        #expect(shell.depth(for: .quests) == 1)
-        #expect(shell.coverage(for: .quests) == .partial)
-        #expect(shell.depth == 1)
-        #expect(shell.coverage == .partial)
+        shell.select(.settings)
+        shell.setDepth(3, for: .settings)
+        shell.select(.settings)
+        #expect(shell.isShowingJourney)
+        #expect(shell.depth(for: .settings) == 3)
     }
 
-    @Test("External depth updates are clamped to an overlay's first level")
-    func externalDepthIsClamped() {
+    @Test("Stale depth callbacks cannot mount a destination or dismiss its root")
+    func externalDepthIsBounded() {
         var shell = ShellOverlayPresentation()
-        shell.select(.skills)
-        shell.setDepth(-12, for: .skills)
-
-        #expect(shell.depth(for: .skills) == 1)
-        #expect(shell.coverage(for: .skills) == .partial)
-    }
-
-    @Test("External depth ignores map and destinations that have not been visited")
-    func externalDepthNeedsARetainedOverlay() {
-        var shell = ShellOverlayPresentation()
-        shell.select(.skills)
         shell.setDepth(7, for: .map)
-        shell.setDepth(7, for: .quests)
-
-        #expect(shell.depth(for: .map) == 0)
-        #expect(shell.depth(for: .quests) == 0)
-        #expect(shell.retainedDestinations == [.skills])
+        #expect(shell.retainedDestinations.isEmpty)
+        shell.select(.map)
+        shell.setDepth(-10, for: .map)
+        #expect(shell.depth == 1)
+        shell.pop()
+        #expect(shell.depth == 1)
+        shell.dismiss()
+        shell.push()
+        shell.pop()
+        #expect(shell.depth == 0)
     }
 }

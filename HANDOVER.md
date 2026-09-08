@@ -625,6 +625,19 @@ instantly."
 
 ---
 
+## Accepted native tab panels — 2026-09-08
+
+Ollie accepted the full-height translucent tab concept and its parchment Map.
+`docs/product/2026-09-08-native-tab-overlays.md` records the native behaviour,
+scope and verification. The Map tab opens the chart; the uncovered journey has
+no selected tab. Settings shares the connected panel host. Skills and Inventory
+fill the well, and all panels retract into their source tab over 450 ms. Keep
+retained navigation, real item state, the chart's reveal rules and the fight's
+Map-to-Bag substitution when extending these surfaces. `sh-tab-overlays` tracks
+native integration separately from the accepted concept artefact.
+
+---
+
 ## How to work
 
 - **Ask before architectural decisions that aren't in the spec.** Propose options

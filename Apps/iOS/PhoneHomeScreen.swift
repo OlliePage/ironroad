@@ -77,7 +77,7 @@ struct PhoneHomeScreen: View {
 
     var body: some View {
         ZStack {
-            IronroadStyle.background.ignoresSafeArea()
+            PhoneDestinationBackground()
 
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {

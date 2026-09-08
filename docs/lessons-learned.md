@@ -428,3 +428,18 @@ and presented it as the arc, understating the timeline fivefold.
 **What to do.** A rate is only ever set relative to the other rates, so a
 calibration change must be checked against the per-minute table of every
 source before it is decided, not after.
+
+### Retained tab views and UI test snapshots
+*2026-09-08*
+
+**What happened.** Moving Settings into the retained tab host made its old
+`waitForNonExistence` assertion fail after Cancel and Done. Simulator captures
+showed the journey correctly; XCUITest still found the hidden UIKit form at a
+zero-sized frame. A separate Map failure came from a parent accessibility
+identifier overwriting the chart and location readout identifiers.
+
+**What to do.** Give a screen with named accessibility children an explicit
+`.accessibilityElement(children: .contain)` boundary. For retained trees, prove
+that the active overlay retracts and its old controls are not hittable, instead
+of assuming their objects are destroyed. Check the actual screen and hierarchy
+before changing working navigation code to satisfy a stale lifetime assertion.

@@ -1,10 +1,12 @@
 # Full-height translucent tab overlays — interaction proposal
 
-2026-09-08 · `sh-tab-panel-concept` · Proposal for Ollie's review.
+2026-09-08 · `sh-tab-panel-concept` · Accepted by Ollie for native integration.
 
-The deliverable is a render and a motion study, not an approved architecture or
-an implemented app change. The roadmap node tracks production of this concept
-only. Illustrative data in the Log is not the owner's training history.
+Ollie accepted this design and requested integration into master and Xcode.
+The concept node tracks the render and motion study; `sh-tab-overlays` tracks
+the native implementation described in
+`docs/product/2026-09-08-native-tab-overlays.md`. Illustrative data in the HTML
+Log is not the owner's training history.
 
 ## Recommendation
 
@@ -128,7 +130,7 @@ Retain the fight's upper-rail collapse and Map-to-Bag substitution. Bag opens up
 from its lower tile. Platform permission prompts and system pickers continue to
 use the system presentation appropriate to them.
 
-## Architectural implications, if this proposal is accepted
+## Architecture carried into native implementation
 
 Use the real button bounds in a common shell coordinate space. A panel host
 needs the destination, source rectangle, source edge and available well

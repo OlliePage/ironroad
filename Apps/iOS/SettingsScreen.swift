@@ -6,6 +6,7 @@ struct SettingsScreen: View {
     @ObservedObject var settings: ConnectionSettings
     @ObservedObject var energyStore: RecoveryEnergyStore
     @ObservedObject var notifications: PhoneNotificationCoordinator
+    private let onClose: (() -> Void)?
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
     @State private var serverURLString: String
@@ -37,11 +38,13 @@ struct SettingsScreen: View {
     init(
         settings: ConnectionSettings,
         energyStore: RecoveryEnergyStore,
-        notifications: PhoneNotificationCoordinator
+        notifications: PhoneNotificationCoordinator,
+        onClose: (() -> Void)? = nil
     ) {
         self.settings = settings
         self.energyStore = energyStore
         self.notifications = notifications
+        self.onClose = onClose
         let world = ServerWorld.world(matching: settings.serverURLString)
             ?? ServerWorld.production
         _selectedWorldID = State(initialValue: world.id)
@@ -442,15 +445,16 @@ struct SettingsScreen: View {
                 .listRowBackground(IronroadStyle.well)
             }
             .scrollContentBackground(.hidden)
-            .background(IronroadStyle.background)
+            .background { PhoneDestinationBackground() }
+            .containerBackground(.clear, for: .navigation)
             .tint(IronroadStyle.figure)
-            .navigationTitle("Settings")
+            .navigationTitle(onClose == nil ? "Settings" : "")
             .toolbarBackground(IronroadStyle.phoneRail, for: .navigationBar)
             .toolbarBackground(.visible, for: .navigationBar)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") {
-                        dismiss()
+                        closeScreen()
                     }
                     .accessibilityLabel("Close Settings")
                     .accessibilityIdentifier("phone.settings.close")
@@ -478,7 +482,7 @@ struct SettingsScreen: View {
                                 ),
                                 for: selectedWorld
                             )
-                            dismiss()
+                            closeScreen()
                         }
                     }
                     .fontWeight(.bold)
@@ -492,6 +496,10 @@ struct SettingsScreen: View {
                 await notifications.loadPreferences()
             }
         }
+    }
+
+    private func closeScreen() {
+        if let onClose { onClose() } else { dismiss() }
     }
 
     private var notificationStatusColour: Color {
