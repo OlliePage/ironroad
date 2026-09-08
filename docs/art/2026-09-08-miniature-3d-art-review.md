@@ -12,6 +12,13 @@ a zoomed-out map. It is not a request for a gothic theme. Preserve Ironroad's
 traveller, training-driven body and natural world; make the figure feel like a
 person standing and moving inside that world.
 
+**Latest feedback:** the initial A/B/C treatments are too similar to provide
+a useful choice, and the phone-framed avatar is too small. Ollie calls the
+avatar the app's "crown jewel": earning gear, changing appearance and seeing
+skill-driven changes in body size must be appreciable on the map itself.
+The next comparison therefore changes camera distance, not art style. More
+visible surroundings are not an end in themselves if they hide the reward.
+
 The three boards use the existing character and world anchors as generation
 references. All are static AI-generated visual targets. They do not establish
 mesh topology, rig quality, runtime fidelity, animation or performance. The
@@ -87,6 +94,120 @@ or idle animation has been implemented. The three scenes remain independent
 generations, not a controlled material-only comparison of identical geometry.
 The original landscape inspection boards are retained unchanged.
 
+## Avatar-first camera revision
+
+The [camera comparison](../../design/concepts/character/2026-09-08-avatar-camera-comparison.html)
+places the previous A phone mockup beside two closer views of the same
+traveller, kit and environment:
+
+| Framing proposal | Requested on-screen body height | Purpose |
+|---|---|---|
+| [Closer map](../../design/concepts/character/2026-09-08-avatar-camera-96pt-iphone17pro.png) | 96 pt in an 874 pt screen; approximately 11% of the screen | Roughly double the preceding figure's visible height, with more local route context. |
+| [Avatar-first map](../../design/concepts/character/2026-09-08-avatar-camera-128pt-iphone17pro.png) | 128 pt; approximately 14.65% of the screen | A stronger emphasis on body contours, equipment and appearance, with less distant scenery. |
+
+These are prompt targets, not measured runtime values. Both retain the phone
+shell at the same size and zoom the world coherently: the human must not
+become a giant next to unchanged tiny props. Camera distance changes the
+visible area, so distant destinations can leave the frame. The useful route
+ahead and nearby terrain still need to orient the player.
+
+A is used only as a working visual reference. Ollie has not selected A as the
+new style anchor or approved either exact camera value. These are separate
+AI image edits, not two exact camera settings on a common scene file. The
+reference scene and original renders remain unchanged in the repository.
+
+The corresponding acceptance requirement is stronger than "the avatar is
+visible": at normal map scale, changing the worn weapon or armour silhouette
+and comparing leaner, upper-heavy and lower-heavy bodies should be visibly
+different without opening Equipment. The eventual in-engine test must hold
+camera, lighting and pose fixed across those progression states. It must not
+automatically zoom out to cancel out a broader physique. The existing
+fixed-stature body contract is not silently changed; skill-driven bulk and
+proportions remain distinct from camera zoom. These same-body framing stills
+do not yet demonstrate an actual growth or gear swap.
+
+## Move Points made visible on the route
+
+Ollie's next clarification adds the missing gameplay layer: banked movement
+earned from real workouts must have a visible, spendable unit on the map.
+Faint stepping-stone/orb markers are the proposed treatment, not collectible
+points scattered through the scenery.
+
+The revised [closer](../../design/concepts/character/2026-09-08-avatar-move-steps-96pt-iphone17pro-v2.png)
+and [avatar-first](../../design/concepts/character/2026-09-08-avatar-move-steps-128pt-iphone17pro-v2.png)
+screens retain their enlarged traveller and add a sparse sequence of landing
+markers along the actual road, with a small balance/cost plaque. The camera
+comparison links both the movement versions and their camera-only bases.
+
+### What the app actually models
+
+- [Journey](../../Sources/IronroadCore/Journey.swift) derives Move Points
+  from base session XP and the Energy multiplier, before the skill-level
+  multiplier, and folds awards and recorded spends into a balance and
+  position. Current defaults are 1,000 base XP per point and one point per
+  leg; these are configuration, not permanent visual rules.
+- A **leg** joins two route nodes. The
+  [spend transaction](../../Sources/IronroadPersistence/SQLiteJourneyStore.swift)
+  charges `(toLeg - position) × movePointsPerLeg` and processes each
+  intermediate arrival. The
+  [journey payload](../../Sources/IronroadCore/JourneyPayloads.swift) exposes
+  balance, position and affordable legs. An orb should therefore mark a
+  landing point; the interval between neighbouring markers is the paid leg.
+  It is not a fixed number of physical metres or a dot per animation step.
+- [Grill decisions 9 and 22](../product/2026-09-06-grill-session-decisions.md)
+  require region-dependent leg costs and Move Points as the single currency,
+  with fractional prices. They supersede the older "movement is the only
+  sink" paragraph. Display the actual region cost rather than assuming one
+  point forever, and never label this resource Energy or coins.
+- The current [node marker](../../Apps/iOS/WorldMap/WorldMapNodeMarker.swift)
+  already distinguishes reached and ahead using fill/outline/opacity; the
+  previous art mockups omitted that useful game information. The current
+  [map view](../../Apps/iOS/WorldMap/WorldMapView.swift) does not yet show the
+  proposed movement plaque or use arbitrary node taps to spend movement.
+- [Reveal logic](../../Apps/Shared/Orchestration/WorldMapReveal.swift) defaults
+  to three legs ahead and requires the reveal horizon to exceed a permitted
+  spend. A closer camera must not turn spending into a blind choice. Keep
+  the next stops and relevant branch choices available to inspect before
+  commitment; reveal is a data property, not proof they all fit the viewport.
+
+### Proposed visual grammar
+
+| Route state | Proposed cue |
+|---|---|
+| Already covered | Dim bronze-grey inset disc with a filled centre, without a halo. |
+| Current position | Thin warm ground ring beneath the feet; never hide the boots or body. |
+| Next affordable step | Small pearl-gold orb over a ground ring, slightly stronger double rim, selected-step price. |
+| Further affordable stop | Quieter filled light; affordability uses cumulative cost from the current position. |
+| Revealed but not currently affordable | Hollow broken-outline ring, with no bright filled centre. It remains visible. |
+
+The screenshot example uses **2 MP banked and 1 MP per step**: two
+consecutive steps are affordable; the next revealed stop is hollow. These
+are illustrative numbers, not Ollie's actual balance or a new economy
+decision. Branch alternatives must be evaluated by their own path cost;
+two lit alternatives do not mean the balance can pay for both routes.
+The exact marker sizes, colours and states remain AI proposals.
+
+The first overlay generation mistakenly lit three consecutive steps against
+the example's two-point balance. Its images and prompts are retained as
+iteration evidence, not the featured proposals. The `-v2` pass targets that
+state mismatch and reduces glow so markers do not compete with the avatar.
+Visual inspection of both featured versions confirms two lit forward stops
+along the route, with the third no longer lit. The generated closer image is
+851 × 1848 px and the avatar-first image is 851 × 1847 px. Their native ratios
+are within 0.18% of the target; the comparison viewer supplies the exact
+201:437 display frame without stretching either image. The earlier camera
+and first-pass overlay PNGs are all 851 × 1848 px.
+
+Proposed interaction: selecting a destination previews cumulative cost;
+an explicit spend commits it. After server acceptance, the avatar walks
+each intervening leg, the reached markers settle into their completed state,
+and the balance updates from the accepted state. Merely viewing or panning
+the map must not spend points. At zero or negative balance, retain the
+revealed route but remove the affordable treatment. Accessible state labels,
+a usable tap target larger than the faint art, shape differences and a
+Reduce Motion version are required for implementation. None is implemented
+or proven by these stills.
+
 ## What the contracts and implementation actually say
 
 | Area | Evidence | Implication |
@@ -113,13 +234,15 @@ they do not silently replace that decision.
    rig conventions. The existing 30,000-triangle body ceiling is not itself
    evidence of a quality problem; prove the sculpt and deformation before
    changing that budget or freezing the production body.
-2. **Make the zoomed-out view a first-class acceptance view.** Record camera
-   elevation, projection, zoom range and avatar height in screen points. Use
-   48, 64 and 96 pt avatar heights as an initial proposed comparison matrix,
-   under the actual phone UI. At 3× display scale these are 144, 192 and 288
-   framebuffer pixels. These sizes are not measurements of the concept
-   boards. Show a fork and its destinations while keeping head, shoulders,
-   arms and legs readable. A close equipment view is additional evidence.
+2. **Make avatar readability on the map a first-class acceptance view.**
+   Record camera elevation, projection, zoom range and avatar height in screen
+   points. Following Ollie's feedback, compare 96 and 128 pt avatar heights
+   under the actual phone UI instead of treating the initial 48/64 pt views
+   as adequate. At 3× display scale these are 288 and 384 framebuffer pixels.
+   These sizes are proposed targets, not measurements of the concept boards.
+   Show the next useful route choice while making body proportions and gear
+   changes legible. A close Equipment view must not be the only place where
+   progression can be appreciated.
 3. **Require common lighting and grounding.** Character and near terrain
    should share light direction and colour, believable material roughness,
    and contact/cast shadows. Propose 3D terrain and nearby trees, rocks,
@@ -172,9 +295,9 @@ combined skinning/growth behaviour; the small production proof must do that.
 
 ## Verification and workflow record
 
-- Only concepts, exact prompt sidecars, this review, a proposed decision-log
-  row and the roadmap are changed. Runtime code and existing assets are not
-  replaced; no art is marked approved.
+- Only concepts, comparison viewers, exact prompt sidecars, this review,
+  decision-log rows and the roadmap are changed. Runtime code and existing
+  assets are not replaced; no art is marked approved.
 - Before these additions, `python3 tools/art/validate_art.py` reported three
   existing T-ART-03 failures: AD-010, AD-011 and AD-012 use `accepted`, which
   the validator does not recognise. The generated-mesh-input plan already
@@ -187,6 +310,14 @@ combined skinning/growth behaviour; the small production proof must do that.
   prompt, PNG dimensions against a 0.12% ratio tolerance, and all local links
   in the comparison viewer. The viewer fixes the display ratio at 201:437;
   the three generated screens are visually inspected for framing and scale.
+- The camera-only sidecars encode the submitted prompt as a JSON string so
+  in-prompt image-role descriptions are not mistaken for filesystem reference
+  declarations by the existing validator. Decoding that string reproduces the
+  exact tool input. Movement-overlay prompts remain literal text.
+- Camera and movement iterations are checked independently: body prominence,
+  preserved framing, path-grounded markers and the relationship between the
+  example balance and lit stops. These visual checks do not validate a live
+  interaction or a map generated from actual region data.
 - The roadmap claim and release are published through the repository's
   roadmap-only master update and regular page mirror. The Claude Artifact
   tool is unavailable in this session, so the separate `meta.artifactUrl`

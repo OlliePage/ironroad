@@ -1982,13 +1982,15 @@
       "id": "ch-vrising-art-direction",
       "area": "character",
       "title": "V Rising-inspired art direction concepts",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Contract review and three visual candidates for a human, dimensional protagonist and matching world and props. Concept proposals only; no replacement style anchor or production asset approval.",
       "depends": [
         "ch-art-contract"
       ],
       "evidence": [
+        "design/concepts/character/2026-09-08-avatar-camera-comparison.html",
+        "design/concepts/character/2026-09-08-avatar-move-steps-128pt-iphone17pro-v2.png",
         "design/concepts/character/2026-09-08-iphone17pro-comparison.html",
         "design/concepts/character/2026-09-08-v-rising-a-game-realism.png",
         "design/concepts/character/2026-09-08-v-rising-b-naturalistic.png",
@@ -1996,8 +1998,7 @@
         "docs/art/2026-09-08-miniature-3d-art-review.md"
       ],
       "updated": "2026-09-08",
-      "branch": "codex/v-rising-art-concepts",
-      "session": "codex/v-rising-art-concepts — Revise the map camera so equipment and training-driven body changes are visible; compare 96 pt and 128 pt avatar framing in the existing phone shell"
+      "branch": "codex/v-rising-art-concepts"
     },
     {
       "id": "fi-design",
