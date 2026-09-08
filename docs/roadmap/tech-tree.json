@@ -3879,7 +3879,7 @@
       "area": "character",
       "title": "Iron Road icon and brand exploration",
       "releaseExemption": "Optional identity exploration; this node explicitly does not install or approve a production identity.",
-      "status": "branch",
+      "status": "active",
       "size": "M",
       "summary": "A reviewable icon and identity proposal centred on the barbell maul, with existing-art audit, visual concepts and small-size previews. Does not install or approve a production identity.",
       "depends": [],
@@ -3893,7 +3893,8 @@
         "design/concepts/branding/2026-09-08/validation.md"
       ],
       "updated": "2026-09-08",
-      "branch": "codex/iron-road-brand-concepts"
+      "branch": "codex/iron-road-brand-concepts",
+      "session": "codex/iron-road-brand-concepts — Remove the remaining perceived kink using one measured centreline through grip, shaft, plate hubs and far sleeve while preserving the accepted rich icon artwork"
     },
     {
       "id": "wd-movement-markers",
