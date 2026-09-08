@@ -127,6 +127,23 @@ the only place that decides identity.
 
 ---
 
+## Workout-only first slice (2026-09-08)
+
+Ollie asked to save the workout-to-level plan on master and start reviewed subagent
+implementation. `docs/product/2026-09-08-workout-only-first-slice.md` is the scoped
+contract: immediate neutral Energy for new workouts when selected, phone-first
+Stats/Workouts/Settings, and the same durable progress for the full game later.
+The programme and punch cards are under `docs/superpowers/plans/2026-09-08-workout-only-*`.
+W1 immediate outcomes and W2 inbox reliability can build independently now. The
+reviewed S1/S2 lifting foundation still gates release; S1 task 4 has seven source
+findings archived in `2026-09-08-s1-review-repair.md`, including recovered rulings
+from its ignored SDD ledger. Existing behaviour remains the server default until
+release configuration changes. Prayer/cardio, physical Watch proof, game rendering
+and APNs do not gate the first useful phone loop. No production reset is authorised.
+The new migration reservation is W1 v33; the unstarted accounts range moves to v34+.
+
+---
+
 ## The grill decisions (2026-09-06)
 
 `docs/product/2026-09-06-grill-session-decisions.md` is binding and

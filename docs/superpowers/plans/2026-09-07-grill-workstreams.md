@@ -20,7 +20,7 @@
 - **Assumptions travel.** Every number a decision left open is marked **Assumption** in code, in the node summary and in the commit message; the plan lists them.
 - **Prove every guard by breaking it once** and say so in the commit. A filtered run reporting zero tests proved nothing; filter by the type name.
 - **Report, never edit, a contract, a decision record or a plan.** If a plan is wrong, say so in the commit and in the pull request; the coordinator changes the plan.
-- **Migrations are additive and numbered in the order this document assigns**, whichever card merges first: S1 `v23`, `v24`; S2 `v25`; S5 `v26`; G1 `v27`; G2 `v28`; G6 `v29`; G7 `v30`, `v31`; N1 `v32`; F1 from `v33`. A card that needs an unassigned number asks the coordinator.
+- **Migrations are additive and numbered in the order this document assigns**, whichever card merges first: S1 `v23`, `v24`; S2 `v25`; S5 `v26`; G1 `v27`; G2 `v28`; G6 `v29`; G7 `v30`, `v31`; N1 `v32`; workout-only W1 `v33-workout-xp-policy`; F1 from `v34` (unstarted range reassigned by the 2026-09-08 workout-only plan). A card that needs an unassigned number asks the coordinator.
 - **No state pokes.** A mechanic's QA affordance is the clock, replay, or a real route; never a set-level or grant.
 - **Fighting never writes XP. Nothing is ever taken from training that actually happened. No screen names a training action.**
 - **Merge on completion.** Open the pull request, verify, merge; do not hand the owner steps to paste. Only the Apple setup, the deploy window and the open decisions are the owner's.
@@ -143,7 +143,7 @@ The flexibility rate; the Flee unlock endurance level (default 20); the weekend 
 
 ## Card F1: Accounts and friends (design first)
 
-**Purpose and spirit.** Decision 26: a friend sees the grid and is ranked on total level; the data seam exists and everything else (sign-in, per-user Hevy keys, webhook routing by secret, push tokens per user, deletion, a privacy policy, TestFlight) is the work. **Nodes:** `pl-auth`, `pl-hevy-per-user`, `sh-friends`, `sh-leaderboard`, `pl-privacy-policy`, `pl-data-deletion`, `pl-accounts`. **First deliverable:** `docs/superpowers/plans/2026-09-1N-accounts-design.md` by the coordinator (Fable), settling sign-in (Sign in with Apple as the default candidate), credentials replacing the three deployment keys, routing, the friend graph and what a friend may read, the deletion path across every scoped table, TestFlight. **Then** the plan and the card. **Worktree:** `../fitscape-f1-accounts`, branch `f1-accounts`. **Migrations:** from `v33`. **Depends on:** G4 (onboarding), the design.
+**Purpose and spirit.** Decision 26: a friend sees the grid and is ranked on total level; the data seam exists and everything else (sign-in, per-user Hevy keys, webhook routing by secret, push tokens per user, deletion, a privacy policy, TestFlight) is the work. **Nodes:** `pl-auth`, `pl-hevy-per-user`, `sh-friends`, `sh-leaderboard`, `pl-privacy-policy`, `pl-data-deletion`, `pl-accounts`. **First deliverable:** `docs/superpowers/plans/2026-09-1N-accounts-design.md` by the coordinator (Fable), settling sign-in (Sign in with Apple as the default candidate), credentials replacing the three deployment keys, routing, the friend graph and what a friend may read, the deletion path across every scoped table, TestFlight. **Then** the plan and the card. **Worktree:** `../fitscape-f1-accounts`, branch `f1-accounts`. **Migrations:** from `v34`. **Depends on:** G4 (onboarding), the design.
 
 ---
 

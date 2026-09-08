@@ -4,6 +4,11 @@
 **Roadmap:** `qa-hevy-loop-plan` · **Branch:** `codex/hevy-loop-plan`.
 **Code inspected:** `origin/master` at `bcc7bb7`; the starting checkout has identical application/server source.
 
+**Follow-on:** Ollie accepted the proposed direction and requested an archived plan
+and implementation. The [accepted contract](../product/2026-09-08-workout-only-first-slice.md)
+and [programme](../superpowers/plans/2026-09-08-workout-only-first-slice.md) now govern
+the work. The proposals/readiness notes below are preserved as the pre-acceptance audit.
+
 ## The release to aim for
 
 Finish a workout in Hevy. IronRoad's Fly server fetches and scores it even when the

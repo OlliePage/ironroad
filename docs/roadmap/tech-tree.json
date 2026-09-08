@@ -364,6 +364,23 @@
       "updated": "2026-09-06"
     },
     {
+      "id": "in-missed-workout-recovery",
+      "area": "ingest",
+      "title": "Recover workouts missed after connection",
+      "status": "designed",
+      "size": "M",
+      "summary": "Persist the Hevy connection boundary and recover every later missed workout through the canonical ingest/replay path. Bootstrap imports only the newest workout within fourteen days, once. Refine W6 after S1; duplicate triggers never award twice.",
+      "depends": [
+        "in-projection",
+        "in-backfill",
+        "in-reconcile"
+      ],
+      "evidence": [
+        "docs/superpowers/plans/2026-09-08-workout-only-punch-cards.md"
+      ],
+      "updated": "2026-09-08"
+    },
+    {
       "id": "pr-skills",
       "area": "progression",
       "title": "Fifteen skills and the level curve",
@@ -711,6 +728,22 @@
       "updated": "2026-09-05"
     },
     {
+      "id": "en-workout-only-xp",
+      "area": "energy",
+      "title": "Immediate workout XP and truthful outcomes",
+      "status": "designed",
+      "size": "M",
+      "summary": "Persist a per-workout finalization policy; selected new workouts receive neutral 1x XP and a canonical outcome in the initial score transaction. Receipt levels use the same effective totals as Stats. Existing Energy evidence behaviour remains the compatibility default. W1.",
+      "depends": [
+        "en-finalisation",
+        "nt-outcomes"
+      ],
+      "evidence": [
+        "docs/superpowers/plans/2026-09-08-immediate-workout-outcomes.md"
+      ],
+      "updated": "2026-09-08"
+    },
+    {
       "id": "nt-outcomes",
       "area": "outcomes",
       "title": "Workout outcomes",
@@ -881,6 +914,21 @@
         "docs/product/2026-09-06-grill-session-decisions.md#24-corrections-are-a-second-kind-of-notification"
       ],
       "updated": "2026-09-06"
+    },
+    {
+      "id": "nt-inbox-recovery",
+      "area": "outcomes",
+      "title": "Reliable phone outcome queue and seen retries",
+      "status": "designed",
+      "size": "M",
+      "summary": "Queue push and foreground discoveries once, isolate connection changes, persist rendered seen receipts across failures and restarts, and refresh current Stats when canonical outcomes arrive. W2; no new polling timer.",
+      "depends": [
+        "nt-iphone"
+      ],
+      "evidence": [
+        "docs/superpowers/plans/2026-09-08-reliable-phone-outcome-inbox.md"
+      ],
+      "updated": "2026-09-08"
     },
     {
       "id": "it-barbell",
@@ -3893,6 +3941,23 @@
       "updated": "2026-09-08"
     },
     {
+      "id": "sh-workout-mini-app",
+      "area": "shell",
+      "title": "Workout-only phone root and active refresh",
+      "status": "designed",
+      "size": "M",
+      "summary": "Stats, Workouts and Settings in a lightweight root, with scoped cached progress, a persisted Workouts/Journey preference and bounded active refresh. No art or world initialization required for the workout loop. Refine W3 before dispatch.",
+      "depends": [
+        "nt-inbox-recovery",
+        "sh-connection",
+        "sh-skill-panel"
+      ],
+      "evidence": [
+        "docs/superpowers/plans/2026-09-08-workout-only-punch-cards.md"
+      ],
+      "updated": "2026-09-08"
+    },
+    {
       "id": "ch-runtime-proof",
       "area": "character",
       "title": "Growth and skinning on a real phone",
@@ -4172,6 +4237,22 @@
       "releaseRequired": true
     },
     {
+      "id": "pl-workout-slice-release",
+      "area": "platform",
+      "title": "Workout-only Fly and physical-phone release",
+      "status": "designed",
+      "size": "M",
+      "summary": "Release the narrower phone-first slice with a backed-up Fly volume, explicit immediate-neutral policy, verified Hevy webhook/catch-up and one real workout reaching phone Stats and its congratulations. W8 needs concrete operator authorization; no reset. APNs, cardio/prayer and physical Watch proof follow separately.",
+      "depends": [
+        "qa-workout-slice-e2e",
+        "pl-runbook"
+      ],
+      "evidence": [
+        "docs/product/2026-09-08-workout-only-first-slice.md"
+      ],
+      "updated": "2026-09-08"
+    },
+    {
       "id": "qa-release-rehearsal",
       "area": "quality",
       "title": "Full-game release and recovery rehearsal",
@@ -4215,16 +4296,38 @@
       "id": "qa-hevy-loop-plan",
       "area": "quality",
       "title": "Hevy-to-levels thin-slice plan",
-      "status": "active",
+      "status": "branch",
       "size": "M",
-      "summary": "Audit the real Hevy-to-Fly-to-iPhone path and map an independently shippable workout XP, stats and level-up mini-app, with concrete gaps and acceptance evidence.",
+      "summary": "Audit Hevy/Fly/phone, archive the accepted workout-only contract, dispatchable W1/W2 work orders, S1 review repairs and later punch cards on master before development.",
       "depends": [],
       "evidence": [
-        "docs/roadmap/2026-09-08-hevy-levels-mini-app.md"
+        "docs/product/2026-09-08-workout-only-first-slice.md",
+        "docs/roadmap/2026-09-08-hevy-levels-mini-app.md",
+        "docs/superpowers/plans/2026-09-08-workout-only-first-slice.md",
+        "docs/superpowers/plans/2026-09-08-workout-only-punch-cards.md"
       ],
       "updated": "2026-09-08",
-      "branch": "codex/hevy-loop-plan",
-      "session": "codex/hevy-loop-plan — Author the accepted first-slice contract, mini tasks and punch cards, archive the plan by PR, then begin reviewed subagent development."
+      "branch": "codex/hevy-loop-plan"
+    },
+    {
+      "id": "qa-workout-slice-e2e",
+      "area": "quality",
+      "title": "Workout-to-level integration proof",
+      "status": "designed",
+      "size": "M",
+      "summary": "Prove the complete workout-only loop with real Hevy fixtures and reviewed S1/S2 scoring, including missed webhook recovery, duplicate delivery, offline phone, accurate Stats and one canonical level-up reveal. Refine W7 on the integrated source.",
+      "depends": [
+        "en-workout-only-xp",
+        "nt-inbox-recovery",
+        "sh-workout-mini-app",
+        "in-missed-workout-recovery",
+        "in-strength-term",
+        "pr-level-multiplier"
+      ],
+      "evidence": [
+        "docs/superpowers/plans/2026-09-08-workout-only-punch-cards.md"
+      ],
+      "updated": "2026-09-08"
     },
     {
       "id": "ch-body-uv-seams",
