@@ -45,14 +45,7 @@ public struct SQLiteRecoveryEnergyXPStore: WorkoutEnergyXPStore,
         self.now = now
         self.outcomeFinalizer = SQLiteWorkoutOutcomeFinalizer(
             content: content,
-            deliveryCreationEnabled: deliveryCreationEnabled,
-            deliveryIDGenerator: {
-                "delivery_" + UUID().uuidString
-                    .replacingOccurrences(of: "-", with: "")
-                    .lowercased()
-            },
-            apnsIDGenerator: UUID.init,
-            failpoint: .none
+            deliveryCreationEnabled: deliveryCreationEnabled
         )
     }
 
@@ -205,7 +198,7 @@ public struct SQLiteRecoveryEnergyXPStore: WorkoutEnergyXPStore,
             // The server clock owns the boundary. At the exact deadline a
             // complete phone claim is already too late and neutral fallback
             // wins in this same transaction.
-            if transactionNow >= stored.deadlineAt {
+            if stored.policy == .immediateNeutral || transactionNow >= stored.deadlineAt {
                 guard try finalizeNeutralUnavailable(
                     workoutID: attestation.workoutID,
                     finalizedAt: transactionNow,
@@ -344,7 +337,8 @@ public struct SQLiteRecoveryEnergyXPStore: WorkoutEnergyXPStore,
                 sql: """
                     SELECT workout_id, user_id
                     FROM recovery_energy_xp_outcome
-                    WHERE status = 'pending' AND deadline_at <= ?
+                    WHERE status = 'pending'
+                      AND (deadline_at <= ? OR finalization_policy = 'immediateNeutral')
                     ORDER BY deadline_at ASC, workout_id ASC
                     LIMIT ?
                 """,
@@ -470,12 +464,21 @@ private struct StoredEnergyXPRow {
     }
 }
 
-private func finalizeNeutralUnavailable(
+func finalizeNeutralUnavailable(
     workoutID: String,
     finalizedAt: Date,
     for user: UserID,
     in db: Database
 ) throws -> Bool {
+    guard finalizedAt.timeIntervalSince1970.isFinite else {
+        throw RecoveryEnergyXPValidationError.invalidComputedAt
+    }
+    guard let stored = try StoredEnergyXPRow.fetch(workoutID: workoutID, for: user, from: db),
+          stored.status == .pending else { return false }
+    guard stored.deadlineAt.timeIntervalSince1970.isFinite else {
+        throw SQLiteRecoveryEnergyXPError.invalidStoredOutcome(workoutID: workoutID)
+    }
+    guard stored.policy == .immediateNeutral || finalizedAt >= stored.deadlineAt else { return false }
     try db.execute(
         sql: """
             UPDATE recovery_energy_xp_outcome
@@ -493,7 +496,8 @@ private func finalizeNeutralUnavailable(
                 finalized_at = ?
             WHERE workout_id = ? AND user_id = ?
               AND status = 'pending'
-              AND deadline_at <= ?
+              AND (finalization_policy = 'immediateNeutral'
+                   OR (finalization_policy = 'energyEvidence' AND deadline_at <= ?))
             """,
         arguments: [
             finalizedAt.timeIntervalSince1970,

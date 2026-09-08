@@ -131,6 +131,7 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
     let database: IronroadDatabase
     private let energyXPDeadlinePolicy: WorkoutEnergyXPDeadlinePolicy
     private let workoutXPFinalizationPolicy: WorkoutXPFinalizationPolicy
+    private let outcomeFinalizer: SQLiteWorkoutOutcomeFinalizer
     private let now: @Sendable () -> Date
     /// Whose scoring transactions this store commits. `WorkoutScoreStore` is
     /// deliberately not widened: every method on it operates within a single
@@ -153,11 +154,16 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
         now: @escaping @Sendable () -> Date = Date.init,
         user: UserID,
         muscleMemoryRules: MuscleMemory.Rules = .default,
-        clueScrollRules: ClueScrollRules = .default
+        clueScrollRules: ClueScrollRules = .default,
+        content: any WorkoutOutcomeContentProviding = EnglishWorkoutOutcomeContentV1(),
+        deliveryCreationEnabled: Bool = false
     ) {
         self.database = database
         self.energyXPDeadlinePolicy = energyXPDeadlinePolicy
         self.workoutXPFinalizationPolicy = workoutXPFinalizationPolicy
+        self.outcomeFinalizer = SQLiteWorkoutOutcomeFinalizer(
+            content: content, deliveryCreationEnabled: deliveryCreationEnabled
+        )
         self.now = now
         self.user = user
         self.clueScrollRules = clueScrollRules
@@ -179,13 +185,25 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
         eventIDGenerator: @escaping @Sendable () -> String,
         initialScoreFailpoint: SQLiteInitialScoreFailpoint = .none,
         muscleMemoryRules: MuscleMemory.Rules = .default,
-        clueScrollRules: ClueScrollRules = .default
+        clueScrollRules: ClueScrollRules = .default,
+        content: any WorkoutOutcomeContentProviding = EnglishWorkoutOutcomeContentV1(),
+        deliveryCreationEnabled: Bool = false,
+        deliveryIDGenerator: @escaping @Sendable () -> String = {
+            "delivery_" + UUID().uuidString.replacingOccurrences(of: "-", with: "").lowercased()
+        },
+        apnsIDGenerator: @escaping @Sendable () -> UUID = UUID.init,
+        terminalOutcomeFailpoint: SQLiteTerminalOutcomeFailpoint = .none
     ) {
         self.muscleMemoryRules = muscleMemoryRules
         self.clueScrollRules = clueScrollRules
         self.database = database
         self.energyXPDeadlinePolicy = energyXPDeadlinePolicy
         self.workoutXPFinalizationPolicy = workoutXPFinalizationPolicy
+        self.outcomeFinalizer = SQLiteWorkoutOutcomeFinalizer(
+            content: content, deliveryCreationEnabled: deliveryCreationEnabled,
+            deliveryIDGenerator: deliveryIDGenerator, apnsIDGenerator: apnsIDGenerator,
+            failpoint: terminalOutcomeFailpoint
+        )
         self.now = now
         self.user = user
         self.eventIDGenerator = eventIDGenerator
@@ -600,6 +618,19 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
             )
             if initialScoreFailpoint == .afterEventShell {
                 throw SQLiteInitialScoreInjectedFailure.afterEventShell
+            }
+            if workoutXPFinalizationPolicy == .immediateNeutral {
+                guard try finalizeNeutralUnavailable(
+                    workoutID: workoutID, finalizedAt: committedAt, for: user, in: db
+                ), let energy = try readRecoveryEnergyXPOutcome(
+                    workoutID: workoutID, for: user, from: db
+                ) else {
+                    throw SQLiteRecoveryEnergyXPError.invalidStoredOutcome(workoutID: workoutID)
+                }
+                _ = try outcomeFinalizer.finalizeWorkoutOutcome(
+                    workoutID: workoutID, terminalEnergy: energy,
+                    finalizedAt: committedAt, for: user, in: db
+                )
             }
             return (pets: wonPets, clueScrollOutcome: clueScrollOutcome)
         }

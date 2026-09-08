@@ -1,6 +1,6 @@
 # W1 — Immediate workout XP and trustworthy outcome levels
 
-**Date:** 2026-09-08. **Size:** M. **Status:** W1.1–W1.2 implemented; W1.3–W1.4 in progress.
+**Date:** 2026-09-08. **Size:** M. **Status:** W1.1–W1.3 implemented; W1.4 integration gates in progress.
 **Roadmap node:** `en-workout-only-xp`.
 
 This is one independently implementable PR against master. A deployment can
@@ -108,11 +108,11 @@ injection for tests. APNs network delivery remains outside these transactions.
 |---|---|---|---|---|
 | `POST /webhooks/hevy`; new workout; immediate policy | Processor → full score commit → neutral transition → outcome finalizer | Existing global `(workout_id, kind = earned)` award claim, with user-scoped reads/writes; persisted event source key; receipt event ID; existing unique event/device/revision delivery key | One workout transaction; rollback the entire score on any failure. One terminal readable receipt, existing rendered summary/level copy. No phone consent action. | `immediateScoreIsTerminalBeforeReturn`, `immediateFailureRollsBackWholeScore` |
 | Same trigger; new workout; evidence policy | Existing full score commit creates pending Energy and event shell | Same award/source keys | One workout transaction; no public outcome/receipt/delivery until terminalisation | `evidenceDefaultStillWaits` |
-| `PUT /energy/workouts/:workoutID/xp-finalisation`; evidence pending, complete valid claim before deadline | Existing `apply` → finalizer in one writer transaction | User + challenge + versions + debit cursor; pending compare-and-set | One workout; same tier/rational and existing copy; full terminal-write rollback on failure | Existing boundary suite plus `evidencePolicySurvivesModeSwitch` |
+| `PUT /energy/workouts/:workoutID/xp-finalisation`; evidence pending, complete valid claim before deadline | Existing `apply` → finalizer in one writer transaction | User + challenge + versions + debit cursor; pending compare-and-set | One workout; same tier/rational and existing copy; full terminal-write rollback on failure | Existing boundary suite plus `policySwitchNeverRewritesTerminalRows` |
 | Same route; unavailable evidence before deadline | Existing informative pending result | User + challenge; pending row remains unchanged | No terminal write; no receipt | Existing unavailable-evidence test |
 | Same route at/after deadline, or timeout sweep over due pending rows | Shared neutral transition → finalizer | User + pending + stored policy/deadline; stable source/receipt/delivery keys | Sweep remains bounded by existing limit; one transaction per workout. A failing row remains pending for retry, other rows may finish. | Existing exact-boundary/race/failpoint tests |
 | Duplicate webhook after success/reopen | Existing award/ingest duplicate handling | Award key claimed before any new score write | Zero new XP, event, receipt or delivery; original copy survives | `immediateDuplicateAfterReopenIsNoOp` |
-| Late attestation for immediate terminal row | Existing neutral terminal duplicate result | Correct user + challenge; terminal cannot be rewritten | No writes regardless of claimed balance; wrong user reads `notFound` | `lateImmediateAttestationCannotRewrite`, `wrongUserCannotReadOrFinalize` |
+| Late attestation for immediate terminal row | Existing neutral terminal duplicate result | Correct user + challenge; terminal cannot be rewritten | No writes regardless of claimed balance; wrong user reads `notFound` | `lateImmediateAttestationCannotRewrite`, `theUserReachesTheLedgerAndTheScoreStore` |
 | Existing terminal row of either policy; timeout scan or new deployment policy | Read existing result / skip row | Terminal status and persisted policy | No regenerated copy, receipt or push | `policySwitchNeverRewritesTerminalRows` |
 | Invalid/unknown configuration, corrupt stored policy, or inconsistent progression | Configuration error or existing typed corruption/validation error | Validate before mutation; transaction owns all writes | No fabricated fallback or partial award | `unknownPolicyRejected`, `inconsistentProgressionRollsBack` |
 
@@ -228,36 +228,39 @@ fixture inputs rather than inventing new scoring constants.
 ### W1.3 — Terminalise immediate scores atomically
 
 **Files:** `SQLiteStores.swift`, `SQLiteRecoveryEnergyXPStore.swift`,
-`SQLiteStoreSet.swift`; create
+`SQLiteStoreSet.swift`, `SQLiteWorkoutOutcomeFinalizer.swift`; create
 `Tests/IronroadPersistenceTests/SQLiteImmediateWorkoutOutcomeTests.swift` and
-extend `SQLiteStoreSetTests.swift`.
+extend `SQLiteStoreSetTests.swift` and the current-schema assertion in
+`DatabaseTests.swift`. The coordinator approved `Package.swift` ownership for
+adding the existing `HummingbirdTesting` product to the persistence test target;
+the production dependency graph is unchanged.
 
-- [ ] Write red tests for every named state/write cell above. Exercise every
+- [x] Write red tests for every named state/write cell above. Exercise every
   existing terminal failpoint through the **initial score transaction**,
   including after Energy update, header, skill rows, presentation, receipt and
   deliveries. Assert award/history/debit/bonus/drop/best/event/receipt/delivery
   writes all roll back; retry succeeds once.
-- [ ] Implement the shared neutral helper and immediate call immediately
+- [x] Implement the shared neutral helper and immediate call immediately
   after the existing event shell/failpoint. Keep legacy event eligibility:
   `(nil marker, nil shell)` yields no retroactive event; a partial pair is
   corruption. Forward content/delivery configuration to the score finalizer.
-- [ ] Cover zero XP, positive XP without a level crossing, one/multiple skills
+- [x] Cover zero XP, positive XP without a level crossing, one/multiple skills
   levelling, out-of-order/backdated workouts, pending evidence alongside an
   immediate workout, push disabled with a registered device, push enabled
   with registered devices, notifications opted out, late correct/incorrect
   challenges and wrong-user claims. Keep `reward: nil` in the public outcome.
-- [ ] Add a composed-router test in the persistence test target using
+- [x] Add a composed-router test in the persistence test target using
   `SQLiteStoreSet` + `ServerComposition` and the shipped bench fixture. Build
   settings from `ServerConfiguration`, send the real webhook route, drain the
   returned runner, then read `/skills`, `/outcomes` and `/energy/xp-challenges`.
   Immediate mode yields terminal progression/outcome and no challenge without
   any phone write; evidence default yields pending/no progression. Read the
   same outcome after a duplicate webhook and database reopen.
-- [ ] Commit `workouts: finish immediate XP and outcomes in one transaction`.
+- [x] Commit `workouts: finish immediate XP and outcomes in one transaction`.
 
 ### W1.4 — Full verification and operator handoff
 
-- [ ] Run the complete canonical Swift gate and paste its final counts:
+- [x] Run the complete canonical Swift gate and paste its final counts:
   `./scripts/test.sh`. Focused green runs alone do not satisfy this checkbox.
 - [ ] Run `swift build -c release --product ironroad-server` and
   `swift build --product ironroad-qa-server`.
@@ -283,7 +286,7 @@ extend `SQLiteStoreSetTests.swift`.
   copy `scripts/`. Do not call macOS tests Linux proof.
   If a suitable Docker host is unavailable, leave this gate explicitly owed
   and keep the implementation PR draft; implementation can still proceed.
-- [ ] `RUNBOOK DELTA`: update `README.md`'s configuration table,
+- [x] `RUNBOOK DELTA`: update `README.md`'s configuration table,
   `docs/operations/production-runbook.md`, `docs/operations/qa-rig.md` and
   `HANDOVER.md` with the exact policy values/default, future-only semantics,
   old-pending timeout behaviour, unchanged 1× wire representation, v33
@@ -302,10 +305,16 @@ extend `SQLiteStoreSetTests.swift`.
 
 ## HANDOFF NOTES
 
-- Current phase: W1.1–W1.2 implemented and focused checks green; atomic immediate finalisation next.
-- Next: atomic immediate finalisation and the composed-router proof. Archive PR #54 merged before this implementation.
+- Current phase: W1.1–W1.3 implemented; focused and full native Swift checks green. Archive PR #54 merged before this implementation.
+- Next: finish server builds, independent review, then coordinator-owned project/Xcode and Linux/image gates. No release or deployment is claimed by these native results.
 - W1.1 verification: 63 tests in 7 suites passed with `./scripts/test.sh --jobs 2 --filter 'ServerConfigurationTests|QAServerConfigurationTests|MigrationLedgerTests|SQLiteWorkoutXPPolicyTests|SQLiteRecoveryEnergyXPStoreTests|SQLiteStoreSetTests'`. Initial red run: 58 tests, 41 issues including the W1.2 receipt regressions. Logs: `/tmp/ironroad-w1-policy-red.log` and `/tmp/ironroad-w1-policy-green.log`.
 - W1.2 verification: 42 tests in 3 suites passed with `./scripts/test.sh --jobs 2 --filter 'SQLiteWorkoutOutcomeFinalizerTests|SQLiteMuscleMemoryTests|SQLiteRecoveryEnergyXPStoreTests'`. Includes reversed terminalisation with two stored bonuses and nonfinite decay on an unawarded skill, through evidence and timeout paths. Log: `/tmp/ironroad-w1-totals-green.log`.
+- W1.3 verification: 36 tests in 4 suites passed with `./scripts/test.sh --jobs 2 --filter 'SQLiteImmediateWorkoutOutcomeTests|SQLiteStoreSetTests|SQLiteWorkoutOutcomeFinalizerTests|SQLiteWorkoutXPPolicyTests'`. Initial meaningful red: immediate cases 0, 10 and 120 XP returned no terminal outcome; evidence default passed. Logs: `/tmp/ironroad-w1-immediate-red.log` and `/tmp/ironroad-w1-immediate-green.log`.
+- Full native verification: `./scripts/test.sh --jobs 2` passed **1,838 tests in 207 suites**, Apple Swift 6.3.3 on arm64 macOS. The first full run identified the old assertion that `event_schema_version` was the last Energy column; it now pins both final columns through v33. Log: `/tmp/ironroad-w1-full-suite.log`.
+- State/write coverage: the initial event-shell failpoint and all six terminal failpoints roll back the complete score, including XP, history, debit, muscle memory, equipment/pet/session/clue drops, rolling bests, event children, receipt and delivery. Retry and reopened duplicate tests preserve one original result. Parameterised push/opt-out, old pending evidence beside immediate/backdated work, two-user read/receipt isolation, nil phone evidence and shared content-provider tests pass. Legacy eligibility, unavailable evidence and timeout cases remain covered by the existing suites.
+- Composition proof: configuration reaches both actual entrypoints and `SQLiteStoreSet`; the composed test posts the real webhook twice, drains ingest and reads Stats, outcomes and Energy challenges under both policies, then reopens SQLite. Energy routes deliberately keep their existing Foundation numeric-date codec; only the test decoder was adjusted to match the existing client contract.
+- Runbook delta is in `README.md`, `docs/operations/production-runbook.md`, `docs/operations/qa-rig.md` and `HANDOVER.md`: exact mode/default, persisted future-only semantics, old timeout continuity, neutral wire shape, v33/F1 reservations, trace versus muscle-memory receipt, and S1/S2/full-slice release prerequisites. No Fly setting, secret, webhook registration, production import or APNs configuration changed.
+- Scope note: `Package.swift` adds only the already installed `HummingbirdTesting` product to `IronroadPersistenceTests`, as explicitly approved by the coordinator for the composed-router proof. No new package or production dependency. No file under `Sources/IronroadCore` or any scoring/version formula file changed.
 - Expected result: independently usable optional server policy plus correct
   newly terminalised receipts. This is not the full mini-app release.
 - Fixed decisions: evidence default; persisted future-only policy; immediate

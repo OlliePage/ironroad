@@ -38,6 +38,22 @@ struct SQLiteWorkoutOutcomeFinalizer: Sendable {
     let apnsIDGenerator: @Sendable () -> UUID
     let failpoint: SQLiteTerminalOutcomeFailpoint
 
+    init(
+        content: any WorkoutOutcomeContentProviding = EnglishWorkoutOutcomeContentV1(),
+        deliveryCreationEnabled: Bool = false,
+        deliveryIDGenerator: @escaping @Sendable () -> String = {
+            "delivery_" + UUID().uuidString.replacingOccurrences(of: "-", with: "").lowercased()
+        },
+        apnsIDGenerator: @escaping @Sendable () -> UUID = UUID.init,
+        failpoint: SQLiteTerminalOutcomeFailpoint = .none
+    ) {
+        self.content = content
+        self.deliveryCreationEnabled = deliveryCreationEnabled
+        self.deliveryIDGenerator = deliveryIDGenerator
+        self.apnsIDGenerator = apnsIDGenerator
+        self.failpoint = failpoint
+    }
+
     func finalizeWorkoutOutcome(
         workoutID: String,
         terminalEnergy: RecoveryEnergyXPOutcomePayload,
