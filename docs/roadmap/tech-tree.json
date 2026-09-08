@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Ironroad Tech Tree",
-    "asOf": "2026-09-08",
+    "asOf": "2026-09-09",
     "master": "25fb06b",
     "artifactUrl": "https://claude.ai/code/artifact/83226f18-9293-408c-840b-0bdaaba66308",
     "schematic": "docs/roadmap/production-schematic.md",
@@ -929,8 +929,8 @@
       "evidence": [
         "docs/superpowers/plans/2026-09-08-reliable-phone-outcome-inbox.md"
       ],
-      "updated": "2026-09-08",
-      "session": "codex/workout-inbox-recovery — W2 subagent: durable seen retries, canonical presentation queue and current-root Stats refresh"
+      "updated": "2026-09-09",
+      "session": "codex/workout-inbox-recovery — W2 guards and durable receipt/queue checkpoints committed; 43 tests in 3 signed simulator suites pass; production render identity and Stats caller next"
     },
     {
       "id": "it-barbell",
