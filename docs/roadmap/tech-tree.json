@@ -3869,7 +3869,7 @@
       "id": "sh-brand-icon",
       "area": "shell",
       "title": "Approved Iron Road icon and brand assets",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "The owner-approved rich Iron Road icon replaces FS in both Xcode app catalogues and the current design source, with matching companion artwork and previews for different sizes and uses.",
       "depends": [
@@ -3880,10 +3880,10 @@
         "Apps/Shared/SkillAssets.md",
         "design/branding/README.md",
         "design/branding/index.html",
-        "design/branding/validation.md"
+        "design/branding/validation.md",
+        "https://github.com/OlliePage/ironroad/pull/53"
       ],
-      "updated": "2026-09-08",
-      "branch": "codex/iron-road-icon-rollout"
+      "updated": "2026-09-08"
     },
     {
       "id": "ch-runtime-proof",
