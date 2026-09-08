@@ -95,24 +95,24 @@ struct PhoneRenderedOutcome: Sendable {
     let identity: PhoneOutcomePresentationIdentity
 }
 
-/// Cancellation can arrive off the main actor. Joining a response and deciding
-/// whether to cancel its shared fetch must therefore be one locked decision.
-private final class PhoneOutcomeFetchCancellation: @unchecked Sendable {
+/// Cancellation can arrive off the main actor. Joining a later live request and
+/// cancelling its original caller's operation must be one locked decision.
+private final class PhoneOutcomeRequestCancellation: @unchecked Sendable {
     private let lock = NSLock()
-    private var joinedResponse = false
+    private var hasJoinedCaller = false
 
-    func joinResponse(to task: Task<Void, Never>) -> Bool {
+    func join(to task: Task<Void, Never>) -> Bool {
         lock.lock()
         defer { lock.unlock() }
         guard !task.isCancelled else { return false }
-        joinedResponse = true
+        hasJoinedCaller = true
         return true
     }
 
     func cancelUnlessJoined(_ task: Task<Void, Never>) {
         lock.lock()
         defer { lock.unlock() }
-        if !joinedResponse { task.cancel() }
+        if !hasJoinedCaller { task.cancel() }
     }
 }
 
@@ -153,14 +153,19 @@ final class PhoneOutcomeInbox: ObservableObject {
         let token: Int
         var opensDetail: Bool
         let task: Task<Void, Never>
-        let cancellation: PhoneOutcomeFetchCancellation
+        let cancellation: PhoneOutcomeRequestCancellation
+    }
+    private struct Refresh {
+        let token: Int
+        let task: Task<Void, Never>
+        let cancellation: PhoneOutcomeRequestCancellation
     }
     private var clientProvider: ClientProvider
     private var identityProvider: IdentityProvider
     private var activeIdentity: PhoneOutcomeConnectionIdentity
     private var operationGeneration = 0
     private var nextRequestID = 0
-    private var activeRefreshID: Int?
+    private var activeRefresh: Refresh?
     private var refreshQueued = false
     private var launchEvaluationRequested = false
     private var launchBacklog = false
@@ -233,7 +238,8 @@ final class PhoneOutcomeInbox: ObservableObject {
         banner = nil
         isShowingInbox = false
         queuedBanners = []
-        activeRefreshID = nil
+        activeRefresh?.task.cancel()
+        activeRefresh = nil
         refreshQueued = false
         for fetch in fetches.values { fetch.task.cancel() }
         fetches = [:]
@@ -269,32 +275,46 @@ final class PhoneOutcomeInbox: ObservableObject {
         guard !Task.isCancelled else { return }
         let identity = operationIdentity()
         launchEvaluationRequested = launchEvaluationRequested || evaluateLaunchRule
-        guard activeRefreshID == nil else {
+        if let activeRefresh, activeRefresh.cancellation.join(to: activeRefresh.task) {
             refreshQueued = true
             return
         }
         let request = requestID()
-        activeRefreshID = request
+        let cancellation = PhoneOutcomeRequestCancellation()
+        let operation = Task<Void, Never> { @MainActor [weak self] in
+            guard let self else { return }
+            await self.performRefresh(identity: identity, request: request)
+        }
+        activeRefresh = .init(token: request, task: operation, cancellation: cancellation)
         isLoading = true
+        await withTaskCancellationHandler {
+            await operation.value
+        } onCancel: {
+            cancellation.cancelUnlessJoined(operation)
+        }
+    }
+
+    private func performRefresh(identity: PhoneOutcomePresentationIdentity, request: Int) async {
         defer {
-            if activeRefreshID == request {
-                activeRefreshID = nil
+            if activeRefresh?.token == request {
+                activeRefresh = nil
                 isLoading = false
             }
         }
         // One requested pass plus one coalesced follow-up. A moving feed or
         // persistently failing receipt cannot hold a foreground refresh forever.
         for _ in 0..<2 {
+            guard isCurrent(identity), activeRefresh?.token == request else { return }
             refreshQueued = false
             await retryReceipts(identity: identity)
-            guard isCurrent(identity) else { return }
+            guard isCurrent(identity), activeRefresh?.token == request else { return }
             guard let client = clientProvider() else {
                 errorMessage = WorkoutOutcomeClientError.readNotConfigured.localizedDescription
                 return
             }
             do {
                 let page = try await client.unseenOutcomes(limit: 20)
-                guard isCurrent(identity) else { return }
+                guard isCurrent(identity), activeRefresh?.token == request else { return }
                 let evaluatesLaunch = launchEvaluationRequested
                 lastPage = page
                 for outcome in page.outcomes {
@@ -305,7 +325,7 @@ final class PhoneOutcomeInbox: ObservableObject {
                 if evaluatesLaunch { evaluateLaunch() }
                 if unseenCount == 0 { launchBacklog = false }
             } catch {
-                guard isCurrent(identity) else { return }
+                guard isCurrent(identity), activeRefresh?.token == request else { return }
                 errorMessage = Self.message(for: error)
             }
             guard refreshQueued else { break }
@@ -393,7 +413,7 @@ final class PhoneOutcomeInbox: ObservableObject {
         }
         if var existing = fetches[eventID], !existing.task.isCancelled {
             if origin == .foreground { return }
-            if existing.cancellation.joinResponse(to: existing.task) {
+            if existing.cancellation.join(to: existing.task) {
                 existing.opensDetail = true
                 fetches[eventID] = existing
                 return
@@ -405,7 +425,7 @@ final class PhoneOutcomeInbox: ObservableObject {
             return
         }
         let request = requestID()
-        let cancellation = PhoneOutcomeFetchCancellation()
+        let cancellation = PhoneOutcomeRequestCancellation()
         let operation = Task<Void, Never> { @MainActor [weak self] in
             guard let self else { return }
             await self.performFetch(eventID: eventID, client: client, identity: identity, request: request)

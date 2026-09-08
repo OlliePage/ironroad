@@ -25,6 +25,84 @@ struct PhoneOutcomeInboxTests {
         #expect(!inbox.isLoading)
     }
 
+    @Test("A later refresh replaces a cancelled list owner before its late success or error")
+    func cancelledListOwnerCannotLoseLaterRefresh() async throws {
+        for oldFails in [false, true] {
+            let old = try phoneOutcomeFixture(id: phoneEventID(1))
+            let current = try phoneOutcomeFixture(id: phoneEventID(2))
+            let api = PhoneOutcomeAPIFake(unseen: try phoneOutcomeList([old], unseenCount: 1))
+            await api.setListFailures(oldFails ? 1 : 0)
+            await api.holdNextList()
+            let inbox = PhoneOutcomeInbox(clientProvider: { api })
+            let first = Task { await inbox.refresh(evaluateLaunchRule: true) }
+            await api.waitForListRequest()
+            first.cancel()
+            await api.setUnseen(try phoneOutcomeList([current], unseenCount: 1))
+            await inbox.refresh()
+            #expect(await api.listRequestCount() == 2)
+            #expect(inbox.outcomes == [current])
+            await api.releaseList()
+            await first.value
+            #expect(inbox.outcomes == [current])
+            #expect(inbox.presentedDetail == .canonical(current))
+            #expect(inbox.canonicalRevision == 1)
+            #expect(inbox.errorMessage == nil)
+            #expect(!inbox.isLoading)
+        }
+    }
+
+    @Test("Cancelled list cleanup cannot clear the replacement request's loading marker")
+    func cancelledListCleanupCannotRetireReplacement() async throws {
+        let outcome = try phoneOutcomeFixture()
+        let api = PhoneOutcomeAPIFake(unseen: try phoneOutcomeList([outcome], unseenCount: 1))
+        let inbox = PhoneOutcomeInbox(clientProvider: { api })
+        await api.holdNextList()
+        let first = Task { await inbox.refresh() }
+        await api.waitForListRequest()
+        first.cancel()
+        let signal = AsyncStream.makeStream(of: Void.self)
+        await api.setListStarted { count in
+            if count == 2 { signal.continuation.yield(()) }
+        }
+        await api.holdNextList()
+        let replacement = Task {
+            await inbox.refresh()
+            // The broken coalescing path returns without starting request two;
+            // release the test observer in that case too, so red never hangs.
+            signal.continuation.yield(())
+        }
+        var events = signal.stream.makeAsyncIterator()
+        await events.next()
+        #expect(await api.listRequestCount() == 2)
+        await api.releaseList()
+        await first.value
+        #expect(inbox.isLoading)
+        #expect(inbox.errorMessage == nil)
+        await api.releaseList()
+        await replacement.value
+        signal.continuation.finish()
+        #expect(inbox.outcomes == [outcome])
+        #expect(!inbox.isLoading)
+    }
+
+    @Test("A refresh queued before its original caller is cancelled keeps its live intent")
+    func joinedListRefreshSurvivesOriginalCancellation() async throws {
+        let outcome = try phoneOutcomeFixture()
+        let api = PhoneOutcomeAPIFake(unseen: try phoneOutcomeList([outcome], unseenCount: 1))
+        let inbox = PhoneOutcomeInbox(clientProvider: { api })
+        await api.holdNextList()
+        let first = Task { await inbox.refresh(evaluateLaunchRule: true) }
+        await api.waitForListRequest()
+        await inbox.refresh()
+        first.cancel()
+        await api.releaseList()
+        await first.value
+        #expect(await api.listRequestCount() == 2)
+        #expect(inbox.outcomes == [outcome])
+        #expect(inbox.presentedDetail == .canonical(outcome))
+        #expect(!inbox.isLoading)
+    }
+
     @Test("A cancelled exact fetch never presents its late canonical result")
     func cancelledWorkCannotPublishOrAcknowledge() async throws {
         let outcome = try phoneOutcomeFixture()
@@ -827,9 +905,10 @@ actor PhoneOutcomeAPIFake: PhoneWorkoutOutcomeAPI {
     private var outcomeRequests = 0
     private var holdList = false
     private var holdOutcome = false
-    private var listRelease: CheckedContinuation<Void, Never>?
+    private var listReleases: [CheckedContinuation<Void, Never>] = []
     private var outcomeReleases: [CheckedContinuation<Void, Never>] = []
     private var outcomeStarted: (@Sendable (Int) -> Void)?
+    private var listStarted: (@Sendable (Int) -> Void)?
     private var listWaiter: CheckedContinuation<Void, Never>?
     private var outcomeWaiter: CheckedContinuation<Void, Never>?
     private var marked: [String] = []
@@ -865,30 +944,36 @@ actor PhoneOutcomeAPIFake: PhoneWorkoutOutcomeAPI {
     func holdNextOutcome() { holdOutcome = true }
     func disableNextOutcomeHold() { holdOutcome = false }
     func setOutcomeStarted(_ callback: @escaping @Sendable (Int) -> Void) { outcomeStarted = callback }
+    func setListStarted(_ callback: @escaping @Sendable (Int) -> Void) { listStarted = callback }
     func waitForListRequest() async {
-        if listRelease != nil { return }
+        if !listReleases.isEmpty { return }
         await withCheckedContinuation { listWaiter = $0 }
     }
     func waitForOutcomeRequest() async {
         if !outcomeReleases.isEmpty { return }
         await withCheckedContinuation { outcomeWaiter = $0 }
     }
-    func releaseList() { listRelease?.resume(); listRelease = nil }
+    func releaseList() {
+        if !listReleases.isEmpty { listReleases.removeFirst().resume() }
+    }
     func releaseOutcome() {
         if !outcomeReleases.isEmpty { outcomeReleases.removeFirst().resume() }
     }
     func unseenOutcomes(limit: Int) async throws -> WorkoutOutcomeListPayload {
         listRequests += 1
-        if listFailuresRemaining > 0 { listFailuresRemaining -= 1; throw WorkoutOutcomeClientError.transport }
+        listStarted?(listRequests)
+        let fails = listFailuresRemaining > 0
+        if fails { listFailuresRemaining -= 1 }
         let response = unseen
         if holdList {
             holdList = false
             await withCheckedContinuation { continuation in
-                listRelease = continuation
+                listReleases.append(continuation)
                 listWaiter?.resume()
                 listWaiter = nil
             }
         }
+        if fails { throw WorkoutOutcomeClientError.transport }
         return response
     }
 

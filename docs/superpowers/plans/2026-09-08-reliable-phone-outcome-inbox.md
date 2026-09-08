@@ -394,3 +394,20 @@ claim and runbook delta together before review.
   as a receipt-sync/storage failure, never represented as a successful receipt.
 - **Open blocking decisions:** none. Review the matrix and concrete production
   wiring before marking this card dispatch-ready or complete.
+- **List ownership review follow-up (after W1/master merge `3c58689`):** the
+  original refresh caller could be cancelled while a later requested refresh
+  waited behind it. Refresh now owns a task and token using the same atomic
+  joined-request cancellation boundary as exact fetches. A later live request
+  joins and preserves its intent, or replaces an already-cancelled owner; stale
+  success, error and cleanup cannot publish over or retire the replacement.
+  Scope invalidation cancels joined work too. Red:
+  `/tmp/ironroad-w2-list-ownership-red.log`, 42 inbox tests executed; the three
+  new regressions failed 16 assertions, exit 65. Green:
+  `/tmp/ironroad-w2-list-ownership-green.log`, all 42 inbox tests passed, exit 0.
+  Bundle:
+  `/tmp/ironroad-w2-derived-data/Logs/Test/Test-Ironroad-2026.09.09_00-49-29-+0100.xcresult`.
+  Concrete proofs: `cancelledListOwnerCannotLoseLaterRefresh` (late old success
+  and error), `cancelledListCleanupCannotRetireReplacement` (new read remains
+  loading), and `joinedListRefreshSurvivesOriginalCancellation` (join before
+  cancellation). Source review found no blocker in this delta; full platform
+  integration remains with the integrator.
