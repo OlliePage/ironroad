@@ -1845,7 +1845,7 @@
         "design/authoring/2026-09-08-body-demo/demo.json"
       ],
       "updated": "2026-09-08",
-      "session": "codex/avatar-body-source — Actual-mesh turnaround/walk/growth reel rendered and decoded; body remains unapproved with anatomy, UV/material and posed-motion gates open. No phone integration."
+      "session": "codex/avatar-body-source — Refine shoulders, face and skin against the approved hero; retain rig/growth gates and separate source authoring from phone integration"
     },
     {
       "id": "ch-garments",
@@ -1866,7 +1866,7 @@
       "id": "ch-animation",
       "area": "character",
       "title": "Clips and walk variants (N1/N3)",
-      "status": "open",
+      "status": "active",
       "size": "M",
       "summary": "The seventeen registry clips authored in Blender and imported rest-relative; heavy and light walks tuned to the root-motion distances.",
       "depends": [
@@ -1876,7 +1876,8 @@
       "evidence": [
         "docs/superpowers/plans/2026-09-04-production-avatar-punch-card.md"
       ],
-      "updated": "2026-09-08"
+      "updated": "2026-09-08",
+      "session": "codex/avatar-body-source — Author natural arm carriage, breathing and grounded walk variants as separate source clips on the canonical rig"
     },
     {
       "id": "ch-gate2",
@@ -4213,7 +4214,7 @@
       "id": "ch-body-uv-seams",
       "area": "character",
       "title": "Body UV seams without topology cracks",
-      "status": "open",
+      "status": "active",
       "branch": "codex/avatar-body-source",
       "size": "M",
       "summary": "Resolve the seam split gap between Blender's face-corner UVs, per-render-vertex glTF attributes and T-BDY-02's raw-index manifold gate. Preserve distinct seam UVs and consistent normals, weights and growth deltas while still rejecting genuine cracks or disconnected surfaces. A minimal unchanged-surface split currently fails; no validator relaxation is approved.",
@@ -4224,7 +4225,8 @@
       "evidence": [
         "docs/character/2026-09-08-body-source.md#open-uv-seam-interoperability-defect"
       ],
-      "updated": "2026-09-08"
+      "updated": "2026-09-08",
+      "session": "codex/avatar-body-source — Develop seam-preserving source topology proof and regression cases without weakening manifold or deformation gates"
     }
   ],
   "branches": [
