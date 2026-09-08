@@ -3842,17 +3842,25 @@
       "id": "sh-tab-overlays",
       "area": "shell",
       "title": "Native directional tab overlays and parchment map",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Implement the approved translucent tab panels in SwiftUI, with 450 ms directional retraction, full Skills and Inventory grids, a useful parchment Map, retained navigation and Xcode/simulator verification.",
-      "session": "codex/native-tab-panels — Port the accepted tab concept into the native app and merge the verified implementation to master",
       "depends": [
         "sh-iphone",
         "sh-tab-panel-concept",
         "wd-shell"
       ],
-      "evidence": [],
-      "updated": "2026-09-08"
+      "evidence": [
+        "Apps/iOS/WorldMap/PhoneParchmentMapScreen.swift",
+        "Apps/iOS/WorldMap/PhoneShellOverlay.swift",
+        "Tests/iOSUITests/IronroadUISmokeTests.swift",
+        "design/concepts/navigation/2026-09-08-native-inventory.png",
+        "design/concepts/navigation/2026-09-08-native-map.png",
+        "design/concepts/navigation/2026-09-08-native-skills.png",
+        "docs/product/2026-09-08-native-tab-overlays.md"
+      ],
+      "updated": "2026-09-08",
+      "branch": "codex/native-tab-panels"
     },
     {
       "id": "ch-runtime-proof",
