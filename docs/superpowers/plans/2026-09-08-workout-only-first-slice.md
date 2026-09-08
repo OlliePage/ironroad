@@ -1,0 +1,166 @@
+# Workout-only first slice — implementation programme
+
+> **For agentic workers:** execute one bounded work order at a time, using
+> implementer and independent reviewer subagents. Follow TDD for behaviour,
+> checkpoint with commits, and keep the punch-card evidence current. Never edit
+> another agent's worktree or share a Swift/Xcode build directory between agents.
+
+**Goal:** Hevy → Fly → persistent XP → Stats → OSRS-style congratulations, without
+requiring game rendering or a phone Energy attestation.
+**Binding contract:** [workout-only product decision](../../product/2026-09-08-workout-only-first-slice.md).
+**Scope baseline:** [8 September audit](../../roadmap/2026-09-08-hevy-levels-mini-app.md).
+**Tech stack:** existing Swift 6, Hummingbird, GRDB, SwiftUI, URLSession and APNs;
+no new service or third-party dependency.
+
+## Archival PR and implementation PRs
+
+Ollie explicitly asked to save the plan on master before implementation. This PR
+therefore archives the accepted contract, work orders, review findings and punch
+cards as documentation. It is not a Foundry builder dispatch on the archival
+branch. After its review and merge, implementations start from the merged master
+in isolated task branches. This is the deliberate exception to the usual
+plan-and-code-on-one-branch workflow; no builder is asked to chase a moving draft.
+
+The already-approved direction settles immediate neutral Energy and the narrower
+phone-first ship order. No further architecture approval is required to implement
+the bounded W1/W2 work orders. Later work orders must resolve their own concrete
+interfaces before dispatch; a punch card is not a licence to improvise scoring.
+
+## Sequence and safe concurrency
+
+```mermaid
+flowchart TD
+    A[Archive plan on master] --> W1[W1 Immediate outcomes]
+    A --> W2[W2 Reliable inbox]
+    A --> R[S1-R Review repairs]
+    R --> S1[S1 Finish replay and corrections]
+    S1 --> S2[S2 Strength and body mass]
+    S1 --> W6[W6 Bootstrap and missed workouts]
+    W2 --> W3[W3 Workout root and refresh]
+    W1 --> V[W7 Integrated QA]
+    S2 --> V
+    W6 --> V
+    W3 --> V
+    V --> D[W8 Phone/Fly release proof]
+    D --> P[W9 APNs proof]
+```
+
+The **first implementation wave is W1 and W2**, independently buildable against
+current master. S1-R is archived as the next scoring card; its seven findings
+must be fixed before the existing branch is accepted. W3 can follow W2 using its
+committed inbox revision seam. Final release still waits for reviewed S1/S2; a
+green W1/W2 branch is not a completed mini-app.
+
+Each implementation PR has one coherent deliverable. For a later PR with an
+unmerged prerequisite, add a `[Wave N]` title and an explicit `Depends on:
+OlliePage/ironroad#<number>` line naming the actual prerequisite. Do not use invented
+PR numbers or build against an absent interface. W1 and W2 need no wave tag once
+the archive is merged. Only the coordinator merges/publishes roadmap snapshots;
+agents commit their own claimed/released graph with their work and hand it back.
+
+## Mini-task checklist
+
+### W0 — durable plan and claims
+
+- [x] Review the product contract and all links/work-order prerequisites. Independent
+  source review confirmed W1/W2 can start on master; 45 local links passed. The
+  remaining F1 migration reservation was corrected to v34+, and the W1 award
+  key now matches the database’s existing global `(workout_id, kind)` constraint.
+- [ ] Commit graph and both generated pages; publish only those three files to
+  master via the roadmap script. Preserve concurrent nodes by reconciling latest
+  master before publishing. The Claude Artifact tool is unavailable in this session;
+  record that limitation instead of claiming its preview was refreshed.
+- [ ] Open a doc-only archival plan PR, check the exact file set, merge it, fetch
+  master, and verify the plan files' contents on the merge commit.
+- [ ] Create isolated implementation worktrees from that master. Claim W1 and W2
+  before code edits. Start the first wave with explicit non-overlapping ownership.
+
+### W1 — immediate canonical workout outcomes
+
+Use [the full W1 work order](2026-09-08-immediate-workout-outcomes.md).
+
+- [ ] Add failing policy/configuration and migration compatibility tests.
+- [ ] Add the persisted policy and actual server/QA composition wiring, with
+  evidence mode as compatibility default and immediate mode available explicitly.
+- [ ] Finalise immediate neutral XP in the score transaction through the existing
+  terminal writer. Cover injected failures and retried initial score.
+- [ ] Reconcile canonical outcome levels/awards with effective Stats, while
+  preserving the distinct Energy base-trace contract and historical outcomes.
+- [ ] Run the work order's gates, update its runbook delta, obtain independent
+  review, and open the implementation PR with real evidence.
+
+### W2 — reliable outcome inbox and seen receipts
+
+Use [the full W2 work order](2026-09-08-reliable-phone-outcome-inbox.md).
+
+- [ ] Write failing tests for two events, push/list overlap, request/configuration
+  races, missing clients and failed seen requests.
+- [ ] Add scoped pending-receipt persistence and generation-guarded API operations.
+- [ ] Queue canonical discoveries without replacing visible content; preserve
+  launch/backlog rules and explicit historical opens.
+- [ ] Wire accepted new outcomes to an actual current-root Stats refresh, resetting
+  reveal state for a different event. W2 must function before W3 exists.
+- [ ] Run package and signed simulator tests, check the generated project and
+  render/inspect the affected presentation; obtain independent review and PR.
+
+### Subsequent mini tasks
+
+Use the [punch-card queue](2026-09-08-workout-only-punch-cards.md). Every card names
+scope, prerequisites, files, tests and evidence. It is intentional that the first
+two are fully dispatchable work orders and later cards retain explicit refinement
+requirements. Refine one card just before starting it, against the current merged
+source, so this archive does not pretend future schema and PR numbers are settled.
+
+## Required release gates
+
+Run once on each final integrated code revision, with no unexplained failures or
+zero-test filters. New behaviour tests must fail when that behaviour is removed.
+
+```sh
+./scripts/test.sh
+scripts/regenerate-project.sh --check
+swift build -c release --product ironroad-server
+xcodebuild -project Ironroad.xcodeproj -scheme Ironroad -destination 'platform=iOS Simulator,name=iPhone 17 Pro' test
+xcodebuild -project Ironroad.xcodeproj -scheme IronroadWatch -destination 'platform=watchOS Simulator,name=Apple Watch Series 11 (46mm)' test
+xcodebuild -project Ironroad.xcodeproj -scheme Ironroad -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
+xcodebuild -project Ironroad.xcodeproj -scheme IronroadWatch -destination 'generic/platform=watchOS Simulator' CODE_SIGNING_ALLOWED=NO build
+docker build -t ironroad-server:local .
+git diff --check
+```
+
+Use isolated simulator UUIDs and DerivedData paths when parallel sessions share
+this Mac; record the resolved UUID/runtime and exact invocation as evidence.
+Normally signed tests are required for Keychain; unsigned builds only prove
+compilation. Run migrations on Linux and rehearse on a production-shaped copy per
+the production runbook. An unavailable Docker runtime is an unrun gate, not a pass.
+Hosted Actions stays off. No art implementation is included in this programme.
+
+## Self-review and evidence rules
+
+- The binding product states map to W1/W2/W3/S1/S2/W6/W7; the final physical proof
+  is W8, with W9 separately proving push. One packet cannot mark the whole release done.
+- Every state write has a stable source/event/revision identity and a failure
+  recovery test in its work order. UI tests assert rendered behaviour and routing,
+  not merely construction of a model or presence of a string constant.
+- The real `full-body-a` fixture and template data in the assessment pin the
+  baseline three-skill arithmetic. S1/S2 pin the new-version input/body-mass vector;
+  v1 synthetic two-skill figures are not substituted for it.
+- Scope changes propagate to product contract, task checklist, tests, visible
+  copy, runbooks and roadmap evidence before release.
+- **RUNBOOK DELTA:** W1 updates server policy/migration instructions; W2 records
+  receipt/cache recovery where operator-visible; W6 records bootstrap/catch-up;
+  W8 records actual deployed versions and the amended phone-first proof.
+
+## HANDOFF NOTES
+
+- Phase: archival plan prepared; first code wave not started until master proof.
+- Coordinator: this session. First implementers: separate server W1 and phone W2
+  agents, each reviewed by an agent that did not implement that task.
+- Source review: S1 task 4 has seven blocking findings in
+  [S1-R](2026-09-08-s1-review-repair.md); source inspection only, no new test pass claimed.
+- Tests before this programme: existing component filters passed 81 tests/7 suites
+  and 97 tests/8 suites; see assessment. They are not the new acceptance tests.
+- Live evidence at assessment: Hevy latest 4 September; Fly workout list empty;
+  total level 15; push disabled. Recheck before operation, not before each code edit.
+- Production operations are later W8/W9 actions. User authorised the archive
+  merge and starting development, not a production reset or secret change.

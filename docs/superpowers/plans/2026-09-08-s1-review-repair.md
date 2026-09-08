@@ -1,0 +1,352 @@
+# S1-R — Repair ingestion and projection agreement
+
+> **For agentic workers:** This is a later punch card in the Hevy-to-levels
+> programme. Implement its mini tasks in order, with an implementer and an
+> independent reviewer at each checkpoint. Tick implementation checkboxes only
+> with passing evidence committed alongside the code. This archival document
+> does not claim that the repairs are built or that S1 is complete.
+
+**Date:** 2026-09-08. **Status:** source review completed; repairs not started.
+**Archive node:** `qa-hevy-loop-plan`. **Implementation nodes:**
+`in-scoring-version`, `in-projection`, `pr-level-multiplier`, and
+`wd-move-points-projection`, claimed by the coordinator when their work starts.
+**Goal:** A workout ingested and then replayed with unchanged inputs and the same
+scoring version has the same set XP, skill XP, bests and progression totals.
+**Architecture:** Reuse S1's registry, pure fold and SQLite materialiser. Repair
+their input contract and connect ingestion to the same versioned calculation;
+keep world state separate from calculated state.
+**Stack:** Swift, GRDB, Hummingbird and the existing test harness; no new package
+dependency is planned.
+
+Independent W1 immediate-finalisation and W2 phone work can proceed against
+master while this card waits. Their successful development is not the release
+gate. The first real workout-only release still requires reviewed S1, S2's
+strength term and body-mass input, the approved scoring version, and the closed
+loop acceptance proof. This card authorises no v1 production shortcut and no
+deployment of S1's partial v2.
+
+## Read first and recover the existing work
+
+- [S1 implementation plan](2026-09-07-scoring-version-and-projection.md).
+- [S2 implementation plan](2026-09-07-strength-term-and-body-mass.md).
+- [Grill decisions](../../product/2026-09-06-grill-session-decisions.md), especially
+  decisions 4, 5, 6, 24, 27 and 35.
+- [Pivot plan](2026-09-06-grill-session-pivots.md), its architecture and S1/S2
+  contracts; `HANDOVER.md` and `docs/lessons-learned.md`.
+
+The reviewed source belongs to branch `s1-projection`, originally based on
+`75dd70a39a8bffd90a007a510f1a5aadc02c306c`. Task 3's final reviewed commit is
+`709c97342e85adc4e23f84eb939353e76d607d72`. Task 4's implementation is
+`2472c9bbe4b0ec4ca44bc13d610ed04ba5633390`; review range is
+`709c973..2472c9b`. Branch tip at inspection was roadmap commit
+`e7d325453331d044c5f8734fb268bebc65687f8f`.
+
+All `Sources/` and `Tests/` references below refer to **commit `2472c9b`**, even
+where the defect originated in an earlier task. Those paths need not yet exist
+on master. Read a historical file with `git show 2472c9b:<path>`; line references
+are evidence locations, not instructions to patch a newer file by line number.
+
+The previous session's ignored records were read under
+`.superpowers/sdd/2026-09-07-scoring-version-and-projection/`: `progress.md`,
+`constraints.md`, `decisions.md`, `task-3-brief.md`, `task-4-brief.md` and
+`task-4-report.md`. Their load-bearing facts and rulings are archived here so a
+later worker does not require that local directory.
+
+## Exact review provenance
+
+| Checkpoint | Recorded evidence | Meaning today |
+|---|---|---|
+| Task 1 | `fd97321`; ledger records review clean | Registry exists on the branch. |
+| Task 2 | `c6554dc`, `5bf0e9d`, then `255ae96`; ledger records review clean after fixes | Version stamps, absolute attribution and rolls exist; the attempted attribution backfill was removed. |
+| Task 3 | `48f1e68`, `bd2e498`, then `709c973`; ledger records review clean after two fix rounds | Pure fold and calibration exist. Historical review is not a guarantee against the integration defects below. |
+| Task 4 | `2472c9b`; implementer reported a demonstrated RED, 9 passing focused tests, then 1,826 tests in 203 suites; coordinator's ledger records an independent full-suite rerun | Test evidence belongs to that previous session. Its planned independent task review was not dispatched after the owner asked that session to stop launching agents. |
+| This review, 2026-09-08 | Source and diff inspection by the `review_s1` subagent, including callers, tests and ignored ledger | **Needs fixes.** Seven findings below. No tests, builds, database replay, production access or file changes were performed during that review. It supplies no new passing execution evidence. |
+
+Task 4's five changed files were `SQLiteProjectionStore.swift`,
+`SQLiteStoreSet.swift`, `ServerStores.swift`, `Stores.swift`, and
+`SQLiteProjectionStoreTests.swift`, under their existing source/test modules.
+Tasks 5–10 were **not started** according to the ledger. This review does not
+silently promote them to complete.
+
+## Controller rulings recovered from the ignored ledger
+
+These are the earlier controller's recorded rulings, not fresh owner decisions.
+They supersede contradictory instructions in the original S1 plan. Preserve the
+intent while repairing representations that fail it.
+
+| Ruling | Durable instruction and reason |
+|---|---|
+| Decay before an entry | Advance a touched skill's decay to the entry's instant before reading its level for `P` or its total for muscle memory. The final pass covers the remaining time. Computing all decay after scoring overstates the level after a layoff. |
+| Formula wins over rounded example | At level 50, `1 + 9 × (50/99)^2 = 3.295684113865931`. The original plan's `3.31` is a rounding error; the ledger accepted `3.30 ± 0.01`. Keep the formula, not the incorrect example. |
+| Absolute attribution | Write the adapter's shares without normalising: primary `1.0`, with each secondary `0.33` on top. Multiple mapped muscles can combine into one skill. |
+| No inferred attribution backfill | Both XP/SUM and XP/MAX recovery were rejected. An unmapped primary can leave all shares at `0.33`; a primary and secondary can combine to `1.33`. Existing XP cannot identify the original absolute shares. |
+| Frozen historical workouts | A workout with no persisted attribution is replayed from its recorded XP until an explicit Hevy re-ingest supplies actual attribution. Preserve its set coordinates and recorded awards; it must still contribute to later bests and running state. Never guess attribution or silently re-score it when a new default ships. |
+| Frozen-rule ambiguity to settle in R1 | The old brief says both “no … muscle memory … beyond what is recorded” and that muscle-memory and decay events are computed normally from running totals. It also describes recorded XP as final, while the actual SQLite rows are pre-Energy. Do not copy that ambiguity into a new schema. R1 must distinguish preserved stored rows from their effective contribution to the fold, and record the treatment of existing bonus rows. |
+| Muscle-memory pricing, ruling A | Price the raw bonus on base XP **before `P` and Energy**. Apply the same Energy multiplier to that bonus as to the session's XP; do not multiply the bonus by `P`. This follows the existing `writeAward`/read-projection ordering. |
+| Version stamp, ruling B | The version a processor stamps must describe the calculation it actually performed. Resolve it once and use its rules. `bd2e498` fixed the independent lifting-constant default; finding F1 shows that applying only the base constant is still insufficient. |
+| Shared types, ruling C | `SkillTotals` and `XPKind` moving from Server to Core is accepted: Core cannot depend on Server, and the fold and `/skills` require the same meaning. |
+| Energy column semantics | The fold's `ProjectedMuscleMemoryEvent.xpBonus` is post-Energy; SQLite's `muscle_memory_event.xp_bonus` is pre-Energy and is multiplied at read time. Task 4 was required to undo the factor on write-back. A shared divisor expression is not a substitute for a nonzero round-trip test. |
+| QA fallback | If the QA fixture stash cannot serve the Hevy events feed, S1 Task 7 may add a QA-only re-ingest route that rereads the fixture and replays, with a production-absence test. It is a replay affordance, not an XP grant or arbitrary state-write route. The route remains unbuilt here. |
+| Scope and guard replacement | Shared `IngestCopy` strings belong to S4 and must survive integration. The old “no UPDATE/DELETE of xp_event” grep was retired by decision 4; the replacement is explicit world-state preservation tests. |
+
+The earlier calibration run reported level 80 at 1.151 years, 90 at 2.452,
+99 at 4.932, and specialist 99 at 2.301. Those are historical results from
+`CalibrationTests` before S2's strength term, not fresh measurements or proof of
+the final formula. Do not widen tolerances to accept a changed result.
+
+## Blocking source findings and required regression cells
+
+### F1 — Ingestion does not apply the v2 level multiplier
+
+`Sources/IronroadServer/ScoringWorkoutProcessor.swift:616` selects
+`ScoringVersion.current`, calculates with its lifting constants, then commits
+`result.xpBySkill` at line 721 without applying `P`.
+`Sources/IronroadCore/Projection.swift:450` does apply `P` at the pre-entry level.
+`ScoringVersion.swift:100` sets `current` to v2. Thus a no-change replay can alter
+an ordinary award. This is an integration defect in the earlier Task 3 path
+made observable by Task 4, not a claim that all faulty lines were added by 2472c9b.
+
+`Tests/IronroadPersistenceTests/SQLiteProjectionStoreTests.swift:311` explicitly
+pins the round-trip fixture to v1 and commits manually calculated fixtures
+instead of going through the processor. Its passing result cannot detect F1.
+
+### F2 — Replay substitutes raw Hevy weight for effective bodyweight load
+
+`SQLiteProjectionStore.swift:613` requires `workout_set.weight_kg` and uses it as
+the lifting load. History intentionally records `set.weightKg` in
+`ScoringWorkoutProcessor.swift:877`. Ingestion instead uses
+`Sources/HevyKit/HevyExerciseType.swift:77`: reps-only work uses body mass,
+weighted bodyweight uses body mass plus added weight, and assisted work uses
+body mass minus assistance. Nil logged weight is valid for some scored sets.
+Replay can abort on those rows or calculate different bests and XP.
+
+Persist the missing adaptation inputs and reuse `resolveLoad`. S2's dated
+body-mass provider remains the authority for the approved version; a stored
+historical adaptation value must not become a competing “current body mass”
+snapshot. Exercise type, historical effective load and S2's recomputable input
+have different jobs and must be named separately in R1.
+
+### F3 — Replaying while Energy is pending removes the source awards
+
+`SQLiteProjectionStore.swift:119` deletes materialised rows before inserting
+fold output. `Projection.swift:487` omits pending set rows, and line 612 omits
+zero-valued XP events. The stored award marker survives. Later Energy
+finalisation reads `xp_event` in
+`Sources/IronroadPersistence/SQLiteWorkoutOutcomeFinalizer.swift:386` and 419;
+it does not recreate lost scoring rows. Preserve the underlying pre-Energy
+awards while their visible contribution is pending, or make finalisation
+atomically rematerialise them. New neutral-immediate workouts do not remove the
+need to handle migrated pending rows.
+
+### F4 — Frozen set indices are interpreted as merged array indices
+
+`SQLiteProjectionStore.swift:476` constructs frozen rows with original database
+`exercise_index` and `set_index`. Its writer at line 161 treats these as positions
+in the merged and filtered exercise/set arrays. Repeated template occurrences
+or a skipped set can therefore move XP to another source set or cause
+`unmappedProjectedSet`. Frozen rows need their original coordinates unchanged;
+only newly calculated rows need the reverse mapping. The old frozen regression
+uses one exercise and one set at index zero (`SQLiteProjectionStoreTests:886`).
+
+### F5 — Deleting the last exercise occurrence leaves a stale rolling best
+
+`SQLiteProjectionStore.swift:217` upserts projected bests but never removes keys
+missing from the result. Deleting the only workout containing an exercise
+leaves its denominator available to the next ingestion. Replace the replayed
+user's best set transactionally, including removal of absent keys, and preserve
+other users' keys.
+
+### F6 — Grants and historical equipment effects are absent from fold inputs
+
+`Projection.swift:309` states that grants are excluded and `granted` remains
+zero. Preserving the grant row physically does not preserve its effect on a
+later workout's level, peak, decay or muscle-memory calculation. Read grants as
+immutable inputs without rewriting them or treating them as training that
+resets grace. In addition, `ScoringWorkoutProcessor.swift:622` applies equipped
+XP modifiers, while the replay input has no historical modifier record. A
+later replay must not remove an earned modifier or substitute today's equipment.
+Freeze genuinely unreconstructible history; do not invent old modifier values.
+
+### F7 — Journey reads XP including P as if it were base XP
+
+Task 4 writes per-set progression XP with `P` included, but
+`Sources/IronroadPersistence/SQLiteJourneyStore.swift:425` sums that same column
+as `base_xp`. `Projection.movePointAwards` is not materialised or consumed by
+that reader. Decision 3 requires Move Points before `P`, after Energy; S2's
+strength term is part of the base. Persist an unambiguous base award and make
+the existing journey reader consume it. New map, fight and economy screens are
+outside this repair.
+
+| Regression cell / proposed test name | Concrete required result |
+|---|---|
+| F1 `processorReplayMatchesStampedVersion` | Real processor → SQLite → replay under v1 and the completed release version: equal per-set/per-skill XP and totals, including a prior high-level skill and derived awards that take `P`. Validate the stored version, not only the XP. |
+| F2 `bodyweightReplayUsesAdaptedLoad` | Cover `weight_reps`, `reps_only`, `bodyweight_weighted`, `bodyweight_assisted`, including nil/zero added weight and zero assistance. Stored history still shows original Hevy values; replay and ingest bests/XP agree. At configured 100 kg, nil reps-only weight resolves to 100 kg, +20 kg to 120 kg, and 20 kg assistance to 80 kg. Reuse these explicit inputs in the test fixture. |
+| F3 `pendingReplayThenFinalizePreservesAward` | Ingest pending → replay → finalise to `applied` or `neutralUnavailable`: progression appears once with the correct amount; set detail and outcome match; another replay and duplicate delivery award nothing twice. |
+| F4 `frozenCoordinatesRoundTrip` | A frozen workout repeats a template and has a skipped set before a scored set. Original coordinate keys and XP survive exactly; no remapping failure. Include non-neutral historical Energy to prove stored versus effective amounts. |
+| F5 `deletedLastOccurrenceRemovesBest` | Delete the only instance, replay, then ingest that exercise again: its best starts from the surviving stream; a second user's best remains unchanged. |
+| F6 `immutableGrantsParticipateInReplay` | Grant before a workout affects that workout's level/peak correctly; grant after it does not. Grant rows retain identity, value and time, and do not reset training grace. |
+| F6 `historicalModifierSurvivesReplay` | Workout with an active equipment effect replays identically after equipment changes; a workout without it does not acquire today's effect. Legacy missing-input cases preserve recorded awards. |
+| F6 `nonzeroMuscleMemoryRoundTrips` | Train, advance decay, then return below the held peak. Force a nonzero bonus and a non-neutral Energy multiplier; live, replay and read totals agree without double scaling. |
+| F7 `movePointsExcludeLevelMultiplier` | Hold identical base inputs and terminal Energy at levels 1, 50 and 99: progression follows `P`; Move Points do not. After S2, changing the strength term changes the base award on both paths. |
+| Shared `replayPreservesWorldAndOtherUser` | Exact rows remain for `xp_award`, immutable grants, `journey_spend`, `journey_node_event`, `journey_gather`, `fight`, `bag_item`, `pile_item`, `shop_transaction`, `skill_pet` and opened `session_drop`; add `region_progress` if present on the integration base. |
+| Shared `replayFailureRollsBack` | Unknown version, malformed required adaptation input or an injected late write failure leaves all calculated rows, bests and audit state unchanged. Empty history and a no-change replay produce a valid audit receipt. |
+
+These are requirements for tests to add, not assertions that tests with these
+names exist today. Expected totals must be derived from explicit fixture inputs
+and independently checked, never copied from the implementation under test.
+
+## Write contract for the repair
+
+There is no new user control, confirmation copy, HTTP route or operator command
+in S1-R. Production ingest and existing finalisation retain their entrypoints;
+replay remains the existing internal store interface until S1's later trigger
+and QA tasks connect it. Allocation caps do not apply to this recalculation.
+
+| Trigger / state | Action and keys | Stale state, failure and batch behaviour | Proof |
+|---|---|---|---|
+| `POST /webhooks/hevy` → processor; unawarded workout | Read canonical inputs, score the stamped version, commit raw trace, award and secondary rows together. Keep the existing workout-ID/kind award claim and user scope; per-set keys remain source exercise/set/skill coordinates. | The existing scoring gate covers dependent reads and commit. Duplicate delivery follows the existing claim repair path; a failed transaction publishes no partial award. One workout per ingest. | F1/F2 plus duplicate-delivery tests. |
+| `ProjectionStore.replay(fromDate:reason:now:for:)`; ordinary, frozen, pending or deleted input | Read the entire user's canonical stream in the transaction; replace calculated rows from the anchor and the final best set. Preserve award claims and world records. Keys are workout/skill/kind, workout/source coordinates/skill, and user/skill/decay day. | Serialize against scoring; reread inputs inside the transaction. Failure rolls back the complete rewrite. Batch only that user's chronological stream. Repeating a replay has identical calculated state; a fresh `projection_run` audit ID is intentional and is never an XP idempotency key. | F3–F7 and both shared tests. |
+| Existing Energy finalisation; `pending` → `applied` or `neutralUnavailable` | Award source rows remain available, or reconstruction occurs in the same finalisation transaction. Reuse the existing workout outcome identity and event/delivery keys. | Reread terminal status before writing. A duplicate finalisation cannot award or notify twice. Preserve user scope and do not overwrite a terminal historical Energy decision. | F3 and nonzero muscle-memory regression. |
+
+## Mini tasks
+
+### R1 — Reconcile the branch and record the scoring-data contract
+
+- [ ] Create an isolated integration worktree from the then-current fetched
+  master; preserve the old `s1-projection` ref and its commit history. Integrate
+  its reviewed foundation and Task 4 for repair. Do not use a shared stash.
+- [ ] Recheck `Database.registeredMigrationIdentifiers` on master before
+  numbering new migrations. At review time local master `793ba2e` ended at v22;
+  this is evidence, not a reserved migration number. Preserve master's shared
+  copy changes in `HevyKit`, Core and tests.
+- [ ] In this document, record the exact raw/adapted input fields, base/final XP
+  outputs, source-coordinate representation, frozen-row treatment, grant and
+  modifier inputs, and version policy agreed with S2. S2's live dated provider
+  remains authoritative for its average. Reject unknown versions and malformed
+  required inputs at the shared boundary; never fall back silently.
+- [ ] Have an independent reviewer check that contract against F1–F7 before
+  schema/code work. Commit the integration and contract checkpoint. This is an
+  implementation-design task, not a request to reconsider the approved formula.
+
+### R2 — Prove and repair ingestion/replay agreement
+
+- [ ] Add the F1 and F2 regressions through `ScoringWorkoutProcessor` and
+  `SQLiteWorkoutScoreStore`, showing their failures before the fix.
+- [ ] Update `ScoringWorkoutProcessor`, `Projection`, `ScoringVersion`, the raw
+  trace writer and `SQLiteProjectionStore` reader to consume the R1 contract.
+  Add additive schema support in `Database.swift` and migration tests where
+  required. Reuse `resolveLoad`, absolute attribution and one versioned
+  calculation; preserve history's original Hevy display values.
+- [ ] Wire the calculation at the production ingest call site, not only in a
+  helper test. Verify derived-award scoring and no-change replay use the same
+  version meaning. Run the focused gate below, record the test count and commit.
+
+### R3 — Repair pending, frozen and deleted materialisation
+
+- [ ] Add F3, F4 and F5 regressions; show lost-award, wrong-coordinate and
+  stale-best failures on the old code.
+- [ ] Repair `SQLiteProjectionStore` and the existing Energy-finalisation
+  transaction as the R1 contract requires. Replace absent bests for the replayed
+  user. Preserve source coordinates and frozen amounts without inferred shares.
+- [ ] Run the focused gate and record equal results after two replays, duplicate
+  finalisation, a failure rollback and a second-user fixture. Commit.
+
+### R4 — Preserve historical inputs and separate base awards
+
+- [ ] Add F6/F7 regressions, including the nonzero bonus that Task 4 omitted.
+  Show failure before changing the fold or journey reader.
+- [ ] Read immutable grants and historical modifiers through the R1 input
+  contract; preserve their physical rows. Update `Projection`, the ingest trace
+  writer and `SQLiteProjectionStore` together.
+- [ ] Materialise the pre-`P` base award and consume it in
+  `SQLiteJourneyStore.readAwards`. Do not change world spends or opened rewards.
+- [ ] Run the focused gate, check `/skills`, workout detail and existing journey
+  payloads through their actual read stores, and commit the checkpoint.
+
+### R5 — Independent review, integration evidence and handoff
+
+- [ ] Run every full gate below against the final integration commit. Record
+  command, commit, exit status, test counts and output tail. A zero-test filter
+  is a failed verification, and old S1 logs are not current evidence.
+- [ ] Independent reviewer checks F1–F7, the write matrix and preservation table
+  against source and fresh test output. Record any still-open item explicitly;
+  do not label Task 4 complete while one remains.
+- [ ] Update S1's tracked checklist and superseded backfill/column semantics to
+  match the implementation. Carry this document and its evidence with the code.
+- [ ] **RUNBOOK DELTA:** no new operator interface is planned. Record additive
+  migration/rehearsal results and the continued no-deploy release gate in
+  `docs/operations/production-runbook.md` and the implementation PR. The later
+  S1 rescore/QA commands keep their own runbook tasks.
+- [ ] Coordinator updates only nodes whose evidence moved, publishes the built
+  roadmap/preview using the repository contract, and hands off to the remaining
+  S1 and S2 cards. S1-R success is not full S1 or first-slice release success.
+
+## Verification commands
+
+Focused iteration, using existing suite type names that the new tests extend:
+
+```sh
+./scripts/test.sh --filter 'ScoringWorkoutProcessorTests|ScoringPersistenceIntegrationTests|SQLiteProjectionStoreTests|ProjectionTests|ScoringVersionTests|CalibrationTests|SQLiteDerivedAwardStoreTests|MigrationLedgerTests|MigrationPortabilityTests'
+```
+
+Final macOS integration gates, from the integration checkout:
+
+```sh
+./scripts/test.sh
+scripts/regenerate-project.sh --check
+xcodebuild -project Ironroad.xcodeproj -scheme Ironroad -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
+xcodebuild -project Ironroad.xcodeproj -scheme IronroadWatch -destination 'generic/platform=watchOS Simulator' CODE_SIGNING_ALLOWED=NO build
+docker build -t ironroad-s1-repair .
+```
+
+Also run `./scripts/test.sh` inside the Dockerfile's pinned Swift/Linux build
+environment. The image build alone does not execute tests. Rehearse migrations
+on Linux against a closed disposable copy of a database at the old schema, using
+the actual verified copy path in this command:
+
+```sh
+./scripts/rehearse-sqlite-migrations.sh COPY.rehearsal.sqlite --confirm-disposable-copy
+```
+
+Create/verify that disposable copy with the existing backup procedure; never
+point a rehearsal at the live database. Record both pre-migration data retention
+and post-migration integrity/foreign-key checks. Missing Docker/Linux or Apple
+tooling leaves its named gate outstanding; it does not turn a source review into
+execution evidence. UI tests for the new mini-app belong to W2 and the combined
+first-slice acceptance card; this repair does not alter `Apps/` screens.
+
+## Remaining work and readiness
+
+S1 Tasks 5–10 still owe unopened-drop replay, edit/delete triggers and their
+serialization, QA replay affordances, correction outcomes/delivery, named
+rescoring, documents and final acceptance. F7 moves the base-award reader repair
+into S1-R; it does not complete the rest of Task 5 or the later economy work.
+Reconcile S1's original `unscoredRevisionDoesNothing` test with the mini-app's
+separate missing-workout recovery card; the latter deliberately adds ingestion.
+
+S2 still owes dated readings, its shared seven-day provider, the strength term,
+replay triggers, client input and recalibration verification. Its existing
+`strengthExponent: nil` in `ScoringVersion.v2` at 2472c9b is deliberate unfinished
+work. Do not release a version and later change its meaning in place to add S2.
+
+**Readiness:** ready to archive and resume at R1; not an immediately dispatchable
+code-only ticket for R2–R5. R1 must settle the missing persisted-input contract
+and frozen-row ambiguity with the S2 implementer/reviewer. No user product
+decision is requested by this archive. No repair checkbox is complete yet.
+
+## HANDOFF NOTES
+
+- **Last verified state:** source-only inspection of `2472c9b` on 2026-09-08;
+  branch tip `e7d3254`. Seven findings above, no fresh test run.
+- **Previous evidence:** ignored ledger recorded 1,826 tests/203 suites after
+  Task 4 and no task review; this document preserves that distinction.
+- **Next action:** independent W1/W2 work may proceed. When S1-R is selected,
+  start R1 in an isolated worktree; do not resume Task 5 atop uncorrected Task 4.
+- **Conflict ownership:** coordinate `Database.swift`, `Projection.swift`,
+  `ScoringWorkoutProcessor.swift`, `SQLiteStores.swift` and
+  `SQLiteProjectionStore.swift` with W1 and S2; use one schema owner.
+- **Release owner:** programme coordinator retains the reviewed S1 + S2 and
+  real closed-loop gate. No Fly deployment or production rescore is performed
+  by this archival work.
+- **Implementation evidence / commit:** pending.
+- **Independent repair review:** pending.
