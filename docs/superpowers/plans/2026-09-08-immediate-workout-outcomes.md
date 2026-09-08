@@ -1,6 +1,6 @@
 # W1 — Immediate workout XP and trustworthy outcome levels
 
-**Date:** 2026-09-08. **Size:** M. **Status:** W1.1 implemented; W1.2–W1.4 in progress.
+**Date:** 2026-09-08. **Size:** M. **Status:** W1.1–W1.2 implemented; W1.3–W1.4 in progress.
 **Roadmap node:** `en-workout-only-xp`.
 
 This is one independently implementable PR against master. A deployment can
@@ -213,17 +213,17 @@ fixture inputs rather than inventing new scoring constants.
 `SQLiteWorkoutOutcomeFinalizer.swift`; tests in
 `SQLiteWorkoutOutcomeFinalizerTests.swift` and `SQLiteMuscleMemoryTests.swift`.
 
-- [ ] Write red tests `outcomeUsesDecayedBeforeTotals`,
+- [x] Write red tests `outcomeUsesDecayedBeforeTotals`,
   `outcomeIncludesStoredMuscleMemory`, `outcomeRetainsGrantedXP`,
   `outcomeUsesTerminalisationOrder`, `outcomeTotalsAreUserScoped` and
   `inconsistentProgressionRollsBack`. Parameterise neutral/normal, 3/4 and 11/10;
   retain the existing 1/4 fixture test. Seed another user's distinct workout
   and preferences for isolation tests; no accounts provisioning change.
-- [ ] Implement the shared excluded-earned read and the two independent
+- [x] Implement the shared excluded-earned read and the two independent
   trace/bonus reconciliations above. Assert stored payloads and exact rendered
   presentation, not source substrings or merely a nonnil outcome. Confirm the
   pinned bonus example would fail against the old finalizer.
-- [ ] Commit `outcomes: use the same progression totals as Stats`.
+- [x] Commit `outcomes: use the same progression totals as Stats`.
 
 ### W1.3 — Terminalise immediate scores atomically
 
@@ -302,9 +302,10 @@ extend `SQLiteStoreSetTests.swift`.
 
 ## HANDOFF NOTES
 
-- Current phase: W1.1 policy/configuration/migration implemented; W1.2 regression tests are red.
-- Next: share effective totals, then atomic immediate finalisation. Archive PR #54 merged before this implementation.
+- Current phase: W1.1–W1.2 implemented and focused checks green; atomic immediate finalisation next.
+- Next: atomic immediate finalisation and the composed-router proof. Archive PR #54 merged before this implementation.
 - W1.1 verification: 63 tests in 7 suites passed with `./scripts/test.sh --jobs 2 --filter 'ServerConfigurationTests|QAServerConfigurationTests|MigrationLedgerTests|SQLiteWorkoutXPPolicyTests|SQLiteRecoveryEnergyXPStoreTests|SQLiteStoreSetTests'`. Initial red run: 58 tests, 41 issues including the W1.2 receipt regressions. Logs: `/tmp/ironroad-w1-policy-red.log` and `/tmp/ironroad-w1-policy-green.log`.
+- W1.2 verification: 42 tests in 3 suites passed with `./scripts/test.sh --jobs 2 --filter 'SQLiteWorkoutOutcomeFinalizerTests|SQLiteMuscleMemoryTests|SQLiteRecoveryEnergyXPStoreTests'`. Includes reversed terminalisation with two stored bonuses and nonfinite decay on an unawarded skill, through evidence and timeout paths. Log: `/tmp/ironroad-w1-totals-green.log`.
 - Expected result: independently usable optional server policy plus correct
   newly terminalised receipts. This is not the full mini-app release.
 - Fixed decisions: evidence default; persisted future-only policy; immediate

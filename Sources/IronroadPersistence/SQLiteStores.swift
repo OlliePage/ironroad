@@ -715,7 +715,8 @@ private func readTotals(
 /// bonus against the total the skill has at that instant.
 func readTotals(
     in db: Database,
-    for user: UserID
+    for user: UserID,
+    excludingEarnedWorkoutID: String? = nil
 ) throws -> [SkillTotals] {
     // One transaction for all three queries, so a decay row appended by a
     // concurrent evaluation between two separate reads cannot leave `earned`
@@ -732,9 +733,10 @@ func readTotals(
                     LEFT JOIN recovery_energy_xp_outcome outcome
                       ON outcome.workout_id = event.workout_id
                     WHERE event.user_id = ?
+                      AND (? IS NULL OR event.kind <> 'earned' OR event.workout_id <> ?)
                     GROUP BY event.skill, event.kind
                     """,
-                arguments: [user.rawValue]
+                arguments: [user.rawValue, excludingEarnedWorkoutID, excludingEarnedWorkoutID]
             ).reduce(into: [:]) { result, row in
                 let skill: String = row["skill"]
                 let kind: String = row["kind"]
@@ -777,12 +779,13 @@ func readTotals(
                         SELECT workout_id, skill, xp_bonus AS xp, 'earned' AS kind
                         FROM muscle_memory_event
                         WHERE user_id = ?
+                          AND (? IS NULL OR workout_id <> ?)
                     ) event
                     LEFT JOIN recovery_energy_xp_outcome outcome
                       ON outcome.workout_id = event.workout_id
                     GROUP BY event.skill
                     """,
-                arguments: [user.rawValue]
+                arguments: [user.rawValue, excludingEarnedWorkoutID, excludingEarnedWorkoutID]
             ).reduce(into: [:]) { result, row in
                 let skill: String = row["skill"]
                 result[skill] = row["total"]
