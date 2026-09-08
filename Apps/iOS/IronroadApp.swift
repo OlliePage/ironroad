@@ -13,9 +13,7 @@ struct IronroadApp: App {
 
     init() {
         #if DEBUG
-            let isUISmokeTest = ProcessInfo.processInfo.arguments.contains(
-                "--ironroad-ui-smoke"
-            )
+            let isUISmokeTest = DeveloperLaunchMode.isIsolated
             let settings = isUISmokeTest
                 ? ConnectionSettings.preview()
                 : ConnectionSettings()
@@ -42,7 +40,8 @@ struct IronroadApp: App {
                 contentsOf: demoKeyURL,
                 encoding: .utf8
             ).trimmingCharacters(in: .whitespacesAndNewlines)
-            if ProcessInfo.processInfo.arguments.contains("--ironroad-live-demo"),
+            if !isUISmokeTest,
+               ProcessInfo.processInfo.arguments.contains("--ironroad-live-demo"),
                let demoKey = [environmentKey, oneUseFileKey]
                    .compactMap({ $0 })
                    .first(where: { !$0.isEmpty }),
@@ -63,7 +62,7 @@ struct IronroadApp: App {
         // It refuses if anything is already configured, and does nothing at
         // all in the UI-smoke profile or on a build made without stored
         // keys, so it can never replace a choice someone made.
-        settings.connectToDefaultWorldIfUnconfigured()
+        if !isUISmokeTest { settings.connectToDefaultWorldIfUnconfigured() }
 
         _settings = StateObject(wrappedValue: settings)
         _viewModel = StateObject(wrappedValue: SkillGridViewModel(settings: settings))
@@ -80,7 +79,9 @@ struct IronroadApp: App {
     var body: some Scene {
         WindowGroup {
             #if DEBUG
-                if ProcessInfo.processInfo.arguments.contains(
+                if ProcessInfo.processInfo.arguments.contains("--ironroad-avatar-proof") {
+                    AvatarRuntimeProofScreen()
+                } else if ProcessInfo.processInfo.arguments.contains(
                     "--ironroad-demo-set-ledger"
                 ) {
                     PhoneSkillSetLedgerDemoScreen(settings: settings)

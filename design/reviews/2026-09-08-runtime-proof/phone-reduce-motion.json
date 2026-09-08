@@ -1,0 +1,51 @@
+{
+  "appearanceKey" : "e7eeedcb55e6c9399f46275207061bdb5baa534282d0ef1e6e6e0d2c807f465c",
+  "capturedAt" : "2026-09-08T16:06:59Z",
+  "device" : "iPhone",
+  "expectedMotion" : false,
+  "kind" : "technical-runtime-proof",
+  "maximumKitJointDelta" : 0,
+  "motion" : "Walk",
+  "os" : "26.6.1",
+  "parts" : [
+    {
+      "asset" : "Body",
+      "enabled" : true,
+      "jointCount" : 26,
+      "part" : "Avatar",
+      "weights" : {
+        "ir_lean" : 0.5,
+        "ir_mass_lower" : 0,
+        "ir_mass_lower_x_lean" : 0,
+        "ir_mass_upper" : 1,
+        "ir_mass_upper_x_lean" : 0.5
+      }
+    },
+    {
+      "asset" : "Armour",
+      "enabled" : false,
+      "jointCount" : 26,
+      "part" : "Avatar",
+      "weights" : {
+        "ir_lean" : 0.5,
+        "ir_mass_lower" : 0,
+        "ir_mass_lower_x_lean" : 0,
+        "ir_mass_upper" : 1,
+        "ir_mass_upper_x_lean" : 0.5
+      }
+    },
+    {
+      "asset" : "Weapon",
+      "enabled" : true,
+      "jointCount" : 26,
+      "part" : "Avatar",
+      "weights" : {
+
+      }
+    }
+  ],
+  "passed" : true,
+  "sampledJointDelta" : 0,
+  "treatment" : "Map",
+  "weightsMatch" : true
+}

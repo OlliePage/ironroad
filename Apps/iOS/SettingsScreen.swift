@@ -113,6 +113,12 @@ struct SettingsScreen: View {
     var body: some View {
         NavigationStack {
             Form {
+                #if DEBUG
+                    Section("Development") {
+                        NavigationLink("Avatar lab — live 3D proof") { AvatarRuntimeProofScreen() }
+                            .accessibilityIdentifier("phone.settings.avatar-proof")
+                    }
+                #endif
                 Section {
                     HStack(spacing: 12) {
                         PixelIcon(rows: InterfacePixelArt.gear)

@@ -3817,7 +3817,7 @@
       "id": "ch-runtime-proof",
       "area": "character",
       "title": "Growth and skinning on a real phone",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "VS-01: import one canonical rigged body with all growth keys; apply skinning and growth together on a signed phone. Compare world/fight geometry, kit and sockets at asymmetric and armoured extremes. Record the supported conversion path before building the full renderer.",
       "depends": [
@@ -3826,11 +3826,12 @@
         "ch-swift-port"
       ],
       "evidence": [
-        "docs/roadmap/2026-09-08-full-game-audit.md"
+        "docs/roadmap/2026-09-08-full-game-audit.md",
+        "tools/character/runtime/README.md"
       ],
       "updated": "2026-09-08",
       "releaseRequired": true,
-      "session": "codex/avatar-runtime-proof — Build an isolated DEBUG iPhone lab using the canonical technical body, rig and clips; prove simultaneous live skinning, growth and equipment in world and fight camera treatments, without game-state writes."
+      "branch": "codex/avatar-runtime-proof"
     },
     {
       "id": "wd-movement-markers",

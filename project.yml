@@ -72,6 +72,7 @@ targets:
           APS_ENVIRONMENT: development
         Release:
           APS_ENVIRONMENT: production
+          EXCLUDED_SOURCE_FILE_NAMES: "AvatarProof*.usdz AvatarProofManifest.json AvatarProofShaders.metal"
     postBuildScripts:
       # Embeds this Mac's Secrets/worlds.json so picking a world in Settings
       # fills in its address and keys. A machine without that file builds
