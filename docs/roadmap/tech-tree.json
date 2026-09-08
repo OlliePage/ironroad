@@ -3817,14 +3817,16 @@
       "id": "sh-tab-panel-concept",
       "area": "shell",
       "title": "Translucent directional tab overlay concept",
-      "status": "active",
+      "status": "branch",
       "size": "S",
-      "summary": "Reviewable render and clickable motion study for full-height translucent overlays attached to the selected upper or lower tab, with the world and avatar visible beneath. Review refinements: 450 ms reversible motion, steady tab switching, full-panel fifteen-skill and 28-slot inventory grids, and proportional item artwork. This node tracks the concept only; native app implementation remains separate.",
+      "summary": "Reviewable render and clickable study for full-height translucent overlays attached to the selected tab. Includes 450 ms reversible motion, full Skills and Inventory grids, and a functional Map destination with original parchment terrain, position and nearby landmarks, zoom, pan, fit and locate. Concept only; native app and production route-map implementation remain separate.",
       "depends": [
         "sh-iphone"
       ],
       "evidence": [
+        "design/concepts/navigation/2026-09-08-lowlands-parchment.png",
         "design/concepts/navigation/2026-09-08-tab-panels-v2-inventory-preview.png",
+        "design/concepts/navigation/2026-09-08-tab-panels-v2-map-preview.png",
         "design/concepts/navigation/2026-09-08-tab-panels-v2-preview.png",
         "design/concepts/navigation/2026-09-08-tab-panels-v2.html",
         "design/concepts/navigation/2026-09-08-tab-panels-v2.png",
@@ -3832,14 +3834,13 @@
       ],
       "updated": "2026-09-08",
       "releaseExemption": "Review artefact only; implementing or approving the shell redesign is a separate deliverable.",
-      "branch": "codex/tab-panel-concept",
-      "session": "codex/tab-panel-concept — Make the Map tab open a full-region parchment chart with position and landmarks in the interactive overlay concept"
+      "branch": "codex/tab-panel-concept"
     },
     {
       "id": "ch-runtime-proof",
       "area": "character",
       "title": "Growth and skinning on a real phone",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "VS-01: import one canonical rigged body with all growth keys; apply skinning and growth together on a signed phone. Compare world/fight geometry, kit and sockets at asymmetric and armoured extremes. Record the supported conversion path before building the full renderer.",
       "depends": [
@@ -3848,23 +3849,28 @@
         "ch-swift-port"
       ],
       "evidence": [
-        "docs/roadmap/2026-09-08-full-game-audit.md"
+        "docs/roadmap/2026-09-08-full-game-audit.md",
+        "tools/character/runtime/README.md"
       ],
       "updated": "2026-09-08",
       "releaseRequired": true,
-      "session": "codex/avatar-runtime-proof — Build an isolated DEBUG iPhone lab using the canonical technical body, rig and clips; prove simultaneous live skinning, growth and equipment in world and fight camera treatments, without game-state writes."
+      "branch": "codex/avatar-runtime-proof"
     },
     {
       "id": "ch-brand-exploration",
       "area": "character",
       "title": "Iron Road icon and brand exploration",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "A reviewable icon and identity proposal centred on the barbell maul, with existing-art audit, visual concepts and small-size previews. Does not install or approve a production identity.",
-      "session": "codex/iron-road-brand-concepts — Explore Iron Road icon and brand directions from the shipped FS maul artwork; deliver reviewable concepts and a brand brief",
       "depends": [],
-      "evidence": [],
-      "updated": "2026-09-08"
+      "evidence": [
+        "design/concepts/branding/2026-09-08/README.md",
+        "design/concepts/branding/2026-09-08/index.html",
+        "design/concepts/branding/2026-09-08/validation.md"
+      ],
+      "updated": "2026-09-08",
+      "branch": "codex/iron-road-brand-concepts"
     },
     {
       "id": "wd-movement-markers",
