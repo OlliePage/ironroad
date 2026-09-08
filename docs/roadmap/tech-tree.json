@@ -3817,7 +3817,7 @@
       "id": "sh-tab-panel-concept",
       "area": "shell",
       "title": "Translucent directional tab overlay concept",
-      "status": "branch",
+      "status": "active",
       "size": "S",
       "summary": "Reviewable render and clickable motion study for full-height translucent overlays attached to the selected upper or lower tab, with the world and avatar visible beneath. This node tracks the concept only; the app implementation and design approval remain separate.",
       "depends": [
@@ -3830,7 +3830,8 @@
       ],
       "updated": "2026-09-08",
       "releaseExemption": "Review artefact only; implementing or approving the shell redesign is a separate deliverable.",
-      "branch": "codex/tab-panel-concept"
+      "branch": "codex/tab-panel-concept",
+      "session": "codex/tab-panel-concept — Slow and smooth panel reveal/retraction; let Skills and the 28-slot Inventory fill the panel without stretching item art"
     },
     {
       "id": "ch-runtime-proof",
