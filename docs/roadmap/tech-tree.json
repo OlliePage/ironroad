@@ -3814,6 +3814,45 @@
       "releaseExemption": "Owner-only credential convenience; friend distribution must strip owner keys under pl-friend-build."
     },
     {
+      "id": "sh-tab-panel-concept",
+      "area": "shell",
+      "title": "Translucent directional tab overlay concept",
+      "status": "branch",
+      "size": "S",
+      "summary": "Reviewable render and clickable study for full-height translucent overlays attached to the selected tab. Includes 450 ms reversible motion, full Skills and Inventory grids, and a functional Map destination with original parchment terrain, position and nearby landmarks, zoom, pan, fit and locate. Concept only; native app and production route-map implementation remain separate.",
+      "depends": [
+        "sh-iphone"
+      ],
+      "evidence": [
+        "design/concepts/navigation/2026-09-08-lowlands-parchment.png",
+        "design/concepts/navigation/2026-09-08-tab-panels-v2-inventory-preview.png",
+        "design/concepts/navigation/2026-09-08-tab-panels-v2-map-preview.png",
+        "design/concepts/navigation/2026-09-08-tab-panels-v2-preview.png",
+        "design/concepts/navigation/2026-09-08-tab-panels-v2.html",
+        "design/concepts/navigation/2026-09-08-tab-panels-v2.png",
+        "design/concepts/navigation/2026-09-08-tab-panels.md"
+      ],
+      "updated": "2026-09-08",
+      "releaseExemption": "Review artefact only; implementing or approving the shell redesign is a separate deliverable.",
+      "branch": "codex/tab-panel-concept"
+    },
+    {
+      "id": "sh-tab-overlays",
+      "area": "shell",
+      "title": "Native directional tab overlays and parchment map",
+      "status": "active",
+      "size": "M",
+      "summary": "Implement the approved translucent tab panels in SwiftUI, with 450 ms directional retraction, full Skills and Inventory grids, a useful parchment Map, retained navigation and Xcode/simulator verification.",
+      "session": "codex/native-tab-panels — Port the accepted tab concept into the native app and merge the verified implementation to master",
+      "depends": [
+        "sh-iphone",
+        "sh-tab-panel-concept",
+        "wd-shell"
+      ],
+      "evidence": [],
+      "updated": "2026-09-08"
+    },
+    {
       "id": "ch-runtime-proof",
       "area": "character",
       "title": "Growth and skinning on a real phone",
@@ -3826,14 +3865,29 @@
         "ch-swift-port"
       ],
       "evidence": [
-        "design/reviews/2026-09-08-runtime-proof/README.md",
-        "docs/character/2026-09-08-runtime-proof.md",
         "docs/roadmap/2026-09-08-full-game-audit.md",
         "tools/character/runtime/README.md"
       ],
       "updated": "2026-09-08",
       "releaseRequired": true,
       "branch": "codex/avatar-runtime-proof"
+    },
+    {
+      "id": "ch-brand-exploration",
+      "area": "character",
+      "title": "Iron Road icon and brand exploration",
+      "status": "active",
+      "size": "M",
+      "summary": "A reviewable icon and identity proposal centred on the barbell maul, with existing-art audit, visual concepts and small-size previews. Does not install or approve a production identity.",
+      "depends": [],
+      "evidence": [
+        "design/concepts/branding/2026-09-08/README.md",
+        "design/concepts/branding/2026-09-08/index.html",
+        "design/concepts/branding/2026-09-08/validation.md"
+      ],
+      "updated": "2026-09-08",
+      "branch": "codex/iron-road-brand-concepts",
+      "session": "codex/iron-road-brand-concepts — Correct the maul shaft and plate alignment, restore plausible barbell proportions, and add a receding road beneath the weapon in the app-icon concept"
     },
     {
       "id": "wd-movement-markers",
