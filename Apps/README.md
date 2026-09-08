@@ -6,6 +6,11 @@
   are configured for iPhone 17 Pro.
 - `IronroadWatch` — the single-target watchOS app embedded in the iPhone app.
 
+Both targets use the approved rich **Iron Road** app icon from 8 September
+2026. The [brand kit](../design/branding/index.html) contains the source,
+downloadable size variants and matching companion emblems; export details are
+in [SkillAssets.md](Shared/SkillAssets.md#app-icon).
+
 Open the project in Xcode 26 or later, choose either shared scheme, select a
 matching simulator and press Run. The iPhone shell uses the accepted tab
 panels: Skills, Quests, Inventory and Worn Equipment across the upper rail;

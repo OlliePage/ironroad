@@ -1,5 +1,9 @@
 # Ironroad
 
+<img src="design/branding/exports/iron-road-icon-256.png" alt="Iron Road app icon" width="128" height="128">
+
+[Approved icon and brand assets](design/branding/index.html) · [Asset notes](design/branding/README.md)
+
 An iPhone and Apple Watch game whose only input is the training you already do.
 You finish a workout in your logging app; before you have left the gym your phone
 tells you Chest is now level 61. Fifteen skills on a RuneScape level curve. A

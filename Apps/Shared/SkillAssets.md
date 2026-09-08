@@ -106,12 +106,20 @@ masters for the iPhone and Apple Watch targets. Xcode derives each platform's
 installed renditions from those masters. The preserved high-resolution source
 is `design/app-icon-source.png`.
 
-The source artwork supplied on 2 September 2026 was prepared with the built-in
-image editing workflow solely to extend the existing dark stone treatment into
-the extreme square corners. The dumbbell, leather handle, gold `FS` lettering,
-metal frame, composition and material treatment were otherwise retained. The
-masters deliberately contain no transparency or baked platform clipping mask;
-iOS and watchOS apply their own icon masks.
+Ollie approved the rich **Iron Road** revision 05 on 8 September 2026 and asked
+for it to become the app icon everywhere. It has the straight barbell maul,
+leather grip and wrist strap, diagonal cobbled road, silver frame and gold
+`IRON ROAD` lettering. `design/app-icon-source.png` is the exact approved
+1254 × 1254 source; both catalogues receive the same 1024 × 1024 export.
+The masters are opaque squares; iOS and watchOS apply their own icon masks.
+
+[The brand kit](../../design/branding/index.html) contains size/crop previews,
+the painted maul, the gold companion emblem and downloadable PNGs. The two
+companion mauls are for other brand placements; both app targets use the rich
+icon. Notification mockups already reference the iPhone catalogue image.
+Run `bash scripts/export-brand-assets.sh` from any directory to reproduce the
+exports from the saved sources. The former FS source is preserved as
+`design/research/app-icon-fitscape-2026-09-02.png` for historical reference.
 
 ## Equipment artwork
 
