@@ -3854,6 +3854,18 @@
       "session": "codex/avatar-runtime-proof — Build an isolated DEBUG iPhone lab using the canonical technical body, rig and clips; prove simultaneous live skinning, growth and equipment in world and fight camera treatments, without game-state writes."
     },
     {
+      "id": "ch-brand-exploration",
+      "area": "character",
+      "title": "Iron Road icon and brand exploration",
+      "status": "active",
+      "size": "M",
+      "summary": "A reviewable icon and identity proposal centred on the barbell maul, with existing-art audit, visual concepts and small-size previews. Does not install or approve a production identity.",
+      "session": "codex/iron-road-brand-concepts — Explore Iron Road icon and brand directions from the shipped FS maul artwork; deliver reviewable concepts and a brand brief",
+      "depends": [],
+      "evidence": [],
+      "updated": "2026-09-08"
+    },
+    {
       "id": "wd-movement-markers",
       "area": "world",
       "title": "Spendable route steps and traveller motion",
