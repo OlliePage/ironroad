@@ -262,7 +262,7 @@ the production dependency graph is unchanged.
 
 - [x] Run the complete canonical Swift gate and paste its final counts:
   `./scripts/test.sh`. Focused green runs alone do not satisfy this checkbox.
-- [ ] Run `swift build -c release --product ironroad-server` and
+- [x] Run `swift build -c release --product ironroad-server` and
   `swift build --product ironroad-qa-server`.
 - [ ] Run `./scripts/regenerate-project.sh --check`, then both compile gates:
 
@@ -306,11 +306,13 @@ the production dependency graph is unchanged.
 ## HANDOFF NOTES
 
 - Current phase: W1.1–W1.3 implemented; focused and full native Swift checks green. Archive PR #54 merged before this implementation.
-- Next: finish server builds, independent review, then coordinator-owned project/Xcode and Linux/image gates. No release or deployment is claimed by these native results.
+- Next: independent review, then coordinator-owned project/Xcode and Linux/image gates. No release or deployment is claimed by these native results.
 - W1.1 verification: 63 tests in 7 suites passed with `./scripts/test.sh --jobs 2 --filter 'ServerConfigurationTests|QAServerConfigurationTests|MigrationLedgerTests|SQLiteWorkoutXPPolicyTests|SQLiteRecoveryEnergyXPStoreTests|SQLiteStoreSetTests'`. Initial red run: 58 tests, 41 issues including the W1.2 receipt regressions. Logs: `/tmp/ironroad-w1-policy-red.log` and `/tmp/ironroad-w1-policy-green.log`.
 - W1.2 verification: 42 tests in 3 suites passed with `./scripts/test.sh --jobs 2 --filter 'SQLiteWorkoutOutcomeFinalizerTests|SQLiteMuscleMemoryTests|SQLiteRecoveryEnergyXPStoreTests'`. Includes reversed terminalisation with two stored bonuses and nonfinite decay on an unawarded skill, through evidence and timeout paths. Log: `/tmp/ironroad-w1-totals-green.log`.
 - W1.3 verification: 36 tests in 4 suites passed with `./scripts/test.sh --jobs 2 --filter 'SQLiteImmediateWorkoutOutcomeTests|SQLiteStoreSetTests|SQLiteWorkoutOutcomeFinalizerTests|SQLiteWorkoutXPPolicyTests'`. Initial meaningful red: immediate cases 0, 10 and 120 XP returned no terminal outcome; evidence default passed. Logs: `/tmp/ironroad-w1-immediate-red.log` and `/tmp/ironroad-w1-immediate-green.log`.
 - Full native verification: `./scripts/test.sh --jobs 2` passed **1,838 tests in 207 suites**, Apple Swift 6.3.3 on arm64 macOS. The first full run identified the old assertion that `event_schema_version` was the last Energy column; it now pins both final columns through v33. Log: `/tmp/ironroad-w1-full-suite.log`.
+- Native executable builds passed at source checkpoint `c25e830`: `swift build --jobs 2 -c release --product ironroad-server` (279.99 seconds) and `swift build --jobs 2 --product ironroad-qa-server` (7.38 seconds). Logs: `/tmp/ironroad-w1-release-build.log` and `/tmp/ironroad-w1-qa-build.log`. `git diff --check` passed before the checkpoint. These are macOS builds, not Linux migration proof.
+- Checkpoint commits: `80f1778` (W1.1 persisted policy), `2340a54` (W1.2 Stats/outcome reconciliation), `c25e830` (W1.3 immediate transaction, composition proof and runbooks). Roadmap-only checkpoint commits are coordinator-owned.
 - State/write coverage: the initial event-shell failpoint and all six terminal failpoints roll back the complete score, including XP, history, debit, muscle memory, equipment/pet/session/clue drops, rolling bests, event children, receipt and delivery. Retry and reopened duplicate tests preserve one original result. Parameterised push/opt-out, old pending evidence beside immediate/backdated work, two-user read/receipt isolation, nil phone evidence and shared content-provider tests pass. Legacy eligibility, unavailable evidence and timeout cases remain covered by the existing suites.
 - Composition proof: configuration reaches both actual entrypoints and `SQLiteStoreSet`; the composed test posts the real webhook twice, drains ingest and reads Stats, outcomes and Energy challenges under both policies, then reopens SQLite. Energy routes deliberately keep their existing Foundation numeric-date codec; only the test decoder was adjusted to match the existing client contract.
 - Runbook delta is in `README.md`, `docs/operations/production-runbook.md`, `docs/operations/qa-rig.md` and `HANDOVER.md`: exact mode/default, persisted future-only semantics, old timeout continuity, neutral wire shape, v33/F1 reservations, trace versus muscle-memory receipt, and S1/S2/full-slice release prerequisites. No Fly setting, secret, webhook registration, production import or APNs configuration changed.
