@@ -1825,7 +1825,7 @@
       "id": "ch-body-script",
       "area": "character",
       "title": "Blender body script (A1/A2)",
-      "status": "open",
+      "status": "active",
       "size": "L",
       "summary": "tools/character/blender/body.py: lofted anatomy from the orthographic turnaround, regions, cleaned weights, three keys and two corners meeting the growth bands, UVs, a painted base colour. Conformance is the acceptance test.",
       "depends": [
@@ -1835,7 +1835,8 @@
       "evidence": [
         "docs/art/handover.md#next-steps-in-order"
       ],
-      "updated": "2026-09-05"
+      "updated": "2026-09-08",
+      "session": "codex/avatar-body-source — Author the anatomical Blender body source with face, UV skin, contract rig and growth keys; stage-two validation only, separate integration and art sign-off"
     },
     {
       "id": "ch-garments",
@@ -3319,6 +3320,7 @@
         "fi-gathering",
         "fi-wild-encounters",
         "sh-style",
+        "sh-tab-overlays",
         "fi-open-encounter",
         "fi-flee",
         "fi-damage-skills",
@@ -3837,6 +3839,22 @@
       "branch": "codex/tab-panel-concept"
     },
     {
+      "id": "sh-tab-overlays",
+      "area": "shell",
+      "title": "Native directional tab overlays and parchment map",
+      "status": "active",
+      "size": "M",
+      "summary": "Implement the approved translucent tab panels in SwiftUI, with 450 ms directional retraction, full Skills and Inventory grids, a useful parchment Map, retained navigation and Xcode/simulator verification.",
+      "session": "codex/native-tab-panels — Port the accepted tab concept into the native app and merge the verified implementation to master",
+      "depends": [
+        "sh-iphone",
+        "sh-tab-panel-concept",
+        "wd-shell"
+      ],
+      "evidence": [],
+      "updated": "2026-09-08"
+    },
+    {
       "id": "ch-runtime-proof",
       "area": "character",
       "title": "Growth and skinning on a real phone",
@@ -3860,18 +3878,20 @@
       "id": "ch-brand-exploration",
       "area": "character",
       "title": "Iron Road icon and brand exploration",
-      "status": "active",
+      "releaseExemption": "Optional identity exploration; this node explicitly does not install or approve a production identity.",
+      "status": "branch",
       "size": "M",
       "summary": "A reviewable icon and identity proposal centred on the barbell maul, with existing-art audit, visual concepts and small-size previews. Does not install or approve a production identity.",
       "depends": [],
       "evidence": [
         "design/concepts/branding/2026-09-08/README.md",
         "design/concepts/branding/2026-09-08/index.html",
+        "design/concepts/branding/2026-09-08/revision-03/README.md",
+        "design/concepts/branding/2026-09-08/revision-03/index.html",
         "design/concepts/branding/2026-09-08/validation.md"
       ],
       "updated": "2026-09-08",
-      "branch": "codex/iron-road-brand-concepts",
-      "session": "codex/iron-road-brand-concepts — Correct the maul shaft and plate alignment, restore plausible barbell proportions, and add a receding road beneath the weapon in the app-icon concept"
+      "branch": "codex/iron-road-brand-concepts"
     },
     {
       "id": "wd-movement-markers",
