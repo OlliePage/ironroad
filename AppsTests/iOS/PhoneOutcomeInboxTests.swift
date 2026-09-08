@@ -48,6 +48,22 @@ struct PhoneOutcomeInboxTests {
         #expect(await api.outcomeRequestCount() == 2)
     }
 
+    @Test("A cancelled factual render task cannot persist or send a seen receipt")
+    func cancelledRenderCannotAcknowledge() async throws {
+        let outcome = try phoneOutcomeFixture()
+        let api = PhoneOutcomeAPIFake(unseen: try phoneOutcomeList([], unseenCount: 0),
+                                     outcomes: [outcome.id: outcome])
+        let store = MemoryPhoneOutcomeReceiptPersistence()
+        let inbox = PhoneOutcomeInbox(clientProvider: { api }, receiptPersistence: store)
+        await inbox.handle(userInfo: phonePushPayload(eventID: outcome.id), origin: .foreground)
+        let rendered = PhoneRenderedOutcome(outcome: outcome, identity: inbox.presentationIdentity)
+        let task = Task { await inbox.didRenderCanonical(rendered) }
+        task.cancel()
+        await task.value
+        #expect(await api.markedEventIDs().isEmpty)
+        #expect(store.load(scope: "isolated").isEmpty)
+    }
+
     @Test("A changed dynamic identity rejects late success and failure")
     func scopeChangeRejectsLateExactCompletion() async throws {
         for fails in [false, true] {
@@ -83,7 +99,7 @@ struct PhoneOutcomeInboxTests {
         await api.setSeenFailures(1)
         let inbox = PhoneOutcomeInbox(clientProvider: { api })
         await inbox.handle(userInfo: phonePushPayload(eventID: outcome.id), origin: .foreground)
-        await inbox.didRenderCanonical(outcome)
+        await inbox.renderCanonicalForTest(outcome)
         inbox.dismissBanner(eventID: outcome.id)
         await inbox.refresh()
         #expect(await api.markedEventIDs() == [outcome.id, outcome.id])
@@ -101,7 +117,7 @@ struct PhoneOutcomeInboxTests {
         let inbox = PhoneOutcomeInbox(clientProvider: { connected ? api : nil })
         await inbox.handle(userInfo: phonePushPayload(eventID: outcome.id), origin: .foreground)
         connected = false
-        await inbox.didRenderCanonical(outcome)
+        await inbox.renderCanonicalForTest(outcome)
         inbox.dismissBanner(eventID: outcome.id)
         connected = true
         await inbox.refresh()
@@ -120,7 +136,7 @@ struct PhoneOutcomeInboxTests {
         await api.holdNextList()
         let pending = Task { await inbox.refresh() }
         await api.waitForListRequest()
-        await inbox.didRenderCanonical(outcome)
+        await inbox.renderCanonicalForTest(outcome)
         await api.releaseList()
         await pending.value
         #expect(inbox.outcomes.isEmpty)
@@ -277,7 +293,7 @@ struct PhoneOutcomeInboxTests {
         let inbox = PhoneOutcomeInbox(clientProvider: { api }, receiptPersistence: store)
         await inbox.handle(userInfo: phonePushPayload(eventID: outcome.id), origin: .foreground)
         await api.holdNextSeen()
-        let rendering = Task { await inbox.didRenderCanonical(outcome) }
+        let rendering = Task { await inbox.renderCanonicalForTest(outcome) }
         await api.waitForSeenRequest()
         #expect(store.load(scope: "isolated") == [outcome.id])
         await api.releaseSeen()
@@ -294,7 +310,7 @@ struct PhoneOutcomeInboxTests {
         await api.setSeenFailures(1)
         let inbox = PhoneOutcomeInbox(clientProvider: { api }, receiptPersistence: store)
         await inbox.handle(userInfo: phonePushPayload(eventID: outcome.id), origin: .foreground)
-        await inbox.didRenderCanonical(outcome)
+        await inbox.renderCanonicalForTest(outcome)
         let restored = PhoneOutcomeInbox(clientProvider: { api }, receiptPersistence: store)
         await restored.refresh(evaluateLaunchRule: true)
         #expect(await api.markedEventIDs() == [outcome.id, outcome.id])
@@ -315,7 +331,7 @@ struct PhoneOutcomeInboxTests {
                                          outcomes: [outcome.id: outcome])
             let inbox = PhoneOutcomeInbox(clientProvider: { api }, receiptPersistence: store)
             await inbox.handle(userInfo: phonePushPayload(eventID: outcome.id), origin: .foreground)
-            await inbox.didRenderCanonical(outcome)
+            await inbox.renderCanonicalForTest(outcome)
             #expect(await api.markedEventIDs().isEmpty)
             #expect(inbox.receiptSyncMessage != nil)
             store.loadFails = false
@@ -338,7 +354,7 @@ struct PhoneOutcomeInboxTests {
             await api.loseNextSeenResponse(losesResponse)
             let inbox = PhoneOutcomeInbox(clientProvider: { api }, receiptPersistence: store)
             await inbox.handle(userInfo: phonePushPayload(eventID: outcome.id), origin: .foreground)
-            await inbox.didRenderCanonical(outcome)
+            await inbox.renderCanonicalForTest(outcome)
             #expect(store.documents["isolated"] == [outcome.id])
             #expect(inbox.receiptSyncMessage != nil)
             store.failRetirement = false
@@ -359,7 +375,7 @@ struct PhoneOutcomeInboxTests {
             await api.setSeenError(error)
             let inbox = PhoneOutcomeInbox(clientProvider: { api }, receiptPersistence: store)
             await inbox.handle(userInfo: phonePushPayload(eventID: outcome.id), origin: .foreground)
-            await inbox.didRenderCanonical(outcome)
+            await inbox.renderCanonicalForTest(outcome)
             await inbox.refresh()
             #expect(inbox.errorMessage == nil)
             #expect(inbox.receiptSyncMessage != nil)
@@ -378,7 +394,7 @@ struct PhoneOutcomeInboxTests {
         let inbox = PhoneOutcomeInbox(clientProvider: { api }, identityProvider: { identity }, receiptPersistence: store)
         await inbox.handle(userInfo: phonePushPayload(eventID: outcome.id), origin: .foreground)
         await api.holdNextSeen()
-        let render = Task { await inbox.didRenderCanonical(outcome) }
+        let render = Task { await inbox.renderCanonicalForTest(outcome) }
         await api.waitForSeenRequest()
         identity = .init(readScope: "new", configurationVersion: 1)
         inbox.connectionDidChange(identity)
@@ -401,7 +417,7 @@ struct PhoneOutcomeInboxTests {
         let inbox = PhoneOutcomeInbox(clientProvider: { identity.configurationVersion == 0 ? old : new },
                                      identityProvider: { identity }, receiptPersistence: store)
         await inbox.handle(userInfo: phonePushPayload(eventID: outcome.id), origin: .foreground)
-        await inbox.didRenderCanonical(outcome)
+        await inbox.renderCanonicalForTest(outcome)
         identity = .init(readScope: "same", configurationVersion: 1)
         inbox.connectionDidChange(identity)
         await inbox.refresh()
@@ -422,7 +438,7 @@ struct PhoneOutcomeInboxTests {
         await inbox.refresh(evaluateLaunchRule: true)
         await api.setPageAfterNextSeen(try phoneOutcomeList(Array(entries.dropFirst()), unseenCount: 20))
         inbox.open(entries[0])
-        await inbox.didRenderCanonical(entries[0])
+        await inbox.renderCanonicalForTest(entries[0])
         #expect(await api.listRequestCount() == 2)
         #expect(inbox.outcomes.contains { $0.id == entries[20].id })
         #expect(!inbox.outcomes.contains { $0.id == entries[0].id })
@@ -439,7 +455,7 @@ struct PhoneOutcomeInboxTests {
         await api.setSeenError(.transport)
         let inbox = PhoneOutcomeInbox(clientProvider: { api })
         await inbox.refresh(evaluateLaunchRule: true)
-        for outcome in entries { inbox.open(outcome); await inbox.didRenderCanonical(outcome) }
+        for outcome in entries { inbox.open(outcome); await inbox.renderCanonicalForTest(outcome) }
         await inbox.refresh()
         #expect(await api.listRequestCount() == 2)
         #expect(await api.markedEventIDs().count == 40)
@@ -513,6 +529,26 @@ struct PhoneOutcomeInboxTests {
         #expect(inbox.banner == .canonical(second))
         #expect(inbox.canonicalRevision == 2)
         #expect(await api.markedEventIDs().isEmpty)
+    }
+
+    @Test("Canonical recovery reorders queued fallbacks by the stored finalization time")
+    func queuedFallbackRecoveryReordersOtherWaitingEvents() async throws {
+        let active = try phoneOutcomeFixture(id: phoneEventID(1), finalizedAt: Date(timeIntervalSince1970: 100))
+        let recovered = try phoneOutcomeFixture(id: phoneEventID(2), finalizedAt: Date(timeIntervalSince1970: 110))
+        let waiting = try phoneOutcomeFixture(id: phoneEventID(3), finalizedAt: Date(timeIntervalSince1970: 120))
+        let api = PhoneOutcomeAPIFake(unseen: try phoneOutcomeList([active, recovered, waiting], unseenCount: 3),
+            outcomes: [active.id: active, waiting.id: waiting], outcomeErrors: [recovered.id: .transport])
+        let inbox = PhoneOutcomeInbox(clientProvider: { api },
+            envelopeStore: CachedNotificationEnvelopeStore(now: { Date(timeIntervalSince1970: 130) }))
+        await inbox.handle(userInfo: phonePushPayload(eventID: active.id), origin: .foreground)
+        await inbox.handle(userInfo: phonePushPayload(eventID: waiting.id), origin: .foreground)
+        await inbox.handle(userInfo: phonePushPayload(eventID: recovered.id), origin: .foreground,
+                           receivedAt: Date(timeIntervalSince1970: 130))
+        await inbox.refresh(evaluateLaunchRule: true)
+        inbox.dismissBanner(eventID: active.id)
+        #expect(inbox.banner == .canonical(recovered))
+        inbox.dismissBanner(eventID: recovered.id)
+        #expect(inbox.banner == .canonical(waiting))
     }
 
     @Test("An explicit joined response survives cancellation of the original foreground caller")
@@ -643,8 +679,8 @@ struct PhoneOutcomeInboxTests {
         #expect(rendered.presentation.title == "A server-authored title!?")
         #expect(rendered.presentation.actionTitle == "Inspect exact gains")
 
-        await inbox.didRenderCanonical(rendered)
-        await inbox.didRenderCanonical(rendered)
+        await inbox.renderCanonicalForTest(rendered)
+        await inbox.renderCanonicalForTest(rendered)
         #expect(await api.markedEventIDs() == [outcome.id])
     }
 
@@ -725,7 +761,7 @@ struct PhoneOutcomeInboxTests {
             origin: .response
         )
         #expect(inbox.presentedDetail == .canonical(seen))
-        await inbox.didRenderCanonical(seen)
+        await inbox.renderCanonicalForTest(seen)
         #expect(await api.markedEventIDs().isEmpty)
     }
 
@@ -1133,4 +1169,12 @@ private func phoneRegistrationPayload(
         DevicePushRegistrationPayload.self,
         from: JSONSerialization.data(withJSONObject: object)
     )
+}
+
+@MainActor
+extension PhoneOutcomeInbox {
+    /// Test-only simulation of a currently mounted canonical presentation.
+    func renderCanonicalForTest(_ outcome: WorkoutOutcomePayload) async {
+        await didRenderCanonical(.init(outcome: outcome, identity: presentationIdentity))
+    }
 }

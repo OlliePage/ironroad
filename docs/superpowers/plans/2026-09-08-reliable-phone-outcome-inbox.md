@@ -5,7 +5,7 @@
 > after its named evidence exists. Keep implementation, tests and this checklist in
 > the same PR. Read `HANDOVER.md` and `docs/lessons-learned.md` first.
 
-**Date:** 2026-09-08. **State:** W2 implementation in progress; final gates pending.
+**Date:** 2026-09-08. **State:** W2 scoped implementation ready for integration; final gates pending.
 **Goal:** a terminal workout discovered by an existing foreground refresh or push
 reaches the phone once, waits its turn, updates Stats, and can acknowledge being
 seen after a connection failure without requiring the view to appear again.
@@ -97,28 +97,30 @@ ID from the server's total a second time.
 
 ## Presentation and concurrency contract
 
-All rows below are acceptance checkboxes; each proof name is a required test.
+Rows below map acceptance to the concrete implementation tests. The final
+Skip/VoiceOver/manual-action row is explicitly unverified by the hosted harness.
 
 | Done | Input / live state | Required observable result | Proof test |
 |---|---|---|---|
-| [ ] | First successful list: 0 / 1 / 2–3 / 4+ unseen | None / open sole detail / waiting callout / open inbox. A failed initial read does not consume launch evaluation; evaluate after its successful retry. | `launchRulesSurviveInitialFailure` |
-| [ ] | After launch, a new canonical event from list refresh; no presentation active | One banner, same stored content as exact-event delivery; revision advances once. This is existing foreground refresh discovery, not a new timer. | `refreshDiscoversForegroundOutcome` |
-| [ ] | Two events arrive while the first banner is visible | Keep the first visible. Sort waiting canonical events by `(finalizedAt, id)` ascending; dismissing the first exposes the second. Neither queued content nor a list row is marked seen. | `twoArrivalsQueueWithoutOverwriting` |
-| [ ] | Push and poll discover the same event in either completion order | One logical queue entry and one revision change. A failed request does not permanently suppress a later successful request. | `pushAndPollShareEventIdentity` |
-| [ ] | Repeated foreground delivery while exact fetch is in flight | Coalesce event fetch/presentation work. A concurrent explicit notification response retains its intent to open detail after the fetch. | `responseIntentSurvivesInFlightForegroundFetch` |
-| [ ] | Detail or inbox is open when a different event arrives | Queue automatic banners; retain the current presentation. Explicit user selection may open another exact detail. Closing the presentation resumes the banner queue. | `arrivalsWaitBehindDetailAndInbox` |
-| [ ] | Explicit response for an already-seen canonical event | Open the requested historical result; no new automatic celebration and no receipt write. | `explicitAlreadySeenTap` |
-| [ ] | Exact fetch fails: missing client / transport / 404; malformed route | Existing bounded envelope fallback / unavailable detail / inbox route, respectively. No fabricated facts or seen write. A later retry can replace fallback with canonical content for the same event. | `fallbackRemainsNonAuthoritativeAndRetryable` |
-| [ ] | Two list reads overlap, or read overlaps receipt acknowledgement | Serialize/coalesce list passes; the later request owns loading/error state. A snapshot predating a local render/receipt cannot put that event back in the unseen UI. | `staleListCannotResurrectRenderedEvent` |
-| [ ] | Read endpoint or read key changes during list / exact fetch / seen retry | Invalidate old UI, queue, envelope/dedupe state and launch state. Retain the old scope's disk receipt IDs, but send none through the new scope. Late success, error and cleanup are discarded. | `scopeChangeRejectsEveryLateCompletion` |
-| [ ] | Old view reports render after scope switch; new scope uses the same event ID | Reject the captured old presentation identity; no current-scope receipt is created. | `staleRenderCannotAcknowledgeSameIDInNewScope` |
-| [ ] | Notification-write key changes, same endpoint/read key | Keep pending receipt IDs, invalidate requests using the old configuration version, retry once through the new client on the next refresh. | `notificationKeyRotationPreservesPendingReceipts` |
-| [ ] | Async task cancelled before completion or before factual render callback | No new presentation, seen write or stale error. Removing an old in-flight marker cannot remove a newer request's marker. | `cancelledWorkCannotPublishOrAcknowledge` |
-| [ ] | Notifications denied; canonical list read succeeds | Same launch/queue behavior. OS permission never gates reads or seen receipts. | `deniedPermissionStillDiscoversOutcomes` |
-| [ ] | Server has more than the existing 20-row page | Keep the existing API's page limit. After successful acknowledgements, request a coalesced refill when more rows remain. No automatic render/ack of the backlog and no recursive unbounded fetch loop. | `acknowledgementRefillsCappedBacklog` |
-| [ ] | All first-page rows locally rendered but receipt writes are failing | Preserve pending retries and truthful server-backlog/error status. Do not spin or claim the unavailable later page is empty. | `failedReceiptsDoNotSpinOnFullPage` |
-| [ ] | Ordinary XP / one skill crossing / several levels and skills / level 99 | Render the server's stored category, totals and transitions unchanged. No new milestone rules or locally authored congratulations. | `canonicalPresentationVariantsRenderStoredFacts` |
-| [ ] | Open second detail; Skip; Reduce Motion; VoiceOver | Reset reveal phase per event; Skip reaches factual final phase; Reduce Motion shows final phase immediately; actions and totals remain accessible. | `nextRevealResetsAndRemainsAccessible` |
+| [x] | First successful list: 0 / 1 / 2–3 / 4+ unseen | None / open sole detail / waiting callout / open inbox. A failed initial read does not consume launch evaluation; evaluate after its successful retry. | `launchRulesSurviveInitialFailure` |
+| [x] | After launch, a new canonical event from list refresh; no presentation active | One banner, same stored content as exact-event delivery; revision advances once. This is existing foreground refresh discovery, not a new timer. | `refreshDiscoversForegroundOutcome` |
+| [x] | Two events arrive while the first banner is visible | Keep the first visible. Sort waiting canonical events by `(finalizedAt, id)` ascending; dismissing the first exposes the second. Neither queued content nor a list row is marked seen. | `twoArrivalsQueueWithoutOverwriting` |
+| [x] | Push and poll discover the same event in either completion order | One logical queue entry and one revision change. A failed request does not permanently suppress a later successful request. | `pushAndPollShareEventIdentity` |
+| [x] | Repeated foreground delivery while exact fetch is in flight | Coalesce event fetch/presentation work. A concurrent explicit notification response retains its intent to open detail after the fetch. | `responseIntentSurvivesInFlightForegroundFetch` |
+| [x] | Detail or inbox is open when a different event arrives | Queue automatic banners; retain the current presentation. Explicit user selection may open another exact detail. Closing the presentation resumes the banner queue. | `arrivalsWaitBehindDetailAndInbox` |
+| [x] | Explicit response for an already-seen canonical event | Open the requested historical result; no new automatic celebration and no receipt write. | `explicitAlreadySeenTap` |
+| [x] | Exact fetch fails: missing client / transport / 404; malformed route | Existing bounded envelope fallback / unavailable detail / inbox route, respectively. No fabricated facts or seen write. A later retry can replace fallback with canonical content for the same event. | `fallbackRemainsNonAuthoritativeAndRetryable` |
+| [x] | Two list reads overlap, or read overlaps receipt acknowledgement | Serialize/coalesce list passes; the later request owns loading/error state. A snapshot predating a local render/receipt cannot put that event back in the unseen UI. | `staleListCannotResurrectRenderedEvent` |
+| [x] | Read endpoint or read key changes during list / exact fetch / seen retry | Invalidate old UI, queue, envelope/dedupe state and launch state. Retain the old scope's disk receipt IDs, but send none through the new scope. Late success, error and cleanup are discarded. | `scopeChangeRejectsLateListCompletion`, `scopeChangeRejectsLateExactCompletion`, `scopeChangeRejectsLateReceiptCompletion`; coordinator `savedConnectionResetsInboxSynchronously` |
+| [x] | Old view reports render after scope switch; new scope uses the same event ID | Reject the captured old presentation identity; no current-scope receipt is created. | `testConstructedBannerCannotAcknowledgeAnotherScope`, `testConstructedDetailCannotAcknowledgeAnotherScope` |
+| [x] | Notification-write key changes, same endpoint/read key | Keep pending receipt IDs, invalidate requests using the old configuration version, retry once through the new client on the next refresh. | `notificationKeyRotationPreservesPendingReceipts` |
+| [x] | Async task cancelled before completion or before factual render callback | No new presentation, seen write or stale error. Removing an old in-flight marker cannot remove a newer request's marker. | `cancelledWorkCannotPublishOrAcknowledge`, `cancelledRenderCannotAcknowledge`, `cancelledFetchCannotConsumeNewRequest` |
+| [x] | Notifications denied; canonical list read succeeds | Same launch/queue behavior. OS permission never gates reads or seen receipts. | `deniedPermissionStillDiscoversOutcomes` |
+| [x] | Server has more than the existing 20-row page | Keep the existing API's page limit. After successful acknowledgements, request a coalesced refill when more rows remain. No automatic render/ack of the backlog and no recursive unbounded fetch loop. | `acknowledgementRefillsCappedBacklog` |
+| [x] | All first-page rows locally rendered but receipt writes are failing | Preserve pending retries and truthful server-backlog/error status. Do not spin or claim the unavailable later page is empty. | `failedReceiptsDoNotSpinOnFullPage` |
+| [x] | Ordinary XP / one skill crossing / several levels and skills / level 99 | Render the server's stored category, totals and transitions unchanged. No new milestone rules or locally authored congratulations. | `testCanonicalPresentationVariantsRenderStoredFacts`, `testReducedMotionRendersCanonicalFacts` |
+| [x] | Open second detail; Reduce Motion | Reset reveal phase per event; Reduce Motion shows final phase immediately. | `testNextDetailResetsRevealBeforeItsReceiptCompletes`, `testReducedMotionRendersCanonicalFacts` |
+| Manual proof pending | Skip, VoiceOver and stored-action touch | Skip still sets the final phase directly; existing accessibility grouping, labels and stored action are preserved. Hosted UIKit exposes neither SwiftUI's accessibility tree nor a tappable toolbar UIControl; no Skip/action tap or VoiceOver traversal proof is claimed. Existing UI smoke has no canonical outcome fixture. | Operator/QA on a configured phone; no new fixture route or package |
 
 Launch thresholds and page size preserve shipped behavior, not new tuning. Waiting
 queues hold identities/canonical payloads in process; the server remains the
@@ -152,7 +154,7 @@ receipt. Test persistence uses a temporary directory or an in-memory fake.
 | Persisted pending ID; refresh/reconnect, with no mounted banner | Retry acknowledgement without replaying the celebration | Same idempotent POST, never a new event ID | One attempt per pending ID per refresh pass, no tight retry loop. Serialize per-ID; process IDs in stable order. Failures retain them across app restart. | `receiptRetriesWithoutRemountAndAcrossRestart` |
 | POST succeeds, response is lost / local retirement save fails | Keep retry state; suppress repeated automatic celebration locally | Reuse same POST; remove pending ID only after successful response and durable save | Server idempotency handles response loss. A failed retirement save keeps the durable pending ID; no duplicate XP or second event is possible. | `lostResponseAndRetirementFailureRetryIdempotently` |
 | POST returns 401 / 404 / transport / malformed response | Retain retry state and an honest sync error | No retirement on an error | A 404 is not a successful acknowledgement. Retry on a future requested pass; no background worker or infinite retry in this card. | `receiptErrorsNeverPretendAcknowledged` |
-| Canonical payload already has `seenAt`; envelope; queued but unrendered event | Historical detail / fallback / waiting queue remains visible as appropriate | No local receipt insert and no POST | Rendering an envelope cannot satisfy canonical-render guards. | `onlyUnseenRenderedCanonicalContentWrites` |
+| Canonical payload already has `seenAt`; envelope; queued but unrendered event | Historical detail / fallback / waiting queue remains visible as appropriate | No local receipt insert and no POST | Rendering an envelope cannot satisfy canonical-render guards. | `oneForegroundBannerAndDeferredReceipt`, `explicitAlreadySeenTap`, `twoArrivalsQueueWithoutOverwriting`, `testMountedFallbackAcknowledgesOnlyAfterCanonicalUpgrade` |
 
 For the current process, keep rendered/acknowledged membership separate from
 request-in-flight IDs. On refresh, successfully persisted pending IDs suppress
@@ -167,57 +169,59 @@ existing credential boundaries and behavior.
 
 ### Task 1 — connection identity and late-response guards
 
-- [ ] Add continuation-controlled API fakes to the existing inbox tests. Write
+- [x] Add continuation-controlled API fakes to the existing inbox tests. Write
   the scope-change, cancellation and notification-key-rotation tests from the
   matrix; demonstrate old list/fetch results currently leak or suppress retry.
-- [ ] Add the dynamic identity seam and main-actor request ownership. Snapshot
+- [x] Add the dynamic identity seam and main-actor request ownership. Snapshot
   scope/version before an await and validate on success, error and cleanup.
   Coalesce list passes and per-event fetches without losing an explicit tap.
-- [ ] Wire saved-configuration observation in
+- [x] Wire saved-configuration observation in
   `PhoneNotificationCoordinator.configure(settings:)`; cover that actual method
   in `PhoneNotificationCoordinatorTests`, including reconfiguration replacing
   rather than stacking subscriptions. Preserve the injectable configure overload.
-- [ ] Run the focused gate below; record actual failing/passing test counts.
+- [x] Run the focused gate below; record actual failing/passing test counts.
   Commit identity/guard changes with tests and this task's checked boxes.
 
 ### Task 2 — persist and retry rendered receipts
 
-- [ ] Write persistence tests for absent/valid/corrupt files, two isolated scopes,
+- [x] Write persistence tests for absent/valid/corrupt files, two isolated scopes,
   atomic replacement and injected save failure; write all six seen-write matrix
   tests. The existing missing-client guard and failed-receipt path must fail.
-- [ ] Implement the receipt persistence boundary and inject the disk store at
+- [x] Implement the receipt persistence boundary and inject the disk store at
   `PhoneNotificationCoordinator.shared`. Keep default test instances isolated.
-- [ ] Make render callbacks durably enqueue before POST. Refresh retries pending
+- [x] Make render callbacks durably enqueue before POST. Refresh retries pending
   receipts without remount, reloads them after restart, and preserves them on key
   rotation/response loss. Tests assert request IDs, credential scope, disk state
   and no second automatic presentation, not private-set implementation details.
-- [ ] Run the focused gate and commit receipt persistence/retry with tests.
+- [x] Run the focused gate and commit receipt persistence/retry with tests.
 
 ### Task 3 — one canonical presentation queue
 
-- [ ] Write push/poll completion-order, two-arrival, fallback-retry, launch-retry,
+- [x] Write push/poll completion-order, two-arrival, fallback-retry, launch-retry,
   stale-list and backlog tests from the matrix; demonstrate the old overwritten
   banner and non-retrying foreground failure.
-- [ ] Route successful list/exact fetches through one acceptance path. Keep the
+- [x] Route successful list/exact fetches through one acceptance path. Keep the
   active presentation stable, deduplicate by ID, advance waiting banners on
   dismissal and preserve the existing launch thresholds. Separate successful
   acceptance from in-flight/failed fetch markers.
-- [ ] Retry/refill the existing capped list after receipts without acknowledging
+- [x] Retry/refill the existing capped list after receipts without acknowledging
   unrendered rows. Preserve page-derived counts under raced reads and receipts.
-- [ ] Publish `canonicalRevision` in this acceptance path. Verify one increment
+- [x] Publish `canonicalRevision` in this acceptance path. Verify one increment
   for one ID, two for two IDs, none for envelope/error/receipt/repeated reads.
-- [ ] Run the focused gate and commit queue/discovery changes with tests.
+- [x] Run the focused gate and commit queue/discovery changes with tests.
 
 ### Task 4 — factual render, current-root Stats refresh
 
-- [ ] Add hosted SwiftUI presentation tests with fake canonical API/persistence,
+- [x] Add hosted SwiftUI presentation tests with fake canonical API/persistence,
   exercising the real banner and detail views. Check rendered title, body,
-  accessible totals/actions, first/second presentation, and no seen request before
+  visible totals/actions, first/second presentation, and no seen request before
   mount. Attach rendered screenshots to the test result for the multi-skill and
   Reduce Motion cases. A payload-only equality assertion does not satisfy this.
-- [ ] Reset `revealPhase` for each detail identity. Check cancellation after
+  VoiceOver and Skip/stored-action taps are explicitly manual/unverified in the
+  matrix above; the hosted harness exposes no supported interaction target.
+- [x] Reset `revealPhase` for each detail identity. Check cancellation after
   `Task.yield()` and each delay; do not acknowledge a superseded detail task.
-- [ ] Add the small `PhoneRootScreen` revision observer with the normal default
+- [x] Add the small `PhoneRootScreen` revision observer with the normal default
   `await viewModel.refresh()`. Its hosted integration test supplies a counting
   async callback: two separately observed canonical arrivals trigger refresh,
   rediscovery triggers none, and `runsLiveRefreshes == false` performs none.
@@ -230,7 +234,7 @@ existing credential boundaries and behavior.
 
 ### Task 5 — integration, runbook and evidence
 
-- [ ] Integrator regenerates the project using the script below after W2's new
+- [x] Integrator regenerates the project using the script below after W2's new
   files exist; do not hand-edit `project.pbxproj` or overwrite another agent's
   generated changes. Commit the generated files before the reproducibility check.
 - [ ] **RUNBOOK DELTA:** update `docs/operations/push-notifications.md` in this PR:
@@ -242,7 +246,7 @@ existing credential boundaries and behavior.
   summary; this repository has no configured separate runbook PR.
 - [ ] Run all final gates verbatim, paste their exit status/counts and result-bundle
   location in `HANDOFF NOTES`. A filter that matches zero tests is failure.
-- [ ] Check each matrix row against implementation and its actual passing test.
+- [x] Check each matrix row against implementation and its actual passing test.
   Review production defaults, not only injected fakes. Confirm the new revision
   has a current root caller and production receipt persistence is durable.
 - [ ] Release the dedicated W2 roadmap node to `branch` only after required gates
@@ -298,8 +302,9 @@ claim and runbook delta together before review.
 
 ## HANDOFF NOTES
 
-- **Authoring status:** code and existing tests inspected; implementation and new
-  tests have not been run. No code change is evidenced by this document.
+- **Implementation status:** Tasks 1–3 and core Task 4 production changes have
+  signed Simulator evidence. Expanded factual presentation proof is complete;
+  integrator platform gates are recorded separately; no live-device/APNs claim.
 - **Implementation branch / base SHA / PR:** `codex/workout-inbox-recovery`,
   base `031d3cb`; archive PR #54 merged as `93fa92b`. Implementation draft PR #56;
   no unmerged prerequisites.
@@ -308,9 +313,11 @@ claim and runbook delta together before review.
 - **Task checkpoints / commits:** Task 1 connection identity/request guards landed
   first (`9816a53`). Task 2/3 receipt persistence and canonical queue core now
   pass their signed matrix tests (`e958b87`). Independent review reproduced and
-  fixed three queue intersections: cancelled foreground owner with a later tap,
+  fixed three queue intersections (`543d940`): cancelled foreground owner with a later tap,
   deferred launch evaluation behind a push, and canonical recovery of a queued
-  fallback. Task 4 view integration remains in progress.
+  fallback. Task 4 captures render identity, resets reveal independently of
+  receipt network latency, displays sync/backlog truth and wires the current
+  root to Skills refresh. Queue consumption also re-sorts canonical recovery.
 - **Failing-first evidence:** `/tmp/ironroad-w2-task1-red.log`: 12 tests executed,
   new stale-list and cancelled-exact-fetch regressions failed (4 assertions);
   10 existing tests passed. Exit 65.
@@ -318,6 +325,12 @@ claim and runbook delta together before review.
   regressions failed (8 assertions), exit 65.
   `/tmp/ironroad-w2-intersections-red.log`: 36 inbox tests executed; all three
   reviewer interaction regressions failed (4 assertions), exit 65.
+  `/tmp/ironroad-w2-render-red.log`: seven hosted XCTest tests ran; six
+  regressions failed 11 assertions, while the reduced-motion canonical numeric
+  render passed. `/tmp/ironroad-w2-reorder-red.log`: corrected live-envelope
+  clock, 38 inbox tests ran and the three-entry canonical reorder failed one
+  assertion. Both exited 65. The earlier expired-envelope version is not
+  ordering evidence.
 - **Passing evidence / counts / result bundles / rendered screenshots:**
   `/tmp/ironroad-w2-task1-green.log`: 21 tests in 2 suites passed, exit 0; includes
   saved connection invalidation through `configure(settings:)` and dynamic
@@ -331,9 +344,32 @@ claim and runbook delta together before review.
   its original caller is cancelled. Result bundle:
   `/tmp/ironroad-w2-derived-data/Logs/Test/Test-Ironroad-2026.09.09_00-16-18-+0100.xcresult`.
   The earlier individual-method filter matched zero tests and is not evidence.
-  Render evidence remains Task 4.
+  `/tmp/ironroad-w2-render-green.log`: seven hosted XCTest tests plus
+  48 Swift tests in three suites passed, exit 0. Hosted proof includes stale
+  constructed banner, same-ID mounted fallback upgrade, network-independent
+  reveal, second-detail reset, truthful empty-page backlog, numeric facts and
+  current-root callback discovery/repeat/disabled cases. Result bundle:
+  `/tmp/ironroad-w2-derived-data/Logs/Test/Test-Ironroad-2026.09.09_00-30-56-+0100.xcresult`.
+  Attachments exported to `/tmp/ironroad-w2-render-attachments/manifest.json`;
+  integrator visually inspected the multi-skill and blocked-backlog images.
+  Final focused `/tmp/ironroad-w2-focused-final.log`: **11 hosted XCTest +
+  50 Swift tests in 3 suites (61 total), all passed**, exit 0. Bundle:
+  `/tmp/ironroad-w2-derived-data/Logs/Test/Test-Ironroad-2026.09.09_00-40-22-+0100.xcresult`.
+  Export manifest: `/tmp/ironroad-w2-focused-final-attachments/manifest.json`;
+  includes ordinary XP, single crossing, level 99 crossing/capped XP, two
+  constructed stale view identities, banner/detail same-ID fallback recovery,
+  and receipt-sync text beside canonical rows as well as an empty blocked page.
+  Unsupported accessibility/toolbar activation probes failed to obtain a
+  target and are not shipped or counted as proof. The tiny punctuation-only OCR
+  mismatch on a row title was corrected without changing production copy.
+  After the precise test-profile restoration fix,
+  `/tmp/ironroad-w2-coordinator-isolation.log`: all 9 coordinator tests passed,
+  exit 0; bundle
+  `/tmp/ironroad-w2-derived-data/Logs/Test/Test-Ironroad-2026.09.09_00-42-19-+0100.xcresult`.
 - **Runbook delta applied:** integrator applied the W2 section to
-  `docs/operations/push-notifications.md` in `49b1ace`; final behavior review pending.
+  `docs/operations/push-notifications.md` in `49b1ace`; the implementation
+  matches its durable/scoped retry, unreadable-file preservation and full-page
+  backlog wording. Skip/VoiceOver/manual-action validation remains unverified.
 - **Focused execution:** dedicated `Ironroad W2 Outcomes` Simulator
   `9C448242-A4D0-4C57-BF38-EC74FB857CB0` (iOS 26.5), derived data
   `/tmp/ironroad-w2-derived-data`; signed tests, jobs 2, parallel testing off.
@@ -342,6 +378,17 @@ claim and runbook delta together before review.
 - **Follow-on seam:** W3 uses `refresh(evaluateLaunchRule:)` and
   `canonicalRevision`; it owns the 15-second active refresh loop, Stats/history
   coordination, offline cache presentation and lightweight root.
+- **Test seams:** detail has a default-nil Reduce Motion override because this
+  SDK exposes the SwiftUI system environment key read-only. Production uses the
+  system setting. Root has an injected async callback whose production default
+  invokes the existing `SkillGridViewModel.refresh()`. Render callbacks carry
+  `PhoneRenderedOutcome`; no raw-payload production overload remains. Both view
+  task identities distinguish fallback from canonical content for the same ID.
+  Hosted settings are
+  unconfigured; Energy storage uses a temporary root. The configuration-save
+  regression uses a unique Defaults suite and restores the exact pre-test
+  Keychain account (data/accessibility), deleting only that account when it did
+  not exist before. Restoration is asserted without logging credential data.
 - **Known limitation:** if the device cannot persist render intent, the server
   keeps the outcome unseen; a later process may show it again. This is reported
   as a receipt-sync/storage failure, never represented as a successful receipt.

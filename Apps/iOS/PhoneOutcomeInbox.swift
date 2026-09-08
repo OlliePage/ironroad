@@ -440,11 +440,6 @@ final class PhoneOutcomeInbox: ObservableObject {
         }
     }
 
-    // Replaced by the captured-render argument at the view integration checkpoint.
-    func didRenderCanonical(_ outcome: WorkoutOutcomePayload) async {
-        await didRenderCanonical(.init(outcome: outcome, identity: presentationIdentity))
-    }
-
     func didRenderCanonical(_ rendered: PhoneRenderedOutcome) async {
         let outcome = rendered.outcome
         guard isCurrent(rendered.identity), outcome.seenAt == nil,
@@ -537,10 +532,6 @@ final class PhoneOutcomeInbox: ObservableObject {
         if presentedDetail?.id == content.id { return }
         queuedBanners.removeAll { $0.id == content.id }
         queuedBanners.append(content)
-        queuedBanners.sort {
-            let lhs = Self.date(for: $0), rhs = Self.date(for: $1)
-            return lhs == rhs ? $0.id < $1.id : lhs < rhs
-        }
         advanceBanner()
     }
 
@@ -565,6 +556,12 @@ final class PhoneOutcomeInbox: ObservableObject {
         guard !queuedBanners.isEmpty else {
             if launchEvaluationRequested, lastPage != nil { evaluateLaunch() }
             return
+        }
+        // Recovery can replace an envelope's arrival date with an older
+        // canonical finalization date. Order at consumption after every edit.
+        queuedBanners.sort {
+            let lhs = Self.date(for: $0), rhs = Self.date(for: $1)
+            return lhs == rhs ? $0.id < $1.id : lhs < rhs
         }
         banner = queuedBanners.removeFirst()
     }

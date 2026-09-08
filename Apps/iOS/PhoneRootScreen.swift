@@ -10,6 +10,7 @@ struct PhoneRootScreen: View {
     @StateObject private var equipmentModel: PhoneEquipmentViewModel
     @StateObject private var fight: PhoneFightCoordinator
     private let runsLiveRefreshes: Bool
+    private let outcomeSkillsRefresh: @MainActor () async -> Void
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -53,13 +54,15 @@ struct PhoneRootScreen: View {
         settings: ConnectionSettings,
         energyStore: RecoveryEnergyStore,
         notifications: PhoneNotificationCoordinator,
-        runsLiveRefreshes: Bool = true
+        runsLiveRefreshes: Bool = true,
+        outcomeSkillsRefresh: (@MainActor () async -> Void)? = nil
     ) {
         self.viewModel = viewModel
         self.settings = settings
         self.energyStore = energyStore
         self.notifications = notifications
         self.runsLiveRefreshes = runsLiveRefreshes
+        self.outcomeSkillsRefresh = outcomeSkillsRefresh ?? { await viewModel.refresh() }
         _outcomeInbox = ObservedObject(wrappedValue: notifications.inbox)
         _equipmentModel = StateObject(
             wrappedValue: PhoneEquipmentViewModel(settings: settings)
@@ -191,6 +194,7 @@ struct PhoneRootScreen: View {
             if let banner = outcomeInbox.banner {
                 PhoneOutcomeBanner(
                     content: banner,
+                    renderIdentity: outcomeInbox.presentationIdentity,
                     open: { outcomeInbox.selectBanner() },
                     dismiss: { outcomeInbox.dismissBanner(eventID: banner.id) },
                     didRenderCanonical: { outcome in
@@ -218,6 +222,10 @@ struct PhoneRootScreen: View {
             if old == .settings, runsLiveRefreshes {
                 Task { await viewModel.refresh() }
             }
+        }
+        .onChange(of: outcomeInbox.canonicalRevision) { _, _ in
+            guard runsLiveRefreshes else { return }
+            Task { await outcomeSkillsRefresh() }
         }
         .onChange(of: fight.isInFight) { _, inFight in
             if let destination = shell.openDestination,
