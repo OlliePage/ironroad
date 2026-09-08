@@ -45,6 +45,48 @@ each PNG as `.prompt.txt`. Generated using the built-in imagegen tool through
 the imagegen skill. The selected candidate has not been copied into
 `design/style/`.
 
+## iPhone 17 Pro app-framed comparisons
+
+Ollie's follow-up asks to see these same directions inside the rest of the
+app, at the iPhone 17 Pro's screen ratio. The framing reference is the saved
+[Ironroad phone screenshot](../../design/demos/energy-100-fresh-legs-phone.png),
+not a new UI design. Its stone tiles, pixel navigation illustrations, bronze
+side pillars and dark safe areas frame a full-height 3D map proposal.
+
+| Candidate | Phone mockup |
+|---|---|
+| A — Game realism | [Open A](../../design/concepts/character/2026-09-08-v-rising-a-game-realism-iphone17pro.png) |
+| B — Naturalistic | [Open B](../../design/concepts/character/2026-09-08-v-rising-b-naturalistic-iphone17pro.png) |
+| C — Sculpted clarity | [Open C](../../design/concepts/character/2026-09-08-v-rising-c-sculpted-clarity-iphone17pro.png) |
+
+The target canvas is **1206 × 2622 portrait pixels**, width:height **201:437**,
+matching [Apple's iPhone 17 Pro display specification](https://www.apple.com/iphone-17-pro/specs/).
+The generated PNGs are 851 × 1849 (A), 851 × 1848 (B), and 851 × 1848 (C),
+within 0.12% of that ratio; they are not native-resolution device captures.
+The [side-by-side preview](../../design/concepts/character/2026-09-08-iphone17pro-comparison.html)
+fits each unmodified PNG to the exact **201:437** display ratio without
+stretching, at up to 402 × 874 CSS pixels. The tiny edge crop is display-only;
+original generated pixels remain in the linked files.
+The prompt targets approximately 57 logical points of head-to-foot avatar
+height, about 6.5% of the full screen. This is a requested composition, not
+an exact measurement or runtime camera constant.
+
+The saved shell reference predates the Map button. These proposals therefore
+use the current navigation from
+[PhoneRootScreen](../../Apps/iOS/PhoneRootScreen.swift) and
+[ShellDestination](../../Apps/Shared/Orchestration/ShellDestination.swift):
+Skills / Quests / Inventory / Equipment above, Map / Home / Log / Settings
+below, with Map selected. No Home cards or invented gameplay HUD are included.
+The reference's existing frame is the first image input; the respective A,
+B or C board is the second input. This is a compositing/framing continuation,
+not a new style-anchor selection.
+
+These are static, AI-generated app mockups with generated approximations of
+the shell, not pixel-exact UI captures or evidence that the live 3D renderer
+or idle animation has been implemented. The three scenes remain independent
+generations, not a controlled material-only comparison of identical geometry.
+The original landscape inspection boards are retained unchanged.
+
 ## What the contracts and implementation actually say
 
 | Area | Evidence | Implication |
@@ -141,6 +183,10 @@ combined skinning/growth behaviour; the small production proof must do that.
 - Candidate sidecars, reference existence, image dimensions, whitespace and
   built-roadmap freshness are checked for this deliverable. The full art
   validator is compared with its baseline; no new breach is acceptable.
+- The phone follow-up also checks each saved sidecar against the exact tool
+  prompt, PNG dimensions against a 0.12% ratio tolerance, and all local links
+  in the comparison viewer. The viewer fixes the display ratio at 201:437;
+  the three generated screens are visually inspected for framing and scale.
 - The roadmap claim and release are published through the repository's
   roadmap-only master update and regular page mirror. The Claude Artifact
   tool is unavailable in this session, so the separate `meta.artifactUrl`
