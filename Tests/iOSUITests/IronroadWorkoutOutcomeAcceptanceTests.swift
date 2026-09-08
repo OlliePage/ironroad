@@ -46,7 +46,7 @@ final class IronroadWorkoutOutcomeAcceptanceTests: XCTestCase {
         XCUIDevice.shared.press(.home)
         try await fireStashedWorkoutWebhook()
         let outcome = try await waitForTerminalOutcome()
-        XCTAssertEqual(outcome.presentation.actionIdentifier, "viewLevels",
+        XCTAssertEqual(outcome.presentation.actionIdentifier, "VIEW_LEVELS",
                        "Use a real first-workout fixture that crosses a skill level.")
         XCTAssertGreaterThan(outcome.totalXP, 0)
         XCTAssertGreaterThan(outcome.totalLevelAfter, 15)
