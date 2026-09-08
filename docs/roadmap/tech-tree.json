@@ -3816,22 +3816,27 @@
     {
       "id": "sh-tab-panel-concept",
       "area": "shell",
-      "title": "Directional tab panel concept",
-      "status": "active",
+      "title": "Translucent directional tab overlay concept",
+      "status": "branch",
       "size": "S",
-      "summary": "A reviewable visual proposal for rounded panels attached to the selected upper or lower navigation tab. Deliverable is the concept render and interaction notes; implementation and design approval remain separate.",
-      "session": "codex/tab-panel-concept — Inspect tab interactions and render a directional panel concept for review",
+      "summary": "Reviewable render and clickable motion study for full-height translucent overlays attached to the selected upper or lower tab, with the world and avatar visible beneath. This node tracks the concept only; the app implementation and design approval remain separate.",
       "depends": [
         "sh-iphone"
       ],
-      "evidence": [],
-      "updated": "2026-09-08"
+      "evidence": [
+        "design/concepts/navigation/2026-09-08-tab-panels-v2.html",
+        "design/concepts/navigation/2026-09-08-tab-panels-v2.png",
+        "design/concepts/navigation/2026-09-08-tab-panels.md"
+      ],
+      "updated": "2026-09-08",
+      "releaseExemption": "Review artefact only; implementing or approving the shell redesign is a separate deliverable.",
+      "branch": "codex/tab-panel-concept"
     },
     {
       "id": "ch-runtime-proof",
       "area": "character",
       "title": "Growth and skinning on a real phone",
-      "status": "open",
+      "status": "active",
       "size": "M",
       "summary": "VS-01: import one canonical rigged body with all growth keys; apply skinning and growth together on a signed phone. Compare world/fight geometry, kit and sockets at asymmetric and armoured extremes. Record the supported conversion path before building the full renderer.",
       "depends": [
@@ -3843,7 +3848,8 @@
         "docs/roadmap/2026-09-08-full-game-audit.md"
       ],
       "updated": "2026-09-08",
-      "releaseRequired": true
+      "releaseRequired": true,
+      "session": "codex/avatar-runtime-proof — Build an isolated DEBUG iPhone lab using the canonical technical body, rig and clips; prove simultaneous live skinning, growth and equipment in world and fight camera treatments, without game-state writes."
     },
     {
       "id": "wd-movement-markers",
@@ -4111,7 +4117,7 @@
       "title": "Latest app build on phone and Watch, 8 September",
       "status": "blocked",
       "size": "S",
-      "summary": "2026-09-08: regenerated project is current; signed iPhone and Watch Debug builds and signature checks pass. Latest merged app installed and launched on the iPhone 17 Pro, with the existing private world configuration preserved. Watch installation remains unconfirmed: direct install disconnected and retry could not establish its network tunnel. This does not implement the live 3D renderer or close wider HealthKit, WatchConnectivity and notification QA.",
+      "summary": "2026-09-08: signed iPhone and Watch Debug builds and signature checks pass; latest merged app installed and launched on iPhone 17 Pro with the existing private world configuration. Fixed Xcode repeatedly rewriting the generated Watch scheme; five generator regression tests and regeneration pass on branch. Watch installation remains unconfirmed after disconnect and network-tunnel timeout. No live 3D renderer or broader device QA is claimed.",
       "depends": [
         "sh-stored-keys"
       ],
