@@ -3879,7 +3879,7 @@
       "area": "character",
       "title": "Iron Road icon and brand exploration",
       "releaseExemption": "Optional identity exploration; this node explicitly does not install or approve a production identity.",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "A reviewable icon and identity proposal centred on the barbell maul, with existing-art audit, visual concepts and small-size previews. Does not install or approve a production identity.",
       "depends": [],
@@ -3888,11 +3888,12 @@
         "design/concepts/branding/2026-09-08/index.html",
         "design/concepts/branding/2026-09-08/revision-03/README.md",
         "design/concepts/branding/2026-09-08/revision-03/index.html",
+        "design/concepts/branding/2026-09-08/revision-04/README.md",
+        "design/concepts/branding/2026-09-08/revision-04/iron-road-rpg-icon-v4.png",
         "design/concepts/branding/2026-09-08/validation.md"
       ],
       "updated": "2026-09-08",
-      "branch": "codex/iron-road-brand-concepts",
-      "session": "codex/iron-road-brand-concepts — Return to the original rich painted RPG app-icon treatment, retaining straight maul geometry and adding a full diagonal road backdrop"
+      "branch": "codex/iron-road-brand-concepts"
     },
     {
       "id": "wd-movement-markers",
