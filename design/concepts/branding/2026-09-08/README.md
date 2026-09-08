@@ -2,11 +2,13 @@
 
 8 September 2026 · Roadmap node `ch-brand-exploration` · Proposal for review.
 
-**Latest: [revision 03 — aligned maul and a road beneath it](revision-03/index.html).**
-Ollie found the earlier maul's shaft/plate perspective wonky and requested
-realistic barbell proportions plus a road within the app icon. Revision 03
-supersedes the earlier geometry and the recommendation to leave a literal road
-out of the icon. The original exploration below is retained as design history.
+**Latest: [revision 04 — the original rich RPG treatment](revision-04/README.md).**
+Ollie rejected the flat maul and sparse black backdrop of revision 03. His
+requested direction is the original icon's rich, dimensional iron, blue steel,
+brown leather, stone, metal frame and gold lettering, with straight maul
+geometry and an interesting diagonal road filling the backdrop. The original
+app icon is the style authority for further edits. The flat concepts below
+are retained as rejected design history, not a direction to develop.
 
 Open [the interactive review](index.html) to see the identity board, compare
 both proposed icons against the shipped FS artwork, and switch between rounded

@@ -1,5 +1,9 @@
 # Revision 03 — aligned maul and road
 
+**Rejected treatment.** Ollie preferred the original app icon's rich material
+detail and found this flat mark and sparse backdrop worse. Continue with
+[revision 04](../revision-04/README.md), which restores the original RPG style.
+
 8 September 2026 · `ch-brand-exploration` · Concept revision requested by Ollie.
 
 [Open the revised comparison](index.html).
