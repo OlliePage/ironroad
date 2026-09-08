@@ -271,6 +271,34 @@ Malformed metadata opens the safe inbox and must not write a seen receipt.
 With iPhone foregrounded, the system banner is suppressed and one in-app stone
 banner is queued.
 
+### Phone inbox recovery (W2 client)
+
+Launch, resume and an explicit inbox refresh can discover terminal outcomes even
+when push is disabled or notification permission is denied. The W2 client queues
+canonical results without replacing a visible banner or detail. A new canonical
+result also refreshes the current root's Stats. W2 adds no periodic timer; the
+workout-only root and its active refresh cadence are a separate card.
+
+The client records a pending seen receipt on disk after canonical content
+renders, before sending its acknowledgement. If the request fails, a later
+refresh retries it even after the view disappears or the app restarts. This
+does not award XP again or require another celebration. The inbox reports receipt
+sync failures separately from outcome-read failures, including when rows are
+already visible. A full first page whose receipts cannot be sent is a backlog,
+not evidence that there are no later outcomes.
+
+Pending receipt IDs belong to the saved endpoint/read-key scope. Repairing only
+the notification-write key keeps that scope and retries through the new client
+on refresh. Changing the endpoint or read key clears visible state and isolates
+the old scope's pending receipts; they must never be sent to the new connection.
+Late requests and old view callbacks cannot acknowledge the new scope's events.
+
+If local receipt storage is unreadable or cannot be written, retain the file and
+report the error. Do not delete it as a routine retry step. An unpersisted render
+may be shown again after a crash; the server still retains its unseen result.
+These are client recovery semantics, with no new key, entitlement or deployment
+step. Simulator evidence does not replace the physical APNs proof below.
+
 ## 5. OPERATOR TODO — additive migration with push disabled
 
 Follow `docs/operations/production-runbook.md` for snapshot, migration
