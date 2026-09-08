@@ -3858,13 +3858,17 @@
       "id": "ch-brand-exploration",
       "area": "character",
       "title": "Iron Road icon and brand exploration",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "A reviewable icon and identity proposal centred on the barbell maul, with existing-art audit, visual concepts and small-size previews. Does not install or approve a production identity.",
-      "session": "codex/iron-road-brand-concepts — Explore Iron Road icon and brand directions from the shipped FS maul artwork; deliver reviewable concepts and a brand brief",
       "depends": [],
-      "evidence": [],
-      "updated": "2026-09-08"
+      "evidence": [
+        "design/concepts/branding/2026-09-08/README.md",
+        "design/concepts/branding/2026-09-08/index.html",
+        "design/concepts/branding/2026-09-08/validation.md"
+      ],
+      "updated": "2026-09-08",
+      "branch": "codex/iron-road-brand-concepts"
     },
     {
       "id": "wd-movement-markers",
