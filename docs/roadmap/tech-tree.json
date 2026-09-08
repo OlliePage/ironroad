@@ -1832,7 +1832,8 @@
       "depends": [
         "ch-style-anchor",
         "ch-sculpted-loader",
-        "ch-body-uv-seams"
+        "ch-body-uv-seams",
+        "ch-muscle-growth"
       ],
       "evidence": [
         "docs/art/handover.md#next-steps-in-order",
@@ -4239,6 +4240,21 @@
       ],
       "updated": "2026-09-08",
       "session": "codex/avatar-body-source — Develop seam-preserving source topology proof and regression cases without weakening manifold or deformation gates"
+    },
+    {
+      "id": "ch-muscle-growth",
+      "area": "character",
+      "title": "Independent muscle-group growth",
+      "status": "active",
+      "size": "L",
+      "summary": "Preserve individual training effects in body shape: calves, quads, hamstrings and glutes grow independently, with versioned channels/keys, isolation and mixed-growth tests, matching garment deformation and shared live/bake appearance. Aggregate lower-body mass is legacy compatibility, not acceptance.",
+      "session": "codex/avatar-body-source — Audit and implement independent muscle-growth data and source controls before body freeze; user requires separate calves, quads, hamstrings and glutes",
+      "depends": [
+        "ch-visual-standard",
+        "ch-sculpted-loader"
+      ],
+      "evidence": [],
+      "updated": "2026-09-08"
     }
   ],
   "branches": [
