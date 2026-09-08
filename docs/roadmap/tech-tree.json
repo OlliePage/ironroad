@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Ironroad Tech Tree",
-    "asOf": "2026-09-08",
+    "asOf": "2026-09-09",
     "master": "25fb06b",
     "artifactUrl": "https://claude.ai/code/artifact/83226f18-9293-408c-840b-0bdaaba66308",
     "schematic": "docs/roadmap/production-schematic.md",
@@ -4248,7 +4248,7 @@
       "status": "active",
       "size": "L",
       "summary": "Preserve individual training effects in body shape: calves, quads, hamstrings and glutes grow independently, with versioned channels/keys, isolation and mixed-growth tests, matching garment deformation and shared live/bake appearance. Aggregate lower-body mass is legacy compatibility, not acceptance.",
-      "session": "codex/avatar-body-source — AD-024: user rejected first quad/ham/glute shapes as too similar despite 94 control-proof tests passing. Authoring distinct local anatomy and matched side/three-quarter comparisons; production identity, garment and live/bake migration remain open",
+      "session": "codex/avatar-body-source — AD-025: distinct v2 source passes 33 scoped geometry checks; authoring 1.5x/2x quad, hamstring and glute comparisons with improved glute contour and map-scale inspection. Production migration and clothed readability remain open",
       "depends": [
         "ch-visual-standard",
         "ch-sculpted-loader"
@@ -4259,9 +4259,18 @@
         "tools/character/blender/lower_muscle_study.py",
         "tools/character/tests_source/test_lower_muscle_study.py",
         "design/authoring/2026-09-08-lower-muscles/index.html",
-        "design/authoring/2026-09-08-lower-muscles/study.json"
+        "design/authoring/2026-09-08-lower-muscles/study.json",
+        "tools/character/blender/lower_muscle_sculpt.py",
+        "tools/character/tests_source/test_lower_muscle_sculpt.py",
+        "tools/character/tests_source/test_lower_muscle_sculpt_poses.py",
+        "tools/character/scripts/lower_muscle_compare.py",
+        "tools/character/tests_source/test_lower_muscle_compare.py",
+        "design/authoring/2026-09-08-lower-muscles-v2/index.html",
+        "design/authoring/2026-09-08-lower-muscles-v2/study.json",
+        "design/authoring/2026-09-08-lower-muscles-v2/views.json",
+        "design/authoring/2026-09-08-lower-muscles-v2/geometry-checks.json"
       ],
-      "updated": "2026-09-08"
+      "updated": "2026-09-09"
     }
   ],
   "branches": [
