@@ -1982,15 +1982,20 @@
       "id": "ch-vrising-art-direction",
       "area": "character",
       "title": "V Rising-inspired art direction concepts",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Contract review and three visual candidates for a human, dimensional protagonist and matching world and props. Concept proposals only; no replacement style anchor or production asset approval.",
-      "session": "codex/v-rising-art-concepts — Review the rendering contracts and propose three coordinated protagonist, map and supporting-asset look boards for Ollie",
       "depends": [
         "ch-art-contract"
       ],
-      "evidence": [],
-      "updated": "2026-09-08"
+      "evidence": [
+        "design/concepts/character/2026-09-08-v-rising-a-game-realism.png",
+        "design/concepts/character/2026-09-08-v-rising-b-naturalistic.png",
+        "design/concepts/character/2026-09-08-v-rising-c-sculpted-clarity.png",
+        "docs/art/2026-09-08-miniature-3d-art-review.md"
+      ],
+      "updated": "2026-09-08",
+      "branch": "codex/v-rising-art-concepts"
     },
     {
       "id": "fi-design",
