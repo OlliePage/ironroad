@@ -3819,7 +3819,7 @@
       "id": "sh-tab-panel-concept",
       "area": "shell",
       "title": "Translucent directional tab overlay concept",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "Reviewable render and clickable study for full-height translucent overlays attached to the selected tab. Includes 450 ms reversible motion, full Skills and Inventory grids, and a functional Map destination with original parchment terrain, position and nearby landmarks, zoom, pan, fit and locate. Concept only; native app and production route-map implementation remain separate.",
       "depends": [
@@ -3835,14 +3835,13 @@
         "design/concepts/navigation/2026-09-08-tab-panels.md"
       ],
       "updated": "2026-09-08",
-      "releaseExemption": "Review artefact only; implementing or approving the shell redesign is a separate deliverable.",
-      "branch": "codex/tab-panel-concept"
+      "releaseExemption": "Review artefact only; implementing or approving the shell redesign is a separate deliverable."
     },
     {
       "id": "sh-tab-overlays",
       "area": "shell",
       "title": "Native directional tab overlays and parchment map",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "Implement the approved translucent tab panels in SwiftUI, with 450 ms directional retraction, full Skills and Inventory grids, a useful parchment Map, retained navigation and Xcode/simulator verification.",
       "depends": [
@@ -3859,8 +3858,7 @@
         "design/concepts/navigation/2026-09-08-native-skills.png",
         "docs/product/2026-09-08-native-tab-overlays.md"
       ],
-      "updated": "2026-09-08",
-      "branch": "codex/native-tab-panels"
+      "updated": "2026-09-08"
     },
     {
       "id": "ch-runtime-proof",
