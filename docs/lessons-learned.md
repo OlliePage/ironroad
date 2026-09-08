@@ -321,6 +321,20 @@ would I find out?* For session-length watches use `Monitor` with
 
 ## Assets
 
+### A native font can silently fall back in a browser preview
+*2026-09-08*
+
+The directional-tab motion study embedded the app's `runescape_uf.ttf`. Its
+icons loaded and its interactions passed, but Chromium rejected the font:
+two format-4 cmap sentinel mappings sent U+FFFF to glyph 97, beyond the final
+glyph index 96. The preview silently used a serif fallback. Inspecting the
+screenshot and `document.fonts` caught it; page-error events alone did not.
+
+The concept's embedded font copies map those sentinels to glyph zero and carry
+recalculated checksums; the app's source TTF was left untouched. For browser
+previews, explicitly verify custom fonts load as well as images, and inspect
+text at the intended size before reporting a match to the app.
+
 ### Generated art arrives as a full-canvas export
 *2026-09-03*
 
