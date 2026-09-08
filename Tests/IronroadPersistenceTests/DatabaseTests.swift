@@ -932,7 +932,7 @@ struct DatabaseTests {
                     FROM pragma_table_info('recovery_energy_xp_outcome')
                     ORDER BY cid
                     """
-            ).last == "event_schema_version")
+            ).suffix(2) == ["event_schema_version", "finalization_policy"])
 
             #expect(try foreignKeyShape(table: "game_event", in: db) == [
                 "workout_id->workout_log.workout_id|RESTRICT|RESTRICT"

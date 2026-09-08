@@ -275,6 +275,15 @@ public protocol WorkoutEnergyXPTimeoutStore: Sendable {
     ) async throws -> WorkoutEnergyXPTimeoutBatch
 }
 
+/// Stamped on a workout when its score commits. Changing the deployment's
+/// policy affects future scores, never existing evidence or terminal results.
+public enum WorkoutXPFinalizationPolicy: String, Sendable, Equatable, CaseIterable {
+    case energyEvidence
+    case immediateNeutral
+
+    public static let `default`: Self = .energyEvidence
+}
+
 public struct WorkoutEnergyXPDeadlinePolicy: Sendable, Equatable {
     public let gracePeriodSeconds: TimeInterval
     public let scanInterval: Duration

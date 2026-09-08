@@ -1434,6 +1434,16 @@ public struct IronroadDatabase: Sendable {
                 """)
         }
 
+        // v23–v32 are reserved by the grill workstreams. W1 owns v33;
+        // the unstarted accounts work starts at v34 (grill-workstreams).
+        // Plain ADD COLUMN remains portable to production's Jammy SQLite.
+        migrator.registerMigration("v33-workout-xp-policy") { db in
+            try db.execute(sql: """
+                ALTER TABLE recovery_energy_xp_outcome
+                ADD COLUMN finalization_policy TEXT NOT NULL DEFAULT 'energyEvidence'
+                """)
+        }
+
         return migrator
     }
 }

@@ -168,6 +168,7 @@ let package = Package(
             name: "IronroadPersistenceTests",
             dependencies: [
                 "IronroadPersistence",
+                .product(name: "HummingbirdTesting", package: "hummingbird"),
                 .product(name: "GRDB", package: "GRDB.swift")
             ]
         ),

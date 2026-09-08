@@ -38,6 +38,22 @@ struct SQLiteWorkoutOutcomeFinalizer: Sendable {
     let apnsIDGenerator: @Sendable () -> UUID
     let failpoint: SQLiteTerminalOutcomeFailpoint
 
+    init(
+        content: any WorkoutOutcomeContentProviding = EnglishWorkoutOutcomeContentV1(),
+        deliveryCreationEnabled: Bool = false,
+        deliveryIDGenerator: @escaping @Sendable () -> String = {
+            "delivery_" + UUID().uuidString.replacingOccurrences(of: "-", with: "").lowercased()
+        },
+        apnsIDGenerator: @escaping @Sendable () -> UUID = UUID.init,
+        failpoint: SQLiteTerminalOutcomeFailpoint = .none
+    ) {
+        self.content = content
+        self.deliveryCreationEnabled = deliveryCreationEnabled
+        self.deliveryIDGenerator = deliveryIDGenerator
+        self.apnsIDGenerator = apnsIDGenerator
+        self.failpoint = failpoint
+    }
+
     func finalizeWorkoutOutcome(
         workoutID: String,
         terminalEnergy: RecoveryEnergyXPOutcomePayload,
@@ -111,65 +127,55 @@ struct SQLiteWorkoutOutcomeFinalizer: Sendable {
             )
         }
 
-        let beforeTotals = try readEffectiveSkillTotals(
-            excludingWorkoutID: workoutID,
-            for: user,
-            from: db
+        let beforeTotals = try readTotals(
+            in: db, for: user, excludingEarnedWorkoutID: workoutID
         )
-        let baseAwards = try readBaseEarnedXP(
-            workoutID: workoutID,
-            for: user,
-            from: db
-        )
+        let afterTotals = try readTotals(in: db, for: user)
+        let baseAwards = try readBaseEarnedXP(workoutID: workoutID, for: user, from: db)
+        let bonusAwards = try readStoredMuscleMemoryXP(workoutID: workoutID, for: user, from: db)
         var awards: [WorkoutOutcomeSkillAward] = []
         var totalXP = 0.0
-        for skill in Skill.allCases {
+        var traceTotalXP = 0.0
+        var bonusTotalXP = 0.0
+        for (before, after) in zip(beforeTotals, afterTotals) {
+            let skill = before.skill
             let baseXP = baseAwards[skill] ?? 0
-            let awardedXP = terminalEnergy.multiplier.applying(to: baseXP)
-            let before = beforeTotals[skill] ?? 0
-            let after = before + awardedXP
-            guard baseXP.isFinite, baseXP >= 0,
+            let bonusXP = bonusAwards[skill] ?? 0
+            let awardedXP = terminalEnergy.multiplier.applying(to: baseXP + bonusXP)
+            let components = [before.earned, before.granted, before.decayed, before.muscleMemory,
+                              after.earned, after.granted, after.decayed, after.muscleMemory]
+            guard components.allSatisfy({ $0.isFinite && $0 >= 0 }),
+                  baseXP.isFinite, baseXP >= 0, bonusXP.isFinite, bonusXP >= 0,
+                  (baseXP + bonusXP).isFinite,
                   awardedXP.isFinite, awardedXP >= 0,
-                  before.isFinite, before >= 0, before <= Double(Int.max),
-                  after.isFinite, after >= before, after <= Double(Int.max) else {
-                throw SQLiteWorkoutOutcomeFinalizerError.invalidProgression(
-                    workoutID: workoutID
-                )
+                  before.total.isFinite, before.total <= Double(Int.max),
+                  after.total.isFinite, after.total >= before.total, after.total <= Double(Int.max),
+                  WorkoutHistoryConstants.default.reconciles(
+                    after.total, before.total + awardedXP
+                  ) else {
+                throw SQLiteWorkoutOutcomeFinalizerError.invalidProgression(workoutID: workoutID)
             }
+            traceTotalXP += terminalEnergy.multiplier.applying(to: baseXP)
+            bonusTotalXP += terminalEnergy.multiplier.applying(to: bonusXP)
             totalXP += awardedXP
             if awardedXP > 0 {
                 awards.append(WorkoutOutcomeSkillAward(
-                    skill: skill,
-                    xpAwarded: awardedXP,
-                    totalXPBefore: before,
-                    totalXPAfter: after,
-                    levelBefore: LevelCurve.level(
-                        forXP: Int(before.rounded(.down))
-                    ),
-                    levelAfter: LevelCurve.level(
-                        forXP: Int(after.rounded(.down))
-                    )
+                    skill: skill, xpAwarded: awardedXP,
+                    totalXPBefore: before.total, totalXPAfter: after.total,
+                    levelBefore: before.level, levelAfter: after.level
                 ))
             }
         }
-        guard totalXP.isFinite,
-              WorkoutHistoryConstants.default.reconciles(
-                  totalXP,
-                  terminalEnergy.awardedXP
-              ) else {
-            throw SQLiteWorkoutOutcomeFinalizerError.invalidProgression(
-                workoutID: workoutID
-            )
+        // Energy's public payload retains its immutable set-trace contract.
+        // The progression receipt also includes the already-priced bonus;
+        // never reprice muscle memory against terminalisation-time levels.
+        guard totalXP.isFinite, traceTotalXP.isFinite, bonusTotalXP.isFinite,
+              WorkoutHistoryConstants.default.reconciles(traceTotalXP, terminalEnergy.awardedXP),
+              WorkoutHistoryConstants.default.reconciles(totalXP, terminalEnergy.awardedXP + bonusTotalXP) else {
+            throw SQLiteWorkoutOutcomeFinalizerError.invalidProgression(workoutID: workoutID)
         }
-
-        let totalLevelBefore = Skill.allCases.reduce(0) { partial, skill in
-            partial + LevelCurve.level(
-                forXP: Int((beforeTotals[skill] ?? 0).rounded(.down))
-            )
-        }
-        let totalLevelAfter = totalLevelBefore + awards.reduce(0) {
-            $0 + ($1.levelAfter - $1.levelBefore)
-        }
+        let totalLevelBefore = beforeTotals.reduce(0) { $0 + $1.level }
+        let totalLevelAfter = afterTotals.reduce(0) { $0 + $1.level }
         let energy = WorkoutOutcomeEnergyXP(
             status: terminalEnergy.status,
             tier: terminalEnergy.tier,
@@ -374,37 +380,22 @@ struct SQLiteWorkoutOutcomeFinalizer: Sendable {
     }
 }
 
-private func readEffectiveSkillTotals(
-    excludingWorkoutID workoutID: String,
+private func readStoredMuscleMemoryXP(
+    workoutID: String,
     for user: UserID,
     from db: Database
 ) throws -> [Skill: Double] {
-    let rows = try Row.fetchAll(
-        db,
-        sql: """
-            SELECT event.skill,
-                   SUM(event.xp * (\(recoveryEnergyXPProgressionProjectionSQL))) AS total
-            FROM xp_event event
-            LEFT JOIN recovery_energy_xp_outcome outcome
-              ON outcome.workout_id = event.workout_id
-            WHERE event.user_id = ? AND event.workout_id <> ?
-            GROUP BY event.skill
-            """,
-        arguments: [user.rawValue, workoutID]
-    )
-    return try rows.reduce(into: [:]) { totals, row in
+    let rows = try Row.fetchAll(db, sql: """
+        SELECT skill, SUM(xp_bonus) AS total
+        FROM muscle_memory_event
+        WHERE user_id = ? AND workout_id = ?
+        GROUP BY skill
+        """, arguments: [user.rawValue, workoutID])
+    return try rows.reduce(into: [:]) { result, row in
         guard let skill = Skill(rawValue: row["skill"] as String) else {
-            throw SQLiteWorkoutOutcomeFinalizerError.invalidProgression(
-                workoutID: workoutID
-            )
+            throw SQLiteWorkoutOutcomeFinalizerError.invalidProgression(workoutID: workoutID)
         }
-        let total: Double = row["total"]
-        guard total.isFinite, total >= 0, total <= Double(Int.max) else {
-            throw SQLiteWorkoutOutcomeFinalizerError.invalidProgression(
-                workoutID: workoutID
-            )
-        }
-        totals[skill] = total
+        result[skill] = row["total"] as Double
     }
 }
 

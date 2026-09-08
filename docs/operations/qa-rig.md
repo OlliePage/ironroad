@@ -349,6 +349,7 @@ started.
 | `ALLOW_WEAK_WEBHOOK_SECRET` | unset | server | The same production override. `reset`'s generated secret already clears the strength check, so this is never needed in ordinary use. |
 | `FAILED_INGEST_RETRY_INTERVAL_SECONDS` | `300` | server | The same production default and accepted range (30–86,400 seconds). |
 | `ENERGY_XP_GRACE_PERIOD_SECONDS` | `86400` | server | The same production default and accepted range (60–604,800 seconds). |
+| `WORKOUT_XP_FINALIZATION_POLICY` | `energyEvidence` | server | The production parser accepts exactly `energyEvidence` or `immediateNeutral`; the QA composition passes it to the same score store. Immediate mode commits new workout progression and outcomes without phone evidence or clock advancement. Existing rows retain their original policy/deadline. |
 | `HEVY_WEBHOOK_PATH` | `/webhooks/hevy` | server, CLI | The same production default; `send` fires the webhook at this path. |
 | `PUSH_ENABLED` | `false` | server (accepted, unused) | Validated by delegation, and that delegation is not toothless: `ServerConfiguration.fromEnvironment` still demands `APNS_TEAM_ID`, `APNS_KEY_ID` and `APNS_PRIVATE_KEY_BASE64` whenever this is true, and refuses to boot without them — the QA server just has no reason to ever set it true, since it builds no push-delivery worker regardless of its value. |
 | `LOG_LEVEL` | `info` | server | Read directly by the QA server's own entrypoint. |
@@ -361,6 +362,22 @@ narrower than the table above: `HEVY_WEBHOOK_SECRET`, `READ_API_KEY`,
 `ALLOW_WEAK_WEBHOOK_SECRET`. `HEVY_API_KEY` is deliberately absent from that
 list: it is never meant to sit in a file at all, gitignored or not, and
 `qa.env`'s own diagnostic should never look like it is inviting one.
+
+### Workout-only XP verification
+
+To exercise W1 locally, start the QA server with
+`WORKOUT_XP_FINALIZATION_POLICY=immediateNeutral`, then send a captured workout
+through the existing `send` command. Once ingest completes, `/skills` and
+`/outcomes` expose the award and `/energy/xp-challenges` has no challenge for
+that workout. Re-send the same workout ID and verify no additional award or
+receipt. Return to `energyEvidence` when running the Energy-tier recipes below;
+their default remains unchanged. Switching the variable affects new scores
+only, and old evidence rows still use the timeout worker.
+
+Migration v33 adds the persisted policy without rewriting history; v23–v32
+remain reserved for the grill workstreams, and F1 starts at v34. This QA option
+does not release the workout-only mini-app: reviewed S1/S2 and the remaining
+first-slice release checks are still required.
 
 ## Exit codes
 
