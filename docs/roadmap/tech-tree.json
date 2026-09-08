@@ -742,7 +742,7 @@
         "docs/superpowers/plans/2026-09-08-immediate-workout-outcomes.md"
       ],
       "updated": "2026-09-08",
-      "session": "codex/workout-immediate-xp — W1 subagent: persist future-only Energy policy, atomic immediate outcomes and Stats-consistent receipts"
+      "session": "codex/workout-immediate-xp — W1.1 policy/migration and W1.2 Stats-consistent receipts committed; 63/7 and42/3 focused gates passed; atomic initial-score implementation next"
     },
     {
       "id": "nt-outcomes",
