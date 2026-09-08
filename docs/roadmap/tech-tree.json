@@ -4215,7 +4215,7 @@
       "id": "qa-hevy-loop-plan",
       "area": "quality",
       "title": "Hevy-to-levels thin-slice plan",
-      "status": "branch",
+      "status": "active",
       "size": "M",
       "summary": "Audit the real Hevy-to-Fly-to-iPhone path and map an independently shippable workout XP, stats and level-up mini-app, with concrete gaps and acceptance evidence.",
       "depends": [],
@@ -4223,7 +4223,8 @@
         "docs/roadmap/2026-09-08-hevy-levels-mini-app.md"
       ],
       "updated": "2026-09-08",
-      "branch": "codex/hevy-loop-plan"
+      "branch": "codex/hevy-loop-plan",
+      "session": "codex/hevy-loop-plan — Author the accepted first-slice contract, mini tasks and punch cards, archive the plan by PR, then begin reviewed subagent development."
     },
     {
       "id": "ch-body-uv-seams",
