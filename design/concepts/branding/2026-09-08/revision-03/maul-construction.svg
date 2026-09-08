@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <rect width="1024" height="1024" fill="#141109"/>
+  <!-- Construction reference: x is the shared shaft/plate/collar axis before
+       the whole rigid object is rotated. Every disc shares the same projection. -->
+  <g transform="rotate(-40 512 512)" stroke-linejoin="round">
+    <!-- Exposed end of the loading sleeve, drawn behind the coaxial plates. -->
+    <path d="M712 485H868A6 15 0 0 1 868 515H712Z" fill="#d4b573" stroke="#141109" stroke-width="3"/>
+    <!-- Three thin plates. The front ellipses have a common 0.40 aspect ratio;
+         their minor axes run along the shaft, their major axes across it. -->
+    <g fill="#d4b573" stroke="#141109" stroke-width="7">
+      <path d="M802 352H816A59.2 148 0 0 1 816 648H802Z"/>
+      <ellipse cx="802" cy="500" rx="59.2" ry="148"/>
+      <path d="M763 340H777A64 160 0 0 1 777 660H763Z"/>
+      <ellipse cx="763" cy="500" rx="64" ry="160"/>
+      <path d="M724 328H738A68.8 172 0 0 1 738 672H724Z"/>
+      <ellipse cx="724" cy="500" rx="68.8" ry="172"/>
+    </g>
+    <!-- The centre hole and collar use the SAME ellipse orientation as the discs. -->
+    <ellipse cx="724" cy="500" rx="15.2" ry="38" fill="#141109"/>
+    <ellipse cx="719" cy="500" rx="10.4" ry="26" fill="#d4b573"/>
+    <ellipse cx="712" cy="500" rx="10.4" ry="26" fill="#d4b573" stroke="#141109" stroke-width="3"/>
+    <!-- One continuous straight steel shaft, with a subtly broader leather grip. -->
+    <path d="M198 489H711A4.4 11 0 0 1 711 511H198Z" fill="#d4b573" stroke="#141109" stroke-width="3"/>
+    <path d="M208 482H403L414 489V511L403 518H208Z" fill="#d4b573" stroke="#141109" stroke-width="4"/>
+    <g stroke="#141109" stroke-width="6">
+      <path d="M229 482L245 518M263 482L279 518M297 482L313 518M331 482L347 518M365 482L381 518"/>
+    </g>
+    <!-- A single stout leather wrist strap attached to the pommel. -->
+    <path d="M207 497C179 488 133 519 130 548C128 568 152 574 167 560C186 542 181 516 207 503" fill="none" stroke="#d4b573" stroke-width="13"/>
+    <path d="M198 481H211V519H198Z" fill="#d4b573" stroke="#141109" stroke-width="4"/>
+  </g>
+</svg>

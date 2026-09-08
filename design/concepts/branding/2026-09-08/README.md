@@ -2,12 +2,18 @@
 
 8 September 2026 · Roadmap node `ch-brand-exploration` · Proposal for review.
 
+**Latest: [revision 03 — aligned maul and a road beneath it](revision-03/index.html).**
+Ollie found the earlier maul's shaft/plate perspective wonky and requested
+realistic barbell proportions plus a road within the app icon. Revision 03
+supersedes the earlier geometry and the recommendation to leave a literal road
+out of the icon. The original exploration below is retained as design history.
+
 Open [the interactive review](index.html) to see the identity board, compare
 both proposed icons against the shipped FS artwork, and switch between rounded
 square, circle and square crops. The small previews render at 60, 40 and 32 CSS
 pixels at 100% browser zoom.
 
-## Recommendation
+## Initial recommendation (superseded in part by revision 03)
 
 Make the **barbell maul** the identifying symbol of Iron Road. Use the painted
 maul as the primary app-icon direction and develop the stamped maul into a
@@ -89,8 +95,12 @@ brand wordmark. This proposal does not settle a wider UI redesign.
   and makes the weapon compete with initials again.
 - **Put the full name inside the app icon:** helps a large illustration but
   loses the name at the small sizes where an app icon must work.
-- **Add a literal road, crest, shield or crossed weapons:** adds more concepts
-  while reducing space for the distinctive weight plates and grip.
+- **Add a literal road:** initially omitted to give the weapon more room.
+  Ollie explicitly requested it in the next revision, so revision 03 places a
+  quieter road beneath the brighter maul. This is now part of the requested
+  icon direction.
+- **Add a crest, shield or crossed weapons:** adds more concepts while reducing
+  space for the distinctive weight plates and grip.
 - **Use the existing long maul unchanged:** retains identity, but its long
   shaft and loop spend too much of the square on thin shapes.
 - **Use only the stamped treatment everywhere:** improves simplicity, but
