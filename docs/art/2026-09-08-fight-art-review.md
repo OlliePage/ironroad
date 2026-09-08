@@ -1,5 +1,12 @@
 # Fight art: the same traveller, a different treatment
 
+**Later decision, 2026-09-08:** Ollie approved this direction (AD-018) and
+adopted intent-only (AD-019). The current references are `design/style/`,
+governed by `docs/art/visual-standard.md` and
+`docs/product/2026-09-08-intent-only-combat.md`. The proposal/review below is
+preserved as history; its numeric telegraph is superseded. The comparison
+viewer now shows the approved, intent-only reference.
+
 Date: 2026-09-08. Roadmap: `fi-fight-art-direction`.
 Status: concept-stage proposal for Ollie's review, not implemented gameplay or
 an approved production art anchor. AD-016 records the user's map-framing

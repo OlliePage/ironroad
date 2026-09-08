@@ -121,6 +121,24 @@ def validate(tree: dict) -> list[str]:
             if nid not in by_id:
                 findings.append(f"branch {branch['name']}: unknown node '{nid}'")
 
+    # Full-game scope may not silently fall off every path to the shipping goal.
+    # Historical/developer-only work needs an explicit, reviewable exemption.
+    if tree.get("meta", {}).get("releaseCoverageRequired"):
+        reachable = set()
+        def upstream(nid):
+            if nid in reachable or nid not in by_id:
+                return
+            reachable.add(nid)
+            for dep in by_id[nid].get("depends", []):
+                upstream(dep)
+        upstream("go-prod-ready")
+        for node in nodes:
+            required = node.get("releaseRequired") or node.get("area") != "quality"
+            if required and node.get("status") != "out" and node["id"] not in reachable:
+                exempt = node.get("releaseExemption")
+                if node.get("releaseRequired") or not isinstance(exempt, str) or not exempt.strip():
+                    findings.append(f"{node['id']}: no path to go-prod-ready; connect the deliverable or explain releaseExemption")
+
     return findings
 
 

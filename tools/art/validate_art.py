@@ -6,6 +6,8 @@ breach strings; an empty list is a pass.
 """
 from __future__ import annotations
 
+import hashlib
+import json
 import re
 import subprocess
 import sys
@@ -19,6 +21,16 @@ DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 OUT_HEADER = re.compile(r"^#\s*out:\s*(\S.*?)\s*$", re.MULTILINE)
 SCORE_ROW = re.compile(r"^\|\s*(\d+)\s*\|\s*([^|]+?)\s*\|(.*)$")
 RENDER_SUFFIXES = {".png", ".jpg", ".jpeg", ".webp"}
+VISUAL_MANIFEST = "design/style/approved-visuals.json"
+VISUAL_STANDARD = "docs/art/visual-standard.md"
+INTENT_STANDARD = "docs/product/2026-09-08-intent-only-combat.md"
+VISUAL_CONSUMERS = (
+    "HANDOVER.md", "AGENTS.md", "CLAUDE.md", "ironroad-app-spec.md",
+    "docs/art/art-pipeline-contract.md", "docs/art/handover.md", "docs/art/critique-rubric.md",
+    "docs/character/avatar-handover.md", "docs/character/character-contract.md",
+    "docs/world/world-contract.md", "research/art/ironroad-art-brief.md",
+    "design/fight/fight-screen-reference-addendum.md", "design/world/README.md",
+)
 
 
 def _rel(root: Path, path: Path) -> str:
@@ -195,12 +207,63 @@ def check_no_blend_files(root: Path) -> list[str]:
     return [f"T-ART-05 {line}: tracked .blend file" for line in out.splitlines() if line]
 
 
+def check_approved_visuals(root: Path) -> list[str]:
+    """T-ART-06/07: pinned USER-approved references and reachable contract authority."""
+    manifest = root / VISUAL_MANIFEST
+    if not manifest.exists() and not (root / "docs/art/art-pipeline-contract.md").exists():
+        return []  # legacy/synthetic tree without the presentation contract
+    breaches = []
+    def path(value):
+        if not isinstance(value, str) or not value or Path(value).is_absolute():
+            raise ValueError("reference must be a repository-relative path")
+        result = (root / value).resolve()
+        if not result.is_relative_to(root.resolve()) or not result.is_file():
+            raise ValueError(f"missing or escaping reference: {value}")
+        return result
+    try:
+        data = json.loads(manifest.read_text(encoding="utf-8"))
+        if not isinstance(data, dict) or data.get("version") != 1:
+            raise ValueError("unsupported visual manifest version")
+        if data.get("standard") != VISUAL_STANDARD or data.get("intent") != INTENT_STANDARD:
+            raise ValueError("canonical standard/intent document changed")
+        path(VISUAL_STANDARD)
+        path(INTENT_STANDARD)
+        anchors = data.get("anchors")
+        if not isinstance(anchors, list) or len(anchors) != 3 or any(not isinstance(a, dict) for a in anchors):
+            raise ValueError("expected three scoped anchors")
+        if {a.get("id") for a in anchors} != {"character", "fight", "map-framing"}:
+            raise ValueError("character, fight and map-framing anchors are required")
+        decisions = {d["id"]: d for d in parse_decision_log(path("docs/art/decision-log.md").read_text())}
+        for anchor in anchors:
+            decision = decisions.get(anchor.get("decision"), {})
+            if decision.get("origin") != "USER" or decision.get("status") not in {"anchor", "in build"}:
+                raise ValueError(f"{anchor['id']}: no current USER approval")
+            if not isinstance(anchor.get("scope"), str) or not anchor["scope"].strip():
+                raise ValueError(f"{anchor['id']}: missing approval scope")
+            if anchor.get("path") != f"design/style/{anchor['id']}.png":
+                raise ValueError(f"{anchor['id']}: non-canonical anchor path")
+            for key in ("path", "source"):
+                digest = hashlib.sha256(path(anchor.get(key)).read_bytes()).hexdigest()
+                if digest != anchor.get("sha256"):
+                    raise ValueError(f"{anchor['id']}: {key} hash differs from approved reference")
+            if not re.search(r"^prompt:\s*\S", path(anchor.get("prompt")).read_text(), re.MULTILINE | re.IGNORECASE):
+                raise ValueError(f"{anchor['id']}: exact prompt sidecar missing prompt")
+    except (OSError, ValueError, TypeError) as exc:
+        breaches.append(f"T-ART-06 {exc}")
+    for consumer in VISUAL_CONSUMERS:
+        doc = root / consumer
+        if not doc.is_file() or any(name not in doc.read_text(encoding="utf-8") for name in (VISUAL_STANDARD, INTENT_STANDARD)):
+            breaches.append(f"T-ART-07 {consumer}: missing current visual/intent authority pointer")
+    return breaches
+
+
 CHECKS = (
     check_concept_sidecars,
     check_blender_scripts,
     check_decision_log,
     check_reviews,
     check_no_blend_files,
+    check_approved_visuals,
 )
 
 

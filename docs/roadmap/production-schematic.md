@@ -1,6 +1,6 @@
 # Ironroad production schematic
 
-**Date:** 2026-09-05 · **Status:** proposed by Fable, for Ollie to amend ·
+**Date:** 2026-09-05, audited 2026-09-08 · **Status:** roadmap working contract ·
 **Companion:** `docs/roadmap/tech-tree.json` (the graph), https://olliepage.github.io/p-b34bad6f3a43/
 (the page, GitHub Pages on a public mirror repo fed from `docs/roadmap/index.html` on `master`),
 `tools/roadmap/build_tech_tree.py` (validates the graph and renders the page).
@@ -27,7 +27,7 @@ and is close. Tier 2 is the whole game and is where most of the remaining work l
 |---|---|---|
 | 1 | **Production runs master** | The Fly server runs the current `master`; Energy, outcomes and push routes are live; alerting exists. |
 | 1 | **Proven on Ollie's devices** | Signed iPhone and Watch builds; one real closed-app workout lands as a push on both. |
-| 1 | **Master is the only truth** | Every long-lived branch is merged; CI is green; the Python suites run in CI. |
+| 1 | **Master is the only truth** | Required work is merged; local Swift/Python/art/roadmap gates pass. Hosted Actions remains manual-only by decision. |
 | 2 | **Every XP source live** | Lifting, cardio, flexibility, prayer and decay all move levels. |
 | 2 | **The game loop on the phone** | Walk the road as your character, arrive at nodes, fight at a den, carry a bag, die and walk back. |
 | 2 | **The collections** | Bag, collection log, pets, quests and diaries exist, with drops to fill them. |
@@ -65,7 +65,7 @@ alone: every mark carries its glyph and word.
 
 | Status | Means | Counts toward completion |
 |---|---|---|
-| `live` | On `master` and, for server code, deployed to Fly; for app code, buildable from `master` onto the phone. | 100 % |
+| `live` | On `master` and deployed/proven for the node's acceptance: server behaviour verified on Fly, app behaviour demonstrated on a signed physical device. Merely buildable is not device proof. | 100 % |
 | `merged` | On `master` with tests, but not yet deployed or not yet proven on a device. | 85 % |
 | `branch` | Built and verified on a branch that is not `master`. | 60 % |
 | `active` | Being worked in a session now; partial. The node names the session. | 40 % |
@@ -95,9 +95,9 @@ stated in `CLAUDE.md` and `AGENTS.md`, and it is enforced by machines, not by me
 3. **Depends means "cannot be built until".** Not "related to". The page lays the tree out from
    these edges, so a false edge misplaces a node.
 4. **Move the status when the evidence moves.** `claim.py <node-id> --release branch --evidence
-   <test or file>` when the tests pass on the branch; `--release merged` in the pull request
-   that lands it (the merge is what makes it true; if the PR is abandoned, revert the release);
-   `live` when it is deployed or proven. Never before.
+   <test or file>` when the tests pass on the branch; after the actual merge,
+   `--release merged` with evidence through the roadmap-only publishing path;
+   `live` when deployed or proven. A push cannot infer completion. Never before.
 5. **Blocked nodes name the blocker.** "Ollie: choose the anchor" is a blocker. "Waiting on
    art" is not.
 6. **The graph travels with the work.** The claim and release commands rebuild both pages;
@@ -108,6 +108,7 @@ stated in `CLAUDE.md` and `AGENTS.md`, and it is enforced by machines, not by me
 
 | Where | What refuses | Escape |
 |---|---|---|
+| Git-native `pre-push`, installed with `python3 tools/roadmap/git_hooks.py install` | Each outgoing branch snapshot with an invalid graph/stale generated page, or work changed in that push without a graph change. Checks actual pushed objects, including non-HEAD refs. | `--no-verify` or the documented session override; record the reason. Every clone needs installation. |
 | `.claude/settings.json` → `tools/roadmap/roadmap_guard.py` (every Claude Code session in this repo, local or cloud) | An edit to a work file on a branch with no claimed node. `git push` / `gh pr create` when work files changed but the graph did not, or a built page is stale. `gh pr merge` or a push to master while a claim is still active. Ending a turn that left unclaimed changes to work files. | `export IRONROAD_ROADMAP_GUARD=off` for one session; say why in the PR. |
 | `.github/workflows/roadmap.yml` (manual dispatch only; hosted Actions is off by decision because this hobby project pays GitHub nothing) | Reference for the same three checks, run as `roadmap_guard.py ci`. Not a gate: nothing runs it on GitHub. | None. |
 | Branch protection making a check required | A raw `git push origin HEAD:master` from a shell that bypasses the hooks. | Out by decision: it needs GitHub Pro on a private repo. A raw push around the hooks is a fleet-rule breach, not a hole worth paying to close. |
@@ -119,19 +120,30 @@ Paths under `docs/roadmap/`, `tools/roadmap/`, `.claude/`, `.github/`, plus `CLA
 
 The page is served by GitHub Pages from a public mirror repository that holds only the built
 page (`meta.pagesRepo` in the graph). `tools/roadmap/publish_pages.sh` pushes master's page
-there; the merge hook and the workflow's `publish` job both call it, so a merge to master
-updates the page within a minute or two. The mirror is created once with
+there; installed hooks and the manually dispatched workflow can call it. A
+successful publish updates the mirror immediately; Pages serves it after its
+own deployment, not a promised deadline. The mirror was created with
 `tools/roadmap/bootstrap_pages_mirror.sh`.
 
 Roadmap-only changes do not wait for a pull request (Ollie, 2026-09-06): a claim or release
 committed on a branch is pushed to master on its own by `tools/roadmap/push_roadmap_to_master.sh`,
-which stacks the graph and both built pages on `origin/master` as one commit, pushes it, and
-runs `publish_pages.sh`. Code still travels by pull request; the three roadmap files take this
+which three-way merges the graph by node/field into `origin/master`, fails on
+concurrent conflicts, regenerates both pages, pushes that one commit, and runs
+`publish_pages.sh`. Code still travels by pull request; the three roadmap files take this
 road so the status page never lags the truth. From a cloud session, `publish_pages.sh` pushes
 the mirror over HTTPS when `ROADMAP_PAGES_REMOTE` names it and the session has attached the
 mirror repository; on a Mac it uses SSH as before.
 
-Pages follows master, so during a session it lags the branch being worked. The live preview
+Installed Git hooks also schedule a bounded, remote-confirmed publisher for
+ordinary pushes to `origin/master`. Rejected pushes do not publish. Publication
+requires a fresh fetch, pins a source SHA and exposes it at the mirror's
+`source.json`. Failed/slow pushes, a sleeping Mac, another unconfigured clone
+or a GitHub-web merge can require `bash tools/roadmap/publish_pages.sh`.
+There is no claim of universal server-side automation: paid automatic Actions
+stays off. Details, installation and tests are in
+`docs/roadmap/2026-09-08-full-game-audit.md`.
+
+Pages follows master, with branch claims/releases copied there promptly. The live preview
 is the Claude artifact at `meta.artifactUrl`: after every `claim.py` write, the session
 republishes `docs/roadmap/tech-tree.html` to that URL with the Artifact tool. This is the one
 step no hook can perform, because only a Claude session holds the tool; `CLAUDE.md` rule 4 and
@@ -165,6 +177,13 @@ The plan that carries them is `docs/superpowers/plans/2026-09-06-grill-session-p
 | The accounts technical design | PL auth and everything under the friends gate | to be written |
 
 ## 6. What the tree says today
+
+**Current audit: 2026-09-08.** `docs/roadmap/2026-09-08-full-game-audit.md`
+supersedes the dated implementation snapshots below. It adds fourteen explicit
+full-game deliverables and release evidence, connects them to the goal,
+records scoped historical/development exemptions, and strengthens Git-native
+publication. The graph is the current status; none of the older progress
+paragraphs below is a reason to promote a node without fresh evidence.
 
 The shipped core is broad and deep: ingest, scoring, the ledger, the read API, Energy,
 outcomes and push are all code-complete, and the first six of those are live in

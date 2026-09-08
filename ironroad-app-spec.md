@@ -1,5 +1,12 @@
 # Ironroad — spec
 
+> **Current visual authority (2026-09-08):** `docs/art/visual-standard.md`
+> and `design/style/approved-visuals.json` record the approved character/fight
+> look and Closer map framing. `docs/product/2026-09-08-intent-only-combat.md`
+> makes intent-only binding. These supersede conflicting presentation guidance
+> below, not mesh/generator schemas or combat balance. Read them before visual
+> work; run `python3 tools/art/validate_art.py` before handing it off.
+
 An iOS + watchOS app that turns logged training into RuneScape-style skill levels.
 
 **Serves one person today, and friends are decided (decision 26).** A second
@@ -22,6 +29,7 @@ supersede it. Each says so explicitly and records what it changed and why:
 
 | Document | Extends |
 |---|---|
+| `docs/product/2026-09-08-intent-only-combat.md` | **Binding.** Amends decision 36: no predicted enemy damage, actual splats after resolution, true Max Hit in the bestiary; no RNG or balance change. |
 | `docs/product/2026-09-06-grill-session-decisions.md` | Thirty-seven decisions from the three 6 September grill sessions. **Binding**; wins over every passage below it names as superseded, until that passage is corrected. |
 | `docs/product/2026-09-02-energy-and-sleep-recovery.md` | The Energy resource, sleep restoration, and the pre-workout multiplier applied to completed-workout XP. Approved and implemented. |
 | `docs/product/2026-09-02-world-map-and-journey-progression.md` | The world map, Move Points, bosses, death, combat statistics and skill-gated shortcuts. **Proposed, not binding.** |

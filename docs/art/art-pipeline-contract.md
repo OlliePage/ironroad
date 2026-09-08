@@ -1,6 +1,13 @@
 # Ironroad art pipeline contract
 
-**Version 1.0.0, ratified 2026-09-05.** This document fixes how every piece of
+> **Current visual authority (2026-09-08):** `docs/art/visual-standard.md`
+> and `design/style/approved-visuals.json` record the approved character/fight
+> look and Closer map framing. `docs/product/2026-09-08-intent-only-combat.md`
+> makes intent-only binding. These supersede conflicting presentation guidance
+> below, not mesh/generator schemas or combat balance. Read them before visual
+> work; run `python3 tools/art/validate_art.py` before handing it off.
+
+**Version 1.1.0, amended 2026-09-08; ratified 2026-09-05.** This document fixes how every piece of
 art in Ironroad is made: characters, garments, props, world plates, icons. It
 sits beside the character contract (`docs/character/character-contract.md`)
 and the world contract (`docs/world/world-contract.md`), which fix *what* is
@@ -131,13 +138,13 @@ about the art has been judged yet.
 
 **Input.** The integrated build.
 
-**Work.** Render the asset the way the player sees it: the journey camera at
-64 px/m and the equipment view at 160 px/m for characters (character contract
-§1.6, §11.4), the journey composer for world plates, the real device frame
-for icons. The renders come from the app in the simulator or from the bake
-that feeds it, never from a Blender viewport, a preview script, or a contact
-sheet at a resolution the game does not use. Editor screenshots are for
-debugging and may not be cited as evidence.
+**Work.** Render the asset from the real app's live map, fight and equipment
+cameras at phone size, following `docs/art/visual-standard.md`. Include short
+motion captures for animated work and physical-device performance evidence.
+The 64/160 px-per-metre bake profiles remain the referee for stills consumers,
+not a replacement for live-camera evidence. Neither a Blender viewport nor
+an AI concept proves integration or motion. Editor screenshots are debugging
+evidence only.
 
 **Output.** `design/reviews/<date>-<subject>/` holding the in-game renders,
 named by view (`journey-l4.png`, `equipment.png`, `camp-fire.png`), and,
@@ -228,10 +235,10 @@ so a script or a test can drive a running Blender without the MCP layer.
 
 ### 3.3 Referee renders
 
-`ironroad_bake` (character contract §11.4) and the iOS simulator with
-`IRONROAD_BAKED_AVATAR=1` are the character's in-game camera; the world's is
-the journey composer in `tools/world`. A new class of asset gets its referee
-named here before its first concept pass.
+The live RealityKit map/fight/equipment views are the character's referee;
+the live journey composer is the world's. Until those exist, report their
+evidence as missing, not as passed by a concept. `ironroad_bake` (§11.4) and
+`IRONROAD_BAKED_AVATAR=1` remain valid for the legacy/stills path only.
 
 ---
 
@@ -241,19 +248,19 @@ named here before its first concept pass.
 every later generation of that subject is measured against and passed as
 `image 1`. Anchors are chosen by the art director (§2.1) and replaced only
 by a `USER` decision-log row. The world's anchors on ratification day are the
-plates in `design/world/` (`act-map-tall-source.png` for the map,
-`avatar-gear-tiers-source.png` for the character at map scale); the character
-has no ratified anchor yet (AD-010): the realistic turnaround in
-`design/character/turnaround-reference.png` and the painted map figure
-disagree, and the concept pass decides between them.
+plates in `design/world/`. The current character and fight anchors, and the
+framing-only map reference, are pinned in `design/style/approved-visuals.json`
+under USER decisions AD-016/018/019. Their roles and supersession scope are in
+`docs/art/visual-standard.md`; old plates do not override the live camera.
 
 **4.2 Palette.** A subject's palette is read from its anchor and named in
-every prompt. Until the character anchor is chosen, the D4 palette in the
-avatar demo-path design stands as `proposed` (AD-005).
+every prompt. The chosen anchor supersedes the proposed D4 demo palette
+(AD-005); maintain separate world/fight material treatments on one body.
 
 **4.3 Camera.** Every character concept names the camera it will be seen
-from: the journey view (behind and above, the character walking away up the
-road, 64 px/m) or the equipment view (front three-quarter, 160 px/m). A
+from: the Closer map follow view, orthographic fight view or equipment view
+defined by `docs/art/visual-standard.md`. The 64/160 px/m profiles are stills
+profiles, not the new live-camera framing. A
 concept that looks right from a camera the game does not have proves
 nothing, which is the "flat sandy pancakes" lesson.
 
@@ -283,7 +290,7 @@ choosing between is deleted, not committed.
 Each of these was found the hard way by someone in the research.
 
 - **No whole sprite sheets from an image model, and no per-frame
-  regeneration.** Animation comes from the rig and the bake (character
+  regeneration.** Animation comes from the rig and live renderer, with the bake for stills (character
   contract §8), which keep the character the same character in every frame.
 - **No generated meshes as sources.** A mesh from Rodin, Meshy, Hunyuan or an
   image-to-3D service may be studied; it may not be a source. Its joints are
@@ -321,5 +328,7 @@ around it.
 | T-ART-03 | Every row of the decision log has an id `AD-nnn` in sequence, a date, an origin of `USER` or `AI`, and a status from the §2.6 list; a `superseded by` status names an existing id. |
 | T-ART-04 | Every `design/reviews/<date>-<subject>/` directory with a `critique.md` has at least one in-game render beside it, and the critique's score sheet parses to the rubric's attributes with scores in 0–10. |
 | T-ART-05 | No `.blend` file is tracked anywhere in the repository. |
+| T-ART-06 | The approved-visual manifest pins all three scoped anchors, source-image hashes, exact prompts and current USER decisions; references cannot escape the repository. |
+| T-ART-07 | Required handovers, mesh/world contracts, art brief and app spec point to the current visual and intent-only standards. |
 
 What the validator cannot check is written in §1 and §6 so that a reader can.

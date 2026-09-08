@@ -428,11 +428,14 @@
         <ol>
           <li><b>Claim before you build.</b> <code>python3 tools/roadmap/claim.py &lt;node-id&gt; "what you are doing"</code> marks the node <em>active</em> with your branch and rebuilds the page. Hooks refuse edits to code on a branch with no claim.</li>
           <li><b>Release when the evidence moves.</b> <code>claim.py &lt;node-id&gt; --release branch|merged|live --evidence &lt;path&gt;</code>. A merge is refused while a claim is still active; a push is refused when work changed but the graph did not.</li>
-          <li><b>Commit the graph and both built pages with the work.</b> Merging to master publishes this page to its public mirror. CLAUDE.md states the contract; <code>.claude/settings.json</code> and the Roadmap workflow enforce it.</li>
+          <li><b>Commit the graph and both built pages with the work.</b> Roadmap-only updates publish promptly to master. Installed Git hooks check pushed commits and publish after remote confirmation; Claude hooks add session checks. Hosted Actions is manual-only. Web merges or unconfigured clones need an explicit publish.</li>
         </ol>
         <pre>python3 tools/roadmap/claim.py --list ready
 python3 tools/roadmap/claim.py &lt;node-id&gt; "what you are doing"
-python3 tools/roadmap/claim.py &lt;node-id&gt; --release merged --evidence &lt;path&gt;</pre>
+python3 tools/roadmap/claim.py &lt;node-id&gt; --release branch --evidence &lt;path&gt;
+python3 tools/roadmap/git_hooks.py install
+bash tools/roadmap/publish_pages.sh</pre>
+        <p class="lead">Move to <em>merged</em> after the actual merge, and <em>live</em> after deployment/device proof. The weighted percentage is not a release forecast. <a href="source.json">Published source commit</a>.</p>
         <p class="lead" id="artifact-line"></p>
         <p class="lead">The schematic that defines the areas and gates is <code>docs/roadmap/production-schematic.md</code>.</p>
       </div>
@@ -825,6 +828,8 @@ python3 tools/roadmap/claim.py &lt;node-id&gt; --release merged --evidence &lt;p
       `<h2>${esc(n.title)}</h2>` +
       `<div class="pills"><span class="pill"><span class="sw" style="background:${sColor(n.status)}"></span>${glyph(n.status)} ${esc(statusById[n.status].label)}</span><span class="pill">size ${esc(n.size)}</span>${n.gate ? `<span class="pill" style="border-color:var(--gold);color:var(--gold)">gate · tier ${n.tier || '—'}</span>` : ''}${n.branch ? `<span class="pill">${esc(n.branch)}</span>` : ''}</div>` +
       `<p class="summary">${esc(n.summary)}</p>` +
+      (n.releaseRequired ? `<div class="callout"><b>Release evidence required.</b> This deliverable must remain on the path to the shipping goal.</div>` : '') +
+      (n.releaseExemption ? `<div class="callout"><b>Outside the release path:</b> ${esc(n.releaseExemption)}</div>` : '') +
       (n.blocker ? `<div class="callout block"><b>Blocked by:</b> ${esc(n.blocker)}</div>` : '') +
       (n.session ? `<div class="callout session"><b>Being worked:</b> ${esc(n.session)}</div>` : '') +
       `<h4>Needs first (${n.depends.length})</h4><div class="linklist">${linkList(n.depends)}</div>` +

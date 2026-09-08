@@ -39,7 +39,7 @@ EXEMPT_PREFIXES = ("docs/roadmap/", "tools/roadmap/", ".claude/", ".superpowers/
 EXEMPT_FILES = {"CLAUDE.md", "AGENTS.md", ".gitignore"}
 CLAIM_CMD = 'python3 tools/roadmap/claim.py <node-id> "what you are doing"'
 LIST_CMD = "python3 tools/roadmap/claim.py --list ready"
-RELEASE_CMD = "python3 tools/roadmap/claim.py <node-id> --release merged --evidence <path>"
+RELEASE_CMD = "python3 tools/roadmap/claim.py <node-id> --release branch --evidence <path>"
 SHIP_RE = re.compile(r"\bgit\s+push\b|\bgh\s+pr\s+(create|merge)\b")
 MERGE_RE = re.compile(r"\bgh\s+pr\s+merge\b|\bgit\s+push\b[^;&|]*\b(HEAD:master|origin\s+master|master:master)\b")
 
@@ -84,7 +84,8 @@ def graph_at(root: Path, ref: str) -> dict | None:
 def claims(graph: dict | None, branch: str) -> list[dict]:
     if not graph or not branch or branch in ("master", "HEAD"):
         return []
-    return [n for n in graph.get("nodes", []) if n.get("status") == "active" and branch in (n.get("session") or "")]
+    return [n for n in graph.get("nodes", []) if n.get("status") == "active"
+            and (n.get("session") or "").split(" — ", 1)[0] == branch]
 
 
 def is_work_path(rel: str) -> bool:
@@ -225,7 +226,15 @@ def mode_bash() -> None:
 def mode_published() -> None:
     data = read_stdin()
     cmd = (data.get("tool_input") or {}).get("command") or ""
-    if not MERGE_RE.search(cmd):
+    if not SHIP_RE.search(cmd) or "gh pr create" in cmd:
+        return
+    response = data.get("tool_response") or {}
+    if not isinstance(response, dict):
+        return
+    # Never report success for a tool call known to have failed/interrupted.
+    if response.get("is_error") or response.get("isError") or response.get("interrupted"):
+        return
+    if response.get("exit_code", response.get("exitCode", 0)) != 0:
         return
     root = repo_root(Path.cwd())
     if root is None:

@@ -349,6 +349,13 @@ My round-one time-to-level table modelled a **specialist** — two or three sess
 
 ## 36. Fights use shunt-forward motion; creatures are two drawings each
 
+**Amended 2026-09-08:** Ollie adopted intent-only. The numeric-telegraph
+paragraph below is historical, superseded by
+`docs/product/2026-09-08-intent-only-combat.md`: pose + attack-kind icon,
+learned name, no predicted damage; actual splats after resolution and genuine
+Max Hit in the bestiary. Creature asset scope and shunt-forward presentation
+remain; the current visual standard defines accessible static alternatives.
+
 **Decided.** Creatures do not have attack animations. They translate forward and back to strike, jolt backward when hit, and fade rather than playing a death animation — the Slay the Spire and Pokémon convention. Each creature needs an idle drawing and a wound-up drawing, and nothing else.
 
 **Why, in cost terms.** Fully animating eighteen species and nine bosses means idle, wind-up, attack, hit reaction and death for each: 135 clips. Two drawings each is 54 assets, and they double as the BG3-style bestiary cards Section 8.3 already proposes, so the art has two jobs.

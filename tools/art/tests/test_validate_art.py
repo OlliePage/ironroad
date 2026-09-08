@@ -1,6 +1,8 @@
 """Tests for tools/art/validate_art.py against synthetic trees and the real repository."""
 from __future__ import annotations
 
+import hashlib
+import json
 import sys
 from pathlib import Path
 
@@ -46,6 +48,60 @@ def make_tree(tmp_path: Path, log: str = LOG_OK) -> Path:
 
 def test_clean_tree_passes(tmp_path):
     assert va.validate(make_tree(tmp_path)) == []
+
+
+def approved_tree(tmp_path):
+    root = make_tree(tmp_path)
+    for name in (*va.VISUAL_CONSUMERS, va.VISUAL_STANDARD, va.INTENT_STANDARD):
+        file = root / name
+        file.parent.mkdir(parents=True, exist_ok=True)
+        file.write_text(va.VISUAL_STANDARD + "\n" + va.INTENT_STANDARD)
+    anchors = []
+    for name in ("character", "fight", "map-framing"):
+        anchor = {"id": name, "path": f"design/style/{name}.png",
+                  "source": f"design/concepts/{name}.png", "prompt": f"design/concepts/{name}.prompt.txt",
+                  "decision": "AD-001", "scope": "scope", "sha256": hashlib.sha256(b"png").hexdigest()}
+        for key in ("path", "source", "prompt"):
+            file = root / anchor[key]
+            file.parent.mkdir(parents=True, exist_ok=True)
+            file.write_bytes(b"prompt: exact submitted prompt" if key == "prompt" else b"png")
+        anchors.append(anchor)
+    manifest = {"version": 1, "standard": va.VISUAL_STANDARD, "intent": va.INTENT_STANDARD, "anchors": anchors}
+    (root / va.VISUAL_MANIFEST).write_text(json.dumps(manifest))
+    return root, manifest
+
+
+def test_approved_visuals_require_hashes_and_consumer_links(tmp_path):
+    root, _ = approved_tree(tmp_path)
+    assert va.check_approved_visuals(root) == []
+    (root / "design/style/fight.png").write_bytes(b"silent replacement")
+    assert any("hash differs" in b for b in va.check_approved_visuals(root))
+    (root / "HANDOVER.md").write_text("old authority")
+    assert any("T-ART-07 HANDOVER" in b for b in va.check_approved_visuals(root))
+
+
+@pytest.mark.parametrize("change,expected", [
+    (lambda m: m.update(version=2), "version"),
+    (lambda m: m["anchors"].pop(), "three scoped"),
+    (lambda m: m["anchors"][0].update(source="../../outside.png"), "escaping"),
+    (lambda m: m["anchors"][0].update(decision="AD-002"), "USER approval"),
+    (lambda m: m["anchors"][0].update(scope=""), "scope"),
+    (lambda m: m["anchors"][0].update(prompt="missing.txt"), "missing"),
+])
+def test_manifest_rejects_drift(tmp_path, change, expected):
+    root, manifest = approved_tree(tmp_path)
+    change(manifest)
+    (root / va.VISUAL_MANIFEST).write_text(json.dumps(manifest))
+    assert any(expected in b for b in va.check_approved_visuals(root))
+
+
+def test_manifest_missing_or_malformed_fails(tmp_path):
+    root, _ = approved_tree(tmp_path)
+    manifest = root / va.VISUAL_MANIFEST
+    manifest.write_text("bad json")
+    assert any("T-ART-06" in b for b in va.check_approved_visuals(root))
+    manifest.unlink()
+    assert any("T-ART-06" in b for b in va.check_approved_visuals(root))
 
 
 def test_concept_without_sidecar_is_a_breach(tmp_path):

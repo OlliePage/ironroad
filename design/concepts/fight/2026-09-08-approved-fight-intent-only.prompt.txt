@@ -1,0 +1,8 @@
+Tool: built-in image_gen imagegen (imagegen skill)
+Date: 2026-09-08
+Status: Owner-approved fight direction; targeted edit applying the explicitly approved intent-only telegraph.
+Image 1: design/concepts/fight/2026-09-08-closer-hero-fight-iphone17pro-v3.png
+Authority: AD-018 (visual direction), AD-019 (intent-only).
+Prompt encoding: JSON string; decode the following value for the exact submitted prompt.
+Prompt: "Use case: precise-object-edit.\nAsset type: Approved Ironroad portrait fight-screen art reference.\nEdit target: the supplied complete fight-screen image.\nPrimary request: make the enemy telegraph INTENT ONLY by removing the predicted damage number \"28\" from the small red HAMMERFALL badge at the upper right of the encounter stage. Preserve the badge's red stone fill, thin bronze bevel, size and position. Centre its existing orange hammer/impact icon in the top half where the icon and number were, with \"HAMMERFALL\" unchanged beneath it. The icon should be a readable single centred symbol, not expanded to fill the entire badge. There must be NO damage number, range, percentage or replacement numeral inside this intent badge.\nConstraints: change ONLY that badge's contents. Preserve everything else: the wound-up construct and raised hammer, full-body traveller and all gear, their rendering style, forge, every other number and text, all four cards and costs 1/2/2/0, player bars/pips, navigation, phone safe areas, camera, dimensions and colour palette. Do not remove actual HP/resource numbers elsewhere. Do not add a question mark or an alternative panel. Do not redraw the whole scene. Return the same full portrait reference with just the predicted 28 removed and its icon centred."
+
