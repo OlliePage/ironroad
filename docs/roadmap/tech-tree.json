@@ -1841,7 +1841,7 @@
         "tools/character/tests_source/test_body_source.py"
       ],
       "updated": "2026-09-08",
-      "session": "codex/avatar-body-source — Author the anatomical Blender body source with face, UV skin, contract rig and growth keys; stage-two validation only, separate integration and art sign-off"
+      "session": "codex/avatar-body-source — Prepare an actual-mesh turnaround, walking and growth authoring video; preserve source geometry and keep phone integration separate"
     },
     {
       "id": "ch-garments",
@@ -3242,6 +3242,7 @@
         "nt-watch",
         "en-watch",
         "sh-connection",
+        "sh-brand-icon",
         "pl-privacy"
       ],
       "evidence": [],
