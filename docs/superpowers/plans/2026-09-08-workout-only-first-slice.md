@@ -66,13 +66,15 @@ agents commit their own claimed/released graph with their work and hand it back.
   source review confirmed W1/W2 can start on master; 45 local links passed. The
   remaining F1 migration reservation was corrected to v34+, and the W1 award
   key now matches the database’s existing global `(workout_id, kind)` constraint.
-- [ ] Commit graph and both generated pages; publish only those three files to
+- [x] Commit graph and both generated pages; publish only those three files to
   master via the roadmap script. Preserve concurrent nodes by reconciling latest
   master before publishing. The Claude Artifact tool is unavailable in this session;
   record that limitation instead of claiming its preview was refreshed.
-- [ ] Open a doc-only archival plan PR, check the exact file set, merge it, fetch
+- [x] Open a doc-only archival plan PR, check the exact file set, merge it, fetch
   master, and verify the plan files' contents on the merge commit.
-- [ ] Create isolated implementation worktrees from that master. Claim W1 and W2
+  [PR #54](https://github.com/OlliePage/ironroad/pull/54) merged as `93fa92b`;
+  all ten contract/plan documents matched byte-for-byte on master.
+- [x] Create isolated implementation worktrees from that master. Claim W1 and W2
   before code edits. Start the first wave with explicit non-overlapping ownership.
 
 ### W1 — immediate canonical workout outcomes
@@ -153,7 +155,10 @@ Hosted Actions stays off. No art implementation is included in this programme.
 
 ## HANDOFF NOTES
 
-- Phase: archival plan prepared; first code wave not started until master proof.
+- Phase: archive merged in PR #54 (`93fa92b`); master contents verified.
+  W1 and W2 development started on `codex/workout-immediate-xp` and
+  `codex/workout-inbox-recovery`, with their roadmap claims published on master.
+  No implementation acceptance checkbox is satisfied by this dispatch.
 - Coordinator: this session. First implementers: separate server W1 and phone W2
   agents, each reviewed by an agent that did not implement that task.
 - Source review: S1 task 4 has seven blocking findings in

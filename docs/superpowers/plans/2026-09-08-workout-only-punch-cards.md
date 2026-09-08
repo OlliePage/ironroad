@@ -24,11 +24,13 @@ are filled when PRs exist. “Designed” is not “implemented”, and “merge
 
 ## W0 — preserve and start
 
-- [ ] Archive all linked contracts/work orders/review findings through one doc-only PR.
-- [ ] Merge that PR and verify the actual contents on master, not only ancestry.
-- [ ] Start W1 and W2 from that master in independent worktrees, with reviewers.
+- [x] Archive all linked contracts/work orders/review findings through one doc-only PR.
+- [x] Merge that PR and verify the actual contents on master, not only ancestry.
+- [x] Start W1 and W2 from that master in independent worktrees, with reviewers.
 
-**Evidence / PR:** pending.
+**Evidence / PR:** [PR #54](https://github.com/OlliePage/ironroad/pull/54), merged
+`93fa92b`; ten documents verified byte-for-byte on master. W1/W2 claimed in
+`5261061` / `74680a1` and published to master before their code edits.
 
 ## W1 — immediate outcomes
 
@@ -166,7 +168,8 @@ loot, maps and fights remain their existing later roadmap work, not hidden subta
 
 ## HANDOFF NOTES
 
-- Last checkpoint: planning archive prepared, no implementation card checked off.
+- Last checkpoint: W0 complete; W1/W2 started in isolated claimed worktrees.
+  No implementation card is checked off until its evidence passes review.
 - Start W1 and W2 after W0 is verified on master; they share no implementation files
   other than final coordinator-owned programme evidence/roadmap reconciliation.
 - Future agents read the contract and their card's full work order before claiming.
