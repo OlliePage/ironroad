@@ -2398,16 +2398,21 @@
       "id": "fi-fight-art-direction",
       "area": "fights",
       "title": "Fight art and card-stage visual direction",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Record the preferred closer-map framing; review fight art, rendering and interface contracts; propose a clearer phone fight screen and a matching two-treatment character study without runtime changes.",
-      "session": "codex/v-rising-art-concepts — Review fight rendering and propose a clearer illustrated phone battle screen that preserves the chosen map avatar",
       "depends": [
         "fi-screens",
         "ch-vrising-art-direction"
       ],
-      "evidence": [],
-      "updated": "2026-09-08"
+      "evidence": [
+        "design/concepts/fight/2026-09-08-closer-hero-fight-iphone17pro-v3.png",
+        "design/concepts/fight/2026-09-08-fight-comparison.html",
+        "design/concepts/fight/2026-09-08-world-fight-same-traveller.png",
+        "docs/art/2026-09-08-fight-art-review.md"
+      ],
+      "updated": "2026-09-08",
+      "branch": "codex/v-rising-art-concepts"
     },
     {
       "id": "sh-iphone",

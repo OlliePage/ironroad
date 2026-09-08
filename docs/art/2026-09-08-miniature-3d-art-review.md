@@ -12,7 +12,16 @@ a zoomed-out map. It is not a request for a gothic theme. Preserve Ironroad's
 traveller, training-driven body and natural world; make the figure feel like a
 person standing and moving inside that world.
 
-**Latest feedback:** the initial A/B/C treatments are too similar to provide
+**Selected framing, 2026-09-08:** Ollie prefers **Closer map** — "A larger
+traveller, with more of the surrounding route visible" — in the
+[96 pt-target movement mockup](../../design/concepts/character/2026-09-08-avatar-move-steps-96pt-iphone17pro-v2.png).
+This chooses the avatar/map balance, not the tighter Avatar-first alternative,
+an exact runtime camera constant, or a replacement character/world style anchor.
+Recorded in AD-016. The follow-on [fight review](2026-09-08-fight-art-review.md)
+carries this traveller's identity and kit into the separately specified battle
+treatment.
+
+**Earlier feedback:** the initial A/B/C treatments are too similar to provide
 a useful choice, and the phone-framed avatar is too small. Ollie calls the
 avatar the app's "crown jewel": earning gear, changing appearance and seeing
 skill-driven changes in body size must be appreciable on the map itself.
