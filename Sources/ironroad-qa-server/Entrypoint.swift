@@ -271,6 +271,7 @@ struct Entrypoint {
             database: database,
             user: user,
             energyXPDeadlinePolicy: energyXPDeadlinePolicy,
+            workoutXPFinalizationPolicy: configuration.workoutXPFinalizationPolicy,
             now: now,
             exerciseTemplateTimeToLive: 0,
             bodyMass: ConfiguredBodyMass(kilograms: configuration.bodyMassKilograms(for:)),

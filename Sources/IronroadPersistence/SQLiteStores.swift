@@ -130,6 +130,7 @@ public struct SQLiteSkillXPStore: SkillXPStore {
 public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
     let database: IronroadDatabase
     private let energyXPDeadlinePolicy: WorkoutEnergyXPDeadlinePolicy
+    private let workoutXPFinalizationPolicy: WorkoutXPFinalizationPolicy
     private let now: @Sendable () -> Date
     /// Whose scoring transactions this store commits. `WorkoutScoreStore` is
     /// deliberately not widened: every method on it operates within a single
@@ -148,6 +149,7 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
     public init(
         database: IronroadDatabase,
         energyXPDeadlinePolicy: WorkoutEnergyXPDeadlinePolicy = .default,
+        workoutXPFinalizationPolicy: WorkoutXPFinalizationPolicy = .default,
         now: @escaping @Sendable () -> Date = Date.init,
         user: UserID,
         muscleMemoryRules: MuscleMemory.Rules = .default,
@@ -155,6 +157,7 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
     ) {
         self.database = database
         self.energyXPDeadlinePolicy = energyXPDeadlinePolicy
+        self.workoutXPFinalizationPolicy = workoutXPFinalizationPolicy
         self.now = now
         self.user = user
         self.clueScrollRules = clueScrollRules
@@ -170,6 +173,7 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
     init(
         database: IronroadDatabase,
         energyXPDeadlinePolicy: WorkoutEnergyXPDeadlinePolicy = .default,
+        workoutXPFinalizationPolicy: WorkoutXPFinalizationPolicy = .default,
         now: @escaping @Sendable () -> Date = Date.init,
         user: UserID,
         eventIDGenerator: @escaping @Sendable () -> String,
@@ -181,6 +185,7 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
         self.clueScrollRules = clueScrollRules
         self.database = database
         self.energyXPDeadlinePolicy = energyXPDeadlinePolicy
+        self.workoutXPFinalizationPolicy = workoutXPFinalizationPolicy
         self.now = now
         self.user = user
         self.eventIDGenerator = eventIDGenerator
@@ -493,9 +498,9 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
 
         return try await database.writer.write { db in
             let committedAt = now()
-            let deadlineAt = committedAt.addingTimeInterval(
-                energyXPDeadlinePolicy.gracePeriodSeconds
-            )
+            let deadlineAt = workoutXPFinalizationPolicy == .immediateNeutral
+                ? committedAt
+                : committedAt.addingTimeInterval(energyXPDeadlinePolicy.gracePeriodSeconds)
             guard committedAt.timeIntervalSince1970.isFinite,
                   deadlineAt.timeIntervalSince1970.isFinite else {
                 throw SQLiteStoreValidationError.invalidEnergyXPCommitDate
@@ -525,6 +530,7 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
             try writeRecoveryEnergyWorkoutDebit(
                 recoveryEnergyDebit,
                 pendingXPDeadlineAt: deadlineAt,
+                finalizationPolicy: workoutXPFinalizationPolicy,
                 to: db,
                 for: user
             )

@@ -96,6 +96,7 @@ public struct SQLiteWorkoutHistoryStore: WorkoutHistoryStore {
             )
             let energyXP = try readRecoveryEnergyXPOutcomes(
                 workoutIDs: workoutIDs,
+                for: user,
                 from: db
             )
 
@@ -175,6 +176,7 @@ public struct SQLiteWorkoutHistoryStore: WorkoutHistoryStore {
             )
             let energyXP = try readRecoveryEnergyXPOutcome(
                 workoutID: workoutID,
+                for: user,
                 from: db
             )
 

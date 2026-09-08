@@ -1,6 +1,6 @@
 # W1 — Immediate workout XP and trustworthy outcome levels
 
-**Date:** 2026-09-08. **Size:** M. **Status:** implementation work order; code not started.
+**Date:** 2026-09-08. **Size:** M. **Status:** W1.1 implemented; W1.2–W1.4 in progress.
 **Roadmap node:** `en-workout-only-xp`.
 
 This is one independently implementable PR against master. A deployment can
@@ -195,17 +195,17 @@ fixture inputs rather than inventing new scoring constants.
 `ServerConfigurationTests`, `QAServerConfigurationTests`, `DatabaseTests`,
 `MigrationLedgerTests`, `SQLiteStoreSetTests`.
 
-- [ ] Claim `en-workout-only-xp` on the implementation branch and follow
+- [x] Claim `en-workout-only-xp` on the implementation branch and follow
   the roadmap publish/commit contract. Confirm v33/F1 reservation is resolved.
-- [ ] Write red tests: default/exact/blank/unknown env values; QA passthrough;
+- [x] Write red tests: default/exact/blank/unknown env values; QA passthrough;
   migration from populated v22 with pending, applied and neutral rows; preserved
   challenges/deadlines/terminal data; default policy backfill and reopen;
   unknown stored policy rejection; migration ledger includes the new ID.
-- [ ] Implement the enum/parser/additive column/stamp and pass configuration
+- [x] Implement the enum/parser/additive column/stamp and pass configuration
   through both actual composition roots. Keep evidence as the default and all
   prior grace bounds intact. Observe focused tests fail before the change and
   pass afterward with nonzero test counts.
-- [ ] Commit `workouts: persist the XP finalisation policy`.
+- [x] Commit `workouts: persist the XP finalisation policy`.
 
 ### W1.2 — Share effective totals and freeze accurate levels
 
@@ -302,9 +302,9 @@ extend `SQLiteStoreSetTests.swift`.
 
 ## HANDOFF NOTES
 
-- Current phase: work order authored; no W1 code written or tests run for it.
-- Next: coordinator reviews and archives plan with the migration reservation settled;
-  implementation starts at W1.1 on a branch based on current master.
+- Current phase: W1.1 policy/configuration/migration implemented; W1.2 regression tests are red.
+- Next: share effective totals, then atomic immediate finalisation. Archive PR #54 merged before this implementation.
+- W1.1 verification: 63 tests in 7 suites passed with `./scripts/test.sh --jobs 2 --filter 'ServerConfigurationTests|QAServerConfigurationTests|MigrationLedgerTests|SQLiteWorkoutXPPolicyTests|SQLiteRecoveryEnergyXPStoreTests|SQLiteStoreSetTests'`. Initial red run: 58 tests, 41 issues including the W1.2 receipt regressions. Logs: `/tmp/ironroad-w1-policy-red.log` and `/tmp/ironroad-w1-policy-green.log`.
 - Expected result: independently usable optional server policy plus correct
   newly terminalised receipts. This is not the full mini-app release.
 - Fixed decisions: evidence default; persisted future-only policy; immediate

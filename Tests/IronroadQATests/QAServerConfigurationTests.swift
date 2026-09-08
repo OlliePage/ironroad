@@ -52,6 +52,24 @@ private func expectSameErrorAsProduction(_ overrides: [String: String]) {
 @Suite("QA server configuration")
 struct QAServerConfigurationTests {
 
+    @Test("QA rejects unknown workout XP policy through production validation")
+    func unknownWorkoutXPPolicyRejected() {
+        expectSameErrorAsProduction(["WORKOUT_XP_FINALIZATION_POLICY": "unknown"])
+    }
+
+    @Test("QA forwards both production workout XP policies with evidence as default")
+    func workoutXPPolicyPassesThrough() throws {
+        let configuration = try QAServerConfiguration.fromEnvironment(environment(), fileExists: alwaysExists)
+        #expect(configuration.workoutXPFinalizationPolicy == .energyEvidence)
+        for policy in WorkoutXPFinalizationPolicy.allCases {
+            let selected = try QAServerConfiguration.fromEnvironment(
+                environment(extra: ["WORKOUT_XP_FINALIZATION_POLICY": policy.rawValue]),
+                fileExists: alwaysExists
+            )
+            #expect(selected.workoutXPFinalizationPolicy == policy)
+        }
+    }
+
     @Test("A complete QA environment needs no Hevy key")
     func completeEnvironmentNeedsNoHevyKey() throws {
         let configuration = try QAServerConfiguration.fromEnvironment(

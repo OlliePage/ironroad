@@ -65,6 +65,27 @@ struct SQLiteStoreSetTests {
         #expect(set.stores.strengthStandards is SQLiteStrengthStandardsStore)
     }
 
+    @Test("The store graph stamps the selected workout XP policy and server deadline", arguments: WorkoutXPFinalizationPolicy.allCases)
+    func workoutPolicyReachesTheScoreTransaction(policy: WorkoutXPFinalizationPolicy) async throws {
+        let database = try IronroadDatabase.inMemory()
+        let set = SQLiteStoreSet(
+            database: database, user: .owner, energyXPDeadlinePolicy: .default,
+            workoutXPFinalizationPolicy: policy, now: { Self.instant },
+            refreshExerciseTemplates: { [Self.benchTemplate] }
+        )
+        try await ScoringWorkoutProcessor(
+            fetchWorkout: { _ in Self.benchWorkout }, templates: set.exerciseTemplates,
+            scoreStore: set.workoutScores, configuration: BodyweightConfiguration(bodyMassKilograms: 80)
+        ).process(workoutID: "realistic-bench-workout")
+        try await database.writer.read { db in
+            let row = try #require(try Row.fetchOne(db, sql: "SELECT finalization_policy, deadline_at FROM recovery_energy_xp_outcome"))
+            #expect(row["finalization_policy"] as String == policy.rawValue)
+            let deadline = policy == .immediateNeutral ? Self.instant
+                : Self.instant.addingTimeInterval(WorkoutEnergyXPDeadlinePolicy.default.gracePeriodSeconds)
+            #expect(row["deadline_at"] as Double == deadline.timeIntervalSince1970)
+        }
+    }
+
     @Test("With no bodyMass argument, strength standards report no body mass known rather than a fabricated zero")
     func unconfiguredBodyMassIsUnknownRatherThanZero() async throws {
         let database = try IronroadDatabase.inMemory()

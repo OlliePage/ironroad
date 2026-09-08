@@ -97,6 +97,7 @@ struct Entrypoint {
             database: database,
             user: user,
             energyXPDeadlinePolicy: energyXPDeadlinePolicy,
+            workoutXPFinalizationPolicy: configuration.workoutXPFinalizationPolicy,
             now: Date.init,
             deliveryCreationEnabled: configuration.pushEnabled,
             clueScrollRules: clueScrollRules,

@@ -175,6 +175,7 @@ public struct QAServerConfiguration: Sendable, Equatable {
     public let bodyMassKilograms: Double
     public let failedIngestRetryIntervalSeconds: Int
     public let energyXPGracePeriodSeconds: Int
+    public let workoutXPFinalizationPolicy: WorkoutXPFinalizationPolicy
     public let host: String
     public let port: Int
     public let webhookPath: String
@@ -194,6 +195,7 @@ public struct QAServerConfiguration: Sendable, Equatable {
         bodyMassKilograms: Double,
         failedIngestRetryIntervalSeconds: Int,
         energyXPGracePeriodSeconds: Int,
+        workoutXPFinalizationPolicy: WorkoutXPFinalizationPolicy,
         host: String,
         port: Int,
         webhookPath: String,
@@ -209,6 +211,7 @@ public struct QAServerConfiguration: Sendable, Equatable {
         self.bodyMassKilograms = bodyMassKilograms
         self.failedIngestRetryIntervalSeconds = failedIngestRetryIntervalSeconds
         self.energyXPGracePeriodSeconds = energyXPGracePeriodSeconds
+        self.workoutXPFinalizationPolicy = workoutXPFinalizationPolicy
         self.host = host
         self.port = port
         self.webhookPath = webhookPath
@@ -347,6 +350,7 @@ public struct QAServerConfiguration: Sendable, Equatable {
             bodyMassKilograms: base.bodyMassKilograms,
             failedIngestRetryIntervalSeconds: base.failedIngestRetryIntervalSeconds,
             energyXPGracePeriodSeconds: base.energyXPGracePeriodSeconds,
+            workoutXPFinalizationPolicy: base.workoutXPFinalizationPolicy,
             host: base.host,
             port: base.port,
             webhookPath: base.webhookPath,

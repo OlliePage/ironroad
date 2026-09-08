@@ -43,6 +43,7 @@ public struct SQLiteStoreSet: Sendable {
         database: IronroadDatabase,
         user: UserID,
         energyXPDeadlinePolicy: WorkoutEnergyXPDeadlinePolicy,
+        workoutXPFinalizationPolicy: WorkoutXPFinalizationPolicy = .default,
         now: @escaping @Sendable () -> Date = Date.init,
         exerciseTemplateTimeToLive: TimeInterval = SQLiteExerciseTemplateCache.defaultTimeToLive,
         deliveryCreationEnabled: Bool = false,
@@ -99,6 +100,7 @@ public struct SQLiteStoreSet: Sendable {
         self.workoutScores = SQLiteWorkoutScoreStore(
             database: database,
             energyXPDeadlinePolicy: energyXPDeadlinePolicy,
+            workoutXPFinalizationPolicy: workoutXPFinalizationPolicy,
             now: now,
             user: user,
             clueScrollRules: clueScrollRules
