@@ -345,6 +345,27 @@ would I find out?* For session-length watches use `Monitor` with
 
 ## Assets
 
+### Validate the exported skin, not the modelling viewport
+*2026-09-08*
+
+**What happened.** A new Blender-authored body exposed duplicate indexed
+edges after symmetry-aware decimation even though Blender's edge objects
+each reported two adjacent faces. A later distance-based mirror weld joined
+nearby midline surfaces, and a sub-millimetre edge disappeared when the
+loader quantised it. The preview object after shape-key authoring also did
+not show the same rest coordinates as the exported Basis.
+
+**What to do.** Check indexed triangles and quantised positions before
+writing the source, then feed that exact source through the existing
+conformance helpers. Mirror a clean half by index and reuse only its actual
+boundary vertices; do not weld opposite skin surfaces by proximity. Use
+the exported positions for a fresh modelling-preview mesh. None of these
+checks replaces the separate in-game art and motion review.
+
+The first mass field also changed sign abruptly at the crotch and folded
+at the armpit. Smooth the authored field and check the complete 27-sample
+growth grid; do not lower the inversion, stretch or growth-band gates.
+
 ### Generated art arrives as a full-canvas export
 *2026-09-03*
 

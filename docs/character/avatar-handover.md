@@ -1,5 +1,14 @@
 # Avatar handover
 
+> **Anatomical source study (2026-09-08):**
+> `docs/character/2026-09-08-body-source.md` and
+> `tools/character/tests_source` track `ch-body-script` on
+> `codex/avatar-body-source`. It is stage-two authoring only: the face,
+> final materials and posed-motion gates remain open. No production body
+> freeze, fitted garments or phone replacement has occurred.
+> See `ch-body-uv-seams` in the same report before attempting a seamed atlas;
+> the existing export helper and raw-index topology check are not yet aligned.
+
 > **Live technical proof (2026-09-08):**
 > [signed iPhone evidence](2026-09-08-runtime-proof.md) and
 > [USDZ/runtime instructions](../../tools/character/runtime/README.md) cover

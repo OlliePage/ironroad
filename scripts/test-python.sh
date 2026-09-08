@@ -31,6 +31,10 @@
 # The art suite's Blender-driven test (`test_blender_rig.py`) skips itself
 # when Blender is not installed at `$IRONROAD_BLENDER` or the default
 # `/Applications/Blender.app/...` path; that is not a gate failure.
+# The anatomical source suite runs separately against its own source GLB,
+# including all 27 rest-growth combinations even in the default run. Allow
+# another 6-12 minutes. Its byte-rebuild test uses the same Blender override
+# and skips only if Blender is absent; the geometry gates still run.
 #
 # Usage: ./scripts/test-python.sh [--full]
 
@@ -146,6 +150,7 @@ else
     run_suite character-tests tools/character tests -q \
         --ignore=tests/test_conformance.py --ignore=tests/test_validate_smoke.py
 fi
+run_suite character-tests_source tools/character tests_source -q
 run_suite character-tests_bake tools/character tests_bake -q
 run_suite world-tests tools/world tests -q
 run_suite art-tests tools/art tests -q

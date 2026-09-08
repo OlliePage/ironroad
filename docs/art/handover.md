@@ -1,5 +1,14 @@
 # Art workstream handover
 
+> **Body authoring in progress (2026-09-08):**
+> `docs/character/2026-09-08-body-source.md` records the anatomical study on
+> `codex/avatar-body-source`, its isolated source checks and the remaining
+> face/material/posed-motion gates. It is not an approved or frozen body and
+> has not replaced the phone mannequin. Keep stage-two authorship separate
+> from stage-three integration and blind art approval.
+> `ch-body-uv-seams` records the reproduced exporter/manifold-check mismatch
+> that must be resolved before accepting a production skin atlas.
+
 > **Current visual authority (2026-09-08):** `docs/art/visual-standard.md`
 > and `design/style/approved-visuals.json` record the approved character/fight
 > look and Closer map framing. `docs/product/2026-09-08-intent-only-combat.md`
