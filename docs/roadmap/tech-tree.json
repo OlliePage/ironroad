@@ -4214,13 +4214,15 @@
       "id": "qa-hevy-loop-plan",
       "area": "quality",
       "title": "Hevy-to-levels thin-slice plan",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Audit the real Hevy-to-Fly-to-iPhone path and map an independently shippable workout XP, stats and level-up mini-app, with concrete gaps and acceptance evidence.",
-      "session": "codex/hevy-loop-plan — Trace source and live deployment; define the smallest reliable workout-to-level loop.",
       "depends": [],
-      "evidence": [],
-      "updated": "2026-09-08"
+      "evidence": [
+        "docs/roadmap/2026-09-08-hevy-levels-mini-app.md"
+      ],
+      "updated": "2026-09-08",
+      "branch": "codex/hevy-loop-plan"
     },
     {
       "id": "ch-body-uv-seams",
