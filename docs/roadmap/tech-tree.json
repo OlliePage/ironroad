@@ -3819,7 +3819,7 @@
       "id": "sh-tab-panel-concept",
       "area": "shell",
       "title": "Translucent directional tab overlay concept",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "Reviewable render and clickable study for full-height translucent overlays attached to the selected tab. Includes 450 ms reversible motion, full Skills and Inventory grids, and a functional Map destination with original parchment terrain, position and nearby landmarks, zoom, pan, fit and locate. Concept only; native app and production route-map implementation remain separate.",
       "depends": [
@@ -3835,23 +3835,29 @@
         "design/concepts/navigation/2026-09-08-tab-panels.md"
       ],
       "updated": "2026-09-08",
-      "releaseExemption": "Review artefact only; implementing or approving the shell redesign is a separate deliverable.",
-      "branch": "codex/tab-panel-concept"
+      "releaseExemption": "Review artefact only; implementing or approving the shell redesign is a separate deliverable."
     },
     {
       "id": "sh-tab-overlays",
       "area": "shell",
       "title": "Native directional tab overlays and parchment map",
-      "status": "active",
+      "status": "merged",
       "size": "M",
       "summary": "Implement the approved translucent tab panels in SwiftUI, with 450 ms directional retraction, full Skills and Inventory grids, a useful parchment Map, retained navigation and Xcode/simulator verification.",
-      "session": "codex/native-tab-panels — Port the accepted tab concept into the native app and merge the verified implementation to master",
       "depends": [
         "sh-iphone",
         "sh-tab-panel-concept",
         "wd-shell"
       ],
-      "evidence": [],
+      "evidence": [
+        "Apps/iOS/WorldMap/PhoneParchmentMapScreen.swift",
+        "Apps/iOS/WorldMap/PhoneShellOverlay.swift",
+        "Tests/iOSUITests/IronroadUISmokeTests.swift",
+        "design/concepts/navigation/2026-09-08-native-inventory.png",
+        "design/concepts/navigation/2026-09-08-native-map.png",
+        "design/concepts/navigation/2026-09-08-native-skills.png",
+        "docs/product/2026-09-08-native-tab-overlays.md"
+      ],
       "updated": "2026-09-08"
     },
     {
@@ -3879,7 +3885,7 @@
       "area": "character",
       "title": "Iron Road icon and brand exploration",
       "releaseExemption": "Optional identity exploration; this node explicitly does not install or approve a production identity.",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "A reviewable icon and identity proposal centred on the barbell maul, with existing-art audit, visual concepts and small-size previews. Does not install or approve a production identity.",
       "depends": [],
@@ -3890,11 +3896,12 @@
         "design/concepts/branding/2026-09-08/revision-03/index.html",
         "design/concepts/branding/2026-09-08/revision-04/README.md",
         "design/concepts/branding/2026-09-08/revision-04/iron-road-rpg-icon-v4.png",
+        "design/concepts/branding/2026-09-08/revision-05/README.md",
+        "design/concepts/branding/2026-09-08/revision-05/iron-road-rpg-icon-v5.png",
         "design/concepts/branding/2026-09-08/validation.md"
       ],
       "updated": "2026-09-08",
-      "branch": "codex/iron-road-brand-concepts",
-      "session": "codex/iron-road-brand-concepts — Remove the remaining perceived kink using one measured centreline through grip, shaft, plate hubs and far sleeve while preserving the accepted rich icon artwork"
+      "branch": "codex/iron-road-brand-concepts"
     },
     {
       "id": "wd-movement-markers",

@@ -2,7 +2,11 @@
 
 8 September 2026 · Roadmap node `ch-brand-exploration` · Proposal for review.
 
-**Latest: [revision 04 — the original rich RPG treatment](revision-04/README.md).**
+**Latest: [revision 05 — straightening the accepted rich icon](revision-05/README.md).**
+Ollie preferred revision 04's rich treatment but still saw a slight kink in the
+barbell. Revision 05 adjusts the grip and far sleeve against the shaft's
+extended centreline while preserving that composition and material treatment.
+
 Ollie rejected the flat maul and sparse black backdrop of revision 03. His
 requested direction is the original icon's rich, dimensional iron, blue steel,
 brown leather, stone, metal frame and gold lettering, with straight maul

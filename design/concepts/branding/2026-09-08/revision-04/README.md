@@ -1,6 +1,6 @@
 # Revision 04 — the original rich RPG treatment
 
-8 September 2026 · `ch-brand-exploration` · Revised concept, awaiting visual review.
+8 September 2026 · `ch-brand-exploration` · Rich style preferred; alignment refined in [revision 05](../revision-05/README.md).
 
 ![Iron Road RPG app icon](iron-road-rpg-icon-v4.png)
 
