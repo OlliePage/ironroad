@@ -2001,6 +2001,20 @@
       "branch": "codex/v-rising-art-concepts"
     },
     {
+      "id": "ch-visual-standard",
+      "area": "character",
+      "title": "Approved visual standard and live-motion contract",
+      "status": "active",
+      "size": "M",
+      "summary": "Promote the approved fight/character references, preserve the canonical mesh schema, reconcile renderer and handover authority, and make visual and motion acceptance requirements traceable and testable.",
+      "session": "codex/v-rising-art-concepts — Adopt the approved fight and avatar direction through canonical references, linked contracts, live-motion requirements and validation gates",
+      "depends": [
+        "fi-fight-art-direction"
+      ],
+      "evidence": [],
+      "updated": "2026-09-08"
+    },
+    {
       "id": "fi-design",
       "area": "fights",
       "title": "Fights, monsters and loot design",
