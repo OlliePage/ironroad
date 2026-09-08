@@ -4211,6 +4211,18 @@
       "blocker": "Device connection: unlock the paired Watch and make it reachable from Xcode; installation and launch remain unconfirmed after disconnect and network-tunnel timeout."
     },
     {
+      "id": "qa-hevy-loop-plan",
+      "area": "quality",
+      "title": "Hevy-to-levels thin-slice plan",
+      "status": "active",
+      "size": "M",
+      "summary": "Audit the real Hevy-to-Fly-to-iPhone path and map an independently shippable workout XP, stats and level-up mini-app, with concrete gaps and acceptance evidence.",
+      "session": "codex/hevy-loop-plan — Trace source and live deployment; define the smallest reliable workout-to-level loop.",
+      "depends": [],
+      "evidence": [],
+      "updated": "2026-09-08"
+    },
+    {
       "id": "ch-body-uv-seams",
       "area": "character",
       "title": "Body UV seams without topology cracks",
