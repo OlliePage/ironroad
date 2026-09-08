@@ -4095,9 +4095,9 @@
       "id": "qa-device-refresh-20260908",
       "area": "quality",
       "title": "Latest app build on phone and Watch, 8 September",
-      "status": "active",
+      "status": "blocked",
       "size": "S",
-      "summary": "2026-09-08: regenerated project is current; signed iPhone and Watch Debug builds and signature checks pass. Latest merged app installed and launched on the iPhone 17 Pro, with the existing private world configuration preserved. Watch installation remains unconfirmed: direct install disconnected and retry could not establish its network tunnel. This does not implement the live 3D renderer or close wider HealthKit, WatchConnectivity and notification QA.",
+      "summary": "2026-09-08: signed iPhone and Watch Debug builds and signature checks pass; latest merged app installed and launched on iPhone 17 Pro with the existing private world configuration. Fixed Xcode repeatedly rewriting the generated Watch scheme; five generator regression tests and regeneration pass on branch. Watch installation remains unconfirmed after disconnect and network-tunnel timeout. No live 3D renderer or broader device QA is claimed.",
       "depends": [
         "sh-stored-keys"
       ],
@@ -4105,8 +4105,7 @@
         "docs/operations/2026-09-08-device-refresh.md"
       ],
       "updated": "2026-09-08",
-      "blocker": "Device connection: unlock the paired Watch and make it reachable from Xcode; installation and launch remain unconfirmed after disconnect and network-tunnel timeout.",
-      "session": "codex/device-refresh-2026-09-08 — Resolve Xcode rewriting the Watch scheme to match its actual product name; retain the successful iPhone build and the Watch connectivity blocker."
+      "blocker": "Device connection: unlock the paired Watch and make it reachable from Xcode; installation and launch remain unconfirmed after disconnect and network-tunnel timeout."
     }
   ],
   "branches": [

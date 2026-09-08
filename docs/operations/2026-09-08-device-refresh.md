@@ -7,8 +7,9 @@ Roadmap node: `qa-device-refresh-20260908`.
 Ollie requested the latest implemented app in Xcode and on his iPhone and
 Watch. The checkout was fast-forwarded to `origin/master` at `5cc35d8`, then
 the refresh was claimed on `codex/device-refresh-2026-09-08` at `ceb75f1`.
-The app sources, package pins, `project.yml` and generated project are
-unchanged from that master snapshot. No server was deployed, account was
+The app sources, package pins and `project.yml` are unchanged from that
+master snapshot. A generated Watch scheme correction is described below.
+No server was deployed, account was
 reconfigured, app was uninstalled, or progress was reset.
 
 This build does **not** implement the approved live 3D map/fight renderer.
@@ -21,7 +22,7 @@ master baseline.
 | Check | Result |
 |---|---|
 | Xcode | 26.6, build 17F113. Opened `Ironroad.xcodeproj` in the IDE. No IDE upgrade was necessary to compile. |
-| Generated project | `scripts/regenerate-project.sh --check` passed before the build and again after opening Xcode. No project-file changes are required. |
+| Generated project | Initial regeneration passed, but Xcode subsequently rewrote the Watch scheme's incorrect product filename. The generator now normalises its `BuildableName` to the actual `Ironroad.app`; see the follow-up below. |
 | iPhone build | Signed Debug build, scheme `Ironroad`, generic iOS destination: **BUILD SUCCEEDED**. Includes the signed Watch app. |
 | Watch build | Signed Debug build, scheme `IronroadWatch`, generic watchOS destination: **BUILD SUCCEEDED**. |
 | Signatures | `codesign --verify --deep --strict` passed for both app bundles. |
@@ -29,7 +30,7 @@ master baseline.
 | iPhone installation | Installed successfully on the paired iPhone 17 Pro after one interrupted connection. CoreDevice JSON reports `outcome: success` and `uk.co.ollie.ironroad`. |
 | iPhone launch | CoreDevice reports successful foreground launch of `uk.co.ollie.ironroad`. Installed version is 0.1.0 (1). |
 | Watch installation | **Unconfirmed / blocked by the device connection.** Direct installation on the paired Apple Watch Ultra failed, then a retry could not establish its network tunnel. |
-| Gameplay/device QA | Not performed. Launch is not evidence of HealthKit background delivery, WatchConnectivity convergence, closed-app pushes or the new visual standard. No unit-test pass is claimed for this refresh. |
+| Gameplay/device QA | Not performed. Launch is not evidence of HealthKit background delivery, WatchConnectivity convergence, closed-app pushes or the new visual standard. No Swift gameplay unit-test pass is claimed for this refresh. |
 
 ## Build and install artifacts
 
@@ -51,6 +52,29 @@ Both schemes were built using `xcodebuild -project Ironroad.xcodeproj`,
 `-configuration Debug`, `-allowProvisioningUpdates` and the derived-data
 directory above. The destinations were `generic/platform=iOS` and
 `generic/platform=watchOS` respectively.
+
+## Generated Watch scheme follow-up
+
+XcodeGen 2.46.0 emits `BuildableName = "IronroadWatch.app"` from the target
+name, although the target's `PRODUCT_NAME` and actual built app are
+`Ironroad`. On opening the project, Xcode rewrote the Watch scheme to
+`Ironroad.app` and left the checkout dirty again after regeneration.
+`scripts/regenerate-project.sh` now normalises that name in the generated
+Watch scheme and matches Xcode 26.6's serialization of false/default
+attributes and empty argument lists. Real arguments and non-default flags
+are preserved. No app bundle identifier, signing setting, executable or
+gameplay source changes. The shared generated file is regenerated, not
+edited by hand.
+
+Regression checks run with
+`python3 -m unittest discover -s scripts/tests -p 'test_regenerate_project.py' -v`.
+They execute the normalizer embedded in the real generator, checking the
+product rename, default removal, preservation of non-default flags and real
+arguments, idempotence and the four generated Watch product references.
+All five passed. They also run as part of `scripts/regenerate-project.sh
+--check`, which passes with Xcode open after the fix. Both signed schemes
+were rebuilt successfully after correcting the product references; the
+Watch scheme was rebuilt again after normalising its XML representation.
 
 ## Remaining operator step
 

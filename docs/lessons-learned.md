@@ -321,6 +321,21 @@ would I find out?* For session-length watches use `Monitor` with
 
 ## Assets
 
+### A generated scheme can disagree with the actual product filename
+*2026-09-08*
+
+**What happened.** The Watch target is named `IronroadWatch`, but deliberately
+builds `Ironroad.app`. XcodeGen 2.46.0 emitted `IronroadWatch.app` in the
+shared scheme. Both app builds passed and regeneration initially matched
+the repository, yet opening Xcode repaired the name and dirtied the scheme
+again. A compile pass did not prove that the IDE and generator agreed.
+
+**What to do.** Generate through `scripts/regenerate-project.sh`, which now
+normalises the Watch scheme's buildable name to the real product. Check
+scheme references against the built product, and check regeneration again
+after opening Xcode. Do not keep committing Xcode's incidental XML formatting
+or hand-edit a generated scheme while leaving its generator wrong.
+
 ### Generated art arrives as a full-canvas export
 *2026-09-03*
 
