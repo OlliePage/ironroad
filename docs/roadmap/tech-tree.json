@@ -731,7 +731,7 @@
       "id": "en-workout-only-xp",
       "area": "energy",
       "title": "Immediate workout XP and truthful outcomes",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Persist a per-workout finalization policy; selected new workouts receive neutral 1x XP and a canonical outcome in the initial score transaction. Receipt levels use the same effective totals as Stats. Existing Energy evidence behaviour remains the compatibility default. W1.",
       "depends": [
@@ -743,7 +743,7 @@
         "https://github.com/OlliePage/ironroad/pull/55"
       ],
       "updated": "2026-09-09",
-      "session": "codex/workout-immediate-xp — W1 implementation and source review complete; 1838 Swift tests, native release/QA builds pass; Linux/image and final platform gates in progress"
+      "branch": "codex/workout-immediate-xp"
     },
     {
       "id": "nt-outcomes",

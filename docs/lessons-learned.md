@@ -443,3 +443,18 @@ identifier overwriting the chart and location readout identifiers.
 that the active overlay retracts and its old controls are not hittable, instead
 of assuming their objects are destroyed. Check the actual screen and hierarchy
 before changing working navigation code to satisfy a stale lifetime assertion.
+
+### A full Linux test run needs the source fixtures
+*2026-09-09*
+
+**What happened.** W1's isolated Linux export included the manifest, sources,
+tests and scripts, but omitted `qa/fixtures`. All migration and outcome tests
+passed; the full run still failed because `DisplayCopyPolicyTests` reads
+`qa/fixtures/exercise-templates.json` relative to its source file. Adding the
+tracked fixtures made all 1,838 tests pass on Swift 6.2.4/Jammy and SQLite 3.37.2.
+
+**What to do.** Include `qa/fixtures` in a source export. When running the full
+suite in the production Docker build stage, mount both `scripts` and
+`qa/fixtures` read-only under `/build`; the Dockerfile copies neither directory.
+Retain the real fixture assertion and rerun the complete gate after correcting
+the test context.

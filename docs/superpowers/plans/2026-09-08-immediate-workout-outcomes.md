@@ -264,26 +264,27 @@ the production dependency graph is unchanged.
   `./scripts/test.sh`. Focused green runs alone do not satisfy this checkbox.
 - [x] Run `swift build -c release --product ironroad-server` and
   `swift build --product ironroad-qa-server`.
-- [ ] Run `./scripts/regenerate-project.sh --check`, then both compile gates:
+- [x] Run `./scripts/regenerate-project.sh --check`, then both compile gates:
 
   ```sh
   xcodebuild -project Ironroad.xcodeproj -scheme Ironroad -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
   xcodebuild -project Ironroad.xcodeproj -scheme IronroadWatch -destination 'generic/platform=watchOS Simulator' CODE_SIGNING_ALLOWED=NO build
   ```
 
-- [ ] Migration changes require the Linux gate and production image build.
+- [x] Migration changes require the Linux gate and production image build.
   These commands use the Dockerfile's pinned Swift 6.2.4/Jammy build environment
   and installed SQLite development headers, with a separate Linux build cache:
 
   ```sh
   docker build --target build -t ironroad-w1-build .
-  docker run --rm --mount type=bind,src="$PWD/scripts",dst=/build/scripts,readonly ironroad-w1-build ./scripts/test.sh
+  docker run --rm --mount type=bind,src="$PWD/scripts",dst=/build/scripts,readonly --mount type=bind,src="$PWD/qa/fixtures",dst=/build/qa/fixtures,readonly ironroad-w1-build ./scripts/test.sh --jobs 2
   docker build -t ironroad-w1-check .
   ```
 
   Record toolchain, nonzero migration test counts and full-suite result. The
-  script bind mount is required because the production Dockerfile does not
-  copy `scripts/`. Do not call macOS tests Linux proof.
+  script and fixture bind mounts are required because the production Dockerfile
+  does not copy `scripts/` or `qa/fixtures/`; the full suite reads the template
+  fixture from that source-relative path. Do not call macOS tests Linux proof.
   If a suitable Docker host is unavailable, leave this gate explicitly owed
   and keep the implementation PR draft; implementation can still proceed.
 - [x] `RUNBOOK DELTA`: update `README.md`'s configuration table,
@@ -298,15 +299,15 @@ the production dependency graph is unchanged.
   `rehearse-sqlite-migrations.sh`; select `immediateNeutral` explicitly only
   after the first-slice prerequisites pass. W1 does not change Fly settings,
   register Hevy webhooks, import production workouts or enable APNs.
-- [ ] Run `git diff --check`. Record unchanged scoring-version/formula files,
+- [x] Run `git diff --check`. Record unchanged scoring-version/formula files,
   configuration-to-composition evidence, state matrix coverage and remaining
   operator work. Release the node to `branch` only when its gates pass; merge
   and live states require their own later evidence.
 
 ## HANDOFF NOTES
 
-- Current phase: W1.1–W1.3 implemented; focused and full native Swift checks green. Archive PR #54 merged before this implementation.
-- Next: independent review, then coordinator-owned project/Xcode and Linux/image gates. No release or deployment is claimed by these native results.
+- Current phase: W1.1–W1.4 implemented and independently reviewed; all implementation gates passed. Archive PR #54 merged before this implementation.
+- Next: merge PR #55, then integrate the remaining first-slice cards. The later backup/rehearsal and production configuration steps remain operator work; W1 does not deploy the slice.
 - W1.1 verification: 63 tests in 7 suites passed with `./scripts/test.sh --jobs 2 --filter 'ServerConfigurationTests|QAServerConfigurationTests|MigrationLedgerTests|SQLiteWorkoutXPPolicyTests|SQLiteRecoveryEnergyXPStoreTests|SQLiteStoreSetTests'`. Initial red run: 58 tests, 41 issues including the W1.2 receipt regressions. Logs: `/tmp/ironroad-w1-policy-red.log` and `/tmp/ironroad-w1-policy-green.log`.
 - W1.2 verification: 42 tests in 3 suites passed with `./scripts/test.sh --jobs 2 --filter 'SQLiteWorkoutOutcomeFinalizerTests|SQLiteMuscleMemoryTests|SQLiteRecoveryEnergyXPStoreTests'`. Includes reversed terminalisation with two stored bonuses and nonfinite decay on an unawarded skill, through evidence and timeout paths. Log: `/tmp/ironroad-w1-totals-green.log`.
 - W1.3 verification: 36 tests in 4 suites passed with `./scripts/test.sh --jobs 2 --filter 'SQLiteImmediateWorkoutOutcomeTests|SQLiteStoreSetTests|SQLiteWorkoutOutcomeFinalizerTests|SQLiteWorkoutXPPolicyTests'`. Initial meaningful red: immediate cases 0, 10 and 120 XP returned no terminal outcome; evidence default passed. Logs: `/tmp/ironroad-w1-immediate-red.log` and `/tmp/ironroad-w1-immediate-green.log`.
@@ -322,10 +323,22 @@ the production dependency graph is unchanged.
 - Fixed decisions: evidence default; persisted future-only policy; immediate
   1/1; shared writer transaction; stored muscle-memory bonus; trace Energy
   payload unchanged; no scoring formula/version change; no historical reissue.
-- Verification to record: red/green focused tests, full Swift counts, both
+- Verification recorded below and above: red/green focused tests, full Swift counts, both
   server builds, Xcode compile gates, Linux migration/full-suite and image
   result, exact source commit and runbook delta. Do not pre-tick these.
 - Integration watchpoints: `s1-projection` also edits `Database.swift` and
   `SQLiteStores.swift`; its later replay must retain policy and historical
   terminal Energy facts. History UI must explain the separate bonus when it
   displays the progression receipt and immutable set trace together.
+
+### Coordinator platform checkpoint (2026-09-09)
+
+- Source under test: `c25e830`; subsequent changes through `26e7a90` are documentation/roadmap only. Independent source review of W1.1–W1.3 found no blocking issue.
+- Project regeneration check passed, including its five script tests (`/tmp/ironroad-w1-project-check.log`).
+- Both generic Apple Simulator builds passed with `-configuration Release -jobs 2 -derivedDataPath /tmp/ironroad-w1-derived-data CODE_SIGNING_ALLOWED=NO`, for the `Ironroad` iOS scheme and `IronroadWatch` watchOS scheme. Logs: `/tmp/ironroad-w1-ios-build.log`, `/tmp/ironroad-w1-watch-build.log`. These are compile checks, not signed runtime or physical-device evidence.
+- Linux tests use an isolated Colima profile and the Dockerfile-pinned Swift 6.2.4/Jammy image, reported `aarch64-unknown-linux-gnu`, with SQLite 3.37.2. The host Docker credential helper is unavailable; a temporary empty Docker configuration and the explicit isolated profile socket avoid changing global credentials/settings.
+
+- The first isolated Linux run reached all 1,838 tests but failed one existing display-copy test because the exported test context omitted `qa/fixtures/exercise-templates.json`. Added `qa/fixtures` to the immutable source export and the full-image test command’s read-only mounts. This was a fixture-packaging error; no test was skipped and no production fix was inferred from that failure.
+- The corrected full Linux run passed **1,838 tests in 207 suites**, including both Migration Ledger tests and the populated-v22 policy migration/reopen test. Log: `/tmp/ironroad-w1-linux-tests-complete-fixtures.log`. To reuse the isolated Linux cache, the actual run used the Dockerfile's build-stage dependency prefix (`ironroad-w1-deps`) and an immutable `git archive c25e830` of `Package.swift`, `Package.resolved`, `Sources`, `Apps/Shared/Orchestration`, `Tests`, `scripts` and `qa/fixtures`, with a separate Docker volume mounted at `/build/.build`; it ran `./scripts/test.sh --jobs 2`. This is the same pinned Linux compiler, headers, package graph and source as the production build stage, not a macOS substitute. The full suite was not repeated after the unchanged source was compiled into the release image.
+- Both production Docker gates passed: build stage `ironroad-w1-build` (`sha256:ae502db41534717bf36cc71006a2ca8e909c0de895696bc2043740de7c9157fc`) and final image `ironroad-w1-check` (`sha256:7ce7cdf8dc4b8b4ab958b6808208ba82633249b6abc49fbc4cd645af48dba81d`). Logs: `/tmp/ironroad-w1-docker-build-stage.log`, `/tmp/ironroad-w1-docker-image.log`. Images are local verification artifacts; neither was pushed or deployed.
+- Final `git diff --check` passed. The review and platform checks cover source checkpoint `c25e830`; subsequent W1 commits change only documentation and the roadmap. Scoring formulas and version files remain unchanged. The Claude Artifact publisher is unavailable in this session; the roadmap's GitHub Pages mirror is published after each committed state change.
