@@ -1826,14 +1826,19 @@
       "area": "character",
       "title": "Blender body script (A1/A2)",
       "status": "active",
+      "branch": "codex/avatar-body-source",
       "size": "L",
       "summary": "tools/character/blender/body.py: lofted anatomy from the orthographic turnaround, regions, cleaned weights, three keys and two corners meeting the growth bands, UVs, a painted base colour. Conformance is the acceptance test.",
       "depends": [
         "ch-style-anchor",
-        "ch-sculpted-loader"
+        "ch-sculpted-loader",
+        "ch-body-uv-seams"
       ],
       "evidence": [
-        "docs/art/handover.md#next-steps-in-order"
+        "docs/art/handover.md#next-steps-in-order",
+        "docs/character/2026-09-08-body-source.md",
+        "tools/character/blender/body.py",
+        "tools/character/tests_source/test_body_source.py"
       ],
       "updated": "2026-09-08",
       "session": "codex/avatar-body-source — Author the anatomical Blender body source with face, UV skin, contract rig and growth keys; stage-two validation only, separate integration and art sign-off"
@@ -4193,6 +4198,23 @@
       ],
       "updated": "2026-09-08",
       "blocker": "Device connection: unlock the paired Watch and make it reachable from Xcode; installation and launch remain unconfirmed after disconnect and network-tunnel timeout."
+    },
+    {
+      "id": "ch-body-uv-seams",
+      "area": "character",
+      "title": "Body UV seams without topology cracks",
+      "status": "open",
+      "branch": "codex/avatar-body-source",
+      "size": "M",
+      "summary": "Resolve the seam split gap between Blender's face-corner UVs, per-render-vertex glTF attributes and T-BDY-02's raw-index manifold gate. Preserve distinct seam UVs and consistent normals, weights and growth deltas while still rejecting genuine cracks or disconnected surfaces. A minimal unchanged-surface split currently fails; no validator relaxation is approved.",
+      "depends": [
+        "ch-texcoords",
+        "ch-sculpted-loader"
+      ],
+      "evidence": [
+        "docs/character/2026-09-08-body-source.md#open-uv-seam-interoperability-defect"
+      ],
+      "updated": "2026-09-08"
     }
   ],
   "branches": [
