@@ -6,6 +6,74 @@ import Testing
 @MainActor
 @Suite("Phone workout outcome inbox")
 struct PhoneOutcomeInboxTests {
+    @Test("A reconfigured inbox rejects an old list completion")
+    func scopeChangeRejectsLateListCompletion() async throws {
+        let outcome = try phoneOutcomeFixture()
+        let oldAPI = PhoneOutcomeAPIFake(unseen: try phoneOutcomeList([outcome], unseenCount: 1))
+        let newAPI = PhoneOutcomeAPIFake(unseen: try phoneOutcomeList([], unseenCount: 0))
+        await oldAPI.holdNextList()
+        let inbox = PhoneOutcomeInbox(clientProvider: { oldAPI })
+        let pending = Task { await inbox.refresh(evaluateLaunchRule: true) }
+        await oldAPI.waitForListRequest()
+        inbox.configure(clientProvider: { newAPI })
+        await inbox.refresh()
+        await oldAPI.releaseList()
+        await pending.value
+        #expect(inbox.outcomes.isEmpty)
+        #expect(inbox.presentedDetail == nil)
+        #expect(inbox.unseenCount == 0)
+        #expect(!inbox.isLoading)
+    }
+
+    @Test("A cancelled exact fetch never presents its late canonical result")
+    func cancelledWorkCannotPublishOrAcknowledge() async throws {
+        let outcome = try phoneOutcomeFixture()
+        let api = PhoneOutcomeAPIFake(
+            unseen: try phoneOutcomeList([], unseenCount: 0), outcomes: [outcome.id: outcome]
+        )
+        await api.holdNextOutcome()
+        let inbox = PhoneOutcomeInbox(clientProvider: { api })
+        let pending = Task {
+            await inbox.handle(userInfo: phonePushPayload(eventID: outcome.id), origin: .foreground)
+        }
+        await api.waitForOutcomeRequest()
+        pending.cancel()
+        await api.releaseOutcome()
+        await pending.value
+        #expect(inbox.banner == nil)
+        #expect(inbox.presentedDetail == nil)
+        #expect(await api.markedEventIDs().isEmpty)
+        await inbox.handle(userInfo: phonePushPayload(eventID: outcome.id), origin: .foreground)
+        #expect(inbox.banner == .canonical(outcome))
+        #expect(await api.outcomeRequestCount() == 2)
+    }
+
+    @Test("A changed dynamic identity rejects late success and failure")
+    func scopeChangeRejectsLateExactCompletion() async throws {
+        for fails in [false, true] {
+            let outcome = try phoneOutcomeFixture()
+            let api = PhoneOutcomeAPIFake(
+                unseen: try phoneOutcomeList([], unseenCount: 0),
+                outcomes: [outcome.id: outcome],
+                outcomeErrors: fails ? [outcome.id: .transport] : [:]
+            )
+            var identity = PhoneOutcomeConnectionIdentity(readScope: "old", configurationVersion: 0)
+            let inbox = PhoneOutcomeInbox(clientProvider: { api }, identityProvider: { identity })
+            await api.holdNextOutcome()
+            let pending = Task {
+                await inbox.handle(userInfo: phonePushPayload(eventID: outcome.id), origin: .response)
+            }
+            await api.waitForOutcomeRequest()
+            identity = .init(readScope: "new", configurationVersion: 1)
+            inbox.connectionDidChange(identity)
+            await api.releaseOutcome()
+            await pending.value
+            #expect(inbox.banner == nil)
+            #expect(inbox.presentedDetail == nil)
+            #expect(inbox.errorMessage == nil)
+        }
+    }
+
     @Test("Reduce Motion exposes the final factual phase immediately")
     func reduceMotionRevealPolicy() {
         #expect(PhoneOutcomeRevealPolicy.displayedPhase(
@@ -261,6 +329,12 @@ actor PhoneOutcomeAPIFake: PhoneWorkoutOutcomeAPI {
     private var outcomes: [String: WorkoutOutcomePayload]
     private var outcomeErrors: [String: WorkoutOutcomeClientError]
     private var outcomeRequests = 0
+    private var holdList = false
+    private var holdOutcome = false
+    private var listRelease: CheckedContinuation<Void, Never>?
+    private var outcomeRelease: CheckedContinuation<Void, Never>?
+    private var listWaiter: CheckedContinuation<Void, Never>?
+    private var outcomeWaiter: CheckedContinuation<Void, Never>?
     private var marked: [String] = []
     private var registrationRequests: [RegistrationCall] = []
     private var disableRequests: [DisableCall] = []
@@ -281,10 +355,41 @@ actor PhoneOutcomeAPIFake: PhoneWorkoutOutcomeAPI {
         self.outcomeErrors = outcomeErrors
     }
 
-    func unseenOutcomes(limit: Int) -> WorkoutOutcomeListPayload { unseen }
+    func holdNextList() { holdList = true }
+    func holdNextOutcome() { holdOutcome = true }
+    func waitForListRequest() async {
+        if listRelease != nil { return }
+        await withCheckedContinuation { listWaiter = $0 }
+    }
+    func waitForOutcomeRequest() async {
+        if outcomeRelease != nil { return }
+        await withCheckedContinuation { outcomeWaiter = $0 }
+    }
+    func releaseList() { listRelease?.resume(); listRelease = nil }
+    func releaseOutcome() { outcomeRelease?.resume(); outcomeRelease = nil }
+    func unseenOutcomes(limit: Int) async -> WorkoutOutcomeListPayload {
+        let response = unseen
+        if holdList {
+            holdList = false
+            await withCheckedContinuation { continuation in
+                listRelease = continuation
+                listWaiter?.resume()
+                listWaiter = nil
+            }
+        }
+        return response
+    }
 
-    func outcome(eventID: String) throws -> WorkoutOutcomePayload {
+    func outcome(eventID: String) async throws -> WorkoutOutcomePayload {
         outcomeRequests += 1
+        if holdOutcome {
+            holdOutcome = false
+            await withCheckedContinuation { continuation in
+                outcomeRelease = continuation
+                outcomeWaiter?.resume()
+                outcomeWaiter = nil
+            }
+        }
         if let error = outcomeErrors[eventID] { throw error }
         guard let outcome = outcomes[eventID] else {
             throw WorkoutOutcomeClientError.notFound

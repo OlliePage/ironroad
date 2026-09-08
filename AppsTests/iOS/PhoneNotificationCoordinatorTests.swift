@@ -6,6 +6,24 @@ import Testing
 @MainActor
 @Suite("Phone notification coordinator")
 struct PhoneNotificationCoordinatorTests {
+    @Test("Saved connection changes synchronously invalidate old outcome presentation")
+    func savedConnectionResetsInboxSynchronously() throws {
+        let settings = ConnectionSettings.preview()
+        let center = PhoneNotificationCenterFake(state: .denied)
+        let coordinator = makeCoordinator(center: center, application: PhoneRemoteApplicationFake())
+        coordinator.configure(settings: settings)
+        coordinator.configure(settings: settings)
+        let outcome = try phoneOutcomeFixture()
+        coordinator.inbox.open(outcome)
+        #expect(coordinator.inbox.presentedDetail != nil)
+        #expect(settings.save(
+            serverURLString: "https://w2-scope.example.test",
+            readKey: "w2-read-fixture", appWriteKey: "", notificationWriteKey: ""
+        ))
+        #expect(coordinator.inbox.presentedDetail == nil)
+        #expect(coordinator.inbox.outcomes.isEmpty)
+    }
+
     @Test("Every Phase 1 category has its one foreground action")
     func phaseOneCategories() {
         #expect(PhoneNotificationCategories.phaseOne.map(\.identifier) == [

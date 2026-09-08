@@ -5,7 +5,7 @@
 > after its named evidence exists. Keep implementation, tests and this checklist in
 > the same PR. Read `HANDOVER.md` and `docs/lessons-learned.md` first.
 
-**Date:** 2026-09-08. **State:** archived work order; implementation not started.
+**Date:** 2026-09-08. **State:** W2 implementation in progress; final gates pending.
 **Goal:** a terminal workout discovered by an existing foreground refresh or push
 reaches the phone once, waits its turn, updates Stats, and can acknowledge being
 seen after a connection failure without requiring the view to appear again.
@@ -300,13 +300,24 @@ claim and runbook delta together before review.
 
 - **Authoring status:** code and existing tests inspected; implementation and new
   tests have not been run. No code change is evidenced by this document.
-- **Implementation branch / base SHA / PR:** fill at dispatch; one W2 PR, no
-  unmerged prerequisites. Claim a dedicated W2 node before editing work files.
-- **Roadmap node / claim / release:** fill at dispatch and after verified gates.
-- **Task checkpoints / commits:** none yet.
-- **Failing-first evidence:** none yet; record matrix test names and failure.
-- **Passing evidence / counts / result bundles / rendered screenshots:** none yet.
+- **Implementation branch / base SHA / PR:** `codex/workout-inbox-recovery`,
+  base `031d3cb`; archive PR #54 merged as `93fa92b`. Implementation PR pending;
+  no unmerged prerequisites.
+- **Roadmap node / claim / release:** `nt-inbox-recovery`, claimed in `74680a1`;
+  release belongs to the integrator after required gates.
+- **Task checkpoints / commits:** Task 1 connection identity/request guards landed
+  first; list/fetch coalescing is completed with Task 3 queue ownership.
+- **Failing-first evidence:** `/tmp/ironroad-w2-task1-red.log`: 12 tests executed,
+  new stale-list and cancelled-exact-fetch regressions failed (4 assertions);
+  10 existing tests passed. Exit 65.
+- **Passing evidence / counts / result bundles / rendered screenshots:**
+  `/tmp/ironroad-w2-task1-green.log`: 21 tests in 2 suites passed, exit 0; includes
+  saved connection invalidation through `configure(settings:)` and dynamic
+  identity/cancelled retry tests. Render evidence remains Task 4.
 - **Runbook delta applied:** no.
+- **Focused execution:** dedicated `Ironroad W2 Outcomes` Simulator
+  `9C448242-A4D0-4C57-BF38-EC74FB857CB0` (iOS 26.5), derived data
+  `/tmp/ironroad-w2-derived-data`; signed tests, jobs 2, parallel testing off.
 - **Integration ownership:** parent/integrator alone regenerates shared project
   and publishes roadmap changes during concurrent development.
 - **Follow-on seam:** W3 uses `refresh(evaluateLaunchRule:)` and

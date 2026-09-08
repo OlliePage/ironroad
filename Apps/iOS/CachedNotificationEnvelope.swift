@@ -117,6 +117,8 @@ final class CachedNotificationEnvelopeStore {
         return entries[eventID]
     }
 
+    func removeAll() { entries.removeAll() }
+
     func discard(eventID: String) {
         entries.removeValue(forKey: eventID)
     }
