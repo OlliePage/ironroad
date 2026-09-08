@@ -3693,6 +3693,21 @@
       "updated": "2026-09-06"
     },
     {
+      "id": "qa-full-game-roadmap",
+      "area": "quality",
+      "title": "Full-game coverage and push-safe roadmap",
+      "status": "active",
+      "size": "M",
+      "summary": "Audit full-game release coverage, attach missing acceptance gates, validate pushed snapshots outside Claude, and preserve concurrent roadmap changes when publishing verified master.",
+      "session": "codex/v-rising-art-concepts — Audit full-game coverage and harden Git-native roadmap publication",
+      "depends": [
+        "qa-roadmap-contract",
+        "qa-roadmap-history"
+      ],
+      "evidence": [],
+      "updated": "2026-09-08"
+    },
+    {
       "id": "sh-skill-panel",
       "area": "shell",
       "title": "The skills panel reads like OSRS",
