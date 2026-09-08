@@ -1825,7 +1825,7 @@
       "id": "ch-body-script",
       "area": "character",
       "title": "Blender body script (A1/A2)",
-      "status": "open",
+      "status": "active",
       "size": "L",
       "summary": "tools/character/blender/body.py: lofted anatomy from the orthographic turnaround, regions, cleaned weights, three keys and two corners meeting the growth bands, UVs, a painted base colour. Conformance is the acceptance test.",
       "depends": [
@@ -1835,7 +1835,8 @@
       "evidence": [
         "docs/art/handover.md#next-steps-in-order"
       ],
-      "updated": "2026-09-05"
+      "updated": "2026-09-08",
+      "session": "codex/avatar-body-source — Author the anatomical Blender body source with face, UV skin, contract rig and growth keys; stage-two validation only, separate integration and art sign-off"
     },
     {
       "id": "ch-garments",
@@ -3319,6 +3320,7 @@
         "fi-gathering",
         "fi-wild-encounters",
         "sh-style",
+        "sh-tab-overlays",
         "fi-open-encounter",
         "fi-flee",
         "fi-damage-skills",
@@ -3876,6 +3878,7 @@
       "id": "ch-brand-exploration",
       "area": "character",
       "title": "Iron Road icon and brand exploration",
+      "releaseExemption": "Optional identity exploration; this node explicitly does not install or approve a production identity.",
       "status": "active",
       "size": "M",
       "summary": "A reviewable icon and identity proposal centred on the barbell maul, with existing-art audit, visual concepts and small-size previews. Does not install or approve a production identity.",
