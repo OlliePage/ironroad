@@ -3814,20 +3814,6 @@
       "releaseExemption": "Owner-only credential convenience; friend distribution must strip owner keys under pl-friend-build."
     },
     {
-      "id": "sh-tab-panel-concept",
-      "area": "shell",
-      "title": "Directional tab panel concept",
-      "status": "active",
-      "size": "S",
-      "summary": "A reviewable visual proposal for rounded panels attached to the selected upper or lower navigation tab. Deliverable is the concept render and interaction notes; implementation and design approval remain separate.",
-      "session": "codex/tab-panel-concept — Inspect tab interactions and render a directional panel concept for review",
-      "depends": [
-        "sh-iphone"
-      ],
-      "evidence": [],
-      "updated": "2026-09-08"
-    },
-    {
       "id": "ch-runtime-proof",
       "area": "character",
       "title": "Growth and skinning on a real phone",
@@ -4111,7 +4097,7 @@
       "title": "Latest app build on phone and Watch, 8 September",
       "status": "blocked",
       "size": "S",
-      "summary": "2026-09-08: regenerated project is current; signed iPhone and Watch Debug builds and signature checks pass. Latest merged app installed and launched on the iPhone 17 Pro, with the existing private world configuration preserved. Watch installation remains unconfirmed: direct install disconnected and retry could not establish its network tunnel. This does not implement the live 3D renderer or close wider HealthKit, WatchConnectivity and notification QA.",
+      "summary": "2026-09-08: signed iPhone and Watch Debug builds and signature checks pass; latest merged app installed and launched on iPhone 17 Pro with the existing private world configuration. Fixed Xcode repeatedly rewriting the generated Watch scheme; five generator regression tests and regeneration pass on branch. Watch installation remains unconfirmed after disconnect and network-tunnel timeout. No live 3D renderer or broader device QA is claimed.",
       "depends": [
         "sh-stored-keys"
       ],
