@@ -223,7 +223,7 @@ fly volumes update <literal-volume-id> -a ironroad \
 Verify the resulting setting with `fly volumes show <literal-volume-id> -a
 ironroad`; do not assume the update succeeded.
 
-## 3. Rehearse through v22 on a copy
+## 3. Rehearse the current migration ledger on a copy
 
 The migration ledger must end in this order (pinned by
 `Tests/IronroadPersistenceTests/MigrationLedgerTests.swift`, which both this
@@ -252,6 +252,12 @@ into, at `IronroadDatabase.registeredMigrationIdentifiers`):
 20. `v20-journey-node-event`
 21. `v21-clue-scroll`
 22. `v22-journey-gather`
+23. `v33-workout-xp-policy`
+
+The gap is intentional: the grill workstreams reserve v23–v32. W1 owns v33;
+the unstarted F1 account work now starts at v34. The additive v33 column
+`recovery_energy_xp_outcome.finalization_policy` defaults existing rows to
+`energyEvidence`; it changes no XP, challenge, deadline, receipt or presentation.
 
 `v6` intentionally removes only the obsolete prototype-shaped, lowercase
 48-hex pending challenges identified in its migration test. It does not change
@@ -389,6 +395,34 @@ encrypted storage with mode `0600`; never upload a plaintext copy to a ticket,
 chat, source control or generic cloud drive.
 
 ## 4. Energy, equipment and notification deployment order
+
+### Workout XP policy (W1)
+
+`WORKOUT_XP_FINALIZATION_POLICY` accepts exactly `energyEvidence` (default) or
+`immediateNeutral`; blank and unknown values fail boot. In immediate mode a new
+Hevy score, neutral 1/1 Energy result, skill progression and unseen outcome
+commit together. Existing clients read the established `neutralUnavailable`
+status with no fabricated phone evidence. Push creation still follows
+`PUSH_ENABLED`; APNs delivery is not part of that transaction.
+
+The choice is persisted per workout. Switching modes leaves existing pending
+evidence challenges and their deadlines intact, and the timeout worker remains
+running for them. Completed receipts and XP are never rewritten by a mode
+switch. To return future workouts to evidence handling, choose
+`energyEvidence` and restart normally; previously immediate outcomes stay final.
+
+Before a later production release, take the section 2 backup and rehearse v33
+on a disposable copy using section 3. Do not enable the workout-only release
+until reviewed S1/S2 scoring work and the remaining first-slice acceptance
+checks pass. W1 alone is not the mini-app release and does not authorise a
+production import, webhook reconfiguration or APNs enablement.
+
+Newly terminalised receipts include the stored muscle-memory bonus and use the
+same decayed totals as Stats. Energy `baseXP`/`awardedXP` and workout set detail
+continue to describe the set trace; the separate bonus explains any difference
+from the progression receipt. Existing frozen receipts retain their old copy.
+
+### Existing deployment sequence
 
 Use a short no-workout maintenance window. The correct mixed-version order is
 server schema/read compatibility first, then the iPhone writer, then Watch.

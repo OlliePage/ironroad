@@ -138,6 +138,7 @@ override only the webhook-secret check locally.
 | `DATABASE_PATH` | `./ironroad.sqlite` | SQLite database; set to `/data/ironroad.sqlite` on Fly |
 | `FAILED_INGEST_RETRY_INTERVAL_SECONDS` | `300` | How often failed post-acknowledgement workout jobs are retried; accepted range 30–86,400 seconds |
 | `ENERGY_XP_GRACE_PERIOD_SECONDS` | `86400` | Server-clock window for complete phone evidence before neutral `1.00x` finalisation; accepted range 60–604,800 seconds |
+| `WORKOUT_XP_FINALIZATION_POLICY` | `energyEvidence` | Exact values `energyEvidence` or `immediateNeutral`. New workouts either await phone evidence/the existing deadline, or commit neutral 1× XP and their outcome immediately. Persisted policies and earlier pending deadlines never change on a mode switch. |
 | `IRONROAD_RECONCILE_INTERVAL_SECONDS` | `21600` | How often `WorkoutReconciliationService` pages `/v1/workouts/events` looking for edits and deletions the webhook missed; accepted range 300–604,800 seconds, or `0` to disable the service outright |
 | `PORT` | `8080` | Fly.io sets this |
 | `HOST` | `0.0.0.0` | Loopback would be unreachable from outside a container |

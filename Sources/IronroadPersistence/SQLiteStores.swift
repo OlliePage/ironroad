@@ -130,6 +130,8 @@ public struct SQLiteSkillXPStore: SkillXPStore {
 public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
     let database: IronroadDatabase
     private let energyXPDeadlinePolicy: WorkoutEnergyXPDeadlinePolicy
+    private let workoutXPFinalizationPolicy: WorkoutXPFinalizationPolicy
+    private let outcomeFinalizer: SQLiteWorkoutOutcomeFinalizer
     private let now: @Sendable () -> Date
     /// Whose scoring transactions this store commits. `WorkoutScoreStore` is
     /// deliberately not widened: every method on it operates within a single
@@ -148,13 +150,20 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
     public init(
         database: IronroadDatabase,
         energyXPDeadlinePolicy: WorkoutEnergyXPDeadlinePolicy = .default,
+        workoutXPFinalizationPolicy: WorkoutXPFinalizationPolicy = .default,
         now: @escaping @Sendable () -> Date = Date.init,
         user: UserID,
         muscleMemoryRules: MuscleMemory.Rules = .default,
-        clueScrollRules: ClueScrollRules = .default
+        clueScrollRules: ClueScrollRules = .default,
+        content: any WorkoutOutcomeContentProviding = EnglishWorkoutOutcomeContentV1(),
+        deliveryCreationEnabled: Bool = false
     ) {
         self.database = database
         self.energyXPDeadlinePolicy = energyXPDeadlinePolicy
+        self.workoutXPFinalizationPolicy = workoutXPFinalizationPolicy
+        self.outcomeFinalizer = SQLiteWorkoutOutcomeFinalizer(
+            content: content, deliveryCreationEnabled: deliveryCreationEnabled
+        )
         self.now = now
         self.user = user
         self.clueScrollRules = clueScrollRules
@@ -170,17 +179,31 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
     init(
         database: IronroadDatabase,
         energyXPDeadlinePolicy: WorkoutEnergyXPDeadlinePolicy = .default,
+        workoutXPFinalizationPolicy: WorkoutXPFinalizationPolicy = .default,
         now: @escaping @Sendable () -> Date = Date.init,
         user: UserID,
         eventIDGenerator: @escaping @Sendable () -> String,
         initialScoreFailpoint: SQLiteInitialScoreFailpoint = .none,
         muscleMemoryRules: MuscleMemory.Rules = .default,
-        clueScrollRules: ClueScrollRules = .default
+        clueScrollRules: ClueScrollRules = .default,
+        content: any WorkoutOutcomeContentProviding = EnglishWorkoutOutcomeContentV1(),
+        deliveryCreationEnabled: Bool = false,
+        deliveryIDGenerator: @escaping @Sendable () -> String = {
+            "delivery_" + UUID().uuidString.replacingOccurrences(of: "-", with: "").lowercased()
+        },
+        apnsIDGenerator: @escaping @Sendable () -> UUID = UUID.init,
+        terminalOutcomeFailpoint: SQLiteTerminalOutcomeFailpoint = .none
     ) {
         self.muscleMemoryRules = muscleMemoryRules
         self.clueScrollRules = clueScrollRules
         self.database = database
         self.energyXPDeadlinePolicy = energyXPDeadlinePolicy
+        self.workoutXPFinalizationPolicy = workoutXPFinalizationPolicy
+        self.outcomeFinalizer = SQLiteWorkoutOutcomeFinalizer(
+            content: content, deliveryCreationEnabled: deliveryCreationEnabled,
+            deliveryIDGenerator: deliveryIDGenerator, apnsIDGenerator: apnsIDGenerator,
+            failpoint: terminalOutcomeFailpoint
+        )
         self.now = now
         self.user = user
         self.eventIDGenerator = eventIDGenerator
@@ -493,9 +516,9 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
 
         return try await database.writer.write { db in
             let committedAt = now()
-            let deadlineAt = committedAt.addingTimeInterval(
-                energyXPDeadlinePolicy.gracePeriodSeconds
-            )
+            let deadlineAt = workoutXPFinalizationPolicy == .immediateNeutral
+                ? committedAt
+                : committedAt.addingTimeInterval(energyXPDeadlinePolicy.gracePeriodSeconds)
             guard committedAt.timeIntervalSince1970.isFinite,
                   deadlineAt.timeIntervalSince1970.isFinite else {
                 throw SQLiteStoreValidationError.invalidEnergyXPCommitDate
@@ -525,6 +548,7 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
             try writeRecoveryEnergyWorkoutDebit(
                 recoveryEnergyDebit,
                 pendingXPDeadlineAt: deadlineAt,
+                finalizationPolicy: workoutXPFinalizationPolicy,
                 to: db,
                 for: user
             )
@@ -594,6 +618,19 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
             )
             if initialScoreFailpoint == .afterEventShell {
                 throw SQLiteInitialScoreInjectedFailure.afterEventShell
+            }
+            if workoutXPFinalizationPolicy == .immediateNeutral {
+                guard try finalizeNeutralUnavailable(
+                    workoutID: workoutID, finalizedAt: committedAt, for: user, in: db
+                ), let energy = try readRecoveryEnergyXPOutcome(
+                    workoutID: workoutID, for: user, from: db
+                ) else {
+                    throw SQLiteRecoveryEnergyXPError.invalidStoredOutcome(workoutID: workoutID)
+                }
+                _ = try outcomeFinalizer.finalizeWorkoutOutcome(
+                    workoutID: workoutID, terminalEnergy: energy,
+                    finalizedAt: committedAt, for: user, in: db
+                )
             }
             return (pets: wonPets, clueScrollOutcome: clueScrollOutcome)
         }
@@ -709,7 +746,8 @@ private func readTotals(
 /// bonus against the total the skill has at that instant.
 func readTotals(
     in db: Database,
-    for user: UserID
+    for user: UserID,
+    excludingEarnedWorkoutID: String? = nil
 ) throws -> [SkillTotals] {
     // One transaction for all three queries, so a decay row appended by a
     // concurrent evaluation between two separate reads cannot leave `earned`
@@ -726,9 +764,10 @@ func readTotals(
                     LEFT JOIN recovery_energy_xp_outcome outcome
                       ON outcome.workout_id = event.workout_id
                     WHERE event.user_id = ?
+                      AND (? IS NULL OR event.kind <> 'earned' OR event.workout_id <> ?)
                     GROUP BY event.skill, event.kind
                     """,
-                arguments: [user.rawValue]
+                arguments: [user.rawValue, excludingEarnedWorkoutID, excludingEarnedWorkoutID]
             ).reduce(into: [:]) { result, row in
                 let skill: String = row["skill"]
                 let kind: String = row["kind"]
@@ -771,12 +810,13 @@ func readTotals(
                         SELECT workout_id, skill, xp_bonus AS xp, 'earned' AS kind
                         FROM muscle_memory_event
                         WHERE user_id = ?
+                          AND (? IS NULL OR workout_id <> ?)
                     ) event
                     LEFT JOIN recovery_energy_xp_outcome outcome
                       ON outcome.workout_id = event.workout_id
                     GROUP BY event.skill
                     """,
-                arguments: [user.rawValue]
+                arguments: [user.rawValue, excludingEarnedWorkoutID, excludingEarnedWorkoutID]
             ).reduce(into: [:]) { result, row in
                 let skill: String = row["skill"]
                 result[skill] = row["total"]

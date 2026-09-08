@@ -731,7 +731,7 @@
       "id": "en-workout-only-xp",
       "area": "energy",
       "title": "Immediate workout XP and truthful outcomes",
-      "status": "active",
+      "status": "merged",
       "size": "M",
       "summary": "Persist a per-workout finalization policy; selected new workouts receive neutral 1x XP and a canonical outcome in the initial score transaction. Receipt levels use the same effective totals as Stats. Existing Energy evidence behaviour remains the compatibility default. W1.",
       "depends": [
@@ -739,10 +739,10 @@
         "nt-outcomes"
       ],
       "evidence": [
-        "docs/superpowers/plans/2026-09-08-immediate-workout-outcomes.md"
+        "docs/superpowers/plans/2026-09-08-immediate-workout-outcomes.md",
+        "https://github.com/OlliePage/ironroad/pull/55"
       ],
-      "updated": "2026-09-08",
-      "session": "codex/workout-immediate-xp — W1.1 policy/migration and W1.2 Stats-consistent receipts committed; 63/7 and42/3 focused gates passed; atomic initial-score implementation next"
+      "updated": "2026-09-09"
     },
     {
       "id": "nt-outcomes",
@@ -930,7 +930,7 @@
         "docs/superpowers/plans/2026-09-08-reliable-phone-outcome-inbox.md"
       ],
       "updated": "2026-09-09",
-      "session": "codex/workout-inbox-recovery — W2 guards and durable receipt/queue checkpoints committed; 43 tests in 3 signed simulator suites pass; production render identity and Stats caller next"
+      "session": "codex/workout-inbox-recovery — W2 source implemented with 61 passing signed focused tests; integrating merged W1 and running final platform and real-app interaction proof"
     },
     {
       "id": "it-barbell",
@@ -4370,8 +4370,8 @@
       "title": "Independent muscle-group growth",
       "status": "active",
       "size": "L",
-      "summary": "Preserve individual training effects in body shape: calves, quads, hamstrings and glutes grow independently, with versioned channels/keys, isolation and mixed-growth tests, matching garment deformation and shared live/bake appearance. Aggregate lower-body mass is legacy compatibility, not acceptance.",
-      "session": "codex/avatar-body-source — AD-024: user rejected first quad/ham/glute shapes as too similar despite 94 control-proof tests passing. Authoring distinct local anatomy and matched side/three-quarter comparisons; production identity, garment and live/bake migration remain open",
+      "summary": "Preserve individual training effects in body shape: calves, quads, hamstrings and glutes grow independently, with versioned channels/keys, isolation and mixed-growth tests, matching garment deformation and shared live/bake appearance. AD-025 requires stronger thigh/glute maxima that read at gameplay distance under clothing; compare 1.5x/2x source growth before choosing production bands. Aggregate lower-body mass is legacy compatibility, not acceptance.",
+      "session": "codex/avatar-body-source — AD-025: held v3 compares current, 1.5x and 2x Q/H/G growth with unchanged calves and a 100pt map-size proxy; 417 fast tests and 37 scoped geometry tests pass. Glute upper ridge, clothed/live-camera readability and production migration remain open",
       "depends": [
         "ch-visual-standard",
         "ch-sculpted-loader"
@@ -4382,9 +4382,26 @@
         "tools/character/blender/lower_muscle_study.py",
         "tools/character/tests_source/test_lower_muscle_study.py",
         "design/authoring/2026-09-08-lower-muscles/index.html",
-        "design/authoring/2026-09-08-lower-muscles/study.json"
+        "design/authoring/2026-09-08-lower-muscles/study.json",
+        "tools/character/blender/lower_muscle_sculpt.py",
+        "tools/character/tests_source/test_lower_muscle_sculpt.py",
+        "tools/character/tests_source/test_lower_muscle_sculpt_poses.py",
+        "tools/character/scripts/lower_muscle_compare.py",
+        "tools/character/tests_source/test_lower_muscle_compare.py",
+        "design/authoring/2026-09-08-lower-muscles-v2/index.html",
+        "design/authoring/2026-09-08-lower-muscles-v2/study.json",
+        "design/authoring/2026-09-08-lower-muscles-v2/views.json",
+        "design/authoring/2026-09-08-lower-muscles-v2/geometry-checks.json",
+        "tools/character/blender/lower_muscle_sculpt_v3.py",
+        "tools/character/tests_source/test_lower_muscle_sculpt_v3.py",
+        "tools/character/scripts/lower_muscle_stronger_compare.py",
+        "tools/character/tests_source/test_lower_muscle_stronger_compare.py",
+        "design/authoring/2026-09-09-lower-muscles-v3/index.html",
+        "design/authoring/2026-09-09-lower-muscles-v3/study.json",
+        "design/authoring/2026-09-09-lower-muscles-v3/views.json",
+        "design/authoring/2026-09-09-lower-muscles-v3/geometry-checks.json"
       ],
-      "updated": "2026-09-08"
+      "updated": "2026-09-09"
     }
   ],
   "branches": [

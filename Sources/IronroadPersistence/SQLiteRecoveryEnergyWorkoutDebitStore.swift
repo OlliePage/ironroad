@@ -167,6 +167,7 @@ func validateRecoveryEnergyWorkoutDebit(
 func writeRecoveryEnergyWorkoutDebit(
     _ debit: RecoveryEnergyWorkoutDebit,
     pendingXPDeadlineAt: Date,
+    finalizationPolicy: WorkoutXPFinalizationPolicy = .default,
     to db: Database,
     for user: UserID
 ) throws {
@@ -195,8 +196,8 @@ func writeRecoveryEnergyWorkoutDebit(
                 user_id, workout_id, challenge, status, deadline_at,
                 multiplier_numerator, multiplier_denominator,
                 formula_version, evidence_version,
-                issued_energy_rules_version
-            ) VALUES (?, ?, ?, 'pending', ?, 1, 1, ?, ?, ?)
+                issued_energy_rules_version, finalization_policy
+            ) VALUES (?, ?, ?, 'pending', ?, 1, 1, ?, ?, ?, ?)
             """,
         arguments: [
             user.rawValue,
@@ -205,7 +206,8 @@ func writeRecoveryEnergyWorkoutDebit(
             pendingXPDeadlineAt.timeIntervalSince1970,
             RecoveryEnergyXPRules.default.formulaVersion,
             RecoveryEnergyXPRules.default.evidenceVersion,
-            RecoveryEnergyRules.default.schemaVersion
+            RecoveryEnergyRules.default.schemaVersion,
+            finalizationPolicy.rawValue
         ]
     )
 }

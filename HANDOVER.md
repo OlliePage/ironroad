@@ -42,6 +42,20 @@ looking for newer versions.
 
 ## Multi-user seams
 
+**W1 workout XP policy (2026-09-08, implementation branch; not deployed).**
+`WORKOUT_XP_FINALIZATION_POLICY` accepts `energyEvidence` (unchanged default) or
+`immediateNeutral`. Both server composition roots pass it to the score store;
+v33 persists it per workout. Immediate scores commit neutral 1/1 Energy and
+their readable outcome in the score transaction, without a phone request.
+Old pending evidence rows keep their challenge/deadline and timeout worker;
+terminal results never change on a mode switch. The wire status stays
+`neutralUnavailable`. Newly finalised receipts include stored muscle memory
+and use Stats' decayed totals; Energy payloads and set history keep their trace
+XP contract. W1 takes v33, F1 starts at v34, and v23–v32 remain reserved. Read
+the [W1 work order](docs/superpowers/plans/2026-09-08-immediate-workout-outcomes.md)
+for verification progress. Reviewed S1/S2 and the remaining first-slice work
+are still release prerequisites; no production flag or import was changed.
+
 Rows, stores and routes are scoped by a `UserID`. `SingleOwnerUserResolver` in
 `Sources/IronroadServer/CurrentUser.swift` is the **only** place that decides
 which account a request belongs to, and it ignores the request entirely - the
