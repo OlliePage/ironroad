@@ -7,7 +7,7 @@ positions. No built asset, garment, source or application file is written.
 from __future__ import annotations
 
 import argparse
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 import hashlib
 import json
 import math
@@ -43,6 +43,8 @@ class Sample:
     definition: float
     walk_blend: float
     yaw_degrees: float
+    clip_name: str = "walk"
+    blend_from_idle: bool = False
 
 
 def smooth(value: float) -> float:
@@ -70,18 +72,91 @@ def sample_at(frame: int) -> Sample:
     )
 
 
+def natural_sample_at(frame: int) -> Sample:
+    """Same camera/growth experiment, with an authored idle instead of A-pose."""
+    sample = sample_at(frame)
+    if frame < 180:
+        return replace(sample, chapter="Breathing turnaround", clip_name="idle_stand",
+                       clip_frame=frame % 120, walk_blend=1)
+    return replace(sample, blend_from_idle=True)
+
+
 def sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def input_hashes() -> dict[str, str]:
-    inputs = [SOURCE, CLIPS, Path(__file__), RENDERER, VERIFIER]
+def input_hashes(source: Path = SOURCE, clips_source: Path | None = None) -> dict[str, str]:
+    inputs = [source.resolve(), CLIPS, Path(__file__), RENDERER, VERIFIER]
+    if clips_source is not None:
+        inputs.append(clips_source.resolve())
     inputs += sorted((ROOT / "tools/character/ironroad_character").glob("*.py"))
-    return {str(p.relative_to(ROOT)): sha256(p) for p in inputs}
+    return {str(p.relative_to(ROOT) if p.is_relative_to(ROOT) else p): sha256(p) for p in inputs}
+
+
+def source_clips(document, skeleton) -> dict:
+    """Accept only canonical four-clip authoring sources; never silently retarget."""
+    from ironroad_character import mathutil
+
+    other = document.skeleton
+    if (other is None or other.names != skeleton.names or other.parents != skeleton.parents
+            or not np.array_equal(np.asarray(other.rest_positions, dtype=np.float32),
+                                  np.asarray(skeleton.rest_positions, dtype=np.float32))
+            or other.rest_rotations is None
+            or not np.allclose(other.rest_rotations,
+                               np.tile(mathutil.q_identity(), (len(skeleton.names), 1)), atol=1e-8)):
+        raise ValueError("Locomotion source must use the unchanged canonical identity-rest rig")
+    clips = {clip.name: clip for clip in document.clips}
+    expected = {"idle_stand": 120, "walk": 32, "walk_heavy": 32, "walk_light": 32}
+    if set(clips) != set(expected) or len(document.clips) != 4:
+        raise ValueError("Locomotion study requires exactly the four named source clips")
+    for name, frames in expected.items():
+        if len(clips[name].times) != frames or not np.allclose(
+                clips[name].times, np.arange(frames) / FPS, atol=1e-6):
+            raise ValueError(f"Source clip {name} must retain its registered frames at 30 fps")
+        clip = clips[name]
+        for joint, track in clip.rotations.items():
+            if (joint not in skeleton.names or np.shape(track) != (frames, 4)
+                    or not np.isfinite(track).all()
+                    or not np.allclose(np.linalg.norm(track, axis=1), 1, atol=1e-5, rtol=0)):
+                raise ValueError(f"Source clip {name} has invalid sampled rotations for {joint}")
+        for channel, track in (("root", clip.root_translation), ("hips", clip.hips_translation)):
+            if track is not None and (np.shape(track) != (frames, 3) or not np.isfinite(track).all()):
+                raise ValueError(f"Source clip {name} has invalid sampled {channel} translations")
+    return clips
+
+
+def study_hips(clips: dict, name: str, frame: int, upper: float,
+               lower: float, definition: float) -> np.ndarray:
+    """Inspect candidate offsets consistently with the rotation gait weights.
+
+    This preview-only rule is not a production translation-layer amendment.
+    Missing translation tracks mean zero, including in either gait variant.
+    """
+    def value(clip_name):
+        track = clips[clip_name].hips_translation
+        return np.zeros(3) if track is None else track[frame]
+
+    base = value(name)
+    if name != "walk":
+        return base
+    heavy = (6 * upper + 4 * lower) / 10
+    light = definition * (1 - heavy)
+    return base + heavy * (value("walk_heavy") - base) + light * (value("walk_light") - base)
+
+
+def validate_rest_stature(primitive) -> None:
+    """Do not label an arbitrary candidate 1.80 m without checking its data."""
+    from ironroad_character import morph
+
+    for growth in morph.GRID27:
+        vertices = morph.evaluate(primitive, *growth)
+        if (not np.isfinite(vertices).all() or abs(vertices[:, 1].min()) > .001
+                or abs(vertices[:, 1].max() - 1.8) > .001):
+            raise ValueError(f"Candidate rest stature must remain grounded at 1.80 m through growth: {growth}")
 
 
 class BodyStudy:
-    def __init__(self, source: Path = SOURCE):
+    def __init__(self, source: Path = SOURCE, clips_source: Path | None = None):
         from ironroad_character import body, gltf, skinning
 
         raw = gltf.read_glb(source)
@@ -93,35 +168,58 @@ class BodyStudy:
         self.document = body.sculpted_body({"source": raw})
         self.primitive = self.document.primitives[0]
         self.skeleton = self.document.skeleton
+        validate_rest_stature(self.primitive)
         self.clips = {c.name: c for c in gltf.read_glb(CLIPS).clips}
+        self.clips_source = clips_source
+        if clips_source is not None:
+            # Source-only inspection. These four clips are not installed into
+            # the 17-clip production set or represented as camp-chain compatible.
+            self.clips.update(source_clips(gltf.read_glb(clips_source), self.skeleton))
         if any(len(self.clips[name].times) != 32
                for name in ("walk", "walk_heavy", "walk_light")):
             raise ValueError("The registered gait changed; review this reel's sampling")
         self.inverse_bind = skinning.inverse_bind(self.skeleton)
 
-    def vertices(self, sample: Sample) -> np.ndarray:
-        from ironroad_character import animation, mathutil, morph, skinning
+    def pose(self, sample: Sample) -> tuple[np.ndarray, np.ndarray]:
+        """The exact joint world transforms used by the diagnostic mesh."""
+        from ironroad_character import animation, mathutil, skinning
 
-        p, skel = self.primitive, self.skeleton
-        shaped = morph.evaluate(p, sample.upper, sample.lower, sample.definition)
+        skel = self.skeleton
         if sample.clip_frame is None:
-            return shaped
+            return skinning.forward_kinematics(skel,
+                np.tile(mathutil.q_identity(), (len(skel.names), 1)))
         rotations, root = animation.compose_pose(
-            self.clips, "walk", sample.clip_frame,
+            self.clips, sample.clip_name, sample.clip_frame,
             sample.upper, sample.lower, sample.definition, 1.0,
         )
         if not np.array_equal(root, np.zeros(3)):
             raise ValueError("Authoring reel must keep root motion in-place")
-        # Six-frame transition from the actual rest pose, not a new authored clip.
-        identities = np.tile(mathutil.q_identity(), (len(skel.names), 1))
-        rotations = mathutil.q_slerp(identities, rotations, sample.walk_blend)
-        offsets = None
-        hips = self.clips["walk"].hips_translation
-        if hips is not None:
-            offsets = np.zeros((len(skel.names), 3))
-            offsets[list(skel.names).index("hips")] = hips[sample.clip_frame] * sample.walk_blend
-        wr, wp = skinning.forward_kinematics(skel, rotations, root_translation=root,
-                                            joint_offsets=offsets)
+        # Old rest-study mode blends from A-pose; locomotion-study mode blends
+        # from the ongoing source idle. Never snap arms back out at walk start.
+        start = np.tile(mathutil.q_identity(), (len(skel.names), 1))
+        idle_frame = sample.frame % 120
+        if sample.blend_from_idle and sample.walk_blend < 1:
+            start, _ = animation.compose_pose(self.clips, "idle_stand", idle_frame,
+                                             sample.upper, sample.lower, sample.definition, 1)
+        rotations = mathutil.q_slerp(start, rotations, sample.walk_blend)
+        offsets = np.zeros((len(skel.names), 3))
+        value = study_hips(self.clips, sample.clip_name, sample.clip_frame,
+                           sample.upper, sample.lower, sample.definition) * sample.walk_blend
+        if sample.blend_from_idle:
+            value = value + study_hips(self.clips, "idle_stand", idle_frame,
+                                       sample.upper, sample.lower, sample.definition) * (1 - sample.walk_blend)
+        offsets[list(skel.names).index("hips")] = value
+        return skinning.forward_kinematics(skel, rotations, root_translation=root,
+                                           joint_offsets=offsets)
+
+    def vertices(self, sample: Sample) -> np.ndarray:
+        from ironroad_character import morph, skinning
+
+        p = self.primitive
+        shaped = morph.evaluate(p, sample.upper, sample.lower, sample.definition)
+        if sample.clip_frame is None:
+            return shaped
+        wr, wp = self.pose(sample)
         return skinning.linear_blend(shaped, p.joints, p.weights, wr, wp, self.inverse_bind)
 
 
@@ -140,8 +238,11 @@ def validate_output(directory: Path) -> Path:
     return directory
 
 
-def prepare(cache: Path, study: BodyStudy) -> dict:
-    frames = np.stack([study.vertices(sample_at(i)) for i in range(FRAMES)]).astype(np.float32)
+def prepare(cache: Path, study: BodyStudy, natural_motion: bool = False) -> dict:
+    if natural_motion and study.clips_source is None:
+        raise ValueError("Natural-motion study requires an explicit authored locomotion source")
+    samples = [(natural_sample_at if natural_motion else sample_at)(i) for i in range(FRAMES)]
+    frames = np.stack([study.vertices(sample) for sample in samples]).astype(np.float32)
     if not np.all(np.isfinite(frames)):
         raise ValueError("Non-finite posed source geometry")
     p = study.primitive
@@ -155,7 +256,7 @@ def prepare(cache: Path, study: BodyStudy) -> dict:
         "schema": 1, "kind": "authoring-preview", "art_approved": False,
         "in_game": False, "fps": FPS, "frames": FRAMES, "duration_seconds": FRAMES / FPS,
         "root_motion": "in-place; authored root travel is not applied",
-        "bearing": 1, "stature_metres": 1.8,
+        "bearing": 1, "stature_metres": 1.8, "rest_stature_grid27_checked": True,
         "camera": {"orthographic_height_metres": 4.05, "fixed_scale": True},
         "vertices": len(p.positions), "triangles": len(p.indices),
         "material": {"baseColorFactor": list(material.get("baseColorFactor", (1, 1, 1, 1))),
@@ -165,10 +266,12 @@ def prepare(cache: Path, study: BodyStudy) -> dict:
         "pose_cache_sha256": sha256(cache / "frames.npz"),
         "bounds_metres": {"min": frames.min(axis=(0, 1)).tolist(),
                           "max": frames.max(axis=(0, 1)).tolist()},
-        "samples": [asdict(sample_at(i)) for i in range(FRAMES)],
+        "motion_source": "four-clip authoring source" if study.clips_source else "existing shipped clips",
+        "natural_motion_study": natural_motion,
+        "samples": [asdict(sample) for sample in samples],
         "limitations": ["Unapproved anatomical study, not an app capture",
-                        "Provisional face/UVs/material; coarse shoulder joins",
-                        "Existing basic gait; no natural-motion or collision sign-off",
+                        "Provisional face/UVs/material; no art sign-off",
+                        "Motion study only; no natural-motion, camp-chain or collision sign-off",
                         "No equipment, terrain, combat or phone integration"],
     }
     (cache / "study.json").write_text(json.dumps(record, indent=2) + "\n")
@@ -193,6 +296,9 @@ def verify_metrics(metrics: dict, width: int) -> None:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--source", type=Path, default=SOURCE, help="Explicit stage-two body source")
+    parser.add_argument("--clips-source", type=Path, help="Canonical four-clip locomotion source")
+    parser.add_argument("--natural-motion", action="store_true", help="Turn with breathing idle, then blend into walking")
     parser.add_argument("--blender", type=Path,
                         default=Path("/Applications/Blender.app/Contents/MacOS/Blender"))
     parser.add_argument("--width", type=int, choices=(402, 804), default=804)
@@ -200,11 +306,11 @@ def main() -> int:
     args = parser.parse_args()
     out = validate_output(args.out)
     out.mkdir(parents=True, exist_ok=True)
-    before = input_hashes()
+    before = input_hashes(args.source, args.clips_source)
     print("Sampling the source through the existing morph/skin pipeline…", flush=True)
     with tempfile.TemporaryDirectory(prefix="ironroad-body-demo-") as cache_name:
         cache = Path(cache_name)
-        record = prepare(cache, BodyStudy())
+        record = prepare(cache, BodyStudy(args.source, args.clips_source), args.natural_motion)
         record["inputs"] = before
         command = [str(args.blender), "--factory-startup", "-b", "--python-exit-code", "1",
                    "--python", str(RENDERER), "--", "--cache", str(cache), "--out", str(out),
@@ -217,7 +323,7 @@ def main() -> int:
         if render["rendered_frames"] != expected:
             raise ValueError("Blender did not render every requested source frame")
         record["render"] = render
-    if input_hashes() != before:
+    if input_hashes(args.source, args.clips_source) != before:
         raise ValueError("An input changed during rendering; do not accept this receipt")
     record["complete"] = False
     if not args.preview_only:

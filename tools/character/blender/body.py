@@ -121,15 +121,23 @@ def head_sculpt(p):
     x, y, z = p
     front = smooth(.015, .07, z)
     ax = abs(x)
-    # Eye sockets, brow ridge, nasal bridge/tip, cheek and muzzle/chin planes.
-    detail = (-.013 * gaussian(ax, .033, .015) * gaussian(y, 1.690, .009)
-              + .006 * gaussian(ax, .034, .025) * gaussian(y, 1.708, .008)
-              + .018 * gaussian(x, 0, .011) * gaussian(y, 1.681, .028)
-              + .025 * gaussian(x, 0, .013) * gaussian(y, 1.658, .010)
-              + .006 * gaussian(ax, .049, .022) * gaussian(y, 1.666, .015)
-              + .008 * gaussian(x, 0, .033) * gaussian(y, 1.627, .014)
-              - .0035 * gaussian(x, 0, .026) * gaussian(y, 1.629, .0025)
-              + .006 * gaussian(x, 0, .023) * gaussian(y, 1.601, .010))
+    # Shallow orbital bowls bounded by lids, a distinct nasal bridge/alar
+    # plane, and a mouth above a broad chin. The eyes stay inside the skull
+    # volume; deep pits around projecting eye spheres read as a toy face.
+    detail = (-.007 * gaussian(ax, .033, .016) * gaussian(y, 1.690, .008)
+              + .005 * gaussian(ax, .034, .022) * gaussian(y, 1.706, .007)
+              + .003 * gaussian(ax, .033, .014) * gaussian(y, 1.696, .0028)
+              + .002 * gaussian(ax, .033, .014) * gaussian(y, 1.684, .003)
+              + .017 * gaussian(x, 0, .010) * gaussian(y, 1.683, .025)
+              + .027 * gaussian(x, 0, .011) * gaussian(y, 1.660, .009)
+              + .008 * gaussian(ax, .012, .006) * gaussian(y, 1.655, .005)
+              - .003 * gaussian(ax, .013, .004) * gaussian(y, 1.651, .0028)
+              + .006 * gaussian(ax, .048, .018) * gaussian(y, 1.665, .014)
+              - .004 * gaussian(ax, .051, .019) * gaussian(y, 1.636, .019)
+              + .010 * gaussian(x, 0, .030) * gaussian(y, 1.626, .012)
+              - .003 * gaussian(x, 0, .024) * gaussian(y, 1.627, .0025)
+              - .003 * gaussian(x, 0, .022) * gaussian(y, 1.612, .005)
+              + .009 * gaussian(x, 0, .029) * gaussian(y, 1.596, .010))
     return (x, y, z + front * detail)
 
 
@@ -142,7 +150,8 @@ def torso_sculpt(p):
     abs_read = .0025 * gaussian(x, 0, .060) * gaussian(y, 1.205, .070)
     scapula = .006 * gaussian(abs(x), .09, .045) * gaussian(y, 1.37, .05)
     spine = -.003 * gaussian(x, 0, .010) * gaussian(y, 1.30, .12)
-    return (x, y, z + front * (pec + sternum + abs_read) - back * (scapula + spine))
+    clavicle = .003 * gaussian(abs(x), .104, .065) * gaussian(y, 1.453, .009)
+    return (x, y, z + front * (pec + sternum + abs_read + clavicle) - back * (scapula + spine))
 
 
 def anatomy():
@@ -151,18 +160,18 @@ def anatomy():
     torso = [(.875, .078, .067), (.91, .135, .085), (.96, .152, .100),
              (1.01, .148, .100), (1.06, .125, .084), (1.12, .130, .085),
              (1.18, .144, .090), (1.24, .160, .100), (1.30, .174, .104),
-             (1.35, .184, .101), (1.40, .189, .090), (1.44, .180, .074),
-             (1.47, .126, .056), (1.50, .055, .044), (1.54, .043, .040),
+             (1.35, .184, .101), (1.40, .189, .091), (1.44, .188, .079),
+             (1.47, .140, .061), (1.50, .060, .045), (1.54, .045, .041),
              (1.59, .044, .038)]
     parts.append(loft('anatomy_trunk', [((0, y, 0), x, z) for y, x, z in torso], 64, sculpt=torso_sculpt))
     # Rounded cranium, cheekbone-to-jaw taper, explicit chin; crown = 1.800 m.
-    head = [(1.565, .020, .025, .020), (1.585, .043, .047, .015),
-            (1.605, .060, .060, .005), (1.628, .066, .074, .000),
-            (1.652, .072, .088, -.003), (1.675, .075, .093, -.004),
-            (1.700, .075, .096, -.009), (1.725, .074, .094, -.012),
-            (1.75, .070, .085, -.014), (1.77, .060, .073, -.014),
-            (1.785, .043, .052, -.014), (1.796, .019, .024, -.014),
-            (1.800, .003, .004, -.014)]
+    head = [(1.565, .023, .031, .017), (1.582, .038, .047, .014),
+            (1.596, .054, .057, .007), (1.614, .065, .067, -.002),
+            (1.635, .067, .078, -.004), (1.659, .074, .089, -.005),
+            (1.683, .076, .096, -.008), (1.705, .077, .102, -.011),
+            (1.730, .077, .099, -.014), (1.752, .072, .089, -.016),
+            (1.773, .060, .074, -.016), (1.788, .042, .052, -.016),
+            (1.797, .019, .024, -.016), (1.800, .003, .004, -.016)]
     # Densify the loft before sculpting, so the eyelids/nose are not lost
     # between a few widely spaced section planes.
     hs = np.asarray(head)
@@ -171,19 +180,28 @@ def anatomy():
                  np.interp(y, hs[:, 0], hs[:, 1]), np.interp(y, hs[:, 0], hs[:, 2])) for y in ys]
     parts.append(loft('anatomy_head', sections, 96, sculpt=head_sculpt))
     for side, sign in [('L', 1), ('R', -1)]:
-        parts.append(ellipsoid('ear_'+side, (sign*.075, 1.673, -.002), (.015, .026, .014)))
-        parts.append(ellipsoid('eye_'+side, (sign*.033,1.690,.077), (.013,.006,.013),32,14))
+        parts.append(ellipsoid('ear_'+side, (sign*.076, 1.674, -.008), (.014, .027, .016)))
+        parts.append(ellipsoid('eye_'+side, (sign*.033,1.690,.075), (.012,.0048,.009),32,14))
         a, b, c = joint('upper_arm_'+side), joint('lower_arm_'+side), joint('hand_'+side)
         axis = (c-a)/np.linalg.norm(c-a)
         radial = np.array([sign/math.sqrt(2), 1/math.sqrt(2), 0])
-        # Shoulder cap blending into biceps/triceps; radial depth is distinct.
+        # The clavicle/scapular bridge overlaps the trunk and deltoid with
+        # actual skin volume. A tiny arm cap inside the chest left a pinched
+        # notch above and in front of each shoulder after voxel union.
+        parts.append(loft('shoulder_girdle_'+side,
+                          [((sign*x,y,0),r,d) for x,y,r,d in
+                           [(.065,1.482,.037,.047),(.115,1.471,.039,.051),
+                            (.160,1.455,.047,.056),(.198,1.438,.056,.061),
+                            (.232,1.416,.049,.059)]],
+                          40, (sign,0,0), (0,1,0)))
+        # The deltoid broadens around the joint before tapering into the arm.
         sections = [(a+axis*t, r, d) for t,r,d in
-                    [(0,.046,.051),(.035,.058,.060),(.070,.060,.061),
+                    [(0,.052,.058),(.035,.059,.063),(.070,.058,.060),
                      (.090,.055,.057),(.145,.048,.053),(.200,.043,.047),
                      (.250,.037,.037),(.290,.033,.033),(.315,.037,.038),
                      (.360,.041,.040),(.410,.037,.036),(.470,.029,.029),
                      (.520,.023,.024),(.558,.021,.021)]]
-        sections.insert(0,((sign*.145,1.443,0),.028,.044))
+        sections.insert(0,((sign*.137,1.444,0),.038,.053))
         parts.append(loft('arm_'+side, sections, 40, axis, radial))
         # The palm is flattened *across* the palm normal, fingers separate.
         # Palms face inward, thumb lies on +Z; no grip or extra bones.
@@ -269,6 +287,18 @@ def union_skin(parts):
     bm = bmesh.new()
     bm.from_mesh(obj.data)
     bmesh.ops.triangulate(bm,faces=list(bm.faces))
+    # Retain enough surface samples for the eyelids and provisional face
+    # paint after budget reduction. Subdivision leaves the authored surface
+    # in place; the same minimum-edge cleanup below still applies.
+    facial_edges=[e for e in bm.edges if all(
+        1.59<v.co.z<1.73 and v.co.y<-.025 for v in e.verts)]
+    bmesh.ops.subdivide_edges(bm,edges=facial_edges,cuts=1,use_grid_fill=True)
+    bmesh.ops.triangulate(bm,faces=list(bm.faces))
+    eye_edges=[e for e in bm.edges if all(
+        abs(v.co.z-1.691)<.016 and .016<abs(v.co.x)<.051 and v.co.y<-.055
+        for v in e.verts)]
+    bmesh.ops.subdivide_edges(bm,edges=eye_edges,cuts=1,use_grid_fill=True)
+    bmesh.ops.triangulate(bm,faces=list(bm.faces))
     for waist_y in (1.110,1.125):
         bmesh.ops.bisect_plane(bm,geom=list(bm.verts)+list(bm.edges)+list(bm.faces),
                               dist=1e-8,plane_co=(0,0,waist_y),plane_no=(0,0,1))
@@ -283,7 +313,10 @@ def union_skin(parts):
     # A link-condition checked collapse, one edge at a time. In particular,
     # never weld distinct surfaces merely because their vertices are near.
     for _ in range(2000):
-        candidates=sorted((e for e in bm.edges if e.calc_length()<.0014),key=lambda e:e.calc_length())
+        thin_edges={min(f.edges,key=lambda e:e.calc_length())
+                    for f in bm.faces if f.calc_area()<1.5e-7}
+        candidates=sorted((e for e in bm.edges if e.calc_length()<.0014 or e in thin_edges),
+                          key=lambda e:e.calc_length())
         changed=False
         for e in candidates:
             a,b=e.verts
@@ -407,12 +440,26 @@ def regions_and_skin(V):
         names[a & (t>.292)] = 'forearm_'+side
         names[a & (t>.549)] = 'hand_'+side
     region = np.array([_rig.contract.region_index(name) for name in names],dtype=np.uint8)
+    # The medial clavicle belongs to the shoulder girdle. Giving its upper
+    # skin the arm's radial blend carried it outward as the arm came down,
+    # leaving a raised square shelf. Feather that upper cap laterally into
+    # the deltoid while preserving the lower axillary fold's existing blend.
+    medial_cap = (smooth(-.04,.02,r)*(1-smooth(.025,.10,t))
+                  *(1-smooth(.17,.245,ax)))
+    skin_armness = armness*(1-medial_cap)
+    # The inner axillary wall follows the rib cage while the deltoid turns.
+    # At full growth, rotating that wall with the arm folded the chest's
+    # anterior/posterior skin into itself. Feather radially across the fold
+    # and return to the ordinary arm blend before the elbow; neither the
+    # authored regions nor any geometry/growth coordinate changes here.
+    axillary_anchor = 1-(1-smooth(-.10,.08,r))*(1-smooth(.11,.22,t))
+    skin_armness *= axillary_anchor
     W = np.zeros((len(V),len(_rig.contract.JOINTS)))
     # Piecewise smooth adjacent weights keep hinges local. A hand never has
     # a nearest-bone tie with a nearby hip or thigh.
     def put(name,weight):
         W[:,_rig.contract.joint_index(name)] += weight
-    trunk = 1-armness
+    trunk = 1-skin_armness
     head = smooth(1.55,1.59,y)
     neck = smooth(1.46,1.53,y)*(1-head)
     s3 = smooth(1.21,1.34,y)*(1-head-neck)
@@ -433,9 +480,9 @@ def regions_and_skin(V):
         put('toes_'+side,m*trunk*legs*ankle*toe)
         elbow = smooth(.25,.33,t)
         wrist = smooth(.51,.565,t)
-        put('upper_arm_'+side,m*armness*(1-elbow))
-        put('lower_arm_'+side,m*armness*elbow*(1-wrist))
-        put('hand_'+side,m*armness*wrist)
+        put('upper_arm_'+side,m*skin_armness*(1-elbow))
+        put('lower_arm_'+side,m*skin_armness*elbow*(1-wrist))
+        put('hand_'+side,m*skin_armness*wrist)
     order = np.argsort(-W,axis=1,kind='stable')[:,:4]
     weights = np.take_along_axis(W,order,axis=1)
     weights /= weights.sum(axis=1,keepdims=True)
@@ -450,7 +497,7 @@ def mass_fields(V):
     lower = np.zeros_like(V)
     # Trunk/chest full 30%; deltoid reach raises the shoulder loop visibly.
     trunk_amount = .30*smooth(1.015,1.20,y)*(1-smooth(1.46,1.575,y))
-    trunk_amount += .13*gaussian(y,1.44,.035)
+    trunk_amount += .20*gaussian(y,1.44,.035)
     upper[:,0] = x*trunk_amount
     upper[:,2] = z*trunk_amount
     # Grow around the arm centreline, never lengthen the frozen limb.
@@ -459,6 +506,11 @@ def mass_fields(V):
     amount *= 1-smooth(.49,.545,t)
     arm_delta = np.column_stack((sign*r/math.sqrt(2),r/math.sqrt(2),z))*amount[:,None]
     upper = upper*(1-armness[:,None])+arm_delta*armness[:,None]
+    # Shoulder width needs a lateral deltoid field as well as radial arm
+    # growth: at the medial cap, the arm's negative radial coordinate points
+    # inward and otherwise cancels the clavicular growth across the bridge.
+    upper[:,0] += (.016*np.tanh(x/.06)*gaussian(y,1.455,.055)
+                   *gaussian(ax,.18,.080))
     # Lower body: narrow skeletal hips, fuller thigh/calf, protected foot.
     thigh = .32*gaussian(y,.75,.13)
     calf = .34*gaussian(y,.35,.085)
@@ -511,37 +563,50 @@ def png_rgba(pixels):
 
 
 def skin_surface(V):
-    """Front-face island plus shared body/back study UVs, no split vertices.
+    """Surface-painted study colours encoded as a continuous two-tone palette.
 
-    Front facial features are projected in X/Y, never by depth (which would
-    repeat eyes on the nose). Rear-facing skin lives in the neutral lower
-    tile. A fully painted production atlas and normal map remain art work.
+    Facial marks are evaluated at the actual 3D skin, then represented by
+    two palette coordinates. The palette is affine, so interpolation across
+    every triangle interpolates its corner colours instead of passing over
+    unrelated eyes/lips elsewhere in a projected image. This needs no split
+    vertices. It is a provisional surface study, not a production UV atlas.
     """
-    uv = np.column_stack((np.clip((V[:,2]+.16)/.39,0,1),
-                          .55+.40*(1-np.clip(V[:,1]/1.81,0,1))))
-    head=V[:,1]>1.56
-    uv[head,0]=np.clip(.5+V[head,0]/.19,0,1)
-    uv[head,1]=np.clip(.05+.35*(1.8-V[head,1])/.24
-                       +.5*(1-smooth(.02,.055,V[head,2])),0,1)
-    size = 1024
+    x,y,z = np.asarray(V).T
+    varied = (.005*np.sin(173*x+79*y+117*z)
+              +.004*np.sin(287*y-131*x+163*z)
+              +.003*np.sin(547*x+721*y)*np.sin(673*z-313*y))
+    uv = np.column_stack((.94+varied,np.full(len(V),.015)))
+    face = smooth(.035,.070,z)
+    def paint(mask,tone,opacity=1):
+        nonlocal uv
+        mask=np.clip(mask*opacity,0,1)[:,None]
+        uv=uv*(1-mask)+np.asarray(tone)*mask
+    # A shaved scalp has a restrained, continuous colour shift on all sides.
+    paint(smooth(1.719,1.752,y),(.86,.055),.55)
+    # Restrained warmth in the cheeks/lips. Eye whites are a thin opening
+    # bounded by lids; the brow and pupil carry the equipment-scale read.
+    paint(face*gaussian(abs(x),.048,.019)*gaussian(y,1.659,.025),(.98,0),.17)
+    lip=face*gaussian(y,1.627,.0034)*gaussian(x,0,.021)
+    paint(lip,(.65,.015),.48)
+    paint(face*gaussian(y,1.627,.0012)*gaussian(x,0,.021),(.29,0),.7)
+    eye_shape=face*np.exp(-((x-np.sign(x)*.033)/.011)**4)*gaussian(y,1.690,.0027)
+    paint(eye_shape,(.70,.77),.8)
+    iris=face*gaussian(y,1.690,.0030)*gaussian(abs(x),.033,.0033)
+    paint(iris,(.16,.05),.97)
+    pupil=face*gaussian(y,1.690,.0022)*gaussian(abs(x),.033,.0017)
+    paint(pupil,(0,0),.88)
+    lid_y=1.693+.0018*(1-np.clip(((abs(x)-.033)/.012)**2,0,1))
+    paint(face*gaussian(y,lid_y,.0013)*gaussian(abs(x),.033,.010),(.40,.01),.48)
+    brow_y=1.705+.003*gaussian(abs(x),.029,.012)
+    paint(face*gaussian(y,brow_y,.0020)*gaussian(abs(x),.033,.012),(.25,.035),.78)
+    paint(face*gaussian(y,1.652,.0020)*gaussian(abs(x),.011,.003),(.35,0),.45)
+    size = 256
     u,v = np.meshgrid((np.arange(size)+.5)/size,(np.arange(size)+.5)/size)
-    x,y=(u-.5)*.19,1.8-(v-.05)*.24/.35
-    freckles = np.sin(u*1891+np.sin(v*172))*np.sin(v*2947+u*721)
-    varied = .012*np.sin(u*73+v*41)+.008*np.sin(v*193-u*97)+.009*freckles
-    colour = np.empty((size,size,4))
-    colour[:,:,:3] = np.array([.57,.395,.285])+varied[:,:,None]
-    colour[:,:,3] = 1
-    # Sun-touched scalp, warm ears/cheeks, restrained neutral lip line.
-    scalp = smooth(1.724,1.76,y)*smooth(0,.035,v)
-    colour[:,:,:3] *= 1-.18*scalp[:,:,None]
-    lip = gaussian(y,1.629,.003)*gaussian(x,0,.023)
-    colour[:,:,:3] = colour[:,:,:3]*(1-lip[:,:,None]*.45)+np.array([.37,.18,.14])*lip[:,:,None]*.45
-    brow=gaussian(y,1.707,.0025)*gaussian(abs(x),.033,.012)
-    eye=gaussian(y,1.690,.003)*gaussian(abs(x),.033,.0035)
-    sclera=gaussian(y,1.690,.003)*gaussian(abs(x),.033,.010)
-    colour[:,:,:3]=colour[:,:,:3]*(1-sclera[:,:,None]*.8)+np.array([.63,.59,.52])*sclera[:,:,None]*.8
-    dark=np.maximum(brow*.72,eye*.95)
-    colour[:,:,:3]=colour[:,:,:3]*(1-dark[:,:,None])+np.array([.09,.07,.052])*dark[:,:,None]
+    dark,skin,pale = np.array([.095,.066,.043]),np.array([.60,.415,.303]),np.array([.72,.67,.59])
+    colour=np.empty((size,size,4))
+    colour[:,:,:3]=dark+u[:,:,None]*(skin-dark)+v[:,:,None]*(pale-skin)
+    colour[:,:,3]=1
+    uv=np.clip(uv,0,1)
     return uv,png_rgba(np.round(np.clip(colour,0,1)*255))
 
 
@@ -597,7 +662,10 @@ def source_sanity(doc):
     lengths=np.linalg.norm(V[unique[:,0]]-V[unique[:,1]],axis=1)
     area=np.linalg.norm(np.cross(V[F[:,1]]-V[F[:,0]],V[F[:,2]]-V[F[:,0]]),axis=1)/2
     if lengths.min()<.001 or area.min()<1e-7 or len(F)>30000:
-        raise ValueError('Source fails quantised edge/triangle limits; no export written')
+        raise ValueError(f'Source fails quantised edge/triangle limits: '
+                         f'{lengths.min()*1000:.4f} mm minimum edge, '
+                         f'{area.min()*1e6:.4f} mm^2 minimum area, '
+                         f'{len(F)} triangles; no export written')
     parent=list(range(len(V)))
     def root(i):
         while parent[i]!=i:

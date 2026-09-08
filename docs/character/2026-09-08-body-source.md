@@ -1,5 +1,11 @@
 # Anatomical body source — stage-two work
 
+> **Historical first-source checkpoint:** the source and material measurements
+> below describe hash `ead319…3b6`, preserved in the first reel and its commit.
+> The [revised body/four-clip checkpoint](2026-09-08-hero-motion.md) now tracks
+> the current source, relaxed-arm motion and seam-equivalence proof. Neither
+> checkpoint is a body freeze or an approved production hero.
+
 Roadmap: `ch-body-script`. Branch: `codex/avatar-body-source`, based on
 `codex/avatar-runtime-proof` (PR #50). Visual authority remains AD-018 and
 [the approved standard](../art/visual-standard.md).

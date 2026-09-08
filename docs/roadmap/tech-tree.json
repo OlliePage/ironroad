@@ -1828,7 +1828,7 @@
       "status": "active",
       "branch": "codex/avatar-body-source",
       "size": "L",
-      "summary": "tools/character/blender/body.py: lofted anatomy from the orthographic turnaround, regions, cleaned weights, three keys and two corners meeting the growth bands, UVs, a painted base colour. Conformance is the acceptance test.",
+      "summary": "tools/character/blender/body.py: authored anatomy, regions, cleaned weights, growth shapes, UVs and skin materials. The legacy three-input/five-target study is not the production freeze: AD-023 independent muscle growth must propagate first. Existing conformance and the new muscle/pose coverage are acceptance gates.",
       "depends": [
         "ch-style-anchor",
         "ch-sculpted-loader",
@@ -1843,10 +1843,12 @@
         "tools/character/scripts/body_demo.py",
         "tools/character/tests_source/test_body_demo.py",
         "design/authoring/2026-09-08-body-demo/README.md",
-        "design/authoring/2026-09-08-body-demo/demo.json"
+        "design/authoring/2026-09-08-body-demo/demo.json",
+        "docs/character/2026-09-08-hero-motion.md",
+        "tools/character/tests_source/test_body_refinement.py"
       ],
       "updated": "2026-09-08",
-      "session": "codex/avatar-body-source — Refine shoulders, face and skin against the approved hero; retain rig/growth gates and separate source authoring from phone integration"
+      "session": "codex/avatar-body-source — v8 source/rest-grid and selected motion checks pass; shoulders/skin remain provisional. Independent muscle growth, full posed conformance and art approval still gate body freeze"
     },
     {
       "id": "ch-garments",
@@ -1875,10 +1877,17 @@
         "ch-visual-standard"
       ],
       "evidence": [
-        "docs/superpowers/plans/2026-09-04-production-avatar-punch-card.md"
+        "docs/superpowers/plans/2026-09-04-production-avatar-punch-card.md",
+        "docs/character/2026-09-08-hero-motion.md",
+        "tools/character/blender/locomotion.py",
+        "tools/character/tests_source/test_locomotion_source.py",
+        "tools/character/scripts/source_intersections.py",
+        "tools/character/tests_source/test_source_intersections.py",
+        "design/authoring/2026-09-08-hero-motion/README.md",
+        "design/authoring/2026-09-08-hero-motion/demo.json"
       ],
       "updated": "2026-09-08",
-      "session": "codex/avatar-body-source — Author natural arm carriage, breathing and grounded walk variants as separate source clips on the canonical rig"
+      "session": "codex/avatar-body-source — Four authored clips, relaxed arms and breathing; selected v8 pose checks pass. Fixed-pelvis skating, camp endpoints, proposed pelvis amendment and full 17-clip acceptance remain open"
     },
     {
       "id": "ch-gate2",
@@ -4224,10 +4233,13 @@
         "ch-sculpted-loader"
       ],
       "evidence": [
-        "docs/character/2026-09-08-body-source.md#open-uv-seam-interoperability-defect"
+        "docs/character/2026-09-08-body-source.md#open-uv-seam-interoperability-defect",
+        "docs/character/2026-09-08-uv-seam-proof.md",
+        "tools/character/scripts/source_uv_topology.py",
+        "tools/character/tests_source/test_source_uv_topology.py"
       ],
       "updated": "2026-09-08",
-      "session": "codex/avatar-body-source — Develop seam-preserving source topology proof and regression cases without weakening manifold or deformation gates"
+      "session": "codex/avatar-body-source — Strict physical/seam-equivalence helper passes 74 fixture tests. Contract clarification and production exporter/loader/normal propagation remain unratified and unimplemented"
     },
     {
       "id": "ch-muscle-growth",
@@ -4236,12 +4248,19 @@
       "status": "active",
       "size": "L",
       "summary": "Preserve individual training effects in body shape: calves, quads, hamstrings and glutes grow independently, with versioned channels/keys, isolation and mixed-growth tests, matching garment deformation and shared live/bake appearance. Aggregate lower-body mass is legacy compatibility, not acceptance.",
-      "session": "codex/avatar-body-source — Audit and implement independent muscle-growth data and source controls before body freeze; user requires separate calves, quads, hamstrings and glutes",
+      "session": "codex/avatar-body-source — AD-024: user rejected first quad/ham/glute shapes as too similar despite 94 control-proof tests passing. Authoring distinct local anatomy and matched side/three-quarter comparisons; production identity, garment and live/bake migration remain open",
       "depends": [
         "ch-visual-standard",
         "ch-sculpted-loader"
       ],
-      "evidence": [],
+      "evidence": [
+        "docs/character/2026-09-08-independent-muscle-growth.md",
+        "docs/art/visual-standard.md",
+        "tools/character/blender/lower_muscle_study.py",
+        "tools/character/tests_source/test_lower_muscle_study.py",
+        "design/authoring/2026-09-08-lower-muscles/index.html",
+        "design/authoring/2026-09-08-lower-muscles/study.json"
+      ],
       "updated": "2026-09-08"
     }
   ],

@@ -1,13 +1,24 @@
 # Art workstream handover
 
+> **AD-023: independent lower-muscle growth.**
+> `docs/character/2026-09-08-independent-muscle-growth.md` records separate
+> calves/quads/hamstrings/glutes as a production requirement. The current
+> mean-lower-body source/runtime proof does not pass it. `ch-muscle-growth`
+> gates body completion before production clothing is fitted.
+> The [source comparison gallery](../../design/authoring/2026-09-08-lower-muscles/index.html)
+> now shows four independently controlled fields. It is not production shape,
+> equipment or app acceptance.
+
 > **Body authoring in progress (2026-09-08):**
-> `docs/character/2026-09-08-body-source.md` records the anatomical study on
+> `docs/character/2026-09-08-hero-motion.md` records the revised anatomical study on
 > `codex/avatar-body-source`, its isolated source checks and the remaining
 > face/material/posed-motion gates. It is not an approved or frozen body and
 > has not replaced the phone mannequin. Keep stage-two authorship separate
 > from stage-three integration and blind art approval.
-> `ch-body-uv-seams` records the reproduced exporter/manifold-check mismatch
-> that must be resolved before accepting a production skin atlas.
+> The separate four-clip source adds breathing and relaxed arms, but the
+> fixed-pelvis walk still slides and old camp endpoints need adaptation.
+> `ch-body-uv-seams` now has a strict fixture proof; its contract/schema
+> clarification and the bounded walking-pelvis proposal remain unratified.
 
 > **Current visual authority (2026-09-08):** `docs/art/visual-standard.md`
 > and `design/style/approved-visuals.json` record the approved character/fight

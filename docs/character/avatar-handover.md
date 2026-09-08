@@ -1,15 +1,30 @@
 # Avatar handover
 
+> **Independent leg growth is now required (AD-023):** read
+> `docs/character/2026-09-08-independent-muscle-growth.md` before more growth
+> authoring. Calves, quads, hamstrings and glutes must develop independently;
+> the old lower mean loses that information. `ch-muscle-growth` now gates
+> body completion. Do not freeze the aggregate-growth study or fit production
+> clothing to it as though this migration were finished.
+> The [four-muscle gallery](../../design/authoring/2026-09-08-lower-muscles/index.html)
+> demonstrates source-only independent controls, with 94 passing study tests.
+> Production appearance keys, garments, mixed-pose validation and live weights
+> do not yet consume them.
+
 > **Anatomical source study (2026-09-08):**
-> `docs/character/2026-09-08-body-source.md` and
+> `docs/character/2026-09-08-hero-motion.md` and
 > `tools/character/tests_source` track `ch-body-script` on
 > `codex/avatar-body-source`. It is stage-two authoring only: the face,
 > final materials and posed-motion gates remain open. No production body
 > freeze, fitted garments or phone replacement has occurred.
-> See `ch-body-uv-seams` in the same report before attempting a seamed atlas;
-> the existing export helper and raw-index topology check are not yet aligned.
-> The [motion-study workflow](../../design/authoring/2026-09-08-body-demo/README.md)
-> adds a local turnaround/walk/growth viewer for this unchanged source.
+> The current source has revised shoulders/face and four authored idle/walk
+> clips. The default fixed-pelvis walk still slides; camp endpoints and full
+> posed acceptance remain open. Pelvis motion and seam-preserving topology
+> are documented proposals, not ratified contract amendments.
+> See `2026-09-08-uv-seam-proof.md` before attempting a seamed atlas;
+> the export helper and raw-index topology check are not yet aligned.
+> The [motion-study workflow](../../design/authoring/2026-09-08-hero-motion/README.md)
+> preserves the dated v6 breathing/walk/growth reel; current source is v8.
 > Check its dated `demo.json` receipt for completion; an MP4 appearing during
 > rendering is not evidence of a finished reel or of game integration.
 

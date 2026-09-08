@@ -1,11 +1,13 @@
 # Approved visual standard
 
-Version 1.0.0 · 2026-09-08 · USER decisions AD-016, AD-018 and AD-019.
+Version 1.1.0 · 2026-09-08 · USER decisions AD-016, AD-018, AD-019 and AD-023.
 
 This is the appearance and live-presentation amendment to the character,
 world and art-pipeline contracts. Read it before changing a character, map,
 fight scene, camera or animation. It supersedes earlier *presentation* rules
-where they conflict; it does not change the mesh schema, generator or economy.
+where they conflict; it does not silently migrate the mesh schema, generator
+or economy. AD-023 adds an independent-muscle requirement whose versioned
+asset/runtime implementation is tracked separately below.
 Combat information follows [intent-only combat](../product/2026-09-08-intent-only-combat.md).
 
 ## What is approved
@@ -53,11 +55,18 @@ derived artifact with source hashes, not a separately sculpted character.
 - The bake remains for widgets, complications, notifications and share stills;
   a sprite atlas is not completion of the live journey or fight renderer.
 
-Character schema 1.0.0 remains unchanged: 26 joints, 17 regions, five growth
-keys/channels, fixed 1.8 m reference stature/rest rig, at most four skin weights,
-canonical metre/+Y-up/+Z-forward space, 30 fps authored clips and the existing
-growth/transmission/conformance gates. Growth changes width, depth and definition,
-**not height**. Freeze the production body/hash before production garments.
+The current schema-1 implementation has 26 joints, 17 regions, three independent
+geometry inputs and five required morph targets. Its aggregate lower-body input
+is **not sufficient for production acceptance**: AD-023 requires calves, quads,
+hamstrings and glutes to grow independently. Follow the
+[independent-muscle requirement](../character/2026-09-08-independent-muscle-growth.md)
+and character §13.25 before freezing the body or fitting production garments.
+Migrate channels/keys, appearance identity, garment fields and runtime/still
+consumers together under a versioned contract; do not silently drop controls.
+Keep fixed 1.8 m rest stature, the rest rig, at most four skin weights,
+canonical metre/+Y-up/+Z-forward space, and 30 fps authored clips. Growth changes
+width, depth and definition, **not height**. Existing geometry, transmission
+and conformance gates still apply; add the independent-muscle coverage.
 The old world §1.4 camera remains the deterministic reference/bake profile;
 the approved live camera is a separate presentation profile. Do not rewrite
 generator goldens or registry hashes merely to move the live camera closer.
@@ -76,6 +85,7 @@ These are required deliverables, not a claim that motion is implemented.
 | VS-06 / `wd-scene-motion` | Stream/unload scene chunks and assets; wind, water, embers and light are restrained and do not hide the hero or route. Test occlusion/fade around trees, tall kit and landmarks. Presentation time/randomness never mutates generation, combat or economy streams. |
 | VS-07 / `sh-accessibility` | Reduce Motion: static idle/cape/motes, no walk/camp transitions, immediate destination placement. Fight pose/icon and resolved text remain readable with no shunt/jolt; a scale pulse is optional, never required. VoiceOver conveys intent without predicted damage; navigation and controls remain usable at larger text. |
 | VS-08 / `qa-live-render-budget` | Signed phone captures plus sustained session profiling: frame pacing, peak memory, loading, battery/thermal behaviour, background/resume and Low Power Mode. Record hardware/OS, scene/kit/growth and measured limits before content expansion. A proposed budget is not a measured pass. |
+| VS-09 / `ch-muscle-growth` | Isolated calves/quads/hamstrings/glutes and deliberately uneven training produce distinct local shapes and versioned appearance keys, without growing the other muscle controls. Demonstrate the same growing/shrinking body under both treatments and equipment, with unchanged stature; pass local-support, mixed-growth, pose and fit checks. A single lower-body slider does not pass. |
 
 Cape motion starts with the contract's bounded three-joint procedural driver
 (swing −3…45°, sway ±20°); clips must not key those joints. Do not silently

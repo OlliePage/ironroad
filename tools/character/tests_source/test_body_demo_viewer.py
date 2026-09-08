@@ -14,7 +14,13 @@ import pytest
 
 
 ROOT = Path(__file__).resolve().parents[3]
-VIEWER = ROOT / 'design/authoring/2026-09-08-body-demo/index.html'
+VIEWERS = [ROOT / 'design/authoring' / name / 'index.html' for name in
+           ('2026-09-08-body-demo', '2026-09-08-hero-motion')]
+
+
+@pytest.fixture(params=VIEWERS, ids=lambda path: path.parent.name)
+def viewer(request):
+    return request.param
 
 
 class Elements(HTMLParser):
@@ -26,9 +32,9 @@ class Elements(HTMLParser):
         self.elements.append((tag, dict(attrs)))
 
 
-def test_viewer_is_offline_and_requires_deliberate_playback():
+def test_viewer_is_offline_and_requires_deliberate_playback(viewer):
     parser = Elements()
-    parser.feed(VIEWER.read_text())
+    parser.feed(viewer.read_text())
     video = next(attrs for tag, attrs in parser.elements if tag == 'video')
     assert {'controls', 'playsinline', 'aria-label', 'aria-describedby'} <= video.keys()
     assert 'autoplay' not in video and 'loop' not in video
@@ -43,7 +49,7 @@ def test_viewer_is_offline_and_requires_deliberate_playback():
     assert all(a.get('type') == 'button' and a.get('aria-controls') == 'reel'
                and 'disabled' in a for a in buttons)
     assert [float(a['data-start']) for a in buttons if 'data-start' in a] == [0, 6, 12]
-    assert '<noscript>' in VIEWER.read_text()
+    assert '<noscript>' in viewer.read_text()
 
 
 HARNESS = r"""
@@ -138,11 +144,11 @@ SCENARIOS = {
 
 
 @pytest.mark.parametrize('scenario', SCENARIOS)
-def test_actual_viewer_control_script(scenario):
+def test_actual_viewer_control_script(scenario, viewer):
     node = shutil.which('node')
     if node is None:
         pytest.skip('Node is optional for the offline viewer control harness')
-    scripts = re.findall(r'<script>(.*?)</script>', VIEWER.read_text(), re.S)
+    scripts = re.findall(r'<script>(.*?)</script>', viewer.read_text(), re.S)
     assert len(scripts) == 1
     code = 'const PAGE_SCRIPT = ' + json.dumps(scripts[0]) + ';\n' + HARNESS
     code += '\n(async () => {\n' + SCENARIOS[scenario] + '\n})().catch(error => { console.error(error); process.exitCode = 1; });'

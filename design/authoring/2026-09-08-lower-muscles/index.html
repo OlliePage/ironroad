@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Ironroad — independent leg growth study</title>
+  <style>
+    :root { color-scheme: dark; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: #11191b; color: #eeeae0; }
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 28px; }
+    main { max-width: 1240px; margin: auto; }
+    header { max-width: 740px; margin-bottom: 28px; }
+    .eyebrow { color: #cbb891; text-transform: uppercase; letter-spacing: .15em; font-size: 12px; }
+    h1 { font-size: clamp(30px, 5vw, 48px); line-height: 1.08; letter-spacing: -.03em; font-weight: 550; margin: 18px 0; }
+    p, figcaption { color: #bac5c2; line-height: 1.6; }
+    .badge { display: inline-block; color: #e7c285; border: 1px solid #7a653e; padding: 7px 10px; border-radius: 6px; font-size: 13px; }
+    a { color: #e7c285; text-underline-offset: 3px; }
+    a:focus-visible, figure:focus-visible { outline: 3px solid #e7c285; outline-offset: 5px; }
+    nav { display: flex; flex-wrap: wrap; gap: 10px; margin: 22px 0; }
+    nav a { display: inline-flex; align-items: center; min-height: 46px; padding: 10px 15px; border: 1px solid #506165; border-radius: 9px; background: #223134; text-decoration: none; }
+    figure { margin: 0 0 34px; scroll-margin-top: 20px; }
+    figure h2 { font-size: 23px; font-weight: 550; margin: 0 0 10px; }
+    figure img { display: block; width: 100%; height: auto; border-radius: 12px; border: 1px solid #394347; }
+    figcaption { margin-top: 10px; font-size: 14px; }
+    footer { border-top: 1px solid #344145; padding-top: 18px; font-size: 14px; }
+    @media (max-width: 600px) { body { padding: 22px 14px; } }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="eyebrow">Ironroad / actual mesh / 08 Sep 2026</div>
+    <h1>Four muscles.<br>Separate growth.</h1>
+    <span class="badge">Source study — not finished anatomy or a game capture</span>
+    <p><strong>Earlier control test: shapes being revised.</strong> The quad, hamstring and glute shapes were rejected as too similar. This gallery is retained as technical history, not the accepted muscle design.</p>
+    <p>Each comparison changes just the named muscle control. The other three stay at zero. These are real Blender shape keys on the revised body, with fixed height, camera scale and lighting.</p>
+    <p>Read each image left to right: <strong>front minimum → front maximum → rear minimum → rear maximum</strong>. “0” and “1” mean minimum and maximum shape weight, not levels 0 and 1. Open an image for a larger view.</p>
+    <nav aria-label="Choose a muscle comparison">
+      <a href="#calves">Calves</a><a href="#quads">Quads</a><a href="#hamstrings">Hamstrings</a><a href="#glutes">Glutes</a>
+    </nav>
+    <p>This is a control-isolation study, not a finished muscle sculpt or an animated demo. These experimental shapes are not yet connected to the app, armour or saved appearance keys. The old whole-leg shape is not added on top.</p>
+  </header>
+  <figure id="calves" tabindex="-1">
+    <h2>Calves</h2>
+    <a href="calves.png" aria-label="Open full-size calf growth comparison"><img src="calves.png" width="1600" height="1100" alt="Actual mesh: front and rear calf control at zero and full, with the other muscle controls unchanged."></a>
+    <figcaption>Calf shape changes below the knee. Thigh and glute controls remain at zero.</figcaption>
+  </figure>
+  <figure id="quads" tabindex="-1">
+    <h2>Quads</h2>
+    <a href="quads.png" aria-label="Open full-size quad growth comparison"><img src="quads.png" width="1600" height="1100" loading="lazy" alt="Actual mesh: front and rear quadriceps control at zero and full, with the other muscle controls unchanged."></a>
+    <figcaption>The anterior-thigh field grows independently of the posterior-thigh field.</figcaption>
+  </figure>
+  <figure id="hamstrings" tabindex="-1">
+    <h2>Hamstrings</h2>
+    <a href="hamstrings.png" aria-label="Open full-size hamstring growth comparison"><img src="hamstrings.png" width="1600" height="1100" loading="lazy" alt="Actual mesh: front and rear hamstring control at zero and full, with the other muscle controls unchanged."></a>
+    <figcaption>The posterior-thigh field has its own control. Anatomical refinement and side-view depth review remain work.</figcaption>
+  </figure>
+  <figure id="glutes" tabindex="-1">
+    <h2>Glutes</h2>
+    <a href="glutes.png" aria-label="Open full-size glute growth comparison"><img src="glutes.png" width="1600" height="1100" loading="lazy" alt="Actual mesh: front and rear glute control at zero and full, with the other muscle controls unchanged."></a>
+    <figcaption>The posterior-pelvis field is independent. This provisional shape is not approval of the final glute anatomy.</figcaption>
+  </figure>
+  <footer>
+    <p>Next: refine the local muscle shapes and carry the separate controls through the versioned character system, equipment and live map/fight renderer. Mixed-growth animation and garment fit are not proven here.</p>
+    <p><a href="README.md">Source notes</a> · <a href="study.json">Generated evidence</a> · <a href="../../../docs/character/2026-09-08-independent-muscle-growth.md">Requirement and remaining work</a> · <a href="../2026-09-08-hero-motion/index.html">Earlier whole-body motion reel</a></p>
+  </footer>
+</main>
+</body>
+</html>

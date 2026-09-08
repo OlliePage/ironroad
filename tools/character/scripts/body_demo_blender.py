@@ -7,16 +7,16 @@ import math
 from pathlib import Path
 import sys
 
-import bpy
-from mathutils import Vector
 import numpy as np
 
 
 def point_at(obj, target):
+    from mathutils import Vector
     obj.rotation_euler = (Vector(target) - obj.location).to_track_quat('-Z', 'Y').to_euler()
 
 
 def flat_material(name, color):
+    import bpy
     material = bpy.data.materials.new(name)
     material.use_nodes = True
     nodes = material.node_tree.nodes
@@ -28,7 +28,20 @@ def flat_material(name, color):
     return material
 
 
+def motion_detail(sample, motion_source):
+    """Do not label the legacy shipped gait as newly authored source motion."""
+    if sample['clip_frame'] is None:
+        return 'Exported rest mesh / full 360-degree view'
+    if motion_source not in {'four-clip authoring source', 'existing shipped clips'}:
+        raise ValueError('Unknown motion source for diagnostic label')
+    prefix = 'Source' if motion_source == 'four-clip authoring source' else 'Shipped'
+    if sample.get('clip_name') == 'idle_stand':
+        return f'{prefix} breathing idle / full 360-degree view'
+    return f'{prefix} walk blend / in-place root / no kit'
+
+
 def main():
+    import bpy
     parser = argparse.ArgumentParser()
     parser.add_argument('--cache', type=Path, required=True)
     parser.add_argument('--out', type=Path, required=True)
@@ -149,8 +162,8 @@ def main():
     upper = label('Upper', '', -.79, -1.08, .062, paper)
     lower = label('Lower', '', -.79, -1.20, .062, paper)
     lean = label('Definition', '', -.79, -1.32, .062, paper)
-    label('Scale', 'Fixed camera scale / stature stays 1.80 m', -.79, -1.53, .048, muted)
-    label('Caveat', 'Provisional skin + anatomy / existing basic gait', -.79, -1.66, .044, muted)
+    label('Scale', 'Fixed camera scale / rest stature 1.80 m', -.79, -1.53, .048, muted)
+    label('Caveat', 'Unapproved source / motion + materials in progress', -.79, -1.66, .042, muted)
     clock = label('Clock', '', -.79, -1.84, .048, accent)
 
     def update(frame):
@@ -161,8 +174,7 @@ def main():
         camera.location = (5 * math.sin(yaw), -5 * math.cos(yaw), 2.15)
         point_at(camera, (0, 0, .94))
         chapter.body = s['chapter']
-        detail.body = ('Exported rest mesh / full 360-degree view' if s['clip_frame'] is None
-                       else 'Registered walk blend / in-place root / no kit')
+        detail.body = motion_detail(s, study['motion_source'])
         upper.body = f"UPPER BODY      {s['upper'] * 100:5.1f}%"
         lower.body = f"LOWER BODY      {s['lower'] * 100:5.1f}%"
         lean.body = f"DEFINITION      {s['definition'] * 100:5.1f}%"

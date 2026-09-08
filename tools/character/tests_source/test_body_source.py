@@ -21,9 +21,11 @@ import pytest
 
 REPO = Path(__file__).resolve().parents[3]
 sys.path.insert(0,str(REPO/'tools/character'))
+sys.path.insert(0,str(REPO/'tools/character/scripts'))
 
 from ironroad_character import body,contract,geometry,gltf,morph,validate
 from tests import test_body_build as gates
+import source_intersections
 
 SOURCE = Path(os.environ.get('IRONROAD_BODY_SOURCE',str(REPO/'assets/character/sources/base_body.source.glb')))
 BLENDER=Path(os.environ.get('IRONROAD_BLENDER','/Applications/Blender.app/Contents/MacOS/Blender'))
@@ -152,7 +154,13 @@ def test_monotone_growth(built,loop_id,channel,mirror):
 
 
 @pytest.mark.parametrize('sample',morph.GRID27)
-def test_grid27(built,sample):
+def test_grid27(built,sample,monkeypatch):
+    # Exactly the existing candidate query, triangle kernel, threshold and
+    # returned arrays, with only the narrow-phase temporary rows batched.
+    # The original all-at-once call creates >35 million candidates for this
+    # source and pages tens of GB. Function-scoped substitution leaves the
+    # production validator untouched; test_source_intersections proves parity.
+    monkeypatch.setattr(geometry,'self_intersections',source_intersections.self_intersections)
     gates.test_grid27_well_formed(built[0],built[1],sample)
 
 

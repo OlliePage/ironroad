@@ -1,5 +1,12 @@
 # Ironroad Character Contract
 
+> **Independent muscle growth required (AD-023, 2026-09-08):**
+> `docs/character/2026-09-08-independent-muscle-growth.md` and §13.25 require
+> separate calves, quads, hamstrings and glutes in the production avatar.
+> The schema-1 upper/lower aggregate registries below remain the legacy
+> executable profile while the versioned migration is built; they are not
+> sufficient for production body freeze or visual sign-off.
+
 > **Current visual authority (2026-09-08):** `docs/art/visual-standard.md`
 > and `design/style/approved-visuals.json` record the approved character/fight
 > look and Closer map framing. `docs/product/2026-09-08-intent-only-combat.md`
@@ -2014,6 +2021,19 @@ bake remains the source of every still frame (widget, complication,
 notifications, share cards). Creature blockouts share the fight treatment's
 camera, so perspective, proportion and line weight agree with the
 flat-rendered character exactly. Nothing in §3 to §12 changes.
+
+**13.25 (2026-09-08, AD-023): lower-muscle growth is independent.** Ollie
+requires calves, hamstrings, quads and glutes to grow independently from their
+own skills. The current §9.1 lower mean gives four different one-skill-trained
+profiles exactly the same geometry channel and appearance key. That is no
+longer sufficient for the production avatar. The requirement and migration
+boundaries are in `2026-09-08-independent-muscle-growth.md`: local authored
+fields, versioned appearance identity, matching garments/stills/live weights,
+and independence/mixed-growth tests before the production body is frozen.
+The skeleton and stature are unchanged. This records the user's requirement;
+it does not pretend the §2 registries, old golden vectors, converter or runtime
+already implement it. Their versioned migration follows §10, and legacy
+aggregate proofs are labelled as legacy until the new evidence exists.
 
 ---
 

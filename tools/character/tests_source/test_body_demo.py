@@ -55,7 +55,10 @@ def test_camera_orbit_returns_to_same_angle_and_walk_clock_continues():
 
 
 def test_source_is_not_mannequin(study):
-    assert len(study.primitive.positions) == 12331
+    from ironroad_character import gltf
+    actual = gltf.read_glb(demo.SOURCE).primitives[0]
+    assert np.array_equal(study.primitive.indices, actual.indices)
+    assert len(study.primitive.positions) == len(actual.positions)
     with pytest.raises(ValueError, match='stage-two'):
         demo.BodyStudy(ROOT / 'assets/character/body/base_body.glb')
 
@@ -97,7 +100,7 @@ def test_all_frames_finite_and_inputs_unchanged(study, tmp_path):
     assert len(record['samples']) == 630
     assert record['pose_cache_sha256'] == demo.sha256(tmp_path / 'frames.npz')
     with np.load(tmp_path / 'frames.npz', allow_pickle=False) as data:
-        assert data['vertices'].shape == (630, 12331, 3)
+        assert data['vertices'].shape == (630, len(study.primitive.positions), 3)
         assert np.isfinite(data['vertices']).all()
 
 
