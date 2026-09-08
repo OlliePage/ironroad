@@ -95,6 +95,27 @@ struct PhoneRenderedOutcome: Sendable {
     let identity: PhoneOutcomePresentationIdentity
 }
 
+/// Cancellation can arrive off the main actor. Joining a response and deciding
+/// whether to cancel its shared fetch must therefore be one locked decision.
+private final class PhoneOutcomeFetchCancellation: @unchecked Sendable {
+    private let lock = NSLock()
+    private var joinedResponse = false
+
+    func joinResponse(to task: Task<Void, Never>) -> Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        guard !task.isCancelled else { return false }
+        joinedResponse = true
+        return true
+    }
+
+    func cancelUnlessJoined(_ task: Task<Void, Never>) {
+        lock.lock()
+        defer { lock.unlock() }
+        if !joinedResponse { task.cancel() }
+    }
+}
+
 @MainActor
 final class PhoneOutcomeInbox: ObservableObject {
     typealias ClientProvider = @MainActor () -> (any PhoneWorkoutOutcomeAPI)?
@@ -131,6 +152,8 @@ final class PhoneOutcomeInbox: ObservableObject {
     private struct Fetch {
         let token: Int
         var opensDetail: Bool
+        let task: Task<Void, Never>
+        let cancellation: PhoneOutcomeFetchCancellation
     }
     private var clientProvider: ClientProvider
     private var identityProvider: IdentityProvider
@@ -212,6 +235,7 @@ final class PhoneOutcomeInbox: ObservableObject {
         queuedBanners = []
         activeRefreshID = nil
         refreshQueued = false
+        for fetch in fetches.values { fetch.task.cancel() }
         fetches = [:]
         receiptRequests = [:]
         envelopeStore.removeAll()
@@ -278,10 +302,7 @@ final class PhoneOutcomeInbox: ObservableObject {
                 }
                 publishPage()
                 errorMessage = nil
-                if evaluatesLaunch {
-                    launchEvaluationRequested = false
-                    evaluateLaunch()
-                }
+                if evaluatesLaunch { evaluateLaunch() }
                 if unseenCount == 0 { launchBacklog = false }
             } catch {
                 guard isCurrent(identity) else { return }
@@ -304,6 +325,7 @@ final class PhoneOutcomeInbox: ObservableObject {
 
     private func evaluateLaunch() {
         guard banner == nil, presentedDetail == nil, !isShowingInbox else { return }
+        launchEvaluationRequested = false
         launchRule = Self.launchRule(for: unseenCount)
         switch launchRule {
         case .presentOnlyOutcome:
@@ -321,6 +343,10 @@ final class PhoneOutcomeInbox: ObservableObject {
         if isNew { canonicalRevision &+= 1 }
         envelopeStore.discard(eventID: outcome.id)
         if outcome.seenAt != nil { renderedEventIDs.insert(outcome.id) }
+        if let index = queuedBanners.firstIndex(where: { $0.id == outcome.id }),
+           case .connectionRequired = queuedBanners[index] {
+            queuedBanners[index] = .canonical(outcome)
+        }
         let replacesFallback: Bool
         if case .connectionRequired = banner, banner?.id == outcome.id {
             replacesFallback = true
@@ -365,10 +391,13 @@ final class PhoneOutcomeInbox: ObservableObject {
             openInbox()
             return
         }
-        if var existing = fetches[eventID] {
-            existing.opensDetail = existing.opensDetail || origin == .response
-            fetches[eventID] = existing
-            return
+        if var existing = fetches[eventID], !existing.task.isCancelled {
+            if origin == .foreground { return }
+            if existing.cancellation.joinResponse(to: existing.task) {
+                existing.opensDetail = true
+                fetches[eventID] = existing
+                return
+            }
         }
         if origin == .foreground, canonicalByID[eventID] != nil { return }
         guard let client = clientProvider() else {
@@ -376,7 +405,24 @@ final class PhoneOutcomeInbox: ObservableObject {
             return
         }
         let request = requestID()
-        fetches[eventID] = .init(token: request, opensDetail: origin == .response)
+        let cancellation = PhoneOutcomeFetchCancellation()
+        let operation = Task<Void, Never> { @MainActor [weak self] in
+            guard let self else { return }
+            await self.performFetch(eventID: eventID, client: client, identity: identity, request: request)
+        }
+        fetches[eventID] = .init(token: request, opensDetail: origin == .response,
+                                 task: operation, cancellation: cancellation)
+        await withTaskCancellationHandler {
+            await operation.value
+        } onCancel: {
+            cancellation.cancelUnlessJoined(operation)
+        }
+    }
+
+    private func performFetch(
+        eventID: String, client: any PhoneWorkoutOutcomeAPI,
+        identity: PhoneOutcomePresentationIdentity, request: Int
+    ) async {
         defer {
             if fetches[eventID]?.token == request { fetches.removeValue(forKey: eventID) }
         }
@@ -516,7 +562,10 @@ final class PhoneOutcomeInbox: ObservableObject {
     private func advanceBanner() {
         guard !isResetting, banner == nil, presentedDetail == nil, !isShowingInbox else { return }
         queuedBanners.removeAll { renderedEventIDs.contains($0.id) }
-        guard !queuedBanners.isEmpty else { return }
+        guard !queuedBanners.isEmpty else {
+            if launchEvaluationRequested, lastPage != nil { evaluateLaunch() }
+            return
+        }
         banner = queuedBanners.removeFirst()
     }
 

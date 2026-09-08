@@ -301,18 +301,23 @@ claim and runbook delta together before review.
 - **Authoring status:** code and existing tests inspected; implementation and new
   tests have not been run. No code change is evidenced by this document.
 - **Implementation branch / base SHA / PR:** `codex/workout-inbox-recovery`,
-  base `031d3cb`; archive PR #54 merged as `93fa92b`. Implementation PR pending;
+  base `031d3cb`; archive PR #54 merged as `93fa92b`. Implementation draft PR #56;
   no unmerged prerequisites.
 - **Roadmap node / claim / release:** `nt-inbox-recovery`, claimed in `74680a1`;
   release belongs to the integrator after required gates.
 - **Task checkpoints / commits:** Task 1 connection identity/request guards landed
   first (`9816a53`). Task 2/3 receipt persistence and canonical queue core now
-  pass their signed matrix tests; Task 4 view integration remains in progress.
+  pass their signed matrix tests (`e958b87`). Independent review reproduced and
+  fixed three queue intersections: cancelled foreground owner with a later tap,
+  deferred launch evaluation behind a push, and canonical recovery of a queued
+  fallback. Task 4 view integration remains in progress.
 - **Failing-first evidence:** `/tmp/ironroad-w2-task1-red.log`: 12 tests executed,
   new stale-list and cancelled-exact-fetch regressions failed (4 assertions);
   10 existing tests passed. Exit 65.
   `/tmp/ironroad-w2-task23-red.log`: 18 tests executed; five new receipt/queue
   regressions failed (8 assertions), exit 65.
+  `/tmp/ironroad-w2-intersections-red.log`: 36 inbox tests executed; all three
+  reviewer interaction regressions failed (4 assertions), exit 65.
 - **Passing evidence / counts / result bundles / rendered screenshots:**
   `/tmp/ironroad-w2-task1-green.log`: 21 tests in 2 suites passed, exit 0; includes
   saved connection invalidation through `configure(settings:)` and dynamic
@@ -320,8 +325,15 @@ claim and runbook delta together before review.
   passed. Expanded `/tmp/ironroad-w2-matrix.log`: 43 tests in 3 suites passed,
   exit 0, covering durable-before-POST, restart, storage/load/retirement failure,
   lost response, late receipt completion, launch retry/scope reset, push+poll,
-  response coalescing and capped backlog. Render evidence remains Task 4.
-- **Runbook delta applied:** no.
+  response coalescing and capped backlog.
+  `/tmp/ironroad-w2-intersections-green.log`: 47 tests in 3 suites passed,
+  exit 0, including the three review regressions plus a response joined before
+  its original caller is cancelled. Result bundle:
+  `/tmp/ironroad-w2-derived-data/Logs/Test/Test-Ironroad-2026.09.09_00-16-18-+0100.xcresult`.
+  The earlier individual-method filter matched zero tests and is not evidence.
+  Render evidence remains Task 4.
+- **Runbook delta applied:** integrator applied the W2 section to
+  `docs/operations/push-notifications.md` in `49b1ace`; final behavior review pending.
 - **Focused execution:** dedicated `Ironroad W2 Outcomes` Simulator
   `9C448242-A4D0-4C57-BF38-EC74FB857CB0` (iOS 26.5), derived data
   `/tmp/ironroad-w2-derived-data`; signed tests, jobs 2, parallel testing off.
