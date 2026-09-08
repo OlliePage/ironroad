@@ -44,7 +44,7 @@ which this revision explores. The v1 files remain only for comparison.
 | Tap Skills, Quests, Inventory or Equipment | Reveal the attached panel down from the exact upper tab. |
 | Tap Home, Log or Settings | Reveal the attached panel up from the exact lower tab. |
 | Tap the selected tab again | Retract into that same tab and restore the map. |
-| Tap another tab | Switch in one tap; move the attachment to its source. |
+| Tap another tab | Keep the overlay expanded; switch its contents and move the attachment in one tap. |
 | Tap Map | Close the panel. During a fight this tile remains Bag. |
 | Tap Map while an overlay is open | Retract the overlay; do not also move or start an encounter. |
 | Tap close, or use the accessibility escape action | Close and return accessibility focus to the source tab. |
@@ -60,13 +60,17 @@ blur that erases the avatar. Use a rectangle with approximately 14-point corners
 and an approximately 36-point-wide neck, not a triangular popover arrow.
 
 Panel bounds stay constant across destinations: an inset of about 8–10 points
-inside the map well, extending between the rails. Keep compact content at its
-natural size instead of stretching cells to fill the overlay; the map remains
-visible through unused space as well. Use one vertical scrolling region. Larger
-text and the keyboard must scroll or reflow the content instead of shrinking
-text. The mockup's compact skill cells are a proposed density change from the
-current 90-point cells, to be checked at actual device size. The opaque-background
-accessibility fallback keeps the connection and dismissal controls intact.
+inside the map well, extending between the rails. Following Ollie's review, the
+fifteen Skills cells and the 28 Inventory slots fill the content area between
+the header and footer: three columns by five rows for Skills, four by seven for
+Inventory. Rows share the available height instead of using fixed 54-point skill
+rows or 38-point inventory rows. Skill icons grow with the larger cells, and
+inventory artwork uses `object-fit: contain` to preserve its proportions inside
+the slots. Cell backgrounds remain translucent so the world is still visible.
+Other destinations keep content at its natural size. Use one vertical scrolling
+region for longer content. Larger text and the keyboard must scroll or reflow
+instead of shrinking text. The opaque-background accessibility fallback keeps
+the connection and dismissal controls intact.
 
 The visible map is a background while the overlay is open: do not pass touches
 through to travel or encounters. Since it fills the well, returning primarily
@@ -74,12 +78,15 @@ uses the selected tab, Map, close or accessibility escape; do not rely on findin
 an exposed strip of map. A slow idle avatar can preserve the feeling of the
 world beneath it, but suppress strong background movement if it harms reading.
 
-Suggested motion is 220–260 ms, anchored at the selected tab, revealing the panel
-away from that edge with a very small settling movement. Do not scale text from
-a tiny size or use a large elastic bounce. Closing reverses the opening. Under
-Reduce Motion use a short fade. Do not attach a dismissal drag to the entire
-scrolling panel; optional dragging belongs to its header and runs towards the
-source tab. The close control and tab toggle always work without a gesture.
+Opening and closing now take 450 ms with gentler easing, replacing the 240 ms
+reveal that read as a flash in review. Only the reveal mask moves; text does not
+scale or fade during standard motion. Closing reverses opening, including when
+a second tap reverses an unfinished transition. Switching destinations keeps
+the panel expanded, so the world does not flash between tabs. Under Reduce
+Motion, both the panel background and its contents fade over 200 ms. Do not
+attach a dismissal drag to the entire scrolling panel; optional dragging belongs
+to its header and runs towards the source tab. The close control and tab toggle
+always work without a gesture.
 
 Retain the fight's upper-rail collapse and Map-to-Bag substitution. Bag opens up
 from its lower tile. Platform permission prompts and system pickers continue to
@@ -115,12 +122,13 @@ when building the real feature. The motion study is not that implementation.
 
 ## Deliverables and checks
 
-- `2026-09-08-tab-panels-v2.png`: current generated concept board; illustrative, not a
-  simulator capture of implemented behaviour.
+- `2026-09-08-tab-panels-v2.png`: initial translucent concept board, before the
+  full-grid refinement; illustrative, not a simulator capture of implementation.
 - `2026-09-08-tab-panels-v2.html`: current standalone clickable motion study using the
   existing app artwork, with illustrative content.
 - `2026-09-08-tab-panels-v2-preview.png`: direct browser capture of that motion
-  study, including the tint controls outside the phone.
+  study's current Skills layout, including the tint controls outside the phone.
+- `2026-09-08-tab-panels-v2-inventory-preview.png`: current Inventory layout.
 - `2026-09-08-tab-panels-v2.prompt.txt`: exact prompt, generated using the built-in
   imagegen tool. Input photo-library references remain outside the repository.
 - `2026-09-08-current-map.png` and `2026-09-08-current-skills.png`: before captures.
@@ -135,6 +143,15 @@ captures and the generated v2 board were visually inspected. The generated
 board is illustrative; the HTML demonstrates the precise attachment geometry.
 Roadmap build and whitespace checks accompany the commit. No Swift source is
 changed; app tests are not evidence for an unimplemented concept.
+
+The review refinement was also checked in Chromium: both grids fill the complete
+473-point content height with no overflow; Skills has five approximately
+90-point rows and Inventory seven approximately 62-point rows. Skill names fit.
+A portrait image injected for the check retained `object-fit: contain` within
+its slot. The 450 ms transition stays in progress beyond the former abrupt
+interval; repeated taps reverse from the current animation progress; tab changes
+keep the background expanded; an old close completion cannot hide a newly opened
+tab. Both background and content use the 200 ms Reduce Motion fade.
 
 The roadmap claim was published to master and the Pages mirror. The Claude
 Artifact tool is unavailable in this Codex session, so its separate preview
