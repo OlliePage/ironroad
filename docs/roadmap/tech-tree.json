@@ -3861,6 +3861,21 @@
       "updated": "2026-09-08"
     },
     {
+      "id": "sh-brand-icon",
+      "area": "shell",
+      "title": "Approved Iron Road icon and brand assets",
+      "status": "active",
+      "size": "M",
+      "summary": "The owner-approved rich Iron Road icon replaces FS in both Xcode app catalogues and the current design source, with matching companion artwork and previews for different sizes and uses.",
+      "session": "codex/iron-road-icon-rollout — Install the approved revision 05 icon for iPhone and Watch and publish a matching brand asset preview for other uses",
+      "depends": [
+        "sh-style",
+        "ch-brand-exploration"
+      ],
+      "evidence": [],
+      "updated": "2026-09-08"
+    },
+    {
       "id": "ch-runtime-proof",
       "area": "character",
       "title": "Growth and skinning on a real phone",
