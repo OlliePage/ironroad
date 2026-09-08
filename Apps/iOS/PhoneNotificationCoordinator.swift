@@ -184,7 +184,8 @@ final class PhoneNotificationCoordinator: ObservableObject {
         environmentProvider: { PhonePushBuildEnvironment.current() },
         appVersion: Bundle.main.object(
             forInfoDictionaryKey: "CFBundleShortVersionString"
-        ) as? String ?? "0"
+        ) as? String ?? "0",
+        inbox: PhoneOutcomeInbox(receiptPersistence: PhoneOutcomeReceiptPersistence())
     )
 
     @Published private(set) var authorizationState:

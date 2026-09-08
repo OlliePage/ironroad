@@ -14,7 +14,7 @@ struct PhoneNotificationCoordinatorTests {
         coordinator.configure(settings: settings)
         coordinator.configure(settings: settings)
         let outcome = try phoneOutcomeFixture()
-        coordinator.inbox.open(outcome)
+        coordinator.inbox.presentedDetail = .canonical(outcome)
         #expect(coordinator.inbox.presentedDetail != nil)
         #expect(settings.save(
             serverURLString: "https://w2-scope.example.test",

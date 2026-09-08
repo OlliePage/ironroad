@@ -306,14 +306,21 @@ claim and runbook delta together before review.
 - **Roadmap node / claim / release:** `nt-inbox-recovery`, claimed in `74680a1`;
   release belongs to the integrator after required gates.
 - **Task checkpoints / commits:** Task 1 connection identity/request guards landed
-  first; list/fetch coalescing is completed with Task 3 queue ownership.
+  first (`9816a53`). Task 2/3 receipt persistence and canonical queue core now
+  pass their signed matrix tests; Task 4 view integration remains in progress.
 - **Failing-first evidence:** `/tmp/ironroad-w2-task1-red.log`: 12 tests executed,
   new stale-list and cancelled-exact-fetch regressions failed (4 assertions);
   10 existing tests passed. Exit 65.
+  `/tmp/ironroad-w2-task23-red.log`: 18 tests executed; five new receipt/queue
+  regressions failed (8 assertions), exit 65.
 - **Passing evidence / counts / result bundles / rendered screenshots:**
   `/tmp/ironroad-w2-task1-green.log`: 21 tests in 2 suites passed, exit 0; includes
   saved connection invalidation through `configure(settings:)` and dynamic
-  identity/cancelled retry tests. Render evidence remains Task 4.
+  identity/cancelled retry tests. `/tmp/ironroad-w2-task23-green.log`: 28 tests
+  passed. Expanded `/tmp/ironroad-w2-matrix.log`: 43 tests in 3 suites passed,
+  exit 0, covering durable-before-POST, restart, storage/load/retirement failure,
+  lost response, late receipt completion, launch retry/scope reset, push+poll,
+  response coalescing and capped backlog. Render evidence remains Task 4.
 - **Runbook delta applied:** no.
 - **Focused execution:** dedicated `Ironroad W2 Outcomes` Simulator
   `9C448242-A4D0-4C57-BF38-EC74FB857CB0` (iOS 26.5), derived data
