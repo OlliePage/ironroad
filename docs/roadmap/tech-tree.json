@@ -731,7 +731,7 @@
       "id": "en-workout-only-xp",
       "area": "energy",
       "title": "Immediate workout XP and truthful outcomes",
-      "status": "designed",
+      "status": "active",
       "size": "M",
       "summary": "Persist a per-workout finalization policy; selected new workouts receive neutral 1x XP and a canonical outcome in the initial score transaction. Receipt levels use the same effective totals as Stats. Existing Energy evidence behaviour remains the compatibility default. W1.",
       "depends": [
@@ -741,7 +741,8 @@
       "evidence": [
         "docs/superpowers/plans/2026-09-08-immediate-workout-outcomes.md"
       ],
-      "updated": "2026-09-08"
+      "updated": "2026-09-08",
+      "session": "codex/workout-immediate-xp — W1 subagent: persist future-only Energy policy, atomic immediate outcomes and Stats-consistent receipts"
     },
     {
       "id": "nt-outcomes",
