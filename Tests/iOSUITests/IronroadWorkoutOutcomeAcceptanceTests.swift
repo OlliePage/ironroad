@@ -4,6 +4,10 @@ import XCTest
 /// Real phone UI against a disposable, HTTPS loopback QA server. The runner
 /// stashes templates and one uniquely identified workout before this test;
 /// the test fires its ordinary webhook only after Settings is connected.
+/// Runner precondition: use a dedicated disposable simulator with no personal
+/// Ironroad profile, and build without bundled Secrets/worlds.json. This is a
+/// normal app launch before Settings saves the QA profile; otherwise it may
+/// contact an existing or bundled world before the test selects local QA.
 /// Prefix these variables with TEST_RUNNER_ when invoking xcodebuild:
 /// IRONROAD_OUTCOME_ACCEPTANCE_URL, _READ_KEY, _WRITE_KEY,
 /// _NOTIFICATION_WRITE_KEY, _WEBHOOK_SECRET and _WORKOUT_ID.
