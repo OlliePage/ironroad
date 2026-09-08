@@ -321,6 +321,20 @@ would I find out?* For session-length watches use `Monitor` with
 
 ## Assets
 
+### A native font can silently fall back in a browser preview
+*2026-09-08*
+
+The directional-tab motion study embedded the app's `runescape_uf.ttf`. Its
+icons loaded and its interactions passed, but Chromium rejected the font:
+two format-4 cmap sentinel mappings sent U+FFFF to glyph 97, beyond the final
+glyph index 96. The preview silently used a serif fallback. Inspecting the
+screenshot and `document.fonts` caught it; page-error events alone did not.
+
+The concept's embedded font copies map those sentinels to glyph zero and carry
+recalculated checksums; the app's source TTF was left untouched. For browser
+previews, explicitly verify custom fonts load as well as images, and inspect
+text at the intended size before reporting a match to the app.
+
 ### Generated art arrives as a full-canvas export
 *2026-09-03*
 
@@ -414,3 +428,18 @@ and presented it as the arc, understating the timeline fivefold.
 **What to do.** A rate is only ever set relative to the other rates, so a
 calibration change must be checked against the per-minute table of every
 source before it is decided, not after.
+
+### Retained tab views and UI test snapshots
+*2026-09-08*
+
+**What happened.** Moving Settings into the retained tab host made its old
+`waitForNonExistence` assertion fail after Cancel and Done. Simulator captures
+showed the journey correctly; XCUITest still found the hidden UIKit form at a
+zero-sized frame. A separate Map failure came from a parent accessibility
+identifier overwriting the chart and location readout identifiers.
+
+**What to do.** Give a screen with named accessibility children an explicit
+`.accessibilityElement(children: .contain)` boundary. For retained trees, prove
+that the active overlay retracts and its old controls are not hittable, instead
+of assuming their objects are destroyed. Check the actual screen and hierarchy
+before changing working navigation code to satisfy a stale lifetime assertion.

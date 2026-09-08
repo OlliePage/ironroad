@@ -34,7 +34,7 @@ struct PhoneSkillDetailScreen: View {
 
     var body: some View {
         ZStack {
-            IronroadStyle.background.ignoresSafeArea()
+            PhoneDestinationBackground()
 
             ScrollView {
                 VStack(spacing: 12) {
@@ -586,7 +586,7 @@ private struct PhoneSkillXPLedgerScreen: View {
 
     var body: some View {
         ZStack {
-            IronroadStyle.background.ignoresSafeArea()
+            PhoneDestinationBackground()
 
             ScrollView {
                 LazyVStack(spacing: 10) {
@@ -949,7 +949,7 @@ private struct PhoneSkillSetLedgerScreen: View {
 
     var body: some View {
         ZStack {
-            IronroadStyle.background.ignoresSafeArea()
+            PhoneDestinationBackground()
 
             ScrollView {
                 LazyVStack(spacing: 10) {
@@ -1764,7 +1764,7 @@ private enum PhoneSkillXPFormat {
                     )
                 }
             }
-            .background(IronroadStyle.background.ignoresSafeArea())
+            .background(PhoneDestinationBackground())
             .preferredColorScheme(.dark)
         }
     }

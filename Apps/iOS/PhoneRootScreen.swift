@@ -26,7 +26,9 @@ struct PhoneRootScreen: View {
         #endif
         return 0
     }()
-    @State private var isShowingSettings = false
+    @State private var tabFrames: [ShellDestination: CGRect] = [:]
+    @State private var settingsPresentationID = UUID()
+    @AccessibilityFocusState private var focusedTab: ShellDestination?
     @State private var hasEvaluatedOutcomeLaunch = false
 
     // Task 4 (S1/S4): the baked character on the map. `avatarStore` is the
@@ -79,6 +81,10 @@ struct PhoneRootScreen: View {
                 initialShell.select(.wornEquipment)
             } else if arguments.contains("--ironroad-demo-skills") {
                 initialShell.select(.skills)
+            } else if arguments.contains("--ironroad-demo-map") {
+                initialShell.select(.map)
+            } else if arguments.contains("--ironroad-demo-inventory") {
+                initialShell.select(.inventory)
             } else if arguments.contains("--ironroad-demo-log") {
                 initialShell.select(.adventureLog)
             }
@@ -93,100 +99,93 @@ struct PhoneRootScreen: View {
             IronroadStyle.background.ignoresSafeArea()
 
             GeometryReader { proxy in
-                VStack(spacing: 0) {
-                    // The top row folds away for a fight: there is nowhere
-                    // to go, and the well needs the height.
-                    if !fight.isInFight {
-                        PhoneFrameNavigationBar(
-                            items: ShellDestination.topRow,
-                            selected: shell.selectedButton,
-                            select: { shell.select($0) },
-                            edge: .top,
-                            connectionState: nil,
-                            openSettings: nil,
-                            unseenOutcomeCount: outcomeInbox.unseenCount
-                        )
-                    }
-
+                let well = PhoneShellOverlayLayout.wellFrame(in: proxy.size, inFight: fight.isInFight)
+                ZStack(alignment: .topLeading) {
                     HStack(spacing: 0) {
-                        PhoneShellPillar()
-                            .frame(width: 14)
-
-                        GeometryReader { wellProxy in
-                            ZStack {
-                                if let session = fight.session {
-                                    FightScreen(
-                                        session: session,
-                                        play: { fight.play($0) },
-                                        setPrayer: { fight.setPrayer($0, lit: $1) },
-                                        endTurn: { fight.endTurn() },
-                                        flee: { fight.flee() }
-                                    )
-                                } else {
-                                    WorldMapView(
-                                        region: .lowlands,
-                                        avatarLegIndex: avatarLegIndex,
-                                        obscuredBottomFraction: obscuredBottomFraction(
-                                            viewportHeight: wellProxy.size.height
-                                        ),
-                                        onSelectNode: { node in
-                                            guard let speciesID = node.speciesID else { return }
-                                            shell.dismiss()
-                                            Task { await fight.beginEncounter(speciesID: speciesID) }
-                                        },
-                                        avatarPresentation: avatarDirector.presentation,
-                                        avatarBake: isBakedAvatarEnabled ? avatarBake : nil,
-                                        avatarWalkDuration: avatarDirector.walkDuration,
-                                        avatarShowsApproximateGlyph: avatarBakeIsApproximate,
-                                        avatarOnClipComplete: { avatarDirector.clipDidComplete() }
-                                    )
-                                    .accessibilityHidden(!shell.mapIsVisible)
-                                }
-
-                                // Below the shell overlay in the stack so
-                                // Home, Log and Settings still open over it.
-                                fightOverlay
-
-                                PhoneShellOverlay(
-                                    coverage: shell.coverage,
-                                    isPresented: !shell.isShowingMap,
-                                    onDismiss: { shell.dismiss() }
-                                ) {
-                                    ZStack {
-                                        // Opacity changes visibility without
-                                        // releasing navigation or scroll state.
-                                        ForEach(
-                                            shell.retainedDestinations
-                                        ) { destination in
-                                            retainedOverlayContent(for: destination)
-                                        }
-                                    }
-                                }
+                        PhoneShellPillar().frame(width: 14)
+                        ZStack {
+                            if let session = fight.session {
+                                FightScreen(
+                                    session: session,
+                                    play: { fight.play($0) },
+                                    setPrayer: { fight.setPrayer($0, lit: $1) },
+                                    endTurn: { fight.endTurn() },
+                                    flee: { fight.flee() }
+                                )
+                            } else {
+                                WorldMapView(
+                                    region: .lowlands,
+                                    avatarLegIndex: avatarLegIndex,
+                                    obscuredBottomFraction: 0,
+                                    onSelectNode: { node in
+                                        guard shell.isShowingJourney, let speciesID = node.speciesID else { return }
+                                        Task { await fight.beginEncounter(speciesID: speciesID) }
+                                    },
+                                    avatarPresentation: avatarDirector.presentation,
+                                    avatarBake: isBakedAvatarEnabled ? avatarBake : nil,
+                                    avatarWalkDuration: avatarDirector.walkDuration,
+                                    avatarShowsApproximateGlyph: avatarBakeIsApproximate,
+                                    avatarOnClipComplete: { avatarDirector.clipDidComplete() }
+                                )
                             }
+                            fightOverlay
                         }
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        .contentShape(Rectangle())
                         .clipped()
-
-                        PhoneShellPillar(isTrailing: true)
-                            .frame(width: 14)
+                        .allowsHitTesting(shell.isShowingJourney)
+                        .accessibilityElement(children: .contain)
+                        .accessibilityHidden(!shell.isShowingJourney)
+                        PhoneShellPillar(isTrailing: true).frame(width: 14)
                     }
-                    .frame(maxHeight: .infinity)
+                    .frame(width: proxy.size.width, height: well.height)
+                    .position(x: proxy.size.width / 2, y: well.midY)
 
-                    PhoneFrameNavigationBar(
-                        items: ShellDestination.bottomRow(inFight: fight.isInFight),
-                        selected: shell.selectedButton,
-                        select: { shell.select($0) },
-                        edge: .bottom,
-                        connectionState: connectionState,
-                        openSettings: { isShowingSettings = true },
-                        unseenOutcomeCount: outcomeInbox.unseenCount
-                    )
+                    PhoneShellOverlay(
+                        destination: shell.openDestination,
+                        tabFrames: tabFrames,
+                        wellFrame: well,
+                        onDismiss: { shell.dismiss() },
+                        didDismiss: {
+                            focusedTab = $0
+                            if $0 == .settings { settingsPresentationID = UUID() }
+                        }
+                    ) { displayed in
+                        ZStack {
+                            ForEach(shell.retainedDestinations) { destination in
+                                retainedOverlayContent(for: destination, displayed: displayed)
+                            }
+                        }
+                    }
+
+                    VStack(spacing: 0) {
+                        if !fight.isInFight {
+                            PhoneFrameNavigationBar(
+                                items: ShellDestination.topRow,
+                                selected: shell.selectedButton,
+                                select: { shell.select($0) },
+                                edge: .top,
+                                connectionState: nil,
+                                unseenOutcomeCount: outcomeInbox.unseenCount,
+                                focusedTab: $focusedTab
+                            )
+                        }
+                        Spacer(minLength: 0)
+                        PhoneFrameNavigationBar(
+                            items: ShellDestination.bottomRow(inFight: fight.isInFight),
+                            selected: shell.selectedButton,
+                            select: { shell.select($0) },
+                            edge: .bottom,
+                            connectionState: connectionState,
+                            unseenOutcomeCount: outcomeInbox.unseenCount,
+                            focusedTab: $focusedTab
+                        )
+                    }
                 }
-                .frame(width: proxy.size.width, height: proxy.size.height)
-                .padding(.horizontal, 7)
-                .padding(.bottom, 3)
+                .coordinateSpace(name: "phone.shell")
+                .onPreferenceChange(PhoneShellTabFrames.self) { tabFrames = $0 }
             }
+            .padding(.horizontal, 7)
+            .padding(.bottom, 3)
         }
         .overlay(alignment: .top) {
             if let banner = outcomeInbox.banner {
@@ -215,15 +214,17 @@ struct PhoneRootScreen: View {
             }
         }
         .animation(.snappy(duration: 0.3), value: outcomeInbox.banner?.id)
-        .sheet(isPresented: $isShowingSettings, onDismiss: {
-            guard runsLiveRefreshes else { return }
-            Task { await viewModel.refresh() }
-        }) {
-            SettingsScreen(
-                settings: settings,
-                energyStore: energyStore,
-                notifications: notifications
-            )
+        .onChange(of: shell.openDestination) { old, _ in
+            if old == .settings, runsLiveRefreshes {
+                Task { await viewModel.refresh() }
+            }
+        }
+        .onChange(of: fight.isInFight) { _, inFight in
+            if let destination = shell.openDestination,
+               (inFight && (destination.opensFromTop || destination == .map))
+                || (!inFight && destination == .bag) {
+                shell.dismiss()
+            }
         }
         .sheet(isPresented: $outcomeInbox.isShowingInbox) {
             PhoneOutcomeInboxScreen(
@@ -320,7 +321,7 @@ struct PhoneRootScreen: View {
 
     @ViewBuilder
     private func retainedOverlayContent(
-        for destination: ShellDestination
+        for destination: ShellDestination, displayed: ShellDestination?
     ) -> some View {
         overlayContent(for: destination)
             .onPreferenceChange(
@@ -329,18 +330,13 @@ struct PhoneRootScreen: View {
                 guard shell.depth(for: destination) != depth else { return }
                 shell.setDepth(depth, for: destination)
             }
-            .opacity(
-                shell.openDestination == destination
-                    ? PhoneShellOverlayLayout.presentedOpacity
-                    : PhoneShellOverlayLayout.hiddenOpacity
-            )
+            .containerBackground(.clear, for: .navigation)
+            .opacity(displayed == destination ? 1 : 0)
+            .animation(nil, value: displayed)
             .allowsHitTesting(shell.openDestination == destination)
+            .accessibilityElement(children: .contain)
             .accessibilityHidden(shell.openDestination != destination)
-            .zIndex(
-                shell.openDestination == destination
-                    ? PhoneShellRetainedDestinationLayout.activeZIndex
-                    : PhoneShellRetainedDestinationLayout.inactiveZIndex
-            )
+            .zIndex(displayed == destination ? 1 : 0)
     }
 
     @ViewBuilder
@@ -349,8 +345,16 @@ struct PhoneRootScreen: View {
     ) -> some View {
         switch destination {
         case .map:
-            // The map is the persistent base layer and is never an overlay.
-            EmptyView()
+            PhoneParchmentMapScreen(region: .lowlands, avatarLegIndex: avatarLegIndex)
+        case .settings:
+            SettingsScreen(
+                settings: settings, energyStore: energyStore,
+                notifications: notifications,
+                onClose: {
+                    shell.dismiss()
+                }
+            )
+            .id(settingsPresentationID)
         case .home:
             NavigationStack {
                 PhoneHomeScreen(
@@ -390,7 +394,10 @@ struct PhoneRootScreen: View {
         case .quests:
             PhoneLockedDestinationScreen(destination: .quests)
         case .inventory:
-            PhoneInventoryScreen(viewModel: equipmentModel)
+            NavigationStack {
+                PhoneInventoryScreen(viewModel: equipmentModel)
+                    .toolbar(.hidden, for: .navigationBar)
+            }
         case .wornEquipment:
             PhoneEquipmentScreen(viewModel: equipmentModel)
         case .bag:
@@ -444,18 +451,6 @@ struct PhoneRootScreen: View {
         case .idle, .fighting:
             EmptyView()
         }
-    }
-
-    private func obscuredBottomFraction(
-        viewportHeight: CGFloat
-    ) -> Double {
-        guard !shell.isShowingMap else {
-            return PhoneShellOverlayLayout.unobscuredBottomFraction
-        }
-        return PhoneShellOverlayLayout.obscuredBottomFraction(
-            for: shell.coverage,
-            viewportHeight: viewportHeight
-        )
     }
 
     private var connectionState: PhoneConnectionState {
@@ -629,138 +624,67 @@ private enum PhoneConnectionState {
 }
 
 private struct PhoneFrameNavigationBar: View {
-    enum Edge: Equatable {
-        case top
-        case bottom
-    }
-
+    enum Edge { case top, bottom }
     let items: [ShellDestination]
-    let selected: ShellDestination
+    let selected: ShellDestination?
     let select: (ShellDestination) -> Void
     let edge: Edge
     let connectionState: PhoneConnectionState?
-    let openSettings: (() -> Void)?
     let unseenOutcomeCount: Int
+    let focusedTab: AccessibilityFocusState<ShellDestination?>.Binding
 
     var body: some View {
         HStack(spacing: 5) {
             ForEach(items) { item in
-                Button {
-                    select(item)
-                } label: {
+                Button { select(item) } label: {
                     VStack(spacing: 0) {
-                        PhoneNavigationIcon(
-                            assetName: item.navigationAssetName,
-                            size: edge == .top ? 46 : 50
-                        )
-                        .overlay(alignment: .topTrailing) {
-                            if unseenOutcomeCount > 0,
-                               item == .home || item == .adventureLog {
-                                PhoneOutcomeCountBadge(count: unseenOutcomeCount)
-                                    .offset(x: 7, y: -2)
+                        PhoneNavigationIcon(assetName: item.navigationAssetName, size: edge == .top ? 46 : 50)
+                            .overlay(alignment: .topTrailing) {
+                                if unseenOutcomeCount > 0, item == .home || item == .adventureLog {
+                                    PhoneOutcomeCountBadge(count: unseenOutcomeCount).offset(x: 7, y: -2)
+                                } else if item == .settings, let connectionState {
+                                    Circle().fill(connectionState.colour)
+                                        .frame(width: 8, height: 8)
+                                        .overlay(Circle().stroke(.black.opacity(0.85)))
+                                }
                             }
-                        }
-
                         Text(item.compactTitle)
                             .font(IronroadStyle.gameFont(size: edge == .top ? 12 : 13))
-                            .tracking(0.15)
                             .lineLimit(1)
-                            .minimumScaleFactor(0.70)
+                            .minimumScaleFactor(0.75)
                     }
-                    .foregroundStyle(
-                        selected == item
-                            ? IronroadStyle.figure
-                            : IronroadStyle.muted
-                    )
+                    .foregroundStyle(selected == item ? IronroadStyle.figure : IronroadStyle.muted)
                     .frame(maxWidth: .infinity)
                     .frame(height: edge == .top ? 68 : 74)
                     .contentShape(Rectangle())
-                    .skillTileSurface(
-                        colour: selected == item
-                            ? IronroadStyle.selectedTile
-                            : IronroadStyle.frame,
-                        seed: item.seed + (edge == .top ? 20 : 40),
-                        cornerCut: 7
-                    )
-                    .overlay {
-                        if selected == item {
-                            SkillTileShape(cornerCut: 7)
-                                .inset(by: 2.5)
-                                .stroke(
-                                    IronroadStyle.levelUp.opacity(0.62),
-                                    lineWidth: 1.2
-                                )
-                                .allowsHitTesting(false)
+                    .background {
+                        if selected != item {
+                            RoundedRectangle(cornerRadius: 11).fill(IronroadStyle.frame)
+                                .overlay(RoundedRectangle(cornerRadius: 11)
+                                    .stroke(IronroadStyle.muted.opacity(0.55), lineWidth: 1.5))
                         }
                     }
                 }
                 .buttonStyle(.plain)
                 .frame(maxWidth: .infinity)
-                .accessibilityLabel(item.title)
+                .background {
+                    GeometryReader { proxy in
+                        Color.clear.preference(key: PhoneShellTabFrames.self,
+                            value: [item: proxy.frame(in: .named("phone.shell"))])
+                    }
+                }
+                .accessibilityLabel(item == .settings
+                    ? "Settings. Connection \(connectionState?.label.lowercased() ?? "offline")" : item.title)
                 .accessibilityValue(selected == item ? "Selected" : "")
                 .accessibilityAddTraits(selected == item ? .isSelected : [])
-                .accessibilityHint(accessibilityHint(for: item))
+                .accessibilityHint(selected == item ? "Closes this panel and returns to the journey" : "Opens \(item.title)")
                 .accessibilityIdentifier("phone.navigation.\(item.accessibilityIDComponent)")
-            }
-
-            if let connectionState, let openSettings {
-                Button(action: openSettings) {
-                    VStack(spacing: 0) {
-                        PhoneNavigationIcon(assetName: "NavSettings", size: 50)
-                            .overlay(alignment: .topTrailing) {
-                                Circle()
-                                    .fill(connectionState.colour)
-                                    .frame(width: 8, height: 8)
-                                    .overlay {
-                                        Circle().stroke(.black.opacity(0.85), lineWidth: 1)
-                                    }
-                                    .offset(x: 1, y: 3)
-                            }
-
-                        Text("SETTINGS")
-                            .font(IronroadStyle.gameFont(size: 13))
-                            .tracking(0.15)
-                            .lineLimit(1)
-                            .foregroundStyle(IronroadStyle.muted)
-                    }
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 74)
-                    .contentShape(Rectangle())
-                    .skillTileSurface(
-                        colour: IronroadStyle.frame,
-                        seed: 2_099,
-                        cornerCut: 7
-                    )
-                }
-                .buttonStyle(.plain)
-                .frame(maxWidth: .infinity)
-                .accessibilityLabel(
-                    "Settings. Connection \(connectionState.label.lowercased())"
-                )
-                .accessibilityHint("Opens connection and recovery settings")
-                .accessibilityIdentifier("phone.navigation.settings")
+                .accessibilityFocused(focusedTab, equals: item)
             }
         }
         .padding(.horizontal, 8)
         .padding(edge == .top ? .top : .bottom, 6)
         .padding(edge == .top ? .bottom : .top, 5)
-        .background(IronroadStyle.phoneWell)
-        .overlay(alignment: edge == .top ? .bottom : .top) {
-            Rectangle()
-                .fill(IronroadStyle.skillBevel.opacity(0.82))
-                .frame(height: 2)
-        }
-        .overlay {
-            Rectangle()
-                .stroke(IronroadStyle.phoneBevelDark, lineWidth: 2)
-        }
-    }
-
-    private func accessibilityHint(for item: ShellDestination) -> String {
-        if item == .map || selected == item {
-            return "Returns to the map"
-        }
-        return "Opens \(item.title) over the map"
     }
 }
 
@@ -904,7 +828,7 @@ private struct PhoneLockedDestinationScreen: View {
 
     var body: some View {
         ZStack {
-            IronroadStyle.background.ignoresSafeArea()
+            PhoneDestinationBackground()
 
             VStack(spacing: 14) {
                 PhoneNavigationIcon(

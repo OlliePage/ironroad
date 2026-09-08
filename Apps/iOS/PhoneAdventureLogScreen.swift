@@ -31,7 +31,7 @@ struct PhoneAdventureLogScreen: View {
     var body: some View {
         NavigationStack {
             ZStack {
-                IronroadStyle.background.ignoresSafeArea()
+                PhoneDestinationBackground()
 
                 ScrollView {
                     LazyVStack(spacing: 10) {
@@ -378,7 +378,7 @@ private struct PhoneWorkoutDetailScreen: View {
 
     var body: some View {
         ZStack {
-            IronroadStyle.background.ignoresSafeArea()
+            PhoneDestinationBackground()
 
             ScrollView {
                 LazyVStack(spacing: 10) {
@@ -679,7 +679,7 @@ private struct PhoneExerciseDetailScreen: View {
 
     var body: some View {
         ZStack {
-            IronroadStyle.background.ignoresSafeArea()
+            PhoneDestinationBackground()
 
             ScrollView {
                 LazyVStack(spacing: 10) {
@@ -810,7 +810,7 @@ private struct PhoneSetDetailScreen: View {
 
     var body: some View {
         ZStack {
-            IronroadStyle.background.ignoresSafeArea()
+            PhoneDestinationBackground()
 
             ScrollView {
                 LazyVStack(spacing: 10) {

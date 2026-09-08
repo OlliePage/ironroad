@@ -19,6 +19,12 @@ final class IronroadUISmokeTests: XCTestCase {
     }
 
     override func tearDownWithError() throws {
+        if testRun?.hasSucceeded == false {
+            let shot = XCTAttachment(screenshot: app.screenshot())
+            shot.name = "Failed interaction"; shot.lifetime = .keepAlways; add(shot)
+            let tree = XCTAttachment(string: app.debugDescription)
+            tree.name = "Failed interaction hierarchy"; tree.lifetime = .keepAlways; add(tree)
+        }
         app.terminate()
         app = nil
     }
@@ -48,16 +54,16 @@ final class IronroadUISmokeTests: XCTestCase {
         button("phone.settings.close").tap()
 
         XCTAssertTrue(
-            element("phone.settings.screen").waitForNonExistence(timeout: 5),
+            element("phone.shell.overlay").waitForNonExistence(timeout: 5),
             "Settings should dismiss through its explicit close control"
         )
-        assertVisible("phone.adventure-log.screen")
+        XCTAssertFalse(element("phone.settings.screen").isHittable)
+        assertVisible("phone.map.screen")
     }
 
-    func testMapIsTheBaseLayer() {
-        // Launched with --ironroad-demo-skills, so an overlay is already open.
+    func testJourneyStaysAvailableAfterClosingThePanel() {
         assertVisible("phone.skills.screen")
-        // The map is underneath it, not replaced by it.
+        button("phone.shell.close").tap()
         assertVisible("phone.map.screen")
     }
 
@@ -75,15 +81,78 @@ final class IronroadUISmokeTests: XCTestCase {
         )
     }
 
-    func testMapButtonDismissesAnyOpenOverlay() {
-        app.buttons["phone.navigation.inventory"].tap()
+    func testMapOpensAChartFromBothAnotherPanelAndTheJourney() {
+        button("phone.navigation.inventory").tap()
         assertVisible("phone.inventory.screen")
+        button("phone.navigation.map").tap()
+        assertVisible("phone.route-map.screen")
+        XCTAssertTrue(element("phone.shell.overlay").exists)
+        button("phone.navigation.map").tap()
+        XCTAssertTrue(element("phone.shell.overlay").waitForNonExistence(timeout: 5))
+        assertVisible("phone.map.screen")
+        button("phone.navigation.map").tap()
+        assertVisible("phone.route-map.screen")
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "Parchment Map"; shot.lifetime = .keepAlways; add(shot)
+    }
 
-        app.buttons["phone.navigation.map"].tap()
-        XCTAssertTrue(
-            element("phone.shell.overlay").waitForNonExistence(timeout: 5),
-            "The map button should dismiss whatever is open"
-        )
+    func testParchmentZoomLandmarksAndRetainedView() {
+        button("phone.navigation.map").tap()
+        assertVisible("phone.route-map.screen")
+        // Retained trees can still exist in XCUITest's UIKit snapshot. Their
+        // controls must not receive touches while the chart is displayed.
+        XCTAssertFalse(button("phone.skills.chest").isHittable)
+        XCTAssertFalse(element("phone.map.node.hearth").isHittable)
+        button("phone.route-map.node.hearth").tap()
+        XCTAssertTrue(element("phone.route-map.location").label.contains("2 legs ahead"))
+        button("phone.route-map.zoom-in").tap()
+        XCTAssertEqual(element("phone.route-map.chart").value as? String, "150 per cent")
+        button("phone.navigation.skills").tap()
+        button("phone.navigation.map").tap()
+        XCTAssertEqual(element("phone.route-map.chart").value as? String, "150 per cent")
+        button("phone.route-map.locate").tap()
+        XCTAssertTrue(element("phone.route-map.location").label.contains("You are here"))
+        button("phone.route-map.fit").tap()
+        XCTAssertEqual(element("phone.route-map.chart").value as? String, "100 per cent")
+    }
+
+    func testGridsUseThePanelHeightAndAllSkillsRemainReachable() {
+        assertVisible("phone.skills.screen")
+        XCTAssertTrue(button("phone.skills.prayer").isHittable)
+        XCTAssertGreaterThan(element("phone.skills.grid").frame.height, element("phone.shell.overlay").frame.height * 0.65)
+        let skills = XCTAttachment(screenshot: app.screenshot())
+        skills.name = "Full skills"; skills.lifetime = .keepAlways; add(skills)
+        button("phone.navigation.inventory").tap()
+        assertVisible("phone.inventory.screen")
+        XCTAssertGreaterThan(element("phone.inventory.grid").frame.height, element("phone.shell.overlay").frame.height * 0.65)
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "Full inventory"; shot.lifetime = .keepAlways; add(shot)
+    }
+
+    func testSkillDetailSurvivesSwitchingTabsAndRetractingThePanel() {
+        button("phone.skills.chest").tap()
+        assertVisible("phone.skill.chest.detail")
+        button("phone.navigation.map").tap()
+        assertVisible("phone.route-map.screen")
+        button("phone.navigation.skills").tap()
+        assertVisible("phone.skill.chest.detail")
+        button("phone.shell.close").tap()
+        XCTAssertTrue(element("phone.shell.overlay").waitForNonExistence(timeout: 5))
+        button("phone.navigation.skills").tap()
+        assertVisible("phone.skill.chest.detail")
+        XCTAssertTrue(element("phone.skill.chest.detail").isHittable)
+        let back = app.navigationBars.buttons.firstMatch
+        XCTAssertTrue(back.isHittable, "The retained detail must still provide a Back control")
+        back.tap()
+        XCTAssertTrue(button("phone.skills.chest").isHittable)
+    }
+
+    func testRapidToggleDoesNotLetAnOldCloseHideTheReopenedPanel() {
+        button("phone.navigation.skills").tap(withNumberOfTaps: 2, numberOfTouches: 1)
+        assertVisible("phone.shell.overlay")
+        XCTAssertTrue(button("phone.skills.chest").isHittable)
+        button("phone.shell.close").tap()
+        XCTAssertTrue(element("phone.shell.overlay").waitForNonExistence(timeout: 5))
     }
 
     func testSwitchingBetweenOverlaysKeepsOneOpen() {
@@ -99,7 +168,7 @@ final class IronroadUISmokeTests: XCTestCase {
     }
 
     func testAvatarIsPresentOnTheMap() {
-        app.buttons["phone.navigation.map"].tap()
+        app.buttons["phone.shell.close"].tap()
         assertLabel("phone.map.avatar", is: "You are here")
         assertLabel("phone.map.node.gate", is: "Waypoint, reached")
         assertLabel("phone.map.node.banner", is: "Waypoint, ahead")
@@ -231,12 +300,13 @@ final class IronroadUISmokeTests: XCTestCase {
 
         // The keys landed too, proved by what they are for rather than by
         // reading a secure field: Done refuses a form with no access key, so
-        // a sheet that closes is a sheet whose keys were filled in.
+        // a panel that closes is a panel whose keys were filled in.
         button("phone.settings.save").tap()
         XCTAssertTrue(
-            element("phone.settings.screen").waitForNonExistence(timeout: 5),
+            element("phone.shell.overlay").waitForNonExistence(timeout: 5),
             "one pasted code should be enough to connect"
         )
+        XCTAssertFalse(element("phone.settings.screen").isHittable)
     }
 
     func testABadSetupCodeSaysWhatIsWrong() {
