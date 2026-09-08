@@ -739,10 +739,11 @@
         "nt-outcomes"
       ],
       "evidence": [
-        "docs/superpowers/plans/2026-09-08-immediate-workout-outcomes.md"
+        "docs/superpowers/plans/2026-09-08-immediate-workout-outcomes.md",
+        "https://github.com/OlliePage/ironroad/pull/55"
       ],
-      "updated": "2026-09-08",
-      "session": "codex/workout-immediate-xp — W1.1 policy/migration and W1.2 Stats-consistent receipts committed; 63/7 and42/3 focused gates passed; atomic initial-score implementation next"
+      "updated": "2026-09-09",
+      "session": "codex/workout-immediate-xp — W1 implementation and source review complete; 1838 Swift tests, native release/QA builds pass; Linux/image and final platform gates in progress"
     },
     {
       "id": "nt-outcomes",
