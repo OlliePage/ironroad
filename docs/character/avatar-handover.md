@@ -6,10 +6,17 @@
 > the old lower mean loses that information. `ch-muscle-growth` now gates
 > body completion. Do not freeze the aggregate-growth study or fit production
 > clothing to it as though this migration were finished.
-> The [four-muscle gallery](../../design/authoring/2026-09-08-lower-muscles/index.html)
-> demonstrates source-only independent controls, with 94 passing study tests.
-> Production appearance keys, garments, mixed-pose validation and live weights
-> do not yet consume them.
+> The first control gallery was rejected as too similar (AD-024).
+> The [distinct v2 gallery](../../design/authoring/2026-09-08-lower-muscles-v2/index.html)
+> adds actual anterior/posterior anatomy and matched side views; its scoped
+> 33-check geometry suite passes, but the glute lower edge is too shelf-like.
+> AD-025 asks for roughly 1.5–2× added quad/hamstring/glute growth to read with
+> clothing and at map scale. The [v3 comparison](../../design/authoring/2026-09-09-lower-muscles-v3/index.html)
+> now shows both stronger targets plus a 100 pt size proxy, with calves unchanged.
+> Its 37 scoped geometry checks pass. The glute lower taper improves, but
+> its upper ridge remains angular; clothing/live-camera readability is unproven.
+> Production appearance keys, garments, full mixed-pose validation and live
+> weights do not yet consume these artist fields.
 
 > **Anatomical source study (2026-09-08):**
 > `docs/character/2026-09-08-hero-motion.md` and

@@ -2035,6 +2035,17 @@ it does not pretend the §2 registries, old golden vectors, converter or runtime
 already implement it. Their versioned migration follows §10, and legacy
 aggregate proofs are labelled as legacy until the new evidence exists.
 
+**13.26 (2026-09-09, AD-025): judge local growth at gameplay distance.**
+Ollie requires more prominent quad, hamstring and glute maxima so progression
+stands out when zoomed out and wearing clothing. Explore approximately
+1.5–2 times the distinct v2 study's added muscle displacement, with matched
+cameras and the approved Closer-map scale; do not multiply whole-limb width,
+stature or skeletal dimensions. This directs source-shape refinement and
+clothed gameplay acceptance, not a final choice between candidates. It does
+not reinterpret the legacy §3.4.5 bands or silently migrate their numerical
+gates. Final local bands, versioned consumers and garment transmission still
+need the explicit independent-muscle implementation under §10 and §13.25.
+
 ---
 
 ## Appendix A. Worked derivation and golden vectors

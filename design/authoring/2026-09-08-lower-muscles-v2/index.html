@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark"><title>Ironroad — separate muscle shapes, v2</title>
+<style>
+:root{color-scheme:dark;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:#11191b;color:#eeeae0}
+*{box-sizing:border-box}body{margin:0;padding:24px}main{max-width:1240px;margin:auto}header{max-width:920px}
+h1{font-size:clamp(28px,5vw,44px);line-height:1.1;margin:12px 0}h2{font-size:27px;margin:0}
+p,figcaption{line-height:1.55;color:#bfc9c6}.badge{display:inline-block;color:#e7c285;border:1px solid #756345;padding:7px 10px;border-radius:6px;font-size:13px}
+nav{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0 26px}a{color:#e7c285;text-underline-offset:3px}
+nav a{padding:12px 18px;border:1px solid #506165;border-radius:8px;text-decoration:none;min-height:46px}
+a:focus-visible{outline:3px solid #e7c285;outline-offset:4px}figure{margin:0 0 36px;scroll-margin-top:15px}
+.side-crop{display:block;width:100%;aspect-ratio:1600/1150;overflow:hidden;border:1px solid #465052;border-radius:10px;background:#3d4549}
+.side-crop img{display:block;width:100%;height:auto;transform:translateY(-33.3333333333%)}
+figcaption{margin-top:10px;font-size:14px}footer{border-top:1px solid #344145;margin-top:26px;padding-top:15px;font-size:14px}
+@media(max-width:600px){body{padding:18px 12px}}
+</style></head><body><main>
+<header><span class="badge">V2 sculpt / actual Blender mesh / not in-game or approved</span>
+<h1>Compare the shape in profile.</h1>
+<p><strong>Left: minimum. Right: isolated maximum.</strong> Every other muscle and the old whole-leg growth stay off. The camera scale, material and lighting are unchanged between states.</p>
+<p>The new pictures start with true-side views, where anterior thigh, posterior thigh and higher glute depth can be compared. Each full image has three paired rows at the same scale. Minimum/maximum are shape weights 0/1, not skill levels 0/1.</p>
+<nav aria-label="Choose a muscle"><a href="#quads">Quads</a><a href="#hamstrings">Hamstrings</a><a href="#glutes">Glutes</a><a href="#calves">Calves</a></nav></header>
+<figure id="quads">
+  <h2>Quads</h2>
+  <p>Front-thigh volume. Compare its lower teardrop and anterior profile with the posterior fields.</p>
+  <a class="side-crop" href="quads.png" aria-label="Open all three full-size quads comparisons">
+    <img src="quads.png" width="1600" height="3450" alt="Actual v2 quads shape: true-side minimum on the left, isolated maximum on the right. Full image also includes front and rear three-quarter views.">
+  </a>
+  <figcaption>True-side preview. <a href="quads.png">Open all three matched views at full size</a>: front three-quarter, true side, rear three-quarter.</figcaption>
+</figure>
+<figure id="hamstrings">
+  <h2>Hamstrings</h2>
+  <p>Rear-thigh volume, below the gluteal region. The side row makes its vertical extent visible.</p>
+  <a class="side-crop" href="hamstrings.png" aria-label="Open all three full-size hamstrings comparisons">
+    <img src="hamstrings.png" width="1600" height="3450" alt="Actual v2 hamstrings shape: true-side minimum on the left, isolated maximum on the right. Full image also includes front and rear three-quarter views.">
+  </a>
+  <figcaption>True-side preview. <a href="hamstrings.png">Open all three matched views at full size</a>: front three-quarter, true side, rear three-quarter.</figcaption>
+</figure>
+<figure id="glutes">
+  <h2>Glutes</h2>
+  <p>High posterior-pelvis volume. The side and rear-three-quarter rows expose rearward depth and paired domes.</p>
+  <a class="side-crop" href="glutes.png" aria-label="Open all three full-size glutes comparisons">
+    <img src="glutes.png" width="1600" height="3450" alt="Actual v2 glutes shape: true-side minimum on the left, isolated maximum on the right. Full image also includes front and rear three-quarter views.">
+  </a>
+  <figcaption>True-side preview. <a href="glutes.png">Open all three matched views at full size</a>: front three-quarter, true side, rear three-quarter.</figcaption>
+</figure>
+<figure id="calves">
+  <h2>Calves</h2>
+  <p>Posterior lower-leg volume below the knee. Thigh and glute controls remain at minimum.</p>
+  <a class="side-crop" href="calves.png" aria-label="Open all three full-size calves comparisons">
+    <img src="calves.png" width="1600" height="3450" alt="Actual v2 calves shape: true-side minimum on the left, isolated maximum on the right. Full image also includes front and rear three-quarter views.">
+  </a>
+  <figcaption>True-side preview. <a href="calves.png">Open all three matched views at full size</a>: front three-quarter, true side, rear three-quarter.</figcaption>
+</figure>
+<footer><p>This is an unapproved source-sculpt comparison, not a production schema, garment-fit test, animated acceptance result or game capture. No synthetic slider or runtime demonstration is shown.</p>
+<p><a href="views.json">Rendered source and image hashes</a> · <a href="README.md">Comparison notes</a> · <a href="study.json">Sculpt source receipt</a></p>
+<p>History: <a href="../2026-09-08-lower-muscles/index.html">earlier partition study — rejected for similar-looking muscle shapes</a>. It has not been overwritten.</p>
+</footer></main></body></html>

@@ -123,7 +123,17 @@ The separate lower-muscle source study uses four actual Blender `artist_leg_*`
 keys on the held v8 basis. These are inspection fields, not production
 schema keys. It leaves the unassigned anterior-pelvis/tibial/transition
 remainder of the old shape inactive rather than mislabelling it as a muscle.
-Production projection, versioned appearance keys, authored muscle shapes,
+The follow-on [distinct v2 gallery](../../design/authoring/2026-09-08-lower-muscles-v2/index.html)
+instead authors new anatomical fields: front quads, rear hamstrings, high
+glutes and posterior calves. Its 33 independent geometry checks pass all 28
+sampled complete-body configurations, but the glute has a shelf-like lower
+edge. AD-025 requests roughly 1.5–2 times the added quad/hamstring/glute growth
+for stronger clothed/game-scale readability. The separate
+[v3 comparison](../../design/authoring/2026-09-09-lower-muscles-v3/index.html)
+now shows those stronger peak targets and a 100 pt size proxy, with calves
+unchanged. Its 37 scoped geometry checks pass; the glute lower taper improves,
+but the angular upper ridge remains. Neither study is art-approved.
+Production projection, versioned appearance keys, finished muscle shapes,
 garments, bake and RealityKit still need the coordinated migration.
 
 ## Reproduce
@@ -151,15 +161,21 @@ IRONROAD_LOCOMOTION_SOURCE=/tmp/ironroad-pelvis-study.source.glb .venv-body-sour
 
 ## Verification and limitations
 
-Completed checks on the exact v8 body and fixed-pelvis motion hashes above:
+Completed checks on the exact v8 body and fixed-pelvis motion hashes above.
+The combined 389-test row is the earlier `b7838f7` checkpoint, before the
+distinct v2 source was added; later study evidence is separately scoped:
 
 | Check | Result and scope |
 |---|---|
-| Final combined source/tool/gallery suite | 389 passed, 14 skipped, 1 strict xfail, 235.80 s. Includes the body, four-clip motion, independent-muscle experiment, preview controls, topology helper and all source regressions below; do not add the subset counts together. |
+| Combined source/tool/gallery suite at `b7838f7` | 389 passed, 14 skipped, 1 strict xfail, 235.80 s. Includes the body, four-clip motion, first independent-muscle experiment, preview controls, topology helper and source regressions at that checkpoint; do not add subset counts together. |
 | Body source + refinement regressions | 89 passed, 13 skipped, 155.64 s; fresh Blender regeneration byte-identical, all 27 legacy rest-growth samples, and three new shoulder/material regressions. Skips are duplicate non-sided measurements. |
 | Motion source + intersection-helper regressions | 45 passed, 1 skipped, 1 strict xfail, 68.56 s. All 12 complete-body collision samples (zero/full legacy growth × idle 0/60 and walk 0/8/16/24, bearing 1) and all 17 legacy sole/gait samples pass. Not the full posed matrix. |
 | Seam-equivalence fixtures | 74 passed; isolated helper only, not production seam import. |
 | Independent-muscle source experiment | 94 passed; independent controls and source preservation, not production growth/pose/garment acceptance. |
+| Distinct v2 fast source/tool subset | 347 passed in 11.38 s, including 20 new sculpt and 67 new comparison tests. Excludes the slow body/refinement/locomotion suites and separately run posed-sculpt matrix. |
+| Distinct v2 independent geometry | 33 passed in 190.15 s, including 28 complete-body rest/idle/walk configurations and four isolated muscle-peak checks. Legacy mass/lean off, bearing 1; not full production growth/pose/garment acceptance. |
+| Final v3 fast source/tool subset | 417 passed in 17.26 s; includes the prior fast suites, 20 stronger-sculpt tests and 50 stronger-comparison tests with completed images. Same slow-suite exclusions as the v2 fast subset; do not sum overlapping counts. |
+| Stronger v3 independent geometry | 37 passed in 198.82 s: 28 complete-body configurations with zero raw intersections/inversions/degenerates, four additional surface-only 0.75 interaction samples, and five source/locality checks. Legacy mass/lean off, bearing 1; no garment or full-production pass. |
 | Art + roadmap suites | 43 passed; art validator and generated-page freshness also pass. |
 | Full unchanged shipped-asset conformance | 59 passed, 1 skipped, 2523.07 s, `IRONROAD_FAST` unset. This checks the existing shipped body/garments; it is not new-source or independent-muscle acceptance. |
 

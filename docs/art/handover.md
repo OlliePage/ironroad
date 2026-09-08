@@ -5,9 +5,15 @@
 > calves/quads/hamstrings/glutes as a production requirement. The current
 > mean-lower-body source/runtime proof does not pass it. `ch-muscle-growth`
 > gates body completion before production clothing is fitted.
-> The [source comparison gallery](../../design/authoring/2026-09-08-lower-muscles/index.html)
-> now shows four independently controlled fields. It is not production shape,
-> equipment or app acceptance.
+> AD-024 rejected the first control gallery as too similar. The
+> [distinct v2 gallery](../../design/authoring/2026-09-08-lower-muscles-v2/index.html)
+> shows new anatomy and side-depth comparisons; its sampled geometry passes,
+> but the glute's shelf-like lower edge remains a sculpt defect.
+> AD-025 now asks for roughly 1.5–2× added quad/hamstring/glute growth and
+> clothed/game-scale readability. The [v3 comparison](../../design/authoring/2026-09-09-lower-muscles-v3/index.html)
+> shows both stronger targets and a 100 pt size proxy. Its scoped geometry
+> passes, but the glute's angular upper ridge remains. There is no production
+> clothing, actual live-camera capture, art approval or app acceptance.
 
 > **Body authoring in progress (2026-09-08):**
 > `docs/character/2026-09-08-hero-motion.md` records the revised anatomical study on

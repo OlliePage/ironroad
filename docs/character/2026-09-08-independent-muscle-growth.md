@@ -27,6 +27,17 @@ muscle changes; equipment cannot reintroduce uniform leg growth or conceal
 the progression reward. This must be proven before production body freeze
 and garment fitting, not added after those assets have been approved.
 
+**AD-025, 2026-09-09:** after the distinct v2 comparison, Ollie requested
+quad, hamstring and glute maxima around 1.5–2 times as pronounced, so they
+stand out under clothing and at the player's zoomed-out view. The next
+comparison scales the **added local muscle displacement**, not the entire
+leg or its length. Hold the v2 reference and calf field fixed; show the
+current maximum against nominal 1.5× and 2× candidates with matched cameras,
+plus the visual standard's approximate 96–100 pt map-human scale. A changed
+glute contour must report its actual peak ratio rather than claim identical
+shape scaling. Neither candidate is approved in advance. Unclothed source
+stills cannot close the garment-readability gate.
+
 ## The reproduced gap
 
 The skill/XP data already distinguishes all four IDs. No new skills, XP
@@ -122,7 +133,7 @@ mixed-pose safety, garment fit or phone integration.
 The tech tree makes `ch-body-script` depend on `ch-muscle-growth`. The body and
 garment gates remain open until the requirement is implemented and evidenced.
 
-## Completed source-only checkpoint
+## First source-only checkpoint — visually rejected
 
 **Visual rejection AD-024:** after seeing this gallery, Ollie found the
 quads, hamstrings and glutes too similar. The independent-control checks
@@ -152,3 +163,128 @@ inspection, sculpt quality, muscle definition interactions, full mixed-growth
 and posed conformance, production identity/asset/runtime migration and garment
 fit remain open. The existing production loader ignores these artist keys;
 installing this study into the app would not implement the requirement.
+
+## Distinct v2 source checkpoint — stronger maxima requested
+
+The [v2 gallery](../../design/authoring/2026-09-08-lower-muscles-v2/index.html)
+shows minimum/full growth for each muscle in matched front three-quarter,
+true-side and rear three-quarter views. It opens on the side row because
+anterior quad growth and posterior hamstring growth are otherwise easy to
+miss. The [source receipt](../../design/authoring/2026-09-08-lower-muscles-v2/study.json)
+pins `604af3c27971faddae96e0f7abecacfa3c0de250a33acf60aa9b8706a10c02a5`;
+[views.json](../../design/authoring/2026-09-08-lower-muscles-v2/views.json)
+pins the four actual Blender images, fixed camera and renderer inputs.
+
+`lower_muscle_sculpt.py` authors independent anatomical displacement fields,
+not partitions of `ir_mass_lower`: anterior rectus/vastus bellies and a
+medial teardrop, paired posterior hamstring bellies, high posterior glute
+domes and separate posterior calf bellies. Exact v8 basis, topology,
+UV/material, skinning, regions, rig and all five legacy targets are preserved.
+Maximum vertex displacements are quads 41.001 mm, hamstrings 31.547 mm,
+glutes 40.532 mm and calves 32.236 mm, **not circumference measurements**.
+
+Completed source checks:
+
+- 20 sculpt tests, including real Blender key extraction and dependency
+  hashes; 67 comparison-renderer tests. The broader fast source/tool subset
+  passed 347 tests in 11.38 s; these counts overlap, not separate totals.
+- 33 independent posed-sculpt checks in 190.15 s: seven muscle profiles
+  (zero, four isolated maxima, all maxima and uneven) across rest,
+  `idle_stand:0`, `walk:0` and `walk:16`. All 28 complete-body configurations
+  have zero raw intersections, inverted faces or degenerate faces. Minimum
+  growth-normal dot is +0.4405405; edge ratios are 0.86463–1.85259 against
+  the unchanged 0.25–4 gate. The four actual muscle peaks receive exactly
+  zero displacement from the other three controls.
+
+The first v2 candidate failed four glute-boundary triangle-normal checks in
+rest/idle; no actual intersections were measured in those failed samples.
+Refining only the glute's lower feather produced the pinned passing source.
+No normal, collision, volume or edge threshold was relaxed. Its lower edge
+nevertheless remains visibly **too shelf-like**: a numerical pass is not a
+sculpt-quality approval. AD-025 now asks for a stronger next comparison and
+the glute contour still needs refinement.
+
+This posed matrix uses raw exported artist geometry with legacy mass/lean
+off and bearing 1. It is not full mixed-production growth, all registered
+poses, garment fit, foot-lock acceptance or app integration. The scoped
+[geometry receipt](../../design/authoring/2026-09-08-lower-muscles-v2/geometry-checks.json)
+retains all 28 rows. Keep this source and gallery unchanged as the reference
+for the larger v3 study.
+
+## Stronger v3 source comparison — AD-025
+
+The new [source receipt](../../design/authoring/2026-09-09-lower-muscles-v3/study.json)
+pins `a4a8287061b0ee996cee669479824870ee0204cef0e9a54ae6ca30149596e5b9`.
+`lower_muscle_sculpt_v3.py` and its tests are separate files: the v2 author,
+source, receipt and images remain unchanged and reproducible.
+
+| Muscle | V2 maximum added displacement | V3 maximum added displacement |
+|---|---:|---:|
+| Quads | 41.001 mm | 82.002 mm |
+| Hamstrings | 31.547 mm | 63.095 mm |
+| Glutes | 40.532 mm | 81.065 mm |
+| Calves | 32.236 mm | 32.236 mm, exact unchanged target |
+
+Quads and hamstrings double their original local fields. The glute instead
+has a reshaped posterior dome and longer outer lower transition, calibrated
+with a fixed coefficient to a 2× peak envelope. Field values do not depend
+on how many vertices are queried or their order. This is not uniform glute
+scaling, not a stature change and not a circumference-band measurement.
+
+The longer glute transition materially overlaps upper hamstring support:
+226 vertices between y = 0.74347 and 0.91319 m at the source extraction
+threshold (0.0002 mm). With both fields above 0.5 mm, 164 vertices overlap
+between y = 0.7688 and 0.9006 m. Glute displacement reaches
+50.702 mm below the old y = 0.885 m support and 22.799 mm below y = 0.84 m.
+The actual quad and hamstring peak vertices still receive exactly zero glute
+displacement. These are independent controls with a shared transition,
+**not disjoint anatomical fields**; the overlap must be judged visually and
+with later muscle/garment measurements, not hidden behind passing peak tests.
+
+The [stronger comparison](../../design/authoring/2026-09-09-lower-muscles-v3/index.html)
+places unchanged v2 maximum beside v3 target weights 0.75 and 1, giving
+nominal 1.5× and 2× peak comparisons. Isolated profiles use fixed true-side
+and rear three-quarter cameras; all other muscles are off. The full-body
+size proxy changes quads/hamstrings/glutes together with calves fixed at 1.
+It uses a 100 pt human on a 402 pt reference width, shown as 100 CSS pixels
+at native size, with a fixed elevated rear orthographic view. This is a
+documented size proxy, **not the approved live perspective camera or an app
+capture**. Its neutral clay material deliberately does not claim production
+skin, fitted clothing or clothed readability.
+
+Completed checks on that held source:
+
+- 20 new authoring tests, alongside the unchanged 20 v2 tests; 50 new
+  comparison tests include all completed images and their receipts.
+- The final fast source/tool suite passed **417 tests in 17.26 s**. This
+  includes those authoring/render tests and the older fast suites; do not
+  add overlapping counts. Slow unchanged body/locomotion checks retain the
+  separately dated evidence in the motion report.
+- Independent [geometry checks](../../design/authoring/2026-09-09-lower-muscles-v3/geometry-checks.json)
+  passed **37 tests in 198.82 s**. All 28 complete-body configurations have
+  zero raw intersections, flipped or degenerate faces, with unchanged
+  thresholds. Minimum normal dot is +0.1440756; edge ratios are
+  0.88888–3.33811. Four additional 0.75/0.75/0.75/1 interaction samples pass
+  surface checks only; they do **not** claim intersection coverage.
+- V8 carrier, skin, material/UV, legacy fields and rig are unchanged;
+  preservation checks also compare raw nodes, skins and stored inverse-bind
+  bytes. The v2 reference, body, clips and v3 hashes stayed fixed during QA.
+
+The [render receipt](../../design/authoring/2026-09-09-lower-muscles-v3/views.json)
+records the source and renderer hashes, actual Blender 5.2.1 LTS/Cycles
+settings, all three 1600 × 2200 profile images and the 1206 × 630 map-size
+image. That last image displays at exactly 402 × 210 CSS pixels in the
+gallery; its 3× raster density must not be mistaken for a larger map hero.
+
+**Visual review, not approval:** the larger quad/anterior and
+hamstring/posterior silhouettes are evident in the comparisons. The glute's
+lower contour is more continuous, but its high horizontal ridge, angular
+rear planes and pinched inner junction remain conspicuous. Do not report
+the shelf defect as fixed, or a readable unclothed ensemble as proof through
+kit. The gallery was opened in Safari for Ollie's inspection.
+
+No production body, garment, appearance identity, runtime weight or phone
+build is replaced by this study. The matrices keep legacy growth/lean off
+and bearing 1, so full mixed-growth, all registered poses, actual live
+cameras and garment fit remain open. Neither stronger candidate has
+received visual approval.

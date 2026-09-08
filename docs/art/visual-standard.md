@@ -1,6 +1,6 @@
 # Approved visual standard
 
-Version 1.1.0 · 2026-09-08 · USER decisions AD-016, AD-018, AD-019 and AD-023.
+Version 1.1.1 · 2026-09-09 · USER decisions AD-016, AD-018, AD-019, AD-023 and AD-025.
 
 This is the appearance and live-presentation amendment to the character,
 world and art-pipeline contracts. Read it before changing a character, map,
@@ -23,6 +23,13 @@ and natural motion at map distance, **not** vampires, gothic architecture or
 darkness. The avatar is the reward: kit changes and training-driven changes
 must be evident on the map, without opening equipment. Flesh, linen, leather
 and iron need distinct response to light; avoid a smooth plastic mannequin.
+
+AD-025 strengthens the progression-readability requirement: compare quads,
+hamstrings and glutes with roughly 1.5–2 times the distinct v2 study's added
+growth, at a fixed camera and at map distance. That range is an authoring
+comparison, not a signed-off production maximum or permission to double the
+whole limb. Bare-body close-ups cannot prove visibility through clothing:
+final acceptance needs the fitted outfit at both actual gameplay cameras.
 
 These are concept targets, not screenshots of a working renderer. The shown
 athletic body and iron kit are an example progression state, not a new base
@@ -85,7 +92,7 @@ These are required deliverables, not a claim that motion is implemented.
 | VS-06 / `wd-scene-motion` | Stream/unload scene chunks and assets; wind, water, embers and light are restrained and do not hide the hero or route. Test occlusion/fade around trees, tall kit and landmarks. Presentation time/randomness never mutates generation, combat or economy streams. |
 | VS-07 / `sh-accessibility` | Reduce Motion: static idle/cape/motes, no walk/camp transitions, immediate destination placement. Fight pose/icon and resolved text remain readable with no shunt/jolt; a scale pulse is optional, never required. VoiceOver conveys intent without predicted damage; navigation and controls remain usable at larger text. |
 | VS-08 / `qa-live-render-budget` | Signed phone captures plus sustained session profiling: frame pacing, peak memory, loading, battery/thermal behaviour, background/resume and Low Power Mode. Record hardware/OS, scene/kit/growth and measured limits before content expansion. A proposed budget is not a measured pass. |
-| VS-09 / `ch-muscle-growth` | Isolated calves/quads/hamstrings/glutes and deliberately uneven training produce distinct local shapes and versioned appearance keys, without growing the other muscle controls. Demonstrate the same growing/shrinking body under both treatments and equipment, with unchanged stature; pass local-support, mixed-growth, pose and fit checks. A single lower-body slider does not pass. |
+| VS-09 / `ch-muscle-growth` | Isolated calves/quads/hamstrings/glutes and deliberately uneven training produce distinct local shapes and versioned appearance keys, without growing the other muscle controls. Demonstrate the same growing/shrinking body under both treatments and equipment, with unchanged stature; pass local-support, mixed-growth, pose and fit checks. AD-025 requires visibly stronger thigh/glute maxima, evaluated at actual gameplay size under clothing, not only close-up. A single lower-body slider does not pass. |
 
 Cape motion starts with the contract's bounded three-joint procedural driver
 (swing −3…45°, sway ±20°); clips must not key those joints. Do not silently

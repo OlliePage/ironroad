@@ -4247,8 +4247,8 @@
       "title": "Independent muscle-group growth",
       "status": "active",
       "size": "L",
-      "summary": "Preserve individual training effects in body shape: calves, quads, hamstrings and glutes grow independently, with versioned channels/keys, isolation and mixed-growth tests, matching garment deformation and shared live/bake appearance. Aggregate lower-body mass is legacy compatibility, not acceptance.",
-      "session": "codex/avatar-body-source — AD-025: distinct v2 source passes 33 scoped geometry checks; authoring 1.5x/2x quad, hamstring and glute comparisons with improved glute contour and map-scale inspection. Production migration and clothed readability remain open",
+      "summary": "Preserve individual training effects in body shape: calves, quads, hamstrings and glutes grow independently, with versioned channels/keys, isolation and mixed-growth tests, matching garment deformation and shared live/bake appearance. AD-025 requires stronger thigh/glute maxima that read at gameplay distance under clothing; compare 1.5x/2x source growth before choosing production bands. Aggregate lower-body mass is legacy compatibility, not acceptance.",
+      "session": "codex/avatar-body-source — AD-025: held v3 compares current, 1.5x and 2x Q/H/G growth with unchanged calves and a 100pt map-size proxy; 417 fast tests and 37 scoped geometry tests pass. Glute upper ridge, clothed/live-camera readability and production migration remain open",
       "depends": [
         "ch-visual-standard",
         "ch-sculpted-loader"
@@ -4268,7 +4268,15 @@
         "design/authoring/2026-09-08-lower-muscles-v2/index.html",
         "design/authoring/2026-09-08-lower-muscles-v2/study.json",
         "design/authoring/2026-09-08-lower-muscles-v2/views.json",
-        "design/authoring/2026-09-08-lower-muscles-v2/geometry-checks.json"
+        "design/authoring/2026-09-08-lower-muscles-v2/geometry-checks.json",
+        "tools/character/blender/lower_muscle_sculpt_v3.py",
+        "tools/character/tests_source/test_lower_muscle_sculpt_v3.py",
+        "tools/character/scripts/lower_muscle_stronger_compare.py",
+        "tools/character/tests_source/test_lower_muscle_stronger_compare.py",
+        "design/authoring/2026-09-09-lower-muscles-v3/index.html",
+        "design/authoring/2026-09-09-lower-muscles-v3/study.json",
+        "design/authoring/2026-09-09-lower-muscles-v3/views.json",
+        "design/authoring/2026-09-09-lower-muscles-v3/geometry-checks.json"
       ],
       "updated": "2026-09-09"
     }

@@ -1,0 +1,2220 @@
+{
+  "schema": "ironroad_lower_muscle_sculpt_v3_independent_scoped_qa_v1",
+  "source": "design/authoring/2026-09-09-lower-muscles-v3/muscles.source.glb",
+  "sha256": {
+    "body": "f204f2eee22d059248c9b3ebe94a5abcc2500a22bd51da920487e7a2cacff7d1",
+    "clips": "a87afcd8ef9d25ffc915bdb28ddca0cc2e6292ff3c026e136c26f20d86819b80",
+    "source": "a4a8287061b0ee996cee669479824870ee0204cef0e9a54ae6ca30149596e5b9",
+    "v2_reference": "604af3c27971faddae96e0f7abecacfa3c0de250a33acf60aa9b8706a10c02a5"
+  },
+  "code_sha256": {
+    "tools/character/ironroad_character/geometry.py": "229300ec9f5c91fa00b235b55e7ad23c1f14a81951eabf5d9f9938dbc519de1c",
+    "tools/character/ironroad_character/validate.py": "ca5404bfb410fbe3333535e242ac34103db8eaa4173a41dbc88b44c800d36f72",
+    "tools/character/ironroad_character/contract.py": "24d0524cfb5bcb04b68490f2c20982873f5d22e6a7668df8e5cd77dccb3d38c2",
+    "tools/character/scripts/source_intersections.py": "ae89c2ccc4d663da0bca4ba0be70209b499e6eea652f692c9a0ffd2798b30bf6",
+    "tools/character/tests_source/test_lower_muscle_sculpt_poses.py": "88b410dda0cf09a5f7c766d6dda97018009223e54ec425955d459e46d06638e1",
+    "tools/character/blender/lower_muscle_sculpt_v3.py": "54d92c85904ea416fbc63bff9bfc35feb37775ab3c5eff40bc3bf7a892031291"
+  },
+  "command": "IRONROAD_LOWER_MUSCLE_SCULPT_SOURCE=design/authoring/2026-09-09-lower-muscles-v3/muscles.source.glb .venv-body-source/bin/python -m pytest tools/character/tests_source/test_lower_muscle_sculpt_poses.py -q -s",
+  "result": "37 passed in 198.82s (0:03:18)",
+  "scope": {
+    "complete_body_configurations": 28,
+    "profiles": {
+      "zero": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "quads": [
+        1,
+        0,
+        0,
+        0
+      ],
+      "hamstrings": [
+        0,
+        1,
+        0,
+        0
+      ],
+      "glutes": [
+        0,
+        0,
+        1,
+        0
+      ],
+      "calves": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "all": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "uneven": [
+        0.75,
+        0.25,
+        0.5,
+        1
+      ]
+    },
+    "control_order": [
+      "quads",
+      "hamstrings",
+      "glutes",
+      "calves"
+    ],
+    "poses": [
+      [
+        "rest",
+        0
+      ],
+      [
+        "idle_stand",
+        0
+      ],
+      [
+        "walk",
+        0
+      ],
+      [
+        "walk",
+        16
+      ]
+    ],
+    "legacy_geometry_weights": [
+      0,
+      0,
+      0
+    ],
+    "posed_gait_inputs": {
+      "mass_upper": 0,
+      "mass_lower": 0,
+      "lean": 0,
+      "bearing": 1
+    },
+    "extra_surface_only_interaction": {
+      "controls": [
+        0.75,
+        0.75,
+        0.75,
+        1
+      ],
+      "poses": 4,
+      "self_intersections_checked": false
+    },
+    "source_identity_and_peak_tests": 5,
+    "canonical_fixed_pelvis_clips": true,
+    "mesh_domain": "All 13,800 vertices and 27,596 triangles of the raw exported source; four independent artist deltas before canonical skinning",
+    "source_selection": "Default remains v2; v3 is explicitly selected to avoid silently doubling CI matrices"
+  },
+  "preservation": {
+    "historical_v2_pinned": true,
+    "basis_indices_normals_uvs_joints_weights_regions_legacy_targets_materials_exact": true,
+    "decoded_skeleton_exact": true,
+    "raw_nodes_skins_scenes_and_stored_inverse_bind_matrices_exact": true,
+    "stored_inverse_bind_bytes": 1664,
+    "calf_delta_byte_exact": true,
+    "source_body_clips_and_v2_reference_hashes_unchanged_throughout_fixture": true
+  },
+  "complete_body_totals": {
+    "configurations": 28,
+    "violating_configurations": 0,
+    "growth_flipped_faces": 0,
+    "degenerate_faces": 0,
+    "minimum_growth_normal_dot": 0.1440756017739495,
+    "growth_edge_ratio_range": [
+      0.8888803799706239,
+      3.338107871685746
+    ],
+    "all_inside_render_volume": true,
+    "raw_intersecting_pairs": 0,
+    "nonexempt_pairs": 0
+  },
+  "interaction_surface_totals": {
+    "configurations": 4,
+    "violating_configurations": 0,
+    "growth_flipped_faces": 0,
+    "degenerate_faces": 0,
+    "minimum_growth_normal_dot": 0.2989137295754232,
+    "growth_edge_ratio_range": [
+      0.9005496728537127,
+      2.636918867998945
+    ],
+    "all_inside_render_volume": true,
+    "self_intersections_checked": false
+  },
+  "fast32_preflight": {
+    "configurations": 32,
+    "degenerate_faces": 0,
+    "failures": [],
+    "full_production_conformance": false,
+    "growth_edge_ratio_range": [
+      0.8888803799706239,
+      3.338107871685746
+    ],
+    "growth_flipped_faces": 0,
+    "minimum_growth_normal_dot": 0.1440756017739495,
+    "self_intersections_checked": false,
+    "sha256": {
+      "body": "f204f2eee22d059248c9b3ebe94a5abcc2500a22bd51da920487e7a2cacff7d1",
+      "clips": "a87afcd8ef9d25ffc915bdb28ddca0cc2e6292ff3c026e136c26f20d86819b80",
+      "source": "a4a8287061b0ee996cee669479824870ee0204cef0e9a54ae6ca30149596e5b9",
+      "v2_reference": "604af3c27971faddae96e0f7abecacfa3c0de250a33acf60aa9b8706a10c02a5"
+    },
+    "source_preservation_passed": true
+  },
+  "field_localization": [
+    {
+      "active_vertices_over_0.5mm": 654,
+      "anatomical_art_approved": false,
+      "anatomical_sculpt_version": 3,
+      "magnitude_weighted_centroid_m": [
+        -3.167922318029179e-17,
+        0.7043898904203866,
+        0.04605388620864701
+      ],
+      "maximum_m": 0.08200169400853671,
+      "peak_delta_m": [
+        0.018733203411102295,
+        0,
+        0.07983323186635971
+      ],
+      "peak_rest_m": [
+        0.11691169440746307,
+        0.717630922794342,
+        0.06291889399290085
+      ],
+      "peak_vertex": 884,
+      "sha256": {
+        "body": "f204f2eee22d059248c9b3ebe94a5abcc2500a22bd51da920487e7a2cacff7d1",
+        "clips": "a87afcd8ef9d25ffc915bdb28ddca0cc2e6292ff3c026e136c26f20d86819b80",
+        "source": "a4a8287061b0ee996cee669479824870ee0204cef0e9a54ae6ca30149596e5b9",
+        "v2_reference": "604af3c27971faddae96e0f7abecacfa3c0de250a33acf60aa9b8706a10c02a5"
+      },
+      "skill": "quads",
+      "support_bounds_m": [
+        [
+          -0.17580166459083557,
+          0.5254487991333008,
+          -0.011362415738403797
+        ],
+        [
+          0.17580166459083557,
+          0.9310780167579651,
+          0.08184080570936203
+        ]
+      ],
+      "v2_maximum_m": 0.041000850631046665,
+      "v3_to_v2_peak_ratio": 1.9999998230876554
+    },
+    {
+      "active_vertices_over_0.5mm": 640,
+      "anatomical_art_approved": false,
+      "anatomical_sculpt_version": 3,
+      "magnitude_weighted_centroid_m": [
+        -9.563088312039628e-18,
+        0.7082506035051538,
+        -0.06152729444086269
+      ],
+      "maximum_m": 0.06309451789894055,
+      "peak_delta_m": [
+        0.0019246414303779602,
+        0,
+        -0.06306515634059906
+      ],
+      "peak_rest_m": [
+        0.10687442123889923,
+        0.7111220359802246,
+        -0.07710738480091095
+      ],
+      "peak_vertex": 3800,
+      "sha256": {
+        "body": "f204f2eee22d059248c9b3ebe94a5abcc2500a22bd51da920487e7a2cacff7d1",
+        "clips": "a87afcd8ef9d25ffc915bdb28ddca0cc2e6292ff3c026e136c26f20d86819b80",
+        "source": "a4a8287061b0ee996cee669479824870ee0204cef0e9a54ae6ca30149596e5b9",
+        "v2_reference": "604af3c27971faddae96e0f7abecacfa3c0de250a33acf60aa9b8706a10c02a5"
+      },
+      "skill": "hamstrings",
+      "support_bounds_m": [
+        [
+          -0.17580166459083557,
+          0.5382757186889648,
+          -0.09815730154514313
+        ],
+        [
+          0.17580166459083557,
+          0.9006028771400452,
+          0.0034453102853149176
+        ]
+      ],
+      "v2_maximum_m": 0.03154725906310712,
+      "v3_to_v2_peak_ratio": 1.9999999927957708
+    },
+    {
+      "active_vertices_over_0.5mm": 668,
+      "anatomical_art_approved": false,
+      "anatomical_sculpt_version": 3,
+      "magnitude_weighted_centroid_m": [
+        -3.179401889512908e-18,
+        0.9565509938851489,
+        -0.0754364719302731
+      ],
+      "maximum_m": 0.08106456675891295,
+      "peak_delta_m": [
+        0.012173093855381012,
+        0,
+        -0.08014536648988724
+      ],
+      "peak_rest_m": [
+        0.09363852441310883,
+        0.9635345339775085,
+        -0.08544259518384933
+      ],
+      "peak_vertex": 4207,
+      "sha256": {
+        "body": "f204f2eee22d059248c9b3ebe94a5abcc2500a22bd51da920487e7a2cacff7d1",
+        "clips": "a87afcd8ef9d25ffc915bdb28ddca0cc2e6292ff3c026e136c26f20d86819b80",
+        "source": "a4a8287061b0ee996cee669479824870ee0204cef0e9a54ae6ca30149596e5b9",
+        "v2_reference": "604af3c27971faddae96e0f7abecacfa3c0de250a33acf60aa9b8706a10c02a5"
+      },
+      "skill": "glutes",
+      "support_bounds_m": [
+        [
+          -0.17580166459083557,
+          0.768768310546875,
+          -0.09970911592245102
+        ],
+        [
+          0.17580166459083557,
+          1.0784311294555664,
+          -0.0007060209754854441
+        ]
+      ],
+      "v2_maximum_m": 0.04053227990497895,
+      "v3_to_v2_peak_ratio": 2.0000001714424913
+    },
+    {
+      "active_vertices_over_0.5mm": 546,
+      "anatomical_art_approved": false,
+      "anatomical_sculpt_version": 3,
+      "magnitude_weighted_centroid_m": [
+        -2.3747402892264022e-17,
+        0.345576269420572,
+        -0.04645429141711127
+      ],
+      "maximum_m": 0.0322361535912541,
+      "peak_delta_m": [
+        -0.0011602342128753662,
+        0,
+        -0.032215267419815063
+      ],
+      "peak_rest_m": [
+        0.09508238732814789,
+        0.34802207350730896,
+        -0.061187744140625
+      ],
+      "peak_vertex": 3391,
+      "sha256": {
+        "body": "f204f2eee22d059248c9b3ebe94a5abcc2500a22bd51da920487e7a2cacff7d1",
+        "clips": "a87afcd8ef9d25ffc915bdb28ddca0cc2e6292ff3c026e136c26f20d86819b80",
+        "source": "a4a8287061b0ee996cee669479824870ee0204cef0e9a54ae6ca30149596e5b9",
+        "v2_reference": "604af3c27971faddae96e0f7abecacfa3c0de250a33acf60aa9b8706a10c02a5"
+      },
+      "skill": "calves",
+      "support_bounds_m": [
+        [
+          -0.15064726769924164,
+          0.20345638692378998,
+          -0.0613965205848217
+        ],
+        [
+          0.15064726769924164,
+          0.46156635880470276,
+          -0.0033174999989569187
+        ]
+      ],
+      "v2_maximum_m": 0.0322361535912541,
+      "v3_to_v2_peak_ratio": 1
+    }
+  ],
+  "independent_field_geometry": {
+    "actual_field_rank": 4,
+    "anatomical_art_approved": false,
+    "field_cosines": [
+      [
+        0.9999999999999999,
+        -0.00039162122086772893,
+        -0.0000032221801885443546,
+        0
+      ],
+      [
+        -0.00039162122086772893,
+        0.9999999999999999,
+        0.042438232532765637,
+        0
+      ],
+      [
+        -0.0000032221801885443546,
+        0.042438232532765637,
+        1.0000000000000007,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        1.0000000000000002
+      ]
+    ],
+    "field_cosines_order": [
+      "quads",
+      "hamstrings",
+      "glutes",
+      "calves"
+    ],
+    "glute_hamstring_overlap_threshold_m": 0.0005,
+    "glute_hamstring_overlap_vertices_over_threshold": 164,
+    "glute_hamstring_overlap_y_bounds_m": [
+      0.768768310546875,
+      0.9006028771400452
+    ],
+    "maximum_glute_displacement_below_v2_support_y_0_885_m": 0.05070218433142902,
+    "maximum_glute_displacement_below_y_0_84_m": 0.022799440635436784,
+    "maximum_glute_displacement_in_overlap_m": 0.06591290753726181,
+    "source_sha256": "a4a8287061b0ee996cee669479824870ee0204cef0e9a54ae6ca30149596e5b9",
+    "triangles": 27596,
+    "vertices": 13800
+  },
+  "original_kernel_candidates_thresholds_exemptions_unchanged": true,
+  "existing_narrow_phase_batch_rows": 16384,
+  "configuration_results": [
+    {
+      "bearing": null,
+      "bounds_m": [
+        [
+          -0.6978656649589539,
+          0,
+          -0.11301076412200928
+        ],
+        [
+          0.6978656649589539,
+          1.7999999523162842,
+          0.17340786755084991
+        ]
+      ],
+      "clip": "rest",
+      "controls": {
+        "calves": 0,
+        "glutes": 0,
+        "hamstrings": 0,
+        "quads": 0
+      },
+      "degenerate_count": 0,
+      "degenerate_triangles": [],
+      "finite": true,
+      "frame": 0,
+      "full_production_conformance": false,
+      "growth_edge_ratio_range": [
+        1,
+        1
+      ],
+      "growth_flipped_count": 0,
+      "growth_flipped_examples": [],
+      "growth_flipped_triangles": [],
+      "growth_min_normal_dot": 0.9999999999999996,
+      "inside_render_volume": true,
+      "intersection_violations_m": {},
+      "legacy_geometry_weights": [
+        0,
+        0,
+        0
+      ],
+      "longest_nonexempt_pairs": [],
+      "mesh_domain": "raw exported source; artist deltas summed before canonical skinning",
+      "nonexempt_length_m": {},
+      "nonexempt_pairs": 0,
+      "per_region_graze_limit_m": 0.05,
+      "profile": "zero",
+      "raw_intersecting_pairs": 0,
+      "sha256": {
+        "body": "f204f2eee22d059248c9b3ebe94a5abcc2500a22bd51da920487e7a2cacff7d1",
+        "clips": "a87afcd8ef9d25ffc915bdb28ddca0cc2e6292ff3c026e136c26f20d86819b80",
+        "source": "a4a8287061b0ee996cee669479824870ee0204cef0e9a54ae6ca30149596e5b9",
+        "v2_reference": "604af3c27971faddae96e0f7abecacfa3c0de250a33acf60aa9b8706a10c02a5"
+      },
+      "signed_volume_m3": 0.05727671297596984,
+      "violations": []
+    },
+    {
+      "bearing": null,
+      "bounds_m": [
+        [
+          -0.6978656649589539,
+          0,
+          -0.11301076412200928
+        ],
+        [
+          0.6978656649589539,
+          1.7999999523162842,
+          0.17340786755084991
+        ]
+      ],
+      "clip": "rest",
+      "controls": {
+        "calves": 0,
+        "glutes": 0,
+        "hamstrings": 0,
+        "quads": 1
+      },
+      "degenerate_count": 0,
+      "degenerate_triangles": [],
+      "finite": true,
+      "frame": 0,
+      "full_production_conformance": false,
+      "growth_edge_ratio_range": [
+        0.9061151850529451,
+        2.616527633046816
+      ],
+      "growth_flipped_count": 0,
+      "growth_flipped_examples": [],
+      "growth_flipped_triangles": [],
+      "growth_min_normal_dot": 0.4915726360104612,
+      "inside_render_volume": true,
+      "intersection_violations_m": {},
+      "legacy_geometry_weights": [
+        0,
+        0,
+        0
+      ],
+      "longest_nonexempt_pairs": [],
+      "mesh_domain": "raw exported source; artist deltas summed before canonical skinning",
+      "nonexempt_length_m": {},
+      "nonexempt_pairs": 0,
+      "per_region_graze_limit_m": 0.05,
+      "profile": "quads",
+      "raw_intersecting_pairs": 0,
+      "sha256": {
+        "body": "f204f2eee22d059248c9b3ebe94a5abcc2500a22bd51da920487e7a2cacff7d1",
+        "clips": "a87afcd8ef9d25ffc915bdb28ddca0cc2e6292ff3c026e136c26f20d86819b80",
+        "source": "a4a8287061b0ee996cee669479824870ee0204cef0e9a54ae6ca30149596e5b9",
+        "v2_reference": "604af3c27971faddae96e0f7abecacfa3c0de250a33acf60aa9b8706a10c02a5"
+      },
+      "signed_volume_m3": 0.06274700504882257,
+      "violations": []
+    },
+    {
+      "bearing": null,
+      "bounds_m": [
+        [
+          -0.6978656649589539,
+          0,
+          -0.14245998859405518
+        ],
+        [
+          0.6978656649589539,
+          1.7999999523162842,
+          0.17340786755084991
+        ]
+      ],
+      "clip": "rest",
+      "controls": {
+        "calves": 0,
+        "glutes": 0,
+        "hamstrings": 1,
+        "quads": 0
+      },
+      "degenerate_count": 0,
+      "degenerate_triangles": [],
+      "finite": true,
+      "frame": 0,
+      "full_production_conformance": false,
+      "growth_edge_ratio_range": [
+        0.9166083534053941,
+        1.7796503802982881
+      ],
+      "growth_flipped_count": 0,
+      "growth_flipped_examples": [],
+      "growth_flipped_triangles": [],
+      "growth_min_normal_dot": 0.44595277342323225,
+      "inside_render_volume": true,
+      "intersection_violations_m": {},
+      "legacy_geometry_weights": [
+        0,
+        0,
+        0
+      ],
+      "longest_nonexempt_pairs": [],
+      "mesh_domain": "raw exported source; artist deltas summed before canonical skinning",
+      "nonexempt_length_m": {},
+      "nonexempt_pairs": 0,
+      "per_region_graze_limit_m": 0.05,
+      "profile": "hamstrings",
+      "raw_intersecting_pairs": 0,
+      "sha256": {
+        "body": "f204f2eee22d059248c9b3ebe94a5abcc2500a22bd51da920487e7a2cacff7d1",
+        "clips": "a87afcd8ef9d25ffc915bdb28ddca0cc2e6292ff3c026e136c26f20d86819b80",
+        "source": "a4a8287061b0ee996cee669479824870ee0204cef0e9a54ae6ca30149596e5b9",
+        "v2_reference": "604af3c27971faddae96e0f7abecacfa3c0de250a33acf60aa9b8706a10c02a5"
+      },
+      "signed_volume_m3": 0.06056921642195403,
+      "violations": []
+    },
+    {
+      "bearing": null,
+      "bounds_m": [
+        [
+          -0.6978656649589539,
+          0,
+          -0.17739231884479523
+        ],
+        [
+          0.6978656649589539,
+          1.7999999523162842,
+          0.17340786755084991
+        ]
+      ],
+      "clip": "rest",
+      "controls": {
+        "calves": 0,
+        "glutes": 1,
+        "hamstrings": 0,
+        "quads": 0
+      },
+      "degenerate_count": 0,
+      "degenerate_triangles": [],
+      "finite": true,
+      "frame": 0,
+      "full_production_conformance": false,
+      "growth_edge_ratio_range": [
+        0.8890210259051087,
+        3.3381055076082
+      ],
+      "growth_flipped_count": 0,
+      "growth_flipped_examples": [],
+      "growth_flipped_triangles": [],
+      "growth_min_normal_dot": 0.3186927774064086,
+      "inside_render_volume": true,
+      "intersection_violations_m": {},
+      "legacy_geometry_weights": [
+        0,
+        0,
+        0
+      ],
+      "longest_nonexempt_pairs": [],
+      "mesh_domain": "raw exported source; artist deltas summed before canonical skinning",
+      "nonexempt_length_m": {},
+      "nonexempt_pairs": 0,
+      "per_region_graze_limit_m": 0.05,
+      "profile": "glutes",
+      "raw_intersecting_pairs": 0,
+      "sha256": {
+        "body": "f204f2eee22d059248c9b3ebe94a5abcc2500a22bd51da920487e7a2cacff7d1",
+        "clips": "a87afcd8ef9d25ffc915bdb28ddca0cc2e6292ff3c026e136c26f20d86819b80",
+        "source": "a4a8287061b0ee996cee669479824870ee0204cef0e9a54ae6ca30149596e5b9",
+        "v2_reference": "604af3c27971faddae96e0f7abecacfa3c0de250a33acf60aa9b8706a10c02a5"
+      },
+      "signed_volume_m3": 0.06079985232261892,
+      "violations": []
+    },
+    {
+      "bearing": null,
+      "bounds_m": [
+        [
+          -0.6978656649589539,
+          0,
+          -0.11301076412200928
+        ],
+        [
+          0.6978656649589539,
+          1.7999999523162842,
+          0.17340786755084991
+        ]
+      ],
+      "clip": "rest",
+      "controls": {
+        "calves": 1,
+        "glutes": 0,
+        "hamstrings": 0,
+        "quads": 0
+      },
+      "degenerate_count": 0,
+      "degenerate_triangles": [],
+      "finite": true,
+      "frame": 0,
+      "full_production_conformance": false,
+      "growth_edge_ratio_range": [
+        0.9746937661004539,
+        1.533991254336865
+      ],
+      "growth_flipped_count": 0,
+      "growth_flipped_examples": [],
+      "growth_flipped_triangles": [],
+      "growth_min_normal_dot": 0.8924428317530189,
+      "inside_render_volume": true,
+      "intersection_violations_m": {},
+      "legacy_geometry_weights": [
+        0,
+        0,
+        0
+      ],
+      "longest_nonexempt_pairs": [],
+      "mesh_domain": "raw exported source; artist deltas summed before canonical skinning",
+      "nonexempt_length_m": {},
+      "nonexempt_pairs": 0,
+      "per_region_graze_limit_m": 0.05,
+      "profile": "calves",
+      "raw_intersecting_pairs": 0,
+      "sha256": {
+        "body": "f204f2eee22d059248c9b3ebe94a5abcc2500a22bd51da920487e7a2cacff7d1",
+        "clips": "a87afcd8ef9d25ffc915bdb28ddca0cc2e6292ff3c026e136c26f20d86819b80",
+        "source": "a4a8287061b0ee996cee669479824870ee0204cef0e9a54ae6ca30149596e5b9",
+        "v2_reference": "604af3c27971faddae96e0f7abecacfa3c0de250a33acf60aa9b8706a10c02a5"
+      },
+      "signed_volume_m3": 0.05808989160836231,
+      "violations": []
+    },
+    {
+      "bearing": null,
+      "bounds_m": [
+        [
+          -0.6978656649589539,
+          0,
+          -0.17739231884479523
+        ],
+        [
+          0.6978656649589539,
+          1.7999999523162842,
+          0.17340786755084991
+        ]
+      ],
+      "clip": "rest",
+      "controls": {
+        "calves": 1,
+        "glutes": 1,
+        "hamstrings": 1,
+        "quads": 1
+      },
+      "degenerate_count": 0,
+      "degenerate_triangles": [],
+      "finite": true,
+      "frame": 0,
+      "full_production_conformance": false,
+      "growth_edge_ratio_range": [
+        0.8890210259051087,
+        3.3381055076082
+      ],
+      "growth_flipped_count": 0,
+      "growth_flipped_examples": [],
+      "growth_flipped_triangles": [],
+      "growth_min_normal_dot": 0.3186927774064086,
+      "inside_render_volume": true,
+      "intersection_violations_m": {},
+      "legacy_geometry_weights": [
+        0,
+        0,
+        0
+      ],
+      "longest_nonexempt_pairs": [],
+      "mesh_domain": "raw exported source; artist deltas summed before canonical skinning",
+      "nonexempt_length_m": {},
+      "nonexempt_pairs": 0,
+      "per_region_graze_limit_m": 0.05,
+      "profile": "all",
+      "raw_intersecting_pairs": 0,
+      "sha256": {
+        "body": "f204f2eee22d059248c9b3ebe94a5abcc2500a22bd51da920487e7a2cacff7d1",
+        "clips": "a87afcd8ef9d25ffc915bdb28ddca0cc2e6292ff3c026e136c26f20d86819b80",
+        "source": "a4a8287061b0ee996cee669479824870ee0204cef0e9a54ae6ca30149596e5b9",
+        "v2_reference": "604af3c27971faddae96e0f7abecacfa3c0de250a33acf60aa9b8706a10c02a5"
+      },
+      "signed_volume_m3": 0.07044318401110819,
+      "violations": []
+    },
+    {
+      "bearing": null,
+      "bounds_m": [
+        [
+          -0.6978656649589539,
+          0,
+          -0.13843777403235435
+        ],
+        [
+          0.6978656649589539,
+          1.7999999523162842,
+          0.17340786755084991
+        ]
+      ],
+      "clip": "rest",
+      "controls": {
+        "calves": 1,
+        "glutes": 0.5,
+        "hamstrings": 0.25,
+        "quads": 0.75
+      },
+      "degenerate_count": 0,
+      "degenerate_triangles": [],
+      "finite": true,
+      "frame": 0,
+      "full_production_conformance": false,
+      "growth_edge_ratio_range": [
+        0.9282116048915651,
+        2.2293761702624293
+      ],
+      "growth_flipped_count": 0,
+      "growth_flipped_examples": [],
+      "growth_flipped_triangles": [],
+      "growth_min_normal_dot": 0.5908279908419813,
+      "inside_render_volume": true,
+      "intersection_violations_m": {},
+      "legacy_geometry_weights": [
+        0,
+        0,
+        0
+      ],
+      "longest_nonexempt_pairs": [],
+      "mesh_domain": "raw exported source; artist deltas summed before canonical skinning",
+      "nonexempt_length_m": {},
+      "nonexempt_pairs": 0,
+      "per_region_graze_limit_m": 0.05,
+      "profile": "uneven",
+      "raw_intersecting_pairs": 0,
+      "sha256": {
+        "body": "f204f2eee22d059248c9b3ebe94a5abcc2500a22bd51da920487e7a2cacff7d1",
+        "clips": "a87afcd8ef9d25ffc915bdb28ddca0cc2e6292ff3c026e136c26f20d86819b80",
+        "source": "a4a8287061b0ee996cee669479824870ee0204cef0e9a54ae6ca30149596e5b9",
+        "v2_reference": "604af3c27971faddae96e0f7abecacfa3c0de250a33acf60aa9b8706a10c02a5"
+      },
+      "signed_volume_m3": 0.06454654775430292,
+      "violations": []
+    },
+    {
+      "bearing": 1,
+      "bounds_m": [
+        [
+          -0.27943428618630983,
+          -1.8581173853313705e-16,
+          -0.11301076412200867
+        ],
+        [
+          0.27943428618630983,
+          1.7999999523162842,
+          0.1734078675508498
+        ]
+      ],
+      "clip": "idle_stand",
+      "controls": {
+        "calves": 0,
+        "glutes": 0,
+        "hamstrings": 0,
+        "quads": 0
+      },
+      "degenerate_count": 0,
+      "degenerate_triangles": [],
+      "finite": true,
+      "frame": 0,
+      "full_production_conformance": false,
+      "growth_edge_ratio_range": [
+        1,
+        1
+      ],
+      "growth_flipped_count": 0,
+      "growth_flipped_examples": [],
+      "growth_flipped_triangles": [],
+      "growth_min_normal_dot": 0.9999999999999996,
+      "inside_render_volume": true,
+      "intersection_violations_m": {},
+      "legacy_geometry_weights": [
+        0,
+        0,
+        0
+      ],
+      "longest_nonexempt_pairs": [],
+      "mesh_domain": "raw exported source; artist deltas summed before canonical skinning",
+      "nonexempt_length_m": {},
+      "nonexempt_pairs": 0,
+      "per_region_graze_limit_m": 0.05,
+      "profile": "zero",
+      "raw_intersecting_pairs": 0,
+      "sha256": {
+        "body": "f204f2eee22d059248c9b3ebe94a5abcc2500a22bd51da920487e7a2cacff7d1",
+        "clips": "a87afcd8ef9d25ffc915bdb28ddca0cc2e6292ff3c026e136c26f20d86819b80",
+        "source": "a4a8287061b0ee996cee669479824870ee0204cef0e9a54ae6ca30149596e5b9",
+        "v2_reference": "604af3c27971faddae96e0f7abecacfa3c0de250a33acf60aa9b8706a10c02a5"
+      },
+      "signed_volume_m3": 0.055865750857702706,
+      "violations": []
+    },
+    {
+      "bearing": 1,
+      "bounds_m": [
+        [
+          -0.27943428618630983,
+          -1.8581173853313705e-16,
+          -0.11301076412200867
+        ],
+        [
+          0.27943428618630983,
+          1.7999999523162842,
+          0.1734078675508498
+        ]
+      ],
+      "clip": "idle_stand",
+      "controls": {
+        "calves": 0,
+        "glutes": 0,
+        "hamstrings": 0,
+        "quads": 1
+      },
+      "degenerate_count": 0,
+      "degenerate_triangles": [],
+      "finite": true,
+      "frame": 0,
+      "full_production_conformance": false,
+      "growth_edge_ratio_range": [
+        0.9061154414142314,
+        2.616527633046816
+      ],
+      "growth_flipped_count": 0,
+      "growth_flipped_examples": [],
+      "growth_flipped_triangles": [],
+      "growth_min_normal_dot": 0.49157257173103686,
+      "inside_render_volume": true,
+      "intersection_violations_m": {},
+      "legacy_geometry_weights": [
+        0,
+        0,
+        0
+      ],
+      "longest_nonexempt_pairs": [],
+      "mesh_domain": "raw exported source; artist deltas summed before canonical skinning",
+      "nonexempt_length_m": {},
+      "nonexempt_pairs": 0,
+      "per_region_graze_limit_m": 0.05,
+      "profile": "quads",
+      "raw_intersecting_pairs": 0,
+      "sha256": {
+        "body": "f204f2eee22d059248c9b3ebe94a5abcc2500a22bd51da920487e7a2cacff7d1",
+        "clips": "a87afcd8ef9d25ffc915bdb28ddca0cc2e6292ff3c026e136c26f20d86819b80",
+        "source": "a4a8287061b0ee996cee669479824870ee0204cef0e9a54ae6ca30149596e5b9",
+        "v2_reference": "604af3c27971faddae96e0f7abecacfa3c0de250a33acf60aa9b8706a10c02a5"
+      },
+      "signed_volume_m3": 0.061336042971292755,
+      "violations": []
+    },
+    {
+      "bearing": 1,
+      "bounds_m": [
+        [
+          -0.27943428618630983,
+          -1.8581173853313705e-16,
+          -0.14245998859405518
+        ],
+        [
+          0.27943428618630983,
+          1.7999999523162842,
+          0.1734078675508498
+        ]
+      ],
+      "clip": "idle_stand",
+      "controls": {
+        "calves": 0,
+        "glutes": 0,
+        "hamstrings": 1,
+        "quads": 0
+      },
+      "degenerate_count": 0,
+      "degenerate_triangles": [],
+      "finite": true,
+      "frame": 0,
+      "full_production_conformance": false,
+      "growth_edge_ratio_range": [
+        0.9166089554906218,
+        1.7796503802982881
+      ],
+      "growth_flipped_count": 0,
+      "growth_flipped_examples": [],
+      "growth_flipped_triangles": [],
+      "growth_min_normal_dot": 0.44595427123900766,
+      "inside_render_volume": true,
+      "intersection_violations_m": {},
+      "legacy_geometry_weights": [
+        0,
+        0,
+        0
+      ],
+      "longest_nonexempt_pairs": [],
+      "mesh_domain": "raw exported source; artist deltas summed before canonical skinning",
+      "nonexempt_length_m": {},
+      "nonexempt_pairs": 0,
+      "per_region_graze_limit_m": 0.05,
+      "profile": "hamstrings",
+      "raw_intersecting_pairs": 0,
+      "sha256": {
+        "body": "f204f2eee22d059248c9b3ebe94a5abcc2500a22bd51da920487e7a2cacff7d1",
+        "clips": "a87afcd8ef9d25ffc915bdb28ddca0cc2e6292ff3c026e136c26f20d86819b80",
+        "source": "a4a8287061b0ee996cee669479824870ee0204cef0e9a54ae6ca30149596e5b9",
+        "v2_reference": "604af3c27971faddae96e0f7abecacfa3c0de250a33acf60aa9b8706a10c02a5"
+      },
+      "signed_volume_m3": 0.05915825429941211,
+      "violations": []
+    },
+    {
+      "bearing": 1,
+      "bounds_m": [
+        [
+          -0.27943428618630983,
+          -1.8581173853313705e-16,
+          -0.1773923162014437
+        ],
+        [
+          0.27943428618630983,
+          1.7999999523162842,
+          0.1734078675508498
+        ]
+      ],
+      "clip": "idle_stand",
+      "controls": {
+        "calves": 0,
+        "glutes": 1,
+        "hamstrings": 0,
+        "quads": 0
+      },
+      "degenerate_count": 0,
+      "degenerate_triangles": [],
+      "finite": true,
+      "frame": 0,
+      "full_production_conformance": false,
+      "growth_edge_ratio_range": [
+        0.8890211944768673,
+        3.338107871685746
+      ],
+      "growth_flipped_count": 0,
+      "growth_flipped_examples": [],
+      "growth_flipped_triangles": [],
+      "growth_min_normal_dot": 0.31869202975382116,
+      "inside_render_volume": true,
+      "intersection_violations_m": {},
+      "legacy_geometry_weights": [
+        0,
+        0,
+        0
+      ],
+      "longest_nonexempt_pairs": [],
+      "mesh_domain": "raw exported source; artist deltas summed before canonical skinning",
+      "nonexempt_length_m": {},
+      "nonexempt_pairs": 0,
+      "per_region_graze_limit_m": 0.05,
+      "profile": "glutes",
+      "raw_intersecting_pairs": 0,
+      "sha256": {
+        "body": "f204f2eee22d059248c9b3ebe94a5abcc2500a22bd51da920487e7a2cacff7d1",
+        "clips": "a87afcd8ef9d25ffc915bdb28ddca0cc2e6292ff3c026e136c26f20d86819b80",
+        "source": "a4a8287061b0ee996cee669479824870ee0204cef0e9a54ae6ca30149596e5b9",
+        "v2_reference": "604af3c27971faddae96e0f7abecacfa3c0de250a33acf60aa9b8706a10c02a5"
+      },
+      "signed_volume_m3": 0.05938889010601086,
+      "violations": []
+    },
+    {
+      "bearing": 1,
+      "bounds_m": [
+        [
+          -0.27943428618630983,
+          -1.8581173853313705e-16,
+          -0.11301076412200867
+        ],
+        [
+          0.27943428618630983,
+          1.7999999523162842,
+          0.1734078675508498
+        ]
+      ],
+      "clip": "idle_stand",
+      "controls": {
+        "calves": 1,
+        "glutes": 0,
+        "hamstrings": 0,
+        "quads": 0
+      },
+      "degenerate_count": 0,
+      "degenerate_triangles": [],
+      "finite": true,
+      "frame": 0,
+      "full_production_conformance": false,
+      "growth_edge_ratio_range": [
+        0.9746937773405033,
+        1.533991254336865
+      ],
+      "growth_flipped_count": 0,
+      "growth_flipped_examples": [],
+      "growth_flipped_triangles": [],
+      "growth_min_normal_dot": 0.8924428317530189,
+      "inside_render_volume": true,
+      "intersection_violations_m": {},
+      "legacy_geometry_weights": [
+        0,
+        0,
+        0
+      ],
+      "longest_nonexempt_pairs": [],
+      "mesh_domain": "raw exported source; artist deltas summed before canonical skinning",
+      "nonexempt_length_m": {},
+      "nonexempt_pairs": 0,
+      "per_region_graze_limit_m": 0.05,
+      "profile": "calves",
+      "raw_intersecting_pairs": 0,
+      "sha256": {
+        "body": "f204f2eee22d059248c9b3ebe94a5abcc2500a22bd51da920487e7a2cacff7d1",
+        "clips": "a87afcd8ef9d25ffc915bdb28ddca0cc2e6292ff3c026e136c26f20d86819b80",
+        "source": "a4a8287061b0ee996cee669479824870ee0204cef0e9a54ae6ca30149596e5b9",
+        "v2_reference": "604af3c27971faddae96e0f7abecacfa3c0de250a33acf60aa9b8706a10c02a5"
+      },
+      "signed_volume_m3": 0.05667892948942801,
+      "violations": []
+    },
+    {
+      "bearing": 1,
+      "bounds_m": [
+        [
+          -0.27943428618630983,
+          -1.8581173853313705e-16,
+          -0.1773923162014437
+        ],
+        [
+          0.27943428618630983,
+          1.7999999523162842,
+          0.1734078675508498
+        ]
+      ],
+      "clip": "idle_stand",
+      "controls": {
+        "calves": 1,
+        "glutes": 1,
+        "hamstrings": 1,
+        "quads": 1
+      },
+      "degenerate_count": 0,
+      "degenerate_triangles": [],
+      "finite": true,
+      "frame": 0,
+      "full_production_conformance": false,
+      "growth_edge_ratio_range": [
+        0.8890211944768673,
+        3.338107871685746
+      ],
+      "growth_flipped_count": 0,
+      "growth_flipped_examples": [],
+      "growth_flipped_triangles": [],
+      "growth_min_normal_dot": 0.31869202975382116,
+      "inside_render_volume": true,
+      "intersection_violations_m": {},
+      "legacy_geometry_weights": [
+        0,
+        0,
+        0
+      ],
+      "longest_nonexempt_pairs": [],
+      "mesh_domain": "raw exported source; artist deltas summed before canonical skinning",
+      "nonexempt_length_m": {},
+      "nonexempt_pairs": 0,
+      "per_region_graze_limit_m": 0.05,
+      "profile": "all",
+      "raw_intersecting_pairs": 0,
+      "sha256": {
+        "body": "f204f2eee22d059248c9b3ebe94a5abcc2500a22bd51da920487e7a2cacff7d1",
+        "clips": "a87afcd8ef9d25ffc915bdb28ddca0cc2e6292ff3c026e136c26f20d86819b80",
+        "source": "a4a8287061b0ee996cee669479824870ee0204cef0e9a54ae6ca30149596e5b9",
+        "v2_reference": "604af3c27971faddae96e0f7abecacfa3c0de250a33acf60aa9b8706a10c02a5"
+      },
+      "signed_volume_m3": 0.06903222183053202,
+      "violations": []
+    },
+    {
+      "bearing": 1,
+      "bounds_m": [
+        [
+          -0.27943428618630983,
+          -1.8581173853313705e-16,
+          -0.13843777403235435
+        ],
+        [
+          0.27943428618630983,
+          1.7999999523162842,
+          0.1734078675508498
+        ]
+      ],
+      "clip": "idle_stand",
+      "controls": {
+        "calves": 1,
+        "glutes": 0.5,
+        "hamstrings": 0.25,
+        "quads": 0.75
+      },
+      "degenerate_count": 0,
+      "degenerate_triangles": [],
+      "finite": true,
+      "frame": 0,
+      "full_production_conformance": false,
+      "growth_edge_ratio_range": [
+        0.9282117991442319,
+        2.2293761702624293
+      ],
+      "growth_flipped_count": 0,
+      "growth_flipped_examples": [],
+      "growth_flipped_triangles": [],
+      "growth_min_normal_dot": 0.5908280455673729,
+      "inside_render_volume": true,
+      "intersection_violations_m": {},
+      "legacy_geometry_weights": [
+        0,
+        0,
+        0
+      ],
+      "longest_nonexempt_pairs": [],
+      "mesh_domain": "raw exported source; artist deltas summed before canonical skinning",
+      "nonexempt_length_m": {},
+      "nonexempt_pairs": 0,
+      "per_region_graze_limit_m": 0.05,
+      "profile": "uneven",
+      "raw_intersecting_pairs": 0,
+      "sha256": {
+        "body": "f204f2eee22d059248c9b3ebe94a5abcc2500a22bd51da920487e7a2cacff7d1",
+        "clips": "a87afcd8ef9d25ffc915bdb28ddca0cc2e6292ff3c026e136c26f20d86819b80",
+        "source": "a4a8287061b0ee996cee669479824870ee0204cef0e9a54ae6ca30149596e5b9",
+        "v2_reference": "604af3c27971faddae96e0f7abecacfa3c0de250a33acf60aa9b8706a10c02a5"
+      },
+      "signed_volume_m3": 0.06313558561626893,
+      "violations": []
+    },
+    {
+      "bearing": 1,
+      "bounds_m": [
+        [
+          -0.28136327350341006,
+          0.007499997280462121,
+          -0.1417307464657241
+        ],
+        [
+          0.2803459410284421,
+          1.7999999523669146,
+          0.27340787164119523
+        ]
+      ],
+      "clip": "walk",
+      "controls": {
+        "calves": 0,
+        "glutes": 0,
+        "hamstrings": 0,
+        "quads": 0
+      },
+      "degenerate_count": 0,
+      "degenerate_triangles": [],
+      "finite": true,
+      "frame": 0,
+      "full_production_conformance": false,
+      "growth_edge_ratio_range": [
+        1,
+        1
+      ],
+      "growth_flipped_count": 0,
+      "growth_flipped_examples": [],
+      "growth_flipped_triangles": [],
+      "growth_min_normal_dot": 0.9999999999999994,
+      "inside_render_volume": true,
+      "intersection_violations_m": {},
+      "legacy_geometry_weights": [
+        0,
+        0,
+        0
+      ],
+      "longest_nonexempt_pairs": [],
+      "mesh_domain": "raw exported source; artist deltas summed before canonical skinning",
+      "nonexempt_length_m": {},
+      "nonexempt_pairs": 0,
+      "per_region_graze_limit_m": 0.05,
+      "profile": "zero",
+      "raw_intersecting_pairs": 0,
+      "sha256": {
+        "body": "f204f2eee22d059248c9b3ebe94a5abcc2500a22bd51da920487e7a2cacff7d1",
+        "clips": "a87afcd8ef9d25ffc915bdb28ddca0cc2e6292ff3c026e136c26f20d86819b80",
+        "source": "a4a8287061b0ee996cee669479824870ee0204cef0e9a54ae6ca30149596e5b9",
+        "v2_reference": "604af3c27971faddae96e0f7abecacfa3c0de250a33acf60aa9b8706a10c02a5"
+      },
+      "signed_volume_m3": 0.05586032881457029,
+      "violations": []
+    },
+    {
+      "bearing": 1,
+      "bounds_m": [
+        [
+          -0.28136327350341006,
+          0.007499997280462121,
+          -0.1417307464657241
+        ],
+        [
+          0.2803459410284421,
+          1.7999999523669146,
+          0.27340787164119523
+        ]
+      ],
+      "clip": "walk",
+      "controls": {
+        "calves": 0,
+        "glutes": 0,
+        "hamstrings": 0,
+        "quads": 1
+      },
+      "degenerate_count": 0,
+      "degenerate_triangles": [],
+      "finite": true,
+      "frame": 0,
+      "full_production_conformance": false,
+      "growth_edge_ratio_range": [
+        0.8933249264853967,
+        2.616527633046823
+      ],
+      "growth_flipped_count": 0,
+      "growth_flipped_examples": [],
+      "growth_flipped_triangles": [],
+      "growth_min_normal_dot": 0.4823306343962689,
+      "inside_render_volume": true,
+      "intersection_violations_m": {},
+      "legacy_geometry_weights": [
+        0,
+        0,
+        0
+      ],
+      "longest_nonexempt_pairs": [],
+      "mesh_domain": "raw exported source; artist deltas summed before canonical skinning",
+      "nonexempt_length_m": {},
+      "nonexempt_pairs": 0,
+      "per_region_graze_limit_m": 0.05,
+      "profile": "quads",
+      "raw_intersecting_pairs": 0,
+      "sha256": {
+        "body": "f204f2eee22d059248c9b3ebe94a5abcc2500a22bd51da920487e7a2cacff7d1",
+        "clips": "a87afcd8ef9d25ffc915bdb28ddca0cc2e6292ff3c026e136c26f20d86819b80",
+        "source": "a4a8287061b0ee996cee669479824870ee0204cef0e9a54ae6ca30149596e5b9",
+        "v2_reference": "604af3c27971faddae96e0f7abecacfa3c0de250a33acf60aa9b8706a10c02a5"
+      },
+      "signed_volume_m3": 0.06132204727740537,
+      "violations": []
+    },
+    {
+      "bearing": 1,
+      "bounds_m": [
+        [
+          -0.28136327350341006,
+          0.007499997280462121,
+          -0.15276406293271225
+        ],
+        [
+          0.2803459410284421,
+          1.7999999523669146,
+          0.27340787164119523
+        ]
+      ],
+      "clip": "walk",
+      "controls": {
+        "calves": 0,
+        "glutes": 0,
+        "hamstrings": 1,
+        "quads": 0
+      },
+      "degenerate_count": 0,
+      "degenerate_triangles": [],
+      "finite": true,
+      "frame": 0,
+      "full_production_conformance": false,
+      "growth_edge_ratio_range": [
+        0.9151046041700085,
+        1.7796503802982888
+      ],
+      "growth_flipped_count": 0,
+      "growth_flipped_examples": [],
+      "growth_flipped_triangles": [],
+      "growth_min_normal_dot": 0.3615905452783417,
+      "inside_render_volume": true,
+      "intersection_violations_m": {},
+      "legacy_geometry_weights": [
+        0,
+        0,
+        0
+      ],
+      "longest_nonexempt_pairs": [],
+      "mesh_domain": "raw exported source; artist deltas summed before canonical skinning",
+      "nonexempt_length_m": {},
+      "nonexempt_pairs": 0,
+      "per_region_graze_limit_m": 0.05,
+      "profile": "hamstrings",
+      "raw_intersecting_pairs": 0,
+      "sha256": {
+        "body": "f204f2eee22d059248c9b3ebe94a5abcc2500a22bd51da920487e7a2cacff7d1",
+        "clips": "a87afcd8ef9d25ffc915bdb28ddca0cc2e6292ff3c026e136c26f20d86819b80",
+        "source": "a4a8287061b0ee996cee669479824870ee0204cef0e9a54ae6ca30149596e5b9",
+        "v2_reference": "604af3c27971faddae96e0f7abecacfa3c0de250a33acf60aa9b8706a10c02a5"
+      },
+      "signed_volume_m3": 0.059156496889951816,
+      "violations": []
+    },
+    {
+      "bearing": 1,
+      "bounds_m": [
+        [
+          -0.28136327350341006,
+          0.007499997280462121,
+          -0.17893337515637292
+        ],
+        [
+          0.2803459410284421,
+          1.7999999523669146,
+          0.27340787164119523
+        ]
+      ],
+      "clip": "walk",
+      "controls": {
+        "calves": 0,
+        "glutes": 1,
+        "hamstrings": 0,
+        "quads": 0
+      },
+      "degenerate_count": 0,
+      "degenerate_triangles": [],
+      "finite": true,
+      "frame": 0,
+      "full_production_conformance": false,
+      "growth_edge_ratio_range": [
+        0.8888803799706239,
+        3.332201214879145
+      ],
+      "growth_flipped_count": 0,
+      "growth_flipped_examples": [],
+      "growth_flipped_triangles": [],
+      "growth_min_normal_dot": 0.3040493110258593,
+      "inside_render_volume": true,
+      "intersection_violations_m": {},
+      "legacy_geometry_weights": [
+        0,
+        0,
+        0
+      ],
+      "longest_nonexempt_pairs": [],
+      "mesh_domain": "raw exported source; artist deltas summed before canonical skinning",
+      "nonexempt_length_m": {},
+      "nonexempt_pairs": 0,
+      "per_region_graze_limit_m": 0.05,
+      "profile": "glutes",
+      "raw_intersecting_pairs": 0,
+      "sha256": {
+        "body": "f204f2eee22d059248c9b3ebe94a5abcc2500a22bd51da920487e7a2cacff7d1",
+        "clips": "a87afcd8ef9d25ffc915bdb28ddca0cc2e6292ff3c026e136c26f20d86819b80",
+        "source": "a4a8287061b0ee996cee669479824870ee0204cef0e9a54ae6ca30149596e5b9",
+        "v2_reference": "604af3c27971faddae96e0f7abecacfa3c0de250a33acf60aa9b8706a10c02a5"
+      },
+      "signed_volume_m3": 0.05949191837113838,
+      "violations": []
+    },
+    {
+      "bearing": 1,
+      "bounds_m": [
+        [
+          -0.28136327350341006,
+          0.007499997280462121,
+          -0.14564253056232665
+        ],
+        [
+          0.2803459410284421,
+          1.7999999523669146,
+          0.27340787164119523
+        ]
+      ],
+      "clip": "walk",
+      "controls": {
+        "calves": 1,
+        "glutes": 0,
+        "hamstrings": 0,
+        "quads": 0
+      },
+      "degenerate_count": 0,
+      "degenerate_triangles": [],
+      "finite": true,
+      "frame": 0,
+      "full_production_conformance": false,
+      "growth_edge_ratio_range": [
+        0.975011106262645,
+        1.5339912543368655
+      ],
+      "growth_flipped_count": 0,
+      "growth_flipped_examples": [],
+      "growth_flipped_triangles": [],
+      "growth_min_normal_dot": 0.892442831753018,
+      "inside_render_volume": true,
+      "intersection_violations_m": {},
+      "legacy_geometry_weights": [
+        0,
+        0,
+        0
+      ],
+      "longest_nonexempt_pairs": [],
+      "mesh_domain": "raw exported source; artist deltas summed before canonical skinning",
+      "nonexempt_length_m": {},
+      "nonexempt_pairs": 0,
+      "per_region_graze_limit_m": 0.05,
+      "profile": "calves",
+      "raw_intersecting_pairs": 0,
+      "sha256": {
+        "body": "f204f2eee22d059248c9b3ebe94a5abcc2500a22bd51da920487e7a2cacff7d1",
+        "clips": "a87afcd8ef9d25ffc915bdb28ddca0cc2e6292ff3c026e136c26f20d86819b80",
+        "source": "a4a8287061b0ee996cee669479824870ee0204cef0e9a54ae6ca30149596e5b9",
+        "v2_reference": "604af3c27971faddae96e0f7abecacfa3c0de250a33acf60aa9b8706a10c02a5"
+      },
+      "signed_volume_m3": 0.056673477631763336,
+      "violations": []
+    },
+    {
+      "bearing": 1,
+      "bounds_m": [
+        [
+          -0.28136327350341006,
+          0.007499997280462121,
+          -0.17893337515637292
+        ],
+        [
+          0.2803459410284421,
+          1.7999999523669146,
+          0.27340787164119523
+        ]
+      ],
+      "clip": "walk",
+      "controls": {
+        "calves": 1,
+        "glutes": 1,
+        "hamstrings": 1,
+        "quads": 1
+      },
+      "degenerate_count": 0,
+      "degenerate_triangles": [],
+      "finite": true,
+      "frame": 0,
+      "full_production_conformance": false,
+      "growth_edge_ratio_range": [
+        0.8888803799706239,
+        3.332201214879145
+      ],
+      "growth_flipped_count": 0,
+      "growth_flipped_examples": [],
+      "growth_flipped_triangles": [],
+      "growth_min_normal_dot": 0.14407561197285354,
+      "inside_render_volume": true,
+      "intersection_violations_m": {},
+      "legacy_geometry_weights": [
+        0,
+        0,
+        0
+      ],
+      "longest_nonexempt_pairs": [],
+      "mesh_domain": "raw exported source; artist deltas summed before canonical skinning",
+      "nonexempt_length_m": {},
+      "nonexempt_pairs": 0,
+      "per_region_graze_limit_m": 0.05,
+      "profile": "all",
+      "raw_intersecting_pairs": 0,
+      "sha256": {
+        "body": "f204f2eee22d059248c9b3ebe94a5abcc2500a22bd51da920487e7a2cacff7d1",
+        "clips": "a87afcd8ef9d25ffc915bdb28ddca0cc2e6292ff3c026e136c26f20d86819b80",
+        "source": "a4a8287061b0ee996cee669479824870ee0204cef0e9a54ae6ca30149596e5b9",
+        "v2_reference": "604af3c27971faddae96e0f7abecacfa3c0de250a33acf60aa9b8706a10c02a5"
+      },
+      "signed_volume_m3": 0.06913308414154468,
+      "violations": []
+    },
+    {
+      "bearing": 1,
+      "bounds_m": [
+        [
+          -0.28136327350341006,
+          0.007499997280462121,
+          -0.14564253056232665
+        ],
+        [
+          0.2803459410284421,
+          1.7999999523669146,
+          0.27340787164119523
+        ]
+      ],
+      "clip": "walk",
+      "controls": {
+        "calves": 1,
+        "glutes": 0.5,
+        "hamstrings": 0.25,
+        "quads": 0.75
+      },
+      "degenerate_count": 0,
+      "degenerate_triangles": [],
+      "finite": true,
+      "frame": 0,
+      "full_production_conformance": false,
+      "growth_edge_ratio_range": [
+        0.9183689226536034,
+        2.229376170262435
+      ],
+      "growth_flipped_count": 0,
+      "growth_flipped_examples": [],
+      "growth_flipped_triangles": [],
+      "growth_min_normal_dot": 0.5898185409143308,
+      "inside_render_volume": true,
+      "intersection_violations_m": {},
+      "legacy_geometry_weights": [
+        0,
+        0,
+        0
+      ],
+      "longest_nonexempt_pairs": [],
+      "mesh_domain": "raw exported source; artist deltas summed before canonical skinning",
+      "nonexempt_length_m": {},
+      "nonexempt_pairs": 0,
+      "per_region_graze_limit_m": 0.05,
+      "profile": "uneven",
+      "raw_intersecting_pairs": 0,
+      "sha256": {
+        "body": "f204f2eee22d059248c9b3ebe94a5abcc2500a22bd51da920487e7a2cacff7d1",
+        "clips": "a87afcd8ef9d25ffc915bdb28ddca0cc2e6292ff3c026e136c26f20d86819b80",
+        "source": "a4a8287061b0ee996cee669479824870ee0204cef0e9a54ae6ca30149596e5b9",
+        "v2_reference": "604af3c27971faddae96e0f7abecacfa3c0de250a33acf60aa9b8706a10c02a5"
+      },
+      "signed_volume_m3": 0.06317009695953676,
+      "violations": []
+    },
+    {
+      "bearing": 1,
+      "bounds_m": [
+        [
+          -0.2803459410284421,
+          0.007499996702960523,
+          -0.14173074646476239
+        ],
+        [
+          0.28136327350341006,
+          1.7999999523669146,
+          0.27340786834169817
+        ]
+      ],
+      "clip": "walk",
+      "controls": {
+        "calves": 0,
+        "glutes": 0,
+        "hamstrings": 0,
+        "quads": 0
+      },
+      "degenerate_count": 0,
+      "degenerate_triangles": [],
+      "finite": true,
+      "frame": 16,
+      "full_production_conformance": false,
+      "growth_edge_ratio_range": [
+        1,
+        1
+      ],
+      "growth_flipped_count": 0,
+      "growth_flipped_examples": [],
+      "growth_flipped_triangles": [],
+      "growth_min_normal_dot": 0.9999999999999994,
+      "inside_render_volume": true,
+      "intersection_violations_m": {},
+      "legacy_geometry_weights": [
+        0,
+        0,
+        0
+      ],
+      "longest_nonexempt_pairs": [],
+      "mesh_domain": "raw exported source; artist deltas summed before canonical skinning",
+      "nonexempt_length_m": {},
+      "nonexempt_pairs": 0,
+      "per_region_graze_limit_m": 0.05,
+      "profile": "zero",
+      "raw_intersecting_pairs": 0,
+      "sha256": {
+        "body": "f204f2eee22d059248c9b3ebe94a5abcc2500a22bd51da920487e7a2cacff7d1",
+        "clips": "a87afcd8ef9d25ffc915bdb28ddca0cc2e6292ff3c026e136c26f20d86819b80",
+        "source": "a4a8287061b0ee996cee669479824870ee0204cef0e9a54ae6ca30149596e5b9",
+        "v2_reference": "604af3c27971faddae96e0f7abecacfa3c0de250a33acf60aa9b8706a10c02a5"
+      },
+      "signed_volume_m3": 0.05586032881432965,
+      "violations": []
+    },
+    {
+      "bearing": 1,
+      "bounds_m": [
+        [
+          -0.2803459410284421,
+          0.007499996702960523,
+          -0.14173074646476239
+        ],
+        [
+          0.28136327350341006,
+          1.7999999523669146,
+          0.27340786834169817
+        ]
+      ],
+      "clip": "walk",
+      "controls": {
+        "calves": 0,
+        "glutes": 0,
+        "hamstrings": 0,
+        "quads": 1
+      },
+      "degenerate_count": 0,
+      "degenerate_triangles": [],
+      "finite": true,
+      "frame": 16,
+      "full_production_conformance": false,
+      "growth_edge_ratio_range": [
+        0.8933249263817642,
+        2.616527633046815
+      ],
+      "growth_flipped_count": 0,
+      "growth_flipped_examples": [],
+      "growth_flipped_triangles": [],
+      "growth_min_normal_dot": 0.482330634391017,
+      "inside_render_volume": true,
+      "intersection_violations_m": {},
+      "legacy_geometry_weights": [
+        0,
+        0,
+        0
+      ],
+      "longest_nonexempt_pairs": [],
+      "mesh_domain": "raw exported source; artist deltas summed before canonical skinning",
+      "nonexempt_length_m": {},
+      "nonexempt_pairs": 0,
+      "per_region_graze_limit_m": 0.05,
+      "profile": "quads",
+      "raw_intersecting_pairs": 0,
+      "sha256": {
+        "body": "f204f2eee22d059248c9b3ebe94a5abcc2500a22bd51da920487e7a2cacff7d1",
+        "clips": "a87afcd8ef9d25ffc915bdb28ddca0cc2e6292ff3c026e136c26f20d86819b80",
+        "source": "a4a8287061b0ee996cee669479824870ee0204cef0e9a54ae6ca30149596e5b9",
+        "v2_reference": "604af3c27971faddae96e0f7abecacfa3c0de250a33acf60aa9b8706a10c02a5"
+      },
+      "signed_volume_m3": 0.06132204727721421,
+      "violations": []
+    },
+    {
+      "bearing": 1,
+      "bounds_m": [
+        [
+          -0.2803459410284421,
+          0.007499996702960523,
+          -0.15276406295314435
+        ],
+        [
+          0.28136327350341006,
+          1.7999999523669146,
+          0.27340786834169817
+        ]
+      ],
+      "clip": "walk",
+      "controls": {
+        "calves": 0,
+        "glutes": 0,
+        "hamstrings": 1,
+        "quads": 0
+      },
+      "degenerate_count": 0,
+      "degenerate_triangles": [],
+      "finite": true,
+      "frame": 16,
+      "full_production_conformance": false,
+      "growth_edge_ratio_range": [
+        0.9151046041508492,
+        1.77965038029829
+      ],
+      "growth_flipped_count": 0,
+      "growth_flipped_examples": [],
+      "growth_flipped_triangles": [],
+      "growth_min_normal_dot": 0.3615905385331199,
+      "inside_render_volume": true,
+      "intersection_violations_m": {},
+      "legacy_geometry_weights": [
+        0,
+        0,
+        0
+      ],
+      "longest_nonexempt_pairs": [],
+      "mesh_domain": "raw exported source; artist deltas summed before canonical skinning",
+      "nonexempt_length_m": {},
+      "nonexempt_pairs": 0,
+      "per_region_graze_limit_m": 0.05,
+      "profile": "hamstrings",
+      "raw_intersecting_pairs": 0,
+      "sha256": {
+        "body": "f204f2eee22d059248c9b3ebe94a5abcc2500a22bd51da920487e7a2cacff7d1",
+        "clips": "a87afcd8ef9d25ffc915bdb28ddca0cc2e6292ff3c026e136c26f20d86819b80",
+        "source": "a4a8287061b0ee996cee669479824870ee0204cef0e9a54ae6ca30149596e5b9",
+        "v2_reference": "604af3c27971faddae96e0f7abecacfa3c0de250a33acf60aa9b8706a10c02a5"
+      },
+      "signed_volume_m3": 0.05915649688970859,
+      "violations": []
+    },
+    {
+      "bearing": 1,
+      "bounds_m": [
+        [
+          -0.2803459410284421,
+          0.007499996702960523,
+          -0.1789333751516874
+        ],
+        [
+          0.28136327350341006,
+          1.7999999523669146,
+          0.27340786834169817
+        ]
+      ],
+      "clip": "walk",
+      "controls": {
+        "calves": 0,
+        "glutes": 1,
+        "hamstrings": 0,
+        "quads": 0
+      },
+      "degenerate_count": 0,
+      "degenerate_triangles": [],
+      "finite": true,
+      "frame": 16,
+      "full_production_conformance": false,
+      "growth_edge_ratio_range": [
+        0.8888803799706239,
+        3.3322012144208664
+      ],
+      "growth_flipped_count": 0,
+      "growth_flipped_examples": [],
+      "growth_flipped_triangles": [],
+      "growth_min_normal_dot": 0.3040493112454297,
+      "inside_render_volume": true,
+      "intersection_violations_m": {},
+      "legacy_geometry_weights": [
+        0,
+        0,
+        0
+      ],
+      "longest_nonexempt_pairs": [],
+      "mesh_domain": "raw exported source; artist deltas summed before canonical skinning",
+      "nonexempt_length_m": {},
+      "nonexempt_pairs": 0,
+      "per_region_graze_limit_m": 0.05,
+      "profile": "glutes",
+      "raw_intersecting_pairs": 0,
+      "sha256": {
+        "body": "f204f2eee22d059248c9b3ebe94a5abcc2500a22bd51da920487e7a2cacff7d1",
+        "clips": "a87afcd8ef9d25ffc915bdb28ddca0cc2e6292ff3c026e136c26f20d86819b80",
+        "source": "a4a8287061b0ee996cee669479824870ee0204cef0e9a54ae6ca30149596e5b9",
+        "v2_reference": "604af3c27971faddae96e0f7abecacfa3c0de250a33acf60aa9b8706a10c02a5"
+      },
+      "signed_volume_m3": 0.05949191837087137,
+      "violations": []
+    },
+    {
+      "bearing": 1,
+      "bounds_m": [
+        [
+          -0.2803459410284421,
+          0.007499996702960523,
+          -0.14564253054953002
+        ],
+        [
+          0.28136327350341006,
+          1.7999999523669146,
+          0.27340786834169817
+        ]
+      ],
+      "clip": "walk",
+      "controls": {
+        "calves": 1,
+        "glutes": 0,
+        "hamstrings": 0,
+        "quads": 0
+      },
+      "degenerate_count": 0,
+      "degenerate_triangles": [],
+      "finite": true,
+      "frame": 16,
+      "full_production_conformance": false,
+      "growth_edge_ratio_range": [
+        0.9750111062626325,
+        1.533991254336869
+      ],
+      "growth_flipped_count": 0,
+      "growth_flipped_examples": [],
+      "growth_flipped_triangles": [],
+      "growth_min_normal_dot": 0.8924428317530188,
+      "inside_render_volume": true,
+      "intersection_violations_m": {},
+      "legacy_geometry_weights": [
+        0,
+        0,
+        0
+      ],
+      "longest_nonexempt_pairs": [],
+      "mesh_domain": "raw exported source; artist deltas summed before canonical skinning",
+      "nonexempt_length_m": {},
+      "nonexempt_pairs": 0,
+      "per_region_graze_limit_m": 0.05,
+      "profile": "calves",
+      "raw_intersecting_pairs": 0,
+      "sha256": {
+        "body": "f204f2eee22d059248c9b3ebe94a5abcc2500a22bd51da920487e7a2cacff7d1",
+        "clips": "a87afcd8ef9d25ffc915bdb28ddca0cc2e6292ff3c026e136c26f20d86819b80",
+        "source": "a4a8287061b0ee996cee669479824870ee0204cef0e9a54ae6ca30149596e5b9",
+        "v2_reference": "604af3c27971faddae96e0f7abecacfa3c0de250a33acf60aa9b8706a10c02a5"
+      },
+      "signed_volume_m3": 0.05667347763152173,
+      "violations": []
+    },
+    {
+      "bearing": 1,
+      "bounds_m": [
+        [
+          -0.2803459410284421,
+          0.007499996702960523,
+          -0.1789333751516874
+        ],
+        [
+          0.28136327350341006,
+          1.7999999523669146,
+          0.27340786834169817
+        ]
+      ],
+      "clip": "walk",
+      "controls": {
+        "calves": 1,
+        "glutes": 1,
+        "hamstrings": 1,
+        "quads": 1
+      },
+      "degenerate_count": 0,
+      "degenerate_triangles": [],
+      "finite": true,
+      "frame": 16,
+      "full_production_conformance": false,
+      "growth_edge_ratio_range": [
+        0.8888803799706239,
+        3.3322012144208664
+      ],
+      "growth_flipped_count": 0,
+      "growth_flipped_examples": [],
+      "growth_flipped_triangles": [],
+      "growth_min_normal_dot": 0.1440756017739495,
+      "inside_render_volume": true,
+      "intersection_violations_m": {},
+      "legacy_geometry_weights": [
+        0,
+        0,
+        0
+      ],
+      "longest_nonexempt_pairs": [],
+      "mesh_domain": "raw exported source; artist deltas summed before canonical skinning",
+      "nonexempt_length_m": {},
+      "nonexempt_pairs": 0,
+      "per_region_graze_limit_m": 0.05,
+      "profile": "all",
+      "raw_intersecting_pairs": 0,
+      "sha256": {
+        "body": "f204f2eee22d059248c9b3ebe94a5abcc2500a22bd51da920487e7a2cacff7d1",
+        "clips": "a87afcd8ef9d25ffc915bdb28ddca0cc2e6292ff3c026e136c26f20d86819b80",
+        "source": "a4a8287061b0ee996cee669479824870ee0204cef0e9a54ae6ca30149596e5b9",
+        "v2_reference": "604af3c27971faddae96e0f7abecacfa3c0de250a33acf60aa9b8706a10c02a5"
+      },
+      "signed_volume_m3": 0.06913308414132414,
+      "violations": []
+    },
+    {
+      "bearing": 1,
+      "bounds_m": [
+        [
+          -0.2803459410284421,
+          0.007499996702960523,
+          -0.14564253054953002
+        ],
+        [
+          0.28136327350341006,
+          1.7999999523669146,
+          0.27340786834169817
+        ]
+      ],
+      "clip": "walk",
+      "controls": {
+        "calves": 1,
+        "glutes": 0.5,
+        "hamstrings": 0.25,
+        "quads": 0.75
+      },
+      "degenerate_count": 0,
+      "degenerate_triangles": [],
+      "finite": true,
+      "frame": 16,
+      "full_production_conformance": false,
+      "growth_edge_ratio_range": [
+        0.9183689225790032,
+        2.22937617026243
+      ],
+      "growth_flipped_count": 0,
+      "growth_flipped_examples": [],
+      "growth_flipped_triangles": [],
+      "growth_min_normal_dot": 0.589818540698285,
+      "inside_render_volume": true,
+      "intersection_violations_m": {},
+      "legacy_geometry_weights": [
+        0,
+        0,
+        0
+      ],
+      "longest_nonexempt_pairs": [],
+      "mesh_domain": "raw exported source; artist deltas summed before canonical skinning",
+      "nonexempt_length_m": {},
+      "nonexempt_pairs": 0,
+      "per_region_graze_limit_m": 0.05,
+      "profile": "uneven",
+      "raw_intersecting_pairs": 0,
+      "sha256": {
+        "body": "f204f2eee22d059248c9b3ebe94a5abcc2500a22bd51da920487e7a2cacff7d1",
+        "clips": "a87afcd8ef9d25ffc915bdb28ddca0cc2e6292ff3c026e136c26f20d86819b80",
+        "source": "a4a8287061b0ee996cee669479824870ee0204cef0e9a54ae6ca30149596e5b9",
+        "v2_reference": "604af3c27971faddae96e0f7abecacfa3c0de250a33acf60aa9b8706a10c02a5"
+      },
+      "signed_volume_m3": 0.06317009695931942,
+      "violations": []
+    }
+  ],
+  "interaction_surface_results": [
+    {
+      "bearing": null,
+      "bounds_m": [
+        [
+          -0.6978656649589539,
+          0,
+          -0.15780210308730602
+        ],
+        [
+          0.6978656649589539,
+          1.7999999523162842,
+          0.17340786755084991
+        ]
+      ],
+      "checks_not_run": [
+        "self_intersections"
+      ],
+      "clip": "rest",
+      "controls": {
+        "calves": 1,
+        "glutes": 0.75,
+        "hamstrings": 0.75,
+        "quads": 0.75
+      },
+      "degenerate_count": 0,
+      "degenerate_triangles": [],
+      "finite": true,
+      "frame": 0,
+      "full_production_conformance": false,
+      "growth_edge_ratio_range": [
+        0.9075308907033993,
+        2.6369172228123765
+      ],
+      "growth_flipped_count": 0,
+      "growth_flipped_examples": [],
+      "growth_flipped_triangles": [],
+      "growth_min_normal_dot": 0.43150426906141515,
+      "inside_render_volume": true,
+      "legacy_geometry_weights": [
+        0,
+        0,
+        0
+      ],
+      "profile": "rendered_v3_interaction",
+      "sha256": {
+        "body": "f204f2eee22d059248c9b3ebe94a5abcc2500a22bd51da920487e7a2cacff7d1",
+        "clips": "a87afcd8ef9d25ffc915bdb28ddca0cc2e6292ff3c026e136c26f20d86819b80",
+        "source": "a4a8287061b0ee996cee669479824870ee0204cef0e9a54ae6ca30149596e5b9",
+        "v2_reference": "604af3c27971faddae96e0f7abecacfa3c0de250a33acf60aa9b8706a10c02a5"
+      },
+      "signed_volume_m3": 0.06711749056678575,
+      "violations": []
+    },
+    {
+      "bearing": 1,
+      "bounds_m": [
+        [
+          -0.27943428618630983,
+          -1.8581173853313705e-16,
+          -0.15780210308730602
+        ],
+        [
+          0.27943428618630983,
+          1.7999999523162842,
+          0.1734078675508498
+        ]
+      ],
+      "checks_not_run": [
+        "self_intersections"
+      ],
+      "clip": "idle_stand",
+      "controls": {
+        "calves": 1,
+        "glutes": 0.75,
+        "hamstrings": 0.75,
+        "quads": 0.75
+      },
+      "degenerate_count": 0,
+      "degenerate_triangles": [],
+      "finite": true,
+      "frame": 0,
+      "full_production_conformance": false,
+      "growth_edge_ratio_range": [
+        0.9075310371304589,
+        2.636918867998945
+      ],
+      "growth_flipped_count": 0,
+      "growth_flipped_examples": [],
+      "growth_flipped_triangles": [],
+      "growth_min_normal_dot": 0.43150358445857895,
+      "inside_render_volume": true,
+      "legacy_geometry_weights": [
+        0,
+        0,
+        0
+      ],
+      "profile": "rendered_v3_interaction",
+      "sha256": {
+        "body": "f204f2eee22d059248c9b3ebe94a5abcc2500a22bd51da920487e7a2cacff7d1",
+        "clips": "a87afcd8ef9d25ffc915bdb28ddca0cc2e6292ff3c026e136c26f20d86819b80",
+        "source": "a4a8287061b0ee996cee669479824870ee0204cef0e9a54ae6ca30149596e5b9",
+        "v2_reference": "604af3c27971faddae96e0f7abecacfa3c0de250a33acf60aa9b8706a10c02a5"
+      },
+      "signed_volume_m3": 0.06570652840178902,
+      "violations": []
+    },
+    {
+      "bearing": 1,
+      "bounds_m": [
+        [
+          -0.28136327350341006,
+          0.007499997280462121,
+          -0.15930513345828756
+        ],
+        [
+          0.2803459410284421,
+          1.7999999523669146,
+          0.27340787164119523
+        ]
+      ],
+      "checks_not_run": [
+        "self_intersections"
+      ],
+      "clip": "walk",
+      "controls": {
+        "calves": 1,
+        "glutes": 0.75,
+        "hamstrings": 0.75,
+        "quads": 0.75
+      },
+      "degenerate_count": 0,
+      "degenerate_triangles": [],
+      "finite": true,
+      "frame": 0,
+      "full_production_conformance": false,
+      "growth_edge_ratio_range": [
+        0.9005496735392566,
+        2.6325037875952573
+      ],
+      "growth_flipped_count": 0,
+      "growth_flipped_examples": [],
+      "growth_flipped_triangles": [],
+      "growth_min_normal_dot": 0.29891373988179315,
+      "inside_render_volume": true,
+      "legacy_geometry_weights": [
+        0,
+        0,
+        0
+      ],
+      "profile": "rendered_v3_interaction",
+      "sha256": {
+        "body": "f204f2eee22d059248c9b3ebe94a5abcc2500a22bd51da920487e7a2cacff7d1",
+        "clips": "a87afcd8ef9d25ffc915bdb28ddca0cc2e6292ff3c026e136c26f20d86819b80",
+        "source": "a4a8287061b0ee996cee669479824870ee0204cef0e9a54ae6ca30149596e5b9",
+        "v2_reference": "604af3c27971faddae96e0f7abecacfa3c0de250a33acf60aa9b8706a10c02a5"
+      },
+      "signed_volume_m3": 0.06577333646921663,
+      "violations": []
+    },
+    {
+      "bearing": 1,
+      "bounds_m": [
+        [
+          -0.2803459410284421,
+          0.007499996702960523,
+          -0.15930513345497246
+        ],
+        [
+          0.28136327350341006,
+          1.7999999523669146,
+          0.27340786834169817
+        ]
+      ],
+      "checks_not_run": [
+        "self_intersections"
+      ],
+      "clip": "walk",
+      "controls": {
+        "calves": 1,
+        "glutes": 0.75,
+        "hamstrings": 0.75,
+        "quads": 0.75
+      },
+      "degenerate_count": 0,
+      "degenerate_triangles": [],
+      "finite": true,
+      "frame": 16,
+      "full_production_conformance": false,
+      "growth_edge_ratio_range": [
+        0.9005496728537127,
+        2.632503787281613
+      ],
+      "growth_flipped_count": 0,
+      "growth_flipped_examples": [],
+      "growth_flipped_triangles": [],
+      "growth_min_normal_dot": 0.2989137295754232,
+      "inside_render_volume": true,
+      "legacy_geometry_weights": [
+        0,
+        0,
+        0
+      ],
+      "profile": "rendered_v3_interaction",
+      "sha256": {
+        "body": "f204f2eee22d059248c9b3ebe94a5abcc2500a22bd51da920487e7a2cacff7d1",
+        "clips": "a87afcd8ef9d25ffc915bdb28ddca0cc2e6292ff3c026e136c26f20d86819b80",
+        "source": "a4a8287061b0ee996cee669479824870ee0204cef0e9a54ae6ca30149596e5b9",
+        "v2_reference": "604af3c27971faddae96e0f7abecacfa3c0de250a33acf60aa9b8706a10c02a5"
+      },
+      "signed_volume_m3": 0.06577333646899126,
+      "violations": []
+    }
+  ],
+  "limitations": [
+    "Numerical source-only checkpoint; no anatomical/art approval.",
+    "Glute lower feather materially overlaps upper hamstring support; independent controls do not mean disjoint displacement support.",
+    "No legacy ir_mass_upper, ir_mass_lower, ir_lean or corrective residual is applied in these isolated profiles.",
+    "Not full production mixed-six-dimensional growth acceptance, all-frame gait acceptance, garment conformance, phone/runtime evidence or integration.",
+    "Four 0.75 interaction samples check surfaces, not self-intersections.",
+    "Does not re-prove or amend the existing fixed-pelvis gait's foot contact/skating limitations or incomplete camp-clip endpoint compatibility.",
+    "Historical v2 source and its prior 33-test/28-configuration pass evidence are preserved."
+  ],
+  "historical_v2_pass_receipt": "/tmp/ironroad-muscle-sculpt-qa.JflqNg/corrected-604af3c2-scoped-pass.json",
+  "harness_parity_receipt": "/tmp/ironroad-muscle-v3-qa.1dpFwt/harness-v2-parity.json",
+  "held_source_backup": "/tmp/ironroad-muscle-v3-qa.1dpFwt/muscles-a4a82870.source.glb"
+}

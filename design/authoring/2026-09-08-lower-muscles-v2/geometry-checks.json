@@ -1,0 +1,1440 @@
+{
+  "schema": 1,
+  "source": "design/authoring/2026-09-08-lower-muscles-v2/muscles.source.glb",
+  "sha256": {
+    "body": "f204f2eee22d059248c9b3ebe94a5abcc2500a22bd51da920487e7a2cacff7d1",
+    "clips": "a87afcd8ef9d25ffc915bdb28ddca0cc2e6292ff3c026e136c26f20d86819b80",
+    "source": "604af3c27971faddae96e0f7abecacfa3c0de250a33acf60aa9b8706a10c02a5"
+  },
+  "command": "IRONROAD_LOWER_MUSCLE_SCULPT_SOURCE=design/authoring/2026-09-08-lower-muscles-v2/muscles.source.glb .venv-body-source/bin/python -m pytest tools/character/tests_source/test_lower_muscle_sculpt_poses.py -q -s",
+  "result": {
+    "passed": 33,
+    "failed": 0,
+    "skipped": 0,
+    "seconds": 190.15
+  },
+  "added_actual_peak_independence_assertion": {
+    "passed": 4,
+    "deselected": 29,
+    "seconds": 0.3,
+    "other_fields_at_each_peak_m": 0
+  },
+  "scope": {
+    "profiles": [
+      "zero",
+      "quads",
+      "hamstrings",
+      "glutes",
+      "calves",
+      "all",
+      "uneven"
+    ],
+    "poses": [
+      "rest",
+      "idle_stand frame 0",
+      "walk frame 0",
+      "walk frame 16"
+    ],
+    "configurations": 28,
+    "legacy_geometry_weights": [
+      0,
+      0,
+      0
+    ],
+    "posed_bearing": 1,
+    "geometry_domain": "raw exported source; artist deltas summed before canonical skinning",
+    "complete_body_faces": true
+  },
+  "totals": {
+    "raw_intersecting_pairs": 0,
+    "inverted_faces": 0,
+    "degenerate_faces": 0,
+    "minimum_growth_normal_dot": 0.4405405058394045,
+    "growth_edge_ratio_range": [
+      0.8646325075240741,
+      1.8525886098362636
+    ],
+    "all_inside_render_volume": true
+  },
+  "original_kernel_candidates_thresholds_exemptions_unchanged": true,
+  "existing_narrow_phase_batch_rows": 16384,
+  "field_localization": [
+    {
+      "active_vertices_over_0.5mm": 614,
+      "anatomical_art_approved": false,
+      "magnitude_weighted_centroid_m": [
+        -8.033726884540547e-18,
+        0.7043898888224894,
+        0.04605388590687969
+      ],
+      "maximum_m": 0.041000850631046665,
+      "peak_delta_m": [
+        0.009366601705551147,
+        0,
+        0.039916619658470154
+      ],
+      "peak_rest_m": [
+        0.11691169440746307,
+        0.717630922794342,
+        0.06291889399290085
+      ],
+      "peak_vertex": 884,
+      "skill": "quads",
+      "support_bounds_m": [
+        [
+          -0.17580166459083557,
+          0.5269161462783813,
+          -0.011362415738403797
+        ],
+        [
+          0.17580166459083557,
+          0.9286631941795349,
+          0.0779055804014206
+        ]
+      ]
+    },
+    {
+      "active_vertices_over_0.5mm": 598,
+      "anatomical_art_approved": false,
+      "magnitude_weighted_centroid_m": [
+        -9.769713455242997e-18,
+        0.7082506034538247,
+        -0.061527294379628866
+      ],
+      "maximum_m": 0.03154725906310712,
+      "peak_delta_m": [
+        0.0009623244404792786,
+        0,
+        -0.03153257817029953
+      ],
+      "peak_rest_m": [
+        0.10687442123889923,
+        0.7111220359802246,
+        -0.07710738480091095
+      ],
+      "peak_vertex": 3800,
+      "skill": "hamstrings",
+      "support_bounds_m": [
+        [
+          -0.1753154844045639,
+          0.5423444509506226,
+          -0.09815730154514313
+        ],
+        [
+          0.1753154844045639,
+          0.8982227444648743,
+          -0.00003551228655851446
+        ]
+      ]
+    },
+    {
+      "active_vertices_over_0.5mm": 506,
+      "anatomical_art_approved": false,
+      "magnitude_weighted_centroid_m": [
+        2.4835890147492967e-17,
+        0.9688652108724047,
+        -0.07524784856178264
+      ],
+      "maximum_m": 0.04053227990497895,
+      "peak_delta_m": [
+        0.005908116698265076,
+        0,
+        -0.0400993749499321
+      ],
+      "peak_rest_m": [
+        0.09363852441310883,
+        0.9635345339775085,
+        -0.08544259518384933
+      ],
+      "peak_vertex": 4207,
+      "skill": "glutes",
+      "support_bounds_m": [
+        [
+          -0.1750425398349762,
+          0.894228458404541,
+          -0.09970911592245102
+        ],
+        [
+          0.1750425398349762,
+          1.0656713247299194,
+          -0.007246521767228842
+        ]
+      ]
+    },
+    {
+      "active_vertices_over_0.5mm": 546,
+      "anatomical_art_approved": false,
+      "magnitude_weighted_centroid_m": [
+        -2.3747402892264022e-17,
+        0.345576269420572,
+        -0.04645429141711127
+      ],
+      "maximum_m": 0.0322361535912541,
+      "peak_delta_m": [
+        -0.0011602342128753662,
+        0,
+        -0.032215267419815063
+      ],
+      "peak_rest_m": [
+        0.09508238732814789,
+        0.34802207350730896,
+        -0.061187744140625
+      ],
+      "peak_vertex": 3391,
+      "skill": "calves",
+      "support_bounds_m": [
+        [
+          -0.15064726769924164,
+          0.20345638692378998,
+          -0.0613965205848217
+        ],
+        [
+          0.15064726769924164,
+          0.46156635880470276,
+          -0.0033174999989569187
+        ]
+      ]
+    }
+  ],
+  "configuration_results": [
+    {
+      "bearing": null,
+      "bounds_m": [
+        [
+          -0.6978656649589539,
+          0,
+          -0.11301076412200928
+        ],
+        [
+          0.6978656649589539,
+          1.7999999523162842,
+          0.17340786755084991
+        ]
+      ],
+      "clip": "rest",
+      "controls": {
+        "calves": 0,
+        "glutes": 0,
+        "hamstrings": 0,
+        "quads": 0
+      },
+      "degenerate_count": 0,
+      "degenerate_triangles": [],
+      "finite": true,
+      "frame": 0,
+      "growth_edge_ratio_range": [
+        1,
+        1
+      ],
+      "growth_flipped_count": 0,
+      "growth_flipped_examples": [],
+      "growth_flipped_triangles": [],
+      "growth_min_normal_dot": 0.9999999999999996,
+      "inside_render_volume": true,
+      "intersection_violations_m": {},
+      "longest_nonexempt_pairs": [],
+      "nonexempt_length_m": {},
+      "nonexempt_pairs": 0,
+      "per_region_graze_limit_m": 0.05,
+      "profile": "zero",
+      "raw_intersecting_pairs": 0,
+      "signed_volume_m3": 0.05727671297596984,
+      "violations": []
+    },
+    {
+      "bearing": null,
+      "bounds_m": [
+        [
+          -0.6978656649589539,
+          0,
+          -0.11301076412200928
+        ],
+        [
+          0.6978656649589539,
+          1.7999999523162842,
+          0.17340786755084991
+        ]
+      ],
+      "clip": "rest",
+      "controls": {
+        "calves": 0,
+        "glutes": 0,
+        "hamstrings": 0,
+        "quads": 1
+      },
+      "degenerate_count": 0,
+      "degenerate_triangles": [],
+      "finite": true,
+      "frame": 0,
+      "growth_edge_ratio_range": [
+        0.9433750826004591,
+        1.772772257099996
+      ],
+      "growth_flipped_count": 0,
+      "growth_flipped_examples": [],
+      "growth_flipped_triangles": [],
+      "growth_min_normal_dot": 0.8233979908023896,
+      "inside_render_volume": true,
+      "intersection_violations_m": {},
+      "longest_nonexempt_pairs": [],
+      "nonexempt_length_m": {},
+      "nonexempt_pairs": 0,
+      "per_region_graze_limit_m": 0.05,
+      "profile": "quads",
+      "raw_intersecting_pairs": 0,
+      "signed_volume_m3": 0.05983504116165291,
+      "violations": []
+    },
+    {
+      "bearing": null,
+      "bounds_m": [
+        [
+          -0.6978656649589539,
+          0,
+          -0.11301076412200928
+        ],
+        [
+          0.6978656649589539,
+          1.7999999523162842,
+          0.17340786755084991
+        ]
+      ],
+      "clip": "rest",
+      "controls": {
+        "calves": 0,
+        "glutes": 0,
+        "hamstrings": 1,
+        "quads": 0
+      },
+      "degenerate_count": 0,
+      "degenerate_triangles": [],
+      "finite": true,
+      "frame": 0,
+      "growth_edge_ratio_range": [
+        0.9577262955692651,
+        1.3842690157191397
+      ],
+      "growth_flipped_count": 0,
+      "growth_flipped_examples": [],
+      "growth_flipped_triangles": [],
+      "growth_min_normal_dot": 0.7466121946756604,
+      "inside_render_volume": true,
+      "intersection_violations_m": {},
+      "longest_nonexempt_pairs": [],
+      "nonexempt_length_m": {},
+      "nonexempt_pairs": 0,
+      "per_region_graze_limit_m": 0.05,
+      "profile": "hamstrings",
+      "raw_intersecting_pairs": 0,
+      "signed_volume_m3": 0.05886773613819187,
+      "violations": []
+    },
+    {
+      "bearing": null,
+      "bounds_m": [
+        [
+          -0.6978656649589539,
+          0,
+          -0.13064469397068024
+        ],
+        [
+          0.6978656649589539,
+          1.7999999523162842,
+          0.17340786755084991
+        ]
+      ],
+      "clip": "rest",
+      "controls": {
+        "calves": 0,
+        "glutes": 1,
+        "hamstrings": 0,
+        "quads": 0
+      },
+      "degenerate_count": 0,
+      "degenerate_triangles": [],
+      "finite": true,
+      "frame": 0,
+      "growth_edge_ratio_range": [
+        0.888827281946899,
+        1.608067211767083
+      ],
+      "growth_flipped_count": 0,
+      "growth_flipped_examples": [],
+      "growth_flipped_triangles": [],
+      "growth_min_normal_dot": 0.5541902098085741,
+      "inside_render_volume": true,
+      "intersection_violations_m": {},
+      "longest_nonexempt_pairs": [],
+      "nonexempt_length_m": {},
+      "nonexempt_pairs": 0,
+      "per_region_graze_limit_m": 0.05,
+      "profile": "glutes",
+      "raw_intersecting_pairs": 0,
+      "signed_volume_m3": 0.0582857163892793,
+      "violations": []
+    },
+    {
+      "bearing": null,
+      "bounds_m": [
+        [
+          -0.6978656649589539,
+          0,
+          -0.11301076412200928
+        ],
+        [
+          0.6978656649589539,
+          1.7999999523162842,
+          0.17340786755084991
+        ]
+      ],
+      "clip": "rest",
+      "controls": {
+        "calves": 1,
+        "glutes": 0,
+        "hamstrings": 0,
+        "quads": 0
+      },
+      "degenerate_count": 0,
+      "degenerate_triangles": [],
+      "finite": true,
+      "frame": 0,
+      "growth_edge_ratio_range": [
+        0.9746937661004539,
+        1.533991254336865
+      ],
+      "growth_flipped_count": 0,
+      "growth_flipped_examples": [],
+      "growth_flipped_triangles": [],
+      "growth_min_normal_dot": 0.8924428317530189,
+      "inside_render_volume": true,
+      "intersection_violations_m": {},
+      "longest_nonexempt_pairs": [],
+      "nonexempt_length_m": {},
+      "nonexempt_pairs": 0,
+      "per_region_graze_limit_m": 0.05,
+      "profile": "calves",
+      "raw_intersecting_pairs": 0,
+      "signed_volume_m3": 0.05808989160836231,
+      "violations": []
+    },
+    {
+      "bearing": null,
+      "bounds_m": [
+        [
+          -0.6978656649589539,
+          0,
+          -0.13064469397068024
+        ],
+        [
+          0.6978656649589539,
+          1.7999999523162842,
+          0.17340786755084991
+        ]
+      ],
+      "clip": "rest",
+      "controls": {
+        "calves": 1,
+        "glutes": 1,
+        "hamstrings": 1,
+        "quads": 1
+      },
+      "degenerate_count": 0,
+      "degenerate_triangles": [],
+      "finite": true,
+      "frame": 0,
+      "growth_edge_ratio_range": [
+        0.888827281946899,
+        1.8525886098362578
+      ],
+      "growth_flipped_count": 0,
+      "growth_flipped_examples": [],
+      "growth_flipped_triangles": [],
+      "growth_min_normal_dot": 0.5387670099084241,
+      "inside_render_volume": true,
+      "intersection_violations_m": {},
+      "longest_nonexempt_pairs": [],
+      "nonexempt_length_m": {},
+      "nonexempt_pairs": 0,
+      "per_region_graze_limit_m": 0.05,
+      "profile": "all",
+      "raw_intersecting_pairs": 0,
+      "signed_volume_m3": 0.06325450311468254,
+      "violations": []
+    },
+    {
+      "bearing": null,
+      "bounds_m": [
+        [
+          -0.6978656649589539,
+          0,
+          -0.11356824263930321
+        ],
+        [
+          0.6978656649589539,
+          1.7999999523162842,
+          0.17340786755084991
+        ]
+      ],
+      "clip": "rest",
+      "controls": {
+        "calves": 1,
+        "glutes": 0.5,
+        "hamstrings": 0.25,
+        "quads": 0.75
+      },
+      "degenerate_count": 0,
+      "degenerate_triangles": [],
+      "finite": true,
+      "frame": 0,
+      "growth_edge_ratio_range": [
+        0.9074469096881891,
+        1.5890040993035401
+      ],
+      "growth_flipped_count": 0,
+      "growth_flipped_examples": [],
+      "growth_flipped_triangles": [],
+      "growth_min_normal_dot": 0.8176187652035155,
+      "inside_render_volume": true,
+      "intersection_violations_m": {},
+      "longest_nonexempt_pairs": [],
+      "nonexempt_length_m": {},
+      "nonexempt_pairs": 0,
+      "per_region_graze_limit_m": 0.05,
+      "profile": "uneven",
+      "raw_intersecting_pairs": 0,
+      "signed_volume_m3": 0.060855400257280555,
+      "violations": []
+    },
+    {
+      "bearing": 1,
+      "bounds_m": [
+        [
+          -0.27943428618630983,
+          -1.8581173853313705e-16,
+          -0.11301076412200867
+        ],
+        [
+          0.27943428618630983,
+          1.7999999523162842,
+          0.1734078675508498
+        ]
+      ],
+      "clip": "idle_stand",
+      "controls": {
+        "calves": 0,
+        "glutes": 0,
+        "hamstrings": 0,
+        "quads": 0
+      },
+      "degenerate_count": 0,
+      "degenerate_triangles": [],
+      "finite": true,
+      "frame": 0,
+      "growth_edge_ratio_range": [
+        1,
+        1
+      ],
+      "growth_flipped_count": 0,
+      "growth_flipped_examples": [],
+      "growth_flipped_triangles": [],
+      "growth_min_normal_dot": 0.9999999999999996,
+      "inside_render_volume": true,
+      "intersection_violations_m": {},
+      "longest_nonexempt_pairs": [],
+      "nonexempt_length_m": {},
+      "nonexempt_pairs": 0,
+      "per_region_graze_limit_m": 0.05,
+      "profile": "zero",
+      "raw_intersecting_pairs": 0,
+      "signed_volume_m3": 0.055865750857702706,
+      "violations": []
+    },
+    {
+      "bearing": 1,
+      "bounds_m": [
+        [
+          -0.27943428618630983,
+          -1.8581173853313705e-16,
+          -0.11301076412200867
+        ],
+        [
+          0.27943428618630983,
+          1.7999999523162842,
+          0.1734078675508498
+        ]
+      ],
+      "clip": "idle_stand",
+      "controls": {
+        "calves": 0,
+        "glutes": 0,
+        "hamstrings": 0,
+        "quads": 1
+      },
+      "degenerate_count": 0,
+      "degenerate_triangles": [],
+      "finite": true,
+      "frame": 0,
+      "growth_edge_ratio_range": [
+        0.943375126411456,
+        1.772772257099996
+      ],
+      "growth_flipped_count": 0,
+      "growth_flipped_examples": [],
+      "growth_flipped_triangles": [],
+      "growth_min_normal_dot": 0.8233979649080868,
+      "inside_render_volume": true,
+      "intersection_violations_m": {},
+      "longest_nonexempt_pairs": [],
+      "nonexempt_length_m": {},
+      "nonexempt_pairs": 0,
+      "per_region_graze_limit_m": 0.05,
+      "profile": "quads",
+      "raw_intersecting_pairs": 0,
+      "signed_volume_m3": 0.05842407906283568,
+      "violations": []
+    },
+    {
+      "bearing": 1,
+      "bounds_m": [
+        [
+          -0.27943428618630983,
+          -1.8581173853313705e-16,
+          -0.11301076412200867
+        ],
+        [
+          0.27943428618630983,
+          1.7999999523162842,
+          0.1734078675508498
+        ]
+      ],
+      "clip": "idle_stand",
+      "controls": {
+        "calves": 0,
+        "glutes": 0,
+        "hamstrings": 1,
+        "quads": 0
+      },
+      "degenerate_count": 0,
+      "degenerate_triangles": [],
+      "finite": true,
+      "frame": 0,
+      "growth_edge_ratio_range": [
+        0.9577265947165973,
+        1.3842690157191397
+      ],
+      "growth_flipped_count": 0,
+      "growth_flipped_examples": [],
+      "growth_flipped_triangles": [],
+      "growth_min_normal_dot": 0.7466134022154663,
+      "inside_render_volume": true,
+      "intersection_violations_m": {},
+      "longest_nonexempt_pairs": [],
+      "nonexempt_length_m": {},
+      "nonexempt_pairs": 0,
+      "per_region_graze_limit_m": 0.05,
+      "profile": "hamstrings",
+      "raw_intersecting_pairs": 0,
+      "signed_volume_m3": 0.0574567740177604,
+      "violations": []
+    },
+    {
+      "bearing": 1,
+      "bounds_m": [
+        [
+          -0.27943428618630983,
+          -1.8581173853313705e-16,
+          -0.13064469591743788
+        ],
+        [
+          0.27943428618630983,
+          1.7999999523162842,
+          0.1734078675508498
+        ]
+      ],
+      "clip": "idle_stand",
+      "controls": {
+        "calves": 0,
+        "glutes": 1,
+        "hamstrings": 0,
+        "quads": 0
+      },
+      "degenerate_count": 0,
+      "degenerate_triangles": [],
+      "finite": true,
+      "frame": 0,
+      "growth_edge_ratio_range": [
+        0.8888271146266638,
+        1.608067211767083
+      ],
+      "growth_flipped_count": 0,
+      "growth_flipped_examples": [],
+      "growth_flipped_triangles": [],
+      "growth_min_normal_dot": 0.5541902216986718,
+      "inside_render_volume": true,
+      "intersection_violations_m": {},
+      "longest_nonexempt_pairs": [],
+      "nonexempt_length_m": {},
+      "nonexempt_pairs": 0,
+      "per_region_graze_limit_m": 0.05,
+      "profile": "glutes",
+      "raw_intersecting_pairs": 0,
+      "signed_volume_m3": 0.05687475430334537,
+      "violations": []
+    },
+    {
+      "bearing": 1,
+      "bounds_m": [
+        [
+          -0.27943428618630983,
+          -1.8581173853313705e-16,
+          -0.11301076412200867
+        ],
+        [
+          0.27943428618630983,
+          1.7999999523162842,
+          0.1734078675508498
+        ]
+      ],
+      "clip": "idle_stand",
+      "controls": {
+        "calves": 1,
+        "glutes": 0,
+        "hamstrings": 0,
+        "quads": 0
+      },
+      "degenerate_count": 0,
+      "degenerate_triangles": [],
+      "finite": true,
+      "frame": 0,
+      "growth_edge_ratio_range": [
+        0.9746937773405033,
+        1.533991254336865
+      ],
+      "growth_flipped_count": 0,
+      "growth_flipped_examples": [],
+      "growth_flipped_triangles": [],
+      "growth_min_normal_dot": 0.8924428317530189,
+      "inside_render_volume": true,
+      "intersection_violations_m": {},
+      "longest_nonexempt_pairs": [],
+      "nonexempt_length_m": {},
+      "nonexempt_pairs": 0,
+      "per_region_graze_limit_m": 0.05,
+      "profile": "calves",
+      "raw_intersecting_pairs": 0,
+      "signed_volume_m3": 0.05667892948942801,
+      "violations": []
+    },
+    {
+      "bearing": 1,
+      "bounds_m": [
+        [
+          -0.27943428618630983,
+          -1.8581173853313705e-16,
+          -0.13064469591743788
+        ],
+        [
+          0.27943428618630983,
+          1.7999999523162842,
+          0.1734078675508498
+        ]
+      ],
+      "clip": "idle_stand",
+      "controls": {
+        "calves": 1,
+        "glutes": 1,
+        "hamstrings": 1,
+        "quads": 1
+      },
+      "degenerate_count": 0,
+      "degenerate_triangles": [],
+      "finite": true,
+      "frame": 0,
+      "growth_edge_ratio_range": [
+        0.8888271146266638,
+        1.8525886098362578
+      ],
+      "growth_flipped_count": 0,
+      "growth_flipped_examples": [],
+      "growth_flipped_triangles": [],
+      "growth_min_normal_dot": 0.5387680956252769,
+      "inside_render_volume": true,
+      "intersection_violations_m": {},
+      "longest_nonexempt_pairs": [],
+      "nonexempt_length_m": {},
+      "nonexempt_pairs": 0,
+      "per_region_graze_limit_m": 0.05,
+      "profile": "all",
+      "raw_intersecting_pairs": 0,
+      "signed_volume_m3": 0.06184354104536216,
+      "violations": []
+    },
+    {
+      "bearing": 1,
+      "bounds_m": [
+        [
+          -0.27943428618630983,
+          -1.8581173853313705e-16,
+          -0.11356824094700452
+        ],
+        [
+          0.27943428618630983,
+          1.7999999523162842,
+          0.1734078675508498
+        ]
+      ],
+      "clip": "idle_stand",
+      "controls": {
+        "calves": 1,
+        "glutes": 0.5,
+        "hamstrings": 0.25,
+        "quads": 0.75
+      },
+      "degenerate_count": 0,
+      "degenerate_triangles": [],
+      "finite": true,
+      "frame": 0,
+      "growth_edge_ratio_range": [
+        0.9074469096881891,
+        1.5890040993035401
+      ],
+      "growth_flipped_count": 0,
+      "growth_flipped_examples": [],
+      "growth_flipped_triangles": [],
+      "growth_min_normal_dot": 0.817618752696054,
+      "inside_render_volume": true,
+      "intersection_violations_m": {},
+      "longest_nonexempt_pairs": [],
+      "nonexempt_length_m": {},
+      "nonexempt_pairs": 0,
+      "per_region_graze_limit_m": 0.05,
+      "profile": "uneven",
+      "raw_intersecting_pairs": 0,
+      "signed_volume_m3": 0.059444438167792046,
+      "violations": []
+    },
+    {
+      "bearing": 1,
+      "bounds_m": [
+        [
+          -0.28136327350341006,
+          0.007499997280462121,
+          -0.1417307464657241
+        ],
+        [
+          0.2803459410284421,
+          1.7999999523669146,
+          0.27340787164119523
+        ]
+      ],
+      "clip": "walk",
+      "controls": {
+        "calves": 0,
+        "glutes": 0,
+        "hamstrings": 0,
+        "quads": 0
+      },
+      "degenerate_count": 0,
+      "degenerate_triangles": [],
+      "finite": true,
+      "frame": 0,
+      "growth_edge_ratio_range": [
+        1,
+        1
+      ],
+      "growth_flipped_count": 0,
+      "growth_flipped_examples": [],
+      "growth_flipped_triangles": [],
+      "growth_min_normal_dot": 0.9999999999999994,
+      "inside_render_volume": true,
+      "intersection_violations_m": {},
+      "longest_nonexempt_pairs": [],
+      "nonexempt_length_m": {},
+      "nonexempt_pairs": 0,
+      "per_region_graze_limit_m": 0.05,
+      "profile": "zero",
+      "raw_intersecting_pairs": 0,
+      "signed_volume_m3": 0.05586032881457029,
+      "violations": []
+    },
+    {
+      "bearing": 1,
+      "bounds_m": [
+        [
+          -0.28136327350341006,
+          0.007499997280462121,
+          -0.1417307464657241
+        ],
+        [
+          0.2803459410284421,
+          1.7999999523669146,
+          0.27340787164119523
+        ]
+      ],
+      "clip": "walk",
+      "controls": {
+        "calves": 0,
+        "glutes": 0,
+        "hamstrings": 0,
+        "quads": 1
+      },
+      "degenerate_count": 0,
+      "degenerate_triangles": [],
+      "finite": true,
+      "frame": 0,
+      "growth_edge_ratio_range": [
+        0.9431122795151614,
+        1.7727722571000002
+      ],
+      "growth_flipped_count": 0,
+      "growth_flipped_examples": [],
+      "growth_flipped_triangles": [],
+      "growth_min_normal_dot": 0.82642399741565,
+      "inside_render_volume": true,
+      "intersection_violations_m": {},
+      "longest_nonexempt_pairs": [],
+      "nonexempt_length_m": {},
+      "nonexempt_pairs": 0,
+      "per_region_graze_limit_m": 0.05,
+      "profile": "quads",
+      "raw_intersecting_pairs": 0,
+      "signed_volume_m3": 0.058414701921412994,
+      "violations": []
+    },
+    {
+      "bearing": 1,
+      "bounds_m": [
+        [
+          -0.28136327350341006,
+          0.007499997280462121,
+          -0.1417307464657241
+        ],
+        [
+          0.2803459410284421,
+          1.7999999523669146,
+          0.27340787164119523
+        ]
+      ],
+      "clip": "walk",
+      "controls": {
+        "calves": 0,
+        "glutes": 0,
+        "hamstrings": 1,
+        "quads": 0
+      },
+      "degenerate_count": 0,
+      "degenerate_triangles": [],
+      "finite": true,
+      "frame": 0,
+      "growth_edge_ratio_range": [
+        0.9569648641025035,
+        1.38426901571914
+      ],
+      "growth_flipped_count": 0,
+      "growth_flipped_examples": [],
+      "growth_flipped_triangles": [],
+      "growth_min_normal_dot": 0.7194851085381785,
+      "inside_render_volume": true,
+      "intersection_violations_m": {},
+      "longest_nonexempt_pairs": [],
+      "nonexempt_length_m": {},
+      "nonexempt_pairs": 0,
+      "per_region_graze_limit_m": 0.05,
+      "profile": "hamstrings",
+      "raw_intersecting_pairs": 0,
+      "signed_volume_m3": 0.0574531518546992,
+      "violations": []
+    },
+    {
+      "bearing": 1,
+      "bounds_m": [
+        [
+          -0.28136327350341006,
+          0.007499997280462121,
+          -0.1417307464657241
+        ],
+        [
+          0.2803459410284421,
+          1.7999999523669146,
+          0.27340787164119523
+        ]
+      ],
+      "clip": "walk",
+      "controls": {
+        "calves": 0,
+        "glutes": 1,
+        "hamstrings": 0,
+        "quads": 0
+      },
+      "degenerate_count": 0,
+      "degenerate_triangles": [],
+      "finite": true,
+      "frame": 0,
+      "growth_edge_ratio_range": [
+        0.8646325075240741,
+        1.6080672117670836
+      ],
+      "growth_flipped_count": 0,
+      "growth_flipped_examples": [],
+      "growth_flipped_triangles": [],
+      "growth_min_normal_dot": 0.553747315771368,
+      "inside_render_volume": true,
+      "intersection_violations_m": {},
+      "longest_nonexempt_pairs": [],
+      "nonexempt_length_m": {},
+      "nonexempt_pairs": 0,
+      "per_region_graze_limit_m": 0.05,
+      "profile": "glutes",
+      "raw_intersecting_pairs": 0,
+      "signed_volume_m3": 0.05689078879933407,
+      "violations": []
+    },
+    {
+      "bearing": 1,
+      "bounds_m": [
+        [
+          -0.28136327350341006,
+          0.007499997280462121,
+          -0.14564253056232665
+        ],
+        [
+          0.2803459410284421,
+          1.7999999523669146,
+          0.27340787164119523
+        ]
+      ],
+      "clip": "walk",
+      "controls": {
+        "calves": 1,
+        "glutes": 0,
+        "hamstrings": 0,
+        "quads": 0
+      },
+      "degenerate_count": 0,
+      "degenerate_triangles": [],
+      "finite": true,
+      "frame": 0,
+      "growth_edge_ratio_range": [
+        0.975011106262645,
+        1.5339912543368655
+      ],
+      "growth_flipped_count": 0,
+      "growth_flipped_examples": [],
+      "growth_flipped_triangles": [],
+      "growth_min_normal_dot": 0.892442831753018,
+      "inside_render_volume": true,
+      "intersection_violations_m": {},
+      "longest_nonexempt_pairs": [],
+      "nonexempt_length_m": {},
+      "nonexempt_pairs": 0,
+      "per_region_graze_limit_m": 0.05,
+      "profile": "calves",
+      "raw_intersecting_pairs": 0,
+      "signed_volume_m3": 0.056673477631763336,
+      "violations": []
+    },
+    {
+      "bearing": 1,
+      "bounds_m": [
+        [
+          -0.28136327350341006,
+          0.007499997280462121,
+          -0.14564253056232665
+        ],
+        [
+          0.2803459410284421,
+          1.7999999523669146,
+          0.27340787164119523
+        ]
+      ],
+      "clip": "walk",
+      "controls": {
+        "calves": 1,
+        "glutes": 1,
+        "hamstrings": 1,
+        "quads": 1
+      },
+      "degenerate_count": 0,
+      "degenerate_triangles": [],
+      "finite": true,
+      "frame": 0,
+      "growth_edge_ratio_range": [
+        0.8646325075240741,
+        1.8525886098362636
+      ],
+      "growth_flipped_count": 0,
+      "growth_flipped_examples": [],
+      "growth_flipped_triangles": [],
+      "growth_min_normal_dot": 0.440540513539055,
+      "inside_render_volume": true,
+      "intersection_violations_m": {},
+      "longest_nonexempt_pairs": [],
+      "nonexempt_length_m": {},
+      "nonexempt_pairs": 0,
+      "per_region_graze_limit_m": 0.05,
+      "profile": "all",
+      "raw_intersecting_pairs": 0,
+      "signed_volume_m3": 0.0618574414178679,
+      "violations": []
+    },
+    {
+      "bearing": 1,
+      "bounds_m": [
+        [
+          -0.28136327350341006,
+          0.007499997280462121,
+          -0.14564253056232665
+        ],
+        [
+          0.2803459410284421,
+          1.7999999523669146,
+          0.27340787164119523
+        ]
+      ],
+      "clip": "walk",
+      "controls": {
+        "calves": 1,
+        "glutes": 0.5,
+        "hamstrings": 0.25,
+        "quads": 0.75
+      },
+      "degenerate_count": 0,
+      "degenerate_triangles": [],
+      "finite": true,
+      "frame": 0,
+      "growth_edge_ratio_range": [
+        0.8899485895537425,
+        1.5890040993035441
+      ],
+      "growth_flipped_count": 0,
+      "growth_flipped_examples": [],
+      "growth_flipped_triangles": [],
+      "growth_min_normal_dot": 0.8174660725079274,
+      "inside_render_volume": true,
+      "intersection_violations_m": {},
+      "longest_nonexempt_pairs": [],
+      "nonexempt_length_m": {},
+      "nonexempt_pairs": 0,
+      "per_region_graze_limit_m": 0.05,
+      "profile": "uneven",
+      "raw_intersecting_pairs": 0,
+      "signed_volume_m3": 0.05944643059813159,
+      "violations": []
+    },
+    {
+      "bearing": 1,
+      "bounds_m": [
+        [
+          -0.2803459410284421,
+          0.007499996702960523,
+          -0.14173074646476239
+        ],
+        [
+          0.28136327350341006,
+          1.7999999523669146,
+          0.27340786834169817
+        ]
+      ],
+      "clip": "walk",
+      "controls": {
+        "calves": 0,
+        "glutes": 0,
+        "hamstrings": 0,
+        "quads": 0
+      },
+      "degenerate_count": 0,
+      "degenerate_triangles": [],
+      "finite": true,
+      "frame": 16,
+      "growth_edge_ratio_range": [
+        1,
+        1
+      ],
+      "growth_flipped_count": 0,
+      "growth_flipped_examples": [],
+      "growth_flipped_triangles": [],
+      "growth_min_normal_dot": 0.9999999999999994,
+      "inside_render_volume": true,
+      "intersection_violations_m": {},
+      "longest_nonexempt_pairs": [],
+      "nonexempt_length_m": {},
+      "nonexempt_pairs": 0,
+      "per_region_graze_limit_m": 0.05,
+      "profile": "zero",
+      "raw_intersecting_pairs": 0,
+      "signed_volume_m3": 0.05586032881432965,
+      "violations": []
+    },
+    {
+      "bearing": 1,
+      "bounds_m": [
+        [
+          -0.2803459410284421,
+          0.007499996702960523,
+          -0.14173074646476239
+        ],
+        [
+          0.28136327350341006,
+          1.7999999523669146,
+          0.27340786834169817
+        ]
+      ],
+      "clip": "walk",
+      "controls": {
+        "calves": 0,
+        "glutes": 0,
+        "hamstrings": 0,
+        "quads": 1
+      },
+      "degenerate_count": 0,
+      "degenerate_triangles": [],
+      "finite": true,
+      "frame": 16,
+      "growth_edge_ratio_range": [
+        0.9431122795152823,
+        1.7727722570999973
+      ],
+      "growth_flipped_count": 0,
+      "growth_flipped_examples": [],
+      "growth_flipped_triangles": [],
+      "growth_min_normal_dot": 0.8264239974138112,
+      "inside_render_volume": true,
+      "intersection_violations_m": {},
+      "longest_nonexempt_pairs": [],
+      "nonexempt_length_m": {},
+      "nonexempt_pairs": 0,
+      "per_region_graze_limit_m": 0.05,
+      "profile": "quads",
+      "raw_intersecting_pairs": 0,
+      "signed_volume_m3": 0.058414701921196376,
+      "violations": []
+    },
+    {
+      "bearing": 1,
+      "bounds_m": [
+        [
+          -0.2803459410284421,
+          0.007499996702960523,
+          -0.14173074646476239
+        ],
+        [
+          0.28136327350341006,
+          1.7999999523669146,
+          0.27340786834169817
+        ]
+      ],
+      "clip": "walk",
+      "controls": {
+        "calves": 0,
+        "glutes": 0,
+        "hamstrings": 1,
+        "quads": 0
+      },
+      "degenerate_count": 0,
+      "degenerate_triangles": [],
+      "finite": true,
+      "frame": 16,
+      "growth_edge_ratio_range": [
+        0.956964864093569,
+        1.3842690157191433
+      ],
+      "growth_flipped_count": 0,
+      "growth_flipped_examples": [],
+      "growth_flipped_triangles": [],
+      "growth_min_normal_dot": 0.7194851038225871,
+      "inside_render_volume": true,
+      "intersection_violations_m": {},
+      "longest_nonexempt_pairs": [],
+      "nonexempt_length_m": {},
+      "nonexempt_pairs": 0,
+      "per_region_graze_limit_m": 0.05,
+      "profile": "hamstrings",
+      "raw_intersecting_pairs": 0,
+      "signed_volume_m3": 0.057453151854457284,
+      "violations": []
+    },
+    {
+      "bearing": 1,
+      "bounds_m": [
+        [
+          -0.2803459410284421,
+          0.007499996702960523,
+          -0.14173074646476239
+        ],
+        [
+          0.28136327350341006,
+          1.7999999523669146,
+          0.27340786834169817
+        ]
+      ],
+      "clip": "walk",
+      "controls": {
+        "calves": 0,
+        "glutes": 1,
+        "hamstrings": 0,
+        "quads": 0
+      },
+      "degenerate_count": 0,
+      "degenerate_triangles": [],
+      "finite": true,
+      "frame": 16,
+      "growth_edge_ratio_range": [
+        0.8646325078054818,
+        1.6080672117670836
+      ],
+      "growth_flipped_count": 0,
+      "growth_flipped_examples": [],
+      "growth_flipped_triangles": [],
+      "growth_min_normal_dot": 0.5537473157435908,
+      "inside_render_volume": true,
+      "intersection_violations_m": {},
+      "longest_nonexempt_pairs": [],
+      "nonexempt_length_m": {},
+      "nonexempt_pairs": 0,
+      "per_region_graze_limit_m": 0.05,
+      "profile": "glutes",
+      "raw_intersecting_pairs": 0,
+      "signed_volume_m3": 0.056890788799087294,
+      "violations": []
+    },
+    {
+      "bearing": 1,
+      "bounds_m": [
+        [
+          -0.2803459410284421,
+          0.007499996702960523,
+          -0.14564253054953002
+        ],
+        [
+          0.28136327350341006,
+          1.7999999523669146,
+          0.27340786834169817
+        ]
+      ],
+      "clip": "walk",
+      "controls": {
+        "calves": 1,
+        "glutes": 0,
+        "hamstrings": 0,
+        "quads": 0
+      },
+      "degenerate_count": 0,
+      "degenerate_triangles": [],
+      "finite": true,
+      "frame": 16,
+      "growth_edge_ratio_range": [
+        0.9750111062626325,
+        1.533991254336869
+      ],
+      "growth_flipped_count": 0,
+      "growth_flipped_examples": [],
+      "growth_flipped_triangles": [],
+      "growth_min_normal_dot": 0.8924428317530188,
+      "inside_render_volume": true,
+      "intersection_violations_m": {},
+      "longest_nonexempt_pairs": [],
+      "nonexempt_length_m": {},
+      "nonexempt_pairs": 0,
+      "per_region_graze_limit_m": 0.05,
+      "profile": "calves",
+      "raw_intersecting_pairs": 0,
+      "signed_volume_m3": 0.05667347763152173,
+      "violations": []
+    },
+    {
+      "bearing": 1,
+      "bounds_m": [
+        [
+          -0.2803459410284421,
+          0.007499996702960523,
+          -0.14564253054953002
+        ],
+        [
+          0.28136327350341006,
+          1.7999999523669146,
+          0.27340786834169817
+        ]
+      ],
+      "clip": "walk",
+      "controls": {
+        "calves": 1,
+        "glutes": 1,
+        "hamstrings": 1,
+        "quads": 1
+      },
+      "degenerate_count": 0,
+      "degenerate_triangles": [],
+      "finite": true,
+      "frame": 16,
+      "growth_edge_ratio_range": [
+        0.8646325078054818,
+        1.852588609836259
+      ],
+      "growth_flipped_count": 0,
+      "growth_flipped_examples": [],
+      "growth_flipped_triangles": [],
+      "growth_min_normal_dot": 0.4405405058394045,
+      "inside_render_volume": true,
+      "intersection_violations_m": {},
+      "longest_nonexempt_pairs": [],
+      "nonexempt_length_m": {},
+      "nonexempt_pairs": 0,
+      "per_region_graze_limit_m": 0.05,
+      "profile": "all",
+      "raw_intersecting_pairs": 0,
+      "signed_volume_m3": 0.0618574414176429,
+      "violations": []
+    },
+    {
+      "bearing": 1,
+      "bounds_m": [
+        [
+          -0.2803459410284421,
+          0.007499996702960523,
+          -0.14564253054953002
+        ],
+        [
+          0.28136327350341006,
+          1.7999999523669146,
+          0.27340786834169817
+        ]
+      ],
+      "clip": "walk",
+      "controls": {
+        "calves": 1,
+        "glutes": 0.5,
+        "hamstrings": 0.25,
+        "quads": 0.75
+      },
+      "degenerate_count": 0,
+      "degenerate_triangles": [],
+      "finite": true,
+      "frame": 16,
+      "growth_edge_ratio_range": [
+        0.8899485896505941,
+        1.589004099303541
+      ],
+      "growth_flipped_count": 0,
+      "growth_flipped_examples": [],
+      "growth_flipped_triangles": [],
+      "growth_min_normal_dot": 0.8174660724951176,
+      "inside_render_volume": true,
+      "intersection_violations_m": {},
+      "longest_nonexempt_pairs": [],
+      "nonexempt_length_m": {},
+      "nonexempt_pairs": 0,
+      "per_region_graze_limit_m": 0.05,
+      "profile": "uneven",
+      "raw_intersecting_pairs": 0,
+      "signed_volume_m3": 0.05944643059790475,
+      "violations": []
+    }
+  ],
+  "limitations": [
+    "Not anatomical-art approval",
+    "Fixed-pelvis root-travel skating is unchanged; in-place poses do not prove foot locking",
+    "Not full mixed legacy/new-muscle multidimensional conformance",
+    "No garment, device or production schema acceptance"
+  ],
+  "failed_first_candidate_preserved": "/tmp/ironroad-muscle-sculpt-qa.JflqNg/first-bf91932b-failures.json"
+}

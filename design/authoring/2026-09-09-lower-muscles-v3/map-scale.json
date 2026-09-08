@@ -1,0 +1,148 @@
+{
+  "actual_field_metrics": {
+    "calf_weight_fixed_at_one_in_ensemble": true,
+    "glute_contour_changed": true,
+    "muscles": {
+      "glutes": {
+        "pointwise_uniform_scaling": false,
+        "v2_peak_m": 0.04053227990497895,
+        "v3_peak_m": 0.08106456675891295,
+        "v3_weight075_peak_ratio": 1.5000001285818685,
+        "v3_weight1_peak_ratio": 2.0000001714424913
+      },
+      "hamstrings": {
+        "pointwise_uniform_scaling": true,
+        "v2_peak_m": 0.03154725906310712,
+        "v3_peak_m": 0.06309451789894055,
+        "v3_weight075_peak_ratio": 1.499999994596828,
+        "v3_weight1_peak_ratio": 1.9999999927957708
+      },
+      "quads": {
+        "pointwise_uniform_scaling": true,
+        "v2_peak_m": 0.041000850631046665,
+        "v3_peak_m": 0.08200169400853671,
+        "v3_weight075_peak_ratio": 1.4999998673157415,
+        "v3_weight1_peak_ratio": 1.9999998230876554
+      }
+    },
+    "ratio_labels_are_nominal_peak_targets_not_pointwise_promises": true
+  },
+  "inputs": {
+    "design/authoring/2026-09-08-lower-muscles-v2/muscles.source.glb": "604af3c27971faddae96e0f7abecacfa3c0de250a33acf60aa9b8706a10c02a5",
+    "design/authoring/2026-09-09-lower-muscles-v3/muscles.source.glb": "a4a8287061b0ee996cee669479824870ee0204cef0e9a54ae6ca30149596e5b9",
+    "design/style/approved-visuals.json": "c477c3eb72e4e52905e85ed3b789ec9a9bfe9c53645e1486977f8bbf1f0be3a1",
+    "design/style/map-framing.png": "8d64231094dc175a503532ff86ddb6c64a413fae0fd4859eaa3784642683c708",
+    "docs/art/visual-standard.md": "1867ba9fa1ff5e7bd998e0df836795e08d9897ba4f6aec09e9bcebb380904328",
+    "tools/character/blender/_rig.py": "f8eea7a52da8aa2e995d1c44b057138a74b3b4d4822479fdc31c31b1efc279af",
+    "tools/character/ironroad_character/contract.py": "24d0524cfb5bcb04b68490f2c20982873f5d22e6a7668df8e5cd77dccb3d38c2",
+    "tools/character/ironroad_character/gltf.py": "bb1134d206a6c458b222ae7843d59504b4b3dc0f086e03f3b50914261a3e2bd7",
+    "tools/character/ironroad_character/mathutil.py": "ecd34fa6f63efbf20f073cde067760efcc6aef931f1d39460272797ba5c06b1f",
+    "tools/character/scripts/lower_muscle_compare.py": "8d62cec7c2a58e868a73108a8a0154ec3cda38253767e6f823ebee29c5675fd0",
+    "tools/character/scripts/lower_muscle_stronger_compare.py": "13be5323945c01f215502a1921f309e07c01622c99d3c1e5d4432b78692481fe"
+  },
+  "map_size_proxy": {
+    "actual_live_camera": false,
+    "camera": {
+      "chosen_reference_height_pt": 100,
+      "css_canvas": [
+        402,
+        210
+      ],
+      "css_px_per_reference_pt": 1,
+      "document_hero_height_range_pt": [
+        96,
+        100
+      ],
+      "document_reference_canvas_pt": [
+        402,
+        874
+      ],
+      "elevation_degrees": 20,
+      "horizontal_width_m": 6.890426991011811,
+      "per_panel_fit": false,
+      "pose": "unchanged canonical rest/bind pose; no animation or pose override",
+      "projected_centre_m": 0.8353544212146395,
+      "projection": "orthographic_size_proxy_not_live_perspective_camera",
+      "raster_density": 3,
+      "reference": "docs/art/visual-standard.md#what-is-approved",
+      "reference_projected_height_m": 1.7140365649283114,
+      "target_y_m": 0.8889656071961,
+      "yaw_degrees": 160
+    },
+    "css_dimensions": [
+      402,
+      210
+    ],
+    "in_game": false,
+    "panels": [
+      {
+        "controls": {
+          "calves": 1.0,
+          "glutes": 1.0,
+          "hamstrings": 1.0,
+          "quads": 1.0
+        },
+        "projected_hero_height_css_px": 100.0,
+        "projected_hero_height_raster_px": 300.0,
+        "source_version": "v2",
+        "state": "v2-max",
+        "x_offset_m": -2.296808997003937
+      },
+      {
+        "controls": {
+          "calves": 1.0,
+          "glutes": 0.75,
+          "hamstrings": 0.75,
+          "quads": 0.75
+        },
+        "projected_hero_height_css_px": 100.0,
+        "projected_hero_height_raster_px": 300.0,
+        "source_version": "v3",
+        "state": "v3-075",
+        "x_offset_m": 0.0
+      },
+      {
+        "controls": {
+          "calves": 1.0,
+          "glutes": 1.0,
+          "hamstrings": 1.0,
+          "quads": 1.0
+        },
+        "projected_hero_height_css_px": 100.0,
+        "projected_hero_height_raster_px": 300.0,
+        "source_version": "v3",
+        "state": "v3-max",
+        "x_offset_m": 2.296808997003937
+      }
+    ],
+    "path": "map-scale.png",
+    "production_clothing": false,
+    "readability_accepted": false,
+    "render_environment": {
+      "actual_camera_extent_m": [
+        6.890427112579346,
+        3.5994768142700195
+      ],
+      "blender_version": "5.2.1 LTS",
+      "colour_view_transform": "AgX",
+      "cycles_device": "CPU",
+      "denoising": true,
+      "engine": "CYCLES",
+      "output_height": 630,
+      "output_width": 1206,
+      "pixel_aspect": [
+        1.0,
+        1.0
+      ],
+      "resolution_percentage": 100,
+      "samples": 16,
+      "seed": 0
+    },
+    "sha256": "dc255d47559e27edc2b14dee4b7f606ec666d229469996ea9a152684f84ad9a3",
+    "untextured": true
+  },
+  "renderer_sha256": "13be5323945c01f215502a1921f309e07c01622c99d3c1e5d4432b78692481fe",
+  "status": "map-size image complete; profile set not yet complete",
+  "v2_source_sha256": "604af3c27971faddae96e0f7abecacfa3c0de250a33acf60aa9b8706a10c02a5",
+  "v3_source_sha256": "a4a8287061b0ee996cee669479824870ee0204cef0e9a54ae6ca30149596e5b9"
+}
