@@ -3826,6 +3826,8 @@
         "ch-swift-port"
       ],
       "evidence": [
+        "design/reviews/2026-09-08-runtime-proof/README.md",
+        "docs/character/2026-09-08-runtime-proof.md",
         "docs/roadmap/2026-09-08-full-game-audit.md",
         "tools/character/runtime/README.md"
       ],
