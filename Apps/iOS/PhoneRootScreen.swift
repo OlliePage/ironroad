@@ -317,13 +317,19 @@ struct PhoneRootScreen: View {
     }
 
     private func routeStoredAction(_ outcome: WorkoutOutcomePayload) {
+        let destination: ShellDestination
         switch outcome.presentation.actionIdentifier {
         case .viewWorkout:
-            shell.select(.adventureLog)
+            destination = .adventureLog
         case .viewLevels, .viewSkill:
-            shell.select(.skills)
+            destination = .skills
         case .openLoot:
-            shell.select(.inventory)
+            destination = .inventory
+        }
+        // A stored destination action opens its panel; tab-button taps keep
+        // their existing toggle behavior when that panel is already selected.
+        if shell.openDestination != destination {
+            shell.select(destination)
         }
     }
 
