@@ -4303,7 +4303,7 @@
       "id": "sh-watch-recovery-summary",
       "area": "shell",
       "title": "Watch morning restoration summary",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Moon-led summary of actual applied restoration, resulting Energy and honest data state; preserve the bounded replica and exclude sleep duration/stages/XP.",
       "depends": [
@@ -4311,12 +4311,14 @@
         "en-watch"
       ],
       "evidence": [
-        "docs/product/2026-09-09-watch-visual-contract.md",
+        "design/reviews/2026-09-09-watch-native-master/README.md",
         "docs/art/2026-09-09-watch-assets.md",
+        "docs/product/2026-09-09-watch-native-implementation.md",
+        "docs/product/2026-09-09-watch-visual-contract.md",
         "docs/superpowers/plans/2026-09-09-watch-visual-delivery.md"
       ],
       "updated": "2026-09-09",
-      "session": "codex/watch-native-master — Build native moon-led recovery receipt from privacy-bounded phone Energy snapshot"
+      "branch": "codex/watch-native-master"
     },
     {
       "id": "sh-watch-activity-trends",
