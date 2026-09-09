@@ -920,7 +920,7 @@
       "id": "nt-inbox-recovery",
       "area": "outcomes",
       "title": "Reliable phone outcome queue and seen retries",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Queue push and foreground discoveries once, isolate connection changes, persist rendered seen receipts across failures and restarts, and refresh current Stats when canonical outcomes arrive. W2; no new polling timer.",
       "depends": [
@@ -931,7 +931,7 @@
         "https://github.com/OlliePage/ironroad/pull/56"
       ],
       "updated": "2026-09-09",
-      "session": "codex/workout-inbox-recovery — W2 reviewed inbox; package, signed iPhone and Watch suites pass; real-workout UI action proof and final routing repair in progress"
+      "branch": "codex/workout-inbox-recovery"
     },
     {
       "id": "it-barbell",
