@@ -4057,6 +4057,20 @@
       "session": "codex/workout-mini-app — Complete the actively running phone correction inbox and manual body-mass slice with scoped durable writes and signed UI checks"
     },
     {
+      "id": "sh-watch-connection-ownership",
+      "area": "shell",
+      "title": "Watch-owned connection and optional sync",
+      "status": "active",
+      "size": "S",
+      "summary": "Preserve native Watch connection ownership in its atomic Keychain profile; ignore unsolicited companion replacement while local, and allow explicit return to companion sync with existing validation and generation guards.",
+      "session": "codex/workout-mini-app — Persist Watch-owned connections and make companion configuration explicitly optional",
+      "depends": [
+        "sh-watch"
+      ],
+      "evidence": [],
+      "updated": "2026-09-09"
+    },
+    {
       "id": "sh-watch-independent-workouts",
       "area": "shell",
       "title": "Independent Watch workout experience",
@@ -4066,7 +4080,8 @@
       "session": "codex/watch-progression-receipts — Make Watch connection, workout results and recovery native while keeping iPhone sync optional",
       "depends": [
         "sh-watch",
-        "nt-watch-level-up-surfaces"
+        "nt-watch-level-up-surfaces",
+        "sh-watch-connection-ownership"
       ],
       "evidence": [],
       "updated": "2026-09-09"
