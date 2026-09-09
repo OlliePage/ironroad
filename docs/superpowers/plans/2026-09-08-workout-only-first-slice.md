@@ -58,8 +58,9 @@ IDs through the existing ingest interface and can build alongside S1; its
 late-arrival scoring gate still requires reviewed S1, now also an explicit W7
 roadmap dependency. Its full work order is
 [`2026-09-09-workout-import-recovery.md`](2026-09-09-workout-import-recovery.md).
-Migration reservations now allocate S1 repair v34 and W6 v35, moving unstarted
-F1 to v36+ while preserving the older v23–v32 assignments, including S2 v25.
+Migration reservations now allocate S1 repair v34, W6 v35 and the final-level
+notification amendment v36, moving unstarted F1 to v37+ while preserving the
+older v23–v32 assignments, including S2 v25.
 
 Each implementation PR has one coherent deliverable. For a later PR with an
 unmerged prerequisite, add a `[Wave N]` title and an explicit `Depends on:

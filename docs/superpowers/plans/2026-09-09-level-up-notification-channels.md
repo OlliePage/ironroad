@@ -52,8 +52,11 @@ push alongside the individual messages. Zero-level workouts and corrections
 retain their neutral presentation and existing notification preference behavior.
 
 The original icon-only payload checkpoint `d68c6b9` and its aggregate Watch
-capture are superseded for this acceptance. The per-skill delivery task must
-record the exact persistence migration and compatibility seam before integration;
+capture are superseded for this acceptance. The per-skill delivery task uses
+additive **v36-per-skill-level-up-notifications**, moving the unstarted F1/accounts
+reservation to **v37+**. It adds frozen notices keyed by event and skill, plus an
+independent delivery table; the existing delivery tables and their history stay
+intact. Existing queued legacy messages are not retroactively expanded. In particular,
 do not rewrite accepted delivery history, manufacture new workout receipts or
 retroactively rescore XP. Preserve lease/retry/expiry/token-registration guards.
 
@@ -64,9 +67,12 @@ preview; the canonical app fetch supplies authoritative Stats and receipt state.
 
 `LevelUpNotificationPreview` is a small Core value for native display. Its
 `parse(userInfo:title:body:categoryIdentifier:)` accepts only the known schema,
-route, valid event ID, level-up category, whitelisted skill token and bounded
-nonempty alert text. It contains event ID, skill, title and body, never canonical
-XP/level state or receipt state. Missing/invalid metadata produces ordinary text.
+route, valid canonical event ID, level-up category, whitelisted skill token and
+bounded nonempty alert text. A new `level_up_version: 1` marker distinguishes an
+individual notification, with `notification_id = event_id + ".level." + skill`
+and integer `final_level` in 1…99. It exposes those frozen preview values plus
+title/body; they never become canonical XP/level or receipt state. Missing,
+legacy aggregate or invalid metadata produces ordinary text.
 Do not infer a skill or level by parsing notification copy.
 
 The iOS service extension uses only its bundled art and a disposable local file;

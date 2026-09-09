@@ -63,7 +63,7 @@ Assisted bodyweight can have S below one: at 80 kg, 10 reps at an effective
 ## Transaction and storage
 
 S2 owns additive **`v25-body-mass`**. S1 owns v23/v24/v34; W1 owns v33; W6 owns
-v35; accounts start at v36. Rehearse the path where v33 is already applied and
+v35; final-level notifications own v36 and accounts start at v37. Rehearse the path where v33 is already applied and
 the newly registered earlier identifiers must run, on both Mac and Linux.
 
 `body_mass_reading` is scoped by user, with a unique `(user_id, reading_id)`,

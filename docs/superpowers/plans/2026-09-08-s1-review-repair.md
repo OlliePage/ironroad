@@ -286,7 +286,8 @@ replays still receive an audit receipt. The existing physical award key remains
 `(workout_id, kind)`; user scope does not widen that key.
 
 **Migration ownership.** Preserve v23; S1 owns v24 corrections and v34 repair,
-S2 owns v25, W1's v33 is already on master, W6 owns v35, and F1 starts at v36.
+S2 owns v25, W1's v33 is already on master, W6 owns v35, final-level notifications
+own v36, and F1 starts at v37.
 Test an actual database with v33 applied and v23/v24 absent as well as a fresh
 database; reserved identifiers do not imply numeric execution order. The final
 Linux rehearsal must cover that upgrade. World rows stay byte-identical except

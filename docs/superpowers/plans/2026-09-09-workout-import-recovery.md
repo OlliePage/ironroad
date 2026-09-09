@@ -27,7 +27,8 @@ older W6 build-order edge without weakening the release requirement.
   Tests inject smaller caps and a clock; no real delays or Hevy account are needed.
 - Migration **v35-workout-import-recovery** adds connection/scan state and a
   discovered-ID queue, both scoped by `UserID`. S1 owns v34, S2 retains v25, and
-  the unstarted F1 reservation moves to v36+. No applied migration is rewritten.
+  final-level notifications own v36 and the unstarted F1 reservation is v37+.
+  No applied migration is rewritten.
 - The connection boundary is written once when the configured import service
   first starts for that user. Restart, app-key repair and another source scan do
   not change it. Existing deployments establish the boundary at their first
