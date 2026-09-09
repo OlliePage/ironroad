@@ -1300,6 +1300,7 @@
         "Sources/IronroadCore/ClueScrolls.swift",
         "Sources/IronroadPersistence/Database.swift",
         "Tests/IronroadPersistenceTests/SQLiteClueScrollTests.swift",
+        "Tests/IronroadServerTests/QuestRouteTests.swift",
         "docs/product/2026-09-06-grill-session-decisions.md#20-clue-scrolls-never-expire",
         "docs/roadmap/2026-09-09-active-work-audit.md"
       ],
