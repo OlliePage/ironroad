@@ -4,7 +4,7 @@ Audit baseline: master `9ee1dc46dc21c8406c7cd8c8f16f1c43d795383d`; checked at 20
 
 The published baseline contained **18 active nodes**, representing **eight development branches and two operator tasks**, rather than eighteen agents. One other local session was observed running the workout workstream: its tests ran in the body-mass worktree and its scoring branch advanced during this audit. An open application or a saved worktree is not evidence of a running worker. Paused means this audit released the saved checkpoint from the active queue; it does not mean the work was completed or abandoned.
 
-The six scoring/body-mass nodes remain active across two branches. Nine saved checkpoints are paused. Two manual tasks are blocked. The existing scroll node is being finished in this cleanup; once merged, the original 18 consist of six active, nine paused, two blocked and one completed node. No new game node is claimed.
+Six of the original scoring/body-mass nodes remain active across two branches. Nine saved checkpoints are paused. Two manual tasks are blocked. The existing scroll node is being finished in this cleanup; once merged, the original 18 consist of six active, nine paused, two blocked and one completed node. This cleanup claims no new game node. During the audit the other workout session added `in-unopened-drop-replay` in master commit `6bd9394`; the three-way reconciliation preserved that addition. The current page therefore has seven active nodes across the same two scoring/body-mass branches, six of them from the original eighteen.
 
 ## All 18 original claims
 
