@@ -2,13 +2,19 @@
   "meta": {
     "title": "Ironroad Tech Tree",
     "asOf": "2026-09-09",
-    "master": "25fb06b",
+    "master": "c0b68e2",
     "artifactUrl": "https://claude.ai/code/artifact/83226f18-9293-408c-840b-0bdaaba66308",
     "schematic": "docs/roadmap/production-schematic.md",
-    "note": "Edit this graph and rebuild both pages. Status is evidence-led, never inferred from a push. Roadmap-only changes three-way merge onto origin/master; Pages follows verified master, with source.json identifying the source commit. Install tools/roadmap/git_hooks.py for Git-native push validation and remote-confirmed local publication. Hosted Actions stays manual-only. See docs/roadmap/2026-09-08-full-game-audit.md.",
+    "note": "Edit this graph and rebuild both pages. Status is evidence-led. Roadmap-only changes merge into fetched origin/master without discarding concurrent nodes; the public page carries the master update log. Active counts deliverables, not agents. Paused work retains its branch and next step. Finish the existing queue before starting new game work. See docs/roadmap/2026-09-09-active-work-audit.md; the remaining full-game tooling and art work is still on PR #48.",
     "pagesUrl": "https://olliepage.github.io/p-b34bad6f3a43/",
     "pagesRepo": "OlliePage/p-b34bad6f3a43",
-    "releaseCoverageRequired": true
+    "releaseCoverageRequired": true,
+    "queuePolicy": "Finish or reconcile the existing queue before claiming new game work. Paused items retain their branches and unfinished acceptance gates.",
+    "queueAudit": {
+      "checkedAt": "2026-09-09T08:31:18+00:00",
+      "source": "9ee1dc46dc21c8406c7cd8c8f16f1c43d795383d",
+      "report": "docs/roadmap/2026-09-09-active-work-audit.md"
+    }
   },
   "statuses": [
     {
@@ -38,6 +44,13 @@
       "glyph": "▶",
       "progress": 0.4,
       "meaning": "Being worked in a session now; partial."
+    },
+    {
+      "id": "paused",
+      "label": "Paused",
+      "glyph": "Ⅱ",
+      "progress": 0.4,
+      "meaning": "Partial work preserved on a named branch, with a checkpoint and next step; no current session claim. This is unfinished work, not a completed branch."
     },
     {
       "id": "designed",
@@ -353,7 +366,7 @@
       "id": "in-backfill",
       "area": "ingest",
       "title": "One backfilled session",
-      "status": "active",
+      "status": "paused",
       "size": "S",
       "summary": "On connect, the most recent Hevy workout within fourteen days is fetched and scored as the first session; nothing older is imported. Decision 7.",
       "depends": [
@@ -361,16 +374,18 @@
         "in-ledger"
       ],
       "evidence": [
-        "docs/product/2026-09-06-grill-session-decisions.md#7-everyone-starts-at-level-1-with-a-prologue-and-one-backfilled-session"
+        "docs/product/2026-09-06-grill-session-decisions.md#7-everyone-starts-at-level-1-with-a-prologue-and-one-backfilled-session",
+        "docs/roadmap/2026-09-09-active-work-audit.md"
       ],
       "updated": "2026-09-09",
-      "session": "codex/workout-import-recovery — Backend committed and macOS verified: stable bootstrap, restart and moved-page recovery; integrated release gates pending"
+      "branch": "codex/workout-import-recovery",
+      "pauseReason": "Bootstrap backend is committed in draft PR #57 with macOS evidence. Await reviewed chronological replay and integrated release gates; resume this branch for review, not a fresh import implementation."
     },
     {
       "id": "in-missed-workout-recovery",
       "area": "ingest",
       "title": "Recover workouts missed after connection",
-      "status": "active",
+      "status": "paused",
       "size": "M",
       "summary": "Persist the Hevy connection boundary and recover every later missing workout through the existing durable ingest boundary. Bootstrap selects only the newest workout within fourteen days, once. Discovery and queue storage build independently; W7 requires reviewed chronological replay before release.",
       "depends": [
@@ -379,10 +394,26 @@
         "in-ledger"
       ],
       "evidence": [
-        "docs/superpowers/plans/2026-09-08-workout-only-punch-cards.md"
+        "docs/superpowers/plans/2026-09-08-workout-only-punch-cards.md",
+        "docs/roadmap/2026-09-09-active-work-audit.md"
       ],
       "updated": "2026-09-09",
-      "session": "codex/workout-import-recovery — W6: durable paginated catch-up after connection, retryable source queue and truthful authenticated sync status"
+      "branch": "codex/workout-import-recovery",
+      "pauseReason": "Durable discovery, pagination/restart recovery and duplicate-delivery checks are committed in draft PR #57. Await the reviewed S1 correction/replay integration before release."
+    },
+    {
+      "id": "in-unopened-drop-replay",
+      "area": "ingest",
+      "title": "Preserve deterministic unopened rewards during replay",
+      "status": "active",
+      "size": "M",
+      "summary": "Replay only unopened workout reward bundles using preserved rolls and causal base XP; opened rewards and other world state remain fixed.",
+      "session": "codex/replay-unopened-drops — Implement deterministic unopened workout reward replay helper and direct SQLite regressions; S1 owns scoring call sites.",
+      "depends": [
+        "in-projection"
+      ],
+      "evidence": [],
+      "updated": "2026-09-09"
     },
     {
       "id": "pr-skills",
@@ -831,17 +862,18 @@
       "id": "nt-apple-setup",
       "area": "outcomes",
       "title": "App IDs, APNs key and signed devices",
-      "status": "active",
+      "status": "blocked",
       "size": "M",
       "summary": "Runbook step 1 is done as of 2026-09-06: automatic signing with provisioning updates enabled Push Notifications on both uk.co.ollie.ironroad and .watch, registered the Apple Watch in the developer account, and the signed products carry aps-environment=development — with HealthKit and background delivery on the phone and neither on the Watch, exactly as step 1.5 requires. Only step 2 remains and it is operator-only: create the APNs token-auth .p8 in the portal, which Apple shows once, and stage its secrets with the runbook's non-echoing script.",
       "depends": [
         "nt-apns"
       ],
       "evidence": [
-        "docs/operations/push-notifications.md"
+        "docs/operations/push-notifications.md",
+        "docs/roadmap/2026-09-09-active-work-audit.md"
       ],
-      "updated": "2026-09-06",
-      "session": "master — App IDs and devices done; the APNs .p8 is the only operator step left"
+      "updated": "2026-09-09",
+      "blocker": "Ollie: create the APNs token-auth key in the Apple portal and stage APNS_TEAM_ID, APNS_KEY_ID and APNS_PRIVATE_KEY_BASE64. Read-only Fly metadata on 2026-09-09 confirms all three are absent."
     },
     {
       "id": "nt-closed-app-proof",
@@ -893,7 +925,7 @@
       "id": "nt-decay-warnings",
       "area": "outcomes",
       "title": "Decay warnings",
-      "status": "active",
+      "status": "paused",
       "size": "M",
       "summary": "One push a week at most during a layoff, counting rather than naming (three skills drop a level in the next few days); tapping it shows which; tile markers and the inbox carry the detail. Decision 23.",
       "depends": [
@@ -901,10 +933,12 @@
         "nt-outcomes"
       ],
       "evidence": [
-        "ironroad-app-spec.md#notifications"
+        "ironroad-app-spec.md#notifications",
+        "docs/roadmap/2026-09-09-active-work-audit.md"
       ],
-      "updated": "2026-09-06",
-      "session": "n1-digest — N1 task 1 of 5 done, reviewed and fixed, pushed on n1-digest; tasks 2-5 (copy, v32 migration, store, wiring) not started, briefs extracted"
+      "updated": "2026-09-09",
+      "branch": "n1-digest",
+      "pauseReason": "Reviewed pure fold is preserved on n1-digest. Resume tasks 2–5: copy, reserved v32 migration, persistence and wiring, after the existing workout workstream."
     },
     {
       "id": "nt-rollback",
@@ -1256,17 +1290,22 @@
       "id": "it-scroll-rules",
       "area": "items",
       "title": "Scrolls never expire",
-      "status": "active",
+      "status": "merged",
       "size": "S",
-      "summary": "No expiry, no perished state, one scroll open at a time, no new scroll while one is live, a container of their own outside the 28-slot bag; sessions_in_window becomes sessions_since_issue. Decision 20.",
+      "summary": "Scrolls never expire and have no perished state. New issuance defaults to one, while all legacy scrolls and completed rewards survive v29. Progress excludes the issuing workout, and recovered older workouts cannot complete future scrolls. The v22 and v33 upgrade paths and both Apple builds are verified. Decision 20; merged in PR #58.",
       "depends": [
         "it-quests"
       ],
       "evidence": [
-        "docs/product/2026-09-06-grill-session-decisions.md#20-clue-scrolls-never-expire"
+        "Sources/IronroadCore/ClueScrolls.swift",
+        "Sources/IronroadPersistence/Database.swift",
+        "Tests/IronroadPersistenceTests/SQLiteClueScrollTests.swift",
+        "Tests/IronroadServerTests/QuestRouteTests.swift",
+        "docs/product/2026-09-06-grill-session-decisions.md#20-clue-scrolls-never-expire",
+        "docs/roadmap/2026-09-09-active-work-audit.md",
+        "https://github.com/OlliePage/ironroad/pull/58"
       ],
-      "updated": "2026-09-09",
-      "session": "codex/tech-tree-queue-cleanup — Review preserved G6 scroll implementation, complete migration and expiry-copy checks, and finish the existing scroll node before starting other work"
+      "updated": "2026-09-09"
     },
     {
       "id": "it-movement-table",
@@ -1883,7 +1922,7 @@
       "id": "ch-body-script",
       "area": "character",
       "title": "Blender body script (A1/A2)",
-      "status": "active",
+      "status": "paused",
       "branch": "codex/avatar-body-source",
       "size": "L",
       "summary": "tools/character/blender/body.py: authored anatomy, regions, cleaned weights, growth shapes, UVs and skin materials. The legacy three-input/five-target study is not the production freeze: AD-023 independent muscle growth must propagate first. Existing conformance and the new muscle/pose coverage are acceptance gates.",
@@ -1907,10 +1946,11 @@
         "docs/character/2026-09-08-independent-muscle-growth.md",
         "design/authoring/2026-09-09-rounded-muscles-v4/study.json",
         "design/authoring/2026-09-09-rounded-muscles-v4/geometry-checks.json",
-        "design/authoring/2026-09-09-rounded-muscles-v4/approval.md"
+        "design/authoring/2026-09-09-rounded-muscles-v4/approval.md",
+        "docs/roadmap/2026-09-09-active-work-audit.md"
       ],
       "updated": "2026-09-09",
-      "session": "codex/avatar-body-source — AD-027: Ollie accepted rounded v4 lower-muscle sculpt 8b7c7c08; exact source and reviewed images preserved. Canonical production assets remain unchanged. Full body freeze still needs production growth, UV/material/face work, posed/equipment conformance and live-camera acceptance"
+      "pauseReason": "Accepted rounded-v4 sculpt is saved in draft PR #52. Resume the production body freeze after independent muscle channels, UV/material/face work and posed/equipment/live-camera acceptance; source approval did not complete those gates."
     },
     {
       "id": "ch-garments",
@@ -1931,7 +1971,7 @@
       "id": "ch-animation",
       "area": "character",
       "title": "Clips and walk variants (N1/N3)",
-      "status": "active",
+      "status": "paused",
       "size": "M",
       "summary": "The seventeen registry clips authored in Blender and imported rest-relative; heavy and light walks tuned to the root-motion distances.",
       "depends": [
@@ -1946,10 +1986,12 @@
         "tools/character/scripts/source_intersections.py",
         "tools/character/tests_source/test_source_intersections.py",
         "design/authoring/2026-09-08-hero-motion/README.md",
-        "design/authoring/2026-09-08-hero-motion/demo.json"
+        "design/authoring/2026-09-08-hero-motion/demo.json",
+        "docs/roadmap/2026-09-09-active-work-audit.md"
       ],
-      "updated": "2026-09-08",
-      "session": "codex/avatar-body-source — Four authored clips, relaxed arms and breathing; selected v8 pose checks pass. Fixed-pelvis skating, camp endpoints, proposed pelvis amendment and full 17-clip acceptance remain open"
+      "updated": "2026-09-09",
+      "branch": "codex/avatar-body-source",
+      "pauseReason": "Four source clips and selected pose checks are saved in draft PR #52. Resume the remaining 17-clip contract, foot contact, camp endpoints and production-body integration."
     },
     {
       "id": "ch-gate2",
@@ -2820,7 +2862,7 @@
       "id": "pl-physical-devices",
       "area": "platform",
       "title": "Signed builds on real devices",
-      "status": "active",
+      "status": "blocked",
       "size": "M",
       "summary": "Signed Debug builds are installed on real hardware as of 2026-09-06: uk.co.ollie.ironroad on the paired iPhone 17 Pro and uk.co.ollie.ironroad.watch on the Apple Watch Ultra, the Watch copy propagated from the phone. The Watch was registered in the developer account by automatic provisioning. What that does not yet prove is behaviour: Keychain, HealthKit background delivery and WatchConnectivity all need the app driven by hand on both devices, with connection settings entered and Health access granted. The 12 Watch unit tests could not be driven onto the Watch from the command line (the runner crashes before it connects); they are pure logic with no device dependency and pass on the simulator, so this is a convenience, not a gap.",
       "depends": [
@@ -2828,10 +2870,11 @@
         "en-sleep"
       ],
       "evidence": [
-        "docs/operations/push-notifications.md"
+        "docs/operations/push-notifications.md",
+        "docs/roadmap/2026-09-09-active-work-audit.md"
       ],
-      "updated": "2026-09-06",
-      "session": "master — both apps installed on real hardware; the behaviours still need exercising by hand"
+      "updated": "2026-09-09",
+      "blocker": "Ollie: reconnect the paired Watch and exercise Keychain, HealthKit background delivery and WatchConnectivity on the physical devices. PR #49 proves phone installation/launch, but explicitly leaves the latest Watch installation and behavioural proof unconfirmed."
     },
     {
       "id": "pl-backups",
@@ -3976,10 +4019,12 @@
         "sh-skill-panel"
       ],
       "evidence": [
-        "docs/superpowers/plans/2026-09-08-workout-only-punch-cards.md"
+        "docs/superpowers/plans/2026-09-08-workout-only-punch-cards.md",
+        "docs/roadmap/2026-09-09-active-work-audit.md"
       ],
       "updated": "2026-09-09",
-      "session": "codex/workout-mini-app — Integrate upstream workout sync status into the verified workout-only root and its single refresh cycle"
+      "branch": "codex/workout-mini-app",
+      "session": "codex/workout-mini-app — Complete the actively running phone correction inbox and manual body-mass slice with scoped durable writes and signed UI checks"
     },
     {
       "id": "ch-runtime-proof",
@@ -4353,16 +4398,18 @@
         "in-projection"
       ],
       "evidence": [
-        "docs/superpowers/plans/2026-09-08-workout-only-punch-cards.md"
+        "docs/superpowers/plans/2026-09-08-workout-only-punch-cards.md",
+        "docs/roadmap/2026-09-09-active-work-audit.md"
       ],
       "updated": "2026-09-09",
-      "session": "codex/workout-slice-integration — Prepare integrated fixture acceptance and close scoring, history-policy and QA command seams; component gates remain in flight"
+      "branch": "codex/workout-slice-integration",
+      "session": "codex/workout-slice-integration — Live W7 integration: composed replay/edit/delete gates pass 46 tests; fix reviewed CLI date findings, then complete final combined gates and release artifacts."
     },
     {
       "id": "ch-body-uv-seams",
       "area": "character",
       "title": "Body UV seams without topology cracks",
-      "status": "active",
+      "status": "paused",
       "branch": "codex/avatar-body-source",
       "size": "M",
       "summary": "Resolve the seam split gap between Blender's face-corner UVs, per-render-vertex glTF attributes and T-BDY-02's raw-index manifold gate. Preserve distinct seam UVs and consistent normals, weights and growth deltas while still rejecting genuine cracks or disconnected surfaces. A minimal unchanged-surface split currently fails; no validator relaxation is approved.",
@@ -4374,19 +4421,19 @@
         "docs/character/2026-09-08-body-source.md#open-uv-seam-interoperability-defect",
         "docs/character/2026-09-08-uv-seam-proof.md",
         "tools/character/scripts/source_uv_topology.py",
-        "tools/character/tests_source/test_source_uv_topology.py"
+        "tools/character/tests_source/test_source_uv_topology.py",
+        "docs/roadmap/2026-09-09-active-work-audit.md"
       ],
-      "updated": "2026-09-08",
-      "session": "codex/avatar-body-source — Strict physical/seam-equivalence helper passes 74 fixture tests. Contract clarification and production exporter/loader/normal propagation remain unratified and unimplemented"
+      "updated": "2026-09-09",
+      "pauseReason": "The 74-fixture seam proof is saved in draft PR #52. Contract clarification and exporter/loader/normal propagation still need to be settled and implemented; no gate relaxation is approved."
     },
     {
       "id": "ch-muscle-growth",
       "area": "character",
       "title": "Independent muscle-group growth",
-      "status": "active",
+      "status": "paused",
       "size": "L",
       "summary": "AD-027: rounded v4 muscle sculpt accepted by Ollie and saved as the source-shape baseline, retaining prominent independent calves/quads/hamstrings/glutes. Still implement versioned production channels/appearance identity, mixed-growth and pose coverage, matching garment deformation and shared live/still consumers. AD-025 gameplay/clothing readability and AD-026 rounded fullness stay binding. Aggregate lower-body mass is legacy compatibility, not acceptance.",
-      "session": "codex/avatar-body-source — Accepted sculpt checkpoint saved: source 8b7c7c08, exact author/renders and scoped evidence (493 fast checks, 90 geometry tests with 55 clean collision cases, 56 imported measurements). Next: production identity/importer/runtime migration, full mixed growth/poses, clothing and actual map/fight acceptance; overall feature remains active",
       "depends": [
         "ch-visual-standard",
         "ch-sculpted-loader"
@@ -4426,9 +4473,12 @@
         "design/authoring/2026-09-09-rounded-muscles-v4/geometry-checks.json",
         "design/authoring/2026-09-09-rounded-muscles-v4/validation/README.md",
         "design/authoring/2026-09-09-rounded-muscles-v4/rejected-early/README.md",
-        "design/authoring/2026-09-09-rounded-muscles-v4/approval.md"
+        "design/authoring/2026-09-09-rounded-muscles-v4/approval.md",
+        "docs/roadmap/2026-09-09-active-work-audit.md"
       ],
-      "updated": "2026-09-09"
+      "updated": "2026-09-09",
+      "branch": "codex/avatar-body-source",
+      "pauseReason": "Ollie accepted source sculpt 8b7c7c08, preserved in draft PR #52. Production channels/identity/import/runtime, mixed poses, garments and real map/fight evidence remain. Resume from that accepted source, not a new sculpt."
     }
   ],
   "branches": [
@@ -4437,109 +4487,347 @@
       "role": "truth",
       "ahead": 0,
       "files": 0,
-      "last": "2026-09-04 18:18",
-      "note": "199 commits. Production runs the pre-Energy build (deployment v4, 2026-09-03); master itself holds Energy, outcomes, push and the QA rig.",
-      "nodes": []
+      "last": "2026-09-08T18:51:25+01:00",
+      "note": "94 commits behind audit master; 0 unique commits.",
+      "nodes": [],
+      "checkedAt": "2026-09-09T08:31:18+00:00",
+      "head": "793ba2e002e1a40e8b2d42cae6d6b68ad01b2577",
+      "worktree": "fitscape-native-tab-panels"
     },
     {
-      "name": "avatar-p1-texcoords-wip",
-      "role": "merged",
-      "ahead": 0,
-      "files": 264,
-      "last": "2026-09-05 11:44",
-      "worktree": ".claude/worktrees/character-contract",
-      "note": "Landed on master on 2026-09-06 (84 commits, 264 files) following the rehearsed merge; PR #9 is closed by it. Delete the branch and the three contained ones (avatar-p1-texcoords, avatar-plan-b, avatar-plan-c, worktree-character-contract).",
-      "nodes": []
-    },
-    {
-      "name": "worktree-fights-and-loot-wip",
-      "role": "line",
-      "ahead": 54,
-      "files": 73,
-      "last": "2026-09-05 11:43",
-      "worktree": ".claude/worktrees/fights-and-loot",
-      "note": "The fights line, based on master 5460215 and 63 commits behind it. Contains worktree-fights-and-loot. Fight-hand plan Tasks 1–7 landed; 8–11 remain.",
+      "name": "codex/replay-unopened-drops",
+      "role": "active",
+      "ahead": 24,
+      "files": 52,
+      "last": "2026-09-09T09:50:28+01:00",
+      "note": "Concurrent helper for the existing S1 replay workstream; S1 owns scoring call sites. 25 commits behind audit master; 0 uncommitted path(s), preserved.",
       "nodes": [
-        "fi-design",
-        "fi-core",
-        "fi-persistence",
-        "fi-routes",
-        "fi-dev-replay",
-        "fi-client",
-        "fi-session-model",
-        "fi-den",
-        "fi-death",
-        "it-catalogue",
-        "it-bag-server",
-        "qa-fight-suite",
-        "it-bag-ui",
-        "fi-screens"
-      ]
+        "in-unopened-drop-replay"
+      ],
+      "checkedAt": "2026-09-09T08:54:43+00:00",
+      "head": "1c3b514fb098c411a474b46a0153a7cd63163ad3",
+      "worktree": "fitscape-replay-unopened-drops"
     },
     {
-      "name": "worktree-character-contract",
+      "name": "codex/avatar-body-source",
+      "role": "paused",
+      "ahead": 31,
+      "files": 226,
+      "last": "2026-09-09T09:05:49+01:00",
+      "note": "113 commits behind audit master; 31 unique commits. PR #52 open (draft); base codex/avatar-runtime-proof.",
+      "nodes": [
+        "ch-body-script",
+        "ch-animation",
+        "ch-body-uv-seams",
+        "ch-muscle-growth"
+      ],
+      "checkedAt": "2026-09-09T08:31:18+00:00",
+      "head": "ccfd98755eea4a211495464e15c1f857dc77f983",
+      "worktree": "fitscape-avatar-body-source"
+    },
+    {
+      "name": "codex/avatar-runtime-proof",
+      "role": "branch",
+      "ahead": 16,
+      "files": 109,
+      "last": "2026-09-08T17:18:11+01:00",
+      "note": "125 commits behind audit master; 16 unique commits. PR #50 open; base codex/v-rising-art-concepts.",
+      "nodes": [
+        "ch-runtime-proof"
+      ],
+      "checkedAt": "2026-09-09T08:31:18+00:00",
+      "head": "e59f53ba213f198dfb7225c695888cd7c9d5176d",
+      "worktree": "fitscape-avatar-runtime-proof"
+    },
+    {
+      "name": "codex/device-refresh-2026-09-08",
+      "role": "branch",
+      "ahead": 4,
+      "files": 8,
+      "last": "2026-09-08T16:10:06+01:00",
+      "note": "130 commits behind audit master; 4 unique commits. PR #49 open; base master.",
+      "nodes": [],
+      "checkedAt": "2026-09-09T08:31:18+00:00",
+      "head": "97c9a11b434a33d58ca49c0b3102336ec5db395c"
+    },
+    {
+      "name": "codex/iron-road-brand-concepts",
+      "role": "branch",
+      "ahead": 11,
+      "files": 30,
+      "last": "2026-09-08T18:57:27+01:00",
+      "note": "112 commits behind audit master; 11 unique commits. 1 uncommitted path(s), preserved.",
+      "nodes": [
+        "ch-brand-exploration"
+      ],
+      "checkedAt": "2026-09-09T08:31:18+00:00",
+      "head": "1f1c5746af9305d0ad3bbc6a7012f92cdbf2a2ee",
+      "worktree": "fitscape-iron-road-brand"
+    },
+    {
+      "name": "codex/scoring-replay-repairs",
+      "role": "active",
+      "ahead": 22,
+      "files": 50,
+      "last": "2026-09-09T09:31:04+01:00",
+      "note": "13 commits behind audit master; 22 unique commits. 4 uncommitted path(s), preserved.",
+      "nodes": [
+        "in-scoring-version",
+        "in-projection",
+        "pr-level-multiplier",
+        "wd-move-points-projection"
+      ],
+      "checkedAt": "2026-09-09T08:31:18+00:00",
+      "head": "f6e8f47e1189e63e351373514350b27c426ebff4",
+      "worktree": "fitscape-scoring-replay-repairs"
+    },
+    {
+      "name": "codex/tech-tree-queue-cleanup",
       "role": "merged",
       "ahead": 0,
-      "files": 242,
-      "last": "2026-09-05 07:25",
-      "note": "Contained in avatar-p1-texcoords-wip, which landed on 2026-09-06. Delete.",
-      "nodes": []
+      "files": 15,
+      "last": "2026-09-09T09:16:47+01:00",
+      "note": "PR #58 merged. All 18 original claims audited and the existing scroll node completed with macOS/Linux and Apple build evidence. This checkout is retained for review.",
+      "nodes": [
+        "it-scroll-rules"
+      ],
+      "checkedAt": "2026-09-09T08:48:59+00:00",
+      "head": "c0b68e260803ac27113f2ffa7d65c67bc763062e",
+      "worktree": "fitscape-queue-cleanup"
     },
     {
-      "name": "avatar-p1-texcoords",
+      "name": "codex/v-rising-art-concepts",
+      "role": "branch",
+      "ahead": 12,
+      "files": 79,
+      "last": "2026-09-08T15:32:54+01:00",
+      "note": "142 commits behind audit master; 12 unique commits. PR #48 open; base master.",
+      "nodes": [
+        "ch-style-anchor",
+        "ch-vrising-art-direction",
+        "ch-visual-standard",
+        "fi-fight-art-direction",
+        "qa-full-game-roadmap"
+      ],
+      "checkedAt": "2026-09-09T08:31:18+00:00",
+      "head": "1c31a092095410cc0d3e556fae81444e02a80356",
+      "worktree": "fitscape-v-rising-art"
+    },
+    {
+      "name": "codex/workout-body-mass",
+      "role": "active",
+      "ahead": 25,
+      "files": 58,
+      "last": "2026-09-09T09:02:24+01:00",
+      "note": "13 commits behind audit master; 25 unique commits. 18 uncommitted path(s), preserved.",
+      "nodes": [
+        "in-strength-term",
+        "pr-weigh-ins"
+      ],
+      "checkedAt": "2026-09-09T08:31:18+00:00",
+      "head": "cfd23ade4ed2f34bc55850f005f934210aa96728",
+      "worktree": "fitscape-workout-body-mass"
+    },
+    {
+      "name": "codex/workout-import-recovery",
+      "role": "paused",
+      "ahead": 5,
+      "files": 38,
+      "last": "2026-09-09T08:32:37+01:00",
+      "note": "13 commits behind audit master; 5 unique commits. PR #57 open (draft); base master.",
+      "nodes": [
+        "in-backfill",
+        "in-missed-workout-recovery"
+      ],
+      "checkedAt": "2026-09-09T08:31:18+00:00",
+      "head": "3bcc7b74dcbaca703c3be629e68793162e02c32a",
+      "worktree": "fitscape-workout-import-recovery"
+    },
+    {
+      "name": "codex/workout-mini-app",
+      "role": "paused",
+      "ahead": 37,
+      "files": 90,
+      "last": "2026-09-09T09:27:42+01:00",
+      "note": "13 commits behind audit master; 37 unique commits. 3 uncommitted path(s), preserved.",
+      "nodes": [
+        "sh-workout-mini-app"
+      ],
+      "checkedAt": "2026-09-09T08:31:18+00:00",
+      "head": "a2c23a0f1293c8cfd37224b027de40af6efa17ae",
+      "worktree": "fitscape-workout-mini-app"
+    },
+    {
+      "name": "codex/workout-slice-integration",
+      "role": "paused",
+      "ahead": 31,
+      "files": 81,
+      "last": "2026-09-09T09:25:21+01:00",
+      "note": "13 commits behind audit master; 31 unique commits. 10 uncommitted path(s), preserved.",
+      "nodes": [
+        "qa-workout-slice-e2e"
+      ],
+      "checkedAt": "2026-09-09T08:31:18+00:00",
+      "head": "69a87a5ab4385ed9533e58402814f2b0dfad103f",
+      "worktree": "fitscape-workout-slice-integration"
+    },
+    {
+      "name": "n1-digest",
+      "role": "paused",
+      "ahead": 5,
+      "files": 6,
+      "last": "2026-09-06T22:47:31+01:00",
+      "note": "168 commits behind audit master; 5 unique commits.",
+      "nodes": [
+        "nt-decay-warnings"
+      ],
+      "checkedAt": "2026-09-09T08:31:18+00:00",
+      "head": "98bfcf1bbaeddd75c398681e2080d60240d09844",
+      "worktree": "fitscape-n1-digest"
+    },
+    {
+      "name": "codex/hevy-loop-plan",
       "role": "merged",
-      "ahead": 0,
-      "files": 261,
-      "last": "2026-09-05 08:55",
-      "note": "Contained in avatar-p1-texcoords-wip, which landed on 2026-09-06. Delete.",
-      "nodes": []
-    },
-    {
-      "name": "avatar-plan-b",
-      "role": "merged",
-      "ahead": 0,
-      "files": 234,
-      "last": "2026-09-05 05:15",
-      "worktree": ".claude/worktrees/agent-ae73b762fc31ac5b6",
-      "note": "Contained in avatar-p1-texcoords-wip, which landed on 2026-09-06. Delete.",
-      "nodes": []
-    },
-    {
-      "name": "avatar-plan-c",
-      "role": "merged",
-      "ahead": 0,
-      "files": 170,
-      "last": "2026-09-05 04:53",
-      "worktree": ".claude/worktrees/agent-af2f4e30b05db62c3",
-      "note": "Contained in avatar-p1-texcoords-wip, which landed on 2026-09-06. Delete.",
-      "nodes": []
-    },
-    {
-      "name": "worktree-fights-and-loot",
-      "role": "contained",
-      "ahead": 53,
-      "files": 73,
-      "last": "2026-09-05 10:59",
-      "note": "Contained in worktree-fights-and-loot-wip.",
-      "nodes": []
-    },
-    {
-      "name": "mergecheck",
-      "role": "stale",
       "ahead": 1,
-      "files": 5,
-      "last": "2026-09-03 10:17",
-      "note": "One probe commit from the rename day. Delete.",
-      "nodes": []
+      "files": 3,
+      "last": "2026-09-08T23:38:20+01:00",
+      "note": "68 commits behind audit master; 1 unique commits. PR #54 merged; base master. Remaining commits need content comparison; merged PR alone does not prove the current tip is merged.",
+      "nodes": [],
+      "checkedAt": "2026-09-09T08:31:18+00:00",
+      "head": "5a04c7a4496bdc4d6008a0ba40aa4328e8b438f6",
+      "worktree": "fitscape-hevy-loop-plan"
     },
     {
-      "name": "qa-rig, ci-runner-disk, expect-typecheck, xcodeproj-drift, watch-destination, qa-docs-levels, qa-teardown",
+      "name": "codex/iron-road-icon-rollout",
+      "role": "merged",
+      "ahead": 1,
+      "files": 3,
+      "last": "2026-09-08T19:36:08+01:00",
+      "note": "87 commits behind audit master; 1 unique commits. PR #53 merged; base master. Remaining commits need content comparison; merged PR alone does not prove the current tip is merged.",
+      "nodes": [],
+      "checkedAt": "2026-09-09T08:31:18+00:00",
+      "head": "c647c7c5438a214b47250af4392e3cb4ee7770fd",
+      "worktree": "fitscape"
+    },
+    {
+      "name": "codex/tab-panel-concept",
       "role": "merged",
       "ahead": 0,
       "files": 0,
-      "last": "2026-09-04",
-      "note": "PRs #1–#8 and #10, all merged. Safe to delete locally and on origin.",
-      "nodes": []
+      "last": "2026-09-08T17:18:13+01:00",
+      "note": "122 commits behind audit master; 0 unique commits.",
+      "nodes": [],
+      "checkedAt": "2026-09-09T08:31:18+00:00",
+      "head": "da296c4583f0db09ac7f6d22493fd1f926494589",
+      "worktree": "fitscape-tab-panel-concept"
+    },
+    {
+      "name": "codex/workout-immediate-xp",
+      "role": "merged",
+      "ahead": 1,
+      "files": 3,
+      "last": "2026-09-09T00:42:30+01:00",
+      "note": "49 commits behind audit master; 1 unique commits. PR #55 merged; base master. Remaining commits need content comparison; merged PR alone does not prove the current tip is merged.",
+      "nodes": [],
+      "checkedAt": "2026-09-09T08:31:18+00:00",
+      "head": "60d8d1d19275e56db3133caf437c15fc25a54ab4",
+      "worktree": "fitscape-workout-immediate-xp"
+    },
+    {
+      "name": "codex/workout-inbox-recovery",
+      "role": "merged",
+      "ahead": 1,
+      "files": 3,
+      "last": "2026-09-09T01:41:47+01:00",
+      "note": "18 commits behind audit master; 1 unique commits. PR #56 merged; base master. Remaining commits need content comparison; merged PR alone does not prove the current tip is merged.",
+      "nodes": [],
+      "checkedAt": "2026-09-09T08:31:18+00:00",
+      "head": "b2b39a0ec4ccc7cdf94ec7e4e89e35590e68a169",
+      "worktree": "fitscape-workout-inbox-recovery"
+    },
+    {
+      "name": "fix-settings-placeholder",
+      "role": "merged",
+      "ahead": 0,
+      "files": 0,
+      "last": "2026-09-06T21:53:09+01:00",
+      "note": "191 commits behind audit master; 0 unique commits. PR #39 merged; base master.",
+      "nodes": [],
+      "checkedAt": "2026-09-09T08:31:18+00:00",
+      "head": "3aa201f8b1a838456a3c3d8902d9d633d4acf704",
+      "worktree": "fitscape-settings"
+    },
+    {
+      "name": "g6-collections",
+      "role": "preserved",
+      "ahead": 4,
+      "files": 16,
+      "last": "2026-09-06T22:56:40+01:00",
+      "note": "174 commits behind audit master; 4 unique commits. Scroll implementation 3387e1f is being completed on codex/tech-tree-queue-cleanup; movement-table half remains unstarted.",
+      "nodes": [],
+      "checkedAt": "2026-09-09T08:31:18+00:00",
+      "head": "f1b4cbf2f2ae2e5e34813884495d7e03d9d5453d",
+      "worktree": "fitscape-g6-collections"
+    },
+    {
+      "name": "mesh-inputs",
+      "role": "merged",
+      "ahead": 0,
+      "files": 0,
+      "last": "2026-09-07T09:09:03+01:00",
+      "note": "143 commits behind audit master; 0 unique commits.",
+      "nodes": [],
+      "checkedAt": "2026-09-09T08:31:18+00:00",
+      "head": "f7989d3e8570d0f9858d8491a1ca492e9e9de8c6",
+      "worktree": "fitscape-mesh-inputs"
+    },
+    {
+      "name": "practice-deploy",
+      "role": "merged",
+      "ahead": 0,
+      "files": 0,
+      "last": "2026-09-06T23:37:35+01:00",
+      "note": "147 commits behind audit master; 0 unique commits. PR #45 merged; base master.",
+      "nodes": [],
+      "checkedAt": "2026-09-09T08:31:18+00:00",
+      "head": "283bffdc307f653f0f902073f8d52968f710ae68",
+      "worktree": "fitscape-practice"
+    },
+    {
+      "name": "s1-projection",
+      "role": "preserved",
+      "ahead": 10,
+      "files": 27,
+      "last": "2026-09-06T22:47:08+01:00",
+      "note": "250 commits behind audit master; 10 unique commits. Historical S1 checkpoint; continued on codex/scoring-replay-repairs. Do not run a second S1.",
+      "nodes": [],
+      "checkedAt": "2026-09-09T08:31:18+00:00",
+      "head": "e7d325453331d044c5f8734fb268bebc65687f8f",
+      "worktree": "fitscape-s1-projection"
+    },
+    {
+      "name": "settings-worlds",
+      "role": "merged",
+      "ahead": 0,
+      "files": 0,
+      "last": "2026-09-06T23:09:44+01:00",
+      "note": "149 commits behind audit master; 0 unique commits.",
+      "nodes": [],
+      "checkedAt": "2026-09-09T08:31:18+00:00",
+      "head": "64a36ab796b9ca9ec5b5113bead81836ffb25bf6",
+      "worktree": "fitscape-worlds"
+    },
+    {
+      "name": "setup-code",
+      "role": "merged",
+      "ahead": 0,
+      "files": 0,
+      "last": "2026-09-07T09:22:51+01:00",
+      "note": "142 commits behind audit master; 0 unique commits.",
+      "nodes": [],
+      "checkedAt": "2026-09-09T08:31:18+00:00",
+      "head": "a996d818c88bc1e33af14bf863173c13f0781f3c",
+      "worktree": "fitscape-setupcode"
     }
   ]
 }
