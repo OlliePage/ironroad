@@ -4186,7 +4186,7 @@
       "id": "sh-watch-art-production",
       "area": "shell",
       "title": "Watch production art and Energy exemplar",
-      "status": "branch",
+      "status": "merged",
       "size": "L",
       "summary": "Produce and validate the reusable Watch art/material kit against the accepted concepts in a real Energy screen. Actual native renders, art lineage and concrete visual acceptance are completion evidence.",
       "depends": [
@@ -4200,10 +4200,10 @@
         "docs/art/2026-09-09-watch-assets.md",
         "docs/product/2026-09-09-watch-native-implementation.md",
         "docs/product/2026-09-09-watch-visual-contract.md",
-        "docs/superpowers/plans/2026-09-09-watch-visual-delivery.md"
+        "docs/superpowers/plans/2026-09-09-watch-visual-delivery.md",
+        "https://github.com/OlliePage/ironroad/pull/62"
       ],
-      "updated": "2026-09-09",
-      "branch": "codex/watch-native-master"
+      "updated": "2026-09-09"
     },
     {
       "id": "sh-watch-resource-island",
