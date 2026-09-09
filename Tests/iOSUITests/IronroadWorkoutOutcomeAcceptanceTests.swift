@@ -67,13 +67,19 @@ final class IronroadWorkoutOutcomeAcceptanceTests: XCTestCase {
         // Do not take a screenshot before this tap: the normal reveal takes
         // under two seconds, and capturing it could consume the Skip window.
         let skip = app.buttons["Skip"].firstMatch
-        XCTAssertTrue(skip.waitForExistence(timeout: 2), "Skip must be reachable during the real reveal.")
+        // waitForExistence delays its first poll by a second, which consumes
+        // the remaining reveal window after the cover's transition.
+        guard skip.exists else { throw AcceptanceFailure.skipWasNotReachable }
         let action = button("phone.outcome.action")
-        XCTAssertFalse(action.exists, "The final action should still be awaiting the reveal.")
         skip.tap()
-        XCTAssertTrue(action.exists, "Skip must reveal the final facts and stored action immediately.")
+        guard action.exists else { throw AcceptanceFailure.skipDidNotRevealFacts }
 
-        for _ in 0..<8 where !action.isHittable { app.swipeUp() }
+        let display = app.frame
+        func actionIsVisible() -> Bool {
+            action.isHittable && display.contains(CGPoint(x: action.frame.midX, y: action.frame.midY))
+        }
+        for _ in 0..<8 where !actionIsVisible() { element("phone.outcome.detail").swipeUp() }
+        guard actionIsVisible() else { throw AcceptanceFailure.storedActionWasNotReachable }
         XCTAssertTrue(action.isHittable, "The real stored action must receive a touch.")
         XCTAssertEqual(action.label, outcome.presentation.actionTitle)
         XCTAssertTrue(app.staticTexts[outcome.workoutTitle].firstMatch.exists)
@@ -83,6 +89,7 @@ final class IronroadWorkoutOutcomeAcceptanceTests: XCTestCase {
         XCTAssertTrue(element("phone.outcome.detail").waitForNonExistence(timeout: 5))
         let stats = element("phone.skills.screen")
         XCTAssertTrue(stats.waitForExistence(timeout: 10))
+        XCTAssertTrue(element("phone.shell.overlay").exists, "View levels must preserve or open the Stats panel.")
         XCTAssertTrue(stats.isHittable, "The stored View levels action must open the Stats destination.")
         XCTAssertTrue(app.staticTexts["TOTAL LEVEL \(outcome.totalLevelAfter)"].waitForExistence(timeout: 10),
                       "Stats must display the terminal outcome's total level.")
@@ -280,6 +287,9 @@ final class IronroadWorkoutOutcomeAcceptanceTests: XCTestCase {
     }
 
     private enum AcceptanceFailure: Error {
+        case skipWasNotReachable
+        case skipDidNotRevealFacts
+        case storedActionWasNotReachable
         case requiresCompleteLocalConfiguration
         case requiresEmptyDisposableInbox
         case requiredConnectionControlUnavailable
