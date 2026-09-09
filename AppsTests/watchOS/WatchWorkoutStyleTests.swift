@@ -17,6 +17,10 @@ struct WatchWorkoutStyleTests {
                        width: width, name: "watch-workout-style-\(name).png")
             try export(connectionComponents.environment(\.dynamicTypeSize, size),
                        width: width, name: "watch-connection-style-\(name).png")
+            try export(WatchWorkoutDetailHeader(title: "Reintro - Full Body A (4 to 6 weeks)",
+                                               metadata: "9 SEP AT 12:31 | 55 MIN", xpText: "33,128")
+                .environment(\.dynamicTypeSize, size),
+                       width: width, name: "watch-workout-detail-style-\(name).png")
         }
     }
 

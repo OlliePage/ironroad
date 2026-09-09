@@ -2299,13 +2299,10 @@ struct WatchWorkoutDetailScreen: View {
             ScrollView {
                 VStack(spacing: 6) {
                     if let title = viewModel.detail?.title ?? summary?.title {
-                    WatchLogHero(
-                        eyebrow: "WORKOUT",
+                    WatchWorkoutDetailHeader(
                         title: title,
                         metadata: workoutMetadata,
-                        xp: viewModel.detail?.totalXP ?? summary?.totalXP ?? 0,
-                        iconRows: WatchPixelArt.book,
-                        seed: 1_900
+                        xpText: WatchXPFormat.text(viewModel.detail?.totalXP ?? summary?.totalXP ?? 0)
                     )
                     }
 

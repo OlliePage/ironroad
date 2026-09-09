@@ -151,3 +151,41 @@ struct WatchWorkoutRecordLabel: View {
         .contentShape(RoundedRectangle(cornerRadius: 3))
     }
 }
+
+/// Workout names have no useful length bound. Keep their width independent of
+/// the decorative icon and XP figure, especially on the 40 mm display.
+struct WatchWorkoutDetailHeader: View {
+    let title: String
+    let metadata: String
+    let xpText: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 7) {
+            HStack(spacing: 7) {
+                PixelIcon(rows: WatchPixelArt.book)
+                    .frame(width: 24, height: 24)
+                    .accessibilityHidden(true)
+                Text("WORKOUT")
+                    .font(IronroadStyle.gameFont(size: 15))
+                    .foregroundStyle(IronroadStyle.header)
+            }
+            Text(title)
+                .font(.headline)
+                .foregroundStyle(IronroadStyle.cream)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            Text(metadata)
+                .font(.footnote)
+                .foregroundStyle(IronroadStyle.muted)
+            Text("+\(xpText) XP")
+                .font(IronroadStyle.gameFont(size: 22))
+                .foregroundStyle(IronroadStyle.figure)
+                .accessibilityLabel("\(xpText) XP gained")
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .padding(9)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .stoneSurface(WatchOSRSStyle.panel, border: WatchOSRSStyle.darkBronze,
+                      cornerRadius: 3, seed: 1_900, shadow: true)
+        .accessibilityElement(children: .combine)
+    }
+}
