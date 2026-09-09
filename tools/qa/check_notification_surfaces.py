@@ -3,8 +3,9 @@
 
 Build for testing with embedded notification extensions and no bundled world
 credentials first. Trust the supplied localhost certificate on the chosen device.
-The runner removes its Ironroad app profile, grants notification permission through
-normal Settings UI, injects one checked-in APNs fixture locally, and proves the
+The runner creates a fresh Simulator with the reference device's model/runtime,
+grants notification permission through normal Settings UI, injects one checked-in
+APNs fixture locally, and proves the
 SpringBoard banner, expanded content extension and native action. No Hevy, Fly,
 APNs connection, real device token or credential is used. This is local UI proof.
 """
@@ -31,7 +32,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for option in ('certificate', 'key', 'derived-data', 'output-prefix'):
         parser.add_argument('--' + option, required=True, type=Path)
-    parser.add_argument('--simulator', required=True)
+    parser.add_argument('--template-simulator', required=True,
+        help='QA Simulator UUID whose model/runtime supplies a fresh temporary device; its data is untouched.')
     args = parser.parse_args()
     root = Path(__file__).resolve().parents[2]
     derived = args.derived_data.resolve(strict=True)
@@ -46,22 +48,35 @@ def main():
         and not (derived / 'Build/Products/Debug-iphonesimulator/Ironroad.app/BundledWorlds.json').exists(),
         'Build without bundled world credentials.')
     devices = json.loads(subprocess.check_output(['xcrun', 'simctl', 'list', 'devices', '--json']))
-    device = next((device for group in devices['devices'].values() for device in group
-                   if device['udid'] == args.simulator), None)
-    require(device is not None and 'qa' in device['name'].lower(), 'Use a dedicated disposable QA Simulator.')
-    if device['state'] == 'Shutdown':
-        subprocess.run(['xcrun', 'simctl', 'boot', args.simulator], check=True, timeout=30)
-        subprocess.run(['xcrun', 'simctl', 'bootstatus', args.simulator, '-b'],
+    entry = next(((runtime, device) for runtime, group in devices['devices'].items() for device in group
+                  if device['udid'] == args.template_simulator), None)
+    require(entry is not None and 'qa' in entry[1]['name'].lower(), 'Select a QA Simulator as the model/runtime reference.')
+    runtime, reference = entry
+    require(reference.get('isAvailable') is True and 'iPhone' in reference['deviceTypeIdentifier'],
+            'The reference must be an available iPhone Simulator.')
+    # App uninstall preserves Keychain. Creating a new device guarantees this
+    # test's unconfigured profile without clearing any existing device's data.
+    simulator = subprocess.check_output(['xcrun', 'simctl', 'create',
+        'Ironroad notification QA ' + uuid.uuid4().hex[:8], reference['deviceTypeIdentifier'], runtime],
+        text=True, timeout=30).strip()
+    require(str(uuid.UUID(simulator)).lower() == simulator.lower(), 'Simulator creation returned no valid UUID.')
+    try:
+        subprocess.run(['xcrun', 'simctl', 'boot', simulator], check=True, timeout=30)
+        subprocess.run(['xcrun', 'simctl', 'bootstatus', simulator, '-b'],
                        check=True, timeout=60, stdout=subprocess.DEVNULL)
-    else:
-        require(device['state'] == 'Booted', 'The selected Simulator must be booted.')
-    apps = json.loads(subprocess.check_output(['plutil', '-convert', 'json', '-o', '-', '-'],
-        input=subprocess.check_output(['xcrun', 'simctl', 'listapps', args.simulator], timeout=30), timeout=30))
-    require(isinstance(apps, dict), 'Could not verify installed apps.')
-    if 'uk.co.ollie.ironroad' in apps:
-        subprocess.run(['xcrun', 'simctl', 'uninstall', args.simulator, 'uk.co.ollie.ironroad'],
-                       check=True, timeout=30, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        subprocess.run(['xcrun', 'simctl', 'keychain', simulator, 'add-root-cert',
+                        str(args.certificate.resolve(strict=True))], check=True, timeout=30)
+        exercise(args, root, derived, log, bundle, receipt, simulator)
+    finally:
+        try:
+            subprocess.run(['xcrun', 'simctl', 'shutdown', simulator], timeout=30,
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        finally:
+            subprocess.run(['xcrun', 'simctl', 'delete', simulator], check=True, timeout=30,
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
+
+def exercise(args, root, derived, log, bundle, receipt, simulator):
     fixture = root / 'Apps/Fixtures/Notifications/multi-level-bench.apns'
     fixture_bytes = fixture.read_bytes()
     payload = json.loads(fixture_bytes)
@@ -78,8 +93,9 @@ def main():
                 self.send_error(404)
                 return
             try:
-                subprocess.run(['xcrun', 'simctl', 'push', args.simulator, 'uk.co.ollie.ironroad', str(fixture)],
-                               check=True, timeout=10, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                subprocess.run(['xcrun', 'simctl', 'push', simulator, 'uk.co.ollie.ironroad', '-'],
+                               input=fixture_bytes, check=True, timeout=10,
+                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             except (OSError, subprocess.SubprocessError):
                 self.send_error(503)
                 return
@@ -100,7 +116,7 @@ def main():
         environment.update({'TEST_RUNNER_IRONROAD_NOTIFICATION_ACCEPTANCE_' + key: value
                             for key, value in values.items()})
         command = ['xcodebuild', '-project', 'Ironroad.xcodeproj', '-scheme', 'Ironroad',
-            '-configuration', 'Debug', '-destination', 'id=' + args.simulator,
+            '-configuration', 'Debug', '-destination', 'id=' + simulator,
             '-derivedDataPath', str(derived), '-parallel-testing-enabled', 'NO', '-jobs', '2',
             '-resultBundlePath', str(bundle), '-only-testing:' + CASE, 'test-without-building']
         with os.fdopen(os.open(log, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), 'w') as stream:
@@ -133,6 +149,7 @@ def main():
                 'The intended native notification case must actually pass.')
         require(delivered == [payload['event_id']], 'Exactly one local injection must be observed.')
         evidence = dict(simulatedPush=True, provesAPNsTransport=False, nativeContentExtension=True,
+            artworkRequiresScreenshotInspection=True, disposableSimulator=simulator,
             fixture=str(fixture.relative_to(root)), fixtureSHA256=hashlib.sha256(fixture_bytes).hexdigest(),
             resultBundle=str(bundle), privateLog=str(log), verifiedTestIdentifier=CASE,
             passedTests=1, skippedTests=0, failedTests=0)
