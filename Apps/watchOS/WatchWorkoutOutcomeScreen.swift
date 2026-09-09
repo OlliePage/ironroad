@@ -44,13 +44,19 @@ struct WatchWorkoutOutcomeScreen: View {
     let presentation: WatchOutcomePresentation
     @ObservedObject var coordinator: WatchNotificationCoordinator
     let onAction: (WatchCanonicalPresentation) -> Void
+    let onConnection: (WatchOutcomePresentation) -> Void
+    let onWorkouts: (WatchOutcomePresentation) -> Void
     @Environment(\.dismiss) private var dismiss
 
     init(presentation: WatchOutcomePresentation, coordinator: WatchNotificationCoordinator,
-         onAction: @escaping (WatchCanonicalPresentation) -> Void) {
+         onAction: @escaping (WatchCanonicalPresentation) -> Void,
+         onConnection: @escaping (WatchOutcomePresentation) -> Void = { _ in },
+         onWorkouts: @escaping (WatchOutcomePresentation) -> Void = { _ in }) {
         self.presentation = presentation
         self.coordinator = coordinator
         self.onAction = onAction
+        self.onConnection = onConnection
+        self.onWorkouts = onWorkouts
     }
 
     var body: some View {
@@ -65,7 +71,8 @@ struct WatchWorkoutOutcomeScreen: View {
                 fallback(
                     envelope: envelope,
                     title: "Connect to view result",
-                    message: "Open Ironroad on iPhone and check the Watch connection."
+                    message: coordinator.fallbackFailure?.message
+                        ?? "Connect this Watch to Ironroad, then retry this result."
                 )
             case .unavailable(_, let envelope):
                 fallback(
@@ -76,7 +83,7 @@ struct WatchWorkoutOutcomeScreen: View {
             case .routeFallback:
                 fallback(
                     envelope: nil,
-                    title: "Open Adventure Log",
+                    title: "Open Workouts",
                     message: "This notification route was not recognised. No result was marked seen."
                 )
             }
@@ -284,6 +291,17 @@ struct WatchWorkoutOutcomeScreen: View {
                 Text(message)
                     .font(.system(size: 10))
                     .foregroundStyle(IronroadStyle.muted)
+                if case .routeFallback = presentation {
+                    Button("Workouts") { onWorkouts(presentation) }
+                        .accessibilityIdentifier("watch.outcome.workouts")
+                } else {
+                    Button("Retry result") {
+                        Task { await coordinator.retry(presentation) }
+                    }
+                    .accessibilityIdentifier("watch.outcome.retry")
+                    Button("Connection") { onConnection(presentation) }
+                        .accessibilityIdentifier("watch.outcome.connection")
+                }
             }
             .multilineTextAlignment(.center)
             .padding(.horizontal, 8)

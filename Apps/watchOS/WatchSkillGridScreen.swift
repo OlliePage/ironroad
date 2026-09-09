@@ -303,6 +303,7 @@ struct WatchHomeScreen: View {
                 WatchSettingsScreen(
                     connectionLabel: connectionLabel,
                     connectionColour: connectionColour,
+                    settings: settings,
                     notifications: notifications
                 )
             }
@@ -1428,6 +1429,7 @@ private struct WatchHomeSkillProgressRow: View {
 struct WatchSkillGridScreen: View {
     @ObservedObject var viewModel: SkillGridViewModel
     let configurationVersion: Int
+    var refresh: (() async -> Void)? = nil
     @Environment(\.scenePhase) private var scenePhase
 
     private let columns = [
@@ -1467,14 +1469,14 @@ struct WatchSkillGridScreen: View {
                 .padding(.horizontal, 2)
             }
             .scrollIndicators(.hidden)
-            .refreshable { await viewModel.refresh() }
+            .refreshable { if let refresh { await refresh() } else { await viewModel.refresh() } }
         }
         .preferredColorScheme(.dark)
         .navigationTitle("Skills")
         .containerBackground(IronroadStyle.background.gradient, for: .navigation)
-        .task(id: configurationVersion) { await viewModel.refresh() }
+        .task(id: configurationVersion) { if refresh == nil { await viewModel.refresh() } }
         .onChange(of: scenePhase) { _, phase in
-            if phase == .active {
+            if phase == .active, refresh == nil {
                 Task { await viewModel.refresh() }
             }
         }
@@ -1526,11 +1528,15 @@ struct WatchSkillGridScreen: View {
     private var statusLine: some View {
         Group {
             if let errorMessage = viewModel.errorMessage {
-                Text(errorMessage.uppercased())
+                Text((errorMessage == SkillsAPIError.notConfigured.errorDescription
+                    ? "Connect this Watch in Connection settings." : errorMessage).uppercased())
             } else if viewModel.isLoading && !viewModel.hasLoadedOnce {
                 Text("LOADING...")
             } else if !viewModel.hasLoadedOnce {
                 Text("NOT CONNECTED")
+            }
+            if let date = viewModel.lastSuccessfulUpdate {
+                Text("Saved \(date.formatted(date: .abbreviated, time: .shortened))")
             }
         }
         .font(IronroadStyle.gameFont(size: 11))
@@ -1984,9 +1990,10 @@ private struct WatchEquipmentScreen: View {
     }
 }
 
-private struct WatchSettingsScreen: View {
+struct WatchSettingsScreen: View {
     let connectionLabel: String
     let connectionColour: Color
+    @ObservedObject var settings: ConnectionSettings
     @ObservedObject var notifications: WatchNotificationCoordinator
 
     var body: some View {
@@ -2055,7 +2062,7 @@ private struct WatchSettingsScreen: View {
                     .tint(IronroadStyle.phoneBronze)
                     .accessibilityIdentifier("watch.settings.notifications.enable")
                 } else if notifications.authorizationState == .denied {
-                    Text("Denied. Review Ironroad in the Watch notification settings on iPhone.")
+                    Text("Alerts are disabled in system notification settings.")
                         .font(.system(size: 9))
                         .foregroundStyle(IronroadStyle.decayText)
                 } else if notifications.authorizationState == .provisional
@@ -2087,11 +2094,13 @@ private struct WatchSettingsScreen: View {
                 seed: 1_783
             )
 
-            WatchLockedCard(
-                title: "MANAGED ON IPHONE",
-                message: "Server and access key settings sync securely to this Watch",
-                seed: 1_782
-            )
+            NavigationLink {
+                WatchConnectionScreen(settings: settings)
+            } label: { Label("Connection", systemImage: "network") }
+            .accessibilityIdentifier("watch.settings.connection")
+            Text(settings.watchConnectionSource == .local
+                 ? "Connection saved on this Watch" : "Following optional iPhone settings")
+                .font(.footnote)
         }
         .navigationTitle("Settings")
         .task {
@@ -2229,13 +2238,17 @@ private struct WatchWorkoutRow: View {
 }
 
 struct WatchWorkoutDetailScreen: View {
-    let summary: WorkoutSummaryPayload
+    let summary: WorkoutSummaryPayload?
     @ObservedObject var settings: ConnectionSettings
     @StateObject private var viewModel: WatchWorkoutDetailViewModel
+    private let readScope: String
+    var resultID: String? = nil
+    var onResult: (String) -> Void = { _ in }
 
     init(summary: WorkoutSummaryPayload, settings: ConnectionSettings) {
         self.summary = summary
         self.settings = settings
+        readScope = ReadRequestIdentity.current(settings).scope
         _viewModel = StateObject(
             wrappedValue: WatchWorkoutDetailViewModel(
                 workoutID: summary.id,
@@ -2244,34 +2257,67 @@ struct WatchWorkoutDetailScreen: View {
         )
     }
 
+    init(workoutID: String, settings: ConnectionSettings, resultID: String? = nil,
+         onResult: @escaping (String) -> Void = { _ in }) {
+        summary = nil
+        self.settings = settings
+        self.resultID = resultID
+        self.onResult = onResult
+        readScope = ReadRequestIdentity.current(settings).scope
+        _viewModel = StateObject(wrappedValue: WatchWorkoutDetailViewModel(workoutID: workoutID, settings: settings))
+    }
+
     var body: some View {
         ZStack {
             IronroadStyle.background.ignoresSafeArea()
 
+            if readScope == ReadRequestIdentity.current(settings).scope {
             ScrollView {
                 VStack(spacing: 6) {
+                    if let title = viewModel.detail?.title ?? summary?.title {
                     WatchLogHero(
                         eyebrow: "WORKOUT",
-                        title: viewModel.detail?.title ?? summary.title,
+                        title: title,
                         metadata: workoutMetadata,
-                        xp: viewModel.detail?.totalXP ?? summary.totalXP,
+                        xp: viewModel.detail?.totalXP ?? summary?.totalXP ?? 0,
                         iconRows: WatchPixelArt.book,
                         seed: 1_900
                     )
+                    }
 
                     detailContent
+                    if let resultID {
+                        Button("View result") {
+                            guard readScope == ReadRequestIdentity.current(settings).scope else { return }
+                            onResult(resultID)
+                        }
+                        .accessibilityIdentifier("watch.workout.view-result")
+                    }
+                    if let date = viewModel.lastSuccessfulUpdate {
+                        Text("Saved \(date.formatted(date: .abbreviated, time: .shortened))").font(.footnote)
+                    }
+                    if let error = viewModel.cacheError { Text(error).font(.footnote) }
                 }
                 .padding(.horizontal, 2)
                 .padding(.bottom, 6)
             }
             .scrollIndicators(.hidden)
+            } else {
+                Text("Connection changed. Return to Workouts.")
+                    .font(.footnote)
+            }
         }
         .navigationTitle("Workout")
         .containerBackground(IronroadStyle.background.gradient, for: .navigation)
         .task(id: settings.configurationVersion) {
+            guard readScope == ReadRequestIdentity.current(settings).scope else { return }
             await viewModel.refresh()
         }
-        .refreshable { await viewModel.refresh() }
+        .refreshable {
+            guard readScope == ReadRequestIdentity.current(settings).scope else { return }
+            await viewModel.refresh()
+        }
+        .onDisappear { viewModel.cancelRefresh() }
     }
 
     @ViewBuilder
@@ -2313,8 +2359,8 @@ struct WatchWorkoutDetailScreen: View {
     }
 
     private var workoutMetadata: String {
-        let endedAt = viewModel.detail?.endedAt ?? summary.endedAt
-        let startedAt = viewModel.detail?.startedAt ?? summary.startedAt
+        guard let endedAt = viewModel.detail?.endedAt ?? summary?.endedAt else { return "" }
+        let startedAt = viewModel.detail?.startedAt ?? summary?.startedAt
         let date = endedAt.formatted(
             .dateTime.day().month(.abbreviated).hour().minute()
         ).uppercased()

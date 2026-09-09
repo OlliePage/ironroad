@@ -13,7 +13,7 @@ struct WatchIndependentReadTests {
     func savedConnectionClearsHistoryBeforeAnotherRead() async throws {
         let fixture = WatchReadFixture()
         defer { fixture.clean() }
-        let model = WatchWorkoutListViewModel(settings: fixture.settings,
+        let model = WatchWorkoutListViewModel(settings: fixture.settings, cache: fixture.historyCache,
             request: { _, _ in watchHistoryReadFixture() })
         await model.refresh()
         #expect(model.workouts.map(\.id) == ["watch-workout"])
@@ -28,7 +28,7 @@ struct WatchIndependentReadTests {
         let fixture = WatchReadFixture()
         defer { fixture.clean() }
         let read = HeldWatchRead(watchHistoryReadFixture())
-        let model = WatchWorkoutListViewModel(settings: fixture.settings,
+        let model = WatchWorkoutListViewModel(settings: fixture.settings, cache: fixture.historyCache,
             request: { _, _ in await read.get() })
         let task = Task { await model.refresh() }
         try await read.waitUntilCalled()
@@ -46,6 +46,7 @@ struct WatchIndependentReadTests {
         defer { fixture.clean() }
         let read = HeldWatchRead(watchDetailReadFixture())
         let model = WatchWorkoutDetailViewModel(workoutID: "watch-workout", settings: fixture.settings,
+            rootURL: fixture.root,
             request: { _, _, _ in await read.get() })
         let task = Task { await model.refresh() }
         try await read.waitUntilCalled()
@@ -57,12 +58,251 @@ struct WatchIndependentReadTests {
         #expect(model.errorMessage == nil)
         #expect(!model.isLoading)
     }
+
+    @Test("Watch history and detail survive offline reconstruction without a phone")
+    func savedReadsSurviveOfflineRelaunch() async throws {
+        let fixture = WatchReadFixture()
+        defer { fixture.clean() }
+        let date = Date(timeIntervalSince1970: 1_800_000_000)
+        let history = WatchWorkoutListViewModel(settings: fixture.settings, cache: fixture.historyCache,
+            now: { date }, request: { _, _ in watchHistoryReadFixture() })
+        let detail = WatchWorkoutDetailViewModel(workoutID: "watch-workout", settings: fixture.settings,
+            rootURL: fixture.root, request: { _, _, _ in watchDetailReadFixture() })
+        await history.refresh()
+        await detail.refresh()
+        let restored = WatchWorkoutListViewModel(settings: fixture.settings, cache: fixture.historyCache,
+            request: { _, _ in throw SkillsAPIError.transport })
+        let restoredDetail = WatchWorkoutDetailViewModel(workoutID: "watch-workout", settings: fixture.settings,
+            rootURL: fixture.root, request: { _, _, _ in throw SkillsAPIError.transport })
+        await restored.refresh()
+        await restoredDetail.refresh()
+        #expect(restored.workouts == history.workouts)
+        #expect(restored.lastSuccessfulUpdate == date)
+        #expect(restoredDetail.detail == detail.detail)
+        #expect(restored.errorMessage == WatchReadFailure.unavailable.message)
+        #expect(restoredDetail.errorMessage == WatchReadFailure.unavailable.message)
+    }
+
+    @Test("Rotating the alerts key keeps scoped history but retires its held read")
+    func notificationRotationKeepsCacheAndRejectsLateRead() async throws {
+        let fixture = WatchReadFixture()
+        defer { fixture.clean() }
+        let scope = ReadRequestIdentity.current(fixture.settings).scope
+        try fixture.historyCache.save(watchHistoryReadFixture(), at: Date(), scope: scope)
+        let read = HeldWatchRead(watchHistoryReadFixture(id: "retired-read"))
+        let history = WatchWorkoutListViewModel(settings: fixture.settings, cache: fixture.historyCache,
+            request: { _, _ in await read.get() })
+        let task = Task { await history.refresh() }
+        try await read.waitUntilCalled()
+        #expect(fixture.settings.saveWatchConnection(serverURLString: fixture.settings.serverURLString,
+            readKey: fixture.settings.readKey, notificationWriteKey: "rotated-alerts-fixture"))
+        #expect(history.workouts.map(\.id) == ["watch-workout"])
+        await read.release()
+        await task.value
+        #expect(history.workouts.map(\.id) == ["watch-workout"])
+        #expect(try fixture.historyCache.load(scope: scope)?.value.workouts.map(\.id) == ["watch-workout"])
+    }
+
+    @Test("Unread results recover without push and remain visible after an offline relaunch")
+    func unseenRecoveryAndOfflineRelaunch() async throws {
+        let fixture = WatchReadFixture()
+        defer { fixture.clean() }
+        let outcome = try watchLevelOutcome()
+        let page = try watchUnreadPage([.outcome(outcome)])
+        let store = WatchResultStore(settings: fixture.settings, rootURL: fixture.root,
+            request: { _, _ in page })
+        await store.refresh()
+        #expect(store.items == [.outcome(outcome)])
+        #expect(store.unseenCount == 1)
+        let restored = WatchResultStore(settings: fixture.settings, rootURL: fixture.root,
+            request: { _, _ in throw WorkoutOutcomeClientError.transport })
+        await restored.refresh()
+        #expect(restored.items == [.outcome(outcome)])
+        #expect(restored.failure == .unavailable)
+        #expect(fixture.settings.saveWatchConnection(serverURLString: "https://new-watch.invalid",
+            readKey: "new-watch", notificationWriteKey: ""))
+        #expect(store.items.isEmpty && restored.items.isEmpty)
+    }
+
+    @Test("An older unread page cannot undo a confirmed seen result or assert a stale count")
+    func heldUnreadPageCannotUndoCanonicalUpdate() async throws {
+        let fixture = WatchReadFixture()
+        defer { fixture.clean() }
+        let outcome = try watchLevelOutcome()
+        let read = HeldWatchRead(try watchUnreadPage([.outcome(outcome)]))
+        let store = WatchResultStore(settings: fixture.settings, rootURL: fixture.root,
+            request: { _, _ in await read.get() })
+        let task = Task { await store.refresh() }
+        try await read.waitUntilCalled()
+        let seen = ProgressionInboxItem.outcome(watchOutcomeCopy(outcome, seenAt: Date(timeIntervalSince1970: 2_000)))
+        store.recordCanonical(seen, scope: ReadRequestIdentity.current(fixture.settings).scope)
+        await read.release()
+        await task.value
+        #expect(store.items == [seen])
+        #expect(store.unseenCount == nil)
+        #expect(!store.isLoading)
+    }
+
+    @Test("A canonical arrival during an older Stats read forces a subsequent direct read")
+    func canonicalArrivalRequiresFollowUpRead() async throws {
+        let fixture = WatchReadFixture()
+        defer { fixture.clean() }
+        let outcome = try watchLevelOutcome()
+        let api = WatchOutcomeAPIFake(outcomes: [outcome.id: outcome])
+        let coordinator = nativeWatchCoordinator(settings: fixture.settings, api: api)
+        let sequence = HeldWatchSkillSequence()
+        let skills = SkillGridViewModel(settings: fixture.settings, cache: .skills(rootURL: fixture.root),
+            request: { _, _ in await sequence.read() })
+        let history = WatchWorkoutListViewModel(settings: fixture.settings, cache: fixture.historyCache,
+            request: { _, _ in watchHistoryReadFixture() })
+        let source = WatchScopedRead(settings: fixture.settings,
+            cache: ReadSnapshotCache<WorkoutSyncPayload>.syncStatus(rootURL: fixture.root),
+            validate: ReadPayloadValidation.syncStatus, request: { _, _ in .init(configured: true) })
+        let empty = try watchUnreadPage([])
+        let results = WatchResultStore(settings: fixture.settings, rootURL: fixture.root,
+            request: { _, _ in empty })
+        let hub = WatchWorkoutHub(settings: fixture.settings, notifications: coordinator,
+            skills: skills, history: history, source: source, results: results,
+            sleep: { _ in try await Task.sleep(for: .seconds(60)) })
+        hub.setActive(true)
+        defer { hub.setActive(false) }
+        try await sequence.waitUntilHeld()
+        await coordinator.openResult(eventID: outcome.id)
+        await sequence.release()
+        await hub.refresh()
+        #expect(await sequence.calls >= 2)
+        #expect(skills.totalLevel == 16)
+        #expect(results.items.contains { $0.id == outcome.id })
+        #expect(!hub.isRefreshing)
+    }
+
+    @Test("Native draft probe and save reject a connection changed while the probe was held")
+    func nativeDraftRejectsLateProbeAndSave() async throws {
+        let fixture = WatchReadFixture()
+        defer { fixture.clean() }
+        let probe = HeldWatchRead(watchSkillsReadFixture(chestXP: 83))
+        let draft = WatchConnectionDraft(settings: fixture.settings,
+            probe: { _, _ in await probe.get() })
+        let task = Task { await draft.testConnection() }
+        try await probe.waitUntilCalled()
+        #expect(fixture.settings.saveWatchConnection(serverURLString: "https://current-watch.invalid",
+            readKey: "current-fixture", notificationWriteKey: ""))
+        await probe.release()
+        await task.value
+        #expect(draft.message == nil)
+        #expect(!draft.save())
+        #expect(fixture.settings.serverURLString == "https://current-watch.invalid")
+        #expect(draft.message?.contains("connection changed") == true)
+    }
+
+    @Test("Native Watch setup rejects broad app-write codes and saves only scoped credentials")
+    func nativeSetupCodeIsWatchScoped() throws {
+        let fixture = WatchReadFixture()
+        defer { fixture.clean() }
+        let draft = WatchConnectionDraft(settings: fixture.settings)
+        draft.setupCode = try SetupCode.encode(.init(urlString: "https://watch-code.invalid",
+            readKey: "code-read", appWriteKey: "forbidden-app-write", notificationWriteKey: "code-alerts"))
+        draft.applySetupCode()
+        #expect(draft.setupCode.isEmpty)
+        #expect(draft.serverURL == fixture.settings.serverURLString)
+        #expect(draft.message?.contains("only read and alerts") == true)
+        draft.setupCode = try SetupCode.encode(.init(urlString: "https://watch-code.invalid",
+            readKey: "code-read", appWriteKey: "", notificationWriteKey: "code-alerts"))
+        draft.applySetupCode()
+        #expect(draft.save())
+        #expect(fixture.settings.watchConnectionSource == .local)
+        #expect(fixture.settings.configuration?.url.absoluteString == "https://watch-code.invalid")
+        #expect(fixture.settings.readKey == "code-read")
+        #expect(fixture.settings.notificationWriteKey == "code-alerts")
+        #expect(fixture.settings.appWriteKey.isEmpty)
+    }
+
+    @Test("A lost seen response survives Watch relaunch and retires the same scoped ID")
+    func receiptRetryIsDurableOnWatch() async throws {
+        let fixture = WatchReadFixture()
+        defer { fixture.clean() }
+        let outcome = try watchLevelOutcome()
+        let firstAPI = WatchOutcomeAPIFake(outcomes: [outcome.id: outcome])
+        await firstAPI.setReceiptError(.transport)
+        let storage = WatchSeenReceiptStorage.disk(rootURL: fixture.root)
+        let first = nativeWatchCoordinator(settings: fixture.settings, api: firstAPI, storage: storage)
+        await first.openResult(eventID: outcome.id)
+        let captured = try #require(first.presentedOutcome?.canonical)
+        await first.didRenderCanonical(captured)
+        let scope = ReadRequestIdentity.current(fixture.settings).scope
+        #expect(try storage.load(scope) == [outcome.id])
+        let secondAPI = WatchOutcomeAPIFake(outcomes: [outcome.id: outcome])
+        let restored = nativeWatchCoordinator(settings: fixture.settings, api: secondAPI, storage: storage)
+        await restored.retryPendingReceipts()
+        #expect(await firstAPI.markedEventIDs() == [outcome.id])
+        #expect(await secondAPI.markedEventIDs() == [outcome.id])
+        #expect(try storage.load(scope).isEmpty)
+        #expect(restored.receiptSyncMessage == nil)
+    }
+
+    @Test("A failed local intent write prevents seen POST and remains retryable")
+    func receiptIntentFailureDoesNotPost() async throws {
+        let fixture = WatchReadFixture()
+        defer { fixture.clean() }
+        let outcome = try watchLevelOutcome()
+        let api = WatchOutcomeAPIFake(outcomes: [outcome.id: outcome])
+        let disk = WatchSeenReceiptStorage.memory()
+        var refusesWrite = true
+        let storage = WatchSeenReceiptStorage(load: disk.load, save: { ids, scope in
+            if refusesWrite { throw ReadSnapshotCacheError.cannotSave }
+            try disk.save(ids, scope)
+        })
+        let coordinator = nativeWatchCoordinator(settings: fixture.settings, api: api, storage: storage)
+        await coordinator.openResult(eventID: outcome.id)
+        await coordinator.didRenderCanonical(try #require(coordinator.presentedOutcome?.canonical))
+        #expect(await api.markedEventIDs().isEmpty)
+        #expect(coordinator.receiptSyncMessage?.contains("could not be saved") == true)
+        refusesWrite = false
+        await coordinator.retryPendingReceipts()
+        #expect(await api.markedEventIDs() == [outcome.id])
+    }
+
+    @Test("Native Retry uses the current fallback and ignores a retired presentation")
+    func nativeRetryUsesCapturedFallback() async throws {
+        let fixture = WatchReadFixture()
+        defer { fixture.clean() }
+        let outcome = try watchLevelOutcome()
+        let api = WatchOutcomeAPIFake(outcomes: [outcome.id: outcome])
+        let coordinator = nativeWatchCoordinator(settings: fixture.settings, api: api)
+        let fallback = WatchOutcomePresentation.connectionRequired(eventID: outcome.id, envelope: nil)
+        coordinator.presentedOutcome = fallback
+        await coordinator.retry(fallback)
+        #expect(coordinator.presentedOutcome?.canonical?.item == .outcome(outcome))
+        await coordinator.retry(fallback)
+        #expect(await api.outcomeRequestCount() == 1)
+        #expect(await api.markedEventIDs().isEmpty)
+    }
+
+    @Test("Native dismissal cancels a held retry and cannot reopen the result")
+    func dismissHeldNativeRetry() async throws {
+        let fixture = WatchReadFixture()
+        defer { fixture.clean() }
+        let outcome = try watchLevelOutcome()
+        let api = WatchOutcomeAPIFake(outcomes: [outcome.id: outcome], holdOutcome: true)
+        let coordinator = nativeWatchCoordinator(settings: fixture.settings, api: api)
+        let fallback = WatchOutcomePresentation.connectionRequired(eventID: outcome.id, envelope: nil)
+        coordinator.presentedOutcome = fallback
+        let task = Task { await coordinator.retry(fallback) }
+        await api.waitUntilOutcomeHeld()
+        coordinator.presentedOutcome = nil
+        await api.releaseOutcome()
+        await task.value
+        #expect(coordinator.presentedOutcome == nil)
+        #expect(await api.markedEventIDs().isEmpty)
+    }
 }
 
 @MainActor
 private struct WatchReadFixture {
     let settings: ConnectionSettings
     let suite = "watch-native-reads-\(UUID().uuidString)"
+    let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    var historyCache: ReadSnapshotCache<WorkoutListPayload> { .history(rootURL: root) }
     init() {
         let defaults = UserDefaults(suiteName: suite)!
         settings = ConnectionSettings(defaults: defaults, activatesConnectivity: false,
@@ -70,7 +310,10 @@ private struct WatchReadFixture {
         _ = settings.save(serverURLString: "https://watch-read.invalid", readKey: "watch-read-fixture",
             appWriteKey: "", notificationWriteKey: "watch-notification-fixture")
     }
-    func clean() { UserDefaults.standard.removePersistentDomain(forName: suite) }
+    func clean() {
+        UserDefaults.standard.removePersistentDomain(forName: suite)
+        try? FileManager.default.removeItem(at: root)
+    }
 }
 
 private actor HeldWatchRead<Value: Sendable> {
@@ -90,10 +333,58 @@ private actor HeldWatchRead<Value: Sendable> {
     }
 }
 
-private func watchHistoryReadFixture() -> WorkoutListPayload {
-    .init(workouts: [.init(id: "watch-workout", title: "Watch workout", startedAt: nil,
+private func watchHistoryReadFixture(id: String = "watch-workout") -> WorkoutListPayload {
+    .init(workouts: [.init(id: id, title: "Watch workout", startedAt: nil,
         endedAt: Date(timeIntervalSince1970: 1_800_000_000), exerciseCount: 1,
         attributions: [.init(skill: .chest, xp: 83)], detailsAvailable: true)])
+}
+
+private func watchSkillsReadFixture(chestXP: Int) -> SkillsPayload {
+    .init(skills: Skill.allCases.map { skill in
+        let xp = skill == .chest ? chestXP : 0
+        return .init(skill: skill.rawValue, displayName: skill.displayName,
+            level: LevelCurve.level(forXP: xp), earnedXP: Double(xp), grantedXP: 0,
+            totalXP: Double(xp), xpToNextLevel: LevelCurve.xpToNextLevel(fromXP: xp), progress: 0)
+    }, totalLevel: 14 + LevelCurve.level(forXP: chestXP))
+}
+
+private func watchUnreadPage(_ items: [ProgressionInboxItem]) throws -> WorkoutOutcomeListPayload {
+    struct Page: Encodable {
+        let schemaVersion = 1
+        let items: [ProgressionInboxItem]
+        let outcomes: [WorkoutOutcomePayload]
+        let unseenCount: Int
+        let hasMore = false
+    }
+    return try APIJSONCoding.decode(WorkoutOutcomeListPayload.self, from: APIJSONCoding.encode(
+        Page(items: items, outcomes: items.compactMap(\.workoutOutcome), unseenCount: items.count)))
+}
+
+private actor HeldWatchSkillSequence {
+    private(set) var calls = 0
+    private var held: CheckedContinuation<SkillsPayload, Never>?
+    func read() async -> SkillsPayload {
+        calls += 1
+        if calls == 1 { return await withCheckedContinuation { held = $0 } }
+        return watchSkillsReadFixture(chestXP: 83)
+    }
+    func waitUntilHeld() async throws {
+        let deadline = Date().addingTimeInterval(5)
+        while held == nil && Date() < deadline { try await Task.sleep(for: .milliseconds(5)) }
+        try #require(held != nil)
+    }
+    func release() { held?.resume(returning: watchSkillsReadFixture(chestXP: 0)); held = nil }
+}
+
+@MainActor
+private func nativeWatchCoordinator(settings: ConnectionSettings, api: WatchOutcomeAPIFake,
+                                    storage: WatchSeenReceiptStorage = .memory()) -> WatchNotificationCoordinator {
+    let coordinator = WatchNotificationCoordinator(center: WatchNotificationCenterFake(state: .denied),
+        application: WatchRemoteApplicationFake(), haptics: WatchHapticFake(),
+        installation: .init(platform: .watchos, storage: WatchMemoryInstallationStorage()),
+        environmentProvider: { nil }, appVersion: "test", receiptStorage: storage)
+    coordinator.configure(settings: settings, clientFactory: { _, _, _ in api }, retryImmediately: false)
+    return coordinator
 }
 
 private func watchDetailReadFixture() -> WorkoutDetailPayload {
