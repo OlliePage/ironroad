@@ -188,10 +188,10 @@ struct NotificationInstallationTests {
         let json = try #require(
             JSONSerialization.jsonObject(with: encoded) as? [String: Any]
         )
-        #expect(profile.schemaVersion == 2)
+        #expect(profile.schemaVersion == 3)
         #expect(Set(json.keys) == [
             "schemaVersion", "serverURL", "readKey", "notificationWriteKey",
-            "connectivityGeneration"
+            "connectivityGeneration", "connectionSource", "iPhoneConfiguration"
         ])
         #expect(json["appWriteKey"] == nil)
         #expect(json["token"] == nil)
@@ -208,6 +208,19 @@ struct NotificationInstallationTests {
         #expect(context["appWriteKey"] == nil)
         #expect(context["token"] == nil)
         #expect(!context.keys.contains { $0.localizedCaseInsensitiveContains("token") })
+    }
+
+    @Test("Watch profiles persist ownership separately from companion freshness")
+    func watchProfilePersistsConnectionOwnership() throws {
+        let profile = WatchNotificationConnectionProfile(
+            serverURL: "https://example.test", readKey: "read-only-fixture",
+            notificationWriteKey: "notification-only-fixture", connectivityGeneration: 4
+        )
+        let json = try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(profile)) as? [String: Any])
+        #expect(json["schemaVersion"] as? Int == 3)
+        #expect(json["connectionSource"] as? String == "iPhone")
+        let companion = json["iPhoneConfiguration"] as? [String: Any]
+        #expect(companion?["connectivityGeneration"] as? Int == 4)
     }
 
     @Test("Keychain failures remain specific without containing secrets")

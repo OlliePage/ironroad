@@ -1,6 +1,6 @@
 # Skill artwork assets
 
-`SkillAssets.xcassets` contains transparent, label-free versions of the fifteen
+`SkillIcons.xcassets` contains transparent, label-free versions of the fifteen
 skill illustrations supplied in `design/SKILL LOGOS` on 1 September 2026.
 They are the user's artwork, not generated or redrawn replacements.
 

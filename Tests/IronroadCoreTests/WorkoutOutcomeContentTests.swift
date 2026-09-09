@@ -5,6 +5,32 @@ import Testing
 
 @Suite("Workout outcome content")
 struct WorkoutOutcomeContentTests {
+    @Test("Version two celebrates actual collateral rises and never a falling awarded skill")
+    func currentSnapshotDrivesVersionTwoCopy() throws {
+        let award = WorkoutOutcomeSkillAward(skill: .chest, xpAwarded: 600, totalXPBefore: 900, totalXPAfter: 400,
+            levelBefore: LevelCurve.level(forXP: 900), levelAfter: LevelCurve.level(forXP: 400))
+        for collateralRise in [true, false] {
+            let progression = WorkoutOutcomeProgressionSnapshot(asOf: Date(timeIntervalSince1970: 100), skills: Skill.allCases.map { skill in
+                let before = skill == .chest ? 900.0 : 0
+                let after = skill == .chest ? 400.0 : (skill == .back && collateralRise ? 120 : 0)
+                return .init(skill: skill, totalXPBefore: before, totalXPAfter: after,
+                             levelBefore: LevelCurve.level(forXP: Int(before)), levelAfter: LevelCurve.level(forXP: Int(after)))
+            })
+            let result = try WorkoutOutcomePresenter.make(
+                facts: .init(workoutTitle: "Workout", totalXP: 600, skillAwards: [award], reward: nil, progression: progression),
+                preferences: .defaults, content: EnglishWorkoutOutcomeContentV2())
+            #expect(result.presentation.contentVersion == 2)
+            if collateralRise {
+                #expect(result.presentation.category == .levelUp)
+                #expect(result.presentation.body == "Back is now level 2. 600 XP earned from Workout.")
+                #expect(result.presentation.actionIdentifier == .viewLevels)
+            } else {
+                #expect(result.presentation.category == .workoutSummary)
+                #expect(result.presentation.body == "600 XP earned from Workout. Current stats updated.")
+            }
+        }
+    }
+
     @Test("More than two levelled skills are truncated with canonical ties")
     func truncation() throws {
         let awards: [WorkoutOutcomeSkillAward] = [

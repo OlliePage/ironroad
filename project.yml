@@ -26,6 +26,7 @@ targets:
     platform: iOS
     sources:
       - path: Apps/Shared
+      - path: Apps/NotificationSupport
       - path: Apps/iOS
         # Resources/Bakes is added again below as its own folder reference so
         # BundledBakeStore's Bakes/<bake_id>/... subdirectory structure
@@ -48,6 +49,10 @@ targets:
       - sdk: HealthKit.framework
       - sdk: Security.framework
       - sdk: WatchConnectivity.framework
+      - target: IronroadNotificationService
+        embed: true
+      - target: IronroadNotificationContent
+        embed: true
       - target: IronroadWatch
         embed: true
         platformFilter: iOS
@@ -85,6 +90,71 @@ targets:
       testTargets:
         - IronroadTests
         - IronroadUITests
+
+  IronroadNotificationService:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: Apps/NotificationSupport/LevelUpNotificationService.swift
+      - path: Apps/Shared/SkillIcon.swift
+      - path: Apps/Shared/SkillIcons.xcassets
+    dependencies:
+      - package: IronroadPackage
+        product: IronroadCore
+      - sdk: UserNotifications.framework
+    info:
+      path: Apps/NotificationService/Info.plist
+      properties:
+        CFBundleDisplayName: Ironroad
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.usernotifications.service
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).LevelUpNotificationService
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: uk.co.ollie.ironroad.notification-service
+        TARGETED_DEVICE_FAMILY: 1
+        CODE_SIGN_STYLE: Automatic
+        APPLICATION_EXTENSION_API_ONLY: true
+        SKIP_INSTALL: true
+
+  IronroadNotificationContent:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: Apps/NotificationSupport/LevelUpNotificationContentController.swift
+      - path: Apps/NotificationSupport/LevelUpNotice.swift
+      - path: Apps/Shared/LevelUpParchment.swift
+      - path: Apps/Shared/SkillIcon.swift
+      - path: Apps/Shared/IronroadStyle.swift
+      - path: Apps/Shared/Fonts/runescape_uf.ttf
+      - path: Apps/Shared/SkillIcons.xcassets
+    dependencies:
+      - package: IronroadPackage
+        product: IronroadCore
+      - sdk: UserNotificationsUI.framework
+    info:
+      path: Apps/NotificationContent/Info.plist
+      properties:
+        CFBundleDisplayName: Ironroad
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.usernotifications.content-extension
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).LevelUpNotificationContentController
+          NSExtensionAttributes:
+            UNNotificationExtensionCategory: IRONROAD_LEVEL_UP_V1
+            UNNotificationExtensionInitialContentSizeRatio: 0.6
+            UNNotificationExtensionDefaultContentHidden: true
+            UNNotificationExtensionUserInteractionEnabled: false
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: uk.co.ollie.ironroad.notification-content
+        TARGETED_DEVICE_FAMILY: 1
+        CODE_SIGN_STYLE: Automatic
+        APPLICATION_EXTENSION_API_ONLY: true
+        SKIP_INSTALL: true
 
   IronroadTests:
     type: bundle.unit-test

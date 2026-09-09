@@ -12,6 +12,25 @@ struct SQLiteImmediateWorkoutOutcomeTests {
     private let end = Date(timeIntervalSince1970: 10_600)
     private let now = Date(timeIntervalSince1970: 20_000)
 
+    @Test("History carries each workout's stored XP policy without inferring from the active mode")
+    func historyExposesStoredPolicy() async throws {
+        let database = try IronroadDatabase.inMemory()
+        try await score(database: database, id: "immediate", xpBySkill: [.chest: 120])
+        let evidenceStore = SQLiteWorkoutScoreStore(database: database, now: { now }, user: .owner)
+        try await score(database: database, id: "evidence", xpBySkill: [.back: 120], store: evidenceStore)
+        let history = SQLiteWorkoutHistoryStore(database: database)
+        let summaries = try await history.recentWorkouts(limit: 20, for: .owner)
+        for (id, expected) in [("immediate", "immediateNeutral"), ("evidence", "energyEvidence")] {
+            let summary = try #require(summaries.first { $0.id == id })
+            let detail = try #require(try await history.workout(id: id, for: .owner))
+            for payload in [summary.recoveryEnergyXP, detail.recoveryEnergyXP] {
+                let value = try #require(payload)
+                let encoded = try #require(try JSONSerialization.jsonObject(with: JSONEncoder().encode(value)) as? [String: Any])
+                #expect(encoded["finalizationPolicy"] as? String == expected)
+            }
+        }
+    }
+
     @Test("Immediate scores expose one terminal outcome before returning", arguments: [0.0, 10, 120])
     func immediateScoreIsTerminalBeforeReturn(xp: Double) async throws {
         let database = try IronroadDatabase.inMemory()
@@ -97,9 +116,10 @@ struct SQLiteImmediateWorkoutOutcomeTests {
         let snapshot = try await scoreSnapshot(database: database)
         for table in ["workout_log", "recovery_energy_xp_outcome", "muscle_memory_event",
                       "equipment_drop", "skill_pet", "session_drop", "clue_scroll",
-                      "rolling_best", "event_receipt", "push_delivery"] {
+                      "rolling_best", "event_receipt", "workout_level_up_notice", "level_up_push_delivery"] {
             #expect(snapshot[table]?.count == 1, "Missing successful retry write in \(table)")
         }
+        #expect(snapshot["push_delivery"]?.count == 0)
         await #expect(throws: DuplicateXPAppend.self) {
             try await score(database: database, id: "workout", xpBySkill: [.chest: 400],
                 store: healthy, allStateWrites: true)
@@ -119,7 +139,8 @@ struct SQLiteImmediateWorkoutOutcomeTests {
         #expect(result.totalLevelBefore == 19)
         #expect(result.totalLevelAfter == 24)
         #expect(result.presentation.title == "5 levels gained!")
-        #expect(result.presentation.body == "Chest 5 → 9 · Triceps 1 → 2 · +686 XP.")
+        #expect(result.presentation.contentVersion == 2)
+        #expect(result.presentation.body == "Chest 5 → 9 · Triceps 1 → 2 · 686 XP earned.")
         let totals = try await SQLiteSkillXPStore(database: database).totals(for: .owner)
         for award in result.skillAwards {
             let actual = try #require(totals.first { $0.skill == award.skill })
@@ -202,7 +223,9 @@ struct SQLiteImmediateWorkoutOutcomeTests {
         #expect(result.totalXP == 120)
         let snapshot = try await scoreSnapshot(database: database)
         #expect(snapshot["event_receipt"]?.count == 1)
-        #expect(snapshot["push_delivery"]?.count == (enabled && !optedOut ? 1 : 0))
+        #expect(snapshot["workout_level_up_notice"]?.count == 1)
+        #expect(snapshot["level_up_push_delivery"]?.count == (enabled && !optedOut ? 1 : 0))
+        #expect(snapshot["push_delivery"]?.count == 0)
     }
 
     @Test("A duplicate score after reopen preserves original copy and exactly one receipt")
@@ -296,7 +319,8 @@ struct SQLiteImmediateWorkoutOutcomeTests {
                 "xp_award", "xp_event", "workout_log", "workout_exercise", "workout_set", "workout_set_xp",
                 "recovery_energy_workout_debit", "recovery_energy_xp_outcome", "muscle_memory_event",
                 "equipment_drop", "skill_pet", "session_drop", "clue_scroll", "rolling_best",
-                "game_event", "game_event_skill_award", "game_event_presentation", "event_receipt", "push_delivery"
+                "game_event", "game_event_skill_award", "game_event_progression", "game_event_presentation", "event_receipt", "push_delivery",
+                "workout_level_up_notice", "level_up_push_delivery"
             ].map { table in (table, try Row.fetchAll(db, sql: "SELECT * FROM \(table) ORDER BY rowid")) })
         }
     }

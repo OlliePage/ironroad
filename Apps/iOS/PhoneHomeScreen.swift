@@ -3,6 +3,7 @@ import SwiftUI
 
 private struct PhoneHomeOutcomeCallout: View {
     let count: Int
+    let syncMessage: String?
     let open: () -> Void
 
     var body: some View {
@@ -18,12 +19,15 @@ private struct PhoneHomeOutcomeCallout: View {
                     Text("WORKOUT OUTCOMES")
                         .font(IronroadStyle.gameFont(size: 19))
                         .foregroundStyle(IronroadStyle.figure)
-                    Text("\(count) unseen \(count == 1 ? "result" : "results")")
+                    Text(syncMessage ?? (count > 0
+                        ? "\(count) unseen \(count == 1 ? "result" : "results")"
+                        : "Open your workout results"))
                         .font(.system(size: 12, weight: .semibold))
                         .foregroundStyle(IronroadStyle.cream)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer()
-                PhoneOutcomeCountBadge(count: count)
+                if count > 0 { PhoneOutcomeCountBadge(count: count) }
                 Image(systemName: "chevron.right")
                     .font(.system(size: 11, weight: .black))
                     .foregroundStyle(IronroadStyle.header)
@@ -38,7 +42,8 @@ private struct PhoneHomeOutcomeCallout: View {
             )
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("\(count) unseen workout outcomes")
+        .accessibilityLabel("Workout outcomes")
+        .accessibilityValue(syncMessage ?? "\(count) unseen results")
         .accessibilityHint("Opens workout outcome inbox")
         .accessibilityIdentifier("phone.home.outcomes")
     }
@@ -53,26 +58,36 @@ struct PhoneHomeScreen: View {
     @ObservedObject var viewModel: SkillGridViewModel
     @ObservedObject var settings: ConnectionSettings
     @ObservedObject var energyStore: RecoveryEnergyStore
+    @ObservedObject var history: PhoneAdventureLogViewModel
     let unseenOutcomeCount: Int
     let openOutcomeInbox: () -> Void
-    @StateObject private var workoutStore: PhoneHomeWorkoutStore
-    @Environment(\.scenePhase) private var scenePhase
+    private let refreshWorkoutProgress: @MainActor () async -> Void
+    private let xpFinalizationRevision: Int
+    private let outcomeSyncMessage: String?
+    private let outcomeInbox: PhoneOutcomeInbox?
 
     init(
         viewModel: SkillGridViewModel,
         settings: ConnectionSettings,
         energyStore: RecoveryEnergyStore,
+        history: PhoneAdventureLogViewModel,
         unseenOutcomeCount: Int,
-        openOutcomeInbox: @escaping () -> Void
+        openOutcomeInbox: @escaping () -> Void,
+        refreshWorkoutProgress: @escaping @MainActor () async -> Void,
+        xpFinalizationRevision: Int = 0,
+        outcomeSyncMessage: String? = nil,
+        outcomeInbox: PhoneOutcomeInbox? = nil
     ) {
         self.viewModel = viewModel
         self.settings = settings
         self.energyStore = energyStore
+        self.history = history
         self.unseenOutcomeCount = unseenOutcomeCount
         self.openOutcomeInbox = openOutcomeInbox
-        _workoutStore = StateObject(
-            wrappedValue: PhoneHomeWorkoutStore(settings: settings)
-        )
+        self.refreshWorkoutProgress = refreshWorkoutProgress
+        self.xpFinalizationRevision = xpFinalizationRevision
+        self.outcomeSyncMessage = outcomeSyncMessage
+        self.outcomeInbox = outcomeInbox
     }
 
     var body: some View {
@@ -81,12 +96,11 @@ struct PhoneHomeScreen: View {
 
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
-                    if unseenOutcomeCount > 0 {
-                        PhoneHomeOutcomeCallout(
-                            count: unseenOutcomeCount,
-                            open: openOutcomeInbox
-                        )
-                    }
+                    PhoneHomeOutcomeCallout(
+                        count: unseenOutcomeCount,
+                        syncMessage: outcomeSyncMessage,
+                        open: openOutcomeInbox
+                    )
                     headlinePanel
                     PhoneEnergyCard(store: energyStore)
                     progressPanel
@@ -103,22 +117,9 @@ struct PhoneHomeScreen: View {
                 .frame(maxWidth: .infinity)
             }
             .scrollIndicators(.hidden)
-            .refreshable { await refresh() }
+            .refreshable { await refreshWorkoutProgress() }
         }
         .preferredColorScheme(.dark)
-        .task(id: settings.configurationVersion) {
-            await refresh()
-        }
-        .onChange(of: scenePhase) { _, phase in
-            guard phase == .active else { return }
-            Task { await refresh() }
-        }
-        .onChange(of: energyStore.xpFinalizationRevision) { _, _ in
-            // The initial home refresh and the two-phase XP finalization run
-            // concurrently. Pull the stored workout outcome as soon as the
-            // latter commits so the reward/reduction is visible immediately.
-            Task { await workoutStore.refresh() }
-        }
         .accessibilityIdentifier("phone.home.screen")
     }
 
@@ -192,19 +193,28 @@ struct PhoneHomeScreen: View {
         VStack(alignment: .leading, spacing: 8) {
             PhoneHomeSectionHeading(
                 title: "LATEST WORKOUT",
-                detail: workoutStore.isLoading && !workoutStore.hasContent
+                detail: history.isLoading && history.lastSuccessfulUpdate == nil
                     ? "SYNCING" : "ADVENTURE LOG"
             )
 
             if let latestWorkout {
-                PhoneHomeLatestWorkoutCard(workout: latestWorkout)
-            } else if workoutStore.isLoading {
+                NavigationLink {
+                    PhoneWorkoutDetailScreen(summary: latestWorkout, settings: settings,
+                        xpFinalizationRevision: xpFinalizationRevision, outcomeInbox: outcomeInbox)
+                        .phoneShellNavigationDepth(PhoneShellNavigationDepth.firstPush)
+                } label: {
+                    PhoneHomeLatestWorkoutCard(workout: latestWorkout)
+                }
+                .buttonStyle(.plain)
+                .accessibilityHint("Opens the stored workout and set history")
+                .accessibilityIdentifier("phone.home.latest-workout")
+            } else if history.isLoading || (history.lastSuccessfulUpdate == nil && history.errorMessage == nil) {
                 PhoneHomeStatePanel(
                     title: "CHECKING THE LOG...",
                     message: "Waiting for the latest scored workout.",
                     showsProgress: true
                 )
-            } else if let errorMessage = workoutStore.errorMessage {
+            } else if let errorMessage = history.errorMessage {
                 PhoneHomeStatePanel(
                     title: settings.configuration == nil
                         ? "CONNECT IRONROAD" : "LOG UNAVAILABLE",
@@ -213,8 +223,8 @@ struct PhoneHomeScreen: View {
                 )
             } else {
                 PhoneHomeStatePanel(
-                    title: "NO ADVENTURES YET",
-                    message: "Finish a Hevy workout. Its webhook-scored XP will appear here.",
+                    title: "NO WORKOUTS YET",
+                    message: "Finish a workout in Hevy and it will appear here automatically.",
                     showsProgress: false
                 )
             }
@@ -222,7 +232,7 @@ struct PhoneHomeScreen: View {
     }
 
     private var latestWorkout: WorkoutSummaryPayload? {
-        workoutStore.workouts.max { $0.endedAt < $1.endedAt }
+        history.workouts.first
     }
 
     private var highlightedSkills: [PhoneHomeSkillHighlight] {
@@ -260,39 +270,28 @@ struct PhoneHomeScreen: View {
     }
 
     private var connectionState: PhoneHomeConnectionState {
-        switch workoutStore.connectionState {
-        case .live(let refreshedAt):
-            if viewModel.errorMessage == nil {
-                return .live(refreshedAt)
+        guard settings.configuration != nil else { return .notConfigured }
+        if let savedAt = history.lastSuccessfulUpdate {
+            if history.errorMessage != nil || viewModel.errorMessage != nil {
+                return .cached(savedAt)
             }
-            return .cached(workoutStore.cachedAt ?? refreshedAt)
-        case .cached(let savedAt):
-            return .cached(savedAt)
-        case .loading:
-            return .loading
-        case .offline:
-            return .offline
-        case .notConfigured:
-            return .notConfigured
+            // The shared model may have restored this successful read from
+            // disk. Its timestamp is authoritative; a live connection is not.
+            return .updated(savedAt)
         }
+        if history.isLoading || history.errorMessage == nil { return .loading }
+        return .offline
     }
 
     private var secondaryErrorMessage: String? {
-        if workoutStore.hasContent, let error = workoutStore.errorMessage {
+        if history.lastSuccessfulUpdate != nil, let error = history.errorMessage {
             return "Showing the saved Adventure Log. \(error)"
         }
         if let error = viewModel.errorMessage,
-           error != workoutStore.errorMessage {
+           error != history.errorMessage {
             return "Skill levels could not refresh. \(error)"
         }
-        return nil
-    }
-
-    private func refresh() async {
-        async let skills: Void = viewModel.refresh()
-        async let workouts: Void = workoutStore.refresh()
-        async let energy: Void = energyStore.refresh()
-        _ = await (skills, workouts, energy)
+        return history.cacheErrorMessage ?? viewModel.cacheErrorMessage
     }
 }
 
@@ -693,7 +692,7 @@ private struct PhoneHomeNotice: View {
 
 private enum PhoneHomeConnectionState {
     case loading
-    case live(Date)
+    case updated(Date)
     case cached(Date)
     case offline
     case notConfigured
@@ -726,7 +725,7 @@ private struct PhoneHomeConnectionBadge: View {
     private var label: String {
         switch state {
         case .loading: "SYNCING"
-        case .live: "LIVE"
+        case .updated: "UPDATED"
         case .cached: "CACHED"
         case .offline: "OFFLINE"
         case .notConfigured: "SETUP"
@@ -735,7 +734,7 @@ private struct PhoneHomeConnectionBadge: View {
 
     private var colour: Color {
         switch state {
-        case .live: IronroadStyle.progress
+        case .updated: IronroadStyle.progress
         case .loading, .cached: IronroadStyle.lagging
         case .offline, .notConfigured: IronroadStyle.decay
         }
@@ -745,8 +744,8 @@ private struct PhoneHomeConnectionBadge: View {
         switch state {
         case .loading:
             "Syncing with the server"
-        case .live(let date):
-            "Live data, refreshed \(date.formatted(.relative(presentation: .named)))"
+        case .updated(let date):
+            "Last successful workout update, \(date.formatted(.relative(presentation: .named)))"
         case .cached(let date):
             "Cached data, saved \(date.formatted(.relative(presentation: .named)))"
         case .offline:
@@ -755,142 +754,6 @@ private struct PhoneHomeConnectionBadge: View {
             "Connection setup required"
         }
     }
-}
-
-@MainActor
-private final class PhoneHomeWorkoutStore: ObservableObject {
-    enum ConnectionState {
-        case loading
-        case live(Date)
-        case cached(Date)
-        case offline
-        case notConfigured
-    }
-
-    @Published private(set) var workouts: [WorkoutSummaryPayload] = []
-    @Published private(set) var isLoading = false
-    @Published private(set) var errorMessage: String?
-    @Published private(set) var connectionState: ConnectionState = .notConfigured
-    @Published private(set) var cachedAt: Date?
-
-    private let settings: ConnectionSettings
-    private var activeCacheScope: String?
-    private var refreshGeneration = 0
-
-    var hasContent: Bool { !workouts.isEmpty }
-
-    init(settings: ConnectionSettings) {
-        self.settings = settings
-        switchCacheScopeIfNeeded()
-    }
-
-    func refresh() async {
-        switchCacheScopeIfNeeded()
-
-        guard let configuration = settings.configuration else {
-            errorMessage = SkillsAPIError.notConfigured.errorDescription
-            connectionState = cachedAt.map(ConnectionState.cached) ?? .notConfigured
-            isLoading = false
-            return
-        }
-
-        refreshGeneration &+= 1
-        let generation = refreshGeneration
-        let configurationVersion = settings.configurationVersion
-        isLoading = true
-        if !hasContent {
-            connectionState = .loading
-        }
-
-        do {
-            let payload = try await SkillsAPIClient(
-                baseURL: configuration.url,
-                readKey: configuration.key
-            ).workouts()
-
-            guard generation == refreshGeneration,
-                  configurationVersion == settings.configurationVersion
-            else { return }
-
-            workouts = payload.workouts.sorted { $0.endedAt > $1.endedAt }
-            let now = Date()
-            cachedAt = now
-            saveCache(payload, savedAt: now, for: configuration.url)
-            errorMessage = nil
-            connectionState = .live(now)
-        } catch {
-            guard generation == refreshGeneration else { return }
-            errorMessage = Self.message(for: error)
-            connectionState = cachedAt.map(ConnectionState.cached) ?? .offline
-        }
-
-        if generation == refreshGeneration {
-            isLoading = false
-        }
-    }
-
-    private func switchCacheScopeIfNeeded() {
-        let baseURL = settings.cacheBaseURL
-        let scope = baseURL.map(Self.cacheScope)
-        guard scope != activeCacheScope else { return }
-
-        activeCacheScope = scope
-        workouts = []
-        cachedAt = nil
-        errorMessage = nil
-        connectionState = settings.configuration == nil ? .notConfigured : .loading
-
-        guard let baseURL,
-              let data = try? Data(contentsOf: cacheURL(for: baseURL)),
-              let cache = try? JSONDecoder().decode(PhoneHomeWorkoutCache.self, from: data)
-        else { return }
-
-        workouts = cache.payload.workouts.sorted { $0.endedAt > $1.endedAt }
-        cachedAt = cache.savedAt
-        connectionState = .cached(cache.savedAt)
-    }
-
-    private func saveCache(_ payload: WorkoutListPayload, savedAt: Date, for baseURL: URL) {
-        let cache = PhoneHomeWorkoutCache(savedAt: savedAt, payload: payload)
-        guard let data = try? JSONEncoder().encode(cache) else { return }
-
-        let url = cacheURL(for: baseURL)
-        try? FileManager.default.createDirectory(
-            at: url.deletingLastPathComponent(),
-            withIntermediateDirectories: true
-        )
-        try? data.write(
-            to: url,
-            options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication]
-        )
-    }
-
-    private func cacheURL(for baseURL: URL) -> URL {
-        let manager = FileManager.default
-        let root = manager.urls(for: .cachesDirectory, in: .userDomainMask).first
-            ?? manager.temporaryDirectory
-        return root
-            .appendingPathComponent("Ironroad", isDirectory: true)
-            .appendingPathComponent("home-workouts-\(Self.cacheScope(baseURL)).json")
-    }
-
-    private static func cacheScope(_ baseURL: URL) -> String {
-        var hash: UInt64 = 14_695_981_039_346_656_037
-        for byte in baseURL.absoluteString.utf8 {
-            hash ^= UInt64(byte)
-            hash &*= 1_099_511_628_211
-        }
-        return String(hash, radix: 16)
-    }
-
-    private static func message(for error: Error) -> String {
-        (error as? SkillsAPIError)?.errorDescription ?? error.localizedDescription
-    }
-}
-
-private struct PhoneHomeWorkoutCache: Codable {
-    let savedAt: Date
-    let payload: WorkoutListPayload
 }
 
 private enum PhoneHomeXPFormat {

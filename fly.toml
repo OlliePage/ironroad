@@ -13,6 +13,10 @@ kill_timeout = 300
 [env]
   PORT = "8080"
   FAILED_INGEST_RETRY_INTERVAL_SECONDS = "300"
+  # The workout slice grants levels at ingest and recovers missed webhooks.
+  # Saved policies on earlier workouts remain unchanged.
+  WORKOUT_XP_FINALIZATION_POLICY = "immediateNeutral"
+  IRONROAD_IMPORT_INTERVAL_SECONDS = "300"
   PUSH_ENABLED = "false"
   PUSH_BATCH_SIZE = "20"
   PUSH_POLL_INTERVAL_SECONDS = "2"

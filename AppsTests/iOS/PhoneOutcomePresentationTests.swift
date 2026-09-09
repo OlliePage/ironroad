@@ -1,3 +1,4 @@
+import Combine
 import IronroadCore
 import SwiftUI
 import Vision
@@ -12,8 +13,11 @@ final class PhoneOutcomePresentationTests: XCTestCase {
                                      outcomes: [outcome.id: outcome])
         let inbox = PhoneOutcomeInbox(clientProvider: { api })
         await inbox.handle(userInfo: phonePushPayload(eventID: outcome.id), origin: .response)
-        let host = try PhoneOutcomeTestHost(PhoneTestOutcomeDetail(inbox: inbox, reduceMotion: true))
+        let sequence = PhoneLevelUpSequence()
+        let host = try PhoneOutcomeTestHost(PhoneTestOutcomeDetail(inbox: inbox, reduceMotion: true, sequence: sequence))
         defer { host.close() }
+        try await settle()
+        finishPhoneLevelUpIntro(sequence)
         try await settle()
         let text = try host.renderedText(test: self, name: "canonical-reduced-motion")
         XCTAssertTrue(text.contains("4 levels gained!"), text)
@@ -43,7 +47,10 @@ final class PhoneOutcomePresentationTests: XCTestCase {
                                          outcomes: [outcome.id: outcome])
             let inbox = PhoneOutcomeInbox(clientProvider: { api })
             await inbox.handle(userInfo: phonePushPayload(eventID: outcome.id), origin: .response)
-            let host = try PhoneOutcomeTestHost(PhoneTestOutcomeDetail(inbox: inbox, reduceMotion: true))
+            let sequence = PhoneLevelUpSequence()
+            let host = try PhoneOutcomeTestHost(PhoneTestOutcomeDetail(inbox: inbox, reduceMotion: true, sequence: sequence))
+            try await settle()
+            finishPhoneLevelUpIntro(sequence)
             try await settle()
             let text = try host.renderedText(test: self, name: "canonical-variant-" + outcome.id)
             XCTAssertTrue(text.contains(outcome.presentation.title.lowercased()), text)
@@ -92,7 +99,9 @@ final class PhoneOutcomePresentationTests: XCTestCase {
         let marked = await api.markedEventIDs()
         XCTAssertEqual(marked, [outcome.id])
         let text = try host.renderedText(test: self, name: "banner-upgraded-in-place")
-        XCTAssertTrue(text.contains(outcome.presentation.title.lowercased()), text)
+        // Vision can read the pixel font's v as y; canonical copy is also
+        // pinned by the strict per-skill content tests.
+        XCTAssertNotNil(text.range(of: "your chest le[vy]el is now 4", options: .regularExpression), text)
     }
 
     func testReceiptFailureRemainsVisibleBesideCanonicalRows() async throws {
@@ -111,7 +120,8 @@ final class PhoneOutcomePresentationTests: XCTestCase {
         XCTAssertEqual(inbox.outcomes.map(\.id), [second.id])
         let text = try host.renderedText(test: self, name: "receipt-error-with-canonical-row")
         XCTAssertTrue(text.contains("workout receipts need sync"), text)
-        XCTAssertTrue(text.contains("4 levels gained"), text)
+        XCTAssertTrue(text.contains("your chest level is now 4"), text)
+        XCTAssertTrue(text.contains("your triceps level is now 2"), text)
     }
 
     func testConstructedBannerCannotAcknowledgeAnotherScope() async throws {
@@ -141,10 +151,12 @@ final class PhoneOutcomePresentationTests: XCTestCase {
         let inbox = PhoneOutcomeInbox(clientProvider: { api })
         await inbox.handle(userInfo: phonePushPayload(eventID: outcome.id), origin: .response)
         await api.holdNextSeen()
-        let host = try PhoneOutcomeTestHost(PhoneTestOutcomeDetail(inbox: inbox))
+        let sequence = PhoneLevelUpSequence()
+        let host = try PhoneOutcomeTestHost(PhoneTestOutcomeDetail(inbox: inbox, sequence: sequence))
         defer { host.close(); Task { await api.releaseSeen() } }
         await api.waitForSeenRequest()
-        try await Task.sleep(for: .milliseconds(2300))
+        finishPhoneLevelUpIntro(sequence)
+        try await settle()
         let text = try host.renderedText(test: self, name: "reveal-with-held-receipt")
         XCTAssertTrue(text.contains("skill xp"), text)
         XCTAssertTrue(text.contains("bench day"), text)
@@ -158,9 +170,12 @@ final class PhoneOutcomePresentationTests: XCTestCase {
                                      outcomes: [first.id: first, second.id: second])
         let inbox = PhoneOutcomeInbox(clientProvider: { api })
         await inbox.handle(userInfo: phonePushPayload(eventID: first.id), origin: .response)
-        let host = try PhoneOutcomeTestHost(PhoneTestOutcomeDetail(inbox: inbox))
+        let sequence = PhoneLevelUpSequence()
+        let host = try PhoneOutcomeTestHost(PhoneTestOutcomeDetail(inbox: inbox, sequence: sequence))
         defer { host.close(); Task { await api.releaseSeen() } }
-        try await Task.sleep(for: .milliseconds(2500))
+        try await settle()
+        finishPhoneLevelUpIntro(sequence)
+        try await settle()
         let firstText = try host.renderedText(test: self, name: "first-detail-complete")
         XCTAssertTrue(firstText.contains("skill xp"), firstText)
         await api.holdNextSeen()
@@ -179,13 +194,16 @@ final class PhoneOutcomePresentationTests: XCTestCase {
                                      outcomeErrors: [outcome.id: .transport])
         let inbox = PhoneOutcomeInbox(clientProvider: { api })
         await inbox.handle(userInfo: phonePushPayload(eventID: outcome.id), origin: .response)
-        let host = try PhoneOutcomeTestHost(PhoneTestOutcomeDetail(inbox: inbox, reduceMotion: true))
+        let sequence = PhoneLevelUpSequence()
+        let host = try PhoneOutcomeTestHost(PhoneTestOutcomeDetail(inbox: inbox, reduceMotion: true, sequence: sequence))
         defer { host.close() }
         try await settle()
         let before = await api.markedEventIDs()
         XCTAssertTrue(before.isEmpty)
         await api.setUnseen(try phoneOutcomeList([outcome], unseenCount: 1))
         await inbox.refresh()
+        try await settle()
+        finishPhoneLevelUpIntro(sequence)
         try await settle()
         let text = try host.renderedText(test: self, name: "fallback-upgraded-in-place")
         XCTAssertTrue(text.contains("497.56"), text)
@@ -216,37 +234,113 @@ final class PhoneOutcomePresentationTests: XCTestCase {
 
     func testCurrentRootRefreshesSkillsForNewCanonicalRevisionsOnly() async throws {
         for runsLiveRefreshes in [true, false] {
+            let fixture = try WorkoutRefreshFixture()
+            defer { fixture.close() }
             let first = try phoneOutcomeFixture()
             let second = try phoneOutcomeFixture(id: phoneEventID(2))
-            let api = PhoneOutcomeAPIFake(unseen: try phoneOutcomeList([], unseenCount: 0),
-                                         outcomes: [first.id: first, second.id: second])
-            let inbox = PhoneOutcomeInbox(clientProvider: { api })
-            let settings = ConnectionSettings.preview()
-            let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
-            defer { try? FileManager.default.removeItem(at: directory) }
+            await fixture.outcomesAPI.setOutcome(second)
+            let inbox = fixture.inbox
+            let settings = fixture.reads.settings
             let notifications = PhoneNotificationCoordinator(
                 center: PhoneNotificationCenterFake(state: .denied),
                 application: PhoneRemoteApplicationFake(),
                 installation: NotificationInstallation(platform: .ios, storage: CoordinatorMemoryInstallationStorage()),
                 environmentProvider: { nil }, appVersion: "W2-test", inbox: inbox)
-            var refreshCount = 0
+            let initialPass = observeWorkoutPass(fixture.coordinator)
+            defer { initialPass.observation.cancel() }
             let host = try PhoneOutcomeTestHost(PhoneRootScreen(
-                viewModel: .preview(), settings: settings,
+                viewModel: fixture.coordinator.skills, settings: settings,
                 energyStore: RecoveryEnergyStore(settings: settings,
-                    persistence: RecoveryEnergyPersistence(rootOverride: directory)),
+                    persistence: RecoveryEnergyPersistence(rootOverride: fixture.reads.directory.appendingPathComponent("energy")),
+                    permitsRefresh: { false }),
                 notifications: notifications, runsLiveRefreshes: runsLiveRefreshes,
-                outcomeSkillsRefresh: { refreshCount += 1 }))
+                workoutCoordinator: fixture.coordinator, initialDestination: .skills)
+                .environment(\.scenePhase, .active))
+            defer { host.close() }
             try await settle()
+            if runsLiveRefreshes {
+                try await awaitWorkoutPass(initialPass.events, phase: "Initial root reads")
+                XCTAssertTrue(fixture.coordinator.isActive)
+            }
+            let initialSkillReads = await fixture.skillsAPI.calls
+            let initialHistoryReads = await fixture.historyAPI.calls
+            XCTAssertEqual(initialSkillReads, runsLiveRefreshes ? 1 : 0)
+            XCTAssertEqual(initialHistoryReads, runsLiveRefreshes ? 1 : 0)
+
+            await fixture.skillsAPI.succeed(workoutSkillsFixture(xp: 174))
+            let firstPass = observeWorkoutPass(fixture.coordinator)
+            defer { firstPass.observation.cancel() }
+            await inbox.handle(userInfo: phonePushPayload(eventID: first.id), origin: .foreground)
+            if runsLiveRefreshes {
+                try await awaitWorkoutPass(firstPass.events, phase: "First canonical arrival")
+                XCTAssertTrue(fixture.coordinator.isActive)
+            }
+            try await settle()
+            let firstSkillReads = await fixture.skillsAPI.calls
+            let firstHistoryReads = await fixture.historyAPI.calls
+            XCTAssertEqual(firstSkillReads, initialSkillReads + (runsLiveRefreshes ? 1 : 0))
+            XCTAssertEqual(firstHistoryReads, initialHistoryReads + (runsLiveRefreshes ? 1 : 0))
+            XCTAssertEqual(fixture.coordinator.skills.totalLevel, runsLiveRefreshes ? 17 : 15)
+            XCTAssertEqual(inbox.canonicalRevision, 1)
+
             await inbox.handle(userInfo: phonePushPayload(eventID: first.id), origin: .foreground)
             try await settle()
-            XCTAssertEqual(refreshCount, runsLiveRefreshes ? 1 : 0)
-            await inbox.handle(userInfo: phonePushPayload(eventID: first.id), origin: .foreground)
-            try await settle()
-            XCTAssertEqual(refreshCount, runsLiveRefreshes ? 1 : 0)
+            let duplicateSkillReads = await fixture.skillsAPI.calls
+            let duplicateHistoryReads = await fixture.historyAPI.calls
+            XCTAssertEqual(duplicateSkillReads, firstSkillReads)
+            XCTAssertEqual(duplicateHistoryReads, firstHistoryReads)
+            XCTAssertEqual(inbox.canonicalRevision, 1)
+
+            await fixture.skillsAPI.succeed(workoutSkillsFixture(xp: 276))
+            let secondPass = observeWorkoutPass(fixture.coordinator)
+            defer { secondPass.observation.cancel() }
             await inbox.handle(userInfo: phonePushPayload(eventID: second.id), origin: .foreground)
+            if runsLiveRefreshes {
+                try await awaitWorkoutPass(secondPass.events, phase: "Second canonical arrival")
+                XCTAssertTrue(fixture.coordinator.isActive)
+            }
             try await settle()
-            XCTAssertEqual(refreshCount, runsLiveRefreshes ? 2 : 0)
+            let secondSkillReads = await fixture.skillsAPI.calls
+            let secondHistoryReads = await fixture.historyAPI.calls
+            XCTAssertEqual(secondSkillReads, initialSkillReads + (runsLiveRefreshes ? 2 : 0))
+            XCTAssertEqual(secondHistoryReads, initialHistoryReads + (runsLiveRefreshes ? 2 : 0))
+            XCTAssertEqual(fixture.coordinator.skills.totalLevel, runsLiveRefreshes ? 18 : 15)
+            XCTAssertEqual(inbox.canonicalRevision, 2)
             host.close()
+            try await settle()
+            XCTAssertFalse(fixture.coordinator.isActive)
+        }
+    }
+
+    private func observeWorkoutPass(_ coordinator: PhoneWorkoutRefreshCoordinator)
+        -> (events: AsyncStream<Void>, observation: AnyCancellable)
+    {
+        let signal = AsyncStream<Void>.makeStream(bufferingPolicy: .bufferingNewest(1))
+        // Subscribe before the trigger. A completed pass can precede the
+        // awaiting test; its signal must survive that scheduling order.
+        let observation = coordinator.$isRefreshing.dropFirst().filter { !$0 }.prefix(1).sink { _ in
+            signal.continuation.yield(())
+            signal.continuation.finish()
+        }
+        return (signal.stream, observation)
+    }
+
+    private func awaitWorkoutPass(_ events: AsyncStream<Void>, phase: String) async throws {
+        let completed = try await withThrowingTaskGroup(of: Bool.self) { group in
+            group.addTask {
+                for await _ in events { return true }
+                return false
+            }
+            group.addTask {
+                try await Task.sleep(for: .seconds(5))
+                return false
+            }
+            defer { group.cancelAll() }
+            return try await group.next() ?? false
+        }
+        guard completed else {
+            XCTFail("\(phase) did not finish its actual coordinator pass.")
+            throw WorkoutReadTestError.timedOut
         }
     }
 
@@ -258,11 +352,13 @@ final class PhoneOutcomePresentationTests: XCTestCase {
 private struct PhoneTestOutcomeDetail: View {
     @ObservedObject var inbox: PhoneOutcomeInbox
     var reduceMotion: Bool?
+    var sequence: PhoneLevelUpSequence?
 
     var body: some View {
         if let detail = inbox.presentedDetail {
             PhoneWorkoutOutcomeScreen(detail: detail, inbox: inbox,
-                performStoredAction: { _ in }, openAdventureLog: {}, reduceMotionOverride: reduceMotion)
+                performStoredAction: { _ in }, openAdventureLog: {}, reduceMotionOverride: reduceMotion,
+                levelUpSequence: sequence)
         }
     }
 }

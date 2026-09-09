@@ -100,7 +100,8 @@ struct SQLiteMonitoringStoreTests {
         eventID: String,
         deliveryID: String,
         finalizedAt: Date,
-        user: UserID
+        user: UserID,
+        xp: Double = 120
     ) async throws {
         guard case .updated = try await SQLiteDevicePushRegistrationStore(database: database).register(
             installationID: installationID,
@@ -116,7 +117,7 @@ struct SQLiteMonitoringStoreTests {
             return
         }
         try await NotificationPersistenceTestSupport.score(
-            database: database, workoutID: workoutID, eventID: eventID, user: user
+            database: database, workoutID: workoutID, eventID: eventID, xpBySkill: [.chest: xp], user: user
         )
         _ = try await NotificationPersistenceTestSupport.finalize(
             database: database,
@@ -127,7 +128,7 @@ struct SQLiteMonitoringStoreTests {
             apnsIDGenerator: UUID.init,
             user: user
         )
-        let outbox = SQLiteNotificationOutbox(database: database)
+        let outbox = SQLiteProgressionNotificationOutbox(database: database)
         let claims = try await outbox.claimDue(at: finalizedAt, limit: 10, leaseTTL: 30)
         guard let claim = claims.first(where: { $0.deliveryID == deliveryID }) else {
             Issue.record("Expected delivery \(deliveryID) was not claimable")
@@ -355,7 +356,7 @@ struct SQLiteMonitoringStoreTests {
         #expect(measurements.unscoredWorkouts == 0)
     }
 
-    @Test("deadLetterPushes counts dead-letter deliveries within the window, across every account")
+    @Test("deadLetterPushes counts ordinary and per-skill failures within the window, across every account")
     func deadLetterPushesCountedAcrossAccounts() async throws {
         let database = try IronroadDatabase.inMemory()
         let thresholds = MonitoringThresholds(deadLetterWindowDays: 7)
@@ -367,7 +368,7 @@ struct SQLiteMonitoringStoreTests {
             eventID: "evt_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
             deliveryID: "delivery-recent-owner",
             finalizedAt: Self.now.addingTimeInterval(-1 * 86_400),
-            user: .owner
+            user: .owner, xp: 1
         )
         try await writeDeadLetterPush(
             database: database,

@@ -1,0 +1,68 @@
+import Foundation
+import GRDB
+import IronroadCore
+import IronroadServer
+
+/// Called only from the terminal workout writer, after its canonical facts and
+/// receipt exist, within that same transaction. No later retry reprices copy.
+func insertWorkoutLevelUpNotices(_ notices: [LevelUpNotificationPreview], finalizedAt: Date,
+                                deliveryCreationEnabled: Bool,
+                                deliveryIDGenerator: @Sendable () -> String,
+                                apnsIDGenerator: @Sendable () -> UUID,
+                                in db: Database, for user: UserID) throws {
+    let registrations = deliveryCreationEnabled ? try Row.fetchAll(db, sql: """
+        SELECT installation_id, platform, revision FROM device_push_registration
+        WHERE user_id = ? AND enabled = 1 ORDER BY installation_id, platform
+        """, arguments: [user.rawValue]) : []
+    let encoder = JSONEncoder()
+    encoder.outputFormatting = [.sortedKeys]
+    for notice in notices {
+        let presentation = try WorkoutOutcomePresentationPayload(contentVersion: LevelUpNotificationContent.contentVersion,
+            category: .levelUp, categoryIdentifier: .levelUp, title: notice.title, body: notice.body,
+            iconToken: .skill(notice.skill), actionIdentifier: .viewLevels, actionTitle: "View levels",
+            route: .workoutOutcome).validated()
+        try db.execute(sql: """
+            INSERT INTO workout_level_up_notice (user_id, notification_id, event_id, skill,
+                final_level, content_version, presentation_json) VALUES (?, ?, ?, ?, ?, ?, ?)
+            """, arguments: [user.rawValue, notice.notificationID, notice.eventID, notice.skill.rawValue,
+                              notice.finalLevel, presentation.contentVersion,
+                              String(decoding: try encoder.encode(presentation), as: UTF8.self)])
+        for registration in registrations {
+            let deliveryID = deliveryIDGenerator()
+            guard (1...64).contains(deliveryID.utf8.count) else {
+                throw SQLiteWorkoutOutcomeFinalizerError.invalidDeliveryIdentity
+            }
+            try db.execute(sql: """
+                INSERT INTO level_up_push_delivery (user_id, delivery_id, event_id, notification_id,
+                    installation_id, platform, registration_revision, apns_id, collapse_id,
+                    state, attempts, created_at, due_at, expires_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', 0, ?, ?, ?)
+                """, arguments: [user.rawValue, deliveryID, notice.eventID, notice.notificationID,
+                                  registration["installation_id"] as String, registration["platform"] as String,
+                                  registration["revision"] as Int, apnsIDGenerator().uuidString.lowercased(),
+                                  notice.notificationID, finalizedAt.timeIntervalSince1970,
+                                  finalizedAt.timeIntervalSince1970,
+                                  finalizedAt.addingTimeInterval(86_400).timeIntervalSince1970])
+        }
+    }
+}
+
+func readStoredWorkoutLevelUpNotice(eventID: String, notificationID: String, for user: UserID,
+                                   from db: Database) throws -> (LevelUpNotificationPreview, WorkoutOutcomePresentationPayload)? {
+    guard let row = try Row.fetchOne(db, sql: """
+        SELECT notification_id, event_id, skill, final_level, content_version, presentation_json
+        FROM workout_level_up_notice WHERE user_id = ? AND event_id = ? AND notification_id = ?
+        """, arguments: [user.rawValue, eventID, notificationID]) else { return nil }
+    do {
+        let data = Data((row["presentation_json"] as String).utf8)
+        let presentation = try JSONDecoder().decode(WorkoutOutcomePresentationPayload.self, from: data)
+        let metadata: [AnyHashable: Any] = ["schema_version": 1, "level_up_version": 1,
+            "route": presentation.route.rawValue, "event_id": eventID, "notification_id": notificationID,
+            "icon_token": presentation.iconToken.rawValue, "final_level": row["final_level"] as Int]
+        guard presentation.contentVersion == (row["content_version"] as Int),
+              let notice = LevelUpNotificationPreview.parse(userInfo: metadata, title: presentation.title,
+                  body: presentation.body, categoryIdentifier: presentation.categoryIdentifier.rawValue),
+              notice.skill.rawValue == (row["skill"] as String) else { throw PushContractError.unavailable }
+        return (notice, presentation)
+    } catch { throw PushContractError.unavailable }
+}

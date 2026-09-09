@@ -231,4 +231,29 @@ struct RecoveryEnergyXPTests {
             ).validated()
         }
     }
+
+    @Test("Legacy Energy history keeps an unknown policy and rejects invented new policy values")
+    func legacyHistoryPolicyCompatibility() throws {
+        let data = Data(#"{"status":"neutralUnavailable","multiplier":{"numerator":1,"denominator":1},"formulaVersion":1,"baseXP":120,"awardedXP":120}"#.utf8)
+        let restored = try JSONDecoder().decode(RecoveryEnergyXPOutcomePayload.self, from: data)
+        #expect(restored.finalizationPolicy == nil)
+        try restored.validated()
+        var object = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
+        object["finalizationPolicy"] = "guessedFromCurrentMode"
+        let unknown = try JSONSerialization.data(withJSONObject: object)
+        #expect(throws: DecodingError.self) {
+            try JSONDecoder().decode(RecoveryEnergyXPOutcomePayload.self, from: unknown)
+        }
+    }
+
+    @Test("An immediate policy cannot claim an evidence-based Energy bonus")
+    func immediatePolicyRejectsAppliedEnergy() throws {
+        let impossible = RecoveryEnergyXPOutcomePayload(
+            status: .applied, preWorkoutBalance: 100, tier: .freshLegs,
+            multiplier: .init(numerator: 11, denominator: 10), formulaVersion: 1,
+            baseXP: 270, awardedXP: 297, finalizationPolicy: .immediateNeutral)
+        #expect(throws: RecoveryEnergyXPValidationError.inconsistentOutcome) {
+            try impossible.validated()
+        }
+    }
 }

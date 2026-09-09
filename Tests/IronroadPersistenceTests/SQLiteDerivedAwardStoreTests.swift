@@ -49,6 +49,26 @@ private func xpEventRows(
 @Suite("SQLite derived award store")
 struct SQLiteDerivedAwardStoreTests {
 
+    @Test("Earned XP without its historical source refuses causal scoring before writes")
+    func unknownEarnedSourceRefusesMutation() async throws {
+        let database = try IronroadDatabase.inMemory()
+        try await SQLiteSkillXPStore(database: database).append(workoutID: "orphan-history", xpBySkill: [.endurance: xp(50)],
+            kind: .earned, occurredAt: dayZero, for: .owner)
+        let before = try await database.writer.read { db in
+            try Row.fetchAll(db, sql: "SELECT * FROM xp_event ORDER BY id").map(\.description)
+        }
+        let request = makeRequest(occurredAt: dayZero.addingTimeInterval(60 * secondsPerDay))
+        await #expect(throws: SQLiteProjectionStoreError.missingHistoricalAdaptation(workoutID: "orphan-history")) {
+            try await SQLiteDerivedAwardStore(database: database).record(request, source: enduranceSource, receivedAt: request.occurredAt, for: .owner)
+        }
+        let after = try await database.writer.read { db in
+            (try Row.fetchAll(db, sql: "SELECT * FROM xp_event ORDER BY id").map(\.description),
+             try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM derived_award"),
+             try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM projection_run"))
+        }
+        #expect(after.0 == before && after.1 == 0 && after.2 == 0)
+    }
+
     @Test("A recorded award appears in SQLiteSkillXPStore.totals as earned")
     func recordedAwardAppearsAsEarned() async throws {
         let database = try IronroadDatabase.inMemory()
@@ -91,8 +111,13 @@ struct SQLiteDerivedAwardStoreTests {
         #expect(row.title == "Mindful minutes")
         #expect(row.exerciseCount == 0)
         #expect(row.detailsAvailable == true)
-        #expect(abs(row.totalXP - 600) < tolerance)
-        #expect(row.attributions.first { $0.skill == Skill.prayer.rawValue }?.xp == 600)
+        let expectedProgression = 600 * ScoringVersion.current.levelMultiplier(forLevel: 1)
+        #expect(abs(row.totalXP - expectedProgression) < tolerance)
+        #expect(row.attributions.first { $0.skill == Skill.prayer.rawValue }?.xp == expectedProgression)
+        let recordedBase = try await database.writer.read { db in
+            try Double.fetchOne(db, sql: "SELECT xp FROM derived_award WHERE award_id = ?", arguments: [request.awardID])
+        }
+        #expect(recordedBase == 600)
     }
 
     @Test("The same request twice answers .duplicate with one xp_event row")
@@ -153,13 +178,7 @@ struct SQLiteDerivedAwardStoreTests {
     func decayedSkillRegainsUnderMuscleMemory() async throws {
         let database = try IronroadDatabase.inMemory()
         let xpStore = SQLiteSkillXPStore(database: database)
-        try await xpStore.append(
-            workoutID: "peak",
-            xpBySkill: [.endurance: xp(50)],
-            kind: .earned,
-            occurredAt: dayZero,
-            for: .owner
-        )
+        try await seedRecordedPeak(database: database)
         let decayStore = SQLiteSkillDecayStore(database: database)
         // Cardio grace is 7 days; 60 idle days take endurance well below peak.
         let sixtyDaysOn = dayZero.addingTimeInterval(60 * secondsPerDay)
@@ -174,7 +193,7 @@ struct SQLiteDerivedAwardStoreTests {
         let request = makeRequest(
             awardID: "derived-1a2b3c4d-1234-4321-8765-1234567890ab",
             xp: 1_000,
-            occurredAt: sixtyDaysOn.addingTimeInterval(secondsPerDay)
+            occurredAt: sixtyDaysOn
         )
         let result = try await store.record(
             request, source: enduranceSource, receivedAt: request.occurredAt, for: .owner
@@ -192,13 +211,7 @@ struct SQLiteDerivedAwardStoreTests {
     func gracePeriodResets() async throws {
         let database = try IronroadDatabase.inMemory()
         let xpStore = SQLiteSkillXPStore(database: database)
-        try await xpStore.append(
-            workoutID: "peak",
-            xpBySkill: [.endurance: xp(50)],
-            kind: .earned,
-            occurredAt: dayZero,
-            for: .owner
-        )
+        try await seedRecordedPeak(database: database)
         let decayStore = SQLiteSkillDecayStore(database: database)
         let tenDaysOn = dayZero.addingTimeInterval(10 * secondsPerDay)
         let firstBatch = try await decayStore.evaluate(at: tenDaysOn, for: .owner)
@@ -228,23 +241,18 @@ struct SQLiteDerivedAwardStoreTests {
     func zeroXPAwardRecordsAndResetsGrace() async throws {
         let database = try IronroadDatabase.inMemory()
         let xpStore = SQLiteSkillXPStore(database: database)
-        try await xpStore.append(
-            workoutID: "peak",
-            xpBySkill: [.endurance: xp(50)],
-            kind: .earned,
-            occurredAt: dayZero,
-            for: .owner
-        )
+        try await seedRecordedPeak(database: database)
         let decayStore = SQLiteSkillDecayStore(database: database)
         let tenDaysOn = dayZero.addingTimeInterval(10 * secondsPerDay)
         let firstBatch = try await decayStore.evaluate(at: tenDaysOn, for: .owner)
         #expect(firstBatch.appendedRowCount > 0)
+        let freshSession = dayZero.addingTimeInterval(11 * secondsPerDay)
+        _ = try await decayStore.evaluate(at: freshSession, for: .owner)
         let before = try #require(
             try await xpStore.totals(for: .owner).first { $0.skill == .endurance }
         )
 
         let store = SQLiteDerivedAwardStore(database: database)
-        let freshSession = dayZero.addingTimeInterval(11 * secondsPerDay)
         let request = makeRequest(
             awardID: "derived-3c4d5e6f-3456-4321-8765-34567890abcd",
             xp: 0,
@@ -341,6 +349,40 @@ struct SQLiteDerivedAwardStoreTests {
         #expect(entry.detailsAvailable == false)
     }
 
+    @Test("record stamps derived_award.scoring_version and workout_log.scoring_version with the version passed")
+    func recordStampsVersion() async throws {
+        let database = try IronroadDatabase.inMemory()
+        let store = SQLiteDerivedAwardStore(database: database)
+        let request = makeRequest()
+
+        // Deliberately v2: both stamped columns' own SQL `DEFAULT 1` equals
+        // v1's id, so a test that passed v1 could pass even if the Swift
+        // call site never bound either column. v2 cannot — this holds
+        // regardless of what `ScoringVersion.current` resolves to, since
+        // this test passes the version explicitly and never reads `current`
+        // at all.
+        _ = try await store.record(
+            request, source: enduranceSource, receivedAt: dayZero,
+            scoringVersion: ScoringVersion.v2.id, for: .owner
+        )
+
+        let versions = try await database.writer.read { db -> (Int?, Int?) in
+            let derivedAwardVersion = try Int.fetchOne(
+                db,
+                sql: "SELECT scoring_version FROM derived_award WHERE award_id = ?",
+                arguments: [request.awardID]
+            )
+            let workoutLogVersion = try Int.fetchOne(
+                db,
+                sql: "SELECT scoring_version FROM workout_log WHERE workout_id = ?",
+                arguments: [request.awardID]
+            )
+            return (derivedAwardVersion, workoutLogVersion)
+        }
+        #expect(versions.0 == ScoringVersion.v2.id)
+        #expect(versions.1 == ScoringVersion.v2.id)
+    }
+
     @Test("received_at is the injected clock, not occurredAt")
     func receivedAtIsTheInjectedClock() async throws {
         let database = try IronroadDatabase.inMemory()
@@ -361,5 +403,16 @@ struct SQLiteDerivedAwardStoreTests {
             )
         }
         #expect(storedReceivedAt == receivedAt.timeIntervalSince1970)
+    }
+}
+
+/// A real legacy derived stream supplies both the recorded base and the dated
+/// training context. Bare earned rows cannot prove that history during replay.
+private func seedRecordedPeak(database: IronroadDatabase) async throws {
+    let store = SQLiteDerivedAwardStore(database: database)
+    for index in 1...2 {
+        let request = makeRequest(awardID: "derived-00000000-0000-4000-8000-" + String(format: "%012d", index), xp: xp(50) / 2)
+        let source = try DerivedAwards.validate(request, now: dayZero)
+        _ = try await store.record(request, source: source, receivedAt: dayZero, scoringVersion: 1, for: .owner)
     }
 }

@@ -1,0 +1,139 @@
+import Foundation
+import IronroadCore
+import Testing
+
+@Suite("Native level-up notification preview")
+struct LevelUpNotificationPreviewTests {
+    private static let eventID = "evt_0123456789abcdef0123456789abcdef"
+    private static let category = WorkoutOutcomeCategoryIdentifier.levelUp.rawValue
+
+    @Test("Every known skill decodes from the frozen icon token", arguments: Skill.allCases)
+    func knownSkill(_ skill: Skill) throws {
+        let preview = try #require(Self.parse(Self.metadata(skill: skill)))
+        #expect(preview.eventID == Self.eventID)
+        #expect(preview.notificationID == Self.eventID + ".level." + skill.rawValue)
+        #expect(preview.skill == skill)
+        #expect(preview.finalLevel == 30)
+        #expect(preview.title == "Level up!")
+        #expect(preview.body == "Stored alert text.")
+    }
+
+    @Test("Actual JSON number bridging accepts schema 1 and refuses booleans")
+    func jsonNumberBridging() throws {
+        for (schema, accepted) in [("1", true), ("true", false), ("1.5", false), ("2", false)] {
+            let data = Data("""
+                {"schema_version":\(schema),"event_id":"\(Self.eventID)",
+                 "route":"workout_outcome","icon_token":"skill.chest","level_up_version":1,
+                 "notification_id":"\(Self.eventID).level.chest","final_level":30}
+                """.utf8)
+            let metadata = try #require(JSONSerialization.jsonObject(with: data) as? [AnyHashable: Any])
+            #expect((Self.parse(metadata) != nil) == accepted)
+        }
+    }
+
+    @Test("Missing, malformed and future metadata has no artwork preview")
+    func invalidMetadata() {
+        let invalid: [(String, [Any])] = [
+            ("schema_version", [true, false, NSNumber(value: true), "1", 0, 2, 1.5, Double.infinity, NSNull()]),
+            ("level_up_version", [true, false, "1", 0, 2, 1.5, NSNull()]),
+            ("notification_id", [Self.eventID, Self.eventID + ".level.triceps", "../chest", 1, NSNull()]),
+            ("final_level", [true, false, "30", 0, 100, 30.5, Double.infinity, NSNull()]),
+            ("event_id", ["", "evt_0123", "EVT_0123456789abcdef0123456789abcdef",
+                "evt_0123456789ABCDEF0123456789ABCDEF", "../skill.chest", 1, NSNull()]),
+            ("route", ["", "skills", "https://example.invalid", 1, NSNull()]),
+            ("icon_token", ["", "adventureLog", "chest", "skill.Chest", "skill.unknown",
+                "skill.chest/image.png", "skill../chest", 1, NSNull()])
+        ]
+        for (key, values) in invalid {
+            var missing = Self.metadata()
+            missing.removeValue(forKey: key)
+            #expect(Self.parse(missing) == nil)
+            for value in values {
+                var metadata = Self.metadata()
+                metadata[key] = value
+                #expect(Self.parse(metadata) == nil)
+            }
+        }
+    }
+
+    @Test("Summary, correction and unknown categories cannot borrow skill art")
+    func otherCategories() {
+        for category in ["", "IRONROAD_LEVEL_UP_V2", "levelUp",
+            WorkoutOutcomeCategoryIdentifier.workoutSummary.rawValue,
+            WorkoutOutcomeCategoryIdentifier.correction.rawValue,
+            WorkoutOutcomeCategoryIdentifier.decayWarning.rawValue,
+            WorkoutOutcomeCategoryIdentifier.rewardReady.rawValue] {
+            #expect(Self.parse(Self.metadata(), category: category) == nil)
+        }
+    }
+
+    @Test("Text keeps its exact value within UTF-8 bounds")
+    func boundedExactText() throws {
+        let title = String(repeating: "é", count: 64)
+        let body = String(repeating: "🟦", count: 128)
+        let boundary = try #require(Self.parse(Self.metadata(), title: title, body: body))
+        #expect(boundary.title == title)
+        #expect(boundary.body == body)
+        #expect(Self.parse(Self.metadata(), title: title + "x") == nil)
+        #expect(Self.parse(Self.metadata(), body: body + "x") == nil)
+        let spaces = try #require(Self.parse(Self.metadata(), title: " Level up! ", body: " Stored copy. "))
+        #expect(spaces.title == " Level up! ")
+        #expect(spaces.body == " Stored copy. ")
+    }
+
+    @Test("Empty, whitespace-only and control-bearing text falls back")
+    func invalidText() {
+        for text in ["", "  ", "\u{00A0}", "bad\ncopy", "bad\tcopy", "bad\u{0000}copy", "bad\u{007F}copy"] {
+            #expect(Self.parse(Self.metadata(), title: text) == nil)
+            #expect(Self.parse(Self.metadata(), body: text) == nil)
+        }
+    }
+
+    @Test("Copy and unrelated numeric fields cannot choose a skill or supply progression")
+    func metadataIsOnlyPreview() throws {
+        var metadata = Self.metadata(skill: .back)
+        metadata["xp"] = 999_999
+        metadata["level"] = 99
+        metadata["seen_at"] = "untrusted"
+        let preview = try #require(Self.parse(metadata, body: "Chest is now level 99."))
+        #expect(preview.skill == .back)
+        #expect(preview.finalLevel == 30)
+        #expect(preview.body == "Chest is now level 99.")
+        metadata.removeValue(forKey: "icon_token")
+        #expect(Self.parse(metadata, body: "Chest is now level 99.") == nil)
+    }
+
+    @Test("An old aggregate alert cannot opt into a per-skill congratulations")
+    func legacyAggregateFallsBack() {
+        let legacy: [AnyHashable: Any] = ["schema_version": 1, "event_id": Self.eventID,
+            "route": "workout_outcome", "icon_token": "skill.chest"]
+        #expect(Self.parse(legacy, title: "30 levels gained!", body: "Chest 1 → 30 · Triceps 1 → 2.") == nil)
+    }
+
+    @Test("JSON final-level values are bounded integers, never booleans")
+    func finalLevelJSONBridging() throws {
+        for (level, accepted) in [("1", true), ("30", true), ("99", true), ("true", false),
+                                  ("false", false), ("30.5", false), ("0", false), ("100", false)] {
+            let data = Data("""
+                {"schema_version":1,"event_id":"\(Self.eventID)","route":"workout_outcome",
+                 "icon_token":"skill.chest","level_up_version":1,
+                 "notification_id":"\(Self.eventID).level.chest","final_level":\(level)}
+                """.utf8)
+            let metadata = try #require(JSONSerialization.jsonObject(with: data) as? [AnyHashable: Any])
+            #expect((Self.parse(metadata) != nil) == accepted)
+        }
+    }
+
+    private static func metadata(skill: Skill = .chest) -> [AnyHashable: Any] {
+        ["schema_version": 1, "event_id": eventID, "route": "workout_outcome",
+         "icon_token": WorkoutOutcomeIconToken.skill(skill).rawValue, "level_up_version": 1,
+         "notification_id": eventID + ".level." + skill.rawValue, "final_level": 30]
+    }
+
+    private static func parse(
+        _ userInfo: [AnyHashable: Any], title: String = "Level up!", body: String = "Stored alert text.",
+        category: String = category
+    ) -> LevelUpNotificationPreview? {
+        LevelUpNotificationPreview.parse(userInfo: userInfo, title: title, body: body, categoryIdentifier: category)
+    }
+}

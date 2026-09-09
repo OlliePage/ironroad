@@ -4,7 +4,9 @@ import UIKit
 
 struct SettingsScreen: View {
     @ObservedObject var settings: ConnectionSettings
-    @ObservedObject var energyStore: RecoveryEnergyStore
+    private let energyStore: RecoveryEnergyStore?
+    private let bodyMassStore: PhoneBodyMassStore?
+    private let refreshWorkoutProgress: () async -> Void
     @ObservedObject var notifications: PhoneNotificationCoordinator
     private let onClose: (() -> Void)?
     @Environment(\.dismiss) private var dismiss
@@ -37,12 +39,16 @@ struct SettingsScreen: View {
 
     init(
         settings: ConnectionSettings,
-        energyStore: RecoveryEnergyStore,
+        energyStore: RecoveryEnergyStore? = nil,
         notifications: PhoneNotificationCoordinator,
+        bodyMassStore: PhoneBodyMassStore? = nil,
+        refreshWorkoutProgress: @escaping () async -> Void = {},
         onClose: (() -> Void)? = nil
     ) {
         self.settings = settings
         self.energyStore = energyStore
+        self.bodyMassStore = bodyMassStore
+        self.refreshWorkoutProgress = refreshWorkoutProgress
         self.notifications = notifications
         self.onClose = onClose
         let world = ServerWorld.world(matching: settings.serverURLString)
@@ -116,6 +122,15 @@ struct SettingsScreen: View {
     var body: some View {
         NavigationStack {
             Form {
+                if let bodyMassStore {
+                    Section {
+                        NavigationLink("Body weight") {
+                            PhoneBodyMassScreen(store: bodyMassStore, refresh: refreshWorkoutProgress)
+                        }
+                        .accessibilityIdentifier("phone.settings.body-mass")
+                    }
+                    .listRowBackground(IronroadStyle.well)
+                }
                 Section {
                     HStack(spacing: 12) {
                         PixelIcon(rows: InterfacePixelArt.gear)
@@ -129,7 +144,7 @@ struct SettingsScreen: View {
                                         ? IronroadStyle.levelUp
                                         : IronroadStyle.progress
                                 )
-                            Text("Your workouts reach the server through Hevy's webhook.")
+                            Text("Your workouts appear here after you finish them in Hevy.")
                                 .font(.system(size: 12))
                                 .foregroundStyle(IronroadStyle.muted)
                         }
@@ -285,7 +300,9 @@ struct SettingsScreen: View {
                             "Choosing a server fills in its address and keys from the ones stored in this build, so there is nothing to type."
                         )
                         Text(
-                            "The keys stay separate underneath: the watch receives the read and notification keys and never the app write key, which finalizes Energy-adjusted XP from this iPhone alone."
+                            bodyMassStore == nil
+                                ? "The keys stay separate underneath: the watch receives the read and notification keys and never the app write key, which finalizes Energy-adjusted XP from this iPhone alone."
+                                : "The app write key lets this iPhone record weight. It is not sent to your watch."
                         )
                         Text(
                             "Everything is stored in this device's Keychain. A setup code is worth exactly as much as the keys inside it, so treat it the same way."
@@ -395,54 +412,7 @@ struct SettingsScreen: View {
                 }
                 .listRowBackground(IronroadStyle.well)
 
-                Section {
-                    Toggle(
-                        isOn: Binding(
-                            get: { energyStore.sleepRecoveryEnabled },
-                            set: { enabled in
-                                Task {
-                                    await energyStore.setSleepRecoveryEnabled(enabled)
-                                }
-                            }
-                        )
-                    ) {
-                        HStack(spacing: 10) {
-                            RecoverySleepMoonIcon()
-                                .frame(width: 30, height: 30)
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text("Sleep recovery")
-                                    .foregroundStyle(IronroadStyle.cream)
-                                Text(energyStore.sleepState.title)
-                                    .font(.system(size: 11))
-                                    .foregroundStyle(IronroadStyle.muted)
-                            }
-                        }
-                    }
-                    .tint(IronroadStyle.progress)
-
-                    if energyStore.sleepRecoveryEnabled {
-                        Button("Review Apple Health access") {
-                            guard let url = URL(
-                                string: UIApplication.openSettingsURLString
-                            ) else { return }
-                            openURL(url)
-                        }
-                    }
-                } header: {
-                    Text("Energy")
-                } footer: {
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text(energyStore.sleepState.detail)
-                        Text(
-                            "Sleep is restorative, not a skill: it awards no XP or streak. A fully synchronized pre-workout Energy balance can adjust workout XP."
-                        )
-                        if let error = energyStore.errorMessage {
-                            Text(error)
-                                .foregroundStyle(.red)
-                        }
-                    }
-                }
-                .listRowBackground(IronroadStyle.well)
+                if let energyStore { SettingsEnergySection(energyStore: energyStore) }
             }
             .scrollContentBackground(.hidden)
             .background { PhoneDestinationBackground() }
@@ -517,5 +487,61 @@ struct SettingsScreen: View {
             || settings.notificationWriteConfiguration == nil
             ? "READY TO READ"
             : "FULLY CONNECTED"
+    }
+}
+
+private struct SettingsEnergySection: View {
+    @ObservedObject var energyStore: RecoveryEnergyStore
+    @Environment(\.openURL) private var openURL
+
+    var body: some View {
+                Section {
+                    Toggle(
+                        isOn: Binding(
+                            get: { energyStore.sleepRecoveryEnabled },
+                            set: { enabled in
+                                Task {
+                                    await energyStore.setSleepRecoveryEnabled(enabled)
+                                }
+                            }
+                        )
+                    ) {
+                        HStack(spacing: 10) {
+                            RecoverySleepMoonIcon()
+                                .frame(width: 30, height: 30)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("Sleep recovery")
+                                    .foregroundStyle(IronroadStyle.cream)
+                                Text(energyStore.sleepState.title)
+                                    .font(.system(size: 11))
+                                    .foregroundStyle(IronroadStyle.muted)
+                            }
+                        }
+                    }
+                    .tint(IronroadStyle.progress)
+
+                    if energyStore.sleepRecoveryEnabled {
+                        Button("Review Apple Health access") {
+                            guard let url = URL(
+                                string: UIApplication.openSettingsURLString
+                            ) else { return }
+                            openURL(url)
+                        }
+                    }
+                } header: {
+                    Text("Energy")
+                } footer: {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text(energyStore.sleepState.detail)
+                        Text(
+                            "Sleep is restorative, not a skill: it awards no XP or streak. A fully synchronized pre-workout Energy balance can adjust workout XP."
+                        )
+                        if let error = energyStore.errorMessage {
+                            Text(error)
+                                .foregroundStyle(.red)
+                        }
+                    }
+                }
+                .listRowBackground(IronroadStyle.well)
     }
 }

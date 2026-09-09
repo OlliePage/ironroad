@@ -8,6 +8,105 @@ import Testing
 
 @Suite("SQLite ingest ledger")
 struct SQLiteIngestLedgerTests {
+    @Test("All ledger reads and failed retries stay inside the injected user")
+    func readsAndRetriesAreUserScoped() async throws {
+        let database = try IronroadDatabase.inMemory()
+        let other = try UserID("other-ledger")
+        let own = SQLiteIngestLedger(database: database, user: .owner)
+        let foreign = SQLiteIngestLedger(database: database, user: other)
+        _ = try await own.claim(workoutID: "own")
+        _ = try await foreign.claim(workoutID: "foreign")
+        try await foreign.markFailed(workoutID: "foreign", error: "private failure")
+        let foreignBefore = try await foreign.status(workoutID: "foreign")
+
+        #expect(try await own.status(workoutID: "foreign") == nil)
+        #expect(try await own.recoverableWorkoutIDs() == ["own"])
+        #expect(try await own.failures().isEmpty)
+        #expect(try await own.claimFailedWorkoutIDs().isEmpty)
+        #expect(try await foreign.status(workoutID: "foreign") == foreignBefore)
+    }
+
+    @Test("A foreign global workout ID cannot be reclaimed or acknowledged as a duplicate", arguments: ["inFlight", "failed", "completed"])
+    func foreignClaimIsRejected(state: String) async throws {
+        let database = try IronroadDatabase.inMemory()
+        let own = SQLiteIngestLedger(database: database, user: .owner)
+        let foreign = SQLiteIngestLedger(database: database, user: try UserID("other-ledger"))
+        _ = try await foreign.claim(workoutID: "foreign")
+        if state == "failed" { try await foreign.markFailed(workoutID: "foreign", error: "private") }
+        if state == "completed" { try await foreign.markCompleted(workoutID: "foreign") }
+        let before = try await foreign.status(workoutID: "foreign")
+
+        await #expect(throws: SQLiteIngestLedgerError.self) {
+            _ = try await own.claim(workoutID: "foreign", staleAfter: 0)
+        }
+        #expect(try await foreign.status(workoutID: "foreign") == before)
+    }
+
+    @Test("Completion and failure writes cannot mutate another user's claim")
+    func foreignUpdatesAreRejected() async throws {
+        let database = try IronroadDatabase.inMemory()
+        let own = SQLiteIngestLedger(database: database, user: .owner)
+        let foreign = SQLiteIngestLedger(database: database, user: try UserID("other-ledger"))
+        _ = try await foreign.claim(workoutID: "foreign")
+        let before = try await foreign.status(workoutID: "foreign")
+        await #expect(throws: SQLiteIngestLedgerError.self) {
+            try await own.markCompleted(workoutID: "foreign")
+        }
+        await #expect(throws: SQLiteIngestLedgerError.self) {
+            try await own.markFailed(workoutID: "foreign", error: "wrong user")
+        }
+        #expect(try await foreign.status(workoutID: "foreign") == before)
+    }
+
+    @Test("A foreign earned award blocks a new claim even when its ingest row is absent")
+    func foreignEarnedAwardIsRejected() async throws {
+        let database = try IronroadDatabase.inMemory()
+        try await SQLiteSkillXPStore(database: database).append(
+            workoutID: "foreign-award", xpBySkill: [.chest: 100], kind: .earned,
+            occurredAt: Date(timeIntervalSince1970: 100), for: try UserID("other-ledger")
+        )
+        let own = SQLiteIngestLedger(database: database, user: .owner)
+        await #expect(throws: SQLiteIngestLedgerError.self) {
+            _ = try await own.claim(workoutID: "foreign-award")
+        }
+        #expect(try await own.status(workoutID: "foreign-award") == nil)
+    }
+
+    @Test("A foreign earned collision rolls an entire failed-retry claim back")
+    func failedRetryOwnershipCheckIsAtomic() async throws {
+        let database = try IronroadDatabase.inMemory()
+        let own = SQLiteIngestLedger(database: database, user: .owner)
+        for id in ["ordinary", "conflicted"] {
+            _ = try await own.claim(workoutID: id)
+            try await own.markFailed(workoutID: id, error: "retry me")
+        }
+        try await SQLiteSkillXPStore(database: database).append(
+            workoutID: "conflicted", xpBySkill: [.chest: 100], kind: .earned,
+            occurredAt: Date(timeIntervalSince1970: 100), for: try UserID("other-ledger")
+        )
+        let before = try await database.writer.read { db in
+            try SQLiteTestRowSnapshot.fetchAll(db, sql: "SELECT * FROM ingest ORDER BY workout_id")
+        }
+        await #expect(throws: SQLiteIngestLedgerError.self) {
+            _ = try await own.claimFailedWorkoutIDs()
+        }
+        let after = try await database.writer.read { db in
+            try SQLiteTestRowSnapshot.fetchAll(db, sql: "SELECT * FROM ingest ORDER BY workout_id")
+        }
+        #expect(after == before)
+    }
+
+    @Test("A foreign granted award does not collide with the distinct earned claim")
+    func foreignGrantedAwardDoesNotBlockEarnedClaim() async throws {
+        let database = try IronroadDatabase.inMemory()
+        try await SQLiteSkillXPStore(database: database).append(
+            workoutID: "grant-key", xpBySkill: [.chest: 100], kind: .granted,
+            occurredAt: Date(timeIntervalSince1970: 100), for: try UserID("other-ledger")
+        )
+        let own = SQLiteIngestLedger(database: database, user: .owner)
+        #expect(try await own.claim(workoutID: "grant-key"))
+    }
+
     private func makeLedger(
         now: @escaping @Sendable () -> Date = { Date() }
     ) throws -> SQLiteIngestLedger {

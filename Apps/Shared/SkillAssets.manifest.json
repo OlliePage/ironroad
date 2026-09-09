@@ -14,7 +14,7 @@
         "x" : 8,
         "y" : 8
       },
-      "output" : "Apps/Shared/SkillAssets.xcassets/SkillChest.imageset/SkillChest.png",
+      "output" : "Apps/Shared/SkillIcons.xcassets/SkillChest.imageset/SkillChest.png",
       "outputSHA256" : "d4eb4d5322e2236684a9e3f22e42047d029c8e95ee9e367720f0ff9057abb04f",
       "skill" : "chest",
       "source" : "design/SKILL LOGOS/Screenshot 2026-09-01 at 22.40.13.png",
@@ -34,7 +34,7 @@
         "x" : 6,
         "y" : 4
       },
-      "output" : "Apps/Shared/SkillAssets.xcassets/SkillBack.imageset/SkillBack.png",
+      "output" : "Apps/Shared/SkillIcons.xcassets/SkillBack.imageset/SkillBack.png",
       "outputSHA256" : "31747ce7188950f2d6aa42e4a4ed5681644a6b061d16e46d6203214374f74dd5",
       "skill" : "back",
       "source" : "design/SKILL LOGOS/Screenshot 2026-09-01 at 22.41.12.png",
@@ -54,7 +54,7 @@
         "x" : 4,
         "y" : 11
       },
-      "output" : "Apps/Shared/SkillAssets.xcassets/SkillShoulders.imageset/SkillShoulders.png",
+      "output" : "Apps/Shared/SkillIcons.xcassets/SkillShoulders.imageset/SkillShoulders.png",
       "outputSHA256" : "37aac1304859276f8d05ccf0b4e74311d0d2930192f7fb34f197265f017b63f4",
       "skill" : "shoulders",
       "source" : "design/SKILL LOGOS/Screenshot 2026-09-01 at 22.42.02.png",
@@ -74,7 +74,7 @@
         "x" : 12,
         "y" : 5
       },
-      "output" : "Apps/Shared/SkillAssets.xcassets/SkillBiceps.imageset/SkillBiceps.png",
+      "output" : "Apps/Shared/SkillIcons.xcassets/SkillBiceps.imageset/SkillBiceps.png",
       "outputSHA256" : "2f95a7f4e9e2d042e4fce287296fde287e389338e4a2eb8fa6cef8ee2e04db9e",
       "skill" : "biceps",
       "source" : "design/SKILL LOGOS/Screenshot 2026-09-01 at 22.41.18.png",
@@ -94,7 +94,7 @@
         "x" : 9,
         "y" : 5
       },
-      "output" : "Apps/Shared/SkillAssets.xcassets/SkillTriceps.imageset/SkillTriceps.png",
+      "output" : "Apps/Shared/SkillIcons.xcassets/SkillTriceps.imageset/SkillTriceps.png",
       "outputSHA256" : "e85909e45257a978a8df1e71ab3e03b09b4a355888228efc2094217c97aed56a",
       "skill" : "triceps",
       "source" : "design/SKILL LOGOS/Screenshot 2026-09-01 at 22.41.22.png",
@@ -114,7 +114,7 @@
         "x" : 5,
         "y" : 6
       },
-      "output" : "Apps/Shared/SkillAssets.xcassets/SkillForearms.imageset/SkillForearms.png",
+      "output" : "Apps/Shared/SkillIcons.xcassets/SkillForearms.imageset/SkillForearms.png",
       "outputSHA256" : "31962949203910298b585706fd7bbacdccec8ac8716e69ad1e11bd41070246bc",
       "skill" : "forearms",
       "source" : "design/SKILL LOGOS/Screenshot 2026-09-01 at 22.42.12.png",
@@ -134,7 +134,7 @@
         "x" : 7,
         "y" : 9
       },
-      "output" : "Apps/Shared/SkillAssets.xcassets/SkillQuads.imageset/SkillQuads.png",
+      "output" : "Apps/Shared/SkillIcons.xcassets/SkillQuads.imageset/SkillQuads.png",
       "outputSHA256" : "3f0cac50ad16811a4253126bce0741c9ad7c62252e6af6ef99cd034511757519",
       "skill" : "quads",
       "source" : "design/SKILL LOGOS/Screenshot 2026-09-01 at 22.41.27.png",
@@ -154,7 +154,7 @@
         "x" : 8,
         "y" : 5
       },
-      "output" : "Apps/Shared/SkillAssets.xcassets/SkillHamstrings.imageset/SkillHamstrings.png",
+      "output" : "Apps/Shared/SkillIcons.xcassets/SkillHamstrings.imageset/SkillHamstrings.png",
       "outputSHA256" : "26c041e27ac54ee13d35b276ab24517e610f7a4739117839bc872ce7f9509149",
       "skill" : "hamstrings",
       "source" : "design/SKILL LOGOS/Screenshot 2026-09-01 at 22.42.06.png",
@@ -174,7 +174,7 @@
         "x" : 3,
         "y" : 8
       },
-      "output" : "Apps/Shared/SkillAssets.xcassets/SkillGlutes.imageset/SkillGlutes.png",
+      "output" : "Apps/Shared/SkillIcons.xcassets/SkillGlutes.imageset/SkillGlutes.png",
       "outputSHA256" : "5205088853525982159c5d4ecfcb6b750239f07e7d6117d556e26cda330774c5",
       "skill" : "glutes",
       "source" : "design/SKILL LOGOS/Screenshot 2026-09-01 at 22.41.31.png",
@@ -194,7 +194,7 @@
         "x" : 9,
         "y" : 0
       },
-      "output" : "Apps/Shared/SkillAssets.xcassets/SkillCalves.imageset/SkillCalves.png",
+      "output" : "Apps/Shared/SkillIcons.xcassets/SkillCalves.imageset/SkillCalves.png",
       "outputSHA256" : "9b71940644bf73a969fbeb81edda856cc49311575561179f2214b0b7ba547a76",
       "skill" : "calves",
       "source" : "design/SKILL LOGOS/Screenshot 2026-09-01 at 22.41.35.png",
@@ -214,7 +214,7 @@
         "x" : 7,
         "y" : 4
       },
-      "output" : "Apps/Shared/SkillAssets.xcassets/SkillCore.imageset/SkillCore.png",
+      "output" : "Apps/Shared/SkillIcons.xcassets/SkillCore.imageset/SkillCore.png",
       "outputSHA256" : "a14de4d881acdf3437e7de222883fe6d33e661b6d1edbad7f664f4e407d246ef",
       "skill" : "core",
       "source" : "design/SKILL LOGOS/Screenshot 2026-09-01 at 22.41.42.png",
@@ -234,7 +234,7 @@
         "x" : 4,
         "y" : 7
       },
-      "output" : "Apps/Shared/SkillAssets.xcassets/SkillEndurance.imageset/SkillEndurance.png",
+      "output" : "Apps/Shared/SkillIcons.xcassets/SkillEndurance.imageset/SkillEndurance.png",
       "outputSHA256" : "fe298e08150e88ec5ad94d19c11deeadcf8ff0725c1f46f1e52d5230542afb61",
       "skill" : "endurance",
       "source" : "design/SKILL LOGOS/Screenshot 2026-09-01 at 22.40.25.png",
@@ -254,7 +254,7 @@
         "x" : 10,
         "y" : 7
       },
-      "output" : "Apps/Shared/SkillAssets.xcassets/SkillConditioning.imageset/SkillConditioning.png",
+      "output" : "Apps/Shared/SkillIcons.xcassets/SkillConditioning.imageset/SkillConditioning.png",
       "outputSHA256" : "ec0d22084e1568f521ad7739b8551f63855b41e33e22af28166b885a9411ff8b",
       "skill" : "conditioning",
       "source" : "design/SKILL LOGOS/Screenshot 2026-09-01 at 22.41.05.png",
@@ -274,7 +274,7 @@
         "x" : 9,
         "y" : 3
       },
-      "output" : "Apps/Shared/SkillAssets.xcassets/SkillFlexibility.imageset/SkillFlexibility.png",
+      "output" : "Apps/Shared/SkillIcons.xcassets/SkillFlexibility.imageset/SkillFlexibility.png",
       "outputSHA256" : "ab2cdeac4e39ab9a402ccf559362b3787327d9f8e0bcb82f7bc8ee01edfec8ac",
       "skill" : "flexibility",
       "source" : "design/SKILL LOGOS/Screenshot 2026-09-01 at 22.41.50.png",
@@ -294,7 +294,7 @@
         "x" : 19,
         "y" : 6
       },
-      "output" : "Apps/Shared/SkillAssets.xcassets/SkillPrayer.imageset/SkillPrayer.png",
+      "output" : "Apps/Shared/SkillIcons.xcassets/SkillPrayer.imageset/SkillPrayer.png",
       "outputSHA256" : "97b99931039bb33061c2d0042ad63e6a084bfdf0c6b300f79c7a31c7eccab6ca",
       "skill" : "prayer",
       "source" : "design/SKILL LOGOS/Screenshot 2026-09-01 at 22.41.54.png",

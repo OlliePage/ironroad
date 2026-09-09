@@ -281,6 +281,11 @@ My round-one time-to-level table modelled a **specialist** — two or three sess
 
 **Decided.** The lifting base constant rises 2.5×, and `P` becomes `1 + 9 × (level/99)²` — a maximum multiplier of ten rather than five.
 
+> **September 9 amendment:** Ollie accepted the current formula and deferred
+> pacing calibration. The timing examples below remain historical estimates,
+> not workout-slice release targets. The [decision and actual fixture outputs](../operations/2026-09-09-xp-calibration-deferred.md)
+> preserve the earlier mismatch without changing formulas or claiming calibration.
+
 **What it produces** for a five-day lifter: level 80 at 1.1 years, 90 at 2.5, 95 at 3.6, 99 at 5.0. A specialist training one muscle three times a week reaches 99 in 2.3 years. A first-ever session moves from level 13 to 20, pulled back to about 17 by the beginner's bodyweight factor.
 
 **Why.** Someone training hard and consistently is in the top few per cent of the population inside five years, and a game whose curve says twenty-four should not claim to be a readout of that body. RuneScape is a grind and people still max in about five.

@@ -6,6 +6,14 @@ import Testing
 // these two are added to that same suite type rather than redeclaring it.
 extension ShellDestinationTests {
 
+    @Test("Watch includes every non-game destination actually displayed in the phone rails")
+    func watchParity() {
+        let phoneTabs = Set(ShellDestination.topRow + ShellDestination.bottomRow)
+        #expect(Set(ShellDestination.watchDestinations) == phoneTabs.subtracting([.map]))
+        #expect(!ShellDestination.watchDestinations.contains(.bag))
+        #expect(ShellDestination.watchDestinations.count == Set(ShellDestination.watchDestinations).count)
+    }
+
     @Test("The bag keeps its original identity when Settings joins the shell")
     func bag() {
         #expect(ShellDestination.bag.seed == 2_007)

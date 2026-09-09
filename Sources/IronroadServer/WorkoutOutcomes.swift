@@ -82,6 +82,7 @@ public struct CommittedWorkoutOutcome: Sendable, Equatable {
 }
 
 public struct WorkoutOutcomePage: Sendable, Equatable {
+    public let items: [ProgressionInboxItem]
     public let outcomes: [WorkoutOutcomePayload]
     public let unseenCount: Int
     public let hasMore: Bool
@@ -91,7 +92,15 @@ public struct WorkoutOutcomePage: Sendable, Equatable {
         unseenCount: Int,
         hasMore: Bool
     ) {
+        self.items = outcomes.map(ProgressionInboxItem.outcome)
         self.outcomes = outcomes
+        self.unseenCount = unseenCount
+        self.hasMore = hasMore
+    }
+
+    public init(items: [ProgressionInboxItem], unseenCount: Int, hasMore: Bool) {
+        self.items = items
+        self.outcomes = items.compactMap(\.workoutOutcome)
         self.unseenCount = unseenCount
         self.hasMore = hasMore
     }
@@ -99,6 +108,7 @@ public struct WorkoutOutcomePage: Sendable, Equatable {
 
 public struct WorkoutOutcomeListPayload: Codable, Sendable, Equatable {
     public let schemaVersion: Int
+    public let items: [ProgressionInboxItem]
     public let outcomes: [WorkoutOutcomePayload]
     public let unseenCount: Int
     public let hasMore: Bool
@@ -107,10 +117,12 @@ public struct WorkoutOutcomeListPayload: Codable, Sendable, Equatable {
         schemaVersion: Int = 1,
         outcomes: [WorkoutOutcomePayload],
         unseenCount: Int,
-        hasMore: Bool
+        hasMore: Bool,
+        items: [ProgressionInboxItem]? = nil
     ) {
         self.schemaVersion = schemaVersion
-        self.outcomes = outcomes
+        self.items = items ?? outcomes.map(ProgressionInboxItem.outcome)
+        self.outcomes = self.items.compactMap(\.workoutOutcome)
         self.unseenCount = unseenCount
         self.hasMore = hasMore
     }
@@ -119,7 +131,8 @@ public struct WorkoutOutcomeListPayload: Codable, Sendable, Equatable {
         self.init(
             outcomes: page.outcomes,
             unseenCount: page.unseenCount,
-            hasMore: page.hasMore
+            hasMore: page.hasMore,
+            items: page.items
         )
     }
 }
@@ -130,6 +143,13 @@ public protocol WorkoutOutcomeStore: Sendable {
     func unseen(limit: Int, for user: UserID) async throws -> WorkoutOutcomePage
     func outcome(eventID: String, for user: UserID) async throws -> WorkoutOutcomePayload?
     func markSeen(eventID: String, at: Date, for user: UserID) async throws -> WorkoutOutcomePayload?
+    func correction(eventID: String, for user: UserID) async throws -> CorrectionOutcomePayload?
+    func markCorrectionSeen(eventID: String, at: Date, for user: UserID) async throws -> CorrectionOutcomePayload?
+}
+
+public extension WorkoutOutcomeStore {
+    func correction(eventID: String, for user: UserID) async throws -> CorrectionOutcomePayload? { nil }
+    func markCorrectionSeen(eventID: String, at: Date, for user: UserID) async throws -> CorrectionOutcomePayload? { nil }
 }
 
 public enum NotificationPreferenceReplaceResult: Sendable, Equatable {
@@ -202,7 +222,8 @@ public actor InMemoryWorkoutOutcomeStore: WorkoutOutcomeStore {
                 skillAwards: outcome.skillAwards,
                 reward: outcome.reward,
                 presentation: outcome.presentation,
-                seenAt: at
+                seenAt: at,
+                progression: outcome.progression
             )
             try outcome.validated()
             outcomes[user, default: [:]][eventID] = outcome

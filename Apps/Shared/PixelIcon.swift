@@ -264,7 +264,6 @@ struct StackedLevel: View {
     let current: Int
     let base: Int
     let size: CGFloat
-    @Environment(\.displayScale) private var displayScale
 
     /// Drained reads low and boosted reads high, as OSRS colours them.
     private var currentColour: Color {
@@ -293,8 +292,10 @@ struct StackedLevel: View {
                     x: proxy.size.width / 2,
                     y: proxy.size.height / 2
                 )
-                let slashHeight = min(proxy.size.height * 0.42, size * 0.62)
-                let slashWidth = slashHeight * 0.34
+                let slashHeight = min(proxy.size.height * 0.56, size * 0.86)
+                let slashWidth = slashHeight * 0.36
+                // Use points so the divider remains visible on Retina screens.
+                let slashStroke = max(1.5, size * 0.08)
                 let slash = Path { path in
                     path.move(to: CGPoint(
                         x: centre.x - slashWidth / 2,
@@ -308,13 +309,14 @@ struct StackedLevel: View {
 
                 slash
                     .stroke(
-                        Color(red: 0.36, green: 0.36, blue: 0.33),
-                        lineWidth: 2 / max(displayScale, 1)
+                        IronroadStyle.inset,
+                        style: StrokeStyle(lineWidth: slashStroke + 1.5, lineCap: .round)
                     )
+                    .shadow(color: .black.opacity(0.6), radius: 0, x: 0, y: 0.75)
                 slash
                     .stroke(
-                        Color(red: 0.07, green: 0.06, blue: 0.04),
-                        lineWidth: 1 / max(displayScale, 1)
+                        IronroadStyle.cream,
+                        style: StrokeStyle(lineWidth: slashStroke, lineCap: .round)
                     )
 
                 Text(base, format: .number)
