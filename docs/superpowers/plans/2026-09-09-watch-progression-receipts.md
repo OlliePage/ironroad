@@ -35,7 +35,7 @@ must not overwrite a new connection or acknowledge its same-ID event. The actual
   immediately; reset reveal state for every accepted presentation.
 - [x] Prove schema-1 compatibility, correction neutrality, negative/collateral
   Stats, captured render identity, retry and real Settings retirement.
-- [ ] Run signed Watch-hosted tests and a generic Release Watch build; inspect a
+- [x] Run signed Watch-hosted tests and a generic Release Watch build; inspect a
   Simulator rendering when the local runtime supports it.
 
 ## Ownership and gates
@@ -96,7 +96,7 @@ settings only):
 | Actual sheet render callback deliberately omitted | **RED**, 18 tests / 1 suite, 1 assertion; `/tmp/ironroad-watch-progression-render-red2.log` |
 | Live duplicate joined before original caller cancellation | **RED**, 28 tests / 2 suites, 2 assertions; `/tmp/ironroad-watch-progression-joined-red.log` |
 | Final signed Watch-hosted suite | **GREEN**, 29 tests / 2 suites, exit 0; `/tmp/ironroad-watch-progression-final-green.log` |
-| Generic Release Watch compilation | Pending at this checkpoint |
+| Generic Release Watch compilation | **GREEN**, exit 0; `/tmp/ironroad-watch-progression-release.log` |
 
 The final suite includes the real app-sheet acknowledgement, exact-ID validation,
 captured same-ID actions across scopes, held receipt completion through read/key
@@ -104,6 +104,8 @@ rotation, foreground retry after the sheet is dismissed, and native Stats compon
 exports that assert visible pixels. The initial ImageRenderer export of a Watch
 ScrollView was blank despite valid dimensions; it is not visual evidence. The
 repaired exports render the actual reusable Stats component and reject blank images.
+Final tested source is `87a3a61`; the signed result bundle is
+`/tmp/ironroad-watch-progression-derived-data/Logs/Test/Test-IronroadWatch-2026.09.09_12-12-01-+0100.xcresult`.
 
 The actual correction sheet was captured from the Simulator during the hosted
 test at `/tmp/ironroad-watch-correction-runtime.png` and inspected. Native component
@@ -111,3 +113,6 @@ exports show +5 Chest current XP separately from the raw 250 workout XP fixture,
 collateral +100 Endurance and −100 Prayer; correction rows remain neutral. These
 are Simulator/component observations. Physical APNs/haptics and VoiceOver remain
 operator proof and must not be reported as completed from these results.
+The inspected component exports are also copied to
+`/tmp/ironroad-watch-current-stats-component.png` and
+`/tmp/ironroad-watch-correction-component.png` for integration review.
