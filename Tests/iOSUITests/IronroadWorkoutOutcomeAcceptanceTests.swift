@@ -74,16 +74,18 @@ final class IronroadWorkoutOutcomeAcceptanceTests: XCTestCase {
         let firstMessage = try XCTUnwrap(finalLevelMessages.first { openBanner.label.contains($0) })
         XCTAssertEqual(finalLevelMessages.filter { openBanner.label.contains($0) }.count, 1,
                        "A congratulations banner names exactly one skill's recorded final level.")
-        let bannerPage = element("phone.outcome.banner.page")
-        XCTAssertEqual(bannerPage.label, "1 of \(raised)")
+        XCTAssertFalse(button("phone.outcome.banner.continue").exists)
+        XCTAssertFalse(button("phone.outcome.banner.action").exists)
         capture("First skill final-level congratulations banner")
-        button("phone.outcome.banner.continue").tap()
-        XCTAssertEqual(bannerPage.label, "2 of \(raised)")
-        XCTAssertFalse(openBanner.label.contains(firstMessage))
-        XCTAssertEqual(finalLevelMessages.filter { openBanner.label.contains($0) }.count, 1,
-                       "Continue presents a different raised skill without combining their messages.")
-        capture("Continue presents the next skill congratulations banner")
-        openBanner.tap()
+        button("phone.outcome.banner.dismiss").tap()
+        let nextBanner = app.buttons.matching(NSPredicate(
+            format: "identifier == %@ AND NOT (label CONTAINS %@)",
+            "phone.outcome.banner.open", firstMessage)).firstMatch
+        XCTAssertTrue(nextBanner.waitForExistence(timeout: 5))
+        XCTAssertEqual(finalLevelMessages.filter { nextBanner.label.contains($0) }.count, 1,
+                       "Dismissing one notification exposes the next skill's separate congratulations.")
+        capture("Dismissing one skill exposes the next congratulations banner")
+        nextBanner.tap()
 
         // These are the actual stored increases, not a client-generated XP
         // fixture. Continue must advance one stat before Skip reveals all facts.

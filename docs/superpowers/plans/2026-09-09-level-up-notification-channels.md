@@ -22,16 +22,25 @@ short `Congratulations!` heading and the complete final-level sentence. Do not
 put total XP, a level range, jump count or another skill on the congratulations
 asset. The full workout receipt continues to show those facts after the sequence.
 
+**Message-only amendment:** Ollie then rejected the custom Continue/Skip footer
+on the Watch card. Notification artwork now contains only the icon and message.
+Use normal system dismissal/opening; register no extra level-up action button.
+The phone's foreground banner dismisses the current skill and exposes the next
+queued skill, without a Continue or View levels row. The Watch canonical detail
+uses individually framed cards in its standard scroll view, followed by complete
+receipt facts, and retains its native sheet dismissal. Phone full-receipt
+navigation is separate from these notification cards.
+
 ## Channel contract
 
 | Surface | Content and art | Interaction and evidence |
 |---|---|---|
 | Phone canonical detail | Existing parchment, left skill icon, blue congratulations, dark recorded new level | One page per actual raised skill; Continue/Skip immediately reaches the complete stored receipt |
-| Phone foreground banner and inbox | Compact parchment, about 36–44pt icon; one final-level congratulations per skill | Continue advances the banner; dismiss skips the remaining banner pages. Separate inbox rows retain the original canonical receipt route |
+| Phone foreground banner and inbox | Compact parchment, about 36–44pt icon; one final-level congratulations per skill, no action row | Dismiss the current banner to expose the next. Tap a banner or separate inbox row to open the original canonical receipt |
 | iOS compact system notification | Apple's frame and typography, one skill's frozen congratulations, local thumbnail | Separate delivery per raised skill; offline service extension with text fallback |
-| iOS expanded notification | Parchment content extension with one skill's art and frozen final-level message | Existing category action opens the app's canonical fetch; extension never acknowledges a receipt |
-| Watch canonical detail | Watch-specific vertical parchment, about 28–36pt icon and 15–17pt pixel text | Per-raised-skill Continue/Skip, then current receipt facts; corrections stay neutral |
-| Watch system notification | Category-matched long-look scene, one skill's compact parchment and final-level message | Separate delivery per raised skill; native action routes to canonical fetch |
+| iOS expanded notification | Parchment content extension with one skill's art and frozen final-level message | Ordinary system tap opens the app's canonical fetch; extension never acknowledges a receipt |
+| Watch canonical detail | Separate message-only parchment cards, about 28–36pt icon and 15–17pt pixel text | Native scrolling/dismissal, then current receipt facts; no Continue/Skip/page/date chrome on the card; corrections stay neutral |
+| Watch system notification | Category-matched long-look scene, one skill's compact parchment and final-level message | Separate delivery per raised skill; ordinary native open routes to canonical fetch |
 
 These sizes are starting layout values, verified at actual available widths.
 Do not shrink a phone screenshot onto a Watch. Fit each icon without cropping or
@@ -119,7 +128,8 @@ and this work order travel by PR; only the roadmap goes directly to master.
 - [ ] Signed phone banner/inbox/content and service success/failure/expiry controls.
 - [ ] Actual native iOS notification presentation and action; clearly distinguish
   content-extension/attachment execution from merely simulated APNs transport.
-- [ ] Signed Watch small/large layouts, Continue/Skip, notification scene and action;
+- [ ] Signed Watch small/large message-only layouts, native dismissal/opening and
+  notification scene; separate cards and immediately reachable full receipt facts;
   no celebration for zero/decreased/correction-only Stats and no premature seen.
 - [ ] Final configured HTTPS workout loop plus affected package/Release/image/project
   gates. The separate level-80 calibration assertion remains unresolved, never skipped.

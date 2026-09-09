@@ -63,17 +63,19 @@ final class IronroadNotificationSurfaceAcceptanceTests: XCTestCase {
                 "The custom content must expose this skill's final-level sentence, including when VoiceOver combines the text.")
             capture(system, name: "Expanded native skill " + String(index + 1) + " congratulations")
 
-            let open = system.buttons["Open"].firstMatch
-            for _ in 0..<4 where !open.isHittable { content.swipeUp() }
-            XCTAssertTrue(open.isHittable, "Use the registered native category action.")
-            open.tap()
+            XCTAssertFalse(content.buttons["Continue"].exists)
+            XCTAssertFalse(content.buttons["Skip"].exists)
+            XCTAssertTrue(content.isHittable)
+            // The card accepts the ordinary system tap. It has no custom
+            // action button and the extension itself performs no navigation.
+            content.tap()
             XCTAssertTrue(app.wait(for: .runningForeground, timeout: 10))
             let detail = app.descendants(matching: .any)["phone.outcome.detail"].firstMatch
             XCTAssertTrue(detail.waitForExistence(timeout: 20))
             XCTAssertTrue(app.staticTexts["Connect to view the full result"].firstMatch.exists,
                           "A notification preview cannot substitute for the missing canonical connection.")
             XCTAssertFalse(app.descendants(matching: .any)["phone.outcome.level-up.dialog"].firstMatch.exists)
-            capture(app, name: "Native skill " + String(index + 1) + " action opened truthful app fallback")
+            capture(app, name: "Native skill " + String(index + 1) + " tap opened truthful app fallback")
         }
     }
 
