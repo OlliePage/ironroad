@@ -71,7 +71,7 @@ navigation and dismissal remain. Body/help text stays readable and scales;
   recentring, all seven actions and native Back on the actual 40 mm Watch.
 - [x] Repeat final honeycomb/detail/canonical captures and inspect wider/
   accessibility rendering after the shared launcher build.
-- [ ] Root review, integration and roadmap release.
+- [x] Root review and integration; branch evidence is released with this record.
 
 ## HANDOFF NOTES
 

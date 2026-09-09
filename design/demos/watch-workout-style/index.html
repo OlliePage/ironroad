@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ironroad on Apple Watch</title>
+<style>
+  :root { color-scheme: dark; font-family: system-ui, sans-serif; background: #0c0d0b; color: #eee4c8; }
+  * { box-sizing: border-box; }
+  body { margin: 0; }
+  main { max-width: 1080px; margin: auto; padding: 32px 22px 52px; }
+  h1 { font-size: clamp(25px, 5vw, 38px); font-weight: 650; margin: 0 0 12px; color: #d8b977; }
+  p { max-width: 740px; line-height: 1.55; margin: 10px 0; }
+  .muted, figcaption { color: #b7ae98; }
+  nav { display: flex; flex-wrap: wrap; gap: 8px; margin: 25px 0 18px; }
+  button { font: inherit; min-height: 44px; padding: 9px 15px; border: 1px solid #716044; border-radius: 5px; background: #242018; color: #eee4c8; cursor: pointer; }
+  button[aria-selected="true"] { background: #514029; color: #ffdc85; border-color: #caa46a; }
+  button:focus-visible { outline: 3px solid #ffe294; outline-offset: 3px; }
+  h2 { font-size: 19px; color: #d8b977; margin: 0 0 10px; }
+  .screens { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: center; gap: 28px; padding: 25px 0 12px; }
+  figure { margin: 0; max-width: 100%; }
+  img { display: block; width: auto; height: auto; max-width: min(100%, 396px); border-radius: 6px; border: 1px solid #413b2d; }
+  figcaption { font-size: 13px; line-height: 1.45; max-width: 396px; margin-top: 10px; }
+  footer { border-top: 1px solid #413b2d; margin-top: 25px; padding-top: 14px; font-size: 13px; line-height: 1.5; color: #aaa18b; }
+  @media (max-width: 420px) { main { padding: 24px 14px; } .screens { gap: 22px; } }
+</style>
+<main>
+  <h1>Ironroad on Apple Watch</h1>
+  <p>The workout home uses Ironroad’s original slotted honeycomb: seven equal hexagons, shared edges and native panning. Charcoal surfaces, bronze borders and bundled pixel art carry through the workout screens.</p>
+  <p class="muted">Actual app captures on a 40 mm Watch Simulator, plus separately labelled component renders for sizing. The workout data comes from a local test server.</p>
+  <nav role="tablist" aria-label="Watch screen review"></nav>
+  <section id="panel" role="tabpanel" aria-live="polite" tabindex="0">
+    <h2 id="heading"></h2>
+    <p id="description" class="muted"></p>
+    <div id="screens" class="screens"></div>
+  </section>
+  <footer>These are unmodified screenshots and production-component exports. The native connection check used the Watch’s own form with the companion Simulator shut down. This preview does not establish physical-device installation or APNs delivery.</footer>
+</main>
+<script>
+  const views = [
+    { id: 'dashboard', title: 'Honeycomb home', description: 'The existing 2–3–2 launcher, connected to real workouts and levels. Home starts centred; drag to bring any outer cell into the middle. The brand stays fixed.', images: [
+      ['dashboard.png', 'Actual 40 mm Watch · initial centred honeycomb'],
+      ['dashboard-panned.png', 'Actual 40 mm Watch · native pan to an outer cell']
+    ]},
+    { id: 'connection', title: 'Connection', description: 'The Watch connects directly to Ironroad through its own native form. iPhone sync is optional.', images: [
+      ['connection.png', 'Actual native connection form · keys masked'],
+      ['connection-saved.png', 'Earlier native Test/Save checkpoint · unchanged connection form']
+    ]},
+    { id: 'history', title: 'Workouts and Results', description: 'Source status, imported history and stored results use the same charcoal and bronze surfaces.', images: [
+      ['history.png', 'Actual workout history'],
+      ['results.png', 'Actual Results screen']
+    ]},
+    { id: 'detail', title: 'Workout detail', description: 'Long workout titles wrap across the full card width, followed by readable metadata and a separate XP row.', images: [
+      ['workout-detail.png', 'Actual recorded workout · full title and metadata'],
+      ['workout-detail-xp.png', 'Actual recorded workout · XP and attribution']
+    ]},
+    { id: 'congratulations', title: 'Congratulations', description: 'Separate parchment cards show each raised skill’s final level and its own icon. The Watch dismisses the result natively.', images: [
+      ['congratulations.png', 'Actual canonical workout result · Chest and Back cards']
+    ]},
+    { id: 'sizing', title: 'Sizing', description: 'Production card components rendered at small and wider widths. These are component compositions for layout review, without native Watch chrome.', images: [
+      ['components-small.png', '162 pt width · small Watch content'],
+      ['components-wide.png', '198 pt width · wider Watch content']
+    ]},
+    { id: 'large', title: 'Large text', description: 'At larger text sizes, all seven launcher actions flow vertically with full labels. The compact honeycomb retains generous cells and panning at ordinary sizes.', images: [
+      ['dashboard-large-text.png', '162 pt width · seven launcher actions · accessibility component render'],
+      ['components-large-text.png', '162 pt width · workout cards · accessibility component render']
+    ]}
+  ];
+  const nav = document.querySelector('nav');
+  for (const view of views) {
+    const button = document.createElement('button');
+    button.type = 'button'; button.id = `tab-${view.id}`;
+    button.setAttribute('role', 'tab'); button.setAttribute('aria-controls', 'panel');
+    button.textContent = view.title;
+    button.addEventListener('click', () => show(view));
+    nav.append(button);
+  }
+  nav.addEventListener('keydown', event => {
+    const buttons = [...nav.children]; const index = buttons.indexOf(document.activeElement);
+    if (index < 0 || !['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+    event.preventDefault();
+    const next = event.key === 'Home' ? 0 : event.key === 'End' ? buttons.length - 1
+      : (index + (event.key === 'ArrowRight' ? 1 : -1) + buttons.length) % buttons.length;
+    buttons[next].focus(); show(views[next]);
+  });
+  function show(view) {
+    for (const button of nav.children) {
+      const selected = button.id === `tab-${view.id}`;
+      button.setAttribute('aria-selected', String(selected)); button.tabIndex = selected ? 0 : -1;
+    }
+    document.querySelector('#panel').setAttribute('aria-labelledby', `tab-${view.id}`);
+    document.querySelector('#heading').textContent = view.title;
+    document.querySelector('#description').textContent = view.description;
+    document.querySelector('#screens').replaceChildren(...view.images.map(([src, caption]) => {
+      const figure = document.createElement('figure');
+      const image = document.createElement('img'); image.src = src; image.alt = caption;
+      const label = document.createElement('figcaption'); label.textContent = caption;
+      figure.append(image, label); return figure;
+    }));
+  }
+  show(views[0]);
+</script>
+</html>

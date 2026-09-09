@@ -1,7 +1,8 @@
 # Workout slice release record — 2026-09-09
 
 **State:** draft [PR #60](https://github.com/OlliePage/ironroad/pull/60), local
-qualification and the requested independent Watch experience in progress. No
+qualification complete for the independent Watch loop and restored honeycomb; the
+production and physical-device gates below remain open. No
 production maintenance window, deployment or physical-device install has been
 performed. Implementation branch: `codex/workout-slice-integration`. W7 is the
 integration work order; the
@@ -82,11 +83,15 @@ inject a second XP award to compensate for the missing webhook.
 | Real HTTPS QA commands | Replay/edit/retry, exact millisecond weigh-in/retry/conflict and delete pass. `/tmp/ironroad-w7-progression-cli-final.json`; per-skill notifications do not change this command contract |
 | Linux production runtime | Actual image below runs as UID 10001 with network disabled. Health/auth/scoped reads, 82.4 kg mass round trip, stable duplicate audit, all **30 migrations**, FK/integrity and graceful shutdown pass. `/tmp/ironroad-final-skill-runtime.json` |
 | Copied migration rehearsal | Synthetic v22 and v33-before-v23 copies: all 30 registrations, 35 protected business tables, unchanged ledger prefix, exact second application, FK/integrity, zero retroactive notices/deliveries, and typed missing-provenance rescore refusal with zero writes. `/tmp/ironroad-per-skill-migration/qualification.json`. Not a live Fly snapshot drill |
-| Signed phone components | Message-only banners, service/content extensions and per-skill sequences qualified; the final strict fallback-icon change adds a passing 46 Swift / 21 hosted focused gate. See `2026-09-09-phone-level-up-notifications.md` for source revisions, capture paths and the earlier OCR retry. Release bundle/signature audit predates only the phone fallback-icon follow-up |
-| Configured signed phone | The real HTTPS captured-workout case passes with the new per-skill banners: first dismissal reveals the next skill, tap opens canonical detail, Continue/Skip reaches facts, stored View levels/seen/history, Stats **15 → 151**, manual **82.4 kg**, deletion correction → **15**, unseen **0**. One exact case, zero skips/failures. `/tmp/ironroad-final-workout-skills-first.json` and `.xcresult` |
-| Native iPhone system presentation | One exact two-skill case now **passes**, zero skips/failures: separate system banners, installed parchment extension and actual default taps. Screenshots/hierarchies independently confirm Chest 30 then Triceps 2 and their matching fallback icons. `/tmp/ironroad-final-native-skills-background3.json` and `.xcresult`. QA now waits for app background and taps the noninteractive card's actual coordinates; earlier failed attempts remain excluded. The next integrated run also enforces the inspected per-skill fallback body in assertions. Local `simctl push` does not prove APNs or native service-attachment delivery |
+| Signed phone components | Message-only banners, service/content extensions and per-skill sequences qualified; the final strict fallback-icon change adds a passing 46 Swift / 21 hosted focused gate. See `2026-09-09-phone-level-up-notifications.md` for source revisions, capture paths and the earlier OCR retry. The final combined Release signature/resource audit also covers both notification extensions |
+| Configured signed phone | The real HTTPS captured-workout case passes after Shared/Watch integration: first banner dismissal reveals the next skill, tap opens canonical detail, Continue/Skip reaches facts, stored View levels/seen/history, Stats **15 → 151**, manual **82.4 kg**, deletion correction → **15**, unseen **0**. One exact case, zero skips/failures and no app fixture mode. `/tmp/ironroad-native-watch-integrated-phone-loop.json` and `.xcresult` |
+| Native iPhone system presentation | The final exact two-skill case **passes**, zero skips/failures: separate system banners, installed parchment extension and actual default taps. Assertions and inspected screenshots confirm Chest 30 then Triceps 2, their matching fallback icons and distinct final-level bodies. `/tmp/ironroad-native-notification-final-watch.json` and `.xcresult`. QA waits for app background and taps the noninteractive card's actual coordinates; earlier failed attempts remain excluded. The unconfigured app truthfully offers server setup. Local `simctl push` does not prove APNs or native service-attachment delivery |
 | Watch notification components | Final strict fallback skill art, native message-only notifications and canonical cards: **38 tests / 3 suites** and generic Watch Release pass. `/tmp/ironroad-watch-fallback-skill-art-green.log`, `/tmp/ironroad-watch-fallback-skill-art-release.log`. Real Simulator Chest/Triceps notifications and native tap captured; no physical APNs proof |
-| Independent Watch experience | Native setup, persisted Watch-vs-companion ownership, direct history/Stats/results, scoped read cancellation and durable no-push recovery are active work. Existing component captures with an iPhone-connection redirect are superseded designs, not final acceptance of this amendment |
+| Watch connection ownership | Shared ownership/credential boundaries pass **25 tests / 2 suites**; the actual Watch adapter is also covered by the signed Watch gate. Watch-local credentials survive companion updates; following the phone is explicit and optional. Source and exact evidence: `2026-09-09-watch-connection-ownership.md` |
+| Independent Watch experience | Native setup, direct Stats/history/results, scoped read cancellation and durable no-push recovery are implemented. With the companion Simulator shut down, ordinary native setup/Test/Save on the **40 mm Watch** loaded total level **151**, opened the workout and canonical result, acknowledged unseen **1 → 0**, then retained connection/Stats after relaunch. No hidden profile injection. `/tmp/ironroad-watch-independent-native-receipt.json` records functional source `82d0904`; these earlier screenshots establish behavior, not final styling |
+| Watch visual alignment | Native setup, source status, history and Results use charcoal/bronze surfaces and bundled pixel art. Long workout titles use the full card width. Historical signed Watch gate: **57 tests / 5 suites**, `/tmp/ironroad-watch-native-dashboard-tests.log`. The final source `a1bbd36` passes the affected component export **1 test / 1 suite**; native captures and large-text exports are distinguished in the style work order. Unsupported ImageRenderer text-field placeholders are excluded from the gallery |
+| Restored Watch honeycomb | The original seven-cell slotted launcher is shared with Journey, preserving equal hexagons, all twelve seams, native two-axis panning and the Home recenter anchor. Existing geometry checks pass **7 tests / 1 suite** through `./scripts/test.sh --filter HoneycombMouldTests`; `/tmp/ironroad-watch-restored-honeycomb-required-check.log`. Native 40 mm launch, diagonal pan, return centring and routes are captured in the dashboard work order |
+| Final signed Apple Release | Source `a1bbd36` builds in Release for iOS Simulator with the independent Watch and both notification extensions embedded. Phone/Watch signatures, matching versions, independent-Watch flag, extension signatures/assets/whitelists all pass. `/tmp/ironroad-watch-restored-honeycomb-release.json`, `.log` and `-extension-audit.log`. Project generation check passes. No physical install or APNs transport is implied |
 
 The qualified backend runtime artifact is `ironroad-final-skill-check:0578e51`,
 image `sha256:7f387cc72ad64470f48e3f88724928824e7a58e316f16c01a850331c09164e0c`,
@@ -105,10 +110,10 @@ production input requires requalifying the runtime before deployment.
   the old **1.1 ± 0.15** estimate; level 99 is **4.5616438 years**. Ollie must choose
   whether to retain the formula and update the estimate or rebalance it. No
   tolerance, constant, skipped-test marker or production version has been changed.
-- Complete independent Watch setup/ownership/results, source review, the
-  final integrated native iPhone regression, final affected Apple gates and
-  generated project check. Preserve the already completed backend and configured
-  workout evidence above; record the final integrated Apple source revision.
+- Review and merge the integrated candidate with the evidence above. Native
+  Watch setup/ownership/results, the final iPhone regression, restored Watch
+  honeycomb, affected Apple gates and project generation checks are complete
+  locally; production and physical-device execution remain separate.
 - Create the APNs key authorised for the selected environment and both app topics,
   and prepare matching signed phone/Watch/notification-extension products. Existing
   App ID capability evidence is recorded under `nt-apple-setup`; do not repeat

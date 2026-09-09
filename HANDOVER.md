@@ -180,7 +180,9 @@ latest evidence. macOS and pinned Linux each run 2,078 tests / 238 suites with
 only the explicit calibration failure below. The signed real HTTPS phone loop
 now proves separate per-skill banners, real import, Stats 15 → 151, manual
 82.4 kg, canonical navigation/seen and a deletion correction back to 15. The
-final Watch notification component gate passes 38 tests / 3 suites.
+combined independent/styled Watch gate passes 57 tests / 5 suites. The signed
+iOS Simulator Release includes the current Watch and both notification extensions;
+their signatures, versions and bounded extension resources pass inspection.
 This is neither merged implementation nor a deployed mini-app yet.
 
 **Notification amendment (2026-09-09):** Ollie now requires the OSRS-style art on
@@ -198,14 +200,39 @@ open; no notification is called live from a Simulator capture.
 
 **Independent Watch amendment (2026-09-09):** the Watch must be useful without
 an iPhone connection. Native setup/Settings, direct server reads for
-Workouts/Stats/results, offline state and no-push result recovery are active
+Workouts/Stats/results, offline state and no-push result recovery are implemented
 under `sh-watch-independent-workouts`. `sh-watch-connection-ownership` persists
 whether the Watch owns its connection or explicitly follows the phone; incoming
 companion context must not overwrite Watch-owned credentials or scoped caches.
 Only endpoint/read/notification-write credentials belong on Watch. The existing
 Watch app already runs independently and makes direct requests; this work closes
-setup and recovery gaps. Prior fallback captures that tell the user to connect
-to iPhone are superseded. No new backend pairing/account system is included.
+setup and recovery gaps. Ordinary native setup/Test/Save on the 40 mm Simulator
+works with the companion shut down: Stats 151, real workout detail, canonical
+congratulations, unseen 1 → 0 and retained state after relaunch. Shared ownership
+passes 25 tests / 2 suites; the combined Watch gate passes 57 / 5. Prior fallback
+captures that tell the user to connect to iPhone are superseded. No new backend
+pairing/account system is included.
+
+**Watch style amendment (2026-09-09):** `sh-watch-workout-style` brings the native
+Connection, Workouts, source status, history and Results screens into a charcoal
+and bronze treatment with bundled pixel art. The earlier brown material pass
+is superseded. Semantic body text and native controls keep their scaling and behavior. The
+[style work order](docs/superpowers/plans/2026-09-09-watch-workout-style.md)
+distinguishes actual small-Watch captures from component sizing exports; this
+does not establish physical Watch installation or APNs delivery.
+
+**Preserve the slotted Watch launcher:** Ollie's September 9 correction confirms
+the seven-cell honeycomb from `320a2e5` remains the accepted geometry. The
+workout home briefly bypassed it with four separate buttons; that is a regression,
+not a new accepted design. `sh-watch-workout-dashboard` restores the shared
+`WatchHoneycombCanvas`, `WatchLauncherGeometry` and regular hexagon paths for
+both workout home and Journey. The workout slots are Results / Workouts;
+Stats / Home / Journey; Refresh / Settings. The centre shows the actual total
+skill level and opens the existing progress summary. The original equal cells,
+complete seams, two-axis panning and named Home recenter anchor stay intact;
+larger text gets all seven actions in a flowing layout. The hub still owns
+reads, scoped caches and receipt recovery. Use the new concept images for
+materials, not to replace this settled geometry again.
 
 The accepted formula's generalist simulation reaches level 80 at 1.4247 years,
 outside the old 1.1±0.15-year estimate; 99 is 4.5616 years. Its calibration test

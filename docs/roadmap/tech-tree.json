@@ -4096,15 +4096,17 @@
       "id": "sh-watch-workout-style",
       "area": "shell",
       "title": "Align native Watch workouts with Ironroad art and typography",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Apply existing Ironroad stone surfaces, pixel type and bundled navigation art to native Watch setup, workouts and results without changing their direct-server behavior",
-      "session": "codex/watch-workout-style — Align the new Watch interface with the established Ironroad design at the user’s request",
       "depends": [
         "sh-watch-independent-workouts"
       ],
-      "evidence": [],
-      "updated": "2026-09-09"
+      "evidence": [
+        "docs/superpowers/plans/2026-09-09-watch-workout-style.md"
+      ],
+      "updated": "2026-09-09",
+      "branch": "codex/workout-slice-integration"
     },
     {
       "id": "sh-watch-workout-dashboard",

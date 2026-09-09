@@ -6,7 +6,8 @@
 [September 9 release record](../../operations/2026-09-09-workout-slice-release.md).
 The handoff below retains the chronology of earlier gates; the release record
 distinguishes the final per-skill backend checkpoint from earlier artifacts and
-tracks the new independent Watch work.
+records the completed independent Watch loop and restored slotted launcher,
+with production, physical-device and calibration gates still open.
 **Binding scope:** [first slice](../../product/2026-09-08-workout-only-first-slice.md),
 [programme](2026-09-08-workout-only-first-slice.md), reviewed S1-R/S2 and W1–W6
 work orders. The coordinator integrates the existing isolated branches, reviews
@@ -318,3 +319,20 @@ new changes or unresolved failures. Hosted Actions remains disabled.
   header and subscription timing are unknown. The release record preserves these
   conditional findings and the existing fourteen-day bootstrap recovery path.
   No live replay, secret change, deployment or physical install has occurred.
+
+- Final Apple integration retains the independent Watch connection and no-push
+  result recovery. Ordinary native setup/Test/Save works with the companion off:
+  total 151, canonical per-skill cards, unseen 1 → 0 and retained state after
+  relaunch. The signed Watch gate passes 57 tests / 5 suites; final affected
+  presentation exports pass separately. The configured phone and strict native
+  notification tests also pass after Shared/Watch integration; exact final
+  receipts are in the release record.
+- Ollie's final Watch correction restores the seven-cell slotted honeycomb from
+  `320a2e5`, which the separate workout root had bypassed. `a1bbd36` shares the
+  actual canvas, geometry and hexagon between workout home and Journey. Native
+  40 mm launch, pan/recentre and all seven actions work with the existing hub;
+  the geometry gate passes 7 tests / 1 suite and final combined signed Release
+  verifies the phone, independent Watch and both minimal notification extensions.
+  The dashboard work order and saved screenshot gallery distinguish native
+  captures from component exports. This does not close physical/APNs or the
+  outstanding calibration gate, so W7 is not released as complete.
