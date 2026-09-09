@@ -10,18 +10,37 @@ final class SkillGridViewModel: ObservableObject {
     @Published private(set) var errorMessage: String?
     @Published private(set) var isLoading = false
     @Published private(set) var hasLoadedOnce = false
+    @Published private(set) var lastSuccessfulUpdate: Date?
+    @Published private(set) var cacheErrorMessage: String?
 
     private let settings: ConnectionSettings?
-    private var activeCacheScope: String?
+    private var activeIdentity: ReadRequestIdentity?
     private var refreshGeneration = 0
+    private var configurationObservation: AnyCancellable?
+    private var cache = ReadSnapshotCache<SkillsPayload>.skills()
+    private var request: @Sendable (URL, String) async throws -> SkillsPayload = {
+        try await SkillsAPIClient(baseURL: $0, readKey: $1).skills()
+    }
+    private var now: @Sendable () -> Date = { Date() }
 
-    init(settings: ConnectionSettings) {
+    init(settings: ConnectionSettings,
+         cache: ReadSnapshotCache<SkillsPayload> = .skills(),
+         now: @escaping @Sendable () -> Date = { Date() },
+         request: @escaping @Sendable (URL, String) async throws -> SkillsPayload = {
+             try await SkillsAPIClient(baseURL: $0, readKey: $1).skills()
+         }) {
         self.settings = settings
+        self.cache = cache
+        self.now = now
+        self.request = request
         let seed = Self.seedState
         snapshots = seed.snapshots
         totalLevel = seed.totalLevel
         fitnessLevel = seed.fitnessLevel
-        switchCacheScopeIfNeeded()
+        configurationDidChange()
+        configurationObservation = settings.$configurationVersion.dropFirst().sink { [weak self] version in
+            self?.configurationDidChange(version: version)
+        }
     }
 
     private init(previewing snapshots: [SkillSnapshot], totalLevel: Int, fitnessLevel: Int) {
@@ -47,7 +66,7 @@ final class SkillGridViewModel: ObservableObject {
     func refresh() async {
         // Xcode preview models intentionally have no settings or side effects.
         guard let settings else { return }
-        switchCacheScopeIfNeeded()
+        configurationDidChange()
 
         guard let configuration = settings.configuration else {
             errorMessage = SkillsAPIError.notConfigured.errorDescription
@@ -57,45 +76,64 @@ final class SkillGridViewModel: ObservableObject {
 
         refreshGeneration &+= 1
         let generation = refreshGeneration
-        let configurationVersion = settings.configurationVersion
+        let identity = ReadRequestIdentity.current(settings)
         isLoading = true
-
-        do {
-            let payload = try await SkillsAPIClient(
-                baseURL: configuration.url,
-                readKey: configuration.key
-            ).skills()
-
-            guard generation == refreshGeneration,
-                  configurationVersion == settings.configurationVersion
-            else { return }
-
-            apply(payload, marksLoaded: true)
-            saveCache(payload, for: configuration.url)
-            errorMessage = nil
-        } catch {
-            guard generation == refreshGeneration else { return }
-            errorMessage = (error as? SkillsAPIError)?.errorDescription
-                ?? error.localizedDescription
+        defer {
+            if generation == refreshGeneration { isLoading = false }
         }
 
-        if generation == refreshGeneration {
-            isLoading = false
+        do {
+            let payload = try await request(configuration.url, configuration.key)
+
+            guard accepts(generation, identity: identity) else { return }
+            try ReadPayloadValidation.skills(payload)
+
+            apply(payload, marksLoaded: true)
+            let date = now()
+            lastSuccessfulUpdate = date
+            errorMessage = nil
+            do {
+                try cache.save(payload, at: date, scope: identity.scope)
+                cacheErrorMessage = nil
+            } catch {
+                cacheErrorMessage = ReadSnapshotCacheError.cannotSave.localizedDescription
+            }
+        } catch {
+            guard accepts(generation, identity: identity) else { return }
+            errorMessage = (error as? SkillsAPIError)?.errorDescription
+                ?? SkillsAPIError.transport.errorDescription
         }
     }
 
-    private func switchCacheScopeIfNeeded() {
-        let baseURL = settings?.cacheBaseURL
-        let scope = baseURL.map(Self.cacheScope)
-        guard scope != activeCacheScope else { return }
+    func cancelRefresh() {
+        refreshGeneration &+= 1
+        isLoading = false
+    }
 
-        activeCacheScope = scope
+    func configurationDidChange(version: Int? = nil) {
+        guard let settings else { return }
+        let identity = ReadRequestIdentity.current(settings, version: version)
+        guard identity != activeIdentity else { return }
+        let changedScope = identity.scope != activeIdentity?.scope
+        activeIdentity = identity
+        cancelRefresh()
+        guard changedScope else { return }
         resetToSeed()
-        guard let baseURL,
-              let data = try? Data(contentsOf: cacheURL(for: baseURL)),
-              let payload = try? JSONDecoder().decode(SkillsPayload.self, from: data)
-        else { return }
-        apply(payload, marksLoaded: true)
+        guard identity.scope != "unconfigured" else { return }
+        do {
+            if let record = try cache.load(scope: identity.scope) {
+                apply(record.value, marksLoaded: true)
+                lastSuccessfulUpdate = record.savedAt
+            }
+        } catch {
+            cacheErrorMessage = ReadSnapshotCacheError.unreadable.localizedDescription
+        }
+    }
+
+    private func accepts(_ generation: Int, identity: ReadRequestIdentity) -> Bool {
+        guard let settings else { return false }
+        return !Task.isCancelled && generation == refreshGeneration
+            && identity == activeIdentity && identity == .current(settings)
     }
 
     private func apply(_ payload: SkillsPayload, marksLoaded: Bool) {
@@ -137,40 +175,9 @@ final class SkillGridViewModel: ObservableObject {
         totalLevel = seed.totalLevel
         fitnessLevel = seed.fitnessLevel
         hasLoadedOnce = false
+        lastSuccessfulUpdate = nil
         errorMessage = nil
-    }
-
-    private func saveCache(_ payload: SkillsPayload, for baseURL: URL) {
-        guard let data = try? JSONEncoder().encode(payload) else { return }
-        let url = cacheURL(for: baseURL)
-        try? FileManager.default.createDirectory(
-            at: url.deletingLastPathComponent(),
-            withIntermediateDirectories: true
-        )
-        try? data.write(
-            to: url,
-            options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication]
-        )
-    }
-
-    private func cacheURL(for baseURL: URL) -> URL {
-        let manager = FileManager.default
-        let root = manager.urls(for: .cachesDirectory, in: .userDomainMask).first
-            ?? manager.temporaryDirectory
-        return root
-            .appendingPathComponent("Ironroad", isDirectory: true)
-            .appendingPathComponent("skills-\(Self.cacheScope(baseURL)).json")
-    }
-
-    private static func cacheScope(_ baseURL: URL) -> String {
-        // FNV-1a keeps credentials and arbitrary URL characters out of the
-        // filename while remaining stable across launches.
-        var hash: UInt64 = 14_695_981_039_346_656_037
-        for byte in baseURL.absoluteString.utf8 {
-            hash ^= UInt64(byte)
-            hash &*= 1_099_511_628_211
-        }
-        return String(hash, radix: 16)
+        cacheErrorMessage = nil
     }
 
     private static let seedState: (

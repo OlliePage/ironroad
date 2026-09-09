@@ -11,6 +11,8 @@ struct PhoneAdventureLogScreen: View {
     let unseenOutcomeCount: Int
     let openOutcomeInbox: () -> Void
     @StateObject private var viewModel: PhoneAdventureLogViewModel
+    private let managesLifecycle: Bool
+    private let refreshAction: @MainActor () async -> Void
     @Environment(\.scenePhase) private var scenePhase
 
     init(
@@ -19,13 +21,27 @@ struct PhoneAdventureLogScreen: View {
         unseenOutcomeCount: Int,
         openOutcomeInbox: @escaping () -> Void
     ) {
+        self.init(settings: settings, xpFinalizationRevision: xpFinalizationRevision,
+                  unseenOutcomeCount: unseenOutcomeCount, openOutcomeInbox: openOutcomeInbox,
+                  viewModel: PhoneAdventureLogViewModel(settings: settings), managesLifecycle: true)
+    }
+
+    init(
+        settings: ConnectionSettings,
+        xpFinalizationRevision: Int = 0,
+        unseenOutcomeCount: Int,
+        openOutcomeInbox: @escaping () -> Void,
+        viewModel: PhoneAdventureLogViewModel,
+        managesLifecycle: Bool = false,
+        refresh: (@MainActor () async -> Void)? = nil
+    ) {
         self.settings = settings
         self.xpFinalizationRevision = xpFinalizationRevision
         self.unseenOutcomeCount = unseenOutcomeCount
         self.openOutcomeInbox = openOutcomeInbox
-        _viewModel = StateObject(
-            wrappedValue: PhoneAdventureLogViewModel(settings: settings)
-        )
+        self.managesLifecycle = managesLifecycle
+        self.refreshAction = refresh ?? { await viewModel.refresh() }
+        _viewModel = StateObject(wrappedValue: viewModel)
     }
 
     var body: some View {
@@ -50,19 +66,22 @@ struct PhoneAdventureLogScreen: View {
                     .padding(.bottom, 28)
                 }
                 .scrollIndicators(.hidden)
-                .refreshable { await viewModel.refresh() }
+                .refreshable { await refreshAction() }
             }
             .tint(IronroadStyle.figure)
         }
+        .id(settings.configurationVersion)
         .preferredColorScheme(.dark)
         .task(id: settings.configurationVersion) {
+            guard managesLifecycle else { return }
             await viewModel.refresh()
         }
         .onChange(of: scenePhase) { _, phase in
-            guard phase == .active else { return }
+            guard managesLifecycle, phase == .active else { return }
             Task { await viewModel.refresh() }
         }
         .onChange(of: xpFinalizationRevision) { _, _ in
+            guard managesLifecycle else { return }
             Task { await viewModel.refresh() }
         }
         .accessibilityIdentifier("phone.adventure-log.screen")
@@ -82,7 +101,7 @@ struct PhoneAdventureLogScreen: View {
                 seed: 3_001,
                 actionTitle: "TRY AGAIN"
             ) {
-                Task { await viewModel.refresh() }
+                Task { await refreshAction() }
             }
         } else if viewModel.workouts.isEmpty {
             PhoneLogMessagePanel(
@@ -152,56 +171,6 @@ private struct PhoneAdventureOutcomeCallout: View {
         .buttonStyle(.plain)
         .accessibilityLabel("\(count) unseen workout outcomes")
         .accessibilityIdentifier("phone.adventure-log.outcomes")
-    }
-}
-
-@MainActor
-private final class PhoneAdventureLogViewModel: ObservableObject {
-    @Published private(set) var workouts: [WorkoutSummaryPayload] = []
-    @Published private(set) var isLoading = false
-    @Published private(set) var errorMessage: String?
-
-    private let settings: ConnectionSettings
-    private var refreshGeneration = 0
-
-    init(settings: ConnectionSettings) {
-        self.settings = settings
-    }
-
-    func refresh() async {
-        refreshGeneration &+= 1
-        let generation = refreshGeneration
-
-        guard let configuration = settings.configuration else {
-            errorMessage = SkillsAPIError.notConfigured.errorDescription
-            isLoading = false
-            return
-        }
-
-        isLoading = true
-
-        do {
-            let payload = try await SkillsAPIClient(
-                baseURL: configuration.url,
-                readKey: configuration.key
-            ).workouts()
-            guard generation == refreshGeneration else { return }
-
-            // The route promises this ordering, but the client enforces it so
-            // an older server cannot make the log jump into provider order.
-            workouts = payload.workouts.sorted { lhs, rhs in
-                if lhs.endedAt == rhs.endedAt { return lhs.id > rhs.id }
-                return lhs.endedAt > rhs.endedAt
-            }
-            errorMessage = nil
-        } catch {
-            guard generation == refreshGeneration else { return }
-            errorMessage = PhoneAdventureLogError.message(for: error)
-        }
-
-        if generation == refreshGeneration {
-            isLoading = false
-        }
     }
 }
 

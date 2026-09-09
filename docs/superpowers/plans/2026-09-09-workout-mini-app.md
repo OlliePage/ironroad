@@ -135,9 +135,12 @@ suite names below are interfaces for the tests; no checkbox implies execution.
 Fixtures use server-shaped payloads. A Chest-only 83 XP entry is level 2, and
 fourteen seed skills remain level 1, so the total is `2 + 14 = 16`; an empty
 payload produces `15 × 1 = 15`. A cached successful read at a fixed test date must
-retain that date after transport failure and reconstruction. W2's real outcome
-fixture remains Chest `1 → 4`, Triceps `1 → 2`, total `15 → 19`; the coordinator
+retain that date after transport failure and reconstruction. W2's controlled
+model fixture is Chest `1 → 4`, Triceps `1 → 2`, total `15 → 19`; coordinator
 tests return a later Stats/history response after that canonical acceptance.
+Separately, W2's real captured full-body QA fixture reached total 96 under v1.
+Configured QA derives expected Stats from the canonical outcome, without pinning
+that old formula's total when the release scoring version changes.
 
 ## Local write/action contract
 
@@ -153,14 +156,16 @@ tests return a later Stats/history response after that canonical acceptance.
 
 ### Task 1 — guarded persistent reads
 
-- [ ] Add failing cache identity/reconstruction and model cancellation/late-write
+- [x] Added cache identity/reconstruction and model cancellation/late-write
   regressions in `AppsTests/Shared/ReadSnapshotCacheTests.swift` and
-  `AppsTests/iOS/WorkoutReadModelTests.swift`; record meaningful red assertions.
-- [ ] Implement typed cache and request identity; update SkillGridViewModel;
+  `AppsTests/iOS/WorkoutReadModelTests.swift`. The legacy-cache test reproduced
+  two incorrect-account assertions before the production replacement.
+- [x] Implemented typed cache and request identity; updated SkillGridViewModel;
   extract/inject the history model and preserve Journey's convenience path.
-- [ ] Test fresh/empty/loaded/malformed/storage-failure and offline reconstruction,
+- [x] Tested fresh/empty/loaded/malformed/storage-failure and offline reconstruction,
   including endpoint/read-key switch and held superseded response.
-- [ ] Run focused signed gates and commit models/cache/extraction with evidence.
+- [x] Ran the focused signed gate: 12 tests in two suites passed, including the
+  extracted history production call site; models/cache checkpoint committed.
 
 ### Task 2 — lifecycle refresh
 
@@ -235,9 +240,10 @@ xcodebuild -project Ironroad.xcodeproj -scheme IronroadWatch \
 scripts/regenerate-project.sh --check
 ```
 
-Linux package gate remains `./scripts/test.sh` in the pinned Swift 6.2.4/Jammy
-environment with tracked fixtures included. No server/migration/image behavior
-changes are authored here. Configured QA uses disposable local inputs only; no
+The coordinator runs `./scripts/test.sh` in pinned Swift 6.2.4/Jammy with tracked
+fixtures when integrating the server/schema lanes; W3's phone-only source does
+not require a separate Linux rerun. No server/migration/image behavior changes
+are authored here. Configured QA uses disposable local inputs only; no
 `Secrets/worlds.json`, personal profile, production replay or credential is used.
 Configured UI logs may contain setup input: retain only filtered status evidence.
 
@@ -248,6 +254,13 @@ Configured UI logs may contain setup input: retain only filtered status evidence
   Foundry README contract/protocol are absent; this repo's roadmap rules apply.
 - Branch/node: `codex/workout-mini-app`, `sh-workout-mini-app`, claim `e281cac`.
   Coordinator alone publishes/releases/merges; W3 commits only its owned files.
-- Current phase: Task 1 tests next; no implementation or gate claimed yet.
+- Task 1 evidence: `/tmp/ironroad-w3-legacy-cache-red.log`, signed test exited 65:
+  one test/two failures proved a new account saw URL-only cached total 16 instead
+  of seed 15 and was incorrectly marked loaded. After guarded cache/model and
+  history extraction, `/tmp/ironroad-w3-reads-integration.log` exited 0, **12 tests
+  in two suites passed**. The cache/source identity, held old success, cancelled
+  completion, replacement cleanup, saved notification-key rotation, offline
+  reconstruction, malformed payload and failed persistence cases executed.
+- Current phase: Task 2 coordinator red tests next; root/UI gates pending.
 - **OPERATOR TODO:** W8 physical VoiceOver/live-loop proof; W9 physical APNs.
   No operator step blocks useful local W3 implementation.
