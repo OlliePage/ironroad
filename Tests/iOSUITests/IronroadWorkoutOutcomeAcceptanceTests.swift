@@ -1,0 +1,302 @@
+import Foundation
+import XCTest
+
+/// Real phone UI against a disposable, HTTPS loopback QA server. The runner
+/// stashes templates and one uniquely identified workout before this test;
+/// the test fires its ordinary webhook only after Settings is connected.
+/// Runner precondition: use a dedicated disposable simulator with no personal
+/// Ironroad profile, and build without bundled Secrets/worlds.json. This is a
+/// normal app launch before Settings saves the QA profile; otherwise it may
+/// contact an existing or bundled world before the test selects local QA.
+/// Prefix these variables with TEST_RUNNER_ when invoking xcodebuild:
+/// IRONROAD_OUTCOME_ACCEPTANCE_URL, _READ_KEY, _WRITE_KEY,
+/// _NOTIFICATION_WRITE_KEY, _WEBHOOK_SECRET, _WORKOUT_ID and _SETUP_CODE.
+/// No application fixture mode, push delivery or Hevy connection is involved.
+@MainActor
+final class IronroadWorkoutOutcomeAcceptanceTests: XCTestCase {
+    private var app: XCUIApplication!
+    private var configuration: Configuration!
+    private var isConfiguringConnection = true
+
+    override func setUp() async throws {
+        continueAfterFailure = false
+        configuration = try Configuration(environment: ProcessInfo.processInfo.environment)
+        let initial = try await unseenOutcomes()
+        guard initial.unseenCount == 0, initial.outcomes.isEmpty else {
+            throw AcceptanceFailure.requiresEmptyDisposableInbox
+        }
+        app = XCUIApplication()
+        app.launchArguments = ["--ironroad-demo-skills"]
+        app.launch()
+        try pointAppAtLocalServer()
+    }
+
+    override func tearDown() async throws {
+        if testRun?.hasSucceeded == false, app != nil {
+            capture("Failed workout outcome interaction")
+        }
+        app?.terminate()
+        app = nil
+        configuration = nil
+    }
+
+    func testRealWorkoutSkipAndStoredLevelActionReachStats() async throws {
+        button("phone.navigation.skills").tap()
+        XCTAssertTrue(element("phone.skills.screen").waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["TOTAL LEVEL 15"].waitForExistence(timeout: 10),
+                      "The disposable server's initial Stats must load before the workout arrives.")
+
+        // Keep the app away while the webhook is processed: no banner can
+        // render and acknowledge the result before we capture its stored facts.
+        XCUIDevice.shared.press(.home)
+        try await fireStashedWorkoutWebhook()
+        let outcome = try await waitForTerminalOutcome()
+        XCTAssertEqual(outcome.presentation.actionIdentifier, "VIEW_LEVELS",
+                       "Use a real first-workout fixture that crosses a skill level.")
+        XCTAssertGreaterThan(outcome.totalXP, 0)
+        XCTAssertGreaterThan(outcome.totalLevelAfter, 15)
+
+        // Existing scene activation discovers the workout; W2 adds no timer.
+        app.activate()
+        let banner = element("phone.outcome.banner")
+        XCTAssertTrue(banner.waitForExistence(timeout: 15))
+        XCTAssertTrue(banner.label.contains(outcome.presentation.title),
+                      "The banner must expose the title stored by the server.")
+        banner.tap()
+
+        // Do not take a screenshot before this tap: the normal reveal takes
+        // under two seconds, and capturing it could consume the Skip window.
+        let skip = app.buttons["Skip"].firstMatch
+        // waitForExistence delays its first poll by a second, which consumes
+        // the remaining reveal window after the cover's transition.
+        guard skip.exists else { throw AcceptanceFailure.skipWasNotReachable }
+        let action = button("phone.outcome.action")
+        skip.tap()
+        guard action.exists else { throw AcceptanceFailure.skipDidNotRevealFacts }
+
+        let display = app.frame
+        func actionIsVisible() -> Bool {
+            action.isHittable && display.contains(CGPoint(x: action.frame.midX, y: action.frame.midY))
+        }
+        for _ in 0..<8 where !actionIsVisible() { element("phone.outcome.detail").swipeUp() }
+        guard actionIsVisible() else { throw AcceptanceFailure.storedActionWasNotReachable }
+        XCTAssertTrue(action.isHittable, "The real stored action must receive a touch.")
+        XCTAssertEqual(action.label, outcome.presentation.actionTitle)
+        XCTAssertTrue(app.staticTexts[outcome.workoutTitle].firstMatch.exists)
+        capture("Skipped canonical workout facts and stored action")
+
+        action.tap()
+        XCTAssertTrue(element("phone.outcome.detail").waitForNonExistence(timeout: 5))
+        let stats = element("phone.skills.screen")
+        XCTAssertTrue(stats.waitForExistence(timeout: 10))
+        XCTAssertTrue(element("phone.shell.overlay").exists, "View levels must preserve or open the Stats panel.")
+        XCTAssertTrue(stats.isHittable, "The stored View levels action must open the Stats destination.")
+        XCTAssertTrue(app.staticTexts["TOTAL LEVEL \(outcome.totalLevelAfter)"].waitForExistence(timeout: 10),
+                      "Stats must display the terminal outcome's total level.")
+        capture("Stored level action opened current Stats")
+        try await waitForSeenReceipt(eventID: outcome.id)
+    }
+
+    private func pointAppAtLocalServer() throws {
+        let settings = button("phone.navigation.settings")
+        guard settings.waitForExistence(timeout: 10) else {
+            throw AcceptanceFailure.requiredConnectionControlUnavailable
+        }
+        settings.tap()
+        let screen = element("phone.settings.screen")
+        guard screen.waitForExistence(timeout: 5) else {
+            throw AcceptanceFailure.requiredConnectionControlUnavailable
+        }
+        // Use the same initially empty setup field and Return action as the
+        // existing UI smoke test. Only disposable local credentials are used;
+        // keep the runner log private and suppress Settings attachments.
+        let disclosure = button("phone.settings.keys-disclosure")
+        try revealConnectionControl(disclosure)
+        disclosure.tap()
+        let code = app.textFields["phone.settings.setup-code"].firstMatch
+        try revealConnectionControl(code)
+        code.tap()
+        code.typeText(configuration.setupCode + "\n")
+        let server = app.textFields["phone.settings.server-url"].firstMatch
+        try revealConnectionControl(server, scrollUp: false)
+        let exactURL = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "value == %@", configuration.baseURL.absoluteString), object: server)
+        guard XCTWaiter.wait(for: [exactURL], timeout: 5) == .completed else {
+            throw AcceptanceFailure.setupCodeDidNotFillExpectedServer
+        }
+        button("phone.settings.save").tap()
+        // The shell retains visited Settings offscreen; successful dismissal
+        // removes the overlay and makes that retained screen untappable.
+        guard element("phone.shell.overlay").waitForNonExistence(timeout: 5),
+              !screen.isHittable else {
+            throw AcceptanceFailure.connectionProfileDidNotSave
+        }
+        isConfiguringConnection = false
+    }
+
+    private func revealConnectionControl(_ control: XCUIElement, scrollUp: Bool = true) throws {
+        let form = element("phone.settings.screen")
+        for _ in 0..<8 where !control.exists || !control.isHittable {
+            if scrollUp { form.swipeUp() } else { form.swipeDown() }
+        }
+        guard control.exists && control.isHittable else {
+            throw AcceptanceFailure.requiredConnectionControlUnavailable
+        }
+    }
+
+    private func fireStashedWorkoutWebhook() async throws {
+        var request = URLRequest(url: endpoint(configuration.webhookPath))
+        request.httpMethod = "POST"
+        request.setValue(configuration.webhookSecret, forHTTPHeaderField: "Authorization")
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.httpBody = try JSONSerialization.data(withJSONObject: ["workoutId": configuration.workoutID])
+        _ = try await data(for: request)
+    }
+
+    private func unseenOutcomes() async throws -> OutcomeList {
+        let url = endpoint("/outcomes", query: [
+            .init(name: "state", value: "unseen"), .init(name: "limit", value: "20")
+        ])
+        return try await read(OutcomeList.self, from: url)
+    }
+
+    private func waitForTerminalOutcome() async throws -> Outcome {
+        let deadline = Date().addingTimeInterval(20)
+        while Date() < deadline {
+            let page = try await unseenOutcomes()
+            if let outcome = page.outcomes.first(where: { $0.sourceWorkoutID == configuration.workoutID }) {
+                XCTAssertEqual(page.unseenCount, 1)
+                XCTAssertEqual(page.outcomes.count, 1)
+                return outcome
+            }
+            try await Task.sleep(for: .milliseconds(200))
+        }
+        throw AcceptanceFailure.terminalOutcomeTimedOut
+    }
+
+    private func waitForSeenReceipt(eventID: String) async throws {
+        let deadline = Date().addingTimeInterval(10)
+        while Date() < deadline {
+            let outcome = try await read(Outcome.self, from: endpoint("/outcomes/" + eventID))
+            if outcome.seenAt != nil { return }
+            try await Task.sleep(for: .milliseconds(200))
+        }
+        throw AcceptanceFailure.seenReceiptTimedOut
+    }
+
+    private func read<Value: Decodable>(_ type: Value.Type, from url: URL) async throws -> Value {
+        var request = URLRequest(url: url)
+        request.setValue(configuration.readKey, forHTTPHeaderField: "Authorization")
+        return try JSONDecoder().decode(type, from: await data(for: request))
+    }
+
+    private func data(for request: URLRequest) async throws -> Data {
+        var request = request
+        request.timeoutInterval = 15
+        request.cachePolicy = .reloadIgnoringLocalCacheData
+        let (data, response) = try await URLSession.shared.data(for: request)
+        guard let response = response as? HTTPURLResponse, response.statusCode == 200 else {
+            throw AcceptanceFailure.requestRejected
+        }
+        return data
+    }
+
+    private func endpoint(_ path: String, query: [URLQueryItem] = []) -> URL {
+        var components = URLComponents(url: configuration.baseURL, resolvingAgainstBaseURL: false)!
+        components.path = path
+        components.queryItems = query.isEmpty ? nil : query
+        return components.url!
+    }
+
+    private func capture(_ name: String) {
+        // Connection setup carries credentials; never attach that screen or
+        // its hierarchy, including when setup fails before saving the profile.
+        guard !isConfiguringConnection else { return }
+        let screenshot = XCTAttachment(screenshot: app.screenshot())
+        screenshot.name = name
+        screenshot.lifetime = .keepAlways
+        add(screenshot)
+        var hierarchy = app.debugDescription
+        for credential in configuration.credentials { hierarchy = hierarchy.replacingOccurrences(of: credential, with: "<redacted>") }
+        let tree = XCTAttachment(string: hierarchy)
+        tree.name = name + " hierarchy"
+        tree.lifetime = .keepAlways
+        add(tree)
+    }
+
+    private func element(_ identifier: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(identifier: identifier).firstMatch
+    }
+
+    private func button(_ identifier: String) -> XCUIElement {
+        app.buttons.matching(identifier: identifier).firstMatch
+    }
+
+    private struct Configuration {
+        let baseURL: URL
+        let readKey: String
+        let writeKey: String
+        let notificationWriteKey: String
+        let webhookSecret: String
+        let workoutID: String
+        let webhookPath: String
+        let setupCode: String
+        var credentials: [String] { [readKey, writeKey, notificationWriteKey, webhookSecret, setupCode] }
+
+        init(environment: [String: String]) throws {
+            let prefix = "IRONROAD_OUTCOME_ACCEPTANCE_"
+            let required = ["URL", "READ_KEY", "WRITE_KEY", "NOTIFICATION_WRITE_KEY", "WEBHOOK_SECRET", "WORKOUT_ID", "SETUP_CODE"]
+            if required.allSatisfy({ environment[prefix + $0] == nil }) {
+                throw XCTSkip("Set the IRONROAD_OUTCOME_ACCEPTANCE_* local QA variables to run outcome acceptance.")
+            }
+            guard required.allSatisfy({ !(environment[prefix + $0] ?? "").isEmpty }),
+                  let url = URL(string: environment[prefix + "URL"]!), url.scheme == "https",
+                  ["localhost", "127.0.0.1", "[::1]", "::1"].contains(url.host ?? "") else {
+                throw AcceptanceFailure.requiresCompleteLocalConfiguration
+            }
+            baseURL = url
+            readKey = environment[prefix + "READ_KEY"]!
+            writeKey = environment[prefix + "WRITE_KEY"]!
+            notificationWriteKey = environment[prefix + "NOTIFICATION_WRITE_KEY"]!
+            webhookSecret = environment[prefix + "WEBHOOK_SECRET"]!
+            workoutID = environment[prefix + "WORKOUT_ID"]!
+            webhookPath = environment[prefix + "WEBHOOK_PATH"] ?? "/webhooks/hevy"
+            setupCode = environment[prefix + "SETUP_CODE"]!
+        }
+    }
+
+    private struct OutcomeList: Decodable {
+        let outcomes: [Outcome]
+        let unseenCount: Int
+    }
+
+    private struct Outcome: Decodable {
+        let id: String
+        let sourceWorkoutID: String
+        let workoutTitle: String
+        let totalXP: Double
+        let totalLevelAfter: Int
+        let presentation: Presentation
+        let seenAt: String?
+    }
+
+    private struct Presentation: Decodable {
+        let title: String
+        let actionIdentifier: String
+        let actionTitle: String
+    }
+
+    private enum AcceptanceFailure: Error {
+        case skipWasNotReachable
+        case skipDidNotRevealFacts
+        case storedActionWasNotReachable
+        case requiresCompleteLocalConfiguration
+        case requiresEmptyDisposableInbox
+        case requiredConnectionControlUnavailable
+        case setupCodeDidNotFillExpectedServer
+        case connectionProfileDidNotSave
+        case requestRejected
+        case terminalOutcomeTimedOut
+        case seenReceiptTimedOut
+    }
+}

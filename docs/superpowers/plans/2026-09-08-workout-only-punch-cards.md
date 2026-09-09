@@ -24,33 +24,46 @@ are filled when PRs exist. “Designed” is not “implemented”, and “merge
 
 ## W0 — preserve and start
 
-- [ ] Archive all linked contracts/work orders/review findings through one doc-only PR.
-- [ ] Merge that PR and verify the actual contents on master, not only ancestry.
-- [ ] Start W1 and W2 from that master in independent worktrees, with reviewers.
+- [x] Archive all linked contracts/work orders/review findings through one doc-only PR.
+- [x] Merge that PR and verify the actual contents on master, not only ancestry.
+- [x] Start W1 and W2 from that master in independent worktrees, with reviewers.
 
-**Evidence / PR:** pending.
+**Evidence / PR:** [PR #54](https://github.com/OlliePage/ironroad/pull/54), merged
+`93fa92b`; ten documents verified byte-for-byte on master. W1/W2 claimed in
+`5261061` / `74680a1` and published to master before their code edits.
 
 ## W1 — immediate outcomes
 
 [Dispatchable work order](2026-09-08-immediate-workout-outcomes.md).
 
-- [ ] Configuration and persisted policy, preserving existing behaviour by default.
-- [ ] Atomic neutral finalisation with no phone call; rollback and retry proof.
-- [ ] Canonical receipt and effective Stats agree, including muscle memory/decay.
-- [ ] Full gates, migration evidence, runbook delta and independent review.
+- [x] Configuration and persisted policy, preserving existing behaviour by default.
+- [x] Atomic neutral finalisation with no phone call; rollback and retry proof.
+- [x] Canonical receipt and effective Stats agree, including muscle memory/decay.
+- [x] Full gates, migration evidence, runbook delta and independent review.
 
-**Evidence / PR:** pending. **Next:** first failing test in W1.
+**Evidence / PR:** [PR #55](https://github.com/OlliePage/ironroad/pull/55), merged
+as `67a24f5`; 25 implementation/runbook files verified against tested source
+`c25e830` on master. Full macOS and Linux suites each passed 1,838 tests in 207
+suites; server/QA builds, Apple compile gates, project check and production Docker
+image passed. Independent source review found no blocker. No deployment claimed.
 
 ## W2 — reliable inbox
 
 [Dispatchable work order](2026-09-08-reliable-phone-outcome-inbox.md).
 
-- [ ] Scoped request generations and persisted rendered/seen retry state.
-- [ ] Unified discovery queue, launch/backlog rules and duplicate suppression.
-- [ ] Current-root Stats refresh and reveal reset wired in production views.
-- [ ] Signed simulator tests/visual proof, regression gates and independent review.
+- [x] Scoped request generations and persisted rendered/seen retry state.
+- [x] Unified discovery queue, launch/backlog rules and duplicate suppression.
+- [x] Current-root Stats refresh and reveal reset wired in production views.
+- [x] Signed simulator tests/visual proof, regression gates and independent review.
 
-**Evidence / PR:** pending. **Next:** first failing inbox regression.
+**Evidence / PR:** [PR #56](https://github.com/OlliePage/ironroad/pull/56), final
+source `a95fb8c`. Full signed iOS evidence: 157 Swift tests, 11 hosted presentation
+tests and 18 UI tests passed; two unrelated fight cases skipped. The configured
+workout test ran through the real local QA server, tapped Skip and stored View
+levels, verified Stats total level 15 → 96 and the server's seen receipt. Both
+rendered screens were inspected. Package 1,838/207, signed Watch 12/2 and compile/
+project gates passed with revision details in the work order. Independent review
+found no blocker. Physical VoiceOver traversal remains W8 operator evidence.
 
 ## S1-R / W4 — repair, then finish the existing projection branch
 
@@ -150,6 +163,10 @@ create Hevy subscriptions is assumed; verify the actual developer setting at W8.
   Hevy workout with IronRoad closed. Record IDs, before/after payloads and screenshots.
 - [ ] Repeat the delivery: same totals, no duplicate event. Open with notifications
   denied: the result remains discoverable. Mark only the phone-first milestone live.
+- [ ] **OPERATOR TODO (from W2):** on the signed physical phone, traverse the
+  level-up banner, final workout facts, Skip and stored View levels action with
+  VoiceOver. Record focus order, spoken XP/levels and successful Stats navigation.
+  Simulator accessibility identifiers and touch tests do not prove this traversal.
 
 **Evidence / PR:** pending. **Release:** not authorised by the planning merge.
 
@@ -166,8 +183,11 @@ loot, maps and fights remain their existing later roadmap work, not hidden subta
 
 ## HANDOFF NOTES
 
-- Last checkpoint: planning archive prepared, no implementation card checked off.
-- Start W1 and W2 after W0 is verified on master; they share no implementation files
-  other than final coordinator-owned programme evidence/roadmap reconciliation.
+- Last checkpoint (2026-09-09): W0 and W1 merged; W2 implementation and final
+  platform/QA evidence complete in PR #56. The roadmap carries its verified merge
+  state. W3 and S1-R are the next independent work orders to refine.
+- W1 and W2 started from the verified W0 archive in isolated worktrees. Their
+  implementation ownership was separate; the coordinator integrated shared
+  programme evidence and roadmap state.
 - Future agents read the contract and their card's full work order before claiming.
 - Preserve this queue on master; update status/evidence through reviewed task PRs.

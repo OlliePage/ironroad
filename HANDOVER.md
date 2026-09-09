@@ -42,7 +42,7 @@ looking for newer versions.
 
 ## Multi-user seams
 
-**W1 workout XP policy (2026-09-08, implementation branch; not deployed).**
+**W1 workout XP policy (PR #55 merged 2026-09-09; not deployed).**
 `WORKOUT_XP_FINALIZATION_POLICY` accepts `energyEvidence` (unchanged default) or
 `immediateNeutral`. Both server composition roots pass it to the score store;
 v33 persists it per workout. Immediate scores commit neutral 1/1 Energy and
@@ -55,6 +55,19 @@ XP contract. W1 takes v33, F1 starts at v34, and v23–v32 remain reserved. Read
 the [W1 work order](docs/superpowers/plans/2026-09-08-immediate-workout-outcomes.md)
 for verification progress. Reviewed S1/S2 and the remaining first-slice work
 are still release prerequisites; no production flag or import was changed.
+
+**W2 workout inbox (PR #56, 2026-09-09; not deployed).** The phone now persists
+rendered/seen retry intent per connection, rejects superseded requests and queues
+canonical results without replacing the visible celebration. A new accepted
+outcome refreshes Stats in the existing root; the stored View levels action
+preserves an already-open Stats panel. Final signed Simulator acceptance sent a
+real fixture through the local QA server, tapped Skip/View levels, matched total
+level 15 → 96 and confirmed the server receipt. See the
+[W2 work order](docs/superpowers/plans/2026-09-08-reliable-phone-outcome-inbox.md)
+for regression evidence and the
+[punch cards](docs/superpowers/plans/2026-09-08-workout-only-punch-cards.md)
+for W3's independent workout root and later scoring/import/release work. Physical
+VoiceOver traversal remains W8 operator evidence; this is not the live mini-app.
 
 Rows, stores and routes are scoped by a `UserID`. `SingleOwnerUserResolver` in
 `Sources/IronroadServer/CurrentUser.swift` is the **only** place that decides

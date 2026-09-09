@@ -66,42 +66,58 @@ agents commit their own claimed/released graph with their work and hand it back.
   source review confirmed W1/W2 can start on master; 45 local links passed. The
   remaining F1 migration reservation was corrected to v34+, and the W1 award
   key now matches the database’s existing global `(workout_id, kind)` constraint.
-- [ ] Commit graph and both generated pages; publish only those three files to
+- [x] Commit graph and both generated pages; publish only those three files to
   master via the roadmap script. Preserve concurrent nodes by reconciling latest
   master before publishing. The Claude Artifact tool is unavailable in this session;
   record that limitation instead of claiming its preview was refreshed.
-- [ ] Open a doc-only archival plan PR, check the exact file set, merge it, fetch
+- [x] Open a doc-only archival plan PR, check the exact file set, merge it, fetch
   master, and verify the plan files' contents on the merge commit.
-- [ ] Create isolated implementation worktrees from that master. Claim W1 and W2
+  [PR #54](https://github.com/OlliePage/ironroad/pull/54) merged as `93fa92b`;
+  all ten contract/plan documents matched byte-for-byte on master.
+- [x] Create isolated implementation worktrees from that master. Claim W1 and W2
   before code edits. Start the first wave with explicit non-overlapping ownership.
 
 ### W1 — immediate canonical workout outcomes
 
 Use [the full W1 work order](2026-09-08-immediate-workout-outcomes.md).
 
-- [ ] Add failing policy/configuration and migration compatibility tests.
-- [ ] Add the persisted policy and actual server/QA composition wiring, with
+- [x] Add failing policy/configuration and migration compatibility tests.
+- [x] Add the persisted policy and actual server/QA composition wiring, with
   evidence mode as compatibility default and immediate mode available explicitly.
-- [ ] Finalise immediate neutral XP in the score transaction through the existing
+- [x] Finalise immediate neutral XP in the score transaction through the existing
   terminal writer. Cover injected failures and retried initial score.
-- [ ] Reconcile canonical outcome levels/awards with effective Stats, while
+- [x] Reconcile canonical outcome levels/awards with effective Stats, while
   preserving the distinct Energy base-trace contract and historical outcomes.
-- [ ] Run the work order's gates, update its runbook delta, obtain independent
+- [x] Run the work order's gates, update its runbook delta, obtain independent
   review, and open the implementation PR with real evidence.
+
+[PR #55](https://github.com/OlliePage/ironroad/pull/55) merged as `67a24f5`.
+Both macOS and pinned Linux full suites passed 1,838 tests in 207 suites; all
+W1 compile/image gates and independent source review passed. The implementation
+and runbook contents were verified on master; production remains unchanged.
 
 ### W2 — reliable outcome inbox and seen receipts
 
 Use [the full W2 work order](2026-09-08-reliable-phone-outcome-inbox.md).
 
-- [ ] Write failing tests for two events, push/list overlap, request/configuration
+- [x] Write failing tests for two events, push/list overlap, request/configuration
   races, missing clients and failed seen requests.
-- [ ] Add scoped pending-receipt persistence and generation-guarded API operations.
-- [ ] Queue canonical discoveries without replacing visible content; preserve
+- [x] Add scoped pending-receipt persistence and generation-guarded API operations.
+- [x] Queue canonical discoveries without replacing visible content; preserve
   launch/backlog rules and explicit historical opens.
-- [ ] Wire accepted new outcomes to an actual current-root Stats refresh, resetting
+- [x] Wire accepted new outcomes to an actual current-root Stats refresh, resetting
   reveal state for a different event. W2 must function before W3 exists.
-- [ ] Run package and signed simulator tests, check the generated project and
+- [x] Run package and signed simulator tests, check the generated project and
   render/inspect the affected presentation; obtain independent review and PR.
+
+[PR #56](https://github.com/OlliePage/ironroad/pull/56) has final source evidence
+at `a95fb8c`: 157 Swift tests, 11 hosted presentation tests and 18 UI tests passed,
+including a configured real workout through the disposable HTTPS QA server.
+The stored action kept Stats open and displayed the canonical total level, 15 → 96;
+the server then confirmed its seen receipt. Two unrelated fight cases were skipped.
+The package suite, signed Watch tests and compile/project gates passed; see the
+work order for revisions and result bundles. Physical VoiceOver traversal joins
+the W8 operator proof. W3 still supplies the independent workout root.
 
 ### Subsequent mini tasks
 
@@ -153,7 +169,12 @@ Hosted Actions stays off. No art implementation is included in this programme.
 
 ## HANDOFF NOTES
 
-- Phase: archival plan prepared; first code wave not started until master proof.
+- Phase (2026-09-09): archive merged in PR #54 (`93fa92b`), W1 merged in PR #55
+  (`67a24f5`); both content checks passed on master. W2 PR #56 completed its
+  implementation, independent source review and final platform/QA gates at
+  `a95fb8c`, including the stored-action routing regression. Follow the roadmap
+  node for the verified merge state. W3 and S1-R are the next independent cards;
+  W8 retains physical-device, VoiceOver and deployment proof.
 - Coordinator: this session. First implementers: separate server W1 and phone W2
   agents, each reviewed by an agent that did not implement that task.
 - Source review: S1 task 4 has seven blocking findings in
