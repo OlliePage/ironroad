@@ -1,0 +1,81 @@
+import Foundation
+import XCTest
+
+/// Native SpringBoard presentation from a locally injected notification. The
+/// external runner owns a disposable QA Simulator and HTTPS injection bridge.
+/// This test proves system UI and native routing, never APNs transport.
+@MainActor
+final class IronroadNotificationSurfaceAcceptanceTests: XCTestCase {
+    func testNativeBannerExpandsParchmentAndOpensApp() async throws {
+        let environment = ProcessInfo.processInfo.environment
+        let prefix = "IRONROAD_NOTIFICATION_ACCEPTANCE_"
+        guard let address = environment[prefix + "URL"] else {
+            throw XCTSkip("Run tools/qa/check_notification_surfaces.py on a dedicated QA Simulator.")
+        }
+        let url = try XCTUnwrap(URL(string: address))
+        XCTAssertEqual(url.scheme, "https")
+        XCTAssertEqual(url.host, "localhost")
+        let title = try XCTUnwrap(environment[prefix + "TITLE"])
+        let token = try XCTUnwrap(environment[prefix + "TOKEN"])
+        continueAfterFailure = false
+
+        let app = XCUIApplication()
+        let system = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        app.launchArguments = ["--ironroad-workouts", "--ironroad-demo-skills"]
+        app.launch()
+        defer { app.terminate() }
+        let settings = app.buttons["phone.navigation.settings"].firstMatch
+        XCTAssertTrue(settings.waitForExistence(timeout: 10))
+        settings.tap()
+        let form = app.descendants(matching: .any)["phone.settings.screen"].firstMatch
+        let enable = app.buttons["phone.settings.notifications.enable"].firstMatch
+        for _ in 0..<14 where !enable.isHittable { form.swipeUp() }
+        XCTAssertTrue(enable.isHittable, "Use a fresh dedicated app installation with undecided notification permission.")
+        enable.tap()
+        let allow = system.buttons["Allow"].firstMatch
+        XCTAssertTrue(allow.waitForExistence(timeout: 10))
+        allow.tap()
+        XCTAssertTrue(enable.waitForNonExistence(timeout: 5))
+        app.buttons["phone.settings.close"].firstMatch.tap()
+
+        XCUIDevice.shared.press(.home)
+        var request = URLRequest(url: url.appendingPathComponent("deliver"))
+        request.httpMethod = "POST"
+        request.setValue(token, forHTTPHeaderField: "Authorization")
+        request.timeoutInterval = 15
+        let (_, response) = try await URLSession.shared.data(for: request)
+        XCTAssertEqual((response as? HTTPURLResponse)?.statusCode, 200)
+
+        let alert = system.staticTexts[title].firstMatch
+        XCTAssertTrue(alert.waitForExistence(timeout: 10), "The system must display the injected alert while Ironroad is backgrounded.")
+        capture(system, name: "Native level-up notification banner")
+        alert.press(forDuration: 1.2)
+        let content = system.descendants(matching: .any)["notification.level-up.content"].firstMatch
+        XCTAssertTrue(content.waitForExistence(timeout: 10), "The installed notification content extension must render its custom parchment.")
+        XCTAssertTrue(system.staticTexts[title].firstMatch.exists)
+        capture(system, name: "Expanded native parchment notification")
+
+        let open = system.buttons["Open"].firstMatch
+        for _ in 0..<4 where !open.isHittable { content.swipeUp() }
+        XCTAssertTrue(open.isHittable, "Use the registered native category action.")
+        open.tap()
+        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 10))
+        let detail = app.descendants(matching: .any)["phone.outcome.detail"].firstMatch
+        XCTAssertTrue(detail.waitForExistence(timeout: 20))
+        XCTAssertTrue(app.staticTexts["Connect to view the full result"].firstMatch.exists,
+                      "A notification preview cannot substitute for the missing canonical connection.")
+        XCTAssertFalse(app.descendants(matching: .any)["phone.outcome.level-up.dialog"].firstMatch.exists)
+        capture(app, name: "Native notification action opened truthful app fallback")
+    }
+
+    private func capture(_ application: XCUIApplication, name: String) {
+        let capture = XCTAttachment(screenshot: application.screenshot())
+        capture.name = name
+        capture.lifetime = .keepAlways
+        add(capture)
+        let hierarchy = XCTAttachment(string: application.debugDescription)
+        hierarchy.name = name + " hierarchy"
+        hierarchy.lifetime = .keepAlways
+        add(hierarchy)
+    }
+}
