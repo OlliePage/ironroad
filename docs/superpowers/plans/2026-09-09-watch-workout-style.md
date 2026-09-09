@@ -3,15 +3,19 @@
 **Node:** `sh-watch-workout-style`, claimed in `407eea0` on
 `codex/watch-workout-style`. **Scope:** visual alignment only, from functional
 Watch source `82d0904` and Shared connection ownership `157edfa`.
-**State:** source `10955db` integrated and signed Watch/native gates passed.
-The actual 40 mm review exposed a cramped existing workout detail header;
-its narrow follow-up is ready for the visual-export gate and refreshed native
-capture. Root owns final release/publication.
+**State:** the first style source `10955db` passed signed Watch/native gates;
+the narrow full-width detail header `28955e4` then passed the focused visual
+export (1 test / 1 suite, root-reported). Ollie's two new Watch concept images
+now steer the final materials and dashboard. The revised dark material helpers
+are ready; root owns dashboard composition, final integration and publication.
 
-Use the existing Watch destination scaffold, stone surfaces, bronze borders,
-warm gold/cream text, pixel headings and bundled navigation art. Connection,
-Workouts, source status, recent workouts and Results should belong to the same
-app as the current Watch launcher and Settings. Native scrolling, text entry,
+Use the supplied `/Users/ollie/Downloads/watch_concept.png` and
+`watch_concept_2.png` as the latest visual direction: near-black/charcoal
+surfaces, fine bronze borders, warm gold/cream text and larger rich bundled
+pixel art. Root composes four real destinations around the actual total level;
+these images do not add their depicted Run Energy, sleep, avatar or fictional
+player-level mechanics. Connection, source status, history and Results share
+the new material through scoped helpers. Native scrolling, text entry,
 navigation and dismissal remain. Body/help text stays readable and scales;
 40 mm must not require tiny pixel prose.
 
@@ -21,6 +25,8 @@ navigation and dismissal remain. Body/help text stays readable and scales;
   retain its draft model, actions, validation, lifecycle and accessibility IDs.
 - `Apps/watchOS/WatchWorkoutsRootScreen.swift`: layout and existing data labels;
   preserve every route, read trigger, error/cache distinction and captured identity.
+  The first pass is complete; root now owns its new dashboard/list composition
+  and the Workouts/Results scaffold opt-ins.
 - `Apps/watchOS/WatchWorkoutStyle.swift`: narrow reusable card/field/button
   presentation, using current assets and colour tokens.
 - `WatchSkillGridScreen.swift`: expose existing private style/scaffold/icon
@@ -30,6 +36,9 @@ navigation and dismissal remain. Body/help text stays readable and scales;
   detail call site only, use `WatchWorkoutDetailHeader` so long workout titles
   wrap at full card width, with metadata and XP below. The shared log hero keeps
   its other callers. No launcher, Stats, Settings or model redesign.
+  `usesWorkoutStyle` defaults false, `headerAssetName` defaults nil and
+  `showsHeader` defaults true, preserving existing caller presentation. Connection
+  opts in with bundled `NavSettings`; root opts in its own Workouts/Results calls.
 - `AppsTests/watchOS/WatchWorkoutStyleTests.swift`: export actual reusable
   components at 162 pt, 198 pt and large text for visual inspection. No tests
   asserting decorative constants. Root registers new files; Tesla owns functional
@@ -45,8 +54,11 @@ navigation and dismissal remain. Body/help text stays readable and scales;
 - [x] Run existing signed Watch behavior tests on the styled source.
 - [x] Capture the real styled 40 mm connection/root/results and native field
   editing after functional proof; include wider/large-text evidence.
-- [ ] Re-export the narrow workout detail header at all three sizes and replace
-  its truncated native screenshot with the corrected actual screen.
+- [x] Re-export the narrow workout detail header at all three sizes (root gate).
+- [x] Inspect both new user concepts and prepare scoped charcoal/bronze material,
+  larger bundled-art and scaffold helpers without changing other consumers.
+- [ ] Inspect the revised material/component exports after root's dashboard
+  integration; repeat the native final screen captures, including corrected detail.
 - [ ] Root review, integration and roadmap release.
 
 ## HANDOFF NOTES
@@ -115,3 +127,13 @@ XP row using the existing stone and book art. It adds those exact production
 components to the existing export test; no cosmetic constants are asserted.
 Root requested the focused visual export plus actual corrected detail capture,
 without rerunning unchanged behavior cases that overwrite the valid QA profile.
+
+The revised palette is `WatchWorkoutStyle.background`, `.panel`, `.raised`,
+`.inset`, `.bronze`, `.gold`, `.cream` and `.muted`. Helpers retain the existing
+subtle stone texture, with near-black fills, fine bronze edges and rounded
+corners. Navigation art is the existing bundled asset at 42 pt; the workout
+detail header uses bundled `NavLog`. The existing semantic body fonts and
+`gameFont` relative scaling remain; XP passes an ordinary size to `gameFont`
+and is not scaled twice. The default scaffold path and all models/actions are
+unchanged. Previous brown-card captures and gates are historical evidence for
+the first pass; they are not the final reference-directed visual acceptance.

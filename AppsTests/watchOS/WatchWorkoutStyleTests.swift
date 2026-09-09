@@ -80,7 +80,7 @@ struct WatchWorkoutStyleTests {
         // without asserting decorative constants. Native editor/scrolling proof
         // is a separate actual Watch capture and functional acceptance.
         let renderer = ImageRenderer(content: content.padding(2).frame(width: width)
-            .background(IronroadStyle.background).environment(\.colorScheme, .dark))
+            .background(WatchWorkoutStyle.background).environment(\.colorScheme, .dark))
         renderer.scale = 2
         let image = try #require(renderer.cgImage)
         let directory = try #require(FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first)

@@ -130,11 +130,12 @@ struct WatchConnectionScreen: View {
 
     var body: some View {
         WatchDestinationScaffold(title: "CONNECTION", subtitle: "IRONROAD",
-                                 iconRows: InterfacePixelArt.gear, seed: 3_710) {
+                                 iconRows: InterfacePixelArt.gear, seed: 3_710,
+                                 usesWorkoutStyle: true, headerAssetName: "NavSettings") {
             formContent
         }
         .navigationTitle("Connection")
-        .tint(IronroadStyle.levelUp)
+        .tint(WatchWorkoutStyle.gold)
         .accessibilityIdentifier("watch.connection.screen")
         .onDisappear { testing?.cancel(); testing = nil; draft.retireProbe() }
     }

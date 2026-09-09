@@ -2865,7 +2865,11 @@ struct WatchDestinationScaffold<Content: View>: View {
     let iconRows: [String]
     let seed: UInt64
     let usesNativeList: Bool
+    let usesWorkoutStyle: Bool
+    let headerAssetName: String?
+    let showsHeader: Bool
     let content: Content
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     init(
         title: String,
@@ -2873,6 +2877,9 @@ struct WatchDestinationScaffold<Content: View>: View {
         iconRows: [String],
         seed: UInt64,
         usesNativeList: Bool = false,
+        usesWorkoutStyle: Bool = false,
+        headerAssetName: String? = nil,
+        showsHeader: Bool = true,
         @ViewBuilder content: () -> Content
     ) {
         self.title = title
@@ -2880,20 +2887,25 @@ struct WatchDestinationScaffold<Content: View>: View {
         self.iconRows = iconRows
         self.seed = seed
         self.usesNativeList = usesNativeList
+        self.usesWorkoutStyle = usesWorkoutStyle
+        self.headerAssetName = headerAssetName
+        self.showsHeader = showsHeader
         self.content = content()
     }
 
     var body: some View {
         ZStack {
-            IronroadStyle.background.ignoresSafeArea()
+            background.ignoresSafeArea()
 
             if usesNativeList {
                 // Keep Watch's native pull-to-refresh behavior on the new
                 // workout lists, with the same header and stone content.
                 List {
-                    header
-                        .listRowBackground(Color.clear)
-                        .listRowInsets(EdgeInsets(top: 3, leading: 2, bottom: 3, trailing: 2))
+                    if showsHeader {
+                        header
+                            .listRowBackground(Color.clear)
+                            .listRowInsets(EdgeInsets(top: 3, leading: 2, bottom: 3, trailing: 2))
+                    }
                     content
                         .listRowBackground(Color.clear)
                         .listRowInsets(EdgeInsets(top: 3, leading: 2, bottom: 3, trailing: 2))
@@ -2903,7 +2915,7 @@ struct WatchDestinationScaffold<Content: View>: View {
             } else {
                 ScrollView {
                     VStack(spacing: 7) {
-                        header
+                        if showsHeader { header }
                         content
                     }
                     .padding(.horizontal, 2)
@@ -2912,10 +2924,54 @@ struct WatchDestinationScaffold<Content: View>: View {
                 .scrollIndicators(.hidden)
             }
         }
-        .containerBackground(IronroadStyle.background.gradient, for: .navigation)
+        .containerBackground(background.gradient, for: .navigation)
     }
 
+    private var background: Color {
+        usesWorkoutStyle ? WatchWorkoutStyle.background : IronroadStyle.background
+    }
+
+    @ViewBuilder
     private var header: some View {
+        if usesWorkoutStyle { workoutHeader } else { stoneHeader }
+    }
+
+    private var workoutHeader: some View {
+        let layout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 7))
+            : AnyLayout(HStackLayout(alignment: .center, spacing: 9))
+        return layout {
+            if let headerAssetName {
+                Image(headerAssetName)
+                    .resizable()
+                    .renderingMode(.original)
+                    .interpolation(.none)
+                    .antialiased(false)
+                    .scaledToFit()
+                    .frame(width: 36, height: 36)
+                    .accessibilityHidden(true)
+            } else {
+                PixelIcon(rows: iconRows)
+                    .frame(width: 30, height: 30)
+                    .accessibilityHidden(true)
+            }
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                    .font(IronroadStyle.gameFont(size: 17))
+                    .foregroundStyle(WatchWorkoutStyle.gold)
+                Text(subtitle)
+                    .font(.footnote)
+                    .foregroundStyle(WatchWorkoutStyle.muted)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(8)
+        .stoneSurface(WatchWorkoutStyle.panel, border: WatchWorkoutStyle.bronze.opacity(0.65),
+                      cornerRadius: 8, seed: seed)
+    }
+
+    private var stoneHeader: some View {
         HStack(spacing: 7) {
             PixelIcon(rows: iconRows)
                 .frame(width: 30, height: 30)
