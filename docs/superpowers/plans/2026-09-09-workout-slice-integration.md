@@ -174,3 +174,15 @@ new changes or unresolved failures. Hosted Actions remains disabled.
   `/tmp/ironroad-w7-dated-nightly-green2.log`, including actual dated replay,
   canonical decay, source edits, correction outbox, import, QA routes,
   migrations and unopened-reward preservation after the current master merge.
+- Full macOS at backend checkpoint `b1a0df6` executed **2,047 tests / 235
+  suites**, with two failures (`/tmp/ironroad-w7-full-macos.log`). The exact
+  pending-Energy notification expectation predated S2's accepted strength term:
+  the existing numeric XP assertions already included that term, but copy still
+  expected 1,245 XP/10 levels. Split assertions exposed the actual 1,503 XP,
+  Chest 9/Triceps 4, 11-level result in
+  `/tmp/ironroad-w7-notification-copy-red.log`; updated exact copy checks pass
+  all **6 tests / 1 suite** in `/tmp/ironroad-w7-notification-copy-green.log`.
+  No production scoring or copy changed for that fix. The separate generalist
+  level-80 target remains a real calibration failure pending the owner's
+  keep-formula/update-estimate versus rebalance decision; it is not skipped,
+  marked expected or hidden behind a broader tolerance.

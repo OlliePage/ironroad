@@ -320,18 +320,17 @@ struct ScoringPersistenceIntegrationTests {
                 == ["ios", "watchos"])
             #expect(deliveries.map { $0["topic"] as String }
                 == ["uk.co.ollie.ironroad", "uk.co.ollie.ironroad.watch"])
-            // S1-projection ruling B: base XP is now the v2-scaled figures
-            // above (850.2429487707104 chest, 280.58017309433444 triceps).
-            // P(1) and the recorded 11/10 Energy factor give 1,245
-            // whole XP, with the same Chest/Triceps level crossings.
-            #expect(deliveries.allSatisfy {
-                ($0["event_id"] as String) == eventID
-                    && ($0["registration_revision"] as Int) == 1
-                    && ($0["environment"] as String) == "sandbox"
-                    && ($0["title"] as String) == "10 levels gained!"
-                    && ($0["body"] as String)
-                        == "Chest 1 → 8 · Triceps 1 → 4 · 1,245 XP earned."
-            })
+            // The v2 amounts above include S = sqrt((100 * (1 + 5/30)) / 80),
+            // P(1) and recorded 11/10 Energy. The resulting 1,503 whole XP
+            // crosses Chest to 9 and Triceps to 4; both deliveries use that
+            // same stored canonical copy.
+            for delivery in deliveries {
+                #expect((delivery["event_id"] as String) == eventID)
+                #expect((delivery["registration_revision"] as Int) == 1)
+                #expect((delivery["environment"] as String) == "sandbox")
+                #expect((delivery["title"] as String) == "11 levels gained!")
+                #expect((delivery["body"] as String) == "Chest 1 → 9 · Triceps 1 → 4 · 1,503 XP earned.")
+            }
         }
     }
 
