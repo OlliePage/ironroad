@@ -17,68 +17,100 @@ struct PhoneOutcomeRenderTaskIdentity: Equatable {
 }
 
 struct PhoneOutcomeBanner: View {
+    @StateObject private var levelUps: PhoneLevelUpSequence
     let content: PhoneOutcomeBannerContent
     let renderIdentity: PhoneOutcomePresentationIdentity
     let open: () -> Void
     let dismiss: () -> Void
     let didRenderCanonical: (PhoneRenderedOutcome) async -> Void
 
-    var body: some View {
-        Button(action: open) {
-            HStack(spacing: 12) {
-                icon
-                    .frame(width: 48, height: 48)
-                    .padding(5)
-                    .background(IronroadStyle.inset)
-                    .clipShape(Circle())
-                    .overlay(Circle().stroke(borderColour, lineWidth: 1.5))
+    init(content: PhoneOutcomeBannerContent, renderIdentity: PhoneOutcomePresentationIdentity,
+         open: @escaping () -> Void, dismiss: @escaping () -> Void,
+         didRenderCanonical: @escaping (PhoneRenderedOutcome) async -> Void,
+         levelUps: PhoneLevelUpSequence? = nil) {
+        self.content = content
+        self.renderIdentity = renderIdentity
+        self.open = open
+        self.dismiss = dismiss
+        self.didRenderCanonical = didRenderCanonical
+        _levelUps = StateObject(wrappedValue: levelUps ?? PhoneLevelUpSequence())
+    }
 
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(title)
-                        .font(IronroadStyle.gameFont(size: 21))
-                        .foregroundStyle(titleColour)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.68)
-                    Text(bodyText)
-                        .font(.system(size: 13, weight: .medium))
-                        .foregroundStyle(IronroadStyle.cream)
-                        .multilineTextAlignment(.leading)
-                        .lineLimit(2)
-                    Text(actionTitle.uppercased())
-                        .font(.system(size: 10, weight: .bold))
-                        .tracking(0.9)
-                        .foregroundStyle(IronroadStyle.header)
+    var body: some View {
+        Group {
+            if let page = levelUpPage, let notice = try? LevelUpNotificationContent.make(
+                eventID: content.id, skill: page.gain.skill, finalLevel: page.gain.after) {
+                Button(action: open) {
+                    LevelUpNotice(skill: notice.skill, title: notice.title, bodyText: notice.body)
                 }
-                Spacer(minLength: 4)
-                Image(systemName: "chevron.right")
-                    .font(.system(size: 13, weight: .bold))
-                    .foregroundStyle(IronroadStyle.muted)
+                .accessibilityIdentifier("phone.outcome.banner.open")
+            } else {
+                Button(action: open) {
+                    HStack(spacing: 12) {
+                        icon
+                            .frame(width: 48, height: 48)
+                            .padding(5)
+                            .background(IronroadStyle.inset)
+                            .clipShape(Circle())
+                            .overlay(Circle().stroke(borderColour, lineWidth: 1.5))
+
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(title)
+                                .font(IronroadStyle.gameFont(size: 21))
+                                .foregroundStyle(titleColour)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.68)
+                            Text(bodyText)
+                                .font(.system(size: 13, weight: .medium))
+                                .foregroundStyle(IronroadStyle.cream)
+                                .multilineTextAlignment(.leading)
+                                .lineLimit(2)
+                            Text(actionTitle.uppercased())
+                                .font(.system(size: 10, weight: .bold))
+                                .tracking(0.9)
+                                .foregroundStyle(IronroadStyle.header)
+                        }
+                        Spacer(minLength: 4)
+                        Image(systemName: "chevron.right")
+                            .font(.system(size: 13, weight: .bold))
+                            .foregroundStyle(IronroadStyle.muted)
+                    }
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 11)
+                    .contentShape(Rectangle())
+                    .stoneSurface(
+                        surfaceColour,
+                        border: borderColour,
+                        cornerRadius: 8,
+                        seed: seed,
+                        shadow: true
+                    )
+                }
+                .accessibilityIdentifier("phone.outcome.banner.open")
             }
-            .padding(.horizontal, 14)
-            .padding(.vertical, 11)
-            .contentShape(Rectangle())
-            .stoneSurface(
-                surfaceColour,
-                border: borderColour,
-                cornerRadius: 8,
-                seed: seed,
-                shadow: true
-            )
         }
         .buttonStyle(.plain)
         .overlay(alignment: .topTrailing) {
-            Button(action: dismiss) {
+            Button {
+                if let page = levelUpPage {
+                    if levelUps.dismissNotice(page) { dismiss() }
+                } else {
+                    dismiss()
+                }
+            } label: {
                 Image(systemName: "xmark")
                     .font(.system(size: 10, weight: .black))
-                    .foregroundStyle(IronroadStyle.muted)
+                    .foregroundStyle(levelUpSkill == nil ? IronroadStyle.muted : LevelUpNotice.ink)
                     .frame(width: 30, height: 30)
             }
             .accessibilityLabel("Dismiss notification")
+            .accessibilityIdentifier("phone.outcome.banner.dismiss")
         }
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("phone.outcome.banner")
         .task(id: renderTaskIdentity) {
             if let item = content.item {
+                if case .outcome(let outcome) = item { levelUps.activate(outcome, identity: renderIdentity) }
                 await Task.yield()
                 guard !Task.isCancelled else { return }
                 await didRenderCanonical(.init(item: item, identity: renderIdentity))
@@ -90,6 +122,15 @@ struct PhoneOutcomeBanner: View {
         let canonical = content.item
         return .init(eventID: content.id, presentation: renderIdentity, isCanonical: canonical != nil,
                      canonicalContent: canonical)
+    }
+
+    private var levelUpSkill: Skill? {
+        content.item.flatMap { PhoneLevelUpSequence.gains(in: $0).first?.skill }
+    }
+
+    private var levelUpPage: PhoneLevelUpSequence.Page? {
+        guard case .canonical(let outcome) = content else { return nil }
+        return levelUps.page(for: outcome, identity: renderIdentity)
     }
 
     @ViewBuilder

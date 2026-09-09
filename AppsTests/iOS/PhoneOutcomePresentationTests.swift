@@ -98,7 +98,9 @@ final class PhoneOutcomePresentationTests: XCTestCase {
         let marked = await api.markedEventIDs()
         XCTAssertEqual(marked, [outcome.id])
         let text = try host.renderedText(test: self, name: "banner-upgraded-in-place")
-        XCTAssertTrue(text.contains(outcome.presentation.title.lowercased()), text)
+        // Vision can read the pixel font's v as y; canonical copy is also
+        // pinned by the strict per-skill content tests.
+        XCTAssertNotNil(text.range(of: "your chest le[vy]el is now 4", options: .regularExpression), text)
     }
 
     func testReceiptFailureRemainsVisibleBesideCanonicalRows() async throws {
@@ -117,7 +119,8 @@ final class PhoneOutcomePresentationTests: XCTestCase {
         XCTAssertEqual(inbox.outcomes.map(\.id), [second.id])
         let text = try host.renderedText(test: self, name: "receipt-error-with-canonical-row")
         XCTAssertTrue(text.contains("workout receipts need sync"), text)
-        XCTAssertTrue(text.contains("4 levels gained"), text)
+        XCTAssertTrue(text.contains("your chest level is now 4"), text)
+        XCTAssertTrue(text.contains("your triceps level is now 2"), text)
     }
 
     func testConstructedBannerCannotAcknowledgeAnotherScope() async throws {

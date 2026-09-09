@@ -76,7 +76,7 @@ struct PhoneNotificationCoordinatorTests {
         #expect(await api.markedEventIDs() == [outcome.id])
     }
 
-    @Test("Every Phase 1 category has its one foreground action")
+    @Test("Stored category routing identities remain compatible")
     func phaseOneCategories() {
         #expect(PhoneNotificationCategories.phaseOne.map(\.identifier) == [
             .workoutSummary, .levelUp, .rewardReady, .decayWarning, .correction
@@ -87,6 +87,14 @@ struct PhoneNotificationCoordinatorTests {
         #expect(PhoneNotificationCategories.phaseOne.allSatisfy {
             !$0.actionTitle.isEmpty
         })
+    }
+
+    @Test("System level-up notifications use only default opening and native dismissal")
+    func levelUpCategoryHasNoCustomAction() throws {
+        let categories = SystemPhoneNotificationCenter.categories()
+        let levelUp = try #require(categories.first { $0.identifier == WorkoutOutcomeCategoryIdentifier.levelUp.rawValue })
+        #expect(levelUp.actions.isEmpty)
+        #expect(categories.filter { $0.identifier != levelUp.identifier }.allSatisfy { $0.actions.count == 1 })
     }
 
     @Test("Launch registers categories but never prompts in every permission state")

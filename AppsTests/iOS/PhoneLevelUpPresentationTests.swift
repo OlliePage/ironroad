@@ -41,7 +41,7 @@ final class PhoneLevelUpPresentationTests: XCTestCase {
         await api.waitForSeenRequest()
         try await Task.sleep(for: .milliseconds(200))
         let first = try renderedText(host, name: "osrs-multi-skill-first-page")
-        XCTAssertNotNil(first.range(of: "ad[vy]anced 3 chest levels\\.", options: .regularExpression), first)
+        XCTAssertNotNil(first.range(of: "ad[vy]anced a chest level\\.", options: .regularExpression), first)
         XCTAssertTrue(first.contains("your chest level is now 4."), first)
         XCTAssertTrue(first.contains("1 of 2"), first)
         XCTAssertFalse(first.contains("workout xp by skill"), first)
@@ -95,7 +95,7 @@ final class PhoneLevelUpPresentationTests: XCTestCase {
         defer { host.close() }
         try await Task.sleep(for: .milliseconds(200))
         let text = try renderedText(host, name: "osrs-signed-current-level-increase-only")
-        XCTAssertNotNil(text.range(of: "ad[vy]anced 2 triceps levels\\.", options: .regularExpression), text)
+        XCTAssertNotNil(text.range(of: "ad[vy]anced a triceps level\\.", options: .regularExpression), text)
         XCTAssertTrue(text.contains("your triceps level is now 3."), text)
         XCTAssertFalse(text.contains("chest") || text.contains("+25"), text)
     }
@@ -131,12 +131,13 @@ final class PhoneLevelUpPresentationTests: XCTestCase {
 // Controlled current-v2 receipts, with explicit known level thresholds. These
 // fixtures do not stand in for the configured real-workout acceptance.
 func phoneLevelUpFixture(multiple: Bool = false, noLevel: Bool = false,
-                         id: String = phoneEventID(201)) throws -> WorkoutOutcomePayload {
+                         id: String = phoneEventID(201), chestLevel: Int? = nil) throws -> WorkoutOutcomePayload {
     let date = Date(timeIntervalSince1970: 1_788_954_000)
+    let finalChestLevel = chestLevel ?? (noLevel ? 1 : multiple ? 4 : 2)
     let rows = Skill.allCases.map { skill in
         WorkoutOutcomeSkillProgression(skill: skill, totalXPBefore: 0,
-            totalXPAfter: skill == .chest ? (noLevel ? 10 : multiple ? 276 : 83) : (multiple && skill == .triceps ? 83 : 0),
-            levelBefore: 1, levelAfter: skill == .chest ? (noLevel ? 1 : multiple ? 4 : 2) : (multiple && skill == .triceps ? 2 : 1))
+            totalXPAfter: skill == .chest ? Double(noLevel ? 10 : LevelCurve.xp(forLevel: finalChestLevel)) : (multiple && skill == .triceps ? 83 : 0),
+            levelBefore: 1, levelAfter: skill == .chest ? finalChestLevel : (multiple && skill == .triceps ? 2 : 1))
     }
     let awards = rows.filter { $0.totalXPAfter > 0 }.map {
         WorkoutOutcomeSkillAward(skill: $0.skill, xpAwarded: $0.totalXPAfter,
@@ -148,7 +149,7 @@ func phoneLevelUpFixture(multiple: Bool = false, noLevel: Bool = false,
         occurredAt: date.addingTimeInterval(-100), finalizedAt: date,
         energyXP: .init(status: .neutralUnavailable, tier: nil, multiplierNumerator: 1, multiplierDenominator: 1),
         totalXP: awards.reduce(0) { $0 + $1.xpAwarded }, totalLevelBefore: 15,
-        totalLevelAfter: noLevel ? 15 : multiple ? 19 : 16, skillAwards: awards, reward: nil,
+        totalLevelAfter: rows.reduce(0) { $0 + $1.levelAfter }, skillAwards: awards, reward: nil,
         presentation: .init(contentVersion: 1, category: noLevel ? .workoutSummary : .levelUp,
             categoryIdentifier: noLevel ? .workoutSummary : .levelUp,
             title: noLevel ? "Workout complete!" : multiple ? "4 levels gained!" : "Level up!", body: "Stored workout result.",

@@ -519,37 +519,48 @@ struct PhoneOutcomeInboxScreen: View {
                                 .padding(30)
                         } else {
                             ForEach(inbox.items) { outcome in
-                                Button {
-                                    inbox.open(outcome)
-                                } label: {
-                                    HStack(spacing: 12) {
-                                        PhoneOutcomeIcon(token: outcome.presentation.iconToken)
-                                            .frame(width: 44, height: 44)
-                                        VStack(alignment: .leading, spacing: 3) {
-                                            Text(outcome.presentation.title)
-                                                .font(IronroadStyle.gameFont(size: 20))
-                                                .foregroundStyle(outcome.presentation.category == .correction
-                                                    ? IronroadStyle.cream : IronroadStyle.figure)
-                                            Text(outcome.presentation.body)
-                                                .font(.system(size: 13))
-                                                .foregroundStyle(IronroadStyle.cream)
-                                                .lineLimit(2)
+                                if case .outcome(let workout) = outcome,
+                                   let notices = try? LevelUpNotificationContent.notices(for: workout), !notices.isEmpty {
+                                    ForEach(notices, id: \.notificationID) { notice in
+                                        Button { inbox.open(outcome) } label: {
+                                            LevelUpNotice(skill: notice.skill, title: notice.title, bodyText: notice.body)
                                         }
-                                        Spacer(minLength: 3)
-                                        Image(systemName: "chevron.right")
-                                            .foregroundStyle(IronroadStyle.muted)
+                                        .buttonStyle(.plain)
+                                        .accessibilityIdentifier("phone.outcome.inbox." + notice.notificationID)
                                     }
-                                    .padding(12)
-                                    .stoneSurface(
-                                        IronroadStyle.phoneRail,
-                                        border: IronroadStyle.phoneBronze,
-                                        cornerRadius: 5,
-                                        seed: UInt64(outcome.id.utf8.reduce(9_500) {
-                                            ($0 &* 31) &+ UInt64($1)
-                                        })
-                                    )
+                                } else {
+                                    Button {
+                                        inbox.open(outcome)
+                                    } label: {
+                                        HStack(spacing: 12) {
+                                            PhoneOutcomeIcon(token: outcome.presentation.iconToken)
+                                                .frame(width: 44, height: 44)
+                                            VStack(alignment: .leading, spacing: 3) {
+                                                Text(outcome.presentation.title)
+                                                    .font(IronroadStyle.gameFont(size: 20))
+                                                    .foregroundStyle(outcome.presentation.category == .correction
+                                                        ? IronroadStyle.cream : IronroadStyle.figure)
+                                                Text(outcome.presentation.body)
+                                                    .font(.system(size: 13))
+                                                    .foregroundStyle(IronroadStyle.cream)
+                                                    .lineLimit(2)
+                                            }
+                                            Spacer(minLength: 3)
+                                            Image(systemName: "chevron.right")
+                                                .foregroundStyle(IronroadStyle.muted)
+                                        }
+                                        .padding(12)
+                                        .stoneSurface(
+                                            IronroadStyle.phoneRail,
+                                            border: IronroadStyle.phoneBronze,
+                                            cornerRadius: 5,
+                                            seed: UInt64(outcome.id.utf8.reduce(9_500) {
+                                                ($0 &* 31) &+ UInt64($1)
+                                            })
+                                        )
+                                    }
+                                    .buttonStyle(.plain)
                                 }
-                                .buttonStyle(.plain)
                             }
                         }
                         if let message = inbox.receiptSyncMessage {

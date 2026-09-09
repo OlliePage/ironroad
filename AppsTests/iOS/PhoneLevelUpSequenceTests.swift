@@ -24,14 +24,14 @@ struct PhoneLevelUpSequenceTests {
         }
     }
 
-    @Test("Multiple skills page in Stats order and jumps name the actual number")
+    @Test("Multiple skills page in Stats order and each message names only its final level")
     func multipleSkillsAndJump() throws {
         let outcome = try phoneLevelUpFixture(multiple: true)
         let sequence = PhoneLevelUpSequence()
         sequence.activate(outcome, identity: identity)
         let first = try #require(sequence.currentPage)
         #expect(first.gain.skill == .chest && first.number == 1 && first.count == 2)
-        #expect(first.gain.congratulations == "Congratulations, you just advanced 3 Chest levels.")
+        #expect(first.gain.congratulations == "Congratulations, you just advanced a Chest level.")
         #expect(first.gain.newLevel == "Your Chest level is now 4.")
         sequence.advance(first)
         let second = try #require(sequence.currentPage)
@@ -39,6 +39,18 @@ struct PhoneLevelUpSequenceTests {
         sequence.advance(second)
         #expect(sequence.currentPage == nil)
         sequence.activate(outcome, identity: identity)
+        #expect(sequence.currentPage == nil)
+    }
+
+    @Test("A jump from one to thirty creates one final-level page, never twenty-nine messages")
+    func largeJumpHasOneFinalLevelPage() throws {
+        let sequence = PhoneLevelUpSequence()
+        sequence.activate(try phoneLevelUpFixture(chestLevel: 30), identity: identity)
+        let page = try #require(sequence.currentPage)
+        #expect(page.count == 1 && page.number == 1)
+        #expect(page.gain.congratulations == "Congratulations, you just advanced a Chest level.")
+        #expect(page.gain.newLevel == "Your Chest level is now 30.")
+        sequence.advance(page)
         #expect(sequence.currentPage == nil)
     }
 

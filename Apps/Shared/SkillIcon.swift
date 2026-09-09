@@ -14,7 +14,7 @@ struct SkillIcon: View {
     }
 }
 
-private extension Skill {
+extension Skill {
     var assetName: String {
         switch self {
         case .chest: "SkillChest"

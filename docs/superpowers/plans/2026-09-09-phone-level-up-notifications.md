@@ -1,0 +1,161 @@
+# Phone level-up notification work order
+
+**State:** implementation and focused phone qualification complete; Release
+qualification and root integration remain. Node `nt-phone-level-up-surfaces` is claimed on
+`codex/workout-mini-app`; root owns roadmap publication and release.
+The parent contract is `2026-09-09-level-up-notification-channels.md`.
+
+## Final build contract
+
+1. Each actually raised skill gets one message naming its final recorded level.
+   Chest 1 → 30 produces one Chest 30 congratulations, and another raised skill
+   gets its own message. Canonical schema-2 progression is authoritative;
+   schema-1 awards remain compatible. Compact cards contain no XP, count of
+   crossed levels, combined skill summary, page footer or action text. Full
+   recorded facts remain in the original workout detail.
+2. A foreground banner shows one skill at a time. Its standard dismiss affordance
+   consumes the current skill, and the final dismissal closes that workout's
+   banner. Tapping the card opens the canonical workout detail. Captured
+   event/scope/generation/content guard each local page action. One real canonical
+   render retains the existing single workout receipt acknowledgement; advancing
+   cards creates no additional seen write, and receipt success cannot skip the
+   remaining cards. Inbox rows are keyed by receipt ID plus skill and do not
+   acknowledge merely by appearing. No-level workouts and corrections remain
+   neutral. Envelope-only fallbacks remain ordinary text.
+3. `LevelUpNotificationContent.notices(for:)` and
+   `make(eventID:skill:finalLevel:)` provide per-skill copy:
+   “Congratulations!” / “Your Chest level is now 30.” The strict preview parser
+   requires the known schema/route/category/skill token plus `level_up_version: 1`,
+   `final_level: 1...99` and `notification_id = eventID + ".level." + skill.rawValue`.
+   The parent event ID remains the canonical fetch and seen identity. Delivery
+   identity is separate. Legacy combined metadata falls back to ordinary text.
+4. The offline service extension prepares a bounded 256 × 256 PNG, at most
+   256 KiB, from the known bundled skill image. It preserves alert text and
+   metadata. Invalid metadata, missing art, renderer/file failures or expiration
+   return the original content. A lock detaches completion before calling the
+   handler, exactly once, including reentrancy, replacement and late image work.
+   No network, Keychain, credentials, App Group or receipt state is involved.
+5. The content extension renders the validated frozen preview with native paper,
+   blue title and appropriately sized existing art. It creates no levels or seen
+   intent. It is message-only, with no custom action. Phone level-up categories
+   have no extra Open action; default system taps still use the existing app
+   delegate's canonical route. Other categories retain their existing actions.
+   Normal text uses the horizontal card; accessibility sizes place art above
+   full-width text, fit the headline and preserve the body's selected size.
+   The controller remeasures after width, typography or hosted content changes.
+   Plain-text fallback follows the actual light/dark interface for contrast.
+6. The 15 unchanged skill image sets live in `Apps/Shared/SkillIcons.xcassets`.
+   Both extensions explicitly list only their required notification sources,
+   Core model, skill catalog and (content only) paper/style/font. Neither target
+   includes the shared-folder wildcard, game/connection code, credential build
+   phase or shared entitlements. Both `.appex` bundles are embedded and signed.
+
+The full **phone workout detail** retains its reference-style Continue/Skip
+navigation; those controls are separate from notification cards. Its per-skill
+intro names the final level and no longer counts intermediate level jumps.
+
+The same service/content implementation files are compiled into the phone app
+for hosted controls. Tests instantiate those implementations; there is no
+alternate app route, fixture command or persisted notification state.
+
+## Platform boundary
+
+Apple owns the abbreviated system banner. The service supplies a local artwork
+attachment, and the content extension supplies the expanded interface using
+immediately available data and bundled files.
+[Apple's notification interface documentation](https://developer.apple.com/documentation/usernotificationsui/customizing-the-appearance-of-notifications).
+
+The service receives opted-in alerts (`mutable-content: 1`), has limited
+processing time, and must finish both normally and on expiration.
+[Apple's notification service documentation](https://developer.apple.com/documentation/usernotifications/modifying-content-in-newly-delivered-notifications).
+
+## Mini tasks
+
+- [x] Claim before implementation; extract unchanged shared parchment early.
+- [x] Integrate strict preview and final per-skill content helper.
+- [x] Prove original light-paper requirement RED in mounted banner/inbox views.
+- [x] Prove per-skill and message-only amendments RED, then render separate final
+  levels without action rows; preserve neutral/fallback cards and receipt guards.
+- [x] Prove local attachment, failure/expiration/replacement behavior RED/GREEN.
+- [x] Prove real expanded rendering, replacement and larger-text sizing; repair
+  the observed split headline and light-interface fallback contrast.
+- [x] Register explicit extension targets, move unchanged skill assets and update
+  manifest/extractor/reference paths; audit signed Debug resources/entitlements.
+- [x] Finish the targeted legacy OCR retry; all 112 distinct focused controls pass
+  across the production-source run and its corrected 11-test OCR retry.
+- [ ] Complete signed Release/bundle qualification.
+- [ ] Verify the committed generated project is current.
+- [ ] Root: actual native notification injection/expansion/default-tap evidence,
+  distinguishing simulator/hosted evidence from physical APNs delivery.
+- [ ] Root: independent review, configured workout integration, branch release
+  and physical phone/Watch delivery under the push runbook.
+
+## Acceptance matrix
+
+| Boundary | Concrete evidence |
+| --- | --- |
+| First skill, one 1 → 30 message, separate inbox rows | `testCanonicalGainedLevelBannerShowsOnlyFirstSkillFinalLevel`, `testLargeJumpShowsOneChestThirtyMessage`, `testCanonicalGainedLevelInboxHasOneFinalLevelRowPerSkill` |
+| Dismiss one skill; last dismissal advances workout; stale action rejected | `testDismissingEachSkillThenRevealsNextWorkoutAndRejectsOldActions`; root real dismiss/tap UI proof pending |
+| Seen success retains local cards and uses one canonical receipt | `testSeenSuccessKeepsRemainingSkillAndOnlyOneCanonicalReceipt`; 44 existing `PhoneOutcomeInboxTests` |
+| Unmounted/stale scope and upgraded canonical rendering | Existing `PhoneOutcomePresentationTests` and `PhoneOutcomeProgressionPresentationTests`; corrected legacy OCR retry passed all 11 controls |
+| Neutral workout/correction/envelope stays ordinary | `testNoLevelAndCorrectionBannersKeepNeutralSurfaces`, `testNoLevelAndCorrectionInboxRowsKeepNeutralSurfaces`, `testEnvelopeWordsCannotOptIntoCanonicalParchmentOrSeen`; correction presentation suite |
+| Final-level grammar, one page per skill, signed changes | 12 `PhoneLevelUpSequenceTests` and existing detail/progression hosted controls |
+| Strict preview and immutable per-skill identity | Core `LevelUpNotificationPreviewTests` and `LevelUpNotificationContentTests`, dependency checkpoint `675836e` |
+| Real bounded image and exact alert preservation | `testRealServiceAttachesBoundedBundledArtAndPreservesAlert`, `testEveryKnownSkillHasBundledThumbnailWithinBounds` |
+| Invalid/legacy/missing art and write failure | `testInvalidMetadataKeepsOriginalAndDoesNoImageWork`, `testLegacyAggregateAlertRemainsOrdinaryTextWithoutImageWork`, `testMissingArtAndRenderFailureCompleteOriginalOnce`, `testMissingBundledImageAndUnwritableDirectoryFallBack` |
+| Expiration, late result, replacement and reentrancy | `testExpirationDuringPreparationRejectsLateAttachment`, `testReplacementCompletesBothRequestsOnceAndRejectsOldResult`, `testCompletionCanReenterExpiryWithoutDeadlockingOrRepeating` |
+| Expanded exact final-level preview and replacement | `testExpandedContentUsesPaperAndExactStoredText`, `testAnotherSkillFromSameWorkoutReplacesItsDistinctPreview`, `testInvalidReplacementClearsPriorSkillArtAndKeepsPlainText` |
+| Larger text, whole headline and light/dark fallback | `testLargerTextReflowsOneFinalSkillLevelAndUpdatesPreferredHeight`, `testPlainFallbackRemainsReadableInALightInterface`; actual exported captures below |
+| No custom native level-up action; compatible other routes | `levelUpCategoryHasNoCustomAction` checks the actual `UNNotificationCategory` builder; 10 coordinator tests |
+| Signed embedding and minimal resources | Debug bundle audit passed; final Release audit pending |
+| Actual system notification, attachment visibility and native opening | Root-owned native UI run pending; no physical APNs claim |
+
+## HANDOFF NOTES
+
+- Root contract merged at `7dafa5d`; root published claim-only `e4279a5`.
+  Shared paper checkpoint `5c56913` preserves its Canvas/texture/bevel/shadow;
+  five signed hosted controls passed in `/tmp/ironroad-shared-parchment-green.log`.
+  Core preview landed as `37ff099`; final per-skill helper/fixtures as `272b6ca`
+  (upstream `675836e`). Root owns APNs payload/outbox integration.
+- Meaningful RED logs: `/tmp/ironroad-phone-notification-banner-red.log`
+  (two visible-paper failures); `/tmp/ironroad-phone-notification-extensions-red.log`
+  (15 hosted controls, missing art/completion work/expanded paper);
+  `/tmp/ironroad-phone-per-skill-banner-red.log` (old combined copy);
+  `/tmp/ironroad-phone-final-level-copy-red.log` (12 sequence tests, two obsolete
+  jump-count assertions); `/tmp/ironroad-phone-message-only-and-large-text-red.log`
+  (13 hosted plus 10 coordinator controls, rejected buttons/dismiss-all behavior,
+  split large headline, white-on-white fallback and native custom Open action).
+- Latest production source ran in `/tmp/ironroad-phone-notification-final-green.log`:
+  all **66 Swift tests / 3 suites** and **45 of 46 hosted XCTest controls / 7 classes**
+  passed. The sole failure was an older banner-upgrade OCR assertion reading the
+  pixel font's `level` as `leyel`. Only that narrow OCR expectation changed; exact
+  canonical copy and receipt identity remain independently asserted. The targeted
+  rerun `/tmp/ironroad-phone-notification-ocr-retry-green.log` passed all 11 tests,
+  exit 0. Together these qualify all 112 distinct controls; the earlier process
+  itself remains exit 65 and is not relabelled green.
+  Result bundle:
+  `/tmp/ironroad-w3-derived-data/Logs/Test/Test-Ironroad-2026.09.09_14-46-42-+0100.xcresult`.
+  Targeted retry bundle:
+  `/tmp/ironroad-w3-derived-data/Logs/Test/Test-Ironroad-2026.09.09_14-53-38-+0100.xcresult`.
+- Final production captures are in `/tmp/ironroad-phone-message-only-attachments/`:
+  Chest 30 banner `90FAE884-91C1-4651-8409-A313AE8B5861.png`;
+  expanded Chest 30 `84A66F47-1652-4261-8610-C387DBE6F20F.png`;
+  expanded Triceps 2 `32E1893F-FC9E-4BA6-A9A6-E59B557AF26D.png`;
+  larger-text Flexibility 99 `2D8D8853-F712-4E82-BC24-D81A66CF1BEF.png`;
+  light fallback `F1900F0A-DB8D-4E80-96FD-C1462084BEC6.png`;
+  distinct inbox rows `3433C694-6740-43F6-A384-8B4F8FE3B191.png`;
+  remaining Triceps after seen `D6A83048-C315-4EA3-BDF7-1A98145D7C4A.png`.
+  These supersede captures with combined copy, action rows or a split headline.
+- Skill PNG bytes/names remain unchanged. Source/output SHA256 and manifest paths
+  passed `/tmp/ironroad-notification-skill-assets-check.log`. The extractor now
+  targets the new catalog. No standalone manifest validator existed; direct hash
+  verification was used. Root owns the HANDOVER path update.
+- Debug bundle audit: `/tmp/ironroad-phone-notification-debug-bundle-audit.log`.
+  It checks actual signatures, embedding/versions, 15 compiled skill assets,
+  font presence, no forbidden resources/shared entitlements, and exact source
+  whitelists in `project.yml`. The audit script is
+  `/tmp/ironroad-phone-notification-bundle-audit.py`. Release is pending.
+- Phone simulator `9C448242-A4D0-4C57-BF38-EC74FB857CB0`, derived data
+  `/tmp/ironroad-w3-derived-data`, jobs 1, no parallel simulator tests. Watch uses
+  its own worktree/devices/cache; compiler intervals are coordinated. Root owns
+  configured/native UI tests, roadmap, runbooks, publication and final release.

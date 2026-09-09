@@ -11,13 +11,10 @@ final class PhoneLevelUpSequence: ObservableObject {
         let after: Int
 
         var congratulations: String {
-            let increase = after - before
             // The current skill names have regular initial vowel sounds
             // (notably Endurance); no user-supplied noun enters this copy.
             let article = "aeiou".contains(skill.displayName.prefix(1).lowercased()) ? "an" : "a"
-            return increase == 1
-                ? "Congratulations, you just advanced \(article) \(skill.displayName) level."
-                : "Congratulations, you just advanced \(increase) \(skill.displayName) levels."
+            return "Congratulations, you just advanced \(article) \(skill.displayName) level."
         }
 
         var newLevel: String { "Your \(skill.displayName) level is now \(after)." }
@@ -88,6 +85,13 @@ final class PhoneLevelUpSequence: ObservableObject {
         guard page == currentPage, var next = progress else { return }
         next.completed = true
         progress = next
+    }
+
+    /// Whether dismissing this captured notice closes the workout's banner.
+    func dismissNotice(_ page: Page) -> Bool {
+        guard page == currentPage else { return false }
+        advance(page)
+        return page.number == page.count
     }
 
     private func matchingProgress(

@@ -135,7 +135,11 @@ final class SystemPhoneNotificationCenter: PhoneNotificationCenterClient {
     }
 
     func registerPhaseOneCategories() {
-        let categories = PhoneNotificationCategories.phaseOne.map {
+        center.setNotificationCategories(Self.categories())
+    }
+
+    static func categories() -> Set<UNNotificationCategory> {
+        Set(PhoneNotificationCategories.phaseOne.map {
             let action = UNNotificationAction(
                 identifier: $0.actionIdentifier.rawValue,
                 title: $0.actionTitle,
@@ -143,12 +147,11 @@ final class SystemPhoneNotificationCenter: PhoneNotificationCenterClient {
             )
             return UNNotificationCategory(
                 identifier: $0.identifier.rawValue,
-                actions: [action],
+                actions: $0.identifier == .levelUp ? [] : [action],
                 intentIdentifiers: [],
                 options: []
             )
-        }
-        center.setNotificationCategories(Set(categories))
+        })
     }
 
     func authorizationState() async -> PhoneNotificationAuthorizationState {
