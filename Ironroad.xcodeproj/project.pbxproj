@@ -119,6 +119,7 @@
 		6D524C3827A48D317FBEB9D9 /* NotificationInstallation.swift in Sources */ = {isa = PBXBuildFile; fileRef = FCB67062E79C27D346928607 /* NotificationInstallation.swift */; };
 		6D752B65DB5C8C2E099AC068 /* LevelUpNotice.swift in Sources */ = {isa = PBXBuildFile; fileRef = 09A4E73E19F0223C8667C065 /* LevelUpNotice.swift */; };
 		6E1C771FAB341F521AF63833 /* LevelUpNotificationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5CEAFF4D5F60BCA3189936B5 /* LevelUpNotificationService.swift */; };
+		6ED80016CBEF5412BB4CDA55 /* WatchWorkoutDashboard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E8FB374E682E29F866685F9 /* WatchWorkoutDashboard.swift */; };
 		6EDB387C21DAA7DD49EED59B /* IronroadUISmokeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C846EF6E3A3BA44240D833AB /* IronroadUISmokeTests.swift */; };
 		6EE80426E937DD3456E8FFD5 /* WorldMapRegion.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1F162A3DC9A7B1B3A09320E4 /* WorldMapRegion.swift */; };
 		73A9C102358FB5A84DE5B2FA /* ReadSnapshotCacheTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 25906001AAF72208C59167A4 /* ReadSnapshotCacheTests.swift */; };
@@ -382,6 +383,7 @@
 		5CEAFF4D5F60BCA3189936B5 /* LevelUpNotificationService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LevelUpNotificationService.swift; sourceTree = "<group>"; };
 		5D4CF1D878C2866DA39990B1 /* SetupCodeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SetupCodeTests.swift; sourceTree = "<group>"; };
 		5E577B2B753DFAE1FDC0C893 /* AvatarSpriteView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AvatarSpriteView.swift; sourceTree = "<group>"; };
+		5E8FB374E682E29F866685F9 /* WatchWorkoutDashboard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchWorkoutDashboard.swift; sourceTree = "<group>"; };
 		5F175185C1CCE26C4ED89D55 /* WatchEnergyDetailScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchEnergyDetailScreen.swift; sourceTree = "<group>"; };
 		60B9D4E25E8C436A18C21361 /* runescape_uf.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = runescape_uf.ttf; sourceTree = "<group>"; };
 		60D8044906FCD2F681E121E2 /* PhoneLevelUpSequenceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneLevelUpSequenceTests.swift; sourceTree = "<group>"; };
@@ -852,6 +854,7 @@
 				9FF2CA05E169ADB716150E82 /* WatchLevelUpSequence.swift */,
 				6C71A84391A0DC97D09308BE /* WatchNotificationCoordinator.swift */,
 				73565DA740E3F81E7884D2AF /* WatchSkillGridScreen.swift */,
+				5E8FB374E682E29F866685F9 /* WatchWorkoutDashboard.swift */,
 				928C00C46791164A1BD1CD45 /* WatchWorkoutHub.swift */,
 				612D86A05F84716E2494CF66 /* WatchWorkoutOutcomeScreen.swift */,
 				90350FDDF75724BA459BD113 /* WatchWorkoutReadModels.swift */,
@@ -1317,6 +1320,7 @@
 				69D60139A0199687D4FE8551 /* WatchLevelUpSequence.swift in Sources */,
 				293CCDCE945B72D8D61F5F23 /* WatchNotificationCoordinator.swift in Sources */,
 				03FFA4A1A6CD4AADC73E3F96 /* WatchSkillGridScreen.swift in Sources */,
+				6ED80016CBEF5412BB4CDA55 /* WatchWorkoutDashboard.swift in Sources */,
 				6B0BDF1CB92E999199D113C4 /* WatchWorkoutHub.swift in Sources */,
 				0831E918A059A636251B776C /* WatchWorkoutOutcomeScreen.swift in Sources */,
 				7ECFA97D7222691606411066 /* WatchWorkoutReadModels.swift in Sources */,

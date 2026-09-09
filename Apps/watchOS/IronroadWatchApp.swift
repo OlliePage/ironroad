@@ -32,10 +32,10 @@ struct IronroadWatchApp: App {
                     settings: settings,
                     notifications: notifications,
                     hub: workouts,
-                    onConnect: { connectionRecovery = nil; outcomePath = [.connection] },
-                    onWorkout: { outcomePath.append(.workout($0)) }
+                    onConnect: { connectionRecovery = nil; outcomePath = [.connection] }
                 )
                 .navigationDestination(for: WatchOutcomeDestination.self) { destination in
+                    Group {
                     switch destination {
                     case .skills:
                         WatchSkillGridScreen(
@@ -54,6 +54,9 @@ struct IronroadWatchApp: App {
                         WatchResultsScreen(settings: settings, notifications: notifications,
                             store: workouts.results, refresh: { await workouts.refresh() },
                             onConnection: { connectionRecovery = nil; outcomePath.append(.connection) })
+                    case .workouts:
+                        WatchWorkoutsListScreen(settings: settings, notifications: notifications,
+                            hub: workouts, onWorkout: { outcomePath.append(.workout($0)) })
                     case .journey:
                         WatchHomeScreen(viewModel: viewModel, settings: settings,
                             notifications: notifications, workoutStore: workouts.history,
@@ -63,6 +66,8 @@ struct IronroadWatchApp: App {
                             resultID: workouts.results.result(for: id)?.id, onResult: openResult)
                             .id(ReadRequestIdentity.current(settings).scope + ":" + id)
                     }
+                    }
+                    .toolbar(.visible, for: .navigationBar)
                 }
             }
             .sheet(item: $notifications.presentedOutcome) { presentation in
