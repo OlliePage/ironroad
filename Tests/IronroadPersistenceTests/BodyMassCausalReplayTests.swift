@@ -51,6 +51,30 @@ struct BodyMassCausalReplayTests {
         }
     }
 
+    @Test("Composed nightly decay and replay use the same dated mass after the average window")
+    func nightlyUsesSameDatedMass() async throws {
+        let db = try IronroadDatabase.inMemory()
+        let now = at(75) // beyond lifting's 21-day grace after the day-42 workout
+        let stores = SQLiteStoreSet(database: db, user: user, energyXPDeadlinePolicy: .default,
+            workoutXPFinalizationPolicy: .immediateNeutral, now: { now },
+            projectionBodyMassResolver: { _, _, _ in 100 }, refreshExerciseTemplates: { [] })
+        try await seedWorkouts(in: db, provider: stores.bodyMassProvider)
+        _ = try await stores.bodyMass.record(reading(1, kg: 50, day: 10), receivedAt: at(43), for: user)
+        _ = try await stores.skillDecay.evaluate(at: now, for: user)
+        let afterNightly = try await stores.skillXP.totals(for: user)
+        let nightRows = try await db.writer.read { db in
+            try Row.fetchAll(db, sql: "SELECT * FROM skill_decay_event WHERE user_id = ? ORDER BY skill, evaluated_day", arguments: [user.rawValue])
+        }
+        #expect(!nightRows.isEmpty)
+        #expect(try await stores.bodyMass.state(at: now, for: user).averageKilograms == 50)
+        _ = try await stores.projection.replay(fromDate: nil, reason: .devReplay, now: now, for: user)
+        #expect(try await stores.skillXP.totals(for: user) == afterNightly)
+        let replayRows = try await db.writer.read { db in
+            try Row.fetchAll(db, sql: "SELECT * FROM skill_decay_event WHERE user_id = ? ORDER BY skill, evaluated_day", arguments: [user.rawValue])
+        }
+        #expect(replayRows == nightRows)
+    }
+
     @Test("A day-10 reading changes day-30 fallback and later P after a newer mass restores the load")
     func fullCausalSuffixAndPreservedReceipts() async throws {
         let db = try IronroadDatabase.inMemory()

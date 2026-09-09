@@ -19,11 +19,16 @@ relying on any `ironroad.fly.dev` response being a real workout history.
 
 The production boundary is deliberate:
 
-- Hevy tells the server only when a workout has ended. Ironroad does not poll
-  Hevy and has no active-workout Live Activity.
-- A scored workout remains private while Recovery Energy is pending. The
-  terminal Energy transaction freezes final XP, level transitions, content,
-  receipt, and (when enabled) one delivery intent per active registration.
+- Completed Hevy workouts arrive by webhook or the workout slice's durable
+  missed-workout discovery. There is no active-workout Live Activity.
+- Each workout retains its saved XP policy. `immediateNeutral` finalizes on
+  scoring; `energyEvidence` remains private while evidence is pending. The
+  terminal transaction freezes its receipt, content and, when enabled, one
+  delivery intent per active registration.
+- Schema-2 workout receipts distinguish raw XP from signed current Stats
+  changes. Corrections from edits, deletions, dated mass or named rescoring
+  share the existing inbox and seen boundary, with neutral “Stats updated”
+  copy. They obey the level-notification preference and delivery-creation gate.
 - APNs is transport, not authority. iPhone and Watch fetch the outcome by its
   event ID, deduplicate that ID, and acknowledge it only after canonical facts
   render.
@@ -42,7 +47,7 @@ push delivery is disabled:
 | Name | Holder | Scope |
 |---|---|---|
 | `READ_API_KEY` | iPhone and Watch | Authenticated reads only |
-| `APP_WRITE_API_KEY` | iPhone only | Energy finalisation, equipment, and notification preferences |
+| `APP_WRITE_API_KEY` | iPhone only | Body-mass readings, Energy finalisation, equipment, and notification preferences |
 | `NOTIFICATION_WRITE_API_KEY` | iPhone and Watch | Push registration/disable and seen receipts only |
 
 Only `NOTIFICATION_WRITE_API_KEY` may accompany `READ_API_KEY` in the

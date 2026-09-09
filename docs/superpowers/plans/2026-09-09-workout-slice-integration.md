@@ -162,3 +162,15 @@ new changes or unresolved failures. Hosted Actions remains disabled.
   real correction worker delivery, duplicate receipt/outbox preservation,
   cancellation, route composition and dated causal replay. Push remains
   disabled unless explicitly configured and allowed by notification preference.
+- The combined S1/S2 nightly regression initially used an instant inside
+  lifting's 21-day grace and correctly found no decay; that setup was corrected
+  before counting behavioral evidence. At day 75, the real StoreSet test
+  demonstrated different Stats and thirteen decay rows between nightly and
+  replay in `/tmp/ironroad-w7-dated-nightly-red2.log`. Nightly now receives
+  the same dated-mass resolver as ingestion, replay and standards. The combined
+  gate also exposed two old clue fixtures using v29's removed expiry column;
+  their setup now matches the current schema without changing preservation
+  assertions. **54 tests / 9 suites** pass in
+  `/tmp/ironroad-w7-dated-nightly-green2.log`, including actual dated replay,
+  canonical decay, source edits, correction outbox, import, QA routes,
+  migrations and unopened-reward preservation after the current master merge.

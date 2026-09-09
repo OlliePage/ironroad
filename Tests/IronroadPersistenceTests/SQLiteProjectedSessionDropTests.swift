@@ -147,10 +147,9 @@ struct SQLiteProjectedSessionDropTests {
             ]), as: UTF8.self)
             try db.execute(sql: """
                 INSERT INTO clue_scroll (user_id, source, source_ref, template, params_json, condition_text,
-                    skill, target, issued_at, expires_at, reward_json)
-                VALUES (?, 'event', 'immutable-prize', 'volume_on_skill', ?, 'Fixture', 'chest', 1, ?, ?, ?)
-                """, arguments: [user.rawValue, params, date.timeIntervalSince1970 - 1,
-                                  date.timeIntervalSince1970 + 86_400, reward])
+                    skill, target, issued_at, reward_json)
+                VALUES (?, 'event', 'immutable-prize', 'volume_on_skill', ?, 'Fixture', 'chest', 1, ?, ?)
+                """, arguments: [user.rawValue, params, date.timeIntervalSince1970 - 1, reward])
             try judgeClueScrolls(db: db, workoutID: "clue", occurredAt: date,
                 session: .init(scoredSetCountBySkill: [.chest: 1], volumeBySkill: [.chest: 100]), for: user)
         }
@@ -188,8 +187,8 @@ struct SQLiteProjectedSessionDropTests {
             try db.execute(sql: "DELETE FROM session_drop_roll WHERE user_id = ?", arguments: [user.rawValue])
             try db.execute(sql: """
                 INSERT INTO clue_scroll (user_id, source, source_ref, template, params_json, condition_text,
-                    target, issued_at, expires_at, completed_at, completed_workout_id, reward_json)
-                VALUES (?, 'event', 'corrupt-prize', 'volume_on_skill', '{}', 'Fixture', 1, 0, 1, 1, 'corrupt', ?)
+                    target, issued_at, completed_at, completed_workout_id, reward_json)
+                VALUES (?, 'event', 'corrupt-prize', 'volume_on_skill', '{}', 'Fixture', 1, 0, 1, 'corrupt', ?)
                 """, arguments: [user.rawValue, json])
         }
         let before = try await drops(database, "corrupt")

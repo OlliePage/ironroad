@@ -42,10 +42,13 @@ deliberately not migrated — this deployment is R&D and its stored XP was
 disposable — so `fitness-xp` exists purely as a rollback that does not depend
 on a backup being good.
 
-### Before the next deploy: a sixth secret
+### Credential preflight for the next deploy
 
-The notification work made `NOTIFICATION_WRITE_API_KEY` required. The running
-image predates it, but the current `master` **will refuse to boot without it**:
+The notification work made `NOTIFICATION_WRITE_API_KEY` required. A read-only
+inventory on 2026-09-09 confirmed all six required secret names are deployed,
+including this key. Verify names again during release preflight; no rotation
+is required merely to deploy the workout slice. If a required key is absent,
+setting it is a maintenance-window action:
 
 ```sh
 fly secrets set --app ironroad \
@@ -95,8 +98,9 @@ operating targets:
   rollback once the canonical database has reached v8 or accepted an
   Energy-era score.
 - One writer, one serving Machine, one mounted canonical volume.
-- `xp_award`, `xp_event`, immutable set traces and audited equipment drops are
-  never manually updated, deleted or recomputed.
+- Never repair XP, scoring traces or world rewards with manual SQL. The named
+  projection writer may recompute scoring materializations from verified
+  historical inputs; terminal receipts and played world state remain preserved.
 - A missing Energy attestation becomes the server's neutral `1.00x` timeout. An
   operator never invents a balance or submits a fabricated claim.
 - Hevy retry/idempotency and the ingest ledger, not manual SQL, recover normal
@@ -167,6 +171,8 @@ key and a stable `mass-<lowercase UUID>` reading ID. A new reading and its entir
 affected scoring suffix commit together. Repeating the identical body returns
 the original projection run ID; changing a body under the same ID returns 409.
 Retain the complete body through an unknown response before retrying.
+Request and response dates use `APIJSONCoding` RFC3339 milliseconds. This is
+distinct from `/sync`'s existing numeric-date JSON contract.
 
 The scoring average includes readings in the preceding seven days, excluding
 the lower boundary and including the scoring instant. If that window is empty,
@@ -341,11 +347,18 @@ into, at `IronroadDatabase.registeredMigrationIdentifiers`):
 20. `v20-journey-node-event`
 21. `v21-clue-scroll`
 22. `v22-journey-gather`
-23. `v33-workout-xp-policy`
-24. `v29-scroll-rules`
+23. `v23-scoring-version`
+24. `v33-workout-xp-policy`
+25. `v29-scroll-rules`
+26. `v34-scoring-replay-inputs`
+27. `v24-correction-event`
+28. `v25-body-mass`
+29. `v35-workout-import-recovery`
 
-The gap is intentional: the grill workstreams reserve v23–v32. W1 owns v33;
-the unstarted F1 account work now starts at v34. The additive v33 column
+The registration order follows already shipped migrations and foreign-key
+dependencies, rather than sorting reserved numbers. S1 owns v23/v24/v34, S2
+owns v25, scroll rules owns v29, W1 owns v33 and import recovery owns v35;
+unstarted F1 account work now starts at v36. The additive v33 column
 `recovery_energy_xp_outcome.finalization_policy` defaults existing rows to
 `energyEvidence`; it changes no XP, challenge, deadline, receipt or presentation.
 
@@ -355,6 +368,20 @@ reward. The old session-template identifier and its canonical expiry copy are
 updated. Existing accounts above the new one-scroll issuance cap retain their
 scrolls; no earned row is cancelled. Both v22 and already-migrated v33 upgrade
 paths are covered by `SQLiteClueScrollTests`.
+
+The v23/v34 migrations add stamped scoring versions, causal replay provenance,
+named projection audits and schema-2 current-Stats receipt storage. Existing
+terminal schema-1 payloads, copy, seen receipts and delivery identities are
+preserved. The v24 correction inbox and v25 body-mass audit foreign keys follow
+v34's projection-table rebuild. Migration alone never performs a rescore.
+The v35 import ledger retains the one-time bootstrap decision and durable
+source queue across restart.
+
+Recoverable histories now materialize nightly decay through the same dated
+scoring fold as replay. Earlier partial-day rows can be reconciled as time
+advances, and an unchanged evaluation adds no duplicate audit. Historical
+formula versions remain authoritative. Wholly legacy histories retain their
+old evaluator; mixed histories missing necessary source context fail explicitly.
 
 `v6` intentionally removes only the obsolete prototype-shaped, lowercase
 48-hex pending challenges identified in its migration test. It does not change
