@@ -1,12 +1,13 @@
 # Workout slice release record — 2026-09-09
 
-**State:** [PR #60](https://github.com/OlliePage/ironroad/pull/60) merged on master at
-`8beeed06a5633fb9f04a7d16ee879241bbc3bc8d` (21:25 UTC), local
-qualification complete for automatic iPhone-to-Watch configuration, independent
-Watch use and shared honeycomb routes. The tighter workout loop passes current
-regression and configured acceptance inside the existing phone shell under
-`sh-unified-phone-app`; the
-production and physical-device gates below remain open. Ollie has now authorised
+**State:** [PR #60](https://github.com/OlliePage/ironroad/pull/60) merged at
+`8beeed06a5633fb9f04a7d16ee879241bbc3bc8d` (21:25 UTC). Fly **v8** is healthy with
+real September 4 recovery, total level **126**, and push delivery enabled. Both
+updated physical apps have enabled sandbox registrations. The packaging repair
+and rollout evidence are in [PR #61](https://github.com/OlliePage/ironroad/pull/61).
+Actual APNs delivery from a fresh Hevy workout, phone-away physical Watch use and
+physical accessibility remain to verify. Current local/native qualification
+passes inside the existing phone shell and shared Watch honeycomb. Ollie has now authorised
 final verification, PR completion, Fly deployment, real Hevy ingestion,
 physical iPhone/Watch updates and real push testing. The authorised release
 window is being prepared; completed actions are recorded below as they occur.
@@ -325,8 +326,14 @@ launches successfully. Ollie confirmed the updated flow. A fresh stable copy at
 **21:56:47 UTC** proves two enabled registrations, both revision 1 and sandbox:
 `ios` / `uk.co.ollie.ironroad` and `watchos` / `uk.co.ollie.ironroad.watch`. The
 Watch registered without any manual Watch credential entry. No tokens were
-selected or copied into the report. Delivery remains disabled in live v7 while
-the reviewed configuration change enables it for the next release.
+selected or copied into the report. The independently reviewed configuration was
+then deployed as **Fly v8** to only the canonical Machine, retaining the exact
+qualified image and volume. `PUSH_ENABLED=true`, immediate neutral policy,
+300-second discovery and passing health are verified in
+`/tmp/ironroad-physical-rollout/fly-push-enabled.json`. Post-enable reads retain
+total level 126 and the September 4 workout once, with no source failure. The
+provider secrets are deployed and parsed by the enabled server; this establishes
+readiness, not an APNs provider response or observed device delivery.
 
 The Hevy form was corrected to the exact in-memory deployed header before
 Subscribe was invoked. Its subsequent reload retained the correct URL and a
@@ -334,9 +341,8 @@ filled masked header; a success toast and exact persisted header equality were
 not observed. Automatic API discovery is proved above; a fresh Hevy-origin
 webhook delivery remains separate proof. No secret value is recorded here.
 
-Pending execution: enable the reviewed delivery configuration, then verify a
-fresh Hevy webhook, actual native push, phone-away Watch reads and physical
-accessibility. Automatic Hevy discovery, one-award identity and both independent
+Pending execution: verify a fresh Hevy webhook, actual native push, phone-away
+Watch reads and physical accessibility. Automatic Hevy discovery, one-award identity and both independent
 registrations are proved. Use
 `--only-machines 7811d23eb2e278 --update-only --ha=false --strategy immediate`
 with the qualified registry digest to preserve the stopped rehearsal Machine.

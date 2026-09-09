@@ -20,6 +20,11 @@ Simulator or pre-deploy observations, for those results. Configure the connectio
 only on iPhone; saves, changes and clears transfer automatically to Watch, which
 then reads the server directly.
 
+**Subsequent v8 release:** delivery is now enabled after both corrected physical
+apps registered in sandbox on their exact topics. The image, volume and stored
+September 4 result are retained. Real fresh-workout APNs delivery remains pending;
+no historical delivery rows were fabricated. Use the release record for evidence.
+
 The production boundary is deliberate:
 
 - Completed Hevy workouts arrive by webhook or the workout slice's durable

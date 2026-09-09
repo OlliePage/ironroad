@@ -25,15 +25,15 @@ looking for newer versions.
 
 ---
 
-> **CURRENT RELEASE — 2026-09-09 21:32 UTC.** [PR #60](https://github.com/OlliePage/ironroad/pull/60)
-> merged at `8beeed06a5633fb9f04a7d16ee879241bbc3bc8d`. Fly release **v7** is now
+> **CURRENT RELEASE — 2026-09-09, after physical registration.** [PR #60](https://github.com/OlliePage/ironroad/pull/60)
+> merged at `8beeed06a5633fb9f04a7d16ee879241bbc3bc8d`. Fly release **v8** is now
 > live on `ironroad.fly.dev`, using the same Machine `7811d23eb2e278` and encrypted
 > `ironroad_data` volume `vol_re1edo289g9k26l4`; `/data/ironroad.sqlite` remains
 > canonical. The deployed image is
 > `registry.fly.io/ironroad@sha256:d8052b90e00ec1b74ac3c7f494cb7262e2b5fbaf34f5338ab80f519c6a0de1ba`.
 > Its health check passes, `WORKOUT_XP_FINALIZATION_POLICY=immediateNeutral`,
-> `IRONROAD_IMPORT_INTERVAL_SECONDS=300`, and `PUSH_ENABLED=false` are verified in
-> `/tmp/ironroad-physical-rollout/fly-deployment.json`. Qualified runtime inputs
+> `IRONROAD_IMPORT_INTERVAL_SECONDS=300`, and `PUSH_ENABLED=true` are verified in
+> `/tmp/ironroad-physical-rollout/fly-push-enabled.json`. Qualified runtime inputs
 > remain `9fd66fa`: macOS and pinned Linux each pass **2,080 tests / 238 suites**,
 > zero failures/skips. Physical iPhone and Watch apps are **installed**; Ollie confirms the phone is
 > fully connected to Prod after normal setup-code/Paste/Done entry. Automatic
@@ -42,9 +42,8 @@ looking for newer versions.
 > The live read/auth and stable copied-database checks pass. The physical
 > notification packaging defect is fixed at `3450c2c`; corrected apps are installed
 > and both devices have enabled sandbox registrations with their own exact topics.
-> Watch needed no manual credential entry. The checked-in configuration now
-> enables delivery for the next deploy; live v7 still has push off. Actual APNs
-> delivery and phone-away Watch use remain to verify. The pre-deploy level-15/empty-history audit
+> Watch needed no manual credential entry. Delivery is enabled in live v8. Actual
+> APNs delivery from a fresh Hevy workout and phone-away Watch use remain to verify. The pre-deploy level-15/empty-history audit
 > is historical, not a post-deploy result. Hevy's subscription success does not
 > prove delivery. Its Authorization field must match Ironroad's complete deployed
 > literal header; the local `.env` value is not that authority. All client setup
@@ -232,7 +231,7 @@ scenes/extensions and the integrated Simulator acceptance are included in
 [merged PR #60](https://github.com/OlliePage/ironroad/pull/60). The APNs key has been
 provided and deployed with push disabled. Both physical apps are installed, but
 registrations, key scope
-and actual delivery still need proof. The live server keeps push disabled; no
+and actual delivery still need proof. The live v8 server enables delivery after both registrations pass; no
 notification is called delivered from a Simulator capture.
 
 **Independent Watch amendment (2026-09-09):** the Watch must be useful without
@@ -289,8 +288,9 @@ production constant change or skipped execution. See the
 Ollie also authorised final verification, PR completion, Fly deployment, real
 Hevy ingestion, physical iPhone/Watch updates and real push checks.
 Fly v7 now selects immediate neutral outcomes and five-minute discovery; its
-actual import and device results belong in the release record. Push remains off
-until signed registrations and APNs setup pass.
+actual import and device results belong in the release record. Push remained off
+in the initial v7 release. After both signed registrations passed, v8 enabled
+delivery; fresh-workout transport/visual proof is still separate.
 Prayer/cardio and game rendering remain outside this useful workout loop. Watch
 and APNs are tracked explicitly by the amendments. No production reset is
 authorised.
@@ -1926,10 +1926,10 @@ Mac exactly as before.
 - **WatchConnectivity still needs a paired physical-device check.** Immediate
   and durable transfer paths compile, but simulator builds cannot prove
   delivery between physical devices.
-- **The notification backend is live with delivery disabled.** Fly v7 keeps
-  `PUSH_ENABLED=false`. The APNs key is deployed and both physical apps are
-  installed; independent iPhone/Watch registrations, authorised key scope and
-  a real closed-app delivery remain unproved. Use
+- **The notification backend is live with delivery enabled.** Fly v8 has
+  `PUSH_ENABLED=true`. The APNs key is deployed and both corrected physical apps
+  have enabled sandbox registrations. Actual provider/topic authorization and
+  a real closed-app device delivery remain unproved. Use
   `docs/operations/push-notifications.md`. Active-workout Live
   Activities for lifting — intentionally unimplemented; the Watch shows live
   cardio XP during a Watch-recorded workout (decision 25).

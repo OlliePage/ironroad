@@ -46,6 +46,13 @@ The service health check passes, with `WORKOUT_XP_FINALIZATION_POLICY=immediateN
 configuration and actual Hevy recovery/readback remain pending; follow the
 [current release record](2026-09-09-workout-slice-release.md) for subsequent evidence.
 
+**Subsequent v8 release:** after the corrected physical apps registered on both
+sandbox topics, the same qualified image and canonical Machine/volume were
+updated with `PUSH_ENABLED=true`. Health passes, and the September 4 workout
+remains recorded once with total level 126. This is the current delivery-enabled
+configuration; v7 above records the initial muted migration. Actual fresh-workout
+APNs transport and device presentation remain separate proof.
+
 The old `fitness-xp` app is **still running and untouched**. Its data was
 deliberately not migrated — this deployment is R&D and its stored XP was
 disposable — so `fitness-xp` exists purely as a rollback that does not depend
