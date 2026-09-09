@@ -862,18 +862,19 @@
       "id": "nt-apple-setup",
       "area": "outcomes",
       "title": "App IDs, APNs key and signed devices",
-      "status": "active",
+      "status": "branch",
       "size": "M",
-      "summary": "Runbook step 1 is done as of 2026-09-06: automatic signing with provisioning updates enabled Push Notifications on both uk.co.ollie.ironroad and .watch, registered the Apple Watch in the developer account, and the signed products carry aps-environment=development — with HealthKit and background delivery on the phone and neither on the Watch, exactly as step 1.5 requires. Only step 2 remains and it is operator-only: create the APNs token-auth .p8 in the portal, which Apple shows once, and stage its secrets with the runbook's non-echoing script.",
+      "summary": "The supplied APNs key is securely staged on Fly. Normally signed physical iPhone, independent Watch and both notification extensions pass their profile, entitlement, resource and version audits at 9fd66fa. Sandbox authorization for both topics, installed registrations and real delivery remain rollout proof; staging alone does not enable push.",
       "depends": [
         "nt-apns"
       ],
       "evidence": [
+        "docs/operations/2026-09-09-workout-slice-release.md",
         "docs/operations/push-notifications.md",
         "docs/roadmap/2026-09-09-active-work-audit.md"
       ],
       "updated": "2026-09-09",
-      "session": "codex/workout-slice-integration — User supplied the Apple APNs key; qualify signed iPhone/Watch/extensions, stage the provider key securely and prove real device delivery."
+      "branch": "codex/workout-slice-integration"
     },
     {
       "id": "nt-closed-app-proof",
