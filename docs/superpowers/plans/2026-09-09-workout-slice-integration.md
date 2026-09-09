@@ -258,3 +258,24 @@ new changes or unresolved failures. Hosted Actions remains disabled.
   Release build. See the Watch work order and
   `/tmp/ironroad-w7-watch-integrated.xcresult`. Physical delivery, haptics and
   VoiceOver remain separate operator evidence.
+- Final pre-notification-amendment macOS and pinned Linux both execute **2,048
+  tests / 235 suites**, with exactly the unchanged level-80 calibration issue:
+  `/tmp/ironroad-w7-final-macos.log` and
+  `/tmp/ironroad-w7-full-linux-cancellation-handshake.log`. The cancellation test
+  now awaits writer entry asynchronously; its real transactional hold and rollback
+  checks remain intact. No production scoring code changed for this test repair.
+- `867f4cc` hardens the phone runner with actual xcresult case/count verification,
+  confirmed final server state, checked profile removal and preserved fixture
+  subsecond intervals. Independent source review and 12 negative/control tests
+  pass (`/tmp/ironroad-w7-runner-reviewed.log`). Mocked process boundaries are
+  runner tests, not a fresh real phone loop.
+- Native phone parchment is integrated through `0d3208f`, including independent
+  review of the same-event no-level-to-gain upgrade. Its Continue/Skip no longer
+  waits for an earlier reveal timer: meaningful hosted RED, then **24 hosted +
+  11 sequence tests** pass. Root's configured test now taps actual Continue to
+  advance page 1 → 2 before Skip and stored View levels; its new real run is owed.
+- Ollie's later September 9 requirement includes Watch, notification banners and
+  push with scaled art. The [channel work order](2026-09-09-level-up-notification-channels.md)
+  owns three claimed parallel implementations. This supersedes the earlier optional
+  Watch/APNs wording for that experience. New payload/native source must receive
+  relevant final gates; earlier artifacts are retained with their original scope.

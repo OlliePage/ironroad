@@ -95,7 +95,7 @@ qualification are recorded in [W7](2026-09-09-workout-slice-integration.md).
 - [x] Reconcile its schema/version assumptions with S1-R before code changes.
 - [x] Apply the approved strength term with dated body-mass inputs and seven-day
   average/last-known fallback. Persist what replay needs; use the same load resolver.
-- [ ] Supply the phone weigh-in entry/readback required for a maintained input.
+- [x] Supply the phone weigh-in entry/readback required for a maintained input.
 - [x] Pin a real fixture's prior levels, mass, base XP, P, S and attributed results;
   prove an ordinary replay and version upgrade cannot silently change history.
 - [x] Prove a corrected weigh-in's full affected scoring suffix and correction
@@ -105,8 +105,9 @@ qualification are recorded in [W7](2026-09-09-workout-slice-integration.md).
 delivery repairs, and phone `52a0af3`. See the S2 plan and
 [manual phone work order](2026-09-09-phone-manual-body-mass.md): 33 focused model,
 client, persistence and coordinator tests, six rendered states plus existing
-presentation controls, and independent source review. Root's real Settings Save
-proof remains the checkbox above. The generalist level-80 estimate is still an
+presentation controls, and independent source review. Root's configured signed
+phone test confirms real Settings Save and server readback of manual 82.4 kg in
+`/tmp/ironroad-w7-phone-captured-green2.xcresult`. The generalist level-80 estimate is still an
 explicit owner decision; neither formula nor tolerance was changed to hide it.
 
 ## W3 — Stats, Workouts, Settings
@@ -189,11 +190,19 @@ the actual Hevy developer setting is verified during W8, not inferred from QA.
 
 ## W9 — native notification follow-on
 
+**September 9 amendment:** this is now required for the requested multi-device
+notification experience. [Channel work order](2026-09-09-level-up-notification-channels.md).
+
+- [ ] Carry the stored skill icon in level-up push metadata without changing
+  original alert text, event identity or the delivery/receipt boundaries.
+- [ ] Render compact phone banners/inbox, iOS thumbnail/expanded notification and
+  Watch parchment/long-look surfaces, with actual size and fallback evidence.
 - [ ] Verify existing APNs App ID/key/topic/environment and phone registration.
 - [ ] Enable delivery under the push runbook; retain durable inbox fallback.
 - [ ] Capture real closed-phone notification, tap to canonical result, and
   duplicate-delivery behaviour. A simulator payload does not prove APNs transport.
-- [ ] Record physical Watch proof later before releasing the broader device gate.
+- [ ] Record physical Watch artwork, route and delivery proof before marking the
+  requested notification experience live.
 
 **Evidence / PR:** pending. HealthKit cardio/prayer, widgets, live tracking, art,
 loot, maps and fights remain their existing later roadmap work, not hidden subtasks.

@@ -173,6 +173,7 @@
 		CC586B00D263836BE85C2213 /* SkillAssets.manifest.json in Resources */ = {isa = PBXBuildFile; fileRef = F9B28516C8FD9DEDB71EA133 /* SkillAssets.manifest.json */; };
 		CC5BE917E3B07D406950ACF7 /* WorkoutReadModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 634289FA319BE69B4AE297EF /* WorkoutReadModelTests.swift */; };
 		CDB1CCEDAF0AA9E59BB8001D /* WatchConnectivity.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 196EB9111CC3DC18B66BD259 /* WatchConnectivity.framework */; };
+		CDDC68E9AD197C7D85312AE4 /* LevelUpParchment.swift in Sources */ = {isa = PBXBuildFile; fileRef = 75945A6FC23B4DA3F31EB07B /* LevelUpParchment.swift */; };
 		CF1697B0A440D0A10FB85636 /* WorkoutOutcomeClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 62CFDE504FB7B030A924BBCC /* WorkoutOutcomeClient.swift */; };
 		D279A8308EB8283854E31782 /* AvatarQueueIntegrationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CFCDF0A55E96A4750767AACD /* AvatarQueueIntegrationTests.swift */; };
 		D4E84B27B854481AB5AAC045 /* HealthKitSleepClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 66110B09A9912BF7497A51FE /* HealthKitSleepClient.swift */; };
@@ -190,6 +191,7 @@
 		E78C855D8E0BF38AC4C1395C /* SkillIcon.swift in Sources */ = {isa = PBXBuildFile; fileRef = 867255EF548316995810D2FD /* SkillIcon.swift */; };
 		E87289B66DE942E67A99CB17 /* AvatarDirector.swift in Sources */ = {isa = PBXBuildFile; fileRef = 59E9D98C2ACA26AA076E8053 /* AvatarDirector.swift */; };
 		E9FD0C3648CADD2A51CCE8C0 /* WatchConnectivity.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 196EB9111CC3DC18B66BD259 /* WatchConnectivity.framework */; };
+		EB4DAEA62EA87A8D1D732E00 /* LevelUpParchment.swift in Sources */ = {isa = PBXBuildFile; fileRef = 75945A6FC23B4DA3F31EB07B /* LevelUpParchment.swift */; };
 		EC658FEFD9E8166F19409C61 /* PhoneParchmentMapScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = E6181CB6658D68A4B449EA0C /* PhoneParchmentMapScreen.swift */; };
 		EE1956CBD031F0F200F5083A /* PhoneWorkoutRootScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 187073FFCC0E5E1B9E123E3A /* PhoneWorkoutRootScreen.swift */; };
 		EFC9638999263529C0D07ED7 /* IronroadAppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC6FBF5DEE051F8218891F3B /* IronroadAppDelegate.swift */; };
@@ -336,6 +338,7 @@
 		7353DA7AC51471B1B749BD1F /* PhoneEnergyDetailScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneEnergyDetailScreen.swift; sourceTree = "<group>"; };
 		73565DA740E3F81E7884D2AF /* WatchSkillGridScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchSkillGridScreen.swift; sourceTree = "<group>"; };
 		741E0B58F9C0C6AD72C91AAD /* PhoneWorkoutSyncStatusTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneWorkoutSyncStatusTests.swift; sourceTree = "<group>"; };
+		75945A6FC23B4DA3F31EB07B /* LevelUpParchment.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LevelUpParchment.swift; sourceTree = "<group>"; };
 		763E02ECAB0FD4C4B8A30021 /* FightEncounterCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FightEncounterCard.swift; sourceTree = "<group>"; };
 		76CD1758BB5028322C9A0259 /* WatchNotificationCoordinatorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchNotificationCoordinatorTests.swift; sourceTree = "<group>"; };
 		7845187294CC2FECB6374952 /* BodyMassClientTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BodyMassClientTests.swift; sourceTree = "<group>"; };
@@ -606,6 +609,7 @@
 				1E0DB249337B9205B285F6F9 /* BundledWorlds.swift */,
 				C65BDDE670729810F9F0A874 /* ConnectionSettings.swift */,
 				729481406210603BD2019ED3 /* IronroadStyle.swift */,
+				75945A6FC23B4DA3F31EB07B /* LevelUpParchment.swift */,
 				FCB67062E79C27D346928607 /* NotificationInstallation.swift */,
 				7FE5A1ECB77DB34A2F7244DE /* PixelIcon.swift */,
 				204A248A825FF680E1016ABB /* PreviewSkillState.swift */,
@@ -1060,6 +1064,7 @@
 				54C5ABBB80F3448142C15A81 /* IronroadStyle.swift in Sources */,
 				FE7E8C696D9BBF90521665EC /* IronroadWatchApp.swift in Sources */,
 				0A20888A24CA014A5C6B6E0E /* IronroadWatchAppDelegate.swift in Sources */,
+				CDDC68E9AD197C7D85312AE4 /* LevelUpParchment.swift in Sources */,
 				6D524C3827A48D317FBEB9D9 /* NotificationInstallation.swift in Sources */,
 				1E312815A76A8AF77ECB681E /* ParchmentMapProjection.swift in Sources */,
 				AC8F6BBFFB3D4C1FC2DD6BDE /* PixelIcon.swift in Sources */,
@@ -1132,6 +1137,7 @@
 				3421C754FE6C817584A270B2 /* IronroadApp.swift in Sources */,
 				EFC9638999263529C0D07ED7 /* IronroadAppDelegate.swift in Sources */,
 				109BDEA588C5A7429EB7871E /* IronroadStyle.swift in Sources */,
+				EB4DAEA62EA87A8D1D732E00 /* LevelUpParchment.swift in Sources */,
 				7EF09D49D4884F7BA9EBBA99 /* NotificationInstallation.swift in Sources */,
 				0DEFB88CFC9AAEAFDC83E03B /* ParchmentMapProjection.swift in Sources */,
 				B5941C938FBD96E5A3AC139D /* PhoneAdventureLogScreen.swift in Sources */,

@@ -137,7 +137,10 @@ implemented, reviewed work orders and are integrated on
 records the remaining combined qualification: full server/platform gates, the
 actual phone form/receipt loop, copied-database rehearsal and release artifacts.
 The unchanged level-80 calibration estimate remains an owner decision. W8/W9
-retain deployment, physical-phone/VoiceOver and optional push/Watch proof.
+retain deployment and physical-phone/VoiceOver proof. Ollie's September 9
+[notification amendment](2026-09-09-level-up-notification-channels.md) now requires
+Watch and push, with native artwork sized for each channel. Their implementation
+runs in parallel against the existing delivery and canonical receipt boundaries.
 
 ## Required release gates
 
@@ -161,7 +164,8 @@ this Mac; record the resolved UUID/runtime and exact invocation as evidence.
 Normally signed tests are required for Keychain; unsigned builds only prove
 compilation. Run migrations on Linux and rehearse on a production-shaped copy per
 the production runbook. An unavailable Docker runtime is an unrun gate, not a pass.
-Hosted Actions stays off. No art implementation is included in this programme.
+Hosted Actions stays off. Notification layouts reuse the bundled skill artwork;
+game rendering and new character art remain outside this programme.
 
 ## Self-review and evidence rules
 

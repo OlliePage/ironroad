@@ -869,6 +869,50 @@ without that paragraph is not finished. This rig is the baseline those
 paragraphs build on — it is expected to grow one small, justified addition
 at a time, never a general-purpose cheat menu.
 
+## Repeatable workout-only phone acceptance
+
+`tools/qa/check_workout_phone.py` runs the normal signed app against a fresh HTTPS
+QA server. It replays the owner's captured `full-body-a` workout under a fresh ID
+and shifted dates, preserving all exercises, sets and timestamp intervals. It does
+not connect to Hevy or Fly. Use a dedicated disposable Simulator whose name contains
+`QA`: the runner checks and removes its installed Ironroad profile before launch.
+Build without `Secrets/worlds.json` or bundled world credentials, and trust the
+supplied localhost certificate on that exact Simulator first.
+
+```sh
+swift build --product ironroad-qa-server --jobs 1
+xcodebuild -project Ironroad.xcodeproj -scheme Ironroad \
+  -configuration Debug -destination 'id=<dedicated-QA-phone-UUID>' \
+  -derivedDataPath /tmp/ironroad-phone-acceptance-build \
+  -parallel-testing-enabled NO -jobs 2 build-for-testing
+python3 tools/qa/check_workout_phone.py \
+  --server .build/debug/ironroad-qa-server \
+  --certificate qa/certs/localhost.crt --key qa/certs/localhost.key \
+  --simulator '<dedicated-QA-phone-UUID>' \
+  --derived-data /tmp/ironroad-phone-acceptance-build \
+  --output-prefix /tmp/ironroad-phone-acceptance-unique-run
+```
+
+Use a new output prefix for each run. The runner creates a private mode-0600 Xcode
+log, an `.xcresult` bundle and, only after full verification, a redacted JSON receipt.
+Xcode activity can contain the disposable setup code: keep logs/bundles local and
+share only inspected, credential-free captures. The temporary server/database are
+removed on success, rejection and timeout.
+
+The selected UI case connects through real Settings, delivers the ordinary webhook,
+opens the canonical banner, taps parchment Continue then Skip, and follows the stored
+View levels action to current Stats. It opens stored workout history, records manual
+82.4 kg through Settings and checks the real server readback. It then deletes the
+fixture through the authenticated QA revision path, proves repeated deletion is a
+no-op, consumes the neutral correction and checks total level 15 and no unseen rows.
+
+Success requires exactly that one named case to pass, with zero skips, failures or
+expected failures in the actual result bundle. A zero-test filter, missing/wrong
+bundle, failed profile removal or incorrect final server state fails the command.
+`python3 -m unittest discover -s tools/qa -p 'test_check_workout_phone.py'` runs the
+runner's negative controls; these do not replace the actual UI/server run. See W7
+for source-specific evidence. This proof does not establish APNs delivery.
+
 ## Deliberately absent
 
 None of the following exist, and each was rejected for a stated reason —
