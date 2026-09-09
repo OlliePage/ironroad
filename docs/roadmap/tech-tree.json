@@ -4112,17 +4112,17 @@
       "id": "sh-watch-workout-dashboard",
       "area": "shell",
       "title": "Native Watch workout dashboard",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "A glanceable dark Watch dashboard for Stats, results, workouts and native Settings, using the existing direct server loop.",
       "depends": [
         "sh-watch-independent-workouts"
       ],
       "evidence": [
+        "docs/operations/2026-09-09-workout-slice-release.md",
         "docs/superpowers/plans/2026-09-09-watch-workout-dashboard.md"
       ],
-      "updated": "2026-09-09",
-      "branch": "codex/workout-slice-integration"
+      "updated": "2026-09-09"
     },
     {
       "id": "sh-watch-phone-parity",
