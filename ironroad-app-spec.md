@@ -15,13 +15,15 @@ This file is the authority on **mechanics, formulas and constants**. The Claude
 Design bundle in `design/` is the authority on **appearance**. Where they
 disagree, the spec wins on behaviour and the design wins on appearance.
 
-The grill decisions record is binding and wins over every passage below it
-names as superseded, until that passage is corrected. Four product design
-documents extend this spec besides it and, where they contradict it,
-supersede it. Each says so explicitly and records what it changed and why:
+The grill decisions record is binding except where a later accepted amendment
+explicitly supersedes a named decision. The product records below extend this
+spec and declare their own scope and status. Proposed records do not become
+binding merely by appearing in this table:
 
 | Document | Extends |
 |---|---|
+| `docs/product/2026-09-10-equipment-led-progression-and-loot.md` | Accepted next-version direction: lower early XP, substantial equipment-led growth, real random workout loot with gear feedback, skill equip requirements, no guaranteed pets/upgrades, and later fight/boss loot. Explicitly supersedes the conflicting portions of decisions 27/32 and the small-boost/pre-gear-only/guaranteed-drop passages. Numerical tuning and runtime changes are not shipped; registered v1/v2 and existing progress are preserved. |
+| `docs/product/2026-09-10-personal-record-xp-bonus.md` | Requested personal-best XP bump, supported Hevy API investigation and proposed detection/bonus work. Public API has no documented PR marker; local computation needs an independent history baseline. Amount, metric contract and implementation remain open. |
 | `docs/product/2026-09-08-workout-only-first-slice.md` | Incremental workout loop in the existing app: immediate neutral Energy when explicitly selected, shared Stats/history, independent Watch use, preserved progress and historical policy; lifting S1/S2 still gates release. Supersedes only the Energy latency and broader ship-order requirements for this slice. |
 | `docs/product/2026-09-06-grill-session-decisions.md` | Thirty-seven decisions from the three 6 September grill sessions. **Binding**; wins over every passage below it names as superseded, until that passage is corrected. |
 | `docs/product/2026-09-02-energy-and-sleep-recovery.md` | The Energy resource, sleep restoration, and the pre-workout multiplier applied to completed-workout XP. Approved and implemented. |
@@ -65,6 +67,10 @@ must not assume a fixed count.
 Anything beyond level 99 is out of scope. Skills cap there and stay there.
 
 ## Lifting XP
+
+> The formulas below are the unchanged registered v2 behavior. The
+> [equipment-led progression amendment](docs/product/2026-09-10-equipment-led-progression-and-loot.md)
+> defines the next calibration task; it does not rewrite historical awards.
 
 Estimated 1RM per exercise, Epley:
 
@@ -609,6 +615,11 @@ which is the drop table's decision rather than this one's.
 
 ### Permanent boosts stay small
 
+> **Future-design restriction superseded on 2026-09-10.** The
+> [equipment-led amendment](docs/product/2026-09-10-equipment-led-progression-and-loot.md)
+> makes substantial permanent equipment progression part of the next version.
+> The Barbell description below remains a record of shipped behavior.
+
 Permanent, always-on XP boosts remain the *minor* case. The shipped Ironbound
 Barbell grants **+5% Chest XP** on barbell chest exercises while equipped,
 applied to the immutable per-set trace before the Energy multiplier so every
@@ -627,6 +638,12 @@ than progression.
 No consecutive-day streaks. A streak mechanic is an anti-rest-day mechanic, and it contradicts the decay design, which already handles "keep showing up" properly.
 
 ## Drops
+
+> **Next-version amendment, 2026-09-10:** equipment may improve subsequent
+> workout loot odds; pet and Whetstone guarantee constructions are superseded.
+> The [new mechanics record](docs/product/2026-09-10-equipment-led-progression-and-loot.md)
+> names the exact changes and open calibration decisions. The rules below
+> remain the historical/live implementation until a versioned replacement ships.
 
 Every logged session rolls a loot table. The roll's quality scales with session XP, which is the mechanic that makes the whole thing safe: a junk session rolls a junk table, so there's no way to farm drops by logging fifteen trivial workouts a day. Under decision 27 every real session clears the 1,250 XP cap, so the odds are effectively flat; re-basing the cap is open.
 
