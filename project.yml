@@ -217,6 +217,7 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: uk.co.ollie.ironroad.watch
         PRODUCT_NAME: Ironroad
+        LD_RUNPATH_SEARCH_PATHS: "$(inherited) @executable_path/Frameworks"
         ASSETCATALOG_COMPILER_APPICON_NAME: WatchAppIcon
         GENERATE_INFOPLIST_FILE: true
         INFOPLIST_KEY_CFBundleDisplayName: Ironroad
