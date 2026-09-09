@@ -4,9 +4,9 @@
 Build for testing with embedded notification extensions and no bundled world
 credentials first. Trust the supplied localhost certificate on the chosen device.
 The runner creates a fresh Simulator with the reference device's model/runtime,
-grants notification permission through normal Settings UI, injects one checked-in
-APNs fixture locally, and proves the
-SpringBoard banner, expanded content extension and native action. No Hevy, Fly,
+grants notification permission through normal Settings UI, injects two checked-in
+per-skill APNs fixtures locally, and proves their separate SpringBoard banners,
+expanded content extension and native actions. No Hevy, Fly,
 APNs connection, real device token or credential is used. This is local UI proof.
 """
 import argparse
@@ -20,7 +20,7 @@ import subprocess
 import threading
 import uuid
 
-CASE = 'IronroadUITests/IronroadNotificationSurfaceAcceptanceTests/testNativeBannerExpandsParchmentAndOpensApp'
+CASE = 'IronroadUITests/IronroadNotificationSurfaceAcceptanceTests/testSeparateSkillBannersExpandParchmentAndOpenApp'
 
 
 def require(condition, message):
@@ -77,10 +77,18 @@ def main():
 
 
 def exercise(args, root, derived, log, bundle, receipt, simulator):
-    fixture = root / 'Apps/Fixtures/Notifications/multi-level-bench.apns'
-    fixture_bytes = fixture.read_bytes()
-    payload = json.loads(fixture_bytes)
-    title = payload['aps']['alert']['title']
+    fixtures = [root / 'Apps/Fixtures/Notifications' / name for name in
+                ('chest-level-30.apns', 'triceps-level-2.apns')]
+    fixture_bytes = [fixture.read_bytes() for fixture in fixtures]
+    payloads = [json.loads(data) for data in fixture_bytes]
+    require(payloads[0]['event_id'] == payloads[1]['event_id']
+            and payloads[0]['notification_id'] != payloads[1]['notification_id'],
+            'Exercise distinct skill notifications for one canonical workout.')
+    title = payloads[0]['aps']['alert']['title']
+    require(title == payloads[1]['aps']['alert']['title'] == 'Congratulations!'
+            and [payload['aps']['alert']['body'] for payload in payloads]
+                == ['Your Chest level is now 30.', 'Your Triceps level is now 2.'],
+            'The large jump and second skill must each carry only their final-level congratulations.')
     token = 'qa-notification-' + uuid.uuid4().hex
     delivered = []
 
@@ -89,17 +97,19 @@ def exercise(args, root, derived, log, bundle, receipt, simulator):
             pass
 
         def do_POST(self):
-            if self.path != '/deliver' or self.headers.get('Authorization') != token:
+            paths = ['/deliver/0', '/deliver/1']
+            if self.path not in paths or self.headers.get('Authorization') != token:
                 self.send_error(404)
                 return
+            index = paths.index(self.path)
             try:
                 subprocess.run(['xcrun', 'simctl', 'push', simulator, 'uk.co.ollie.ironroad', '-'],
-                               input=fixture_bytes, check=True, timeout=10,
+                               input=fixture_bytes[index], check=True, timeout=10,
                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             except (OSError, subprocess.SubprocessError):
                 self.send_error(503)
                 return
-            delivered.append(payload['event_id'])
+            delivered.append(payloads[index]['notification_id'])
             self.send_response(200)
             self.send_header('Content-Length', '0')
             self.end_headers()
@@ -113,6 +123,8 @@ def exercise(args, root, derived, log, bundle, receipt, simulator):
     try:
         environment = os.environ.copy()
         values = dict(URL=f'https://localhost:{server.server_port}', TITLE=title, TOKEN=token)
+        values.update({'BODY_' + str(index): payload['aps']['alert']['body']
+                       for index, payload in enumerate(payloads)})
         environment.update({'TEST_RUNNER_IRONROAD_NOTIFICATION_ACCEPTANCE_' + key: value
                             for key, value in values.items()})
         command = ['xcodebuild', '-project', 'Ironroad.xcodeproj', '-scheme', 'Ironroad',
@@ -121,7 +133,7 @@ def exercise(args, root, derived, log, bundle, receipt, simulator):
             '-resultBundlePath', str(bundle), '-only-testing:' + CASE, 'test-without-building']
         with os.fdopen(os.open(log, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), 'w') as stream:
             result = subprocess.run(command, cwd=root, env=environment, stdout=stream,
-                                    stderr=subprocess.STDOUT, timeout=240)
+                                    stderr=subprocess.STDOUT, timeout=300)
         require(result.returncode == 0, 'The actual UI case failed; inspect the private result bundle.')
         require(bundle.is_dir(), 'Xcode did not write a result bundle.')
         summary = json.loads(subprocess.check_output(['xcrun', 'xcresulttool', 'get', 'test-results',
@@ -147,10 +159,13 @@ def exercise(args, root, derived, log, bundle, receipt, simulator):
         require(len(executed) == 1 and executed[0].get('result') == 'Passed'
                 and executed[0].get('nodeIdentifierURL') == 'test://com.apple.xcode/Ironroad/' + CASE,
                 'The intended native notification case must actually pass.')
-        require(delivered == [payload['event_id']], 'Exactly one local injection must be observed.')
+        require(delivered == [payload['notification_id'] for payload in payloads],
+                'Exactly one local injection per distinct skill must be observed, in order.')
         evidence = dict(simulatedPush=True, provesAPNsTransport=False, nativeContentExtension=True,
             artworkRequiresScreenshotInspection=True, disposableSimulator=simulator,
-            fixture=str(fixture.relative_to(root)), fixtureSHA256=hashlib.sha256(fixture_bytes).hexdigest(),
+            fixtures=[dict(path=str(fixture.relative_to(root)), sha256=hashlib.sha256(data).hexdigest())
+                      for fixture, data in zip(fixtures, fixture_bytes)],
+            notificationIDs=delivered, canonicalEventID=payloads[0]['event_id'],
             resultBundle=str(bundle), privateLog=str(log), verifiedTestIdentifier=CASE,
             passedTests=1, skippedTests=0, failedTests=0)
         receipt.write_text(json.dumps(evidence, indent=2, sort_keys=True) + '\n')

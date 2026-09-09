@@ -57,21 +57,36 @@ final class IronroadWorkoutOutcomeAcceptanceTests: XCTestCase {
                        "Use a real first-workout fixture that crosses a skill level.")
         XCTAssertGreaterThan(outcome.totalXP, 0)
         XCTAssertGreaterThan(outcome.totalLevelAfter, 15)
+        let gains = (outcome.progression?.skills ?? outcome.skillAwards)
+            .filter { $0.levelAfter > $0.levelBefore }
+        let raised = gains.count
+        XCTAssertGreaterThan(raised, 1, "This captured workout must exercise several level-up pages.")
+        let finalLevelMessages = gains.map { "Your \($0.skill.capitalized) level is now \($0.levelAfter)." }
 
         // Scene activation discovers the workout in either experience; Workouts
         // also has its active cadence, independent of push permission.
         app.activate()
         let banner = element("phone.outcome.banner")
         XCTAssertTrue(banner.waitForExistence(timeout: 15))
-        XCTAssertTrue(banner.label.contains(outcome.presentation.title),
-                      "The banner must expose the title stored by the server.")
-        banner.tap()
+        let openBanner = button("phone.outcome.banner.open")
+        XCTAssertTrue(openBanner.waitForExistence(timeout: 5))
+        XCTAssertTrue(openBanner.label.contains("Congratulations!"))
+        let firstMessage = try XCTUnwrap(finalLevelMessages.first { openBanner.label.contains($0) })
+        XCTAssertEqual(finalLevelMessages.filter { openBanner.label.contains($0) }.count, 1,
+                       "A congratulations banner names exactly one skill's recorded final level.")
+        let bannerPage = element("phone.outcome.banner.page")
+        XCTAssertEqual(bannerPage.label, "1 of \(raised)")
+        capture("First skill final-level congratulations banner")
+        button("phone.outcome.banner.continue").tap()
+        XCTAssertEqual(bannerPage.label, "2 of \(raised)")
+        XCTAssertFalse(openBanner.label.contains(firstMessage))
+        XCTAssertEqual(finalLevelMessages.filter { openBanner.label.contains($0) }.count, 1,
+                       "Continue presents a different raised skill without combining their messages.")
+        capture("Continue presents the next skill congratulations banner")
+        openBanner.tap()
 
         // These are the actual stored increases, not a client-generated XP
         // fixture. Continue must advance one stat before Skip reveals all facts.
-        let raised = (outcome.progression?.skills ?? outcome.skillAwards)
-            .filter { $0.levelAfter > $0.levelBefore }.count
-        XCTAssertGreaterThan(raised, 1, "This captured workout must exercise several level-up pages.")
         let dialog = element("phone.outcome.level-up.dialog")
         XCTAssertTrue(dialog.waitForExistence(timeout: 5))
         let page = element("phone.outcome.level-up.page")
@@ -217,8 +232,9 @@ final class IronroadWorkoutOutcomeAcceptanceTests: XCTestCase {
         app.activate()
         let banner = element("phone.outcome.banner")
         XCTAssertTrue(banner.waitForExistence(timeout: 15))
-        XCTAssertTrue(banner.label.contains(correction.presentation.title))
-        banner.tap()
+        let openBanner = button("phone.outcome.banner.open")
+        XCTAssertTrue(openBanner.label.contains(correction.presentation.title))
+        openBanner.tap()
         XCTAssertTrue(element("phone.outcome.detail").waitForExistence(timeout: 5))
         XCTAssertFalse(app.buttons["Skip"].exists, "A correction must not play a workout reward reveal.")
         XCTAssertFalse(element("phone.outcome.level-up.dialog").exists)
@@ -438,7 +454,7 @@ final class IronroadWorkoutOutcomeAcceptanceTests: XCTestCase {
     }
 
     private struct Outcome: Decodable {
-        struct SkillLevels: Decodable { let levelBefore: Int; let levelAfter: Int }
+        struct SkillLevels: Decodable { let skill: String; let levelBefore: Int; let levelAfter: Int }
         struct Progression: Decodable { let skills: [SkillLevels] }
         let id: String
         let sourceWorkoutID: String
