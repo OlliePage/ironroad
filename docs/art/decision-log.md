@@ -23,6 +23,8 @@ reused. `tools/art/validate_art.py` checks the table's shape (T-ART-03).
 | AD-011 | 2026-09-06 | Live RealityKit render on the phone from the same assets, under two treatments on one geometry: the open world's perspective follow-camera with hourly light and cloth, and the fight's orthographic, flat, heavily outlined card. The bake is kept for stills (grill decisions 13, 37). | USER | accepted | `docs/product/2026-09-06-grill-session-decisions.md` decisions 13, 37; `docs/character/character-contract.md` §13.24 |
 | AD-012 | 2026-09-06 | Creatures are two hand-drawn frames each — idle and wound-up — over a rough 3D blockout matched to the fight camera's perspective, proportion and line weight, rather than full animation (grill decision 36). | USER | accepted | `docs/product/2026-09-06-grill-session-decisions.md` decision 36 |
 
+| AD-013 | 2026-09-09 | Watch art must match the eleven supplied concepts in calibre; adopt the reviewed screen adaptations and preserve original references in a visual master, with real production assets and native-screen proof required for completion. | USER | in build | `docs/product/2026-09-09-watch-visual-contract.md`; `design/concepts/watch/watch-master.html` |
+
 The companion art brief, `research/art/ironroad-art-brief.md`, and its three
 prompts (the fight screen, the open world and the character) are the
 concept-stage inputs behind AD-010 through AD-012.

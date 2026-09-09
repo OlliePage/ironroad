@@ -1,0 +1,22 @@
+{
+  "baselineCommit": "b50ead4",
+  "existingBreachCount": 14,
+  "newBreachCount": 0,
+  "proof": "Each failing existing file is byte-identical to the baseline; missing sidecars were absent there; failing decision rows are unchanged. New Watch references and AD-013 add no breach.",
+  "existingBreaches": [
+    "T-ART-01 design/concepts/navigation/2026-09-08-current-map.png: no 2026-09-08-current-map.prompt.txt sidecar",
+    "T-ART-01 design/concepts/navigation/2026-09-08-current-skills.png: no 2026-09-08-current-skills.prompt.txt sidecar",
+    "T-ART-01 design/concepts/navigation/2026-09-08-lowlands-parchment.prompt.txt: no 'prompt:' line",
+    "T-ART-01 design/concepts/navigation/2026-09-08-native-inventory.png: no 2026-09-08-native-inventory.prompt.txt sidecar",
+    "T-ART-01 design/concepts/navigation/2026-09-08-native-map.png: no 2026-09-08-native-map.prompt.txt sidecar",
+    "T-ART-01 design/concepts/navigation/2026-09-08-native-skills.png: no 2026-09-08-native-skills.prompt.txt sidecar",
+    "T-ART-01 design/concepts/navigation/2026-09-08-tab-panels-v2-inventory-preview.png: no 2026-09-08-tab-panels-v2-inventory-preview.prompt.txt sidecar",
+    "T-ART-01 design/concepts/navigation/2026-09-08-tab-panels-v2-map-preview.png: no 2026-09-08-tab-panels-v2-map-preview.prompt.txt sidecar",
+    "T-ART-01 design/concepts/navigation/2026-09-08-tab-panels-v2-preview.png: no 2026-09-08-tab-panels-v2-preview.prompt.txt sidecar",
+    "T-ART-01 design/concepts/navigation/2026-09-08-tab-panels-v2.prompt.txt: no 'prompt:' line",
+    "T-ART-01 design/concepts/navigation/2026-09-08-tab-panels.prompt.txt: no 'prompt:' line",
+    "T-ART-03 AD-010: status 'accepted' is not in the \u00a72.6 list",
+    "T-ART-03 AD-011: status 'accepted' is not in the \u00a72.6 list",
+    "T-ART-03 AD-012: status 'accepted' is not in the \u00a72.6 list"
+  ]
+}

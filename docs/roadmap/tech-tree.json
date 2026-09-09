@@ -4160,14 +4160,182 @@
       "id": "sh-watch-visual-contract",
       "area": "shell",
       "title": "Watch visual contract and implementation programme",
-      "status": "active",
+      "status": "branch",
       "size": "M",
-      "summary": "Accepted eleven-screen reference set, asset production checklist, native acceptance contract and feature-sized delivery plan. This node delivers planning evidence, not Watch implementation.",
-      "session": "codex/watch-visual-contract — Preserve accepted Watch concepts and write the visual asset contract and phased implementation specification",
+      "summary": "Accepted eleven-image reference set, interactive fourteen-screen HTML master with existing-asset/native comparisons, production art contract and feature-sized native delivery plan. This node delivers validated design evidence, not native implementation.",
       "depends": [
         "sh-watch"
       ],
-      "evidence": [],
+      "evidence": [
+        "design/concepts/watch/previews/browser-check.json",
+        "design/concepts/watch/watch-master.html",
+        "docs/art/2026-09-09-watch-assets.md",
+        "docs/product/2026-09-09-watch-visual-contract.md",
+        "docs/superpowers/plans/2026-09-09-watch-visual-delivery.md"
+      ],
+      "updated": "2026-09-09",
+      "branch": "codex/watch-visual-contract"
+    },
+    {
+      "id": "sh-watch-art-production",
+      "area": "shell",
+      "title": "Watch production art and Energy exemplar",
+      "status": "designed",
+      "size": "L",
+      "summary": "Produce and validate the reusable Watch art/material kit against the accepted concepts in a real Energy screen. Actual native renders, art lineage and concrete visual acceptance are completion evidence.",
+      "depends": [
+        "sh-watch-visual-contract",
+        "ch-art-contract"
+      ],
+      "evidence": [
+        "docs/product/2026-09-09-watch-visual-contract.md",
+        "docs/art/2026-09-09-watch-assets.md",
+        "docs/superpowers/plans/2026-09-09-watch-visual-delivery.md"
+      ],
+      "updated": "2026-09-09"
+    },
+    {
+      "id": "sh-watch-resource-island",
+      "area": "shell",
+      "title": "Floating Watch Energy and Move Points island",
+      "status": "designed",
+      "size": "M",
+      "summary": "Two readable persistent resource targets on launcher and Home, with a scoped read-only journey summary, truthful offline/unknown values and no spend actions.",
+      "depends": [
+        "sh-watch-art-production",
+        "sh-watch-phone-parity",
+        "wd-move-points"
+      ],
+      "evidence": [
+        "docs/product/2026-09-09-watch-visual-contract.md",
+        "docs/art/2026-09-09-watch-assets.md",
+        "docs/superpowers/plans/2026-09-09-watch-visual-delivery.md"
+      ],
+      "updated": "2026-09-09"
+    },
+    {
+      "id": "sh-watch-character-home",
+      "area": "shell",
+      "title": "Character-led Watch Home",
+      "status": "designed",
+      "size": "M",
+      "summary": "Compose the existing Home around total level, the actual character, recent gains and latest outcome; retain the honeycomb and shared routes.",
+      "depends": [
+        "sh-watch-resource-island",
+        "ch-watch-portrait"
+      ],
+      "evidence": [
+        "docs/product/2026-09-09-watch-visual-contract.md",
+        "docs/art/2026-09-09-watch-assets.md",
+        "docs/superpowers/plans/2026-09-09-watch-visual-delivery.md"
+      ],
+      "updated": "2026-09-09"
+    },
+    {
+      "id": "sh-watch-skill-receipts",
+      "area": "shell",
+      "title": "Watch skill detail and dated XP receipts",
+      "status": "designed",
+      "size": "L",
+      "summary": "Reference-quality skill detail and all fifteen assets, with complete-day earned XP and recent contributions. Pin date-window/completeness/correction semantics before dispatch.",
+      "depends": [
+        "sh-watch-art-production",
+        "ou-watch-progression-receipts"
+      ],
+      "evidence": [
+        "docs/product/2026-09-09-watch-visual-contract.md",
+        "docs/art/2026-09-09-watch-assets.md",
+        "docs/superpowers/plans/2026-09-09-watch-visual-delivery.md"
+      ],
+      "updated": "2026-09-09"
+    },
+    {
+      "id": "sh-watch-equipment-art",
+      "area": "shell",
+      "title": "Watch equipment art and character inspection",
+      "status": "designed",
+      "size": "M",
+      "summary": "Reuse real read-only equipment data and show accurate item artwork and character appearance. No new equip, consume or purchase actions.",
+      "depends": [
+        "sh-watch-art-production",
+        "sh-watch-phone-parity",
+        "ch-watch-portrait"
+      ],
+      "evidence": [
+        "docs/product/2026-09-09-watch-visual-contract.md",
+        "docs/art/2026-09-09-watch-assets.md",
+        "docs/superpowers/plans/2026-09-09-watch-visual-delivery.md"
+      ],
+      "updated": "2026-09-09"
+    },
+    {
+      "id": "sh-watch-clue-card",
+      "area": "shell",
+      "title": "Illustrated active clue card on Watch",
+      "status": "designed",
+      "size": "M",
+      "summary": "Display the real one-open-scroll progress and casket outcome with accepted art, current no-expiry rules and approved copy. No daily streak or invented reward.",
+      "depends": [
+        "sh-watch-art-production",
+        "it-scroll-rules"
+      ],
+      "evidence": [
+        "docs/product/2026-09-09-watch-visual-contract.md",
+        "docs/art/2026-09-09-watch-assets.md",
+        "docs/superpowers/plans/2026-09-09-watch-visual-delivery.md"
+      ],
+      "updated": "2026-09-09"
+    },
+    {
+      "id": "sh-watch-recovery-summary",
+      "area": "shell",
+      "title": "Watch morning restoration summary",
+      "status": "designed",
+      "size": "M",
+      "summary": "Moon-led summary of actual applied restoration, resulting Energy and honest data state; preserve the bounded replica and exclude sleep duration/stages/XP.",
+      "depends": [
+        "sh-watch-art-production",
+        "en-watch"
+      ],
+      "evidence": [
+        "docs/product/2026-09-09-watch-visual-contract.md",
+        "docs/art/2026-09-09-watch-assets.md",
+        "docs/superpowers/plans/2026-09-09-watch-visual-delivery.md"
+      ],
+      "updated": "2026-09-09"
+    },
+    {
+      "id": "sh-watch-activity-trends",
+      "area": "shell",
+      "title": "Watch date-grouped receipts and XP trends",
+      "status": "designed",
+      "size": "M",
+      "summary": "Date-grouped real receipts and complete-window weekly XP summaries once their data contract exists; no bounded-list estimates or consecutive-day streak.",
+      "depends": [
+        "sh-watch-skill-receipts"
+      ],
+      "evidence": [
+        "docs/product/2026-09-09-watch-visual-contract.md",
+        "docs/art/2026-09-09-watch-assets.md",
+        "docs/superpowers/plans/2026-09-09-watch-visual-delivery.md"
+      ],
+      "updated": "2026-09-09"
+    },
+    {
+      "id": "sh-watch-next-unlock",
+      "area": "shell",
+      "title": "Watch upcoming real unlock",
+      "status": "designed",
+      "size": "M",
+      "summary": "Show an actual next catalogue/world requirement or honest absence. Requires authoritative lookup; no advanced-lift instructions or invented carry/XP rewards.",
+      "depends": [
+        "sh-watch-skill-receipts"
+      ],
+      "evidence": [
+        "docs/product/2026-09-09-watch-visual-contract.md",
+        "docs/art/2026-09-09-watch-assets.md",
+        "docs/superpowers/plans/2026-09-09-watch-visual-delivery.md"
+      ],
       "updated": "2026-09-09"
     },
     {
@@ -4625,6 +4793,23 @@
       "pauseReason": "Ollie accepted source sculpt 8b7c7c08, preserved in draft PR #52. Production channels/identity/import/runtime, mixed poses, garments and real map/fight evidence remain. Resume from that accepted source, not a new sculpt."
     },
     {
+      "id": "ch-watch-portrait",
+      "area": "character",
+      "title": "Current-character portrait export for Watch",
+      "status": "open",
+      "size": "M",
+      "summary": "Define appearance identity and export the actual character still for Watch Home/equipment using the established source and bake. The HTML style-anchor portrait is not this production asset.",
+      "depends": [
+        "ch-style-anchor"
+      ],
+      "evidence": [
+        "docs/product/2026-09-09-watch-visual-contract.md",
+        "docs/art/2026-09-09-watch-assets.md",
+        "docs/superpowers/plans/2026-09-09-watch-visual-delivery.md"
+      ],
+      "updated": "2026-09-09"
+    },
+    {
       "id": "nt-phone-level-up-surfaces",
       "area": "outcomes",
       "title": "Parchment level-ups in phone banners and notifications",
@@ -4671,6 +4856,24 @@
       ],
       "updated": "2026-09-09",
       "branch": "codex/scoring-replay-repairs"
+    },
+    {
+      "id": "nt-watch-art-polish",
+      "area": "outcomes",
+      "title": "Watch celebration art and lighting polish",
+      "status": "designed",
+      "size": "M",
+      "summary": "Improve illustration and restrained gold lighting within the accepted message-only parchment; preserve immutable notice ownership, correction exclusions and native dismissal.",
+      "depends": [
+        "sh-watch-art-production",
+        "nt-watch-level-up-surfaces"
+      ],
+      "evidence": [
+        "docs/product/2026-09-09-watch-visual-contract.md",
+        "docs/art/2026-09-09-watch-assets.md",
+        "docs/superpowers/plans/2026-09-09-watch-visual-delivery.md"
+      ],
+      "updated": "2026-09-09"
     }
   ],
   "branches": [
