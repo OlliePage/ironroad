@@ -1488,6 +1488,64 @@ public enum WebhookRouter {
             }
         }
 
+        @Sendable func bodyMassUnavailable() -> Response {
+            apiError(.serviceUnavailable, code: "service_unavailable",
+                     message: "Body-mass readings are temporarily unavailable.")
+        }
+
+        router.get("/body-mass") { request, _ -> Response in
+            guard appAuthenticator.verify(scope: .read, header: request.headers[.authorization]) == .authenticated else {
+                return apiError(.unauthorized, code: "unauthorized",
+                                message: "The supplied credential is not authorised for this route.")
+            }
+            guard let bodyMass else { return bodyMassUnavailable() }
+            do {
+                let user = try currentUser.user(origin: .apiRequest)
+                return try await apiJSONResponse(.ok, bodyMass.state(at: now(), for: user))
+            } catch {
+                logger.error("Could not read body-mass state")
+                return bodyMassUnavailable()
+            }
+        }
+
+        router.post("/body-mass") { request, _ -> Response in
+            guard appWriteAPIKey != nil, let bodyMass else { return bodyMassUnavailable() }
+            guard appAuthenticator.verify(scope: .appWrite, header: request.headers[.authorization]) == .authenticated else {
+                return apiError(.unauthorized, code: "unauthorized",
+                                message: "The supplied credential is not authorised for this route.")
+            }
+            let receivedAt = now()
+            do {
+                let data = try await collectBodyMassBody(request)
+                let reading = try decodeExactJSON(BodyMassReadingRequest.self, from: data,
+                                                 keys: ["readingID", "kilograms", "measuredAt", "source"])
+                try BodyMassReadings.validate(reading, now: receivedAt)
+                let user = try currentUser.user(origin: .apiRequest)
+                switch try await bodyMass.record(reading, receivedAt: receivedAt, for: user) {
+                case .recorded(let receipt), .duplicate(let receipt):
+                    return try apiJSONResponse(.ok, receipt)
+                case .conflict:
+                    return apiError(.conflict, code: "body_mass_conflict",
+                                    message: "This reading id was already recorded with a different body.")
+                }
+            } catch let reason as BodyMassValidationError {
+                if reason == .invalidServerTime { return bodyMassUnavailable() }
+                return apiError(.badRequest, code: "body_mass_invalid",
+                                message: "The reading does not match the body-mass contract.", reason: reason.rawValue)
+            } catch StrictJSONError.tooLarge {
+                return apiError(.contentTooLarge, code: "payload_too_large",
+                                message: "The request body exceeds 2 KiB.")
+            } catch is DecodingError, StrictJSONError.invalid {
+                return apiError(.badRequest, code: "body_mass_invalid",
+                                message: "The reading does not match the body-mass contract.", reason: "invalid_request")
+            } catch {
+                // Do not attach a request body or an arbitrary persistence
+                // error description: those may contain a private reading.
+                logger.error("Could not record body-mass reading")
+                return bodyMassUnavailable()
+            }
+        }
+
         // HealthKit XP for the four skills lifting never scores: the phone
         // computes it on-device (raw Health data never reaches here) and
         // submits the finished figure, idempotent on its own `awardID`.
@@ -1778,6 +1836,15 @@ private func collectAppMutationBody(_ request: Request) async throws -> Data {
 private func collectFightBody(_ request: Request) async throws -> Data {
     do {
         let buffer = try await request.body.collect(upTo: WebhookRouter.maximumFightBodyBytes)
+        return Data(buffer.readableBytesView)
+    } catch {
+        throw StrictJSONError.tooLarge
+    }
+}
+
+private func collectBodyMassBody(_ request: Request) async throws -> Data {
+    do {
+        let buffer = try await request.body.collect(upTo: BodyMass.maximumBodyBytes)
         return Data(buffer.readableBytesView)
     } catch {
         throw StrictJSONError.tooLarge

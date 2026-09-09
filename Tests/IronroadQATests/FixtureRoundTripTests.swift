@@ -140,6 +140,7 @@ struct FixtureRoundTripTests {
             user: .owner,
             energyXPDeadlinePolicy: .default,
             now: { instant },
+            projectionBodyMassResolver: { _, _, _ in 80 },
             refreshExerciseTemplates: { [Self.template] }
         )
         let processorA = ScoringWorkoutProcessor(
@@ -167,6 +168,7 @@ struct FixtureRoundTripTests {
             user: .owner,
             energyXPDeadlinePolicy: .default,
             now: { instant },
+            projectionBodyMassResolver: { _, _, _ in 80 },
             refreshExerciseTemplates: stash.refreshExerciseTemplates
         )
         let processorB = ScoringWorkoutProcessor(
@@ -191,9 +193,10 @@ struct FixtureRoundTripTests {
         #expect(totalsA == totalsB)
         // A round trip that scored nothing at all would pass the equality
         // above vacuously (zero equals zero on both sides), so pin that
-        // this workout actually released non-zero XP once its Energy
-        // challenge resolved.
-        #expect(totalsA.contains { $0.total > 0 })
+        // this workout actually released non-zero earned XP once its Energy
+        // challenge resolved. The captured workout is from 2021, so the
+        // current effective total may correctly have decayed to zero.
+        #expect(totalsA.contains { $0.earned > 0 })
 
         let historyA = try await setA.workoutHistory.workout(id: workoutID, for: .owner)
         let historyB = try await setB.workoutHistory.workout(id: workoutID, for: .owner)

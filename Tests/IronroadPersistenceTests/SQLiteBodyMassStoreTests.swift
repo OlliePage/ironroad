@@ -10,7 +10,7 @@ import Testing
 @Suite("SQLite dated body mass and atomic replay")
 struct SQLiteBodyMassStoreTests {
     private let epoch = Date(timeIntervalSince1970: 1_800_000_000)
-    private let user = UserID(rawValue: "body-mass-test")
+    private let user = try! UserID("body-mass-test")
 
     private func at(_ day: Double) -> Date { epoch.addingTimeInterval(day * 86_400) }
     private func request(_ number: Int, kg: Double, day: Double, source: BodyMassSource = .manual) -> BodyMassReadingRequest {
@@ -43,7 +43,7 @@ struct SQLiteBodyMassStoreTests {
         #expect(try await provider.bodyMass(on: at(7), for: user) == BodyMassReading(kilograms: 90, measuredAt: at(7), source: .measured))
         #expect(try await provider.bodyMass(on: at(800), for: user)?.kilograms == 100)
         #expect(try await provider.bodyMass(on: at(-1), for: user)?.source == .configured)
-        #expect(try await store.state(at: at(7), for: UserID(rawValue: "other")).source == .configured)
+        #expect(try await store.state(at: at(7), for: try UserID("other")).source == .configured)
     }
 
     @Test("Same-time IDs resolve deterministically regardless of insertion and average every sample")
@@ -77,7 +77,7 @@ struct SQLiteBodyMassStoreTests {
         #expect(try await store.record(request(1, kg: 80, day: 0, source: .healthKit), receivedAt: at(2), for: user) == .conflict)
         #expect(try await auditSnapshot(db) == before)
         // The client ID is user-scoped, unlike the global Hevy award ID.
-        let other = try receipt(await store.record(value, receivedAt: at(2), for: UserID(rawValue: "other")))
+        let other = try receipt(await store.record(value, receivedAt: at(2), for: try UserID("other")))
         #expect(!other.duplicate)
         #expect(other.projectionRunID != original.projectionRunID)
     }
@@ -92,7 +92,7 @@ struct SQLiteBodyMassStoreTests {
         let payloads = try await [receipt(left), receipt(right)]
         #expect(payloads.filter(\.duplicate).count == 1)
         #expect(Set(payloads.map(\.projectionRunID)).count == 1)
-        try await db.writer.read { db in
+        try await db.writer.read { (db: Database) throws -> Void in
             #expect(try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM body_mass_reading") == 1)
             #expect(try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM projection_run") == 1)
             #expect(try Row.fetchAll(db, sql: "PRAGMA foreign_key_check").isEmpty)
@@ -123,7 +123,7 @@ struct SQLiteBodyMassStoreTests {
         await #expect(throws: Injected.self) {
             try await store.record(request(1, kg: 80, day: 0), receivedAt: at(0), for: user)
         }
-        try await db.writer.read { db in
+        try await db.writer.read { (db: Database) throws -> Void in
             #expect(try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM body_mass_reading") == 0)
             #expect(try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM projection_run") == 0)
         }

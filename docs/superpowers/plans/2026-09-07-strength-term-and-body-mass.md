@@ -177,23 +177,23 @@ an expected failure to make the approved formula appear calibrated.
 
 ### 2. Dated provider and atomic reading store
 
-- [ ] v25 migration and ledger expectations; fresh and already-v33 upgrade.
-- [ ] Scoped deterministic dated reader: seven-day mean, indefinite fallback,
+- [x] v25 migration and ledger expectations; fresh and already-v33 upgrade on Mac.
+- [x] Scoped deterministic dated reader: seven-day mean, indefinite fallback,
   configured only when no prior reading; same-date tie and second-user tests.
-- [ ] Atomic record/replay/run-ID response; same-body retry, changed-body 409,
+- [x] Atomic record/replay/run-ID response; same-body retry, changed-body 409,
   concurrent duplicate, failure rollback and writer cancellation proof.
-- [ ] Full causal suffix: a reading changes a day-30 fallback, later bests/P,
+- [x] Full causal suffix: a reading changes a day-30 fallback, later bests/P,
   and arrival order converges; no old v1 receipt mutation.
 - [ ] New after-history/future reading audits without being treated as current.
 
 ### 3. Production composition and routes
 
-- [ ] One dated reader for ingestion, all replay writers and standards.
-- [ ] Real bodyweight ingestion/replay agrees on effective load and S; standards
+- [x] One dated reader for ingestion, all replay writers and standards.
+- [x] Real bodyweight ingestion/replay agrees on effective load and S; standards
   read the dated mean rather than current raw/configured mass.
-- [ ] Strict POST and authenticated GET; composed SQLite tests for wire,
+- [x] Strict POST and authenticated GET; composed SQLite tests for wire,
   duplicates/conflict, finite timestamp, size, source and configuration failures.
-- [ ] Deliver stable public initialisers to W5 and root's QA command.
+- [x] Deliver stable public initialisers to W5 and root's QA command.
 
 ### 4. Review and integration
 
@@ -216,9 +216,33 @@ specialist 99 was **2.4100456621 years**. Generalist 80 misses the old
 1.1±0.15-year target. This remains an explicit calibration claim gap reported to
 root; no constants or tolerances were changed.
 
-Storage and composition are authored but have not yet run their new tests;
-routes and full suffix integration proof remain unfinished. S1 writer APIs are
-integrated at `8bf05dd`; its v2 correction receipt checkpoint is next to merge.
+The schema-2 S1 receipt checkpoint is integrated at `cfd23ad`. A full package
+run executed 1937 tests / 222 suites and exposed 32 issues, classified in
+`/tmp/ironroad-s2-full-compatibility-issues.log`: S2 missing-mass/expected-strength
+fixtures, S1 schema-2/derived compatibility issues assigned to S1, the calibration
+gap above, and the empty-suffix case below. The old P-only calibration is now
+explicitly historical, under a private no-S version ID; its original targets and
+fixture remain intact. The actual S2 level-80 assertion still fails visibly.
+
+After S2 fixture corrections, the bounded gate passed **112 tests / 18 suites**
+(`/tmp/ironroad-s2-bounded-green.log`). It covers strict route/auth/size errors,
+the actual composed reading mean → webhook → Stats/schema-2 receipt path for
+weighted and bodyweight work, dated standards, durable restart, duplicate/run-ID,
+changed replay rollback, cancellation inside the writer, deterministic averaging,
+full causal suffix and order convergence, and Mac migration upgrade/portability.
+The original endpoint runtime RED had 404s before the routes existed. Early
+causal-fixture failures were corrected as fixture assumptions: synthetic users
+need notification preferences, and purely unassisted bodyweight cancels mass in
+S. The final causal fixture includes fixed-load sets and a 50 kg corrected
+reading to cross a level/P boundary; this changes no calibration input or rule.
+
+**Still failing upstream:** a reading after all workouts must not adapt unknown
+legacy history. `afterHistoryReadingDoesNotAdaptUnchangedLegacyRows` reproduced
+`missingHistoricalAdaptation` with a zero-workout suffix
+(`/tmp/ironroad-s2-no-suffix-red.log`, six tests / three suites, one issue).
+Noether owns the shared `performReplay` zero-suffix audit fix. That one test is
+explicitly excluded from the bounded green gate; it is not waived for release.
+S1 correction notification integration and full Mac/Linux gates remain owed.
 S2 uses isolated scratch `/tmp/ironroad-s2-body-mass-build` with one build job.
 HealthKit remains deferred; manual W5 plus W8 live evidence still gate the slice.
 

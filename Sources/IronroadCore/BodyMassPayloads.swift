@@ -41,6 +41,9 @@ public struct BodyMassLatestPayload: Codable, Sendable, Equatable {
 }
 
 public struct BodyMassStatePayload: Codable, Sendable, Equatable {
+    private enum CodingKeys: String, CodingKey {
+        case schemaVersion, asOf, averageKilograms, latest, windowDays, source
+    }
     public let schemaVersion: Int
     /// Server time for this resolution, distinct from the raw measurement date.
     public let asOf: Date
@@ -58,6 +61,16 @@ public struct BodyMassStatePayload: Codable, Sendable, Equatable {
         self.latest = latest
         self.windowDays = windowDays
         self.source = source
+    }
+
+    public func encode(to encoder: any Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(schemaVersion, forKey: .schemaVersion)
+        try container.encode(asOf, forKey: .asOf)
+        try container.encode(averageKilograms, forKey: .averageKilograms)
+        try container.encode(latest, forKey: .latest)
+        try container.encode(windowDays, forKey: .windowDays)
+        try container.encode(source, forKey: .source)
     }
 }
 
