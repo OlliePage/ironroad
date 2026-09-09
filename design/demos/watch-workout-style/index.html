@@ -25,44 +25,67 @@
 </style>
 <main>
   <h1>Ironroad on Apple Watch</h1>
-  <p>The workout home uses Ironroad’s original slotted honeycomb: seven equal hexagons, shared edges and native panning. Charcoal surfaces, bronze borders and bundled pixel art carry through the workout screens.</p>
-  <p class="muted">Actual app captures on a 40 mm Watch Simulator, plus separately labelled component renders for sizing. The workout data comes from a local test server.</p>
+  <p>The Watch brings together the seven iPhone tabs for training and progress: Home, Skills, Adventure Log, Quests, Inventory, Worn Equipment and Settings. Results and Energy extend the original slotted honeycomb as two additional destinations.</p>
+  <p class="muted">Native captures use a 40 mm Watch Simulator and a local test server. Separately labelled component renders show wider and larger-text layouts using controlled fixtures.</p>
   <nav role="tablist" aria-label="Watch screen review"></nav>
   <section id="panel" role="tabpanel" aria-live="polite" tabindex="0">
     <h2 id="heading"></h2>
     <p id="description" class="muted"></p>
     <div id="screens" class="screens"></div>
   </section>
-  <footer>These are unmodified screenshots and production-component exports. The native connection check used the Watch’s own form with the companion Simulator shut down. This preview does not establish physical-device installation or APNs delivery.</footer>
+  <footer>These are unmodified screenshots and production-component exports. Configure Ironroad on iPhone; the Watch receives the connection automatically. Gear changes and game actions stay on iPhone. Simulator captures do not establish physical-device or APNs delivery proof.</footer>
 </main>
 <script>
   const views = [
-    { id: 'dashboard', title: 'Honeycomb home', description: 'The existing 2–3–2 launcher, connected to real workouts and levels. Home starts centred; drag to bring any outer cell into the middle. The brand stays fixed.', images: [
-      ['dashboard.png', 'Actual 40 mm Watch · initial centred honeycomb'],
-      ['dashboard-panned.png', 'Actual 40 mm Watch · native pan to an outer cell']
+    { id: 'dashboard', title: 'Honeycomb home', description: 'Seven shared tabs keep their original slots. Pan vertically to reach Results and Energy, or tap the fixed Centre control to return to Home.', images: [
+      ['dashboard.png', 'Actual 40 mm Watch · current nine-destination launcher, Home centred'],
+      ['dashboard-panned.png', 'Actual 40 mm Watch · native pan'],
+      ['dashboard-recentred.png', 'Actual 40 mm Watch · Centre returns Home to the middle'],
+      ['dashboard-relaunch.png', 'Actual relaunch · saved iPhone configuration retained with the companion shut down']
     ]},
-    { id: 'connection', title: 'Connection', description: 'The Watch connects directly to Ironroad through its own native form. iPhone sync is optional.', images: [
-      ['connection.png', 'Actual native connection form · keys masked'],
-      ['connection-saved.png', 'Earlier native Test/Save checkpoint · unchanged connection form']
+    { id: 'progress', title: 'Home and Skills', description: 'Home summarises real progress and the latest workout. Skills opens the current levels and their recorded XP; Home also has a visible Refresh action.', images: [
+      ['home.png', 'Actual Home destination'],
+      ['stats.png', 'Actual Skills destination'],
+      ['skill-detail.png', 'Actual Chest detail · current level and XP']
     ]},
-    { id: 'history', title: 'Workouts and Results', description: 'Source status, imported history and stored results use the same charcoal and bronze surfaces.', images: [
-      ['history.png', 'Actual workout history'],
-      ['results.png', 'Actual Results screen']
+    { id: 'history', title: 'Adventure Log and Results', description: 'Adventure Log keeps source status and imported workout history. Results opens the stored workout and correction messages.', images: [
+      ['history.png', 'Actual Adventure Log'],
+      ['results-stored.png', 'Actual Results screen · stored workout remains available after reading']
     ]},
-    { id: 'detail', title: 'Workout detail', description: 'Long workout titles wrap across the full card width, followed by readable metadata and a separate XP row.', images: [
-      ['workout-detail.png', 'Actual recorded workout · full title and metadata'],
-      ['workout-detail-xp.png', 'Actual recorded workout · XP and attribution']
+    { id: 'gear', title: 'Inventory and Worn Equipment', description: 'Both tabs read the same server-owned inventory. Empty states reflect a successful read; owned items show their art, equipped state and effects. Equipment changes stay on iPhone.', images: [
+      ['inventory.png', 'Actual Inventory · local server contents'],
+      ['equipment.png', 'Actual Worn Equipment · local server contents'],
+      ['equipment-components-small.png', 'Owned item detail · production component at 162 pt · synthetic ownership and dates']
     ]},
-    { id: 'congratulations', title: 'Congratulations', description: 'Separate parchment cards show each raised skill’s final level and its own icon. The Watch dismisses the result natively.', images: [
-      ['congratulations.png', 'Actual canonical workout result · Chest and Back cards']
+    { id: 'quests', title: 'Quests', description: 'Quests matches the iPhone’s current availability: mechanics are not live yet. It does not imply an active daily or weekly quest feed.', images: [
+      ['quests-entry.png', 'Actual Quests destination · locked for now'],
+      ['quests.png', 'Actual availability explanation']
     ]},
-    { id: 'sizing', title: 'Sizing', description: 'Production card components rendered at small and wider widths. These are component compositions for layout review, without native Watch chrome.', images: [
-      ['components-small.png', '162 pt width · small Watch content'],
-      ['components-wide.png', '198 pt width · wider Watch content']
+    { id: 'connection', title: 'Settings', description: 'Set up Ironroad on iPhone. The paired Watch receives the saved connection automatically, then reads workout progress directly. Watch settings show sync status and the native notification controls.', images: [
+      ['connection.png', 'Actual read-only iPhone connection status'],
+      ['connection-phone-away.png', 'Actual explanation · automatic setup and workouts available away from iPhone'],
+      ['settings.png', 'Actual Watch Settings · native alert controls']
     ]},
-    { id: 'large', title: 'Large text', description: 'At larger text sizes, all seven launcher actions flow vertically with full labels. The compact honeycomb retains generous cells and panning at ordinary sizes.', images: [
-      ['dashboard-large-text.png', '162 pt width · seven launcher actions · accessibility component render'],
-      ['components-large-text.png', '162 pt width · workout cards · accessibility component render']
+    { id: 'energy', title: 'Energy', description: 'The existing Energy snapshot remains available as a secondary destination. Its state and history are read-only on Watch.', images: [
+      ['energy.png', 'Actual Energy snapshot']
+    ]},
+    { id: 'detail', title: 'Workout detail', description: 'Workout titles use the full card width, with metadata and XP on separate rows. Home and Adventure Log both open the same detail and stored-result route.', images: [
+      ['workout-detail.png', 'Actual recorded workout · opened from Home'],
+      ['workout-detail-xp.png', 'Actual workout XP and attribution'],
+      ['workout-view-result.png', 'Actual stored View result action · opened the canonical skill messages']
+    ]},
+    { id: 'congratulations', title: 'Congratulations', description: 'Separate parchment cards show each raised skill’s final level and its own icon. Dismiss the result using the Watch’s native control.', images: [
+      ['congratulations.png', 'Actual canonical Chest level 16 and Back level 29 messages · server confirmed the result was read']
+    ]},
+    { id: 'sizing', title: 'Sizing', description: 'Production components at small and wider Watch widths. These controlled fixtures demonstrate layout, rather than the current local account’s contents.', images: [
+      ['components-small.png', 'Workout components · 162 pt width'],
+      ['components-wide.png', 'Workout components · 198 pt width'],
+      ['equipment-components-wide.png', 'Owned item component · 198 pt width · synthetic ownership and dates']
+    ]},
+    { id: 'large', title: 'Large text', description: 'At larger text sizes, all nine destinations flow vertically with complete labels. Equipment details retain full-width wrapping for the item name and effects.', images: [
+      ['dashboard-large-text.png', 'Nine destinations · 162 pt width · accessibility component render'],
+      ['components-large-text.png', 'Workout components · 162 pt width · accessibility component render'],
+      ['equipment-components-large-text.png', 'Owned item detail · 162 pt width · accessibility component render, synthetic ownership and dates']
     ]}
   ];
   const nav = document.querySelector('nav');

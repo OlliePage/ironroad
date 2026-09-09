@@ -50,15 +50,15 @@ a fixed control that returns to its centre.
   legacy-local migration, stale/duplicate delivery, atomic storage and retry.
 - [x] Shared destination contract covers every non-game iPhone tab and omits the
   two gameplay destinations. All cells/secondary routes use real current state.
-- [ ] Geometry tests prove added cells retain complete seams and reachability;
+- [x] Geometry tests prove added cells retain complete seams and reachability;
   the centre control remains fixed while the honeycomb scrolls, and each cell
   can pan into the unobstructed centre.
-- [ ] Native small Watch: all destinations/Back, pan and centre action, gear
+- [x] Native small Watch: all destinations/Back, pan and centre action, gear
   state, readable unavailable Quests, no Journey and no credential-entry fields.
-- [ ] Paired configuration delivery is exercised where the available Simulator
+- [x] Paired configuration delivery is exercised where the available Simulator
   transport supports it; distinguish adapter/model tests from actual WC transport.
   After sync, direct reads and cached state still work without the companion.
-- [ ] Final affected Shared/Watch tests, signed combined Release and resource/
+- [x] Final affected Shared/Watch tests, signed combined Release and resource/
   signature/project checks pass; update screenshots, handover, PR and roadmap.
 
 The existing per-skill congratulations and durable XP/seen identities are
@@ -66,6 +66,9 @@ unchanged. Production deployment, physical APNs and the existing calibration
 owner decision remain separate gates.
 
 ## Qualification record
+
+**Source/test checkpoint:** `56ddab9`. Code and the work order are in draft PR #60;
+none of this is a production deployment or physical-device installation.
 
 - `./scripts/test.sh --jobs 1 --filter 'HoneycombMouldTests|ShellDestinationTests'`
   passes **13 tests / 2 suites**, including four canvas sizes, all sixteen
@@ -98,6 +101,43 @@ owner decision remain separate gates.
   held-reply ordering, the off-main callback, first gear loading and Home's
   canonical workout route. Equipment uses the existing `WatchScopedRead` owner;
   screens never introduce a second polling loop or cancel another screen's read.
+- Source `56ddab9` builds as a signed combined iOS Simulator Release. Phone and
+  embedded Watch signatures, matching versions, the independent Watch flag and
+  both notification extensions' signatures/strict resource boundaries pass.
+  `/tmp/ironroad-watch-phone-parity-release.json`, `.log` and
+  `/tmp/ironroad-watch-phone-parity-extension-audit.log`. Project generation
+  `--check` passes after the generated project was committed.
 
-Native paired transfer, the signed combined Release
-and refreshed gallery are recorded below when their evidence completes.
+## Native transport and navigation proof
+
+Actual paired Simulator Settings entry used the iPhone's production Paste and
+Save controls. WatchConnectivity automatically delivered that new connection;
+no Watch entry or injected Watch profile was used. The Watch loaded the fresh
+workout `watch-native-5e87da86aaf543bba3ef720423485bcd`, total level 151. With the
+paired phone shut down, native Refresh and Watch termination/relaunch each
+advanced the scoped history cache timestamp while retaining that workout and
+level. The read-only connection screen reports automatic iPhone configuration.
+Evidence and capture hashes: `/tmp/ironroad-watch-auto-sync-proof-xbe4qd1m/receipt.json`.
+Before local setup, the phone attempted its retained/default development world;
+this proof does not claim zero external read attempts. No production write was
+performed.
+
+The 40 mm Watch then opened Home, Skills, Adventure Log, Quests, Inventory,
+Worn Equipment, Settings, Results and Energy from the honeycomb and returned
+with native Back. A diagonal pan exposed the fixed centre control, which
+returned Home to the centre. First entry into Inventory and Equipment completed
+real scoped reads of the QA server's empty ownership state without manual
+refresh or fabricated gear. Home's latest workout opened its detail and the
+canonical result (Chest 16, Back 29); the actual receipt changed unseen 1 to 0.
+The phone stayed shut down. Native captures and the redacted gear-cache proof
+are in `/tmp/ironroad-watch-phone-parity-gallery`.
+
+The checked-in [gallery](../../../design/demos/watch-workout-style/index.html)
+and its README label these native captures separately from small/wide/large-text
+component exports from the passing Watch gate. They exclude the obsolete
+Journey/manual-setup screens. This establishes Simulator behavior, not a physical
+Watch, physical VoiceOver traversal or APNs delivery.
+
+The roadmap is released at branch evidence and mirrored to master. The Claude
+Artifact publisher is unavailable in this session; the Pages mirror is updated,
+without claiming the separate Claude artifact was republished.
