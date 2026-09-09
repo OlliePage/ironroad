@@ -4184,7 +4184,7 @@
       "id": "sh-watch-art-production",
       "area": "shell",
       "title": "Watch production art and Energy exemplar",
-      "status": "designed",
+      "status": "active",
       "size": "L",
       "summary": "Produce and validate the reusable Watch art/material kit against the accepted concepts in a real Energy screen. Actual native renders, art lineage and concrete visual acceptance are completion evidence.",
       "depends": [
@@ -4196,7 +4196,8 @@
         "docs/art/2026-09-09-watch-assets.md",
         "docs/superpowers/plans/2026-09-09-watch-visual-delivery.md"
       ],
-      "updated": "2026-09-09"
+      "updated": "2026-09-09",
+      "session": "codex/watch-native-master — Build the approved Watch master natively with reviewed artwork, reusable materials and real simulator evidence"
     },
     {
       "id": "sh-watch-resource-island",
