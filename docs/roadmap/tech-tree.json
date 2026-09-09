@@ -4698,14 +4698,20 @@
       ],
       "evidence": [
         "HANDOVER.md",
+        "README.md",
         "design/concepts/watch/README.md",
         "design/reviews/2026-09-09-watch-native-master/physical-device-acceptance.json",
+        "docs/art/2026-09-09-watch-assets.md",
+        "docs/lessons-learned.md",
         "docs/operations/2026-09-09-watch-visual-device-acceptance.md",
-        "docs/product/2026-09-09-watch-native-implementation.md"
+        "docs/product/2026-09-09-watch-native-implementation.md",
+        "docs/product/2026-09-09-watch-visual-contract.md",
+        "docs/superpowers/plans/2026-09-09-watch-visual-delivery.md",
+        "project.yml"
       ],
       "updated": "2026-09-10",
       "branch": "codex/watch-device-acceptance",
-      "pauseReason": "Accepted design/code are on master; final signed normal builds installed and launched, live Watch reads/automatic companion exchange proved, 77 hardware tests and 2082 Swift tests pass. Pause for manual controls/accessibility/phone-away checks and compatible character endpoint deployment; resume from the design index and handover."
+      "pauseReason": "Qualified context-reset checkpoint: normal apps installed/launched, 77 hardware tests and 2082 Swift tests pass; design index, tracker, screen/asset specs, delivery plan and handover reconciled. Remaining: manual controls/accessibility/phone-away and compatible character endpoint deployment."
     },
     {
       "id": "qa-release-rehearsal",
