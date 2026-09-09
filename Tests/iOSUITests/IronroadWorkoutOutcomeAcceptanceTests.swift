@@ -186,8 +186,28 @@ final class IronroadWorkoutOutcomeAcceptanceTests: XCTestCase {
         let bodyWeight = button("phone.settings.body-mass")
         // Settings may retain the lower Keys scroll position used at setup.
         // Body weight is near the top, above the connection controls.
-        try revealConnectionControl(bodyWeight, scrollUp: false)
-        bodyWeight.tap()
+        let settingsForm = element("phone.settings.screen")
+        func bodyWeightIsVisible() -> Bool {
+            bodyWeight.exists && !bodyWeight.frame.isEmpty
+                && settingsForm.frame.contains(bodyWeight.frame)
+        }
+        for _ in 0..<10 where !bodyWeightIsVisible() {
+            let start = settingsForm.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.45))
+            let end = settingsForm.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.80))
+            start.press(forDuration: 0.1, thenDragTo: end)
+        }
+        guard bodyWeightIsVisible(), bodyWeight.isEnabled else {
+            throw AcceptanceFailure.requiredConnectionControlUnavailable
+        }
+        // The retained panel's AX snapshot can report its Close button over
+        // the entire panel, making this visible row report isHittable=false.
+        // Touch the bounded row itself and require the actual destination and
+        // real server mutation below; visibility alone is not acceptance.
+        let hitState = XCTAttachment(string: "Body weight isHittable: \(bodyWeight.isHittable); frame: \(bodyWeight.frame)")
+        hitState.name = "Body weight touch precondition"
+        hitState.lifetime = .keepAlways
+        add(hitState)
+        bodyWeight.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
         let form = element("phone.body-mass.screen")
         XCTAssertTrue(form.waitForExistence(timeout: 5))
         let kilograms = app.textFields["phone.body-mass.kilograms"].firstMatch
@@ -206,7 +226,16 @@ final class IronroadWorkoutOutcomeAcceptanceTests: XCTestCase {
         XCTAssertTrue(save.isHittable)
         save.tap()
         let status = element("phone.body-mass.save-status")
-        XCTAssertTrue(status.waitForExistence(timeout: 15))
+        // Confirmation is inserted above the current average. The retained
+        // Form preserves its scroll position, so reveal that new first row.
+        for _ in 0..<8 where !status.exists {
+            let start = form.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.45))
+            let end = form.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.80))
+            start.press(forDuration: 0.1, thenDragTo: end)
+        }
+        guard status.waitForExistence(timeout: 15) else {
+            throw AcceptanceFailure.weightConfirmationWasNotReachable
+        }
         XCTAssertEqual(status.label, "Weight recorded.")
         let state = try await read(BodyMassState.self, from: endpoint("/body-mass"))
         XCTAssertEqual(state.averageKilograms, 82.4, accuracy: 0.0001)
@@ -396,7 +425,7 @@ final class IronroadWorkoutOutcomeAcceptanceTests: XCTestCase {
     private func capture(_ name: String) {
         // Connection setup carries credentials; never attach that screen or
         // its hierarchy, including when setup fails before saving the profile.
-        guard !isConfiguringConnection else { return }
+        guard !isConfiguringConnection, let app, let configuration else { return }
         let screenshot = XCTAttachment(screenshot: app.screenshot())
         screenshot.name = name
         screenshot.lifetime = .keepAlways
@@ -496,6 +525,7 @@ final class IronroadWorkoutOutcomeAcceptanceTests: XCTestCase {
     }
 
     private enum AcceptanceFailure: Error {
+        case weightConfirmationWasNotReachable
         case skipWasNotReachable
         case skipDidNotRevealFacts
         case storedActionWasNotReachable

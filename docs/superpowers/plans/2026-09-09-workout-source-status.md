@@ -3,12 +3,20 @@
 > Implement each task with observable regression tests and wired production
 > callers. Read HANDOVER, lessons, the accepted slice and W3 work order first.
 
+> **September 9 single-app correction:** `PhoneRootScreen` retains one shared
+> workout coordinator and injects source status into the existing Adventure Log.
+> There is no Workouts/Journey preference or alternative root. The
+> [single-app work order](2026-09-09-unified-phone-workout-loop.md) owns current
+> integrated acceptance. Mode-specific tests and captures below remain dated
+> historical evidence and must not be used to restore the withdrawn composition.
+
 **State:** transport, scoped durable model, coordinator and rendered source-status
-variants pass focused signed tests. Root owns integrated backend/runtime gates.
-**Branch:** `codex/workout-mini-app`; phone node `sh-workout-mini-app`, refreshed
+variants are integrated into the shared phone shell on `codex/workout-slice-integration`.
+Root owns current configured backend/runtime gates in the single-app work order.
+**Historical implementation branch:** `codex/workout-mini-app`; phone node `sh-workout-mini-app`, refreshed
 claim `1fca365`. Core-only payload checkpoint `a58be11` matches backend `4fc7f94`.
 **Scope:** phone source-status transport, scoped durable read state, the existing
-foreground coordinator, Workouts presentation and matching app tests. Root owns
+foreground coordinator, Adventure Log presentation and matching app tests. Root owns
 backend W6, programme/cards/runbooks/roadmap, integration gates and release.
 
 ## Contract and concrete interfaces
@@ -37,17 +45,19 @@ backend W6, programme/cards/runbooks/roadmap, integration gates and release.
   response or transport error does not establish the backend's configured state.
   A stale cached `configured: true` remains a historical fact with a stale label.
   No raw provider response, URL/key or arbitrary error description is displayed.
-- `PhoneWorkoutRefreshCoordinator` constructs/owns the status model and includes
-  its refresh as a fourth structured read in the same existing cycle. Manual,
-  resume and configuration changes use the same owner; background/experience
-  exit cancels it. Canonical follow-up passes reread source status alongside
+- `PhoneRootScreen` retains one `PhoneWorkoutRefreshCoordinator`, which owns the
+  status model and refreshes it alongside Stats, history, body mass and the
+  canonical inbox. Manual, resume and configuration changes use the same owner;
+  app backgrounding cancels it, while tab changes and a full-screen result do not
+  create another owner. Canonical follow-up passes reread source status alongside
   Stats/history. There is no second timer. Transport/server status-read failures
   join the existing 30/60 backoff; a valid 200 payload's source `failureCode` is a
   successful phone read and does not itself change the phone cadence. An older
   unavailable route remains neutral and does not delay otherwise healthy reads.
-- `PhoneWorkoutSyncStatusView` observes the model and appears in the Workouts
-  destination through the injected history view. Journey's convenience path
-  defaults to no source-status card. Show backend configuration, last successful
+- `PhoneWorkoutSyncStatusView` observes the model and appears in **Adventure Log**
+  through the shared history view supplied by `PhoneRootScreen`. Home and Skills
+  use that coordinator's retained progress models; Settings uses its body-mass
+  store and refresh callback. Show backend configuration, last successful
   source contact, last completed source check, last successful import, pending
   scan and queued/processing/failed counts. Use bounded `FailureCode` messages
   and a generic retry expectation. Never promise a countdown or exact arrival
@@ -97,7 +107,7 @@ seen writes retain their existing boundary.
 
 ### Task 3 — useful source state and integration
 
-- [x] Wire the observed status card through the Workouts root and history view.
+- [x] Wire the observed status card through the existing root and shared Adventure Log.
 - [x] Render configured/unknown/unsupported/offline/pending/failure variants using
   real production views; verify old Stats still display through source failure.
 - [x] Retain reachable history/detail and Settings navigation; adjust real UI
@@ -109,9 +119,11 @@ seen writes retain their existing boundary.
 
 ## Gate and runbook delta
 
-Use only session phone `9C448242-A4D0-4C57-BF38-EC74FB857CB0`,
-`/tmp/ironroad-w3-derived-data`, jobs 2, parallel testing disabled and one
-concurrent destination. Never overlap a parent build on this simulator/DerivedData.
+Use the current single-app work order for integrated commands and isolated device
+ownership. The historical September 9 commands below used session phone
+`9C448242-A4D0-4C57-BF38-EC74FB857CB0`, `/tmp/ironroad-w3-derived-data`,
+jobs 2, parallel testing disabled and one concurrent destination. Never overlap
+a parent build on its simulator/DerivedData.
 No unsigned test gate. New file batches require project regeneration before tests.
 
 ```sh
@@ -134,6 +146,10 @@ Configured logs may contain setup input: read/export only safe status lines and
 the deliberately captured non-Settings screenshots. No physical/live proof here.
 
 ## HANDOFF NOTES
+
+These are historical September 9 checkpoints before the single-app correction.
+Preserve their exact counts and test names; current-shell acceptance is recorded
+in the linked single-app work order and is not inferred from these runs.
 
 - Starting source: W3 `8ba0976`, evidence `526ca4b`; W6 Core-only `a58be11`.
 - Root retains backend work and roadmap/release ownership; no uncommitted backend
