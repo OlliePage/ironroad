@@ -46,19 +46,91 @@ public struct SQLiteProjectionStore: ProjectionStore {
                               bodyMassResolver: bodyMassResolver)
         }
     }
+
+    public func rescore(toScoringVersion: Int, operationID: String, now: Date, for user: UserID) async throws -> ProjectionRunReceipt {
+        try ProjectionOperations.validateRescore(toScoringVersion: toScoringVersion, operationID: operationID)
+        try validate(occurredAt: now)
+        return try await database.writer.write { db in
+            if let existing = try Row.fetchOne(db, sql: "SELECT target_scoring_version, projection_run_id FROM scoring_rescore_operation WHERE user_id = ? AND operation_id = ?", arguments: [user.rawValue, operationID]) {
+                guard (existing["target_scoring_version"] as Int) == toScoringVersion else { throw ProjectionOperationError.operationConflict }
+                return try readProjectionRun(id: existing["projection_run_id"], in: db, for: user)
+            }
+            // Validate every old stamp/input before changing version meaning.
+            _ = try readProjectionStream(from: db, for: user, bodyMassResolver: bodyMassResolver)
+            try db.execute(sql: "UPDATE workout_log SET scoring_version = ? WHERE user_id = ?", arguments: [toScoringVersion, user.rawValue])
+            try db.execute(sql: "UPDATE derived_award SET scoring_version = ? WHERE user_id = ?", arguments: [toScoringVersion, user.rawValue])
+            let receipt = try performReplay(anchor: nil, reason: .rescore, now: now, in: db, for: user,
+                                            bodyMassResolver: bodyMassResolver)
+            try db.execute(sql: """
+                INSERT INTO scoring_rescore_operation (user_id, operation_id, target_scoring_version, projection_run_id)
+                VALUES (?, ?, ?, ?)
+                """, arguments: [user.rawValue, operationID, toScoringVersion, receipt.runID])
+            return receipt
+        }
+    }
+}
+
+private func readProjectionRun(id: Int64, in db: Database, for user: UserID) throws -> ProjectionRunReceipt {
+    guard let row = try Row.fetchOne(db, sql: "SELECT workouts_replayed, levels_changed_json FROM projection_run WHERE user_id = ? AND id = ?", arguments: [user.rawValue, id]) else {
+        throw ProjectionOperationError.operationConflict
+    }
+    let json: String = row["levels_changed_json"]
+    let decoded = try JSONDecoder().decode([String: [String: Int]].self, from: Data(json.utf8))
+    var changed: [Skill: (before: Int, after: Int)] = [:]
+    for (rawSkill, change) in decoded {
+        guard let skill = Skill(rawValue: rawSkill), let before = change["before"], let after = change["after"],
+              (1...99).contains(before), (1...99).contains(after) else { throw ProjectionOperationError.operationConflict }
+        changed[skill] = (before, after)
+    }
+    return ProjectionRunReceipt(runID: id, workoutsReplayed: row["workouts_replayed"], levelsChanged: changed)
 }
 
 struct ProjectionStreamContext {
     var occurredAtByWorkoutID: [String: Date] = [:]
     var frozenWorkoutIDs: Set<String> = []
+    var omittedSetsByWorkoutID: [String: [WorkoutSetCoordinate: String]] = [:]
+}
+
+func projectionState(before entry: ProjectionEntry, at date: Date, in db: Database, for user: UserID,
+                     bodyMassResolver: ProjectionBodyMassResolver) throws -> ProjectionState {
+    let totals = try readTotals(in: db, for: user)
+    try WorkoutScoring.validate(totals: Dictionary(uniqueKeysWithValues: totals.map { ($0.skill, $0) }))
+    let (stream, _) = try readProjectionStream(from: db, for: user, bodyMassResolver: bodyMassResolver)
+    return try Projection.replay(stream: stream.filter { $0.precedes(entry) }, versions: ScoringVersion.registry,
+                                 evaluateDecayThrough: date)
+}
+
+/// Legacy W1-only histories retain their timeout behavior. Once this row or
+/// any later row is recomputable, Energy changes must update that causal
+/// suffix atomically; missing historical adaptation refuses the transaction.
+func replayAfterEnergyFinalization(workoutID: String, at now: Date, in db: Database, for user: UserID,
+                                  bodyMassResolver: ProjectionBodyMassResolver) throws {
+    guard let endedAt = try Double.fetchOne(db, sql: "SELECT ended_at FROM workout_log WHERE user_id = ? AND workout_id = ?", arguments: [user.rawValue, workoutID]) else {
+        throw SQLiteRecoveryEnergyXPError.invalidStoredOutcome(workoutID: workoutID)
+    }
+    let needsReplay = try Bool.fetchOne(db, sql: """
+        SELECT EXISTS (
+            SELECT 1 FROM workout_log log
+            WHERE log.user_id = ? AND log.deleted_at IS NULL AND log.ended_at >= ?
+              AND (EXISTS (SELECT 1 FROM workout_scoring_input input
+                           WHERE input.user_id = log.user_id AND input.workout_id = log.workout_id)
+                   OR EXISTS (SELECT 1 FROM derived_award award
+                              WHERE award.user_id = log.user_id AND award.award_id = log.workout_id))
+        )
+        """, arguments: [user.rawValue, endedAt]) ?? false
+    guard needsReplay else { return }
+    try performReplay(anchor: Date(timeIntervalSince1970: endedAt), reason: .energyFinalized, now: now,
+                      in: db, for: user, bodyMassResolver: bodyMassResolver)
 }
 
 /// All source amounts are PRE-Energy. No multiply/divide round-trip: pending
 /// rows remain materialised, and ordinary read projections apply Energy once.
 @discardableResult
 func performReplay(anchor: Date?, reason: ProjectionReason, now: Date, in db: Database, for user: UserID,
-                   bodyMassResolver: ProjectionBodyMassResolver = { _, _, _ in nil }) throws -> ProjectionRunReceipt {
-    let before = try readTotals(in: db, for: user)
+                   bodyMassResolver: ProjectionBodyMassResolver = { _, _, _ in nil },
+                   beforeTotals: [SkillTotals]? = nil, causeKey: String? = nil) throws -> ProjectionRunReceipt {
+    if let causeKey { try validateProjectionCause(causeKey) }
+    let before = try beforeTotals ?? readTotals(in: db, for: user)
     try WorkoutScoring.validate(totals: Dictionary(uniqueKeysWithValues: before.map { ($0.skill, $0) }))
     let (entries, context) = try readProjectionStream(from: db, for: user, bodyMassResolver: bodyMassResolver)
     let state = try Projection.replay(stream: entries, versions: ScoringVersion.registry, evaluateDecayThrough: now)
@@ -87,6 +159,16 @@ func performReplay(anchor: Date?, reason: ProjectionReason, now: Date, in db: Da
             INSERT INTO workout_set_xp (workout_id, exercise_index, set_index, skill, xp, user_id) VALUES (?, ?, ?, ?, ?, ?)
             """, arguments: [row.workoutID, row.exerciseIndex, row.setIndex, row.skill.rawValue, row.xp, user.rawValue])
     }
+    for id in ids where !context.frozenWorkoutIDs.contains(id) {
+        for (coordinate, message) in context.omittedSetsByWorkoutID[id] ?? [:] {
+            try db.execute(sql: "UPDATE workout_set SET is_scored = 0, message = ? WHERE user_id = ? AND workout_id = ? AND exercise_index = ? AND set_index = ?",
+                           arguments: [message, user.rawValue, id, coordinate.exerciseIndex, coordinate.setIndex])
+        }
+    }
+    for row in state.setStates where included.contains(row.workoutID) && !context.frozenWorkoutIDs.contains(row.workoutID) {
+        try db.execute(sql: "UPDATE workout_set SET is_scored = ?, message = ? WHERE user_id = ? AND workout_id = ? AND exercise_index = ? AND set_index = ?",
+                       arguments: [row.isScored, row.message, user.rawValue, row.workoutID, row.coordinate.exerciseIndex, row.coordinate.setIndex])
+    }
     for id in ids {
         try db.execute(sql: "DELETE FROM workout_base_award WHERE user_id = ? AND workout_id = ?", arguments: [user.rawValue, id])
     }
@@ -96,16 +178,22 @@ func performReplay(anchor: Date?, reason: ProjectionReason, now: Date, in db: Da
             """, arguments: [user.rawValue, row.workoutID, row.baseXPBeforeP, row.unmodifiedBaseXP])
     }
     let anchorDay = anchor.map { Int(floor($0.timeIntervalSince1970 / 86400)) }
-    if let anchorDay {
-        try db.execute(sql: "DELETE FROM skill_decay_event WHERE user_id = ? AND CAST(evaluated_day AS INTEGER) >= ?", arguments: [user.rawValue, anchorDay])
-    } else {
-        try db.execute(sql: "DELETE FROM skill_decay_event WHERE user_id = ?", arguments: [user.rawValue])
+    let projectedDecayKeys = Set(state.decayEvents.map { "\($0.skill.rawValue)/\($0.evaluatedDay)" })
+    for row in try Row.fetchAll(db, sql: "SELECT skill, evaluated_day FROM skill_decay_event WHERE user_id = ?", arguments: [user.rawValue]) {
+        let skill: String = row["skill"]
+        let dayText: String = row["evaluated_day"]
+        guard let day = Int(dayText) else { throw Projection.Error.invalidEntry }
+        if (anchorDay == nil || day >= anchorDay!), !projectedDecayKeys.contains("\(skill)/\(day)") {
+            try db.execute(sql: "DELETE FROM skill_decay_event WHERE user_id = ? AND skill = ? AND evaluated_day = ?",
+                           arguments: [user.rawValue, skill, dayText])
+        }
     }
     for row in state.decayEvents where anchorDay == nil || row.evaluatedDay >= anchorDay! {
-        let occurredAt = row.evaluatedDay == Int(floor(now.timeIntervalSince1970 / 86400))
-            ? now.timeIntervalSince1970 : Double(row.evaluatedDay + 1) * 86400
+        guard let occurredAt = row.occurredAt?.timeIntervalSince1970 else { throw Projection.Error.invalidEntry }
         try db.execute(sql: """
             INSERT INTO skill_decay_event (user_id, skill, evaluated_day, xp_removed, occurred_at) VALUES (?, ?, ?, ?, ?)
+            ON CONFLICT(user_id, skill, evaluated_day) DO UPDATE
+                SET xp_removed = excluded.xp_removed, occurred_at = excluded.occurred_at
             """, arguments: [user.rawValue, row.skill.rawValue, String(row.evaluatedDay), row.xpRemoved, occurredAt])
     }
     try db.execute(sql: "DELETE FROM rolling_best WHERE user_id = ?", arguments: [user.rawValue])
@@ -132,7 +220,11 @@ func performReplay(anchor: Date?, reason: ProjectionReason, now: Date, in db: Da
 
 func validateScoringInput(_ input: WorkoutScoringInput, workoutID: String) throws {
     guard input.schemaVersion == 1, input.bodyMassAtIngestKilograms.isFinite, input.bodyMassAtIngestKilograms > 0,
-          Set(input.exercises.map(\.sourceExerciseIndex)).count == input.exercises.count else {
+          Set(input.exercises.map(\.sourceExerciseIndex)).count == input.exercises.count,
+          input.equipmentBoostsAtIngest.allSatisfy({
+              !$0.exerciseTag.isEmpty && $0.multiplierNumerator > 0 && $0.multiplierDenominator > 0
+                  && $0.multiplier.isFinite
+          }) else {
         throw SQLiteProjectionStoreError.invalidScoringInput(workoutID: workoutID)
     }
     for exercise in input.exercises {
@@ -214,6 +306,7 @@ func readProjectionStream(from db: Database, for user: UserID,
         } else { mass = input?.bodyMassAtIngestKilograms }
         let reconstructed = try readAdaptedExercises(workoutID: id, input: input, useHistoricalLoad: frozen || version.id == ScoringVersion.v1.id,
                                                    mass: mass, db: db, user: user)
+        if !frozen { context.omittedSetsByWorkoutID[id] = reconstructed.omittedSets }
         let energy = try terminalEnergy(workoutID: id, db: db, user: user)
         let record: FrozenWorkoutRecord?
         if frozen {
@@ -266,6 +359,7 @@ private struct AdaptedProjectionExercises {
     var exercises: [LiftingXP.Exercise] = []
     var coordinates: [String: [WorkoutSetCoordinate]] = [:]
     var modifiers: [String: [Skill: Double]] = [:]
+    var omittedSets: [WorkoutSetCoordinate: String] = [:]
 }
 
 private func readAdaptedExercises(workoutID: String, input: WorkoutScoringInput?, useHistoricalLoad: Bool,
@@ -309,12 +403,16 @@ private func readAdaptedExercises(workoutID: String, input: WorkoutScoringInput?
             else if case .unrecognised = kind { load = (rawSet["weight_kg"] as Double?) ?? 0 }
             else {
                 guard let mass else { throw SQLiteProjectionStoreError.bodyMassRequired(workoutID: workoutID) }
-                guard reps.isFinite, reps > 0 else { continue }
-                guard case .load(let resolved) = resolveLoad(type: HevyExerciseType(rawValue: meta.exerciseType),
-                                                           setWeightKilograms: rawSet["weight_kg"], configuration: .init(bodyMassKilograms: mass)) else {
+                guard reps.isFinite, reps > 0 else {
+                    result.omittedSets[coordinate] = IngestCopy.missingOrInvalidRepetitions.message
                     continue
                 }
-                load = resolved
+                switch resolveLoad(type: HevyExerciseType(rawValue: meta.exerciseType),
+                                   setWeightKilograms: rawSet["weight_kg"], configuration: .init(bodyMassKilograms: mass)) {
+                case .load(let resolved): load = resolved
+                case .unscorable(let reason): result.omittedSets[coordinate] = reason; continue
+                case .notLifting: throw SQLiteProjectionStoreError.invalidScoringInput(workoutID: workoutID)
+                }
             }
             merged[id, default: []].append(.init(weightKilograms: load, repetitions: reps, kind: kind))
             result.coordinates[id, default: []].append(coordinate)

@@ -47,7 +47,7 @@ struct SQLiteStoreSetTests {
             database: database,
             user: .owner,
             energyXPDeadlinePolicy: .default,
-            refreshExerciseTemplates: { [] }
+            projectionBodyMassResolver: { _, _, _ in 80 }, refreshExerciseTemplates: { [] }
         )
         let stores = set.stores
 
@@ -74,7 +74,7 @@ struct SQLiteStoreSetTests {
             database: database, user: .owner, energyXPDeadlinePolicy: .default,
             workoutXPFinalizationPolicy: policy, now: { Self.instant },
             workoutOutcomeContent: StoreSetContentProvider(),
-            refreshExerciseTemplates: { [Self.benchTemplate] }
+            projectionBodyMassResolver: { _, _, _ in 80 }, refreshExerciseTemplates: { [Self.benchTemplate] }
         )
         try await ScoringWorkoutProcessor(
             fetchWorkout: { _ in Self.benchWorkout }, templates: set.exerciseTemplates,
@@ -116,7 +116,7 @@ struct SQLiteStoreSetTests {
         let deadlinePolicy = WorkoutEnergyXPDeadlinePolicy(gracePeriodSeconds: TimeInterval(configuration.energyXPGracePeriodSeconds))
         let set = SQLiteStoreSet(database: database, user: .owner, energyXPDeadlinePolicy: deadlinePolicy,
             workoutXPFinalizationPolicy: configuration.workoutXPFinalizationPolicy, now: { Self.instant },
-            deliveryCreationEnabled: configuration.pushEnabled, refreshExerciseTemplates: { [Self.benchTemplate] })
+            deliveryCreationEnabled: configuration.pushEnabled, projectionBodyMassResolver: { _, _, _ in 80 }, refreshExerciseTemplates: { [Self.benchTemplate] })
         let settings = ServerSettings(webhookSecret: configuration.webhookSecret,
             webhookPath: configuration.webhookPath, readAPIKey: configuration.readAPIKey,
             appWriteAPIKey: configuration.appWriteAPIKey, notificationWriteAPIKey: configuration.notificationWriteAPIKey,
@@ -185,7 +185,7 @@ struct SQLiteStoreSetTests {
             database: database,
             user: .owner,
             energyXPDeadlinePolicy: .default,
-            refreshExerciseTemplates: { [] }
+            projectionBodyMassResolver: { _, _, _ in 80 }, refreshExerciseTemplates: { [] }
         )
 
         let payload = try await set.strengthStandards.strengthStandards(for: .owner)
@@ -202,7 +202,7 @@ struct SQLiteStoreSetTests {
             user: .owner,
             energyXPDeadlinePolicy: WorkoutEnergyXPDeadlinePolicy(gracePeriodSeconds: 3_600),
             now: { instant },
-            refreshExerciseTemplates: { [Self.benchTemplate] }
+            projectionBodyMassResolver: { _, _, _ in 80 }, refreshExerciseTemplates: { [Self.benchTemplate] }
         )
 
         _ = try await set.ingestLedger.claim(workoutID: "w1")
@@ -250,7 +250,7 @@ struct SQLiteStoreSetTests {
             energyXPDeadlinePolicy: WorkoutEnergyXPDeadlinePolicy(gracePeriodSeconds: 3_600),
             workoutXPFinalizationPolicy: policy,
             now: { Self.instant },
-            refreshExerciseTemplates: { [Self.benchTemplate] }
+            projectionBodyMassResolver: { _, _, _ in 80 }, refreshExerciseTemplates: { [Self.benchTemplate] }
         )
 
         _ = try await set.ingestLedger.claim(workoutID: "w1")

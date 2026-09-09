@@ -17,11 +17,14 @@ public struct WorkoutScoringInput: Codable, Equatable, Sendable {
     public let schemaVersion: Int
     public let bodyMassAtIngestKilograms: Double
     public let exercises: [Exercise]
+    public let equipmentBoostsAtIngest: [EquipmentXPBoost]
 
-    public init(bodyMassAtIngestKilograms: Double, exercises: [Exercise], schemaVersion: Int = 1) {
+    public init(bodyMassAtIngestKilograms: Double, exercises: [Exercise], schemaVersion: Int = 1,
+                equipmentBoostsAtIngest: [EquipmentXPBoost] = []) {
         self.schemaVersion = schemaVersion
         self.bodyMassAtIngestKilograms = bodyMassAtIngestKilograms
         self.exercises = exercises
+        self.equipmentBoostsAtIngest = equipmentBoostsAtIngest
     }
 
     public struct Exercise: Codable, Equatable, Sendable {
@@ -42,8 +45,9 @@ public struct WorkoutScoringInput: Codable, Equatable, Sendable {
         public let sourceSetIndex: Int
         public let effectiveLoadAtIngest: Double?
 
-        /// Presence records adapter inclusion, including an unrecognised set
-        /// that the scorer subsequently leaves unscored.
+        /// Every raw set has an entry. Nil records omission by the initial
+        /// adapter; a value records its effective load even when the scorer
+        /// subsequently leaves an unrecognised set unscored.
         public init(sourceSetIndex: Int, effectiveLoadAtIngest: Double?) {
             self.sourceSetIndex = sourceSetIndex
             self.effectiveLoadAtIngest = effectiveLoadAtIngest
@@ -58,6 +62,9 @@ public enum WorkoutScoring {
         case invalidProgression
         case bodyMassRequired
         case invalidModifier
+        /// Preparation happened outside the writer; retry against the new
+        /// causal prefix when another transaction changed the base inputs.
+        case scoringContextChanged
     }
 
     public struct Result: Sendable, Equatable {

@@ -1572,7 +1572,18 @@ public struct IronroadDatabase: Sendable {
                     cause_key TEXT NOT NULL,
                     workout_id TEXT NOT NULL,
                     applied_at DOUBLE NOT NULL,
+                    projection_run_id INTEGER,
+                    input_before_json TEXT,
                     PRIMARY KEY (user_id, cause_key)
+                )
+                """)
+            try db.execute(sql: """
+                CREATE TABLE scoring_rescore_operation (
+                    user_id TEXT NOT NULL,
+                    operation_id TEXT NOT NULL,
+                    target_scoring_version INTEGER NOT NULL,
+                    projection_run_id INTEGER NOT NULL,
+                    PRIMARY KEY (user_id, operation_id)
                 )
                 """)
             // Preserve the original v23 ledger. Delayed Energy and late
@@ -1583,7 +1594,7 @@ public struct IronroadDatabase: Sendable {
                     user_id TEXT NOT NULL,
                     reason TEXT NOT NULL CHECK (reason IN (
                         'hevy_edit', 'hevy_delete', 'weigh_in', 'rescore', 'dev_replay',
-                        'hevy_import', 'energy_finalized'
+                        'hevy_import', 'energy_finalized', 'derived_award'
                     )),
                     from_workout_id TEXT,
                     started_at DOUBLE NOT NULL,

@@ -320,6 +320,43 @@ struct SQLiteProjectionStoreTests {
 
     // MARK: - replayReproducesIngestExactly
 
+    @Test("A no-change replay preserves the exact interior noon decay rows on both passes")
+    func interiorDecayCheckpointIsPreserved() async throws {
+        let database = try IronroadDatabase.inMemory()
+        let score = SQLiteWorkoutScoreStore(database: database, user: .owner)
+        let start = Date(timeIntervalSince1970: 20_000 * 86_400 + 43_200)
+        let noon = start.addingTimeInterval(40 * 86_400)
+        let first = try Self.buildFixture(
+            workoutID: "before-noon", occurredAt: start, exerciseTemplateID: "bench",
+            exerciseTitle: "Bench", sets: [(80, 8)], attribution: [.chest: 1],
+            priorBest: nil, constants: ScoringVersion.v1.lifting
+        )
+        try await Self.commit(first, scoringVersion: 1, scoreStore: score)
+        try await Self.resolveEnergyNeutral(workoutID: first.workout.id, at: start, database: database)
+        _ = try await SQLiteSkillDecayStore(database: database).evaluate(at: noon, for: .owner)
+        let second = try Self.buildFixture(
+            workoutID: "at-noon", occurredAt: noon, exerciseTemplateID: "bench",
+            exerciseTitle: "Bench", sets: [(80, 8)], attribution: [.chest: 1],
+            priorBest: first.rollingBests["bench"], constants: ScoringVersion.v1.lifting
+        )
+        try await Self.commit(second, scoringVersion: 1, scoreStore: score)
+        try await Self.resolveEnergyNeutral(workoutID: second.workout.id, at: noon, database: database)
+        let before = try await database.writer.read { db in
+            try Row.fetchAll(db, sql: "SELECT * FROM skill_decay_event ORDER BY user_id, skill, evaluated_day")
+        }
+        #expect(!before.isEmpty)
+        #expect(before.last?["occurred_at"] as Double? == noon.timeIntervalSince1970)
+        let projection = SQLiteProjectionStore(database: database)
+        for _ in 0..<2 {
+            _ = try await projection.replay(fromDate: nil, reason: .devReplay,
+                                             now: noon.addingTimeInterval(5 * 86_400), for: .owner)
+            let after = try await database.writer.read { db in
+                try Row.fetchAll(db, sql: "SELECT * FROM skill_decay_event ORDER BY user_id, skill, evaluated_day")
+            }
+            #expect(after == before)
+        }
+    }
+
     @Test("Replaying a v1-scored history from nil reproduces every projection row ingest wrote")
     func replayReproducesIngestExactly() async throws {
         let database = try IronroadDatabase.inMemory()

@@ -400,6 +400,44 @@ decision is requested by this archive. No repair checkbox is complete yet.
 
 ## HANDOFF NOTES
 
+### 2026-09-09 causal writer and public API checkpoint
+
+Real imports now reread and fold their chronological context inside the writer;
+late imports, same-date ties, dated grants, derived prayer/flex P, and older
+pending Energy terminalization update the affected suffix. Explicit raw-set
+eligibility follows dated mass while ingest audit fields remain unchanged.
+Re-ingest keeps the recorded version and historical numeric equipment rules,
+replaces only source rows, and atomically records its stable cause with replay.
+Delete preserves the source/award/world identity and excludes the deleted entry.
+Named rescore validates its target/name before writing and returns its original
+receipt for the same operation; a reused name with a different target conflicts.
+
+The parallel S2 transaction seam is
+`performReplay(anchor:reason:now:in:for:bodyMassResolver:beforeTotals:causeKey:)`.
+The last two parameters are defaulted. S2 captures totals before inserting a
+reading and supplies `body-mass:<source>:<readingID>` in the same writer. The
+resolver is synchronous `(Database, Date, UserID) throws -> Double?`; it must
+not re-enter the database. Correction persistence is the next checkpoint.
+
+Public server seams for the delegated QA/CLI work are
+`ScoringWorkoutProcessor.reingest(workoutID:causeKey:at:)`,
+`markDeleted(workoutID:causeKey:at:)` (optional run receipt; repeated causes are
+no-ops), and `ProjectionStore.rescore(toScoringVersion:operationID:now:for:)`.
+`ProjectionOperations.validateRescore` is the pure pre-open CLI validator.
+Resolve a workout anchor through scoped `WorkoutHistoryStore.workout(id:for:)`.
+Durable reconciliation dispatch, correction events, unopened drop rerolls,
+schema-2 receipts, S2 and broad gates remain unfinished.
+
+Fresh focused REDs covered late import/tie/grant/derived grading (16 issues),
+older Energy repricing (6), eligibility (2), and real re-ingest before its SQL
+implementation (`unavailable`). Independent review also added a noon decay
+regression: the old writer moved the timestamp to midnight and regenerated its
+surrogate ID. Keyed upsert/removal now preserves every SQL decay column on two
+no-change replays. Final checkpoint command:
+`swift test --jobs 2 --filter 'ScoringReplayAgreementTests|ProjectionMutationTests|SQLiteProjectionStoreTests'`
+passed **24 tests / 3 suites**, exit 0,
+`/tmp/ironroad-s1-causal-checkpoint-green2.log`.
+
 ### 2026-09-09 outcome contract amendment (unreleased schema 2)
 
 The coordinator's working ruling preserves the accepted slice requirement that

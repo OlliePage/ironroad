@@ -48,7 +48,7 @@ public enum Projection {
     ) throws -> ProjectionState {
         guard evaluateDecayThrough.timeIntervalSince1970.isFinite else { throw Error.invalidEntry }
         let sorted = stream.sorted { lhs, rhs in
-            (lhs.occurredAt, lhs.id, lhs.typeOrder) < (rhs.occurredAt, rhs.id, rhs.typeOrder)
+            lhs.precedes(rhs)
         }
 
         var fold = Fold(versions: versions)
@@ -80,6 +80,10 @@ public enum ProjectionEntry: Sendable, Equatable {
     case workout(WorkoutEntry)
     case derivedAward(DerivedAwardEntry)
     case grant(GrantedXPEntry)
+
+    public func precedes(_ other: ProjectionEntry) -> Bool {
+        (occurredAt, id, typeOrder) < (other.occurredAt, other.id, other.typeOrder)
+    }
 
     var id: String {
         switch self {
@@ -310,12 +314,21 @@ public struct ProjectedDecayEvent: Sendable, Equatable {
     public let skill: Skill
     public let evaluatedDay: Int
     public let xpRemoved: Double
+    public let occurredAt: Date?
 
-    public init(skill: Skill, evaluatedDay: Int, xpRemoved: Double) {
+    public init(skill: Skill, evaluatedDay: Int, xpRemoved: Double, occurredAt: Date? = nil) {
         self.skill = skill
         self.evaluatedDay = evaluatedDay
         self.xpRemoved = xpRemoved
+        self.occurredAt = occurredAt
     }
+}
+
+public struct ProjectedSetState: Sendable, Equatable {
+    public let workoutID: String
+    public let coordinate: WorkoutSetCoordinate
+    public let isScored: Bool
+    public let message: String?
 }
 
 /// One workout or derived award's contribution to the Move Points balance
@@ -345,6 +358,7 @@ public struct ProjectionState: Sendable, Equatable {
     public let rollingBests: [String: LiftingXP.RollingBest]
     public let movePointAwards: [ProjectedMovePointAward]
     public let baseAwards: [ProjectedBaseAward]
+    public let setStates: [ProjectedSetState]
     /// Every skill's effective totals, including the immutable dated grants.
     public let totals: [Skill: SkillTotals]
 
@@ -356,7 +370,8 @@ public struct ProjectionState: Sendable, Equatable {
         rollingBests: [String: LiftingXP.RollingBest],
         movePointAwards: [ProjectedMovePointAward],
         totals: [Skill: SkillTotals],
-        baseAwards: [ProjectedBaseAward] = []
+        baseAwards: [ProjectedBaseAward] = [],
+        setStates: [ProjectedSetState] = []
     ) {
         self.xpEvents = xpEvents
         self.muscleMemoryEvents = muscleMemoryEvents
@@ -366,6 +381,7 @@ public struct ProjectionState: Sendable, Equatable {
         self.movePointAwards = movePointAwards
         self.totals = totals
         self.baseAwards = baseAwards
+        self.setStates = setStates
     }
 }
 
@@ -401,6 +417,7 @@ private struct Fold {
     var decayEventRows: [ProjectedDecayEvent] = []
     var movePointAwards: [ProjectedMovePointAward] = []
     var baseAwards: [ProjectedBaseAward] = []
+    var setStates: [ProjectedSetState] = []
 
     private static let secondsPerDay: Double = 86_400
 
@@ -461,6 +478,10 @@ private struct Fold {
             for row in result.progressionBeforeEnergy.setResults {
                 let source = workout.sourceCoordinatesByExerciseID[row.exerciseID]
                     .flatMap { $0.indices.contains(row.setIndex) ? $0[row.setIndex] : nil }
+                if let source {
+                    setStates.append(ProjectedSetState(workoutID: workout.id, coordinate: source,
+                                                        isScored: row.isScored, message: row.message))
+                }
                 for skill in row.xpBySkill.keys.sorted(by: { $0.rawValue < $1.rawValue }) {
                     setXPRows.append(ProjectedSetXP(
                         workoutID: workout.id, exerciseIndex: source?.exerciseIndex ?? positions[row.exerciseID]!,
@@ -600,7 +621,7 @@ private struct Fold {
                 rules: rules
             )
             decayEventRows.append(
-                ProjectedDecayEvent(skill: skill, evaluatedDay: day, xpRemoved: amount)
+                ProjectedDecayEvent(skill: skill, evaluatedDay: day, xpRemoved: amount, occurredAt: checkpoint)
             )
             decayedSoFar += amount
             lastEvaluatedDecayDay[skill] = day
@@ -643,7 +664,8 @@ private struct Fold {
             rollingBests: rollingBests,
             movePointAwards: movePointAwards,
             totals: totals,
-            baseAwards: baseAwards
+            baseAwards: baseAwards,
+            setStates: setStates
         )
     }
 }

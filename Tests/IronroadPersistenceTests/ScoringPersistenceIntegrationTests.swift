@@ -15,7 +15,7 @@ struct ScoringPersistenceIntegrationTests {
         let eventID = "evt_0123456789abcdef0123456789abcdef"
         let committedAt = Date(timeIntervalSince1970: 1_788_270_100)
         let scoreStore = SQLiteWorkoutScoreStore(
-            database: database,
+            database: database, bodyMassResolver: { _, _, _ in 80 },
             now: { committedAt },
             user: .owner,
             eventIDGenerator: { eventID }
@@ -205,7 +205,7 @@ struct ScoringPersistenceIntegrationTests {
         }
 
         let energyXPStore = SQLiteRecoveryEnergyXPStore(
-            database: database,
+            database: database, bodyMassResolver: { _, _, _ in 80 },
             now: { committedAt.addingTimeInterval(1) },
             deliveryCreationEnabled: true
         )
@@ -367,7 +367,7 @@ struct ScoringPersistenceIntegrationTests {
         let processor = ScoringWorkoutProcessor(
             fetchWorkout: { _ in workout },
             templates: IntegrationTemplates(values: ["bench-template": template]),
-            scoreStore: SQLiteWorkoutScoreStore(database: database, user: .owner),
+            scoreStore: SQLiteWorkoutScoreStore(database: database, bodyMassResolver: { _, _, _ in 80 }, user: .owner),
             configuration: BodyweightConfiguration(bodyMassKilograms: 80),
             dropRoll: { 0 }
         )
@@ -418,7 +418,7 @@ struct ScoringPersistenceIntegrationTests {
         let processor = ScoringWorkoutProcessor(
             fetchWorkout: { _ in workout },
             templates: IntegrationTemplates(values: ["bench-template": template]),
-            scoreStore: SQLiteWorkoutScoreStore(database: database, user: .owner),
+            scoreStore: SQLiteWorkoutScoreStore(database: database, bodyMassResolver: { _, _, _ in 80 }, user: .owner),
             configuration: BodyweightConfiguration(bodyMassKilograms: 80),
             dropRoll: { 0 }
         )
@@ -451,7 +451,7 @@ struct ScoringPersistenceIntegrationTests {
         let occurredAt = Date(timeIntervalSince1970: 1_788_270_000)
         let eventID = "evt_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
         let store = SQLiteWorkoutScoreStore(
-            database: database,
+            database: database, bodyMassResolver: { _, _, _ in 80 },
             now: { Date(timeIntervalSince1970: 1_788_270_100) },
             user: .owner,
             eventIDGenerator: { eventID }
@@ -528,7 +528,7 @@ struct ScoringPersistenceIntegrationTests {
         let processor = ScoringWorkoutProcessor(
             fetchWorkout: { _ in workout },
             templates: IntegrationTemplates(values: [:]),
-            scoreStore: SQLiteWorkoutScoreStore(database: database, user: .owner),
+            scoreStore: SQLiteWorkoutScoreStore(database: database, bodyMassResolver: { _, _, _ in 80 }, user: .owner),
             configuration: BodyweightConfiguration(bodyMassKilograms: 80)
         )
 
@@ -576,7 +576,7 @@ struct ScoringPersistenceIntegrationTests {
                 sets: [HevySet(type: .normal, weightKg: 100, reps: 5)]
             )]
         )
-        let scoreStore = SQLiteWorkoutScoreStore(database: database, user: .owner)
+        let scoreStore = SQLiteWorkoutScoreStore(database: database, bodyMassResolver: { _, _, _ in 80 }, user: .owner)
         let processor = ScoringWorkoutProcessor(
             fetchWorkout: { _ in workout },
             templates: IntegrationTemplates(values: ["bench-template": template]),
