@@ -1589,7 +1589,7 @@
       "id": "wd-move-points-projection",
       "area": "world",
       "title": "Move Points as a projection",
-      "status": "designed",
+      "status": "active",
       "size": "M",
       "summary": "The balance is the replayed award history minus the spend log plus recorded sales; after a correction it may go negative, and walking resumes only when training has brought it back above zero. Income rises 2.5× under decision 27 and spans 10× across a career. Decisions 4 and 27.",
       "depends": [
@@ -1599,7 +1599,8 @@
       "evidence": [
         "docs/product/2026-09-06-grill-session-decisions.md#4-xp-and-levels-are-a-projection-of-the-raw-ledger"
       ],
-      "updated": "2026-09-06"
+      "updated": "2026-09-09",
+      "session": "codex/scoring-replay-repairs — S1-R: read replayed base awards before P, preserve world spend and sale history through corrections"
     },
     {
       "id": "wd-region-tiers",
