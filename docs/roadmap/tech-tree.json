@@ -4709,7 +4709,7 @@
       "id": "qa-workout-slice-e2e",
       "area": "quality",
       "title": "Workout-to-level integration proof",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "Prove the complete workout-only loop with real Hevy fixtures and reviewed S1/S2 scoring, including missed webhook recovery, duplicate delivery, offline phone, accurate Stats and one canonical level-up reveal. Refine W7 on the integrated source.",
       "depends": [
@@ -4727,8 +4727,7 @@
         "docs/superpowers/plans/2026-09-08-workout-only-punch-cards.md",
         "docs/superpowers/plans/2026-09-09-workout-slice-integration.md"
       ],
-      "updated": "2026-09-09",
-      "branch": "codex/workout-slice-integration"
+      "updated": "2026-09-09"
     },
     {
       "id": "ch-body-uv-seams",
