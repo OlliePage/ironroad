@@ -385,21 +385,20 @@
       "id": "in-missed-workout-recovery",
       "area": "ingest",
       "title": "Recover workouts missed after connection",
-      "status": "paused",
+      "status": "live",
       "size": "M",
-      "summary": "Persist the Hevy connection boundary and recover every later missing workout through the existing durable ingest boundary. Bootstrap selects only the newest workout within fourteen days, once. Discovery and queue storage build independently; W7 requires reviewed chronological replay before release.",
+      "summary": "Merged in PR 60 and deployed in Fly v7. Durable Hevy discovery retains the connection boundary and recovers later missing workouts through the existing ingest service. The two-scan bootstrap selected the actual September 4 workout once on September 9; Stats advanced 15 to 126 with one award and one canonical result. Current Linux, migration, restart and duplicate checks pass.",
       "depends": [
         "in-backfill",
         "in-hevy-client",
         "in-ledger"
       ],
       "evidence": [
-        "docs/superpowers/plans/2026-09-08-workout-only-punch-cards.md",
-        "docs/roadmap/2026-09-09-active-work-audit.md"
+        "docs/operations/2026-09-09-workout-slice-release.md",
+        "docs/roadmap/2026-09-09-active-work-audit.md",
+        "docs/superpowers/plans/2026-09-08-workout-only-punch-cards.md"
       ],
-      "updated": "2026-09-09",
-      "branch": "codex/workout-import-recovery",
-      "pauseReason": "Durable discovery, pagination/restart recovery and duplicate-delivery checks are committed in draft PR #57. Await the reviewed S1 correction/replay integration before release."
+      "updated": "2026-09-09"
     },
     {
       "id": "in-unopened-drop-replay",
