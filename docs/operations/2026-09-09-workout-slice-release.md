@@ -309,9 +309,24 @@ then confirmed **fully connected**. The setup clipboard was cleared afterward.
 No app key or server credential was rotated. Both signed products have
 `aps-environment=development`, but the generated Info.plists omit
 `IronroadAPSEnvironment`; their runtime capability check therefore returns nil.
-An explicit plist-input fix and actual signed-bundle regression are in progress
-before notification registration is retried. Physical Watch adoption remains
-to verify independently of this packaging defect.
+The explicit plist-input fix is committed at **3450c2c**, independently reviewed
+and qualified: **11 iPhone + 26 Watch hosted tests**, no failures/skips; signed
+physical products pass metadata-versus-entitlement checks, with every previous
+Info value preserved and only the custom key added. The full four-product audit
+passes **85 checks**, including profiles, extension resources and HealthKit
+isolation. Signed Simulator Release also builds with production metadata and
+valid extension/resource audits. A Release hosted-test attempt could not compile
+the pre-existing non-testable Release module; it executed no tests and is not
+counted as a pass. Debug hosted tests and the separate Release product checks
+provide the qualification. Evidence is in `/tmp/ironroad-physical-rollout/`.
+
+The corrected products are installed on both physical devices, and Watch now
+launches successfully. Ollie confirmed the updated flow. A fresh stable copy at
+**21:56:47 UTC** proves two enabled registrations, both revision 1 and sandbox:
+`ios` / `uk.co.ollie.ironroad` and `watchos` / `uk.co.ollie.ironroad.watch`. The
+Watch registered without any manual Watch credential entry. No tokens were
+selected or copied into the report. Delivery remains disabled in live v7 while
+the reviewed configuration change enables it for the next release.
 
 The Hevy form was corrected to the exact in-memory deployed header before
 Subscribe was invoked. Its subsequent reload retained the correct URL and a
@@ -319,9 +334,10 @@ filled masked header; a success toast and exact persisted header equality were
 not observed. Automatic API discovery is proved above; a fresh Hevy-origin
 webhook delivery remains separate proof. No secret value is recorded here.
 
-Pending execution: corrected app packaging, automatic Watch configuration and
-registrations, then a fresh Hevy webhook, actual native push and physical
-accessibility proof. Automatic Hevy discovery and one-award identity are proved. Use
+Pending execution: enable the reviewed delivery configuration, then verify a
+fresh Hevy webhook, actual native push, phone-away Watch reads and physical
+accessibility. Automatic Hevy discovery, one-award identity and both independent
+registrations are proved. Use
 `--only-machines 7811d23eb2e278 --update-only --ha=false --strategy immediate`
 with the qualified registry digest to preserve the stopped rehearsal Machine.
 Keep push off during first migration/import checks. The September 4 bootstrap

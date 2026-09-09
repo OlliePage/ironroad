@@ -162,6 +162,24 @@ or `NOT NULL DEFAULT`, or a full table rebuild with the constraint in
 > production again. `MigrationPortabilityTests` now fails the build on it. See
 > the entry below.
 
+### Check the built app metadata as well as its push entitlement
+*2026-09-09*
+
+The signed physical iPhone and Watch carried `aps-environment=development`, but
+both runtime registration helpers returned unavailable because
+`IronroadAPSEnvironment` was missing from their built Info.plists. The custom
+`INFOPLIST_KEY_IronroadAPSEnvironment` build setting had not emitted that arbitrary
+key. Coordinator tests injected an environment, and signing audits checked only
+the entitlement, so neither caught the packaged-app gap.
+
+Use explicit XcodeGen `info.path`/`properties` inputs for the custom key while
+retaining `GENERATE_INFOPLIST_FILE=YES` to merge platform-generated fields. Test
+`Bundle.main` through the real production availability helper in both hosted
+app suites. Run `scripts/verify-push-build-metadata.py` against actual signed
+products and compare metadata to the signature; the optional prior-plist baseline
+proves system keys and values survived. The check failed on the old physical
+products and passes on the corrected products, with only this key added.
+
 ### A comment on one migration does not protect the next
 *2026-09-03*
 

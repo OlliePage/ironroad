@@ -39,10 +39,12 @@ looking for newer versions.
 > fully connected to Prod after normal setup-code/Paste/Done entry. Automatic
 > Hevy recovery completed at 21:42 UTC: September 4 is recorded once and total
 > level is **126** (from 15), with one canonical result and nine level-up notices.
-> The live read/auth and stable copied-database checks pass. Both physical builds
-> lack their runtime APNs environment plist key despite correct signed
-> entitlements; that packaging fix is underway. Automatic physical Watch
-> transfer, registrations and actual APNs delivery remain to verify. The pre-deploy level-15/empty-history audit
+> The live read/auth and stable copied-database checks pass. The physical
+> notification packaging defect is fixed at `3450c2c`; corrected apps are installed
+> and both devices have enabled sandbox registrations with their own exact topics.
+> Watch needed no manual credential entry. The checked-in configuration now
+> enables delivery for the next deploy; live v7 still has push off. Actual APNs
+> delivery and phone-away Watch use remain to verify. The pre-deploy level-15/empty-history audit
 > is historical, not a post-deploy result. Hevy's subscription success does not
 > prove delivery. Its Authorization field must match Ironroad's complete deployed
 > literal header; the local `.env` value is not that authority. All client setup

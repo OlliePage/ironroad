@@ -17,7 +17,9 @@ kill_timeout = 300
   # Saved policies on earlier workouts remain unchanged.
   WORKOUT_XP_FINALIZATION_POLICY = "immediateNeutral"
   IRONROAD_IMPORT_INTERVAL_SECONDS = "300"
-  PUSH_ENABLED = "false"
+  # Physical iPhone/Watch registrations and provider credentials were verified
+  # during the September 9 rollout. This canonical deployment now sends alerts.
+  PUSH_ENABLED = "true"
   PUSH_BATCH_SIZE = "20"
   PUSH_POLL_INTERVAL_SECONDS = "2"
   PUSH_LEASE_TTL_SECONDS = "30"

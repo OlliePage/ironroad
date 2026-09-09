@@ -37,7 +37,10 @@ The production boundary is deliberate:
 - APNs is transport, not authority. iPhone and Watch fetch the outcome by its
   event ID, deduplicate that ID, and acknowledge it only after canonical facts
   render.
-- `PUSH_ENABLED=false` is the safe default in `fly.toml`.
+- Initial migration ran with `PUSH_ENABLED=false`. After the two physical
+  registrations passed, the canonical `fly.toml` was changed to `true` for the
+  authorised delivery release. New/local server configuration still defaults
+  to off; follow the release record for the actual live state.
 
 Apple's current token-auth overview is
 [Establishing a token-based connection to APNs](https://developer.apple.com/documentation/usernotifications/establishing-a-token-based-connection-to-apns).
@@ -419,8 +422,10 @@ The v7 deployment is complete with push disabled; its authenticated data checks
 are still being recorded. Do not redeploy just to repeat this checklist. For a
 future update, follow `docs/operations/production-runbook.md` for snapshot,
 migration rehearsal, one-Machine topology, deploy and rollback discipline.
-Before deploying, confirm `fly.toml` still has `PUSH_ENABLED = "false"` and that
-`APP_WRITE_API_KEY` and `NOTIFICATION_WRITE_API_KEY` are staged.
+For an initial migration or deliberately muted maintenance window, deploy with
+`PUSH_ENABLED=false` explicitly; do not assume the canonical configuration is
+still muted after the successful registration gate. Preserve the required
+`APP_WRITE_API_KEY` and `NOTIFICATION_WRITE_API_KEY` secrets.
 
 After the authorised deployment, keep all APNs delivery off while verifying:
 
