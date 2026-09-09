@@ -46,9 +46,9 @@ work order. Root owns Watch, backend, programme/roadmap and integration gates.
 
 | Done | Input | Required result | Proof to add |
 |---|---|---|---|
-| [ ] | Legacy page, mixed new page and correction-only page | Absent-only legacy fallback; mixed counts/order are authoritative | Shared transport fixtures |
-| [ ] | Valid raw correction detail/seen | Exact facts and scoped credentials preserved | Shared transport GET/POST assertions |
-| [ ] | Invalid discriminator/opposite payload/unknown keys/invalid correction row/mismatched legacy subset | Reject the response, never silently use legacy outcomes | Strict mutation table |
+| [x] | Legacy page, mixed new page and correction-only page | Absent-only legacy fallback; mixed counts/order are authoritative | `readsMixedAndCorrectionOnlyPages` plus existing legacy transport tests |
+| [x] | Valid raw correction detail/seen | Exact facts and scoped credentials preserved | `readsAndAcknowledgesRawCorrection` |
+| [x] | Invalid discriminator/opposite payload/unknown keys/invalid correction row/mismatched legacy subset | Reject the response, never silently use legacy outcomes | `rejectsMalformedUnionRatherThanFallback` (10 variants), `rejectsInvalidCorrectionOnEveryPath` (10 × 3 paths) |
 | [ ] | Workout A visible, correction B arrives through poll/push in either order | One queue entry, one revision per ID, retain A until dismissal | Mixed queue regression |
 | [ ] | Correction-only launch or capped backlog | Existing launch and page policy use mixed items/counts | Launch/backlog regression |
 | [ ] | Render correction; first receipt fails; reconstruct process | Persist before POST and retry same ID without another render | Durable real-file regression |
@@ -60,11 +60,11 @@ work order. Root owns Watch, backend, programme/roadmap and integration gates.
 
 ### 1. Shared strict union
 
-- [ ] Add meaningful failing response fixtures through existing production
+- [x] Add meaningful failing response fixtures through existing production
   client paths: new list/detail currently rejected and no correction fallback.
-- [ ] Add the two union methods, compatibility wrappers and strict list/raw
+- [x] Add the two union methods, compatibility wrappers and strict list/raw
   decoders; run old/new shared transport suites and schema 2 controls.
-- [ ] Commit the stable Shared checkpoint and send its names/SHA to root for Watch.
+- [x] Commit the stable Shared checkpoint and send its names/SHA to root for Watch.
 
 ### 2. One mixed inbox
 
@@ -98,7 +98,14 @@ tests. Check `scripts/regenerate-project.sh --check` after the coherent commit.
 
 ## HANDOFF NOTES
 
-- Pending implementation/runtime evidence. Root owns Watch and release. The
+- Shared RED `/tmp/ironroad-correction-client-red.log`: valid mixed pages and
+  raw correction detail failed with malformed responses; 2 failures in 4 tests.
+  Shared GREEN `/tmp/ironroad-correction-client-green.log`: **15 Swift tests in
+  3 suites**, including the existing workout/schema 2 transport controls. The
+  new Core category also required the existing banner's exhaustive switch to
+  use its neutral surface; actual correction presentation is still pending.
+- Inbox/presentation implementation and runtime evidence remain pending. Root
+  owns Watch and release. The
   subsequent W5 manual-entry work order uses the independently stable body-mass
   route with APIJSONCoding RFC3339 string dates; `/sync`'s numeric date codec does
   not apply to body mass or outcome receipts.

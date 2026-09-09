@@ -71,40 +71,52 @@ enum NotificationPushEnvironment: String, Codable, Sendable, Equatable {
 
 struct WorkoutOutcomeListPayload: Decodable, Sendable, Equatable {
     let schemaVersion: Int
-    let outcomes: [WorkoutOutcomePayload]
+    let items: [ProgressionInboxItem]
+    var outcomes: [WorkoutOutcomePayload] { items.compactMap(\.workoutOutcome) }
     let unseenCount: Int
     let hasMore: Bool
 
     private enum CodingKeys: String, CodingKey, CaseIterable {
         case schemaVersion
         case outcomes
+        case items
         case unseenCount
         case hasMore
     }
 
     init(from decoder: Decoder) throws {
         let dynamic = try decoder.container(keyedBy: OutcomeClientCodingKey.self)
-        guard Set(dynamic.allKeys.map(\.stringValue))
-                == Set(CodingKeys.allCases.map(\.stringValue)) else {
+        let receivedKeys = Set(dynamic.allKeys.map(\.stringValue))
+        let legacyKeys: Set<String> = ["schemaVersion", "outcomes", "unseenCount", "hasMore"]
+        guard receivedKeys == legacyKeys || receivedKeys == legacyKeys.union(["items"]) else {
             throw DecodingError.dataCorrupted(
                 .init(codingPath: decoder.codingPath, debugDescription: "Unexpected outcome-list keys.")
             )
         }
         let container = try decoder.container(keyedBy: CodingKeys.self)
         schemaVersion = try container.decode(Int.self, forKey: .schemaVersion)
-        outcomes = try container.decode([StrictWorkoutOutcome].self, forKey: .outcomes).map(\.value)
+        let legacyOutcomes = try container.decode([StrictWorkoutOutcome].self, forKey: .outcomes).map(\.value)
+        if container.contains(.items) {
+            items = try container.decode([StrictProgressionInboxItem].self, forKey: .items).map(\.value)
+            guard legacyOutcomes == items.compactMap(\.workoutOutcome) else {
+                throw WorkoutOutcomeClientError.malformedResponse
+            }
+        } else {
+            items = legacyOutcomes.map(ProgressionInboxItem.outcome)
+        }
         unseenCount = try container.decode(Int.self, forKey: .unseenCount)
         hasMore = try container.decode(Bool.self, forKey: .hasMore)
 
         guard schemaVersion == 1,
-              unseenCount >= outcomes.count,
+              unseenCount >= items.count,
               unseenCount >= 0,
-              outcomes.allSatisfy({ $0.seenAt == nil }),
-              zip(outcomes, outcomes.dropFirst()).allSatisfy({ first, second in
+              Set(items.map(\.id)).count == items.count,
+              items.allSatisfy({ $0.seenAt == nil }),
+              zip(items, items.dropFirst()).allSatisfy({ first, second in
                   first.finalizedAt < second.finalizedAt
                       || (first.finalizedAt == second.finalizedAt && first.id < second.id)
               }),
-              hasMore == (unseenCount > outcomes.count) else {
+              hasMore == (unseenCount > items.count) else {
             throw DecodingError.dataCorrupted(
                 .init(codingPath: decoder.codingPath, debugDescription: "Invalid outcome-list contract.")
             )
@@ -246,6 +258,13 @@ struct WorkoutOutcomeClient: Sendable {
     }
 
     func outcome(eventID: String) async throws -> WorkoutOutcomePayload {
+        guard case .outcome(let outcome) = try await inboxItem(eventID: eventID) else {
+            throw WorkoutOutcomeClientError.malformedResponse
+        }
+        return outcome
+    }
+
+    func inboxItem(eventID: String) async throws -> ProgressionInboxItem {
         guard WorkoutOutcomeIdentifiers.isValidEventID(eventID) else {
             throw WorkoutOutcomeClientError.invalidRequest
         }
@@ -253,23 +272,23 @@ struct WorkoutOutcomeClient: Sendable {
         let document = try await decoded(
             request,
             status: 200,
-            as: StrictWorkoutOutcome.self
+            as: StrictRawInboxItem.self
         )
         let value = document.value
-        do {
-            let validated = try value.validated()
-            guard validated.id == eventID else {
-                throw WorkoutOutcomeClientError.malformedResponse
-            }
-            return validated
-        } catch let error as WorkoutOutcomeClientError {
-            throw error
-        } catch {
+        guard value.id == eventID else {
             throw WorkoutOutcomeClientError.malformedResponse
         }
+        return value
     }
 
     func markSeen(eventID: String) async throws -> WorkoutOutcomePayload {
+        guard case .outcome(let outcome) = try await markItemSeen(eventID: eventID) else {
+            throw WorkoutOutcomeClientError.malformedResponse
+        }
+        return outcome
+    }
+
+    func markItemSeen(eventID: String) async throws -> ProgressionInboxItem {
         guard WorkoutOutcomeIdentifiers.isValidEventID(eventID) else {
             throw WorkoutOutcomeClientError.invalidRequest
         }
@@ -282,20 +301,13 @@ struct WorkoutOutcomeClient: Sendable {
         let document = try await decoded(
             request,
             status: 200,
-            as: StrictWorkoutOutcome.self
+            as: StrictRawInboxItem.self
         )
         let value = document.value
-        do {
-            let validated = try value.validated()
-            guard validated.id == eventID, validated.seenAt != nil else {
-                throw WorkoutOutcomeClientError.malformedResponse
-            }
-            return validated
-        } catch let error as WorkoutOutcomeClientError {
-            throw error
-        } catch {
+        guard value.id == eventID, value.seenAt != nil else {
             throw WorkoutOutcomeClientError.malformedResponse
         }
+        return value
     }
 
     func notificationPreferences() async throws -> NotificationPreferencesPayload {
@@ -655,6 +667,55 @@ struct WorkoutOutcomeClient: Sendable {
 
 /// The Core payload validates receipt facts. This boundary also rejects fields
 /// outside the supported wire versions on detail, seen and nested list reads.
+/// The detail/seen routes deliberately preserve their raw document shape.
+/// Only correction documents have a kind field; unknown kinds cannot fall
+/// through to the workout decoder.
+private struct StrictRawInboxItem: Decodable, Sendable {
+    let value: ProgressionInboxItem
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: Keys.self)
+        if container.contains(.kind) {
+            value = .correction(try StrictCorrectionOutcome(from: decoder).value)
+        } else {
+            value = .outcome(try StrictWorkoutOutcome(from: decoder).value)
+        }
+    }
+    private enum Keys: String, CodingKey { case kind }
+}
+
+private struct StrictProgressionInboxItem: Decodable, Sendable {
+    let value: ProgressionInboxItem
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: Keys.self)
+        switch try container.decode(ProgressionInboxKind.self, forKey: .kind) {
+        case .outcome:
+            try requireExactOutcomeKeys(decoder, keys: ["kind", "outcome"])
+            value = .outcome(try container.decode(StrictWorkoutOutcome.self, forKey: .outcome).value)
+        case .correction:
+            try requireExactOutcomeKeys(decoder, keys: ["kind", "correction"])
+            value = .correction(try container.decode(StrictCorrectionOutcome.self, forKey: .correction).value)
+        }
+    }
+    private enum Keys: String, CodingKey { case kind, outcome, correction }
+}
+
+private struct StrictCorrectionOutcome: Decodable, Sendable {
+    let value: CorrectionOutcomePayload
+
+    init(from decoder: Decoder) throws {
+        try requireExactOutcomeKeys(decoder, keys: [
+            "schemaVersion", "kind", "id", "cause", "sourceWorkoutID",
+            "occurredAt", "finalizedAt", "skills", "presentation", "seenAt"
+        ])
+        let container = try decoder.container(keyedBy: Keys.self)
+        _ = try container.decode([StrictProgressionSkill].self, forKey: .skills)
+        value = try CorrectionOutcomePayload(from: decoder)
+    }
+    private enum Keys: String, CodingKey { case skills }
+}
+
 private struct StrictWorkoutOutcome: Decodable, Sendable {
     let value: WorkoutOutcomePayload
 
