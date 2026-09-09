@@ -96,7 +96,9 @@ final class IronroadWorkoutOutcomeAcceptanceTests: XCTestCase {
         XCTAssertTrue(element("phone.settings.screen").waitForExistence(timeout: 5))
         replaceText(in: app.textFields["phone.settings.server-url"].firstMatch,
                     with: configuration.baseURL.absoluteString)
-        button("phone.settings.keys-disclosure").tap()
+        let disclosure = button("phone.settings.keys-disclosure")
+        revealConnectionControl(disclosure)
+        disclosure.tap()
         replaceText(in: app.secureTextFields["phone.settings.read-key"].firstMatch,
                     with: configuration.readKey)
         replaceText(in: app.secureTextFields["phone.settings.app-write-key"].firstMatch,
@@ -109,14 +111,20 @@ final class IronroadWorkoutOutcomeAcceptanceTests: XCTestCase {
     }
 
     private func replaceText(in field: XCUIElement, with value: String) {
-        for _ in 0..<8 where !field.exists || !field.isHittable { app.swipeUp() }
-        XCTAssertTrue(field.exists && field.isHittable, "A required connection field must be reachable.")
+        revealConnectionControl(field)
         field.tap()
         let existing = field.value as? String ?? ""
         if !existing.isEmpty, existing != field.placeholderValue {
             field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: existing.count + 8))
         }
         field.typeText(value)
+    }
+
+    private func revealConnectionControl(_ control: XCUIElement) {
+        // Form rows below the keyboard may not exist in the accessibility
+        // snapshot yet, including the explicit button that reveals the keys.
+        for _ in 0..<8 where !control.exists || !control.isHittable { app.swipeUp() }
+        XCTAssertTrue(control.exists && control.isHittable, "A required connection control must be reachable.")
     }
 
     private func fireStashedWorkoutWebhook() async throws {
