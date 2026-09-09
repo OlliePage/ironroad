@@ -4157,6 +4157,20 @@
       "updated": "2026-09-09"
     },
     {
+      "id": "sh-watch-visual-contract",
+      "area": "shell",
+      "title": "Watch visual contract and implementation programme",
+      "status": "active",
+      "size": "M",
+      "summary": "Accepted eleven-screen reference set, asset production checklist, native acceptance contract and feature-sized delivery plan. This node delivers planning evidence, not Watch implementation.",
+      "session": "codex/watch-visual-contract — Preserve accepted Watch concepts and write the visual asset contract and phased implementation specification",
+      "depends": [
+        "sh-watch"
+      ],
+      "evidence": [],
+      "updated": "2026-09-09"
+    },
+    {
       "id": "ch-runtime-proof",
       "area": "character",
       "title": "Growth and skinning on a real phone",
