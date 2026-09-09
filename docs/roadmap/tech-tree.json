@@ -369,7 +369,7 @@
       "id": "in-missed-workout-recovery",
       "area": "ingest",
       "title": "Recover workouts missed after connection",
-      "status": "designed",
+      "status": "active",
       "size": "M",
       "summary": "Persist the Hevy connection boundary and recover every later missing workout through the existing durable ingest boundary. Bootstrap selects only the newest workout within fourteen days, once. Discovery and queue storage build independently; W7 requires reviewed chronological replay before release.",
       "depends": [
@@ -380,7 +380,8 @@
       "evidence": [
         "docs/superpowers/plans/2026-09-08-workout-only-punch-cards.md"
       ],
-      "updated": "2026-09-09"
+      "updated": "2026-09-09",
+      "session": "codex/workout-import-recovery — W6: durable paginated catch-up after connection, retryable source queue and truthful authenticated sync status"
     },
     {
       "id": "pr-skills",
