@@ -1,0 +1,9 @@
+swift — integration gate
+􁁛  Test run with 2082 tests in 238 suites passed after 10.338 seconds.
+
+watch — integration gate
+✔ Test run with 77 tests in 7 suites passed after 17.108 seconds.
+** TEST SUCCEEDED **
+
+phone — integration gate
+** BUILD SUCCEEDED **

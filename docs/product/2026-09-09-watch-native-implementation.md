@@ -2,8 +2,10 @@
 
 Ollie approved revision 02 of the HTML master and asked to build it. This branch
 implements its current native screens on the merged independent-Watch and phone
-parity baseline. It is a reviewable native build; production deployment and
-physical Watch acceptance have not happened.
+parity baseline. Ollie accepted the updated native presentation as “good enough,
+lets continue”; [AD-018 acceptance](../../design/reviews/2026-09-09-watch-native-master/acceptance.md)
+records that decision. Production deployment and physical Watch acceptance have
+not happened for this visual increment.
 
 - [Native review: 58 unaltered captures](../../design/reviews/2026-09-09-watch-native-master/index.html)
 - [Approved interactive master](../../design/concepts/watch/watch-master.html)
@@ -93,17 +95,17 @@ The new unarmed candidate has its exact generation prompt and deterministic nati
 exports. Its visual approval, and the broader level-driven character-still
 contract, remain separate art work.
 
-## Acceptance still owed
+## Acceptance and remaining work
 
-The native gallery makes concrete art review possible. The archived blind first
-critique is partial and below the full shipping threshold; the implementation
-does not certify its own art. The final captures incorporate contrast, value
-spacing, large-text layout and glow fixes after that critique. The older generic
-character rubric's shaved head also conflicts with the user-approved Watch
-illustration, so it was not silently substituted.
+Ollie accepted the revised native presentation and asked to continue. The archived
+blind first critique remains partial and below its generic threshold; this is
+user acceptance of the delivered increment, not an implementing agent rewriting
+the score. The final captures incorporate contrast, value spacing, large-text
+layout, glow and resource-density fixes. The older generic character rubric's
+shaved head was not silently substituted for the selected Watch illustration.
 
 Training-driven body variants, complete Today/week data and next-unlock data
 remain programme work. Physical taps, Crown navigation, VoiceOver, paired
 WatchConnectivity and APNs delivery remain device acceptance. The repository's
 16 pre-existing art-validator breaches are unchanged; new Watch assets add none.
-This is a draft native review, not a claim that those release gates passed.
+Those remaining data and device gates are not claimed complete by visual acceptance.

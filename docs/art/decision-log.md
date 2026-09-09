@@ -30,6 +30,7 @@ reused. `tools/art/validate_art.py` checks the table's shape (T-ART-03).
 
 | AD-016 | 2026-09-09 | Ollie approves the revision 02 Watch master and says “looks amazing. lets build it”. Reproduce its selected layout and illustration direction in native watchOS, with actual asset exports and simulator evidence. Native render acceptance is still judged on the delivered captures. | USER | in build | `design/concepts/watch/watch-master.html`; `design/reviews/2026-09-09-watch-native-master/` |
 | AD-017 | 2026-09-09 | Proposed unarmed variant of the approved Watch paper doll: same character and clothing, held mace removed. The native resolver selects it only for a confirmed empty weapon state; unavailable reads never imply unequipped. | AI | proposed | `design/concepts/watch/art/2026-09-09-paper-doll-unarmed.png`; exact prompt beside the image |
+| AD-018 | 2026-09-09 | Ollie accepts the current native Watch presentation as “good enough, lets continue” after reviewing the refreshed native captures. Continue integration with the 40 pt Recovery moon, 32 pt Move Points map and aligned resource cards. This accepts this increment's look; it does not claim training-driven body growth, physical Watch checks or a new numerical rubric score. | USER | in build | `design/reviews/2026-09-09-watch-native-master/acceptance.md`; `design/reviews/2026-09-09-watch-native-master/index.html` |
 
 The companion art brief, `research/art/ironroad-art-brief.md`, and its three
 prompts (the fight screen, the open world and the character) are the

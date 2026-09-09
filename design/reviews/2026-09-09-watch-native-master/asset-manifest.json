@@ -88,5 +88,10 @@
     "RecoveryEnergyBoot",
     "RecoverySleepMoon"
   ],
-  "illustrationLimit": "The Watch paper doll reflects equipment, not level-driven body growth. That broader portrait contract remains open."
+  "illustrationLimit": "The Watch paper doll reflects equipment, not level-driven body growth. That broader portrait contract remains open.",
+  "nativeAcceptance": {
+    "decision": "AD-018",
+    "record": "acceptance.md",
+    "scope": "Current Watch presentation; training-driven body growth remains open."
+  }
 }

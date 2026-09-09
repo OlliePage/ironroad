@@ -5,6 +5,10 @@
 an unaltered `simctl` PNG from the real SwiftUI screen. Numbers are explicitly
 injected DEBUG read fixtures, not Ollie's account or a live server capture.
 
+**Accepted for this increment:** Ollie reviewed the corrected gallery and said
+“good enough, lets continue”. See [AD-018 acceptance](acceptance.md) for the exact
+scope and the subsequent integration with master PR #61's push packaging fix.
+
 There are 29 captures per size: 18 standard screens, five bottom-of-scroll views,
 five larger-text views and a reduced-motion celebration. The notification image
 hosts the real notification card with validated frozen preview content; it is
@@ -59,4 +63,5 @@ writes no account/server state. Raw PNGs remain next to the self-contained HTML.
 
 See the [native implementation record](../../../docs/product/2026-09-09-watch-native-implementation.md)
 for feature coverage and remaining body-growth, complete-history, inventory and
-physical-release boundaries. Concrete native art approval remains with Ollie.
+physical-release boundaries. The current presentation is accepted; those separate
+data and physical checks remain open.

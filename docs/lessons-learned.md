@@ -34,6 +34,23 @@ toolchain, and the way several agents work in it at the same time.
 
 ## Merging and concurrent agents
 
+### A GitHub environment token can hide valid saved access
+*2026-09-09*
+
+**What happened.** Git SSH could push this private repository, but the connector
+and ordinary `gh` calls reported 404 or “Could not resolve to a Repository”. The
+Watch PR was successfully created using the already authenticated local `gh`
+session after omitting `GH_TOKEN` and `GITHUB_TOKEN` for that command.
+
+**Why it matters.** An inaccessible repository under one credential does not
+establish that its name is wrong or the local saved session lacks access.
+
+**What to do.** Verify with
+`env -u GH_TOKEN -u GITHUB_TOKEN gh repo view OlliePage/ironroad --json nameWithOwner`.
+If that existing session has the required access, use the same scoped invocation
+for the authorised PR operation. Do not print token values, modify global auth or
+search unrelated credential stores. Use `--body-file` for multiline PR text.
+
 ### `--ours` / `--theirs` is for generated files, not documents
 *2026-09-03*
 

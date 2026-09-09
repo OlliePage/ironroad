@@ -263,7 +263,7 @@ is superseded. Semantic body text and native controls keep their scaling and beh
 distinguishes actual small-Watch captures from component sizing exports; this
 does not establish physical Watch installation or APNs delivery.
 
-**Approved Watch master implementation (2026-09-09, branch only):** Ollie approved
+**Accepted native Watch master (2026-09-09, PR #62):** Ollie approved
 the revised HTML master and asked to build it. `codex/watch-native-master` adds
 dark gold level-ups and notification cards, equipment-matched illustrated stills,
 a slim four-resource island, 28-space owned-equipment Inventory, connection-focused
@@ -274,10 +274,13 @@ settled pannable launcher. Read the
 and [58 native captures](design/reviews/2026-09-09-watch-native-master/index.html).
 The new read-authenticated `/watch/character` endpoint returns unknown current HP
 while a fight is open. No deployment or account writes happened. Equipment changes
-the still, but training-driven body growth remains open; complete Today/week XP,
-full art approval and physical Watch acceptance are not claimed. Quests now read
+the still, but training-driven body growth remains open. Ollie accepted the corrected
+native gallery as “good enough, lets continue” (AD-018); complete Today/week XP
+and physical Watch acceptance are not claimed. Quests now read
 the existing authoritative clue payload; the separate phone battle Bag stays on
-iPhone. This does not change the phone's own visual treatment.
+iPhone. This does not change the phone's own visual treatment. PR #61's explicit
+APNs bundle metadata is retained in this integration. Current native acceptance
+and post-integration evidence live beside the gallery.
 
 **Preserve the slotted Watch launcher:** Ollie's September 9 correction confirms
 the regular hexagon mould from `320a2e5` remains the accepted geometry. The
