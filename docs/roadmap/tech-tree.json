@@ -4643,7 +4643,7 @@
         "docs/product/2026-09-08-workout-only-first-slice.md"
       ],
       "updated": "2026-09-09",
-      "session": "codex/workout-slice-rollout — Deploy merged PR 60 to canonical Fly, verify real Hevy ingestion, install signed phone and Watch, and qualify real push without resetting progress."
+      "session": "codex/workout-slice-rollout — Fly v7 recovered the real September 4 workout once, level 15 to 126. Fix the discovered missing APNs bundle metadata, reinstall signed apps, then finish automatic Watch configuration and live notification proof."
     },
     {
       "id": "qa-release-rehearsal",
