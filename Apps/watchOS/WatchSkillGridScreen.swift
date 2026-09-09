@@ -2172,70 +2172,6 @@ private struct WatchAdventureLogScreen: View {
     }
 }
 
-@MainActor
-private final class WatchWorkoutListViewModel: ObservableObject {
-    @Published private(set) var workouts: [WorkoutSummaryPayload] = []
-    @Published private(set) var isLoading = false
-    @Published private(set) var errorMessage: String?
-    @Published private(set) var hasLoadedOnce = false
-
-    private let settings: ConnectionSettings
-    private var refreshGeneration = 0
-    private var activeConfigurationVersion: Int?
-
-    init(settings: ConnectionSettings) {
-        self.settings = settings
-    }
-
-    func refresh() async {
-        refreshGeneration &+= 1
-        let generation = refreshGeneration
-        let configurationVersion = settings.configurationVersion
-
-        if activeConfigurationVersion != configurationVersion {
-            activeConfigurationVersion = configurationVersion
-            workouts = []
-            errorMessage = nil
-            hasLoadedOnce = false
-        }
-
-        guard let configuration = settings.configuration else {
-            workouts = []
-            errorMessage = SkillsAPIError.notConfigured.errorDescription
-            hasLoadedOnce = false
-            isLoading = false
-            return
-        }
-
-        isLoading = true
-
-        do {
-            let payload = try await SkillsAPIClient(
-                baseURL: configuration.url,
-                readKey: configuration.key
-            ).workouts()
-            guard generation == refreshGeneration,
-                  configurationVersion == settings.configurationVersion
-            else { return }
-            workouts = payload.workouts.sorted {
-                if $0.endedAt != $1.endedAt { return $0.endedAt > $1.endedAt }
-                return $0.id > $1.id
-            }
-            errorMessage = nil
-            hasLoadedOnce = true
-        } catch {
-            guard generation == refreshGeneration,
-                  configurationVersion == settings.configurationVersion
-            else { return }
-            errorMessage = WatchAdventureLogError.message(for: error)
-        }
-
-        if generation == refreshGeneration {
-            isLoading = false
-        }
-    }
-}
-
 private struct WatchWorkoutRow: View {
     let workout: WorkoutSummaryPayload
 
@@ -2292,7 +2228,7 @@ private struct WatchWorkoutRow: View {
     }
 }
 
-private struct WatchWorkoutDetailScreen: View {
+struct WatchWorkoutDetailScreen: View {
     let summary: WorkoutSummaryPayload
     @ObservedObject var settings: ConnectionSettings
     @StateObject private var viewModel: WatchWorkoutDetailViewModel
@@ -2385,51 +2321,6 @@ private struct WatchWorkoutDetailScreen: View {
         guard let startedAt else { return date }
         let minutes = max(0, Int(endedAt.timeIntervalSince(startedAt) / 60))
         return "\(date) | \(minutes) MIN"
-    }
-}
-
-@MainActor
-private final class WatchWorkoutDetailViewModel: ObservableObject {
-    @Published private(set) var detail: WorkoutDetailPayload?
-    @Published private(set) var isLoading = false
-    @Published private(set) var errorMessage: String?
-
-    private let workoutID: String
-    private let settings: ConnectionSettings
-    private var refreshGeneration = 0
-
-    init(workoutID: String, settings: ConnectionSettings) {
-        self.workoutID = workoutID
-        self.settings = settings
-    }
-
-    func refresh() async {
-        guard let configuration = settings.configuration else {
-            errorMessage = SkillsAPIError.notConfigured.errorDescription
-            isLoading = false
-            return
-        }
-
-        refreshGeneration &+= 1
-        let generation = refreshGeneration
-        isLoading = true
-
-        do {
-            let payload = try await SkillsAPIClient(
-                baseURL: configuration.url,
-                readKey: configuration.key
-            ).workout(id: workoutID)
-            guard generation == refreshGeneration else { return }
-            detail = payload
-            errorMessage = nil
-        } catch {
-            guard generation == refreshGeneration else { return }
-            errorMessage = WatchAdventureLogError.message(for: error)
-        }
-
-        if generation == refreshGeneration {
-            isLoading = false
-        }
     }
 }
 
@@ -2894,7 +2785,7 @@ private enum WatchStableSeed {
     }
 }
 
-private enum WatchAdventureLogError {
+enum WatchAdventureLogError {
     static func message(for error: Error) -> String {
         (error as? SkillsAPIError)?.errorDescription
             ?? error.localizedDescription

@@ -6,6 +6,103 @@ import Testing
 @preconcurrency import UserNotifications
 @testable import Ironroad
 
+@MainActor
+@Suite("Independent Watch workout reads", .serialized)
+struct WatchIndependentReadTests {
+    @Test("A saved connection change immediately retires visible history")
+    func savedConnectionClearsHistoryBeforeAnotherRead() async throws {
+        let fixture = WatchReadFixture()
+        defer { fixture.clean() }
+        let model = WatchWorkoutListViewModel(settings: fixture.settings,
+            request: { _, _ in watchHistoryReadFixture() })
+        await model.refresh()
+        #expect(model.workouts.map(\.id) == ["watch-workout"])
+        #expect(fixture.settings.save(serverURLString: "https://other-watch.invalid",
+            readKey: "other-watch-read", appWriteKey: "", notificationWriteKey: ""))
+        #expect(model.workouts.isEmpty)
+        #expect(!model.hasLoadedOnce)
+    }
+
+    @Test("A cancelled history read cannot publish after its Watch owner exits")
+    func cancelledHistoryCannotPublish() async throws {
+        let fixture = WatchReadFixture()
+        defer { fixture.clean() }
+        let read = HeldWatchRead(watchHistoryReadFixture())
+        let model = WatchWorkoutListViewModel(settings: fixture.settings,
+            request: { _, _ in await read.get() })
+        let task = Task { await model.refresh() }
+        try await read.waitUntilCalled()
+        task.cancel()
+        await read.release()
+        await task.value
+        #expect(model.workouts.isEmpty)
+        #expect(!model.hasLoadedOnce)
+        #expect(!model.isLoading)
+    }
+
+    @Test("A held detail from another saved Watch connection is rejected")
+    func heldDetailCannotCrossSavedConnection() async throws {
+        let fixture = WatchReadFixture()
+        defer { fixture.clean() }
+        let read = HeldWatchRead(watchDetailReadFixture())
+        let model = WatchWorkoutDetailViewModel(workoutID: "watch-workout", settings: fixture.settings,
+            request: { _, _, _ in await read.get() })
+        let task = Task { await model.refresh() }
+        try await read.waitUntilCalled()
+        #expect(fixture.settings.save(serverURLString: "https://other-watch.invalid",
+            readKey: "other-watch-read", appWriteKey: "", notificationWriteKey: ""))
+        await read.release()
+        await task.value
+        #expect(model.detail == nil)
+        #expect(model.errorMessage == nil)
+        #expect(!model.isLoading)
+    }
+}
+
+@MainActor
+private struct WatchReadFixture {
+    let settings: ConnectionSettings
+    let suite = "watch-native-reads-\(UUID().uuidString)"
+    init() {
+        let defaults = UserDefaults(suiteName: suite)!
+        settings = ConnectionSettings(defaults: defaults, activatesConnectivity: false,
+            loadsStoredValues: false, bundledCredentials: { _ in nil })
+        _ = settings.save(serverURLString: "https://watch-read.invalid", readKey: "watch-read-fixture",
+            appWriteKey: "", notificationWriteKey: "watch-notification-fixture")
+    }
+    func clean() { UserDefaults.standard.removePersistentDomain(forName: suite) }
+}
+
+private actor HeldWatchRead<Value: Sendable> {
+    let value: Value
+    private var called = false
+    private var continuation: CheckedContinuation<Value, Never>?
+    init(_ value: Value) { self.value = value }
+    func get() async -> Value {
+        called = true
+        return await withCheckedContinuation { continuation = $0 }
+    }
+    func release() { continuation?.resume(returning: value); continuation = nil }
+    func waitUntilCalled() async throws {
+        let deadline = Date().addingTimeInterval(5)
+        while !called && Date() < deadline { try await Task.sleep(for: .milliseconds(5)) }
+        try #require(called)
+    }
+}
+
+private func watchHistoryReadFixture() -> WorkoutListPayload {
+    .init(workouts: [.init(id: "watch-workout", title: "Watch workout", startedAt: nil,
+        endedAt: Date(timeIntervalSince1970: 1_800_000_000), exerciseCount: 1,
+        attributions: [.init(skill: .chest, xp: 83)], detailsAvailable: true)])
+}
+
+private func watchDetailReadFixture() -> WorkoutDetailPayload {
+    .init(id: "watch-workout", title: "Watch workout", startedAt: nil,
+        endedAt: Date(timeIntervalSince1970: 1_800_000_000),
+        attributions: [.init(skill: .chest, xp: 83)], exercises: [],
+        detailsAvailable: true, detailMessage: nil)
+}
+
 @Suite("Watch outcome facts")
 struct WatchOutcomeFactsTests {
     @Test("Haptics distinguish zero XP, an ordinary result, and a level transition")
