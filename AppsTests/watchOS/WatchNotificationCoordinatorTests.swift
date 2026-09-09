@@ -1,10 +1,11 @@
+import Darwin
 import Foundation
 import IronroadCore
 import Testing
 @testable import Ironroad
 
 @MainActor
-@Suite("Watch notification coordinator")
+@Suite("Watch notification coordinator", .serialized)
 struct WatchNotificationCoordinatorTests {
     @Test("Watch launch registers every category and never prompts")
     func launchAndPermissionStates() async {
@@ -28,7 +29,7 @@ struct WatchNotificationCoordinatorTests {
             #expect(coordinator.authorizationState == state)
         }
         #expect(WatchNotificationCategories.phaseOne.map(\.identifier) == [
-            .workoutSummary, .levelUp, .rewardReady, .decayWarning
+            .workoutSummary, .levelUp, .rewardReady, .decayWarning, .correction
         ])
     }
 
@@ -147,13 +148,14 @@ struct WatchNotificationCoordinatorTests {
 
         await coordinator.receive(userInfo: payload, isForeground: true)
         await coordinator.receive(userInfo: payload, isForeground: true)
-        #expect(coordinator.presentedOutcome == .canonical(outcome))
+        #expect(coordinator.presentedOutcome?.canonical?.item == .outcome(outcome))
         #expect(await api.outcomeRequestCount() == 1)
         #expect(haptics.played == [.levelUp])
         #expect(await api.markedEventIDs().isEmpty)
 
-        await coordinator.didRenderCanonical(outcome)
-        await coordinator.didRenderCanonical(outcome)
+        let rendered = try #require(coordinator.presentedOutcome?.canonical)
+        await coordinator.didRenderCanonical(rendered)
+        await coordinator.didRenderCanonical(rendered)
         #expect(await api.markedEventIDs() == [outcome.id])
     }
 
@@ -206,6 +208,259 @@ struct WatchNotificationCoordinatorTests {
         #expect(await api.markedEventIDs().isEmpty)
     }
 
+    @Test("A held response from a retired connection cannot replace its successor")
+    func oldConnectionCannotPublish() async throws {
+        let old = try watchLevelOutcome()
+        let new = try watchOrdinaryOutcome()
+        let oldAPI = WatchOutcomeAPIFake(outcomes: [old.id: old], holdOutcome: true)
+        let newAPI = WatchOutcomeAPIFake(outcomes: [new.id: new])
+        let haptics = WatchHapticFake()
+        let coordinator = makeCoordinator(
+            center: WatchNotificationCenterFake(state: .authorized),
+            application: WatchRemoteApplicationFake(), api: oldAPI, haptics: haptics
+        )
+        let held = Task { await coordinator.receive(userInfo: watchPushPayload(eventID: old.id), isForeground: false) }
+        await oldAPI.waitUntilOutcomeHeld()
+        coordinator.configure(clientProvider: { newAPI }, retryImmediately: false)
+        await coordinator.receive(userInfo: watchPushPayload(eventID: new.id), isForeground: false)
+        await oldAPI.releaseOutcome()
+        await held.value
+        #expect(coordinator.presentedOutcome?.canonical?.item == .outcome(new))
+        #expect(haptics.played == [.success])
+        #expect(await oldAPI.markedEventIDs().isEmpty)
+    }
+
+    @Test("A correction opens canonical neutral facts and is seen only after rendering")
+    func correctionIsNeutral() async throws {
+        let correction = try watchCorrection()
+        let api = WatchOutcomeAPIFake(corrections: [correction.id: correction])
+        let haptics = WatchHapticFake()
+        let coordinator = makeCoordinator(center: .init(state: .authorized), application: .init(),
+                                          api: api, haptics: haptics)
+        await coordinator.receive(userInfo: watchPushPayload(eventID: correction.id), isForeground: true)
+        let rendered = try #require(coordinator.presentedOutcome?.canonical)
+        #expect(rendered.item == .correction(correction))
+        #expect(haptics.played.isEmpty)
+        #expect(await api.markedEventIDs().isEmpty)
+        await coordinator.didRenderCanonical(rendered)
+        await coordinator.didRenderCanonical(rendered)
+        #expect(await api.markedEventIDs() == [correction.id])
+    }
+
+    @Test("Same event ID on another read scope requires its own captured render")
+    func sameIDAcrossScopes() async throws {
+        let outcome = try watchLevelOutcome()
+        let correction = try watchCorrection(id: outcome.id)
+        let old = WatchOutcomeAPIFake(outcomes: [outcome.id: outcome])
+        let current = WatchOutcomeAPIFake(corrections: [correction.id: correction])
+        let coordinator = makeCoordinator(center: .init(state: .authorized), application: .init(), api: old)
+        await coordinator.receive(userInfo: watchPushPayload(eventID: outcome.id), isForeground: true)
+        let oldRender = try #require(coordinator.presentedOutcome?.canonical)
+        #expect(coordinator.storedAction(for: oldRender) == .viewLevels)
+        await coordinator.didRenderCanonical(oldRender)
+        coordinator.configure(clientProvider: { current }, retryImmediately: false,
+                              connection: .init(readScope: "other", configurationVersion: 1))
+        await coordinator.receive(userInfo: watchPushPayload(eventID: outcome.id), isForeground: true)
+        let newRender = try #require(coordinator.presentedOutcome?.canonical)
+        #expect(newRender.id != oldRender.id)
+        #expect(coordinator.storedAction(for: oldRender) == nil)
+        #expect(coordinator.storedAction(for: newRender) == .viewLevels)
+        await coordinator.didRenderCanonical(oldRender)
+        #expect(await current.markedEventIDs().isEmpty)
+        await coordinator.didRenderCanonical(newRender)
+        #expect(await old.markedEventIDs() == [outcome.id])
+        #expect(await current.markedEventIDs() == [outcome.id])
+    }
+
+    @Test("The real Watch app sheet renders its captured correction before acknowledging it")
+    func actualWatchSheetAcknowledgesRenderedCorrection() async throws {
+        let correction = try watchCorrection(id: watchEventID(71))
+        let api = WatchOutcomeAPIFake(corrections: [correction.id: correction])
+        let coordinator = WatchNotificationCoordinator.shared
+        coordinator.configure(clientProvider: { api }, retryImmediately: false,
+                              connection: .init(readScope: "watch-hosted-render", configurationVersion: 0))
+        defer { coordinator.configure(clientProvider: { nil }, retryImmediately: false) }
+        #expect(await api.markedEventIDs().isEmpty)
+        await coordinator.receive(userInfo: watchPushPayload(eventID: correction.id), isForeground: false)
+        // No direct didRenderCanonical call: only the real App's sheet task
+        // can acknowledge this canonical result.
+        for _ in 0..<100 {
+            if await api.markedEventIDs() == [correction.id] { break }
+            try await Task.sleep(for: .milliseconds(50))
+        }
+        #expect(await api.markedEventIDs() == [correction.id])
+        let captured = try #require(coordinator.presentedOutcome?.canonical)
+        #expect(coordinator.storedAction(for: captured) == .viewLevels)
+        // A bounded capture window lets the host export the actual Simulator
+        // screen, which ImageRenderer cannot do for Watch ScrollViews.
+        print("WATCH_CORRECTION_VISUAL_READY")
+        fflush(nil)
+        try await Task.sleep(for: .seconds(3))
+    }
+
+    @Test("Missing-client foreground fallback recovers without poisoning deduplication")
+    func missingClientRecovers() async throws {
+        let outcome = try watchLevelOutcome()
+        let api = WatchOutcomeAPIFake(outcomes: [outcome.id: outcome])
+        let coordinator = makeCoordinator(center: .init(state: .authorized), application: .init(), api: api)
+        var connected = false
+        coordinator.configure(clientProvider: { connected ? api : nil }, retryImmediately: false)
+        await coordinator.receive(userInfo: watchPushPayload(eventID: outcome.id), isForeground: true)
+        #expect(coordinator.presentedOutcome?.canonical == nil)
+        connected = true
+        await coordinator.receive(userInfo: watchPushPayload(eventID: outcome.id), isForeground: true)
+        #expect(coordinator.presentedOutcome?.canonical?.item == .outcome(outcome))
+        #expect(await api.outcomeRequestCount() == 1)
+    }
+
+    @Test("The Watch foreground refresh retries a rendered receipt without its view")
+    func foregroundRefreshRetriesReceipt() async throws {
+        let outcome = try watchLevelOutcome()
+        let api = WatchOutcomeAPIFake(outcomes: [outcome.id: outcome])
+        await api.setReceiptError(.transport)
+        let coordinator = makeCoordinator(center: .init(state: .denied), application: .init(), api: api)
+        await coordinator.receive(userInfo: watchPushPayload(eventID: outcome.id), isForeground: false)
+        await coordinator.didRenderCanonical(try #require(coordinator.presentedOutcome?.canonical))
+        #expect(coordinator.receiptSyncMessage != nil)
+        coordinator.presentedOutcome = nil
+        await api.setReceiptError(nil)
+        await coordinator.refreshAuthorizationAndRegistration()
+        #expect(await api.markedEventIDs() == [outcome.id, outcome.id])
+        #expect(coordinator.receiptSyncMessage == nil)
+        #expect(coordinator.presentedOutcome == nil)
+    }
+
+    @Test("A wrong canonical event ID has no authority or haptic")
+    func mismatchedCanonicalID() async throws {
+        let outcome = try watchLevelOutcome()
+        let requested = watchEventID(99)
+        let api = WatchOutcomeAPIFake(outcomes: [requested: outcome])
+        let haptics = WatchHapticFake()
+        let coordinator = makeCoordinator(center: .init(state: .authorized), application: .init(),
+                                          api: api, haptics: haptics)
+        await coordinator.receive(userInfo: watchPushPayload(eventID: requested), isForeground: false)
+        #expect(coordinator.presentedOutcome?.canonical == nil)
+        #expect(haptics.played.isEmpty)
+        #expect(await api.markedEventIDs().isEmpty)
+    }
+
+    @Test("A cancelled caller cannot publish a response from a cancellation-ignoring client")
+    func cancelledFetchCannotPublish() async throws {
+        let outcome = try watchLevelOutcome()
+        let api = WatchOutcomeAPIFake(outcomes: [outcome.id: outcome], holdOutcome: true)
+        let haptics = WatchHapticFake()
+        let coordinator = makeCoordinator(center: .init(state: .authorized), application: .init(),
+                                          api: api, haptics: haptics)
+        let task = Task { await coordinator.receive(userInfo: watchPushPayload(eventID: outcome.id), isForeground: true) }
+        await api.waitUntilOutcomeHeld()
+        task.cancel()
+        await api.releaseOutcome()
+        await task.value
+        #expect(coordinator.presentedOutcome == nil)
+        #expect(haptics.played.isEmpty)
+    }
+
+    @Test("A new foreground request replaces a cancelled same-ID read before its late completion")
+    func cancelledSameIDCanRetryImmediately() async throws {
+        let outcome = try watchLevelOutcome()
+        let api = WatchOutcomeAPIFake(outcomes: [outcome.id: outcome], holdOutcome: true)
+        let haptics = WatchHapticFake()
+        let coordinator = makeCoordinator(center: .init(state: .authorized), application: .init(),
+                                          api: api, haptics: haptics)
+        let old = Task { await coordinator.receive(userInfo: watchPushPayload(eventID: outcome.id), isForeground: true) }
+        await api.waitUntilOutcomeHeld()
+        old.cancel()
+        await coordinator.receive(userInfo: watchPushPayload(eventID: outcome.id), isForeground: true)
+        #expect(await api.outcomeRequestCount() == 2)
+        #expect(coordinator.presentedOutcome?.canonical?.item == .outcome(outcome))
+        let acceptedID = coordinator.presentedOutcome?.id
+        await api.releaseOutcome()
+        await old.value
+        #expect(coordinator.presentedOutcome?.id == acceptedID)
+        #expect(haptics.played == [.levelUp])
+    }
+
+    @Test("A live duplicate joined before the original caller cancels still receives its result")
+    func joinedBeforeOriginalCancellation() async throws {
+        let outcome = try watchLevelOutcome()
+        let api = WatchOutcomeAPIFake(outcomes: [outcome.id: outcome], holdOutcome: true)
+        let haptics = WatchHapticFake()
+        let coordinator = makeCoordinator(center: .init(state: .authorized), application: .init(),
+                                          api: api, haptics: haptics)
+        let old = Task { await coordinator.receive(userInfo: watchPushPayload(eventID: outcome.id), isForeground: true) }
+        await api.waitUntilOutcomeHeld()
+        var joining = false
+        let current = Task { @MainActor in
+            joining = true
+            await coordinator.receive(userInfo: watchPushPayload(eventID: outcome.id), isForeground: true)
+        }
+        while !joining { await Task.yield() }
+        old.cancel()
+        await api.releaseOutcome()
+        await old.value
+        await current.value
+        #expect(await api.outcomeRequestCount() == 1)
+        #expect(coordinator.presentedOutcome?.canonical?.item == .outcome(outcome))
+        #expect(haptics.played == [.levelUp])
+    }
+
+    @Test("Old receipt completion cannot erase a current retry after key or scope rotation", arguments: [false, true])
+    func receiptOwnership(changesReadScope: Bool) async throws {
+        let outcome = try watchLevelOutcome()
+        let old = WatchOutcomeAPIFake(outcomes: [outcome.id: outcome], holdReceipt: true)
+        let current = WatchOutcomeAPIFake(outcomes: [outcome.id: outcome])
+        await current.setReceiptError(.transport)
+        let coordinator = makeCoordinator(center: .init(state: .authorized), application: .init(), api: old)
+        await coordinator.receive(userInfo: watchPushPayload(eventID: outcome.id), isForeground: false)
+        let captured = try #require(coordinator.presentedOutcome?.canonical)
+        let oldReceipt = Task { await coordinator.didRenderCanonical(captured) }
+        await old.waitUntilReceiptHeld()
+        coordinator.configure(clientProvider: { current }, retryImmediately: false,
+                              connection: .init(readScope: changesReadScope ? "other" : "isolated", configurationVersion: 1))
+        if changesReadScope {
+            await coordinator.receive(userInfo: watchPushPayload(eventID: outcome.id), isForeground: false)
+            await coordinator.didRenderCanonical(try #require(coordinator.presentedOutcome?.canonical))
+        } else {
+            await coordinator.retryPendingReceipts()
+        }
+        let message = try #require(coordinator.receiptSyncMessage)
+        await old.releaseReceipt()
+        await oldReceipt.value
+        #expect(coordinator.receiptSyncMessage == message)
+        await current.setReceiptError(nil)
+        await coordinator.retryPendingReceipts()
+        #expect(await current.markedEventIDs() == [outcome.id, outcome.id])
+        #expect(coordinator.receiptSyncMessage == nil)
+    }
+
+    @Test("The actual Settings observer retires a held read on saved credential changes")
+    func savedSettingsRetiresRead() async throws {
+        let outcome = try watchLevelOutcome()
+        let old = WatchOutcomeAPIFake(outcomes: [outcome.id: outcome], holdOutcome: true)
+        let current = WatchOutcomeAPIFake(outcomes: [outcome.id: outcome])
+        let suite = "watch-receipt-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let settings = ConnectionSettings(defaults: defaults, activatesConnectivity: false,
+                                          loadsStoredValues: false, bundledCredentials: { _ in nil })
+        #expect(settings.save(serverURLString: "https://watch-fixture.invalid", readKey: "old-fixture-read",
+                              appWriteKey: "", notificationWriteKey: "fixture-notification"))
+        let coordinator = makeCoordinator(center: .init(state: .authorized), application: .init(), api: old)
+        coordinator.configure(settings: settings, clientFactory: { _, key, _ in
+            key == "old-fixture-read" ? old : current
+        }, retryImmediately: false)
+        let task = Task { await coordinator.receive(userInfo: watchPushPayload(eventID: outcome.id), isForeground: true) }
+        await old.waitUntilOutcomeHeld()
+        #expect(settings.save(serverURLString: "https://watch-fixture.invalid", readKey: "new-fixture-read",
+                              appWriteKey: "", notificationWriteKey: "fixture-notification"))
+        await old.releaseOutcome()
+        await task.value
+        #expect(coordinator.presentedOutcome == nil)
+        await coordinator.receive(userInfo: watchPushPayload(eventID: outcome.id), isForeground: true)
+        #expect(coordinator.presentedOutcome?.canonical?.item == .outcome(outcome))
+        #expect(await current.outcomeRequestCount() == 1)
+    }
+
     private func makeCoordinator(
         center: WatchNotificationCenterFake,
         application: WatchRemoteApplicationFake,
@@ -237,38 +492,72 @@ actor WatchOutcomeAPIFake: WatchWorkoutOutcomeAPI {
         let expectedRevision: Int?
     }
 
-    private let outcomes: [String: WorkoutOutcomePayload]
+    private let items: [String: ProgressionInboxItem]
     private let outcomeErrors: [String: WorkoutOutcomeClientError]
     private var outcomeRequests = 0
     private var marked: [String] = []
     private var registrations: [RegistrationCall] = []
+    private var holdOutcome: Bool
+    private var heldOutcome: CheckedContinuation<Void, Never>?
+    private var outcomeWaiters: [CheckedContinuation<Void, Never>] = []
+    private let holdReceipt: Bool
+    private var heldReceipt: CheckedContinuation<Void, Never>?
+    private var receiptWaiters: [CheckedContinuation<Void, Never>] = []
+    private var receiptError: WorkoutOutcomeClientError?
 
     init(
         outcomes: [String: WorkoutOutcomePayload] = [:],
-        outcomeErrors: [String: WorkoutOutcomeClientError] = [:]
+        corrections: [String: CorrectionOutcomePayload] = [:],
+        outcomeErrors: [String: WorkoutOutcomeClientError] = [:],
+        holdOutcome: Bool = false,
+        holdReceipt: Bool = false
     ) {
-        self.outcomes = outcomes
+        self.items = outcomes.mapValues(ProgressionInboxItem.outcome)
+            .merging(corrections.mapValues(ProgressionInboxItem.correction)) { _, correction in correction }
         self.outcomeErrors = outcomeErrors
+        self.holdOutcome = holdOutcome
+        self.holdReceipt = holdReceipt
     }
 
-    func outcome(eventID: String) throws -> WorkoutOutcomePayload {
+    func inboxItem(eventID: String) async throws -> ProgressionInboxItem {
         outcomeRequests += 1
+        if holdOutcome {
+            holdOutcome = false
+            await withCheckedContinuation { continuation in
+                heldOutcome = continuation
+                outcomeWaiters.forEach { $0.resume() }
+                outcomeWaiters.removeAll()
+            }
+        }
         if let error = outcomeErrors[eventID] { throw error }
-        guard let outcome = outcomes[eventID] else {
+        guard let item = items[eventID] else {
             throw WorkoutOutcomeClientError.notFound
         }
-        return outcome
+        return item
     }
 
-    func markSeen(eventID: String) throws -> WorkoutOutcomePayload {
+    func markItemSeen(eventID: String) async throws -> ProgressionInboxItem {
         marked.append(eventID)
-        guard let outcome = outcomes[eventID] else {
+        if holdReceipt {
+            await withCheckedContinuation { continuation in
+                heldReceipt = continuation
+                receiptWaiters.forEach { $0.resume() }
+                receiptWaiters.removeAll()
+            }
+        }
+        if let receiptError { throw receiptError }
+        guard let item = items[eventID] else {
             throw WorkoutOutcomeClientError.notFound
         }
-        return watchOutcomeCopy(
-            outcome,
-            seenAt: Date(timeIntervalSince1970: 2_000)
-        )
+        switch item {
+        case .outcome(let outcome): return .outcome(watchOutcomeCopy(outcome, seenAt: Date(timeIntervalSince1970: 2_000)))
+        case .correction(let correction):
+            return .correction(CorrectionOutcomePayload(
+                id: correction.id, cause: correction.cause, sourceWorkoutID: correction.sourceWorkoutID,
+                occurredAt: correction.occurredAt, finalizedAt: correction.finalizedAt,
+                skills: correction.skills, presentation: correction.presentation,
+                seenAt: Date(timeIntervalSince1970: 2_000)))
+        }
     }
 
     func registerPush(
@@ -306,6 +595,20 @@ actor WatchOutcomeAPIFake: WatchWorkoutOutcomeAPI {
     func outcomeRequestCount() -> Int { outcomeRequests }
     func markedEventIDs() -> [String] { marked }
     func registrationCalls() -> [RegistrationCall] { registrations }
+    func waitUntilOutcomeHeld() async {
+        if heldOutcome != nil { return }
+        await withCheckedContinuation { outcomeWaiters.append($0) }
+    }
+    func releaseOutcome() {
+        heldOutcome?.resume()
+        heldOutcome = nil
+    }
+    func setReceiptError(_ error: WorkoutOutcomeClientError?) { receiptError = error }
+    func waitUntilReceiptHeld() async {
+        if heldReceipt != nil { return }
+        await withCheckedContinuation { receiptWaiters.append($0) }
+    }
+    func releaseReceipt() { heldReceipt?.resume(); heldReceipt = nil }
 }
 
 @MainActor
