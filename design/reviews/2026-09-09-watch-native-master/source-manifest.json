@@ -1,0 +1,179 @@
+{
+  "description": "Changed production/test sources and exports used for final captures. No account data.",
+  "baseCommit": "36f2809c25d505d1b1ac17224d6ac00b28a80ca6",
+  "files": [
+    {
+      "path": "Apps/Shared/ConnectionSettings.swift",
+      "sha256": "49a3c1d0f73fa49754f52f58866a5c387fe33702f28a1880958044678a6c0bed"
+    },
+    {
+      "path": "Apps/Shared/SkillsAPIClient.swift",
+      "sha256": "15bef6dbb2766b6108d9dd987b0faef904403636c452b11532dfe520db00493f"
+    },
+    {
+      "path": "Apps/watchOS/IronroadWatchApp.swift",
+      "sha256": "1cc020e9b8ac4f18f29beb5253c7e6a311dac52f3bd30ea356ca97bb0b3063fd"
+    },
+    {
+      "path": "Apps/watchOS/WatchArt.xcassets/Contents.json",
+      "sha256": "3068ae11b833a8ea03990d2ea2a2b5fe7b3c47fbda56de956a4b84888f6c6af8"
+    },
+    {
+      "path": "Apps/watchOS/WatchArt.xcassets/WatchCharacterIronbound.imageset/Contents.json",
+      "sha256": "5d4d2a82dbdc730f290f39ec8408e1309fa8d1fff1cd05a6f7ca4f8122f80f40"
+    },
+    {
+      "path": "Apps/watchOS/WatchArt.xcassets/WatchCharacterIronbound.imageset/WatchCharacterIronbound.png",
+      "sha256": "0ac822a12861627b6cdf5e1aa5896345e2db74f1a84ee99495f28558662ad293"
+    },
+    {
+      "path": "Apps/watchOS/WatchArt.xcassets/WatchCharacterIronbound.imageset/WatchCharacterIronbound@2x.png",
+      "sha256": "71b203d113bbf8818c05b72f361c35e68677800c6bba480fb523f49abbdb81d5"
+    },
+    {
+      "path": "Apps/watchOS/WatchArt.xcassets/WatchCharacterIronbound.imageset/WatchCharacterIronbound@3x.png",
+      "sha256": "520a6364f80c8c7a5e796f6d5d34c98e65518b694ec17a9c30344b7697a41a3d"
+    },
+    {
+      "path": "Apps/watchOS/WatchArt.xcassets/WatchCharacterUnarmed.imageset/Contents.json",
+      "sha256": "5ac07d1baafbcdb3022713820a17dc338e7d0ef5e26aa86340dcdaa19b9bbe24"
+    },
+    {
+      "path": "Apps/watchOS/WatchArt.xcassets/WatchCharacterUnarmed.imageset/WatchCharacterUnarmed.png",
+      "sha256": "8b9877553b0a625468ba433fe2185cc11b9710f1491213a3399012e581729102"
+    },
+    {
+      "path": "Apps/watchOS/WatchArt.xcassets/WatchCharacterUnarmed.imageset/WatchCharacterUnarmed@2x.png",
+      "sha256": "d1a50afadd72d01f278997f14adc98a63739bb5a4b92a19dfd914c1a9427611d"
+    },
+    {
+      "path": "Apps/watchOS/WatchArt.xcassets/WatchCharacterUnarmed.imageset/WatchCharacterUnarmed@3x.png",
+      "sha256": "4c33aba0fced8cbcf877d7ccd822fb9e33b8a25b278564d71aa71e8f52c07f20"
+    },
+    {
+      "path": "Apps/watchOS/WatchArt.xcassets/WatchHitPoints.imageset/Contents.json",
+      "sha256": "e790b3e54eeda9bcee5df07b5e598b1d1b6ed6b226ff1e7f6fdc537515b72cba"
+    },
+    {
+      "path": "Apps/watchOS/WatchArt.xcassets/WatchHitPoints.imageset/WatchHitPoints.png",
+      "sha256": "554330ab9d279b4ebb99ee2d203a8d369e6182b5ce283443a0e4df2d309876a1"
+    },
+    {
+      "path": "Apps/watchOS/WatchArt.xcassets/WatchHitPoints.imageset/WatchHitPoints@2x.png",
+      "sha256": "6a5229c0d8969eab8df6c352a7cbd7bb4c669ae44941ead1d01eb03cba6c723c"
+    },
+    {
+      "path": "Apps/watchOS/WatchArt.xcassets/WatchHitPoints.imageset/WatchHitPoints@3x.png",
+      "sha256": "0395bd741166fd67379435a9cb6d9155158d6b939d7a8a147b91d90aabf99da6"
+    },
+    {
+      "path": "Apps/watchOS/WatchCharacterHomeScreen.swift",
+      "sha256": "a336be4ba6565a2922fc4b9b0c66958b86feeb8c36268e77d0e12d4b1484df0d"
+    },
+    {
+      "path": "Apps/watchOS/WatchEnergyDetailScreen.swift",
+      "sha256": "49f45325002342e34b8f72cc2fd6b7a5ebb44dd160685f0bfb492279167f43aa"
+    },
+    {
+      "path": "Apps/watchOS/WatchEquipmentScreens.swift",
+      "sha256": "a5432186ec32d328bd6c6e858eadf8a55193fb0c9389b24ec301f18cd3c3f897"
+    },
+    {
+      "path": "Apps/watchOS/WatchLevelUpDialog.swift",
+      "sha256": "c2c2f7ab262bc63bfbd8747528b182825c2cf9afe16dc6d482cf3a2515f04fd9"
+    },
+    {
+      "path": "Apps/watchOS/WatchLevelUpNotification.swift",
+      "sha256": "9d7f84c142ffa183a08c95be1a4501cd95e2ea4ddb3b7b8b2118a8f472e47982"
+    },
+    {
+      "path": "Apps/watchOS/WatchMasterProof.swift",
+      "sha256": "56677b1370effcd9451d9df5a10fd6f60431818e54f249debf00a0a2b895a7b2"
+    },
+    {
+      "path": "Apps/watchOS/WatchMasterStyle.swift",
+      "sha256": "f7eeb3af258b49677306d67f1f2a63e80f8bb530032ab1993fc7b1a847170d7f"
+    },
+    {
+      "path": "Apps/watchOS/WatchNotificationCoordinator.swift",
+      "sha256": "e06d81e9c5b0ddbed79a9d7930ebcbdf8f1eb6b38a5eab108e78b241a31dfd61"
+    },
+    {
+      "path": "Apps/watchOS/WatchQuestsScreen.swift",
+      "sha256": "af14dbcfebb261d997ec8787262cc9e9d344f084aa4b1b00f7bad38774405900"
+    },
+    {
+      "path": "Apps/watchOS/WatchResourceIsland.swift",
+      "sha256": "5c443ad995de197a2353663eb620bf003cf88cf1cfe528f673bb8479f9a1f821"
+    },
+    {
+      "path": "Apps/watchOS/WatchResourceReadModels.swift",
+      "sha256": "e82bd7b7d88fbba0f0a77889a5e16e4255a72d33e93181a8869fe5c980caa10a"
+    },
+    {
+      "path": "Apps/watchOS/WatchSettingsScreen.swift",
+      "sha256": "e2a60718751bb4144030fc232e708e1bc88d5cf7e588ab163dfcf06661f27c22"
+    },
+    {
+      "path": "Apps/watchOS/WatchSkillDetailScreen.swift",
+      "sha256": "b709297a2929afd1d649033fc024e049606bd2ba9aaddc41fdaeaf9876e53b5b"
+    },
+    {
+      "path": "Apps/watchOS/WatchSkillGridScreen.swift",
+      "sha256": "5fec4fdcb1d09263cfc2ee8c711c6e24c0040817bf57ea183d3b95b3f795d074"
+    },
+    {
+      "path": "Apps/watchOS/WatchWorkoutDashboard.swift",
+      "sha256": "119af8a13ef3c2113cf0f2443ad742b61dbe0bf333f4a1f5329c9f46d8ce71d0"
+    },
+    {
+      "path": "Apps/watchOS/WatchWorkoutHub.swift",
+      "sha256": "122256c1f332bfaf76a812ddeb8bf57b216114ab5ed1653b9b674e0149a541c9"
+    },
+    {
+      "path": "Apps/watchOS/WatchWorkoutStyle.swift",
+      "sha256": "f568304237c9a758a4beaa69afb246f6b55b2e44c7d1d9c5a8a012c506b34caf"
+    },
+    {
+      "path": "Apps/watchOS/WatchWorkoutsRootScreen.swift",
+      "sha256": "138d29948098d16200aa9ae5bc4aa4ac2b569cc0d7206ab932f26c4b395e5a0a"
+    },
+    {
+      "path": "AppsTests/watchOS/WatchMasterContractTests.swift",
+      "sha256": "fefcffebb504850880b65e6819c981c33fda04ed2e0825c703d5a0aa68126f2d"
+    },
+    {
+      "path": "AppsTests/watchOS/WatchOutcomeReducerTests.swift",
+      "sha256": "d451bad3a2541f400bf67d0df97400bdcd5fb8f08c67ecbc2a5f8eec6467bc55"
+    },
+    {
+      "path": "Ironroad.xcodeproj/project.pbxproj",
+      "sha256": "952f66e9e3af56ba66e66932af7929d67abd3ab4d1290831d696fcbc8347ec7c"
+    },
+    {
+      "path": "Sources/IronroadCore/WatchCharacterPayload.swift",
+      "sha256": "6bc67a2f7dd46f1abb2db19ca22feda32da4a919d08effa361b1906317f414d9"
+    },
+    {
+      "path": "Sources/IronroadPersistence/SQLiteFightStore.swift",
+      "sha256": "b27a1a6c6b0a8ca94b54432e021015d6fcf0fba84084f109cfeea163f5d16fed"
+    },
+    {
+      "path": "Sources/IronroadServer/FightStores.swift",
+      "sha256": "f47a7c080b7886150b80378852923c38e347454e08d4d449f260e48397543133"
+    },
+    {
+      "path": "Sources/IronroadServer/WebhookRouter.swift",
+      "sha256": "63b8a154fa9cb44e2e339be0f9bb9d8ac8fdc79fd3ec4ca4d70c0b1a75525b0b"
+    },
+    {
+      "path": "Tests/IronroadPersistenceTests/SQLiteFightStoreTests.swift",
+      "sha256": "d12d650196dd0105858598e54e5731e0076a3b12e778ac57bbb00dfa67382b2e"
+    },
+    {
+      "path": "Tests/IronroadServerTests/FightRouteTests.swift",
+      "sha256": "d960ed7eceb8d12000b48787450787b093b87701db92726fb2de797384896523"
+    }
+  ],
+  "layoutFollowup": "Resource card alignment and smaller Recovery/Move icons; these routes recaptured at both sizes."
+}

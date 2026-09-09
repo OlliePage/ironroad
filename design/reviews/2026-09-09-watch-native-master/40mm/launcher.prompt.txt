@@ -1,0 +1,11 @@
+Native capture, not an image generation.
+{
+  "screen": "launcher",
+  "device": "86522936-293B-4BEF-B09F-964B9EA1FBBF",
+  "size": "40mm",
+  "options": [],
+  "sha256": "6d9a8980b355f7af8f18936ac4f011aa313978e51295d2915445e324a9b81cb5",
+  "method": "Unaltered simctl screenshot of native app with injected DEBUG read fixtures"
+}
+Launch: xcrun simctl launch 86522936-293B-4BEF-B09F-964B9EA1FBBF uk.co.ollie.ironroad.watch --watch-master-proof launcher
+Source: Apps/watchOS/WatchMasterProof.swift; shipping views and models.

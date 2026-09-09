@@ -3,7 +3,7 @@ import SwiftUI
 /// The supplied Watch concepts use dark material behind warm type and pixel
 /// artwork. Keep this palette local to the new workout screens.
 enum WatchWorkoutStyle {
-    static let background = Color(red: 0.035, green: 0.039, blue: 0.035)
+    static let background = WatchMasterStyle.background
     static let panel = Color(red: 0.082, green: 0.086, blue: 0.075)
     static let raised = Color(red: 0.125, green: 0.125, blue: 0.098)
     static let inset = Color(red: 0.047, green: 0.051, blue: 0.043)
@@ -48,7 +48,7 @@ struct WatchWorkoutButtonStyle: ButtonStyle {
             .multilineTextAlignment(.center)
             .padding(.horizontal, 7)
             .padding(.vertical, 9)
-            .frame(maxWidth: .infinity, minHeight: 38)
+            .frame(maxWidth: .infinity, minHeight: 44)
             .stoneSurface(emphasized ? WatchWorkoutStyle.raised : WatchWorkoutStyle.inset,
                           border: WatchWorkoutStyle.bronze, cornerRadius: 7, seed: 3_702)
             .contentShape(RoundedRectangle(cornerRadius: 7))
@@ -71,7 +71,7 @@ struct WatchWorkoutField<Content: View>: View {
                 .tint(WatchWorkoutStyle.gold)
                 .foregroundStyle(WatchWorkoutStyle.cream)
                 .padding(3)
-                .frame(maxWidth: .infinity, minHeight: 38)
+                .frame(maxWidth: .infinity, minHeight: 44)
                 .stoneSurface(WatchWorkoutStyle.inset, border: WatchWorkoutStyle.bronze.opacity(0.6),
                               cornerRadius: 6, seed: 3_703)
         }

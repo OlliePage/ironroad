@@ -1,0 +1,2 @@
+prompt: Unmodified user-supplied review reference from 9 September 2026. No image generation or editing.
+source: /var/folders/jm/gwfwbf5n3nz53plfbmlgb7c80000gn/T/codex-clipboard-5FReEW.png

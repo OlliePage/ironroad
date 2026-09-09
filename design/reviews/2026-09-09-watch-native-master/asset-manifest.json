@@ -1,0 +1,97 @@
+{
+  "revision": "watch-master-02-native-1",
+  "assets": [
+    {
+      "id": "WA-06",
+      "name": "WatchCharacterIronbound",
+      "source": "design/concepts/watch/art/2026-09-09-paper-doll-mace.png",
+      "sourceSHA256": "3fb4c0c78b23166e7a739a62cca3cf8c5571cc2125a8d3310e7ecd8f4c2b63e7",
+      "prompt": "design/concepts/watch/art/2026-09-09-paper-doll-mace.prompt.txt",
+      "decision": "AD-016",
+      "nativeView": "WatchCharacterPortrait",
+      "exporter": "tools/design/export_watch_art.swift",
+      "exports": [
+        {
+          "path": "Apps/watchOS/WatchArt.xcassets/WatchCharacterIronbound.imageset/WatchCharacterIronbound.png",
+          "sha256": "0ac822a12861627b6cdf5e1aa5896345e2db74f1a84ee99495f28558662ad293"
+        },
+        {
+          "path": "Apps/watchOS/WatchArt.xcassets/WatchCharacterIronbound.imageset/WatchCharacterIronbound@2x.png",
+          "sha256": "71b203d113bbf8818c05b72f361c35e68677800c6bba480fb523f49abbdb81d5"
+        },
+        {
+          "path": "Apps/watchOS/WatchArt.xcassets/WatchCharacterIronbound.imageset/WatchCharacterIronbound@3x.png",
+          "sha256": "520a6364f80c8c7a5e796f6d5d34c98e65518b694ec17a9c30344b7697a41a3d"
+        }
+      ],
+      "background": "Opaque black field preserved; native black backdrop. Heart uses screen blending to retain its outline on the island.",
+      "appearanceBinding": "Validated equipment state: ironboundBarbell worn / confirmed unequipped / unavailable"
+    },
+    {
+      "id": "WA-06",
+      "name": "WatchCharacterUnarmed",
+      "source": "design/concepts/watch/art/2026-09-09-paper-doll-unarmed.png",
+      "sourceSHA256": "2fbddcdf92cbfbbabb87533c7e7cad6fc0547970798ae5a172d0bb67076453b6",
+      "prompt": "design/concepts/watch/art/2026-09-09-paper-doll-unarmed.prompt.txt",
+      "decision": "AD-017 proposed",
+      "nativeView": "WatchCharacterPortrait",
+      "exporter": "tools/design/export_watch_art.swift",
+      "exports": [
+        {
+          "path": "Apps/watchOS/WatchArt.xcassets/WatchCharacterUnarmed.imageset/WatchCharacterUnarmed.png",
+          "sha256": "8b9877553b0a625468ba433fe2185cc11b9710f1491213a3399012e581729102"
+        },
+        {
+          "path": "Apps/watchOS/WatchArt.xcassets/WatchCharacterUnarmed.imageset/WatchCharacterUnarmed@2x.png",
+          "sha256": "d1a50afadd72d01f278997f14adc98a63739bb5a4b92a19dfd914c1a9427611d"
+        },
+        {
+          "path": "Apps/watchOS/WatchArt.xcassets/WatchCharacterUnarmed.imageset/WatchCharacterUnarmed@3x.png",
+          "sha256": "4c33aba0fced8cbcf877d7ccd822fb9e33b8a25b278564d71aa71e8f52c07f20"
+        }
+      ],
+      "background": "Opaque black field preserved; native black backdrop. Heart uses screen blending to retain its outline on the island.",
+      "appearanceBinding": "Validated equipment state: ironboundBarbell worn / confirmed unequipped / unavailable"
+    },
+    {
+      "id": "WA-12",
+      "name": "WatchHitPoints",
+      "source": "design/concepts/watch/art/2026-09-09-hit-points-heart.png",
+      "sourceSHA256": "d93a86d26348c02a306c186d25cf39f0d1caeb0fd3637297af5eed34c8eac2cd",
+      "prompt": "design/concepts/watch/art/2026-09-09-hit-points-heart.prompt.txt",
+      "decision": "AD-016",
+      "nativeView": "WatchResourceIsland",
+      "exporter": "tools/design/export_watch_art.swift",
+      "exports": [
+        {
+          "path": "Apps/watchOS/WatchArt.xcassets/WatchHitPoints.imageset/WatchHitPoints.png",
+          "sha256": "554330ab9d279b4ebb99ee2d203a8d369e6182b5ce283443a0e4df2d309876a1"
+        },
+        {
+          "path": "Apps/watchOS/WatchArt.xcassets/WatchHitPoints.imageset/WatchHitPoints@2x.png",
+          "sha256": "6a5229c0d8969eab8df6c352a7cbd7bb4c669ae44941ead1d01eb03cba6c723c"
+        },
+        {
+          "path": "Apps/watchOS/WatchArt.xcassets/WatchHitPoints.imageset/WatchHitPoints@3x.png",
+          "sha256": "0395bd741166fd67379435a9cb6d9155158d6b939d7a8a147b91d90aabf99da6"
+        }
+      ],
+      "background": "Opaque black field preserved; native black backdrop. Heart uses screen blending to retain its outline on the island.",
+      "appearanceBinding": "Hit points only"
+    }
+  ],
+  "reusedFamilies": [
+    "All 15 SkillIcons",
+    "Navigation/Nav*",
+    "EquipmentSlots/Equipment*",
+    "EquipmentIronboundBarbell",
+    "RecoveryEnergyBoot",
+    "RecoverySleepMoon"
+  ],
+  "illustrationLimit": "The Watch paper doll reflects equipment, not level-driven body growth. That broader portrait contract remains open.",
+  "nativeAcceptance": {
+    "decision": "AD-018",
+    "record": "acceptance.md",
+    "scope": "Current Watch presentation; training-driven body growth remains open."
+  }
+}

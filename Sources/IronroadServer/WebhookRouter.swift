@@ -1241,6 +1241,24 @@ public enum WebhookRouter {
             return Dictionary(uniqueKeysWithValues: totals.map { ($0.skill, $0.level) })
         }
 
+        router.get("/watch/character") { request, _ -> Response in
+            guard appAuthenticator.verify(scope: .read, header: request.headers[.authorization]) == .authenticated else {
+                return apiError(.unauthorized, code: "unauthorized", message: "Read authentication required.")
+            }
+            do {
+                let user = try currentUser.user(origin: .apiRequest)
+                let values = try await levels(for: user)
+                let maximum = CombatStatistics.project(levelsBySkill: values).hitPoints
+                let openFight = try await fights?.hasOpenFight(for: user)
+                return try apiJSONResponse(.ok, WatchCharacterPayload(
+                    currentHitPoints: openFight == false ? maximum : nil,
+                    maximumHitPoints: maximum,
+                    combatLevel: HeadlineNumbers.fitnessLevel(levelsBySkill: values), sampledAt: now()))
+            } catch {
+                return apiError(.serviceUnavailable, code: "service_unavailable", message: "Character state is unavailable.")
+            }
+        }
+
         router.post("/fights") { request, _ -> Response in
             guard appWriteAPIKey != nil, let fights else {
                 return apiError(.serviceUnavailable, code: "service_unavailable",

@@ -36,6 +36,21 @@ struct SQLiteFightStoreTests {
         return (state.plays, log)
     }
 
+    @Test("Open-fight knowledge is scoped and changes only after a valid submission")
+    func openFightKnowledge() async throws {
+        let store = try Self.makeStore()
+        let other = try UserID("watch-other")
+        #expect(try await store.hasOpenFight(for: .owner) == false)
+        let ticket = try #require(try await store.open(speciesID: "moor_bandit",
+            levelsBySkill: Self.uniform(40), seed: 42, at: Self.openedAt, for: .owner))
+        #expect(try await store.hasOpenFight(for: .owner) == true)
+        #expect(try await store.hasOpenFight(for: other) == false)
+        let played = try Self.play(ticket)
+        _ = try await store.submit(fightID: ticket.fightID, plays: played.plays,
+            fingerprint: try played.log.fingerprint(), at: Self.submittedAt, for: .owner)
+        #expect(try await store.hasOpenFight(for: .owner) == false)
+    }
+
     @Test("Opening snapshots the inputs and issues the seed")
     func open() async throws {
         let store = try Self.makeStore()
