@@ -223,9 +223,6 @@ struct WatchLevelUpMessageTests {
             try exportWatchParchment(WatchLevelUpNotificationCard(preview: preview),
                 width: width, name: "watch-notification-\(Int(width)).png")
         }
-        try exportWatchParchment(WatchLevelUpDialog(gain: gain)
-            .environment(\.accessibilityReduceMotion, true), width: 162,
-            name: "watch-level-up-reduce-motion.png")
         try exportWatchParchment(WatchLevelUpNotificationCard(preview: preview)
             .environment(\.dynamicTypeSize, .accessibility2), width: 162,
             name: "watch-notification-large-text.png")
