@@ -198,6 +198,9 @@ final class WatchWorkoutHub: ObservableObject {
     let source: WatchScopedRead<WorkoutSyncPayload>
     let results: WatchResultStore
     let equipment: WatchEquipmentReadModel
+    let character: WatchScopedRead<WatchCharacterPayload>
+    let journey: WatchScopedRead<JourneyStatePayload>
+    let quests: WatchScopedRead<QuestsPayload>
     @Published private(set) var isActive = false
     @Published private(set) var isRefreshing = false
     private let settings: ConnectionSettings
@@ -214,6 +217,9 @@ final class WatchWorkoutHub: ObservableObject {
          skills: SkillGridViewModel? = nil, history: WatchWorkoutListViewModel? = nil,
          source: WatchScopedRead<WorkoutSyncPayload>? = nil, results: WatchResultStore? = nil,
          equipment: WatchEquipmentReadModel? = nil,
+         character: WatchScopedRead<WatchCharacterPayload>? = nil,
+         journey: WatchScopedRead<JourneyStatePayload>? = nil,
+         quests: WatchScopedRead<QuestsPayload>? = nil,
          sleep: @escaping @Sendable (Duration) async throws -> Void = { try await Task.sleep(for: $0) }) {
         self.settings = settings
         self.notifications = notifications
@@ -224,6 +230,18 @@ final class WatchWorkoutHub: ObservableObject {
             request: { try await SkillsAPIClient(baseURL: $0, readKey: $1).workoutSync() })
         self.results = results ?? WatchResultStore(settings: settings)
         self.equipment = equipment ?? WatchEquipmentReadModel(settings: settings)
+        self.character = character ?? WatchScopedRead(settings: settings,
+            cache: .init(kind: "watch-character", validate: WatchResourceValidation.character),
+            validate: WatchResourceValidation.character,
+            request: { try await SkillsAPIClient(baseURL: $0, readKey: $1).watchCharacter() })
+        self.journey = journey ?? WatchScopedRead(settings: settings,
+            cache: .init(kind: "watch-journey", validate: WatchResourceValidation.journey),
+            validate: WatchResourceValidation.journey,
+            request: { try await SkillsAPIClient(baseURL: $0, readKey: $1).watchJourney() })
+        self.quests = quests ?? WatchScopedRead(settings: settings,
+            cache: .init(kind: "watch-quests", validate: WatchResourceValidation.quests),
+            validate: WatchResourceValidation.quests,
+            request: { try await SkillsAPIClient(baseURL: $0, readKey: $1).watchQuests() })
         self.sleep = sleep
         settings.$configurationVersion.dropFirst().sink { [weak self] version in
             self?.configurationDidChange(version)
@@ -277,7 +295,10 @@ final class WatchWorkoutHub: ObservableObject {
             async let inbox: Void = results.refresh()
             async let receipts: Void = notifications.retryPendingReceipts()
             async let gear: Void = refreshEquipmentIfRequested()
-            _ = await (stats, workouts, sync, inbox, receipts, gear)
+            async let characterRead: Void = character.refresh()
+            async let journeyRead: Void = journey.refresh()
+            async let clueRead: Void = quests.refresh()
+            _ = await (stats, workouts, sync, inbox, receipts, gear, characterRead, journeyRead, clueRead)
             guard current(owner) else { return }
         } while needsFollowUp
         cycle = nil
@@ -306,6 +327,9 @@ final class WatchWorkoutHub: ObservableObject {
         source.configurationDidChange(version: version)
         results.configurationDidChange(version: version)
         equipment.configurationDidChange(version: version)
+        character.configurationDidChange(version: version)
+        journey.configurationDidChange(version: version)
+        quests.configurationDidChange(version: version)
         equipmentRequested = false
         if isActive { _ = beginRefresh() }
     }
@@ -316,6 +340,7 @@ final class WatchWorkoutHub: ObservableObject {
         scheduled?.cancel(); scheduled = nil
         skills.cancelRefresh(); history.cancelRefresh(); source.cancelRefresh(); results.cancelRefresh()
         equipment.cancelRefresh()
+        character.cancelRefresh(); journey.cancelRefresh(); quests.cancelRefresh()
         needsFollowUp = false
         isRefreshing = false
     }

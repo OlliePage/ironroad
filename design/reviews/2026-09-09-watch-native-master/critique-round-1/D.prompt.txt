@@ -1,0 +1,3 @@
+Unaltered native Simulator capture copied before final contrast and layout fixes. Not image generation.
+Original anonymous critique input: D.png
+SHA256: 3bc2e68f1e069c479a8e3b3281469ade0eaa9e01853c8a56521cb718162f6d77

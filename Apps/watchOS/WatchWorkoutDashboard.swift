@@ -74,7 +74,7 @@ struct WatchWorkoutDashboard: View {
 
     var body: some View {
         let geometry = WatchLauncherGeometry(size: size, includesSecondaryCells: true)
-        if dynamicTypeSize > .large {
+        if dynamicTypeSize > .xLarge {
             VStack(spacing: 9) {
                 home(geometry: geometry, compact: false)
                 ForEach(WatchWorkoutDashboardDestination.allCases.filter { $0 != .tab(.home) }) { item in
@@ -97,7 +97,7 @@ struct WatchWorkoutDashboard: View {
     private func home(geometry: WatchLauncherGeometry, compact: Bool) -> some View {
         NavigationLink(value: WatchOutcomeDestination.tab(.home)) {
             VStack(spacing: compact ? -1 : 4) {
-                PixelIcon(rows: InterfacePixelArt.adventurer)
+                Image("NavHome").resizable().interpolation(.none).scaledToFit()
                     .frame(width: geometry.avatarWidth, height: geometry.avatarHeight)
                     .accessibilityHidden(true)
                 Text(compact ? "TOTAL LEVEL" : "Total level")

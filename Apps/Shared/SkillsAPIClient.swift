@@ -155,6 +155,18 @@ struct SkillsAPIClient: Sendable {
         try await sendAPI(readRequest(path: ["fights", "records"]), as: CompendiumPayload.self)
     }
 
+    func watchCharacter() async throws -> WatchCharacterPayload {
+        try await sendAPI(readRequest(path: ["watch", "character"]), as: WatchCharacterPayload.self)
+    }
+
+    func watchJourney() async throws -> JourneyStatePayload {
+        try await sendAPI(readRequest(path: ["journey"]), as: JourneyStatePayload.self)
+    }
+
+    func watchQuests() async throws -> QuestsPayload {
+        try await sendAPI(readRequest(path: ["quests"]), as: QuestsPayload.self)
+    }
+
     func bag() async throws -> BagPayload {
         try await sendAPI(readRequest(path: ["bag"]), as: BagPayload.self)
     }

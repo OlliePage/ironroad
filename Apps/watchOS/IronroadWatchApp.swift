@@ -15,6 +15,20 @@ struct IronroadWatchApp: App {
     @Environment(\.scenePhase) private var scenePhase
 
     init() {
+        #if DEBUG
+        if WatchMasterProof.screen != nil {
+            let settings = WatchMasterProof.settings()
+            let notifications = WatchNotificationCoordinator.shared
+            notifications.configure(settings: settings, retryImmediately: false)
+            let hub = WatchMasterProof.hub(settings: settings, notifications: notifications)
+            _settings = StateObject(wrappedValue: settings)
+            _viewModel = StateObject(wrappedValue: hub.skills)
+            _notifications = StateObject(wrappedValue: notifications)
+            _workouts = StateObject(wrappedValue: hub)
+            _outcomePath = State(initialValue: WatchMasterProof.path)
+            return
+        }
+        #endif
         let settings = ConnectionSettings()
         let notifications = WatchNotificationCoordinator.shared
         notifications.configure(settings: settings)
@@ -38,9 +52,26 @@ struct IronroadWatchApp: App {
                 .navigationDestination(for: WatchOutcomeDestination.self) { destination in
                     Group {
                     switch destination {
+                    #if DEBUG
+                    case .proof(let screen):
+                        if screen == "notification", let preview = WatchMasterProof.notificationPreview {
+                            ScrollView { WatchLevelUpNotificationCard(preview: preview) }
+                        } else if screen == "levelup" {
+                            ScrollView { WatchLevelUpDialog(gain: .init(skill: .chest, before: 29, after: 30,
+                                congratulations: "Congratulations!", newLevel: "Your Chest level is now 30.")) }
+                        } else if screen == "receipt" {
+                            WatchWorkoutDetailScreen(workoutID: "proof-push", settings: settings,
+                                readModel: WatchMasterProof.detail(settings: settings))
+                        } else if screen == "item" {
+                            WatchEquipmentItemScreen(model: workouts.equipment, itemID: .ironboundBarbell,
+                                refresh: { await workouts.refreshEquipment() })
+                        } else if let snapshot = viewModel.snapshots.first {
+                            WatchSkillDetailScreen(snapshot: snapshot)
+                        }
+                    #endif
                     case .tab(.home):
-                        WatchProgressHomeScreen(viewModel: viewModel, settings: settings,
-                            workoutStore: workouts.history, refreshOverride: { await workouts.refresh() })
+                        WatchCharacterHomeScreen(skills: viewModel, history: workouts.history, equipment: workouts.equipment,
+                            settings: settings, hub: workouts)
                     case .tab(.skills):
                         WatchSkillGridScreen(
                             viewModel: viewModel,
@@ -50,10 +81,8 @@ struct IronroadWatchApp: App {
                     case .connection:
                         WatchConnectionScreen(settings: settings, onSaved: didSaveConnection)
                     case .tab(.settings):
-                        WatchSettingsScreen(
-                            connectionLabel: settings.configuration == nil ? "Not configured" : "Configured",
-                            connectionColour: settings.configuration == nil ? IronroadStyle.muted : IronroadStyle.progress,
-                            settings: settings, notifications: notifications)
+                        WatchSettingsScreen(settings: settings, notifications: notifications,
+                            source: workouts.source, refresh: { await workouts.refresh() })
                     case .results:
                         WatchResultsScreen(settings: settings, notifications: notifications,
                             store: workouts.results, refresh: { await workouts.refresh() },
@@ -68,7 +97,14 @@ struct IronroadWatchApp: App {
                         WatchEquipmentScreen(model: workouts.equipment,
                             refresh: { await workouts.refreshEquipment() })
                     case .tab(.quests):
-                        WatchQuestsScreen()
+                        WatchQuestsScreen(model: workouts.quests, refresh: { await workouts.refresh() })
+                    case .journey:
+                        WatchJourneyScreen(journey: workouts.journey)
+                    case .resources:
+                        WatchResourcesScreen(settings: settings, character: workouts.character, journey: workouts.journey,
+                            refresh: { await workouts.refresh() })
+                    case .recovery:
+                        WatchRecoveryScreen(settings: settings)
                     case .energy:
                         WatchEnergyDetailScreen(settings: settings)
                     case .tab(.map), .tab(.bag):
@@ -116,8 +152,19 @@ struct IronroadWatchApp: App {
                     )
                 }
             }
+            #if DEBUG
+            .background { WatchProofEnvironmentCapture() }
+            .modifier(WatchProofDisplayOptions())
+            #endif
             .preferredColorScheme(.dark)
             .task {
+                #if DEBUG
+                if WatchMasterProof.screen != nil {
+                    workouts.setActive(true)
+                    await workouts.refreshEquipment()
+                    return
+                }
+                #endif
                 settings.requestPhoneConnectionSync()
                 workouts.setActive(scenePhase == .active)
                 await notifications.refreshAuthorizationAndRegistration()
@@ -125,6 +172,9 @@ struct IronroadWatchApp: App {
             .onChange(of: scenePhase) { _, phase in
                 workouts.setActive(phase == .active)
                 if phase == .active {
+                    #if DEBUG
+                    if WatchMasterProof.screen != nil { return }
+                    #endif
                     settings.requestPhoneConnectionSync()
                     Task { await notifications.refreshAuthorizationAndRegistration() }
                 }
@@ -133,6 +183,12 @@ struct IronroadWatchApp: App {
                 // Retire navigation from the old account before handling the
                 // latest automatically-synced iPhone configuration.
                 didSaveConnection()
+            }
+            .onChange(of: settings.phoneSyncRevision) { _, _ in
+                // An unchanged but freshly acknowledged companion reply still
+                // refreshes the existing read owner; it never starts ingestion.
+                guard scenePhase == .active else { return }
+                Task { await workouts.refresh() }
             }
         }
         WKNotificationScene(controller: WatchLevelUpNotificationController.self,

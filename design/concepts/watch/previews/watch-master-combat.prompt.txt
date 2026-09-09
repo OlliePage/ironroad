@@ -1,0 +1,1 @@
+prompt: Not image generated. Browser screenshot of watch-master.html from check_watch_master.cjs; HTML design evidence, not native watchOS proof.

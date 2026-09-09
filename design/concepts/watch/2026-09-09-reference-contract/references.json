@@ -1,0 +1,116 @@
+{
+  "version": 1,
+  "date": "2026-09-09",
+  "references": [
+    {
+      "id": "R01",
+      "imageNumber": 1,
+      "path": "references/01-energy-cost-and-reminder.png",
+      "width": 744,
+      "height": 440,
+      "sha256": "f069d36f81a718ecd3e7a32f8ae187141a5c076d1f7c506aabf55df58e7ea128",
+      "role": "user-supplied visual reference; not production asset",
+      "provenance": "Ollie supplied in this conversation, 2026-09-09; original prompt and layered source not supplied"
+    },
+    {
+      "id": "R02",
+      "imageNumber": 2,
+      "path": "references/02-sleep-dashboard.png",
+      "width": 368,
+      "height": 560,
+      "sha256": "7728b0c56fd65e13ec4d9df5c826e67e26f537915fbc0be003b9c1274afb98c9",
+      "role": "user-supplied visual reference; not production asset",
+      "provenance": "Ollie supplied in this conversation, 2026-09-09; original prompt and layered source not supplied"
+    },
+    {
+      "id": "R03",
+      "imageNumber": 3,
+      "path": "references/03-floating-resource-island.png",
+      "width": 606,
+      "height": 190,
+      "sha256": "c4c037d1bcfd5f47ba97e572c4a82d75d80582b8e817d8a7866e222a4ec84435",
+      "role": "user-supplied visual reference; not production asset",
+      "provenance": "Ollie supplied in this conversation, 2026-09-09; original prompt and layered source not supplied"
+    },
+    {
+      "id": "R04",
+      "imageNumber": 4,
+      "path": "references/04-active-quest.png",
+      "width": 304,
+      "height": 380,
+      "sha256": "eb655154c52cf1931814d792e3ff1b578cdea3203489b0551152f3e1d21e2d5f",
+      "role": "user-supplied visual reference; not production asset",
+      "provenance": "Ollie supplied in this conversation, 2026-09-09; original prompt and layered source not supplied"
+    },
+    {
+      "id": "R05",
+      "imageNumber": 5,
+      "path": "references/05-skill-detail.png",
+      "width": 336,
+      "height": 364,
+      "sha256": "3655884238eb907acc25cf65dceec3ea29aecd5fb94c83ea396010086a96de17",
+      "role": "user-supplied visual reference; not production asset",
+      "provenance": "Ollie supplied in this conversation, 2026-09-09; original prompt and layered source not supplied"
+    },
+    {
+      "id": "R06",
+      "imageNumber": 6,
+      "path": "references/06-level-up.png",
+      "width": 230,
+      "height": 380,
+      "sha256": "50e8826b772ad1de0422d28e8ea6a96272eac0b593f9d41ea596442357c6f89b",
+      "role": "user-supplied visual reference; not production asset",
+      "provenance": "Ollie supplied in this conversation, 2026-09-09; original prompt and layered source not supplied"
+    },
+    {
+      "id": "R07",
+      "imageNumber": 7,
+      "path": "references/07-skill-and-activity-history.png",
+      "width": 280,
+      "height": 716,
+      "sha256": "247fa0d2cef8b47822737c21fff73935a2b930d8eb4d0e966b84cad24cbed575",
+      "role": "user-supplied visual reference; not production asset",
+      "provenance": "Ollie supplied in this conversation, 2026-09-09; original prompt and layered source not supplied"
+    },
+    {
+      "id": "R08",
+      "imageNumber": 8,
+      "path": "references/08-celebration-quests-stats-equipment.png",
+      "width": 556,
+      "height": 716,
+      "sha256": "ac19717bee2a1584b3f02ac38246ac959b6be11a8b63a964106744ec27bf5f0b",
+      "role": "user-supplied visual reference; not production asset",
+      "provenance": "Ollie supplied in this conversation, 2026-09-09; original prompt and layered source not supplied"
+    },
+    {
+      "id": "R09",
+      "imageNumber": 9,
+      "path": "references/09-skills-outcome-today.png",
+      "width": 1016,
+      "height": 378,
+      "sha256": "9a3baf5626158e61eab4a2827851435ba8256f8e324929aeb8893147cd7b6713",
+      "role": "user-supplied visual reference; not production asset",
+      "provenance": "Ollie supplied in this conversation, 2026-09-09; original prompt and layered source not supplied"
+    },
+    {
+      "id": "R10",
+      "imageNumber": 10,
+      "path": "references/10-unlocks-and-milestones.png",
+      "width": 722,
+      "height": 358,
+      "sha256": "3bee09750c6b7db667657b8bdc2fd7545e4fd043577982bcd2867c35b8f55878",
+      "role": "user-supplied visual reference; not production asset",
+      "provenance": "Ollie supplied in this conversation, 2026-09-09; original prompt and layered source not supplied"
+    },
+    {
+      "id": "R11",
+      "imageNumber": 11,
+      "path": "references/11-character-home-and-progress.png",
+      "width": 304,
+      "height": 734,
+      "sha256": "f759353b5e5a5d48995a2f7a7a5d0e8adc69ca930fa16e5c37d6006c3ca2e0d0",
+      "role": "user-supplied visual reference; not production asset",
+      "provenance": "Ollie supplied in this conversation, 2026-09-09; original prompt and layered source not supplied"
+    }
+  ]
+}

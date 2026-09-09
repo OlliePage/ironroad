@@ -47,8 +47,15 @@ public protocol FightStore: Sendable {
         for user: UserID
     ) async throws -> FightSubmission
 
+    /// Nil means this store cannot confirm whether a fight is open.
+    func hasOpenFight(for user: UserID) async throws -> Bool?
+
     /// One entry per species the user has fought, derived from the log.
     func records(for user: UserID) async throws -> [SpeciesRecordCounts]
+}
+
+public extension FightStore {
+    func hasOpenFight(for user: UserID) async throws -> Bool? { nil }
 }
 
 public enum BagUpdateResult: Sendable, Equatable {
