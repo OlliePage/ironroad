@@ -240,7 +240,7 @@ passing; those existing tests do not close F1–F7.
 | Boundary | Required meaning |
 |---|---|
 | Raw history | Existing workout date, source exercise/set indices, raw logged weight, repetitions and set kind remain authoritative. A nil logged weight is valid bodyweight input. Absolute attribution remains primary 1.0 plus each secondary 0.33, including combined shares. |
-| Missing provenance | Additive **v34** records a versioned `workout_scoring_input` document per user/workout: source coordinates, exercise type, adapted-set inclusion, effective load and body mass at ingestion, and historical numeric modifiers by exercise/skill. This document supplies missing provenance, not a second copy of raw weight/reps/date. Record all adapted sets, including those subsequently skipped by the scorer. |
+| Missing provenance | Additive **v34** records a versioned `workout_scoring_input` document per user/workout: source coordinates, exercise type, effective load and body mass at ingestion, and historical numeric modifiers by exercise/skill. This supplies missing provenance, not a second copy of raw weight/reps/date. Every raw set is represented; nil effective load records initial adapter omission, while included sets can subsequently be skipped by the scorer. |
 | Raw versus effective load | For new v1 inputs, replay uses recorded `effectiveLoadAtIngest`; for complete v2 inputs, resolve raw load/type through `HevyKit.resolveLoad` using the same dated body mass that prices S. Recorded load/mass are immutable ingestion audit, never a v2 cache. Unknown versions and malformed required inputs throw before writes. |
 | One calculation | The shared Core workout scorer is called by both `ScoringWorkoutProcessor` and the fold. It calculates versioned lifting/set factors and S, applies recorded numeric equipment modifiers, then P at every skill's pre-entry effective level. Snapshot all those levels before crediting any skill in that entry. Derived-award ingestion and replay share analogous grading; client `formula_version` and server `scoring_version` retain distinct meanings. |
 | Explicit outputs | `unmodifiedBaseXP` includes versioned lifting factors, absolute attribution and S. `baseXPBeforeP` additionally includes historical equipment/session factors. `progressionXPBeforeEnergy = baseXPBeforeP × P`. `rawMuscleMemoryBonus` is priced on `baseXPBeforeP` and pre-entry total/peak; it never takes P. None of these stored outputs includes Energy. |
@@ -686,17 +686,59 @@ is not proof of old effective load. Proven frozen fixtures supply recorded
 adaptation explicitly. No migration fabricates it and no production operation
 has run. Root owns final Linux/rehearsal/platform gates and roadmap movement.
 
-- **Last verified state:** source-only inspection of `2472c9b` on 2026-09-08;
-  branch tip `e7d3254`. Seven findings above, no fresh test run.
+### 2026-09-09 canonical decay and historical bonus checkpoint
+
+The coordinator clarified the implementation invariant: identical recoverable
+raw history at the same instant must yield identical Stats regardless of nightly
+evaluation cadence. This changes no decay or XP formula. The old incremental
+writer froze a partial day, while anchored replay replaced only later days from
+the full fold. In the reproduced day-10/day-11 case this mixed allocation made
+a zero-XP derived award restore 2,122.3625547392585 XP that should remain decayed.
+
+`SQLiteSkillDecayStore` now uses the same chronological fold when any recorded
+scoring input or derived source exists. It writes **only decay materialization**,
+not source awards, bests, rewards or presentations. The shared writer reconciles
+the complete canonical decay output even on anchored replay: a partial-day
+checkpoint before the anchor may need its final allocation. Existing row IDs
+survive; every unchanged amount and timestamp is left alone. An unchanged
+nightly evaluation writes no audit row. A changed one records the truthful
+`decay_evaluation` reason added to unreleased v34, without a correction alert.
+The service still evaluates on startup and then once per UTC day after 03:00;
+`SQLiteStoreSet` supplies the same synchronous dated body-mass resolver.
+
+Wholly legacy histories with no recorded input/derived source retain the old
+append-only path and its same-day behavior. Mixed unrecoverable history refuses
+before mutation. Earned XP lacking either its workout history or a derived
+source also refuses; it cannot disappear from the fold while remaining visible
+in Stats. These are explicit historical compatibility limits, not guessed loads.
+
+Fresh RED: `SQLiteCanonicalDecayTests` produced **7 runtime issues / 3 tests**
+(`/tmp/ironroad-s1-canonical-decay-red.log`) for cadence allocation, same-instant
+zero award/replay and mixed unknown history. The repair passes **66 tests /
+7 suites** (`/tmp/ironroad-s1-canonical-decay-green2.log`), including the original
+all-legacy tests, real derived muscle memory, schema constraints and service
+cadence. The integration gate passes **37 tests / 4 suites**
+(`/tmp/ironroad-s1-canonical-integration-green.log`), including exact all-column
+decay equality after a later source edit and two replays, unchanged world and
+terminal presentation rows, and real v1/v2 scoring with a held level-50 peak,
+nonzero bonus, earned/equipped historical 1.05 gear and recorded Energy 3/2.
+Changing current equipment does not reprice that historical bonus or base.
+The v2 case uses this branch's current registry; complete S2 integration and
+final Linux/platform gates remain the coordinator's responsibility.
+
+- **Last verified state:** source, correction/outbox, unopened-drop and canonical
+  decay checkpoints on `codex/scoring-replay-repairs`; fresh commands and counts
+  above. This is branch evidence, not a deployment or full integrated release.
 - **Previous evidence:** ignored ledger recorded 1,826 tests/203 suites after
   Task 4 and no task review; this document preserves that distinction.
-- **Next action:** independent W1/W2 work may proceed. When S1-R is selected,
-  start R1 in an isolated worktree; do not resume Task 5 atop uncorrected Task 4.
+- **Next action:** finish named-rescore failure and negative Move Point acceptance
+  checks, reconcile the original S1 checklist, and hand the final server checkpoint
+  to the coordinator for independent review with completed S2 and client changes.
 - **Conflict ownership:** coordinate `Database.swift`, `Projection.swift`,
   `ScoringWorkoutProcessor.swift`, `SQLiteStores.swift` and
   `SQLiteProjectionStore.swift` with W1 and S2; use one schema owner.
 - **Release owner:** programme coordinator retains the reviewed S1 + S2 and
   real closed-loop gate. No Fly deployment or production rescore is performed
   by this archival work.
-- **Implementation evidence / commit:** pending.
-- **Independent repair review:** pending.
+- **Independent repair review:** R1 contract and bounded arithmetic/provenance
+  checkpoints reviewed; complete final integration review remains outstanding.

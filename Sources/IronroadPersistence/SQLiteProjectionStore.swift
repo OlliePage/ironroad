@@ -19,7 +19,7 @@ public enum SQLiteProjectionStoreError: Error, Equatable, CustomStringConvertibl
         case .invalidStoredSet(let id, let exercise, let set): "Workout \(id) has invalid adapted set \(exercise)/\(set)."
         case .invalidStoredEnergyMultiplier(let id): "Workout \(id) has an invalid stored Energy multiplier."
         case .unmappedProjectedSet(let id, let exercise, let set): "Workout \(id) has no source coordinate \(exercise)/\(set)."
-        case .missingHistoricalAdaptation(let id): "Workout \(id) lacks historical adaptation context; an explicit audited re-ingest is required."
+        case .missingHistoricalAdaptation(let id): "Workout \(id) lacks historical source or adaptation context; verified historical input is required before replay."
         case .invalidScoringInput(let id): "Workout \(id) has invalid scoring provenance."
         case .bodyMassRequired(let id): "Workout \(id) requires a dated body-mass provider."
         }
@@ -229,25 +229,7 @@ func performReplay(anchor: Date?, reason: ProjectionReason, now: Date, in db: Da
             baseWorkoutXP: context.deletedWorkoutIDs.contains(id) ? 0 : bases[id]?.unmodifiedBaseXP,
             occurredAt: context.occurredAtByWorkoutID[id]!, in: db, for: user)
     }
-    let anchorDay = anchor.map { Int(floor($0.timeIntervalSince1970 / 86400)) }
-    let projectedDecayKeys = Set(state.decayEvents.map { "\($0.skill.rawValue)/\($0.evaluatedDay)" })
-    for row in try Row.fetchAll(db, sql: "SELECT skill, evaluated_day FROM skill_decay_event WHERE user_id = ?", arguments: [user.rawValue]) {
-        let skill: String = row["skill"]
-        let dayText: String = row["evaluated_day"]
-        guard let day = Int(dayText) else { throw Projection.Error.invalidEntry }
-        if (anchorDay == nil || day >= anchorDay!), !projectedDecayKeys.contains("\(skill)/\(day)") {
-            try db.execute(sql: "DELETE FROM skill_decay_event WHERE user_id = ? AND skill = ? AND evaluated_day = ?",
-                           arguments: [user.rawValue, skill, dayText])
-        }
-    }
-    for row in state.decayEvents where anchorDay == nil || row.evaluatedDay >= anchorDay! {
-        guard let occurredAt = row.occurredAt?.timeIntervalSince1970 else { throw Projection.Error.invalidEntry }
-        try db.execute(sql: """
-            INSERT INTO skill_decay_event (user_id, skill, evaluated_day, xp_removed, occurred_at) VALUES (?, ?, ?, ?, ?)
-            ON CONFLICT(user_id, skill, evaluated_day) DO UPDATE
-                SET xp_removed = excluded.xp_removed, occurred_at = excluded.occurred_at
-            """, arguments: [user.rawValue, row.skill.rawValue, String(row.evaluatedDay), row.xpRemoved, occurredAt])
-    }
+    _ = try materializeProjectedDecay(state.decayEvents, in: db, for: user)
     try db.execute(sql: "DELETE FROM rolling_best WHERE user_id = ?", arguments: [user.rawValue])
     for (id, best) in state.rollingBests {
         try db.execute(sql: """
@@ -272,7 +254,7 @@ func performReplay(anchor: Date?, reason: ProjectionReason, now: Date, in db: Da
     return receipt
 }
 
-private func recordProjectionRun(reason: ProjectionReason, now: Date, workoutsReplayed: Int,
+func recordProjectionRun(reason: ProjectionReason, now: Date, workoutsReplayed: Int,
                                  levelsChanged: [Skill: (before: Int, after: Int)],
                                  in db: Database, for user: UserID) throws -> ProjectionRunReceipt {
     let encoded = Dictionary(uniqueKeysWithValues: levelsChanged.map { ($0.key.rawValue, ["before": $0.value.before, "after": $0.value.after]) })
@@ -309,6 +291,19 @@ func validateScoringInput(_ input: WorkoutScoringInput, workoutID: String) throw
 
 func readProjectionStream(from db: Database, for user: UserID,
                           bodyMassResolver: ProjectionBodyMassResolver) throws -> ([ProjectionEntry], ProjectionStreamContext) {
+    // Earned rows without their source cannot silently vanish from P, peaks,
+    // muscle memory and training context while still appearing in Stats.
+    if let orphan = try String.fetchOne(db, sql: """
+        SELECT event.workout_id FROM xp_event event
+        WHERE event.user_id = ? AND event.kind = 'earned'
+          AND NOT EXISTS (SELECT 1 FROM workout_log log
+                          WHERE log.user_id = event.user_id AND log.workout_id = event.workout_id)
+          AND NOT EXISTS (SELECT 1 FROM derived_award award
+                          WHERE award.user_id = event.user_id AND award.award_id = event.workout_id)
+        ORDER BY event.occurred_at, event.workout_id LIMIT 1
+        """, arguments: [user.rawValue]) {
+        throw SQLiteProjectionStoreError.missingHistoricalAdaptation(workoutID: orphan)
+    }
     var entries: [ProjectionEntry] = []
     var context = ProjectionStreamContext()
     let grants = try Row.fetchAll(db, sql: "SELECT workout_id, skill, xp, occurred_at FROM xp_event WHERE user_id = ? AND kind = 'granted'", arguments: [user.rawValue])

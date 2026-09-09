@@ -878,7 +878,7 @@ struct DatabaseTests {
                 "multiplier_numerator", "multiplier_denominator", "total_xp",
                 "total_level_before", "total_level_after"
             ],
-            "game_event_skill_award": ["user_id", 
+            "game_event_skill_award": ["schema_version", "user_id",
                 "event_id", "ordinal", "skill", "xp_awarded",
                 "total_xp_before", "total_xp_after", "level_before",
                 "level_after"
@@ -912,7 +912,7 @@ struct DatabaseTests {
                 "DOUBLE", "DOUBLE", "TEXT", "DOUBLE", "TEXT", "TEXT",
                 "INTEGER", "INTEGER", "DOUBLE", "INTEGER", "INTEGER"
             ],
-            "game_event_skill_award": ["TEXT", 
+            "game_event_skill_award": ["INTEGER", "TEXT",
                 "TEXT", "INTEGER", "TEXT", "DOUBLE", "DOUBLE", "DOUBLE",
                 "INTEGER", "INTEGER"
             ],
@@ -981,6 +981,8 @@ struct DatabaseTests {
                         expectedDefault = "'owner'"
                     } else if table == "push_delivery" && name == "attempts" {
                         expectedDefault = "0"
+                    } else if table == "game_event_skill_award" && name == "schema_version" {
+                        expectedDefault = "1"
                     } else {
                         expectedDefault = nil
                     }
@@ -1006,9 +1008,14 @@ struct DatabaseTests {
                 "event_receipt"
             ]
             for table in terminalChildren {
-                #expect(try foreignKeyShape(table: table, in: db) == [
+                var expected: Set<String> = [
                     "event_id->game_event.event_id|RESTRICT|RESTRICT"
-                ])
+                ]
+                if table == "game_event_skill_award" {
+                    expected.insert("user_id->game_event.user_id|RESTRICT|RESTRICT")
+                    expected.insert("schema_version->game_event.schema_version|RESTRICT|RESTRICT")
+                }
+                #expect(try foreignKeyShape(table: table, in: db) == expected)
             }
             #expect(try foreignKeyShape(table: "push_delivery", in: db) == [
                 "event_id->game_event.event_id|RESTRICT|RESTRICT",

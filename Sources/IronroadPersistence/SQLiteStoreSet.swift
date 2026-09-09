@@ -136,7 +136,7 @@ public struct SQLiteStoreSet: Sendable {
         self.devicePushRegistrations = SQLiteDevicePushRegistrationStore(database: database)
         self.notificationOutbox = SQLiteProgressionNotificationOutbox(database: database)
         self.fights = SQLiteFightStore(database: database, equipment: self.equipment)
-        self.skillDecay = SQLiteSkillDecayStore(database: database)
+        self.skillDecay = SQLiteSkillDecayStore(database: database, bodyMassResolver: projectionBodyMassResolver)
         // The event node's clue-scroll seam
         // (`docs/superpowers/plans/2026-09-06-node-behaviours.md` Decision
         // 5), wired to `docs/superpowers/plans/2026-09-06-clue-scrolls.md`'s
