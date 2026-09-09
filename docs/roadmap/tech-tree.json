@@ -4633,7 +4633,7 @@
       "id": "pl-workout-slice-release",
       "area": "platform",
       "title": "Workout-only Fly and physical-phone release",
-      "status": "designed",
+      "status": "active",
       "size": "M",
       "summary": "Release the narrower phone-first slice with a backed-up Fly volume, explicit immediate-neutral policy, verified Hevy webhook/catch-up and one real workout reaching phone Stats and its congratulations. W8 needs concrete operator authorization; no reset. APNs, cardio/prayer and physical Watch proof follow separately.",
       "depends": [
@@ -4643,7 +4643,8 @@
       "evidence": [
         "docs/product/2026-09-08-workout-only-first-slice.md"
       ],
-      "updated": "2026-09-08"
+      "updated": "2026-09-09",
+      "session": "codex/workout-slice-rollout — Deploy merged PR 60 to canonical Fly, verify real Hevy ingestion, install signed phone and Watch, and qualify real push without resetting progress."
     },
     {
       "id": "qa-release-rehearsal",
