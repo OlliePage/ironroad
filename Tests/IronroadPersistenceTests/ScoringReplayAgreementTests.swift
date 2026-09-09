@@ -11,6 +11,44 @@ import Testing
 struct ScoringReplayAgreementTests {
     private let date = Date(timeIntervalSince1970: 1_700_000_000)
 
+    @Test("A failure after correction creation rolls source, projection and audit back before retry")
+    func correctionAndRevisionRollbackTogether() async throws {
+        let database = try IronroadDatabase.inMemory()
+        try await processor(database: database, workout: fixture(id: "atomic-edit", type: "weight_reps", weight: 80),
+                            type: "weight_reps", version: .v1).process(workoutID: "atomic-edit")
+        let before = try await allProjectionRows(database)
+        try await database.writer.write { db in
+            try db.execute(sql: "CREATE TRIGGER fail_revision_application BEFORE INSERT ON workout_revision_application BEGIN SELECT RAISE(ABORT, 'revision failpoint'); END")
+        }
+        let editor = processor(database: database, workout: fixture(id: "atomic-edit", type: "weight_reps", weight: 80, reps: 1), type: "weight_reps")
+        await #expect(throws: DatabaseError.self) {
+            try await editor.reingest(workoutID: "atomic-edit", causeKey: "atomic-edit-cause", at: date)
+        }
+        #expect(try await allProjectionRows(database) == before)
+        try await database.writer.write { db in try db.execute(sql: "DROP TRIGGER fail_revision_application") }
+        _ = try #require(try await editor.reingest(workoutID: "atomic-edit", causeKey: "atomic-edit-cause", at: date))
+        let correction = try #require(try await SQLiteGameEventStore(database: database).unseen(limit: 20, for: .owner).items.first {
+            if case .correction = $0 { return true }; return false
+        })
+        _ = try await SQLiteGameEventStore(database: database).markCorrectionSeen(eventID: correction.id, at: date, for: .owner)
+        let committed = try await allProjectionRows(database)
+        #expect(try await editor.reingest(workoutID: "atomic-edit", causeKey: "atomic-edit-cause", at: date) == nil)
+        #expect(try await allProjectionRows(database) == committed)
+    }
+
+    private func allProjectionRows(_ database: IronroadDatabase) async throws -> [String: [String]] {
+        try await database.writer.read { db in
+            let tables = ["xp_award", "workout_log", "workout_exercise", "workout_set", "workout_set_xp", "workout_exercise_attribution",
+                          "workout_scoring_input", "workout_base_award", "xp_event", "muscle_memory_event", "rolling_best", "skill_decay_event",
+                          "projection_run", "workout_revision_application", "correction_event", "correction_push_delivery", "game_event",
+                          "game_event_skill_award", "game_event_progression", "game_event_presentation", "event_receipt", "push_delivery",
+                          "recovery_energy_xp_outcome", "session_drop", "session_drop_roll", "bag_item", "skill_pet", "clue_scroll", "journey_spend"]
+            return try Dictionary(uniqueKeysWithValues: tables.map { table in
+                (table, try Row.fetchAll(db, sql: "SELECT * FROM \(table) ORDER BY rowid").map(\.description))
+            })
+        }
+    }
+
     @Test("A source edit writes one stable correction and leaves its original receipt frozen")
     func sourceEditCreatesOneStableCorrection() async throws {
         let database = try IronroadDatabase.inMemory()

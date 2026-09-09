@@ -26,7 +26,7 @@ public struct SQLiteStoreSet: Sendable {
     public let workoutOutcomes: SQLiteGameEventStore
     public let notificationPreferences: SQLiteNotificationPreferenceStore
     public let devicePushRegistrations: SQLiteDevicePushRegistrationStore
-    public let notificationOutbox: SQLiteNotificationOutbox
+    public let notificationOutbox: SQLiteProgressionNotificationOutbox
     public let fights: SQLiteFightStore
     public let skillDecay: SQLiteSkillDecayStore
     public let journey: SQLiteJourneyStore
@@ -134,7 +134,7 @@ public struct SQLiteStoreSet: Sendable {
         self.workoutOutcomes = SQLiteGameEventStore(database: database)
         self.notificationPreferences = SQLiteNotificationPreferenceStore(database: database)
         self.devicePushRegistrations = SQLiteDevicePushRegistrationStore(database: database)
-        self.notificationOutbox = SQLiteNotificationOutbox(database: database)
+        self.notificationOutbox = SQLiteProgressionNotificationOutbox(database: database)
         self.fights = SQLiteFightStore(database: database, equipment: self.equipment)
         self.skillDecay = SQLiteSkillDecayStore(database: database)
         // The event node's clue-scroll seam

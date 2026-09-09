@@ -45,7 +45,7 @@ struct SQLiteNotificationOutboxTests {
         #expect(firstBatch.count == 1)
         #expect(first.eventID == firstID)
         #expect(first.presentation.title == "Level up!")
-        #expect(first.presentation.body.contains("+120 XP"))
+        #expect(first.presentation.body.contains("120 XP earned"))
         let expectedToken = try PushToken(hexadecimal: "01020304")
         #expect(first.token == expectedToken)
         #expect(first.environment == .sandbox)
@@ -293,7 +293,7 @@ struct SQLiteNotificationOutboxTests {
         ).claimDue(at: terminalAt, limit: 20, leaseTTL: 30).first)
         #expect(claim.eventID == eventID)
         #expect(claim.presentation.title == "Level up!")
-        #expect(claim.presentation.body.contains("+120 XP"))
+        #expect(claim.presentation.body.contains("120 XP earned"))
         #expect(claim.presentation.categoryIdentifier == .levelUp)
     }
 

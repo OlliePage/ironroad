@@ -497,6 +497,23 @@ shared-kind ordering/limit/count, corrupt-row rejection, scoped reads and
 first-seen persistence across reopen. Mutation failpoint and delivery worker
 proof remain required before completing Task 8.
 
+Those server proofs now pass in `/tmp/ironroad-s1-correction-outbox-green2.log`:
+50 tests / 6 suites cover the actual existing `PushDeliveryService` draining
+both FK-backed tables, the stored correction presentation, lease reclaim and
+stale-worker rejection, retry deadlines, notification preference/release gates,
+and the original workout outbox regressions. `SQLiteStoreSet` supplies the
+combined outbox to both composition roots; no caller needs a second worker.
+The lease engine accepts only an internal table-kind enum, never caller SQL.
+
+The source edit failpoint fires when writing the applied revision marker,
+after the correction writer has run. Its complete raw/projection/audit/outcome/
+Energy/world snapshot is unchanged after failure; retry commits once and an
+already-seen correction keeps the same identity, copy and timestamp. New
+workout-content expectations name schema 2 and “XP earned”; the separate
+terminal-schema-1 migration preservation tests remain in place. Full server
+integration, S2 mass-correction proof, client consumers and release gates are
+still coordinated separately.
+
 ### 2026-09-09 schema-2 receipt checkpoint
 
 Schema 2 now adds `progression: WorkoutOutcomeProgressionSnapshot` with

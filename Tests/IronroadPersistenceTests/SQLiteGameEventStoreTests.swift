@@ -48,7 +48,9 @@ struct SQLiteGameEventStoreTests {
         #expect(page.hasMore)
         let first = try #require(try await store.outcome(eventID: firstID, for: .owner))
         #expect(first.skillAwards.map(\.skill) == [.chest, .triceps])
-        #expect(first.presentation.contentVersion == 1)
+        #expect(first.schemaVersion == 2)
+        #expect(first.presentation.contentVersion == 2)
+        #expect(first.progression?.asOf == first.finalizedAt)
         #expect(try await store.outcome(eventID: pendingID, for: .owner) == nil)
         #expect(try await store.outcome(
             eventID: "evt_00000000000000000000000000000000",
