@@ -58,7 +58,9 @@ final class IronroadNotificationSurfaceAcceptanceTests: XCTestCase {
             alert.press(forDuration: 1.2)
             let content = system.descendants(matching: .any)["notification.level-up.content"].firstMatch
             XCTAssertTrue(content.waitForExistence(timeout: 10), "The installed notification content extension must render its custom parchment.")
-            XCTAssertTrue(system.staticTexts[body].firstMatch.exists)
+            XCTAssertTrue(content.label.contains(body) || content.descendants(matching: .any)
+                .matching(NSPredicate(format: "label CONTAINS %@", body)).firstMatch.exists,
+                "The custom content must expose this skill's final-level sentence, including when VoiceOver combines the text.")
             capture(system, name: "Expanded native skill " + String(index + 1) + " congratulations")
 
             let open = system.buttons["Open"].firstMatch
