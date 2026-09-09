@@ -443,12 +443,8 @@ struct PhoneWorkoutOutcomeScreen: View {
     ) -> some View {
         VStack(spacing: 16) {
             Spacer()
-            Image("NavLog")
-                .resizable()
-                .interpolation(.none)
-                .scaledToFit()
+            PhoneOutcomeFallbackIcon(envelope: envelope)
                 .frame(width: 76, height: 76)
-                .accessibilityHidden(true)
 
             if let envelope {
                 Text(envelope.title)

@@ -95,6 +95,34 @@ final class PhoneLevelUpNotificationPresentationTests: XCTestCase {
         XCTAssertEqual(acknowledgements, 0)
     }
 
+    func testConnectionFallbackBannerKeepsTheStrictPreviewSkillIcon() async throws {
+        for skill in [Skill.chest, .triceps] {
+            let payload = try phoneLevelUpPreviewPayload(skill: skill, finalLevel: skill == .chest ? 30 : 2)
+            var invalid = payload
+            invalid["icon_token"] = "skill.unknown"
+            let generic = try await fallbackPixels(payload: invalid, banner: true,
+                name: "phone-fallback-banner-generic-\(skill.rawValue)")
+            let valid = try await fallbackPixels(payload: payload, banner: true,
+                name: "phone-fallback-banner-\(skill.rawValue)")
+            assertOnlyIconChanged(generic, valid, maximumSize: 50)
+        }
+    }
+
+    func testOfflineAndUnavailableDetailsKeepTheStrictPreviewSkillIcon() async throws {
+        for (failure, label) in [(WorkoutOutcomeClientError.transport, "offline"), (.notFound, "unavailable")] {
+            for skill in [Skill.chest, .triceps] {
+                let payload = try phoneLevelUpPreviewPayload(skill: skill, finalLevel: skill == .chest ? 30 : 2)
+                var invalid = payload
+                invalid["icon_token"] = "skill.unknown"
+                let generic = try await fallbackPixels(payload: invalid, banner: false, failure: failure,
+                    name: "phone-fallback-\(label)-generic-\(skill.rawValue)")
+                let valid = try await fallbackPixels(payload: payload, banner: false, failure: failure,
+                    name: "phone-fallback-\(label)-\(skill.rawValue)")
+                assertOnlyIconChanged(generic, valid, maximumSize: 78)
+            }
+        }
+    }
+
     func testLargeJumpShowsOneChestThirtyMessage() async throws {
         let outcome = try phoneLevelUpFixture(chestLevel: 30)
         let sequence = PhoneLevelUpSequence()
@@ -170,6 +198,97 @@ final class PhoneLevelUpNotificationPresentationTests: XCTestCase {
         XCTAssertTrue(text.contains("your chest level is now 30"), text)
         XCTAssertFalse(text.contains("triceps"), text)
     }
+
+    private func fallbackPixels(
+        payload: [AnyHashable: Any], banner: Bool,
+        failure: WorkoutOutcomeClientError? = nil, name: String
+    ) async throws -> NotificationPixels {
+        let id = try XCTUnwrap(payload["event_id"] as? String)
+        let api = PhoneOutcomeAPIFake(unseen: try phoneOutcomeList([], unseenCount: 0),
+            outcomeErrors: failure.map { [id: $0] } ?? [:])
+        let inbox = PhoneOutcomeInbox(clientProvider: { failure == nil ? nil : api })
+        await inbox.handle(userInfo: payload, origin: banner ? .foreground : .response)
+        let view: AnyView
+        if banner {
+            let content = try XCTUnwrap(inbox.banner)
+            XCTAssertNil(content.item)
+            view = AnyView(PhoneOutcomeBanner(content: content, renderIdentity: inbox.presentationIdentity,
+                open: {}, dismiss: {}, didRenderCanonical: { await inbox.didRenderCanonical($0) })
+                .padding(16).frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(IronroadStyle.background))
+        } else {
+            let detail = try XCTUnwrap(inbox.presentedDetail)
+            XCTAssertNil(detail.item)
+            view = AnyView(PhoneWorkoutOutcomeScreen(detail: detail, inbox: inbox,
+                performStoredAction: { _ in }, openAdventureLog: {}))
+        }
+        let host = try WorkoutViewHost(view.preferredColorScheme(.dark))
+        defer { host.close() }
+        try await Task.sleep(for: .milliseconds(220))
+        _ = try host.renderedText(test: self, name: name)
+        let pixels = try NotificationPixels(window: host.window)
+        let seen = await api.markedEventIDs()
+        XCTAssertTrue(seen.isEmpty, "A preview icon must never acknowledge canonical content.")
+        XCTAssertTrue(inbox.outcomes.isEmpty)
+        XCTAssertEqual(inbox.unseenCount, 0)
+        return pixels
+    }
+
+    private func assertOnlyIconChanged(
+        _ generic: NotificationPixels, _ valid: NotificationPixels, maximumSize: Int,
+        file: StaticString = #filePath, line: UInt = #line
+    ) {
+        XCTAssertEqual(generic.width, valid.width, file: file, line: line)
+        XCTAssertEqual(generic.values.count, valid.values.count, file: file, line: line)
+        var points: [(x: Int, y: Int)] = []
+        for offset in stride(from: 0, to: min(generic.values.count, valid.values.count), by: 4) {
+            if (0..<3).contains(where: { abs(Int(generic.values[offset + $0]) - Int(valid.values[offset + $0])) > 8 }) {
+                let pixel = offset / 4
+                points.append((pixel % valid.width, pixel / valid.width))
+            }
+        }
+        XCTAssertGreaterThan(points.count, 100, "Validated skill art must replace the generic book.", file: file, line: line)
+        if let minX = points.map(\.x).min(), let maxX = points.map(\.x).max(),
+           let minY = points.map(\.y).min(), let maxY = points.map(\.y).max() {
+            XCTAssertLessThanOrEqual(maxX - minX + 1, maximumSize, "Only the icon may change.", file: file, line: line)
+            XCTAssertLessThanOrEqual(maxY - minY + 1, maximumSize, "Only the icon may change.", file: file, line: line)
+        }
+    }
+}
+
+private struct NotificationPixels {
+    let width: Int
+    let values: [UInt8]
+
+    @MainActor
+    init(window: UIWindow) throws {
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        let image = UIGraphicsImageRenderer(bounds: window.bounds, format: format).image { _ in
+            window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
+        }
+        let cgImage = try XCTUnwrap(image.cgImage)
+        let width = cgImage.width
+        let height = cgImage.height
+        var pixels = [UInt8](repeating: 0, count: width * height * 4)
+        try pixels.withUnsafeMutableBytes { bytes in
+            let context = try XCTUnwrap(CGContext(data: bytes.baseAddress, width: width, height: height,
+                bitsPerComponent: 8, bytesPerRow: width * 4, space: CGColorSpaceCreateDeviceRGB(),
+                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+            context.draw(cgImage, in: CGRect(x: 0, y: 0, width: width, height: height))
+        }
+        self.width = width
+        values = pixels
+    }
+}
+
+func phoneLevelUpPreviewPayload(skill: Skill, eventID: String = phoneEventID(306), finalLevel: Int = 30) throws -> [AnyHashable: Any] {
+    let notice = try LevelUpNotificationContent.make(eventID: eventID, skill: skill, finalLevel: finalLevel)
+    return ["schema_version": 1, "event_id": eventID, "route": "workout_outcome",
+            "level_up_version": 1, "notification_id": notice.notificationID,
+            "final_level": finalLevel, "icon_token": "skill." + skill.rawValue,
+            "aps": ["category": WorkoutOutcomeCategoryIdentifier.levelUp.rawValue,
+                    "alert": ["title": notice.title, "body": notice.body]]]
 }
 
 private struct NotificationBannerHost: View {

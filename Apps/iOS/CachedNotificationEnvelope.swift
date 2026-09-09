@@ -3,8 +3,9 @@ import IronroadCore
 
 /// The only notification data retained before the canonical event is fetched.
 ///
-/// This is deliberately process memory, not a ledger. Alert text can explain a
-/// failed fetch, but it can never supply XP, levels, rewards, or seen state.
+/// This is deliberately process memory, not a ledger. Alert text and a strictly
+/// validated preview icon can explain a failed fetch. They never supply canonical
+/// XP, current levels, rewards, or seen state.
 struct CachedNotificationEnvelope: Identifiable, Sendable, Equatable {
     static let maximumTitleBytes = 128
     static let maximumBodyBytes = 512
@@ -13,12 +14,21 @@ struct CachedNotificationEnvelope: Identifiable, Sendable, Equatable {
     let title: String
     let body: String
     let receivedAt: Date
+    let levelUpPreview: LevelUpNotificationPreview?
 
     init(eventID: String, title: String, body: String, receivedAt: Date) {
+        self.init(eventID: eventID, title: title, body: body, receivedAt: receivedAt, levelUpPreview: nil)
+    }
+
+    fileprivate init(
+        eventID: String, title: String, body: String, receivedAt: Date,
+        levelUpPreview: LevelUpNotificationPreview?
+    ) {
         id = eventID
         self.title = Self.bounded(title, bytes: Self.maximumTitleBytes)
         self.body = Self.bounded(body, bytes: Self.maximumBodyBytes)
         self.receivedAt = receivedAt
+        self.levelUpPreview = levelUpPreview
     }
 
     private static func bounded(_ value: String, bytes: Int) -> String {
@@ -78,7 +88,11 @@ struct PhoneNotificationMetadata: Sendable, Equatable {
             eventID: eventID,
             title: title,
             body: body,
-            receivedAt: receivedAt
+            receivedAt: receivedAt,
+            levelUpPreview: LevelUpNotificationPreview.parse(
+                userInfo: userInfo, title: title, body: body,
+                categoryIdentifier: aps["category"] as? String ?? ""
+            )
         )
     }
 }

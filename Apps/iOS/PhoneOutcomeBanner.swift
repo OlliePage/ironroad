@@ -140,12 +140,8 @@ struct PhoneOutcomeBanner: View {
             PhoneOutcomeIcon(token: outcome.presentation.iconToken)
         case .correction(let correction):
             PhoneOutcomeIcon(token: correction.presentation.iconToken)
-        case .connectionRequired:
-            Image("NavLog")
-                .resizable()
-                .interpolation(.none)
-                .scaledToFit()
-                .accessibilityHidden(true)
+        case .connectionRequired(_, let envelope):
+            PhoneOutcomeFallbackIcon(envelope: envelope)
         }
     }
 
@@ -200,6 +196,26 @@ struct PhoneOutcomeBanner: View {
 
     private var seed: UInt64 {
         UInt64(content.id.utf8.reduce(0) { ($0 &* 31) &+ UInt64($1) })
+    }
+}
+
+struct PhoneOutcomeFallbackIcon: View {
+    let envelope: CachedNotificationEnvelope?
+
+    var body: some View {
+        Group {
+            if let skill = envelope?.levelUpPreview?.skill {
+                SkillIcon(skill: skill)
+                    .accessibilityIdentifier("phone.outcome.fallback.icon.\(skill.rawValue)")
+            } else {
+                Image("NavLog")
+                    .resizable()
+                    .interpolation(.none)
+                    .scaledToFit()
+                    .accessibilityIdentifier("phone.outcome.fallback.icon.generic")
+            }
+        }
+        .accessibilityHidden(true)
     }
 }
 

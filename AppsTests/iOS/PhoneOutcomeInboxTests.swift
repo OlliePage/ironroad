@@ -905,6 +905,74 @@ struct PhoneOutcomeInboxTests {
         #expect(inbox.unseenCount == 0)
     }
 
+    @Test("Fallback art retains only a strict original notification preview")
+    func fallbackArtRequiresStrictOriginalMetadata() throws {
+        let receivedAt = Date(timeIntervalSince1970: 500)
+        let payload = try phoneLevelUpPreviewPayload(skill: .chest)
+        let valid = try #require(PhoneNotificationMetadata.alertEnvelope(from: payload, receivedAt: receivedAt))
+        #expect(valid.levelUpPreview == (try LevelUpNotificationContent.make(eventID: valid.id, skill: .chest, finalLevel: 30)))
+        #expect(valid.title == valid.levelUpPreview?.title)
+        #expect(valid.body == valid.levelUpPreview?.body)
+        #expect(valid.receivedAt == receivedAt)
+
+        let invalidFields: [(String, Any)] = [
+            ("schema_version", true), ("level_up_version", true),
+            ("final_level", true), ("final_level", 100),
+            ("icon_token", "skill.unknown"), ("route", "other"),
+            ("notification_id", valid.id + ".level.triceps")
+        ]
+        for (field, value) in invalidFields {
+            var invalid = payload
+            invalid[field] = value
+            let envelope = try #require(PhoneNotificationMetadata.alertEnvelope(from: invalid, receivedAt: receivedAt))
+            #expect(envelope.levelUpPreview == nil)
+        }
+        var legacy = payload
+        legacy.removeValue(forKey: "level_up_version")
+        #expect(PhoneNotificationMetadata.alertEnvelope(from: legacy, receivedAt: receivedAt)?.levelUpPreview == nil)
+
+        for category in ["", WorkoutOutcomeCategoryIdentifier.workoutSummary.rawValue] {
+            var invalid = payload
+            var aps = try #require(invalid["aps"] as? [String: Any])
+            aps["category"] = category
+            invalid["aps"] = aps
+            #expect(PhoneNotificationMetadata.alertEnvelope(from: invalid, receivedAt: receivedAt)?.levelUpPreview == nil)
+        }
+
+        var oversized = payload
+        var aps = try #require(oversized["aps"] as? [String: Any])
+        aps["alert"] = ["title": String(repeating: "T", count: 129), "body": valid.body]
+        oversized["aps"] = aps
+        let bounded = try #require(PhoneNotificationMetadata.alertEnvelope(from: oversized, receivedAt: receivedAt))
+        #expect(bounded.title.utf8.count == 128)
+        #expect(bounded.levelUpPreview == nil, "Bounding fallback text cannot make invalid original metadata valid.")
+    }
+
+    @Test("Distinct native taps replace fallback art in memory without becoming canonical")
+    func sameWorkoutFallbackUsesTheLatestTappedSkillAndClearsWithScope() async throws {
+        let now = Date(timeIntervalSince1970: 500)
+        let store = CachedNotificationEnvelopeStore(now: { now })
+        let inbox = PhoneOutcomeInbox(clientProvider: { nil }, envelopeStore: store)
+        for skill in [Skill.chest, .triceps] {
+            let payload = try phoneLevelUpPreviewPayload(skill: skill, finalLevel: skill == .chest ? 30 : 2)
+            await inbox.handle(userInfo: payload, origin: .response, receivedAt: now)
+            guard case .connectionRequired(let eventID, let envelope)? = inbox.presentedDetail else {
+                Issue.record("Expected the same noncanonical connection fallback")
+                return
+            }
+            #expect(envelope?.levelUpPreview?.skill == skill)
+            #expect(envelope?.levelUpPreview?.eventID == eventID)
+            #expect(store.envelope(for: eventID)?.levelUpPreview?.skill == skill)
+            #expect(inbox.presentedDetail?.item == nil)
+            #expect(inbox.outcomes.isEmpty)
+            #expect(inbox.unseenCount == 0)
+        }
+        #expect(CachedNotificationEnvelopeStore(now: { now }).count == 0)
+        inbox.configure(clientProvider: { nil })
+        #expect(store.count == 0)
+        #expect(inbox.presentedDetail == nil)
+    }
+
     @Test("An explicit tap opens an already-seen event without another receipt")
     func explicitAlreadySeenTap() async throws {
         let seen = try phoneOutcomeFixture(

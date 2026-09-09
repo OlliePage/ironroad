@@ -1,7 +1,8 @@
 # Phone level-up notification work order
 
-**State:** implementation and focused phone qualification complete; Release
-qualification and root integration remain. Node `nt-phone-level-up-surfaces` is claimed on
+**State:** notification surfaces/extensions and signed Release are qualified at
+`9e2ec96`. The later fallback skill-icon amendment also passed its focused GREEN;
+root integrated qualification remains. Node `nt-phone-level-up-surfaces` is claimed on
 `codex/workout-mini-app`; root owns roadmap publication and release.
 The parent contract is `2026-09-09-level-up-notification-channels.md`.
 
@@ -49,6 +50,14 @@ The parent contract is `2026-09-09-level-up-notification-channels.md`.
    Core model, skill catalog and (content only) paper/style/font. Neither target
    includes the shared-folder wildcard, game/connection code, credential build
    phase or shared entitlements. Both `.appex` bundles are embedded and signed.
+7. After a native tap or foreground delivery, connection/offline/not-found
+   fallbacks keep the validated skill's icon. The full strict preview remains
+   only in the existing bounded process-memory envelope; art uses only its skill.
+   Invalid or legacy metadata keeps the generic book. Parsing uses the original
+   alert before text bounding, so truncation cannot turn invalid metadata valid.
+   It adds no canonical facts, current levels, receipt writes or durable state.
+   Decorative identifiers are `phone.outcome.fallback.icon.<skill>` and
+   `phone.outcome.fallback.icon.generic`; icons remain hidden for spoken traversal.
 
 The full **phone workout detail** retains its reference-style Continue/Skip
 navigation; those controls are separate from notification cards. Its per-skill
@@ -83,8 +92,10 @@ processing time, and must finish both normally and on expiration.
   manifest/extractor/reference paths; audit signed Debug resources/entitlements.
 - [x] Finish the targeted legacy OCR retry; all 112 distinct focused controls pass
   across the production-source run and its corrected 11-test OCR retry.
-- [ ] Complete signed Release/bundle qualification.
-- [ ] Verify the committed generated project is current.
+- [x] Complete signed Release/bundle qualification at `9e2ec96`.
+- [x] Verify the committed generated project is current.
+- [x] Reproduce the user-reported fallback icon loss in real banner/detail renders.
+- [x] Prove the strict memory-preview and fallback icon amendment GREEN.
 - [ ] Root: actual native notification injection/expansion/default-tap evidence,
   distinguishing simulator/hosted evidence from physical APNs delivery.
 - [ ] Root: independent review, configured workout integration, branch release
@@ -107,11 +118,20 @@ processing time, and must finish both normally and on expiration.
 | Expanded exact final-level preview and replacement | `testExpandedContentUsesPaperAndExactStoredText`, `testAnotherSkillFromSameWorkoutReplacesItsDistinctPreview`, `testInvalidReplacementClearsPriorSkillArtAndKeepsPlainText` |
 | Larger text, whole headline and light/dark fallback | `testLargerTextReflowsOneFinalSkillLevelAndUpdatesPreferredHeight`, `testPlainFallbackRemainsReadableInALightInterface`; actual exported captures below |
 | No custom native level-up action; compatible other routes | `levelUpCategoryHasNoCustomAction` checks the actual `UNNotificationCategory` builder; 10 coordinator tests |
-| Signed embedding and minimal resources | Debug bundle audit passed; final Release audit pending |
+| Strict fallback icon without canonical authority | `testConnectionFallbackBannerKeepsTheStrictPreviewSkillIcon`, `testOfflineAndUnavailableDetailsKeepTheStrictPreviewSkillIcon`, `fallbackArtRequiresStrictOriginalMetadata`, `sameWorkoutFallbackUsesTheLatestTappedSkillAndClearsWithScope`; actual Chest/Triceps icon-only differences, unchanged text/state and no receipt writes |
+| Signed embedding and minimal resources | Debug and signed Release bundle audits passed at `9e2ec96`; fallback amendment does not change either extension |
 | Actual system notification, attachment visibility and native opening | Root-owned native UI run pending; no physical APNs claim |
 
 ## HANDOFF NOTES
 
+- Phone source, generated project and unchanged asset moves are committed at
+  `9e2ec96`. Independent review of that fixed checkpoint found no blocker in the
+  extension, notice, banner, sequence, category and resource-target scope.
+  `scripts/regenerate-project.sh --check` passed five project tests and confirmed
+  the committed project is current; log:
+  `/tmp/ironroad-phone-notification-project-final-check.log`. `git diff --check`
+  also passed. Native system execution and physical delivery remain separate
+  root/operator gates below.
 - Root contract merged at `7dafa5d`; root published claim-only `e4279a5`.
   Shared paper checkpoint `5c56913` preserves its Canvas/texture/bevel/shadow;
   five signed hosted controls passed in `/tmp/ironroad-shared-parchment-green.log`.
@@ -154,7 +174,26 @@ processing time, and must finish both normally and on expiration.
   It checks actual signatures, embedding/versions, 15 compiled skill assets,
   font presence, no forbidden resources/shared entitlements, and exact source
   whitelists in `project.yml`. The audit script is
-  `/tmp/ironroad-phone-notification-bundle-audit.py`. Release is pending.
+  `/tmp/ironroad-phone-notification-bundle-audit.py`. Signed iOS Simulator Release
+  passed at `9e2ec96`, exit 0:
+  `/tmp/ironroad-phone-notification-release.log`. The same audit passed against
+  the actual embedded Release bundles:
+  `/tmp/ironroad-phone-notification-release-bundle-audit.log`.
+- Later fallback icon amendment RED:
+  `/tmp/ironroad-phone-fallback-icon-red.log`, exit 65, two hosted tests and six
+  expected assertions. Chest/Triceps banners and offline/not-found details had
+  identical icon pixels for valid and invalid metadata. Text, neutral fallback
+  state and receipt checks passed. The repair adds strict in-memory art metadata
+  and reuses one decorative skill/book component in both existing phone surfaces.
+  Focused GREEN passed all **46 Swift tests / 1 suite + 21 hosted XCTest controls /
+  2 classes**, exit 0, in `/tmp/ironroad-phone-fallback-icon-green.log`. This includes
+  the two new metadata/scope controls and both actual icon renderer controls,
+  plus the existing canonical upgrade, queue and seen-ownership regressions.
+  Result bundle:
+  `/tmp/ironroad-w3-derived-data/Logs/Test/Test-Ironroad-2026.09.09_15-32-31-+0100.xcresult`.
+  The amendment changes only the phone envelope/two fallback surfaces and their
+  tests; extension sources/resources/project remain identical to the signed
+  Release qualification above. Root owns final integrated app/native UI gates.
 - Phone simulator `9C448242-A4D0-4C57-BF38-EC74FB857CB0`, derived data
   `/tmp/ironroad-w3-derived-data`, jobs 1, no parallel simulator tests. Watch uses
   its own worktree/devices/cache; compiler intervals are coordinated. Root owns
