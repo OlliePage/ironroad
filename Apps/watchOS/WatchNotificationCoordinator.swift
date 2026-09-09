@@ -770,6 +770,7 @@ final class WatchNotificationCoordinator: ObservableObject {
         do {
             pendingReceiptIDs.formUnion(try receiptStorage.load(connection.readScope))
             receiptsLoaded = true
+            if pendingReceiptIDs.isEmpty { receiptSyncMessage = nil }
             return true
         } catch {
             receiptSyncMessage = "Saved read status could not be loaded. Retry to sync it."

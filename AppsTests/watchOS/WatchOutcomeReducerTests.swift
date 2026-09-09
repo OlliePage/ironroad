@@ -367,6 +367,24 @@ struct WatchIndependentReadTests {
         #expect(await api.outcomeRequestCount() == 0)
         #expect(coordinator.presentedOutcome?.canonical == nil)
     }
+
+    @Test("Retry clears a recovered empty-journal read error without posting")
+    func recoveredEmptyJournalClearsReadError() async throws {
+        let fixture = WatchReadFixture()
+        defer { fixture.clean() }
+        var loadFails = true
+        let storage = WatchSeenReceiptStorage(load: { _ in
+            if loadFails { throw ReadSnapshotCacheError.unreadable }
+            return []
+        }, save: { _, _ in Issue.record("An empty recovered journal needs no save") })
+        let api = WatchOutcomeAPIFake()
+        let coordinator = nativeWatchCoordinator(settings: fixture.settings, api: api, storage: storage)
+        #expect(coordinator.receiptSyncMessage?.contains("could not be loaded") == true)
+        loadFails = false
+        await coordinator.retryPendingReceipts()
+        #expect(coordinator.receiptSyncMessage == nil)
+        #expect(await api.markedEventIDs().isEmpty)
+    }
 }
 
 @MainActor
