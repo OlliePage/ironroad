@@ -402,6 +402,20 @@
       "pauseReason": "Durable discovery, pagination/restart recovery and duplicate-delivery checks are committed in draft PR #57. Await the reviewed S1 correction/replay integration before release."
     },
     {
+      "id": "in-unopened-drop-replay",
+      "area": "ingest",
+      "title": "Preserve deterministic unopened rewards during replay",
+      "status": "active",
+      "size": "M",
+      "summary": "Replay only unopened workout reward bundles using preserved rolls and causal base XP; opened rewards and other world state remain fixed.",
+      "session": "codex/replay-unopened-drops — Implement deterministic unopened workout reward replay helper and direct SQLite regressions; S1 owns scoring call sites.",
+      "depends": [
+        "in-projection"
+      ],
+      "evidence": [],
+      "updated": "2026-09-09"
+    },
+    {
       "id": "pr-skills",
       "area": "progression",
       "title": "Fifteen skills and the level curve",
