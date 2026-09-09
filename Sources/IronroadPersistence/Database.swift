@@ -1613,6 +1613,10 @@ public struct IronroadDatabase: Sendable {
                 """)
         }
 
+        migrator.registerMigration("v24-correction-event") { db in
+            try migrateCorrectionOutcomes(in: db)
+        }
+
         // Register after v34: that migration rebuilds projection_run, and
         // this new table retains a foreign key to the original audit ID.
         // Migration identifiers express ownership, not numerical ordering.

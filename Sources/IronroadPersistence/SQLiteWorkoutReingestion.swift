@@ -73,7 +73,8 @@ extension SQLiteWorkoutScoreStore {
             let json = String(decoding: try JSONEncoder().encode(scoringInput), as: UTF8.self)
             try db.execute(sql: "UPDATE workout_scoring_input SET input_json = ?, source_revision = source_revision + 1 WHERE user_id = ? AND workout_id = ?", arguments: [json, user.rawValue, workout.id])
             let receipt = try performReplay(anchor: anchor, reason: .hevyEdit, now: now, in: db, for: user,
-                                            bodyMassResolver: bodyMassResolver, beforeTotals: beforeTotals, causeKey: causeKey)
+                                            bodyMassResolver: bodyMassResolver, beforeTotals: beforeTotals, causeKey: causeKey,
+                                            sourceWorkoutID: workout.id, deliveryCreationEnabled: deliveryCreationEnabled)
             try recordAppliedProjectionCause(causeKey, workoutID: workout.id, at: now, runID: receipt.runID,
                                               originalInput: original, in: db, for: user)
             return receipt
@@ -94,7 +95,8 @@ extension SQLiteWorkoutScoreStore {
             try db.execute(sql: "UPDATE workout_log SET deleted_at = ? WHERE user_id = ? AND workout_id = ?", arguments: [now.timeIntervalSince1970, user.rawValue, workoutID])
             let receipt = try performReplay(anchor: Date(timeIntervalSince1970: old["ended_at"]), reason: .hevyDelete,
                                             now: now, in: db, for: user, bodyMassResolver: bodyMassResolver,
-                                            beforeTotals: beforeTotals, causeKey: causeKey)
+                                            beforeTotals: beforeTotals, causeKey: causeKey, sourceWorkoutID: workoutID,
+                                            deliveryCreationEnabled: deliveryCreationEnabled)
             try recordAppliedProjectionCause(causeKey, workoutID: workoutID, at: now, runID: receipt.runID, in: db, for: user)
             return receipt
         }

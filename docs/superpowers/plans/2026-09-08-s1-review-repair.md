@@ -430,7 +430,16 @@ unscored work, deletion and preserved v1 stamp, prior projection cases and
 composition/migration checks. Correction persistence and drop rerolls remain
 next; no completion claim for the full work order.
 
-### 2026-09-09 correction inbox interface (implementation next)
+### 2026-09-09 correction inbox interface
+
+The Core wire types and server page contract are implemented and independently
+handoff-ready. `CorrectionOutcomeTests`, `WorkoutOutcomeTests`,
+`WorkoutOutcomeContentTests`, `DisplayCopyRegistryTests` and `OutcomeRouteTests`
+pass together: 30 tests / 6 suites, `/tmp/ironroad-s1-correction-wire-green2.log`.
+The first copy scan rejected the word “workout”; the frozen copy now says
+“A Hevy entry was edited/removed” and passes the existing strict speech rule.
+Persistence, the combined SQLite page, route dispatch and delivery remain the
+next checkpoint; the DTO checkpoint does not claim those paths are complete.
 
 The coordinator accepted an additive tagged inbox. `GET /outcomes?state=unseen`
 keeps its current fields and adds `items: [ProgressionInboxItem]`: either
@@ -462,6 +471,31 @@ The reserved v24 migration owns the correction table and its own delivery table
 with an actual FK to that correction parent. The existing workout push FK is
 unchanged. The same delivery worker drains the second conforming outbox;
 PUSH remains disabled for the slice release until the W9 physical setup gate.
+
+The SQLite correction parent, scoped cause uniqueness, atomic replay writer,
+combined page and detail/seen dispatch are now implemented. Reserved v24 runs
+after v34, and its `(user_id, projection_run_id)` FK targets the final rebuilt
+audit table. It stores canonical changed-level rows and the entire presentation
+as immutable JSON; only `seen_at` advances. Alert intent creation uses the
+existing `levelUps` preference and `deliveryCreationEnabled` flag. The second
+outbox drain is still the next checkpoint; no enabled push release is claimed.
+
+S2's synchronous call now accepts defaulted `sourceWorkoutID: String? = nil`
+and `deliveryCreationEnabled: Bool = false` after `causeKey`. Actual Hevy
+revisions supply their source ID; mass/rescore causes leave it nil. Anonymous
+correction-eligible replay is rejected with `invalidOperationID`; the original
+generic signature remains usable for `dev_replay`, and an explicit-cause
+overload is available for deliberate corrections. No cause is manufactured
+from a run ID or date. Empty affected suffixes still write a zero-workout audit
+without requiring unrelated legacy adaptation.
+
+Evidence: `/tmp/ironroad-s1-correction-storage-green.log` passes 27 tests /
+5 suites, including the previously failing real edit → one stable correction
+and the v33-first migration. `/tmp/ironroad-s1-correction-inbox-green2.log`
+passes 31 tests / 5 suites, including actual SQLite route authentication,
+shared-kind ordering/limit/count, corrupt-row rejection, scoped reads and
+first-seen persistence across reopen. Mutation failpoint and delivery worker
+proof remain required before completing Task 8.
 
 ### 2026-09-09 schema-2 receipt checkpoint
 

@@ -5,6 +5,13 @@ import Testing
 
 @Suite("Workout outcome wire contract")
 struct WorkoutOutcomeTests {
+    @Test("A workout receipt cannot masquerade as a correction")
+    func correctionPresentationIsNotAWorkout() throws {
+        let presentation = try CorrectionContentV1.make(cause: .rescore, skills: [
+            .init(skill: .chest, totalXPBefore: 100, totalXPAfter: 0, levelBefore: 2, levelAfter: 1)
+        ])
+        #expect(throws: WorkoutOutcomeValidationError.self) { try fixture(presentation: presentation).validated() }
+    }
     @Test("Schema two keeps earned XP separate from signed current progression")
     func schemaTwoEarnedAndSignedProgression() throws {
         var json = try #require(JSONSerialization.jsonObject(with: APIJSONCoding.encode(fixture())) as? [String: Any])

@@ -957,14 +957,14 @@ public enum WebhookRouter {
                     message: "The outcome service is temporarily unavailable.")
             }
             do {
-                guard let outcome = try await workoutOutcomes.outcome(
-                    eventID: eventID,
-                    for: try currentUser.user(origin: .apiRequest)
-                ) else {
-                    return apiError(.notFound, code: "outcome_not_found",
-                        message: "The workout outcome was not found.")
+                let user = try currentUser.user(origin: .apiRequest)
+                if let outcome = try await workoutOutcomes.outcome(eventID: eventID, for: user) {
+                    return try apiJSONResponse(.ok, outcome)
                 }
-                return try apiJSONResponse(.ok, outcome)
+                if let correction = try await workoutOutcomes.correction(eventID: eventID, for: user) {
+                    return try apiJSONResponse(.ok, correction)
+                }
+                return apiError(.notFound, code: "outcome_not_found", message: "The outcome was not found.")
             } catch {
                 logger.error("Could not read workout outcome", metadata: [
                     "eventID": .string(eventID)
@@ -1002,15 +1002,15 @@ public enum WebhookRouter {
                     keys: ["schemaVersion"]
                 )
                 guard seen.schemaVersion == 1 else { throw StrictJSONError.invalid }
-                guard let outcome = try await workoutOutcomes.markSeen(
-                    eventID: eventID,
-                    at: now(),
-                    for: try currentUser.user(origin: .apiRequest)
-                ) else {
-                    return apiError(.notFound, code: "outcome_not_found",
-                        message: "The workout outcome was not found.")
+                let user = try currentUser.user(origin: .apiRequest)
+                let seenAt = now()
+                if let outcome = try await workoutOutcomes.markSeen(eventID: eventID, at: seenAt, for: user) {
+                    return try apiJSONResponse(.ok, outcome)
                 }
-                return try apiJSONResponse(.ok, outcome)
+                if let correction = try await workoutOutcomes.markCorrectionSeen(eventID: eventID, at: seenAt, for: user) {
+                    return try apiJSONResponse(.ok, correction)
+                }
+                return apiError(.notFound, code: "outcome_not_found", message: "The outcome was not found.")
             } catch StrictJSONError.tooLarge {
                 return apiError(.contentTooLarge, code: "payload_too_large",
                     message: "The request body exceeds 8 KiB.")
