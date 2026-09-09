@@ -4707,11 +4707,12 @@
         "docs/product/2026-09-09-watch-native-implementation.md",
         "docs/product/2026-09-09-watch-visual-contract.md",
         "docs/superpowers/plans/2026-09-09-watch-visual-delivery.md",
+        "https://github.com/OlliePage/ironroad/pull/64",
         "project.yml"
       ],
       "updated": "2026-09-10",
       "branch": "codex/watch-device-acceptance",
-      "pauseReason": "Qualified context-reset checkpoint: normal apps installed/launched, 77 hardware tests and 2082 Swift tests pass; design index, tracker, screen/asset specs, delivery plan and handover reconciled. Remaining: manual controls/accessibility/phone-away and compatible character endpoint deployment."
+      "pauseReason": "PR #64 merged at ba89895; accepted designs, tracker/specs/plan/handover and physical evidence are preserved on master. Normal apps installed; 77 hardware tests and 2082 Swift tests pass. Resume with compatible character endpoint deployment and manual controls/accessibility/phone-away checks, then complete dated XP."
     },
     {
       "id": "qa-release-rehearsal",
