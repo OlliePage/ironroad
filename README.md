@@ -4,6 +4,8 @@
 
 [Approved icon and brand assets](design/branding/index.html) · [Asset notes](design/branding/README.md)
 
+[Watch design, visual master and completion tracker](design/concepts/watch/README.md)
+
 An iPhone and Apple Watch game whose only input is the training you already do.
 You finish a workout in your logging app; before you have left the gym your phone
 tells you Chest is now level 61. Fifteen skills on a RuneScape level curve. A
@@ -11,7 +13,7 @@ character whose body is a pure function of those levels. A world generated from
 what you actually trained, so a swimmer's Ironroad does not look like a lifter's.
 And a game you play on rest days: loot, fights, pets, quests, a shop, a road to walk.
 
-It never tells you what to train. It has no streaks. It has no sync button. Levels
+It never tells you what to train. It has no streaks. Workout import is automatic. Levels
 fall if you stop, and come back faster when you return, because that is what
 bodies do. The gym is the game controller, and the game is the receipt.
 

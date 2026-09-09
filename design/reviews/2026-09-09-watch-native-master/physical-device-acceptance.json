@@ -1,0 +1,285 @@
+{
+  "schemaVersion": 1,
+  "recordedAtUTC": "2026-09-09T23:02:24.538978+00:00",
+  "status": "Hardware build/install/launch, live reads, companion exchange and unit suite proven; manual interaction, accessibility, phone-away use and compatible server deployment remain open.",
+  "source": {
+    "initialVisualBuild": "c57b5fd008be6488f6e75d627656cd95c89c3a2a",
+    "frameworkRunpathFix": "a3d0b8d2f045054d5043653148858eb4427d4c19",
+    "mergedMasterBaseline": "d7f8adc707d0f7eb435efcafde699161979b8634",
+    "appInputsUnchangedByMasterMerge": true
+  },
+  "signing": {
+    "bundles": [
+      {
+        "bundleIdentifier": "uk.co.ollie.ironroad",
+        "checks": {
+          "bundleIdentifier": true,
+          "expectedMetadataEnvironment": true,
+          "expectedSignedEnvironment": true,
+          "healthEntitlement": true,
+          "healthUsageDescription": true,
+          "launchScreen": true,
+          "metadataMatchesSignature": true,
+          "phoneDeviceFamily": true,
+          "portraitOrientation": true,
+          "sceneManifest": true,
+          "versionPresent": true
+        },
+        "metadataEnvironment": "development",
+        "passed": true,
+        "signedEnvironment": "development"
+      },
+      {
+        "bundleIdentifier": "uk.co.ollie.ironroad.watch",
+        "checks": {
+          "bundleIdentifier": true,
+          "expectedMetadataEnvironment": true,
+          "expectedSignedEnvironment": true,
+          "independentWatch": true,
+          "metadataMatchesSignature": true,
+          "phoneCompanion": true,
+          "versionPresent": true,
+          "watchApplication": true,
+          "watchDeviceFamily": true
+        },
+        "metadataEnvironment": "development",
+        "passed": true,
+        "signedEnvironment": "development"
+      }
+    ],
+    "expectedEnvironment": "development",
+    "matchingPhoneWatchVersions": true,
+    "passed": true
+  },
+  "products": {
+    "Ironroad": {
+      "sha256": "a43a422ded9b4fec4f0f00d59c3a1045bb4be84390cac4cbf53bfef8333d5f64",
+      "bytes": 92384
+    },
+    "Ironroad.debug.dylib": {
+      "sha256": "a4724c8106cc669628191e9084827c2edaaaf1abd5087bb799ad9d2382930a7b",
+      "bytes": 24084176
+    },
+    "Assets.car": {
+      "sha256": "d9ab5932f98abc53b044702550ab49bf78323e5c61efa361977a1f27c990fc0e",
+      "bytes": 10623048
+    },
+    "Watch/Ironroad.app/Ironroad": {
+      "sha256": "267e6d0197da4adc4aa6bfa1b2852759c208c825bfbda418f3b668398cde2a1c",
+      "bytes": 207168
+    },
+    "Watch/Ironroad.app/Ironroad.debug.dylib": {
+      "sha256": "43586d88211161f6defee3ca705276b21a3530661eec60746f253cecbb80aaf5",
+      "bytes": 32976624
+    },
+    "Watch/Ironroad.app/Assets.car": {
+      "sha256": "5eeed40d29f9a10ffc8dc81baa50586477ae6c2b41c9d0f98f788f43d2462930",
+      "bytes": 7087192
+    }
+  },
+  "physicalWatchSuite": {
+    "result": "Passed",
+    "passed": 77,
+    "failed": 0,
+    "skipped": 0,
+    "suites": 7,
+    "device": "Apple Watch Ultra",
+    "os": "watchOS 26.6 (23U67)",
+    "architecture": "arm64_32",
+    "sourceCommit": "a3d0b8d2f045054d5043653148858eb4427d4c19",
+    "logSHA256": "df85e26b7e64d37c3cf40a7679e197ee0b8d2d540837c16c585a44f8bc85ed74",
+    "localResultBundle": "/tmp/ironroad-watch-device-acceptance/watch-runpath-tests.xcresult"
+  },
+  "swiftSuite": {
+    "passed": 2082,
+    "suites": 238,
+    "failed": 0,
+    "logSHA256": "c627f2bfdc1c0e9711d105c571815a8d9d66bc4bab07067b26deb420292ed97f"
+  },
+  "releaseBuilds": {
+    "merged-release-build.log": {
+      "passed": true,
+      "logSHA256": "8f0aec75cc3779b99d29ac69f5da3c8fddfe023f9932895c3258a19921b97882"
+    },
+    "merged-watch-release-build.log": {
+      "passed": true,
+      "logSHA256": "96b3cc5c886bc791fa136c766f0053b609665fe4f6d7376c0bf27ab3e8f89bc0"
+    }
+  },
+  "deviceOperations": {
+    "phone-install.json": {
+      "outcome": "success",
+      "localReceipt": "/tmp/ironroad-watch-device-acceptance/phone-install.json"
+    },
+    "watch-install.json": {
+      "outcome": "success",
+      "localReceipt": "/tmp/ironroad-watch-device-acceptance/watch-install.json"
+    },
+    "phone-launch.json": {
+      "outcome": "success",
+      "localReceipt": "/tmp/ironroad-watch-device-acceptance/phone-launch.json"
+    },
+    "watch-launch.json": {
+      "outcome": "success",
+      "localReceipt": "/tmp/ironroad-watch-device-acceptance/watch-launch.json"
+    },
+    "final-phone-install.json": {
+      "outcome": "success",
+      "localReceipt": "/tmp/ironroad-watch-device-acceptance/final-phone-install.json"
+    },
+    "final-watch-install.json": {
+      "outcome": "success",
+      "localReceipt": "/tmp/ironroad-watch-device-acceptance/final-watch-install.json"
+    },
+    "final-phone-launch.json": {
+      "outcome": "success",
+      "localReceipt": "/tmp/ironroad-watch-device-acceptance/final-phone-launch.json"
+    },
+    "final-watch-launch.json": {
+      "outcome": "success",
+      "localReceipt": "/tmp/ironroad-watch-device-acceptance/final-watch-launch.json"
+    }
+  },
+  "liveReadProof": {
+    "hardware": "Apple Watch Ultra",
+    "configuredOrigin": "https://ironroad.fly.dev",
+    "readObservations": [
+      {
+        "kind": "history",
+        "savedAtUTC": "2026-09-09T22:50:06.026299+00:00",
+        "freshAfterLaunch": true,
+        "advancedFromBefore": true,
+        "sameReadScope": true,
+        "workoutCount": 2
+      },
+      {
+        "kind": "skills",
+        "savedAtUTC": "2026-09-09T22:50:06.008773+00:00",
+        "freshAfterLaunch": true,
+        "advancedFromBefore": true,
+        "sameReadScope": true,
+        "totalLevel": 126
+      },
+      {
+        "kind": "sync-status",
+        "savedAtUTC": "2026-09-09T22:50:06.017614+00:00",
+        "freshAfterLaunch": true,
+        "advancedFromBefore": true,
+        "sameReadScope": true,
+        "configured": true
+      },
+      {
+        "kind": "watch-journey",
+        "savedAtUTC": "2026-09-09T22:50:06.022227+00:00",
+        "freshAfterLaunch": true,
+        "advancedFromBefore": true,
+        "sameReadScope": true
+      },
+      {
+        "kind": "watch-quests",
+        "savedAtUTC": "2026-09-09T22:50:06.013591+00:00",
+        "freshAfterLaunch": true,
+        "advancedFromBefore": true,
+        "sameReadScope": true
+      },
+      {
+        "kind": "watch-results",
+        "savedAtUTC": "2026-09-09T22:50:05.997674+00:00",
+        "freshAfterLaunch": true,
+        "advancedFromBefore": true,
+        "sameReadScope": true
+      }
+    ],
+    "freshPhoneSyncUTC": [
+      "2026-09-09T22:50:05.831293+00:00"
+    ],
+    "profileMigrationPersisted": true,
+    "watchCharacterCachePresent": false,
+    "limits": [
+      "No physical phone-away check",
+      "Fresh automatic companion exchange does not prove a user tap on Force Sync",
+      "Character endpoint not in old deployed server; absent character cache is not full health",
+      "No raw read scope or credentials retained in checked-in proof"
+    ],
+    "originVerifiedFromWatchPreference": true
+  },
+  "initialPhysicalRunnerFailure": {
+    "executedCases": 0,
+    "failure": "DYLD could not locate embedded IronroadCore package framework; Watch executable omitted @executable_path/Frameworks.",
+    "repairedBy": "a3d0b8d",
+    "rawCrashLocalOnly": "/tmp/ironroad-watch-device-acceptance/watch-test-runner.ips"
+  },
+  "productionCharacterEndpoint": {
+    "origin": "https://ironroad.fly.dev",
+    "route": "GET /watch/character",
+    "unauthenticatedHTTPStatus": 404,
+    "compatibleServerDeploymentPerformed": false
+  },
+  "manualChecks": {
+    "fourResourceTargets": "not observed",
+    "inventoryCrownScroll": "not observed",
+    "manualCompanionSyncButton": "not observed",
+    "visualReadability": "not observed",
+    "voiceOver": "not observed",
+    "systemLargeText": "not observed",
+    "systemReduceMotion": "not observed",
+    "phoneAwayRelaunch": "not observed"
+  },
+  "captureLimit": "Xcode physical screenshot control disabled; no physical screenshot is claimed. Existing 58 captures remain Simulator evidence.",
+  "normalProductContainsNoTestBundles": true,
+  "normalWatchFrameworkRunpath": true,
+  "cacheAfterFinalNormalInstall": {
+    "observations": [
+      {
+        "kind": "history",
+        "savedAtUTC": "2026-09-09T22:54:59.828036+00:00",
+        "sameScopeAsInitialNormalLaunch": true,
+        "cachePreservedThroughReinstall": true,
+        "freshAfterFinalRelaunch": false
+      },
+      {
+        "kind": "skills",
+        "savedAtUTC": "2026-09-09T22:54:59.809945+00:00",
+        "sameScopeAsInitialNormalLaunch": true,
+        "cachePreservedThroughReinstall": true,
+        "freshAfterFinalRelaunch": false
+      },
+      {
+        "kind": "sync-status",
+        "savedAtUTC": "2026-09-09T22:55:01.028513+00:00",
+        "sameScopeAsInitialNormalLaunch": true,
+        "cachePreservedThroughReinstall": true,
+        "freshAfterFinalRelaunch": false
+      },
+      {
+        "kind": "watch-journey",
+        "savedAtUTC": "2026-09-09T22:55:01.133376+00:00",
+        "sameScopeAsInitialNormalLaunch": true,
+        "cachePreservedThroughReinstall": true,
+        "freshAfterFinalRelaunch": false
+      },
+      {
+        "kind": "watch-quests",
+        "savedAtUTC": "2026-09-09T22:55:01.149408+00:00",
+        "sameScopeAsInitialNormalLaunch": true,
+        "cachePreservedThroughReinstall": true,
+        "freshAfterFinalRelaunch": false
+      },
+      {
+        "kind": "watch-results",
+        "savedAtUTC": "2026-09-09T22:55:01.060401+00:00",
+        "sameScopeAsInitialNormalLaunch": true,
+        "cachePreservedThroughReinstall": true,
+        "freshAfterFinalRelaunch": false
+      }
+    ],
+    "limit": "These snapshots advanced during the physical test-host startup, before the final normal-app reinstall. They prove retained cache, not a subsequent fresh network read."
+  },
+  "normalWatchRuntimeAfterFinalLaunch": {
+    "sameProcessStillPresent": true,
+    "observedAtUTC": "2026-09-09T23:04:19Z",
+    "finalLaunchAtUTC": "2026-09-09T22:58:48Z",
+    "matchingCrashReportsAtInspection": 0,
+    "limit": "Process presence and retained cache are not proof of user navigation or a new foreground refresh."
+  }
+}

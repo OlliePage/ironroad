@@ -158,6 +158,23 @@ another agent might be live.
 
 ## The toolchain lies to you locally
 
+### Watch test frameworks need a device-relative runpath
+*2026-09-09*
+
+**What happened.** The normally signed Watch app launched, but physical unit
+tests stopped before connecting. The device crash report named a missing
+`IronroadCore_…_PackageProduct.framework`. Xcode had embedded it in the test
+host; the executable searched its root and a Mac build-products path, omitting
+its own `Frameworks` directory. Simulator tests had masked the omission.
+
+**What to do.** Inspect the actual device crash report, embedded framework and
+Mach-O runpaths before blaming test-runner support. Set the Watch application's
+`LD_RUNPATH_SEARCH_PATHS` to `$(inherited) @executable_path/Frameworks` in
+`project.yml`, then regenerate. Do not add a second framework embed phase:
+Xcode already creates one for the test action and duplication fails the build.
+After the runpath fix, all 77 Watch tests passed on the physical Ultra. Ordinary
+app installation, real-data reads and manual interaction remain separate checks.
+
 ### The test suite cannot catch container-only failures
 *2026-09-03*
 

@@ -1,9 +1,13 @@
 # Watch production asset contract
 
 **Date:** 2026-09-09. **Direction:** accepted by Ollie in this conversation.
-**Revision:** 02. **Production status:** native exports are not produced by this
-planning change. Proposed character and heart illustrations now exist for the
-master; exact prompts and both generation stages are preserved in its art folder.
+**Revision:** 02 plus accepted density corrections. **Production status:** the
+native exports and current presentation are accepted as AD-018 and preserved on
+`master` through PR #62. Exact prompts and generation stages remain in the master
+art folder; the [native asset manifest](../../design/reviews/2026-09-09-watch-native-master/asset-manifest.json)
+pins actual exports, hashes and call sites. The [completion tracker](../product/2026-09-09-watch-native-implementation.md)
+retains unfinished body variants and feature data requirements. Physical acceptance
+is recorded separately from art approval.
 **Related:** [screen contract](../product/2026-09-09-watch-visual-contract.md),
 [originals](../../design/concepts/watch/2026-09-09-reference-contract/README.md),
 [art pipeline](art-pipeline-contract.md), [rubric](critique-rubric.md).
@@ -35,8 +39,8 @@ and existing asset names are recorded in the manifest, not duplicated in views.
 |---|---|---|---|
 | WA-01 | Dark charcoal panel material, warm inset, bronze edge and restrained highlight; native scalable treatment with optional clean texture | R03/R05/R08; island and cards, empty/loading states included | W0, reused W1–W9 |
 | WA-02 | Golden Energy boot; audit `Energy/RecoveryEnergyBoot.imageset`, replace only if it fails the reference comparison | R03; island at 16–24 pt, detail hero at 49–72 pt | W0 |
-| WA-03 | Moon and cloud recovery illustration, text-free; audit existing moon art, author full scene if needed | R01/R02; Energy/recovery hero | W0 |
-| WA-04 | Distinct illustrated Move Point token; readable beside boot, no duplicate boot or misleading coin | R03 material family; island at 16–24 pt and summary at 40–56 pt | W1 |
+| WA-03 | Moon recovery illustration, text-free; accepted existing moon art | R01/R02; Recovery illustration at 40 pt after Ollie's density review | W0 |
+| WA-04 | Distinct illustrated Move Point token; readable beside boot, no duplicate boot or misleading coin | R03 material family; compact island icon and 32 pt summary map after Ollie's density review | W1 |
 | WA-05 | Fifteen skill illustrations, one per `Skill.allCases`; audit current `Skill*.imageset` family before commissioning replacements | R05/R06/R09; 24–42 pt tiles and 56–72 pt hero | W3; W0 audits sample Chest/Endurance/Prayer |
 | WA-06 | Character portrait from approved current appearance and actual worn state, clean alpha and matching light | R11 / Review 03; Home at 48–80 pt, full-body W5 paper doll | W2/W5; existing character pipeline owns source |
 | WA-07 | Gold radial rays / illumination on black behind a large skill icon, replacing parchment; native animation or clean alpha layer, no text | R06/R08; canonical level-up screen | W4 |
@@ -62,9 +66,12 @@ Use `Skill.allCases` to validate the exact set once at the asset boundary.
   and [exact prompt](../../design/concepts/watch/art/2026-09-09-hit-points-heart.prompt.txt),
   generated with built-in image_gen against the user's selected HUD reference.
   The HTML frames its generous source padding and uses screen blending on dark.
-- Both are **proposed**, not accepted native assets. Clean alpha, native-size
-  export and small-screen comparison are still required. Neither candidate may
-  be substituted for the real player's appearance without its revision contract.
+- These began as proposed source assets. Their native exports are now part of
+  AD-018's accepted presentation, with intentionally opaque dark character fields
+  and the heart's blend treatment documented in the manifest. That concrete
+  acceptance supersedes the earlier generic clean-alpha requirement for these
+  exports. The same validated equipment state selects the held mace or unarmed
+  image; training-driven body appearance remains a separate contract.
 - The paper-doll look is specific to the user's Watch equipment review. It does
   not silently replace the established painterly source for the open-world game.
 

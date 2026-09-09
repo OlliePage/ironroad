@@ -4,9 +4,12 @@ Ollie approved revision 02 of the HTML master and asked to build it. This branch
 implements its current native screens on the merged independent-Watch and phone
 parity baseline. Ollie accepted the updated native presentation as “good enough,
 lets continue”; [AD-018 acceptance](../../design/reviews/2026-09-09-watch-native-master/acceptance.md)
-records that decision. Production deployment and physical Watch acceptance have
-not happened for this visual increment.
+records that decision. The designs, assets, native implementation and this tracker
+are preserved on `master` through [PR #62](https://github.com/OlliePage/ironroad/pull/62).
+The [physical acceptance record](../operations/2026-09-09-watch-visual-device-acceptance.md)
+tracks subsequent installation and hardware checks separately from visual approval.
 
+- [Permanent design entry point](../../design/concepts/watch/README.md)
 - [Native review: 58 unaltered captures](../../design/reviews/2026-09-09-watch-native-master/index.html)
 - [Approved interactive master](../../design/concepts/watch/watch-master.html)
 - [Binding visual contract](2026-09-09-watch-visual-contract.md)
@@ -23,7 +26,7 @@ correction. This changes layout only, preserving all resource and receipt facts.
 
 | Contract | Native implementation and data | Evidence / remaining boundary |
 |---|---|---|
-| W0 materials/art | Black, cream, gold and inset bronze; existing navigation, skill, boot and moon art; Watch-local heart and two character exports | Source/export hashes and actual native usage in the asset manifest. Full art acceptance remains open. |
+| W0 materials/art | Black, cream, gold and inset bronze; existing navigation, skill, boot and moon art; Watch-local heart and two character exports | Source/export hashes and actual native usage in the asset manifest. Ollie's AD-018 accepts the current native presentation; future body variants remain separate work. |
 | W1 resources | 30 pt face / 44 pt target on Launcher and Home; 46 mm four links, 40 mm grouped link; larger text labelled grid | `WatchResourceIsland`, scoped character/journey readers, existing Energy replica; native size captures and boundary tests. Physical touch/Crown acceptance remains. |
 | W2 Home | Actual total level, existing Fitness projection labelled Combat, equipment-driven character, stable skill highlights, latest workout, result access | `WatchCharacterHomeScreen`. The portrait currently changes with worn equipment, not training-driven body growth. That part of W2 remains open. |
 | W3 skills | All 15 skills, adaptive grid, real curve/progress, level-99 mastered state, earned/granted components | `WatchSkillDetailScreen`. Complete dated Today XP is not implemented or fabricated from bounded recent history. |
@@ -91,9 +94,9 @@ The bundled illustration resolver accepts the exact current catalogue mace or
 confirmed unarmed state from the same validated equipment value. Missing state
 returns unavailable. Baseline clothes are illustration, not invented worn armour.
 No asynchronous still from one loadout is retained over another loadout's facts.
-The new unarmed candidate has its exact generation prompt and deterministic native
-exports. Its visual approval, and the broader level-driven character-still
-contract, remain separate art work.
+The unarmed illustration has its exact generation prompt and deterministic native
+exports and is part of the accepted current presentation. The broader level-driven
+character-still contract remains separate art work.
 
 ## Acceptance and remaining work
 
@@ -109,3 +112,10 @@ remain programme work. Physical taps, Crown navigation, VoiceOver, paired
 WatchConnectivity and APNs delivery remain device acceptance. The repository's
 16 pre-existing art-validator breaches are unchanged; new Watch assets add none.
 Those remaining data and device gates are not claimed complete by visual acceptance.
+
+The subsequent [physical acceptance record](../operations/2026-09-09-watch-visual-device-acceptance.md)
+closes normal installation/launch on both devices, fresh direct Watch reads,
+automatic companion exchange, and **77 tests / 7 suites on the real Watch Ultra**.
+Its test-host framework search-path repair is independent of the accepted art.
+Physical interaction/accessibility and the compatible server deployment remain
+open; earlier Simulator evidence does not silently close them.
