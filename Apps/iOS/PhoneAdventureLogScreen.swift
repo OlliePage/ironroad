@@ -1,7 +1,7 @@
 import IronroadCore
 import SwiftUI
 
-/// The phone's read-only, webhook-backed workout history.
+/// The phone's read-only, server-recorded workout history.
 ///
 /// History is deliberately presented from the immutable scoring payloads. The
 /// app never asks Hevy for a workout and never recalculates historical XP.
@@ -327,18 +327,13 @@ private struct PhoneWorkoutRow: View {
                 )
             }
 
-            if let debit = workout.recoveryEnergyDebit {
-                PhoneWorkoutEnergyCost(
-                    debit: debit,
-                    outcome: workout.recoveryEnergyXP
-                )
-            }
+            PhoneWorkoutXPContext(debit: workout.recoveryEnergyDebit,
+                                  outcome: workout.recoveryEnergyXP)
 
             PhoneAttributionGrid(
                 attributions: workout.attributions,
-                emptyMessage: workout.recoveryEnergyXP?.status == .pending
-                    ? "Base XP is recorded while Energy finalisation is pending."
-                    : (workout.totalXP > 0
+                emptyMessage: workout.recoveryEnergyXP?.pendingHistoryExplanation
+                    ?? (workout.totalXP > 0
                         ? "The saved award has no per-skill split."
                         : "No skill XP was awarded.")
             )
@@ -370,7 +365,9 @@ private struct PhoneWorkoutRow: View {
 
     private var accessibilityLabel: String {
         var value = "\(workout.title), \(PhoneLogFormat.xp(workout.totalXP)) XP, \(metadata)"
-        if let debit = workout.recoveryEnergyDebit {
+        if let outcome = workout.recoveryEnergyXP, outcome.finalizationPolicy == .immediateNeutral {
+            value += ", \(outcome.headline), \(outcome.explanation)"
+        } else if let debit = workout.recoveryEnergyDebit {
             value += ", Energy cost \(debit.cost)"
             if let outcome = workout.recoveryEnergyXP {
                 value += ", \(outcome.headline), \(outcome.explanation)"
@@ -451,22 +448,15 @@ private struct PhoneWorkoutDetailScreen: View {
                 )
             }
 
-            if let debit = detail.recoveryEnergyDebit
-                ?? summary.recoveryEnergyDebit {
-                PhoneWorkoutEnergyCost(
-                    debit: debit,
-                    outcome: detail.recoveryEnergyXP
-                        ?? summary.recoveryEnergyXP
-                )
-            }
+            PhoneWorkoutXPContext(debit: detail.recoveryEnergyDebit ?? summary.recoveryEnergyDebit,
+                                  outcome: detail.recoveryEnergyXP ?? summary.recoveryEnergyXP)
 
             PhoneLogSectionTitle(title: "XP GAINED", detail: "SKILL SPLIT")
             PhoneAttributionPanel(
                 attributions: detail.attributions,
                 emptyMessage: (detail.recoveryEnergyXP
-                    ?? summary.recoveryEnergyXP)?.status == .pending
-                    ? "Base XP is recorded while Energy finalisation is pending."
-                    : (detail.totalXP > 0
+                    ?? summary.recoveryEnergyXP)?.pendingHistoryExplanation
+                    ?? (detail.totalXP > 0
                         ? "This saved award does not include a per-skill split."
                         : "No skill XP was awarded for this workout."),
                 seed: 3_402
@@ -549,6 +539,34 @@ private struct PhoneWorkoutDetailScreen: View {
             parts.append(duration.uppercased())
         }
         return parts.joined(separator: "  ·  ")
+    }
+}
+
+/// Both history rows and workout detail use the policy saved with that workout.
+/// A current experience choice cannot turn an old evidence result into an
+/// immediate award, or add an Energy prerequisite to an immediate award.
+struct PhoneWorkoutXPContext: View {
+    let debit: RecoveryEnergyWorkoutDebit?
+    let outcome: RecoveryEnergyXPOutcomePayload?
+
+    var body: some View {
+        if let outcome, outcome.finalizationPolicy == .immediateNeutral {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(outcome.headline)
+                    .font(.system(size: 10, weight: .heavy))
+                    .foregroundStyle(IronroadStyle.cream)
+                Text(outcome.explanation)
+                    .font(.system(size: 11))
+                    .foregroundStyle(IronroadStyle.muted)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(10)
+            .phoneLogSurface(colour: IronroadStyle.well,
+                             border: IronroadStyle.phoneBronze.opacity(0.62), seed: 3_399)
+            .accessibilityElement(children: .combine)
+        } else if let debit {
+            PhoneWorkoutEnergyCost(debit: debit, outcome: outcome)
+        }
     }
 }
 

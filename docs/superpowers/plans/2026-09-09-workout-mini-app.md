@@ -119,8 +119,9 @@ banner/detail/inbox presentation contract; W3 consumes those exact components.
   View workout/history selects Workouts. Repeated destination actions keep the
   destination open. Permission denial does not gate reads or these presentations.
 - Each destination reports its own last successful server-read time and errors.
-  The app does not call a successful `/skills` read a successful Hevy sync. W6
-  will supply the separate authenticated upstream status contract.
+  The app does not call a successful `/skills` read a successful Hevy sync. W6's
+  phone source-status work is implemented in the same coordinator; see
+  `2026-09-09-workout-source-status.md` for the separate upstream date contract.
 
 ## Acceptance matrix
 
@@ -389,11 +390,33 @@ Configured UI logs may contain setup input: retain only filtered status evidence
   `037CE8D7-1426-450C-9242-56D7CEFA075D.png` — same workout's reachable detail.
   The client derives the misleading “Energy unavailable · base XP” explanation
   from the reused payload's legacy `neutralUnavailable` status; that string is not
-  stored canonical copy. Immediate policy currently shares that wire status, so
-  rebuilding the server alone cannot fix this copy. Root will provide optional
-  stored finalization-policy metadata, then W7 will verify policy-aware copy.
+  stored canonical copy. Immediate policy shares that wire status. Root provided
+  optional stored finalization-policy metadata in `e667bbe` (phone cherry-pick
+  `cab9156`); the phone now uses it for history copy, with evidence below. W7
+  still owns configured integrated runtime proof of the actual detail route.
   Never infer policy from the selected Workouts mode or rewrite evidence-policy
   history. W3 constructs no Energy store in Workouts.
+- Policy-copy repair: actual decoded history rows reproduced the misleading
+  immediate-neutral explanation in both Journey and Workouts, plus the immediate
+  pending Energy prerequisite. The corrected legacy control passed before any
+  production change (`/tmp/ironroad-w7-history-policy-verified-red.log`, 3 hosted
+  tests, 2 failed with 9 assertions). A prior OCR-only line-wrap failure in the
+  legacy control is not counted as a production regression.
+- `RecoveryEnergyXPOutcomePayload.headline`/`explanation` now use only the saved
+  `finalizationPolicy`: immediate neutral says “WORKOUT XP RECORDED” / “XP was
+  added when this workout arrived.” Immediate pending says processing. Nil or
+  evidence-policy history retains the original explanation. History row and
+  detail both call `PhoneWorkoutXPContext`, which omits the Energy-cost column
+  for immediate policy; the row accessibility label and empty-attribution copy
+  follow the same saved policy. No terminal receipt JSON/copy was changed.
+- Signed policy-copy GREEN: `/tmp/ironroad-w7-history-policy-green.log` passed
+  all 15 hosted tests (3 policy + 8 W3 + 4 W6 source status), exit 0, 43.600 seconds.
+  Bundle `/tmp/ironroad-w3-derived-data/Logs/Test/Test-Ironroad-2026.09.09_09-04-17-+0100.xcresult`.
+  `testStoredImmediateHistoryUsesArrivalCopyWithoutEnergyCost` covers both
+  experiences; `testLegacyAndEvidenceHistoryKeepTheirEnergyExplanation` covers
+  nil/evidence × pending/neutral; `testImmediatePendingHistoryDoesNotAskForEnergyVerification`
+  covers immediate pending with no per-skill award. These are controlled payload
+  fixtures; integrated server history/detail remains a W7 gate.
 - Mounted identity extension: `testSavedReadIdentityClearsRenderedStatsBeforeReplacementReturns`
   passed in `/tmp/ironroad-w3-rendered-scope-settled.log` (signed exit 0,
   2.670 seconds). It displays an existing total 16, saves a different endpoint
