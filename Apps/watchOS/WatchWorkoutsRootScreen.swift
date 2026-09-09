@@ -6,6 +6,7 @@ struct WatchWorkoutsRootScreen: View {
     @ObservedObject var notifications: WatchNotificationCoordinator
     @ObservedObject var hub: WatchWorkoutHub
     let onConnect: () -> Void
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         GeometryReader { proxy in
@@ -45,10 +46,12 @@ struct WatchWorkoutsRootScreen: View {
                     }
                 }
                 .padding(.horizontal, 4)
+                .padding(.top, dynamicTypeSize > .large ? 0 : 9)
                 .padding(.bottom, 9)
             }
             .scrollIndicators(.hidden)
         }
+        .ignoresSafeArea(.container, edges: dynamicTypeSize > .large ? .bottom : .all)
         .background(WatchWorkoutStyle.background)
         .containerBackground(WatchWorkoutStyle.background.gradient, for: .navigation)
         .navigationTitle("")

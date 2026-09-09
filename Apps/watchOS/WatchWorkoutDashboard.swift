@@ -97,10 +97,7 @@ struct WatchWorkoutDashboard: View {
 
     private func link(_ item: WatchWorkoutDashboardDestination, compact: Bool, side: CGFloat) -> some View {
         NavigationLink(value: item.route) {
-            let layout = compact
-                ? AnyLayout(VStackLayout(spacing: 1))
-                : AnyLayout(HStackLayout(spacing: 10))
-            layout {
+            VStack(alignment: compact ? .center : .leading, spacing: compact ? 1 : 7) {
                 Image(item.assetName)
                     .resizable().renderingMode(.original)
                     .interpolation(.none).antialiased(false).scaledToFit()
@@ -109,7 +106,8 @@ struct WatchWorkoutDashboard: View {
                 Text(compact ? item.title.uppercased() : item.title)
                     .font(compact ? IronroadStyle.gameFont(size: 9) : .headline)
                     .fixedSize(horizontal: false, vertical: true)
-                if !compact { Spacer(minLength: 0) }
+                    .frame(maxWidth: compact ? nil : .infinity,
+                           alignment: compact ? .center : .leading)
             }
             .foregroundStyle(WatchWorkoutStyle.gold)
             .padding(compact ? 3 : 9)
