@@ -341,7 +341,7 @@ struct WatchNotificationCoordinatorTests {
 
     @Test("The real Watch app mounts the parchment with its captured render receipt")
     func actualWatchSheetShowsLevelUp() async throws {
-        let outcome = try watchLevelOutcome(id: watchEventID(83))
+        let outcome = try watchMaximumLevelOutcome(id: watchEventID(83))
         let api = WatchOutcomeAPIFake(outcomes: [outcome.id: outcome])
         let coordinator = WatchNotificationCoordinator.shared
         coordinator.configure(clientProvider: { api }, retryImmediately: false,
@@ -356,7 +356,9 @@ struct WatchNotificationCoordinatorTests {
         #expect(coordinator.presentedOutcome?.canonical?.item == .outcome(outcome))
         print("WATCH_PARCHMENT_VISUAL_READY")
         fflush(nil)
-        try await Task.sleep(for: .seconds(3))
+        // A bounded interval also permits the external Simulator driver to tap
+        // Continue, Skip and the stored action and capture the real controls.
+        try await Task.sleep(for: .seconds(12))
     }
 
     @Test("Missing-client foreground fallback recovers without poisoning deduplication")

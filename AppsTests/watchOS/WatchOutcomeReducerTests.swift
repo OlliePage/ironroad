@@ -191,6 +191,20 @@ struct WatchLevelUpSequenceTests {
         #expect(WatchLevelUpGain.gains(in: .correction(try watchCorrection())).isEmpty)
     }
 
+    @Test("A jump from one to thirty has one final-level page before the next skill")
+    func largeJumpHasOneMaximumLevelPage() throws {
+        var reducer = WatchOutcomeReducer(outcome: try watchMaximumLevelOutcome())
+        #expect(reducer.levelUpGains.count == 2)
+        #expect(reducer.levelUp?.newLevel == "Your Chest level is now 30.")
+        #expect(reducer.levelUp?.congratulations == "Congratulations!")
+        reducer.advance()
+        #expect(reducer.levelUp?.newLevel == "Your Triceps level is now 12.")
+        #expect(reducer.levelUpNumber == 2)
+        reducer.advance()
+        #expect(reducer.beat == .finalSummary)
+        #expect(reducer.levelUp == nil)
+    }
+
     @Test("Continue and Skip carry page identity and cannot skip a successor")
     func heldControlsCannotAdvanceSuccessor() throws {
         let sequence = WatchLevelUpSequence()
@@ -351,6 +365,26 @@ func watchLevelUpNotificationContent() -> UNMutableNotificationContent {
 
 func watchEventID(_ index: Int) -> String {
     "evt_" + String(format: "%032llx", Int64(index))
+}
+
+func watchMaximumLevelOutcome(id: String = watchEventID(84)) throws -> WorkoutOutcomePayload {
+    let recorded = try watchLevelOutcome(id: id)
+    let awards = [(Skill.chest, 30), (.triceps, 12)].map { skill, level in
+        let amount = Double(LevelCurve.xp(forLevel: level))
+        return WorkoutOutcomeSkillAward(skill: skill, xpAwarded: amount,
+            totalXPBefore: 0, totalXPAfter: amount, levelBefore: 1, levelAfter: level)
+    }
+    return try WorkoutOutcomePayload(
+        id: id, source: recorded.source, sourceWorkoutID: recorded.sourceWorkoutID,
+        workoutID: recorded.workoutID, workoutTitle: recorded.workoutTitle,
+        occurredAt: recorded.occurredAt, finalizedAt: recorded.finalizedAt, energyXP: recorded.energyXP,
+        totalXP: awards.reduce(0) { $0 + $1.xpAwarded },
+        totalLevelBefore: 15, totalLevelAfter: 55, skillAwards: awards, reward: nil,
+        presentation: .init(contentVersion: 1, category: .levelUp, categoryIdentifier: .levelUp,
+            title: "Workout levels updated", body: "Stored historical workout receipt.",
+            iconToken: .skill(.chest), actionIdentifier: .viewLevels, actionTitle: "View levels",
+            route: .workoutOutcome), seenAt: nil
+    ).validated()
 }
 
 func watchLevelOutcome(
