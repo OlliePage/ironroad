@@ -4537,6 +4537,20 @@
       ],
       "evidence": [],
       "updated": "2026-09-09"
+    },
+    {
+      "id": "nt-per-skill-level-up-delivery",
+      "area": "outcomes",
+      "title": "Deliver one final-level congratulations per raised skill",
+      "status": "active",
+      "size": "M",
+      "summary": "Frozen per-skill notices and independent APNs deliveries, with final levels only and one canonical outcome",
+      "session": "codex/scoring-replay-repairs — nt-per-skill-level-up-delivery",
+      "depends": [
+        "nt-level-up-art-payload"
+      ],
+      "evidence": [],
+      "updated": "2026-09-09"
     }
   ],
   "branches": [
