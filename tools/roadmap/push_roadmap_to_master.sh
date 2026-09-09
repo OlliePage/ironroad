@@ -3,8 +3,8 @@
 #
 # Rule 5 of the roadmap contract (CLAUDE.md): a claim or release must not wait for
 # the pull request that carries the work, or the status page lags the truth. This
-# takes the graph and both built pages as they stand at HEAD, stacks them on
-# origin/master as one commit in a throwaway worktree, pushes that commit to
+# three-way merges the graph at HEAD into origin/master, rebuilds both pages
+# in a throwaway worktree, and pushes that roadmap-only commit to
 # master, and runs publish_pages.sh. Nothing else on the branch travels.
 #
 # Usage: tools/roadmap/push_roadmap_to_master.sh "what moved"
@@ -23,15 +23,15 @@ done
 python3 "$root/tools/roadmap/build_tech_tree.py" --check >/dev/null
 
 git -C "$root" fetch -q origin master
+branch=$(git -C "$root" rev-parse --abbrev-ref HEAD)
 work=$(mktemp -d)
 cleanup() { git -C "$root" worktree remove --force "$work" 2>/dev/null || true; rm -rf "$work"; }
 trap cleanup EXIT
 git -C "$root" worktree add -q --detach "$work" origin/master
 
-for p in "${paths[@]}"; do
-  mkdir -p "$work/$(dirname "$p")"
-  git -C "$root" show "HEAD:$p" > "$work/$p"
-done
+python3 "$root/tools/roadmap/merge_graph.py" --root "$root" --branch "$branch" \
+  --out "$work/docs/roadmap/tech-tree.json"
+python3 "$work/tools/roadmap/build_tech_tree.py" >/dev/null
 git -C "$work" add -- "${paths[@]}"
 if git -C "$work" diff --cached --quiet; then
   echo "push_roadmap_to_master: master already carries this roadmap"
@@ -39,8 +39,9 @@ else
   branch=$(git -C "$root" rev-parse --abbrev-ref HEAD)
   git -C "$work" -c user.name="$(git -C "$root" config user.name || echo ironroad)" \
     -c user.email="$(git -C "$root" config user.email || echo roadmap@ironroad.invalid)" \
-    commit -q -m "Roadmap: $summary" -m "From $branch at $(git -C "$root" rev-parse --short HEAD); roadmap files only (contract rule 5)."
-  git -C "$work" push -q origin HEAD:master
+    commit -q -m "Roadmap: $summary" -m "From $branch at $(git -C "$root" rev-parse HEAD); roadmap files only (contract rule 5)."
+  # This command publishes synchronously below; no duplicate hook worker.
+  IRONROAD_ROADMAP_SYNC_PUBLISH=1 git -C "$work" push -q origin HEAD:master
   echo "push_roadmap_to_master: pushed $(git -C "$work" rev-parse --short HEAD) to master"
 fi
 cleanup

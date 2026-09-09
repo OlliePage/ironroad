@@ -980,7 +980,7 @@
       "status": "active",
       "size": "M",
       "summary": "Preserve workout receipt compatibility while rendering signed current Stats and neutral correction notices, using the canonical mixed inbox and existing scoped seen flow.",
-      "session": "codex/watch-progression-receipts — Integrate schema-two current Stats and correction inbox receipts into the Watch consumer, with signed host/reducer checks and no APNs enablement.",
+      "session": "codex/watch-progression-receipts — Finish current Stats and neutral correction receipts on Watch with connection ownership, signed renderer and haptic checks",
       "depends": [
         "in-projection"
       ],
@@ -4024,7 +4024,7 @@
       "id": "sh-workout-mini-app",
       "area": "shell",
       "title": "Workout-only phone root and active refresh",
-      "status": "paused",
+      "status": "active",
       "size": "M",
       "summary": "Stats, Workouts and Settings in a lightweight root, with scoped cached progress, a persisted Workouts/Journey preference and bounded active refresh. No art or world initialization required for the workout loop. Refine W3 before dispatch.",
       "depends": [
@@ -4038,7 +4038,7 @@
       ],
       "updated": "2026-09-09",
       "branch": "codex/workout-mini-app",
-      "pauseReason": "W3 phone-root and source-status checkpoints are committed. The work order still owes coordinator review and full integrated gates. Await the scoring/body-mass continuation, then resume review and release this existing branch."
+      "session": "codex/workout-mini-app — Complete the actively running phone correction inbox and manual body-mass slice with scoped durable writes and signed UI checks"
     },
     {
       "id": "ch-runtime-proof",
@@ -4399,7 +4399,7 @@
       "id": "qa-workout-slice-e2e",
       "area": "quality",
       "title": "Workout-to-level integration proof",
-      "status": "paused",
+      "status": "active",
       "size": "M",
       "summary": "Prove the complete workout-only loop with real Hevy fixtures and reviewed S1/S2 scoring, including missed webhook recovery, duplicate delivery, offline phone, accurate Stats and one canonical level-up reveal. Refine W7 on the integrated source.",
       "depends": [
@@ -4417,7 +4417,7 @@
       ],
       "updated": "2026-09-09",
       "branch": "codex/workout-slice-integration",
-      "pauseReason": "An integration checkout already combines the components and receipt work. Final acceptance waits for the active scoring and body-mass repairs; resume fixtures/phone/Linux acceptance there when those inputs settle."
+      "session": "codex/workout-slice-integration — Live W7 integration: composed replay/edit/delete gates pass 46 tests; fix reviewed CLI date findings, then complete final combined gates and release artifacts."
     },
     {
       "id": "ch-body-uv-seams",
