@@ -59,6 +59,9 @@ skills must not replace each other. The fan-out is bounded by the fifteen skills
 not by the number of crossed level thresholds. Emit no extra combined level-up
 push alongside the individual messages. Zero-level workouts and corrections
 retain their neutral presentation and existing notification preference behavior.
+When level-up notifications are disabled, preserve the existing independently
+enabled workout-summary/reward fallback. Choose that path or per-skill delivery,
+never both; turning off level-up messages must not also disable workout summaries.
 
 The original icon-only payload checkpoint `d68c6b9` and its aggregate Watch
 capture are superseded for this acceptance. The per-skill delivery task uses
