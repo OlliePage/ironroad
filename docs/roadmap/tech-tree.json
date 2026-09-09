@@ -5015,6 +5015,21 @@
         "https://github.com/OlliePage/ironroad/pull/63"
       ],
       "updated": "2026-09-09"
+    },
+    {
+      "id": "pr-equipment-xp-plan",
+      "area": "progression",
+      "title": "Equipment-led progression and loot mechanics plan",
+      "status": "active",
+      "size": "M",
+      "summary": "Record the accepted equipment-driven XP, true-random workout/fight/boss loot, equip requirements, calibration gates and staged implementation work orders.",
+      "session": "codex/equipment-xp-plan — Write the binding mechanics amendment, evidence-based calibration work orders and a durable context-clear handover",
+      "depends": [
+        "in-xp-engine",
+        "it-catalogue"
+      ],
+      "evidence": [],
+      "updated": "2026-09-10"
     }
   ],
   "branches": [
