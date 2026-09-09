@@ -990,6 +990,20 @@
       "branch": "codex/workout-slice-integration"
     },
     {
+      "id": "nt-phone-level-up-surfaces",
+      "area": "outcomes",
+      "title": "Parchment level-ups in phone banners and notifications",
+      "status": "active",
+      "size": "M",
+      "summary": "(summary to come)",
+      "session": "codex/workout-mini-app — nt-phone-level-up-surfaces",
+      "depends": [
+        "nt-iphone"
+      ],
+      "evidence": [],
+      "updated": "2026-09-09"
+    },
+    {
       "id": "it-barbell",
       "area": "items",
       "title": "Ironbound Barbell vertical slice",
