@@ -44,6 +44,11 @@ final class IronroadNotificationSurfaceAcceptanceTests: XCTestCase {
 
         for (index, body) in bodies.enumerated() {
             XCUIDevice.shared.press(.home)
+            guard app.wait(for: .runningBackground, timeout: 5)
+                || app.wait(for: .runningBackgroundSuspended, timeout: 5) else {
+                XCTFail("Ironroad must leave the foreground before injecting a system notification.")
+                return
+            }
             var request = URLRequest(url: url.appendingPathComponent("deliver/" + String(index)))
             request.httpMethod = "POST"
             request.setValue(token, forHTTPHeaderField: "Authorization")
@@ -52,12 +57,20 @@ final class IronroadNotificationSurfaceAcceptanceTests: XCTestCase {
             XCTAssertEqual((response as? HTTPURLResponse)?.statusCode, 200)
 
             let alert = system.staticTexts[body].firstMatch
-            XCTAssertTrue(alert.waitForExistence(timeout: 10), "The system must display this skill's final-level alert while Ironroad is backgrounded.")
+            guard alert.waitForExistence(timeout: 10) else {
+                capture(system, name: "Missing native skill " + String(index + 1) + " banner")
+                XCTFail("The system must display this skill's final-level alert while Ironroad is backgrounded.")
+                return
+            }
             XCTAssertTrue(system.staticTexts[title].firstMatch.exists)
             capture(system, name: "Native skill " + String(index + 1) + " congratulations banner")
             alert.press(forDuration: 1.2)
             let content = system.descendants(matching: .any)["notification.level-up.content"].firstMatch
-            XCTAssertTrue(content.waitForExistence(timeout: 10), "The installed notification content extension must render its custom parchment.")
+            guard content.waitForExistence(timeout: 10) else {
+                capture(system, name: "Missing native skill " + String(index + 1) + " extension")
+                XCTFail("The installed notification content extension must render its custom parchment.")
+                return
+            }
             XCTAssertTrue(content.label.contains(body) || content.descendants(matching: .any)
                 .matching(NSPredicate(format: "label CONTAINS %@", body)).firstMatch.exists,
                 "The custom content must expose this skill's final-level sentence, including when VoiceOver combines the text.")
@@ -73,9 +86,19 @@ final class IronroadNotificationSurfaceAcceptanceTests: XCTestCase {
                 return
             }
             content.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
-            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 10))
+            guard app.wait(for: .runningForeground, timeout: 10) else {
+                capture(system, name: "Native skill " + String(index + 1) + " tap did not open Ironroad")
+                XCTFail("The system's default notification tap must open Ironroad.")
+                return
+            }
             let detail = app.descendants(matching: .any)["phone.outcome.detail"].firstMatch
             XCTAssertTrue(detail.waitForExistence(timeout: 20))
+            XCTAssertTrue(detail.staticTexts[body].firstMatch.waitForExistence(timeout: 10),
+                          "Each tap must open this skill's preview, even when both notices share one workout.")
+            if index > 0 {
+                XCTAssertFalse(detail.staticTexts[bodies[index - 1]].firstMatch.exists,
+                               "The preceding skill's preview must not remain after a distinct notification tap.")
+            }
             XCTAssertTrue(app.staticTexts["Connect to view the full result"].firstMatch.exists,
                           "A notification preview cannot substitute for the missing canonical connection.")
             XCTAssertFalse(app.descendants(matching: .any)["phone.outcome.level-up.dialog"].firstMatch.exists)

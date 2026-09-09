@@ -167,7 +167,7 @@ struct PhoneWorkoutOutcomeScreen: View {
             fallback(
                 envelope: envelope,
                 heading: "Connect to view the full result",
-                detail: "This alert is a temporary copy. Outcome facts and seen state load only from your Ironroad server."
+                detail: "Connect to your Ironroad server to see the full workout."
             )
         case .unavailable(_, let envelope):
             fallback(
