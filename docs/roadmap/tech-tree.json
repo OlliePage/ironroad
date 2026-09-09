@@ -927,10 +927,11 @@
         "nt-iphone"
       ],
       "evidence": [
-        "docs/superpowers/plans/2026-09-08-reliable-phone-outcome-inbox.md"
+        "docs/superpowers/plans/2026-09-08-reliable-phone-outcome-inbox.md",
+        "https://github.com/OlliePage/ironroad/pull/56"
       ],
       "updated": "2026-09-09",
-      "session": "codex/workout-inbox-recovery — W2 source implemented with 61 passing signed focused tests; integrating merged W1 and running final platform and real-app interaction proof"
+      "session": "codex/workout-inbox-recovery — W2 reviewed inbox; package, signed iPhone and Watch suites pass; real-workout UI action proof and final routing repair in progress"
     },
     {
       "id": "it-barbell",
