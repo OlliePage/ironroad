@@ -4184,7 +4184,7 @@
       "id": "sh-watch-art-production",
       "area": "shell",
       "title": "Watch production art and Energy exemplar",
-      "status": "paused",
+      "status": "active",
       "size": "L",
       "summary": "Produce and validate the reusable Watch art/material kit against the accepted concepts in a real Energy screen. Actual native renders, art lineage and concrete visual acceptance are completion evidence.",
       "depends": [
@@ -4200,7 +4200,7 @@
       ],
       "updated": "2026-09-09",
       "branch": "codex/watch-native-master",
-      "pauseReason": "Native assets and two-size captures built; concrete art acceptance and full rubric gate remain."
+      "session": "codex/watch-native-master — Record accepted native review and qualify PR 62 for integration"
     },
     {
       "id": "sh-watch-resource-island",
