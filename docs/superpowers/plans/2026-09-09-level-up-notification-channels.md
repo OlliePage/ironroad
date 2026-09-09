@@ -16,11 +16,11 @@ A jump from level 1 to 30 yields one Chest level-30 message, with no messages fo
 levels 2–29. If Triceps also rises, its message follows separately. The numerical
 example specifies presentation behavior, not a change to the XP formula.
 
-Use OSRS-style copy: `Congratulations, you just advanced a Chest level.` and
-`Your Chest level is now 30.` The smaller Watch layout may split this into a
-short `Congratulations!` heading and the complete final-level sentence. Do not
+Use the shared OSRS-style copy: `Congratulations!` and
+`Your Chest level is now 30.` Keep the full final-level sentence on each channel. Do not
 put total XP, a level range, jump count or another skill on the congratulations
-asset. The full workout receipt continues to show those facts after the sequence.
+asset. The full workout receipt continues to show those facts below the messages or
+after the phone detail sequence.
 
 **Message-only amendment:** Ollie then rejected the custom Continue/Skip footer
 on the Watch card. Notification artwork now contains only the icon and message.

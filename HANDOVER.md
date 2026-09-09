@@ -51,8 +51,8 @@ Old pending evidence rows keep their challenge/deadline and timeout worker;
 terminal results never change on a mode switch. The wire status stays
 `neutralUnavailable`. Newly finalised receipts include stored muscle memory
 and use Stats' decayed totals; Energy payloads and set history keep their trace
-XP contract. W1 takes v33, S1 repairs take v34, import recovery takes v35, and
-F1 starts at v36. The v23–v32 reservations remain unchanged, including S2 v25. Read
+XP contract. W1 takes v33, S1 repairs take v34, import recovery takes v35, per-skill
+notifications take v36, and F1 starts at v37. The v23–v32 reservations remain unchanged, including S2 v25. Read
 the [W1 work order](docs/superpowers/plans/2026-09-08-immediate-workout-outcomes.md)
 for verification progress. Reviewed S1/S2 and the remaining first-slice work
 are still release prerequisites; no production flag or import was changed.
@@ -177,10 +177,14 @@ This is neither merged implementation nor a deployed mini-app yet.
 
 **Notification amendment (2026-09-09):** Ollie now requires the OSRS-style art on
 Watch, phone banners/inbox and push notifications, sized for each surface. Read
-`docs/superpowers/plans/2026-09-09-level-up-notification-channels.md`. The native
-phone parchment is integrated with reviewed Continue/Skip behavior; the additional
-Watch layout, notification scenes/extensions and frozen push icon hint are being
-built in parallel. Physical Watch/push proof is now required for that requested
+`docs/superpowers/plans/2026-09-09-level-up-notification-channels.md`. Each raised skill now has one congratulations at its final recorded level, even
+for a large jump; different skills have separate notices and stable delivery IDs.
+Notification cards contain only the icon and message and use ordinary dismissal,
+with no Continue/Skip/page footer. The phone foreground banner dismisses one skill
+at a time; the Watch app scrolls separate cards above the full receipt. The full
+phone workout detail retains its own Continue/Skip navigation. Native notification
+scenes/extensions and the final integrated acceptance are being qualified in
+[draft PR #60](https://github.com/OlliePage/ironroad/pull/60). Physical Watch/push proof is now required for that requested
 experience. The existing APNs key/provisioning and maintenance-window steps remain
 open; no notification is called live from a Simulator capture.
 
@@ -193,8 +197,8 @@ for the next reviewed release, while production remains unchanged and push off.
 Prayer/cardio and game rendering remain outside the useful phone loop. Watch and
 APNs are tracked explicitly by the notification amendment. No production reset is
 authorised.
-Migration reservations are W1 v33, S1 repair v34, W6 import recovery v35, and the
-unstarted accounts range v36+. S2 retains v25; no applied identifier is rewritten.
+Migration reservations are W1 v33, S1 repair v34, W6 import recovery v35, per-skill
+notifications v36, and the unstarted accounts range v37+. S2 retains v25; no applied identifier is rewritten.
 
 ---
 
@@ -1202,7 +1206,7 @@ groups are surfaced per-ingest via `Attribution.unmapped` rather than dropped
 silently, so the decision can be revisited on evidence.
 
 The iPhone and Watch grids share the supplied artwork in
-`Apps/Shared/SkillAssets.xcassets`; `Apps/Shared/SkillAssets.md` records the
+`Apps/Shared/SkillIcons.xcassets`; `Apps/Shared/SkillAssets.md` records the
 one-to-one source mapping and `scripts/extract-skill-logos.swift` regenerates
 the transparent, label-free assets. The screenshot composite at
 `design/SKILL LOGOS/Screenshot 2026-09-01 at 22.39.30.png` is the cell-lattice

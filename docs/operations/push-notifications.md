@@ -23,8 +23,10 @@ The production boundary is deliberate:
   missed-workout discovery. There is no active-workout Live Activity.
 - Each workout retains its saved XP policy. `immediateNeutral` finalizes on
   scoring; `energyEvidence` remains private while evidence is pending. The
-  terminal transaction freezes its receipt, content and, when enabled, one
-  delivery intent per active registration.
+  terminal transaction freezes one canonical receipt and, for each skill that
+  actually increased, one final-level congratulations notice. When enabled, each
+  notice has its own delivery per active registration. A 1→30 jump produces only
+  the level-30 message; another skill gets a distinct notification.
 - Schema-2 workout receipts distinguish raw XP from signed current Stats
   changes. Corrections from edits, deletions, dated mass or named rescoring
   share the existing inbox and seen boundary, with neutral “Stats updated”
@@ -96,6 +98,10 @@ environment-scoped key is installed.
    repo already declares the Push Notifications entitlement independently for
    each target; the iPhone target's existing HealthKit entitlements must remain
    present.
+   Include the phone's embedded `IronroadNotificationService` and
+   `IronroadNotificationContent` products with matching team, version and
+   provisioning. They bundle the fifteen skill icons; the content extension also
+   carries the pixel font. Neither extension holds connection credentials.
 3. Connect and trust a physical iPhone and its paired Apple Watch. Select the
    phone as the run destination and allow Xcode to create/install fresh
    automatic development profiles after the capability change. A profile
@@ -118,6 +124,11 @@ environment-scoped key is installed.
    Watch output does not acquire HealthKit.
 
 ## 2. OPERATOR TODO — create and stage credentials without echo
+
+For the September 9 workout-slice candidate, all six existing application secret
+names are already deployed. Preserve those credentials; stage only the three
+missing APNs values unless a separate rotation is authorised. The full bootstrap
+recipe below is for a deployment that still needs its application write keys.
 
 Create or download one APNs token-auth `.p8` key only through the Apple
 Developer portal. Record its Key ID and the Team ID in the password manager.
@@ -247,7 +258,9 @@ launch the app first, resolve each booted device's literal UDID with
 xcrun simctl push '<iphone-udid>' uk.co.ollie.ironroad \
   Apps/Fixtures/Notifications/workout-summary.apns
 xcrun simctl push '<iphone-udid>' uk.co.ollie.ironroad \
-  Apps/Fixtures/Notifications/multi-level-bench.apns
+  Apps/Fixtures/Notifications/chest-level-30.apns
+xcrun simctl push '<iphone-udid>' uk.co.ollie.ironroad \
+  Apps/Fixtures/Notifications/triceps-level-2.apns
 xcrun simctl push '<iphone-udid>' uk.co.ollie.ironroad \
   Apps/Fixtures/Notifications/zero-xp.apns
 xcrun simctl push '<iphone-udid>' uk.co.ollie.ironroad \
@@ -256,25 +269,39 @@ xcrun simctl push '<iphone-udid>' uk.co.ollie.ironroad \
   Apps/Fixtures/Notifications/unknown-event.apns
 ```
 
-The checked-in fixtures name the iPhone bundle, but the explicit bundle
-argument to `simctl push` selects the Watch target for these commands:
+The Watch fixtures omit the iPhone-only mutable-content flag:
 
 ```sh
 xcrun simctl push '<watch-udid>' uk.co.ollie.ironroad.watch \
-  Apps/Fixtures/Notifications/multi-level-bench.apns
+  Apps/Fixtures/Notifications/chest-level-30-watch.apns
+xcrun simctl push '<watch-udid>' uk.co.ollie.ironroad.watch \
+  Apps/Fixtures/Notifications/triceps-level-2-watch.apns
 xcrun simctl push '<watch-udid>' uk.co.ollie.ironroad.watch \
   Apps/Fixtures/Notifications/malformed-metadata.apns
 ```
 
-Capture both Watch results: the bench fixture must route to its exact stored
-outcome, while malformed metadata must open the safe inbox fallback without
-acknowledging an injected event identifier.
+Capture Chest and Triceps as separate messages. Both route to the same canonical
+workout event, while their notification/collapse identities differ. The old
+`multi-level-bench` fixtures remain legacy plain-text fallback controls. Malformed
+metadata must open the safe inbox without acknowledging an injected event ID.
 
 Valid metadata routes by event ID and fetches canonical server facts when the
 fixture ID exists. Unknown or offline events show bounded fallback copy.
 Malformed metadata opens the safe inbox and must not write a seen receipt.
-With iPhone foregrounded, the system banner is suppressed and one in-app stone
-banner is queued.
+With iPhone foregrounded, the system banner is suppressed and canonical skill
+messages queue in parchment banners. Dismissing the current banner exposes the
+next skill. There are no Continue/Skip/action rows on notification cards, and the
+native level-up category registers no custom action. Ordinary system tap opens
+the canonical result; ordinary dismissal cannot create a receipt. The Watch app
+shows separate scrollable cards above the complete receipt, with native sheet X.
+
+The strict native preview requires `level_up_version: 1`, a whitelisted
+`icon_token`, integer `final_level` in 1…99 and
+`notification_id = event_id + ".level." + skill`. It never updates Stats or seen
+state. iOS adds local attachment art in its service extension and parchment in its
+content extension; Watch uses its category notification scene. Apple owns compact
+chrome and paired-device routing, so inspect actual screenshots rather than
+counting a successful `simctl push` as proof that art appeared.
 
 ### Phone inbox recovery (W2 client)
 
@@ -393,11 +420,15 @@ Verify:
 1. `/health` is 200 and `scripts/verify-notifications.sh` passes.
 2. Existing total level, workout history, Energy, and equipment match the
    pre-deploy snapshot.
-3. A controlled new webhook creates one pending event shell together with its
-   base score, but no public outcome, presentation, receipt, or delivery.
-4. Matching Energy evidence (or the bounded deadline service) produces one
-   terminal outcome and one unseen receipt.
-5. Because push is disabled, it produces zero `push_delivery` rows.
+3. Under `immediateNeutral`, a controlled new webhook commits one terminal
+   outcome and unseen receipt in the scoring transaction. Under `energyEvidence`,
+   the pending shell stays private until matching evidence or its deadline.
+4. Each raised skill has one frozen `workout_level_up_notice`; XP and the parent
+   `game_event`/`event_receipt` remain singular. Zero-level outcomes keep their
+   ordinary summary behavior. v36 preserves existing legacy deliveries without
+   retroactively expanding them.
+5. Push disabled produces no new rows in `push_delivery`,
+   `level_up_push_delivery` or `correction_push_delivery`.
 
 Do not enable push until these assertions and the snapshot-backed rollback
 point are recorded.
@@ -438,12 +469,23 @@ fly logs --app ironroad --no-tail \
 Inspect only allowlisted columns in SQLite. Never use `SELECT *` on
 `device_push_registration`, because its `token` column is secret.
 
+Inspect all three queues: `push_delivery` contains ordinary/legacy workout
+messages, `level_up_push_delivery` contains new per-skill congratulations, and
+`correction_push_delivery` contains neutral corrections. Monitoring's dead-letter
+signal includes all three. The per-skill queue freezes its independent APNs ID,
+collapse ID and preview at creation; retries do not recalculate copy from current
+Stats. Disabling level-up preferences preserves independently enabled summary
+fallback; it never sends both paths for the same new workout.
+
 ```sh
 fly ssh console --app ironroad --command \
   "sqlite3 -readonly /data/ironroad.sqlite \"SELECT event_id, platform, state, attempts, provider_status, failure_kind, failure_reason, datetime(created_at, 'unixepoch') AS created_utc, datetime(completed_at, 'unixepoch') AS completed_utc FROM push_delivery ORDER BY created_at DESC LIMIT 20;\""
 
 fly ssh console --app ironroad --command \
   "sqlite3 -readonly /data/ironroad.sqlite \"SELECT event_id, platform, attempts, provider_status, failure_kind, failure_reason, datetime(completed_at, 'unixepoch') AS completed_utc FROM push_delivery WHERE state = 'dead_letter' ORDER BY completed_at DESC LIMIT 20;\""
+
+fly ssh console --app ironroad --command \
+  "sqlite3 -readonly /data/ironroad.sqlite \"SELECT notification_id, platform, state, attempts, provider_status, failure_kind, failure_reason, datetime(created_at, 'unixepoch') AS created_utc FROM level_up_push_delivery ORDER BY created_at DESC LIMIT 20;\""
 ```
 
 `failure_reason` is a bounded internal classification such as
@@ -455,12 +497,16 @@ or selected field contains a credential-shaped value or token-like hex.
 With normally signed builds on the physical pair and both apps closed:
 
 1. Finish one real workout in Hevy and record its workout ID privately.
-2. Confirm there is no alert while its Energy result is pending.
-3. Allow phone evidence or the configured neutral deadline to terminalise it.
-4. Observe one logical system alert on the device Apple chooses.
-5. Confirm the alert and reveal use terminal effective XP/levels and frozen
-   content, with no loot claim.
-6. Tap it and confirm the exact outcome and workout drill-down.
+2. Confirm the stored XP policy: immediate neutral finalises without a phone;
+   evidence-policy workouts remain private until evidence or their deadline.
+3. Compare stored notices to the actually raised skills: one final-level message
+   each, even when one skill crosses many levels, with distinct notification IDs.
+4. Observe each delivered skill message on the device Apple chooses. Check both
+   registrations separately; visual timing and paired routing belong to the OS.
+5. Inspect compact/expanded phone and Watch art at their actual sizes. Cards show
+   only that skill's icon, congratulations and final level, without custom controls.
+6. Use ordinary dismissal, then tap another notice and confirm the exact canonical
+   outcome and workout drill-down. Dismissal alone must not mark an unseen result.
 7. Confirm the receipt becomes seen once on both clients.
 8. Replay both Hevy webhook and Energy submission; prove no second award,
    event, presentation, receipt, or per-registration delivery appears.
