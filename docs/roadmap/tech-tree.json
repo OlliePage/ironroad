@@ -990,6 +990,20 @@
       "branch": "codex/workout-slice-integration"
     },
     {
+      "id": "nt-level-up-art-payload",
+      "area": "outcomes",
+      "title": "Frozen skill artwork in level-up pushes",
+      "status": "active",
+      "size": "M",
+      "summary": "Carry the persisted skill icon into native level-up notification previews without changing XP, receipts or delivery behavior.",
+      "session": "codex/scoring-replay-repairs — Implement strict native level-up preview metadata and frozen skill art hints in APNs with behavioral tests",
+      "depends": [
+        "nt-apns"
+      ],
+      "evidence": [],
+      "updated": "2026-09-09"
+    },
+    {
       "id": "it-barbell",
       "area": "items",
       "title": "Ironbound Barbell vertical slice",
