@@ -107,8 +107,11 @@ delivery repairs, and phone `52a0af3`. See the S2 plan and
 client, persistence and coordinator tests, six rendered states plus existing
 presentation controls, and independent source review. Root's configured signed
 phone test confirms real Settings Save and server readback of manual 82.4 kg in
-`/tmp/ironroad-w7-phone-captured-green2.xcresult`. The generalist level-80 estimate is still an
-explicit owner decision; neither formula nor tolerance was changed to hide it.
+`/tmp/ironroad-w7-phone-captured-green2.xcresult`. On September 9, Ollie
+[accepted the current formula and deferred pacing calibration](../../operations/2026-09-09-xp-calibration-deferred.md).
+The earlier level-80 mismatch remains recorded; it no longer blocks the slice.
+Current-formula regression tests remain active, with no formula change or widened
+historical target tolerance.
 
 ## W3 — reliable workout services inside Ironroad
 

@@ -143,8 +143,11 @@ implemented, reviewed work orders and are integrated on
 `codex/workout-slice-integration`. [W7](2026-09-09-workout-slice-integration.md)
 records the remaining combined qualification: full server/platform gates, the
 actual phone form/receipt loop, copied-database rehearsal and release artifacts.
-The unchanged level-80 calibration estimate remains an owner decision. W8/W9
-retain deployment and physical-phone/VoiceOver proof. Ollie's September 9
+Ollie's September 9 [decision](../../operations/2026-09-09-xp-calibration-deferred.md)
+retains the current formula and defers pacing calibration. The historical level-80
+estimate no longer blocks the slice; final current-formula regression and full
+qualification still apply. W8/W9 retain deployment and physical-phone/VoiceOver
+proof. Ollie's September 9
 [notification amendment](2026-09-09-level-up-notification-channels.md) now requires
 Watch and push, with native artwork sized for each channel. Their implementation
 runs in parallel against the existing delivery and canonical receipt boundaries.

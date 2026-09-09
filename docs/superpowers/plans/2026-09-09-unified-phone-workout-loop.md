@@ -28,8 +28,40 @@ Ollie's three follow-up changes keep this same app and its shared services:
 The new native top-position assertion first failed with
 `bannerWasNotAtAppTop` against the old 82 pt placement:
 `/tmp/ironroad-phone-review-top-red.xcresult` (one intended case failed, 38.571 s).
-The failure is behavioral evidence, not a compile or setup failure. Current
-presentation qualification and replacement native captures are in progress.
+The failure is behavioral evidence, not a compile or setup failure.
+
+Production follow-up `58fc9ef` passes **34 focused tests**, zero failures/skips,
+including the unchanged native Skills density/reachability check. The actual
+21:20 capture shows a clear slash on every cell without moving the grid. Evidence:
+`/tmp/ironroad-phone-review-focused-summary.json` and `.xcresult`.
+
+The first configured attempt after the position fix exposed an incorrect extra
+test comparison: the connected shell's AX bounds include the source tab. The
+inspected banner is at y=70, alongside the top rail at y=68; it is visibly above
+the Skills content. Test-only `6d49078` compares the real destination content,
+while retaining the top-rail bound, app-frame containment and unchanged bottom
+rail assertions. That attempted bundle is not a pass. The final configured
+run at `9fd66fa` **passes its one exact case**, zero failures/skips/expected
+failures. It also scopes the workout-row query to Log: after the added Home
+traversal, a global title query selected Home's retained card behind the panel.
+The two intermediate history attempts are not passes; the final test retains
+the real visible/hittable row tap and complete stored-detail/result assertions.
+
+`/tmp/ironroad-phone-review-top-final.json` and `.xcresult` prove top placement
+over Skills and Home, separate final-level messages, unchanged navigation,
+canonical Continue/Skip/View levels/seen, saved workout reopening, **15 → 151 → 15**,
+manual **82.4 kg** and final unseen **0**. The inspected native captures at
+21:44–21:45 show the new slash and finished journal art. The gallery copies the
+actual attachments byte-for-byte.
+
+The current signed combined Simulator Release also passes at `9fd66fa`:
+phone/embedded Watch signatures, matching versions, independent Watch flag,
+both notification extensions' signature/resource/entitlement audit, absence
+of bundled connection credentials and reproducible project generation.
+Evidence: `/tmp/ironroad-phone-review-release.json`, `.log`,
+`/tmp/ironroad-phone-review-extension-audit.log` and
+`/tmp/ironroad-phone-review-project-check.log`. The shared slash is included in
+the rebuilt Watch binary; this is not a physical install or APNs transport claim.
 
 ## Implementation and acceptance
 
@@ -131,7 +163,7 @@ Finish with the signed combined Release, extension/signature resource audit,
 committed, independent source review and the roadmap branch release. Existing
 Watch evidence is recorded separately; do not represent it as physical proof.
 
-## Current qualification — September 9
+## Initial single-app qualification — September 9
 
 - Production source `11f2fa757a12902d25763a6cbb40d0b0ccec0a08` passes
   **115 affected phone tests**, zero failures, skips or expected failures:
@@ -199,6 +231,9 @@ same worktree, with disjoint file ownership while agents run.
 
 Local qualification for this single-app correction is complete. The node may
 move to `branch`, with this file as its evidence; it is not merged or live.
-Production maintenance, APNs setup/physical devices and the pre-existing
-calibration decision remain recorded release gates for the broader integration.
+Ollie has authorised the production/device rollout and retained the current XP
+formula with pacing calibration deferred. The old estimate is no longer a
+release target; the [decision record](../../operations/2026-09-09-xp-calibration-deferred.md)
+preserves the discrepancy and the active regression checks. APNs setup and
+actual deployment/device proof remain in the release record.
 The plan and punch cards retain one app and shared progression for future game work.

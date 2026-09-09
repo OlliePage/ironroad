@@ -76,7 +76,7 @@ final class IronroadWorkoutOutcomeAcceptanceTests: XCTestCase {
                        "A congratulations banner names exactly one skill's recorded final level.")
         XCTAssertFalse(button("phone.outcome.banner.continue").exists)
         XCTAssertFalse(button("phone.outcome.banner.action").exists)
-        try requireAppWideTopBanner(banner)
+        try requireAppWideTopBanner(banner, above: element("phone.skills.screen"))
         XCTAssertEqual(button("phone.navigation.home").frame.minY, bottomRailY, accuracy: 1,
                        "A notification must overlay the app without moving its navigation.")
         capture("First skill final-level congratulations banner")
@@ -85,7 +85,7 @@ final class IronroadWorkoutOutcomeAcceptanceTests: XCTestCase {
         button("phone.navigation.home").tap()
         XCTAssertTrue(element("phone.home.screen").waitForExistence(timeout: 5))
         XCTAssertTrue(openBanner.label.contains(firstMessage))
-        try requireAppWideTopBanner(banner)
+        try requireAppWideTopBanner(banner, above: element("phone.home.screen"))
         capture("App-wide congratulations over Home")
         button("phone.outcome.banner.dismiss").tap()
         let nextBanner = app.buttons.matching(NSPredicate(
@@ -146,12 +146,15 @@ final class IronroadWorkoutOutcomeAcceptanceTests: XCTestCase {
         button("phone.navigation.adventure-log").tap()
         let history = element("phone.adventure-log.screen")
         XCTAssertTrue(history.waitForExistence(timeout: 10))
-        let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", outcome.workoutTitle)).firstMatch
+        // Home retains its latest-workout card behind this panel. Query the
+        // visible Log destination so the same title cannot select that card.
+        let row = history.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", outcome.workoutTitle)).firstMatch
         // Read/source status shares the retained panel with real history.
         // Reach its accepted row through the ordinary scrolling surface.
         for _ in 0..<8 where !row.exists || !row.isHittable { history.swipeUp() }
         XCTAssertTrue(row.exists && row.isHittable,
                       "The accepted workout must be reachable in the refreshed Adventure Log.")
+        capture("Accepted workout in Adventure Log")
         row.tap()
         XCTAssertTrue(app.navigationBars["Workout"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.staticTexts["XP GAINED"].waitForExistence(timeout: 10))
@@ -191,15 +194,16 @@ final class IronroadWorkoutOutcomeAcceptanceTests: XCTestCase {
         try await verifyCorrectionAfterDeletion()
     }
 
-    private func requireAppWideTopBanner(_ banner: XCUIElement) throws {
+    private func requireAppWideTopBanner(_ banner: XCUIElement, above content: XCUIElement) throws {
         let topTab = button("phone.navigation.skills")
-        let panel = element("phone.shell.overlay")
         // A conventional foreground notification floats above the top rail;
         // anchoring below it makes the notice look like Skills-panel content.
-        guard topTab.exists, !topTab.frame.isEmpty, panel.exists, !panel.frame.isEmpty,
+        // The connected shell's AX bounds extend up through its source tab;
+        // compare the actual destination content rather than that decoration.
+        guard topTab.exists, !topTab.frame.isEmpty, content.exists, !content.frame.isEmpty,
               !banner.frame.isEmpty, app.frame.contains(banner.frame),
               banner.frame.minY <= topTab.frame.minY + 12,
-              banner.frame.minY < panel.frame.minY else {
+              banner.frame.minY < content.frame.minY else {
             throw AcceptanceFailure.bannerWasNotAtAppTop
         }
     }

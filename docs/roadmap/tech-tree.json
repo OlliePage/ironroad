@@ -591,7 +591,7 @@
       "title": "Level multiplier P",
       "status": "active",
       "size": "M",
-      "summary": "P = 1 + 9 × (level/99)², a maximum of ten, with the lifting base constant raised 2.5× (100 to 250), under one scoring version; prayer and flexibility take the same P; cardio stays flat. Recalibrated to a five-year max for a five-day lifter: 80 at 1.1 years, 90 at 2.5, 99 at 5.0. Evaluated at ingest against the level at that moment under the stamped version; Move Points keep reading base XP before it. Decisions 27 and 29.",
+      "summary": "P = 1 + 9 × (level/99)², a maximum of ten, with the lifting base constant raised 2.5× (100 to 250), under one scoring version; prayer and flexibility take the same P; cardio stays flat. Ollie retained the current formula on 2026-09-09 and deferred pacing calibration; the older milestone estimates are not first-slice release targets. Evaluated at ingest against the level at that moment under the stamped version; Move Points keep reading base XP before it. Decisions 27 and 29.",
       "depends": [
         "in-xp-engine"
       ],
@@ -862,18 +862,18 @@
       "id": "nt-apple-setup",
       "area": "outcomes",
       "title": "App IDs, APNs key and signed devices",
-      "status": "blocked",
+      "status": "merged",
       "size": "M",
-      "summary": "Runbook step 1 is done as of 2026-09-06: automatic signing with provisioning updates enabled Push Notifications on both uk.co.ollie.ironroad and .watch, registered the Apple Watch in the developer account, and the signed products carry aps-environment=development — with HealthKit and background delivery on the phone and neither on the Watch, exactly as step 1.5 requires. Only step 2 remains and it is operator-only: create the APNs token-auth .p8 in the portal, which Apple shows once, and stage its secrets with the runbook's non-echoing script.",
+      "summary": "The supplied APNs key is securely staged on Fly. Normally signed physical iPhone, independent Watch and both notification extensions pass their profile, entitlement, resource and version audits at 9fd66fa. Sandbox authorization for both topics, installed registrations and real delivery remain rollout proof; staging alone does not enable push.",
       "depends": [
         "nt-apns"
       ],
       "evidence": [
+        "docs/operations/2026-09-09-workout-slice-release.md",
         "docs/operations/push-notifications.md",
         "docs/roadmap/2026-09-09-active-work-audit.md"
       ],
-      "updated": "2026-09-09",
-      "blocker": "Ollie: create the APNs token-auth key in the Apple portal and stage APNS_TEAM_ID, APNS_KEY_ID and APNS_PRIVATE_KEY_BASE64. Read-only Fly metadata on 2026-09-09 confirms all three are absent."
+      "updated": "2026-09-09"
     },
     {
       "id": "nt-closed-app-proof",
@@ -977,33 +977,33 @@
       "id": "ou-watch-progression-receipts",
       "area": "outcomes",
       "title": "Read current Stats and correction receipts on Watch",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "Preserve workout receipt compatibility while rendering signed current Stats and neutral correction notices, using the canonical mixed inbox and existing scoped seen flow.",
       "depends": [
         "in-projection"
       ],
       "evidence": [
+        "docs/operations/2026-09-09-workout-slice-release.md",
         "docs/superpowers/plans/2026-09-09-watch-progression-receipts.md"
       ],
-      "updated": "2026-09-09",
-      "branch": "codex/workout-slice-integration"
+      "updated": "2026-09-09"
     },
     {
       "id": "nt-watch-level-up-surfaces",
       "area": "outcomes",
       "title": "Watch parchment level-ups and notification artwork",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "Carry the stored workout level-up celebration to a compact Watch parchment and category-matched notification artwork, preserving actual Stats, receipt ownership and tap-to-canonical routing.",
       "depends": [
         "nt-watch"
       ],
       "evidence": [
+        "docs/operations/2026-09-09-workout-slice-release.md",
         "docs/superpowers/plans/2026-09-09-watch-level-up-notifications.md"
       ],
-      "updated": "2026-09-09",
-      "branch": "codex/workout-slice-integration"
+      "updated": "2026-09-09"
     },
     {
       "id": "it-barbell",
@@ -4042,7 +4042,7 @@
       "id": "sh-workout-mini-app",
       "area": "shell",
       "title": "Shared workout progress and active refresh",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "Connection-scoped progress/history/source caches and bounded foreground refresh feed the existing Ironroad app. Home, Skills, Adventure Log and Settings share one owner; saved results and body mass remain useful for the full game. The separate root and Workouts/Journey preference are withdrawn by the single-app correction.",
       "depends": [
@@ -4051,34 +4051,34 @@
         "sh-skill-panel"
       ],
       "evidence": [
+        "docs/operations/2026-09-09-workout-slice-release.md",
         "docs/roadmap/2026-09-09-active-work-audit.md",
         "docs/superpowers/plans/2026-09-08-workout-only-punch-cards.md",
         "docs/superpowers/plans/2026-09-09-unified-phone-workout-loop.md"
       ],
-      "updated": "2026-09-09",
-      "branch": "codex/workout-slice-integration"
+      "updated": "2026-09-09"
     },
     {
       "id": "sh-watch-connection-ownership",
       "area": "shell",
       "title": "Watch-owned connection and optional sync",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "Preserve native Watch connection ownership in its atomic Keychain profile; ignore unsolicited companion replacement while local, and allow explicit return to companion sync with existing validation and generation guards.",
       "depends": [
         "sh-watch"
       ],
       "evidence": [
+        "docs/operations/2026-09-09-workout-slice-release.md",
         "docs/superpowers/plans/2026-09-09-watch-connection-ownership.md"
       ],
-      "updated": "2026-09-09",
-      "branch": "codex/workout-slice-integration"
+      "updated": "2026-09-09"
     },
     {
       "id": "sh-watch-independent-workouts",
       "area": "shell",
       "title": "Independent Watch workout experience",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "Let the Watch save its own scoped server connection, read workouts and Stats directly, and recover from missing or failed connections on-device; iPhone sync is optional and cannot overwrite a deliberately local connection.",
       "depends": [
@@ -4087,48 +4087,48 @@
         "sh-watch-connection-ownership"
       ],
       "evidence": [
+        "docs/operations/2026-09-09-workout-slice-release.md",
         "docs/superpowers/plans/2026-09-09-independent-watch-workouts.md"
       ],
-      "updated": "2026-09-09",
-      "branch": "codex/workout-slice-integration"
+      "updated": "2026-09-09"
     },
     {
       "id": "sh-watch-workout-style",
       "area": "shell",
       "title": "Align native Watch workouts with Ironroad art and typography",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "Apply existing Ironroad stone surfaces, pixel type and bundled navigation art to native Watch setup, workouts and results without changing their direct-server behavior",
       "depends": [
         "sh-watch-independent-workouts"
       ],
       "evidence": [
+        "docs/operations/2026-09-09-workout-slice-release.md",
         "docs/superpowers/plans/2026-09-09-watch-workout-style.md"
       ],
-      "updated": "2026-09-09",
-      "branch": "codex/workout-slice-integration"
+      "updated": "2026-09-09"
     },
     {
       "id": "sh-watch-workout-dashboard",
       "area": "shell",
       "title": "Native Watch workout dashboard",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "A glanceable dark Watch dashboard for Stats, results, workouts and native Settings, using the existing direct server loop.",
       "depends": [
         "sh-watch-independent-workouts"
       ],
       "evidence": [
+        "docs/operations/2026-09-09-workout-slice-release.md",
         "docs/superpowers/plans/2026-09-09-watch-workout-dashboard.md"
       ],
-      "updated": "2026-09-09",
-      "branch": "codex/workout-slice-integration"
+      "updated": "2026-09-09"
     },
     {
       "id": "sh-watch-phone-parity",
       "area": "shell",
       "title": "iPhone configuration and Watch destination parity",
-      "status": "branch",
+      "status": "merged",
       "size": "L",
       "summary": "Configure on iPhone and sync automatically; expose the shared non-game tabs through the Watch honeycomb with persistent recenter navigation.",
       "depends": [
@@ -4136,16 +4136,16 @@
         "sh-watch-connection-ownership"
       ],
       "evidence": [
+        "docs/operations/2026-09-09-workout-slice-release.md",
         "docs/superpowers/plans/2026-09-09-watch-phone-parity.md"
       ],
-      "updated": "2026-09-09",
-      "branch": "codex/workout-slice-integration"
+      "updated": "2026-09-09"
     },
     {
       "id": "sh-unified-phone-app",
       "area": "shell",
       "title": "One Ironroad app with the workout loop in its existing shell",
-      "status": "active",
+      "status": "merged",
       "size": "L",
       "summary": "Remove the separate Workouts/Journey mode and keep reliable workout refresh, source status and body mass inside the accepted phone frame and tabs.",
       "depends": [
@@ -4154,11 +4154,10 @@
       ],
       "evidence": [
         "design/demos/unified-phone-workout-loop/README.md",
+        "docs/operations/2026-09-09-workout-slice-release.md",
         "docs/superpowers/plans/2026-09-09-unified-phone-workout-loop.md"
       ],
-      "updated": "2026-09-09",
-      "branch": "codex/workout-slice-integration",
-      "session": "codex/workout-slice-integration — Polish the shared skill-level slash, app-wide top notification placement and workout journal artwork from user review"
+      "updated": "2026-09-09"
     },
     {
       "id": "sh-watch-visual-contract",
@@ -4633,7 +4632,7 @@
       "id": "pl-workout-slice-release",
       "area": "platform",
       "title": "Workout-only Fly and physical-phone release",
-      "status": "designed",
+      "status": "active",
       "size": "M",
       "summary": "Release the narrower phone-first slice with a backed-up Fly volume, explicit immediate-neutral policy, verified Hevy webhook/catch-up and one real workout reaching phone Stats and its congratulations. W8 needs concrete operator authorization; no reset. APNs, cardio/prayer and physical Watch proof follow separately.",
       "depends": [
@@ -4643,7 +4642,8 @@
       "evidence": [
         "docs/product/2026-09-08-workout-only-first-slice.md"
       ],
-      "updated": "2026-09-08"
+      "updated": "2026-09-09",
+      "session": "codex/workout-slice-rollout — Deploy merged PR 60 to canonical Fly, verify real Hevy ingestion, install signed phone and Watch, and qualify real push without resetting progress."
     },
     {
       "id": "qa-release-rehearsal",
@@ -4709,7 +4709,7 @@
       "id": "qa-workout-slice-e2e",
       "area": "quality",
       "title": "Workout-to-level integration proof",
-      "status": "blocked",
+      "status": "merged",
       "size": "M",
       "summary": "Prove the complete workout-only loop with real Hevy fixtures and reviewed S1/S2 scoring, including missed webhook recovery, duplicate delivery, offline phone, accurate Stats and one canonical level-up reveal. Refine W7 on the integrated source.",
       "depends": [
@@ -4727,8 +4727,7 @@
         "docs/superpowers/plans/2026-09-08-workout-only-punch-cards.md",
         "docs/superpowers/plans/2026-09-09-workout-slice-integration.md"
       ],
-      "updated": "2026-09-09",
-      "blocker": "Ollie: retain the accepted XP formula and update the older level-80 estimate, or choose a rebalance; the existing calibration test remains a real failure until that decision."
+      "updated": "2026-09-09"
     },
     {
       "id": "ch-body-uv-seams",
@@ -4826,17 +4825,17 @@
       "id": "nt-phone-level-up-surfaces",
       "area": "outcomes",
       "title": "Parchment level-ups in phone banners and notifications",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "(summary to come)",
       "depends": [
         "nt-iphone"
       ],
       "evidence": [
+        "docs/operations/2026-09-09-workout-slice-release.md",
         "docs/superpowers/plans/2026-09-09-phone-level-up-notifications.md"
       ],
-      "updated": "2026-09-09",
-      "branch": "codex/workout-slice-integration"
+      "updated": "2026-09-09"
     },
     {
       "id": "nt-level-up-art-payload",
@@ -4925,6 +4924,22 @@
       ],
       "updated": "2026-09-09",
       "session": "codex/watch-native-master — Build independent Hevy/server/phone status and acknowledged companion sync"
+    },
+    {
+      "id": "pr-xp-pacing-calibration",
+      "area": "progression",
+      "title": "Calibrate progression pacing after real workout use",
+      "status": "open",
+      "size": "M",
+      "summary": "Deferred by Ollie on 2026-09-09. Keep the accepted XP formula for the first slice, gather real workout experience, then review pacing with disclosed fixtures. This follow-up does not gate the slice; any future formula change must preserve stamped versions and the explicit rescore contract.",
+      "depends": [
+        "pr-level-multiplier",
+        "in-strength-term"
+      ],
+      "evidence": [
+        "docs/operations/2026-09-09-xp-calibration-deferred.md"
+      ],
+      "updated": "2026-09-09"
     }
   ],
   "branches": [

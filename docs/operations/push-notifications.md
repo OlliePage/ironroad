@@ -16,8 +16,8 @@ post-cutover target; they are not themselves evidence that the notification
 release has been deployed on top of it. Complete section 0's remaining
 operator steps for Hevy delivery before relying on any `ironroad.fly.dev`
 response being a real workout history. Configure each installed client for the
-intended server; the Watch-native candidate below can save its own connection,
-with iPhone settings transfer optional.
+intended server. Configure the current candidate on iPhone; saves, changes and
+clears transfer automatically to Watch. Watch then reads the server directly.
 
 The production boundary is deliberate:
 
@@ -111,9 +111,9 @@ environment-scoped key is installed.
 4. Install a normal Debug build and its embedded Watch app. Do not use a
    `CODE_SIGNING_ALLOWED=NO` artifact: unsigned compile gates cannot prove
    Keychain or push entitlements.
-   This pairing/signing procedure does not require the Ironroad iPhone app to
-   configure the Watch. After installation, use native Watch setup below; Apple
-   still controls provisioning and notification routing between paired devices.
+   After installation, configure Ironroad on iPhone and verify automatic Watch
+   transfer below. Apple controls provisioning and notification routing between
+   paired devices; later Watch server reads do not require a nearby iPhone.
 5. Inspect the final signed products locally; do not retain the full profile
    output in tickets or logs:
 
@@ -313,8 +313,8 @@ counting a successful `simctl push` as proof that art appeared.
 Launch, resume and an explicit inbox refresh can discover terminal outcomes even
 when push is disabled or notification permission is denied. The W2 client queues
 canonical results without replacing a visible banner or detail. A new canonical
-result also refreshes the current root's Stats. W2 adds no periodic timer; the
-workout-only root and its active refresh cadence are a separate card.
+result also refreshes the current root's Stats. The integrated single app owns
+the active refresh cadence and shared Stats/history services in its existing shell.
 
 The client records a pending seen receipt on disk after canonical content
 renders, before sending its acknowledgement. If the request fails, a later
@@ -442,32 +442,28 @@ point are recorded.
 
 ### Connect the Watch before enabling delivery
 
-Native setup and the shared ownership model have passed their first signed
-Simulator checks. Final Watch integration fixes and physical-device proof are
-still pending; these instructions do not establish a deployed release. See the
-[Watch ownership evidence](../superpowers/plans/2026-09-09-watch-connection-ownership.md).
+Automatic iPhone configuration and independent Watch reads have passed signed
+Simulator checks. Physical proof remains separately recorded in the release
+record. The [current parity contract](../superpowers/plans/2026-09-09-watch-phone-parity.md)
+supersedes manual Watch entry and optional configuration ownership.
 Saving a production client credential remains a **PRODUCTION MUTATION** under
 the authorised maintenance window in `production-runbook.md`; a disposable local
 QA profile can exercise the same controls without changing production.
 
-1. On Watch, tap **Connect this Watch**, or open **Settings → Connection**.
-   Enter the intended **HTTPS server address**, put `READ_API_KEY` in **Access
-   key**, and optionally put `NOTIFICATION_WRITE_API_KEY` in **Alerts key**.
-   The read key is sufficient for Stats, workouts and results; alerts registration
-   also requires the alerts key. Never enter app-write or Hevy/provider keys.
-2. Tap **Test connection**. A successful test reads `/skills`; it neither saves
-   the draft nor proves a fresh Hevy import. Tap **Save on this Watch**, return to
-   Workouts and refresh. Check Stats and recent workouts against that server.
-   Reopen Connection and confirm **Saved on this Watch**.
-3. An optional **Watch setup code** uses the existing `IRONROAD1.` format with
-   only URL/read/alerts access. Tap **Use setup code**, then Test and Save as
-   above. A phone setup code containing an app-write key is rejected; it is not
-   a Watch pairing code or a new backend enrolment flow.
-4. To choose companion settings deliberately, tap **Use iPhone settings** when
-   available. The latest usable received configuration is applied and future
-   phone changes are followed. An unavailable or latest-cleared phone connection
-   cannot replace a locally saved connection. **Save on this Watch** returns to
-   local ownership; incoming phone changes then leave its active settings intact.
+1. On iPhone, open Ironroad **Settings**, enter or paste the intended connection
+   and save it. The permanent origin for this release is
+   `https://ironroad.fly.dev`. Preserve the deployed read, app-write and
+   notification-write keys; never place Hevy or APNs provider keys in the app.
+2. Open the paired Watch app. Verify automatic adoption of the iPhone connection
+   and successful direct Stats/history reads. No manual Watch strings, setup code
+   or opt-in transfer action is required. Only read and notification-write access
+   crosses to Watch; app-write access stays on iPhone.
+3. Verify phone changes and clears transfer automatically when connectivity is
+   available. A temporary transport outage retains the last delivered saved
+   connection; it is not evidence that a new change has arrived.
+4. With the iPhone away, refresh on Watch and reopen a stored workout result.
+   Confirm fresh direct reads and canonical facts. Initial configuration transfer
+   requires the pair; ordinary Watch use does not require a nearby phone.
 
 ### Allow alerts and verify registration
 
@@ -491,7 +487,7 @@ fly ssh console --app ironroad --command \
 Expected topics are exactly `uk.co.ollie.ironroad` and
 `uk.co.ollie.ironroad.watch`, both in `sandbox`. A Watch-only proof requires its
 own row; a phone registration is not a prerequisite for Watch server reads or
-registration. If optional iPhone transfer is used, the application context's
+registration. The automatic iPhone configuration context's
 credential fields are `serverURL`, `readKey`, and `notificationWriteKey`.
 Inspect field presence locally (or stop at a debugger
 before decode); record only the names. Prove `appWriteKey` and any token field

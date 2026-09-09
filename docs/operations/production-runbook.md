@@ -355,11 +355,13 @@ into, at `IronroadDatabase.registeredMigrationIdentifiers`:
 27. `v24-correction-event`
 28. `v25-body-mass`
 29. `v35-workout-import-recovery`
+30. `v36-per-skill-level-up-notifications`
 
 The registration order follows already shipped migrations and foreign-key
 dependencies, rather than sorting reserved numbers. S1 owns v23/v24/v34, S2
 owns v25, scroll rules owns v29, W1 owns v33 and import recovery owns v35;
-unstarted F1 account work now starts at v36. The additive v33 column
+per-skill notifications owns v36 and unstarted F1 account work starts at v37.
+The additive v33 column
 `recovery_energy_xp_outcome.finalization_policy` defaults existing rows to
 `energyEvidence`; it changes no XP, challenge, deadline, receipt or presentation.
 
@@ -623,7 +625,7 @@ server schema/read compatibility first, then the iPhone writer, then Watch.
    fly deploy -a ironroad --ha=false --strategy immediate
    ```
 
-   At startup the server atomically applies through v16 as needed. Keep
+   At startup the server atomically applies the current registered ledger as needed. Keep
    `PUSH_ENABLED=false` for this first migration. Do not add a separate
    migration command and do not scale to two.
 

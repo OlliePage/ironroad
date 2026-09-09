@@ -29,7 +29,8 @@
   <main>
     <h1>Ironroad phone workout loop</h1>
     <p>The single phone shell keeps the existing eight tabs, stone frame and side pillars. Workout progress and its results use these same destinations.</p>
-    <p class="muted">Eight actual signed Debug iPhone Simulator captures. The configured local test imported a captured workout, reached total level 151, recorded 82.4 kg, then verified the correction after deleting that workout.</p>
+    <p class="muted">Nine actual signed Debug iPhone Simulator captures. The configured local test imported a captured workout, reached total level 151, recorded 82.4 kg, then verified the correction after deleting that workout.</p>
+    <p class="muted">Production source <code>58fc9ef</code> passed 34 focused checks; configured acceptance <code>9fd66fa</code> passed once with no failures or skips. The current captures show the legible level separators, app-wide top banners and finished journal art.</p>
     <nav aria-label="Workout loop review">
       <a href="#skills">Skills</a><a href="#banners">Congratulations</a><a href="#history">Saved workout</a><a href="#weight">Body weight</a><a href="#correction">Correction</a>
     </nav>
@@ -39,51 +40,58 @@
       <div class="screens">
         <figure>
           <a href="skills-empty.png" aria-label="Open the full-resolution empty Skills screenshot">
-            <img src="skills-empty.png" width="1206" height="2622" alt="Ironroad Skills at total level 15, with fifteen starting-level skills, a waiting-for-progress message and all eight tabs in the stone shell.">
+            <img src="skills-empty.png" width="1206" height="2622" alt="Ironroad Skills at total level 15, with fifteen starting-level skills, warm cream current/base separators, a waiting-for-progress message and all eight tabs in the stone shell.">
           </a>
-          <figcaption>20:13 · isolated empty QA profile · passing native layout and reachability test.</figcaption>
+          <figcaption>21:20 · source 58fc9ef · isolated empty QA profile · passing native layout and reachability test.</figcaption>
         </figure>
         <figure>
           <a href="stats-151.png" aria-label="Open the full-resolution Stats 151 screenshot">
             <img src="stats-151.png" width="1206" height="2622" alt="The same Skills tab at total level 151 after the captured workout, including Chest 16 and Back 29.">
           </a>
-          <figcaption>20:44 · actual configured workout · stored View levels action opened current Stats.</figcaption>
+          <figcaption>21:44 · actual configured workout · stored View levels action opened current Stats.</figcaption>
         </figure>
       </div>
     </section>
     <section id="banners" aria-labelledby="banners-heading">
       <h2 id="banners-heading">One congratulations message per raised skill</h2>
-      <p class="muted">Each message shows the skill's own art and final recorded level. Dismissing Chest exposes the next separate Back message.</p>
+      <p class="muted">Each message shows the skill's own art and final recorded level at the top of the app. The same Chest message remains visible when Home is selected; dismissing it exposes the next separate Back message.</p>
       <div class="screens">
         <figure>
           <a href="banner-chest.png" aria-label="Open the full-resolution Chest congratulations banner">
-            <img src="banner-chest.png" width="1206" height="2622" loading="lazy" alt="A parchment banner says Congratulations! Your Chest level is now 16, with the Chest icon.">
+            <img src="banner-chest.png" width="1206" height="2622" loading="lazy" alt="At the top of Skills, a parchment banner says Congratulations! Your Chest level is now 16, with the Chest icon.">
           </a>
-          <figcaption>20:44 · first actual foreground congratulations banner · Chest level 16.</figcaption>
+          <figcaption>21:44 · first actual foreground congratulations banner at the top of Skills · Chest level 16.</figcaption>
+        </figure>
+        <figure>
+          <a href="banner-home.png" aria-label="Open the full-resolution congratulations banner over Home">
+            <img src="banner-home.png" width="1206" height="2622" loading="lazy" alt="After selecting Home, the same Chest level 16 congratulations banner remains at the top of the app, above Home's total level 151.">
+          </a>
+          <figcaption>21:44 · actual bottom-rail Home tap · the same Chest notice stays at the top of the app.</figcaption>
         </figure>
         <figure>
           <a href="banner-back.png" aria-label="Open the full-resolution Back congratulations banner">
-            <img src="banner-back.png" width="1206" height="2622" loading="lazy" alt="After dismissing Chest, a separate parchment banner says Congratulations! Your Back level is now 29, with the Back icon.">
+            <img src="banner-back.png" width="1206" height="2622" loading="lazy" alt="After dismissing Chest, a separate parchment banner at the top of Home says Congratulations! Your Back level is now 29, with the Back icon.">
           </a>
-          <figcaption>20:44 · dismissing the first skill reveals Back level 29.</figcaption>
+          <figcaption>21:44 · dismissing the first skill reveals Back level 29 over Home.</figcaption>
         </figure>
       </div>
     </section>
     <section id="history" aria-labelledby="history-heading">
       <h2 id="history-heading">The saved workout and its recorded result stay reachable</h2>
       <p class="muted">Adventure Log opens the imported workout. Its View result action reopens the same canonical facts after the result has been read; Close returns to workout detail.</p>
+      <p class="muted">The finished leather journal appears in the <a href="history-journal.png">actual Adventure Log header and workout row</a>, and in the detail below.</p>
       <div class="screens">
         <figure>
           <a href="workout-detail.png" aria-label="Open the full-resolution saved workout detail">
-            <img src="workout-detail.png" width="1206" height="2622" loading="lazy" alt="Adventure Log shows the captured full-body workout, recorded XP, View result action and per-skill XP breakdown.">
+            <img src="workout-detail.png" width="1206" height="2622" loading="lazy" alt="Workout detail uses the finished leather journal icon beside the captured full-body workout, with recorded XP, View result action and per-skill XP breakdown.">
           </a>
-          <figcaption>20:44 · actual saved workout detail with its reachable View result action.</figcaption>
+          <figcaption>21:44 · actual saved workout detail with its reachable View result action.</figcaption>
         </figure>
         <figure>
           <a href="saved-result.png" aria-label="Open the full-resolution saved canonical workout result">
             <img src="saved-result.png" width="1206" height="2622" loading="lazy" alt="The reopened canonical result shows the recorded skill level and XP transitions, workout title, Close and View levels.">
           </a>
-          <figcaption>20:44 · View result reopened these same stored facts · actual native Close returned to the detail.</figcaption>
+          <figcaption>21:44 · View result reopened these same stored facts · actual native Close returned to the detail.</figcaption>
         </figure>
       </div>
     </section>
@@ -95,7 +103,7 @@
           <a href="weight-recorded.png" aria-label="Open the full-resolution recorded body-weight confirmation">
             <img src="weight-recorded.png" width="1206" height="2622" loading="lazy" alt="Body weight in the existing Settings panel visibly says Weight recorded, with current average 82.4 kg and latest measurement 82.4 kg.">
           </a>
-          <figcaption>20:45 · actual form submission and HTTPS confirmation · captured after scrolling to the visible result.</figcaption>
+          <figcaption>21:45 · actual form submission and HTTPS confirmation · captured after scrolling to the visible result.</figcaption>
         </figure>
       </div>
     </section>
@@ -107,11 +115,11 @@
           <a href="correction.png" aria-label="Open the full-resolution deletion correction">
             <img src="correction.png" width="1206" height="2622" loading="lazy" alt="A neutral Stats updated receipt explains that a Hevy entry was removed and shows recorded skill reductions, including Chest 16 to 1 and Back 29 to 1.">
           </a>
-          <figcaption>20:45 · actual stored deletion correction and View levels action.</figcaption>
+          <figcaption>21:45 · actual stored deletion correction and View levels action.</figcaption>
         </figure>
       </div>
     </section>
-    <footer>Production source <code>11f2fa7</code> · configured acceptance <code>cbe85bd</code> · 9 September 2026.<br>All images are unchanged native screenshots. <a href="README.md">Exact source, test evidence and image hashes</a> · <a href="inventory-empty.png">Additional initial Inventory capture</a>.<br>The configured run uses a disposable local HTTPS server and a captured workout fixture; these images do not establish live Hevy/Fly, APNs transport or physical-device proof.</footer>
+    <footer>Production phone source <code>58fc9ef</code> · configured acceptance <code>9fd66fa</code> · 9 September 2026.<br>All images are unchanged native screenshots: nine shown here, with two linked references. <a href="README.md">Exact source, test evidence and image hashes</a> · <a href="inventory-empty.png">Initial Inventory</a> · <a href="history-journal.png">Adventure Log</a>.<br>The configured run uses a disposable local HTTPS server and a captured workout fixture; these images do not establish live Hevy/Fly, APNs transport or physical-device proof.</footer>
   </main>
 </body>
 </html>
