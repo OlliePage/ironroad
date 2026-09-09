@@ -4258,7 +4258,7 @@
       "id": "sh-watch-equipment-art",
       "area": "shell",
       "title": "Watch equipment art and character inspection",
-      "status": "designed",
+      "status": "active",
       "size": "M",
       "summary": "Full-body paper doll with inspectable slot rails. Held weapon, worn item and item detail match one appearance/equipment fingerprint. Reuse existing read models; no equip, consume or purchase writes.",
       "depends": [
@@ -4271,7 +4271,8 @@
         "docs/art/2026-09-09-watch-assets.md",
         "docs/superpowers/plans/2026-09-09-watch-visual-delivery.md"
       ],
-      "updated": "2026-09-09"
+      "updated": "2026-09-09",
+      "session": "codex/watch-native-master — Implement reviewed paper-doll equipment and matching worn-item inspection"
     },
     {
       "id": "sh-watch-clue-card",
