@@ -3,25 +3,36 @@ import Testing
 
 @testable import IronroadCore
 
-/// Early S2 probe of the actual fold. The growth trajectory is disclosed in
-/// the S2 work order: e1RM/body mass 0.4 → 1.5 geometrically over two years.
-/// No constant, intensity, frequency or tolerance is fitted to the result.
-@Suite("S2 strength calibration against the original milestone claims")
+/// Regresses the accepted v2 formula, not a promised training timeline.
+/// Ollie retained the formula and deferred pacing calibration on September 9;
+/// see docs/operations/2026-09-09-xp-calibration-deferred.md. The disclosed
+/// e1RM/body-mass trajectory remains 0.4 → 1.5 geometrically over two years.
+@Suite("Accepted v2 progression fixture")
 struct StrengthCalibrationTests {
-    @Test("The real generalist fold reports every milestone before release")
+    @Test("The registered v2 generalist fold retains its recorded milestone outputs")
     func generalistMilestones() throws {
         let years = try milestones(hitsPerWeek: 1.4, years: 6)
-        print("S2 generalist years 80=\(years[80]!), 90=\(years[90]!), 95=\(years[95]!), 99=\(years[99]!)")
-        #expect(abs(try #require(years[80]) - 1.1) <= 0.15)
-        #expect(abs(try #require(years[90]) - 2.5) <= 0.3)
-        #expect(abs(try #require(years[99]) - 5.0) <= 0.5)
+        let level80 = try #require(years[80])
+        let level90 = try #require(years[90])
+        let level95 = try #require(years[95])
+        let level99 = try #require(years[99])
+        print("S2 generalist years 80=\(level80), 90=\(level90), 95=\(level95), 99=\(level99)")
+        // Exact outputs observed on both macOS and pinned Linux before the
+        // decision. These protect the formula; they are not new pacing targets.
+        #expect(years == [
+            80: 1.4246575342465753,
+            90: 2.5342465753424657,
+            95: 3.4794520547945207,
+            99: 4.561643835616438
+        ])
     }
 
-    @Test("The real specialist fold reports its level-99 date")
+    @Test("The registered v2 specialist fold retains its recorded level-99 output")
     func specialistMilestone() throws {
         let years = try milestones(hitsPerWeek: 3, years: 3)
-        print("S2 specialist years 99=\(years[99]!)")
-        #expect(abs(try #require(years[99]) - 2.3) <= 0.3)
+        let level99 = try #require(years[99])
+        print("S2 specialist years 99=\(level99)")
+        #expect(level99 == 2.410045662100468)
     }
 
     private func milestones(hitsPerWeek: Double, years: Double) throws -> [Int: Double] {
@@ -30,12 +41,6 @@ struct StrengthCalibrationTests {
         let intensity = 0.84
         let reps = 30 * (1 / intensity - 1)
         let v2 = ScoringVersion.v2
-        // Enables the already-implemented shared S seam for this early probe
-        // even before the registry switch; there is no duplicate formula.
-        let strengthVersion = ScoringVersion(id: v2.id, lifting: v2.lifting,
-            levelMultiplierCoefficient: v2.levelMultiplierCoefficient, strengthExponent: 0.5,
-            skillsTakingLevelMultiplier: v2.skillsTakingLevelMultiplier,
-            muscleMemory: v2.muscleMemory, decay: v2.decay, cardio: v2.cardio)
         var stream: [ProjectionEntry] = []
         let interval = 7 / hitsPerWeek
         var day = 0.0
@@ -51,7 +56,7 @@ struct StrengthCalibrationTests {
             day += interval
             index += 1
         }
-        let state = try Projection.replay(stream: stream, versions: [v2.id: strengthVersion],
+        let state = try Projection.replay(stream: stream, versions: ScoringVersion.registry,
             evaluateDecayThrough: start.addingTimeInterval(years * 365 * 86_400))
         var reached: [Int: Double] = [:]
         var total = 0.0

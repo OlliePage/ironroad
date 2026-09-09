@@ -146,28 +146,16 @@ final class IronroadWorkoutOutcomeAcceptanceTests: XCTestCase {
         button("phone.navigation.adventure-log").tap()
         let history = element("phone.adventure-log.screen")
         XCTAssertTrue(history.waitForExistence(timeout: 10))
-        let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", outcome.workoutTitle)).firstMatch
+        // Home retains its latest-workout card behind this panel. Query the
+        // visible Log destination so the same title cannot select that card.
+        let row = history.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", outcome.workoutTitle)).firstMatch
         // Read/source status shares the retained panel with real history.
         // Reach its accepted row through the ordinary scrolling surface.
-        func visibleWorkoutRect() -> CGRect {
-            guard row.exists else { return .null }
-            return row.frame.intersection(history.frame).intersection(app.frame)
-        }
-        func workoutIsVisible() -> Bool {
-            let visible = visibleWorkoutRect()
-            return !visible.isNull && visible.width >= 44 && visible.height >= 44
-        }
-        for _ in 0..<8 where !workoutIsVisible() { history.swipeUp() }
-        XCTAssertTrue(workoutIsVisible(),
-                      "The accepted workout must be visible in the refreshed Adventure Log.")
+        for _ in 0..<8 where !row.exists || !row.isHittable { history.swipeUp() }
+        XCTAssertTrue(row.exists && row.isHittable,
+                      "The accepted workout must be reachable in the refreshed Adventure Log.")
         capture("Accepted workout in Adventure Log")
-        // As with Body weight below, the retained shell's Close control can
-        // cover the panel in AX hit testing. Touch the row's visible portion
-        // and require its real detail destination; AX visibility is not proof
-        // that the interaction succeeded.
-        let visibleRow = visibleWorkoutRect()
-        app.coordinate(withNormalizedOffset: .zero)
-            .withOffset(CGVector(dx: visibleRow.midX, dy: visibleRow.midY)).tap()
+        row.tap()
         XCTAssertTrue(app.navigationBars["Workout"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.staticTexts["XP GAINED"].waitForExistence(timeout: 10))
         capture("Accepted workout has reachable stored detail")
