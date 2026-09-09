@@ -85,6 +85,7 @@ Stable UI identifiers:
 | No-level and correction | `neutralItems` covers both positive and negative corrections; hosted `testNonLevelWorkoutKeepsItsTimedFactsWithoutParchment`, retained four `PhoneCorrectionPresentationTests` |
 | Next event or changed connection | `replacementPresentationRejectsOldActions`, `stalePageCannotSkipTheNextSkill`; retained hosted `testNextDetailResetsRevealBeforeItsReceiptCompletes` |
 | Same-ID canonical upgrade | `sameIDUpgradeAndCompletion`, `skipKeepsDetailsVisible`; retained hosted `testMountedSameIDUpgradeKeepsCompletedRevealAndUpdatesStats` |
+| Same-ID no-level → gain while the old reveal is running | `testNoLevelUpgradeOpensCompleteFactsImmediatelyAfterContinueOrSkip` mounts the no-level receipt, upgrades before its first timer beat, then separately completes Continue and Skip and captures all facts immediately |
 | Constructed/stale/fallback content | `unmountedPageHasNoProgress`; retained hosted `testConstructedSchemaTwoDetailCannotAcknowledgeReplacementScope`, `testConstructedDetailCannotAcknowledgeAnotherScope`, `testMountedFallbackAcknowledgesOnlyAfterCanonicalUpgrade` and banner counterparts |
 | Held receipt | `testMultipleSkillsContinueToRecordedFactsWithReceiptHeld`, retained `testReceiptNetworkWaitDoesNotBlockReveal` |
 | Reduce Motion | `testReduceMotionSkipOpensAllFactsImmediately`; retained `testReducedMotionRendersCanonicalFacts` after explicit Continue transitions |
@@ -150,3 +151,19 @@ change needs a fresh Linux run for this visual-only checkpoint.
   five generator tests), log `/tmp/ironroad-osrs-project-check.log`.
   `git diff --check` passes. Root retains integrated build, configured-button
   and branch-release evidence.
+- Independent review identified a no-level → gained-level same-ID timing edge:
+  the new parchment could finish while its earlier details timer was still at
+  phase 0. The hosted regression above reproduced missing raw XP, current Stats
+  and View levels after both Continue and Skip (eight expected assertions), log
+  `/tmp/ironroad-osrs-upgrade-red.log`. The canonical-content render task now
+  primes the complete facts phase when it activates actual gains. The existing
+  captured-identity/yield/seen boundary is unchanged, and the old timer cannot
+  lower that final phase.
+- Final timing-repair GREEN supersedes the prior test count:
+  `/tmp/ironroad-osrs-upgrade-green.log`, exit 0; **24 hosted XCTest tests across
+  four classes plus 11 Swift tests in one suite**, no skips. Bundle
+  `/tmp/ironroad-w3-derived-data/Logs/Test/Test-Ironroad-2026.09.09_13-32-07-+0100.xcresult`.
+  Final project check (including five generator tests),
+  `/tmp/ironroad-osrs-upgrade-project-check.log`, and `git diff --check` pass.
+  The seven-line production correction changes no visual layout; the inspected
+  single/multi captures above remain representative of the final design.

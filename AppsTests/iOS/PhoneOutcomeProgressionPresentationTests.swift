@@ -5,6 +5,43 @@ import XCTest
 
 @MainActor
 final class PhoneOutcomeProgressionPresentationTests: XCTestCase {
+    func testNoLevelUpgradeOpensCompleteFactsImmediatelyAfterContinueOrSkip() async throws {
+        for usesSkip in [false, true] {
+            let upgraded = try phoneLevelUpFixture()
+            let original = try phoneLevelUpFixture(noLevel: true, id: upgraded.id)
+            let api = PhoneOutcomeAPIFake(unseen: try phoneOutcomeList([], unseenCount: 0),
+                                         outcomes: [original.id: original])
+            await api.setSeenError(.transport)
+            let inbox = PhoneOutcomeInbox(clientProvider: { api })
+            await inbox.handle(userInfo: phonePushPayload(eventID: original.id), origin: .response)
+            let sequence = PhoneLevelUpSequence()
+            let host = try WorkoutViewHost(ProgressionDetailHost(inbox: inbox, sequence: sequence))
+            defer { host.close() }
+            // Let the original no-level view start its 650ms staged reveal.
+            // Upgrade before the first beat, without an intervening OCR pass.
+            try await Task.sleep(for: .milliseconds(100))
+            XCTAssertNil(sequence.currentPage)
+            await api.setUnseen(try phoneOutcomeList([upgraded], unseenCount: 1))
+            await inbox.refresh()
+            try await Task.sleep(for: .milliseconds(100))
+            let page = try XCTUnwrap(sequence.currentPage)
+            XCTAssertEqual(page.gain.skill, .chest)
+            XCTAssertEqual(page.gain.after, 2)
+            if usesSkip { sequence.skip(page) } else { sequence.advance(page) }
+            // Capture on the next layout, well before the original three
+            // timer beats could finish. Both controls promise complete facts.
+            try await Task.sleep(for: .milliseconds(75))
+            let text = try host.renderedText(test: self,
+                name: usesSkip ? "no-level-upgrade-immediate-skip" : "no-level-upgrade-immediate-continue")
+            XCTAssertTrue(text.contains("workout xp by skill"), text)
+            XCTAssertTrue(text.contains("+83 xp"), text)
+            XCTAssertTrue(text.contains("stats at this update"), text)
+            XCTAssertNotNil(text.range(of: "[vy]iew levels", options: .regularExpression), text)
+            XCTAssertFalse(text.contains("tap here to continue"), text)
+            XCTAssertEqual(inbox.presentedDetail, .canonical(upgraded))
+        }
+    }
+
     func testConstructedSchemaTwoDetailCannotAcknowledgeReplacementScope() async throws {
         let outcome = try phoneProgressionOutcomeFixture()
         let api = PhoneOutcomeAPIFake(unseen: try phoneOutcomeList([], unseenCount: 0),

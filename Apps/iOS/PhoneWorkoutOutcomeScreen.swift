@@ -109,6 +109,13 @@ struct PhoneWorkoutOutcomeScreen: View {
             guard !Task.isCancelled else { return }
             if case .outcome(let outcome) = item {
                 levelUpSequence.activate(outcome, identity: renderIdentity)
+                if !PhoneLevelUpSequence.gains(in: item).isEmpty {
+                    // A same-ID upgrade may introduce the first level gain
+                    // while its earlier no-level reveal is still running.
+                    // Continue/Skip must open all of the upgraded facts now.
+                    revealIdentity = revealTaskIdentity
+                    revealPhase = PhoneOutcomeRevealPolicy.finalPhase
+                }
             }
             await Task.yield()
             guard !Task.isCancelled else { return }
