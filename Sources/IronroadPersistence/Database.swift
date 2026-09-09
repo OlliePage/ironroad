@@ -1555,6 +1555,7 @@ public struct IronroadDatabase: Sendable {
                     user_id TEXT NOT NULL,
                     workout_id TEXT NOT NULL,
                     input_json TEXT NOT NULL,
+                    source_revision INTEGER NOT NULL DEFAULT 1 CHECK (source_revision >= 1),
                     PRIMARY KEY (user_id, workout_id)
                 )
                 """)
