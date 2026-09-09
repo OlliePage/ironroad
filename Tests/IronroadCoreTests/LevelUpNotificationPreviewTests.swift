@@ -11,7 +11,9 @@ struct LevelUpNotificationPreviewTests {
     func knownSkill(_ skill: Skill) throws {
         let preview = try #require(Self.parse(Self.metadata(skill: skill)))
         #expect(preview.eventID == Self.eventID)
+        #expect(preview.notificationID == Self.eventID + ".level." + skill.rawValue)
         #expect(preview.skill == skill)
+        #expect(preview.finalLevel == 30)
         #expect(preview.title == "Level up!")
         #expect(preview.body == "Stored alert text.")
     }
@@ -21,7 +23,8 @@ struct LevelUpNotificationPreviewTests {
         for (schema, accepted) in [("1", true), ("true", false), ("1.5", false), ("2", false)] {
             let data = Data("""
                 {"schema_version":\(schema),"event_id":"\(Self.eventID)",
-                 "route":"workout_outcome","icon_token":"skill.chest"}
+                 "route":"workout_outcome","icon_token":"skill.chest","level_up_version":1,
+                 "notification_id":"\(Self.eventID).level.chest","final_level":30}
                 """.utf8)
             let metadata = try #require(JSONSerialization.jsonObject(with: data) as? [AnyHashable: Any])
             #expect((Self.parse(metadata) != nil) == accepted)
@@ -32,6 +35,9 @@ struct LevelUpNotificationPreviewTests {
     func invalidMetadata() {
         let invalid: [(String, [Any])] = [
             ("schema_version", [true, false, NSNumber(value: true), "1", 0, 2, 1.5, Double.infinity, NSNull()]),
+            ("level_up_version", [true, false, "1", 0, 2, 1.5, NSNull()]),
+            ("notification_id", [Self.eventID, Self.eventID + ".level.triceps", "../chest", 1, NSNull()]),
+            ("final_level", [true, false, "30", 0, 100, 30.5, Double.infinity, NSNull()]),
             ("event_id", ["", "evt_0123", "EVT_0123456789abcdef0123456789abcdef",
                 "evt_0123456789ABCDEF0123456789ABCDEF", "../skill.chest", 1, NSNull()]),
             ("route", ["", "skills", "https://example.invalid", 1, NSNull()]),
@@ -91,14 +97,37 @@ struct LevelUpNotificationPreviewTests {
         metadata["seen_at"] = "untrusted"
         let preview = try #require(Self.parse(metadata, body: "Chest is now level 99."))
         #expect(preview.skill == .back)
+        #expect(preview.finalLevel == 30)
         #expect(preview.body == "Chest is now level 99.")
         metadata.removeValue(forKey: "icon_token")
         #expect(Self.parse(metadata, body: "Chest is now level 99.") == nil)
     }
 
+    @Test("An old aggregate alert cannot opt into a per-skill congratulations")
+    func legacyAggregateFallsBack() {
+        let legacy: [AnyHashable: Any] = ["schema_version": 1, "event_id": Self.eventID,
+            "route": "workout_outcome", "icon_token": "skill.chest"]
+        #expect(Self.parse(legacy, title: "30 levels gained!", body: "Chest 1 → 30 · Triceps 1 → 2.") == nil)
+    }
+
+    @Test("JSON final-level values are bounded integers, never booleans")
+    func finalLevelJSONBridging() throws {
+        for (level, accepted) in [("1", true), ("30", true), ("99", true), ("true", false),
+                                  ("false", false), ("30.5", false), ("0", false), ("100", false)] {
+            let data = Data("""
+                {"schema_version":1,"event_id":"\(Self.eventID)","route":"workout_outcome",
+                 "icon_token":"skill.chest","level_up_version":1,
+                 "notification_id":"\(Self.eventID).level.chest","final_level":\(level)}
+                """.utf8)
+            let metadata = try #require(JSONSerialization.jsonObject(with: data) as? [AnyHashable: Any])
+            #expect((Self.parse(metadata) != nil) == accepted)
+        }
+    }
+
     private static func metadata(skill: Skill = .chest) -> [AnyHashable: Any] {
         ["schema_version": 1, "event_id": eventID, "route": "workout_outcome",
-         "icon_token": WorkoutOutcomeIconToken.skill(skill).rawValue]
+         "icon_token": WorkoutOutcomeIconToken.skill(skill).rawValue, "level_up_version": 1,
+         "notification_id": eventID + ".level." + skill.rawValue, "final_level": 30]
     }
 
     private static func parse(
