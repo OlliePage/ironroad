@@ -213,7 +213,12 @@ included as `3f44cee`; Lovelace registered the three new Watch source files in
 `7227829`. The final shared asset catalog/project integration still belongs to
 Lovelace/root and needs an integrated compile if those inputs change.
 
-The Watch receipt retry state remains in memory, as documented in the prior Watch
-work order. The phone is the durable first-slice receipt path. Physical VoiceOver,
-haptic feel, APNs permission/token delivery and paired-device routing remain
-operator evidence; the simulator captures only prove local rendering and routing.
+At this component checkpoint the Watch receipt retry state remains in memory,
+as documented in the prior work order. Ollie's subsequent
+[independent Watch amendment](2026-09-09-independent-watch-workouts.md) now owns
+native setup/recovery and durable Watch receipt retry; that work remains active.
+It supersedes the phone-directed fallback copy visible in this component's
+historical screenshots. This notification component is branch-qualified, not a
+claim that the complete independent Watch experience is ready. Physical
+VoiceOver, haptic feel, APNs permission/token delivery and paired-device routing
+remain operator evidence; Simulator captures prove local rendering and routing.
