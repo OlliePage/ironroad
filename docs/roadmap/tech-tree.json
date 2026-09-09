@@ -4655,7 +4655,7 @@
       "id": "pl-workout-slice-release",
       "area": "platform",
       "title": "Shared workout loop on Fly and physical devices",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "PR 60 is deployed on the canonical Fly volume; actual September 4 recovery produced one result and total level 126. PR 61 fixes physical APNs bundle metadata; corrected phone/Watch builds are installed, both sandbox registrations are enabled, and Fly v8 enables delivery. Actual fresh-workout push and phone-away physical Watch behavior remain separately recorded operator proof.",
       "depends": [
@@ -4665,10 +4665,10 @@
       "evidence": [
         "docs/operations/2026-09-09-workout-slice-release.md",
         "docs/product/2026-09-08-workout-only-first-slice.md",
+        "https://github.com/OlliePage/ironroad/pull/61",
         "scripts/verify-push-build-metadata.py"
       ],
-      "updated": "2026-09-09",
-      "branch": "codex/workout-slice-rollout"
+      "updated": "2026-09-09"
     },
     {
       "id": "qa-release-rehearsal",
