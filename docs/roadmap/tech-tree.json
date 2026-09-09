@@ -4209,7 +4209,7 @@
       "id": "sh-watch-resource-island",
       "area": "shell",
       "title": "Compact Watch HP, Combat, Energy and Move Points island",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "Slim four-stat rail on Launcher/Home, current authoritative HP and existing Fitness projection labelled Combat, Energy and signed Move Points. Scoped read-only detail routes; 40 mm grouped target and large-text layout.",
       "depends": [
@@ -4219,14 +4219,15 @@
       ],
       "evidence": [
         "design/reviews/2026-09-09-watch-native-master/README.md",
+        "design/reviews/2026-09-09-watch-native-master/acceptance.md",
         "design/reviews/2026-09-09-watch-native-master/verification.json",
         "docs/art/2026-09-09-watch-assets.md",
         "docs/product/2026-09-09-watch-native-implementation.md",
         "docs/product/2026-09-09-watch-visual-contract.md",
-        "docs/superpowers/plans/2026-09-09-watch-visual-delivery.md"
+        "docs/superpowers/plans/2026-09-09-watch-visual-delivery.md",
+        "https://github.com/OlliePage/ironroad/pull/62"
       ],
-      "updated": "2026-09-09",
-      "branch": "codex/watch-native-master"
+      "updated": "2026-09-09"
     },
     {
       "id": "sh-watch-character-home",
