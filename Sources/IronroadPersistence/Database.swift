@@ -1548,7 +1548,8 @@ public struct IronroadDatabase: Sendable {
 
         // S1-R provenance cannot be backfilled from display weight or XP
         // ratios. Missing inputs remain explicitly frozen/unknown.
-        migrator.registerMigration("v34-scoring-replay-inputs") { db in
+        migrator.registerMigration("v34-scoring-replay-inputs", foreignKeyChecks: .deferred) { db in
+            try migrateWorkoutOutcomeSnapshots(in: db)
             try db.execute(sql: """
                 CREATE TABLE workout_scoring_input (
                     user_id TEXT NOT NULL,

@@ -107,6 +107,8 @@ public struct ServerSettings: Sendable, Equatable {
 public struct ServerComposition {
     public let router: Router<BasicRequestContext>
     public let ingest: WebhookIngestService
+    /// QA revision affordances and reconciliation share the ingest gate.
+    public let scoringProcessor: ScoringWorkoutProcessor
     public let services: [any Service]
     public let runner: DetachedBackgroundRunner
     public let recoveredWorkoutIDs: [String]
@@ -296,6 +298,7 @@ public struct ServerComposition {
         return ServerComposition(
             router: router,
             ingest: ingest,
+            scoringProcessor: processor,
             services: services,
             runner: runner,
             recoveredWorkoutIDs: recoveredWorkoutIDs

@@ -104,7 +104,7 @@ func projectionState(before entry: ProjectionEntry, at date: Date, in db: Databa
 /// any later row is recomputable, Energy changes must update that causal
 /// suffix atomically; missing historical adaptation refuses the transaction.
 func replayAfterEnergyFinalization(workoutID: String, at now: Date, in db: Database, for user: UserID,
-                                  bodyMassResolver: ProjectionBodyMassResolver) throws {
+                                  bodyMassResolver: ProjectionBodyMassResolver, beforeTotals: [SkillTotals]? = nil) throws {
     guard let endedAt = try Double.fetchOne(db, sql: "SELECT ended_at FROM workout_log WHERE user_id = ? AND workout_id = ?", arguments: [user.rawValue, workoutID]) else {
         throw SQLiteRecoveryEnergyXPError.invalidStoredOutcome(workoutID: workoutID)
     }
@@ -120,7 +120,8 @@ func replayAfterEnergyFinalization(workoutID: String, at now: Date, in db: Datab
         """, arguments: [user.rawValue, endedAt]) ?? false
     guard needsReplay else { return }
     try performReplay(anchor: Date(timeIntervalSince1970: endedAt), reason: .energyFinalized, now: now,
-                      in: db, for: user, bodyMassResolver: bodyMassResolver)
+                      in: db, for: user, bodyMassResolver: bodyMassResolver, beforeTotals: beforeTotals,
+                      causeKey: "energy-finalized:\(workoutID)")
 }
 
 /// All source amounts are PRE-Energy. No multiply/divide round-trip: pending

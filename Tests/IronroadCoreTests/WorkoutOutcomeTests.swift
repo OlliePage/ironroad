@@ -5,6 +5,44 @@ import Testing
 
 @Suite("Workout outcome wire contract")
 struct WorkoutOutcomeTests {
+    @Test("Schema two keeps earned XP separate from signed current progression")
+    func schemaTwoEarnedAndSignedProgression() throws {
+        var json = try #require(JSONSerialization.jsonObject(with: APIJSONCoding.encode(fixture())) as? [String: Any])
+        let skills: [[String: Any]] = Skill.allCases.map { skill in
+            let before = skill == .chest ? 900.0 : 0
+            let after = skill == .chest ? 400.0 : 0
+            return ["skill": skill.rawValue, "totalXPBefore": before, "totalXPAfter": after,
+                    "levelBefore": LevelCurve.level(forXP: Int(before)),
+                    "levelAfter": LevelCurve.level(forXP: Int(after))]
+        }
+        json["schemaVersion"] = 2
+        json["totalXP"] = 100.0
+        json["totalLevelBefore"] = 14 + LevelCurve.level(forXP: 900)
+        json["totalLevelAfter"] = 14 + LevelCurve.level(forXP: 400)
+        json["skillAwards"] = [skills[0].merging(["xpAwarded": 100.0]) { _, new in new }]
+        json["progression"] = ["asOf": json["finalizedAt"]!, "skills": skills]
+        json["presentation"] = try JSONSerialization.jsonObject(with: APIJSONCoding.encode(WorkoutOutcomePresentationPayload.summaryFixture))
+        let data = try JSONSerialization.data(withJSONObject: json, options: [.sortedKeys])
+        let decoded = try APIJSONCoding.decode(WorkoutOutcomePayload.self, from: data)
+        #expect(decoded.schemaVersion == 2)
+        #expect(decoded.totalXP == 100)
+        #expect(decoded.skillAwards[0].totalXPAfter - decoded.skillAwards[0].totalXPBefore == -500)
+        #expect(decoded.progression?.skills.first?.xpChange == -500)
+        #expect(try APIJSONCoding.decode(WorkoutOutcomePayload.self, from: APIJSONCoding.encode(decoded)) == decoded)
+        for snapshot: Any in [NSNull(), ["asOf": json["finalizedAt"]!, "skills": Array(skills.dropLast())],
+                              ["asOf": "1970-01-01T00:01:40Z", "skills": skills]] {
+            var invalid = json
+            invalid["progression"] = snapshot
+            #expect(throws: (any Error).self) {
+                _ = try APIJSONCoding.decode(WorkoutOutcomePayload.self, from: JSONSerialization.data(withJSONObject: invalid))
+            }
+        }
+        json["schemaVersion"] = 1
+        #expect(throws: (any Error).self) {
+            _ = try APIJSONCoding.decode(WorkoutOutcomePayload.self, from: JSONSerialization.data(withJSONObject: json))
+        }
+    }
+
     @Test("A terminal outcome round-trips with canonical skill ordering")
     func roundTrip() throws {
         let outcome = try fixture().validated()

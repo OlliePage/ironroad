@@ -200,6 +200,7 @@ public struct SQLiteRecoveryEnergyXPStore: WorkoutEnergyXPStore,
                 )
             }
 
+            let beforeTotals = try readTotals(in: db, for: user)
             // The server clock owns the boundary. At the exact deadline a
             // complete phone claim is already too late and neutral fallback
             // wins in this same transaction.
@@ -211,7 +212,8 @@ public struct SQLiteRecoveryEnergyXPStore: WorkoutEnergyXPStore,
                     in: db
                 ) else { return .conflict }
                 try replayAfterEnergyFinalization(workoutID: attestation.workoutID, at: transactionNow,
-                                                  in: db, for: user, bodyMassResolver: bodyMassResolver)
+                                                  in: db, for: user, bodyMassResolver: bodyMassResolver,
+                                                  beforeTotals: beforeTotals)
                 guard let outcome = try readRecoveryEnergyXPOutcome(
                     workoutID: attestation.workoutID,
                     for: user,
@@ -226,7 +228,8 @@ public struct SQLiteRecoveryEnergyXPStore: WorkoutEnergyXPStore,
                     terminalEnergy: outcome,
                     finalizedAt: transactionNow,
                     for: user,
-                    in: db
+                    in: db,
+                    beforeTotals: beforeTotals
                 )
                 return .applied(outcome)
             }
@@ -303,7 +306,8 @@ public struct SQLiteRecoveryEnergyXPStore: WorkoutEnergyXPStore,
             guard db.changesCount == 1 else { return .conflict }
 
             try replayAfterEnergyFinalization(workoutID: attestation.workoutID, at: transactionNow,
-                                              in: db, for: user, bodyMassResolver: bodyMassResolver)
+                                              in: db, for: user, bodyMassResolver: bodyMassResolver,
+                                              beforeTotals: beforeTotals)
 
             guard let outcome = try readRecoveryEnergyXPOutcome(
                 workoutID: attestation.workoutID,
@@ -319,7 +323,8 @@ public struct SQLiteRecoveryEnergyXPStore: WorkoutEnergyXPStore,
                 terminalEnergy: outcome,
                 finalizedAt: transactionNow,
                 for: user,
-                in: db
+                in: db,
+                beforeTotals: beforeTotals
             )
             return .applied(outcome)
         }
@@ -362,6 +367,7 @@ public struct SQLiteRecoveryEnergyXPStore: WorkoutEnergyXPStore,
             do {
                 let user = try UserID(rawUserID)
                 let finalized = try await database.writer.write { db in
+                    let beforeTotals = try readTotals(in: db, for: user)
                     guard try finalizeNeutralUnavailable(
                         workoutID: workoutID,
                         finalizedAt: now,
@@ -369,7 +375,7 @@ public struct SQLiteRecoveryEnergyXPStore: WorkoutEnergyXPStore,
                         in: db
                     ) else { return false }
                     try replayAfterEnergyFinalization(workoutID: workoutID, at: now, in: db, for: user,
-                                                      bodyMassResolver: bodyMassResolver)
+                                                      bodyMassResolver: bodyMassResolver, beforeTotals: beforeTotals)
                     guard let outcome = try readRecoveryEnergyXPOutcome(
                         workoutID: workoutID,
                         for: user,
@@ -384,7 +390,8 @@ public struct SQLiteRecoveryEnergyXPStore: WorkoutEnergyXPStore,
                         terminalEnergy: outcome,
                         finalizedAt: now,
                         for: user,
-                        in: db
+                        in: db,
+                        beforeTotals: beforeTotals
                     )
                     return true
                 }
