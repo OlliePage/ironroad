@@ -1,5 +1,4 @@
 import Foundation
-import UIKit
 import XCTest
 
 /// Real phone UI against a disposable, HTTPS loopback QA server. The runner
@@ -101,22 +100,16 @@ final class IronroadWorkoutOutcomeAcceptanceTests: XCTestCase {
         guard screen.waitForExistence(timeout: 5) else {
             throw AcceptanceFailure.requiredConnectionControlUnavailable
         }
-        // Open the existing setup flow before focusing any field. The Paste
-        // button applies all fields directly, so no caret clearing or keyboard
-        // scrolling is involved and XCTest never logs the code via typeText.
+        // Use the same initially empty setup field and Return action as the
+        // existing UI smoke test. Only disposable local credentials are used;
+        // keep the runner log private and suppress Settings attachments.
         let disclosure = button("phone.settings.keys-disclosure")
         try revealConnectionControl(disclosure)
         disclosure.tap()
-        let paste = button("phone.settings.setup-code.paste")
-        try revealConnectionControl(paste)
-        UIPasteboard.general.setItems(
-            [["public.utf8-plain-text": configuration.setupCode]],
-            options: [.localOnly: true, .expirationDate: Date().addingTimeInterval(60)]
-        )
-        defer { UIPasteboard.general.items = [] }
-        paste.tap()
-        let allowPaste = app.alerts.buttons["Allow Paste"].firstMatch
-        if allowPaste.waitForExistence(timeout: 2) { allowPaste.tap() }
+        let code = app.textFields["phone.settings.setup-code"].firstMatch
+        try revealConnectionControl(code)
+        code.tap()
+        code.typeText(configuration.setupCode + "\n")
         let server = app.textFields["phone.settings.server-url"].firstMatch
         try revealConnectionControl(server, scrollUp: false)
         let exactURL = XCTNSPredicateExpectation(
