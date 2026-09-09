@@ -1,0 +1,117 @@
+# [Size M] Prove the workout-only closed loop — W7
+
+**Date:** 2026-09-09. **State:** implementing; release prerequisites remain open.
+**Node:** `qa-workout-slice-e2e`.
+**Binding scope:** [first slice](../../product/2026-09-08-workout-only-first-slice.md),
+[programme](2026-09-08-workout-only-first-slice.md), reviewed S1-R/S2 and W1–W6
+work orders. The coordinator integrates the existing isolated branches, reviews
+their source and evidence, and runs final gates on the actual combined revision.
+No Fly deployment, production rescore/reset or physical-device proof is implied.
+
+## Integration seams
+
+1. **History policy.** `RecoveryEnergyXPOutcomePayload.finalizationPolicy` is an
+   optional `WorkoutXPFinalizationPolicy`, read from the workout's existing v33
+   column. New summary/detail reads expose that saved fact. Legacy cached payloads
+   omit it and retain their prior interpretation. The current phone mode is never
+   evidence of the workout's policy. Immediate-policy history cannot claim an
+   evidence-based Energy bonus. The phone uses this field for truthful immediate
+   XP explanation; existing terminal event JSON/presentation is not rewritten.
+2. **Historical receipts.** S1-R's explicit schema 2 separates nonnegative raw
+   workout XP from the full effective Stats snapshot before/after the transaction.
+   Current changes may be signed; celebration requires actual level increases.
+   Schema 1 keeps its existing rules and terminal identity. The integrated phone
+   and Watch readers must accept both versions and preserve durable seen intent.
+3. **Source status.** W6's `/sync` read joins W3's one foreground refresh cycle.
+   Source contact, completed scan and successful import remain distinct from the
+   phone's own successful read. Unconfigured/unsupported/offline responses keep
+   their truthful states; they do not erase already saved Stats or history.
+4. **Body mass.** S2's raw app-write-authenticated POST records a stable reading
+   identity and full causal replay together. W5 manual phone entry and the QA
+   command call this route; seven-day averaging does not cap replay to a week.
+   HealthKit mass collection remains the separately deferred task.
+
+## Operator and QA command contract
+
+`ironroad-server rescore --to <version> --operation <stable-name>` validates its
+entire grammar and `ProjectionOperations.validateRescore` before opening a
+database, creating clients or starting a listener. The name is 1–128 ASCII
+letters, digits, `.`, `_` or `-`. Invalid/missing/unknown arguments exit 64.
+A valid explicit command opens the configured database and calls the public
+projection store once, writes a JSON audit receipt, then exits. The same name
+and target returns the original receipt; another target conflicts. This is an
+announced maintenance action, never a startup migration or automatic rescore.
+
+QA adds the following routes, authenticated with the existing raw webhook
+secret. Both use the real composed stores/processor and a server-controlled
+clock; production absence is tested. JSON bodies are bounded to 2 KiB.
+
+| Route | Request | Domain action and response |
+|---|---|---|
+| `POST /dev/projection/replay` | `{fromWorkoutID?: String, reason: "dev_replay"}` | Resolve a supplied anchor through scoped workout history; unknown anchor is 400. Call `ProjectionStore.replay` and return its audit receipt. |
+| `POST /dev/projection/revision` | `{workoutID: String, revisionID: String, kind: "updated" \| "deleted"}` | Call `ScoringWorkoutProcessor.reingest` or `markDeleted`, cause `qa-revision:<revisionID>`. Return `{applied: Bool, run: receipt \| null}`. A repeated/absent cause is a no-op; a reused cause on another workout conflicts with 409. |
+
+An unknown kind/reason or invalid ID is 400, oversized body 413, wrong/missing
+secret 401, unavailable component/storage 503. Raw source errors or credentials
+are never returned. No route writes source/XP tables itself. Revisions use a
+1–128-character stable identifier with the same ASCII grammar as rescore.
+
+The QA CLI exposes `replay [--from <workout-id>]` and
+`revise <fixture-name> --revision <stable-id> [--delete]`. Revision reads the
+fixture's original workout ID without rebasing it. An update stages that exact
+fixture before invoking real reingest; deletion calls the same domain deletion
+path used by reconciliation. A repeated revision keeps its ID. Re-sending an
+already completed webhook alone is not claimed as an edit.
+
+`weigh-in <kg> [--at <ISO8601>] [--id <mass-uuid>]` uses S2's app-write route
+and prints its audit/average response. Omitted dates use the QA clock; omitted
+IDs are minted once. The resolved ID/date are printed before submission, and a
+retry must reuse both so a lost response cannot create another reading. Parser
+and request-building tests pin these exact grammars and identities.
+
+## Acceptance and mini tasks
+
+| Done | Boundary | Required evidence |
+|---|---|---|
+| [ ] | Immediate/evidence history after mode changes | Real SQLite summary/detail reads retain each policy; legacy decode and impossible policy/bonus guards; actual phone copy |
+| [ ] | Rescore process starts with invalid arguments | Exit 64 before database creation/listener; valid named repeat is one audited operation |
+| [ ] | QA replay/revision auth, validation and failures | Real router tests, stable revision retry and unchanged state on refusal; production routes absent |
+| [ ] | New dated mass and duplicate/conflicting retry | Real composed route/store/replay, manual phone submit and same current average in both consumers |
+| [ ] | Empty connection, one bootstrap, missed/racing webhook | Real captured fixture through discovery/router/SQLite, one award and one outcome |
+| [ ] | Late older workout, edit and delete | Chronological projection and current Stats agree; one correction per cause; played world state preserved |
+| [ ] | Zero XP, one/multiple skill increases, decreases after correction | Canonical versioned receipt drives copy; no fabricated level-up; mixed v1/v2 decode and seen retry |
+| [ ] | Resume, offline, credential change and departing Journey reads | Signed phone runtime and scoped durable-cache tests; one refresh owner |
+| [ ] | Source replay and several queued receipts | No duplicate award/event/presentation; stored View levels reaches matching Stats |
+| [ ] | Fresh/legacy/already-v33 SQLite upgrade | macOS and pinned Linux migrations; rollback retains source, receipt and FK integrity |
+| [ ] | Final integrated code | Full package, production image, signed Apple runtime/compile and generated-project checks |
+| [ ] | RUNBOOK DELTA | Production/QA command syntax, snapshot/migration/image gates, policy/source/body-mass semantics and truthful remaining physical proof |
+
+Use `./scripts/test.sh --jobs 1 --filter '<actual suite or method>'` for focused
+behavioral RED/GREEN, with a nonzero test count. Final macOS gate is
+`./scripts/test.sh --jobs 1`; Linux runs the same script in the Dockerfile's pinned
+Swift environment. Release products and production image follow
+`docs/operations/production-runbook.md` §1. Apple uses the programme's signed
+iPhone/Watch gates, owned DerivedData, and `scripts/regenerate-project.sh --check`.
+Run final broad gates once on the integrated source, then repeat only for relevant
+new changes or unresolved failures. Hosted Actions remains disabled.
+
+## HANDOFF NOTES
+
+- Root owns `/Users/ollie/Developer/fitscape-workout-slice-integration`, branch
+  `codex/workout-slice-integration`; claim `f003c8c` published as `858ac04`.
+- Initial base includes W6 backend `004fd60`; its draft PR is #57. S1 stable
+  causal API checkpoint is `02f0bd7`; schema 2/corrections remain in progress.
+- W3's outgoing Journey history race is fixed at `6dfa91c` and independently
+  re-reviewed. Phone source status, S2 and the final integrated gates remain open.
+- History policy regression: `/tmp/ironroad-w7-history-policy-red.log` executed
+  one real SQLite test with four failed assertions: both summary/detail reads
+  omitted each workout's saved policy. `/tmp/ironroad-w7-history-policy-green.log`
+  passes fifty tests/six suites after the additive metadata change. It includes
+  legacy decode, invalid policy/bonus validation, history/XP routes and existing
+  immediate/terminal behavior. The enum now lives in Core with a server typealias;
+  Swift Testing's parameterised store tests name the Core type explicitly.
+  The phone presentation change remains to integrate; terminal event payloads
+  and their saved presentation are unchanged by this history-only amendment.
+- Physical phone workout, VoiceOver and APNs proof are operator evidence under
+  W8/W9. Prepare reviewed artifacts and literal release IDs before requesting
+  the maintenance window required by the production runbook.

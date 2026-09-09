@@ -534,7 +534,7 @@ func readRecoveryEnergyXPOutcome(
         arguments: [workoutID, user.rawValue]
     ) else { return nil }
 
-    _ = try readWorkoutXPFinalizationPolicy(row, workoutID: workoutID)
+    let finalizationPolicy = try readWorkoutXPFinalizationPolicy(row, workoutID: workoutID)
     guard let status = RecoveryEnergyXPStatus(rawValue: row["status"]),
           let multiplierNumerator: Int = row["multiplier_numerator"],
           let multiplierDenominator: Int = row["multiplier_denominator"],
@@ -565,7 +565,8 @@ func readRecoveryEnergyXPOutcome(
         multiplier: multiplier,
         formulaVersion: formulaVersion,
         baseXP: baseXP,
-        awardedXP: multiplier.applying(to: baseXP)
+        awardedXP: multiplier.applying(to: baseXP),
+        finalizationPolicy: finalizationPolicy
     )
     do {
         return try outcome.validated()

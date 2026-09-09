@@ -12,6 +12,25 @@ struct SQLiteImmediateWorkoutOutcomeTests {
     private let end = Date(timeIntervalSince1970: 10_600)
     private let now = Date(timeIntervalSince1970: 20_000)
 
+    @Test("History carries each workout's stored XP policy without inferring from the active mode")
+    func historyExposesStoredPolicy() async throws {
+        let database = try IronroadDatabase.inMemory()
+        try await score(database: database, id: "immediate", xpBySkill: [.chest: 120])
+        let evidenceStore = SQLiteWorkoutScoreStore(database: database, now: { now }, user: .owner)
+        try await score(database: database, id: "evidence", xpBySkill: [.back: 120], store: evidenceStore)
+        let history = SQLiteWorkoutHistoryStore(database: database)
+        let summaries = try await history.recentWorkouts(limit: 20, for: .owner)
+        for (id, expected) in [("immediate", "immediateNeutral"), ("evidence", "energyEvidence")] {
+            let summary = try #require(summaries.first { $0.id == id })
+            let detail = try #require(try await history.workout(id: id, for: .owner))
+            for payload in [summary.recoveryEnergyXP, detail.recoveryEnergyXP] {
+                let value = try #require(payload)
+                let encoded = try #require(try JSONSerialization.jsonObject(with: JSONEncoder().encode(value)) as? [String: Any])
+                #expect(encoded["finalizationPolicy"] as? String == expected)
+            }
+        }
+    }
+
     @Test("Immediate scores expose one terminal outcome before returning", arguments: [0.0, 10, 120])
     func immediateScoreIsTerminalBeforeReturn(xp: Double) async throws {
         let database = try IronroadDatabase.inMemory()
