@@ -183,7 +183,7 @@ struct Entrypoint {
                 environment: mergedEnvironment,
                 realEnvironment: realEnvironment
             )
-        case .replay, .revise:
+        case .replay, .revise, .weighIn:
             await runProgressionCommand(command, settings: settings,
                 environment: mergedEnvironment, realEnvironment: realEnvironment)
         default:
@@ -359,10 +359,17 @@ struct Entrypoint {
         _ command: QACommand, settings: QAToolSettings,
         environment: [String: String], realEnvironment: [String: String]
     ) async -> Never {
+        let appWriteAPIKey: String?
+        if case .weighIn = command {
+            guard let key = requiredCredential(named: "APP_WRITE_API_KEY", from: environment, settings: settings) else {
+                exit(QAExitCode.configuration.rawValue)
+            }
+            appWriteAPIKey = key
+        } else { appWriteAPIKey = nil }
         let (client, httpClient) = await makeServerClient(
             settings: settings, environment: environment, realEnvironment: realEnvironment)
         let result = await ProgressionCommands.run(command, client: client,
-            fixturesDirectory: settings.fixturesDirectory)
+            fixturesDirectory: settings.fixturesDirectory, appWriteAPIKey: appWriteAPIKey)
         do { try await httpClient.shutdown() }
         catch { writeStandardError("Could not cleanly shut down the QA HTTP client.") }
         exit(result.rawValue)

@@ -116,6 +116,7 @@ public struct QAServerClient: Sendable {
         public var fightReplayPath: String
         public var projectionReplayPath: String
         public var projectionRevisionPath: String
+        public var bodyMassPath: String
         public var requestTimeoutSeconds: Int64
         public var maximumResponseBytes: Int
 
@@ -131,6 +132,7 @@ public struct QAServerClient: Sendable {
             fightReplayPath: String = "/dev/fights/replay",
             projectionReplayPath: String = "/dev/projection/replay",
             projectionRevisionPath: String = "/dev/projection/revision",
+            bodyMassPath: String = "/body-mass",
             requestTimeoutSeconds: Int64 = 10,
             maximumResponseBytes: Int = 16 * 1024 * 1024
         ) {
@@ -145,6 +147,7 @@ public struct QAServerClient: Sendable {
             self.fightReplayPath = fightReplayPath
             self.projectionReplayPath = projectionReplayPath
             self.projectionRevisionPath = projectionRevisionPath
+            self.bodyMassPath = bodyMassPath
             self.requestTimeoutSeconds = requestTimeoutSeconds
             self.maximumResponseBytes = maximumResponseBytes
         }
@@ -427,6 +430,33 @@ public struct QAServerClient: Sendable {
 
     public func reviseWorkout(_ request: QAProjectionRevisionRequest) async throws -> QAProjectionRevisionPayload {
         try await progressionRequest(request, path: constants.projectionRevisionPath)
+    }
+
+    public func recordBodyMass(_ request: BodyMassReadingRequest, appWriteAPIKey: String) async throws -> BodyMassReceiptPayload {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys]
+        let result = try await perform(method: .POST, path: constants.bodyMassPath,
+            authorization: appWriteAPIKey, body: encoder.encode(request))
+        guard result.status == 200 else {
+            throw statusError(method: .POST, path: constants.bodyMassPath, status: result.status, body: result.body)
+        }
+        do {
+            // This is a production route: dates use the normal numeric codec,
+            // independent of the ISO8601-only /dev routes.
+            let receipt = try JSONDecoder().decode(BodyMassReceiptPayload.self, from: result.body)
+            guard receipt.schemaVersion == 1, receipt.projectionRunID > 0,
+                  receipt.readingID == request.readingID, receipt.kilograms == request.kilograms,
+                  receipt.measuredAt == request.measuredAt, receipt.source == request.source,
+                  receipt.state.schemaVersion == 1, receipt.state.windowDays == BodyMass.windowDays,
+                  receipt.state.averageKilograms.isFinite, receipt.state.averageKilograms > 0,
+                  BodyMass.isRepresentable(receipt.state.asOf), !(receipt.duplicate && receipt.replayed) else {
+                throw BodyMassValidationError.invalidServerTime
+            }
+            return receipt
+        } catch {
+            throw ClientError.unexpectedStatus(method: "POST", path: constants.bodyMassPath,
+                status: result.status, body: "invalid body-mass audit receipt; reuse the printed ID and date when retrying")
+        }
     }
 
     private func progressionRequest<Input: Encodable, Output: Decodable>(

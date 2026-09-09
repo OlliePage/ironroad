@@ -21,14 +21,16 @@ struct QAWorkoutImportTests {
         let clock = try QAClock(stateFile: root.appendingPathComponent("clock.json"), wallClock: { instant })
         let stash = FixtureStash(directory: root.appendingPathComponent("stash"))
         let database = try IronroadDatabase.inMemory()
+        let configuredMass = 80.0
         let stores = SQLiteStoreSet(database: database, user: .owner,
             energyXPDeadlinePolicy: .default, workoutXPFinalizationPolicy: .immediateNeutral,
-            now: clock.now, refreshExerciseTemplates: stash.refreshExerciseTemplates)
+            now: clock.now, projectionBodyMassResolver: { _, _, _ in configuredMass },
+            refreshExerciseTemplates: stash.refreshExerciseTemplates)
         let secret = "Bearer source-import-qa-secret-32-characters"
         let readKey = "source-import-qa-read-key-32-characters"
         let settings = ServerSettings(webhookSecret: secret, webhookPath: "/webhooks/hevy",
             readAPIKey: readKey, appWriteAPIKey: "source-import-qa-write-key-32-characters",
-            bodyMassKilograms: 80, failedIngestRetryInterval: .seconds(300),
+            bodyMassKilograms: configuredMass, failedIngestRetryInterval: .seconds(300),
             energyXPDeadlinePolicy: .default, archiveDirectory: root.appendingPathComponent("archive"),
             workoutImportIntervalSeconds: 0)
         let composition = try await ServerComposition.build(stores: stores.stores, settings: settings,

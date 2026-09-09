@@ -69,13 +69,21 @@ IDs are minted once. The resolved ID/date are printed before submission, and a
 retry must reuse both so a lost response cannot create another reading. Parser
 and request-building tests pin these exact grammars and identities.
 
+The QA command freezes timestamps to whole seconds before submitting, matching
+the existing QA clock's ISO8601 precision. The printed retry therefore recreates
+the identical numeric-date production request, even after the QA clock moves.
+Audit wire type `ProjectionRunPayload` is Core schema 1 with positive `runID`,
+nonnegative `workoutsReplayed` and known-skill `levelsChanged` containing actual
+distinct before/after levels. The server domain receipt converts once; clients
+do not calculate an audit or a level.
+
 ## Acceptance and mini tasks
 
 | Done | Boundary | Required evidence |
 |---|---|---|
 | [ ] | Immediate/evidence history after mode changes | Real SQLite summary/detail reads retain each policy; legacy decode and impossible policy/bonus guards; actual phone copy |
-| [ ] | Rescore process starts with invalid arguments | Exit 64 before database creation/listener; valid named repeat is one audited operation |
-| [ ] | QA replay/revision auth, validation and failures | Real router tests, stable revision retry and unchanged state on refusal; production routes absent |
+| [x] | Rescore process starts with invalid arguments | `tools/qa/check_rescore_mode.py`: four invalid invocations exit 64 before DB creation; valid/repeat/conflict retain one audit, with configured listener port held throughout |
+| [x] | QA replay/revision auth, validation and failures | Real composed replay/edit/delete, stable revision retry and unchanged state on refusal; production routes absent |
 | [ ] | New dated mass and duplicate/conflicting retry | Real composed route/store/replay, manual phone submit and same current average in both consumers |
 | [ ] | Empty connection, one bootstrap, missed/racing webhook | Real captured fixture through discovery/router/SQLite, one award and one outcome |
 | [ ] | Late older workout, edit and delete | Chronological projection and current Stats agree; one correction per cause; played world state preserved |
@@ -115,3 +123,18 @@ new changes or unresolved failures. Hosted Actions remains disabled.
 - Physical phone workout, VoiceOver and APNs proof are operator evidence under
   W8/W9. Prepare reviewed artifacts and literal release IDs before requesting
   the maintenance window required by the production runbook.
+- Integration checkpoint: S1 through `f6e8f47`, S2 `b1944f9`, W6 and the new
+  QA/administrative surfaces passed **46 tests / 10 suites** in
+  `/tmp/ironroad-w7-integrated-progression-green5.log`. This includes real
+  missed/racing webhook import with the single configured mass shared by the
+  test's StoreSet and Settings, fresh migration ledger, dated mass/routes,
+  historical scoring agreement, QA auth/validation/replay/edit/delete/retry and
+  absent production dev routes. The initial integration failure exposed a
+  missing mass resolver in the W6 test fixture; production/QA entrypoints already
+  passed the configured fallback. No scoring constant changed to fix that setup.
+- QA grammar runtime RED: two tests, six rejected valid invocations in
+  `/tmp/ironroad-w7-qa-grammar-red.log`. Route runtime RED: one parameterised
+  test, four 404-versus-auth/unavailable assertions in
+  `/tmp/ironroad-w7-projection-routes-red.log`. Compile-only setup errors are
+  not counted as behavioral RED. The weigh-in retry regression reconstructs
+  the exact original request from printed arguments after the clock advances.

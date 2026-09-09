@@ -454,11 +454,49 @@ dates and sorted keys.
 | `GET /dev/ingest/:workoutID` | — | `200 {"since":"<ISO8601>","state":"inFlight"\|"completed"\|"failed","workoutID":"<id>"}` — plus `"error":"<string>"`, sorted first, only when `state` is `"failed"` (the key is omitted, never `null`, otherwise) | `400` (defensive only — the route pattern cannot actually produce a missing `workoutID`), `404` (no such ingest record), `401`, `503` (the ledger read itself failed) |
 | `POST /dev/fights/replay` | `QAFightReplayRequest`: `{"input":<FightInput>,"plays":[<FightPlay>]}` | `200 {"log":<FightLog>,"fingerprint":"<16 hex>"}` (`QAFightReplayPayload`) | `400` (an unfinished play list, a play after the fight ended, or a body that does not decode), `401`, `413` (over 64 KiB), `500` (an unexpected engine failure, logged server-side) |
 | `POST /dev/sync` | — | `200`, one fixture-backed coalesced discovery pass completed | `401` (wrong webhook secret), `503` (source scan or durable handoff failed; retry safely) |
+| `POST /dev/projection/replay` | `{"reason":"dev_replay","fromWorkoutID":"<optional existing ID>"}` | `200`, schema-1 projection audit: `runID`, `workoutsReplayed`, `levelsChanged` keyed by skill | `400` (invalid reason/anchor), `401`, `413` (over 2 KiB), `503` (unavailable or failed replay) |
+| `POST /dev/projection/revision` | `{"workoutID":"<original ID>","revisionID":"<stable ID>","kind":"updated"\|"deleted"}` | `200 {"applied":true,"run":<audit>}`; repeated/absent work gives `false` and `null` | `400` (invalid input), `401`, `409` (revision ID reused for another workout), `413` (over 2 KiB), `503` |
 
 `PUT /dev/hevy/exercise-templates` always fully replaces the stashed
 library, never merges it — the QA server's own template cache is built with
 a zero time-to-live for exactly this reason, so a re-`PUT` takes effect on
 the very next scored workout rather than up to a simulated day later.
+
+## Replaying history and recording a weigh-in
+
+These commands use the running QA server's real scoring stores and clock:
+
+```sh
+swift run ironroad-qa replay
+swift run ironroad-qa replay --from workout-id
+swift run ironroad-qa revise revision-fixture --revision bench-edit-1
+swift run ironroad-qa revise revision-fixture --revision bench-delete-1 --delete
+swift run ironroad-qa weigh-in 80
+```
+
+Replace the example workout ID with one already present in QA history. A
+revision fixture must carry that original ID and its intended dates: revision
+does not rebase it. `send` normally mints a new ID, so the original captured
+fixture is not automatically the fixture for the just-sent session. Stage the
+exact ingested fixture as the revision input. Updates stash its full body before
+calling the composed processor; deletion calls its real deletion path. An absent
+or already-deleted workout is a reported no-op. Repeating a stable revision ID
+does not replay it again; choose a new ID for a genuinely new change.
+
+`weigh-in` additionally requires raw `APP_WRITE_API_KEY`. It calls the production
+`POST /body-mass` route, whose dates use the normal numeric JSON codec. The
+command freezes the measurement date to whole seconds, prints the resolved
+`--at` and `--id` before submission, then prints the receipt and current average.
+If the response is lost, reuse that exact printed command. Retrying just
+`weigh-in 80` would intentionally create a new reading. `--at` accepts ISO8601;
+omitting it uses the QA clock. `--id` accepts `mass-` followed by a lowercase
+UUID; omitting it mints one once for that submission. The server rejects values
+outside 40–250 kg and measurements more than five minutes ahead of its clock.
+
+Neither replay nor revision supplies an XP amount. Recalculation uses recorded
+source input, historical mass, stored scoring versions and existing projection
+rules. Unknown legacy scoring context is a refusal, never a guessed replacement.
+The production router has none of the `/dev/projection/*` routes.
 
 ## What the clock does and does not govern
 

@@ -1,4 +1,5 @@
 import Foundation
+import IronroadCore
 
 /// One QA session action, already fully parsed and validated against the
 /// grammar. `IronroadQA` builds this so it is unit-testable; the executable
@@ -178,7 +179,12 @@ public enum QACommandLine {
             }
             values[option] = value
         }
-        if command == "replay" { return .replay(fromWorkoutID: values["--from"]) }
+        if command == "replay" {
+            if let id = values["--from"], !QAProgressionValidation.isWorkoutID(id) {
+                throw QACommandLineError.invalidValue(option: "--from", value: id, reason: "must be a valid workout ID")
+            }
+            return .replay(fromWorkoutID: values["--from"])
+        }
         if command == "revise" {
             guard let revision = values["--revision"] else {
                 throw QACommandLineError.missingArgument(command: command, argument: "--revision")
@@ -189,7 +195,7 @@ public enum QACommandLine {
             }
             return .revise(fixtureName: positional!, revisionID: revision, deleted: seen.contains("--delete"))
         }
-        guard let kilograms = Double(positional!), kilograms.isFinite, (40...250).contains(kilograms) else {
+        guard let kilograms = Double(positional!), BodyMass.validate(kilograms: kilograms) else {
             throw QACommandLineError.invalidValue(option: "kg", value: positional!, reason: "must be a finite number from 40 to 250")
         }
         let measuredAt: Date?

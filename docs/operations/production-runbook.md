@@ -160,6 +160,41 @@ page does not complete an empty history. Persistent failure with a healthy
 `/health` is visible through `/sync`; inspect private server logs and credential
 configuration before attempting any replay. Never repair canonical XP with SQL.
 
+## Dated mass and explicit scoring maintenance
+
+`GET /body-mass` uses the raw read key. `POST /body-mass` uses the raw app-write
+key and a stable `mass-<lowercase UUID>` reading ID. A new reading and its entire
+affected scoring suffix commit together. Repeating the identical body returns
+the original projection run ID; changing a body under the same ID returns 409.
+Retain the complete body through an unknown response before retrying.
+
+The scoring average includes readings in the preceding seven days, excluding
+the lower boundary and including the scoring instant. If that window is empty,
+the most recent earlier reading remains the fallback; configured mass applies
+only when there is no earlier reading. Future readings do not become current
+early. The read's `asOf` describes server time and differs from the last measured
+date. Historical readings can affect all later workouts through bests and level
+multipliers; replay is not capped at seven days.
+
+**PRODUCTION MUTATION:** a named rescore requires the maintenance window and
+snapshot/rehearsal gates below. Use the reviewed binary against the intended
+database with the existing production configuration:
+
+```sh
+ironroad-server rescore --to 2 --operation approved-s2-release
+```
+
+Replace the example operation name with the maintenance record's stable name.
+All arguments are validated before configuration/database/client access; malformed
+commands exit 64. The explicit mode opens the configured store graph, calls the
+projection writer and prints a JSON audit receipt, then exits before ingest
+recovery, outbound Hevy clients, APNs workers or an HTTP listener start. An
+identical name and target returns the original receipt. Reusing the name for a
+different target is refused. The name allows 1–128 ASCII letters, digits, `.`,
+`_` and `-`. No rescore occurs during normal startup or merely by applying a
+migration. Missing historical adaptation data refuses the operation; do not
+repair that refusal by inventing present-day inputs or directly editing XP.
+
 ## 1. Release preflight
 
 Do this from the repository root. Stop if any gate fails.
