@@ -277,9 +277,51 @@ unchanged from `9fd66fa`. Exact UID/GID 10001 read/write access to the database 
 volume passes; the absent archive can be created under that identity. No ownership
 transition was needed.
 
-Pending execution: canonical deployment/new Fly release, device
-installation/configuration and registrations, actual Hevy ingestion and repeat
-identity, then native push and physical accessibility proof. Use
+The canonical deployment completed as **Fly release v7**, with the exact
+qualified amd64 digest and original canonical volume. At 21:32:52 UTC the
+Machine was started with passing health checks, `immediateNeutral`, 300-second
+discovery and push disabled. Authenticated route checks pass; initial Stats
+were 15 while the normal bootstrap scan was pending. Automatic discovery then
+selected the exact September 4 workout at **21:42:00 UTC**, completing its import
+at **21:42:01**. The history contains it once and Stats are **126**. The canonical
+schema-2 result is `evt_229e781744bf48a2be267825115fc00b`, with total level **15 → 126**,
+**26,032.29738911912 XP**, four exercises and nine raised skills. Immediate neutral
+Energy is 1:1, with one debit and no pending challenge. `/sync` reports no queued,
+processing or failed work, no source error and a completed bootstrap.
+
+Stable read-only main/WAL/SHM copies match their source hashes before and after
+transfer. The final copy verifies all 30 migrations, integrity OK, zero foreign-key
+violations, one completed ingest, one history row, one earned-award sentinel,
+nine skill XP rows and one terminal canonical event. Nine skill notices exist,
+with no delivery rows while push is disabled. All authenticated feeds, negative
+read/scope checks and non-mutating malformed-write auth checks pass. The new image
+has no SQLite CLI; these checks used the stable private copy without installing
+server tooling. Evidence: `/tmp/ironroad-production-readiness-imcc4_z5/after-verified.json`.
+
+The signed iPhone and Watch applications are installed on the physical pair;
+`devicectl` confirms both bundle IDs and versions. The iPhone launches. The first
+remote Watch launch was refused by watchOS because its current system state
+prevents leaving the clock. Ollie subsequently opened Watch Settings, proving
+native launch, and reported notifications as **Unavailable in this build**. Receipts are in `/tmp/ironroad-physical-rollout/`. The phone initially had the
+Prod URL but no access key. The existing deployed client keys were encoded only
+in memory and transferred through the normal setup-code/Paste/Done flow; Ollie
+then confirmed **fully connected**. The setup clipboard was cleared afterward.
+No app key or server credential was rotated. Both signed products have
+`aps-environment=development`, but the generated Info.plists omit
+`IronroadAPSEnvironment`; their runtime capability check therefore returns nil.
+An explicit plist-input fix and actual signed-bundle regression are in progress
+before notification registration is retried. Physical Watch adoption remains
+to verify independently of this packaging defect.
+
+The Hevy form was corrected to the exact in-memory deployed header before
+Subscribe was invoked. Its subsequent reload retained the correct URL and a
+filled masked header; a success toast and exact persisted header equality were
+not observed. Automatic API discovery is proved above; a fresh Hevy-origin
+webhook delivery remains separate proof. No secret value is recorded here.
+
+Pending execution: corrected app packaging, automatic Watch configuration and
+registrations, then a fresh Hevy webhook, actual native push and physical
+accessibility proof. Automatic Hevy discovery and one-award identity are proved. Use
 `--only-machines 7811d23eb2e278 --update-only --ha=false --strategy immediate`
 with the qualified registry digest to preserve the stopped rehearsal Machine.
 Keep push off during first migration/import checks. The September 4 bootstrap
