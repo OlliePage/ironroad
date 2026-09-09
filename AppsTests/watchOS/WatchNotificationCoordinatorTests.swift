@@ -305,8 +305,8 @@ struct WatchNotificationCoordinatorTests {
         try await Task.sleep(for: .seconds(3))
     }
 
-    @Test("Held Watch page controls are retired by changed content and connection scope")
-    func pageOwnershipIncludesCanonicalContent() async throws {
+    @Test("Captured Watch renders are retired by changed content and connection scope")
+    func renderOwnershipIncludesCanonicalContent() async throws {
         let outcome = try watchLevelOutcome()
         let api = WatchOutcomeAPIFake(outcomes: [outcome.id: outcome])
         let coordinator = makeCoordinator(center: .init(state: .authorized), application: .init(), api: api)
@@ -319,8 +319,10 @@ struct WatchNotificationCoordinatorTests {
         coordinator.presentedOutcome = .canonical(changed)
         #expect(!coordinator.isCurrentPresentation(original))
         #expect(coordinator.isCurrentPresentation(changed))
+        await coordinator.didRenderCanonical(original)
+        #expect(await api.markedEventIDs().isEmpty)
         coordinator.configure(clientProvider: { api }, retryImmediately: false,
-                              connection: .init(readScope: "replacement-page-scope", configurationVersion: 1))
+                              connection: .init(readScope: "replacement-message-scope", configurationVersion: 1))
         #expect(!coordinator.isCurrentPresentation(changed))
         #expect(await api.markedEventIDs().isEmpty)
     }
@@ -363,8 +365,8 @@ struct WatchNotificationCoordinatorTests {
         #expect(coordinator.presentedOutcome?.canonical?.item == .outcome(outcome))
         print("WATCH_PARCHMENT_VISUAL_READY")
         fflush(nil)
-        // A bounded interval also permits the external Simulator driver to tap
-        // Continue, Skip and the stored action and capture the real controls.
+        // The external Simulator driver captures the actual message-only
+        // scroll view and can use the normal native close control.
         try await Task.sleep(for: .seconds(12))
     }
 

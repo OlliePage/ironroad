@@ -6,66 +6,13 @@ import Testing
 @preconcurrency import UserNotifications
 @testable import Ironroad
 
-@Suite("Watch outcome reducer")
-struct WatchOutcomeReducerTests {
-    @Test("Each action advances exactly one compact reveal beat")
-    func oneScreenPerBeat() throws {
-        var reducer = WatchOutcomeReducer(outcome: try watchOrdinaryOutcome())
-        #expect(reducer.beat == .workoutXP)
-        reducer.advance()
-        #expect(reducer.beat == .skillSplit)
-        reducer.advance()
-        #expect(reducer.beat == .levelTransitions)
-        reducer.advance()
-        #expect(reducer.beat == .finalSummary)
-        reducer.advance()
-        #expect(reducer.beat == .finalSummary)
-    }
-
-    @Test("Skip and Reduce Motion expose the final factual state immediately")
-    func skipAndReduceMotion() throws {
-        let outcome = try watchOrdinaryOutcome()
-        var reducer = WatchOutcomeReducer(outcome: outcome)
-        reducer.skip()
-        #expect(reducer.beat == .finalSummary)
-
-        let reduced = WatchOutcomeReducer(outcome: outcome, reduceMotion: true)
-        #expect(reduced.beat == .finalSummary)
-        #expect(reduced.outcome.presentation == outcome.presentation)
-    }
-
-    @Test("A raised skill gets one static page before complete receipt facts")
-    func onePagePerActualRaisedSkill() throws {
-        var multi = WatchOutcomeReducer(outcome: try watchLevelOutcome())
-        #expect(multi.beat == .levelTransitions)
-        multi.advance()
-        #expect(multi.beat == .levelTransitions)
-        multi.advance()
-        #expect(multi.beat == .finalSummary)
-
-        // A schema-two collateral increase is the only actual level gain in
-        // this source. Its raw workout award has no corresponding increase.
-        var single = WatchOutcomeReducer(outcome: try watchCurrentStatsOutcome())
-        #expect(single.beat == .levelTransitions)
-        single.advance()
-        #expect(single.beat == .finalSummary)
-    }
-
-    @Test("Reduce Motion keeps the static congratulations and Skip opens all facts")
-    func staticLevelUpsUnderReduceMotion() throws {
-        var reducer = WatchOutcomeReducer(outcome: try watchLevelOutcome(), reduceMotion: true)
-        #expect(reducer.beat == .levelTransitions)
-        reducer.skip()
-        #expect(reducer.beat == .finalSummary)
-        reducer.advance()
-        #expect(reducer.beat == .finalSummary)
-    }
-
+@Suite("Watch outcome facts")
+struct WatchOutcomeFactsTests {
     @Test("Haptics distinguish zero XP, an ordinary result, and a level transition")
     func hapticSelection() throws {
-        #expect(WatchOutcomeReducer.haptic(for: try watchZeroOutcome()) == .none)
-        #expect(WatchOutcomeReducer.haptic(for: try watchOrdinaryOutcome()) == .success)
-        #expect(WatchOutcomeReducer.haptic(for: try watchLevelOutcome()) == .levelUp)
+        #expect(WatchOutcomeFeedback.haptic(for: try watchZeroOutcome()) == .none)
+        #expect(WatchOutcomeFeedback.haptic(for: try watchOrdinaryOutcome()) == .success)
+        #expect(WatchOutcomeFeedback.haptic(for: try watchLevelOutcome()) == .levelUp)
     }
 
     @Test("Schema two level-up haptic includes an actual collateral skill increase")
@@ -73,7 +20,7 @@ struct WatchOutcomeReducerTests {
         let outcome = try watchCurrentStatsOutcome()
         #expect(outcome.skillAwards.allSatisfy { $0.levelAfter == $0.levelBefore })
         #expect(outcome.progression?.levelIncreases.map(\.skill) == [.endurance])
-        #expect(WatchOutcomeReducer.haptic(for: outcome) == .levelUp)
+        #expect(WatchOutcomeFeedback.haptic(for: outcome) == .levelUp)
     }
 
     @Test("Raw workout XP is separate from signed and collateral current Stats")
@@ -93,7 +40,7 @@ struct WatchOutcomeReducerTests {
     func decreasingStatsAreNotALevelUp() throws {
         let outcome = try watchCurrentStatsOutcome(collateralIncrease: false)
         #expect(outcome.totalLevelAfter < outcome.totalLevelBefore)
-        #expect(WatchOutcomeReducer.haptic(for: outcome) == .success)
+        #expect(WatchOutcomeFeedback.haptic(for: outcome) == .success)
     }
 
     @Test("Corrections have immediate neutral facts and no workout XP or celebration")
@@ -105,7 +52,7 @@ struct WatchOutcomeReducerTests {
         #expect(facts.workoutXP == nil)
         #expect(facts.stats.map(\.levelChange) == [-1, 1])
         #expect(facts.stats.map(\.xpChange) == [-100, 100])
-        #expect(WatchOutcomeReducer.haptic(for: item) == .none)
+        #expect(WatchOutcomeFeedback.haptic(for: item) == .none)
         #expect(item.presentation == correction.presentation)
     }
 
@@ -164,16 +111,16 @@ struct WatchOutcomeReducerTests {
             route: .workoutOutcome
         )
         let outcome = try watchLevelOutcome(presentation: presentation)
-        let reducer = WatchOutcomeReducer(outcome: outcome)
-        #expect(reducer.outcome.presentation == presentation)
-        #expect(reducer.outcome.presentation.title == "Server words ✦ exactly")
-        #expect(reducer.outcome.presentation.actionTitle == "Stored action copy")
+        let facts = WatchProgressionFacts(item: .outcome(outcome))
+        #expect(facts.item.presentation == presentation)
+        #expect(facts.item.presentation.title == "Server words ✦ exactly")
+        #expect(facts.item.presentation.actionTitle == "Stored action copy")
     }
 }
 
 @MainActor
 @Suite("Watch parchment presentation")
-struct WatchLevelUpSequenceTests {
+struct WatchLevelUpMessageTests {
     @Test("Only canonical actual increases produce ordered Watch congratulations")
     func canonicalGainFacts() throws {
         let legacy = WatchLevelUpGain.gains(in: .outcome(try watchLevelOutcome()))
@@ -191,98 +138,30 @@ struct WatchLevelUpSequenceTests {
         #expect(WatchLevelUpGain.gains(in: .correction(try watchCorrection())).isEmpty)
     }
 
-    @Test("A jump from one to thirty has one final-level page before the next skill")
-    func largeJumpHasOneMaximumLevelPage() throws {
-        var reducer = WatchOutcomeReducer(outcome: try watchMaximumLevelOutcome())
-        #expect(reducer.levelUpGains.count == 2)
-        #expect(reducer.levelUp?.newLevel == "Your Chest level is now 30.")
-        #expect(reducer.levelUp?.congratulations == "Congratulations!")
-        reducer.advance()
-        #expect(reducer.levelUp?.newLevel == "Your Triceps level is now 12.")
-        #expect(reducer.levelUpNumber == 2)
-        reducer.advance()
-        #expect(reducer.beat == .finalSummary)
-        #expect(reducer.levelUp == nil)
+    @Test("A large jump produces one complete card per skill, with all receipt facts available")
+    func largeJumpHasOneMaximumLevelCard() throws {
+        let outcome = try watchMaximumLevelOutcome()
+        let gains = WatchLevelUpGain.gains(in: .outcome(outcome))
+        #expect(gains.map(\.skill) == [.chest, .triceps])
+        #expect(gains.map(\.newLevel) == ["Your Chest level is now 30.", "Your Triceps level is now 12."])
+        #expect(gains.allSatisfy { $0.congratulations == "Congratulations!" })
+        let facts = WatchProgressionFacts(item: .outcome(outcome))
+        #expect(facts.workoutXP == outcome.totalXP)
+        #expect(facts.item.workoutOutcome?.skillAwards == outcome.skillAwards)
     }
 
-    @Test("Continue and Skip carry page identity and cannot skip a successor")
-    func heldControlsCannotAdvanceSuccessor() throws {
-        let sequence = WatchLevelUpSequence()
-        let first = WatchCanonicalPresentation(item: .outcome(try watchLevelOutcome()), generation: 1, id: UUID())
-        sequence.activate(first)
-        let chest = try #require(sequence.currentFrame)
-        sequence.advance(chest)
-        let triceps = try #require(sequence.currentFrame)
-        #expect(triceps.reducer.levelUp?.skill == .triceps)
-        sequence.advance(chest)
-        sequence.skip(chest)
-        #expect(sequence.currentFrame == triceps)
-        sequence.advance(triceps)
-        #expect(sequence.currentFrame?.reducer.beat == .finalSummary)
-
-        let replacement = WatchCanonicalPresentation(item: first.item, generation: 2, id: UUID())
-        sequence.activate(replacement)
-        let replacementFrame = try #require(sequence.currentFrame)
-        #expect(replacementFrame.reducer.levelUp?.skill == .chest)
-        sequence.skip(triceps)
-        #expect(sequence.currentFrame == replacementFrame)
-        sequence.skip(replacementFrame)
-        #expect(sequence.currentFrame?.reducer.beat == .finalSummary)
-    }
-
-    @Test("A same-ID first-gain upgrade immediately reaches facts under both controls")
-    func noLevelUpgradeFinishesImmediately() throws {
-        for reduceMotion in [false, true] {
-            for usesSkip in [false, true] {
-                let sequence = WatchLevelUpSequence()
-                let id = UUID()
-                let original = WatchCanonicalPresentation(
-                    item: .outcome(try watchOrdinaryOutcome(id: watchEventID(82))), generation: 3, id: id)
-                sequence.activate(original, reduceMotion: reduceMotion)
-                let oldFrame = try #require(sequence.currentFrame)
-                let upgraded = WatchCanonicalPresentation(
-                    item: .outcome(try watchCurrentStatsOutcome(id: watchEventID(82))), generation: 3, id: id)
-                sequence.activate(upgraded, reduceMotion: reduceMotion)
-                let newFrame = try #require(sequence.currentFrame)
-                #expect(newFrame.reducer.levelUp?.skill == .endurance)
-                sequence.advance(oldFrame)
-                sequence.skip(oldFrame)
-                #expect(sequence.currentFrame == newFrame)
-                if usesSkip { sequence.skip(newFrame) } else { sequence.advance(newFrame) }
-                let completed = try #require(sequence.currentFrame)
-                #expect(completed.reducer.beat == .finalSummary)
-                #expect(completed.reducer.outcome.totalXP == 250)
-                #expect(completed.reducer.outcome.progression == upgraded.item.workoutOutcome?.progression)
-
-                let acknowledged = WatchCanonicalPresentation(
-                    item: .outcome(watchOutcomeCopy(completed.reducer.outcome, seenAt: Date())), generation: 3, id: id)
-                sequence.activate(acknowledged, reduceMotion: reduceMotion)
-                #expect(sequence.currentFrame?.reducer.beat == .finalSummary)
-                #expect(sequence.currentFrame?.reducer.levelUp == nil)
-            }
-        }
-    }
-
-    @Test("Same-ID content changes retain consumed skills and reject held old content")
-    func sameIdentityRetainsConsumedSkills() throws {
-        let sequence = WatchLevelUpSequence()
-        let outcome = try watchLevelOutcome()
-        let accepted = WatchCanonicalPresentation(item: .outcome(outcome), generation: 4, id: UUID())
-        sequence.activate(accepted)
-        sequence.advance(try #require(sequence.currentFrame))
-        let oldTriceps = try #require(sequence.currentFrame)
-        let updated = WatchCanonicalPresentation(
-            item: .outcome(watchOutcomeCopy(outcome, seenAt: Date())), generation: 4, id: accepted.id)
-        sequence.activate(updated)
-        let newTriceps = try #require(sequence.currentFrame)
-        #expect(newTriceps.reducer.levelUp?.skill == .triceps)
-        #expect(newTriceps.reducer.levelUpNumber == 2)
-        sequence.skip(oldTriceps)
-        #expect(sequence.currentFrame == newTriceps)
-        sequence.advance(newTriceps)
-        #expect(sequence.currentFrame?.reducer.beat == .finalSummary)
-        sequence.activate(.init(item: .correction(try watchCorrection()), generation: 4, id: UUID()))
-        #expect(sequence.currentFrame == nil)
+    @Test("Same-ID upgrades expose the new messages and full Stats without paging state")
+    func sameIDUpgradeHasImmediateFacts() throws {
+        let original = try watchOrdinaryOutcome(id: watchEventID(82))
+        #expect(WatchLevelUpGain.gains(in: .outcome(original)).isEmpty)
+        let upgraded = try watchCurrentStatsOutcome(id: original.id)
+        #expect(WatchLevelUpGain.gains(in: .outcome(upgraded)).map(\.skill) == [.endurance])
+        let facts = WatchProgressionFacts(item: .outcome(upgraded))
+        #expect(facts.workoutXP == 250)
+        #expect(facts.stats.map(\.xpChange) == [5, 100, -100])
+        #expect(facts.stats.map(\.levelChange) == [0, 1, -1])
+        let seen = watchOutcomeCopy(upgraded, seenAt: Date())
+        #expect(WatchLevelUpGain.gains(in: .outcome(seen)) == WatchLevelUpGain.gains(in: .outcome(upgraded)))
     }
 
     @Test("A notification update replaces artwork and invalid metadata keeps ordinary text")
@@ -336,16 +215,17 @@ struct WatchLevelUpSequenceTests {
         let preview = try #require(state.preview)
         let gain = try #require(WatchLevelUpGain.gains(in: .outcome(try watchLevelOutcome())).first)
         for width: CGFloat in [162, 198] {
-            let dialog = WatchLevelUpDialog(gain: gain, pageNumber: 1, pageCount: 2,
-                recordedAt: Date(timeIntervalSince1970: 1_788_943_800), continueAction: {}, skipAction: {})
-            // Export the actual fact component, since ImageRenderer does not
-            // render Watch ScrollView backing views. The app-sheet test below
-            // supplies separate full-screen runtime evidence.
-            try exportWatchParchment(dialog.facts.padding(13).background { LevelUpParchment() },
+            let dialog = WatchLevelUpDialog(gain: gain)
+            // The entire message-only card renders directly; the containing
+            // native ScrollView has a separate actual app-sheet capture.
+            try exportWatchParchment(dialog,
                 width: width, name: "watch-level-up-\(Int(width)).png")
             try exportWatchParchment(WatchLevelUpNotificationCard(preview: preview),
                 width: width, name: "watch-notification-\(Int(width)).png")
         }
+        try exportWatchParchment(WatchLevelUpDialog(gain: gain)
+            .environment(\.accessibilityReduceMotion, true), width: 162,
+            name: "watch-level-up-reduce-motion.png")
         try exportWatchParchment(WatchLevelUpNotificationCard(preview: preview)
             .environment(\.dynamicTypeSize, .accessibility2), width: 162,
             name: "watch-notification-large-text.png")

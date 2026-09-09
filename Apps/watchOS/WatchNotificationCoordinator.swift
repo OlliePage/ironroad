@@ -204,13 +204,13 @@ protocol WatchHapticPlaying: AnyObject {
 enum WatchNotificationCategories {
     struct Definition: Sendable, Equatable {
         let identifier: WorkoutOutcomeCategoryIdentifier
-        let actionIdentifier: WorkoutOutcomeActionIdentifier
+        let actionIdentifier: WorkoutOutcomeActionIdentifier?
         let actionTitle: String
     }
 
     static let phaseOne: [Definition] = [
         .init(identifier: .workoutSummary, actionIdentifier: .viewWorkout, actionTitle: "View"),
-        .init(identifier: .levelUp, actionIdentifier: .viewLevels, actionTitle: "Open"),
+        .init(identifier: .levelUp, actionIdentifier: nil, actionTitle: ""),
         .init(identifier: .rewardReady, actionIdentifier: .openLoot, actionTitle: "View"),
         .init(identifier: .decayWarning, actionIdentifier: .viewSkill, actionTitle: "Open"),
         .init(identifier: .correction, actionIdentifier: .viewLevels, actionTitle: "View levels")
@@ -230,13 +230,13 @@ final class SystemWatchNotificationCenter: WatchNotificationCenterClient {
             WatchNotificationCategories.phaseOne.map { definition in
                 UNNotificationCategory(
                     identifier: definition.identifier.rawValue,
-                    actions: [
+                    actions: definition.actionIdentifier.map { action in [
                         UNNotificationAction(
-                            identifier: definition.actionIdentifier.rawValue,
+                            identifier: action.rawValue,
                             title: definition.actionTitle,
                             options: [.foreground]
                         )
-                    ],
+                    ] } ?? [],
                     intentIdentifiers: [],
                     options: []
                 )
@@ -561,7 +561,7 @@ final class WatchNotificationCoordinator: ObservableObject {
             try Self.validate(item, eventID: eventID)
             if isForeground { foregroundEventIDs.insert(eventID) }
             presentedOutcome = .canonical(.init(item: item, generation: generation, id: UUID()))
-            haptics.play(WatchOutcomeReducer.haptic(for: item))
+            haptics.play(WatchOutcomeFeedback.haptic(for: item))
         } catch let error as WorkoutOutcomeClientError where error == .notFound {
             guard acceptsFetch(requestID, generation: requestGeneration) else { return }
             presentedOutcome = .unavailable(eventID: eventID, envelope: envelope)

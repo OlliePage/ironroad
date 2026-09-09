@@ -1,71 +1,7 @@
 import IronroadCore
 import SwiftUI
 
-enum WatchOutcomeBeat: Int, CaseIterable, Sendable, Equatable, Identifiable {
-    case workoutXP
-    case skillSplit
-    case levelTransitions
-    case finalSummary
-
-    var id: Int { rawValue }
-}
-
-struct WatchOutcomeReducer: Sendable, Equatable {
-    private(set) var outcome: WorkoutOutcomePayload
-    private(set) var beat: WatchOutcomeBeat
-    private var consumedSkills: Set<Skill> = []
-    private var completedLevelUps = false
-
-    init(outcome: WorkoutOutcomePayload, reduceMotion: Bool = false) {
-        self.outcome = outcome
-        beat = WatchLevelUpGain.gains(in: .outcome(outcome)).isEmpty
-            ? (reduceMotion ? .finalSummary : .workoutXP) : .levelTransitions
-    }
-
-    var levelUpGains: [WatchLevelUpGain] { WatchLevelUpGain.gains(in: .outcome(outcome)) }
-    var levelUp: WatchLevelUpGain? {
-        guard beat == .levelTransitions, !completedLevelUps else { return nil }
-        return levelUpGains.first { !consumedSkills.contains($0.skill) }
-    }
-    var levelUpNumber: Int {
-        levelUpGains.filter { consumedSkills.contains($0.skill) }.count + 1
-    }
-
-    /// Adopt frozen facts from the same accepted result without replaying a
-    /// consumed page. An upgrade can introduce its first gain after a no-level
-    /// result; completing that intro still goes directly to all receipt facts.
-    func updating(_ outcome: WorkoutOutcomePayload, reduceMotion: Bool) -> Self {
-        var next = self
-        next.outcome = outcome
-        if !next.levelUpGains.isEmpty {
-            next.beat = !completedLevelUps && next.levelUpGains.contains { !consumedSkills.contains($0.skill) }
-                ? .levelTransitions : .finalSummary
-        } else if !levelUpGains.isEmpty || reduceMotion {
-            next.beat = .finalSummary
-        }
-        return next
-    }
-
-    mutating func advance() {
-        if let levelUp {
-            consumedSkills.insert(levelUp.skill)
-            if self.levelUp == nil {
-                completedLevelUps = true
-                beat = .finalSummary
-            }
-            return
-        }
-        guard let next = WatchOutcomeBeat(rawValue: beat.rawValue + 1) else {
-            return
-        }
-        beat = next
-    }
-
-    mutating func skip() {
-        if !levelUpGains.isEmpty { completedLevelUps = true }
-        beat = .finalSummary
-    }
-
+enum WatchOutcomeFeedback {
     static func haptic(for outcome: WorkoutOutcomePayload) -> WatchOutcomeHaptic {
         let hasIncrease = outcome.progression.map { !$0.levelIncreases.isEmpty }
             ?? outcome.skillAwards.contains { $0.levelAfter > $0.levelBefore }
@@ -81,8 +17,8 @@ struct WatchOutcomeReducer: Sendable, Equatable {
     }
 }
 
-/// The rows used by both the compact Stats beat and its immediately available
-/// final state. Raw workout awards are deliberately separate from these deltas.
+/// Immutable receipt rows. Raw workout awards are deliberately separate from
+/// current Stats deltas and all content is immediately available to scroll.
 struct WatchProgressionFacts {
     let item: ProgressionInboxItem
 
@@ -109,16 +45,12 @@ struct WatchWorkoutOutcomeScreen: View {
     @ObservedObject var coordinator: WatchNotificationCoordinator
     let onAction: (WatchCanonicalPresentation) -> Void
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @StateObject private var sequence: WatchLevelUpSequence
 
     init(presentation: WatchOutcomePresentation, coordinator: WatchNotificationCoordinator,
-         onAction: @escaping (WatchCanonicalPresentation) -> Void,
-         sequence: WatchLevelUpSequence? = nil) {
+         onAction: @escaping (WatchCanonicalPresentation) -> Void) {
         self.presentation = presentation
         self.coordinator = coordinator
         self.onAction = onAction
-        _sequence = StateObject(wrappedValue: sequence ?? WatchLevelUpSequence())
     }
 
     var body: some View {
@@ -126,7 +58,7 @@ struct WatchWorkoutOutcomeScreen: View {
             switch presentation {
             case .canonical(let accepted):
                 switch accepted.item {
-                case .outcome(let outcome): canonical(outcome, accepted: accepted)
+                case .outcome(let outcome): canonical(outcome)
                 case .correction(let correction): correctionSummary(correction)
                 }
             case .connectionRequired(_, let envelope):
@@ -161,177 +93,66 @@ struct WatchWorkoutOutcomeScreen: View {
             }
         }
         .task(id: presentation) {
-            // A new accepted identity resets even when the event ID is reused
-            // on another connection. Corrections never enter the reveal.
+            // Rendering acknowledges only this accepted immutable item, including
+            // a same-ID update. There is no reveal timer or paging state.
             guard !Task.isCancelled, case .canonical(let accepted) = presentation,
                   coordinator.isCurrentPresentation(accepted) else { return }
-            sequence.activate(accepted, reduceMotion: reduceMotion)
             await Task.yield()
             guard !Task.isCancelled else { return }
             await coordinator.didRenderCanonical(accepted)
         }
-        .onChange(of: reduceMotion) { _, value in
-            guard case .canonical(let accepted) = presentation,
-                  coordinator.isCurrentPresentation(accepted) else { return }
-            sequence.activate(accepted, reduceMotion: value)
-        }
         .accessibilityIdentifier("watch.outcome.detail")
     }
 
-    @ViewBuilder
-    private func canonical(_ outcome: WorkoutOutcomePayload, accepted: WatchCanonicalPresentation) -> some View {
-        if let frame = sequence.frame(for: accepted, reduceMotion: reduceMotion) {
-            if let gain = frame.reducer.levelUp {
-                WatchLevelUpDialog(gain: gain, pageNumber: frame.reducer.levelUpNumber,
-                                   pageCount: frame.reducer.levelUpGains.count,
-                                   recordedAt: outcome.progression?.asOf ?? outcome.finalizedAt,
-                                   continueAction: { advance(frame) }, skipAction: { skip(frame) })
-            } else {
-                receipt(outcome, frame: frame)
-            }
-        }
-    }
-
-    private func receipt(_ outcome: WorkoutOutcomePayload, frame: WatchLevelUpSequence.Frame) -> some View {
-        let displayedBeat = frame.reducer.beat
-        return VStack(spacing: 5) {
-            Group {
-                switch displayedBeat {
-                case .workoutXP:
-                    workoutXP(outcome)
-                case .skillSplit:
-                    skillSplit(outcome)
-                case .levelTransitions:
-                    levelTransitions(outcome)
-                case .finalSummary:
-                    finalSummary(outcome)
+    private func canonical(_ outcome: WorkoutOutcomePayload) -> some View {
+        ScrollView {
+            VStack(spacing: 10) {
+                ForEach(WatchLevelUpGain.gains(in: .outcome(outcome)), id: \.skill) { gain in
+                    WatchLevelUpDialog(gain: gain)
                 }
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-
-            if displayedBeat != .finalSummary {
-                HStack(spacing: 6) {
-                    Button("Skip") { skip(frame) }
-                        .buttonStyle(.bordered)
-                        .accessibilityIdentifier("watch.outcome.skip")
-                    Button("Next") { advance(frame) }
-                        .buttonStyle(.borderedProminent)
-                        .tint(IronroadStyle.phoneBronze)
-                        .accessibilityIdentifier("watch.outcome.next")
-                }
-                .font(IronroadStyle.gameFont(size: 13))
-            } else {
+                finalSummary(outcome)
                 Button(outcome.presentation.actionTitle, action: storedAction)
                     .buttonStyle(.borderedProminent)
                     .tint(IronroadStyle.phoneBronze)
                     .font(IronroadStyle.gameFont(size: 14))
                     .accessibilityIdentifier("watch.outcome.action")
             }
+            .padding(.horizontal, 5)
         }
-        .padding(.horizontal, 5)
-    }
-
-    private func advance(_ frame: WatchLevelUpSequence.Frame) {
-        guard coordinator.isCurrentPresentation(frame.presentation) else { return }
-        sequence.advance(frame)
-    }
-
-    private func skip(_ frame: WatchLevelUpSequence.Frame) {
-        guard coordinator.isCurrentPresentation(frame.presentation) else { return }
-        sequence.skip(frame)
-    }
-
-    private func workoutXP(_ outcome: WorkoutOutcomePayload) -> some View {
-        VStack(spacing: 4) {
-            WatchOutcomeIcon(token: outcome.presentation.iconToken)
-                .frame(width: 44, height: 44)
-            Text(outcome.presentation.title)
-                .font(IronroadStyle.gameFont(size: 19))
-                .foregroundStyle(IronroadStyle.levelUp)
-                .multilineTextAlignment(.center)
-                .lineLimit(2)
-                .minimumScaleFactor(0.66)
-            Text("+\(xp(outcome.totalXP)) \(outcome.schemaVersion == 2 ? "workout XP" : "XP")")
-                .font(IronroadStyle.gameFont(size: 23))
-                .foregroundStyle(IronroadStyle.figure)
-            Text(outcome.presentation.body)
-                .font(.system(size: 10, weight: .medium))
-                .foregroundStyle(IronroadStyle.cream)
-                .multilineTextAlignment(.center)
-                .lineLimit(3)
-        }
-        .accessibilityElement(children: .combine)
+        .scrollIndicators(.hidden)
     }
 
     private func skillSplit(_ outcome: WorkoutOutcomePayload) -> some View {
-        ScrollView {
-            VStack(spacing: 5) {
-                Text(outcome.schemaVersion == 2 ? "WORKOUT XP" : "SKILL XP")
-                    .font(IronroadStyle.gameFont(size: 17))
-                    .foregroundStyle(IronroadStyle.figure)
-                if outcome.skillAwards.isEmpty {
-                    Text("No skill XP awarded")
-                        .font(.system(size: 11))
-                        .foregroundStyle(IronroadStyle.muted)
-                } else {
-                    ForEach(outcome.skillAwards, id: \.skill) { award in
-                        HStack(spacing: 5) {
-                            WatchOutcomeSkillIcon(skill: award.skill)
-                                .frame(width: 24, height: 24)
-                            Text(award.skill.displayName)
-                                .font(IronroadStyle.gameFont(size: 13))
-                            Spacer(minLength: 2)
-                            Text("+\(xp(award.xpAwarded))")
-                                .font(IronroadStyle.gameFont(size: 14))
-                                .foregroundStyle(IronroadStyle.figure)
-                        }
-                        .padding(.horizontal, 7)
-                        .padding(.vertical, 4)
-                        .background(IronroadStyle.well)
-                        .clipShape(RoundedRectangle(cornerRadius: 4))
+        VStack(spacing: 5) {
+            Text(outcome.schemaVersion == 2 ? "WORKOUT XP" : "SKILL XP")
+                .font(IronroadStyle.gameFont(size: 17))
+                .foregroundStyle(IronroadStyle.figure)
+            if outcome.skillAwards.isEmpty {
+                Text("No skill XP awarded")
+                    .font(.system(size: 11))
+                    .foregroundStyle(IronroadStyle.muted)
+            } else {
+                ForEach(outcome.skillAwards, id: \.skill) { award in
+                    HStack(spacing: 5) {
+                        WatchOutcomeSkillIcon(skill: award.skill)
+                            .frame(width: 24, height: 24)
+                        Text(award.skill.displayName)
+                            .font(IronroadStyle.gameFont(size: 13))
+                        Spacer(minLength: 2)
+                        Text("+\(xp(award.xpAwarded))")
+                            .font(IronroadStyle.gameFont(size: 14))
+                            .foregroundStyle(IronroadStyle.figure)
                     }
+                    .padding(.horizontal, 7)
+                    .padding(.vertical, 4)
+                    .background(IronroadStyle.well)
+                    .clipShape(RoundedRectangle(cornerRadius: 4))
                 }
             }
         }
-        .scrollIndicators(.hidden)
-    }
-
-    private func levelTransitions(_ outcome: WorkoutOutcomePayload) -> some View {
-        ScrollView {
-            VStack(spacing: 6) {
-                if outcome.progression != nil {
-                    currentStats(WatchProgressionFacts(item: .outcome(outcome)))
-                } else {
-                Text("LEVELS")
-                    .font(IronroadStyle.gameFont(size: 17))
-                    .foregroundStyle(IronroadStyle.figure)
-                let transitions = outcome.skillAwards.filter {
-                    $0.levelAfter > $0.levelBefore
-                }
-                if transitions.isEmpty {
-                    Text("No levels gained")
-                        .font(.system(size: 11))
-                        .foregroundStyle(IronroadStyle.muted)
-                } else {
-                    ForEach(transitions, id: \.skill) { award in
-                        VStack(spacing: 1) {
-                            Text(award.skill.displayName)
-                                .font(IronroadStyle.gameFont(size: 13))
-                            Text("\(award.levelBefore) → \(award.levelAfter)")
-                                .font(IronroadStyle.gameFont(size: 19))
-                                .foregroundStyle(IronroadStyle.levelUp)
-                        }
-                        .accessibilityElement(children: .combine)
-                    }
-                }
-                }
-            }
-        }
-        .scrollIndicators(.hidden)
     }
 
     private func finalSummary(_ outcome: WorkoutOutcomePayload) -> some View {
-        ScrollView {
         VStack(spacing: 5) {
             WatchOutcomeIcon(token: outcome.presentation.iconToken)
                 .frame(width: 38, height: 38)
@@ -349,13 +170,12 @@ struct WatchWorkoutOutcomeScreen: View {
             Text(outcome.finalizedAt.formatted(date: .abbreviated, time: .shortened))
                 .font(.system(size: 9))
                 .foregroundStyle(IronroadStyle.muted)
+            skillSplit(outcome)
             if outcome.progression != nil {
                 currentStats(WatchProgressionFacts(item: .outcome(outcome)))
             }
             receiptStatus
         }
-        }
-        .scrollIndicators(.hidden)
     }
 
     private func correctionSummary(_ correction: CorrectionOutcomePayload) -> some View {

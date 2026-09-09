@@ -1,46 +1,21 @@
 import IronroadCore
 import SwiftUI
 
-/// A Watch layout of the same paper and skill art as the phone. The facts can
-/// scroll at small sizes while Continue and Skip remain independently reachable.
+/// One static final-level message. The containing screen owns normal scrolling
+/// and native dismissal; the paper has no action or pagination chrome.
 struct WatchLevelUpDialog: View {
     let gain: WatchLevelUpGain
-    let pageNumber: Int
-    let pageCount: Int
-    let recordedAt: Date
-    let continueAction: () -> Void
-    let skipAction: () -> Void
 
     private let blue = Color(red: 0.08, green: 0.08, blue: 0.62)
     private let ink = Color(red: 0.12, green: 0.10, blue: 0.08)
 
     var body: some View {
-        VStack(spacing: 4) {
-            ScrollView {
-                facts
-                    .padding(.horizontal, 13)
-                    .padding(.vertical, 9)
-                    .frame(maxWidth: .infinity)
-                    .background { LevelUpParchment() }
-            }
-            .scrollIndicators(.hidden)
-
-            HStack(spacing: 6) {
-                Button("Skip", action: skipAction)
-                    .frame(maxWidth: .infinity, minHeight: 44)
-                    .foregroundStyle(IronroadStyle.cream)
-                    .accessibilityIdentifier("watch.outcome.skip")
-                Button("Continue", action: continueAction)
-                    .frame(maxWidth: .infinity, minHeight: 44)
-                    .foregroundStyle(blue)
-                    .background { LevelUpParchment() }
-                    .accessibilityIdentifier("watch.outcome.level-up.continue")
-            }
-            .font(IronroadStyle.gameFont(size: 16))
-            .buttonStyle(.plain)
-        }
-        .padding(.horizontal, 3)
-        .accessibilityIdentifier("watch.outcome.level-up.dialog")
+        facts
+            .padding(.horizontal, 13)
+            .padding(.vertical, 13)
+            .frame(maxWidth: .infinity)
+            .background { LevelUpParchment() }
+            .accessibilityIdentifier("watch.outcome.level-up.\(gain.skill.rawValue)")
     }
 
     var facts: some View {
@@ -57,19 +32,10 @@ struct WatchLevelUpDialog: View {
                     .foregroundStyle(ink)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            if pageCount > 1 {
-                Text("Level-up \(pageNumber) of \(pageCount)")
-                    .font(.system(size: 9, weight: .medium))
-                    .foregroundStyle(ink)
-                    .accessibilityIdentifier("watch.outcome.level-up.page")
-            }
-            Text("Recorded \(recordedAt.formatted(date: .abbreviated, time: .shortened))")
-                .font(.system(size: 9))
-                .foregroundStyle(ink.opacity(0.75))
         }
         .multilineTextAlignment(.center)
         .fixedSize(horizontal: false, vertical: true)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(gain.congratulations) \(gain.newLevel) Level-up \(pageNumber) of \(pageCount). Recorded \(recordedAt.formatted(date: .abbreviated, time: .shortened)).")
+        .accessibilityLabel("\(gain.congratulations) \(gain.newLevel)")
     }
 }

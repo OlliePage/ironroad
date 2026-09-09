@@ -19,8 +19,8 @@ final class WatchLevelUpNotificationState: ObservableObject {
     }
 }
 
-/// The existing native category action opens the app's authenticated canonical
-/// fetch. No custom button or receipt acknowledgement runs inside this scene.
+/// An ordinary notification response opens the app's canonical fetch. The
+/// category has no custom action; native dismissal never acknowledges a receipt.
 @MainActor
 final class WatchLevelUpNotificationController: WKUserNotificationHostingController<WatchLevelUpNotificationView> {
     private let state = WatchLevelUpNotificationState()
