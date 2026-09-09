@@ -4078,17 +4078,19 @@
       "id": "sh-watch-independent-workouts",
       "area": "shell",
       "title": "Independent Watch workout experience",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Let the Watch save its own scoped server connection, read workouts and Stats directly, and recover from missing or failed connections on-device; iPhone sync is optional and cannot overwrite a deliberately local connection.",
-      "session": "codex/watch-progression-receipts — Make Watch connection, workout results and recovery native while keeping iPhone sync optional",
       "depends": [
         "sh-watch",
         "nt-watch-level-up-surfaces",
         "sh-watch-connection-ownership"
       ],
-      "evidence": [],
-      "updated": "2026-09-09"
+      "evidence": [
+        "docs/superpowers/plans/2026-09-09-independent-watch-workouts.md"
+      ],
+      "updated": "2026-09-09",
+      "branch": "codex/workout-slice-integration"
     },
     {
       "id": "sh-watch-workout-style",
