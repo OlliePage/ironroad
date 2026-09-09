@@ -363,7 +363,7 @@
         "docs/product/2026-09-06-grill-session-decisions.md#7-everyone-starts-at-level-1-with-a-prologue-and-one-backfilled-session"
       ],
       "updated": "2026-09-09",
-      "session": "codex/workout-import-recovery — W6: one durable newest-workout bootstrap; reuse the current ingest boundary while S1 completes chronological scoring"
+      "session": "codex/workout-import-recovery — Backend committed and macOS verified: stable bootstrap, restart and moved-page recovery; integrated release gates pending"
     },
     {
       "id": "in-missed-workout-recovery",
