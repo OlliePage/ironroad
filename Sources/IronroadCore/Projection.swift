@@ -572,11 +572,11 @@ private struct Fold {
 
     /// Advances `skill`'s decay from wherever it last stopped through
     /// `upTo`, appending one `ProjectedDecayEvent` per UTC day past grace —
-    /// mirroring `SQLiteSkillDecayStore`'s private `evaluateOneSkill`
-    /// exactly, including its per-day checkpoint rule (every day but the
+    /// using the canonical per-day checkpoint rule (every day but the
     /// last evaluated at its own end; the last evaluated at `upTo` itself,
     /// since it may be only partway through), so the two are byte-for-byte
-    /// identical for the same gap
+    /// identical for the same raw history and instant. The nightly SQLite
+    /// store materializes this fold instead of freezing prior partial days
     /// (`ProjectionTests.decayEventsMatchTheNightlyService`).
     ///
     /// This is also ruling 1's interleaving: called with `upTo` set to the

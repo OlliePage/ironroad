@@ -626,6 +626,7 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
         try validate(clueScrollRoll: clueScrollRoll, clueScrollChance: clueScrollChance)
         try validate(attribution: attribution)
         try validate(unitRolls: unitRolls)
+        if scoringResult != nil, unitRolls.count != 9 { throw SQLiteStoreValidationError.invalidUnitRoll }
 
         return try await database.writer.write { db in
             let committedAt = now()
@@ -690,6 +691,10 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
             )
             var committedXPBySkill = xpBySkill
             if let scoringResult {
+                // The replay writer rolls unopened rewards from these exact
+                // draws, including the initial score. Never seed fresh luck
+                // before the real ingest draws have reached the transaction.
+                try writeSessionDropRolls(unitRolls, workoutID: workoutID, to: db, for: user)
                 if workoutXPFinalizationPolicy == .immediateNeutral {
                     guard try finalizeNeutralUnavailable(workoutID: workoutID, finalizedAt: committedAt, for: user, in: db) else {
                         throw SQLiteRecoveryEnergyXPError.invalidStoredOutcome(workoutID: workoutID)
@@ -731,19 +736,10 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
                 to: db,
                 for: user
             )
-            try writeSessionDrops(
-                sessionDrops,
-                workoutID: workoutID,
-                occurredAt: occurredAt,
-                to: db,
-                for: user
-            )
-            try writeSessionDropRolls(
-                unitRolls,
-                workoutID: workoutID,
-                to: db,
-                for: user
-            )
+            if scoringResult == nil {
+                try writeSessionDrops(sessionDrops, workoutID: workoutID, occurredAt: occurredAt, to: db, for: user)
+                try writeSessionDropRolls(unitRolls, workoutID: workoutID, to: db, for: user)
+            }
             // `it-quests`: judge every active scroll against this workout's
             // trace first, then issue a new one from this session's own
             // roll — in that order, so a scroll issued by this very workout
@@ -1304,9 +1300,8 @@ func writeWorkoutExerciseAttribution(
 
 /// Writes one `session_drop_roll` row per entry of `unitRolls`, in array
 /// order — `entry_index` is that position, `0` through `unitRolls.count -
-/// 1` — after the caller has already written this workout's `session_drop`
-/// rows (`writeSessionDrops`), mirroring where `it-drop-table`'s own rolls
-/// land in the same commit.
+/// 1`. Shared scoring writes these before replay materialises session drops;
+/// legacy commit overloads keep their original same-transaction write order.
 func writeSessionDropRolls(
     _ unitRolls: [Double],
     workoutID: String,

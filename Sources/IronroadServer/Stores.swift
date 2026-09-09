@@ -27,8 +27,8 @@ import HevyKit
 // stay `public` in `IronroadCore` and are used unqualified below exactly as
 // before, since every file here already imports `IronroadCore`.
 
-/// One evaluation's appended rows, summarised for a service log line —
-/// never the rows themselves, which stay internal to the store.
+/// One evaluation's newly inserted rows and additional XP removed. Updating
+/// an existing partial-day row can remove XP without appending another row.
 public struct SkillDecayBatch: Sendable, Equatable {
     public let appendedRowCount: Int
     public let totalXPRemoved: Double
@@ -41,12 +41,10 @@ public struct SkillDecayBatch: Sendable, Equatable {
     }
 }
 
-/// Atrophy's append-only decay log, beside the earned history rather than
-/// inside it. `evaluate` catches a skill up day by day from the last day it
-/// was evaluated (or from when it was last fed, if never) to `now`'s day, so
-/// calling it twice on the same day appends nothing the second time and a
-/// thirty-day gap appends one row per day past grace — the projection
-/// (`SkillDecay.projection`) is path-independent either way.
+/// Atrophy's decay materialization, beside earned history. Recoverable
+/// histories use the chronological scoring fold, including updated partial
+/// days; repeating an evaluation at the same instant does not change rows.
+/// The legacy evaluator remains available for wholly unadapted histories.
 public protocol SkillDecayStore: Sendable {
     @discardableResult
     func evaluate(at now: Date, for user: UserID) async throws -> SkillDecayBatch
@@ -514,8 +512,8 @@ public protocol SessionDropStore: Sendable {
 }
 
 /// Why a replay ran, stamped on the `projection_run` row (`v23-scoring-version`,
-/// Decision 2). The CHECK constraint on `projection_run.reason` names exactly
-/// these five raw values, and `rescore`'s raw value is its own case name —
+/// Decision 2). The CHECK constraint on `projection_run.reason` names these
+/// raw values, and `rescore`'s raw value is its own case name —
 /// there is no separate literal to keep in step with the constraint.
 public enum ProjectionReason: String, Sendable, Equatable, CaseIterable {
     case hevyImport = "hevy_import"
@@ -526,6 +524,7 @@ public enum ProjectionReason: String, Sendable, Equatable, CaseIterable {
     case rescore
     case devReplay = "dev_replay"
     case energyFinalized = "energy_finalized"
+    case decayEvaluation = "decay_evaluation"
 }
 
 /// What one `ProjectionStore.replay` call did. `levelsChanged` carries only

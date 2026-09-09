@@ -1652,7 +1652,7 @@ public struct IronroadDatabase: Sendable {
                     user_id TEXT NOT NULL,
                     reason TEXT NOT NULL CHECK (reason IN (
                         'hevy_edit', 'hevy_delete', 'weigh_in', 'rescore', 'dev_replay',
-                        'hevy_import', 'energy_finalized', 'derived_award'
+                        'hevy_import', 'energy_finalized', 'derived_award', 'decay_evaluation'
                     )),
                     from_workout_id TEXT,
                     started_at DOUBLE NOT NULL,
