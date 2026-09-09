@@ -591,7 +591,7 @@
       "title": "Level multiplier P",
       "status": "active",
       "size": "M",
-      "summary": "P = 1 + 9 × (level/99)², a maximum of ten, with the lifting base constant raised 2.5× (100 to 250), under one scoring version; prayer and flexibility take the same P; cardio stays flat. Recalibrated to a five-year max for a five-day lifter: 80 at 1.1 years, 90 at 2.5, 99 at 5.0. Evaluated at ingest against the level at that moment under the stamped version; Move Points keep reading base XP before it. Decisions 27 and 29.",
+      "summary": "P = 1 + 9 × (level/99)², a maximum of ten, with the lifting base constant raised 2.5× (100 to 250), under one scoring version; prayer and flexibility take the same P; cardio stays flat. Ollie retained the current formula on 2026-09-09 and deferred pacing calibration; the older milestone estimates are not first-slice release targets. Evaluated at ingest against the level at that moment under the stamped version; Move Points keep reading base XP before it. Decisions 27 and 29.",
       "depends": [
         "in-xp-engine"
       ],
@@ -4145,7 +4145,7 @@
       "id": "sh-unified-phone-app",
       "area": "shell",
       "title": "One Ironroad app with the workout loop in its existing shell",
-      "status": "active",
+      "status": "branch",
       "size": "L",
       "summary": "Remove the separate Workouts/Journey mode and keep reliable workout refresh, source status and body mass inside the accepted phone frame and tabs.",
       "depends": [
@@ -4157,8 +4157,7 @@
         "docs/superpowers/plans/2026-09-09-unified-phone-workout-loop.md"
       ],
       "updated": "2026-09-09",
-      "branch": "codex/workout-slice-integration",
-      "session": "codex/workout-slice-integration — Polish the shared skill-level slash, app-wide top notification placement and workout journal artwork from user review"
+      "branch": "codex/workout-slice-integration"
     },
     {
       "id": "sh-watch-visual-contract",
@@ -4925,6 +4924,22 @@
       ],
       "updated": "2026-09-09",
       "session": "codex/watch-native-master — Build independent Hevy/server/phone status and acknowledged companion sync"
+    },
+    {
+      "id": "pr-xp-pacing-calibration",
+      "area": "progression",
+      "title": "Calibrate progression pacing after real workout use",
+      "status": "open",
+      "size": "M",
+      "summary": "Deferred by Ollie on 2026-09-09. Keep the accepted XP formula for the first slice, gather real workout experience, then review pacing with disclosed fixtures. This follow-up does not gate the slice; any future formula change must preserve stamped versions and the explicit rescore contract.",
+      "depends": [
+        "pr-level-multiplier",
+        "in-strength-term"
+      ],
+      "evidence": [
+        "docs/operations/2026-09-09-xp-calibration-deferred.md"
+      ],
+      "updated": "2026-09-09"
     }
   ],
   "branches": [
