@@ -1,6 +1,7 @@
 # Workout slice release record — 2026-09-09
 
-**State:** draft [PR #60](https://github.com/OlliePage/ironroad/pull/60), local
+**State:** [PR #60](https://github.com/OlliePage/ironroad/pull/60) merged on master at
+`8beeed06a5633fb9f04a7d16ee879241bbc3bc8d` (21:25 UTC), local
 qualification complete for automatic iPhone-to-Watch configuration, independent
 Watch use and shared honeycomb routes. The tighter workout loop passes current
 regression and configured acceptance inside the existing phone shell under
@@ -178,8 +179,9 @@ backend checkpoint, not a claim that a newer image has already been tested.
   unchanged; both real-fold tests continue as accepted-formula regressions,
   without changing production constants or skipping execution. See the
   [decision and exact baselines](2026-09-09-xp-calibration-deferred.md).
-  `qa-workout-slice-e2e` is active for final qualification and rollout.
-- Review and merge the integrated candidate with the evidence above. The current
+  `qa-workout-slice-e2e` is merged after passing final qualification;
+  `pl-workout-slice-release` owns the active rollout.
+- PR #60 is merged. The current
   parity work order owns native iPhone setup/automatic transfer and Watch route
   proof. Affected Apple tests, the signed combined Release and project generation
   pass locally; production and physical-device execution remain separate.
@@ -270,7 +272,12 @@ Completed release preparation:
 - Final package, signed Apple and exact amd64 runtime qualification pass above;
   independent review found no remaining source blocker in `9fd66fa`.
 
-Pending execution: PR completion, canonical deployment/new Fly release, device
+Completed: PR #60 merged at `8beeed06` with qualified runtime and Apple inputs
+unchanged from `9fd66fa`. Exact UID/GID 10001 read/write access to the database and
+volume passes; the absent archive can be created under that identity. No ownership
+transition was needed.
+
+Pending execution: canonical deployment/new Fly release, device
 installation/configuration and registrations, actual Hevy ingestion and repeat
 identity, then native push and physical accessibility proof. Use
 `--only-machines 7811d23eb2e278 --update-only --ha=false --strategy immediate`
