@@ -23,9 +23,9 @@ brainstorm output and are **not** binding; `ironroad-app-spec.md` and
 | `avatar-gear-tiers-alt-grim.png` | Darker, grittier variant of the same four tiers. |
 | `boss-anvil-encounter-source.png` | Boss encounter framing — front-facing, full-bleed, health bar in a chamfered gold panel. |
 
-`../app-icon-pixel-source.png` is the matte pixel-art icon candidate from the
-same session. It does not replace `../app-icon-source.png`; both are kept until
-one is chosen.
+`../app-icon-pixel-source.png` is an unselected matte pixel-art icon candidate
+from that session. The approved rich Iron Road icon replaced the current
+`../app-icon-source.png` on 8 September 2026; see [the brand kit](../branding/index.html).
 
 ## What these plates establish
 
@@ -55,7 +55,7 @@ progression viable at map scale.
 
 ## Known problems with these plates
 
-- The app icon's barbell head does not read as weight plates; it looks like a
+- This historical icon candidate's barbell head does not read as weight plates; it looks like a
   coil of rope. The plate is otherwise sound and the lettering is usable.
 - Terrain detail is dense enough to fight overlaid UI text. A vignette or a
   lower-contrast middle band is likely needed before anything is drawn on top.

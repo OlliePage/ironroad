@@ -93,7 +93,10 @@ public enum ItemCatalog {
         // The first vertical slice's weapon, bridged. Its XP boost lives on
         // `EquipmentCatalog`; here it is a crush weapon anyone can wield.
         weapon("ironbound_barbell", "Ironbound Barbell", .chest, 1, .crush, ("Press", 9), ("Slam", 11), sell: 40, ledgerSide: true),
-        // Armour: leather, chain, plate.
+        // Armour: leather, chain, plate. Bare "plate"/"plates" are ordinary
+        // English (coordinator ruling on this task's report — the same
+        // reasoning as row/raise/press/lunge/thrust/slam), so these three
+        // names need no rewording.
         armour("leather_jerkin", "Leather Jerkin", .body, "leather", .endurance, 1, defence: 6, sell: 8),
         armour("leather_hood", "Leather Hood", .head, "leather", .flexibility, 1, defence: 3, sell: 5),
         armour("leather_leggings", "Leather Leggings", .legs, "leather", .flexibility, 5, defence: 4, sell: 6),

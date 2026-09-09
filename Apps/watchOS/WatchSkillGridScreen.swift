@@ -1804,7 +1804,7 @@ private struct WatchSkillTile: View {
                     .frame(width: 56, height: 56)
                     .frame(maxWidth: .infinity, alignment: .leading)
 
-                StackedLevel(level: snapshot.level, size: 17)
+                StackedLevel(current: snapshot.displayedCurrentLevel, base: snapshot.level, size: 17)
                     .frame(width: 34, height: 29)
             }
             .frame(height: 56)

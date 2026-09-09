@@ -271,6 +271,7 @@ struct Entrypoint {
             database: database,
             user: user,
             energyXPDeadlinePolicy: energyXPDeadlinePolicy,
+            workoutXPFinalizationPolicy: configuration.workoutXPFinalizationPolicy,
             now: now,
             exerciseTemplateTimeToLive: 0,
             bodyMass: ConfiguredBodyMass(kilograms: configuration.bodyMassKilograms(for:)),
@@ -340,19 +341,37 @@ struct Entrypoint {
         // exit code as that sibling failure, since both are "the TLS
         // material this server was configured to load is unusable" rather
         // than an I/O problem with an already-open resource.
-        let tlsConfiguration: TLSConfiguration
-        do {
-            let chain = try NIOSSLCertificate.fromPEMFile(configuration.certificatePath)
-            let key = try NIOSSLPrivateKey(file: configuration.privateKeyPath, format: .pem)
-            var builtConfiguration = TLSConfiguration.makeServerConfiguration(
-                certificateChain: chain.map { .certificate($0) },
-                privateKey: .privateKey(key)
+        // A proxy in front of this server may already terminate TLS, in
+        // which case there is no certificate to load and serving HTTPS on
+        // the bound port would mean encrypting twice against a proxy
+        // expecting plain HTTP. Off unless deliberately set, so the desk
+        // case is untouched and only the deployed copy takes this path.
+        // The same reading `QAServerConfiguration` uses to decide whether a
+        // certificate is required at all, so the two cannot disagree.
+        let proxyTerminatesTLS = QAServerConfiguration.Defaults.proxyTerminatesTLS(
+            in: ProcessInfo.processInfo.environment
+        )
+
+        var tlsConfiguration: TLSConfiguration?
+        if proxyTerminatesTLS {
+            logger.warning(
+                "Serving plain HTTP: a proxy is declared to terminate TLS in front of this server"
             )
-            QATLS.applyMinimumVersion(to: &builtConfiguration)
-            tlsConfiguration = builtConfiguration
-        } catch {
-            logger.critical("Cannot load the TLS certificate or private key: \(error)")
-            exit(78) // EX_CONFIG
+            tlsConfiguration = nil
+        } else {
+            do {
+                let chain = try NIOSSLCertificate.fromPEMFile(configuration.certificatePath)
+                let key = try NIOSSLPrivateKey(file: configuration.privateKeyPath, format: .pem)
+                var builtConfiguration = TLSConfiguration.makeServerConfiguration(
+                    certificateChain: chain.map { .certificate($0) },
+                    privateKey: .privateKey(key)
+                )
+                QATLS.applyMinimumVersion(to: &builtConfiguration)
+                tlsConfiguration = builtConfiguration
+            } catch {
+                logger.critical("Cannot load the TLS certificate or private key: \(error)")
+                exit(78) // EX_CONFIG
+            }
         }
 
         // `.tls(...)` itself is declared `throws`, but only wraps a closure
@@ -393,7 +412,7 @@ struct Entrypoint {
 
         let application = Application(
             router: composition.router,
-            server: try .tls(.http1(), tlsConfiguration: tlsConfiguration),
+            server: try tlsConfiguration.map { try .tls(.http1(), tlsConfiguration: $0) } ?? .http1(),
             configuration: .init(
                 address: .hostname(configuration.host, port: configuration.port),
                 serverName: "ironroad-qa"

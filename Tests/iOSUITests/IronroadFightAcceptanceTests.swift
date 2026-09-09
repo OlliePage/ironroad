@@ -121,8 +121,8 @@ final class IronroadFightAcceptanceTests: XCTestCase {
 
     private func openTheDenAndFight() {
         clearAnyOutcomePresentation()
-        let map = button("phone.navigation.map")
-        if map.exists { map.tap() }
+        let close = button("phone.shell.close")
+        if close.exists { close.tap() }
         assertVisible("phone.map.screen")
         let den = element("phone.map.node.moor")
         XCTAssertTrue(den.waitForExistence(timeout: 10), "the moor den is on the avatar's leg")

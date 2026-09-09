@@ -2,7 +2,15 @@ import IronroadCore
 
 struct SkillSnapshot: Identifiable, Sendable {
     let skill: Skill
+    /// The level the ledger has earned: the permanent one, which only training
+    /// moves and only decay lowers.
     let level: Int
+    /// What the skill is worth right now, in the OSRS sense: the base level
+    /// drained by an enemy or raised by a potion. Fights are the only thing
+    /// that move it, they never write to the ledger, and a drain does not
+    /// outlive the fight (Ollie, 2026-09-06) — so everywhere outside a fight
+    /// this equals `level`, which is why it defaults to it.
+    var currentLevel: Int?
     let progress: Double
     /// XP awarded by completed training and stored in the append-only ledger.
     let earnedXP: Double
@@ -19,6 +27,8 @@ struct SkillSnapshot: Identifiable, Sendable {
     var id: Skill { skill }
     var isDecaying: Bool { decayDaysRemaining != nil }
     var isAtMaximumLevel: Bool { level >= LevelCurve.maximumLevel }
+    /// The number the panel shows on the left of the slash.
+    var displayedCurrentLevel: Int { currentLevel ?? level }
 }
 
 enum PreviewSkillState {

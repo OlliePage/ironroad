@@ -256,10 +256,22 @@ enum InterfacePixelArt {
     ]
 }
 
+/// The OSRS skill number: what the skill is worth now, over what it is worth
+/// rested. The denominator used to be the level cap, which reads 99 on every
+/// tile and so says nothing; the base level is what a drain or a boost is read
+/// against, and at rest the two agree.
 struct StackedLevel: View {
-    let level: Int
+    let current: Int
+    let base: Int
     let size: CGFloat
     @Environment(\.displayScale) private var displayScale
+
+    /// Drained reads low and boosted reads high, as OSRS colours them.
+    private var currentColour: Color {
+        if current < base { return IronroadStyle.decayText }
+        if current > base { return IronroadStyle.levelUp }
+        return IronroadStyle.figure
+    }
 
     var body: some View {
         GeometryReader { proxy in
@@ -267,7 +279,8 @@ struct StackedLevel: View {
             let numberColumnWidth = proxy.size.width / 2 - gap
 
             ZStack {
-                Text(level, format: .number)
+                Text(current, format: .number)
+                    .foregroundStyle(currentColour)
                     .fixedSize()
                     .frame(width: numberColumnWidth, alignment: .trailing)
                     .position(
@@ -304,7 +317,7 @@ struct StackedLevel: View {
                         lineWidth: 1 / max(displayScale, 1)
                     )
 
-                Text(PreviewSkillState.skillCap, format: .number)
+                Text(base, format: .number)
                     .fixedSize()
                     .frame(width: numberColumnWidth, alignment: .leading)
                     .position(

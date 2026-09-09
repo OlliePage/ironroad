@@ -42,6 +42,33 @@ looking for newer versions.
 
 ## Multi-user seams
 
+**W1 workout XP policy (PR #55 merged 2026-09-09; not deployed).**
+`WORKOUT_XP_FINALIZATION_POLICY` accepts `energyEvidence` (unchanged default) or
+`immediateNeutral`. Both server composition roots pass it to the score store;
+v33 persists it per workout. Immediate scores commit neutral 1/1 Energy and
+their readable outcome in the score transaction, without a phone request.
+Old pending evidence rows keep their challenge/deadline and timeout worker;
+terminal results never change on a mode switch. The wire status stays
+`neutralUnavailable`. Newly finalised receipts include stored muscle memory
+and use Stats' decayed totals; Energy payloads and set history keep their trace
+XP contract. W1 takes v33, F1 starts at v34, and v23–v32 remain reserved. Read
+the [W1 work order](docs/superpowers/plans/2026-09-08-immediate-workout-outcomes.md)
+for verification progress. Reviewed S1/S2 and the remaining first-slice work
+are still release prerequisites; no production flag or import was changed.
+
+**W2 workout inbox (PR #56, 2026-09-09; not deployed).** The phone now persists
+rendered/seen retry intent per connection, rejects superseded requests and queues
+canonical results without replacing the visible celebration. A new accepted
+outcome refreshes Stats in the existing root; the stored View levels action
+preserves an already-open Stats panel. Final signed Simulator acceptance sent a
+real fixture through the local QA server, tapped Skip/View levels, matched total
+level 15 → 96 and confirmed the server receipt. See the
+[W2 work order](docs/superpowers/plans/2026-09-08-reliable-phone-outcome-inbox.md)
+for regression evidence and the
+[punch cards](docs/superpowers/plans/2026-09-08-workout-only-punch-cards.md)
+for W3's independent workout root and later scoring/import/release work. Physical
+VoiceOver traversal remains W8 operator evidence; this is not the live mini-app.
+
 Rows, stores and routes are scoped by a `UserID`. `SingleOwnerUserResolver` in
 `Sources/IronroadServer/CurrentUser.swift` is the **only** place that decides
 which account a request belongs to, and it ignores the request entirely - the
@@ -118,10 +145,59 @@ same gap remains open in `writeWorkoutHistory` (`workout_log`,
 seam reads depends on it, but it is the same shape of bug and belongs to
 whoever next touches workout history.
 
-**Accounts themselves are an explicit non-goal.** Authentication, registration,
-per-user Hevy keys and routing a webhook to a user all need a product design
-document that does not exist. Adding a second user today would be a change to
-the resolver, not to the persistence layer - which was the entire point.
+**Accounts are decided (decision 26) and need a technical design.** Friends
+see the grid and are ranked on total level. Authentication, per-user Hevy
+keys, webhook routing by secret, push tokens per user, deletion and a
+privacy policy are the nodes `pl-auth`, `pl-hevy-per-user`, `sh-friends`,
+`sh-leaderboard`, `pl-privacy-policy`, `pl-data-deletion`. The resolver stays
+the only place that decides identity.
+
+---
+
+## Workout-only first slice (2026-09-08)
+
+Ollie asked to save the workout-to-level plan on master and start reviewed subagent
+implementation. `docs/product/2026-09-08-workout-only-first-slice.md` is the scoped
+contract: immediate neutral Energy for new workouts when selected, phone-first
+Stats/Workouts/Settings, and the same durable progress for the full game later.
+The programme and punch cards are under `docs/superpowers/plans/2026-09-08-workout-only-*`.
+W1 immediate outcomes and W2 inbox reliability can build independently now. The
+reviewed S1/S2 lifting foundation still gates release; S1 task 4 has seven source
+findings archived in `2026-09-08-s1-review-repair.md`, including recovered rulings
+from its ignored SDD ledger. Existing behaviour remains the server default until
+release configuration changes. Prayer/cardio, physical Watch proof, game rendering
+and APNs do not gate the first useful phone loop. No production reset is authorised.
+The new migration reservation is W1 v33; the unstarted accounts range moves to v34+.
+
+---
+
+## The grill decisions (2026-09-06)
+
+`docs/product/2026-09-06-grill-session-decisions.md` is binding and
+`docs/superpowers/plans/2026-09-06-grill-session-pivots.md` is the plan. Read
+both before touching scoring, fights, the world, the character or
+onboarding. In one line each: the speech rule replaces the no-coaching rule;
+multipliers stack multiplicatively; lamps never merge; XP is a projection
+with a version stamp per workout; setXP gains a strength term; everyone
+starts at level 1 with a prologue and one backfilled session; prayer is 136
+XP per credited minute; regions tier behind bosses; encounters stay open;
+Flee is an endurance gamble; the character is painterly, follows current
+level, and renders live in RealityKit with the bake kept for stills; total
+level leads Home; architecture lands before one deploy. Cardio reads
+recorded workouts only and attributes to muscle groups at 50 XP a point;
+damage comes from the weapon's lifting skills and hit points from lifting
+and body mass; scrolls never expire; the collection log is a curated
+movement table; coins are deleted and Move Points are the currency; decay
+warnings are a weekly digest; corrections are a second notification; the
+Watch shows live cardio XP; friends see the grid and are ranked on total
+level. The earn rate is a five-year max with `P` to ten; cardio is 50 a
+point, flat, pinned to lifting by a test; prayer and flexibility take `P`
+and decay steeply; the five prayers change kind and timing, never a number;
+the catalogue becomes a sixty-to-seventy-piece ladder and reforging is cut;
+the generator reads ninety days; the world may explain itself afterwards;
+body mass is a seven-day average; fights shunt and creatures are two
+drawings; the character has two treatments on one geometry; the anti-cheat
+frame is withdrawn.
 
 ---
 
@@ -210,7 +286,13 @@ override.
 **Two words.** The fleeing button reads **FLEE**, because *run* is a banned
 display word; the mechanic keeps the name Run in code, the log and the spec.
 The fight bar is **Stamina**, never Energy, because Energy is the sleep and
-recovery balance the fight is walled off from.
+recovery balance the fight is walled off from. Flee is an endurance gamble
+against the species' pursuit rating with a free enemy turn on failure and a
+Stamina cost (decision 10a); a fight is a server-side encounter that stays
+open until a win, a death or a Flee, one at a time (decision 10); damage
+reads the weapon's named lifting skills and hit points read lifting and body
+mass (decisions 18 and 19). All unbuilt: `fi-flee`, `fi-open-encounter`,
+`fi-damage-skills`, `fi-hit-points`.
 
 **Calibration.** Every number lives in `CombatRules` or a registry, and the
 golden fingerprint in `FightEngineTests` moves whenever one of them does; a
@@ -339,7 +421,8 @@ cannot be exhaustive without the two new cases, and cannot be built on this
 toolchain — treat it the same as every other Xcode-gated change in this file.
 
 **Clue scrolls (`it-quests`).** A scored session may also drop a clue scroll:
-a generated micro-challenge with a seven-day expiry, drawn from one more unit
+a generated micro-challenge with a seven-day expiry (superseded by decision
+20; as built, see below), drawn from one more unit
 roll after the session table's own, judged automatically against every later
 scored workout's trace inside that workout's own score commit, and rewarded
 through the same `session_drop` bundle the ordinary session table pays into —
@@ -359,6 +442,9 @@ it. `sessions_in_window`'s own progress (both live, at read time, and at
 judge time) counts any earned `xp_award` row in the window, including a
 zero-XP session — it is a session count, not an XP count, so a session that
 earned nothing still counts toward it.
+
+Decision 20 removes the expiry, the perished state and the three-scroll cap:
+one open at a time, in its own container; `it-scroll-rules`.
 
 **Assumptions the next session may want to revisit, per the plan.** Every
 number on `ClueScrollRules` (Decision 1–2): the odds shape and cap point
@@ -583,6 +669,19 @@ instantly."
 
 ---
 
+## Accepted native tab panels — 2026-09-08
+
+Ollie accepted the full-height translucent tab concept and its parchment Map.
+`docs/product/2026-09-08-native-tab-overlays.md` records the native behaviour,
+scope and verification. The Map tab opens the chart; the uncovered journey has
+no selected tab. Settings shares the connected panel host. Skills and Inventory
+fill the well, and all panels retract into their source tab over 450 ms. Keep
+retained navigation, real item state, the chart's reveal rules and the fight's
+Map-to-Bag substitution when extending these surfaces. `sh-tab-overlays` tracks
+native integration separately from the accepted concept artefact.
+
+---
+
 ## How to work
 
 - **Ask before architectural decisions that aren't in the spec.** Propose options
@@ -660,6 +759,16 @@ is authorised.
 
 ---
 
+## Wave two, in flight
+
+Three cards from the grill workstreams are part-built on their own branches and are
+NOT merged: `s1-projection` (task 4 of 10), `g6-collections` (tasks 1 to 3 of 8) and
+`n1-digest` (task 1 of 5). Two of them carry commits that pass their suites but have
+never had a task review. Read
+`docs/superpowers/2026-09-08-wave-two-handover.md` before touching any of them: it names
+every branch, every unreviewed commit range, the open Move Points question that blocks
+S1's task 6, and the order to resume in.
+
 ## Repo state
 
 **1775 Swift tests pass across 198 suites** (Linux toolchain, `./scripts/test.sh`,
@@ -678,6 +787,29 @@ cost money on a private repository and this hobby project must cost nothing
 reference material, not a gate. `./scripts/test.sh` on the
 Dockerfile's pinned Swift 6.2.4 toolchain is the Linux gate a contributor
 actually runs.
+
+### Branch prune — 2026-09-06
+
+Thirty of the thirty-one remote branches that were already merged into `master` were
+deleted (Ollie authorised the prune in session). The one merged branch kept is
+`fix-settings-placeholder`, because a live worktree still holds it; deleting the remote
+would pull the push target out from under another session.
+
+One branch was **not** merged and was deleted anyway, deliberately, after this record was
+written:
+
+- **`worktree-fights-and-loot-wip`** — superseded. Its single commit, "WIP rescued from an
+  abandoned worktree: surface the server's error envelope", touched
+  `Apps/Shared/SkillsAPIClient.swift` and `Apps/iOS/RecoveryEnergyStore.swift` to surface
+  the server's error envelope in the phone client. That change alters Energy retry
+  semantics — the client would stop treating an enveloped failure as retryable — and the
+  fight-hand plan settled the surface differently. The work is not wanted in that shape.
+  Nothing else on the branch was unique to it.
+
+A branch's cost rises with its age: an unmerged branch is a claim about work someone
+intends to finish, and thirty stale ones make that claim meaningless. If any of the above
+is needed again, it is recoverable from the reflog on the machine that pushed it, and the
+superseded commit's content is described here in full.
 
 ### Completed-workout notification verification — 2026-09-03
 
@@ -942,10 +1074,14 @@ transient ledger fault never stops `FailedWorkoutRetryService` or
 
 ## Settled — do not relitigate
 
-- **XP is appended, never recomputed.** Calculated once at ingest and written.
-  Changing a constant later affects only future sessions. Levels never move
-  retroactively. *This constraint drives most other decisions — a mistake at
-  ingest is permanent, because there is no recompute to fix it with.*
+- **XP is a projection of the raw workout stream.** Every workout carries the
+  scoring version that scored it; a correction in Hevy replays the projection
+  under the stamped versions, so a constant tuned today touches only later
+  sessions. Levels may roll back after a correction, with a notification
+  naming the cause. Nothing is ever taken from training that actually happened.
+- **The earn rate is a five-year max.** Base 250, `P` to ten, cardio 50 a
+  point flat, prayer 136 a minute with `P` and a steep decay (decisions 27 to
+  30).
 - **Lifting XP is computed server-side**, triggered by Hevy's completed-workout
   webhook. After Recovery Energy terminalises the result, a level-up push can
   arrive with the app closed. There is no active-workout tracking or Hevy poll.
@@ -958,7 +1094,9 @@ transient ledger fault never stops `FailedWorkoutRetryService` or
 - **Fail loudly.** If Hevy is down or the key expired, surface it. Silent failure
   means levels quietly stop moving and it goes unnoticed for a fortnight.
 - **Skills cap at 99.** Nothing beyond is in scope.
-- **No coaching.** The app reports; it never says what to train.
+- **The speech rule.** No screen names a training action: no exercise, load,
+  rep count, frequency or session. The world may state requirements about
+  itself; the user draws the inference.
 - **Swift end to end, one artifact, Hummingbird 2, hosted on Fly.io.** Because XP
   is append-only, any drift between two implementations of the level curve or the
   decay maths is permanently baked into training history. One language removes
@@ -972,24 +1110,15 @@ transient ledger fault never stops `FailedWorkoutRetryService` or
 
 Ollie's to decide. If you hit one, stop and ask.
 
-1. **Multiplier stacking** — additive or multiplicative. Bonus weekend 1.5× with
-   an amplified lamp 2× is either 3× or 2.5×, which determines whether hoarding
-   pays.
-2. **Lamp stacking** — each echo lamp carries the XP of the session that dropped
-   it, so a stack of three is either three distinct lamps or one merged lamp.
-3. **Endurance vs conditioning classification.** The spec's median-HR rule is
-   implemented as written, *including its known flaw*: forty minutes alternating
-   zone 5 with walking recovery has a median in zone 2, so the hardest session of
-   the week scores as endurance. There is a test asserting that misclassification
-   as current behaviour, so replacing the median with time-above-zone-3 starts
-   from a red test rather than a rewrite.
-4. **Onboarding**, and where fitness level and aerobic efficiency live in the UI.
-5. **Prayer calibration.** The spec says 10 mindful minutes a day is "about 220k
-   XP a year — level 66 or so". The XP is right (219,000); the level is not — on
-   the RuneScape curve that is **level 57**. Level 66 needs 496,254 XP, i.e.
-   22.7 min/day at 60 XP/min. Implemented at 60 XP/min as written, with a test
-   pinning 57 and explicitly asserting it is *not* 66. Either the constant or the
-   sentence needs changing; that is a calibration call, not a bug fix.
+Closed on 2026-09-06 by `docs/product/2026-09-06-grill-session-decisions.md`:
+multiplier stacking (multiplicative, uncapped, weekends 1.5× and never above
+2×), lamp stacking (never merge), endurance-versus-conditioning (unchanged),
+onboarding (level 1, one backfilled session, a prologue; total level leads
+Home and the widget, fitness level a headline on the character and fight
+screens, aerobic efficiency inside the endurance detail). Still open: the
+flexibility rate; the endurance level at which Flee unlocks; the exact
+weekend figure under 2×; re-basing the drop cap; re-pricing tiered terrain
+against the 10× Move Point span.
 
 ---
 
@@ -1301,6 +1430,9 @@ This is a judgement call, not from the spec.
 written to disk and the authorization header is the only thing protecting a
 public endpoint; a denylist fails open the moment a header is renamed.
 
+Superseded by decision 22 (`wd-move-point-economy`): coins go, Move Points in
+thousandths are the currency, the pile is priced in them.
+
 **Coins and the shop on the server.** `GET /shop`, `POST /shop/sell` and
 `POST /shop/buy` exist: read/app-write keys, 503 when the server is composed
 without the store. Stock is a pure function of the user and the day
@@ -1501,6 +1633,45 @@ is safe anywhere, and worth using on CI.
 The app targets need the iOS platform SDK, which Xcode does not install by
 default: `xcodebuild -downloadPlatform iOS`.
 
+The character, world and art Python suites are not part of `swift test` and
+ran only by hand until now; `scripts/test-python.sh` gates them locally
+(`qa-python-toolchain`, hosted CI stays off by decision):
+
+```sh
+./scripts/test-python.sh        # character, bake, world, art -- ~7 min with IRONROAD_FAST=1
+./scripts/test.sh --python      # the Swift suite, then the line above
+```
+
+It creates `.venv` (gitignored) on first run and installs the pinned
+`tools/character/requirements.txt` and `tools/world/requirements.txt` into
+it -- only touching the network when the venv is new or a requirements
+file's content changed since the last install (a checksum stamp at
+`.venv/.requirements-stamp` tracks that), so a repeat run with nothing
+changed stays offline; each suite runs from inside its own directory
+because `tools/character/tests` and `tools/world/tests` both define a
+`tests` package. Plain `./scripts/test.sh` is unchanged -- `--python` is
+opt in. `--full` on `scripts/test-python.sh`, or on `scripts/test.sh`
+combined with `--python` (`--full` alone has nothing to run it against, so
+`scripts/test.sh` drops it with a note), additionally runs the character
+conformance suite (`test_conformance.py`, `test_validate_smoke.py`), about
+30 minutes.
+
+On this Mac (2026-09-06, Blender installed), the default invocation reports:
+character 544 passed / 4 failed / 13 skipped, bake 153 passed, world 273
+passed, art 20 passed (Blender's headless test runs rather than skipping
+when Blender is present; `docs/art/handover.md`'s own count, not the stale
+one in the superseded `avatar-handover.md`) -- final line `python gate: 990
+passed, 4 failed`, exit 1; that line and every per-suite count share stdout,
+so a failure is never split across streams from what actually failed. The
+four character failures
+are the already-filed `ch-body-resculpt-wip` (open) -- an abandoned WIP
+body re-sculpt merged without review on 2026-09-05 -- not a Card P
+regression; the gate exits non-zero until that node is resolved, which is
+exactly the "a merged branch can rot unnoticed" case this gate exists to
+catch. Proven by breaking `test_W_REG_01_node_kinds` in
+`tools/world/tests/test_foundations.py` locally: the gate failed on the
+world suite too, and the edit was reverted (`git diff` clean) once seen.
+
 Running the receiver:
 
 ```sh
@@ -1617,4 +1788,5 @@ Mac exactly as before.
   changes, APNs token-auth secrets, independently registered physical iPhone
   and Watch builds, and a real closed-app workout proof remain operator-only
   steps. Use `docs/operations/push-notifications.md`. Active-workout Live
-  Activities and widgets remain intentionally unimplemented.
+  Activities for lifting — intentionally unimplemented; the Watch shows live
+  cardio XP during a Watch-recorded workout (decision 25).

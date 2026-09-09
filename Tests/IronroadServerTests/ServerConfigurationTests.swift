@@ -29,6 +29,32 @@ private func environment(
 @Suite("Server configuration")
 struct ServerConfigurationTests {
 
+    @Test("Unknown or blank workout XP policies refuse to boot", arguments: ["", " ", "neutral", "immediateneutral"])
+    func unknownWorkoutXPPolicyRejected(_ raw: String) {
+        let error = #expect(throws: ServerConfiguration.ConfigurationError.self) {
+            try ServerConfiguration.fromEnvironment(environment(extra: [
+                "WORKOUT_XP_FINALIZATION_POLICY": raw
+            ]))
+        }
+        guard case .invalid(let variable, _) = error else {
+            Issue.record("Expected policy configuration rejection")
+            return
+        }
+        #expect(variable == "WORKOUT_XP_FINALIZATION_POLICY")
+    }
+
+    @Test("Workout XP policy defaults to evidence and accepts each exact configured value")
+    func workoutXPPolicy() throws {
+        #expect(try ServerConfiguration.fromEnvironment(environment()).workoutXPFinalizationPolicy == .energyEvidence)
+        for policy in WorkoutXPFinalizationPolicy.allCases {
+            let configuration = try ServerConfiguration.fromEnvironment(environment(extra: [
+                "WORKOUT_XP_FINALIZATION_POLICY": policy.rawValue
+            ]))
+            #expect(configuration.workoutXPFinalizationPolicy == policy)
+            #expect(configuration.energyXPGracePeriodSeconds == 86_400)
+        }
+    }
+
     @Test("A complete environment produces a configuration with sensible defaults")
     func defaults() throws {
         let configuration = try ServerConfiguration.fromEnvironment(environment())

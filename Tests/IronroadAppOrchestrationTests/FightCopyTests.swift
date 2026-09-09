@@ -68,7 +68,33 @@ struct FightCopyTests {
             samples.append(FightCopy.lean(species.lean))
         }
         for sample in samples {
-            #expect(FightCopyPolicy.violations(in: sample).isEmpty, "\(sample)")
+            #expect(FightSurfaceStyle.violations(in: sample).isEmpty, "\(sample)")
         }
+    }
+
+    @Test("registerDisplayStrings() samples every FightCopy.line event kind, across every species, into the fightCopy context, and every sample passes the app-wide speech rule")
+    func registersWithTheDisplayCopyRegistry() {
+        FightCopy.registerDisplayStrings()
+        let entries = DisplayCopyRegistry.allDisplayStrings().filter { $0.context == "fightCopy" }
+
+        // One sample per species for every event kind `FightCopy.line`
+        // renders a sentence for (`vocabulary()` above enumerates the same
+        // set), plus a gloss per move and a lean line, so this is well over
+        // one sample per species, not a lone smoke-test string.
+        #expect(entries.count > SpeciesRegistry.all.count * 15)
+
+        for entry in entries {
+            let violations = DisplayCopyPolicy.violations(in: entry.text, context: entry.context)
+            #expect(violations.isEmpty, "\(entry.context): \"\(entry.text)\" contains \(violations)")
+        }
+
+        // A representative line from several different event kinds is
+        // actually present, not just that *some* strings landed under the
+        // context.
+        #expect(entries.map(\.text).contains("Blocked 4."))
+        #expect(entries.map(\.text).contains("You are knocked out."))
+        #expect(entries.map(\.text).contains("You get away."))
+        #expect(entries.map(\.text).contains("Your Chi runs dry. Every seal goes out."))
+        #expect(entries.map(\.text).contains("Hits hard"))
     }
 }

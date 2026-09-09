@@ -17,10 +17,45 @@ struct PhoneWorkoutOutcomeScreen: View {
     @ObservedObject var inbox: PhoneOutcomeInbox
     let performStoredAction: (WorkoutOutcomePayload) -> Void
     let openAdventureLog: () -> Void
+    private let renderIdentity: PhoneOutcomePresentationIdentity
+    private let reduceMotionOverride: Bool?
 
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
     @State private var revealPhase = 0
+    @State private var revealIdentity: PhoneOutcomeRenderTaskIdentity?
+
+    init(
+        detail: PhoneOutcomeDetail,
+        inbox: PhoneOutcomeInbox,
+        performStoredAction: @escaping (WorkoutOutcomePayload) -> Void,
+        openAdventureLog: @escaping () -> Void,
+        reduceMotionOverride: Bool? = nil
+    ) {
+        self.detail = detail
+        self.inbox = inbox
+        self.performStoredAction = performStoredAction
+        self.openAdventureLog = openAdventureLog
+        // Capture when the presentation is constructed, before its task can
+        // yield to a connection change or another presentation.
+        renderIdentity = inbox.presentationIdentity
+        self.reduceMotionOverride = reduceMotionOverride
+    }
+
+    private var reduceMotion: Bool { reduceMotionOverride ?? systemReduceMotion }
+
+    private var renderTaskIdentity: PhoneOutcomeRenderTaskIdentity {
+        let isCanonical: Bool
+        if case .canonical = detail { isCanonical = true } else { isCanonical = false }
+        return .init(eventID: detail.id, presentation: renderIdentity, isCanonical: isCanonical)
+    }
+
+    private var displayedPhase: Int {
+        PhoneOutcomeRevealPolicy.displayedPhase(
+            storedPhase: revealIdentity == renderTaskIdentity ? revealPhase : 0,
+            reduceMotion: reduceMotion
+        )
+    }
 
     var body: some View {
         NavigationStack {
@@ -36,9 +71,10 @@ struct PhoneWorkoutOutcomeScreen: View {
                 }
                 if case .canonical = detail,
                    !reduceMotion,
-                   revealPhase < PhoneOutcomeRevealPolicy.finalPhase {
+                   displayedPhase < PhoneOutcomeRevealPolicy.finalPhase {
                     ToolbarItem(placement: .confirmationAction) {
                         Button("Skip") {
+                            revealIdentity = renderTaskIdentity
                             revealPhase = PhoneOutcomeRevealPolicy.finalPhase
                         }
                             .fontWeight(.bold)
@@ -47,10 +83,16 @@ struct PhoneWorkoutOutcomeScreen: View {
             }
         }
         .preferredColorScheme(.dark)
-        .task(id: detail.id) {
+        .task(id: renderTaskIdentity) {
             guard case .canonical(let outcome) = detail else { return }
             await Task.yield()
-            await inbox.didRenderCanonical(outcome)
+            guard !Task.isCancelled else { return }
+            await inbox.didRenderCanonical(.init(outcome: outcome, identity: renderIdentity))
+        }
+        .task(id: renderTaskIdentity) {
+            revealIdentity = renderTaskIdentity
+            revealPhase = 0
+            guard case .canonical = detail else { return }
             guard !reduceMotion else {
                 revealPhase = PhoneOutcomeRevealPolicy.finalPhase
                 return
@@ -61,6 +103,7 @@ struct PhoneWorkoutOutcomeScreen: View {
                 } catch {
                     return
                 }
+                guard !Task.isCancelled, revealIdentity == renderTaskIdentity else { return }
                 guard revealPhase < phase else { continue }
                 withAnimation(.snappy(duration: 0.35)) {
                     revealPhase = phase
@@ -90,10 +133,6 @@ struct PhoneWorkoutOutcomeScreen: View {
     }
 
     private func canonical(_ outcome: WorkoutOutcomePayload) -> some View {
-        let displayedPhase = PhoneOutcomeRevealPolicy.displayedPhase(
-            storedPhase: revealPhase,
-            reduceMotion: reduceMotion
-        )
         return ScrollView {
             VStack(spacing: 14) {
                 presentationHeader(outcome)
@@ -354,7 +393,7 @@ struct PhoneOutcomeInboxScreen: View {
                                 .tint(IronroadStyle.figure)
                                 .foregroundStyle(IronroadStyle.muted)
                                 .padding(30)
-                        } else if inbox.outcomes.isEmpty {
+                        } else if inbox.outcomes.isEmpty, !inbox.hasMore {
                             Text(inbox.errorMessage ?? "No unseen workout outcomes.")
                                 .foregroundStyle(IronroadStyle.muted)
                                 .multilineTextAlignment(.center)
@@ -392,12 +431,20 @@ struct PhoneOutcomeInboxScreen: View {
                                 }
                                 .buttonStyle(.plain)
                             }
-                            if inbox.hasMore {
-                                Text("More unseen outcomes are waiting on the server.")
-                                    .font(.system(size: 12))
-                                    .foregroundStyle(IronroadStyle.muted)
-                                    .padding(8)
-                            }
+                        }
+                        if let message = inbox.receiptSyncMessage {
+                            Text(message)
+                                .font(.system(size: 13))
+                                .foregroundStyle(IronroadStyle.levelUp)
+                                .multilineTextAlignment(.center)
+                                .padding(8)
+                                .accessibilityIdentifier("phone.outcome.receipt-sync")
+                        }
+                        if inbox.hasMore {
+                            Text("More unseen outcomes are waiting on the server.")
+                                .font(.system(size: 12))
+                                .foregroundStyle(IronroadStyle.muted)
+                                .padding(8)
                         }
                     }
                     .padding(14)

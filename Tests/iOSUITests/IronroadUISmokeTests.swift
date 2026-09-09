@@ -19,6 +19,12 @@ final class IronroadUISmokeTests: XCTestCase {
     }
 
     override func tearDownWithError() throws {
+        if testRun?.hasSucceeded == false {
+            let shot = XCTAttachment(screenshot: app.screenshot())
+            shot.name = "Failed interaction"; shot.lifetime = .keepAlways; add(shot)
+            let tree = XCTAttachment(string: app.debugDescription)
+            tree.name = "Failed interaction hierarchy"; tree.lifetime = .keepAlways; add(tree)
+        }
         app.terminate()
         app = nil
     }
@@ -48,16 +54,16 @@ final class IronroadUISmokeTests: XCTestCase {
         button("phone.settings.close").tap()
 
         XCTAssertTrue(
-            element("phone.settings.screen").waitForNonExistence(timeout: 5),
+            element("phone.shell.overlay").waitForNonExistence(timeout: 5),
             "Settings should dismiss through its explicit close control"
         )
-        assertVisible("phone.adventure-log.screen")
+        XCTAssertFalse(element("phone.settings.screen").isHittable)
+        assertVisible("phone.map.screen")
     }
 
-    func testMapIsTheBaseLayer() {
-        // Launched with --ironroad-demo-skills, so an overlay is already open.
+    func testJourneyStaysAvailableAfterClosingThePanel() {
         assertVisible("phone.skills.screen")
-        // The map is underneath it, not replaced by it.
+        button("phone.shell.close").tap()
         assertVisible("phone.map.screen")
     }
 
@@ -75,15 +81,78 @@ final class IronroadUISmokeTests: XCTestCase {
         )
     }
 
-    func testMapButtonDismissesAnyOpenOverlay() {
-        app.buttons["phone.navigation.inventory"].tap()
+    func testMapOpensAChartFromBothAnotherPanelAndTheJourney() {
+        button("phone.navigation.inventory").tap()
         assertVisible("phone.inventory.screen")
+        button("phone.navigation.map").tap()
+        assertVisible("phone.route-map.screen")
+        XCTAssertTrue(element("phone.shell.overlay").exists)
+        button("phone.navigation.map").tap()
+        XCTAssertTrue(element("phone.shell.overlay").waitForNonExistence(timeout: 5))
+        assertVisible("phone.map.screen")
+        button("phone.navigation.map").tap()
+        assertVisible("phone.route-map.screen")
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "Parchment Map"; shot.lifetime = .keepAlways; add(shot)
+    }
 
-        app.buttons["phone.navigation.map"].tap()
-        XCTAssertTrue(
-            element("phone.shell.overlay").waitForNonExistence(timeout: 5),
-            "The map button should dismiss whatever is open"
-        )
+    func testParchmentZoomLandmarksAndRetainedView() {
+        button("phone.navigation.map").tap()
+        assertVisible("phone.route-map.screen")
+        // Retained trees can still exist in XCUITest's UIKit snapshot. Their
+        // controls must not receive touches while the chart is displayed.
+        XCTAssertFalse(button("phone.skills.chest").isHittable)
+        XCTAssertFalse(element("phone.map.node.hearth").isHittable)
+        button("phone.route-map.node.hearth").tap()
+        XCTAssertTrue(element("phone.route-map.location").label.contains("2 legs ahead"))
+        button("phone.route-map.zoom-in").tap()
+        XCTAssertEqual(element("phone.route-map.chart").value as? String, "150 per cent")
+        button("phone.navigation.skills").tap()
+        button("phone.navigation.map").tap()
+        XCTAssertEqual(element("phone.route-map.chart").value as? String, "150 per cent")
+        button("phone.route-map.locate").tap()
+        XCTAssertTrue(element("phone.route-map.location").label.contains("You are here"))
+        button("phone.route-map.fit").tap()
+        XCTAssertEqual(element("phone.route-map.chart").value as? String, "100 per cent")
+    }
+
+    func testGridsUseThePanelHeightAndAllSkillsRemainReachable() {
+        assertVisible("phone.skills.screen")
+        XCTAssertTrue(button("phone.skills.prayer").isHittable)
+        XCTAssertGreaterThan(element("phone.skills.grid").frame.height, element("phone.shell.overlay").frame.height * 0.65)
+        let skills = XCTAttachment(screenshot: app.screenshot())
+        skills.name = "Full skills"; skills.lifetime = .keepAlways; add(skills)
+        button("phone.navigation.inventory").tap()
+        assertVisible("phone.inventory.screen")
+        XCTAssertGreaterThan(element("phone.inventory.grid").frame.height, element("phone.shell.overlay").frame.height * 0.65)
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "Full inventory"; shot.lifetime = .keepAlways; add(shot)
+    }
+
+    func testSkillDetailSurvivesSwitchingTabsAndRetractingThePanel() {
+        button("phone.skills.chest").tap()
+        assertVisible("phone.skill.chest.detail")
+        button("phone.navigation.map").tap()
+        assertVisible("phone.route-map.screen")
+        button("phone.navigation.skills").tap()
+        assertVisible("phone.skill.chest.detail")
+        button("phone.shell.close").tap()
+        XCTAssertTrue(element("phone.shell.overlay").waitForNonExistence(timeout: 5))
+        button("phone.navigation.skills").tap()
+        assertVisible("phone.skill.chest.detail")
+        XCTAssertTrue(element("phone.skill.chest.detail").isHittable)
+        let back = app.navigationBars.buttons.firstMatch
+        XCTAssertTrue(back.isHittable, "The retained detail must still provide a Back control")
+        back.tap()
+        XCTAssertTrue(button("phone.skills.chest").isHittable)
+    }
+
+    func testRapidToggleDoesNotLetAnOldCloseHideTheReopenedPanel() {
+        button("phone.navigation.skills").tap(withNumberOfTaps: 2, numberOfTouches: 1)
+        assertVisible("phone.shell.overlay")
+        XCTAssertTrue(button("phone.skills.chest").isHittable)
+        button("phone.shell.close").tap()
+        XCTAssertTrue(element("phone.shell.overlay").waitForNonExistence(timeout: 5))
     }
 
     func testSwitchingBetweenOverlaysKeepsOneOpen() {
@@ -99,7 +168,7 @@ final class IronroadUISmokeTests: XCTestCase {
     }
 
     func testAvatarIsPresentOnTheMap() {
-        app.buttons["phone.navigation.map"].tap()
+        app.buttons["phone.shell.close"].tap()
         assertLabel("phone.map.avatar", is: "You are here")
         assertLabel("phone.map.node.gate", is: "Waypoint, reached")
         assertLabel("phone.map.node.banner", is: "Waypoint, ahead")
@@ -129,6 +198,178 @@ final class IronroadUISmokeTests: XCTestCase {
         }
         expectation(for: reached, evaluatedWith: nil)
         waitForExpectations(timeout: 10)
+    }
+
+    func testSkillTilesDoNotDenominateInTheLevelCap() {
+        // Every tile used to read `level / 99`. The cap is the same on all
+        // fifteen and says nothing; the panel now reads current over base.
+        assertVisible("phone.skills.screen")
+        let labels = app.descendants(matching: .any)
+            .allElementsBoundByIndex
+            .compactMap { $0.label.isEmpty ? nil : $0.label }
+        let capped = labels.filter { $0.contains("of 99") }
+        XCTAssertTrue(
+            capped.isEmpty,
+            "no skill surface should read against the level cap; found: \(capped.prefix(3))"
+        )
+    }
+
+    func testSettingsPicksAServerByNameInsteadOfTyping() {
+        // Typing the address by hand is what went wrong before. The picker
+        // is the fix, so it has to be present and it has to fill the box.
+        button("phone.navigation.settings").tap()
+        assertVisible("phone.settings.screen")
+
+        let picker = app.segmentedControls
+            .matching(identifier: "phone.settings.world")
+            .firstMatch
+        XCTAssertTrue(
+            picker.waitForExistence(timeout: 5),
+            "Settings should offer the server worlds by name"
+        )
+
+        let field = app.textFields["phone.settings.server-url"].firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        // The smoke profile is unconfigured, so Settings opens on the real
+        // world with its address already filled in.
+        XCTAssertEqual(
+            field.value as? String,
+            "https://ironroad.fly.dev",
+            "an unconfigured phone should open on the real server's address"
+        )
+
+        // Choosing the other world swaps the address for its own. The two
+        // must never be the same: a dev write reaching the real ledger
+        // cannot be undone.
+        picker.buttons["Dev"].tap()
+        XCTAssertTrue(
+            waitFor(field, toHaveValue: "https://ironroad-dev.fly.dev"),
+            "choosing Dev should fill in the dev server's own address"
+        )
+
+        // And going back restores the real address without any typing.
+        picker.buttons["Prod"].tap()
+        XCTAssertTrue(
+            waitFor(field, toHaveValue: "https://ironroad.fly.dev"),
+            "choosing Prod again should restore its address"
+        )
+    }
+
+    func testOneSetupCodeFillsInEverything() {
+        // The whole point of the code: paste once, and the address and the
+        // keys are all there. Four separate pastes is what this replaced.
+        button("phone.navigation.settings").tap()
+        assertVisible("phone.settings.screen")
+
+        // Nothing to type is the point: the keys and the paste field are
+        // folded away until someone asks for them.
+        XCTAssertFalse(
+            app.secureTextFields["phone.settings.read-key"].firstMatch.exists,
+            "the three keys should start folded away, not in the owner's face"
+        )
+
+        openTheManualRoute()
+        let field = app.textFields["phone.settings.setup-code"].firstMatch
+        XCTAssertTrue(
+            field.waitForExistence(timeout: 5),
+            "the fold should hold one place to paste a setup code"
+        )
+        field.tap()
+        // Built by tools/connection/setup_code.py; the same vector
+        // SetupCodeTests pins.
+        field.typeText(
+            "IRONROAD1.eyJhIjoiYXBwa2V5MDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCIsIm4iOiJub3RpZmtleTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwIiwiciI6InJlYWRrZXkwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCJ1IjoiaHR0cHM6Ly9pcm9ucm9hZC1kZXYuZmx5LmRldiIsInYiOjF9"
+            + "\n"
+        )
+
+        // Back to the top: the address and the picker are above the fold the
+        // code was typed into, and a Form does not keep off-screen rows.
+        scrollSettingsToTop()
+
+        let serverField = app.textFields["phone.settings.server-url"].firstMatch
+        XCTAssertTrue(
+            waitFor(serverField, toHaveValue: "https://ironroad-dev.fly.dev"),
+            "the code should fill in the server address without any typing"
+        )
+        // And it should move the picker to match, rather than leaving the
+        // control contradicting the fields.
+        let picker = app.segmentedControls
+            .matching(identifier: "phone.settings.world")
+            .firstMatch
+        XCTAssertTrue(picker.buttons["Dev"].isSelected, "the code should select its own world")
+
+        // The keys landed too, proved by what they are for rather than by
+        // reading a secure field: Done refuses a form with no access key, so
+        // a panel that closes is a panel whose keys were filled in.
+        button("phone.settings.save").tap()
+        XCTAssertTrue(
+            element("phone.shell.overlay").waitForNonExistence(timeout: 5),
+            "one pasted code should be enough to connect"
+        )
+        XCTAssertFalse(element("phone.settings.screen").isHittable)
+    }
+
+    func testABadSetupCodeSaysWhatIsWrong() {
+        // A wrong paste is an ordinary thing to do. It must say what to do
+        // next, and it must not touch the fields it could not fill.
+        button("phone.navigation.settings").tap()
+        assertVisible("phone.settings.screen")
+
+        openTheManualRoute()
+        let field = app.textFields["phone.settings.setup-code"].firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        field.tap()
+        // Return applies it; the button below can be under the keyboard.
+        field.typeText("not a setup code\n")
+
+        // A refused code must leave the sheet open, or the message it wrote
+        // could never be read.
+        XCTAssertTrue(
+            element("phone.settings.screen").exists,
+            "a refused code must not close Settings"
+        )
+
+        let message = reveal("phone.settings.setup-code.message")
+        XCTAssertTrue(message.exists, "a refused code must say so")
+        // SwiftUI splits a Label into an icon and its text, so the wording
+        // lives on a descendant rather than on the identified container.
+        let named = app.staticTexts.matching(
+            NSPredicate(format: "label CONTAINS %@", "IRONROAD1")
+        ).firstMatch
+        XCTAssertTrue(
+            named.waitForExistence(timeout: 5),
+            "the refusal should name what a code looks like, not just say invalid"
+        )
+    }
+
+    func testSettingsNeverPassesItsPlaceholderOffAsAValue() {
+        // The server field was seeded with the production address as its
+        // placeholder, which iOS drew in link blue, so an empty field looked
+        // filled and Done refused a form that appeared complete. The smoke
+        // profile loads no stored values, so this is that exact empty state.
+        button("phone.navigation.settings").tap()
+        assertVisible("phone.settings.screen")
+
+        let field = app.textFields["phone.settings.server-url"].firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        // placeholderValue, not value: an empty field's `value` is empty, so
+        // asserting on it passes whatever the placeholder says. Proved by
+        // restoring the old placeholder and watching this fail.
+        let placeholder = field.placeholderValue ?? ""
+        XCTAssertFalse(placeholder.isEmpty, "the server field should carry a format hint")
+        XCTAssertFalse(
+            placeholder.contains("ironroad.fly.dev"),
+            "an empty server field must not display the real address as its placeholder: it reads as filled in"
+        )
+
+        // And the refusal must be visible beside the fields, not buried in
+        // the footer's small print.
+        button("phone.settings.save").tap()
+        assertVisible("phone.settings.error")
+        XCTAssertTrue(
+            element("phone.settings.screen").exists,
+            "a refused save keeps Settings open, so the message can be read"
+        )
     }
 
     func testDemoFightShowsTheHandAndSwapsMapForBag() {
@@ -213,6 +454,65 @@ final class IronroadUISmokeTests: XCTestCase {
             file: file,
             line: line
         )
+    }
+
+    /// Scrolls until the named element is on screen, or gives up. A Form
+    /// renders only visible rows, so an assertion about one below the fold
+    /// or behind the keyboard fails for a reason that has nothing to do with
+    /// what is being tested.
+    @discardableResult
+    private func reveal(_ identifier: String, attempts: Int = 6) -> XCUIElement {
+        let target = element(identifier)
+        for _ in 0..<attempts where !target.exists {
+            app.swipeUp()
+        }
+        return target
+    }
+
+    /// Scrolls the Settings form back to its first row.
+    private func scrollSettingsToTop() {
+        for _ in 0..<5 where !app.segmentedControls["phone.settings.world"].firstMatch.exists {
+            app.swipeDown()
+        }
+    }
+
+    /// Opens the fold that holds the setup code and the three key fields.
+    /// They are behind it because the ordinary way to connect is to pick a
+    /// server, not to type anything.
+    private func openTheManualRoute() {
+        let disclosure = button("phone.settings.keys-disclosure")
+        XCTAssertTrue(
+            disclosure.waitForExistence(timeout: 5),
+            "the manual route should still be reachable, just not first"
+        )
+        disclosure.tap()
+
+        // A Form renders only the rows on screen, so what the fold reveals
+        // does not exist until it is scrolled to. Nothing to do with whether
+        // the fold opened.
+        let field = app.textFields["phone.settings.setup-code"].firstMatch
+        for _ in 0..<5 where !field.exists {
+            app.swipeUp()
+        }
+    }
+
+    /// A text field's value settles a beat after the picker changes, so this
+    /// polls rather than reading once.
+    private func waitFor(
+        _ field: XCUIElement,
+        toHaveValue expected: String,
+        timeout: TimeInterval = 5
+    ) -> Bool {
+        let deadline = Date().addingTimeInterval(timeout)
+        while Date() < deadline {
+            // An empty iOS text field reports its placeholder as its value,
+            // so a blank box reads as the placeholder, never as "".
+            let value = field.value as? String ?? ""
+            if value == expected { return true }
+            if expected.isEmpty, value == field.placeholderValue { return true }
+            usleep(100_000)
+        }
+        return false
     }
 
     private func button(_ identifier: String) -> XCUIElement {

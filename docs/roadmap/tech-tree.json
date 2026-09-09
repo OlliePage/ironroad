@@ -4373,7 +4373,7 @@
       "status": "active",
       "size": "L",
       "summary": "Preserve individual training effects in body shape: calves, quads, hamstrings and glutes grow independently, with versioned channels/keys, isolation and mixed-growth tests, matching garment deformation and shared live/bake appearance. AD-025 requires stronger thigh/glute maxima that read at gameplay distance under clothing; compare 1.5x/2x source growth before choosing production bands. Aggregate lower-body mass is legacy compatibility, not acceptance.",
-      "session": "codex/avatar-body-source — AD-025: held v3 compares current, 1.5x and 2x Q/H/G growth with unchanged calves and a 100pt map-size proxy; 417 fast tests and 37 scoped geometry tests pass. Glute upper ridge, clothed/live-camera readability and production migration remain open",
+      "session": "codex/avatar-body-source — Round the block-like thigh and glute geometry from the v3 study, preserving strong independent growth and fixed stature; compare actual source surfaces before art approval",
       "depends": [
         "ch-visual-standard",
         "ch-sculpted-loader"

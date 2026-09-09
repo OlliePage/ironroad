@@ -29,8 +29,8 @@ Before the vision, the state. The panel should grill the vision against this.
 | Age | First commit 1 September 2026. Six days old. |
 | Volume | 342 commits on master, 22 pull requests, 415 Swift files, 111,817 lines of Swift, 38,423 lines of design and operations prose. |
 | Tests | 1,775 Swift tests across 198 suites at the last recorded Linux run (5 September); 1,822 test declarations in the tree today. Plus 35 iPhone, 12 Watch and 7 UI tests, and 974 Python tests for the character, world and bake tooling on a branch. Test code is 0.77 of product code by line. |
-| Production | Live on Fly.io in London, one 256 MB machine, one 1 GB encrypted volume, SQLite. A real workout posted through the real webhook moved total level from 15 to 96. |
-| Users | One. The owner. No accounts, no sharing, not on the App Store. Every table, store and route is already scoped by a user id so that adding accounts is a change to one resolver, not a rewrite. |
+| Production | Live on Fly.io in London, one 256 MB machine (the server; the app targets a current-generation iPhone), one 1 GB encrypted volume, SQLite. A real workout posted through the real webhook moved total level from 15 to 96. |
+| Users | One. The owner. Friends are decided: a second user sees a friend's grid and is ranked on total level, which needs accounts and a TestFlight build; every table is already scoped by a user id. |
 | Team | One founder directing a fleet of AI agents in defined roles, with a machine-enforced roadmap contract and a written record of every mistake that cost time. |
 
 That last row is part of the pitch, not a footnote. Section 6 explains why.
@@ -83,17 +83,17 @@ These are settled in the repo and enforced by tests, not aspirations.
 
 **1. Training is the only way to earn.** Fights never write XP. Sleep is not a skill. Gathering, buying, dying and resting never touch the ledger. The one place the ledger is written is the scoring transaction for a real session. This is what keeps every other system honest: you cannot grind the game to avoid the gym.
 
-**2. It never issues an instruction.** The app may build a world in which a level is useful. It may never tell you to go and get one. Retrospective influence is allowed: what you have trained changes what is available to you. Prospective influence is banned: the app never pays differently for different training to steer tomorrow's session. Four designs were rejected on exactly this test (route affinity, a cardio bonus on Move Points, hard skill gates, boss weaknesses in their first form), and the rejections are written down. A banned-vocabulary scan runs over every display string: no muscle group, no modality, no "session", "rep", "gym" or "run" may appear on screen.
+**2. No screen names a training action.** No exercise, load, rep count, frequency or session ever appears on a surface, enforced by a scan over every display string. The world may state requirements about itself, and the user draws the inference: a requirement is a fact about the world; a prescription is a fact about your programme, and only the second is banned. An earlier version banned the economy from paying differently for different training; it was withdrawn on 6 September because the core formula already failed it.
 
 **3. Rest is designed in, not punished.** Energy is a 0 to 100 recovery resource, spent by workouts and restored by time and sleep. It never blocks a workout. There are no streaks. The first session back after a week pays double. And the in-app game is built for what the design calls *the rest-day player*: the person opening a fight is most often the one who trained yesterday, so a fight reads no session, no day and no Energy balance. Its inputs are the smoothed sum of months: levels, gear, prayer.
 
-**4. Physiology, not vibes.** Set XP is `reps × 100 × I^2.5`, where `I` is the weight over your own rolling best. The 2.5 exponent is what stops light-weight farming: a set at 90 per cent of max pays 5.6 times per rep what a set at 50 per cent pays. Atrophy rates differ by system because detraining does: aerobic capacity falls fast (7-day grace), strength is sticky (21-day grace, 4-week half-life, floor 12 levels below peak), calibrated to Coyle 1984 and the Mujika and Padilla reviews. Muscle memory pays 2× on the way back to a level you once held, because retained myonuclei make regaining faster than gaining. Strength standards are judged on a real working set against body mass on the day of the lift, never a max single, because *"if a badge is the reason you go for a one-rep max, the badge caused the injury."*
+**4. Physiology, not vibes.** Set XP is `reps × 250 × I^2.5 × P × S`, where `I` is the weight over your own rolling best, `P` scales with the receiving skill's level and `S` is the absolute-strength term (decisions 6, 27). The 2.5 exponent is what stops light-weight farming: a set at 90 per cent of max pays 5.6 times per rep what a set at 50 per cent pays. Atrophy rates differ by system because detraining does: aerobic capacity falls fast (7-day grace), strength is sticky (21-day grace, 4-week half-life, floor 12 levels below peak), calibrated to Coyle 1984 and the Mujika and Padilla reviews. Muscle memory pays 2× on the way back to a level you once held, because retained myonuclei make regaining faster than gaining. Strength standards are judged on a real working set against body mass on the day of the lift, never a max single, because *"if a badge is the reason you go for a one-rep max, the badge caused the injury."*
 
-**5. Nothing is taken from a workout performed.** XP is appended once at ingest and never recomputed. Death in the game costs no XP and no levels. Atrophy has a floor so a six-month layoff costs real levels but never your history. Deleting every game table would leave every level intact.
+**5. Nothing is ever taken from training that actually happened.** XP is a projection of the raw workout stream, replayed under the scoring version stamped on each workout, so a mistyped weight is corrected by correcting it in Hevy. The world, once played, is never unplayed. Atrophy has a floor so a layoff costs real levels but never your history.
 
 **6. Freedom to combine.** Lamps do not expire and are not capped. Move Points never expire. Nothing interlocks. *"The good RuneScape strategies are ones the developers didn't plan for, and interlocks are what prevent them."*
 
-**7. Delight is unannounced.** The world's biomes, weather, light and music are generated from the fifteen levels, and the app never explains why the coast appeared. *"Variety is not a hierarchy."* *"The delight dies the moment it is explained."*
+**7. Delight is unannounced.** The world's biomes, weather, light and music are generated from the fifteen levels, and the app never explains in advance why the coast appeared; afterwards the compendium may (34). *"Variety is not a hierarchy."* *"The delight dies the moment it is explained."*
 
 ---
 
@@ -103,15 +103,15 @@ The numbers are the spec's own.
 
 **Monday, heavy legs.** A 60-minute session logged in Hevy. Hevy fires a webhook; the server acknowledges in under a millisecond and scores it: 9,200 base XP across quads, hamstrings, glutes, calves and core. Energy was at 100, so the tier is *Fresh legs 1.10×*. The session costs 20 Energy. Nine Move Points are banked. The server rolls the drop table against the base XP: the Ironbound Barbell at its 25 per cent cap, each skill's pet at its conditional odds, seven loot entries independently, a clue scroll at 10 per cent. Everything commits in one SQLite transaction with the XP, so a webhook retry can never mint it twice. Before you have racked the bar, the Watch shows a stone banner: *Quads 58 → 59*.
 
-**Tuesday, rest.** Energy is back to 88 by morning. You open the app. Your character is standing on the road with a pack on. You spend six Move Points and walk six legs: past a banner, to a hearth where the campfire becomes your respawn point, through an orchard where a gather rolls bread and stew into your bag, past a pedlar whose stock rotates daily, to the moor. There is a bandit den. You tap it. The server issues a seed. Your hand is your gear: a weapon's two attacks, Block, Catch Breath, and a card for each food stack you carry. Hit points come from your fitness level, Stamina from your cardio levels, Chi from prayer. The bandit telegraphs its heavy move the turn before. You win; the spoils land in the bag. Or you are knocked out: you keep your three most valuable items, the rest sit in a pile on the moor that rots one item every three days, and you respawn at the hearth. Nothing about Monday's XP changes.
+**Tuesday, rest.** Energy is back to 88 by morning. You open the app. Your character is standing on the road with a pack on. You spend six Move Points and walk six legs: past a banner, to a hearth where the campfire becomes your respawn point, through an orchard where a gather rolls bread and stew into your bag, past a pedlar whose stock rotates daily, to the moor. There is a bandit den. You tap it. The server issues a seed. Your hand is your gear: a weapon's two attacks, Block, Catch Breath, and a card for each food stack you carry. Damage comes from the weapon's named lifting skills, hit points from lifting and body mass, Stamina and Flee from cardio, Chi from prayer (decisions 18, 19, 10a). The bandit telegraphs its heavy move the turn before. You win; the spoils land in the bag. Or you are knocked out: you keep your three most valuable items, the rest sit in a pile on the moor that rots one item every three days, and you respawn at the hearth. Nothing about Monday's XP changes.
 
 **Tuesday night.** Sleep is on. 7 hours 42 minutes asleep, 18 minutes awake. The phone computes +27 Energy, applies +12 because the balance clamps at 100, and shows both. Raw sleep intervals never leave the phone. The Watch receives a balance and at most twenty history rows.
 
 **Wednesday, bench.** Fresh legs again, 1.10×. The Ironbound Barbell you found on Monday is equipped and adds 5 per cent to barbell chest XP. Chest reaches 61. The session drops a Standard lamp: worth 5 per cent of your next level in whatever skill you spend it on, so at high levels a lamp stays meaningful for life instead of decaying into confetti.
 
-**Saturday, a long hike.** Four hours, 1,400 kcal, mostly low heart-rate bands. The phone scores it on device two ways and takes the higher: 18,000 XP to endurance, plus a legs bonus of 2 per cent per 100 m of ascent. A clue scroll issued on Monday, *"Log 3 sessions before this scroll perishes"*, completes itself; the casket is waiting on Saturday's row. *"Drops are opened, not revealed."*
+**Saturday, a long hike.** Four hours, 1,400 kcal, mostly low heart-rate bands, recorded as a workout throughout. The phone scores it from heart rate at 50 XP per MyZone point — about 300 points, 15,000 XP — with the kilocalorie path standing by only for a session that arrives without heart-rate data, never a second method to take the higher of (decision 16). The modality map spreads that XP into endurance and legs, the way hiking always has (decision 17). A clue scroll issued on Monday, *"Log 3 sessions"*, completes itself — scrolls never expire and one is open at a time (decision 20) — and the casket is waiting on Saturday's row. *"Drops are opened, not revealed."*
 
-**The fortnight you skip.** Nothing nags. On day two the character shifts weight and looks down the road. On day four it sits. On day seven the pack comes off, which is the day cardio grace lapses. A warning arrives 48 hours before endurance drops a level, not after, and at most one per skill per week. On day twenty-one the bedroll is out. The character is *"patient, never reproachful"* and *"never looks at camera."* When you come back, the first session pays double, the character kicks the fire out and shoulders the pack, and the pet rises first. *"The return is the point."*
+**The fortnight you skip.** Nothing nags. On day two the character shifts weight and looks down the road. On day four it sits. On day seven the pack comes off, which is the day cardio grace lapses. A warning arrives 48 hours before endurance drops a level, not after, and at most one digest a week, counting the skills at risk (decision 23). On day twenty-one the bedroll is out. The character is *"patient, never reproachful"* and *"never looks at camera."* When you come back, the first session pays double, the character kicks the fire out and shoulders the pack, and the pet rises first. *"The return is the point."*
 
 ---
 
@@ -124,15 +124,15 @@ Status words are the roadmap's: **live** means deployed to production or buildab
 | Piece | What it does |
 |---|---|
 | Level curve | RuneScape's formula verbatim; level 92 is halfway to 99 in XP. |
-| Set XP | `reps × 100 × I^2.5`, Epley e1RM, rolling best held 21 days then decayed 4 per cent a month, floored 15 per cent below peak. |
-| Level scaling `P` | `1 + 4 × (level/99)²`. Quadratic on purpose: fixes the late-game wall (a level at 94 falls from 2.4 years to 0.5) while leaving the early game alone. Binding in the spec and **not yet in the engine**: a test pins base set XP as level-independent, because Move Points must read it before `P`. |
-| Attribution | Primary muscle 100 per cent, each secondary 33 per cent, straight from Hevy's template data. No hand-maintained mapping. |
+| Set XP | `reps × 250 × I^2.5 × P × S`, Epley e1RM, rolling best held 21 days then decayed 4 per cent a month, floored 15 per cent below peak (decision 27). |
+| Level scaling `P` | `1 + 9 × (level/99)²`, max ten, base 250: a five-day lifter maxes in five years, 80 at 1.1 (decision 27; the earlier "a level at 94 falls from 2.4 years to 0.5" modelled a specialist and is withdrawn). Binding in the spec and **not yet in the engine**: a test pins base set XP as level-independent, because Move Points must read it before `P`. |
+| Attribution | Primary muscle 100 per cent, each secondary 33 per cent, straight from Hevy's template data, for lifting. Cardio attributes through one authored table, the modality map (decision 17). |
 | Atrophy | Per-system grace and half-life, evaluated nightly, append-only decay log, downward marker on the tile. |
 | Muscle memory | 2× on regained XP below a level once held, as its own auditable ledger line. |
 | Fitness level | The combat-level analogue: weighted so balance matters and your worst lifting skill drags. |
 | Headline numbers | Total level (max 1,485), fitness level, aerobic efficiency as a trend line. |
 
-Cardio, flexibility and prayer formulas exist in the shared core and the server accepts on-device derived awards idempotently; the on-device HealthKit path that computes them is designed and not yet built.
+Cardio, flexibility and prayer formulas exist in the shared core and the server accepts on-device derived awards idempotently; the on-device HealthKit path that computes them is designed and not yet built. Cardio reads recorded workouts only and attributes to muscle groups by an authored modality map at 50 XP a point (decisions 16, 17, 28).
 
 ### 5.2 Energy and sleep (merged, not yet deployed)
 
@@ -141,34 +141,34 @@ A golden boot for the balance, a moon for sleep. Workout cost `clamp(8, 35, 8 + 
 ### 5.3 Loot and collections (server merged; screens designed)
 
 - **Session drop table.** Seven entries rolled independently, no pity, no smoothing, quality scaling with session XP and capping at 1,250 XP so a junk session rolls a junk table.
-- **Lamps in four grades.** `max(grade × nextLevelCost, multiplier × sessionXP)`: 2, 5, 10 and 25 per cent of the next level. A Radiant lamp at level 94 is nearly three weeks of training arriving at once, *"and an event is what an ultra-rare drop should be."*
+- **Lamps in four grades.** `max(grade × nextLevelCost, multiplier × sessionXP)`: 2, 5, 10 and 25 per cent of the next level. A Radiant lamp at level 94 is nearly three weeks of training arriving at once — computed at the pre-decision-27 base and not yet recalibrated — *"and an event is what an ultra-rare drop should be."*
 - **Skill pets.** One per skill. Chance rises with progress on an exact conditional curve and reaches certainty at 99, so nobody hits 200 million XP without one. Level 92 is the coin flip.
-- **Clue scrolls.** Generated micro-challenges with a seven-day expiry, judged automatically from later workouts, rewarded with a casket. *"This is the quest system, but earned rather than prescribed, so the app never nags."*
-- **Collection log.** Hevy's exercise library is the item table; every template is a slot; tiers at 1, 10 and 100 sessions. The empty slots quietly point out that you have trained hamstrings with nothing but a leg curl for two years.
+- **Clue scrolls.** Generated micro-challenges with no expiry, one open at a time, in its own container (decision 20), judged automatically from later workouts, rewarded with a casket. *"This is the quest system, but earned rather than prescribed, so the app never nags."*
+- **Collection log.** A curated table of about 200 canonical movements is the item table, with variant marks (decision 21); tiers at 1, 10 and 100 sessions. The empty slots quietly point out that you have trained hamstrings with nothing but a leg curl for two years.
 - **Strength standards.** Bodyweight bench and press, 1.5× squat, 2× deadlift, ten strict pull-ups. Locked to body mass on the day of the lift so losing weight never unlocks a badge.
 - **Diaries, widgets, complication.** Designed, not built.
 
 ### 5.4 The world and the journey (shell live; journey server merged; phone wiring pending)
 
-The map is the app's base layer and is never dismissed; every other screen is an overlay. One authored region, the Lowlands: twelve legs from a gate to a boss called The Anvil, with a hearth, a pedlar, an orchard, a cache, a cairn, a den, a spring and a causeway on the way. Move Points are `round(baseSessionXP × energyMultiplier / 1,000)`, one per leg, never expiring, and movement is the only sink. Arriving at a node does something: campfires set respawn, treasure pays once, events pay a lamp or a scroll, gathers roll food and potions once per arrival, merchants open a shop whose stock is a pure function of the user and the day. Coins come only from selling loot; buying costs four times selling.
+The map is the app's base layer and is never dismissed; every other screen is an overlay. One authored region, the Lowlands: twelve legs from a gate to a boss called The Anvil, with a hearth, a pedlar, an orchard, a cache, a cairn, a den, a spring and a causeway on the way. Move Points are `round(baseSessionXP × energyMultiplier / 1,000)`, one per leg, never expiring, and movement is the only sink. Arriving at a node does something: campfires set respawn, treasure pays once, events pay a lamp or a scroll, gathers roll food and potions once per arrival, merchants open a shop whose stock is a pure function of the user and the day. Coins are gone (decision 22): Move Points are the one currency, junk sells for fractional points, buying costs four times selling, and the death pile is priced in points. Leg cost rises by region tier; each boss defeated opens the next terrain, and the current region never runs dry (decision 9).
 
 The Watch never gets the map. *"The wrist is the wrong place to make a spending decision."*
 
-On a branch: a procedural generator (`generate(seed, levels[15]) → region`) with eight biomes, weather and light rigs by hour, a four-layer adaptive music mix, forks, skill-gated shortcuts (Climb · 70, Haul · 60: the verb is the name, the skill is never spoken) and nine bosses across three tiers. It is integer-only with a committed PRNG so Python and Swift agree byte for byte. 273 tests pass.
+On a branch: a procedural generator (`generate(seed, levels[15]) → region`) from the last ninety days (decision 33) with eight biomes, weather and light rigs by hour, a four-layer adaptive music mix, forks, skill-gated shortcuts (Climb · 70, Haul · 60: the verb is the name, the skill is never spoken) and nine bosses across three tiers. It is integer-only with a committed PRNG so Python and Swift agree byte for byte. 273 tests pass.
 
 ### 5.5 Fights (engine, routes and screens merged; end-to-end on phone pending)
 
-Ollie's framing, which the design adopted: *OSRS spine, Slay the Spire turn. One collection: gear is the deck.* The fight is a pure function `fight(character, gear, prayers, bag, species, seed, plays) → log`, compiled into both the app and the server. The server issues the seed so luck cannot be rerolled; the phone plays offline; the server replays the play list and pays out only if the fingerprint matches. Levels set amounts, gear sets kinds, play sets timing; play chooses, it never multiplies. A property test proves that for every species there is a naked-win level and a strictly lower geared-win level, so *"gear moves the needle."* Eighteen species, five prayers as lit toggles that drain Chi, thirty-nine catalogue items with per-skill equip requirements (find it before you can wear it). Death keeps three items, four with the Protect Item perk. *"Nothing is owed in a fight."*
+Ollie's framing, which the design adopted: *OSRS spine, Slay the Spire turn. One collection: gear is the deck.* The fight is a pure function `fight(character, gear, prayers, bag, species, seed, plays) → log`, compiled into both the app and the server. The server issues the seed so luck cannot be rerolled; the phone plays offline; the server replays the play list and pays out only if the fingerprint matches. Levels set amounts, gear sets kinds, play sets timing; play chooses, it never multiplies. A property test proves that for every species there is a naked-win level and a strictly lower geared-win level, so *"gear moves the needle."* Eighteen species, five prayers that change kind and timing, never magnitude — Stone Skin, Iron Grip, Second Wind, Quickening and a Stamina-Chi converter (decision 31) — a sixty-to-seventy-piece equipment ladder, no equip requirements (decision 32). Death keeps three items, four with the Protect Item perk. *"Nothing is owed in a fight."*
 
-### 5.6 The character (contract and pipeline on branch; look not chosen)
+### 5.6 The character (contract and pipeline on branch; painterly chosen)
 
 Appearance is a pure function of the fifteen levels and the eleven worn items. *"There is no stored appearance state anywhere."* Five growth axes (mass, leanness, proportion, bearing, weathering) drive shape keys with contract-bound magnitudes: at full upper mass the chest widens 20 to 45 per cent, forearms 20 to 60 per cent, while height never changes. *"Growth is width, depth and definition, never stature."* Skip legs for eight months and the character is visibly top-heavy: *"leg day, or its absence."* The body follows current level, not peak, because *"a visual that can only ratchet upward stops carrying information."* Prayer is light in five tiers up to a halo at 99, hidden by a helmet, so *"every time you gear up you choose between showing your helm and showing what you have become."* Armour must transmit at least 0.35 of the growth beneath it: *"plate conceals detail and transmits bulk."*
 
-Built on the branch: a 26-joint skeleton, 17 regions, 11 slots, 17 animation clips, a deterministic bake to sprites at two profiles, a Swift port that matches the Python golden vectors, and the atlas loader in the app. What is missing is the look itself. The reference body is a mannequin; the owner has three style candidates to choose between, and by contract no geometry starts before that choice.
+Built on the branch: a 26-joint skeleton, 17 regions, 11 slots, 17 animation clips, a deterministic bake to sprites at two profiles, a Swift port that matches the Python golden vectors, and the atlas loader in the app. The reference body is still a mannequin, but the look itself is no longer missing: the owner has chosen painterly from the three style candidates (decision 11, AD-010), so geometry work can start. The same geometry renders live in RealityKit under two treatments (decision 37): the open world's perspective follow-camera with hourly light and cloth, and the fight's orthographic, flat, heavily outlined card; the bake keeps every still.
 
 ### 5.7 Notifications (code-complete; Apple-side setup pending)
 
-One immutable outcome per workout, created only after Energy is terminal so a push can never state the wrong XP. A durable outbox with leases, retries and redacted dead letters; provider failure never rolls back a workout. At most one alert per workout, level-up outranking summary. A stone banner in the foreground, an inbox for anything missed, a Watch that owns its own token and reveal. *"APNs is transport, not authority."*
+One immutable outcome per workout, created only after Energy is terminal so a push can never state the wrong XP. A durable outbox with leases, retries and redacted dead letters; provider failure never rolls back a workout. At most one alert per workout, level-up outranking summary. A stone banner in the foreground, an inbox for anything missed, a Watch that owns its own token and reveal. *"APNs is transport, not authority."* A correction after a replay is a second kind of notification, one per event, naming the cause (decision 24).
 
 ---
 
@@ -217,7 +217,7 @@ The roadmap defines production-ready as eight gates. It does not mean the App St
 
 Tree today: 22 nodes live, 45 merged, 13 on a branch, 14 designed, 22 open, 13 blocked, 3 out of scope. The three Tier 1 gates are each one operator action away.
 
-Decisions waiting on the owner, each of which unblocks a named node: multiplier stacking (additive or multiplicative), lamp stacking, the character style anchor, where the sprite bake runs, onboarding shape, the Energy deploy window, Apple setup.
+Decisions waiting on the owner, each of which unblocks a named node: which of the three concept renders becomes the fixed reference image, `design/style/character.png` — the style anchor itself is decided, painterly over the 3D-authored geometry (decision 11, AD-010) — the Energy deploy window, Apple setup.
 
 ---
 
@@ -231,7 +231,7 @@ Fifteen skills and the curve · level-scaled set XP · atrophy · muscle memory 
 
 ### 8.2 Designed and waiting on a decision or a device
 
-Cardio XP from MyZone bands with the low-intensity "AFK path" so a gentle walk is never worth nothing · flexibility and prayer on device · comeback bonus (2× after seven idle days) · neglect bonus (a lagging skill borrows the average's multiplier, self-scaling with the gap) · bonus weekends, roughly monthly, announced Friday · the pause toggle for injury, capped at four weeks a year · decay warnings 48 hours before, rate-limited · the workout log screen with the unopened drop on its row · the bag as a 28-slot OSRS inventory · pets as a fifteen-card grid, one active in the header · diaries in seven domains and four tiers that tick themselves · weigh-ins that reward the act of measuring and never the number · the Watch complication (pick which skill) and the iPhone widget (total level plus the five lowest) · onboarding · boss encounters at the region's last node · the compendium's four reveal states as a card screen · reforging as the shop's one service and the economy's coin sink.
+Cardio XP from MyZone bands with the low-intensity "AFK path" so a gentle walk is never worth nothing · flexibility and prayer on device · comeback bonus (2× after seven idle days) · neglect bonus (a lagging skill borrows the average's multiplier, self-scaling with the gap) · bonus weekends, roughly monthly, announced Friday · the pause toggle for injury, capped at four weeks a year · decay warnings 48 hours before, rate-limited · the workout log screen with the unopened drop on its row · the bag as a 28-slot OSRS inventory · pets as a fifteen-card grid, one active in the header · diaries in seven domains and four tiers that tick themselves · weigh-ins as an input to lifting XP, hit points and fitness level (decision 35) · the Watch complication (pick which skill) and the iPhone widget (total level plus the five lowest) · onboarding · boss encounters at the region's last node · the compendium's four reveal states as a card screen.
 
 ### 8.3 Proposed, not yet binding
 
@@ -259,18 +259,16 @@ Multiple lamp variants (echo, banked echo, focused, amplified, best-session, ave
 | Consecutive-day streaks | An anti-rest-day mechanic; decay already handles "keep showing up" honestly. |
 | XP for rest or sleep | Gamifies not training. Rest became strategically valuable through Energy and campfires without a single point of XP. |
 | A Sleeping skill with streaks | Sleep quality is only partly controllable and a poor night should not feel like failed training. |
-| Route affinity, cardio bonus on Move Points, hard skill gates | Each would pay differently for different training to steer tomorrow's session: prescription however it is dressed. |
-| Boss weaknesses that name a skill | Kept only as gear-type weaknesses, and later as a lean under four constraints; a surface may name a statistic, never training. |
+| Route affinity, a cardio bonus on Move Points, hard skill gates, boss weaknesses naming a skill | Rejected under the economy rule, then reversed on 6 September when the rule was withdrawn: `P` already pays different training differently. See the grill decisions. |
 | Hit points filled from Energy | The rest-day player would open a fight with a half-full bar on exactly the day they play. Energy left combat entirely. |
 | A flat 1.5× neglect bonus | Under a quadratic level multiplier a flat bonus left the lagging skill still falling behind. Replaced by borrowing the average's multiplier. |
 | Scaling XP on lift progress instead of level | Rewards starting weak and is fragile to one light exploratory session. Level is accumulated progress with the gaming removed. |
-| Session-sized lamps only | At level 94 a session-sized lamp is 1.5 per cent of a level: confetti. Lamp grades pay a percentage of the next level. |
+| Session-sized lamps only | At level 94 a session-sized lamp is 1.5 per cent of a level: confetti — computed at the pre-decision-27 base and not yet recalibrated. Lamp grades pay a percentage of the next level. |
 | Achievements for a max single | The badge would cause the injury. Standards are judged on working sets of two or more reps. |
-| Body mass in XP | Rewards cutting. Body mass is an input to two derived numbers and nothing else. |
 | Permadeath or hardcore mode | Unrecoverable loss in a training app means the user deletes it. |
 | A "cooler biome" ban | Would have forbidden variety itself. Variety is not a hierarchy. |
 | A god-mode toggle or a second QA app | A toggle writes cheat rows into an append-only ledger of real training; a second app does not help because the server owns the state. Replay reaches every state legitimately. |
-| Live Activities and active-workout tracking | Ironroad receives no trustworthy start event; nothing to show. |
+| Live Activities and active-workout tracking | Ironroad receives no trustworthy start event; nothing to show. Reversed for cardio on the Watch (decision 25); lifting has no start event and stays out. |
 | The map on the Watch | The wrist is the wrong place to make a spending decision. |
 | Cloudflare Workers | Swift cannot run there; a second language means a second implementation of the maths, and drift is permanent. |
 | Interlocks between items | The good strategies are the ones the developers did not plan for. |
@@ -281,7 +279,7 @@ Multiple lamp variants (echo, banked echo, focused, amplified, best-session, ave
 
 *Everything in this section is a **proposal** for the panel. The repository contains no business plan; it contains a product, a design and a method. The founder's view, recorded in the notes, is that the app's effect on anyone's real programme is a rounding error against every other factor, and that the product should be argued as a game people want to open, not as a behavioural intervention.*
 
-**Who it is for.** People who already train and already log: lifters on Hevy and its peers, anyone who wears a Watch to run, swim, cycle or hike. They have the habit. They lack a reason to look at the record afterwards. Ironroad gives them one that compounds over years.
+**Who it is for.** People who already train and already log: lifters on Hevy and its peers, anyone who wears a Watch to run, swim, cycle or hike. They have the habit. They lack a reason to look at the record afterwards. Ironroad gives them one that compounds over years. Friends are decided (decision 26): the grid and a total-level board among friends, on Hevy Pro accounts.
 
 **The wedge.** Hevy lifters first, because the webhook gives the one moment no other product has: a level-up push while you are still in the gym, from an app that was closed. Nothing about the user's routine changes. The onboarding is a Hevy key and a Watch pairing.
 
@@ -299,7 +297,7 @@ Multiple lamp variants (echo, banked echo, focused, amplified, best-session, ave
 
 ## 10. What the panel should grill us on, and our current answers
 
-**"You have one user and no retention data."** Correct. The QA rig can simulate four months of training in minutes, but it cannot simulate a person deciding to open the app. The honest next step is a small closed cohort of friends on TestFlight, which needs the Tier 1 gates and a privacy policy. We would rather show the panel a design that survives that cohort than a chart from a user of one.
+**"You have one user and no retention data."** Correct. The QA rig can simulate four months of training in minutes, but it cannot simulate a person deciding to open the app. The honest next step is a small closed cohort of friends on TestFlight, which needs the Tier 1 gates and a privacy policy. We would rather show the panel a design that survives that cohort than a chart from a user of one. Accounts and a friends board are now decided; the technical design for authentication and per-user Hevy keys is the next document.
 
 **"It is a RuneScape clone."** The level curve formula and the vocabulary are inspired by Old School RuneScape and the design says so. The font in the prototype is marked local-only. Before anything commercial, the font goes, the name stays Ironroad, and the vocabulary is already the game's own: Stamina, Chi, Fresh legs, Flee. What is not borrowed is everything that matters: intensity-relative XP, atrophy, muscle memory, Energy, the rest-day rule, the character as a function of training. The panel should still ask a lawyer.
 
@@ -307,7 +305,7 @@ Multiple lamp variants (echo, banked echo, focused, amplified, best-session, ave
 
 **"Where is the art?"** The character is a mannequin because the machine was built before a look was chosen, and the founder's own note is *"say what a deliverable will look like before building it."* The pipeline to go from a chosen look to a shipped, conformance-tested body is built and scored; the estimate on the punch card is twenty to thirty artist days for the body, garments and props. That is the largest single cost in the plan.
 
-**"Is it a game or a fitness app?"** It is a progression layer over training. The training is the only input; the game is what the input buys. If the panel thinks the game half is too much, the skill grid, Energy and drops stand alone and were shipped first. If the panel thinks the fitness half is too thin, the answer is that we deliberately refuse to coach, and that refusal is what makes the game safe to put in front of someone who trains hard.
+**"Is it a game or a fitness app?"** It is a progression layer over training. The training is the only input; the game is what the input buys. If the panel thinks the game half is too much, the skill grid, Energy and drops stand alone and were shipped first. If the panel thinks the fitness half is too thin, the answer is that no screen will ever prescribe a specific lift, load or rep count, and that refusal is what makes the game safe to put in front of someone who trains hard.
 
 **"Apple and health claims."** The app makes none. Energy is *"an app-derived game resource"*, not a readiness score. The privacy audit lists six App Store blockers, all administrative: labels, a privacy policy, log retention, a deletion path.
 
@@ -323,45 +321,42 @@ Multiple lamp variants (echo, banked echo, focused, amplified, best-session, ave
 
 1. **Weeks 1 to 2: close Tier 1.** Deploy Energy, outcomes and push. Sign real devices, prove one closed-app workout as a push on iPhone and Watch. Merge the avatar and fight branches and put the Python suites under the local gate. Wire an alert to the health report so a silent Hevy failure pages someone.
 2. **Weeks 2 to 6: the game loop on the phone.** Move Points on the map, the first hand-played fight, the bag, death and the walk back. Lamps spent, pets shown, quests and drops opened from the workout log.
-3. **Weeks 3 to 10: the look.** Choose the style anchor, commission or script the body and three garments through the pipeline, pass the blind rubric, ship the baked character and the camp states.
-4. **Weeks 6 to 12: every XP source live.** HealthKit cardio, flexibility and prayer on device; decay warnings; the comeback and neglect bonuses once the stacking decision is taken.
+3. **Weeks 3 to 10: the look.** Painterly is chosen (decision 11, AD-010); pick which concept render becomes the fixed reference image, commission or script the body and three garments through the pipeline, pass the blind rubric, ship the baked character and the camp states.
+4. **Weeks 6 to 12: every XP source live.** HealthKit cardio, flexibility and prayer on device; decay warnings; the comeback and neglect bonuses, now that multiplier stacking is decided (decision 2).
 5. **Week 12: a closed cohort.** Privacy policy, deletion path, TestFlight for a dozen people who train and log. The first retention numbers.
 
 ---
 
 ## Appendix A. The formulas the panel may want to check
 
-```
-e1RM          = weight × (1 + reps / 30)
-I             = weight / e1RM_best
-P             = 1 + 4 × (skillLevel / 99)²        (binding in the spec; not yet implemented)
-setXP         = reps × 100 × I^2.5 × P            (warm-ups at I = 0.5, max 3; failure ×1.15; P pending)
-XP(L)         = floor(¼ × Σ[n=1..L-1] floor(n + 300 × 2^(n/7)))
-level 99      = 13,034,431 XP;  level 92 = 6,517,253 (half way)
-Energy cost   = clamp(8, 35, 8 + round(minutes / 5))
-Energy tiers  = 100 → 1.10×;  30..99 → 1.00×;  10..29 → 0.75×;  0..9 → 0.25×
-Move Points   = round(baseSessionXP × energyMultiplier / 1,000)
-Atrophy       = floor + (XP_at_grace_end − floor) × 0.5^(days_past_grace / half_life)
-Pet           : F(x) = min(1, peakXP / 13,034,431);  P(session) = (F(b) − F(a)) / (1 − F(a))
-Lamp          = max(grade × nextLevelCost, gradeMultiplier × sessionXP);  grades 2 / 5 / 10 / 25 %
-Barbell drop  = min(25 %, baseWorkoutXP / 5,000), once
-Cardio        = max(MEP × 60, 480 × kcal / bodyMass)
-Fitness level = 0.5 × (mean(lifting) + min(lifting))/2 + 0.4 × (endurance + conditioning)/2 + 0.1 × (flexibility + prayer)/2
-```
+The constants below are `docs/superpowers/plans/2026-09-06-grill-session-pivots.md`'s *Global Constraints*, binding across every corrected document.
+
+- The speech rule: no display string names a training action (exercise, load, rep count, frequency, session). Skill names, verbs and world requirements are allowed. The fight surface speaks in Hit points, Stamina and Chi and names a skill only on a lock label. The scan enforces the rule; a failing string fails the build (decision 1).
+- Nothing is ever taken from training that actually happened. World state never replays. Every workout carries its scoring version (decisions 4, 5).
+- `setXP = reps × 250 × I^2.5 × P × (e1RM / bodyMass)^0.5`, `P = 1 + 9 × (level/99)²` (decisions 6, 27). Cardio is 50 XP per MyZone point, flat, inside recorded workouts only, attributed by an authored modality map (decisions 16, 17, 28). Prayer is 136 XP per credited minute with `P`; flexibility takes `P` at a rate not yet set (decisions 8, 29). Prayer and flexibility decay at grace 7, half-life 21, floor 30 (decision 30). Body mass is a seven-day rolling average (decision 35).
+- Session multipliers multiply, uncapped; weekends 1.5×, never above 2× (decision 2). Lamps never merge (decision 3).
+- Damage reads the weapon's named lifting skills; hit points read lifting and body mass; Stamina and Flee read cardio; Chi reads prayer; no prayer changes a number; fitness level reads nothing (decisions 18, 19, 31). Fights never write XP.
+- One open encounter at a time (decision 10). The telegraph is stated three ways, always (decision 36).
+- Scrolls never expire, one open at a time (decision 20). The collection log is a curated movement table (decision 21). One currency, Move Points, in fixed-point thousandths (decision 22). Reforging is cut; equip requirements are retired (decision 32).
+- At most one decay push a week (decision 23); a correction is one push per event naming the cause (decision 24).
+- The generator reads ninety days (decision 33); the world explains itself only retrospectively (decision 34).
+- One geometry, two treatments; creatures are two drawings over a blockout (decisions 36, 37). Painterly; the body follows current level (decisions 11, 12).
+- Friends see the grid and are ranked on total level (decision 26).
+- Every fixed number lives in a named constant on a versioned rules struct; every open number is marked **Assumption** in code, commit and node.
+- The anti-cheat frame is withdrawn (round three). No recommendation rests on treating the user as a likely cheat.
+
+Unchanged supporting formulas: `e1RM = weight × (1 + reps / 30)`; `I = weight / e1RM_best`; `XP(L) = floor(¼ × Σ[n=1..L-1] floor(n + 300 × 2^(n/7)))`, level 99 = 13,034,431 XP, level 92 = 6,517,253 (half way); `Energy cost = clamp(8, 35, 8 + round(minutes / 5))`; Energy tiers 100 → 1.10×, 30..99 → 1.00×, 10..29 → 0.75×, 0..9 → 0.25×; `Move Points = round(baseSessionXP × energyMultiplier / 1,000)`; `Pet: F(x) = min(1, peakXP / 13,034,431); P(session) = (F(b) − F(a)) / (1 − F(a))`; `Lamp = max(grade × nextLevelCost, gradeMultiplier × sessionXP)`, grades 2 / 5 / 10 / 25 per cent; `Barbell drop = min(25 %, baseWorkoutXP / 5,000)`, once; `Fitness level = 0.5 × (mean(lifting) + min(lifting))/2 + 0.4 × (endurance + conditioning)/2 + 0.1 × (flexibility + prayer)/2`; `hitPoints = base + perLevel × mean(lifting) × (bodyMass / 80)^0.5` (**Assumption** A7); `P(escape) = clamp(0.15, 0.90, 0.5 + (endurance − pursuit) × 0.01)` (decision 10a).
 
 ## Appendix B. Decisions waiting on the owner
 
-| Decision | Unblocks |
-|---|---|
-| Multiplier stacking: additive or multiplicative | Bonus events, comeback and neglect bonuses, lamp spending |
-| Lamp stacking: three lamps or one merged lamp | Lamps |
-| Character style anchor: painted pixel, realistic, or painterly | The body script and everything downstream |
-| Where the sprite bake runs | The server side of the avatar |
-| Onboarding shape; where fitness level and aerobic efficiency live | Onboarding |
-| Authorise the Energy, outcomes and push deployment | Production runs master; the closed-app proof |
-| Apple developer setup | Push on real devices |
-| What to do about a workout edited in Hevy after scoring | Reconciliation's correction policy |
-| Prayer calibration: 60 XP/min lands ten minutes a day at level 57, not the spec's 66 | Prayer XP |
+All nine closed on 6 September 2026 by `docs/product/2026-09-06-grill-session-decisions.md`.
+
+Still open: the flexibility rate; the endurance level at which Flee unlocks;
+the exact weekend figure under 2×; whether the drop table's 1,250 XP cap is
+inert (it is: every real session clears it under decision 27, so re-basing
+the cap or accepting flat odds is the open call); re-pricing tiered terrain
+against the 10× Move Point span. Plus the plan's own assumption table, A1 to
+A9 (`docs/superpowers/plans/2026-09-06-grill-session-pivots.md`).
 
 ## Appendix C. Sources
 
@@ -389,12 +384,12 @@ All paths relative to the repository root.
 | **5.1 Progression** | | |
 | Fifteen skills, the curve, total and fitness level | `pr-skills` | covered |
 | Set XP, e1RM, attribution, warm-ups, failure sets, the trace | `in-xp-engine`, `in-ledger` | covered |
-| Level scaling `P` | `pr-comeback-neglect` (its blocker names it) | partial: binding, unimplemented, no node of its own |
+| Level scaling `P` | `pr-level-multiplier` | covered |
 | Atrophy | `pr-decay` | covered |
 | The pause toggle, four weeks a year | | none |
 | Muscle memory | `pr-muscle-memory` | covered |
-| Comeback and neglect bonuses | `pr-comeback-neglect` | covered (blocked) |
-| Bonus weekends | `pr-bonus-events` | covered (blocked) |
+| Comeback and neglect bonuses | `pr-comeback-neglect` | covered (multiplier stacking decided, decision 2) |
+| Bonus weekends | `pr-bonus-events` | covered (the multiplier itself is decided, decision 2; the exact weekend figure under 2× is still open) |
 | Cardio XP on device, the AFK path, the ascent bonus | `pr-cardio` | covered |
 | Flexibility and prayer on device | `pr-flex-prayer` | covered |
 | Derived-award route | `pr-derived-awards` | covered |
@@ -410,7 +405,7 @@ All paths relative to the repository root.
 | Morning restoration moment, calibration | `en-polish` | covered |
 | **5.3 Loot and collections** | | |
 | Session drop table and fragment sets | `it-drop-table` | covered |
-| Lamp grades and spending a lamp | `it-lamps` | covered (blocked) |
+| Lamp grades and spending a lamp | `it-lamps` | covered (lamp stacking decided, decision 3: lamps never merge) |
 | Drinking the Preservation and Bonus XP potions | | none |
 | Charged XP items, the late-game carrot | | none |
 | Cosmetics applied: tile frames, icon sets, palettes, diary borders | | none |
@@ -433,7 +428,7 @@ All paths relative to the repository root.
 | Gathering | `fi-gathering` | covered |
 | Coins and the shop on the server | `wd-coins-shop` | covered |
 | The shop screen | | none |
-| Reforging | `wd-reforge` | covered (blocked) |
+| Reforging | `wd-reforge` | covered (cut, decision 32 — coins are gone and catalogue depth replaces its job; the node is retired, not blocked) |
 | World contract, generator, Swift port | `wd-contract`, `wd-generator`, `wd-generator-swift` | covered |
 | Journey view, route map, composer, shortcuts, drawn props | `wd-journey-view`, `wd-route-map`, `wd-composer`, `wd-shortcuts`, `wd-props-2d` | covered |
 | Weather and light rigs in the app | `wd-contract`, `wd-composer` | partial: in the contract, no app node |
@@ -493,7 +488,7 @@ Filed on 6 September 2026 as the nodes below, in the same change that added the 
 
 | Proposed id | Area | Size | Depends | Summary |
 |---|---|---|---|---|
-| `pr-level-multiplier` | PR | M | `in-xp-engine` | `P = 1 + 4(L/99)²` evaluated at ingest against the level at that moment and written once; the neglect bonus needs it. Move Points keep reading base XP before it. |
+| `pr-level-multiplier` | PR | M | `in-xp-engine` | `P = 1 + 9 × (level/99)²`, max ten, with the lifting base raised 2.5× (100 to 250); evaluated against the level at that moment under the stamped scoring version, not written once — a replay reproduces it exactly. Move Points keep reading base XP before it (decisions 27, 29). |
 | `pr-pause` | PR | S | `pr-decay` | The decay pause for injury, illness or a planned deload, capped at four weeks a year, with its settings surface and the year-boundary rule. |
 | `pr-aerobic-efficiency` | PR | M | `pr-cardio` | Power or pace per heartbeat as a trend line, VO2 max alongside; measured, never levelled, and where it lives in the shell. |
 | `pr-weigh-ins` | PR | S | `pr-strength-standards` | Body mass readings with a date from Health; stale mass greys out standards; the twelve-week consistency entry in the collection log. |

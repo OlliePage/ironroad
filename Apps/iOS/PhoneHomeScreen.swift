@@ -77,7 +77,7 @@ struct PhoneHomeScreen: View {
 
     var body: some View {
         ZStack {
-            IronroadStyle.background.ignoresSafeArea()
+            PhoneDestinationBackground()
 
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
@@ -365,7 +365,7 @@ private struct PhoneHomeSkillPreview: View {
 
                 Spacer(minLength: 0)
 
-                StackedLevel(level: item.snapshot.level, size: 17)
+                StackedLevel(current: item.snapshot.displayedCurrentLevel, base: item.snapshot.level, size: 17)
                     .frame(width: 39, height: 34)
 
                 if let recentXP = item.recentXP {

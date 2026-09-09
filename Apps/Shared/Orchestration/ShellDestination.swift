@@ -2,9 +2,8 @@ import Foundation
 
 /// Every place the phone shell can show.
 ///
-/// `map` is not an overlay. It is the base layer that is always beneath
-/// everything else, so selecting it means "dismiss whatever is open" rather
-/// than "navigate somewhere new".
+/// Every tab opens a panel. `map` opens the parchment chart; the journey
+/// beneath the panels has no selected destination.
 public enum ShellDestination: String, CaseIterable, Identifiable, Sendable {
     case map
     case home
@@ -14,6 +13,7 @@ public enum ShellDestination: String, CaseIterable, Identifiable, Sendable {
     case inventory
     case wornEquipment
     case bag
+    case settings
 
     public var id: Self { self }
 
@@ -27,6 +27,7 @@ public enum ShellDestination: String, CaseIterable, Identifiable, Sendable {
         case .inventory: "Inventory"
         case .wornEquipment: "Worn Equipment"
         case .bag: "Bag"
+        case .settings: "Settings"
         }
     }
 
@@ -50,6 +51,7 @@ public enum ShellDestination: String, CaseIterable, Identifiable, Sendable {
         // The pack glyph; the Inventory tile is folded away whenever Bag
         // shows, so the icon never appears twice.
         case .bag: "NavInventory"
+        case .settings: "NavSettings"
         }
     }
 
@@ -63,6 +65,7 @@ public enum ShellDestination: String, CaseIterable, Identifiable, Sendable {
         case .inventory: "inventory"
         case .wornEquipment: "worn-equipment"
         case .bag: "bag"
+        case .settings: "settings"
         }
     }
 
@@ -71,17 +74,19 @@ public enum ShellDestination: String, CaseIterable, Identifiable, Sendable {
         UInt64(Self.allCases.firstIndex(of: self) ?? 0) + 2_000
     }
 
+    public var opensFromTop: Bool { Self.topRow.contains(self) }
+
     public static let topRow: [ShellDestination] = [
         .skills, .quests, .inventory, .wornEquipment
     ]
 
     public static let bottomRow: [ShellDestination] = [
-        .map, .home, .adventureLog
+        .map, .home, .adventureLog, .settings
     ]
 
     /// During a fight there is nowhere to go, and the bag is the one thing
     /// the player reaches for, so the Map tile becomes the Bag tile.
     public static func bottomRow(inFight: Bool) -> [ShellDestination] {
-        inFight ? [.bag, .home, .adventureLog] : bottomRow
+        inFight ? [.bag, .home, .adventureLog, .settings] : bottomRow
     }
 }

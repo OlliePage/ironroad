@@ -44,9 +44,11 @@ public struct SQLiteStoreSet: Sendable {
         database: IronroadDatabase,
         user: UserID,
         energyXPDeadlinePolicy: WorkoutEnergyXPDeadlinePolicy,
+        workoutXPFinalizationPolicy: WorkoutXPFinalizationPolicy = .default,
         now: @escaping @Sendable () -> Date = Date.init,
         exerciseTemplateTimeToLive: TimeInterval = SQLiteExerciseTemplateCache.defaultTimeToLive,
         deliveryCreationEnabled: Bool = false,
+        workoutOutcomeContent: any WorkoutOutcomeContentProviding = EnglishWorkoutOutcomeContentV1(),
         // `it-quests`'s odds and generation numbers. `.default` keeps every
         // existing call site unchanged; also threaded into `workoutScores`
         // below, so both read the identical rules.
@@ -100,9 +102,12 @@ public struct SQLiteStoreSet: Sendable {
         self.workoutScores = SQLiteWorkoutScoreStore(
             database: database,
             energyXPDeadlinePolicy: energyXPDeadlinePolicy,
+            workoutXPFinalizationPolicy: workoutXPFinalizationPolicy,
             now: now,
             user: user,
-            clueScrollRules: clueScrollRules
+            clueScrollRules: clueScrollRules,
+            content: workoutOutcomeContent,
+            deliveryCreationEnabled: deliveryCreationEnabled
         )
         self.exerciseTemplates = SQLiteExerciseTemplateCache(
             database: database,
@@ -114,13 +119,12 @@ public struct SQLiteStoreSet: Sendable {
         self.skillLedger = SQLiteSkillLedgerStore(database: database)
         self.equipment = SQLiteEquipmentStore(database: database)
         self.workoutEnergyDebits = SQLiteRecoveryEnergyWorkoutDebitStore(database: database)
-        // `content` keeps its default: production and this set both want
-        // `EnglishWorkoutOutcomeContentV1`. `deliveryCreationEnabled` is
-        // threaded because it follows `pushEnabled`, which the QA server
-        // leaves off.
+        // Both terminal paths share one content provider and delivery gate;
+        // selecting immediate scoring must not change presentation or push policy.
         self.workoutEnergyXP = SQLiteRecoveryEnergyXPStore(
             database: database,
             now: now,
+            content: workoutOutcomeContent,
             deliveryCreationEnabled: deliveryCreationEnabled
         )
         self.workoutOutcomes = SQLiteGameEventStore(database: database)

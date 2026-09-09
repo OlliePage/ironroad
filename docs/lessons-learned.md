@@ -321,6 +321,20 @@ would I find out?* For session-length watches use `Monitor` with
 
 ## Assets
 
+### A native font can silently fall back in a browser preview
+*2026-09-08*
+
+The directional-tab motion study embedded the app's `runescape_uf.ttf`. Its
+icons loaded and its interactions passed, but Chromium rejected the font:
+two format-4 cmap sentinel mappings sent U+FFFF to glyph 97, beyond the final
+glyph index 96. The preview silently used a serif fallback. Inspecting the
+screenshot and `document.fonts` caught it; page-error events alone did not.
+
+The concept's embedded font copies map those sentinels to glyph zero and carry
+recalculated checksums; the app's source TTF was left untouched. For browser
+previews, explicitly verify custom fonts load as well as images, and inspect
+text at the intended size before reporting a match to the app.
+
 ### Generated art arrives as a full-canvas export
 *2026-09-03*
 
@@ -383,3 +397,82 @@ have invited someone to re-propose all four.
 **What to do.** In a design document, record the rejected options beside the
 chosen one, with the test that killed them. It is the cheapest defence against
 relitigating a settled decision.
+
+### The economy rule failed its own formula
+*2026-09-06*
+
+**What happened.** Four world-map designs were rejected for "paying
+differently for different training" while `P = 1 + 4(L/99)²` paid an
+identical set 2.8× more in a strong skill than a weak one.
+
+**Why it matters.** A rule that the core formula cannot pass is not a rule;
+it is a preference wearing one.
+
+**What to do.** Compute the rule's own test against the existing numbers
+before rejecting anything on it. The replacement, the speech rule, is
+checkable by a scan, which is why it survived.
+
+### Two calibrations, each right alone
+*2026-09-06*
+
+**What happened.** Round one set prayer at 136 XP a minute to honour the
+spec's level-66 target. Round two cut cardio to about 20 XP a point so a
+walk stopped beating a leg day per skill. Each was argued from its own
+section and both were right there; together, sitting still paid 1.7× hard
+intervals per minute — resolved by raising cardio to 50, not by lowering
+prayer. And a third: the round-one time-to-level table modelled a specialist
+and presented it as the arc, understating the timeline fivefold.
+
+**Why it matters.** A calibration table must say whose training it models.
+
+**What to do.** A rate is only ever set relative to the other rates, so a
+calibration change must be checked against the per-minute table of every
+source before it is decided, not after.
+
+### Retained tab views and UI test snapshots
+*2026-09-08*
+
+**What happened.** Moving Settings into the retained tab host made its old
+`waitForNonExistence` assertion fail after Cancel and Done. Simulator captures
+showed the journey correctly; XCUITest still found the hidden UIKit form at a
+zero-sized frame. A separate Map failure came from a parent accessibility
+identifier overwriting the chart and location readout identifiers.
+
+**What to do.** Give a screen with named accessibility children an explicit
+`.accessibilityElement(children: .contain)` boundary. For retained trees, prove
+that the active overlay retracts and its old controls are not hittable, instead
+of assuming their objects are destroyed. Check the actual screen and hierarchy
+before changing working navigation code to satisfy a stale lifetime assertion.
+
+### Prove the visible destination and tap short-lived controls promptly
+*2026-09-09*
+
+**What happened.** W2's real QA acceptance found retained Settings after Done
+and an outcome action reported as hittable below the viewport. The first
+`waitForExistence` poll also missed Skip's under-two-second reveal window.
+An explicit Stats overlay assertion then caught a real routing bug: the stored
+View levels action toggled an already-open Stats panel closed, while its
+retained screen still existed.
+
+**Why it matters.** A retained accessibility object can conceal a closed panel.
+
+**What to do.** Assert the concrete overlay and screen hittability together.
+Scroll the owning Settings form or outcome detail, and check that the action's
+centre lies inside the app frame. Tap transient Skip using an immediate
+existence check before taking captures. Keep the already-open Stats regression
+in the real QA test; existence alone would have passed the broken navigation.
+
+### A full Linux test run needs the source fixtures
+*2026-09-09*
+
+**What happened.** W1's isolated Linux export included the manifest, sources,
+tests and scripts, but omitted `qa/fixtures`. All migration and outcome tests
+passed; the full run still failed because `DisplayCopyPolicyTests` reads
+`qa/fixtures/exercise-templates.json` relative to its source file. Adding the
+tracked fixtures made all 1,838 tests pass on Swift 6.2.4/Jammy and SQLite 3.37.2.
+
+**What to do.** Include `qa/fixtures` in a source export. When running the full
+suite in the production Docker build stage, mount both `scripts` and
+`qa/fixtures` read-only under `/build`; the Dockerfile copies neither directory.
+Retain the real fixture assertion and rerun the complete gate after correcting
+the test context.

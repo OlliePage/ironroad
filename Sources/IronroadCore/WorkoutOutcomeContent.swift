@@ -203,19 +203,19 @@ public struct EnglishWorkoutOutcomeContentV1: WorkoutOutcomeContentProviding {
         switch key {
         case .summary:
             return WorkoutOutcomeContent(
-                title: "Workout scored",
+                title: "Scored",
                 body: "+\(xp) XP from \(arguments.workoutTitle).",
                 iconToken: .adventureLog,
                 actionIdentifier: .viewWorkout,
-                actionTitle: "View workout"
+                actionTitle: "View the log"
             )
         case .zeroXP:
             return WorkoutOutcomeContent(
-                title: "Workout checked",
+                title: "Checked",
                 body: "No XP was awarded for \(arguments.workoutTitle). Open the log to see why.",
                 iconToken: .adventureLog,
                 actionIdentifier: .viewWorkout,
-                actionTitle: "View workout"
+                actionTitle: "View the log"
             )
         case .singleLevel:
             guard let award = arguments.skillAwards.first else {

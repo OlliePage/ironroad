@@ -2,8 +2,8 @@ import SwiftUI
 
 /// Semantic depth within one retained phone-shell destination tree.
 ///
-/// The overlay is partial at its root and becomes full-screen after the first
-/// push. Names keep the view call sites tied to navigation structure rather
+/// Every depth stays inside the attached, full-height overlay.
+/// Names keep the view call sites tied to navigation structure rather
 /// than scattering depth literals through individual screens.
 enum PhoneShellNavigationDepth {
     static let root = 1

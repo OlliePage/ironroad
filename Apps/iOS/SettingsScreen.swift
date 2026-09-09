@@ -6,25 +6,111 @@ struct SettingsScreen: View {
     @ObservedObject var settings: ConnectionSettings
     @ObservedObject var energyStore: RecoveryEnergyStore
     @ObservedObject var notifications: PhoneNotificationCoordinator
+    private let onClose: (() -> Void)?
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
     @State private var serverURLString: String
     @State private var readKey: String
     @State private var appWriteKey: String
     @State private var notificationWriteKey: String
+    /// Which world the fields describe. Seeded from the saved address so an
+    /// existing profile opens on its own world instead of the first one.
+    @State private var selectedWorldID: String
+    /// The one thing worth pasting. Everything below it is filled in from
+    /// this, so the ordinary way to connect a phone is one paste and nothing
+    /// else.
+    @State private var setupCode = ""
+    /// What the last paste did, said in one line under the field. Not an
+    /// alert: a wrong code is an ordinary thing to do and should not need
+    /// dismissing.
+    @State private var setupCodeMessage: String?
+    @State private var setupCodeFailed = false
+    /// The three keys, hidden by default. They are still three keys and
+    /// still separately scoped; nobody should have to look at them.
+    @State private var showsIndividualKeys = false
+    /// Set for exactly one picker change: the one a setup code makes itself.
+    /// Without it the picker's own handler refills the fields from what was
+    /// remembered for that world -- which, for a world never saved before,
+    /// is blank -- and erases the keys the code had just supplied. The UI
+    /// test caught this: Done then refused a form that looked complete.
+    @State private var isApplyingSetupCode = false
 
     init(
         settings: ConnectionSettings,
         energyStore: RecoveryEnergyStore,
-        notifications: PhoneNotificationCoordinator
+        notifications: PhoneNotificationCoordinator,
+        onClose: (() -> Void)? = nil
     ) {
         self.settings = settings
         self.energyStore = energyStore
         self.notifications = notifications
-        _serverURLString = State(initialValue: settings.serverURLString)
-        _readKey = State(initialValue: settings.readKey)
-        _appWriteKey = State(initialValue: settings.appWriteKey)
-        _notificationWriteKey = State(initialValue: settings.notificationWriteKey)
+        self.onClose = onClose
+        let world = ServerWorld.world(matching: settings.serverURLString)
+            ?? ServerWorld.production
+        _selectedWorldID = State(initialValue: world.id)
+
+        // A phone that has never been configured opens on the real world with
+        // its address already in the box, which is the point of the picker.
+        // A phone that has been configured shows what it is actually
+        // connected to, never a remembered value that differs from it.
+        if settings.serverURLString.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            let fields = settings.fields(for: world)
+            _serverURLString = State(initialValue: fields.urlString)
+            _readKey = State(initialValue: fields.readKey)
+            _appWriteKey = State(initialValue: fields.appWriteKey)
+            _notificationWriteKey = State(initialValue: fields.notificationWriteKey)
+        } else {
+            _serverURLString = State(initialValue: settings.serverURLString)
+            _readKey = State(initialValue: settings.readKey)
+            _appWriteKey = State(initialValue: settings.appWriteKey)
+            _notificationWriteKey = State(initialValue: settings.notificationWriteKey)
+        }
+    }
+
+    private var selectedWorld: ServerWorld {
+        ServerWorld.world(withID: selectedWorldID) ?? .production
+    }
+
+    /// Choosing a world fills the fields from what was remembered for it, or
+    /// from its address with the keys blank. Nothing is connected until Done:
+    /// this only changes what the boxes say.
+    private func selectWorld(_ world: ServerWorld) {
+        let fields = settings.fields(for: world)
+        serverURLString = fields.urlString
+        readKey = fields.readKey
+        appWriteKey = fields.appWriteKey
+        notificationWriteKey = fields.notificationWriteKey
+    }
+
+    /// Reads a pasted setup code into the fields. Nothing is saved here:
+    /// Done still does that, so a code can be pasted, looked at, and
+    /// abandoned exactly like a typed one.
+    private func applySetupCode(_ pasted: String) {
+        do {
+            let credentials = try SetupCode.decode(pasted)
+            serverURLString = credentials.urlString
+            readKey = credentials.readKey
+            appWriteKey = credentials.appWriteKey
+            notificationWriteKey = credentials.notificationWriteKey
+            // Follow the address to its world, so the picker agrees with the
+            // fields instead of contradicting them. The flag covers the one
+            // change this makes, so the picker's handler does not undo the
+            // fill that just happened.
+            if let world = ServerWorld.world(matching: credentials.urlString),
+               world.id != selectedWorldID {
+                isApplyingSetupCode = true
+                selectedWorldID = world.id
+            }
+            setupCodeFailed = false
+            setupCodeMessage = "Filled in \(ServerWorld.world(matching: credentials.urlString)?.name ?? "your server"). Tap Done to connect."
+            setupCode = ""
+        } catch let error as SetupCode.DecodingError {
+            setupCodeFailed = true
+            setupCodeMessage = error.description
+        } catch {
+            setupCodeFailed = true
+            setupCodeMessage = "That setup code could not be read."
+        }
     }
 
     var body: some View {
@@ -53,7 +139,47 @@ struct SettingsScreen: View {
                 .listRowBackground(IronroadStyle.frame)
 
                 Section {
-                    TextField("https://ironroad.fly.dev", text: $serverURLString)
+                    Picker("World", selection: $selectedWorldID) {
+                        ForEach(ServerWorld.all) { world in
+                            Text(world.name).tag(world.id)
+                        }
+                    }
+                    .pickerStyle(.segmented)
+                    .accessibilityIdentifier("phone.settings.world")
+                    .onChange(of: selectedWorldID) { _, newValue in
+                        guard !isApplyingSetupCode else {
+                            isApplyingSetupCode = false
+                            return
+                        }
+                        guard let world = ServerWorld.world(withID: newValue) else { return }
+                        selectWorld(world)
+                    }
+
+                    Text(selectedWorld.summary)
+                        .font(.footnote)
+                        .foregroundStyle(IronroadStyle.muted)
+
+                    // Picking a world is the whole of setup on a build that
+                    // carries its owner's keys: the address and all three
+                    // keys arrive with the choice, and Done connects
+                    // (Ollie, 2026-09-07). Said out loud, because fields
+                    // that fill themselves are otherwise unnerving.
+                    if BundledWorlds.isAvailable {
+                        Label(
+                            "This build carries your keys. Pick a server and tap Done.",
+                            systemImage: "checkmark.circle.fill"
+                        )
+                        .font(.footnote)
+                        .foregroundStyle(IronroadStyle.progress)
+                        .accessibilityIdentifier("phone.settings.stored-keys")
+                    }
+
+                    // The placeholder must never be the address the owner is
+                    // meant to type. It was, and on a real phone it rendered
+                    // in link blue, so an empty field was indistinguishable
+                    // from a filled one and Done refused a form that looked
+                    // complete (2026-09-06).
+                    TextField("https://example.com", text: $serverURLString)
                         .textContentType(.URL)
                         .keyboardType(.URL)
                         .autocorrectionDisabled()
@@ -61,37 +187,110 @@ struct SettingsScreen: View {
                         .foregroundStyle(IronroadStyle.cream)
                         .accessibilityIdentifier("phone.settings.server-url")
 
-                    SecureField("Access key", text: $readKey)
-                        .textContentType(.password)
-                        .foregroundStyle(IronroadStyle.cream)
-                        .accessibilityIdentifier("phone.settings.read-key")
+                    if let error = settings.persistenceErrorMessage {
+                        Label(error, systemImage: "exclamationmark.triangle.fill")
+                            .foregroundStyle(.red)
+                            .font(.footnote)
+                            .accessibilityIdentifier("phone.settings.error")
+                    }
 
-                    SecureField("App write key", text: $appWriteKey)
-                        .textContentType(.password)
-                        .foregroundStyle(IronroadStyle.cream)
-                        .accessibilityIdentifier("phone.settings.app-write-key")
+                    // Folded away, not removed. A setup code fills these
+                    // in, and the only reasons to open this are rotating one
+                    // key on its own and reading an error about a specific
+                    // one.
+                    // An explicit button rather than a DisclosureGroup: the
+                    // group's header did not reliably toggle under UI test,
+                    // and a control whose only job is to show four fields
+                    // should not be the subtle part of the screen.
+                    Button {
+                        showsIndividualKeys.toggle()
+                    } label: {
+                        HStack {
+                            Text(showsIndividualKeys ? "Hide the keys" : "Enter the keys myself")
+                            Spacer()
+                            Image(
+                                systemName: showsIndividualKeys
+                                    ? "chevron.up" : "chevron.down"
+                            )
+                            .foregroundStyle(IronroadStyle.muted)
+                        }
+                    }
+                    .accessibilityIdentifier("phone.settings.keys-disclosure")
 
-                    SecureField("Notification write key", text: $notificationWriteKey)
-                        .textContentType(.password)
-                        .foregroundStyle(IronroadStyle.cream)
+                    if showsIndividualKeys {
+                        HStack {
+                            TextField("Paste a setup code", text: $setupCode)
+                                .textContentType(.none)
+                                .autocorrectionDisabled()
+                                .textInputAutocapitalization(.never)
+                                .foregroundStyle(IronroadStyle.cream)
+                                .accessibilityIdentifier("phone.settings.setup-code")
+                                .submitLabel(.done)
+                                // Return applies it. One less control to
+                                // find, and the button below can sit under
+                                // the keyboard where it is hard to reach.
+                                .onSubmit { applySetupCode(setupCode) }
+
+                            Button("Paste") {
+                                guard let pasted = UIPasteboard.general.string else {
+                                    setupCodeFailed = true
+                                    setupCodeMessage = "There is nothing on the clipboard."
+                                    return
+                                }
+                                applySetupCode(pasted)
+                            }
+                            .buttonStyle(.borderless)
+                            .accessibilityIdentifier("phone.settings.setup-code.paste")
+                        }
+
+                        if let message = setupCodeMessage {
+                            Label(
+                                message,
+                                systemImage: setupCodeFailed
+                                    ? "exclamationmark.triangle.fill"
+                                    : "checkmark.circle.fill"
+                            )
+                            .font(.footnote)
+                            .foregroundStyle(setupCodeFailed ? .red : IronroadStyle.progress)
+                            .accessibilityIdentifier("phone.settings.setup-code.message")
+                        }
+
+                        if !setupCode.isEmpty {
+                            Button("Use this code") {
+                                applySetupCode(setupCode)
+                            }
+                            .accessibilityIdentifier("phone.settings.setup-code.apply")
+                        }
+
+                        SecureField("Access key", text: $readKey)
+                            .textContentType(.password)
+                            .foregroundStyle(IronroadStyle.cream)
+                            .accessibilityIdentifier("phone.settings.read-key")
+
+                        SecureField("App write key", text: $appWriteKey)
+                            .textContentType(.password)
+                            .foregroundStyle(IronroadStyle.cream)
+                            .accessibilityIdentifier("phone.settings.app-write-key")
+
+                        SecureField("Notification write key", text: $notificationWriteKey)
+                            .textContentType(.password)
+                            .foregroundStyle(IronroadStyle.cream)
+                            .accessibilityIdentifier("phone.settings.notification-write-key")
+                    }
                 } header: {
                     Text("Server")
                 } footer: {
                     VStack(alignment: .leading, spacing: 6) {
                         Text(
-                            "The read key is stored in this device's Keychain and securely copied to your paired watch."
+                            "Choosing a server fills in its address and keys from the ones stored in this build, so there is nothing to type."
                         )
                         Text(
-                            "The separate app write key finalizes Energy-adjusted XP. It stays in the iPhone's device-only Keychain and is never sent to the watch."
+                            "The keys stay separate underneath: the watch receives the read and notification keys and never the app write key, which finalizes Energy-adjusted XP from this iPhone alone."
                         )
                         Text(
-                            "The least-privilege notification write key is copied to your watch for registration and outcome receipts."
+                            "Everything is stored in this device's Keychain. A setup code is worth exactly as much as the keys inside it, so treat it the same way."
                         )
                         Text("The phone never contacts Hevy or downloads workouts from Hevy.")
-                        if let error = settings.persistenceErrorMessage {
-                            Text(error)
-                                .foregroundStyle(.red)
-                        }
                     }
                 }
                 .listRowBackground(IronroadStyle.well)
@@ -246,15 +445,16 @@ struct SettingsScreen: View {
                 .listRowBackground(IronroadStyle.well)
             }
             .scrollContentBackground(.hidden)
-            .background(IronroadStyle.background)
+            .background { PhoneDestinationBackground() }
+            .containerBackground(.clear, for: .navigation)
             .tint(IronroadStyle.figure)
-            .navigationTitle("Settings")
+            .navigationTitle(onClose == nil ? "Settings" : "")
             .toolbarBackground(IronroadStyle.phoneRail, for: .navigationBar)
             .toolbarBackground(.visible, for: .navigationBar)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") {
-                        dismiss()
+                        closeScreen()
                     }
                     .accessibilityLabel("Close Settings")
                     .accessibilityIdentifier("phone.settings.close")
@@ -267,7 +467,22 @@ struct SettingsScreen: View {
                             appWriteKey: appWriteKey,
                             notificationWriteKey: notificationWriteKey
                         ) {
-                            dismiss()
+                            // Remember only what was accepted, and only after
+                            // it was: a refused save must not leave a bad
+                            // address remembered against a world. Failing to
+                            // remember is an inconvenience and never a reason
+                            // to hold the sheet open, so the result is
+                            // deliberately ignored.
+                            settings.remember(
+                                ServerWorldCredentials(
+                                    urlString: serverURLString,
+                                    readKey: readKey,
+                                    appWriteKey: appWriteKey,
+                                    notificationWriteKey: notificationWriteKey
+                                ),
+                                for: selectedWorld
+                            )
+                            closeScreen()
                         }
                     }
                     .fontWeight(.bold)
@@ -281,6 +496,10 @@ struct SettingsScreen: View {
                 await notifications.loadPreferences()
             }
         }
+    }
+
+    private func closeScreen() {
+        if let onClose { onClose() } else { dismiss() }
     }
 
     private var notificationStatusColour: Color {

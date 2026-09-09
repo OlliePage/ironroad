@@ -6,6 +6,730 @@ import Testing
 @MainActor
 @Suite("Phone workout outcome inbox")
 struct PhoneOutcomeInboxTests {
+    @Test("A reconfigured inbox rejects an old list completion")
+    func scopeChangeRejectsLateListCompletion() async throws {
+        let outcome = try phoneOutcomeFixture()
+        let oldAPI = PhoneOutcomeAPIFake(unseen: try phoneOutcomeList([outcome], unseenCount: 1))
+        let newAPI = PhoneOutcomeAPIFake(unseen: try phoneOutcomeList([], unseenCount: 0))
+        await oldAPI.holdNextList()
+        let inbox = PhoneOutcomeInbox(clientProvider: { oldAPI })
+        let pending = Task { await inbox.refresh(evaluateLaunchRule: true) }
+        await oldAPI.waitForListRequest()
+        inbox.configure(clientProvider: { newAPI })
+        await inbox.refresh()
+        await oldAPI.releaseList()
+        await pending.value
+        #expect(inbox.outcomes.isEmpty)
+        #expect(inbox.presentedDetail == nil)
+        #expect(inbox.unseenCount == 0)
+        #expect(!inbox.isLoading)
+    }
+
+    @Test("A later refresh replaces a cancelled list owner before its late success or error")
+    func cancelledListOwnerCannotLoseLaterRefresh() async throws {
+        for oldFails in [false, true] {
+            let old = try phoneOutcomeFixture(id: phoneEventID(1))
+            let current = try phoneOutcomeFixture(id: phoneEventID(2))
+            let api = PhoneOutcomeAPIFake(unseen: try phoneOutcomeList([old], unseenCount: 1))
+            await api.setListFailures(oldFails ? 1 : 0)
+            await api.holdNextList()
+            let inbox = PhoneOutcomeInbox(clientProvider: { api })
+            let first = Task { await inbox.refresh(evaluateLaunchRule: true) }
+            await api.waitForListRequest()
+            first.cancel()
+            await api.setUnseen(try phoneOutcomeList([current], unseenCount: 1))
+            await inbox.refresh()
+            #expect(await api.listRequestCount() == 2)
+            #expect(inbox.outcomes == [current])
+            await api.releaseList()
+            await first.value
+            #expect(inbox.outcomes == [current])
+            #expect(inbox.presentedDetail == .canonical(current))
+            #expect(inbox.canonicalRevision == 1)
+            #expect(inbox.errorMessage == nil)
+            #expect(!inbox.isLoading)
+        }
+    }
+
+    @Test("Cancelled list cleanup cannot clear the replacement request's loading marker")
+    func cancelledListCleanupCannotRetireReplacement() async throws {
+        let outcome = try phoneOutcomeFixture()
+        let api = PhoneOutcomeAPIFake(unseen: try phoneOutcomeList([outcome], unseenCount: 1))
+        let inbox = PhoneOutcomeInbox(clientProvider: { api })
+        await api.holdNextList()
+        let first = Task { await inbox.refresh() }
+        await api.waitForListRequest()
+        first.cancel()
+        let signal = AsyncStream.makeStream(of: Void.self)
+        await api.setListStarted { count in
+            if count == 2 { signal.continuation.yield(()) }
+        }
+        await api.holdNextList()
+        let replacement = Task {
+            await inbox.refresh()
+            // The broken coalescing path returns without starting request two;
+            // release the test observer in that case too, so red never hangs.
+            signal.continuation.yield(())
+        }
+        var events = signal.stream.makeAsyncIterator()
+        await events.next()
+        #expect(await api.listRequestCount() == 2)
+        await api.releaseList()
+        await first.value
+        #expect(inbox.isLoading)
+        #expect(inbox.errorMessage == nil)
+        await api.releaseList()
+        await replacement.value
+        signal.continuation.finish()
+        #expect(inbox.outcomes == [outcome])
+        #expect(!inbox.isLoading)
+    }
+
+    @Test("A refresh queued before its original caller is cancelled keeps its live intent")
+    func joinedListRefreshSurvivesOriginalCancellation() async throws {
+        let outcome = try phoneOutcomeFixture()
+        let api = PhoneOutcomeAPIFake(unseen: try phoneOutcomeList([outcome], unseenCount: 1))
+        let inbox = PhoneOutcomeInbox(clientProvider: { api })
+        await api.holdNextList()
+        let first = Task { await inbox.refresh(evaluateLaunchRule: true) }
+        await api.waitForListRequest()
+        await inbox.refresh()
+        first.cancel()
+        await api.releaseList()
+        await first.value
+        #expect(await api.listRequestCount() == 2)
+        #expect(inbox.outcomes == [outcome])
+        #expect(inbox.presentedDetail == .canonical(outcome))
+        #expect(!inbox.isLoading)
+    }
+
+    @Test("A cancelled exact fetch never presents its late canonical result")
+    func cancelledWorkCannotPublishOrAcknowledge() async throws {
+        let outcome = try phoneOutcomeFixture()
+        let api = PhoneOutcomeAPIFake(
+            unseen: try phoneOutcomeList([], unseenCount: 0), outcomes: [outcome.id: outcome]
+        )
+        await api.holdNextOutcome()
+        let inbox = PhoneOutcomeInbox(clientProvider: { api })
+        let pending = Task {
+            await inbox.handle(userInfo: phonePushPayload(eventID: outcome.id), origin: .foreground)
+        }
+        await api.waitForOutcomeRequest()
+        pending.cancel()
+        await api.releaseOutcome()
+        await pending.value
+        #expect(inbox.banner == nil)
+        #expect(inbox.presentedDetail == nil)
+        #expect(await api.markedEventIDs().isEmpty)
+        await inbox.handle(userInfo: phonePushPayload(eventID: outcome.id), origin: .foreground)
+        #expect(inbox.banner == .canonical(outcome))
+        #expect(await api.outcomeRequestCount() == 2)
+    }
+
+    @Test("A cancelled factual render task cannot persist or send a seen receipt")
+    func cancelledRenderCannotAcknowledge() async throws {
+        let outcome = try phoneOutcomeFixture()
+        let api = PhoneOutcomeAPIFake(unseen: try phoneOutcomeList([], unseenCount: 0),
+                                     outcomes: [outcome.id: outcome])
+        let store = MemoryPhoneOutcomeReceiptPersistence()
+        let inbox = PhoneOutcomeInbox(clientProvider: { api }, receiptPersistence: store)
+        await inbox.handle(userInfo: phonePushPayload(eventID: outcome.id), origin: .foreground)
+        let rendered = PhoneRenderedOutcome(outcome: outcome, identity: inbox.presentationIdentity)
+        let task = Task { await inbox.didRenderCanonical(rendered) }
+        task.cancel()
+        await task.value
+        #expect(await api.markedEventIDs().isEmpty)
+        #expect(store.load(scope: "isolated").isEmpty)
+    }
+
+    @Test("A changed dynamic identity rejects late success and failure")
+    func scopeChangeRejectsLateExactCompletion() async throws {
+        for fails in [false, true] {
+            let outcome = try phoneOutcomeFixture()
+            let api = PhoneOutcomeAPIFake(
+                unseen: try phoneOutcomeList([], unseenCount: 0),
+                outcomes: [outcome.id: outcome],
+                outcomeErrors: fails ? [outcome.id: .transport] : [:]
+            )
+            var identity = PhoneOutcomeConnectionIdentity(readScope: "old", configurationVersion: 0)
+            let inbox = PhoneOutcomeInbox(clientProvider: { api }, identityProvider: { identity })
+            await api.holdNextOutcome()
+            let pending = Task {
+                await inbox.handle(userInfo: phonePushPayload(eventID: outcome.id), origin: .response)
+            }
+            await api.waitForOutcomeRequest()
+            identity = .init(readScope: "new", configurationVersion: 1)
+            inbox.connectionDidChange(identity)
+            await api.releaseOutcome()
+            await pending.value
+            #expect(inbox.banner == nil)
+            #expect(inbox.presentedDetail == nil)
+            #expect(inbox.errorMessage == nil)
+        }
+    }
+
+    @Test("A failed seen receipt retries on refresh without remounting its banner")
+    func receiptRetriesWithoutRemount() async throws {
+        let outcome = try phoneOutcomeFixture()
+        let api = PhoneOutcomeAPIFake(
+            unseen: try phoneOutcomeList([outcome], unseenCount: 1), outcomes: [outcome.id: outcome]
+        )
+        await api.setSeenFailures(1)
+        let inbox = PhoneOutcomeInbox(clientProvider: { api })
+        await inbox.handle(userInfo: phonePushPayload(eventID: outcome.id), origin: .foreground)
+        await inbox.renderCanonicalForTest(outcome)
+        inbox.dismissBanner(eventID: outcome.id)
+        await inbox.refresh()
+        #expect(await api.markedEventIDs() == [outcome.id, outcome.id])
+        #expect(inbox.outcomes.isEmpty)
+        #expect(inbox.banner == nil)
+    }
+
+    @Test("A missing client at render does not poison later acknowledgement")
+    func missingClientRemainsRetryable() async throws {
+        let outcome = try phoneOutcomeFixture()
+        let api = PhoneOutcomeAPIFake(
+            unseen: try phoneOutcomeList([outcome], unseenCount: 1), outcomes: [outcome.id: outcome]
+        )
+        var connected = true
+        let inbox = PhoneOutcomeInbox(clientProvider: { connected ? api : nil })
+        await inbox.handle(userInfo: phonePushPayload(eventID: outcome.id), origin: .foreground)
+        connected = false
+        await inbox.renderCanonicalForTest(outcome)
+        inbox.dismissBanner(eventID: outcome.id)
+        connected = true
+        await inbox.refresh()
+        #expect(await api.markedEventIDs() == [outcome.id])
+        #expect(inbox.outcomes.isEmpty)
+    }
+
+    @Test("A list read started before render cannot resurrect the seen row")
+    func staleListCannotResurrectRenderedEvent() async throws {
+        let outcome = try phoneOutcomeFixture()
+        let api = PhoneOutcomeAPIFake(
+            unseen: try phoneOutcomeList([outcome], unseenCount: 1), outcomes: [outcome.id: outcome]
+        )
+        let inbox = PhoneOutcomeInbox(clientProvider: { api })
+        await inbox.handle(userInfo: phonePushPayload(eventID: outcome.id), origin: .foreground)
+        await api.holdNextList()
+        let pending = Task { await inbox.refresh() }
+        await api.waitForListRequest()
+        await inbox.renderCanonicalForTest(outcome)
+        await api.releaseList()
+        await pending.value
+        #expect(inbox.outcomes.isEmpty)
+        #expect(inbox.unseenCount == 0)
+    }
+
+    @Test("Two foreground arrivals retain the first banner until it is dismissed")
+    func twoArrivalsQueueWithoutOverwriting() async throws {
+        let first = try phoneOutcomeFixture(id: phoneEventID(1))
+        let second = try phoneOutcomeFixture(id: phoneEventID(2), finalizedAt: Date(timeIntervalSince1970: 110))
+        let api = PhoneOutcomeAPIFake(
+            unseen: try phoneOutcomeList([], unseenCount: 0),
+            outcomes: [first.id: first, second.id: second]
+        )
+        let inbox = PhoneOutcomeInbox(clientProvider: { api })
+        await inbox.handle(userInfo: phonePushPayload(eventID: first.id), origin: .foreground)
+        await inbox.handle(userInfo: phonePushPayload(eventID: second.id), origin: .foreground)
+        #expect(inbox.banner == .canonical(first))
+        #expect(await api.markedEventIDs().isEmpty)
+        inbox.dismissBanner(eventID: first.id)
+        #expect(inbox.banner == .canonical(second))
+    }
+
+    @Test("A foreground refresh discovers a missed push and displays its stored result")
+    func refreshDiscoversForegroundOutcome() async throws {
+        let outcome = try phoneOutcomeFixture()
+        let api = PhoneOutcomeAPIFake(unseen: try phoneOutcomeList([], unseenCount: 0))
+        let inbox = PhoneOutcomeInbox(clientProvider: { api })
+        await inbox.refresh(evaluateLaunchRule: true)
+        await api.setUnseen(try phoneOutcomeList([outcome], unseenCount: 1))
+        await inbox.refresh()
+        #expect(inbox.banner == .canonical(outcome))
+        #expect(await api.markedEventIDs().isEmpty)
+    }
+
+    @Test("Launch intent survives a failed first read and a plain retry")
+    func launchRulesSurviveInitialFailure() async throws {
+        for count in [0, 1, 2, 3, 4] {
+            let entries = try (0..<count).map { try phoneOutcomeFixture(id: phoneEventID($0 + 1)) }
+            let api = PhoneOutcomeAPIFake(unseen: try phoneOutcomeList(entries, unseenCount: count))
+            await api.setListFailures(1)
+            let inbox = PhoneOutcomeInbox(clientProvider: { api })
+            await inbox.refresh(evaluateLaunchRule: true)
+            #expect(inbox.presentedDetail == nil)
+            await inbox.refresh()
+            if count == 1 {
+                #expect(inbox.presentedDetail?.id == entries[0].id)
+            } else {
+                #expect(inbox.launchRule == PhoneOutcomeInbox.launchRule(for: count))
+                #expect(inbox.isShowingInbox == (count >= 4))
+            }
+        }
+    }
+
+    @Test("A read-scope reset re-arms launch evaluation on ordinary refresh")
+    func scopeResetRearmsLaunchWithoutRootFlag() async throws {
+        let outcome = try phoneOutcomeFixture()
+        let api = PhoneOutcomeAPIFake(unseen: try phoneOutcomeList([], unseenCount: 0))
+        var identity = PhoneOutcomeConnectionIdentity(readScope: "before", configurationVersion: 0)
+        let inbox = PhoneOutcomeInbox(clientProvider: { api }, identityProvider: { identity })
+        await inbox.refresh(evaluateLaunchRule: true)
+        await api.setUnseen(try phoneOutcomeList([outcome], unseenCount: 1))
+        identity = .init(readScope: "after", configurationVersion: 1)
+        inbox.connectionDidChange(identity)
+        await inbox.refresh()
+        #expect(inbox.presentedDetail == .canonical(outcome))
+    }
+
+    @Test("Push and poll share a canonical identity in either completion order")
+    func pushAndPollShareEventIdentity() async throws {
+        for pushFirst in [true, false] {
+            let outcome = try phoneOutcomeFixture()
+            let api = PhoneOutcomeAPIFake(
+                unseen: try phoneOutcomeList([outcome], unseenCount: 1), outcomes: [outcome.id: outcome]
+            )
+            let inbox = PhoneOutcomeInbox(clientProvider: { api })
+            if pushFirst {
+                await inbox.handle(userInfo: phonePushPayload(eventID: outcome.id), origin: .foreground)
+                await inbox.refresh()
+            } else {
+                await inbox.refresh()
+                await inbox.handle(userInfo: phonePushPayload(eventID: outcome.id), origin: .foreground)
+            }
+            #expect(inbox.canonicalRevision == 1)
+            #expect(inbox.banner == .canonical(outcome))
+            inbox.dismissBanner(eventID: outcome.id)
+            #expect(inbox.banner == nil)
+            await inbox.refresh()
+            #expect(inbox.banner == nil)
+            #expect(inbox.canonicalRevision == 1)
+        }
+    }
+
+    @Test("A response joins an in-flight foreground fetch and opens its exact result")
+    func responseIntentSurvivesInFlightForegroundFetch() async throws {
+        let outcome = try phoneOutcomeFixture()
+        let api = PhoneOutcomeAPIFake(
+            unseen: try phoneOutcomeList([], unseenCount: 0), outcomes: [outcome.id: outcome]
+        )
+        let inbox = PhoneOutcomeInbox(clientProvider: { api })
+        await api.holdNextOutcome()
+        let first = Task {
+            await inbox.handle(userInfo: phonePushPayload(eventID: outcome.id), origin: .foreground)
+        }
+        await api.waitForOutcomeRequest()
+        await inbox.handle(userInfo: phonePushPayload(eventID: outcome.id), origin: .response)
+        await api.releaseOutcome()
+        await first.value
+        #expect(await api.outcomeRequestCount() == 1)
+        #expect(inbox.presentedDetail == .canonical(outcome))
+        #expect(inbox.banner == nil)
+    }
+
+    @Test("Canonical arrivals wait behind both detail and inbox presentations")
+    func arrivalsWaitBehindDetailAndInbox() async throws {
+        for showsInbox in [true, false] {
+            let first = try phoneOutcomeFixture(id: phoneEventID(1))
+            let second = try phoneOutcomeFixture(id: phoneEventID(2))
+            let api = PhoneOutcomeAPIFake(unseen: try phoneOutcomeList([], unseenCount: 0),
+                                         outcomes: [first.id: first, second.id: second])
+            let inbox = PhoneOutcomeInbox(clientProvider: { api })
+            await inbox.handle(userInfo: phonePushPayload(eventID: first.id), origin: .foreground)
+            if showsInbox { inbox.openInbox() } else { inbox.selectBanner() }
+            await inbox.handle(userInfo: phonePushPayload(eventID: second.id), origin: .foreground)
+            #expect(inbox.banner == nil)
+            #expect(await api.markedEventIDs().isEmpty)
+            if showsInbox { inbox.isShowingInbox = false } else { inbox.presentedDetail = nil }
+            #expect(inbox.banner?.id == (showsInbox ? first.id : second.id))
+        }
+    }
+
+    @Test("Failed foreground envelopes can recover through the next canonical read")
+    func fallbackRemainsNonAuthoritativeAndRetryable() async throws {
+        let outcome = try phoneOutcomeFixture()
+        let api = PhoneOutcomeAPIFake(unseen: try phoneOutcomeList([], unseenCount: 0),
+                                     outcomes: [outcome.id: outcome], outcomeErrors: [outcome.id: .transport])
+        let inbox = PhoneOutcomeInbox(clientProvider: { api })
+        await inbox.handle(userInfo: phonePushPayload(eventID: outcome.id), origin: .foreground)
+        #expect(inbox.canonicalRevision == 0)
+        #expect(await api.markedEventIDs().isEmpty)
+        await api.setOutcomeError(nil, eventID: outcome.id)
+        await inbox.handle(userInfo: phonePushPayload(eventID: outcome.id), origin: .foreground)
+        #expect(inbox.banner == .canonical(outcome))
+        #expect(inbox.canonicalRevision == 1)
+        #expect(await api.outcomeRequestCount() == 2)
+    }
+
+    @Test("Missing-client exact deliveries retain only their envelope and can recover")
+    func missingClientExactDeliveryRemainsUnseenAndRetryable() async throws {
+        for origin in [PhoneOutcomeDeliveryOrigin.foreground, .response] {
+            let outcome = try phoneOutcomeFixture()
+            let api = PhoneOutcomeAPIFake(unseen: try phoneOutcomeList([], unseenCount: 0),
+                                         outcomes: [outcome.id: outcome])
+            let store = MemoryPhoneOutcomeReceiptPersistence()
+            var connected = false
+            let inbox = PhoneOutcomeInbox(clientProvider: { connected ? api : nil }, receiptPersistence: store)
+            let payload = phonePushPayload(eventID: outcome.id, title: "Delivered title", body: "Delivered body")
+            await inbox.handle(userInfo: payload, origin: origin)
+            if origin == .foreground {
+                guard case .connectionRequired(let eventID, let envelope)? = inbox.banner else {
+                    Issue.record("Expected the bounded foreground envelope")
+                    continue
+                }
+                #expect(eventID == outcome.id)
+                #expect(envelope.title == "Delivered title" && envelope.body == "Delivered body")
+            } else {
+                guard case .connectionRequired(let eventID, let envelope)? = inbox.presentedDetail else {
+                    Issue.record("Expected the noncanonical response detail")
+                    continue
+                }
+                #expect(eventID == outcome.id)
+                #expect(envelope?.title == "Delivered title" && envelope?.body == "Delivered body")
+            }
+            #expect(inbox.canonicalRevision == 0)
+            #expect(inbox.outcomes.isEmpty)
+            #expect(store.load(scope: "isolated").isEmpty)
+            #expect(await api.outcomeRequestCount() == 0)
+            #expect(await api.markedEventIDs().isEmpty)
+
+            connected = true
+            await inbox.handle(userInfo: payload, origin: origin)
+            #expect(inbox.canonicalRevision == 1)
+            #expect(origin == .foreground ? inbox.banner == .canonical(outcome)
+                : inbox.presentedDetail == .canonical(outcome))
+            #expect(await api.outcomeRequestCount() == 1)
+            #expect(await api.markedEventIDs().isEmpty)
+            await inbox.renderCanonicalForTest(outcome)
+            #expect(await api.markedEventIDs() == [outcome.id])
+        }
+    }
+
+    @Test("Receipt intent exists durably before its request begins")
+    func renderPersistsBeforeSeenRequest() async throws {
+        let outcome = try phoneOutcomeFixture()
+        let store = MemoryPhoneOutcomeReceiptPersistence()
+        let api = PhoneOutcomeAPIFake(unseen: try phoneOutcomeList([outcome], unseenCount: 1),
+                                     outcomes: [outcome.id: outcome])
+        let inbox = PhoneOutcomeInbox(clientProvider: { api }, receiptPersistence: store)
+        await inbox.handle(userInfo: phonePushPayload(eventID: outcome.id), origin: .foreground)
+        await api.holdNextSeen()
+        let rendering = Task { await inbox.renderCanonicalForTest(outcome) }
+        await api.waitForSeenRequest()
+        #expect(store.load(scope: "isolated") == [outcome.id])
+        await api.releaseSeen()
+        await rendering.value
+        #expect(store.load(scope: "isolated").isEmpty)
+    }
+
+    @Test("A receipt retries after process reconstruction without another render")
+    func receiptRetriesWithoutRemountAndAcrossRestart() async throws {
+        let outcome = try phoneOutcomeFixture()
+        let store = MemoryPhoneOutcomeReceiptPersistence()
+        let api = PhoneOutcomeAPIFake(unseen: try phoneOutcomeList([outcome], unseenCount: 1),
+                                     outcomes: [outcome.id: outcome])
+        await api.setSeenFailures(1)
+        let inbox = PhoneOutcomeInbox(clientProvider: { api }, receiptPersistence: store)
+        await inbox.handle(userInfo: phonePushPayload(eventID: outcome.id), origin: .foreground)
+        await inbox.renderCanonicalForTest(outcome)
+        let restored = PhoneOutcomeInbox(clientProvider: { api }, receiptPersistence: store)
+        await restored.refresh(evaluateLaunchRule: true)
+        #expect(await api.markedEventIDs() == [outcome.id, outcome.id])
+        #expect(restored.banner == nil)
+        #expect(restored.presentedDetail == nil)
+        #expect(restored.receiptSyncMessage == nil)
+        #expect(store.load(scope: "isolated").isEmpty)
+    }
+
+    @Test("Storage failures retain intent, avoid POST, and recover without remount")
+    func missingClientOrStorageRemainsRetryable() async throws {
+        for failsLoad in [false, true] {
+            let outcome = try phoneOutcomeFixture()
+            let store = FailingPhoneOutcomeReceiptPersistence()
+            store.loadFails = failsLoad
+            store.saveFails = !failsLoad
+            let api = PhoneOutcomeAPIFake(unseen: try phoneOutcomeList([outcome], unseenCount: 1),
+                                         outcomes: [outcome.id: outcome])
+            let inbox = PhoneOutcomeInbox(clientProvider: { api }, receiptPersistence: store)
+            await inbox.handle(userInfo: phonePushPayload(eventID: outcome.id), origin: .foreground)
+            await inbox.renderCanonicalForTest(outcome)
+            #expect(await api.markedEventIDs().isEmpty)
+            #expect(inbox.receiptSyncMessage != nil)
+            store.loadFails = false
+            store.saveFails = false
+            inbox.dismissBanner(eventID: outcome.id)
+            await inbox.refresh()
+            #expect(await api.markedEventIDs() == [outcome.id])
+            #expect(inbox.receiptSyncMessage == nil)
+        }
+    }
+
+    @Test("Lost responses and failed local retirement keep the same receipt retry key")
+    func lostResponseAndRetirementFailureRetryIdempotently() async throws {
+        for losesResponse in [true, false] {
+            let outcome = try phoneOutcomeFixture()
+            let store = FailingPhoneOutcomeReceiptPersistence()
+            store.failRetirement = !losesResponse
+            let api = PhoneOutcomeAPIFake(unseen: try phoneOutcomeList([outcome], unseenCount: 1),
+                                         outcomes: [outcome.id: outcome])
+            await api.loseNextSeenResponse(losesResponse)
+            let inbox = PhoneOutcomeInbox(clientProvider: { api }, receiptPersistence: store)
+            await inbox.handle(userInfo: phonePushPayload(eventID: outcome.id), origin: .foreground)
+            await inbox.renderCanonicalForTest(outcome)
+            #expect(store.documents["isolated"] == [outcome.id])
+            #expect(inbox.receiptSyncMessage != nil)
+            store.failRetirement = false
+            await inbox.refresh()
+            #expect(await api.markedEventIDs() == [outcome.id, outcome.id])
+            #expect(store.documents["isolated"] == [])
+            #expect(inbox.receiptSyncMessage == nil)
+        }
+    }
+
+    @Test("Read success does not hide failed seen receipts")
+    func receiptErrorsNeverPretendAcknowledged() async throws {
+        for error in [WorkoutOutcomeClientError.unauthorised, .notFound, .transport, .malformedResponse] {
+            let outcome = try phoneOutcomeFixture()
+            let store = MemoryPhoneOutcomeReceiptPersistence()
+            let api = PhoneOutcomeAPIFake(unseen: try phoneOutcomeList([outcome], unseenCount: 1),
+                                         outcomes: [outcome.id: outcome])
+            await api.setSeenError(error)
+            let inbox = PhoneOutcomeInbox(clientProvider: { api }, receiptPersistence: store)
+            await inbox.handle(userInfo: phonePushPayload(eventID: outcome.id), origin: .foreground)
+            await inbox.renderCanonicalForTest(outcome)
+            await inbox.refresh()
+            #expect(inbox.errorMessage == nil)
+            #expect(inbox.receiptSyncMessage != nil)
+            #expect(store.load(scope: "isolated") == [outcome.id])
+            #expect(inbox.outcomes.isEmpty)
+        }
+    }
+
+    @Test("Old receipt completion never retires a different read scope's work")
+    func scopeChangeRejectsLateReceiptCompletion() async throws {
+        let outcome = try phoneOutcomeFixture()
+        let store = MemoryPhoneOutcomeReceiptPersistence()
+        let api = PhoneOutcomeAPIFake(unseen: try phoneOutcomeList([outcome], unseenCount: 1),
+                                     outcomes: [outcome.id: outcome])
+        var identity = PhoneOutcomeConnectionIdentity(readScope: "old", configurationVersion: 0)
+        let inbox = PhoneOutcomeInbox(clientProvider: { api }, identityProvider: { identity }, receiptPersistence: store)
+        await inbox.handle(userInfo: phonePushPayload(eventID: outcome.id), origin: .foreground)
+        await api.holdNextSeen()
+        let render = Task { await inbox.renderCanonicalForTest(outcome) }
+        await api.waitForSeenRequest()
+        identity = .init(readScope: "new", configurationVersion: 1)
+        inbox.connectionDidChange(identity)
+        await api.releaseSeen()
+        await render.value
+        #expect(store.load(scope: "old") == [outcome.id])
+        #expect(store.load(scope: "new").isEmpty)
+        #expect(inbox.receiptSyncMessage == nil)
+        #expect(inbox.presentedDetail == nil)
+    }
+
+    @Test("Notification-key rotation retains same-scope receipt work")
+    func notificationKeyRotationPreservesPendingReceipts() async throws {
+        let outcome = try phoneOutcomeFixture()
+        let store = MemoryPhoneOutcomeReceiptPersistence()
+        let old = PhoneOutcomeAPIFake(unseen: try phoneOutcomeList([], unseenCount: 0), outcomes: [outcome.id: outcome])
+        let new = PhoneOutcomeAPIFake(unseen: try phoneOutcomeList([outcome], unseenCount: 1), outcomes: [outcome.id: outcome])
+        await old.setSeenError(.unauthorised)
+        var identity = PhoneOutcomeConnectionIdentity(readScope: "same", configurationVersion: 0)
+        let inbox = PhoneOutcomeInbox(clientProvider: { identity.configurationVersion == 0 ? old : new },
+                                     identityProvider: { identity }, receiptPersistence: store)
+        await inbox.handle(userInfo: phonePushPayload(eventID: outcome.id), origin: .foreground)
+        await inbox.renderCanonicalForTest(outcome)
+        identity = .init(readScope: "same", configurationVersion: 1)
+        inbox.connectionDidChange(identity)
+        await inbox.refresh()
+        #expect(await old.markedEventIDs() == [outcome.id])
+        #expect(await new.markedEventIDs() == [outcome.id])
+        #expect(store.load(scope: "same").isEmpty)
+        #expect(inbox.presentedDetail == nil)
+    }
+
+    @Test("A held receipt from an old notification key cannot retire the current key's retry")
+    func notificationKeyRotationRejectsHeldOldReceiptCompletion() async throws {
+        let outcome = try phoneOutcomeFixture()
+        let store = MemoryPhoneOutcomeReceiptPersistence()
+        let old = PhoneOutcomeAPIFake(unseen: try phoneOutcomeList([], unseenCount: 0),
+                                     outcomes: [outcome.id: outcome])
+        let current = PhoneOutcomeAPIFake(unseen: try phoneOutcomeList([outcome], unseenCount: 1),
+                                         outcomes: [outcome.id: outcome])
+        var identity = PhoneOutcomeConnectionIdentity(readScope: "same", configurationVersion: 0)
+        let inbox = PhoneOutcomeInbox(clientProvider: { identity.configurationVersion == 0 ? old : current },
+            identityProvider: { identity }, receiptPersistence: store)
+        await inbox.handle(userInfo: phonePushPayload(eventID: outcome.id), origin: .foreground)
+        await old.holdNextSeen()
+        let oldRender = Task { await inbox.renderCanonicalForTest(outcome) }
+        await old.waitForSeenRequest()
+        #expect(store.load(scope: "same") == [outcome.id])
+
+        identity = .init(readScope: "same", configurationVersion: 1)
+        inbox.connectionDidChange(identity)
+        await current.setSeenError(.unauthorised)
+        await inbox.refresh()
+        let currentError = inbox.receiptSyncMessage
+        #expect(currentError != nil)
+        #expect(await current.markedEventIDs() == [outcome.id])
+        await old.releaseSeen()
+        await oldRender.value
+        #expect(store.load(scope: "same") == [outcome.id])
+        #expect(inbox.receiptSyncMessage == currentError)
+        #expect(inbox.banner == nil && inbox.presentedDetail == nil)
+
+        await current.setSeenError(nil)
+        await inbox.refresh()
+        #expect(await old.markedEventIDs() == [outcome.id])
+        #expect(await current.markedEventIDs() == [outcome.id, outcome.id])
+        #expect(store.load(scope: "same").isEmpty)
+        #expect(inbox.receiptSyncMessage == nil)
+    }
+
+    @Test("Acknowledgement refills the existing capped page")
+    func acknowledgementRefillsCappedBacklog() async throws {
+        let entries = try (1...21).map { try phoneOutcomeFixture(id: phoneEventID($0)) }
+        let api = PhoneOutcomeAPIFake(
+            unseen: try phoneOutcomeList(Array(entries.prefix(20)), unseenCount: 21),
+            outcomes: Dictionary(uniqueKeysWithValues: entries.map { ($0.id, $0) })
+        )
+        let inbox = PhoneOutcomeInbox(clientProvider: { api })
+        await inbox.refresh(evaluateLaunchRule: true)
+        await api.setPageAfterNextSeen(try phoneOutcomeList(Array(entries.dropFirst()), unseenCount: 20))
+        inbox.open(entries[0])
+        await inbox.renderCanonicalForTest(entries[0])
+        #expect(await api.listRequestCount() == 2)
+        #expect(inbox.outcomes.contains { $0.id == entries[20].id })
+        #expect(!inbox.outcomes.contains { $0.id == entries[0].id })
+        #expect(inbox.unseenCount == 20)
+        #expect(!inbox.hasMore)
+        #expect(inbox.banner == nil)
+    }
+
+    @Test("A full page of failed receipts does not spin or hide the remaining backlog")
+    func failedReceiptsDoNotSpinOnFullPage() async throws {
+        let entries = try (1...20).map { try phoneOutcomeFixture(id: phoneEventID($0)) }
+        let api = PhoneOutcomeAPIFake(unseen: try phoneOutcomeList(entries, unseenCount: 21),
+                                     outcomes: Dictionary(uniqueKeysWithValues: entries.map { ($0.id, $0) }))
+        await api.setSeenError(.transport)
+        let inbox = PhoneOutcomeInbox(clientProvider: { api })
+        await inbox.refresh(evaluateLaunchRule: true)
+        for outcome in entries { inbox.open(outcome); await inbox.renderCanonicalForTest(outcome) }
+        await inbox.refresh()
+        #expect(await api.listRequestCount() == 2)
+        #expect(await api.markedEventIDs().count == 40)
+        #expect(inbox.unseenCount == 1)
+        #expect(inbox.hasMore)
+        #expect(inbox.outcomes.isEmpty)
+        #expect(inbox.receiptSyncMessage != nil)
+    }
+
+    @Test("A cancelled old fetch cannot consume a retry or clear its newer marker")
+    func cancelledFetchCannotConsumeNewRequest() async throws {
+        let outcome = try phoneOutcomeFixture()
+        let api = PhoneOutcomeAPIFake(unseen: try phoneOutcomeList([], unseenCount: 0),
+                                     outcomes: [outcome.id: outcome])
+        let inbox = PhoneOutcomeInbox(clientProvider: { api })
+        await api.holdNextOutcome()
+        let first = Task {
+            await inbox.handle(userInfo: phonePushPayload(eventID: outcome.id), origin: .foreground)
+        }
+        await api.waitForOutcomeRequest()
+        first.cancel()
+        let signal = AsyncStream<Void>.makeStream()
+        await api.setOutcomeStarted { count in if count == 2 { signal.continuation.yield(()) } }
+        await api.holdNextOutcome()
+        let second = Task {
+            await inbox.handle(userInfo: phonePushPayload(eventID: outcome.id), origin: .response)
+            signal.continuation.yield(())
+        }
+        var iterator = signal.stream.makeAsyncIterator()
+        _ = await iterator.next() // second fetch starts, or the broken old coalescing returns
+        #expect(await api.outcomeRequestCount() == 2)
+        await api.disableNextOutcomeHold()
+        await api.releaseOutcome()
+        await first.value
+        await inbox.handle(userInfo: phonePushPayload(eventID: outcome.id), origin: .foreground)
+        #expect(await api.outcomeRequestCount() == 2)
+        await api.releaseOutcome()
+        await second.value
+        signal.continuation.finish()
+        #expect(inbox.presentedDetail == .canonical(outcome))
+        #expect(inbox.canonicalRevision == 1)
+    }
+
+    @Test("An active push presentation cannot consume pending launch evaluation")
+    func activePushDefersLaunchEvaluation() async throws {
+        let first = try phoneOutcomeFixture(id: phoneEventID(1))
+        let second = try phoneOutcomeFixture(id: phoneEventID(2))
+        let api = PhoneOutcomeAPIFake(unseen: try phoneOutcomeList([first, second], unseenCount: 2),
+                                     outcomes: [first.id: first, second.id: second])
+        let inbox = PhoneOutcomeInbox(clientProvider: { api })
+        await inbox.handle(userInfo: phonePushPayload(eventID: first.id), origin: .foreground)
+        await inbox.refresh(evaluateLaunchRule: true)
+        #expect(inbox.banner == .canonical(first))
+        inbox.dismissBanner(eventID: first.id)
+        await inbox.refresh()
+        #expect(inbox.launchRule == .waiting(count: 2))
+    }
+
+    @Test("A queued fallback upgrades when launch discovery recovers its canonical event")
+    func queuedFallbackUpgradesDuringLaunchDiscovery() async throws {
+        let first = try phoneOutcomeFixture(id: phoneEventID(1))
+        let second = try phoneOutcomeFixture(id: phoneEventID(2))
+        let api = PhoneOutcomeAPIFake(unseen: try phoneOutcomeList([first, second], unseenCount: 2),
+                                     outcomes: [first.id: first, second.id: second],
+                                     outcomeErrors: [second.id: .transport])
+        let inbox = PhoneOutcomeInbox(clientProvider: { api })
+        await inbox.handle(userInfo: phonePushPayload(eventID: first.id), origin: .foreground)
+        await inbox.handle(userInfo: phonePushPayload(eventID: second.id), origin: .foreground)
+        await inbox.refresh(evaluateLaunchRule: true)
+        inbox.dismissBanner(eventID: first.id)
+        #expect(inbox.banner == .canonical(second))
+        #expect(inbox.canonicalRevision == 2)
+        #expect(await api.markedEventIDs().isEmpty)
+    }
+
+    @Test("Canonical recovery reorders queued fallbacks by the stored finalization time")
+    func queuedFallbackRecoveryReordersOtherWaitingEvents() async throws {
+        let active = try phoneOutcomeFixture(id: phoneEventID(1), finalizedAt: Date(timeIntervalSince1970: 100))
+        let recovered = try phoneOutcomeFixture(id: phoneEventID(2), finalizedAt: Date(timeIntervalSince1970: 110))
+        let waiting = try phoneOutcomeFixture(id: phoneEventID(3), finalizedAt: Date(timeIntervalSince1970: 120))
+        let api = PhoneOutcomeAPIFake(unseen: try phoneOutcomeList([active, recovered, waiting], unseenCount: 3),
+            outcomes: [active.id: active, waiting.id: waiting], outcomeErrors: [recovered.id: .transport])
+        let inbox = PhoneOutcomeInbox(clientProvider: { api },
+            envelopeStore: CachedNotificationEnvelopeStore(now: { Date(timeIntervalSince1970: 130) }))
+        await inbox.handle(userInfo: phonePushPayload(eventID: active.id), origin: .foreground)
+        await inbox.handle(userInfo: phonePushPayload(eventID: waiting.id), origin: .foreground)
+        await inbox.handle(userInfo: phonePushPayload(eventID: recovered.id), origin: .foreground,
+                           receivedAt: Date(timeIntervalSince1970: 130))
+        await inbox.refresh(evaluateLaunchRule: true)
+        inbox.dismissBanner(eventID: active.id)
+        #expect(inbox.banner == .canonical(recovered))
+        inbox.dismissBanner(eventID: recovered.id)
+        #expect(inbox.banner == .canonical(waiting))
+    }
+
+    @Test("An explicit joined response survives cancellation of the original foreground caller")
+    func joinedResponseSurvivesOriginalCallerCancellation() async throws {
+        let outcome = try phoneOutcomeFixture()
+        let api = PhoneOutcomeAPIFake(unseen: try phoneOutcomeList([], unseenCount: 0),
+                                     outcomes: [outcome.id: outcome])
+        let inbox = PhoneOutcomeInbox(clientProvider: { api })
+        await api.holdNextOutcome()
+        let foreground = Task {
+            await inbox.handle(userInfo: phonePushPayload(eventID: outcome.id), origin: .foreground)
+        }
+        await api.waitForOutcomeRequest()
+        await inbox.handle(userInfo: phonePushPayload(eventID: outcome.id), origin: .response)
+        foreground.cancel()
+        await api.releaseOutcome()
+        await foreground.value
+        #expect(inbox.presentedDetail == .canonical(outcome))
+        #expect(await api.outcomeRequestCount() == 1)
+    }
+
     @Test("Reduce Motion exposes the final factual phase immediately")
     func reduceMotionRevealPolicy() {
         #expect(PhoneOutcomeRevealPolicy.displayedPhase(
@@ -115,8 +839,8 @@ struct PhoneOutcomeInboxTests {
         #expect(rendered.presentation.title == "A server-authored title!?")
         #expect(rendered.presentation.actionTitle == "Inspect exact gains")
 
-        await inbox.didRenderCanonical(rendered)
-        await inbox.didRenderCanonical(rendered)
+        await inbox.renderCanonicalForTest(rendered)
+        await inbox.renderCanonicalForTest(rendered)
         #expect(await api.markedEventIDs() == [outcome.id])
     }
 
@@ -197,7 +921,7 @@ struct PhoneOutcomeInboxTests {
             origin: .response
         )
         #expect(inbox.presentedDetail == .canonical(seen))
-        await inbox.didRenderCanonical(seen)
+        await inbox.renderCanonicalForTest(seen)
         #expect(await api.markedEventIDs().isEmpty)
     }
 
@@ -261,7 +985,24 @@ actor PhoneOutcomeAPIFake: PhoneWorkoutOutcomeAPI {
     private var outcomes: [String: WorkoutOutcomePayload]
     private var outcomeErrors: [String: WorkoutOutcomeClientError]
     private var outcomeRequests = 0
+    private var holdList = false
+    private var holdOutcome = false
+    private var listReleases: [CheckedContinuation<Void, Never>] = []
+    private var outcomeReleases: [CheckedContinuation<Void, Never>] = []
+    private var outcomeStarted: (@Sendable (Int) -> Void)?
+    private var listStarted: (@Sendable (Int) -> Void)?
+    private var listWaiter: CheckedContinuation<Void, Never>?
+    private var outcomeWaiter: CheckedContinuation<Void, Never>?
     private var marked: [String] = []
+    private var seenFailuresRemaining = 0
+    private var listFailuresRemaining = 0
+    private var listRequests = 0
+    private var seenError: WorkoutOutcomeClientError?
+    private var losesSeenResponse = false
+    private var pageAfterSeen: WorkoutOutcomeListPayload?
+    private var holdSeen = false
+    private var seenRelease: CheckedContinuation<Void, Never>?
+    private var seenWaiter: CheckedContinuation<Void, Never>?
     private var registrationRequests: [RegistrationCall] = []
     private var disableRequests: [DisableCall] = []
     private var registerFailuresRemaining = 0
@@ -281,10 +1022,54 @@ actor PhoneOutcomeAPIFake: PhoneWorkoutOutcomeAPI {
         self.outcomeErrors = outcomeErrors
     }
 
-    func unseenOutcomes(limit: Int) -> WorkoutOutcomeListPayload { unseen }
+    func holdNextList() { holdList = true }
+    func holdNextOutcome() { holdOutcome = true }
+    func disableNextOutcomeHold() { holdOutcome = false }
+    func setOutcomeStarted(_ callback: @escaping @Sendable (Int) -> Void) { outcomeStarted = callback }
+    func setListStarted(_ callback: @escaping @Sendable (Int) -> Void) { listStarted = callback }
+    func waitForListRequest() async {
+        if !listReleases.isEmpty { return }
+        await withCheckedContinuation { listWaiter = $0 }
+    }
+    func waitForOutcomeRequest() async {
+        if !outcomeReleases.isEmpty { return }
+        await withCheckedContinuation { outcomeWaiter = $0 }
+    }
+    func releaseList() {
+        if !listReleases.isEmpty { listReleases.removeFirst().resume() }
+    }
+    func releaseOutcome() {
+        if !outcomeReleases.isEmpty { outcomeReleases.removeFirst().resume() }
+    }
+    func unseenOutcomes(limit: Int) async throws -> WorkoutOutcomeListPayload {
+        listRequests += 1
+        listStarted?(listRequests)
+        let fails = listFailuresRemaining > 0
+        if fails { listFailuresRemaining -= 1 }
+        let response = unseen
+        if holdList {
+            holdList = false
+            await withCheckedContinuation { continuation in
+                listReleases.append(continuation)
+                listWaiter?.resume()
+                listWaiter = nil
+            }
+        }
+        if fails { throw WorkoutOutcomeClientError.transport }
+        return response
+    }
 
-    func outcome(eventID: String) throws -> WorkoutOutcomePayload {
+    func outcome(eventID: String) async throws -> WorkoutOutcomePayload {
         outcomeRequests += 1
+        outcomeStarted?(outcomeRequests)
+        if holdOutcome {
+            holdOutcome = false
+            await withCheckedContinuation { continuation in
+                outcomeReleases.append(continuation)
+                outcomeWaiter?.resume()
+                outcomeWaiter = nil
+            }
+        }
         if let error = outcomeErrors[eventID] { throw error }
         guard let outcome = outcomes[eventID] else {
             throw WorkoutOutcomeClientError.notFound
@@ -292,15 +1077,47 @@ actor PhoneOutcomeAPIFake: PhoneWorkoutOutcomeAPI {
         return outcome
     }
 
-    func markSeen(eventID: String) throws -> WorkoutOutcomePayload {
+    func setUnseen(_ page: WorkoutOutcomeListPayload) { unseen = page }
+    func setListFailures(_ count: Int) { listFailuresRemaining = count }
+    func listRequestCount() -> Int { listRequests }
+    func setOutcomeError(_ error: WorkoutOutcomeClientError?, eventID: String) { outcomeErrors[eventID] = error }
+    func setSeenError(_ error: WorkoutOutcomeClientError?) { seenError = error }
+    func loseNextSeenResponse(_ value: Bool) { losesSeenResponse = value }
+    func setPageAfterNextSeen(_ page: WorkoutOutcomeListPayload) { pageAfterSeen = page }
+    func holdNextSeen() { holdSeen = true }
+    func waitForSeenRequest() async {
+        if seenRelease != nil { return }
+        await withCheckedContinuation { seenWaiter = $0 }
+    }
+    func releaseSeen() { seenRelease?.resume(); seenRelease = nil }
+    func setSeenFailures(_ count: Int) { seenFailuresRemaining = count }
+
+    func markSeen(eventID: String) async throws -> WorkoutOutcomePayload {
         marked.append(eventID)
+        if holdSeen {
+            holdSeen = false
+            await withCheckedContinuation { continuation in
+                seenRelease = continuation
+                seenWaiter?.resume()
+                seenWaiter = nil
+            }
+        }
+        if let seenError { throw seenError }
+        if seenFailuresRemaining > 0 {
+            seenFailuresRemaining -= 1
+            throw WorkoutOutcomeClientError.transport
+        }
         guard let outcome = outcomes[eventID] else {
             throw WorkoutOutcomeClientError.notFound
         }
-        return phoneOutcomeCopy(
-            outcome,
-            seenAt: Date(timeIntervalSince1970: 2_000)
-        )
+        if unseen.outcomes.contains(where: { $0.id == eventID }) {
+            unseen = try phoneOutcomeList(
+                unseen.outcomes.filter { $0.id != eventID }, unseenCount: max(0, unseen.unseenCount - 1)
+            )
+        }
+        if let pageAfterSeen { unseen = pageAfterSeen; self.pageAfterSeen = nil }
+        if losesSeenResponse { losesSeenResponse = false; throw WorkoutOutcomeClientError.transport }
+        return phoneOutcomeCopy(outcome, seenAt: Date(timeIntervalSince1970: 2_000))
     }
 
     func notificationPreferences() -> NotificationPreferencesPayload {
@@ -519,4 +1336,12 @@ private func phoneRegistrationPayload(
         DevicePushRegistrationPayload.self,
         from: JSONSerialization.data(withJSONObject: object)
     )
+}
+
+@MainActor
+extension PhoneOutcomeInbox {
+    /// Test-only simulation of a currently mounted canonical presentation.
+    func renderCanonicalForTest(_ outcome: WorkoutOutcomePayload) async {
+        await didRenderCanonical(.init(outcome: outcome, identity: presentationIdentity))
+    }
 }

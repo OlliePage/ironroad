@@ -35,7 +35,7 @@ struct WorkoutOutcomePresentationTests {
             preferences: .defaults,
             content: EnglishWorkoutOutcomeContentV1()
         )
-        #expect(summary.presentation.title == "Workout scored")
+        #expect(summary.presentation.title == "Scored")
         #expect(summary.presentation.body == "+1,234 XP from Morning Run.")
 
         let zero = try WorkoutOutcomePresenter.make(
@@ -43,7 +43,7 @@ struct WorkoutOutcomePresentationTests {
             preferences: .defaults,
             content: EnglishWorkoutOutcomeContentV1()
         )
-        #expect(zero.presentation.title == "Workout checked")
+        #expect(zero.presentation.title == "Checked")
         #expect(zero.presentation.body == "No XP was awarded for Mystery session. Open the log to see why.")
     }
 
@@ -63,7 +63,7 @@ struct WorkoutOutcomePresentationTests {
             content: EnglishWorkoutOutcomeContentV1()
         )
         #expect(!result.isPushEligible)
-        #expect(result.presentation.title == "Workout scored")
+        #expect(result.presentation.title == "Scored")
     }
 
     @Test("Deep links accept only the canonical event grammar")
@@ -97,7 +97,7 @@ struct WorkoutOutcomePresentationTests {
 
         #expect(old.contentVersion == 1)
         #expect(new.contentVersion == 2)
-        #expect(old.title == "Workout scored")
+        #expect(old.title == "Scored")
         #expect(new.title == "Future wording")
         #expect(try APIJSONCoding.encode(old) == APIJSONCoding.encode(old))
     }

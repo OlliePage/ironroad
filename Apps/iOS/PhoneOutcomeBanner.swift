@@ -1,11 +1,18 @@
 import IronroadCore
 import SwiftUI
 
+struct PhoneOutcomeRenderTaskIdentity: Equatable {
+    let eventID: String
+    let presentation: PhoneOutcomePresentationIdentity
+    let isCanonical: Bool
+}
+
 struct PhoneOutcomeBanner: View {
     let content: PhoneOutcomeBannerContent
+    let renderIdentity: PhoneOutcomePresentationIdentity
     let open: () -> Void
     let dismiss: () -> Void
-    let didRenderCanonical: (WorkoutOutcomePayload) async -> Void
+    let didRenderCanonical: (PhoneRenderedOutcome) async -> Void
 
     var body: some View {
         Button(action: open) {
@@ -61,11 +68,17 @@ struct PhoneOutcomeBanner: View {
         }
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("phone.outcome.banner")
-        .task(id: content.id) {
+        .task(id: renderTaskIdentity) {
             if case .canonical(let outcome) = content {
-                await didRenderCanonical(outcome)
+                await Task.yield()
+                guard !Task.isCancelled else { return }
+                await didRenderCanonical(.init(outcome: outcome, identity: renderIdentity))
             }
         }
+    }
+
+    private var renderTaskIdentity: PhoneOutcomeRenderTaskIdentity {
+        .init(eventID: content.id, presentation: renderIdentity, isCanonical: category != nil)
     }
 
     @ViewBuilder
