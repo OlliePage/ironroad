@@ -993,17 +993,17 @@
       "id": "nt-watch-level-up-surfaces",
       "area": "outcomes",
       "title": "Watch parchment level-ups and notification artwork",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "Carry the stored workout level-up celebration to a compact Watch parchment and category-matched notification artwork, preserving actual Stats, receipt ownership and tap-to-canonical routing.",
       "depends": [
         "nt-watch"
       ],
       "evidence": [
+        "docs/operations/2026-09-09-workout-slice-release.md",
         "docs/superpowers/plans/2026-09-09-watch-level-up-notifications.md"
       ],
-      "updated": "2026-09-09",
-      "branch": "codex/workout-slice-integration"
+      "updated": "2026-09-09"
     },
     {
       "id": "it-barbell",
