@@ -423,8 +423,7 @@ cannot be exhaustive without the two new cases, and cannot be built on this
 toolchain — treat it the same as every other Xcode-gated change in this file.
 
 **Clue scrolls (`it-quests`).** A scored session may also drop a clue scroll:
-a generated micro-challenge with a seven-day expiry (superseded by decision
-20; as built, see below), drawn from one more unit
+a generated micro-challenge with no expiry (decision 20), drawn from one more unit
 roll after the session table's own, judged automatically against every later
 scored workout's trace inside that workout's own score commit, and rewarded
 through the same `session_drop` bundle the ordinary session table pays into —
@@ -433,20 +432,26 @@ deterministic (`SeededStream(seed: FNV1a64.hash(user), name:
 "clue:<sourceRef>")`), so a retried ingest reproduces the identical scroll,
 and `UNIQUE (user_id, source, source_ref)` (migration `v21-clue-scroll`) makes
 a second write a no-op regardless. All four templates —`sets_on_skill`,
-`untrained_skills`, `volume_on_skill`, `sessions_in_window` — are judgeable
+`untrained_skills`, `volume_on_skill`, `sessions_since_issue` — are judgeable
 from `workout_set`, `workout_set_xp` and `workout_log` alone; the spec's own
 hike example ("a hike with 400m of ascent") needs HealthKit and cardio XP,
 neither of which exists yet, so it stays out of scope until then. `GET
-/quests` is the Quests tab's only read: active, completed and perished
+/quests` is the Quests tab's only read: active and completed
 scrolls, with progress computed live from the trace rather than frozen at
 whatever it was worth the last time a workout happened to be judged against
-it. `sessions_in_window`'s own progress (both live, at read time, and at
+it. `sessions_since_issue`'s own progress (both live, at read time, and at
 judge time) counts any earned `xp_award` row in the window, including a
 zero-XP session — it is a session count, not an XP count, so a session that
 earned nothing still counts toward it.
 
-Decision 20 removes the expiry, the perished state and the three-scroll cap:
-one open at a time, in its own container; `it-scroll-rules`.
+`it-scroll-rules` implements decision 20: one open at a time, in its own
+container outside the bag, with no expiry or perished state. Migration v29
+preserves all existing rows and earned rewards; old incomplete scrolls become
+live again, and accounts above the new cap keep every scroll. It follows the
+already-merged v33 registration so both v22 and W1 databases upgrade. Canonical
+legacy condition text also loses the expiry promise. Recovered workouts dated
+before issuance cannot complete a newer scroll. See the
+[queue audit](docs/roadmap/2026-09-09-active-work-audit.md) for review and gates.
 
 **Assumptions the next session may want to revisit, per the plan.** Every
 number on `ClueScrollRules` (Decision 1–2): the odds shape and cap point
@@ -456,14 +461,11 @@ against real play — now code-configured in exactly one place
 `ServerComposition.build` and threaded into both `SQLiteStoreSet`'s stores
 and `ScoringWorkoutProcessor` so the roll's own chance and the store's
 cap/generation can never diverge; no environment variable exists for it yet.
-`ClueScrollRules.maximumActiveScrolls == 3`: unread scrolls stop accruing
-past this, rather than queuing. `rewardFragments == 2` fragments of a set
+`ClueScrollRules.maximumActiveScrolls == 1` is decision 20, not an assumption;
+it gates new issuance, never cancels existing scrolls. `rewardFragments == 2` fragments of a set
 chosen by the scroll's own stream (Decision 4): cosmetic, the spec only says
-a casket. The expiry boundary is **open at the end** everywhere (fixer pass
-L1 revised the original closed-interval reading): a scroll is active iff
-`expires_at > now`, and a workout completes an active scroll iff
-`occurred_at < expires_at` — landing exactly at `expiresAt` no longer
-completes it. Judging existing scrolls before issuing a new one from the
+a casket. An incomplete scroll remains live indefinitely; eligible workouts
+are dated at or after issuance. Judging existing scrolls before issuing a new one from the
 same commit (so a scroll can never complete itself) remains this
 implementer's reading of the plan, not literal plan text. The reward write's
 `roll = 0, chance = 1` pair (Decision 4 asked for "1.0 and 1.0", which
@@ -483,8 +485,8 @@ columns) for audit.
 versioned, immutable workout outcome content; "a completed clue scroll
 pushes like a level-up" needs a new content version and a phone-side
 presentation change, both left to whoever next touches outcome content. The
-Quests tab itself — reading `GET /quests`, showing condition text, days
-remaining and countable progress, and a casket-opening flow for a completed
+Quests tab itself — reading `GET /quests`, showing condition text and
+countable progress, and a casket-opening flow for a completed
 scroll — is unbuilt; nothing here touches `Apps/`.
 
 **Seam for the event node (Decision 7) — wired.** `SQLiteClueScrollStore
@@ -763,11 +765,13 @@ is authorised.
 
 ## Wave two, in flight
 
-Three cards from the grill workstreams are part-built on their own branches and are
-NOT merged: `s1-projection` (task 4 of 10), `g6-collections` (tasks 1 to 3 of 8) and
-`n1-digest` (task 1 of 5). Two of them carry commits that pass their suites but have
-never had a task review. Read
-`docs/superpowers/2026-09-08-wave-two-handover.md` before touching any of them: it names
+The original `s1-projection` checkpoint is preserved, and its continuation is
+`codex/scoring-replay-repairs`; do not restart the old branch as a second S1.
+`n1-digest` is paused after its reviewed pure fold. G6's scroll half has now been
+reviewed and completed during queue cleanup; its separate movement-table half
+has not started. The current branch/status inventory is
+`docs/roadmap/2026-09-09-active-work-audit.md`. The historical record is
+`docs/superpowers/2026-09-08-wave-two-handover.md`: it names
 every branch, every unreviewed commit range, the open Move Points question that blocks
 S1's task 6, and the order to resume in.
 

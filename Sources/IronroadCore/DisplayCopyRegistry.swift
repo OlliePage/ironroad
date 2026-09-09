@@ -200,7 +200,7 @@ public enum DisplayCopyRegistry {
             (.setsOnSkill, ClueScrollParameters(skill: .chest, target: 10)),
             (.untrainedSkills, ClueScrollParameters(skills: [.back, .quads], target: 2, windowDays: 30)),
             (.volumeOnSkill, ClueScrollParameters(skill: .shoulders, target: 1_100)),
-            (.sessionsInWindow, ClueScrollParameters(target: 3))
+            (.sessionsSinceIssue, ClueScrollParameters(target: 3))
         ]
         return cases.map { id, params in
             ClueScrollTemplates.template(for: id).conditionText(params: params)

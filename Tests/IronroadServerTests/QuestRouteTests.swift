@@ -20,7 +20,7 @@ struct QuestRouteTests {
         let payload: QuestsPayload
         private(set) var requests: [(date: Date, user: UserID)] = []
 
-        init(payload: QuestsPayload = QuestsPayload(active: [], completed: [], perished: [])) {
+        init(payload: QuestsPayload = QuestsPayload(active: [], completed: [])) {
             self.payload = payload
         }
 
@@ -67,13 +67,11 @@ struct QuestRouteTests {
                 id: "1", template: "sets_on_skill", conditionText: "Log 10 scored sets for Chest in one sitting",
                 skill: "chest", target: 10, progress: 4,
                 issuedAt: Date(timeIntervalSince1970: 1_788_000_000),
-                expiresAt: Date(timeIntervalSince1970: 1_788_604_800),
-                daysRemaining: 4, completedAt: nil, completedWorkoutID: nil,
+                completedAt: nil, completedWorkoutID: nil,
                 reward: [SessionDropItemPayload(itemID: "fragment_iron_frame", quantity: 2)]
             )
         ],
-        completed: [],
-        perished: []
+        completed: []
     )
 
     @Test("GET /quests serves the read key, decodes, and reads for the resolved account")

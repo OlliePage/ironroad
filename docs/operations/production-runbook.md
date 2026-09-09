@@ -342,11 +342,19 @@ into, at `IronroadDatabase.registeredMigrationIdentifiers`):
 21. `v21-clue-scroll`
 22. `v22-journey-gather`
 23. `v33-workout-xp-policy`
+24. `v29-scroll-rules`
 
 The gap is intentional: the grill workstreams reserve v23–v32. W1 owns v33;
 the unstarted F1 account work now starts at v34. The additive v33 column
 `recovery_energy_xp_outcome.finalization_policy` defaults existing rows to
 `energyEvidence`; it changes no XP, challenge, deadline, receipt or presentation.
+
+The reserved v29 scroll migration lands after v33 in registration order. It
+rebuilds `clue_scroll` without expiry, preserving every row, completion and
+reward. The old session-template identifier and its canonical expiry copy are
+updated. Existing accounts above the new one-scroll issuance cap retain their
+scrolls; no earned row is cancelled. Both v22 and already-migrated v33 upgrade
+paths are covered by `SQLiteClueScrollTests`.
 
 `v6` intentionally removes only the obsolete prototype-shaped, lowercase
 48-hex pending challenges identified in its migration test. It does not change

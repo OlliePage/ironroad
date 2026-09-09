@@ -1546,6 +1546,62 @@ public struct IronroadDatabase: Sendable {
                 """)
         }
 
+        // Decision 20 deleted the scroll clock. `expires_at` is NOT NULL with
+        // a CHECK, so it cannot be relaxed in place: the table is rebuilt and
+        // every row copied. No row is dropped — a scroll that had "perished"
+        // under the old rule simply becomes live again, because nothing is
+        // ever taken away from training that actually happened. This card
+        // (`it-scroll-rules`) owns `v29`. Register it after the already-merged
+        // v33 so existing W1 databases can upgrade too; reserved identifiers
+        // do not require migrations to land in numerical order.
+        migrator.registerMigration("v29-scroll-rules") { db in
+            try db.execute(sql: "ALTER TABLE clue_scroll RENAME TO clue_scroll_v21")
+            try db.execute(sql: """
+                CREATE TABLE clue_scroll (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    user_id TEXT NOT NULL,
+                    source TEXT NOT NULL CHECK (source IN ('session', 'event')),
+                    source_ref TEXT NOT NULL,
+                    template TEXT NOT NULL,
+                    params_json TEXT NOT NULL,
+                    condition_text TEXT NOT NULL,
+                    skill TEXT,
+                    target INTEGER NOT NULL CHECK (target > 0),
+                    issued_at DOUBLE NOT NULL,
+                    completed_at DOUBLE,
+                    completed_workout_id TEXT,
+                    reward_json TEXT NOT NULL,
+                    roll DOUBLE CHECK (roll IS NULL OR (roll >= 0 AND roll < 1)),
+                    chance DOUBLE CHECK (chance IS NULL OR (chance > 0 AND chance <= 1)),
+                    UNIQUE (user_id, source, source_ref)
+                )
+                """)
+            try db.execute(sql: """
+                INSERT INTO clue_scroll (
+                    id, user_id, source, source_ref, template, params_json,
+                    condition_text, skill, target, issued_at, completed_at,
+                    completed_workout_id, reward_json, roll, chance
+                )
+                SELECT
+                    id, user_id, source, source_ref,
+                    CASE template WHEN 'sessions_in_window' THEN 'sessions_since_issue'
+                                  ELSE template END,
+                    params_json,
+                    CASE WHEN template = 'sessions_in_window'
+                              AND condition_text = 'Log ' || target || ' sittings before this scroll perishes'
+                         THEN 'Log ' || target || ' sittings'
+                         ELSE condition_text END,
+                    skill, target, issued_at,
+                    completed_at, completed_workout_id, reward_json, roll, chance
+                FROM clue_scroll_v21
+                """)
+            try db.execute(sql: "DROP TABLE clue_scroll_v21")
+            try db.execute(sql: """
+                CREATE INDEX idx_clue_scroll_user_issued
+                ON clue_scroll (user_id, issued_at)
+                """)
+        }
+
         // S1-R provenance cannot be backfilled from display weight or XP
         // ratios. Missing inputs remain explicitly frozen/unknown.
         migrator.registerMigration("v34-scoring-replay-inputs", foreignKeyChecks: .deferred) { db in

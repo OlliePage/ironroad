@@ -4403,8 +4403,7 @@
       ],
       "updated": "2026-09-09",
       "branch": "codex/workout-slice-integration",
-      "pauseReason": "An integration checkout already combines the components and receipt work. Final acceptance waits for the active scoring and body-mass repairs; resume fixtures/phone/Linux acceptance there when those inputs settle.",
-      "session": "codex/workout-slice-integration — Live W7 integration: composed replay/edit/delete gates pass 46 tests; fix independent-review CLI date findings, then complete final combined gates and release artifacts."
+      "session": "codex/workout-slice-integration — Live W7 integration: composed replay/edit/delete gates pass 46 tests; fix reviewed CLI date findings, then complete final combined gates and release artifacts."
     },
     {
       "id": "ch-body-uv-seams",

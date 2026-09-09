@@ -480,9 +480,9 @@ public enum WebhookRouter {
                 message: "Quests are temporarily unavailable.")
         }
 
-        // `it-quests`'s read side: every active, completed and perished
-        // clue scroll. Nothing here issues or judges a scroll — that
-        // happens inside the score commit; this only reads what it wrote.
+        // `it-quests`'s read side: every active and completed clue scroll.
+        // Nothing here issues or judges a scroll — that happens inside the
+        // score commit; this only reads what it wrote.
         router.get("/quests") { request, _ -> Response in
             guard appAuthenticator.verify(
                 scope: .read, header: request.headers[.authorization]

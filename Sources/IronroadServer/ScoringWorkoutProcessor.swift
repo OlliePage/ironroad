@@ -864,10 +864,10 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
         )
 
         // Fixer pass L2: a winning roll that could not actually be issued
-        // (the user already held `maximumActiveScrolls` unexpired,
-        // uncompleted scrolls) must be visible in the logs, not silently
-        // dropped — the only other trace of that roll is the "won" log
-        // above, which says nothing about whether it ever became a scroll.
+        // (the user already held `maximumActiveScrolls` uncompleted
+        // scrolls) must be visible in the logs, not silently dropped — the
+        // only other trace of that roll is the "won" log above, which says
+        // nothing about whether it ever became a scroll.
         if clueScrollOutcome == .capped {
             logger.info("Clue scroll win capped", metadata: [
                 "workoutID": .string(workoutID)

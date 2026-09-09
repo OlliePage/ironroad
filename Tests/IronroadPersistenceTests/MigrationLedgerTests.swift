@@ -51,6 +51,7 @@ struct MigrationLedgerTests {
         "v22-journey-gather",
         "v23-scoring-version",
         "v33-workout-xp-policy",
+        "v29-scroll-rules",
         "v34-scoring-replay-inputs",
         "v24-correction-event",
         "v25-body-mass",
