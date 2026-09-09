@@ -288,6 +288,16 @@ public struct ServerComposition {
                 fetchEvents: { since, page, pageSize in
                     try await fetchWorkoutEvents(since, page, pageSize)
                 },
+                applyRevision: { revision, at in
+                    switch revision.kind {
+                    case .edited:
+                        _ = try await processor.reingest(workoutID: revision.workoutID, causeKey: revision.causeKey, at: at)
+                    case .deleted:
+                        _ = try await processor.markDeleted(workoutID: revision.workoutID, causeKey: revision.causeKey, at: at)
+                    case .unscored:
+                        break // Discovery belongs to the common ingest queue.
+                    }
+                },
                 interval: settings.workoutReconciliationInterval,
                 now: now,
                 logger: logger

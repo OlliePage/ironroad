@@ -10,9 +10,9 @@ import Logging
 /// prevents a successful XP append followed by a failed best update from
 /// stranding the workout in a permanently unretryable half-state.
 public protocol WorkoutScoreStore: Sendable {
-    func reingestionContext(workoutID: String, causeKey: String) async throws -> WorkoutReingestionContext?
+    func reingestionContext(workoutID: String, causeKey: String, at: Date) async throws -> WorkoutReingestionContext?
     func replaceWorkout(_ workout: WorkoutDetailPayload, scoringVersion: Int, attribution: [Int: [Skill: Double]],
-                        scoringInput: WorkoutScoringInput, causeKey: String, at: Date) async throws -> ProjectionRunReceipt?
+                        scoringInput: WorkoutScoringInput, expectedSourceRevision: Int, causeKey: String, at: Date) async throws -> ProjectionRunReceipt?
     func markDeleted(workoutID: String, causeKey: String, at: Date) async throws -> ProjectionRunReceipt?
     func scoringContext(workoutID: String, at date: Date, exerciseIDs: [String]) async throws -> WorkoutScoringContext
     func bests(
@@ -202,20 +202,22 @@ public struct WorkoutReingestionContext: Sendable {
     public let version: ScoringVersion
     public let originalInput: WorkoutScoringInput
     public let modifiersByTemplateID: [String: [Skill: Double]]
+    public let sourceRevision: Int
 
-    public init(version: ScoringVersion, originalInput: WorkoutScoringInput, modifiersByTemplateID: [String: [Skill: Double]]) {
+    public init(version: ScoringVersion, originalInput: WorkoutScoringInput, modifiersByTemplateID: [String: [Skill: Double]], sourceRevision: Int = 1) {
         self.version = version
         self.originalInput = originalInput
         self.modifiersByTemplateID = modifiersByTemplateID
+        self.sourceRevision = sourceRevision
     }
 }
 
 public extension WorkoutScoreStore {
-    func reingestionContext(workoutID: String, causeKey: String) async throws -> WorkoutReingestionContext? {
+    func reingestionContext(workoutID: String, causeKey: String, at: Date) async throws -> WorkoutReingestionContext? {
         throw ProjectionOperationError.unavailable
     }
     func replaceWorkout(_ workout: WorkoutDetailPayload, scoringVersion: Int, attribution: [Int: [Skill: Double]],
-                        scoringInput: WorkoutScoringInput, causeKey: String, at: Date) async throws -> ProjectionRunReceipt? {
+                        scoringInput: WorkoutScoringInput, expectedSourceRevision: Int, causeKey: String, at: Date) async throws -> ProjectionRunReceipt? {
         throw ProjectionOperationError.unavailable
     }
     func markDeleted(workoutID: String, causeKey: String, at: Date) async throws -> ProjectionRunReceipt? {
@@ -576,7 +578,7 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
         try await serialization.withLock {
             for attempt in 0..<3 {
                 do {
-                    guard let context = try await scoreStore.reingestionContext(workoutID: workoutID, causeKey: causeKey) else { return nil }
+                    guard let context = try await scoreStore.reingestionContext(workoutID: workoutID, causeKey: causeKey, at: at) else { return nil }
                     return try await processSerially(workoutID: workoutID, revision: (context, causeKey, at))
                 } catch WorkoutScoring.Error.scoringContextChanged where attempt < 2 { continue }
             }
@@ -764,7 +766,8 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
         )
         if let revision {
             return try await scoreStore.replaceWorkout(workoutHistory, scoringVersion: stampedScoringVersion.id,
-                attribution: attributionsByExerciseIndex, scoringInput: scoringInput, causeKey: revision.causeKey, at: revision.at)
+                attribution: attributionsByExerciseIndex, scoringInput: scoringInput,
+                expectedSourceRevision: revision.context.sourceRevision, causeKey: revision.causeKey, at: revision.at)
         }
         // Loot quality is based on unmodified workout XP. Equipment may make
         // progression more valuable, but it must never improve its own (or a

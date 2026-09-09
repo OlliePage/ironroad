@@ -400,6 +400,69 @@ decision is requested by this archive. No repair checkbox is complete yet.
 
 ## HANDOFF NOTES
 
+### 2026-09-09 durable revision and concurrency checkpoint
+
+The composed reconciliation service now applies recorded edits/deletions through
+its existing scoring processor. Pending applications are read independently of
+the feed cursor and retried before fetching new events; newly recorded work is
+applied in that pass. A source fetch failure leaves the intent durable and does
+not stop the service. The common writer commits the source, causal projection
+and application marker together; absent/deleted stale edits record an explicit
+no-op. Unscored discoveries remain the common ingestion queue's responsibility.
+
+A fresh race regression demonstrated two processor instances: one fetched stale
+raw data while another committed a replacement, then the stale fetch overwrote
+the new edit. Unreleased v34 now gives `workout_scoring_input` a source revision
+counter. Replacement compares the captured revision inside its writer and
+retries the canonical fetch on mismatch, including reps-only edits whose
+provenance JSON can be unchanged. Body-mass replay does not advance this counter.
+Replace/delete/rescore also capture true before totals before source mutation and
+pass their stable cause into replay, ready for correction persistence.
+
+Meaningful REDs: composed durable service left 80 kg unchanged, no applied marker
+and no deletion (3 issues, `/tmp/ironroad-s1-reconciliation-red2.log`); concurrent
+replacement overwrote the newer raw source and fetched only once (2 issues,
+`/tmp/ironroad-s1-revision-race-red.log`). The subsequent focused gate passed
+**61 tests / 6 suites**, exit 0 (`/tmp/ironroad-s1-reconciliation-final-green.log`),
+including a newly fetched revision applied in the same pass, weight and
+reps-only races, retry despite feed failure, ignored
+unscored work, deletion and preserved v1 stamp, prior projection cases and
+composition/migration checks. Correction persistence and drop rerolls remain
+next; no completion claim for the full work order.
+
+### 2026-09-09 correction inbox interface (implementation next)
+
+The coordinator accepted an additive tagged inbox. `GET /outcomes?state=unseen`
+keeps its current fields and adds `items: [ProgressionInboxItem]`: either
+`{kind: "outcome", outcome: WorkoutOutcomePayload}` or
+`{kind: "correction", correction: CorrectionOutcomePayload}`. One global
+oldest-first `(finalizedAt, eventID)` order, shared limit, count and `hasMore`
+cover both kinds. Marking items seen advances that same unseen page; there are
+no independently paginated kind-specific feeds. Legacy `outcomes` filters the
+selected page to workout receipts. New clients fall back only when `items` is
+absent; a present malformed array is a decode failure, never silently ignored.
+
+Existing workout detail/seen responses keep their exact payload shape. A
+correction detail/seen response is a typed `CorrectionOutcomePayload` with
+`kind: "correction"`, schema version 1, event ID, cause, optional source workout
+ID, source occurrence time, finalization time, changed skill progression rows,
+stored presentation and optional seen time. It has no raw workout XP, Energy or
+loot field. Its `VIEW_LEVELS` action refers to current Stats. Shared/iOS and
+Watch consumers are separately coordinated by root after the DTO checkpoint.
+
+The correction causes remain the original Task 8 set: `hevy_edit`,
+`hevy_delete`, `weigh_in`, `rescore`. One stable `(user, causeKey)` identity
+creates at most one correction when any level moves; exact retries retain its
+ID, content and seen state. Import/Energy-finalization audit reasons remain
+distinct, but their new schema-2 workout receipt already contains the full
+current snapshot and does not create a second competing correction receipt.
+Canonical historical workout receipts are never rewritten by a correction.
+
+The reserved v24 migration owns the correction table and its own delivery table
+with an actual FK to that correction parent. The existing workout push FK is
+unchanged. The same delivery worker drains the second conforming outbox;
+PUSH remains disabled for the slice release until the W9 physical setup gate.
+
 ### 2026-09-09 schema-2 receipt checkpoint
 
 Schema 2 now adds `progression: WorkoutOutcomeProgressionSnapshot` with

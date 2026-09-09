@@ -2,7 +2,7 @@ import Foundation
 import GRDB
 import HevyKit
 import IronroadCore
-import IronroadServer
+@testable import IronroadServer
 import Testing
 
 @testable import IronroadPersistence
@@ -10,6 +10,94 @@ import Testing
 @Suite("Scoring and replay agreement")
 struct ScoringReplayAgreementTests {
     private let date = Date(timeIntervalSince1970: 1_700_000_000)
+
+    @Test("A stale edit refetches after another processor commits a raw replacement", arguments: [false, true])
+    func concurrentReingestRefetchesInsteadOfOverwriting(repsOnly: Bool) async throws {
+        let database = try IronroadDatabase.inMemory()
+        let original = fixture(id: "race", type: "weight_reps", weight: 80)
+        try await processor(database: database, workout: original, type: "weight_reps").process(workoutID: "race")
+        let newer = fixture(id: "race", type: "weight_reps", weight: repsOnly ? 80 : 200, reps: repsOnly ? 12 : 8)
+        let source = PausedRevisionSource(first: fixture(id: "race", type: "weight_reps", weight: repsOnly ? 80 : 150,
+                                                        reps: repsOnly ? 10 : 8), latest: newer)
+        let slow = processor(database: database, workout: original, type: "weight_reps", fetchWorkout: { _ in await source.fetch() })
+        let operation = Task { try await slow.reingest(workoutID: "race", causeKey: "slow-source", at: date) }
+        await source.waitUntilPaused()
+        _ = try await processor(database: database, workout: newer, type: "weight_reps")
+            .reingest(workoutID: "race", causeKey: "newer-source", at: date)
+        await source.resume()
+        _ = try await operation.value
+        let stored = try await database.writer.read { db in
+            (try Double.fetchOne(db, sql: "SELECT weight_kg FROM workout_set WHERE workout_id = 'race'"),
+             try Double.fetchOne(db, sql: "SELECT repetitions FROM workout_set WHERE workout_id = 'race'"))
+        }
+        #expect(stored.0 == (repsOnly ? 80 : 200) && stored.1 == (repsOnly ? 12 : 8))
+        #expect(await source.count == 2)
+    }
+
+    @Test("The composed reconciliation service applies durable edits and deletions, ignoring unscored rows", arguments: [0, 1, 2])
+    func composedReconciliationAppliesDurableRevisions(mode: Int) async throws {
+        let retryAfterFailure = mode == 1
+        let database = try IronroadDatabase.inMemory()
+        let original = fixture(id: "edited", type: "weight_reps", weight: 80)
+        try await processor(database: database, workout: original, type: "weight_reps", version: .v1).process(workoutID: "edited")
+        let updated = fixture(id: "edited", type: "weight_reps", weight: 200)
+        let feedWorkout = HevyWorkout(id: updated.id, title: updated.title, startTime: updated.startTime,
+            endTime: updated.endTime, updatedAt: ISO8601DateFormatter().string(from: date.addingTimeInterval(1)),
+            exercises: updated.exercises)
+        let source = FailOnceRevisionSource(workout: updated, failFirst: retryAfterFailure)
+        let set = SQLiteStoreSet(database: database, user: .owner, energyXPDeadlinePolicy: .default,
+            projectionBodyMassResolver: { _, _, _ in 80 }, refreshExerciseTemplates: {
+                [HevyExerciseTemplate(id: "exercise", title: "Exercise", type: "weight_reps", primaryMuscleGroup: .chest)]
+            })
+        let settings = ServerSettings(webhookSecret: "test", webhookPath: "/webhook", readAPIKey: "read", appWriteAPIKey: "write",
+            bodyMassKilograms: 80, failedIngestRetryInterval: .seconds(60), energyXPDeadlinePolicy: .default,
+            archiveDirectory: FileManager.default.temporaryDirectory, workoutReconciliationInterval: .seconds(60))
+        let composition = try await ServerComposition.build(stores: set.stores, settings: settings,
+            fetchWorkout: { _ in try await source.fetch() }, currentUser: SingleOwnerUserResolver(),
+            fetchWorkoutEvents: { _, page, _ in
+                if retryAfterFailure { throw RevisionFixtureFailure.unavailable }
+                return HevyPage(page: page, pageCount: page, items: mode == 2 ? [.updated(feedWorkout)] : [])
+            },
+            now: { date.addingTimeInterval(10) }, logger: .init(label: "test.reconciliation"))
+        let service = try #require(composition.services.compactMap { $0 as? WorkoutReconciliationService }.first)
+        let reconciliation = SQLiteReconciliationStore(database: database)
+        var revisions = [WorkoutRevision(workoutID: "never-imported", kind: .unscored, hevyUpdatedAt: date, scoredAt: nil)]
+        if mode != 2 { revisions.append(.init(workoutID: "edited", kind: .edited, hevyUpdatedAt: date.addingTimeInterval(1), scoredAt: date)) }
+        try await reconciliation.record(revisions, observedAt: date.addingTimeInterval(2), for: .owner)
+        try await reconciliation.advanceCursor(to: date.addingTimeInterval(5), lastPassAt: date.addingTimeInterval(5), for: .owner)
+        await service.runOnePass()
+        if retryAfterFailure {
+            #expect(try await database.writer.read { db in
+                try Double.fetchOne(db, sql: "SELECT weight_kg FROM workout_set WHERE workout_id = 'edited'")
+            } == 80)
+            #expect(try await database.writer.read { db in
+                try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM workout_revision_application")
+            } == 0)
+            await service.runOnePass()
+        }
+        #expect(try await database.writer.read { db in
+            try Double.fetchOne(db, sql: "SELECT weight_kg FROM workout_set WHERE workout_id = 'edited'")
+        } == 200)
+        #expect(try await database.writer.read { db in
+            try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM workout_revision_application")
+        } == 1)
+        let once = try await snapshot(database)
+        await service.runOnePass()
+        expectSame(once, try await snapshot(database))
+        #expect(await source.count == (retryAfterFailure ? 2 : 1))
+        try await reconciliation.record([
+            .init(workoutID: "edited", kind: .deleted, hevyUpdatedAt: date.addingTimeInterval(3), scoredAt: date)
+        ], observedAt: date.addingTimeInterval(4), for: .owner)
+        await service.runOnePass()
+        let rows = try await database.writer.read { db in
+            (try Double.fetchOne(db, sql: "SELECT deleted_at FROM workout_log WHERE workout_id = 'edited'"),
+             try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM xp_event WHERE workout_id = 'edited'"),
+             try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM xp_award WHERE workout_id = 'edited'"),
+             try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM workout_log WHERE workout_id = 'never-imported'"),
+             try Int.fetchOne(db, sql: "SELECT scoring_version FROM workout_log WHERE workout_id = 'edited'"))
+        }
+        #expect(rows.0 != nil && rows.1 == 0 && rows.2 == 1 && rows.3 == 0 && rows.4 == 1)
+    }
 
     @Test("Historical receipt keeps workout XP and the actual decayed current snapshot separate")
     func historicalReceiptMatchesCurrentStats() async throws {
@@ -378,14 +466,14 @@ struct ScoringReplayAgreementTests {
         let effective: Double
     }
 
-    private func fixture(id: String, type: String, weight: Double?, at endedAt: Date? = nil) -> HevyWorkout {
+    private func fixture(id: String, type: String, weight: Double?, at endedAt: Date? = nil, reps: Double = 8) -> HevyWorkout {
         let formatter = ISO8601DateFormatter()
         let date = endedAt ?? date
         return HevyWorkout(
             id: id, title: "Replay fixture", startTime: formatter.string(from: date.addingTimeInterval(-1800)),
             endTime: formatter.string(from: date), exercises: [
                 HevyExercise(title: "Recorded exercise", exerciseTemplateID: "exercise", sets: [
-                    HevySet(type: .normal, weightKg: weight, reps: 8)
+                    HevySet(type: .normal, weightKg: weight, reps: reps)
                 ])
             ]
         )
@@ -394,10 +482,11 @@ struct ScoringReplayAgreementTests {
     private func processor(database: IronroadDatabase, workout: HevyWorkout, type: String,
                            version: ScoringVersion = .current,
                            policy: WorkoutXPFinalizationPolicy = .immediateNeutral,
-                           muscle: HevyMuscleGroup = .chest) -> ScoringWorkoutProcessor {
+                           muscle: HevyMuscleGroup = .chest,
+                           fetchWorkout: (@Sendable (String) async throws -> HevyWorkout)? = nil) -> ScoringWorkoutProcessor {
         let committedAt = date
         return ScoringWorkoutProcessor(
-            fetchWorkout: { _ in workout },
+            fetchWorkout: fetchWorkout ?? { _ in workout },
             templates: AgreementTemplates(values: ["exercise": HevyExerciseTemplate(
                 id: "exercise", title: "Recorded exercise", type: type,
                 primaryMuscleGroup: muscle, secondaryMuscleGroups: [], isCustom: false
@@ -465,5 +554,44 @@ private struct AgreementTemplates: ExerciseTemplateProviding {
     let values: [String: HevyExerciseTemplate]
     func templates(forIDs ids: [String]) async throws -> [String: HevyExerciseTemplate] {
         values.filter { ids.contains($0.key) }
+    }
+}
+
+private actor PausedRevisionSource {
+    let first: HevyWorkout
+    let latest: HevyWorkout
+    private(set) var count = 0
+    private var paused = false
+    private var ready: CheckedContinuation<Void, Never>?
+    private var blocked: CheckedContinuation<Void, Never>?
+
+    init(first: HevyWorkout, latest: HevyWorkout) { self.first = first; self.latest = latest }
+    func fetch() async -> HevyWorkout {
+        count += 1
+        guard count == 1 else { return latest }
+        paused = true
+        ready?.resume()
+        ready = nil
+        await withCheckedContinuation { blocked = $0 }
+        return first
+    }
+    func waitUntilPaused() async {
+        if paused { return }
+        await withCheckedContinuation { ready = $0 }
+    }
+    func resume() { blocked?.resume(); blocked = nil }
+}
+
+private enum RevisionFixtureFailure: Error { case unavailable }
+
+private actor FailOnceRevisionSource {
+    let workout: HevyWorkout
+    let failFirst: Bool
+    private(set) var count = 0
+    init(workout: HevyWorkout, failFirst: Bool) { self.workout = workout; self.failFirst = failFirst }
+    func fetch() throws -> HevyWorkout {
+        count += 1
+        if count == 1 && failFirst { throw RevisionFixtureFailure.unavailable }
+        return workout
     }
 }

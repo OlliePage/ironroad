@@ -57,10 +57,12 @@ public struct SQLiteProjectionStore: ProjectionStore {
             }
             // Validate every old stamp/input before changing version meaning.
             _ = try readProjectionStream(from: db, for: user, bodyMassResolver: bodyMassResolver)
+            let beforeTotals = try readTotals(in: db, for: user)
             try db.execute(sql: "UPDATE workout_log SET scoring_version = ? WHERE user_id = ?", arguments: [toScoringVersion, user.rawValue])
             try db.execute(sql: "UPDATE derived_award SET scoring_version = ? WHERE user_id = ?", arguments: [toScoringVersion, user.rawValue])
             let receipt = try performReplay(anchor: nil, reason: .rescore, now: now, in: db, for: user,
-                                            bodyMassResolver: bodyMassResolver)
+                                            bodyMassResolver: bodyMassResolver, beforeTotals: beforeTotals,
+                                            causeKey: "rescore:\(operationID)")
             try db.execute(sql: """
                 INSERT INTO scoring_rescore_operation (user_id, operation_id, target_scoring_version, projection_run_id)
                 VALUES (?, ?, ?, ?)

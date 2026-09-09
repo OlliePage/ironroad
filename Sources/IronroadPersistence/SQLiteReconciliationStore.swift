@@ -5,11 +5,13 @@ import IronroadServer
 
 public enum SQLiteReconciliationStoreError: Error, Equatable, CustomStringConvertible {
     case invalidKind(workoutID: String, kind: String)
+    case invalidLimit
 
     public var description: String {
         switch self {
         case .invalidKind(let workoutID, let kind):
             "Workout revision \(workoutID) has an unrecognised kind '\(kind)' in SQLite."
+        case .invalidLimit: "The pending revision limit is invalid."
         }
     }
 }
@@ -156,6 +158,30 @@ public struct SQLiteReconciliationStore: ReconciliationStore {
                     """,
                 arguments: [user.rawValue, since.timeIntervalSince1970, lastPassAt.timeIntervalSince1970]
             )
+        }
+    }
+
+    public func pendingApplications(limit: Int, for user: UserID) async throws -> [PendingWorkoutRevision] {
+        guard (1...constants.maximumRevisionsListed).contains(limit) else { throw SQLiteReconciliationStoreError.invalidLimit }
+        return try await database.writer.read { db in
+            try Row.fetchAll(db, sql: """
+                SELECT revision.id, revision.workout_id, revision.kind
+                FROM workout_revision revision
+                WHERE revision.user_id = ? AND revision.kind IN ('edited', 'deleted')
+                  AND NOT EXISTS (
+                    SELECT 1 FROM workout_revision_application application
+                    WHERE application.user_id = revision.user_id
+                      AND application.cause_key = 'hevy-revision:' || revision.id
+                  )
+                ORDER BY COALESCE(revision.hevy_updated_at, revision.observed_at), revision.id
+                LIMIT ?
+                """, arguments: [user.rawValue, limit]).map { row in
+                    let raw: String = row["kind"]
+                    guard let kind = WorkoutRevisionKind(rawValue: raw) else {
+                        throw SQLiteReconciliationStoreError.invalidKind(workoutID: row["workout_id"], kind: raw)
+                    }
+                    return .init(revisionID: row["id"], workoutID: row["workout_id"], kind: kind)
+                }
         }
     }
 
