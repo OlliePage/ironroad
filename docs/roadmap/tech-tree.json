@@ -3956,7 +3956,7 @@
       "id": "sh-workout-mini-app",
       "area": "shell",
       "title": "Workout-only phone root and active refresh",
-      "status": "designed",
+      "status": "active",
       "size": "M",
       "summary": "Stats, Workouts and Settings in a lightweight root, with scoped cached progress, a persisted Workouts/Journey preference and bounded active refresh. No art or world initialization required for the workout loop. Refine W3 before dispatch.",
       "depends": [
@@ -3967,7 +3967,8 @@
       "evidence": [
         "docs/superpowers/plans/2026-09-08-workout-only-punch-cards.md"
       ],
-      "updated": "2026-09-08"
+      "updated": "2026-09-09",
+      "session": "codex/workout-mini-app — W3: implement independent Stats, Workouts and Settings root with scoped offline snapshots and bounded active refresh"
     },
     {
       "id": "ch-runtime-proof",
