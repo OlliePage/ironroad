@@ -12,18 +12,21 @@ struct PhoneSkillDetailScreen: View {
     @ObservedObject var skillGridViewModel: SkillGridViewModel
     @ObservedObject var settings: ConnectionSettings
     let xpFinalizationRevision: Int
+    private let refreshSkills: @MainActor () async -> Void
     @StateObject private var ledgerModel: PhoneSkillLedgerViewModel
 
     init(
         snapshot: SkillSnapshot,
         skillGridViewModel: SkillGridViewModel,
         settings: ConnectionSettings,
-        xpFinalizationRevision: Int = 0
+        xpFinalizationRevision: Int = 0,
+        refreshSkills: (@MainActor () async -> Void)? = nil
     ) {
         initialSnapshot = snapshot
         self.skillGridViewModel = skillGridViewModel
         self.settings = settings
         self.xpFinalizationRevision = xpFinalizationRevision
+        self.refreshSkills = refreshSkills ?? { await skillGridViewModel.refresh() }
         _ledgerModel = StateObject(
             wrappedValue: PhoneSkillLedgerViewModel(
                 skill: snapshot.skill,
@@ -49,7 +52,7 @@ struct PhoneSkillDetailScreen: View {
             }
             .scrollIndicators(.hidden)
             .refreshable {
-                await skillGridViewModel.refresh()
+                await refreshSkills()
                 await ledgerModel.refresh()
             }
         }

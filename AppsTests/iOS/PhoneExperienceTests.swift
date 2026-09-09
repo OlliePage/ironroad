@@ -1,4 +1,5 @@
 import Foundation
+import IronroadCore
 import Testing
 @testable import Ironroad
 
@@ -37,5 +38,52 @@ struct PhoneExperienceTests {
         #expect(PhoneExperience.launchOverride(arguments: ["--ironroad-demo-skills"]) == .journey)
         #expect(PhoneExperience.launchOverride(arguments: ["--ironroad-demo-fight"]) == .journey)
         #expect(PhoneExperience.launchOverride(arguments: ["--ironroad-workouts", "--ironroad-demo-skills"]) == .workouts)
+    }
+
+    @Test("A cancelled outgoing Journey task cannot create an Energy ledger")
+    func cancelledJourneyWorkCannotStartEnergy() async throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = RecoveryEnergyStore(settings: .preview(),
+            persistence: RecoveryEnergyPersistence(rootOverride: directory))
+        let gate = ControlledWorkoutRead(())
+        await gate.holdNext()
+        let work = Task {
+            _ = try? await gate.read()
+            await store.start()
+        }
+        try await gate.waitForCalls(1)
+        work.cancel()
+        await gate.release(1)
+        await work.value
+        #expect(!FileManager.default.fileExists(atPath: directory.path))
+    }
+
+    @Test("A departing Journey stays retired even when Journey is selected again")
+    func retiredEnergyInstanceCannotRevive() async throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        var selectedJourney = false
+        let store = RecoveryEnergyStore(settings: .preview(),
+            persistence: RecoveryEnergyPersistence(rootOverride: directory),
+            permitsRefresh: { selectedJourney })
+        await store.start()
+        await store.refresh()
+        #expect(!FileManager.default.fileExists(atPath: directory.path))
+        store.suspend()
+        selectedJourney = true
+        await store.start()
+        await store.refresh()
+        #expect(!FileManager.default.fileExists(atPath: directory.path))
+    }
+
+    @Test("An active Journey still initializes its own Energy ledger")
+    func activeJourneyStillInitializesEnergy() async throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = RecoveryEnergyStore(settings: .preview(),
+            persistence: RecoveryEnergyPersistence(rootOverride: directory), permitsRefresh: { true })
+        await store.start()
+        #expect(FileManager.default.fileExists(atPath: directory.path))
     }
 }

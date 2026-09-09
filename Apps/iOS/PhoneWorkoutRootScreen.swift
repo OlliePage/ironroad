@@ -48,6 +48,20 @@ struct PhoneWorkoutRootScreen: View {
         VStack(spacing: 0) {
             header
 
+            if let message = inbox.receiptSyncMessage ?? inbox.errorMessage {
+                Button { inbox.openInbox() } label: {
+                    HStack(spacing: 8) {
+                        Text(message).multilineTextAlignment(.leading)
+                        Spacer(minLength: 0)
+                        Image(systemName: "chevron.right")
+                    }
+                    .font(.system(size: 12))
+                    .foregroundStyle(IronroadStyle.cream)
+                    .padding(10)
+                }
+                .accessibilityIdentifier("phone.workout.outcome-sync-status")
+            }
+
             content
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
 
@@ -80,7 +94,13 @@ struct PhoneWorkoutRootScreen: View {
         .onChange(of: scenePhase) { _, phase in
             coordinator.setActive(runsLiveRefreshes && phase == .active)
         }
-        .onDisappear { coordinator.setActive(false) }
+        .onDisappear {
+            // A full-screen outcome is still the active workout experience.
+            // Keep its post-arrival reads alive while the celebration is open.
+            if inbox.presentedDetail == nil || experience.selection != .workouts {
+                coordinator.setActive(false)
+            }
+        }
         .preferredColorScheme(.dark)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("phone.workout.root")
@@ -96,6 +116,16 @@ struct PhoneWorkoutRootScreen: View {
                     .font(IronroadStyle.gameFont(size: 21))
                     .foregroundStyle(IronroadStyle.cream)
                 if destination != .settings {
+                    Button { inbox.openInbox() } label: {
+                        Image(systemName: "tray")
+                            .frame(width: 44, height: 44)
+                            .overlay(alignment: .topTrailing) {
+                                if inbox.unseenCount > 0 { PhoneOutcomeCountBadge(count: inbox.unseenCount) }
+                            }
+                    }
+                    .foregroundStyle(IronroadStyle.figure)
+                    .accessibilityLabel("Workout outcomes")
+                    .accessibilityIdentifier("phone.workout.inbox")
                     Button {
                         Task { await coordinator.refresh() }
                     } label: {
@@ -178,7 +208,7 @@ struct PhoneReadStatusView: View {
                 Text("Last updated \(lastSuccessfulUpdate.formatted(date: .abbreviated, time: .shortened))")
                     .accessibilityIdentifier("phone.workout.last-updated")
             } else {
-                Text("No successful server read yet.")
+                Text("Waiting for your workout progress.")
             }
             if isLoading { Text("Updating…") }
             if let errorMessage { Text(errorMessage).foregroundStyle(IronroadStyle.cream) }

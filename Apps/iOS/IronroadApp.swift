@@ -132,12 +132,19 @@ private struct PhoneJourneyExperienceScreen: View {
         self.experience = experience
         self.runsLiveRefreshes = runsLiveRefreshes
         _viewModel = StateObject(wrappedValue: SkillGridViewModel(settings: settings))
-        _energyStore = StateObject(wrappedValue: RecoveryEnergyStore(settings: settings))
+        _energyStore = StateObject(wrappedValue: RecoveryEnergyStore(settings: settings,
+            permitsRefresh: { experience.selection == .journey }))
     }
 
     var body: some View {
         PhoneRootScreen(viewModel: viewModel, settings: settings, energyStore: energyStore,
             notifications: notifications, runsLiveRefreshes: runsLiveRefreshes,
             experience: experience)
+            .onDisappear {
+                if experience.selection != .journey {
+                    energyStore.suspend()
+                    viewModel.cancelRefresh()
+                }
+            }
     }
 }

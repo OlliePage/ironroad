@@ -35,6 +35,7 @@ final class PhoneAdventureLogViewModel: ObservableObject {
     }
 
     func refresh() async {
+        guard !Task.isCancelled else { return }
         configurationDidChange()
         guard let configuration = settings.configuration else {
             errorMessage = SkillsAPIError.notConfigured.errorDescription

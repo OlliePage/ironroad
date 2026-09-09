@@ -229,6 +229,7 @@ final class IronroadUISmokeTests: XCTestCase {
         )
 
         let field = app.textFields["phone.settings.server-url"].firstMatch
+        reveal("phone.settings.server-url")
         XCTAssertTrue(field.waitForExistence(timeout: 5))
         // The smoke profile is unconfigured, so Settings opens on the real
         // world with its address already filled in.
@@ -287,6 +288,7 @@ final class IronroadUISmokeTests: XCTestCase {
         scrollSettingsToTop()
 
         let serverField = app.textFields["phone.settings.server-url"].firstMatch
+        reveal("phone.settings.server-url")
         XCTAssertTrue(
             waitFor(serverField, toHaveValue: "https://ironroad-dev.fly.dev"),
             "the code should fill in the server address without any typing"
@@ -351,6 +353,7 @@ final class IronroadUISmokeTests: XCTestCase {
         assertVisible("phone.settings.screen")
 
         let field = app.textFields["phone.settings.server-url"].firstMatch
+        reveal("phone.settings.server-url")
         XCTAssertTrue(field.waitForExistence(timeout: 5))
         // placeholderValue, not value: an empty field's `value` is empty, so
         // asserting on it passes whatever the placeholder says. Proved by
@@ -464,7 +467,7 @@ final class IronroadUISmokeTests: XCTestCase {
     private func reveal(_ identifier: String, attempts: Int = 6) -> XCUIElement {
         let target = element(identifier)
         for _ in 0..<attempts where !target.exists {
-            app.swipeUp()
+            scrollSettingsStep(up: true)
         }
         return target
     }
@@ -472,8 +475,17 @@ final class IronroadUISmokeTests: XCTestCase {
     /// Scrolls the Settings form back to its first row.
     private func scrollSettingsToTop() {
         for _ in 0..<5 where !app.segmentedControls["phone.settings.world"].firstMatch.exists {
-            app.swipeDown()
+            scrollSettingsStep(up: false)
         }
+    }
+
+    private func scrollSettingsStep(up: Bool) {
+        let form = element("phone.settings.screen")
+        let start = form.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: up ? 0.80 : 0.45))
+        let end = form.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: up ? 0.45 : 0.80))
+        // A full-speed swipe skips past the short Server section in Journey's
+        // smaller retained panel. A bounded drag preserves reachable rows.
+        start.press(forDuration: 0.1, thenDragTo: end)
     }
 
     /// Opens the fold that holds the setup code and the three key fields.
@@ -481,6 +493,12 @@ final class IronroadUISmokeTests: XCTestCase {
     /// server, not to type anything.
     private func openTheManualRoute() {
         let disclosure = button("phone.settings.keys-disclosure")
+        // The experience preference adds a row above Server. Reach the real
+        // manual control through the form even when that row moves it below
+        // the first viewport; waiting alone cannot materialize a lazy row.
+        for _ in 0..<6 where !disclosure.exists || !disclosure.isHittable {
+            scrollSettingsStep(up: true)
+        }
         XCTAssertTrue(
             disclosure.waitForExistence(timeout: 5),
             "the manual route should still be reachable, just not first"
@@ -492,7 +510,7 @@ final class IronroadUISmokeTests: XCTestCase {
         // the fold opened.
         let field = app.textFields["phone.settings.setup-code"].firstMatch
         for _ in 0..<5 where !field.exists {
-            app.swipeUp()
+            scrollSettingsStep(up: true)
         }
     }
 

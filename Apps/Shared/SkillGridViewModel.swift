@@ -64,6 +64,7 @@ final class SkillGridViewModel: ObservableObject {
     /// Fetches without clearing the current grid. A cache or the level-1 seed
     /// remains visible beneath every error.
     func refresh() async {
+        guard !Task.isCancelled else { return }
         // Xcode preview models intentionally have no settings or side effects.
         guard let settings else { return }
         configurationDidChange()

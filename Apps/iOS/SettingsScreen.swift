@@ -133,7 +133,7 @@ struct SettingsScreen: View {
                                         ? IronroadStyle.levelUp
                                         : IronroadStyle.progress
                                 )
-                            Text("Your workouts reach the server through Hevy's webhook.")
+                            Text("Your workouts appear here after you finish them in Hevy.")
                                 .font(.system(size: 12))
                                 .foregroundStyle(IronroadStyle.muted)
                         }

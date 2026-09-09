@@ -15,10 +15,14 @@ struct PhoneSkillGridScreen: View {
             let columnCount = dynamicType.isAccessibilitySize ? 2 : 3
             let rowCount = max(1, (viewModel.snapshots.count + columnCount - 1) / columnCount)
             let rowHeight = max(dynamicType.isAccessibilitySize ? 116 : 78,
-                (proxy.size.height - 52 - CGFloat(rowCount - 1) * 6) / CGFloat(rowCount))
+                (proxy.size.height - (showsReadStatus ? 176 : 52) - CGFloat(rowCount - 1) * 6) / CGFloat(rowCount))
             ScrollView {
                 VStack(spacing: 8) {
                     if showsReadStatus {
+                        Text("TOTAL LEVEL \(viewModel.totalLevel)")
+                            .font(IronroadStyle.gameFont(size: 24))
+                            .foregroundStyle(IronroadStyle.figure)
+                            .frame(maxWidth: .infinity, alignment: .leading)
                         PhoneReadStatusView(lastSuccessfulUpdate: viewModel.lastSuccessfulUpdate,
                             isLoading: viewModel.isLoading, errorMessage: viewModel.errorMessage,
                             cacheErrorMessage: viewModel.cacheErrorMessage)
@@ -28,7 +32,8 @@ struct PhoneSkillGridScreen: View {
                             NavigationLink {
                                 PhoneSkillDetailScreen(
                                     snapshot: snapshot, skillGridViewModel: viewModel,
-                                    settings: settings, xpFinalizationRevision: xpFinalizationRevision
+                                    settings: settings, xpFinalizationRevision: xpFinalizationRevision,
+                                    refreshSkills: refreshAction
                                 )
                                 .phoneShellNavigationDepth(PhoneShellNavigationDepth.firstPush)
                             } label: {
@@ -40,7 +45,8 @@ struct PhoneSkillGridScreen: View {
                         }
                     }
                     .accessibilityIdentifier("phone.skills.grid")
-                    HStack {
+                    if !showsReadStatus {
+                      HStack {
                         Text("TOTAL LEVEL \(viewModel.totalLevel)")
                             .font(IronroadStyle.gameFont(size: 18))
                             .foregroundStyle(IronroadStyle.figure)
@@ -57,6 +63,7 @@ struct PhoneSkillGridScreen: View {
                     }
                     .frame(height: 44)
                     .overlay(alignment: .top) { Rectangle().fill(IronroadStyle.muted.opacity(0.45)).frame(height: 1) }
+                    }
                     if showsReadStatus {
                         Text("Endurance, Conditioning, Flexibility and Prayer are not connected to Apple Health in Workouts.")
                             .font(.system(size: 12))

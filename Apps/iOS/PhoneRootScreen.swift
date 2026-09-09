@@ -32,6 +32,8 @@ struct PhoneRootScreen: View {
     @State private var settingsPresentationID = UUID()
     @AccessibilityFocusState private var focusedTab: ShellDestination?
     @State private var hasEvaluatedOutcomeLaunch = false
+    @State private var skillsRefreshTask: Task<Void, Never>?
+    @State private var sceneRefreshTask: Task<Void, Never>?
 
     // Task 4 (S1/S4): the baked character on the map. `avatarStore` is the
     // demo's bundled-only BakeStore (a server-side bake, S2, is out of
@@ -223,12 +225,14 @@ struct PhoneRootScreen: View {
         .animation(.snappy(duration: 0.3), value: outcomeInbox.banner?.id)
         .onChange(of: shell.openDestination) { old, _ in
             if old == .settings, runsLiveRefreshes {
-                Task { await viewModel.refresh() }
+                skillsRefreshTask?.cancel()
+                skillsRefreshTask = Task { await viewModel.refresh() }
             }
         }
         .onChange(of: outcomeInbox.canonicalRevision) { _, _ in
             guard runsLiveRefreshes else { return }
-            Task { await outcomeSkillsRefresh() }
+            skillsRefreshTask?.cancel()
+            skillsRefreshTask = Task { await outcomeSkillsRefresh() }
         }
         .onChange(of: fight.isInFight) { _, inFight in
             if let destination = shell.openDestination,
@@ -264,8 +268,9 @@ struct PhoneRootScreen: View {
             hasEvaluatedOutcomeLaunch = true
         }
         .onChange(of: scenePhase) { _, phase in
+            sceneRefreshTask?.cancel()
             if runsLiveRefreshes, phase == .active {
-                Task {
+                sceneRefreshTask = Task {
                     async let skills: Void = viewModel.refresh()
                     async let energy: Void = energyStore.refresh()
                     async let equipment: Void = equipmentModel.refresh()
@@ -277,6 +282,13 @@ struct PhoneRootScreen: View {
                         skills, energy, equipment, outcomes, notifications, workouts
                     )
                 }
+            }
+        }
+        .onDisappear {
+            if experience?.selection != .journey {
+                skillsRefreshTask?.cancel()
+                sceneRefreshTask?.cancel()
+                viewModel.cancelRefresh()
             }
         }
         // The bundled index only ever has entries once plan A's bake
@@ -314,7 +326,8 @@ struct PhoneRootScreen: View {
         }
         .onChange(of: energyStore.xpFinalizationRevision) { _, _ in
             guard runsLiveRefreshes else { return }
-            Task { await viewModel.refresh() }
+            skillsRefreshTask?.cancel()
+            skillsRefreshTask = Task { await viewModel.refresh() }
         }
         .preferredColorScheme(.dark)
     }

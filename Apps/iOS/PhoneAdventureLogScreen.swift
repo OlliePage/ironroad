@@ -55,10 +55,11 @@ struct PhoneAdventureLogScreen: View {
                 ScrollView {
                     LazyVStack(spacing: 10) {
                         PhoneAdventureLogHero(workoutCount: viewModel.workouts.count,
-                            title: isWorkoutExperience ? "WORKOUTS" : "ADVENTURE LOG")
+                            title: isWorkoutExperience ? "WORKOUTS" : "ADVENTURE LOG",
+                            subtitle: isWorkoutExperience ? "XP FROM YOUR WORKOUTS" : "SERVER-SCORED WORKOUT HISTORY")
                         if isWorkoutExperience {
                             PhoneReadStatusView(lastSuccessfulUpdate: viewModel.lastSuccessfulUpdate,
-                                isLoading: viewModel.isLoading, errorMessage: viewModel.errorMessage,
+                                isLoading: viewModel.isLoading, errorMessage: nil,
                                 cacheErrorMessage: viewModel.cacheErrorMessage)
                         }
                         if unseenOutcomeCount > 0 {
@@ -115,7 +116,7 @@ struct PhoneAdventureLogScreen: View {
         } else if viewModel.workouts.isEmpty {
             PhoneLogMessagePanel(
                 title: isWorkoutExperience ? "NO WORKOUTS YET" : "NO ADVENTURES YET",
-                message: "Finish a Hevy workout. Its webhook will score the session and add it here automatically.",
+                message: "Finish a workout in Hevy and it will appear here automatically.",
                 iconRows: PhoneLogPixelArt.book,
                 seed: 3_002
             )
@@ -186,6 +187,7 @@ private struct PhoneAdventureOutcomeCallout: View {
 private struct PhoneAdventureLogHero: View {
     let workoutCount: Int
     let title: String
+    let subtitle: String
 
     var body: some View {
         HStack(spacing: 13) {
@@ -198,7 +200,7 @@ private struct PhoneAdventureLogHero: View {
                     .foregroundStyle(IronroadStyle.figure)
                     .shadow(color: .black, radius: 0, x: 1, y: 1)
 
-                Text("SERVER-SCORED WORKOUT HISTORY")
+                Text(subtitle)
                     .font(.system(size: 10, weight: .heavy))
                     .tracking(0.7)
                     .foregroundStyle(IronroadStyle.header)
@@ -227,7 +229,7 @@ private struct PhoneAdventureLogHero: View {
         )
         .accessibilityElement(children: .combine)
         .accessibilityLabel(
-            "Adventure Log, \(workoutCount) \(workoutCount == 1 ? "entry" : "entries")"
+            "\(title), \(workoutCount) \(workoutCount == 1 ? "entry" : "entries")"
         )
     }
 }
@@ -783,7 +785,7 @@ private struct PhoneSetRow: View {
     }
 }
 
-private struct PhoneSetDetailScreen: View {
+struct PhoneSetDetailScreen: View {
     let set: WorkoutSetPayload
     let exerciseTitle: String
 

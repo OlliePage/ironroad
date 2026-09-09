@@ -11,6 +11,7 @@ import XCTest
 /// Prefix these variables with TEST_RUNNER_ when invoking xcodebuild:
 /// IRONROAD_OUTCOME_ACCEPTANCE_URL, _READ_KEY, _WRITE_KEY,
 /// _NOTIFICATION_WRITE_KEY, _WEBHOOK_SECRET, _WORKOUT_ID and _SETUP_CODE.
+/// Optional _EXPERIENCE selects `workouts` or `journey` (default Journey).
 /// No application fixture mode, push delivery or Hevy connection is involved.
 @MainActor
 final class IronroadWorkoutOutcomeAcceptanceTests: XCTestCase {
@@ -26,7 +27,8 @@ final class IronroadWorkoutOutcomeAcceptanceTests: XCTestCase {
             throw AcceptanceFailure.requiresEmptyDisposableInbox
         }
         app = XCUIApplication()
-        app.launchArguments = ["--ironroad-journey", "--ironroad-demo-skills"]
+        app.launchArguments = [configuration.usesWorkouts ? "--ironroad-workouts" : "--ironroad-journey",
+                               "--ironroad-demo-skills"]
         app.launch()
         try pointAppAtLocalServer()
     }
@@ -56,7 +58,8 @@ final class IronroadWorkoutOutcomeAcceptanceTests: XCTestCase {
         XCTAssertGreaterThan(outcome.totalXP, 0)
         XCTAssertGreaterThan(outcome.totalLevelAfter, 15)
 
-        // Existing scene activation discovers the workout; W2 adds no timer.
+        // Scene activation discovers the workout in either experience; Workouts
+        // also has its active cadence, independent of push permission.
         app.activate()
         let banner = element("phone.outcome.banner")
         XCTAssertTrue(banner.waitForExistence(timeout: 15))
@@ -89,12 +92,32 @@ final class IronroadWorkoutOutcomeAcceptanceTests: XCTestCase {
         XCTAssertTrue(element("phone.outcome.detail").waitForNonExistence(timeout: 5))
         let stats = element("phone.skills.screen")
         XCTAssertTrue(stats.waitForExistence(timeout: 10))
-        XCTAssertTrue(element("phone.shell.overlay").exists, "View levels must preserve or open the Stats panel.")
+        if configuration.usesWorkouts {
+            XCTAssertTrue(element("phone.workout.root").exists)
+            XCTAssertFalse(element("phone.navigation.map").exists)
+        } else {
+            XCTAssertTrue(element("phone.shell.overlay").exists, "View levels must preserve or open the Stats panel.")
+        }
         XCTAssertTrue(stats.isHittable, "The stored View levels action must open the Stats destination.")
         XCTAssertTrue(app.staticTexts["TOTAL LEVEL \(outcome.totalLevelAfter)"].waitForExistence(timeout: 10),
                       "Stats must display the terminal outcome's total level.")
         capture("Stored level action opened current Stats")
         try await waitForSeenReceipt(eventID: outcome.id)
+
+        if configuration.usesWorkouts {
+            button("phone.navigation.adventure-log").tap()
+            let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", outcome.workoutTitle)).firstMatch
+            XCTAssertTrue(row.waitForExistence(timeout: 10),
+                          "The same accepted workout must appear in the refreshed Workouts history.")
+            row.tap()
+            XCTAssertTrue(app.navigationBars["Workout"].waitForExistence(timeout: 10))
+            XCTAssertTrue(app.staticTexts["XP GAINED"].waitForExistence(timeout: 10))
+            capture("Accepted workout has reachable stored detail")
+            app.navigationBars["Workout"].buttons.firstMatch.tap()
+            XCTAssertTrue(row.waitForExistence(timeout: 5))
+            button("phone.navigation.skills").tap()
+            XCTAssertTrue(stats.isHittable)
+        }
     }
 
     private func pointAppAtLocalServer() throws {
@@ -136,8 +159,10 @@ final class IronroadWorkoutOutcomeAcceptanceTests: XCTestCase {
 
     private func revealConnectionControl(_ control: XCUIElement, scrollUp: Bool = true) throws {
         let form = element("phone.settings.screen")
-        for _ in 0..<8 where !control.exists || !control.isHittable {
-            if scrollUp { form.swipeUp() } else { form.swipeDown() }
+        for _ in 0..<10 where !control.exists || !control.isHittable {
+            let start = form.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: scrollUp ? 0.80 : 0.45))
+            let end = form.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: scrollUp ? 0.45 : 0.80))
+            start.press(forDuration: 0.1, thenDragTo: end)
         }
         guard control.exists && control.isHittable else {
             throw AcceptanceFailure.requiredConnectionControlUnavailable
@@ -241,6 +266,7 @@ final class IronroadWorkoutOutcomeAcceptanceTests: XCTestCase {
         let workoutID: String
         let webhookPath: String
         let setupCode: String
+        let usesWorkouts: Bool
         var credentials: [String] { [readKey, writeKey, notificationWriteKey, webhookSecret, setupCode] }
 
         init(environment: [String: String]) throws {
@@ -262,6 +288,11 @@ final class IronroadWorkoutOutcomeAcceptanceTests: XCTestCase {
             workoutID = environment[prefix + "WORKOUT_ID"]!
             webhookPath = environment[prefix + "WEBHOOK_PATH"] ?? "/webhooks/hevy"
             setupCode = environment[prefix + "SETUP_CODE"]!
+            let experience = environment[prefix + "EXPERIENCE"] ?? "journey"
+            guard ["workouts", "journey"].contains(experience) else {
+                throw AcceptanceFailure.requiresCompleteLocalConfiguration
+            }
+            usesWorkouts = experience == "workouts"
         }
     }
 
