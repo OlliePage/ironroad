@@ -1,7 +1,7 @@
 import IronroadCore
 import SwiftUI
 
-/// The phone's read-only, webhook-backed workout history.
+/// The phone's read-only, server-recorded workout history.
 ///
 /// History is deliberately presented from the immutable scoring payloads. The
 /// app never asks Hevy for a workout and never recalculates historical XP.
@@ -11,21 +11,47 @@ struct PhoneAdventureLogScreen: View {
     let unseenOutcomeCount: Int
     let openOutcomeInbox: () -> Void
     @StateObject private var viewModel: PhoneAdventureLogViewModel
+    private let managesLifecycle: Bool
+    private let isWorkoutExperience: Bool
+    private let syncStatus: PhoneWorkoutSyncStatusViewModel?
+    private let refreshAction: @MainActor () async -> Void
     @Environment(\.scenePhase) private var scenePhase
+    @State private var isMounted = false
+    @State private var managedRefreshTask: Task<Void, Never>?
 
     init(
         settings: ConnectionSettings,
         xpFinalizationRevision: Int = 0,
         unseenOutcomeCount: Int,
-        openOutcomeInbox: @escaping () -> Void
+        openOutcomeInbox: @escaping () -> Void,
+        permitsRefresh: @escaping @MainActor () -> Bool = { true }
+    ) {
+        self.init(settings: settings, xpFinalizationRevision: xpFinalizationRevision,
+                  unseenOutcomeCount: unseenOutcomeCount, openOutcomeInbox: openOutcomeInbox,
+                  viewModel: PhoneAdventureLogViewModel(settings: settings, permitsRefresh: permitsRefresh),
+                  managesLifecycle: true)
+    }
+
+    init(
+        settings: ConnectionSettings,
+        xpFinalizationRevision: Int = 0,
+        unseenOutcomeCount: Int,
+        openOutcomeInbox: @escaping () -> Void,
+        viewModel: PhoneAdventureLogViewModel,
+        managesLifecycle: Bool = false,
+        isWorkoutExperience: Bool = false,
+        syncStatus: PhoneWorkoutSyncStatusViewModel? = nil,
+        refresh: (@MainActor () async -> Void)? = nil
     ) {
         self.settings = settings
         self.xpFinalizationRevision = xpFinalizationRevision
         self.unseenOutcomeCount = unseenOutcomeCount
         self.openOutcomeInbox = openOutcomeInbox
-        _viewModel = StateObject(
-            wrappedValue: PhoneAdventureLogViewModel(settings: settings)
-        )
+        self.managesLifecycle = managesLifecycle
+        self.isWorkoutExperience = isWorkoutExperience
+        self.syncStatus = syncStatus
+        self.refreshAction = refresh ?? { await viewModel.refresh() }
+        _viewModel = StateObject(wrappedValue: viewModel)
     }
 
     var body: some View {
@@ -35,7 +61,17 @@ struct PhoneAdventureLogScreen: View {
 
                 ScrollView {
                     LazyVStack(spacing: 10) {
-                        PhoneAdventureLogHero(workoutCount: viewModel.workouts.count)
+                        PhoneAdventureLogHero(workoutCount: viewModel.workouts.count,
+                            title: isWorkoutExperience ? "WORKOUTS" : "ADVENTURE LOG",
+                            subtitle: isWorkoutExperience ? "XP FROM YOUR WORKOUTS" : "SERVER-SCORED WORKOUT HISTORY")
+                        if isWorkoutExperience {
+                            PhoneReadStatusView(lastSuccessfulUpdate: viewModel.lastSuccessfulUpdate,
+                                isLoading: viewModel.isLoading, errorMessage: nil,
+                                cacheErrorMessage: viewModel.cacheErrorMessage)
+                        }
+                        if let syncStatus {
+                            PhoneWorkoutSyncStatusView(viewModel: syncStatus)
+                        }
                         if unseenOutcomeCount > 0 {
                             PhoneAdventureOutcomeCallout(
                                 count: unseenOutcomeCount,
@@ -50,20 +86,39 @@ struct PhoneAdventureLogScreen: View {
                     .padding(.bottom, 28)
                 }
                 .scrollIndicators(.hidden)
-                .refreshable { await viewModel.refresh() }
+                .refreshable { await beginRefresh()?.value }
             }
             .tint(IronroadStyle.figure)
         }
+        .id(settings.configurationVersion)
         .preferredColorScheme(.dark)
-        .task(id: settings.configurationVersion) {
-            await viewModel.refresh()
+        .onAppear {
+            guard managesLifecycle else { return }
+            isMounted = true
+            viewModel.resumeRefresh()
+            _ = beginRefresh()
+        }
+        .onDisappear {
+            guard managesLifecycle else { return }
+            isMounted = false
+            stopManagedRefresh()
+        }
+        .onChange(of: settings.configurationVersion) { _, _ in
+            guard managesLifecycle else { return }
+            _ = beginRefresh()
         }
         .onChange(of: scenePhase) { _, phase in
-            guard phase == .active else { return }
-            Task { await viewModel.refresh() }
+            guard managesLifecycle, isMounted else { return }
+            if phase == .active {
+                viewModel.resumeRefresh()
+                _ = beginRefresh()
+            } else {
+                stopManagedRefresh()
+            }
         }
         .onChange(of: xpFinalizationRevision) { _, _ in
-            Task { await viewModel.refresh() }
+            guard managesLifecycle else { return }
+            _ = beginRefresh()
         }
         .accessibilityIdentifier("phone.adventure-log.screen")
     }
@@ -82,12 +137,12 @@ struct PhoneAdventureLogScreen: View {
                 seed: 3_001,
                 actionTitle: "TRY AGAIN"
             ) {
-                Task { await viewModel.refresh() }
+                _ = beginRefresh()
             }
         } else if viewModel.workouts.isEmpty {
             PhoneLogMessagePanel(
-                title: "NO ADVENTURES YET",
-                message: "Finish a Hevy workout. Its webhook will score the session and add it here automatically.",
+                title: isWorkoutExperience ? "NO WORKOUTS YET" : "NO ADVENTURES YET",
+                message: "Finish a workout in Hevy and it will appear here automatically.",
                 iconRows: PhoneLogPixelArt.book,
                 seed: 3_002
             )
@@ -117,6 +172,26 @@ struct PhoneAdventureLogScreen: View {
                 .buttonStyle(.plain)
             }
         }
+    }
+
+    private func beginRefresh() -> Task<Void, Never>? {
+        guard managesLifecycle else {
+            // Workouts owns the operation in its coordinator. This task only
+            // joins a manual request; this view cannot retire that shared model.
+            return Task { await refreshAction() }
+        }
+        guard isMounted, scenePhase == .active else { return nil }
+        managedRefreshTask?.cancel()
+        viewModel.cancelRefresh()
+        let work = Task { await viewModel.refresh() }
+        managedRefreshTask = work
+        return work
+    }
+
+    private func stopManagedRefresh() {
+        managedRefreshTask?.cancel()
+        managedRefreshTask = nil
+        viewModel.suspendRefresh()
     }
 }
 
@@ -155,58 +230,10 @@ private struct PhoneAdventureOutcomeCallout: View {
     }
 }
 
-@MainActor
-private final class PhoneAdventureLogViewModel: ObservableObject {
-    @Published private(set) var workouts: [WorkoutSummaryPayload] = []
-    @Published private(set) var isLoading = false
-    @Published private(set) var errorMessage: String?
-
-    private let settings: ConnectionSettings
-    private var refreshGeneration = 0
-
-    init(settings: ConnectionSettings) {
-        self.settings = settings
-    }
-
-    func refresh() async {
-        refreshGeneration &+= 1
-        let generation = refreshGeneration
-
-        guard let configuration = settings.configuration else {
-            errorMessage = SkillsAPIError.notConfigured.errorDescription
-            isLoading = false
-            return
-        }
-
-        isLoading = true
-
-        do {
-            let payload = try await SkillsAPIClient(
-                baseURL: configuration.url,
-                readKey: configuration.key
-            ).workouts()
-            guard generation == refreshGeneration else { return }
-
-            // The route promises this ordering, but the client enforces it so
-            // an older server cannot make the log jump into provider order.
-            workouts = payload.workouts.sorted { lhs, rhs in
-                if lhs.endedAt == rhs.endedAt { return lhs.id > rhs.id }
-                return lhs.endedAt > rhs.endedAt
-            }
-            errorMessage = nil
-        } catch {
-            guard generation == refreshGeneration else { return }
-            errorMessage = PhoneAdventureLogError.message(for: error)
-        }
-
-        if generation == refreshGeneration {
-            isLoading = false
-        }
-    }
-}
-
 private struct PhoneAdventureLogHero: View {
     let workoutCount: Int
+    let title: String
+    let subtitle: String
 
     var body: some View {
         HStack(spacing: 13) {
@@ -214,12 +241,12 @@ private struct PhoneAdventureLogHero: View {
                 .frame(width: 54, height: 54)
 
             VStack(alignment: .leading, spacing: 2) {
-                Text("ADVENTURE LOG")
+                Text(title)
                     .font(IronroadStyle.gameFont(size: 25))
                     .foregroundStyle(IronroadStyle.figure)
                     .shadow(color: .black, radius: 0, x: 1, y: 1)
 
-                Text("SERVER-SCORED WORKOUT HISTORY")
+                Text(subtitle)
                     .font(.system(size: 10, weight: .heavy))
                     .tracking(0.7)
                     .foregroundStyle(IronroadStyle.header)
@@ -248,7 +275,7 @@ private struct PhoneAdventureLogHero: View {
         )
         .accessibilityElement(children: .combine)
         .accessibilityLabel(
-            "Adventure Log, \(workoutCount) \(workoutCount == 1 ? "entry" : "entries")"
+            "\(title), \(workoutCount) \(workoutCount == 1 ? "entry" : "entries")"
         )
     }
 }
@@ -300,18 +327,13 @@ private struct PhoneWorkoutRow: View {
                 )
             }
 
-            if let debit = workout.recoveryEnergyDebit {
-                PhoneWorkoutEnergyCost(
-                    debit: debit,
-                    outcome: workout.recoveryEnergyXP
-                )
-            }
+            PhoneWorkoutXPContext(debit: workout.recoveryEnergyDebit,
+                                  outcome: workout.recoveryEnergyXP)
 
             PhoneAttributionGrid(
                 attributions: workout.attributions,
-                emptyMessage: workout.recoveryEnergyXP?.status == .pending
-                    ? "Base XP is recorded while Energy finalisation is pending."
-                    : (workout.totalXP > 0
+                emptyMessage: workout.recoveryEnergyXP?.pendingHistoryExplanation
+                    ?? (workout.totalXP > 0
                         ? "The saved award has no per-skill split."
                         : "No skill XP was awarded.")
             )
@@ -343,7 +365,9 @@ private struct PhoneWorkoutRow: View {
 
     private var accessibilityLabel: String {
         var value = "\(workout.title), \(PhoneLogFormat.xp(workout.totalXP)) XP, \(metadata)"
-        if let debit = workout.recoveryEnergyDebit {
+        if let outcome = workout.recoveryEnergyXP, outcome.finalizationPolicy == .immediateNeutral {
+            value += ", \(outcome.headline), \(outcome.explanation)"
+        } else if let debit = workout.recoveryEnergyDebit {
             value += ", Energy cost \(debit.cost)"
             if let outcome = workout.recoveryEnergyXP {
                 value += ", \(outcome.headline), \(outcome.explanation)"
@@ -424,22 +448,15 @@ private struct PhoneWorkoutDetailScreen: View {
                 )
             }
 
-            if let debit = detail.recoveryEnergyDebit
-                ?? summary.recoveryEnergyDebit {
-                PhoneWorkoutEnergyCost(
-                    debit: debit,
-                    outcome: detail.recoveryEnergyXP
-                        ?? summary.recoveryEnergyXP
-                )
-            }
+            PhoneWorkoutXPContext(debit: detail.recoveryEnergyDebit ?? summary.recoveryEnergyDebit,
+                                  outcome: detail.recoveryEnergyXP ?? summary.recoveryEnergyXP)
 
             PhoneLogSectionTitle(title: "XP GAINED", detail: "SKILL SPLIT")
             PhoneAttributionPanel(
                 attributions: detail.attributions,
                 emptyMessage: (detail.recoveryEnergyXP
-                    ?? summary.recoveryEnergyXP)?.status == .pending
-                    ? "Base XP is recorded while Energy finalisation is pending."
-                    : (detail.totalXP > 0
+                    ?? summary.recoveryEnergyXP)?.pendingHistoryExplanation
+                    ?? (detail.totalXP > 0
                         ? "This saved award does not include a per-skill split."
                         : "No skill XP was awarded for this workout."),
                 seed: 3_402
@@ -522,6 +539,34 @@ private struct PhoneWorkoutDetailScreen: View {
             parts.append(duration.uppercased())
         }
         return parts.joined(separator: "  ·  ")
+    }
+}
+
+/// Both history rows and workout detail use the policy saved with that workout.
+/// A current experience choice cannot turn an old evidence result into an
+/// immediate award, or add an Energy prerequisite to an immediate award.
+struct PhoneWorkoutXPContext: View {
+    let debit: RecoveryEnergyWorkoutDebit?
+    let outcome: RecoveryEnergyXPOutcomePayload?
+
+    var body: some View {
+        if let outcome, outcome.finalizationPolicy == .immediateNeutral {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(outcome.headline)
+                    .font(.system(size: 10, weight: .heavy))
+                    .foregroundStyle(IronroadStyle.cream)
+                Text(outcome.explanation)
+                    .font(.system(size: 11))
+                    .foregroundStyle(IronroadStyle.muted)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(10)
+            .phoneLogSurface(colour: IronroadStyle.well,
+                             border: IronroadStyle.phoneBronze.opacity(0.62), seed: 3_399)
+            .accessibilityElement(children: .combine)
+        } else if let debit {
+            PhoneWorkoutEnergyCost(debit: debit, outcome: outcome)
+        }
     }
 }
 
@@ -804,7 +849,7 @@ private struct PhoneSetRow: View {
     }
 }
 
-private struct PhoneSetDetailScreen: View {
+struct PhoneSetDetailScreen: View {
     let set: WorkoutSetPayload
     let exerciseTitle: String
 

@@ -85,6 +85,11 @@ enum PhoneNotificationCategories {
             identifier: .decayWarning,
             actionIdentifier: .viewSkill,
             actionTitle: "Open"
+        ),
+        .init(
+            identifier: .correction,
+            actionIdentifier: .viewLevels,
+            actionTitle: "Open"
         )
     ]
 }

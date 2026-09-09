@@ -11,6 +11,7 @@ struct PhoneRootScreen: View {
     @StateObject private var fight: PhoneFightCoordinator
     private let runsLiveRefreshes: Bool
     private let outcomeSkillsRefresh: @MainActor () async -> Void
+    private let experience: PhoneExperiencePreference?
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -31,6 +32,8 @@ struct PhoneRootScreen: View {
     @State private var settingsPresentationID = UUID()
     @AccessibilityFocusState private var focusedTab: ShellDestination?
     @State private var hasEvaluatedOutcomeLaunch = false
+    @State private var skillsRefreshTask: Task<Void, Never>?
+    @State private var sceneRefreshTask: Task<Void, Never>?
 
     // Task 4 (S1/S4): the baked character on the map. `avatarStore` is the
     // demo's bundled-only BakeStore (a server-side bake, S2, is out of
@@ -55,7 +58,8 @@ struct PhoneRootScreen: View {
         energyStore: RecoveryEnergyStore,
         notifications: PhoneNotificationCoordinator,
         runsLiveRefreshes: Bool = true,
-        outcomeSkillsRefresh: (@MainActor () async -> Void)? = nil
+        outcomeSkillsRefresh: (@MainActor () async -> Void)? = nil,
+        experience: PhoneExperiencePreference? = nil
     ) {
         self.viewModel = viewModel
         self.settings = settings
@@ -63,6 +67,7 @@ struct PhoneRootScreen: View {
         self.notifications = notifications
         self.runsLiveRefreshes = runsLiveRefreshes
         self.outcomeSkillsRefresh = outcomeSkillsRefresh ?? { await viewModel.refresh() }
+        self.experience = experience
         _outcomeInbox = ObservedObject(wrappedValue: notifications.inbox)
         _equipmentModel = StateObject(
             wrappedValue: PhoneEquipmentViewModel(settings: settings)
@@ -220,12 +225,14 @@ struct PhoneRootScreen: View {
         .animation(.snappy(duration: 0.3), value: outcomeInbox.banner?.id)
         .onChange(of: shell.openDestination) { old, _ in
             if old == .settings, runsLiveRefreshes {
-                Task { await viewModel.refresh() }
+                skillsRefreshTask?.cancel()
+                skillsRefreshTask = Task { await viewModel.refresh() }
             }
         }
         .onChange(of: outcomeInbox.canonicalRevision) { _, _ in
             guard runsLiveRefreshes else { return }
-            Task { await outcomeSkillsRefresh() }
+            skillsRefreshTask?.cancel()
+            skillsRefreshTask = Task { await outcomeSkillsRefresh() }
         }
         .onChange(of: fight.isInFight) { _, inFight in
             if let destination = shell.openDestination,
@@ -261,8 +268,9 @@ struct PhoneRootScreen: View {
             hasEvaluatedOutcomeLaunch = true
         }
         .onChange(of: scenePhase) { _, phase in
+            sceneRefreshTask?.cancel()
             if runsLiveRefreshes, phase == .active {
-                Task {
+                sceneRefreshTask = Task {
                     async let skills: Void = viewModel.refresh()
                     async let energy: Void = energyStore.refresh()
                     async let equipment: Void = equipmentModel.refresh()
@@ -274,6 +282,13 @@ struct PhoneRootScreen: View {
                         skills, energy, equipment, outcomes, notifications, workouts
                     )
                 }
+            }
+        }
+        .onDisappear {
+            if experience?.selection != .journey {
+                skillsRefreshTask?.cancel()
+                sceneRefreshTask?.cancel()
+                viewModel.cancelRefresh()
             }
         }
         // The bundled index only ever has entries once plan A's bake
@@ -311,12 +326,13 @@ struct PhoneRootScreen: View {
         }
         .onChange(of: energyStore.xpFinalizationRevision) { _, _ in
             guard runsLiveRefreshes else { return }
-            Task { await viewModel.refresh() }
+            skillsRefreshTask?.cancel()
+            skillsRefreshTask = Task { await viewModel.refresh() }
         }
         .preferredColorScheme(.dark)
     }
 
-    private func routeStoredAction(_ outcome: WorkoutOutcomePayload) {
+    private func routeStoredAction(_ outcome: ProgressionInboxItem) {
         let destination: ShellDestination
         switch outcome.presentation.actionIdentifier {
         case .viewWorkout:
@@ -364,6 +380,7 @@ struct PhoneRootScreen: View {
             SettingsScreen(
                 settings: settings, energyStore: energyStore,
                 notifications: notifications,
+                experience: experience,
                 onClose: {
                     shell.dismiss()
                 }
@@ -385,12 +402,10 @@ struct PhoneRootScreen: View {
                 PhoneSkillGridScreen(
                     viewModel: viewModel,
                     settings: settings,
-                    equipmentModel: equipmentModel,
                     xpFinalizationRevision: energyStore.xpFinalizationRevision,
                     openWornEquipment: {
                         shell.select(.wornEquipment)
-                    },
-                    equipmentBake: isBakedAvatarEnabled ? avatarEquipmentBake : nil
+                    }
                 )
                     .toolbar(.hidden, for: .navigationBar)
             }
@@ -403,7 +418,8 @@ struct PhoneRootScreen: View {
                 settings: settings,
                 xpFinalizationRevision: energyStore.xpFinalizationRevision,
                 unseenOutcomeCount: outcomeInbox.unseenCount,
-                openOutcomeInbox: { outcomeInbox.openInbox() }
+                openOutcomeInbox: { outcomeInbox.openInbox() },
+                permitsRefresh: { experience?.selection != .workouts }
             )
         case .quests:
             PhoneLockedDestinationScreen(destination: .quests)
@@ -718,7 +734,7 @@ struct PhoneOutcomeCountBadge: View {
     }
 }
 
-private struct PhoneOutcomeWaitingBanner: View {
+struct PhoneOutcomeWaitingBanner: View {
     let count: Int
     let openOldest: () -> Void
     let openInbox: () -> Void

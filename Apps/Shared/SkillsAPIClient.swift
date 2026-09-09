@@ -43,21 +43,23 @@ enum SkillsAPIError: Error, LocalizedError, Equatable {
 }
 
 struct SkillsAPIClient: Sendable {
+    typealias Transport = @Sendable (URLRequest) async throws -> (Data, URLResponse)
     private let baseURL: URL
     private let readKey: String
     private let appWriteKey: String?
-    private let session: URLSession
+    private let transport: Transport
 
     init(
         baseURL: URL,
         readKey: String,
         appWriteKey: String? = nil,
-        session: URLSession = .shared
+        session: URLSession = .shared,
+        transport: Transport? = nil
     ) {
         self.baseURL = baseURL
         self.readKey = readKey
         self.appWriteKey = appWriteKey
-        self.session = session
+        self.transport = transport ?? { try await session.data(for: $0) }
     }
 
     func skills() async throws -> SkillsPayload {
@@ -72,6 +74,10 @@ struct SkillsAPIClient: Sendable {
             baseURL.appendingPathComponent("workouts"),
             as: WorkoutListPayload.self
         )
+    }
+
+    func workoutSync() async throws -> WorkoutSyncPayload {
+        try await get(baseURL.appendingPathComponent("sync"), as: WorkoutSyncPayload.self)
     }
 
     func workout(id: String) async throws -> WorkoutDetailPayload {
@@ -204,7 +210,7 @@ struct SkillsAPIClient: Sendable {
         let data: Data
         let response: URLResponse
         do {
-            (data, response) = try await session.data(for: request)
+            (data, response) = try await transport(request)
         } catch {
             throw SkillsAPIError.transport
         }
@@ -305,7 +311,7 @@ struct SkillsAPIClient: Sendable {
         let data: Data
         let response: URLResponse
         do {
-            (data, response) = try await session.data(for: request)
+            (data, response) = try await transport(request)
         } catch {
             // Transport errors can include request descriptions. Do not retain
             // arbitrary provider text beside credential-bearing requests.

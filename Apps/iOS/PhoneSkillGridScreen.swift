@@ -4,10 +4,10 @@ import SwiftUI
 struct PhoneSkillGridScreen: View {
     @ObservedObject var viewModel: SkillGridViewModel
     @ObservedObject var settings: ConnectionSettings
-    @ObservedObject var equipmentModel: PhoneEquipmentViewModel
     var xpFinalizationRevision = 0
-    var openWornEquipment: () -> Void = {}
-    var equipmentBake: LoadedBake? = nil
+    var openWornEquipment: (() -> Void)? = nil
+    var showsReadStatus = false
+    var refreshAction: (@MainActor () async -> Void)? = nil
     @Environment(\.dynamicTypeSize) private var dynamicType
 
     var body: some View {
@@ -15,15 +15,25 @@ struct PhoneSkillGridScreen: View {
             let columnCount = dynamicType.isAccessibilitySize ? 2 : 3
             let rowCount = max(1, (viewModel.snapshots.count + columnCount - 1) / columnCount)
             let rowHeight = max(dynamicType.isAccessibilitySize ? 116 : 78,
-                (proxy.size.height - 52 - CGFloat(rowCount - 1) * 6) / CGFloat(rowCount))
+                (proxy.size.height - (showsReadStatus ? 176 : 52) - CGFloat(rowCount - 1) * 6) / CGFloat(rowCount))
             ScrollView {
                 VStack(spacing: 8) {
+                    if showsReadStatus {
+                        Text("TOTAL LEVEL \(viewModel.totalLevel)")
+                            .font(IronroadStyle.gameFont(size: 24))
+                            .foregroundStyle(IronroadStyle.figure)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        PhoneReadStatusView(lastSuccessfulUpdate: viewModel.lastSuccessfulUpdate,
+                            isLoading: viewModel.isLoading, errorMessage: viewModel.errorMessage,
+                            cacheErrorMessage: viewModel.cacheErrorMessage)
+                    }
                     LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: columnCount), spacing: 6) {
                         ForEach(viewModel.snapshots) { snapshot in
                             NavigationLink {
                                 PhoneSkillDetailScreen(
                                     snapshot: snapshot, skillGridViewModel: viewModel,
-                                    settings: settings, xpFinalizationRevision: xpFinalizationRevision
+                                    settings: settings, xpFinalizationRevision: xpFinalizationRevision,
+                                    refreshSkills: refreshAction
                                 )
                                 .phoneShellNavigationDepth(PhoneShellNavigationDepth.firstPush)
                             } label: {
@@ -35,29 +45,41 @@ struct PhoneSkillGridScreen: View {
                         }
                     }
                     .accessibilityIdentifier("phone.skills.grid")
-                    HStack {
-                        Text("TOTAL LEVEL \(viewModel.hasLoadedOnce ? String(viewModel.totalLevel) : "—")")
+                    if !showsReadStatus {
+                      HStack {
+                        Text("TOTAL LEVEL \(viewModel.totalLevel)")
                             .font(IronroadStyle.gameFont(size: 18))
                             .foregroundStyle(IronroadStyle.figure)
                         Spacer(minLength: 4)
-                        Button(action: openWornEquipment) {
-                            Image("NavEquipment").resizable().scaledToFit().frame(width: 30, height: 30)
-                                .frame(width: 44, height: 44)
+                        if let openWornEquipment {
+                            Button(action: openWornEquipment) {
+                                Image("NavEquipment").resizable().scaledToFit().frame(width: 30, height: 30)
+                                    .frame(width: 44, height: 44)
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel("Open worn equipment")
+                            .accessibilityIdentifier("phone.skills.open-worn-equipment")
                         }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel("Open worn equipment")
-                        .accessibilityIdentifier("phone.skills.open-worn-equipment")
                     }
                     .frame(height: 44)
                     .overlay(alignment: .top) { Rectangle().fill(IronroadStyle.muted.opacity(0.45)).frame(height: 1) }
-                    if let message = viewModel.errorMessage {
+                    }
+                    if showsReadStatus {
+                        Text("Endurance, Conditioning, Flexibility and Prayer are not connected to Apple Health in Workouts.")
+                            .font(.system(size: 12))
+                            .foregroundStyle(IronroadStyle.muted)
+                            .accessibilityIdentifier("phone.workout.unconnected-sources")
+                    } else if let message = viewModel.errorMessage {
                         Text(message).font(.system(size: 12)).foregroundStyle(IronroadStyle.cream)
                     }
                 }
             }
             .scrollIndicators(.hidden)
             .scrollBounceBehavior(.basedOnSize)
-            .refreshable { await viewModel.refresh() }
+            .refreshable {
+                if let refreshAction { await refreshAction() }
+                else { await viewModel.refresh() }
+            }
         }
         .background { PhoneDestinationBackground() }
         .containerBackground(.clear, for: .navigation)
@@ -122,5 +144,5 @@ private struct PhoneSkillTile: View {
 }
 
 #Preview("Skills") {
-    PhoneSkillGridScreen(viewModel: .preview(), settings: .preview(), equipmentModel: .preview())
+    PhoneSkillGridScreen(viewModel: .preview(), settings: .preview())
 }
