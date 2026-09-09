@@ -118,7 +118,10 @@ final class IronroadWorkoutOutcomeAcceptanceTests: XCTestCase {
             throw AcceptanceFailure.setupCodeDidNotFillExpectedServer
         }
         button("phone.settings.save").tap()
-        guard screen.waitForNonExistence(timeout: 5) else {
+        // The shell retains visited Settings offscreen; successful dismissal
+        // removes the overlay and makes that retained screen untappable.
+        guard element("phone.shell.overlay").waitForNonExistence(timeout: 5),
+              !screen.isHittable else {
             throw AcceptanceFailure.connectionProfileDidNotSave
         }
         isConfiguringConnection = false
