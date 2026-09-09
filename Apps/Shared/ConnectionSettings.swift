@@ -457,6 +457,16 @@ final class ConnectionSettings: NSObject, ObservableObject {
     @Published private(set) var canUsePhoneConnection = false
     @Published private(set) var watchConnectionSyncMessage: String?
     @Published private(set) var isRequestingPhoneConnection = false
+    @Published private(set) var isPhoneReachable: Bool?
+    @Published private(set) var phoneSyncRevision = 0
+
+    /// This timestamp belongs to the currently committed read scope. A cached
+    /// application context replay is not a new successful companion exchange.
+    var lastSuccessfulPhoneSync: Date? {
+        guard configuration != nil else { return nil }
+        return defaults.object(forKey: "watchPhoneSync." + ReadRequestIdentity.current(self).scope) as? Date
+    }
+
 
     private let defaults: UserDefaults
     private var connectivitySession: WCSession?
@@ -1129,14 +1139,28 @@ final class ConnectionSettings: NSObject, ObservableObject {
     #if os(watchOS)
         /// The same complete transfer seam is used by both WC delivery paths.
         @discardableResult
-        func applyTransferredContext(_ transfer: WatchConnectionTransfer) -> Bool {
+        func applyTransferredContext(_ transfer: WatchConnectionTransfer, freshDelivery: Bool = false) -> Bool {
             let saved = changeWatchConnection { $0.receive(transfer) }
             if saved {
                 watchConnectionSyncMessage = nil
                 phoneConnectivityNeedsRetry = false
             }
+            if freshDelivery { recordSuccessfulPhoneSync(transfer) }
             retryPhoneSyncIfNeeded()
             return saved
+        }
+
+        private func recordSuccessfulPhoneSync(_ transfer: WatchConnectionTransfer) {
+            guard transfer.configuration.isUsable,
+                  watchConnectionOwnership?.hasPersistedProfile == true,
+                  watchConnectionOwnership?.snapshot == transfer.snapshot,
+                  watchConnectionOwnership?.profile.iPhoneConfiguration == transfer.configuration,
+                  persistedServerURLString == transfer.configuration.serverURL,
+                  persistedReadKey == transfer.configuration.readKey else { return }
+            defaults.set(Date(), forKey: "watchPhoneSync." + ReadRequestIdentity.current(self).scope)
+            phoneSyncRevision &+= 1
+            watchConnectionSyncMessage = nil
+            phoneConnectivityNeedsRetry = false
         }
 
         /// Uses the durable latest context immediately; a reachable companion
@@ -1219,9 +1243,11 @@ final class ConnectionSettings: NSObject, ObservableObject {
             }
             phoneConnectivityNeedsRetry = false
             if recoverWatchStorage(allowFreshRepair: true) {
-                _ = applyTransferredContext(transfer)
+                _ = applyTransferredContext(transfer, freshDelivery: true)
             } else if watchStorageCanBeRepaired {
-                _ = changeWatchConnection { $0.repairFromCurrentPhone(transfer) }
+                if changeWatchConnection({ $0.repairFromCurrentPhone(transfer) }) {
+                    recordSuccessfulPhoneSync(transfer)
+                }
             }
             retryPhoneSyncIfNeeded()
         }
@@ -1628,7 +1654,11 @@ extension ConnectionSettings: WCSessionDelegate {
                 self?.sendConfigurationToWatch()
             }
         #else
-            Task { @MainActor [weak self] in self?.requestPhoneConnectionSync() }
+            let reachable = session.isReachable
+            Task { @MainActor [weak self] in
+                self?.isPhoneReachable = reachable
+                self?.requestPhoneConnectionSync()
+            }
         #endif
     }
 
@@ -1661,8 +1691,10 @@ extension ConnectionSettings: WCSessionDelegate {
     }
 
     nonisolated func sessionReachabilityDidChange(_ session: WCSession) {
-        guard session.isReachable else { return }
+        let reachable = session.isReachable
         Task { @MainActor [weak self] in
+            self?.isPhoneReachable = reachable
+            guard reachable else { return }
             #if os(iOS)
                 self?.sendConfigurationToWatch()
             #else
@@ -1676,7 +1708,7 @@ extension ConnectionSettings: WCSessionDelegate {
             guard let transfer = WatchConnectionTransfer.parse(applicationContext) else { return }
 
             Task { @MainActor [weak self] in
-                self?.applyTransferredContext(transfer)
+                self?.applyTransferredContext(transfer, freshDelivery: true)
             }
         #endif
     }

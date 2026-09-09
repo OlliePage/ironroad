@@ -1,5 +1,6 @@
 import IronroadCore
 import SwiftUI
+import WatchKit
 
 private enum WatchConnectionStatus {
     case syncing
@@ -486,14 +487,14 @@ struct WatchSkillGridScreen: View {
     var refresh: (() async -> Void)? = nil
     @Environment(\.scenePhase) private var scenePhase
 
-    private let columns = [
-        GridItem(.flexible(), spacing: 5),
-        GridItem(.flexible(), spacing: 5)
-    ]
+    @Environment(\.dynamicTypeSize) private var typeSize
+    private var columns: [GridItem] {
+        Array(repeating: GridItem(.flexible(), spacing: 5), count: typeSize > .xLarge || WKInterfaceDevice.current().screenBounds.width < 185 ? 2 : 3)
+    }
 
     var body: some View {
         ZStack {
-            IronroadStyle.background.ignoresSafeArea()
+            WatchMasterStyle.background.ignoresSafeArea()
 
             ScrollView {
                 VStack(spacing: 6) {
@@ -516,7 +517,7 @@ struct WatchSkillGridScreen: View {
                         }
                     }
                     .padding(4)
-                    .background(IronroadStyle.skillCanvas)
+                    .background(WatchMasterStyle.background)
 
                     statusLine
                 }
@@ -527,7 +528,7 @@ struct WatchSkillGridScreen: View {
         }
         .preferredColorScheme(.dark)
         .navigationTitle("Skills")
-        .containerBackground(IronroadStyle.background.gradient, for: .navigation)
+        .containerBackground(WatchMasterStyle.background.gradient, for: .navigation)
         .task(id: configurationVersion) { if refresh == nil { await viewModel.refresh() } }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active, refresh == nil {
@@ -538,45 +539,12 @@ struct WatchSkillGridScreen: View {
     }
 
     private var header: some View {
-        HStack(alignment: .center, spacing: 5) {
-            VStack(alignment: .leading, spacing: -2) {
-                Text("TOTAL LEVEL")
-                    .font(.system(size: 7, weight: .bold))
-                    .tracking(0.6)
-                    .foregroundStyle(IronroadStyle.header)
-                Text(viewModel.totalLevel, format: .number.grouping(.never))
-                    .font(IronroadStyle.gameFont(size: 28))
-                    .foregroundStyle(IronroadStyle.cream)
-                    .shadow(color: .black, radius: 0, x: 1, y: 1)
-            }
-
-            Spacer(minLength: 0)
-
-            VStack(alignment: .trailing, spacing: -1) {
-                Text("FITNESS")
-                    .font(.system(size: 7, weight: .bold))
-                    .tracking(0.5)
-                    .foregroundStyle(IronroadStyle.header)
-                Text(viewModel.fitnessLevel, format: .number)
-                    .font(IronroadStyle.gameFont(size: 22))
-                    .foregroundStyle(IronroadStyle.figure)
-                    .shadow(color: .black, radius: 0, x: 1, y: 1)
-            }
-        }
-        .padding(.horizontal, 8)
-        .padding(.vertical, 5)
-        .stoneSurface(
-            WatchOSRSStyle.panel,
-            border: WatchOSRSStyle.darkBronze,
-            cornerRadius: 6,
-            seed: 1_400,
-            shadow: true
-        )
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel(
-            "Total level \(viewModel.totalLevel), fitness level \(viewModel.fitnessLevel)"
-        )
-        .accessibilityIdentifier("watch.skills.summary")
+        HStack {
+            Text("TOTAL LEVEL").font(IronroadStyle.gameFont(size: 18))
+            Spacer(minLength: 4)
+            Text(viewModel.hasLoadedOnce ? String(viewModel.totalLevel) : "—")
+                .font(IronroadStyle.gameFont(size: 29))
+        }.foregroundStyle(WatchMasterStyle.gold).padding(.horizontal, 4).padding(.bottom, 4)
     }
 
     private var statusLine: some View {
@@ -597,211 +565,6 @@ struct WatchSkillGridScreen: View {
         .foregroundStyle(IronroadStyle.subdued)
         .multilineTextAlignment(.center)
         .padding(.vertical, 3)
-    }
-}
-
-private struct WatchSkillDetailScreen: View {
-    let snapshot: SkillSnapshot
-
-    var body: some View {
-        ZStack {
-            IronroadStyle.background.ignoresSafeArea()
-
-            ScrollView {
-                VStack(spacing: 6) {
-                    hero
-                    progressPanel
-                    ledgerPanel
-                }
-                .padding(.horizontal, 2)
-                .padding(.bottom, 6)
-            }
-            .scrollIndicators(.hidden)
-        }
-        .navigationTitle(snapshot.skill.displayName)
-        .containerBackground(IronroadStyle.background.gradient, for: .navigation)
-        .accessibilityIdentifier(
-            "watch.skill.\(snapshot.skill.rawValue).detail"
-        )
-    }
-
-    private var hero: some View {
-        HStack(spacing: 6) {
-            SkillIcon(skill: snapshot.skill)
-                .frame(width: 70, height: 70)
-
-            VStack(alignment: .leading, spacing: 0) {
-                Text(snapshot.skill.displayName.uppercased())
-                    .font(IronroadStyle.gameFont(size: 15))
-                    .foregroundStyle(IronroadStyle.figure)
-                    .shadow(color: .black, radius: 0, x: 1, y: 1)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.65)
-
-                Text(snapshot.isAtMaximumLevel ? "MASTERED" : "LEVEL")
-                    .font(.system(size: 7, weight: .heavy))
-                    .tracking(0.5)
-                    .foregroundStyle(IronroadStyle.header)
-
-                HStack(alignment: .firstTextBaseline, spacing: 2) {
-                    Text(snapshot.level, format: .number.grouping(.never))
-                    Text("/")
-                        .foregroundStyle(IronroadStyle.muted)
-                    Text(LevelCurve.maximumLevel, format: .number.grouping(.never))
-                }
-                .font(IronroadStyle.gameFont(size: 24))
-                .foregroundStyle(IronroadStyle.figure)
-                .shadow(color: .black, radius: 0, x: 1, y: 1)
-            }
-
-            Spacer(minLength: 0)
-        }
-        .padding(7)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .skillTileSurface(
-            colour: IronroadStyle.skillStone,
-            seed: snapshot.skill.designSeed &+ 2_500,
-            cornerCut: 6
-        )
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(
-            "\(snapshot.skill.displayName), level \(snapshot.level) of \(LevelCurve.maximumLevel)"
-        )
-        .accessibilityIdentifier(
-            "watch.skill.\(snapshot.skill.rawValue).hero"
-        )
-    }
-
-    private var progressPanel: some View {
-        VStack(alignment: .leading, spacing: 5) {
-            HStack {
-                Text(snapshot.isAtMaximumLevel ? "MAX LEVEL" : "TO LEVEL \(snapshot.level + 1)")
-                    .font(IronroadStyle.gameFont(size: 11))
-                    .foregroundStyle(
-                        snapshot.isAtMaximumLevel
-                            ? IronroadStyle.levelUp
-                            : IronroadStyle.cream
-                    )
-
-                Spacer(minLength: 3)
-
-                Text(progressText)
-                    .font(.system(size: 8, weight: .bold, design: .monospaced))
-                    .foregroundStyle(IronroadStyle.muted)
-            }
-
-            GeometryReader { proxy in
-                ZStack(alignment: .leading) {
-                    Rectangle().fill(.black.opacity(0.55))
-                    Rectangle()
-                        .fill(
-                            snapshot.isAtMaximumLevel
-                                ? IronroadStyle.levelUp
-                                : IronroadStyle.progress
-                        )
-                        .frame(width: proxy.size.width * clampedProgress)
-                }
-            }
-            .frame(height: 5)
-
-            WatchSkillValueRow(
-                label: "TOTAL XP",
-                value: WatchSkillXPFormat.text(snapshot.totalXP),
-                colour: IronroadStyle.figure
-            )
-
-            if snapshot.isAtMaximumLevel {
-                Text("XP STILL ACCUMULATES")
-                    .font(.system(size: 7, weight: .heavy))
-                    .tracking(0.35)
-                    .foregroundStyle(IronroadStyle.muted)
-            } else {
-                WatchSkillValueRow(
-                    label: "NEXT LEVEL",
-                    value: WatchSkillXPFormat.text(nextLevelXP),
-                    colour: IronroadStyle.cream
-                )
-                WatchSkillValueRow(
-                    label: "REMAINING",
-                    value: snapshot.xpToNextLevel.map {
-                        WatchSkillXPFormat.text($0)
-                    } ?? "—",
-                    colour: IronroadStyle.progress
-                )
-            }
-        }
-        .padding(7)
-        .stoneSurface(
-            WatchOSRSStyle.darkWell,
-            border: WatchOSRSStyle.darkBronze,
-            cornerRadius: 3,
-            seed: snapshot.skill.designSeed &+ 2_600
-        )
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(snapshot.skill.displayName) level progress")
-        .accessibilityValue(progressAccessibilityValue)
-        .accessibilityIdentifier(
-            "watch.skill.\(snapshot.skill.rawValue).progress"
-        )
-    }
-
-    private var ledgerPanel: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text("XP LEDGER")
-                .font(IronroadStyle.gameFont(size: 12))
-                .foregroundStyle(IronroadStyle.cream)
-
-            WatchSkillValueRow(
-                label: "EARNED",
-                value: WatchSkillXPFormat.text(snapshot.earnedXP),
-                colour: IronroadStyle.progress
-            )
-            WatchSkillValueRow(
-                label: "GRANTED",
-                value: WatchSkillXPFormat.text(snapshot.grantedXP),
-                colour: IronroadStyle.levelUp
-            )
-        }
-        .padding(7)
-        .stoneSurface(
-            WatchOSRSStyle.warmStone,
-            border: WatchOSRSStyle.darkBronze,
-            cornerRadius: 3,
-            seed: snapshot.skill.designSeed &+ 2_700
-        )
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(snapshot.skill.displayName) XP ledger")
-        .accessibilityValue(
-            "\(WatchSkillXPFormat.text(snapshot.earnedXP)) earned XP, "
-                + "\(WatchSkillXPFormat.text(snapshot.grantedXP)) granted XP, "
-                + "\(WatchSkillXPFormat.text(snapshot.totalXP)) total XP"
-        )
-        .accessibilityIdentifier(
-            "watch.skill.\(snapshot.skill.rawValue).xp-ledger"
-        )
-    }
-
-    private var clampedProgress: Double {
-        snapshot.isAtMaximumLevel ? 1 : min(max(snapshot.progress, 0), 1)
-    }
-
-    private var progressText: String {
-        snapshot.isAtMaximumLevel
-            ? "COMPLETE"
-            : clampedProgress.formatted(.percent.precision(.fractionLength(0)))
-    }
-
-    private var progressAccessibilityValue: String {
-        snapshot.isAtMaximumLevel
-            ? "Maximum level reached, \(WatchSkillXPFormat.text(snapshot.totalXP)) total XP"
-            : "\(progressText) to level \(snapshot.level + 1), "
-                + "\(WatchSkillXPFormat.text(snapshot.xpToNextLevel ?? 0)) XP remaining"
-    }
-
-    private var nextLevelXP: Int {
-        LevelCurve.xp(
-            forLevel: min(snapshot.level + 1, LevelCurve.maximumLevel)
-        )
     }
 }
 
@@ -830,7 +593,7 @@ private struct WatchSkillValueRow: View {
     }
 }
 
-private enum WatchSkillXPFormat {
+enum WatchSkillXPFormat {
     static func text(_ value: Double) -> String {
         guard value.isFinite else { return "—" }
         return max(0, value).formatted(
@@ -847,247 +610,28 @@ private enum WatchSkillXPFormat {
 
 private struct WatchSkillTile: View {
     let snapshot: SkillSnapshot
-
-    private var tileColour: Color {
-        return IronroadStyle.skillStone
-    }
-
-    private var progressColour: Color {
-        if snapshot.isDecaying { return IronroadStyle.decay }
-        return IronroadStyle.progress
-    }
-
+    @Environment(\.dynamicTypeSize) private var typeSize
     var body: some View {
-        VStack(spacing: 0) {
-            ZStack(alignment: .topTrailing) {
+        VStack(spacing: 3) {
+            HStack(alignment: .bottom, spacing: 1) {
                 SkillIcon(skill: snapshot.skill)
-                    .frame(width: 56, height: 56)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-
-                StackedLevel(current: snapshot.displayedCurrentLevel, base: snapshot.level, size: 17)
-                    .frame(width: 34, height: 29)
-            }
-            .frame(height: 56)
-
-            Spacer(minLength: 1)
-
-            HStack(spacing: 2) {
-                Text(snapshot.skill.displayName.uppercased())
-                    .font(IronroadStyle.gameFont(size: 8))
-                    .tracking(0.05)
-                    .foregroundStyle(IronroadStyle.figure)
-                    .shadow(color: .black, radius: 0, x: 1, y: 1)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.52)
-
+                    .frame(width: WKInterfaceDevice.current().screenBounds.width < 185 ? 36 : 30,
+                           height: WKInterfaceDevice.current().screenBounds.width < 185 ? 36 : 30)
                 Spacer(minLength: 0)
-
-                if let days = snapshot.decayDaysRemaining {
-                    Text("v\(days)d")
-                        .font(IronroadStyle.gameFont(size: 9))
-                        .foregroundStyle(IronroadStyle.decayText)
-                        .shadow(color: .black, radius: 0, x: 1, y: 1)
-                }
+                Text(String(snapshot.displayedCurrentLevel)).font(IronroadStyle.gameFont(size: 21))
+                    .foregroundStyle(WatchMasterStyle.gold).shadow(color: .black, radius: 0, x: 1, y: 1)
+            }
+            if typeSize > .xLarge {
+                Text(snapshot.skill.displayName).font(.caption2).fixedSize(horizontal: false, vertical: true)
             }
         }
-        .padding(.top, 5)
-        .padding(.horizontal, 5)
-        .padding(.bottom, 5)
-        .frame(maxWidth: .infinity, minHeight: 94, maxHeight: 94)
-        .skillTileSurface(
-            colour: tileColour,
-            seed: snapshot.skill.designSeed &+ 1_500,
-            cornerCut: 5
-        )
-        .overlay(alignment: .bottom) {
-            GeometryReader { proxy in
-                ZStack(alignment: .leading) {
-                    Rectangle().fill(.black.opacity(0.45))
-                    Rectangle()
-                        .fill(progressColour)
-                        .frame(width: proxy.size.width * snapshot.progress)
-                }
-            }
-            .frame(height: 2)
-            .padding(.horizontal, 3)
-            .padding(.bottom, 3)
-        }
-        .overlay(alignment: .bottomTrailing) {
-            if snapshot.hasPet {
-                PixelIcon(rows: InterfacePixelArt.pet)
-                    .frame(width: 9, height: 9)
-                    .padding(.trailing, 3)
-                    .padding(.bottom, 5)
-            }
-        }
+        .padding(5).frame(maxWidth: .infinity, minHeight: 50)
+        .background(RoundedRectangle(cornerRadius: 5).fill(LinearGradient(
+            colors: [WatchMasterStyle.raised, WatchMasterStyle.panel], startPoint: .topLeading, endPoint: .bottomTrailing)))
+        .overlay(RoundedRectangle(cornerRadius: 5).stroke(WatchMasterStyle.bronze, lineWidth: 0.8))
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(snapshot.skill.displayName), level \(snapshot.level) of 99")
-        .accessibilityValue(accessibilityValue)
-    }
-
-    private var accessibilityValue: String {
-        if snapshot.level >= LevelCurve.maximumLevel {
-            return "maximum level"
-        }
-        return "\(Int(snapshot.progress * 100)) per cent to next level"
-    }
-}
-
-struct WatchQuestsScreen: View {
-    var body: some View {
-        WatchDestinationScaffold(
-            title: ShellDestination.quests.title.uppercased(),
-            subtitle: "LOCKED FOR NOW",
-            iconRows: WatchPixelArt.scroll,
-            seed: 1_700,
-            usesWorkoutStyle: true,
-            headerAssetName: ShellDestination.quests.navigationAssetName
-        ) {
-            WatchWorkoutPanel(title: "QUESTS", seed: 1_710) {
-                Text("Quest mechanics are not live yet. Future quest progress will use your stored workouts.")
-            }
-            .accessibilityIdentifier("watch.quests.availability")
-        }
-        .navigationTitle(ShellDestination.quests.title)
-        .toolbar(.visible, for: .navigationBar)
-    }
-}
-
-struct WatchSettingsScreen: View {
-    let connectionLabel: String
-    let connectionColour: Color
-    @ObservedObject var settings: ConnectionSettings
-    @ObservedObject var notifications: WatchNotificationCoordinator
-
-    var body: some View {
-        WatchDestinationScaffold(
-            title: "SETTINGS",
-            subtitle: "CONNECTION & ALERTS",
-            iconRows: InterfacePixelArt.gear,
-            seed: 1_780,
-            usesWorkoutStyle: true,
-            headerAssetName: ShellDestination.settings.navigationAssetName
-        ) {
-            HStack(spacing: 7) {
-                Circle()
-                    .fill(connectionColour)
-                    .frame(width: 9, height: 9)
-                    .shadow(color: connectionColour.opacity(0.65), radius: 3)
-
-                VStack(alignment: .leading, spacing: 0) {
-                    Text(connectionLabel)
-                        .font(IronroadStyle.gameFont(size: 14))
-                        .foregroundStyle(IronroadStyle.cream)
-                    Text("SKILL DATA")
-                        .font(.system(size: 7, weight: .heavy))
-                        .tracking(0.55)
-                        .foregroundStyle(IronroadStyle.header)
-                }
-
-                Spacer(minLength: 0)
-            }
-            .padding(8)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .stoneSurface(
-                WatchOSRSStyle.darkWell,
-                border: WatchOSRSStyle.darkBronze,
-                cornerRadius: 3,
-                seed: 1_781
-            )
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel("Skill data connection \(connectionLabel.lowercased())")
-
-            VStack(alignment: .leading, spacing: 6) {
-                HStack {
-                    Text("NOTIFICATIONS")
-                        .font(IronroadStyle.gameFont(size: 13))
-                        .foregroundStyle(IronroadStyle.cream)
-                    Spacer(minLength: 2)
-                    Text(notifications.authorizationState.displayName.uppercased())
-                        .font(.system(size: 7, weight: .heavy))
-                        .foregroundStyle(notificationColour)
-                }
-
-                Text(notifications.registrationState.displayName)
-                    .font(.system(size: 9, weight: .semibold))
-                    .foregroundStyle(IronroadStyle.muted)
-
-                if notifications.authorizationState == .notDetermined {
-                    Text(
-                        "Enable alerts after server-scored workouts. Ironroad asks only when you tap."
-                    )
-                    .font(.system(size: 9))
-                    .foregroundStyle(IronroadStyle.muted)
-
-                    Button("Enable alerts") {
-                        Task {
-                            await notifications.requestPermissionFromUser()
-                        }
-                    }
-                    .tint(IronroadStyle.phoneBronze)
-                    .accessibilityIdentifier("watch.settings.notifications.enable")
-                } else if notifications.authorizationState == .denied {
-                    Text("Alerts are disabled in system notification settings.")
-                        .font(.system(size: 9))
-                        .foregroundStyle(IronroadStyle.decayText)
-                } else if notifications.authorizationState == .provisional
-                            || notifications.authorizationState == .ephemeral {
-                    Text("Apple is delivering these alerts quietly or temporarily.")
-                        .font(.system(size: 9))
-                        .foregroundStyle(IronroadStyle.levelUp)
-                }
-
-                if notifications.registrationState == .retryRequired
-                    || notifications.registrationState == .missingConfiguration {
-                    Button("Retry registration") {
-                        Task { await notifications.retryRegistration() }
-                    }
-                    .accessibilityIdentifier("watch.settings.notifications.retry")
-                }
-
-                if let message = notifications.statusMessage {
-                    Text(message)
-                        .font(.system(size: 8))
-                        .foregroundStyle(IronroadStyle.muted)
-                }
-            }
-            .padding(8)
-            .stoneSurface(
-                WatchOSRSStyle.darkWell,
-                border: WatchOSRSStyle.darkBronze,
-                cornerRadius: 3,
-                seed: 1_783
-            )
-
-            NavigationLink {
-                WatchConnectionScreen(settings: settings)
-            } label: {
-                WatchWorkoutNavigationLabel(assetName: "NavSettings", title: "IPHONE SETTINGS") {
-                    Text(settings.watchConnectionSource == .local
-                         ? "Using saved settings while waiting for iPhone."
-                         : "Connection updates automatically.")
-                }
-            }
-            .buttonStyle(.plain)
-            .accessibilityIdentifier("watch.settings.connection")
-            Text("Change your connection in Ironroad Settings on iPhone. Your Watch updates automatically.")
-                .font(.footnote)
-                .foregroundStyle(WatchWorkoutStyle.muted)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-        .navigationTitle("Settings")
-        .task {
-            await notifications.refreshAuthorizationAndRegistration()
-        }
-    }
-
-    private var notificationColour: Color {
-        switch notifications.authorizationState {
-        case .authorized: IronroadStyle.progress
-        case .provisional, .ephemeral: IronroadStyle.levelUp
-        case .notDetermined: IronroadStyle.muted
-        case .denied: IronroadStyle.decayText
-        }
+        .accessibilityLabel("\(snapshot.skill.displayName), current level \(snapshot.displayedCurrentLevel), base level \(snapshot.level) of 99")
+        .accessibilityValue(snapshot.isAtMaximumLevel ? "Mastered" : "\(Int(snapshot.progress * 100)) percent to next level")
     }
 }
 
@@ -1235,18 +779,18 @@ struct WatchWorkoutDetailScreen: View {
     }
 
     init(workoutID: String, settings: ConnectionSettings, resultID: String? = nil,
-         onResult: @escaping (String) -> Void = { _ in }) {
+         onResult: @escaping (String) -> Void = { _ in }, readModel: WatchWorkoutDetailViewModel? = nil) {
         summary = nil
         self.settings = settings
         self.resultID = resultID
         self.onResult = onResult
         readScope = ReadRequestIdentity.current(settings).scope
-        _viewModel = StateObject(wrappedValue: WatchWorkoutDetailViewModel(workoutID: workoutID, settings: settings))
+        _viewModel = StateObject(wrappedValue: readModel ?? WatchWorkoutDetailViewModel(workoutID: workoutID, settings: settings))
     }
 
     var body: some View {
         ZStack {
-            IronroadStyle.background.ignoresSafeArea()
+            WatchMasterStyle.background.ignoresSafeArea()
 
             if readScope == ReadRequestIdentity.current(settings).scope {
             ScrollView {
@@ -1282,7 +826,7 @@ struct WatchWorkoutDetailScreen: View {
             }
         }
         .navigationTitle("Workout")
-        .containerBackground(IronroadStyle.background.gradient, for: .navigation)
+        .containerBackground(WatchMasterStyle.background.gradient, for: .navigation)
         .task(id: settings.configurationVersion) {
             guard readScope == ReadRequestIdentity.current(settings).scope else { return }
             await viewModel.refresh()

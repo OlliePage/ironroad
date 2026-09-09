@@ -1,0 +1,13 @@
+Native capture, not an image generation.
+{
+  "screen": "inventory",
+  "device": "CDFC6E49-EDF2-410D-8AFC-80202B0A48F9",
+  "size": "46mm",
+  "options": [
+    "--watch-proof-bottom"
+  ],
+  "sha256": "be22b86e72ef4a077fb837e0330b29a59c5a20492748e3d327a4094e69f90419",
+  "method": "Unaltered simctl screenshot of native app with injected DEBUG read fixtures"
+}
+Launch: xcrun simctl launch CDFC6E49-EDF2-410D-8AFC-80202B0A48F9 uk.co.ollie.ironroad.watch --watch-master-proof inventory --watch-proof-bottom
+Source: Apps/watchOS/WatchMasterProof.swift; shipping views and models.

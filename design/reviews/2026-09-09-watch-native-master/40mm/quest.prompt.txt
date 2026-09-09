@@ -1,0 +1,11 @@
+Native capture, not an image generation.
+{
+  "screen": "quest",
+  "device": "86522936-293B-4BEF-B09F-964B9EA1FBBF",
+  "size": "40mm",
+  "options": [],
+  "sha256": "9e028f1fec10a5a8bd53f9f460d1009a774b6bc1d3774ae1306c812629dc224b",
+  "method": "Unaltered simctl screenshot of native app with injected DEBUG read fixtures"
+}
+Launch: xcrun simctl launch 86522936-293B-4BEF-B09F-964B9EA1FBBF uk.co.ollie.ironroad.watch --watch-master-proof quest
+Source: Apps/watchOS/WatchMasterProof.swift; shipping views and models.

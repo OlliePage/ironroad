@@ -1,0 +1,285 @@
+[
+  {
+    "screen": "launcher",
+    "device": "86522936-293B-4BEF-B09F-964B9EA1FBBF",
+    "size": "40mm",
+    "options": [],
+    "sha256": "6d9a8980b355f7af8f18936ac4f011aa313978e51295d2915445e324a9b81cb5",
+    "method": "Unaltered simctl screenshot of native app with injected DEBUG read fixtures",
+    "path": "launcher.png"
+  },
+  {
+    "screen": "home",
+    "device": "86522936-293B-4BEF-B09F-964B9EA1FBBF",
+    "size": "40mm",
+    "options": [],
+    "sha256": "2f066152d1d484eceedb6c51452bd0b410dec604c7f546e41c78dbc2f710a386",
+    "method": "Unaltered simctl screenshot of native app with injected DEBUG read fixtures",
+    "path": "home.png"
+  },
+  {
+    "screen": "skills",
+    "device": "86522936-293B-4BEF-B09F-964B9EA1FBBF",
+    "size": "40mm",
+    "options": [],
+    "sha256": "4b3e099455a4f490ce6bfdb02c70dfceb2db2fcb6a823d4367b4a1d3c6c16841",
+    "method": "Unaltered simctl screenshot of native app with injected DEBUG read fixtures",
+    "path": "skills.png"
+  },
+  {
+    "screen": "skill",
+    "device": "86522936-293B-4BEF-B09F-964B9EA1FBBF",
+    "size": "40mm",
+    "options": [],
+    "sha256": "932fca358aeac325fd21f9804caac81562a7b7833a694e781ced518f6d9e0273",
+    "method": "Unaltered simctl screenshot of native app with injected DEBUG read fixtures",
+    "path": "skill.png"
+  },
+  {
+    "screen": "levelup",
+    "device": "86522936-293B-4BEF-B09F-964B9EA1FBBF",
+    "size": "40mm",
+    "options": [],
+    "sha256": "770cba996114b1f610f8d6977a1fd97f6fc0543c962ac3950dcf342592a38fdb",
+    "method": "Unaltered simctl screenshot of native app with injected DEBUG read fixtures",
+    "path": "levelup.png"
+  },
+  {
+    "screen": "equipment",
+    "device": "86522936-293B-4BEF-B09F-964B9EA1FBBF",
+    "size": "40mm",
+    "options": [],
+    "sha256": "ab9a7bdce8a3173c543efef494e54142c3cba2f41c437ebce8ce08541b5efb33",
+    "method": "Unaltered simctl screenshot of native app with injected DEBUG read fixtures",
+    "path": "equipment.png"
+  },
+  {
+    "screen": "unarmed",
+    "device": "86522936-293B-4BEF-B09F-964B9EA1FBBF",
+    "size": "40mm",
+    "options": [],
+    "sha256": "a7f75964ece5d55adf928597f47f659ebfa6746ed17ed66240bb837e50e84cb9",
+    "method": "Unaltered simctl screenshot of native app with injected DEBUG read fixtures",
+    "path": "unarmed.png"
+  },
+  {
+    "screen": "inventory",
+    "device": "86522936-293B-4BEF-B09F-964B9EA1FBBF",
+    "size": "40mm",
+    "options": [],
+    "sha256": "25245cefa60df397bba3b216f733f86c4e7b8a65a789abfa302a8b1c9cc94445",
+    "method": "Unaltered simctl screenshot of native app with injected DEBUG read fixtures",
+    "path": "inventory.png"
+  },
+  {
+    "screen": "item",
+    "device": "86522936-293B-4BEF-B09F-964B9EA1FBBF",
+    "size": "40mm",
+    "options": [],
+    "sha256": "66bec188bff9e4c81fead656d384d267edb4444f98b9cf125cd395b6883357a4",
+    "method": "Unaltered simctl screenshot of native app with injected DEBUG read fixtures",
+    "path": "item.png"
+  },
+  {
+    "screen": "settings",
+    "device": "86522936-293B-4BEF-B09F-964B9EA1FBBF",
+    "size": "40mm",
+    "options": [],
+    "sha256": "9b24887ea1d7c86dc6a0c7b5e6cef1b7c73fd428bbaf045fa4075aee4d1c0a56",
+    "method": "Unaltered simctl screenshot of native app with injected DEBUG read fixtures",
+    "path": "settings.png"
+  },
+  {
+    "screen": "quest",
+    "device": "86522936-293B-4BEF-B09F-964B9EA1FBBF",
+    "size": "40mm",
+    "options": [],
+    "sha256": "9e028f1fec10a5a8bd53f9f460d1009a774b6bc1d3774ae1306c812629dc224b",
+    "method": "Unaltered simctl screenshot of native app with injected DEBUG read fixtures",
+    "path": "quest.png"
+  },
+  {
+    "screen": "energy",
+    "device": "86522936-293B-4BEF-B09F-964B9EA1FBBF",
+    "size": "40mm",
+    "options": [],
+    "sha256": "18bb39ea12cfc863e9601af2cb1d8e02c5fa36ba466948d25e971dbac961f0aa",
+    "method": "Unaltered simctl screenshot of native app with injected DEBUG read fixtures",
+    "path": "energy.png"
+  },
+  {
+    "screen": "recovery",
+    "device": "86522936-293B-4BEF-B09F-964B9EA1FBBF",
+    "size": "40mm",
+    "options": [],
+    "sha256": "bb95b095de79fcd063fbb6abee02284b5b8204996cfc0193b96a6352dc90c148",
+    "method": "Unaltered simctl screenshot of native app with injected DEBUG read fixtures",
+    "path": "recovery.png"
+  },
+  {
+    "screen": "resources",
+    "device": "86522936-293B-4BEF-B09F-964B9EA1FBBF",
+    "size": "40mm",
+    "options": [],
+    "sha256": "6cf6a3dc4258f6b21fb1c18ccdba30c2c963ed06893fc9fd5aefe41449fd928f",
+    "method": "Unaltered simctl screenshot of native app with injected DEBUG read fixtures",
+    "path": "resources.png"
+  },
+  {
+    "screen": "move",
+    "device": "86522936-293B-4BEF-B09F-964B9EA1FBBF",
+    "size": "40mm",
+    "options": [],
+    "sha256": "576af5f044c6e8fd7a6a0d0b89c25183ff66c18ad91210f47f014f90069da1d6",
+    "method": "Unaltered simctl screenshot of native app with injected DEBUG read fixtures",
+    "path": "move.png"
+  },
+  {
+    "screen": "history",
+    "device": "86522936-293B-4BEF-B09F-964B9EA1FBBF",
+    "size": "40mm",
+    "options": [],
+    "sha256": "9fb1aa0c39002d2e3621d4fc1570568c3313be34697326596cb6e074958abc20",
+    "method": "Unaltered simctl screenshot of native app with injected DEBUG read fixtures",
+    "path": "history.png"
+  },
+  {
+    "screen": "receipt",
+    "device": "86522936-293B-4BEF-B09F-964B9EA1FBBF",
+    "size": "40mm",
+    "options": [],
+    "sha256": "e3849cf6947437f3cedb894b31642c0aff60df8338d6cc47cc49c43e8fd1e74a",
+    "method": "Unaltered simctl screenshot of native app with injected DEBUG read fixtures",
+    "path": "receipt.png"
+  },
+  {
+    "screen": "notification",
+    "device": "86522936-293B-4BEF-B09F-964B9EA1FBBF",
+    "size": "40mm",
+    "options": [],
+    "sha256": "30be12cc2f1c3f4049455223f516fac3be1c76bed098f299809ebcc03f8a228c",
+    "method": "Unaltered simctl screenshot of native app with injected DEBUG read fixtures",
+    "path": "notification.png"
+  },
+  {
+    "screen": "home",
+    "device": "86522936-293B-4BEF-B09F-964B9EA1FBBF",
+    "size": "40mm",
+    "options": [
+      "--watch-proof-bottom"
+    ],
+    "sha256": "cdf49b5c87bce397db62bdf7d5e85a677e59deef9f2605010870bc2696e196ca",
+    "method": "Unaltered simctl screenshot of native app with injected DEBUG read fixtures",
+    "path": "home-bottom.png"
+  },
+  {
+    "screen": "inventory",
+    "device": "86522936-293B-4BEF-B09F-964B9EA1FBBF",
+    "size": "40mm",
+    "options": [
+      "--watch-proof-bottom"
+    ],
+    "sha256": "d3e0f0ffbf6c956dd8a8540b864ed7dac6cb866692a94a31a684125673f81211",
+    "method": "Unaltered simctl screenshot of native app with injected DEBUG read fixtures",
+    "path": "inventory-bottom.png"
+  },
+  {
+    "screen": "equipment",
+    "device": "86522936-293B-4BEF-B09F-964B9EA1FBBF",
+    "size": "40mm",
+    "options": [
+      "--watch-proof-bottom"
+    ],
+    "sha256": "8780e2bd5c7a99901ea74fb012a598f6b16cc1082d7efc10f36ba0538841f849",
+    "method": "Unaltered simctl screenshot of native app with injected DEBUG read fixtures",
+    "path": "equipment-bottom.png"
+  },
+  {
+    "screen": "settings",
+    "device": "86522936-293B-4BEF-B09F-964B9EA1FBBF",
+    "size": "40mm",
+    "options": [
+      "--watch-proof-bottom"
+    ],
+    "sha256": "a96b03518605f706c43c3541ec72a703ff1be9476250de9f28b8a5b29249b431",
+    "method": "Unaltered simctl screenshot of native app with injected DEBUG read fixtures",
+    "path": "settings-bottom.png"
+  },
+  {
+    "screen": "resources",
+    "device": "86522936-293B-4BEF-B09F-964B9EA1FBBF",
+    "size": "40mm",
+    "options": [
+      "--watch-proof-bottom"
+    ],
+    "sha256": "45707c8a349247719fd6636bfd5d9476b07131e00deb155e40e9091dd00ef5aa",
+    "method": "Unaltered simctl screenshot of native app with injected DEBUG read fixtures",
+    "path": "resources-bottom.png"
+  },
+  {
+    "screen": "launcher",
+    "device": "86522936-293B-4BEF-B09F-964B9EA1FBBF",
+    "size": "40mm",
+    "options": [
+      "--watch-proof-large-text"
+    ],
+    "sha256": "dc6a8205663dbe77cdac9446bce465065a8eb98801fd7438685edd0cd39d85ca",
+    "method": "Unaltered simctl screenshot of native app with injected DEBUG read fixtures",
+    "path": "launcher-large.png"
+  },
+  {
+    "screen": "home",
+    "device": "86522936-293B-4BEF-B09F-964B9EA1FBBF",
+    "size": "40mm",
+    "options": [
+      "--watch-proof-large-text"
+    ],
+    "sha256": "0454acdc341eed24c9cc818a24c6943bf323c319edcd76ece0f8d9b20db01d6b",
+    "method": "Unaltered simctl screenshot of native app with injected DEBUG read fixtures",
+    "path": "home-large.png"
+  },
+  {
+    "screen": "skills",
+    "device": "86522936-293B-4BEF-B09F-964B9EA1FBBF",
+    "size": "40mm",
+    "options": [
+      "--watch-proof-large-text"
+    ],
+    "sha256": "edc1a30a602bf46a76b47275592a21ea8dbdd035054105c51b8f7792651f2d18",
+    "method": "Unaltered simctl screenshot of native app with injected DEBUG read fixtures",
+    "path": "skills-large.png"
+  },
+  {
+    "screen": "inventory",
+    "device": "86522936-293B-4BEF-B09F-964B9EA1FBBF",
+    "size": "40mm",
+    "options": [
+      "--watch-proof-large-text"
+    ],
+    "sha256": "80bb4e3aa99117d617f72e2ab88d807d259ea79a509e29110a80312c02a45c03",
+    "method": "Unaltered simctl screenshot of native app with injected DEBUG read fixtures",
+    "path": "inventory-large.png"
+  },
+  {
+    "screen": "settings",
+    "device": "86522936-293B-4BEF-B09F-964B9EA1FBBF",
+    "size": "40mm",
+    "options": [
+      "--watch-proof-large-text"
+    ],
+    "sha256": "17f66b22ac0b02b2c0ebaebb3cc8ff45dabbbe02f97bc37a303d4e18c3e8aae2",
+    "method": "Unaltered simctl screenshot of native app with injected DEBUG read fixtures",
+    "path": "settings-large.png"
+  },
+  {
+    "screen": "levelup",
+    "device": "86522936-293B-4BEF-B09F-964B9EA1FBBF",
+    "size": "40mm",
+    "options": [
+      "--watch-proof-reduce-motion"
+    ],
+    "sha256": "5b25621d3c8c3bbe0c7ad1c661bcd5763c43a94c38cfb6fae2461b80ad11b648",
+    "method": "Unaltered simctl screenshot of native app with injected DEBUG read fixtures",
+    "path": "levelup-reduced-motion.png"
+  }
+]

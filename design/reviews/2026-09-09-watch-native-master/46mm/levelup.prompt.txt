@@ -1,0 +1,11 @@
+Native capture, not an image generation.
+{
+  "screen": "levelup",
+  "device": "CDFC6E49-EDF2-410D-8AFC-80202B0A48F9",
+  "size": "46mm",
+  "options": [],
+  "sha256": "be4b5b81b741570f12f7167cd6a027f64a09d6d722a3bb6811ef8b8ce40b1f42",
+  "method": "Unaltered simctl screenshot of native app with injected DEBUG read fixtures"
+}
+Launch: xcrun simctl launch CDFC6E49-EDF2-410D-8AFC-80202B0A48F9 uk.co.ollie.ironroad.watch --watch-master-proof levelup
+Source: Apps/watchOS/WatchMasterProof.swift; shipping views and models.

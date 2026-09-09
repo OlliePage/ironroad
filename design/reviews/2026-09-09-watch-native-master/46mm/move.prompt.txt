@@ -1,0 +1,11 @@
+Native capture, not an image generation.
+{
+  "screen": "move",
+  "device": "CDFC6E49-EDF2-410D-8AFC-80202B0A48F9",
+  "size": "46mm",
+  "options": [],
+  "sha256": "7f3ac7375d64522284d1e75d6c3bc159de1f63d54c7853a263fbae980d520ad8",
+  "method": "Unaltered simctl screenshot of native app with injected DEBUG read fixtures"
+}
+Launch: xcrun simctl launch CDFC6E49-EDF2-410D-8AFC-80202B0A48F9 uk.co.ollie.ironroad.watch --watch-master-proof move
+Source: Apps/watchOS/WatchMasterProof.swift; shipping views and models.

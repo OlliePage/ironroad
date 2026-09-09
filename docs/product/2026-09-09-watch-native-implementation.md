@@ -1,0 +1,102 @@
+# Native Watch master implementation
+
+Ollie approved revision 02 of the HTML master and asked to build it. This branch
+implements its current native screens on the merged independent-Watch and phone
+parity baseline. It is a reviewable native build; production deployment and
+physical Watch acceptance have not happened.
+
+- [Native review: 58 unaltered captures](../../design/reviews/2026-09-09-watch-native-master/index.html)
+- [Approved interactive master](../../design/concepts/watch/watch-master.html)
+- [Binding visual contract](2026-09-09-watch-visual-contract.md)
+- [Verification and remaining gates](../../design/reviews/2026-09-09-watch-native-master/README.md)
+
+## Implemented surfaces
+
+| Contract | Native implementation and data | Evidence / remaining boundary |
+|---|---|---|
+| W0 materials/art | Black, cream, gold and inset bronze; existing navigation, skill, boot and moon art; Watch-local heart and two character exports | Source/export hashes and actual native usage in the asset manifest. Full art acceptance remains open. |
+| W1 resources | 30 pt face / 44 pt target on Launcher and Home; 46 mm four links, 40 mm grouped link; larger text labelled grid | `WatchResourceIsland`, scoped character/journey readers, existing Energy replica; native size captures and boundary tests. Physical touch/Crown acceptance remains. |
+| W2 Home | Actual total level, existing Fitness projection labelled Combat, equipment-driven character, stable skill highlights, latest workout, result access | `WatchCharacterHomeScreen`. The portrait currently changes with worn equipment, not training-driven body growth. That part of W2 remains open. |
+| W3 skills | All 15 skills, adaptive grid, real curve/progress, level-99 mastered state, earned/granted components | `WatchSkillDetailScreen`. Complete dated Today XP is not implemented or fabricated from bounded recent history. |
+| W4 celebration | Skill illustration, one gold light reveal, cream/gold final-level text; shared lighting in native notification card | Canonical notice IDs, frozen notification content, exclusions, dedupe and acknowledgement ownership preserved; 76 Watch tests pass. |
+| W5 equipment | Full-body portrait, eight inspectable rails, actual catalogue mace in hand and weapon slot, unarmed variant when nothing is worn | One validated equipment value drives both image selection and details. Unknown/missing state cannot select a stale weapon. Current catalogue has one owned-equipment item. |
+| W6 quests | Current server clue condition, real progress and catalogue reward; completed and empty states | `GET /quests` via the existing scoped read owner; no expiry, streak prescription or invented XP. |
+| W7 recovery | Golden boot balance/history and moon-led restoration receipt | Existing privacy-bounded Energy replica. No raw sleep duration/stages or new sleep XP. |
+| W8 activity | Date-grouped real recent workouts and existing canonical detail/receipt | Grouping uses local Calendar over the bounded recent list. Complete weekly aggregates remain open. |
+| W9 unlock | No new unlock screen | Requires a separately pinned canonical unlock lookup; not invented for this build. |
+| W10 inventory | 28 visible spaces, 4/3/2 adaptive columns, owned-item inspection, worn marker and overflow continuation | Projects the existing Watch Inventory's `/equipment` ownership, sorted by stable item ID. It does not turn the separate phone fight Bag into the Watch Inventory. See below. |
+| W11 Settings | Independent Hevy, backend and companion facts, registered Dev/Prod identity, last successful companion sync and supplemental sync button | Cached replay/failed reply/old world do not stamp success. A valid fresh unchanged reply does. Successful sync refreshes the existing hub. No Skills/Energy settings entries. |
+
+## Read and identity contracts
+
+`WatchWorkoutHub` remains the single foreground refresh owner. Character, journey
+and quests use the existing `WatchScopedRead` request-generation rejection,
+read-identity caches and last-success timestamps. Equipment stays demand driven.
+No second timer, write client, Hevy import, travel, fight or reward mutation is
+added. Existing canonical result acknowledgements continue unchanged.
+
+New `GET /watch/character` requires the existing read credential and resolves
+`UserID` through the established resolver. It returns `currentHitPoints` (nullable),
+`maximumHitPoints`, `combatLevel`, and ISO-8601 `sampledAt`. Maximum HP uses
+`CombatStatistics`; Combat uses the existing `HeadlineNumbers.fitnessLevel`.
+Current HP equals maximum only when the scoped fight store confirms that no fight
+is open. An open fight, unavailable fight store or unknown live turn state returns
+null. An older deployed server produces the ordinary unavailable state, not an
+invented full-health number. SQLite uses a scoped existence read; no migration.
+
+`GET /journey` retains signed balance/spendable facts and region/position.
+`GET /quests` retains server-written condition text, progress and rewards.
+The Watch validates incoming structures before accepting or caching them.
+Resource timestamps remain separate; the four island values are not presented
+as one atomic cross-service snapshot.
+
+Settings' server line describes an actual result from the configured backend's
+existing source-status read. It is not a Fly control-plane Machine-health claim.
+Hevy uses that response's own integration/check facts; a failed backend refresh
+marks retained Hevy facts unverified. Companion reachability proves neither.
+World names use exact registered endpoint matching, with Unknown for other URLs.
+
+The companion last-success timestamp is stored under the active hashed read
+scope. Only a freshly delivered, usable, committed configuration/snapshot for
+that generation stamps it. The existing coalesced request/reply, timeout, retry
+and storage-repair paths remain in charge. No app-write or provider credential
+is transferred to Watch.
+
+## Inventory and appearance reconciliation
+
+The phone/Watch shared **Inventory** destination currently means recorded owned
+equipment (`EquipmentStatePayload`), with stable unique catalogue IDs, quantity
+one and an `isEquipped` marker. Worn items remain in that grid. Clue scrolls are
+outside it. The separate `BagPayload` holds the phone battle's stacks, consumables,
+coins and worn slots; the settled Watch destination contract leaves that battle
+Bag on iPhone. This implementation preserves that distinction rather than joining
+two unrelated ownership snapshots or pretending quantities exist in `/equipment`.
+
+There are 28 spaces even for zero or one owned item. Empty cells have no action.
+Overflow is rendered and labelled, never truncated or deleted. A future combined
+inventory needs an authoritative stable stack/slot projection and corresponding
+capacity tests; the current one-item catalogue cannot prove 28 distinct owned
+equipment payloads. The capacity display does not impose a server-side limit.
+
+The bundled illustration resolver accepts the exact current catalogue mace or
+confirmed unarmed state from the same validated equipment value. Missing state
+returns unavailable. Baseline clothes are illustration, not invented worn armour.
+No asynchronous still from one loadout is retained over another loadout's facts.
+The new unarmed candidate has its exact generation prompt and deterministic native
+exports. Its visual approval, and the broader level-driven character-still
+contract, remain separate art work.
+
+## Acceptance still owed
+
+The native gallery makes concrete art review possible. The archived blind first
+critique is partial and below the full shipping threshold; the implementation
+does not certify its own art. The final captures incorporate contrast, value
+spacing, large-text layout and glow fixes after that critique. The older generic
+character rubric's shaved head also conflicts with the user-approved Watch
+illustration, so it was not silently substituted.
+
+Training-driven body variants, complete Today/week data and next-unlock data
+remain programme work. Physical taps, Crown navigation, VoiceOver, paired
+WatchConnectivity and APNs delivery remain device acceptance. The repository's
+16 pre-existing art-validator breaches are unchanged; new Watch assets add none.
+This is a draft native review, not a claim that those release gates passed.

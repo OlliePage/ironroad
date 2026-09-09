@@ -1,0 +1,43 @@
+{
+  "status": "native review build; not deployed",
+  "swift": {
+    "tests": 2082,
+    "suites": 238,
+    "result": "passed",
+    "command": "./scripts/test.sh",
+    "logSHA256": "37ca1fb13163d976bf2cbee59f2214bbf43e91477acd2c36fbb467d61825b3ab",
+    "originalLocalLog": "/tmp/ironroad-watch-master-swift-suite.log"
+  },
+  "watch": {
+    "tests": 76,
+    "suites": 7,
+    "result": "passed",
+    "configuration": "Debug, normal Simulator signing",
+    "device": "86522936-293B-4BEF-B09F-964B9EA1FBBF",
+    "command": "xcodebuild -project Ironroad.xcodeproj -scheme IronroadWatch -configuration Debug -destination 'platform=watchOS Simulator,id=86522936-293B-4BEF-B09F-964B9EA1FBBF' -derivedDataPath /tmp/ironroad-watch-native-master-build -only-testing:IronroadWatchTests test",
+    "logSHA256": "1e5a2035ead1eb9468b86d6e4f6306c4f129b6188e5a10771ad64b0f1c22de27",
+    "originalLocalLog": "/tmp/ironroad-watch-master-watch-tests-final.log"
+  },
+  "phoneRelease": {
+    "result": "BUILD SUCCEEDED",
+    "command": "xcodebuild -project Ironroad.xcodeproj -scheme Ironroad -configuration Release -destination 'generic/platform=iOS Simulator' -derivedDataPath /tmp/ironroad-watch-native-master-signed CODE_SIGNING_ALLOWED=NO build",
+    "limit": "Compile only; no device signing or physical acceptance",
+    "logSHA256": "00504aa30601cf15b861cf1c9ff7b7c37b3656cf59dafe698df6f3cd9bc48e78",
+    "originalLocalLog": "/tmp/ironroad-watch-master-phone-release-build.log"
+  },
+  "gallery": {
+    "captures": 58,
+    "browser": "Playwright / Chrome",
+    "allImagesLoaded": true,
+    "consoleErrors": 0,
+    "sizeAndVariantFilters": true,
+    "zoomControl": true,
+    "mobileOverflow": false
+  },
+  "projectGeneration": "determinism checked before commit; committed check follows",
+  "roadmapGeneration": "passes --check",
+  "masterReferences": 20,
+  "artValidation": "16 unchanged baseline breaches; no new breach",
+  "physicalDeviceAcceptance": false,
+  "fullArtShipGatePassed": false
+}

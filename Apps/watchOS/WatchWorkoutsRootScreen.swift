@@ -10,12 +10,16 @@ struct WatchWorkoutsRootScreen: View {
 
     var body: some View {
         GeometryReader { proxy in
-            if settings.configuration != nil, dynamicTypeSize <= .large {
+            if settings.configuration != nil, dynamicTypeSize <= .xLarge {
+                VStack(spacing: 0) {
                 ZStack(alignment: .topLeading) {
                     WatchDashboardOverview(skills: hub.skills, results: hub.results,
-                        notifications: notifications, size: proxy.size)
+                        notifications: notifications, size: CGSize(width: proxy.size.width, height: max(150, proxy.size.height - 39)))
                     brand.font(IronroadStyle.gameFont(size: 12))
                         .padding(.leading, 11).padding(.top, 7)
+                }
+                WatchResourceIsland(settings: settings, character: hub.character, journey: hub.journey)
+                    .padding(.horizontal, 9).padding(.bottom, 2)
                 }
             } else {
                 ScrollView {
@@ -38,6 +42,7 @@ struct WatchWorkoutsRootScreen: View {
                         } else {
                             WatchDashboardOverview(skills: hub.skills, results: hub.results,
                                 notifications: notifications, size: proxy.size)
+                            WatchResourceIsland(settings: settings, character: hub.character, journey: hub.journey, expanded: true)
                         }
                     }
                     .padding(.horizontal, 4).padding(.bottom, 9)
@@ -46,7 +51,7 @@ struct WatchWorkoutsRootScreen: View {
             }
         }
         .ignoresSafeArea(.container,
-            edges: settings.configuration != nil && dynamicTypeSize <= .large ? .all : .bottom)
+            edges: settings.configuration != nil && dynamicTypeSize <= .xLarge ? .all : .bottom)
         .background(WatchWorkoutStyle.background)
         .containerBackground(WatchWorkoutStyle.background.gradient, for: .navigation)
         .navigationTitle("")
@@ -69,7 +74,7 @@ private struct WatchDashboardOverview: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
-        if dynamicTypeSize > .large {
+        if dynamicTypeSize > .xLarge {
             VStack(spacing: 8) {
                 dashboard
                 if let status { Text(status.full).font(.footnote).foregroundStyle(IronroadStyle.lagging) }
@@ -91,8 +96,12 @@ private struct WatchDashboardOverview: View {
     }
 
     private var dashboard: some View {
-        WatchWorkoutDashboard(size: size, totalLevel: skills.hasLoadedOnce ? skills.totalLevel : nil,
-            unseenCount: results.unseenCount)
+        WatchWorkoutDashboard(size: CGSize(width: size.width,
+            height: size.height + (status == nil && dynamicTypeSize <= .xLarge
+                ? WatchLauncherGeometry(size: size).statusHeight : 0)),
+            totalLevel: skills.hasLoadedOnce ? skills.totalLevel : nil, unseenCount: results.unseenCount)
+            .frame(width: size.width, height: dynamicTypeSize <= .xLarge ? size.height : nil, alignment: .top)
+            .clipped()
     }
 
     private var status: (short: String, full: String)? {
@@ -115,27 +124,63 @@ struct WatchWorkoutsListScreen: View {
     let onWorkout: (String) -> Void
 
     var body: some View {
-        WatchDestinationScaffold(title: ShellDestination.adventureLog.title.uppercased(), subtitle: "WORKOUTS",
-            iconRows: WatchPixelArt.weight, seed: 3_720, usesNativeList: true,
-            usesWorkoutStyle: true, headerAssetName: "NavLog") {
-            WatchSourceStatusCard(source: hub.source)
-            WatchRecentWorkouts(settings: settings, history: hub.history, onWorkout: onWorkout)
-            if let message = notifications.receiptSyncMessage {
-                WatchWorkoutPanel(title: "RESULTS UPDATE", seed: 3_722) {
-                    Text(message).foregroundStyle(IronroadStyle.lagging)
-                }
-            }
-            Button(hub.isRefreshing ? "Refreshing…" : "Refresh") {
-                Task { await hub.refresh() }
-            }
-            .buttonStyle(WatchWorkoutButtonStyle())
-            .disabled(hub.isRefreshing)
-            .accessibilityIdentifier("watch.workouts.list.refresh")
+        WatchMasterScreen(title: "History") {
+            WatchDatedWorkouts(settings: settings, history: hub.history, onWorkout: onWorkout)
+            if let message = notifications.receiptSyncMessage { Text(message) }
+            Button(hub.isRefreshing ? "Refreshing…" : "Refresh") { Task { await hub.refresh() } }
+                .buttonStyle(WatchWorkoutButtonStyle()).disabled(hub.isRefreshing)
+                .accessibilityIdentifier("watch.workouts.list.refresh")
+        }.refreshable { await hub.refresh() }.accessibilityIdentifier("watch.workouts.list")
+    }
+
+}
+
+private struct WatchDatedWorkouts: View {
+    @ObservedObject var settings: ConnectionSettings
+    @ObservedObject var history: WatchWorkoutListViewModel
+    let onWorkout: (String) -> Void
+    private var groups: [(date: Date, items: [WorkoutSummaryPayload])] {
+        let calendar = Calendar.autoupdatingCurrent
+        return Dictionary(grouping: history.workouts, by: { calendar.startOfDay(for: $0.endedAt) })
+            .map { (date: $0.key, items: $0.value) }.sorted { $0.date > $1.date }
+    }
+    var body: some View {
+        let identity = ReadRequestIdentity.current(settings)
+        if history.workouts.isEmpty {
+            Text(history.isLoading ? "Loading workouts…" : "No imported workouts yet.")
+                .foregroundStyle(WatchMasterStyle.muted)
         }
-        .navigationTitle(ShellDestination.adventureLog.title)
-        .tint(WatchWorkoutStyle.gold)
-        .refreshable { await hub.refresh() }
-        .accessibilityIdentifier("watch.workouts.list")
+        ForEach(groups, id: \.date) { group in
+            Text(group.date.formatted(.dateTime.weekday(.wide).day().month(.abbreviated)))
+                .font(IronroadStyle.gameFont(size: 15)).foregroundStyle(WatchMasterStyle.gold)
+            ForEach(group.items) { workout in
+                Button {
+                    guard identity == .current(settings) else { return }
+                    onWorkout(workout.id)
+                } label: {
+                    WatchMasterPanel {
+                        HStack(spacing: 6) {
+                            WatchMasterIcon(name: "NavLog")
+                            Text(workout.title).fixedSize(horizontal: false, vertical: true)
+                        }
+                        HStack {
+                            Text(workout.endedAt.formatted(date: .omitted, time: .shortened))
+                                .foregroundStyle(WatchMasterStyle.muted)
+                            Spacer(minLength: 0)
+                            Text("\(WatchSkillXPFormat.text(workout.totalXP)) XP").foregroundStyle(WatchMasterStyle.gold)
+                        }
+                    }
+                }.buttonStyle(.plain).accessibilityIdentifier("watch.workouts.history.\(workout.id)")
+            }
+        }
+        if let message = history.errorMessage {
+            Text(message)
+            if history.hasLoadedOnce { Text("Showing saved workouts.").foregroundStyle(WatchMasterStyle.muted) }
+        }
+        if let date = history.lastSuccessfulUpdate {
+            Text("Recent workouts · updated \(date.formatted(date: .abbreviated, time: .shortened))")
+                .font(.caption2).foregroundStyle(WatchMasterStyle.muted)
+        }
     }
 }
 

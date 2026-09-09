@@ -1,0 +1,13 @@
+Native capture, not an image generation.
+{
+  "screen": "home",
+  "device": "86522936-293B-4BEF-B09F-964B9EA1FBBF",
+  "size": "40mm",
+  "options": [
+    "--watch-proof-large-text"
+  ],
+  "sha256": "0454acdc341eed24c9cc818a24c6943bf323c319edcd76ece0f8d9b20db01d6b",
+  "method": "Unaltered simctl screenshot of native app with injected DEBUG read fixtures"
+}
+Launch: xcrun simctl launch 86522936-293B-4BEF-B09F-964B9EA1FBBF uk.co.ollie.ironroad.watch --watch-master-proof home --watch-proof-large-text
+Source: Apps/watchOS/WatchMasterProof.swift; shipping views and models.

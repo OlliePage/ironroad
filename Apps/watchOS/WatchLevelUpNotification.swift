@@ -59,22 +59,21 @@ struct WatchLevelUpNotificationCard: View {
 
     var body: some View {
         VStack(spacing: 7) {
-            SkillIcon(skill: preview.skill)
-                .frame(width: 32, height: 32)
+            WatchLevelUpIllustration(skill: preview.skill)
             Text(preview.title)
                 .font(IronroadStyle.gameFont(size: 17))
-                .foregroundStyle(Color(red: 0.08, green: 0.08, blue: 0.62))
+                .foregroundStyle(WatchMasterStyle.cream)
                 .accessibilityAddTraits(.isHeader)
             Text(preview.body)
                 .font(IronroadStyle.gameFont(size: 16))
-                .foregroundStyle(Color(red: 0.12, green: 0.10, blue: 0.08))
+                .foregroundStyle(WatchMasterStyle.gold)
         }
         .multilineTextAlignment(.center)
         .fixedSize(horizontal: false, vertical: true)
-        .padding(.horizontal, 15)
-        .padding(.vertical, 13)
+        .padding(.horizontal, 6)
+        .padding(.vertical, 5)
         .frame(maxWidth: .infinity)
-        .background { LevelUpParchment() }
+        .background(Color.black)
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("watch.notification.level-up.preview")
     }

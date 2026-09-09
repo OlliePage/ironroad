@@ -1,0 +1,9 @@
+swift — raw completion excerpt
+􁁛  Test run with 2082 tests in 238 suites passed after 6.912 seconds.
+
+watch — raw completion excerpt
+✔ Test run with 76 tests in 7 suites passed after 17.428 seconds.
+** TEST SUCCEEDED **
+
+phoneRelease — raw completion excerpt
+** BUILD SUCCEEDED **

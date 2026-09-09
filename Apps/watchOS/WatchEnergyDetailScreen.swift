@@ -3,141 +3,82 @@ import SwiftUI
 
 struct WatchEnergyDetailScreen: View {
     @ObservedObject var settings: ConnectionSettings
-
-    private var snapshot: RecoveryEnergyDeviceSnapshot {
-        settings.recoveryEnergySnapshot
-    }
-
+    private var snapshot: RecoveryEnergyDeviceSnapshot { settings.recoveryEnergySnapshot }
+    private var available: Bool { snapshot.storeInstanceID != "uninitialised" }
     var body: some View {
-        ZStack {
-            IronroadStyle.background.ignoresSafeArea()
-
-            ScrollView {
-                VStack(spacing: 9) {
-                    ZStack {
-                        Circle()
-                            .stroke(IronroadStyle.inset, lineWidth: 7)
-                        Circle()
-                            .trim(from: 0, to: Double(snapshot.balance) / 100)
-                            .stroke(
-                                snapshot.band.colour,
-                                style: StrokeStyle(
-                                    lineWidth: 7,
-                                    lineCap: .square
-                                )
-                            )
-                            .rotationEffect(.degrees(-90))
-                        RecoveryEnergyBootIcon()
-                            .frame(width: 49, height: 49)
-                    }
-                    .frame(width: 78, height: 78)
-
-                    HStack(alignment: .firstTextBaseline, spacing: 2) {
-                        Text(snapshot.balance, format: .number.grouping(.never))
-                            .font(IronroadStyle.gameFont(size: 29))
-                            .foregroundStyle(IronroadStyle.figure)
-                        Text("/100")
-                            .font(IronroadStyle.gameFont(size: 12))
-                            .foregroundStyle(IronroadStyle.muted)
-                    }
-                    Text(snapshot.band.displayName.uppercased())
-                        .font(.system(size: 8, weight: .heavy))
-                        .tracking(0.8)
-                        .foregroundStyle(snapshot.band.colour)
-                    Text(xpTier.nextWorkoutHeadline)
-                        .font(.system(size: 8, weight: .heavy))
-                        .foregroundStyle(xpTier.colour)
-                        .multilineTextAlignment(.center)
-
-                    Divider().overlay(IronroadStyle.subdued.opacity(0.45))
-
-                    if snapshot.entries.isEmpty {
-                        Text("Rest restores Energy. Workouts spend it.")
-                            .font(.system(size: 11))
-                            .foregroundStyle(IronroadStyle.muted)
-                            .multilineTextAlignment(.center)
-                            .accessibilityLabel(
-                                "No recent Energy changes. Rest restores Energy. Workouts spend it."
-                            )
-                            .accessibilityIdentifier("watch.energy.history.empty")
-                    } else {
-                        ForEach(snapshot.entries.suffix(6).reversed()) { entry in
-                            HStack(spacing: 7) {
-                                RecoveryEnergySourceIcon(kind: entry.kind)
-                                    .frame(width: 25, height: 25)
-
-                                VStack(alignment: .leading, spacing: 1) {
-                                    Text(entry.title.uppercased())
-                                        .font(IronroadStyle.gameFont(size: 11))
-                                        .foregroundStyle(IronroadStyle.cream)
-                                        .lineLimit(1)
-                                    Text("\(entry.balanceBefore) → \(entry.balanceAfter)")
-                                        .font(.system(size: 8, weight: .semibold))
-                                        .foregroundStyle(IronroadStyle.subdued)
-                                }
-
-                                Spacer(minLength: 2)
-                                Text(entry.signedAppliedChange)
-                                    .font(IronroadStyle.gameFont(size: 13))
-                                    .foregroundStyle(entry.appliedDelta < 0
-                                        ? IronroadStyle.decayText
-                                        : IronroadStyle.progress)
-                            }
-                            .padding(.vertical, 5)
-                            .padding(.horizontal, 7)
-                            .stoneSurface(
-                                IronroadStyle.well,
-                                border: IronroadStyle.skillEdge,
-                                cornerRadius: 4,
-                                seed: 5_400 &+ UInt64(entry.balanceAfter)
-                            )
-                            .accessibilityElement(children: .ignore)
-                            .accessibilityLabel(
-                                "\(entry.sourceDescription), \(entry.title), change \(entry.signedAppliedChange), Energy \(entry.balanceBefore) to \(entry.balanceAfter)"
-                            )
-                            .accessibilityIdentifier(
-                                "watch.energy.history.\(entry.id)"
-                            )
-                        }
-                    }
-
-                    HStack(spacing: 6) {
-                        RecoverySleepMoonIcon()
-                            .frame(width: 21, height: 21)
-                        Text(snapshot.sleepState.title)
-                            .font(.system(size: 9, weight: .semibold))
-                            .foregroundStyle(IronroadStyle.muted)
-                        Spacer(minLength: 0)
-                    }
-                    .padding(7)
-                    .stoneSurface(
-                        IronroadStyle.phoneRail,
-                        border: IronroadStyle.skillEdge,
-                        cornerRadius: 4,
-                        seed: 5_490
-                    )
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(
-                        "Sleep recovery. \(snapshot.sleepState.title)"
-                    )
-                    .accessibilityIdentifier("watch.energy.sleep")
-                }
-                .padding(.horizontal, 7)
-                .padding(.bottom, 10)
+        WatchMasterScreen(title: "Energy") {
+            VStack(spacing: 5) {
+                ZStack {
+                    Circle().stroke(WatchMasterStyle.raised, lineWidth: 5)
+                    Circle().trim(from: 0, to: available ? Double(snapshot.balance) / 100 : 0)
+                        .stroke(WatchMasterStyle.gold, style: StrokeStyle(lineWidth: 5, lineCap: .round))
+                        .rotationEffect(.degrees(-90))
+                    WatchMasterIcon(name: "RecoveryEnergyBoot", size: 44)
+                }.frame(width: 79, height: 79)
+                HStack(alignment: .firstTextBaseline, spacing: 1) {
+                    Text(available ? String(snapshot.balance) : "—").font(IronroadStyle.gameFont(size: 34))
+                    Text("/ 100").foregroundStyle(WatchMasterStyle.muted)
+                }.foregroundStyle(WatchMasterStyle.gold)
+                Text(available ? snapshot.band.displayName : "Awaiting iPhone sync")
+                    .foregroundStyle(WatchMasterStyle.cream)
+            }.frame(maxWidth: .infinity).padding(.bottom, 6)
+            NavigationLink(value: WatchOutcomeDestination.recovery) {
+                WatchMasterRow(icon: "RecoverySleepMoon", title: "Recovery", value: "")
+            }.buttonStyle(.plain)
+            if snapshot.entries.isEmpty {
+                Text("Rest restores Energy. Workouts spend it.").foregroundStyle(WatchMasterStyle.muted)
+                    .accessibilityIdentifier("watch.energy.history.empty")
             }
-            .scrollIndicators(.hidden)
-        }
-        .navigationTitle("Energy")
-        .containerBackground(IronroadStyle.background.gradient, for: .navigation)
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel(
-            "Energy \(snapshot.balance), \(snapshot.band.displayName), \(xpTier.nextWorkoutHeadline)"
-        )
-        .accessibilityIdentifier("watch.energy.detail")
+            ForEach(snapshot.entries.reversed()) { entry in
+                WatchMasterPanel {
+                    HStack(spacing: 6) {
+                        RecoveryEnergySourceIcon(kind: entry.kind).frame(width: 24, height: 24)
+                        Text(entry.title).fixedSize(horizontal: false, vertical: true)
+                        Spacer(minLength: 0)
+                        Text(entry.signedAppliedChange).foregroundStyle(WatchMasterStyle.gold)
+                    }
+                    Text("\(entry.balanceBefore) → \(entry.balanceAfter)").foregroundStyle(WatchMasterStyle.muted)
+                    Text(entry.effectiveAt.formatted(date: .abbreviated, time: .shortened)).font(.caption2)
+                        .foregroundStyle(WatchMasterStyle.muted)
+                }.accessibilityIdentifier("watch.energy.history.\(entry.id)")
+            }
+            if available {
+                Text("Latest \(snapshot.entries.count) changes · synced \(snapshot.refreshedAt.formatted(date: .abbreviated, time: .shortened))")
+                    .font(.caption2).foregroundStyle(WatchMasterStyle.muted)
+            }
+        }.accessibilityIdentifier("watch.energy.detail")
     }
+}
 
-    private var xpTier: RecoveryEnergyXPTier {
-        RecoveryEnergyXPCalculator.tier(for: snapshot.balance)
+struct WatchRecoveryScreen: View {
+    @ObservedObject var settings: ConnectionSettings
+    private var snapshot: RecoveryEnergyDeviceSnapshot { settings.recoveryEnergySnapshot }
+    private var latest: RecoveryEnergyLedgerEntry? { snapshot.entries.last { $0.kind == .sleep } }
+    var body: some View {
+        WatchMasterScreen(title: "Recovery") {
+            VStack(spacing: 7) {
+                WatchMasterIcon(name: "RecoverySleepMoon", size: 79)
+                    .background(Circle().fill(WatchMasterStyle.gold.opacity(0.1)).blur(radius: 15))
+                Text(latest == nil ? "Rest & recover" : "Rest restored").font(IronroadStyle.gameFont(size: 23))
+                    .foregroundStyle(WatchMasterStyle.gold)
+                if let entry = latest {
+                    Text("\(entry.signedAppliedChange) Energy").font(IronroadStyle.gameFont(size: 27))
+                        .foregroundStyle(WatchMasterStyle.cream)
+                    Text(entry.title).foregroundStyle(WatchMasterStyle.muted)
+                }
+            }.frame(maxWidth: .infinity).padding(.vertical, 5)
+            WatchMasterPanel {
+                Text("Sleep recovery").foregroundStyle(WatchMasterStyle.gold)
+                Text(snapshot.sleepState.title).accessibilityIdentifier("watch.energy.sleep")
+                if let entry = latest {
+                    Text("\(entry.balanceBefore) → \(entry.balanceAfter) Energy")
+                    Text(entry.effectiveAt.formatted(date: .abbreviated, time: .shortened)).foregroundStyle(WatchMasterStyle.muted)
+                } else {
+                    Text("No sleep restoration in the latest synced history.").foregroundStyle(WatchMasterStyle.muted)
+                }
+                Text("Manage sleep recovery on iPhone.").foregroundStyle(WatchMasterStyle.muted)
+            }
+        }.accessibilityIdentifier("watch.recovery")
     }
 }
 

@@ -7,6 +7,12 @@ contracts and delivery breakdown. It does not implement the native features.
 **Binding behaviour:** [screen contract](../../product/2026-09-09-watch-visual-contract.md).
 **Binding art:** [asset contract](../../art/2026-09-09-watch-assets.md).
 
+**Implementation checkpoint:** Ollie subsequently approved revision 02 and asked
+to build it. The [native implementation record](../../product/2026-09-09-watch-native-implementation.md)
+and [native gallery](../../../design/reviews/2026-09-09-watch-native-master/index.html)
+record the resulting integrated branch and its remaining gates. The unchecked
+programme rows below are not retroactively claimed complete by that build.
+
 ## Programme, not one giant builder PR
 
 The accepted features should be separate end-to-end work orders. The reference

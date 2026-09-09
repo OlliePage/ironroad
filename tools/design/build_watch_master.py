@@ -9,7 +9,7 @@ CAT=ROOT/'Apps/Shared/SkillAssets.xcassets'
 def uri(p):
  return 'data:image/png;base64,'+base64.b64encode(p.read_bytes()).decode()
 assets,provenance={},{}
-for folder in sorted(CAT.rglob('*.imageset')):
+for folder in sorted(list(CAT.rglob('*.imageset')) + list((ROOT/'Apps/Shared/SkillIcons.xcassets').rglob('*.imageset'))):
  files=sorted(folder.glob('*.png'),key=lambda p:('@3x' in p.name,'@2x' in p.name,p.name),reverse=True)
  if files:
   assets[folder.stem]=uri(files[0]);provenance[folder.stem]=str(files[0].relative_to(ROOT))

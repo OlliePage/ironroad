@@ -794,7 +794,7 @@ struct WatchOutcomeFactsTests {
 }
 
 @MainActor
-@Suite("Watch parchment presentation")
+@Suite("Watch level-up presentation")
 struct WatchLevelUpMessageTests {
     @Test("Only canonical actual increases produce ordered Watch congratulations")
     func canonicalGainFacts() throws {
@@ -883,8 +883,8 @@ struct WatchLevelUpMessageTests {
         #expect(state.envelope.body == aggregate.body)
     }
 
-    @Test("Small and large Watch layouts retain visible paper and local skill pixels")
-    func renderParchmentLayouts() throws {
+    @Test("Small and large Watch layouts render local skill art and notification copy")
+    func renderCelebrationLayouts() throws {
         let state = WatchLevelUpNotificationState()
         state.receive(try watchLevelUpNotificationContent())
         let preview = try #require(state.preview)
@@ -893,12 +893,12 @@ struct WatchLevelUpMessageTests {
             let dialog = WatchLevelUpDialog(gain: gain)
             // The entire message-only card renders directly; the containing
             // native ScrollView has a separate actual app-sheet capture.
-            try exportWatchParchment(dialog,
+            try exportWatchCelebration(dialog,
                 width: width, name: "watch-level-up-\(Int(width)).png")
-            try exportWatchParchment(WatchLevelUpNotificationCard(preview: preview),
+            try exportWatchCelebration(WatchLevelUpNotificationCard(preview: preview),
                 width: width, name: "watch-notification-\(Int(width)).png")
         }
-        try exportWatchParchment(WatchLevelUpNotificationCard(preview: preview)
+        try exportWatchCelebration(WatchLevelUpNotificationCard(preview: preview)
             .environment(\.dynamicTypeSize, .accessibility2), width: 162,
             name: "watch-notification-large-text.png")
     }
@@ -948,7 +948,7 @@ struct WatchLevelUpMessageTests {
 }
 
 @MainActor
-private func exportWatchParchment<Content: View>(_ content: Content, width: CGFloat, name: String) throws {
+private func exportWatchCelebration<Content: View>(_ content: Content, width: CGFloat, name: String) throws {
     let renderer = ImageRenderer(content: content.frame(width: width).environment(\.colorScheme, .dark))
     renderer.scale = 2
     let image = try #require(renderer.cgImage)
