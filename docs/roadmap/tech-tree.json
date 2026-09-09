@@ -555,7 +555,7 @@
       "id": "pr-level-multiplier",
       "area": "progression",
       "title": "Level multiplier P",
-      "status": "designed",
+      "status": "active",
       "size": "M",
       "summary": "P = 1 + 9 × (level/99)², a maximum of ten, with the lifting base constant raised 2.5× (100 to 250), under one scoring version; prayer and flexibility take the same P; cardio stays flat. Recalibrated to a five-year max for a five-day lifter: 80 at 1.1 years, 90 at 2.5, 99 at 5.0. Evaluated at ingest against the level at that moment under the stamped version; Move Points keep reading base XP before it. Decisions 27 and 29.",
       "depends": [
@@ -566,7 +566,8 @@
         "Tests/IronroadCoreTests/JourneyTests.swift",
         "docs/product/2026-09-06-grill-session-decisions.md#27-the-earn-rate-is-recalibrated-to-a-five-year-max"
       ],
-      "updated": "2026-09-06"
+      "updated": "2026-09-09",
+      "session": "codex/scoring-replay-repairs — S1-R: apply stamped level multiplier consistently at ingestion and replay, preserving pre-P economic awards"
     },
     {
       "id": "pr-pause",
