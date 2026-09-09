@@ -10,6 +10,35 @@ import Testing
 struct ProjectionMutationTests {
     private let instant = Date(timeIntervalSince1970: 1_700_000_000)
 
+    @Test("An empty anchored suffix audits without adapting or decaying unaffected legacy history")
+    func emptySuffixPreservesUnknownHistory() async throws {
+        let database = try IronroadDatabase.inMemory()
+        try await database.writer.write { db in
+            try db.execute(sql: "INSERT INTO xp_award (user_id, workout_id, kind, occurred_at) VALUES ('owner', 'legacy', 'earned', ?)", arguments: [instant.timeIntervalSince1970])
+            try db.execute(sql: "INSERT INTO workout_log (user_id, workout_id, title, ended_at) VALUES ('owner', 'legacy', 'Legacy', ?)", arguments: [instant.timeIntervalSince1970])
+            try db.execute(sql: "INSERT INTO xp_event (user_id, workout_id, skill, xp, kind, occurred_at) VALUES ('owner', 'legacy', 'chest', 100, 'earned', ?)", arguments: [instant.timeIntervalSince1970])
+        }
+        let before = try await database.writer.read { db in try Row.fetchAll(db, sql: "SELECT * FROM xp_event") }
+        let projection = SQLiteProjectionStore(database: database)
+        let later = instant.addingTimeInterval(100 * 86_400)
+        let receipt = try await projection.replay(fromDate: later, reason: .weighIn, now: later, for: .owner)
+        #expect(receipt.workoutsReplayed == 0)
+        #expect(receipt.levelsChanged.isEmpty)
+        let after = try await database.writer.read { db in
+            (try Row.fetchAll(db, sql: "SELECT * FROM xp_event"),
+             try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM skill_decay_event"),
+             try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM projection_run WHERE reason = 'weigh_in' AND workouts_replayed = 0"))
+        }
+        #expect(after.0 == before)
+        #expect(after.1 == 0)
+        #expect(after.2 == 1)
+        // Moving the anchor over the unknown history still refuses replay;
+        // the fast path does not invent its original adaptation.
+        await #expect(throws: SQLiteProjectionStoreError.missingHistoricalAdaptation(workoutID: "legacy")) {
+            try await projection.replay(fromDate: instant, reason: .weighIn, now: later, for: .owner)
+        }
+    }
+
     @Test("A named rescore changes historical server versions atomically and retries the same receipt")
     func namedRescoreIsAtomicAndIdempotent() async throws {
         let database = try IronroadDatabase.inMemory()

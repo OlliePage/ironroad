@@ -135,6 +135,21 @@ func performReplay(anchor: Date?, reason: ProjectionReason, now: Date, in db: Da
     if let causeKey { try validateProjectionCause(causeKey) }
     let before = try beforeTotals ?? readTotals(in: db, for: user)
     try WorkoutScoring.validate(totals: Dictionary(uniqueKeysWithValues: before.map { ($0.skill, $0) }))
+    if let anchor {
+        // A new dated input after all scored sources has no causal suffix.
+        // In particular, saving a present weigh-in must not require missing
+        // adaptation for an unrelated legacy workout or add incidental decay.
+        // Include deleted sources so deletion still removes their old awards.
+        let hasAffectedSource = try Bool.fetchOne(db, sql: """
+            SELECT EXISTS (SELECT 1 FROM workout_log WHERE user_id = ? AND ended_at >= ?)
+                OR EXISTS (SELECT 1 FROM derived_award WHERE user_id = ? AND occurred_at >= ?)
+            """, arguments: [user.rawValue, anchor.timeIntervalSince1970,
+                              user.rawValue, anchor.timeIntervalSince1970]) ?? false
+        if !hasAffectedSource {
+            return try recordProjectionRun(reason: reason, now: now, workoutsReplayed: 0,
+                                           levelsChanged: [:], in: db, for: user)
+        }
+    }
     let (entries, context) = try readProjectionStream(from: db, for: user, bodyMassResolver: bodyMassResolver)
     let state = try Projection.replay(stream: entries, versions: ScoringVersion.registry, evaluateDecayThrough: now)
     let ids = context.occurredAtByWorkoutID.filter { anchor == nil || $0.value >= anchor! }.keys.sorted()
@@ -212,13 +227,20 @@ func performReplay(anchor: Date?, reason: ProjectionReason, now: Date, in db: Da
     for row in after where beforeBySkill[row.skill] != row.level {
         changed[row.skill] = (beforeBySkill[row.skill] ?? 1, row.level)
     }
-    let encoded = Dictionary(uniqueKeysWithValues: changed.map { ($0.key.rawValue, ["before": $0.value.before, "after": $0.value.after]) })
+    return try recordProjectionRun(reason: reason, now: now, workoutsReplayed: ids.count,
+                                   levelsChanged: changed, in: db, for: user)
+}
+
+private func recordProjectionRun(reason: ProjectionReason, now: Date, workoutsReplayed: Int,
+                                 levelsChanged: [Skill: (before: Int, after: Int)],
+                                 in db: Database, for user: UserID) throws -> ProjectionRunReceipt {
+    let encoded = Dictionary(uniqueKeysWithValues: levelsChanged.map { ($0.key.rawValue, ["before": $0.value.before, "after": $0.value.after]) })
     let data = try JSONEncoder().encode(encoded)
     try db.execute(sql: """
         INSERT INTO projection_run (user_id, reason, from_workout_id, started_at, finished_at, workouts_replayed, levels_changed_json)
         VALUES (?, ?, NULL, ?, ?, ?, ?)
-        """, arguments: [user.rawValue, reason.rawValue, now.timeIntervalSince1970, now.timeIntervalSince1970, ids.count, String(decoding: data, as: UTF8.self)])
-    return ProjectionRunReceipt(runID: db.lastInsertedRowID, workoutsReplayed: ids.count, levelsChanged: changed)
+        """, arguments: [user.rawValue, reason.rawValue, now.timeIntervalSince1970, now.timeIntervalSince1970, workoutsReplayed, String(decoding: data, as: UTF8.self)])
+    return ProjectionRunReceipt(runID: db.lastInsertedRowID, workoutsReplayed: workoutsReplayed, levelsChanged: levelsChanged)
 }
 
 func validateScoringInput(_ input: WorkoutScoringInput, workoutID: String) throws {
