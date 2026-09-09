@@ -4963,7 +4963,7 @@
       "id": "pr-xp-pacing-calibration",
       "area": "progression",
       "title": "Calibrate progression pacing after real workout use",
-      "status": "open",
+      "status": "active",
       "size": "M",
       "summary": "Deferred by Ollie on 2026-09-09. Keep the accepted XP formula for the first slice, gather real workout experience, then review pacing with disclosed fixtures. This follow-up does not gate the slice; any future formula change must preserve stamped versions and the explicit rescore contract.",
       "depends": [
@@ -4973,7 +4973,8 @@
       "evidence": [
         "docs/operations/2026-09-09-xp-calibration-deferred.md"
       ],
-      "updated": "2026-09-09"
+      "updated": "2026-09-09",
+      "session": "codex/real-workout-push-proof — Investigate the first live test's level jump from stored set provenance; record calibration findings without changing the accepted formula"
     }
   ],
   "branches": [
