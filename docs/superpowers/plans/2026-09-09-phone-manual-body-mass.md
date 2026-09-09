@@ -1,8 +1,9 @@
 # [Size M] Manual body mass in Workouts Settings — W5 phone work order
 
-**State:** contract ready after root integrated the stable S2 route/DTO at
-`1e94b5b`; implementation follows the mixed inbox checkpoint on
-`codex/workout-mini-app`, active node `sh-workout-mini-app`.
+**State:** strict transport and durable intent are implemented at `137a70a`;
+model/cadence implementation is green on `codex/workout-mini-app`,
+active node `sh-workout-mini-app`. The stable S2 route/DTO was integrated at
+`1e94b5b` before this work began.
 **Owner:** phone agent owns Shared/iOS clients, models, Settings composition,
 matching tests/project and this file. Root owns backend, QA CLI, shared plans,
 roadmap, release and final configured proof. HealthKit remains deferred.
@@ -47,7 +48,7 @@ roadmap, release and final configured proof. HealthKit remains deferred.
   revision that forces Stats/history to read after the arrival, even when an
   older coordinator pass is in flight. Do not manufacture an inbox event/revision.
 - Inject the store into **Workouts Settings** through an optional Settings
-  parameter. Its Body mass destination is usable without Energy. Journey
+  parameter. Its Body weight destination is usable without Energy. Journey
   composition remains unchanged; moving the store to shared composition for
   both experiences is a later task approved by root. The page reads the saved
   connection, never unsaved server/key fields from the Settings form.
@@ -58,19 +59,33 @@ roadmap, release and final configured proof. HealthKit remains deferred.
   Unknown write result stays visibly pending; it is not labelled saved. Missing
   APP_WRITE directs the user to saved connection setup. No weight reward,
   penalty, coaching, HealthKit prompt, countdown or exact delivery promise.
+- The Record weight action captures the current connection/lifecycle identity
+  synchronously before creating its task. A queued form action cannot start a
+  write after the saved connection or active experience has changed. The screen
+  uses the coordinator's refresh callback for entry and Retry; no view-owned
+  read or write service is constructed. Confirmation is scoped separately from
+  the monotonic mutation revision and clears when the read account changes.
+- Planned reachable UI identifiers: `phone.settings.body-mass` (Body weight),
+  `phone.body-mass.screen`, `phone.body-mass.kilograms` (Weight (kg)),
+  `phone.body-mass.measured-at` (Measured at), `phone.body-mass.save`
+  (Record weight), `phone.body-mass.keyboard-done`, `phone.body-mass.retry`,
+  `phone.body-mass.pending`, `phone.body-mass.save-status` (Weight recorded.),
+  `phone.body-mass.average`, and `phone.body-mass.latest`. Root owns the existing
+  configured UI acceptance file and its real route/action proof; the phone
+  agent owns the screen and hosted presentation controls.
 
 ## State/write matrix
 
 | Done | Input | Required result | Proof to add |
 |---|---|---|---|
 | [x] | Valid GET/POST and duplicate receipt | Correct raw credential, exact ISO8601 bytes; compare full original request | `readsAndRecordsExactCanonicalBytes`, `duplicateAndStaleLatestAreValid` |
-| [ ] | Missing/wrong key, bad ID/range/date, invalid state or mismatched receipt | Bounded sanitized error; no wrong-scope write or confirmation | `validatesInputAndKeyBoundariesBeforeTransport`, `rejectsInvalidStateAndReceipt`, `sanitizesHTTPErrors` pass; extra ID/date/bounds variants remain to add |
-| [ ] | Save with held POST | Intent exists on disk before transport starts; second save cannot replace it | Real-file model regression |
-| [ ] | Lost response/offline/relaunch | Retry exact same bytes/UUID under matching active credentials; confirm once | Reconstructed model and held transport |
-| [ ] | Read scope changes or key rotates while GET/POST is held | Reject old success/failure/cleanup; new scope untouched; same scope retry preserved | Request-ownership regression |
-| [ ] | Persistence unreadable/write/retirement failure | Preserve unknown intent; do not pretend saved; allow stable retry after repair | Injected storage + real-file regressions |
-| [ ] | Held old GET completes after accepted POST | Neither UI nor recreated cache regresses | Direct cache reconstruction proof |
-| [ ] | POST succeeds during held Skills/history cycle | A fresh post-arrival cycle becomes final grid/history; one timer remains | Coordinator intersection regression |
+| [x] | Missing/wrong key, bad ID/range/date, invalid state or mismatched receipt | Bounded sanitized error; no wrong-scope write or confirmation | `validatesInputAndKeyBoundariesBeforeTransport`, `rejectsInvalidStateAndReceipt`, `sanitizesHTTPErrors`, `rejectsInvalidIDsAndDates`, `validatesOriginsAndByteBounds` |
+| [x] | Save with held POST | Intent exists on disk before transport starts; second save cannot replace it | `savesBeforePostAndRejectsConcurrentNewReading`, `staleFormSubmissionCannotStartWrite` |
+| [x] | Lost response/offline/relaunch | Retry exact same bytes/UUID under matching active credentials; confirm once | `unknownWriteRetriesAcrossRelaunch`, `confirmedStatusDoesNotCrossScope` |
+| [x] | Read scope changes or key rotates while GET/POST is held | Reject old success/failure/cleanup; new scope untouched; same scope retry preserved | `heldReadRejectsChangedIdentity` (four variants), `heldWriteRejectsChangedScope`, `keyRotationPreservesPendingAndReplacementOwnership` |
+| [x] | Persistence unreadable/write/retirement failure | Preserve unknown intent; do not pretend saved; allow stable retry after repair | `unreadableIntentRecoversWithoutAnotherSave`, `storageFailuresKeepExactIntent`, `inactiveAndRejectedSavePolicy`; actual UI copy remains below |
+| [x] | Held old GET completes after accepted POST | Neither model publication nor recreated cache regresses | `heldReadCannotReplaceConfirmedWrite` (late success and error) |
+| [x] | POST succeeds during held Skills/history cycle | A fresh post-arrival cycle becomes final grid/history; one timer remains | `bodyMassMutationForcesFollowUp`, `bodyMassUsesExistingCadence`; existing twelve-test coordinator suite remains green |
 | [ ] | Configured default, current measured mean, stale raw latest and offline cache | Each label/date/value remains truthful | Hosted actual body-mass screen |
 | [ ] | Actual Workouts Settings link/form/action | Saved connection used, no Energy construction, visible pending/success/retry | Reachable UI or hosted action + configured QA proof |
 
@@ -86,11 +101,11 @@ roadmap, release and final configured proof. HealthKit remains deferred.
 
 ### 2. Model and existing cadence
 
-- [ ] Add meaningful RED for relaunch retry, old GET after POST, held old scope
+- [x] Add meaningful RED for relaunch retry, old GET after POST, held old scope
   completion and mutation arriving during an active coordinator read.
-- [ ] Implement read/write ownership, accepted cache publication and durable
+- [x] Implement read/write ownership, accepted cache publication and durable
   retirement; use active saved credentials only within the matching scope.
-- [ ] Inject the model into the single coordinator cycle and add a distinct
+- [x] Inject the model into the single coordinator cycle and add a distinct
   mutation revision follow-up. Cancel it with the outgoing experience.
 
 ### 3. Usable manual Settings entry
@@ -129,3 +144,24 @@ Concrete new suite names and RED/GREEN paths will be recorded as they land.
   `/tmp/ironroad-w3-derived-data/Logs/Test/Test-Ironroad-2026.09.09_12-04-34-+0100.xcresult`.
   `PhoneBodyMassStore` and its coordinator/Settings integration remain in progress;
   this checkpoint alone does not provide a usable Save flow.
+- Model RED `/tmp/ironroad-mass-model-red.log`: 8 tests, 3 failing tests / 7
+  issues. A held pre-save GET could replace confirmed POST state/cache (both
+  success and error variants), an unreadable intent did not recover after its
+  file became readable, and scope reset retained an old last-known flag. Those
+  regressions and a captured-form-action control pass in the subsequent run.
+- Coordinator RED `/tmp/ironroad-mass-coordinator-red.log`: **21 tests / 2
+  suites**, with 20 passing controls and the new mutation intersection failing
+  on four assertions. A confirmed POST during held Skills/history reads left
+  total level 16 and `workout-a`; the required later pass yields total level 17
+  and `after-weigh-in`. These are synthetic model fixtures. The initial compile
+  correction to split an actor-isolated combined assertion is not RED evidence.
+- Model/cadence signed GREEN
+  `/tmp/ironroad-mass-model-coordinator-verified-green.log`: **33 Swift tests /
+  4 suites** (11 model, 12 coordinator, 7 client and 3 persistence). The mutation
+  observer queues the required later read without changing the inbox revision;
+  all existing cadence/cancellation/source-status controls pass. The preceding
+  combined run exposed a test-clock registration race: its sleep count was
+  visible before its continuation could be advanced. Publishing the count
+  atomically with registration fixes that test double; this is not claimed as
+  a production regression. The Settings screen and configured action proof
+  remain pending at this model checkpoint.

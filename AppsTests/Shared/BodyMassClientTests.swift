@@ -100,6 +100,53 @@ struct BodyMassClientTests {
             #expect(!expected.localizedDescription.contains("private measurement"))
         }
     }
+
+    @Test("Malformed IDs and dates are rejected before a request can be prepared")
+    func rejectsInvalidIDsAndDates() throws {
+        for id in ["mass-invalid", "MASS-11111111-2222-3333-4444-555555555555",
+                   "mass-AAAAAAAA-BBBB-CCCC-DDDD-EEEEEEEEEEEE", massReadingID + "\n"] {
+            #expect(throws: BodyMassClientError.invalidInput) {
+                try PreparedBodyMassReading.prepare(kilograms: 82.4, measuredAt: Date(timeIntervalSince1970: 1_000),
+                    readingID: id, now: Date(timeIntervalSince1970: 2_000))
+            }
+        }
+        for date in [Date(timeIntervalSince1970: .infinity), Date(timeIntervalSince1970: .nan),
+                     Date(timeIntervalSince1970: 253_402_300_800), Date(timeIntervalSince1970: 2_301)] {
+            #expect(throws: BodyMassClientError.invalidInput) {
+                try PreparedBodyMassReading.prepare(kilograms: 82.4, measuredAt: date,
+                    readingID: massReadingID, now: Date(timeIntervalSince1970: 2_000))
+            }
+        }
+        _ = try PreparedBodyMassReading.prepare(kilograms: 82.4, measuredAt: Date(timeIntervalSince1970: 2_300),
+            readingID: massReadingID, now: Date(timeIntervalSince1970: 2_000))
+    }
+
+    @Test("Unsafe origins and oversized or redirected responses cannot publish state")
+    func validatesOriginsAndByteBounds() async throws {
+        let recorder = MassHTTPRecorder(data: try APIJSONCoding.encode(massStateFixture()))
+        for origin in ["http://mass.invalid", "https://user:password@mass.invalid", "https://mass.invalid?query=1",
+                       "https://mass.invalid#fragment"] {
+            let client = BodyMassClient(baseURL: try #require(URL(string: origin)), readKey: "mass-read",
+                transport: .init(send: { try await recorder.send($0) }))
+            await #expect(throws: BodyMassClientError.invalidConfiguration) { _ = try await client.state() }
+        }
+        #expect(await recorder.requests.isEmpty)
+        let large = massClient(MassHTTPRecorder(data: Data(repeating: 32, count: 32 * 1_024 + 1)))
+        await #expect(throws: BodyMassClientError.payloadTooLarge) { _ = try await large.state() }
+        #expect(throws: BodyMassClientError.invalidInput) {
+            try PreparedBodyMassReading.restore(body: Data(repeating: 32, count: 2 * 1_024 + 1))
+        }
+        for origin in ["https://other-mass.invalid/body-mass", "https://mass.invalid:444/body-mass",
+                       "http://mass.invalid/body-mass"] {
+            let url = try #require(URL(string: origin))
+            let redirected = BodyMassClient(baseURL: URL(string: "https://mass.invalid")!, readKey: "mass-read",
+                transport: .init(send: { _ in
+                    (try APIJSONCoding.encode(massStateFixture()),
+                     try #require(HTTPURLResponse(url: url, statusCode: 200, httpVersion: "HTTP/2", headerFields: nil)))
+                }))
+            await #expect(throws: BodyMassClientError.malformedResponse) { _ = try await redirected.state() }
+        }
+    }
 }
 
 let massReadingID = "mass-11111111-2222-3333-4444-555555555555"

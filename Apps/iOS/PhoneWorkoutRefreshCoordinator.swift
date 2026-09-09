@@ -6,6 +6,7 @@ final class PhoneWorkoutRefreshCoordinator: ObservableObject {
     let skills: SkillGridViewModel
     let history: PhoneAdventureLogViewModel
     let syncStatus: PhoneWorkoutSyncStatusViewModel
+    let bodyMass: PhoneBodyMassStore
     let inbox: PhoneOutcomeInbox
     @Published private(set) var isActive = false
     @Published private(set) var isRefreshing = false
@@ -19,21 +20,28 @@ final class PhoneWorkoutRefreshCoordinator: ObservableObject {
     private var consecutiveFailures = 0
     private var needsCanonicalFollowUp = false
     private var observedCanonicalRevision: Int
+    private var observedBodyMassRevision: Int
     private var hasRequestedLaunchDiscovery = false
 
     init(settings: ConnectionSettings, inbox: PhoneOutcomeInbox,
          skills: SkillGridViewModel? = nil, history: PhoneAdventureLogViewModel? = nil,
          syncStatus: PhoneWorkoutSyncStatusViewModel? = nil,
+         bodyMass: PhoneBodyMassStore? = nil,
          sleep: @escaping @Sendable (Duration) async throws -> Void = { try await Task.sleep(for: $0) }) {
         self.settings = settings
         self.skills = skills ?? SkillGridViewModel(settings: settings)
         self.history = history ?? PhoneAdventureLogViewModel(settings: settings)
         self.syncStatus = syncStatus ?? PhoneWorkoutSyncStatusViewModel(settings: settings)
+        self.bodyMass = bodyMass ?? PhoneBodyMassStore(settings: settings)
         self.inbox = inbox
         self.sleep = sleep
         observedCanonicalRevision = inbox.canonicalRevision
+        observedBodyMassRevision = self.bodyMass.mutationRevision
         inbox.$canonicalRevision.dropFirst().sink { [weak self] revision in
             self?.canonicalDidChange(revision)
+        }.store(in: &observations)
+        self.bodyMass.$mutationRevision.dropFirst().sink { [weak self] revision in
+            self?.bodyMassDidChange(revision)
         }.store(in: &observations)
         settings.$configurationVersion.dropFirst().sink { [weak self] version in
             self?.configurationDidChange(version)
@@ -60,6 +68,7 @@ final class PhoneWorkoutRefreshCoordinator: ObservableObject {
 
     private func beginRefresh() -> Task<Void, Never>? {
         guard isActive else { return nil }
+        bodyMass.setActive(true)
         scheduledWait?.cancel()
         scheduledWait = nil
         nextRefreshDelay = nil
@@ -86,14 +95,15 @@ final class PhoneWorkoutRefreshCoordinator: ObservableObject {
             async let readSkills: Void = skills.refresh()
             async let readHistory: Void = history.refresh()
             async let readSync: Void = syncStatus.refresh()
+            async let readBodyMass: Void = bodyMass.refresh()
             async let readOutcomes: Void = refreshOutcomes(ifNeeded: readsOutcomes)
-            _ = await (readSkills, readHistory, readSync, readOutcomes)
+            _ = await (readSkills, readHistory, readSync, readBodyMass, readOutcomes)
             guard isCurrent(owner) else { return }
             includesOutcomes = false
         } while needsCanonicalFollowUp
 
         let failed = skills.errorMessage != nil || history.errorMessage != nil
-            || syncStatus.hasRetryableReadFailure || inbox.errorMessage != nil
+            || syncStatus.hasRetryableReadFailure || bodyMass.hasRetryableReadFailure || inbox.errorMessage != nil
         consecutiveFailures = failed ? min(2, consecutiveFailures + 1) : 0
         let delay: Duration = switch consecutiveFailures {
         case 0: .seconds(15)
@@ -121,6 +131,16 @@ final class PhoneWorkoutRefreshCoordinator: ObservableObject {
     private func canonicalDidChange(_ revision: Int) {
         guard revision != observedCanonicalRevision else { return }
         observedCanonicalRevision = revision
+        schedulePostArrivalRefresh()
+    }
+
+    private func bodyMassDidChange(_ revision: Int) {
+        guard revision != observedBodyMassRevision else { return }
+        observedBodyMassRevision = revision
+        schedulePostArrivalRefresh()
+    }
+
+    private func schedulePostArrivalRefresh() {
         guard isActive else { return }
         if cycle != nil {
             needsCanonicalFollowUp = true
@@ -134,6 +154,7 @@ final class PhoneWorkoutRefreshCoordinator: ObservableObject {
         skills.configurationDidChange(version: version)
         history.configurationDidChange(version: version)
         syncStatus.configurationDidChange(version: version)
+        bodyMass.configurationDidChange(version: version)
         consecutiveFailures = 0
         hasRequestedLaunchDiscovery = false
         if isActive { _ = beginRefresh() }
@@ -148,6 +169,7 @@ final class PhoneWorkoutRefreshCoordinator: ObservableObject {
         skills.cancelRefresh()
         history.cancelRefresh()
         syncStatus.cancelRefresh()
+        bodyMass.setActive(false)
         needsCanonicalFollowUp = false
         isRefreshing = false
         nextRefreshDelay = nil
