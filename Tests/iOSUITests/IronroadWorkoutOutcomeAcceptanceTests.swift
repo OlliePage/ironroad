@@ -67,15 +67,31 @@ final class IronroadWorkoutOutcomeAcceptanceTests: XCTestCase {
                       "The banner must expose the title stored by the server.")
         banner.tap()
 
-        // Do not take a screenshot before this tap: the normal reveal takes
-        // under two seconds, and capturing it could consume the Skip window.
-        let skip = app.buttons["Skip"].firstMatch
-        // waitForExistence delays its first poll by a second, which consumes
-        // the remaining reveal window after the cover's transition.
-        guard skip.exists else { throw AcceptanceFailure.skipWasNotReachable }
+        // These are the actual stored increases, not a client-generated XP
+        // fixture. Continue must advance one stat before Skip reveals all facts.
+        let raised = (outcome.progression?.skills ?? outcome.skillAwards)
+            .filter { $0.levelAfter > $0.levelBefore }.count
+        XCTAssertGreaterThan(raised, 1, "This captured workout must exercise several level-up pages.")
+        let dialog = element("phone.outcome.level-up.dialog")
+        XCTAssertTrue(dialog.waitForExistence(timeout: 5))
+        let page = element("phone.outcome.level-up.page")
+        XCTAssertEqual(page.label, "Level-up 1 of \(raised)")
+        let next = button("phone.outcome.level-up.continue")
+        XCTAssertTrue(next.isHittable)
         let action = button("phone.outcome.action")
+        XCTAssertFalse(action.exists, "The detailed receipt follows the celebration.")
+        capture("Canonical parchment level-up before Continue")
+        next.tap()
+        XCTAssertTrue(dialog.exists)
+        XCTAssertEqual(page.label, "Level-up 2 of \(raised)")
+        XCTAssertTrue(next.isHittable)
+        capture("Continue advanced to the next raised stat")
+
+        let skip = button("phone.outcome.skip")
+        guard skip.isHittable else { throw AcceptanceFailure.skipWasNotReachable }
         skip.tap()
         guard action.exists else { throw AcceptanceFailure.skipDidNotRevealFacts }
+        XCTAssertFalse(dialog.exists)
 
         let display = app.frame
         func actionIsVisible() -> Bool {
@@ -205,6 +221,8 @@ final class IronroadWorkoutOutcomeAcceptanceTests: XCTestCase {
         banner.tap()
         XCTAssertTrue(element("phone.outcome.detail").waitForExistence(timeout: 5))
         XCTAssertFalse(app.buttons["Skip"].exists, "A correction must not play a workout reward reveal.")
+        XCTAssertFalse(element("phone.outcome.level-up.dialog").exists)
+        XCTAssertFalse(button("phone.outcome.level-up.continue").exists)
         XCTAssertTrue(app.staticTexts["Stats updated"].firstMatch.exists)
         let action = button("phone.outcome.action")
         for _ in 0..<8 where !action.isHittable { element("phone.outcome.detail").swipeUp() }
@@ -420,11 +438,15 @@ final class IronroadWorkoutOutcomeAcceptanceTests: XCTestCase {
     }
 
     private struct Outcome: Decodable {
+        struct SkillLevels: Decodable { let levelBefore: Int; let levelAfter: Int }
+        struct Progression: Decodable { let skills: [SkillLevels] }
         let id: String
         let sourceWorkoutID: String
         let workoutTitle: String
         let totalXP: Double
         let totalLevelAfter: Int
+        let skillAwards: [SkillLevels]
+        let progression: Progression?
         let presentation: Presentation
         let seenAt: String?
     }

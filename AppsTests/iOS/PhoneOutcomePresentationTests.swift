@@ -12,8 +12,11 @@ final class PhoneOutcomePresentationTests: XCTestCase {
                                      outcomes: [outcome.id: outcome])
         let inbox = PhoneOutcomeInbox(clientProvider: { api })
         await inbox.handle(userInfo: phonePushPayload(eventID: outcome.id), origin: .response)
-        let host = try PhoneOutcomeTestHost(PhoneTestOutcomeDetail(inbox: inbox, reduceMotion: true))
+        let sequence = PhoneLevelUpSequence()
+        let host = try PhoneOutcomeTestHost(PhoneTestOutcomeDetail(inbox: inbox, reduceMotion: true, sequence: sequence))
         defer { host.close() }
+        try await settle()
+        finishPhoneLevelUpIntro(sequence)
         try await settle()
         let text = try host.renderedText(test: self, name: "canonical-reduced-motion")
         XCTAssertTrue(text.contains("4 levels gained!"), text)
@@ -43,7 +46,10 @@ final class PhoneOutcomePresentationTests: XCTestCase {
                                          outcomes: [outcome.id: outcome])
             let inbox = PhoneOutcomeInbox(clientProvider: { api })
             await inbox.handle(userInfo: phonePushPayload(eventID: outcome.id), origin: .response)
-            let host = try PhoneOutcomeTestHost(PhoneTestOutcomeDetail(inbox: inbox, reduceMotion: true))
+            let sequence = PhoneLevelUpSequence()
+            let host = try PhoneOutcomeTestHost(PhoneTestOutcomeDetail(inbox: inbox, reduceMotion: true, sequence: sequence))
+            try await settle()
+            finishPhoneLevelUpIntro(sequence)
             try await settle()
             let text = try host.renderedText(test: self, name: "canonical-variant-" + outcome.id)
             XCTAssertTrue(text.contains(outcome.presentation.title.lowercased()), text)
@@ -141,10 +147,12 @@ final class PhoneOutcomePresentationTests: XCTestCase {
         let inbox = PhoneOutcomeInbox(clientProvider: { api })
         await inbox.handle(userInfo: phonePushPayload(eventID: outcome.id), origin: .response)
         await api.holdNextSeen()
-        let host = try PhoneOutcomeTestHost(PhoneTestOutcomeDetail(inbox: inbox))
+        let sequence = PhoneLevelUpSequence()
+        let host = try PhoneOutcomeTestHost(PhoneTestOutcomeDetail(inbox: inbox, sequence: sequence))
         defer { host.close(); Task { await api.releaseSeen() } }
         await api.waitForSeenRequest()
-        try await Task.sleep(for: .milliseconds(2300))
+        finishPhoneLevelUpIntro(sequence)
+        try await settle()
         let text = try host.renderedText(test: self, name: "reveal-with-held-receipt")
         XCTAssertTrue(text.contains("skill xp"), text)
         XCTAssertTrue(text.contains("bench day"), text)
@@ -158,9 +166,12 @@ final class PhoneOutcomePresentationTests: XCTestCase {
                                      outcomes: [first.id: first, second.id: second])
         let inbox = PhoneOutcomeInbox(clientProvider: { api })
         await inbox.handle(userInfo: phonePushPayload(eventID: first.id), origin: .response)
-        let host = try PhoneOutcomeTestHost(PhoneTestOutcomeDetail(inbox: inbox))
+        let sequence = PhoneLevelUpSequence()
+        let host = try PhoneOutcomeTestHost(PhoneTestOutcomeDetail(inbox: inbox, sequence: sequence))
         defer { host.close(); Task { await api.releaseSeen() } }
-        try await Task.sleep(for: .milliseconds(2500))
+        try await settle()
+        finishPhoneLevelUpIntro(sequence)
+        try await settle()
         let firstText = try host.renderedText(test: self, name: "first-detail-complete")
         XCTAssertTrue(firstText.contains("skill xp"), firstText)
         await api.holdNextSeen()
@@ -179,13 +190,16 @@ final class PhoneOutcomePresentationTests: XCTestCase {
                                      outcomeErrors: [outcome.id: .transport])
         let inbox = PhoneOutcomeInbox(clientProvider: { api })
         await inbox.handle(userInfo: phonePushPayload(eventID: outcome.id), origin: .response)
-        let host = try PhoneOutcomeTestHost(PhoneTestOutcomeDetail(inbox: inbox, reduceMotion: true))
+        let sequence = PhoneLevelUpSequence()
+        let host = try PhoneOutcomeTestHost(PhoneTestOutcomeDetail(inbox: inbox, reduceMotion: true, sequence: sequence))
         defer { host.close() }
         try await settle()
         let before = await api.markedEventIDs()
         XCTAssertTrue(before.isEmpty)
         await api.setUnseen(try phoneOutcomeList([outcome], unseenCount: 1))
         await inbox.refresh()
+        try await settle()
+        finishPhoneLevelUpIntro(sequence)
         try await settle()
         let text = try host.renderedText(test: self, name: "fallback-upgraded-in-place")
         XCTAssertTrue(text.contains("497.56"), text)
@@ -258,11 +272,13 @@ final class PhoneOutcomePresentationTests: XCTestCase {
 private struct PhoneTestOutcomeDetail: View {
     @ObservedObject var inbox: PhoneOutcomeInbox
     var reduceMotion: Bool?
+    var sequence: PhoneLevelUpSequence?
 
     var body: some View {
         if let detail = inbox.presentedDetail {
             PhoneWorkoutOutcomeScreen(detail: detail, inbox: inbox,
-                performStoredAction: { _ in }, openAdventureLog: {}, reduceMotionOverride: reduceMotion)
+                performStoredAction: { _ in }, openAdventureLog: {}, reduceMotionOverride: reduceMotion,
+                levelUpSequence: sequence)
         }
     }
 }

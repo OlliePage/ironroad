@@ -25,6 +25,7 @@ struct PhoneWorkoutOutcomeScreen: View {
     @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
     @State private var revealPhase = 0
     @State private var revealIdentity: PhoneOutcomeRenderTaskIdentity?
+    @StateObject private var levelUpSequence: PhoneLevelUpSequence
 
     init(
         detail: PhoneOutcomeDetail,
@@ -32,7 +33,8 @@ struct PhoneWorkoutOutcomeScreen: View {
         performStoredAction: @escaping (ProgressionInboxItem) -> Void,
         openAdventureLog: @escaping () -> Void,
         historyActionLabel: String = "Adventure Log",
-        reduceMotionOverride: Bool? = nil
+        reduceMotionOverride: Bool? = nil,
+        levelUpSequence: PhoneLevelUpSequence? = nil
     ) {
         self.detail = detail
         self.inbox = inbox
@@ -43,6 +45,7 @@ struct PhoneWorkoutOutcomeScreen: View {
         // yield to a connection change or another presentation.
         renderIdentity = inbox.presentationIdentity
         self.reduceMotionOverride = reduceMotionOverride
+        _levelUpSequence = StateObject(wrappedValue: levelUpSequence ?? PhoneLevelUpSequence())
     }
 
     private var reduceMotion: Bool { reduceMotionOverride ?? systemReduceMotion }
@@ -64,6 +67,11 @@ struct PhoneWorkoutOutcomeScreen: View {
         )
     }
 
+    private var levelUpPage: PhoneLevelUpSequence.Page? {
+        guard case .canonical(let outcome) = detail else { return nil }
+        return levelUpSequence.page(for: outcome, identity: renderIdentity)
+    }
+
     var body: some View {
         NavigationStack {
             ZStack {
@@ -76,15 +84,21 @@ struct PhoneWorkoutOutcomeScreen: View {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Close") { dismiss() }
                 }
-                if case .canonical = detail,
-                   !reduceMotion,
-                   displayedPhase < PhoneOutcomeRevealPolicy.finalPhase {
+                if let page = levelUpPage {
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button("Skip") { levelUpSequence.skip(page) }
+                            .fontWeight(.bold)
+                            .accessibilityIdentifier("phone.outcome.skip")
+                    }
+                } else if case .canonical = detail, !reduceMotion,
+                          displayedPhase < PhoneOutcomeRevealPolicy.finalPhase {
                     ToolbarItem(placement: .confirmationAction) {
                         Button("Skip") {
                             revealIdentity = revealTaskIdentity
                             revealPhase = PhoneOutcomeRevealPolicy.finalPhase
                         }
                             .fontWeight(.bold)
+                            .accessibilityIdentifier("phone.outcome.skip")
                     }
                 }
             }
@@ -92,6 +106,17 @@ struct PhoneWorkoutOutcomeScreen: View {
         .preferredColorScheme(.dark)
         .task(id: renderTaskIdentity) {
             guard let item = detail.item else { return }
+            guard !Task.isCancelled else { return }
+            if case .outcome(let outcome) = item {
+                levelUpSequence.activate(outcome, identity: renderIdentity)
+                if !PhoneLevelUpSequence.gains(in: item).isEmpty {
+                    // A same-ID upgrade may introduce the first level gain
+                    // while its earlier no-level reveal is still running.
+                    // Continue/Skip must open all of the upgraded facts now.
+                    revealIdentity = revealTaskIdentity
+                    revealPhase = PhoneOutcomeRevealPolicy.finalPhase
+                }
+            }
             await Task.yield()
             guard !Task.isCancelled else { return }
             await inbox.didRenderCanonical(.init(item: item, identity: renderIdentity))
@@ -99,8 +124,8 @@ struct PhoneWorkoutOutcomeScreen: View {
         .task(id: revealTaskIdentity) {
             revealIdentity = revealTaskIdentity
             revealPhase = 0
-            guard case .canonical = detail else { return }
-            guard !reduceMotion else {
+            guard case .canonical(let outcome) = detail else { return }
+            guard !reduceMotion, PhoneLevelUpSequence.gains(in: .outcome(outcome)).isEmpty else {
                 revealPhase = PhoneOutcomeRevealPolicy.finalPhase
                 return
             }
@@ -123,7 +148,20 @@ struct PhoneWorkoutOutcomeScreen: View {
     @ViewBuilder
     private var content: some View {
         switch detail {
-        case .canonical(let outcome): canonical(outcome)
+        case .canonical(let outcome):
+            if let page = levelUpPage {
+                GeometryReader { geometry in
+                    ScrollView {
+                        PhoneLevelUpDialog(page: page, recordedAt: outcome.progression?.asOf ?? outcome.finalizedAt) {
+                            levelUpSequence.advance(page)
+                        }
+                        .frame(minHeight: geometry.size.height)
+                    }
+                    .scrollIndicators(.hidden)
+                }
+            } else {
+                canonical(outcome)
+            }
         case .correction(let correction): correctionContent(correction)
         case .connectionRequired(_, let envelope):
             fallback(
