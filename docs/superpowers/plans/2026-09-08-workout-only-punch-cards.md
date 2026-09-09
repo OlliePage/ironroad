@@ -70,33 +70,44 @@ found no blocker. Physical VoiceOver traversal remains W8 operator evidence.
 [Seven findings and controller rulings](2026-09-08-s1-review-repair.md);
 [existing S1 plan](2026-09-07-scoring-version-and-projection.md).
 
-- [ ] Review and pin one scoring-input/output contract shared with S2: raw values,
+- [x] Review and pin one scoring-input/output contract shared with S2: raw values,
   effective-load inputs, absolute muscle attribution, stamped version, historical
   modifiers, pre-P base awards and final progression awards.
-- [ ] Prove real ingestion == unchanged replay for v1 and the release version.
-- [ ] Repair bodyweight, pending awards, frozen coordinates, stale bests, grants/
+- [x] Prove real ingestion == unchanged replay for v1 and the release version.
+- [x] Repair bodyweight, pending awards, frozen coordinates, stale bests, grants/
   modifiers and Move Points using the seven regressions in S1-R.
-- [ ] Finish S1's remaining production triggers: Hevy edit/delete, correction
+- [x] Finish S1's remaining production triggers: Hevy edit/delete, correction
   outcome, replay QA affordance and explicitly named historical rescore.
 - [ ] Run full gates and independent review before releasing existing S1 nodes.
 
-**Evidence / PR:** pending. Existing branch `s1-projection` at `e7d3254`; task-4
-implementation `2472c9b`. Do not overwrite that worktree or implement a rival fold.
+**Evidence / PR:** integrated through repair checkpoint `1a9a66c`, retaining the
+original S1 fold. The [repair work order](2026-09-08-s1-review-repair.md) records
+behavioral regressions, neutral correction/read/seen/outbox transactions, named
+rescore rollback, played-world preservation and independent reviews. The added
+late-discovery proof is `278fdc0`. Full macOS ran 2,048/235 with only the separate
+S2 level-80 estimate failing; pinned Linux test portability and final Apple
+qualification are recorded in [W7](2026-09-09-workout-slice-integration.md).
 
 ## W5 — approved lifting formula and body mass
 
 [Existing S2 plan](2026-09-07-strength-term-and-body-mass.md).
 
-- [ ] Reconcile its schema/version assumptions with S1-R before code changes.
-- [ ] Apply the approved strength term with dated body-mass inputs and seven-day
+- [x] Reconcile its schema/version assumptions with S1-R before code changes.
+- [x] Apply the approved strength term with dated body-mass inputs and seven-day
   average/last-known fallback. Persist what replay needs; use the same load resolver.
 - [ ] Supply the phone weigh-in entry/readback required for a maintained input.
-- [ ] Pin a real fixture's prior levels, mass, base XP, P, S and attributed results;
+- [x] Pin a real fixture's prior levels, mass, base XP, P, S and attributed results;
   prove an ordinary replay and version upgrade cannot silently change history.
-- [ ] Prove a corrected weigh-in's bounded replay and its correction explanation.
+- [x] Prove a corrected weigh-in's full affected scoring suffix and correction
+  explanation, including later bests/P and duplicate original-audit identity.
 
-**Evidence / PR:** pending. **Refinement needed:** merged S1-R schema and the next
-unused migration IDs; no deployed version may be modified in place.
+**Evidence / PR:** backend `b1944f9`, integrated dated-nightly and correction
+delivery repairs, and phone `52a0af3`. See the S2 plan and
+[manual phone work order](2026-09-09-phone-manual-body-mass.md): 33 focused model,
+client, persistence and coordinator tests, six rendered states plus existing
+presentation controls, and independent source review. Root's real Settings Save
+proof remains the checkbox above. The generalist level-80 estimate is still an
+explicit owner decision; neither formula nor tolerance was changed to hide it.
 
 ## W3 — Stats, Workouts, Settings
 
@@ -104,50 +115,56 @@ unused migration IDs; no deployed version may be modified in place.
 `PhoneSkillGridScreen`, `SkillGridViewModel`, `PhoneAdventureLogScreen` and Settings.
 W2 owns the inbox API; W3 consumes its committed `canonicalRevision` seam.
 
-- [ ] Select Workouts by default; persist Settings choice of Workouts/Journey.
+- [x] Select Workouts by default; persist Settings choice of Workouts/Journey.
   Preserve explicit Journey/demo launch arguments and all accepted tab behaviours.
-- [ ] Reuse the grid, remove its unused equipment-model/bake dependencies and
+- [x] Reuse the grid, remove its unused equipment-model/bake dependencies and
   make its gear action optional. Never instantiate the world/fight root here.
-- [ ] Expose/inject the history model so this root controls refresh. Persist a
+- [x] Expose/inject the history model so this root controls refresh. Persist a
   connection-scoped last-successful Stats snapshot/timestamp and history snapshot.
-- [ ] Implement one coalescing refresh loop: enter/resume/configuration change,
+- [x] Implement one coalescing refresh loop: enter/resume/configuration change,
   active 15-second cadence, 30/60-second backoff, manual retry, cancellation.
   Accept each result only for its request generation and connection identity.
-- [ ] After a new canonical event, coalesce a follow-up Skills/history fetch so
+- [x] After a new canonical event, coalesce a follow-up Skills/history fetch so
   earlier in-flight reads cannot leave the grid behind its newly displayed receipt.
-- [ ] Retain world/setup-code/Keychain connection setup; hide optional Energy
+- [x] Retain world/setup-code/Keychain connection setup; hide optional Energy
   controls and do not start/refresh the Energy ledger in workout mode.
 - [ ] Render-test fresh/loaded/error/offline, permission denied, multiple results,
   changing connection, background/resume and Journey navigation regressions.
 
-**Evidence / PR:** pending. **Refinement needed:** exact extracted history-cache
-payload and refresh coordinator interfaces after W2 merges; do not build a duplicate
-inbox or a parallel credential store.
+**Evidence / PR:** [W3 work order](2026-09-09-workout-mini-app.md),
+[source status](2026-09-09-workout-source-status.md) and
+[correction inbox](2026-09-09-phone-correction-inbox.md) record source/tests and
+independent reviews. The existing W2 inbox and connection store are reused.
+Final integrated signed regression/configured-server proof is owned by W7.
 
 ## W6 — one backfill and reliable catch-up
 
 **Files:** `WorkoutReconciliationService`, `WebhookIngestService`, `ServerComposition`,
 scoped ingest/reconciliation persistence and the isolated QA fixture seam.
 
-- [ ] Persist connection time and one-time bootstrap completion. Select only the
+- [x] Persist connection time and one-time bootstrap completion. Select only the
   newest workout with end time within fourteen days of connection; no eligible
   workout completes bootstrap without an award. Retrying bootstrap is a no-op.
-- [ ] Discover missing post-connection workouts periodically, proposed every five
+- [x] Discover missing post-connection workouts periodically, every five
   minutes, and submit their IDs through the same durable ingest boundary.
-- [ ] Persist cursor/page progress only after discovered work is durably queued;
+- [x] Persist cursor/page progress only after discovered work is durably queued;
   bounded pages, upstream failures and restart cannot skip unseen entries.
-- [ ] Treat unchanged scored IDs as duplicates; changed/deleted source revisions
+- [x] Treat unchanged scored IDs as duplicates; changed/deleted source revisions
   use S1's correction path. Late new workouts take chronological replay.
-- [ ] Expose last source check, pending/failed processing and successful import
+- [x] Expose last source check, pending/failed processing and successful import
   status through an authenticated, versioned read contract for the phone's truthful
   sync state. A successful `/skills` request alone is not upstream sync success.
-- [ ] Capture real fixture responses; withhold delivery, fail one page, race a
+- [x] Capture real fixture responses; withhold delivery, fail one page, race a
   webhook and restart the rig. Prove one award, recoverable backlog and no old-history
   import outside the bootstrap rule.
 
-**Evidence / PR:** pending. **Refinement needed:** exact cursor/source-revision API
-and status payload with named route, schema and client call site. No public API to
-create Hevy subscriptions is assumed; verify the actual developer setting at W8.
+**Evidence / PR:** [draft PR #57](https://github.com/OlliePage/ironroad/pull/57),
+source `3bcc7b7`; [W6 work order](2026-09-09-workout-import-recovery.md) records
+bootstrap, durable pagination/restart and withheld/racing-webhook tests. Independent
+review found no blocker. The composed S1/S2 late-discovery proof (`278fdc0`) now
+compares actual Stats, set XP, bests and dated mass in both arrival orders and
+preserves original receipts across repeats. W7 qualifies the integrated release;
+the actual Hevy developer setting is verified during W8, not inferred from QA.
 
 ## W7 / W8 — useful and proven
 

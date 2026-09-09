@@ -55,6 +55,25 @@ final class PhoneBodyMassPresentationTests: XCTestCase {
         XCTAssertFalse(text.contains("hevy synced") || text.contains("weight recorded."), text)
     }
 
+    func testExactSevenDayBoundaryUsesLastRecordedWeight() async throws {
+        for offset in [-0.001, 0.0] {
+            let fixture = MassModelFixture()
+            defer { fixture.close() }
+            // The fixture's latest measurement is at 1,000. The server's
+            // averaging window excludes its exact seven-day lower boundary.
+            await fixture.api.setReadState(massStateFixture(
+                asOf: Date(timeIntervalSince1970: 1_000 + 7 * 86_400 + offset),
+                average: 90, latestKg: 90))
+            await fixture.model.refresh()
+            let host = try makeHost(fixture.model)
+            defer { host.close() }
+            try await settle()
+            let text = try host.renderedText(test: self, name: "body-weight-seven-day-boundary-\(offset)")
+            XCTAssertEqual(text.contains("using your last recorded weight"), offset == 0, text)
+            XCTAssertEqual(text.contains("7-day average"), offset < 0, text)
+        }
+    }
+
     func testUnknownWriteStaysPendingUntilMatchingReceiptArrives() async throws {
         let fixture = MassModelFixture()
         defer { fixture.close() }

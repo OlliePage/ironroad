@@ -797,3 +797,47 @@ This closes the missing composed late-import proof without changing production
 code or widening bootstrap eligibility. The two earlier compile-only fixture
 fixes are not claimed as behavioral RED evidence. Full integration, device and
 release gates remain with the coordinator.
+
+### 2026-09-09 offline Linux copied-database rehearsal
+
+Pinned builder `ironroad-w7-build:b1a0df6` (`ae0348f46a22…`) and runtime
+`ironroad-w7-check:b1a0df6` (`be85f2028de4…`) pass the synthetic copied-database
+rehearsal on **Linux SQLite 3.37.2**, with networking disabled. Their production
+source/package contents also match `278fdc0`; the builder/runtime server binary
+SHA-256 is `1d1cb7f9b36132c547b7accf114f7d4c8eb519d48306d11b0cf1e98b1210199f`.
+
+The disposable driver links the pinned package's release objects and calls its
+public `IronroadDatabase(path:)`. Its historical fixture seed compiles the exact
+v1–v22 and v33 migration closures extracted from that image's `Database.swift`:
+one input has 22 migrations; the other has v33 applied **before v23 existed**.
+Consistent SQLite backups of both reach all 29 registrations. Every existing
+business column/row in 35 tables (21 nonempty) survives, including authoritative
+XP deliberately different from summed set trace, original set coordinates,
+bonus/decay, pending Energy, terminal schema-1 presentation/seen state, leased
+push delivery and recorded Journey spend/opened loot. The removed v29 expiry column
+belongs to an empty clue-scroll fixture; populated scroll migration coverage
+remains in the package tests. Original source files retain their SHA-256 hashes.
+
+A second migration preserves every row. Integrity and foreign keys pass, FK
+enforcement remains on and rebuilt children still reference `game_event`.
+Missing historical adaptation produces its typed refusal with no invented
+input, version change, audit or operation. The actual runtime, as UID 10001,
+also opens each untouched legacy copy, migrates it, then refuses named rescore
+with exit 74; its result matches the migration-only copy exactly. Repeating
+the operation changes nothing. Unknown version exits 64 before creating a DB.
+
+The old rehearsal script's exact comparison to registration order rejected the
+valid v33-before-v23 result. It now preserves the old applied prefix and appends
+only missing registrations, rejecting duplicate/unknown identifiers. Its exact
+new helper and CLI pass against both real migrated copies; **6 Python unit
+tests** (`python3 -m unittest discover -s tools/qa -p test_migration_ledger.py`)
+and shell syntax validation pass. Python 3 is now an explicit tool
+requirement. The full macOS REPL shell workflow was not run on Linux: the image
+has Python SQLite but no `sqlite3` CLI or macOS `.dylib` REPL library.
+
+Receipts, retained copies, private logs and replayable temporary drivers are in
+`/tmp/ironroad-w7-migration-rehearsal/`: `migration-receipt.json`,
+`runtime-receipt.json`, `ledger-receipt.json`, `ledger-unit.log` and the
+`prove_*.py` scripts. This is offline synthetic upgrade evidence, **not** a live
+snapshot restore, production import/rescore or deployment proof. The coordinator
+still owns full Linux/macOS suites and release/operator acceptance.

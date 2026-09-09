@@ -194,7 +194,7 @@ struct PhoneBodyMassScreen: View {
     private func sourceDescription(_ state: BodyMassStatePayload) -> String {
         if state.source == .configured { return "Server default" }
         if let latest = state.latest,
-           latest.measuredAt < state.asOf.addingTimeInterval(-state.windowDays * 86_400) {
+           latest.measuredAt <= state.asOf.addingTimeInterval(-state.windowDays * 86_400) {
             return "Using your last recorded weight."
         }
         return "7-day average"
