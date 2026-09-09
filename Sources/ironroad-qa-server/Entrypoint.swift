@@ -326,6 +326,10 @@ struct Entrypoint {
             sweepBatchLimit: energyXPDeadlinePolicy.scanBatchLimit,
             authenticator: WebhookAuthenticator(expectedHeader: configuration.webhookSecret),
             workoutImport: composition.workoutImport,
+            projection: storeSet.projection,
+            scoringProcessor: composition.scoringProcessor,
+            workoutHistory: storeSet.workoutHistory,
+            currentUser: currentUser,
             logger: logger
         )
 

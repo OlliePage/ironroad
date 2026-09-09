@@ -183,6 +183,9 @@ struct Entrypoint {
                 environment: mergedEnvironment,
                 realEnvironment: realEnvironment
             )
+        case .replay, .revise:
+            await runProgressionCommand(command, settings: settings,
+                environment: mergedEnvironment, realEnvironment: realEnvironment)
         default:
             writeStandardError("Not implemented yet.")
             exit(QAExitCode.software.rawValue)
@@ -352,6 +355,19 @@ struct Entrypoint {
     /// exactly as every other `/dev` route requires it — and the same TLS
     /// certificate, hence sharing `makeServerClient` rather than
     /// reimplementing the same checks a second time.
+    private static func runProgressionCommand(
+        _ command: QACommand, settings: QAToolSettings,
+        environment: [String: String], realEnvironment: [String: String]
+    ) async -> Never {
+        let (client, httpClient) = await makeServerClient(
+            settings: settings, environment: environment, realEnvironment: realEnvironment)
+        let result = await ProgressionCommands.run(command, client: client,
+            fixturesDirectory: settings.fixturesDirectory)
+        do { try await httpClient.shutdown() }
+        catch { writeStandardError("Could not cleanly shut down the QA HTTP client.") }
+        exit(result.rawValue)
+    }
+
     private static func runFightCommand(
         _ command: QACommand,
         settings: QAToolSettings,

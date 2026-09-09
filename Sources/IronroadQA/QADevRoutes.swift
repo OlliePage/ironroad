@@ -35,6 +35,7 @@ public enum QADevRoutes {
         public var maximumWorkoutBodyBytes: Int
         public var maximumTemplatesBodyBytes: Int
         public var maximumFightBodyBytes: Int
+        public var maximumProjectionBodyBytes: Int
         /// A boot-time sanity ceiling on `sweepBatchLimit` — not a promise
         /// about what any given `WorkoutEnergyXPTimeoutStore` will accept.
         /// `WorkoutEnergyXPTimeoutStore` itself declares no range at all;
@@ -53,6 +54,7 @@ public enum QADevRoutes {
             maximumWorkoutBodyBytes: Int = 1_024 * 1_024,
             maximumTemplatesBodyBytes: Int = 16 * 1_024 * 1_024,
             maximumFightBodyBytes: Int = 64 * 1_024,
+            maximumProjectionBodyBytes: Int = 2 * 1_024,
             sweepBatchLimitCeiling: Int = 100
         ) {
             self.pathPrefix = pathPrefix
@@ -60,6 +62,7 @@ public enum QADevRoutes {
             self.maximumWorkoutBodyBytes = maximumWorkoutBodyBytes
             self.maximumTemplatesBodyBytes = maximumTemplatesBodyBytes
             self.maximumFightBodyBytes = maximumFightBodyBytes
+            self.maximumProjectionBodyBytes = maximumProjectionBodyBytes
             self.sweepBatchLimitCeiling = sweepBatchLimitCeiling
         }
 
@@ -78,6 +81,10 @@ public enum QADevRoutes {
         sweepBatchLimit: Int,
         authenticator: WebhookAuthenticator,
         workoutImport: WorkoutImportService? = nil,
+        projection: (any ProjectionStore)? = nil,
+        scoringProcessor: ScoringWorkoutProcessor? = nil,
+        workoutHistory: (any WorkoutHistoryStore)? = nil,
+        currentUser: any CurrentUserResolving = SingleOwnerUserResolver(),
         constants: Constants = .default,
         logger: Logger = Logger(label: "ironroad.qa.dev")
     ) {
@@ -104,6 +111,11 @@ public enum QADevRoutes {
         @Sendable func isAuthenticated(_ request: Request) -> Bool {
             authenticator.verify(header: request.headers[.authorization]) == .authenticated
         }
+
+        QAProjectionRoutes.mount(on: router, pathPrefix: constants.pathPrefix,
+            authenticator: authenticator, clock: clock, projection: projection,
+            processor: scoringProcessor, history: workoutHistory, currentUser: currentUser,
+            maximumBodyBytes: constants.maximumProjectionBodyBytes, logger: logger)
 
         router.post(RouterPath(constants.pathPrefix + "/sync")) { request, _ -> Response in
             guard isAuthenticated(request) else { return Response(status: .unauthorized) }

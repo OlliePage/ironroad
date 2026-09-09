@@ -114,6 +114,8 @@ public struct QAServerClient: Sendable {
         public var ingestStatusPathPrefix: String
         public var skillsPath: String
         public var fightReplayPath: String
+        public var projectionReplayPath: String
+        public var projectionRevisionPath: String
         public var requestTimeoutSeconds: Int64
         public var maximumResponseBytes: Int
 
@@ -127,6 +129,8 @@ public struct QAServerClient: Sendable {
             ingestStatusPathPrefix: String = "/dev/ingest/",
             skillsPath: String = "/skills",
             fightReplayPath: String = "/dev/fights/replay",
+            projectionReplayPath: String = "/dev/projection/replay",
+            projectionRevisionPath: String = "/dev/projection/revision",
             requestTimeoutSeconds: Int64 = 10,
             maximumResponseBytes: Int = 16 * 1024 * 1024
         ) {
@@ -139,6 +143,8 @@ public struct QAServerClient: Sendable {
             self.ingestStatusPathPrefix = ingestStatusPathPrefix
             self.skillsPath = skillsPath
             self.fightReplayPath = fightReplayPath
+            self.projectionReplayPath = projectionReplayPath
+            self.projectionRevisionPath = projectionRevisionPath
             self.requestTimeoutSeconds = requestTimeoutSeconds
             self.maximumResponseBytes = maximumResponseBytes
         }
@@ -414,6 +420,29 @@ public struct QAServerClient: Sendable {
     }
 
     // MARK: - Clock transport
+
+    public func replayProjection(_ request: QAProjectionReplayRequest) async throws -> ProjectionRunPayload {
+        try await progressionRequest(request, path: constants.projectionReplayPath)
+    }
+
+    public func reviseWorkout(_ request: QAProjectionRevisionRequest) async throws -> QAProjectionRevisionPayload {
+        try await progressionRequest(request, path: constants.projectionRevisionPath)
+    }
+
+    private func progressionRequest<Input: Encodable, Output: Decodable>(
+        _ input: Input, path: String
+    ) async throws -> Output {
+        let result = try await perform(method: .POST, path: path, authorization: webhookSecret,
+            body: QADevJSON.encoder().encode(input))
+        guard result.status == 200 else {
+            throw statusError(method: .POST, path: path, status: result.status, body: result.body)
+        }
+        do { return try QADevJSON.decoder().decode(Output.self, from: result.body) }
+        catch {
+            throw ClientError.unexpectedStatus(method: "POST", path: path, status: result.status,
+                body: "invalid progression audit receipt")
+        }
+    }
 
     /// Performs the request and hands the raw status and body to
     /// `QAClockCommandOutcome.interpret` — the pure, unit-tested mapping —

@@ -22,6 +22,8 @@ struct ProductionRouterDevRoutesTests {
         (.put, "/dev/hevy/exercise-templates"),
         (.get, "/dev/ingest/x"),
         (.post, "/dev/sync"),
+        (.post, "/dev/projection/replay"),
+        (.post, "/dev/projection/revision"),
         (.post, "/dev/fights/replay")
     ])
     func devRoutesAreAbsent(method: HTTPRequest.Method, path: String) async throws {

@@ -13,6 +13,9 @@ public enum QACommand: Equatable, Sendable {
     case push(payloadPath: String, bundleID: String?, device: String)
     case reset
     case fightReplay(fixturePath: String)
+    case replay(fromWorkoutID: String?)
+    case revise(fixtureName: String, revisionID: String, deleted: Bool)
+    case weighIn(kilograms: Double, measuredAt: Date?, readingID: String?)
     case help
 }
 
@@ -99,6 +102,9 @@ public enum QACommandLine {
       ironroad-qa push <payload.apns> [--bundle <id>] [--device <udid|booted>]
       ironroad-qa reset
       ironroad-qa fight replay <fixture-path>
+      ironroad-qa replay [--from <workout-id>]
+      ironroad-qa revise <fixture-name> --revision <stable-id> [--delete]
+      ironroad-qa weigh-in <kg> [--at <iso8601>] [--id <mass-uuid>]
       ironroad-qa help
     """
 
@@ -126,6 +132,8 @@ public enum QACommandLine {
             return .reset
         case "fight":
             return try parseFight(rest)
+        case "replay", "revise", "weigh-in":
+            return try parseProgression(command: commandToken, rest: rest)
         case "help":
             guard rest.isEmpty else { throw QACommandLineError.unexpectedArgument(rest[0]) }
             return .help
@@ -135,6 +143,70 @@ public enum QACommandLine {
     }
 
     // MARK: - capture
+
+    private static func parseProgression(command: String, rest: [String]) throws -> QACommand {
+        var index = 0
+        var positional: String?
+        if command != "replay" {
+            guard let first = rest.first, !first.hasPrefix("--"), !QAText.isBlank(first) else {
+                throw QACommandLineError.missingArgument(command: command,
+                    argument: command == "revise" ? "fixture-name" : "kg")
+            }
+            positional = first
+            index = 1
+        }
+        let allowed: Set<String> = switch command {
+        case "replay": ["--from"]
+        case "revise": ["--revision", "--delete"]
+        default: ["--at", "--id"]
+        }
+        var seen = Set<String>()
+        var values: [String: String] = [:]
+        while index < rest.count {
+            let option = rest[index]
+            guard allowed.contains(option) else {
+                throw option.hasPrefix("--") ? QACommandLineError.unknownOption(option)
+                    : QACommandLineError.unexpectedArgument(option)
+            }
+            guard seen.insert(option).inserted else {
+                throw QACommandLineError.invalidValue(option: option, value: option, reason: "must occur only once")
+            }
+            if option == "--delete" { index += 1; continue }
+            let value = try nextValue(rest, index: &index, command: command, option: option)
+            guard !QAText.isBlank(value) else {
+                throw QACommandLineError.invalidValue(option: option, value: value, reason: "must not be blank")
+            }
+            values[option] = value
+        }
+        if command == "replay" { return .replay(fromWorkoutID: values["--from"]) }
+        if command == "revise" {
+            guard let revision = values["--revision"] else {
+                throw QACommandLineError.missingArgument(command: command, argument: "--revision")
+            }
+            guard QAProgressionValidation.isStableID(revision) else {
+                throw QACommandLineError.invalidValue(option: "--revision", value: revision,
+                    reason: "use 1–128 ASCII letters, digits, '.', '_' or '-'")
+            }
+            return .revise(fixtureName: positional!, revisionID: revision, deleted: seen.contains("--delete"))
+        }
+        guard let kilograms = Double(positional!), kilograms.isFinite, (40...250).contains(kilograms) else {
+            throw QACommandLineError.invalidValue(option: "kg", value: positional!, reason: "must be a finite number from 40 to 250")
+        }
+        let measuredAt: Date?
+        if let raw = values["--at"] {
+            guard let date = parseISO8601(raw) else {
+                throw QACommandLineError.invalidValue(option: "--at", value: raw, reason: "must be a valid ISO 8601 date-time")
+            }
+            measuredAt = date
+        } else { measuredAt = nil }
+        if let id = values["--id"] {
+            guard id.hasPrefix("mass-"), let uuid = UUID(uuidString: String(id.dropFirst(5))),
+                  id == "mass-" + uuid.uuidString.lowercased() else {
+                throw QACommandLineError.invalidValue(option: "--id", value: id, reason: "must be mass- followed by a lowercase UUID")
+            }
+        }
+        return .weighIn(kilograms: kilograms, measuredAt: measuredAt, readingID: values["--id"])
+    }
 
     private static func parseCapture(_ rest: [String]) throws -> QACommand {
         // A missing positional and a flag-shaped one (`capture --as x`, the
