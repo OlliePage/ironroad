@@ -4560,15 +4560,17 @@
       "id": "nt-phone-level-up-surfaces",
       "area": "outcomes",
       "title": "Parchment level-ups in phone banners and notifications",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "(summary to come)",
-      "session": "codex/workout-mini-app — nt-phone-level-up-surfaces",
       "depends": [
         "nt-iphone"
       ],
-      "evidence": [],
-      "updated": "2026-09-09"
+      "evidence": [
+        "docs/superpowers/plans/2026-09-09-phone-level-up-notifications.md"
+      ],
+      "updated": "2026-09-09",
+      "branch": "codex/workout-slice-integration"
     },
     {
       "id": "nt-level-up-art-payload",
