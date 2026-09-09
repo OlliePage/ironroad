@@ -6,13 +6,7 @@ struct WatchLevelUpGain: Sendable, Equatable {
     let before: Int
     let after: Int
 
-    var congratulations: String {
-        let difference = after - before
-        let article = "aeiou".contains(skill.displayName.prefix(1).lowercased()) ? "an" : "a"
-        return difference == 1
-            ? "Congratulations!\nYou advanced \(article) \(skill.displayName) level."
-            : "Congratulations!\nYou advanced \(difference) \(skill.displayName) levels."
-    }
+    var congratulations: String { "Congratulations!" }
     var newLevel: String { "Your \(skill.displayName) level is now \(after)." }
 
     static func gains(in item: ProgressionInboxItem) -> [Self] {

@@ -19,7 +19,7 @@ struct WatchLevelUpDialog: View {
             ScrollView {
                 facts
                     .padding(.horizontal, 13)
-                    .padding(.vertical, 12)
+                    .padding(.vertical, 9)
                     .frame(maxWidth: .infinity)
                     .background { LevelUpParchment() }
             }
@@ -45,21 +45,18 @@ struct WatchLevelUpDialog: View {
 
     var facts: some View {
         VStack(spacing: 4) {
-            Text("Congratulations!")
+            Text(gain.congratulations)
                 .font(IronroadStyle.gameFont(size: 16))
                 .foregroundStyle(blue)
                 .accessibilityAddTraits(.isHeader)
             HStack(spacing: 6) {
                 SkillIcon(skill: gain.skill)
                     .frame(width: 28, height: 28)
-                Text("\(gain.skill.displayName) level \(gain.after)")
-                    .font(IronroadStyle.gameFont(size: 17))
+                Text(gain.newLevel)
+                    .font(IronroadStyle.gameFont(size: 15))
                     .foregroundStyle(ink)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            Text("\(gain.after - gain.before) \(gain.after - gain.before == 1 ? "level" : "levels") gained")
-                .font(IronroadStyle.gameFont(size: 15))
-                .foregroundStyle(blue)
             if pageCount > 1 {
                 Text("Level-up \(pageNumber) of \(pageCount)")
                     .font(.system(size: 9, weight: .medium))
