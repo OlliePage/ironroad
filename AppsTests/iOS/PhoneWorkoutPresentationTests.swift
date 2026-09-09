@@ -6,6 +6,33 @@ import XCTest
 
 @MainActor
 final class PhoneWorkoutPresentationTests: XCTestCase {
+    func testDepartingJourneyHistoryCannotReplaceNewerWorkoutCache() async throws {
+        let reads = WorkoutReadFixture()
+        defer { reads.removeCache() }
+        let oldAPI = ControlledWorkoutRead(workoutHistoryFixture(id: "initial-journey"))
+        let old = reads.history(api: oldAPI)
+        let revision = JourneyHistoryRevision()
+        let host = try WorkoutViewHost(JourneyHistoryHost(settings: reads.settings,
+            model: old, revision: revision).environment(\.scenePhase, .active))
+        defer { host.close() }
+        try await settle()
+        try await oldAPI.waitForCalls(1)
+        await oldAPI.succeed(workoutHistoryFixture(id: "late-journey"))
+        await oldAPI.holdNext()
+        revision.value += 1
+        try await settle()
+        try await oldAPI.waitForCalls(2)
+        host.close()
+        try await settle()
+        let currentAPI = ControlledWorkoutRead(workoutHistoryFixture(id: "new-workouts"))
+        let current = reads.history(api: currentAPI)
+        await current.refresh()
+        await oldAPI.release(2)
+        try await settle()
+        XCTAssertEqual(reads.history(api: currentAPI).workouts.map(\.id), ["new-workouts"])
+        XCTAssertEqual(current.workouts.map(\.id), ["new-workouts"])
+    }
+
     func testWorkoutFactoryRendersSeedStatsWithoutConstructingJourney() async throws {
         let fixture = try WorkoutRefreshFixture()
         defer { fixture.close() }
@@ -218,6 +245,22 @@ final class PhoneWorkoutPresentationTests: XCTestCase {
         // Vision reads this font's V as Y. Keep the numeric assertion exact;
         // the real UI acceptance also checks the exact accessibility label.
         XCTAssertNotNil(text.range(of: "\\btotal le[vy]el \(expected)\\b", options: .regularExpression), text)
+    }
+}
+
+@MainActor
+private final class JourneyHistoryRevision: ObservableObject {
+    @Published var value = 0
+}
+
+@MainActor
+private struct JourneyHistoryHost: View {
+    let settings: ConnectionSettings
+    let model: PhoneAdventureLogViewModel
+    @ObservedObject var revision: JourneyHistoryRevision
+    var body: some View {
+        PhoneAdventureLogScreen(settings: settings, xpFinalizationRevision: revision.value,
+            unseenOutcomeCount: 0, openOutcomeInbox: {}, viewModel: model, managesLifecycle: true)
     }
 }
 

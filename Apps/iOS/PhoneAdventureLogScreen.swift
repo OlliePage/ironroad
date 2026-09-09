@@ -15,16 +15,20 @@ struct PhoneAdventureLogScreen: View {
     private let isWorkoutExperience: Bool
     private let refreshAction: @MainActor () async -> Void
     @Environment(\.scenePhase) private var scenePhase
+    @State private var isMounted = false
+    @State private var managedRefreshTask: Task<Void, Never>?
 
     init(
         settings: ConnectionSettings,
         xpFinalizationRevision: Int = 0,
         unseenOutcomeCount: Int,
-        openOutcomeInbox: @escaping () -> Void
+        openOutcomeInbox: @escaping () -> Void,
+        permitsRefresh: @escaping @MainActor () -> Bool = { true }
     ) {
         self.init(settings: settings, xpFinalizationRevision: xpFinalizationRevision,
                   unseenOutcomeCount: unseenOutcomeCount, openOutcomeInbox: openOutcomeInbox,
-                  viewModel: PhoneAdventureLogViewModel(settings: settings), managesLifecycle: true)
+                  viewModel: PhoneAdventureLogViewModel(settings: settings, permitsRefresh: permitsRefresh),
+                  managesLifecycle: true)
     }
 
     init(
@@ -76,23 +80,39 @@ struct PhoneAdventureLogScreen: View {
                     .padding(.bottom, 28)
                 }
                 .scrollIndicators(.hidden)
-                .refreshable { await refreshAction() }
+                .refreshable { await beginRefresh()?.value }
             }
             .tint(IronroadStyle.figure)
         }
         .id(settings.configurationVersion)
         .preferredColorScheme(.dark)
-        .task(id: settings.configurationVersion) {
+        .onAppear {
             guard managesLifecycle else { return }
-            await viewModel.refresh()
+            isMounted = true
+            viewModel.resumeRefresh()
+            _ = beginRefresh()
+        }
+        .onDisappear {
+            guard managesLifecycle else { return }
+            isMounted = false
+            stopManagedRefresh()
+        }
+        .onChange(of: settings.configurationVersion) { _, _ in
+            guard managesLifecycle else { return }
+            _ = beginRefresh()
         }
         .onChange(of: scenePhase) { _, phase in
-            guard managesLifecycle, phase == .active else { return }
-            Task { await viewModel.refresh() }
+            guard managesLifecycle, isMounted else { return }
+            if phase == .active {
+                viewModel.resumeRefresh()
+                _ = beginRefresh()
+            } else {
+                stopManagedRefresh()
+            }
         }
         .onChange(of: xpFinalizationRevision) { _, _ in
             guard managesLifecycle else { return }
-            Task { await viewModel.refresh() }
+            _ = beginRefresh()
         }
         .accessibilityIdentifier("phone.adventure-log.screen")
     }
@@ -111,7 +131,7 @@ struct PhoneAdventureLogScreen: View {
                 seed: 3_001,
                 actionTitle: "TRY AGAIN"
             ) {
-                Task { await refreshAction() }
+                _ = beginRefresh()
             }
         } else if viewModel.workouts.isEmpty {
             PhoneLogMessagePanel(
@@ -146,6 +166,26 @@ struct PhoneAdventureLogScreen: View {
                 .buttonStyle(.plain)
             }
         }
+    }
+
+    private func beginRefresh() -> Task<Void, Never>? {
+        guard managesLifecycle else {
+            // Workouts owns the operation in its coordinator. This task only
+            // joins a manual request; this view cannot retire that shared model.
+            return Task { await refreshAction() }
+        }
+        guard isMounted, scenePhase == .active else { return nil }
+        managedRefreshTask?.cancel()
+        viewModel.cancelRefresh()
+        let work = Task { await viewModel.refresh() }
+        managedRefreshTask = work
+        return work
+    }
+
+    private func stopManagedRefresh() {
+        managedRefreshTask?.cancel()
+        managedRefreshTask = nil
+        viewModel.suspendRefresh()
     }
 }
 

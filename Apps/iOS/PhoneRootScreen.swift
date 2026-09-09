@@ -418,7 +418,8 @@ struct PhoneRootScreen: View {
                 settings: settings,
                 xpFinalizationRevision: energyStore.xpFinalizationRevision,
                 unseenOutcomeCount: outcomeInbox.unseenCount,
-                openOutcomeInbox: { outcomeInbox.openInbox() }
+                openOutcomeInbox: { outcomeInbox.openInbox() },
+                permitsRefresh: { experience?.selection != .workouts }
             )
         case .quests:
             PhoneLockedDestinationScreen(destination: .quests)

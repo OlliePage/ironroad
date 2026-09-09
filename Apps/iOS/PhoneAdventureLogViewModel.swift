@@ -14,6 +14,8 @@ final class PhoneAdventureLogViewModel: ObservableObject {
     private let cache: ReadSnapshotCache<WorkoutListPayload>
     private let now: @Sendable () -> Date
     private let request: @Sendable (URL, String) async throws -> WorkoutListPayload
+    private let permitsRefresh: @MainActor () -> Bool
+    private var isRefreshSuspended = false
     private var activeIdentity: ReadRequestIdentity?
     private var refreshGeneration = 0
     private var configurationObservation: AnyCancellable?
@@ -23,11 +25,13 @@ final class PhoneAdventureLogViewModel: ObservableObject {
          now: @escaping @Sendable () -> Date = { Date() },
          request: @escaping @Sendable (URL, String) async throws -> WorkoutListPayload = {
              try await SkillsAPIClient(baseURL: $0, readKey: $1).workouts()
-         }) {
+         },
+         permitsRefresh: @escaping @MainActor () -> Bool = { true }) {
         self.settings = settings
         self.cache = cache
         self.now = now
         self.request = request
+        self.permitsRefresh = permitsRefresh
         configurationDidChange()
         configurationObservation = settings.$configurationVersion.dropFirst().sink { [weak self] version in
             self?.configurationDidChange(version: version)
@@ -35,7 +39,7 @@ final class PhoneAdventureLogViewModel: ObservableObject {
     }
 
     func refresh() async {
-        guard !Task.isCancelled else { return }
+        guard !Task.isCancelled, !isRefreshSuspended, permitsRefresh() else { return }
         configurationDidChange()
         guard let configuration = settings.configuration else {
             errorMessage = SkillsAPIError.notConfigured.errorDescription
@@ -75,6 +79,13 @@ final class PhoneAdventureLogViewModel: ObservableObject {
         isLoading = false
     }
 
+    func suspendRefresh() {
+        isRefreshSuspended = true
+        cancelRefresh()
+    }
+
+    func resumeRefresh() { isRefreshSuspended = false }
+
     func configurationDidChange(version: Int? = nil) {
         let identity = ReadRequestIdentity.current(settings, version: version)
         guard identity != activeIdentity else { return }
@@ -98,7 +109,8 @@ final class PhoneAdventureLogViewModel: ObservableObject {
     }
 
     private func accepts(_ generation: Int, identity: ReadRequestIdentity) -> Bool {
-        !Task.isCancelled && generation == refreshGeneration
+        !Task.isCancelled && !isRefreshSuspended && permitsRefresh()
+            && generation == refreshGeneration
             && identity == activeIdentity && identity == .current(settings)
     }
 

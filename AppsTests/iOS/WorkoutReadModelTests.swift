@@ -6,6 +6,49 @@ import Testing
 @Suite("Workout read models", .serialized)
 @MainActor
 struct WorkoutReadModelTests {
+    @Test("Journey selection loss rejects an in-flight write before its view disappearance arrives")
+    func outgoingJourneySelectionRejectsLateHistoryWrite() async throws {
+        let fixture = WorkoutReadFixture()
+        defer { fixture.removeCache() }
+        var journeySelected = true
+        let oldAPI = ControlledWorkoutRead(workoutHistoryFixture(id: "old-journey"))
+        let currentAPI = ControlledWorkoutRead(workoutHistoryFixture(id: "current-workouts"))
+        let old = PhoneAdventureLogViewModel(settings: fixture.settings, cache: fixture.historyCache,
+            request: { _, _ in try await oldAPI.read() }, permitsRefresh: { journeySelected })
+        await oldAPI.holdNext()
+        let oldRead = Task { await old.refresh() }
+        try await oldAPI.waitForCalls(1)
+        journeySelected = false
+        await fixture.history(api: currentAPI).refresh()
+        await oldAPI.release(1)
+        await oldRead.value
+        #expect(old.workouts.isEmpty)
+        #expect(fixture.history(api: currentAPI).workouts.map(\.id) == ["current-workouts"])
+    }
+
+    @Test("A Journey refresh scheduled before exit cannot start after newer Workouts data is saved")
+    func scheduledJourneyRefreshCannotStartAfterExit() async throws {
+        let fixture = WorkoutReadFixture()
+        defer { fixture.removeCache() }
+        let oldAPI = ControlledWorkoutRead(workoutHistoryFixture(id: "departed-journey"))
+        let newAPI = ControlledWorkoutRead(workoutHistoryFixture(id: "current-workouts"))
+        let old = fixture.history(api: oldAPI)
+        let current = fixture.history(api: newAPI)
+        let scheduler = ControlledWorkoutRead(())
+        await scheduler.holdNext()
+        let scheduled = Task {
+            _ = try? await scheduler.read()
+            await old.refresh()
+        }
+        try await scheduler.waitForCalls(1)
+        old.suspendRefresh()
+        await current.refresh()
+        await scheduler.release(1)
+        await scheduled.value
+        #expect(await oldAPI.calls == 0)
+        #expect(fixture.history(api: newAPI).workouts.map(\.id) == ["current-workouts"])
+    }
+
     @Test("A URL-only legacy cache cannot identify the connected account")
     func legacyURLCacheCannotSupplyAnotherReadIdentity() throws {
         let settings = ConnectionSettings.preview()

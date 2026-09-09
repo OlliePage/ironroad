@@ -75,7 +75,11 @@ banner/detail/inbox presentation contract; W3 consumes those exact components.
   1 and total 15. Existing skill-detail navigation remains reachable.
 - `PhoneAdventureLogViewModel` is extracted from the history view and injected
   by the workout root. The Journey convenience initializer still owns its model
-  and existing lifecycle refresh. The injected path delegates refresh/retry to
+  and existing lifecycle refresh. That path retains/cancels its initial, scene,
+  revision and manual refresh tasks, suspends its model on disappearance or
+  background, and resumes only when mounted/active. The actual Journey root also
+  supplies a selection guard, so a departing read cannot write while SwiftUI is
+  still delivering disappearance. The injected path delegates refresh/retry to
   the coordinator and starts no separate timer or automatic read. Workout and
   skill navigation reset on a saved configuration change so old IDs cannot be
   queried against a new account. Existing supported/unsupported/custom/timed-set
@@ -383,10 +387,13 @@ Configured UI logs may contain setup input: retain only filtered status evidence
   View levels; `9C051EF1-022C-4D66-A890-8937D4BBA850.png` — actual Workouts Stats
   with total 96 and all visible skill levels;
   `037CE8D7-1426-450C-9242-56D7CEFA075D.png` — same workout's reachable detail.
-  The detail preserves the reused QA payload's “Energy unavailable · base XP”
-  explanation. W7's fully integrated scoring/status fixture must verify the final
-  source explanation; W3 neither constructs an Energy store nor rewrites the
-  canonical historical record.
+  The client derives the misleading “Energy unavailable · base XP” explanation
+  from the reused payload's legacy `neutralUnavailable` status; that string is not
+  stored canonical copy. Immediate policy currently shares that wire status, so
+  rebuilding the server alone cannot fix this copy. Root will provide optional
+  stored finalization-policy metadata, then W7 will verify policy-aware copy.
+  Never infer policy from the selected Workouts mode or rewrite evidence-policy
+  history. W3 constructs no Energy store in Workouts.
 - Mounted identity extension: `testSavedReadIdentityClearsRenderedStatsBeforeReplacementReturns`
   passed in `/tmp/ironroad-w3-rendered-scope-settled.log` (signed exit 0,
   2.670 seconds). It displays an existing total 16, saves a different endpoint
@@ -407,5 +414,31 @@ Configured UI logs may contain setup input: retain only filtered status evidence
   and committed-project freshness check, exit 0; `git diff --check` also passed.
   No Xcode build or QA server remains running in the W3 lane. Root owns the
   runbook delta, independent review, full integration gates and branch release.
+- Independent W3 review found a departing Journey history request could overwrite
+  the shared scoped history snapshot after Workouts saved a newer read. Meaningful
+  RED `/tmp/ironroad-w3-journey-history-retirement-red.log` (signed exit 65)
+  `testDepartingJourneyHistoryCannotReplaceNewerWorkoutCache` mounted the real
+  Journey history view, triggered its canonical-revision read, held that read,
+  removed the view, saved `new-workouts` through another model and released the
+  old response. Reconstructing disk incorrectly returned `late-journey`.
+  `/tmp/ironroad-w3-journey-scheduled-read-red.log` separately ran ten model tests;
+  `scheduledJourneyRefreshCannotStartAfterExit` failed two assertions because
+  a refresh queued before exit started afterward and replaced `current-workouts`.
+  A method-filtered Swift Testing attempt matched zero tests and is not counted.
+- The bounded fix retains/cancels Journey-only history tasks and invalidates/
+  suspends that model on exit. `PhoneRootScreen` supplies a current-experience
+  permission checked before reads and their UI/cache publication, including the
+  interval before disappearance. The injected Workouts path remains owned only
+  by its coordinator; it is never suspended by history-tab disappearance.
+  Managed manual actions now use the actual retained StateObject model, avoiding
+  a newly constructed convenience-initializer model captured by a closure.
+- Retirement GREEN `/tmp/ironroad-w3-journey-history-retirement-green.log` passed
+  eight hosted XCTest and 18 Swift tests/two suites, signed exit 0. This includes
+  the exact hosted overwrite RED, queued-after-exit RED and all eight coordinator
+  lifecycle tests. A further selection-before-disappearance model regression is
+  `outgoingJourneySelectionRejectsLateHistoryWrite`;
+  `/tmp/ironroad-w3-journey-selection-guard-green.log` passed all eleven read-model
+  tests, signed exit 0. Both requests use the same endpoint/read scope, so the
+  proof depends on outgoing ownership rather than merely account separation.
 - **OPERATOR TODO:** W8 physical VoiceOver/live-loop proof; W9 physical APNs.
   No operator step blocks useful local W3 implementation.
