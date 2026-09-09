@@ -156,7 +156,7 @@ struct SQLiteProjectedSessionDropTests {
         let original = try await drops(database, "clue")
         #expect(original.count == 1)
         #expect(original.first?["quantity"] as Int? == 3)
-        let scrolls = try await database.writer.read { db in try Row.fetchAll(db, sql: "SELECT * FROM clue_scroll ORDER BY id") }
+        let scrolls = try await database.writer.read { db in try SQLiteTestRowSnapshot.fetchAll(db, sql: "SELECT * FROM clue_scroll ORDER BY id") }
         #expect(scrolls.first?["completed_workout_id"] as String? == "clue")
         for (base, quantity, editOffset, expectedOffset) in [(300.0, 2, 60.0, 0.0), (900.0, 3, 120.0, 120.0), (0.0, 2, 180.0, 120.0)] {
             try await reconcile(database, "clue", base: base, at: date.addingTimeInterval(editOffset))
@@ -172,7 +172,7 @@ struct SQLiteProjectedSessionDropTests {
                 #expect(corrected.first?["roll"] as Double? == 0)
                 #expect(corrected.first?["chance"] as Double? == 1)
             }
-            let after = try await database.writer.read { db in try Row.fetchAll(db, sql: "SELECT * FROM clue_scroll ORDER BY id") }
+            let after = try await database.writer.read { db in try SQLiteTestRowSnapshot.fetchAll(db, sql: "SELECT * FROM clue_scroll ORDER BY id") }
             #expect(after == scrolls)
         }
     }
@@ -263,16 +263,16 @@ struct SQLiteProjectedSessionDropTests {
         }
     }
 
-    private func drops(_ database: IronroadDatabase, _ workoutID: String) async throws -> [Row] {
+    private func drops(_ database: IronroadDatabase, _ workoutID: String) async throws -> [SQLiteTestRowSnapshot] {
         try await database.writer.read { db in
-            try Row.fetchAll(db, sql: "SELECT * FROM session_drop WHERE user_id = ? AND workout_id = ? ORDER BY item_id",
+            try SQLiteTestRowSnapshot.fetchAll(db, sql: "SELECT * FROM session_drop WHERE user_id = ? AND workout_id = ? ORDER BY item_id",
                              arguments: [user.rawValue, workoutID])
         }
     }
 
-    private func rolls(_ database: IronroadDatabase, workoutID: String, for user: UserID) async throws -> [Row] {
+    private func rolls(_ database: IronroadDatabase, workoutID: String, for user: UserID) async throws -> [SQLiteTestRowSnapshot] {
         try await database.writer.read { db in
-            try Row.fetchAll(db, sql: "SELECT * FROM session_drop_roll WHERE user_id = ? AND workout_id = ? ORDER BY entry_index",
+            try SQLiteTestRowSnapshot.fetchAll(db, sql: "SELECT * FROM session_drop_roll WHERE user_id = ? AND workout_id = ? ORDER BY entry_index",
                              arguments: [user.rawValue, workoutID])
         }
     }
