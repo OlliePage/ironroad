@@ -990,15 +990,15 @@
       "branch": "codex/workout-slice-integration"
     },
     {
-      "id": "nt-level-up-art-payload",
+      "id": "nt-phone-level-up-surfaces",
       "area": "outcomes",
-      "title": "Frozen skill artwork in level-up pushes",
+      "title": "Parchment level-ups in phone banners and notifications",
       "status": "active",
       "size": "M",
-      "summary": "Carry the persisted skill icon into native level-up notification previews without changing XP, receipts or delivery behavior.",
-      "session": "codex/scoring-replay-repairs — Implement strict native level-up preview metadata and frozen skill art hints in APNs with behavioral tests",
+      "summary": "(summary to come)",
+      "session": "codex/workout-mini-app — nt-phone-level-up-surfaces",
       "depends": [
-        "nt-apns"
+        "nt-iphone"
       ],
       "evidence": [],
       "updated": "2026-09-09"
@@ -4509,6 +4509,20 @@
       "updated": "2026-09-09",
       "branch": "codex/avatar-body-source",
       "pauseReason": "Ollie accepted source sculpt 8b7c7c08, preserved in draft PR #52. Production channels/identity/import/runtime, mixed poses, garments and real map/fight evidence remain. Resume from that accepted source, not a new sculpt."
+    },
+    {
+      "id": "nt-level-up-art-payload",
+      "area": "outcomes",
+      "title": "Frozen skill artwork in level-up pushes",
+      "status": "active",
+      "size": "M",
+      "summary": "Carry the persisted skill icon into native level-up notification previews without changing XP, receipts or delivery behavior.",
+      "session": "codex/scoring-replay-repairs — Implement strict native level-up preview metadata and frozen skill art hints in APNs with behavioral tests",
+      "depends": [
+        "nt-apns"
+      ],
+      "evidence": [],
+      "updated": "2026-09-09"
     }
   ],
   "branches": [
