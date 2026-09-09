@@ -4903,7 +4903,7 @@
       "id": "nt-watch-art-polish",
       "area": "outcomes",
       "title": "Watch celebration art and lighting polish",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "Replace parchment with the user-selected black/gold icon-led Level Up composition. Preserve final-level facts, immutable notice ownership, correction exclusions and native dismissal.",
       "depends": [
@@ -4912,13 +4912,14 @@
       ],
       "evidence": [
         "design/reviews/2026-09-09-watch-native-master/README.md",
+        "design/reviews/2026-09-09-watch-native-master/acceptance.md",
         "docs/art/2026-09-09-watch-assets.md",
         "docs/product/2026-09-09-watch-native-implementation.md",
         "docs/product/2026-09-09-watch-visual-contract.md",
-        "docs/superpowers/plans/2026-09-09-watch-visual-delivery.md"
+        "docs/superpowers/plans/2026-09-09-watch-visual-delivery.md",
+        "https://github.com/OlliePage/ironroad/pull/62"
       ],
-      "updated": "2026-09-09",
-      "branch": "codex/watch-native-master"
+      "updated": "2026-09-09"
     },
     {
       "id": "sh-watch-inventory-grid",
