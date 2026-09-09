@@ -126,6 +126,8 @@ backend checkpoint, not a claim that a newer image has already been tested.
   the old **1.1 ± 0.15** estimate; level 99 is **4.5616438 years**. Ollie must choose
   whether to retain the formula and update the estimate or rebalance it. No
   tolerance, constant, skipped-test marker or production version has been changed.
+  The broader `qa-workout-slice-e2e` node is therefore blocked on this named
+  decision; the shared workout services and unified phone nodes are branch-qualified.
 - Review and merge the integrated candidate with the evidence above. The current
   parity work order owns native iPhone setup/automatic transfer and Watch route
   proof. Affected Apple tests, the signed combined Release and project generation

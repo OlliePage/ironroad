@@ -4700,7 +4700,7 @@
       "id": "qa-workout-slice-e2e",
       "area": "quality",
       "title": "Workout-to-level integration proof",
-      "status": "active",
+      "status": "blocked",
       "size": "M",
       "summary": "Prove the complete workout-only loop with real Hevy fixtures and reviewed S1/S2 scoring, including missed webhook recovery, duplicate delivery, offline phone, accurate Stats and one canonical level-up reveal. Refine W7 on the integrated source.",
       "depends": [
@@ -4713,12 +4713,13 @@
         "in-projection"
       ],
       "evidence": [
+        "docs/operations/2026-09-09-workout-slice-release.md",
+        "docs/roadmap/2026-09-09-active-work-audit.md",
         "docs/superpowers/plans/2026-09-08-workout-only-punch-cards.md",
-        "docs/roadmap/2026-09-09-active-work-audit.md"
+        "docs/superpowers/plans/2026-09-09-workout-slice-integration.md"
       ],
       "updated": "2026-09-09",
-      "branch": "codex/workout-slice-integration",
-      "session": "codex/workout-slice-integration — Integrating distinct final-level notifications and message-only phone/Watch cards; qualifying native dismissal and canonical receipt routing in PR #60"
+      "blocker": "Ollie: retain the accepted XP formula and update the older level-80 estimate, or choose a rebalance; the existing calibration test remains a real failure until that decision."
     },
     {
       "id": "ch-body-uv-seams",

@@ -6,7 +6,7 @@
 > the reliable services in the accepted top/bottom stone shell. Current
 > contract and verification: [single-app work order](2026-09-09-unified-phone-workout-loop.md).
 
-**Date:** 2026-09-09. **State:** implementing; release prerequisites remain open.
+**Date:** 2026-09-09. **State:** blocked on the calibration decision below; the shared phone/Watch implementation is locally qualified.
 **Node:** `qa-workout-slice-e2e`.
 **Current qualification record:**
 [September 9 release record](../../operations/2026-09-09-workout-slice-release.md).
@@ -14,6 +14,21 @@ The handoff below retains the chronology of earlier gates; the release record
 distinguishes the final per-skill backend checkpoint from earlier artifacts and
 records the completed independent Watch loop and restored slotted launcher,
 with production, physical-device and calibration gates still open.
+
+**Current checkpoint:** the single-app correction passes 115 affected phone
+checks and the exact configured HTTPS case (Stats 15 → 151 → 15, manual 82.4 kg,
+separate skill banners, saved canonical result reopening and unseen 0). Candidate
+`cbe85bd` passes the signed combined Simulator Release, extension/signature audit
+and project check. The current Watch parity work order records 72 Watch, 62
+Shared/phone and 13 geometry checks plus automatic paired setup and independent
+native navigation. These local Apple gates are complete.
+
+**Named blocker:** Ollie must resolve the accepted formula versus the older
+level-80 estimate. Both full backend suites retain the real single failure:
+1.4246575 years versus 1.1 ± 0.15. Do not change the formula or tolerance to hide
+it. After the decision, finish the full-package/final-source runtime gate before
+releasing W7. Physical signing/APNs, the production snapshot and deployment stay
+with the separate release work order.
 **Binding scope:** [first slice](../../product/2026-09-08-workout-only-first-slice.md),
 [programme](2026-09-08-workout-only-first-slice.md), reviewed S1-R/S2 and W1–W6
 work orders. The coordinator integrates the existing isolated branches, reviews
@@ -102,11 +117,11 @@ do not calculate an audit or a level.
 | [x] | Empty connection, one bootstrap, missed/racing webhook | Real captured fixture through discovery/router/SQLite, one award and one outcome |
 | [x] | Late older workout, edit and delete | Chronological projection and current Stats agree; one correction per cause; played world state preserved |
 | [x] | Zero XP, one/multiple skill increases, decreases after correction | Canonical versioned receipt drives copy; no fabricated level-up; mixed v1/v2 decode and seen retry |
-| [x] | Resume, offline, credential change and departing Journey reads | Signed phone runtime and scoped durable-cache tests; one refresh owner |
+| [x] | Resume, offline, credential change and departing scoped reads | Signed phone runtime and scoped durable-cache tests; one refresh owner |
 | [x] | Source replay and several queued receipts | No duplicate award/event/presentation; stored View levels reaches matching Stats |
 | [x] | Fresh/legacy/already-v33 SQLite upgrade | macOS and pinned Linux migrations; rollback retains source, receipt and FK integrity |
 | [ ] | Final integrated code | Full package, production image, signed Apple runtime/compile and generated-project checks |
-| [ ] | RUNBOOK DELTA | Production/QA command syntax, snapshot/migration/image gates, policy/source/body-mass semantics and truthful remaining physical proof |
+| [x] | RUNBOOK DELTA | Production/QA command syntax, snapshot/migration/image gates, policy/source/body-mass semantics and truthful remaining physical proof |
 
 Use `./scripts/test.sh --jobs 1 --filter '<actual suite or method>'` for focused
 behavioral RED/GREEN, with a nonzero test count. Final macOS gate is
