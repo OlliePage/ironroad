@@ -4145,16 +4145,19 @@
       "id": "sh-unified-phone-app",
       "area": "shell",
       "title": "One Ironroad app with the workout loop in its existing shell",
-      "status": "active",
+      "status": "branch",
       "size": "L",
       "summary": "Remove the separate Workouts/Journey mode and keep reliable workout refresh, source status and body mass inside the accepted phone frame and tabs.",
-      "session": "codex/workout-slice-integration — Fold the workout loop into the existing PhoneRoot and preserve its top and bottom rails, stone pillars and retained navigation",
       "depends": [
         "sh-tab-overlays",
         "sh-workout-mini-app"
       ],
-      "evidence": [],
-      "updated": "2026-09-09"
+      "evidence": [
+        "design/demos/unified-phone-workout-loop/README.md",
+        "docs/superpowers/plans/2026-09-09-unified-phone-workout-loop.md"
+      ],
+      "updated": "2026-09-09",
+      "branch": "codex/workout-slice-integration"
     },
     {
       "id": "sh-watch-visual-contract",
