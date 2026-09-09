@@ -4145,7 +4145,7 @@
       "id": "sh-unified-phone-app",
       "area": "shell",
       "title": "One Ironroad app with the workout loop in its existing shell",
-      "status": "branch",
+      "status": "active",
       "size": "L",
       "summary": "Remove the separate Workouts/Journey mode and keep reliable workout refresh, source status and body mass inside the accepted phone frame and tabs.",
       "depends": [
@@ -4157,7 +4157,8 @@
         "docs/superpowers/plans/2026-09-09-unified-phone-workout-loop.md"
       ],
       "updated": "2026-09-09",
-      "branch": "codex/workout-slice-integration"
+      "branch": "codex/workout-slice-integration",
+      "session": "codex/workout-slice-integration — Polish the shared skill-level slash, app-wide top notification placement and workout journal artwork from user review"
     },
     {
       "id": "sh-watch-visual-contract",
