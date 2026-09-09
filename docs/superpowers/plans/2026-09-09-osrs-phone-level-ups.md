@@ -145,7 +145,8 @@ change needs a fresh Linux run for this visual-only checkpoint.
   | Positive current Triceps change with Chest declining | `712B1C41-AD77-417B-9972-9FF4F2A4B308.png` |
   | Reduce Motion, after Skip | `441F76C7-8431-48E6-8BBE-C13E43743448.png` |
 
-- The generated project includes all four new source/test files. Generator unit
-  checks (five tests) and `git diff --check` pass. The final project comparison
-  runs after committing those generated entries; root retains integrated build,
-  configured-button and branch-release evidence.
+- The generated project includes all four new source/test files. After source
+  checkpoint `0e75a7e`, `scripts/regenerate-project.sh --check` passes (including
+  five generator tests), log `/tmp/ironroad-osrs-project-check.log`.
+  `git diff --check` passes. Root retains integrated build, configured-button
+  and branch-release evidence.
