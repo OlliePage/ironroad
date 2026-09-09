@@ -67,8 +67,10 @@ sources, tests, scripts and QA fixtures, including `qa/push` and
 Final Release/image and runtime qualification remain in the
 [release record](2026-09-09-workout-slice-release.md).
 
-At authoring, the test change is prepared but has not yet been run. Root records
-its actual result and updates `qa-workout-slice-e2e`, the release record, handover
-and programme evidence. Later pacing calibration remains follow-up work; it is
+At `9fd66fa`, both unfiltered macOS and pinned Linux runs pass **2,080 tests /
+238 suites**, zero failures or skips. Both registered-v2 fixtures execute and
+match the exact outputs above. Evidence is `/tmp/ironroad-slice-final-macos.json`
+and `/tmp/ironroad-slice-final-linux-9fd66fa/result.json`; their logs and input
+manifests retain the source and commands. Later pacing calibration remains follow-up work; it is
 not a blocker for this slice. Other engineering, deployment and physical-device
 requirements retain their independently recorded status.

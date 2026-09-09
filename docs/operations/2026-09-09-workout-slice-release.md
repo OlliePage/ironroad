@@ -107,12 +107,34 @@ also pass at `9fd66fa`, including the shared slash in Watch. See
 proof below remains historical evidence; the new Watch executable has its own
 recorded hash.
 
-Final unfiltered macOS package qualification at `9fd66fa` passes **2,080 tests /
-238 suites**, zero failures or skips. The accepted-formula regressions run and
-match their existing recorded outputs. `/tmp/ironroad-slice-final-macos.json`
-and `.log` retain the exact command/source and counts. Pinned Linux and the
-production **linux/amd64** image are being qualified separately; this does not
-turn the older calibration-failing runs into passes.
+Final unfiltered macOS and pinned Swift 6.2.4 Linux package qualification at
+`9fd66fa` each pass **2,080 tests / 238 suites**, zero failures or skips. The
+accepted-formula regressions run and match their existing recorded outputs.
+`/tmp/ironroad-slice-final-macos.json`, `.log` and
+`/tmp/ironroad-slice-final-linux-9fd66fa/result.json` retain exact commands,
+source/input manifests and counts. All 483 Linux source files, one symlink and
+26 pinned dependencies remain unchanged. macOS server Release also passes:
+`/tmp/ironroad-slice-final-macos-release.json`. These results do not rewrite the
+older calibration-failing runs.
+
+The exact production **linux/amd64** image is now qualified:
+`registry.fly.io/ironroad@sha256:d8052b90e00ec1b74ac3c7f494cb7262e2b5fbaf34f5338ab80f519c6a0de1ba`,
+server SHA-256 `52033634400fe053d0fd97f1fd470ef78663bc5d81beaed2e4f4de99c532e78c`.
+It was built remotely from frozen `9fd66fa` Docker inputs, pulled by digest and
+tested locally with network disabled as UID/GID 10001. Health, authenticated
+reads, body-mass round trip, duplicate audit identity, all 30 migrations,
+integrity/FKs and graceful shutdown pass. `/tmp/ironroad-slice-amd64-runtime.json`
+and `/tmp/ironroad-slice-deploy-input-9fd66fa.json` retain the proof. This is the
+deploy candidate; the older ARM image below is historical evidence.
+
+The normally signed physical Debug products also pass their audit at `9fd66fa`:
+iPhone and Watch have development APNs and explicit matching profiles; both
+notification extensions have valid matching team wildcard profiles, the exact
+skill assets, and the content font. Phone HealthKit/background delivery remains;
+Watch and extensions acquire none. All signatures, versions and the independent
+Watch flag match, and there are no bundled connection credentials.
+`/tmp/ironroad-slice-device-signing.json` records actual executable/debug-library
+hashes and profile evidence. Installation and delivery are separate next steps.
 
 | Gate | Evidence and limit |
 |---|---|
@@ -140,10 +162,11 @@ Frozen context/source evidence is
 `/tmp/ironroad-final-skill-image-input-0578e51.json`; build and runtime receipts
 are `/tmp/ironroad-final-skill-image-build.json` and
 `/tmp/ironroad-final-skill-runtime.json`. This includes v36 per-skill delivery.
-The Watch gates qualify `56ddab9`; the current phone gates qualify `11f2fa7`
+The historical Watch gates qualify `56ddab9`; the initial phone gates qualify `11f2fa7`
 with test-only follow-up `cbe85bd`. The shared Core honeycomb change also changes
 a production build input; requalify the runtime from the final
-merged source before deployment. The artifact above remains an exact historical
+merged source before deployment; the final `9fd66fa` qualification above now
+supplies that evidence. The older artifact remains an exact historical
 backend checkpoint, not a claim that a newer image has already been tested.
 
 ## Outstanding decisions and gates
@@ -160,14 +183,15 @@ backend checkpoint, not a claim that a newer image has already been tested.
   parity work order owns native iPhone setup/automatic transfer and Watch route
   proof. Affected Apple tests, the signed combined Release and project generation
   pass locally; production and physical-device execution remain separate.
-- Create the APNs key authorised for the selected environment and both app topics,
-  and prepare matching signed phone/Watch/notification-extension products. Existing
-  App ID capability evidence is recorded under `nt-apple-setup`; do not repeat
-  portal changes simply because the key is still missing.
-- The paired real iPhone and Watch currently have disconnected development
-  tunnels. Existing phone/Watch development profiles have the development APNs
-  entitlement; the two new notification extensions have no local profiles yet.
-  Physical signed installation and actual APNs delivery remain outstanding.
+- Ollie supplied APNs key `Z97SZ38BJ6`; its valid private file is mode 0600,
+  untracked and excluded from Git. The three provider secret names are securely
+  staged on Fly for team `4YXXQUP56L`, with existing app credentials preserved.
+  No private value is recorded here. The completed Apple download page confirms
+  the key identity; sandbox/both-topic authorization still needs delivery proof.
+- Both physical iPhone and Watch now appear as available Xcode USB destinations.
+  The signed products/profile/resource audit passes as recorded above. Install
+  after the compatible server, then prove automatic configuration, registration
+  and real APNs delivery. Staged credentials do not enable push by themselves.
 - The user authorised deployment and device/push work in this session. Complete
   the snapshot/rehearsal and actual engineering checks before each dependent
   operation; no second permission request is needed for this authorised scope.
@@ -221,7 +245,36 @@ manual SQL repair, automatic rescore or reuse of `fitness-xp` is included here.
 
 ## Final window record
 
-Pending: integrated source/PR, final image/server hashes, authorised window,
-refreshed baseline, snapshot/rehearsal IDs, final migration ledger, new Fly release,
-signed device/extension build evidence, real Hevy and native push screenshots,
-repeat-delivery/seen/VoiceOver results. Fill these from actual execution only.
+Completed release preparation:
+
+- The user authorised rollout in this session and supplied the push key.
+- Canonical Machine `7811d23eb2e278` is x86_64, attached only to
+  `vol_re1edo289g9k26l4`. Its pre-deploy v6 image and healthy Stats 15/history 0
+  baseline are preserved in the private operator receipt.
+- Snapshot `vs_gkzLV2gvB11kFoz1zD91o`, created at `2026-09-09T20:42:19Z`, was
+  restored to distinct volume `vol_458n8ezommz580q4`. Isolated rehearsal Machine
+  `48e4527f24e328` has no services/DNS/restart and is now stopped. Preserve both
+  rehearsal resources during canonical deployment. Retention is verified at
+  fourteen days; no canonical ownership or data change was needed.
+- Every existing main/WAL/SHM file was copied from the restored snapshot and
+  consolidated on FileVault-protected storage. Frozen source SHA-256 is
+  `02d29d4e163731331daf85ebf9486517a5e363df5f4d898dc91006b5906339d8`.
+- The actual disposable copy passes migration through all 30 registrations with
+  its original ten-entry prefix intact. All original columns/values in nineteen
+  existing tables survive, including the one notification-preference row.
+  No training, award, outcome, notice or import row is generated. The second
+  pass preserves the complete logical schema/data/ledger; integrity and FKs pass.
+  GRDB WAL initialization changes physical file bookkeeping, so raw-byte
+  equality is explicitly not claimed. Evidence:
+  `/tmp/ironroad-slice-final-linux-9fd66fa/migration/qualification.json`.
+- Final package, signed Apple and exact amd64 runtime qualification pass above;
+  independent review found no remaining source blocker in `9fd66fa`.
+
+Pending execution: PR completion, canonical deployment/new Fly release, device
+installation/configuration and registrations, actual Hevy ingestion and repeat
+identity, then native push and physical accessibility proof. Use
+`--only-machines 7811d23eb2e278 --update-only --ha=false --strategy immediate`
+with the qualified registry digest to preserve the stopped rehearsal Machine.
+Keep push off during first migration/import checks. The September 4 bootstrap
+receipt will not acquire retroactive delivery rows when push is enabled later;
+use a new actual workout after registration for complete live push proof.
