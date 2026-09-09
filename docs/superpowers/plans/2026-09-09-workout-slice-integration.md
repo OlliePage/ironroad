@@ -200,3 +200,21 @@ new changes or unresolved failures. Hosted Actions remains disabled.
   and its data was removed. The first wrapper's post-test summary also used an
   unsupported `state=all` read; that wrapper error is not behavioral evidence.
   The configured W5 GREEN and final Apple integration gates remain pending.
+- W5 independent UI review found the exact seven-day lower boundary labelled
+  as an average instead of last-recorded fallback. The actual hosted control
+  recorded two failed assertions in one test in
+  `/tmp/ironroad-w7-mass-boundary-red.log`. The comparator now matches the
+  server's left-open interval. Full signed iOS then passed **245 Swift tests /
+  35 suites, 40 hosted tests and 20 UI tests** in
+  `/tmp/ironroad-w7-full-ios.xcresult`. Three environment-dependent tests were
+  skipped: two unrelated fight acceptance cases and the separately configured
+  workout acceptance. The latter now runs with the real captured `full-body-a`
+  fixture via `tools/qa/check_workout_phone.py`; no configured pass is implied
+  by the broad run. Root's simulator is `08D98ABF-284B-48AC-9003-13EA19EC51F9`,
+  iPhone 17 Pro/iOS 26.5; DerivedData is `/tmp/ironroad-w7-ios-derived-data`.
+- The macOS Release server build passes in `/tmp/ironroad-w7-macos-release.log`.
+  The real Release rescore process again proves grammar-before-database,
+  repeat-same-audit, conflict refusal and no listener in
+  `/tmp/ironroad-w7-rescore-release-proof.json`. The actual HTTPS QA CLI passes
+  replay/edit/retry/millisecond-weigh-in/conflict/delete again in
+  `/tmp/ironroad-w7-progression-cli-final.json`; both rigs clean up their data.

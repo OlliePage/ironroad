@@ -162,12 +162,24 @@ implementation. `docs/product/2026-09-08-workout-only-first-slice.md` is the sco
 contract: immediate neutral Energy for new workouts when selected, phone-first
 Stats/Workouts/Settings, and the same durable progress for the full game later.
 The programme and punch cards are under `docs/superpowers/plans/2026-09-08-workout-only-*`.
-W1 immediate outcomes and W2 inbox reliability can build independently now. The
-reviewed S1/S2 lifting foundation still gates release; S1 task 4 has seven source
-findings archived in `2026-09-08-s1-review-repair.md`, including recovered rulings
-from its ignored SDD ledger. Existing behaviour remains the server default until
-release configuration changes. Prayer/cardio, physical Watch proof, game rendering
-and APNs do not gate the first useful phone loop. No production reset is authorised.
+W1 and W2 are merged, with their proof recorded above. Remaining implementation
+is integrated on `codex/workout-slice-integration`: the independent Workouts root,
+scoped Stats/history caches and refresh, missed-Hevy discovery, repaired versioned
+scoring/replay, dated mass and manual Settings entry, and neutral correction
+messages on phone/Watch. The seven original S1 findings and their repairs are
+archived in `2026-09-08-s1-review-repair.md`; no competing scoring fold was added.
+The [W7 work order](docs/superpowers/plans/2026-09-09-workout-slice-integration.md)
+is the current integration/evidence handoff. Final Linux/Apple qualification is
+in progress; this is neither merged implementation nor a deployed mini-app yet.
+
+The accepted formula's generalist simulation reaches level 80 at 1.4247 years,
+outside the old 1.1±0.15-year estimate; 99 is 4.5616 years. Its calibration test
+remains a real failure pending Ollie's keep-formula/update-estimate versus
+rebalance decision. Do not skip it or quietly widen its tolerance. Checked-in
+Fly configuration selects immediate neutral outcomes and five-minute discovery
+for the next reviewed release, while production remains unchanged and push off.
+Prayer/cardio, physical Watch proof, game rendering and APNs do not gate the first
+useful phone loop. No production reset is authorised.
 Migration reservations are W1 v33, S1 repair v34, W6 import recovery v35, and the
 unstarted accounts range v36+. S2 retains v25; no applied identifier is rewritten.
 

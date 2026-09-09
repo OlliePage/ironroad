@@ -320,10 +320,11 @@ ironroad`; do not assume the update succeeded.
 
 ## 3. Rehearse the current migration ledger on a copy
 
-The migration ledger must end in this order (pinned by
+The current registration order, also the applied order on a fresh database, is
+pinned by
 `Tests/IronroadPersistenceTests/MigrationLedgerTests.swift`, which both this
 list and `scripts/rehearse-sqlite-migrations.sh` are read from, not repeated
-into, at `IronroadDatabase.registeredMigrationIdentifiers`):
+into, at `IronroadDatabase.registeredMigrationIdentifiers`:
 
 1. `v1`
 2. `v2-workout-history`
@@ -361,6 +362,13 @@ owns v25, scroll rules owns v29, W1 owns v33 and import recovery owns v35;
 unstarted F1 account work now starts at v36. The additive v33 column
 `recovery_energy_xp_outcome.finalization_policy` defaults existing rows to
 `energyEvidence`; it changes no XP, challenge, deadline, receipt or presentation.
+
+An existing database keeps its original applied prefix and appends only missing
+registrations in the order above. For example, an already-shipped W1 database
+retains v33 before the subsequently added v23. Do not reorder that history or
+mistake it for a failed upgrade. The rehearsal requires exactly the old prefix
+plus missing registrations, with no duplicate or unknown identifier; it checks
+the full current set and an unchanged ledger on a second migration.
 
 The reserved v29 scroll migration lands after v33 in registration order. It
 rebuilds `clue_scroll` without expiry, preserving every row, completion and
