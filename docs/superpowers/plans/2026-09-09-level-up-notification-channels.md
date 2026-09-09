@@ -1,6 +1,7 @@
 # [Size M] Carry level-up art across phone, Watch and notifications
 
-**Date:** 2026-09-09. **State:** implementing on the workout-slice integration.
+**Date:** 2026-09-09. **State:** implementing on the workout-slice integration;
+amended again after the first native Watch capture.
 **User amendment:** the OSRS parchment celebration must also be visible on Apple
 Watch, in notification banners/inbox, and in push notifications, with artwork
 sized for each channel. This makes Watch and physical push delivery required
@@ -8,32 +9,58 @@ acceptance for the requested notification experience; they are no longer merely
 optional follow-ons to the phone slice. The phone-only loop remains useful while
 the existing Apple key/deployment steps are completed.
 
+**Final-level message amendment:** Ollie rejected the combined native preview
+(`4 levels gained!`, multiple skill transitions and total XP). Each actual raised
+skill gets a distinct congratulations message naming its final recorded level.
+A jump from level 1 to 30 yields one Chest level-30 message, with no messages for
+levels 2–29. If Triceps also rises, its message follows separately. The numerical
+example specifies presentation behavior, not a change to the XP formula.
+
+Use OSRS-style copy: `Congratulations, you just advanced a Chest level.` and
+`Your Chest level is now 30.` The smaller Watch layout may split this into a
+short `Congratulations!` heading and the complete final-level sentence. Do not
+put total XP, a level range, jump count or another skill on the congratulations
+asset. The full workout receipt continues to show those facts after the sequence.
+
 ## Channel contract
 
 | Surface | Content and art | Interaction and evidence |
 |---|---|---|
 | Phone canonical detail | Existing parchment, left skill icon, blue congratulations, dark recorded new level | One page per actual raised skill; Continue/Skip immediately reaches the complete stored receipt |
-| Phone foreground banner and inbox | Compact parchment row, about 36–44pt skill icon; stored title/body, readable wrapping | Existing open/dismiss, canonical render identity, seen retry and current Stats routing |
-| iOS compact system notification | Apple's frame and typography, stored alert text, local skill-art thumbnail | Offline service extension; ordinary text survives invalid/missing art or extension expiry |
-| iOS expanded notification | Parchment content extension with bundled skill art and the exact stored alert text | Existing category action opens the app's canonical fetch; extension never acknowledges a receipt |
+| Phone foreground banner and inbox | Compact parchment, about 36–44pt icon; one final-level congratulations per skill | Continue advances the banner; dismiss skips the remaining banner pages. Separate inbox rows retain the original canonical receipt route |
+| iOS compact system notification | Apple's frame and typography, one skill's frozen congratulations, local thumbnail | Separate delivery per raised skill; offline service extension with text fallback |
+| iOS expanded notification | Parchment content extension with one skill's art and frozen final-level message | Existing category action opens the app's canonical fetch; extension never acknowledges a receipt |
 | Watch canonical detail | Watch-specific vertical parchment, about 28–36pt icon and 15–17pt pixel text | Per-raised-skill Continue/Skip, then current receipt facts; corrections stay neutral |
-| Watch system notification | Category-matched long-look scene with compact parchment and bundled art | Display bounded push summary only; existing native action routes to canonical fetch |
+| Watch system notification | Category-matched long-look scene, one skill's compact parchment and final-level message | Separate delivery per raised skill; native action routes to canonical fetch |
 
 These sizes are starting layout values, verified at actual available widths.
 Do not shrink a phone screenshot onto a Watch. Fit each icon without cropping or
-smoothing the pixel artwork. Support long/multi-skill text, small Watch screens,
+smoothing the pixel artwork. Support long skill names, multiple sequential messages, small Watch screens,
 larger text and Reduce Motion. The system owns short-look and collapsed banner
 chrome. Notification permission, Focus and paired-device routing can affect which
 device alerts; no claim of guaranteed simultaneous phone and Watch banners.
 
 ## Immutable payload and authority
 
-The existing presentation already stores its category, title, body, icon token,
-route and action. Add `icon_token` only for `.levelUp` with a validated skill
-token, copying that stored value. Add `aps.mutable-content: 1` for the iPhone
-level-up attachment path. Keep `schema_version = 1`, `event_id`, route, category,
-alert text, delivery IDs, preferences, expiry and the existing outbox unchanged.
-There is no migration, new XP field, image URL, client recomputation or rescore.
+Keep the canonical workout event and XP receipt unchanged. Separate presentation
+identity from receipt identity: each raised skill needs its own durable delivery,
+APNs ID and collapse ID, while the route still names the original workout event.
+Retries must reuse that skill's delivery and frozen title/body/icon; different
+skills must not replace each other. The fan-out is bounded by the fifteen skills,
+not by the number of crossed level thresholds. Emit no extra combined level-up
+push alongside the individual messages. Zero-level workouts and corrections
+retain their neutral presentation and existing notification preference behavior.
+
+The original icon-only payload checkpoint `d68c6b9` and its aggregate Watch
+capture are superseded for this acceptance. The per-skill delivery task must
+record the exact persistence migration and compatibility seam before integration;
+do not rewrite accepted delivery history, manufacture new workout receipts or
+retroactively rescore XP. Preserve lease/retry/expiry/token-registration guards.
+
+Add `icon_token` for the validated single skill and `aps.mutable-content: 1` for
+the iPhone attachment path. Use immediately available, bounded frozen preview
+data, never an image URL or a client-derived XP calculation. A push remains a
+preview; the canonical app fetch supplies authoritative Stats and receipt state.
 
 `LevelUpNotificationPreview` is a small Core value for native display. Its
 `parse(userInfo:title:body:categoryIdentifier:)` accepts only the known schema,
@@ -55,6 +82,9 @@ shows its canonical banner/sheet, avoiding duplicate presentations.
    iPhone mutable flag; implement the strict Core preview parser. Pin exact wire
    shape, old-client compatibility, Watch distinction, correction/summary fallback,
    malformed/oversized input and existing delivery/retry gates with real tests.
+   The follow-up **`nt-per-skill-level-up-delivery`** replaces aggregate level-up
+   delivery with one frozen final-level message per actual raised skill, preserving
+   canonical receipt identity and independently retryable delivery identity.
 2. **Phone (`nt-phone-level-up-surfaces`, Lovelace).** Extract the existing paper
    into shared `LevelUpParchment`, retaining its current rendering. Restyle canonical
    raised-level banners/inbox and add embedded service/content extensions. Own
@@ -75,7 +105,11 @@ and this work order travel by PR; only the roadmap goes directly to master.
 
 ## Acceptance and release evidence
 
-- [ ] Payload/parser behavioral RED/GREEN, unchanged original text/IDs/receipt rows.
+- [ ] Per-skill behavioral RED/GREEN: one 1→30 message, separate second-skill
+  message, no intermediate thresholds or extra aggregate push, deterministic
+  order, distinct collapse/delivery IDs and stable retries; one canonical receipt.
+- [ ] Exact final-level preview wire contract, malformed/legacy fallback and
+  copied migration preservation with no rewriting of accepted historical sends.
 - [ ] Signed phone banner/inbox/content and service success/failure/expiry controls.
 - [ ] Actual native iOS notification presentation and action; clearly distinguish
   content-extension/attachment execution from merely simulated APNs transport.
