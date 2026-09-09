@@ -175,7 +175,7 @@ struct ScoringReplayAgreementTests {
         let before = try await snapshot(database)
         // First-session denominator is the set's own Epley estimate. This
         // expected amount does not call the shared scorer being verified.
-        let unmodified = 8.0 * 250 * pow(1 / (1 + 8.0 / 30), 2.5)
+        let unmodified = 8.0 * 250 * pow(1 / (1 + 8.0 / 30), 2.5) * sqrt(1 + 8.0 / 30)
         let expected = unmodified * (1 + 9 * pow(50.0 / 99, 2))
         #expect(abs((before.xp["level-50/chest/earned"] ?? -1) - expected) < 1e-9)
         _ = try await SQLiteProjectionStore(database: database, bodyMassResolver: { _, _, _ in 80 })
@@ -334,7 +334,7 @@ struct ScoringReplayAgreementTests {
         try await SQLiteSkillXPStore(database: database).append(workoutID: "later-lamp", xpBySkill: [.chest: Double(LevelCurve.xp(forLevel: 50))], kind: .granted, occurredAt: date, for: .owner)
         try await processor(database: database, workout: fixture(id: "earlier", type: "weight_reps", weight: 80, at: date.addingTimeInterval(-3_600)), type: "weight_reps").process(workoutID: "earlier")
         let before = try await snapshot(database)
-        let expected = 8.0 * 250 * pow(1 / (1 + 8.0 / 30), 2.5) * (1 + 9 / pow(99.0, 2))
+        let expected = 8.0 * 250 * pow(1 / (1 + 8.0 / 30), 2.5) * sqrt(1 + 8.0 / 30) * (1 + 9 / pow(99.0, 2))
         #expect(abs((before.xp["earlier/chest/earned"] ?? 0) - expected) < 1e-9)
         _ = try await SQLiteProjectionStore(database: database, bodyMassResolver: { _, _, _ in 80 }).replay(fromDate: nil, reason: .devReplay, now: date, for: .owner)
         expectSame(before, try await snapshot(database))

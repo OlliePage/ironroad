@@ -1,163 +1,260 @@
-# Strength Term and Body Mass — Implementation Plan (S2)
+# Strength term and dated body mass — S2 work order
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. One Sonnet implementer per task in its own worktree on this plan's branch, after S1 has merged; an Opus reviewer reads each task against this plan. Steps use checkbox (`- [ ]`) syntax; tick them in the commit that completes them. Tasks 1 to 5 touch nothing under `Apps/`; Task 6 is Xcode-gated and says so.
+**Original date:** 2026-09-07. **Amended:** 2026-09-09 after the S1 repair review.
+**Nodes:** `pr-weigh-ins`, `in-strength-term`; claimed on `codex/workout-body-mass`.
+**Authority:** [grill decisions](../../product/2026-09-06-grill-session-decisions.md),
+decisions 6, 27 and 35; [S1 repair contract](2026-09-08-s1-review-repair.md);
+[workout-only product contract](../../product/2026-09-08-workout-only-first-slice.md).
+**Dependency:** S1 shared scorer, provenance and causal writer API, integrated at
+`8bf05dd` from checkpoint `02f0bd7`. S1 correction receipts and the remainder of
+its release gates still belong to S1.
 
-**Date:** 2026-09-07
-**Punch card:** W2-S2 in `docs/superpowers/plans/2026-09-07-grill-workstreams.md`.
-**Roadmap nodes:** `pr-weigh-ins`, `in-strength-term`. Claim `pr-weigh-ins` at Task 1 and `in-strength-term` at Task 4.
-**Spec:** `docs/product/2026-09-06-grill-session-decisions.md`, decisions 6, 19 (the body-mass half), 35; the pivot plan's *Plan S2* and assumptions A1, A2.
-**Depends on:** S1 merged (`ScoringVersion.v2`, `Projection.replay`, `SQLiteProjectionStore.replay(fromDate:reason:)`, `WorkoutEntry.bodyMassKilograms`).
+The user authorised parallel subagent implementation of the whole slice. The
+S2 builder owns Core, the dated provider/store, migration v25, routes/composition,
+calibration and this work order. Root owns QA/CLI, global documentation, roadmap,
+PR integration and deployment gates. The phone builder owns W5 manual entry.
+The earlier Sonnet/Opus and unavailable skill names are superseded by this
+explicit assignment. Source review and runtime evidence remain separate gates.
 
-**Goal:** Lifting XP gains the absolute-strength term `S = (e1RM / bodyMass)^0.5` under scoring version 2, body mass enters as a seven-day rolling average of dated readings with the last known figure as fallback, a new reading re-scores at most the week it touches, and the strength standards and (later) hit points read the same average.
+## Contract
 
-**Architecture:** A `body_mass_reading` table fed by an idempotent `POST /body-mass` route; a pure `BodyMass.average` in `IronroadCore`; a `BodyMassProviding` implementation over the readings that S1's stream reader uses to fill `WorkoutEntry.bodyMassKilograms`; the projection multiplies each set's XP by `S` for entries whose version has a `strengthExponent`. No change to `LiftingXP.calculate`.
-
-## Global Constraints
-
-- Everything in S1's Global Constraints. This plan takes migration **`v25-body-mass`** (S1 took v23 and v24).
-- Body mass is never a reward or a penalty in copy: no string here says anything about the number (decision 35 withdrew the framing in both directions).
-- `S` applies to lifting sets only, never to derived awards; cardio, prayer and flexibility do not read body mass for XP (hit points do, in G1).
-- Assumption A1 (repeat in the commit): `S` is part of base XP, so Move Points and drop odds read it. Assumption A2: bodyweight exercises get no special case; their load already contains body mass, so `S ≥ 1` for them, shown in a table in the commit.
-- Readings are clamped to `40 … 250 kg` at the route and refused outside (`400 body_mass_invalid`); the average never divides by zero because a reading of zero cannot be stored.
-
-## What the code says today
-
-- `BodyMassProviding` (`Sources/IronroadServer/Stores.swift` L161–163): `func bodyMass(on date: Date, for user: UserID) async throws -> BodyMassReading?`; `ConfiguredBodyMass` wraps `ServerConfiguration.bodyMassKilograms(for:)`; `UnknownBodyMass` returns nil; `SQLiteStoreSet` defaults to `UnknownBodyMass()` (L61) and the entrypoints pass `ConfiguredBodyMass`.
-- `BodyMassReading { kilograms, measuredAt: Date?, source: .configured | .measured }` (`StrengthStandards.swift` L219–235); `isVerified` greys out a measured reading older than `bodyMassStaleAfterDays = 14`.
-- Bodyweight loads: `HevyKit/HevyExerciseType.swift` `resolveLoad(type:setWeightKilograms:configuration:)` substitutes `BodyweightConfiguration.bodyMassKilograms` into the set's `weightKilograms` before `LiftingXP` sees it.
-- `LiftingXP.estimatedOneRepMax(weightKilograms:repetitions:constants:)` is public (L251); `Result.setResults` carries per-set `xpBySkill` and the set index, so a per-set multiplier can be applied after `calculate` without touching it.
-- No table stores a body-mass reading; nothing on the phone reads Health's `bodyMass`.
-
-## Decisions
-
-1. **Readings are a table, keyed by a client id.** Migration `v25-body-mass`: `body_mass_reading (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id TEXT NOT NULL, reading_id TEXT NOT NULL, kilograms DOUBLE NOT NULL CHECK (kilograms > 0), measured_at DOUBLE NOT NULL, source TEXT NOT NULL CHECK (source IN ('healthkit','manual')), received_at DOUBLE NOT NULL, UNIQUE (user_id, reading_id))`, index `(user_id, measured_at DESC)`. `reading_id` matches `\Amass-[0-9a-f]{8}-…\z` (the derived-award pattern with a `mass-` prefix), so a retry never stores twice. The range check (40 to 250) is a Swift validation at the route and in the store, not a `CHECK`, because the ceiling is a guess (**Assumption**).
-2. **The average is pure and lives in Core.** `BodyMass.average(readings: [BodyMassSample], endingAt: Date, windowDays: Double = 7) -> Double?` returns the mean of readings with `measuredAt` in `(endingAt − 7 days, endingAt]`; if none, the latest reading before `endingAt`; if none, `nil`. `BodyMassSample { kilograms, measuredAt }`. The caller (the provider) substitutes the configured value for `nil`.
-3. **One provider, two consumers.** `SQLiteBodyMassProvider: BodyMassProviding` over the table, returning `BodyMassReading(kilograms: average, measuredAt: latest reading in the window, source: .measured)` or the configured reading. `SQLiteStrengthStandardsStore` takes it in place of `ConfiguredBodyMass` so a standard reads the same average; S1's stream reader calls it per workout to fill `WorkoutEntry.bodyMassKilograms`. **No snapshot column on `workout_log`**: the pivot plan's earlier `body_mass_kg` idea is dropped, because a snapshot goes stale the moment the next reading lands and the projection would then disagree with it (record as rejected).
-4. **`S` in the projection, per set.** `ScoringVersion.v2.strengthExponent = 0.5`. In `Projection.replay`, after `LiftingXP.calculate` for a workout entry whose version has an exponent, each `SetResult` is scaled by `S = (e1RM_set / bodyMass)^exponent` where `e1RM_set = LiftingXP.estimatedOneRepMax(weightKilograms: set.weightKilograms, repetitions: set.repetitions)` and `bodyMass` is the entry's figure; warm-up sets use their actual load. An entry with `bodyMassKilograms == nil` under a version with an exponent throws `ProjectionError.bodyMassRequired(workoutID)`, which the store reports and the run refuses: the provider always resolves at least the configured value, so this only fires when the composition forgot the provider (a test proves it).
-5. **A reading re-scores at most a week.** `POST /body-mass` records, then calls `ProjectionStore.replay(fromDate: measuredAt, reason: .weighIn)` when any non-deleted workout has `ended_at >= measuredAt` (a reading dated after every workout changes nothing and skips the replay, with a `projection_run` row still written by S1's rule). Because the window is seven days ending at each workout, only workouts in `[measuredAt, measuredAt + 7 days)` change; older ones are replayed unchanged, which the path-independence test already guarantees.
-6. **The phone.** Onboarding types a mass and, with permission, reads Health's `bodyMass` samples through an anchored query and submits each as a reading through the same outbox pattern the Energy attestation uses. That is Task 6, Xcode-gated, and the only part of this plan under `Apps/`; G4 (onboarding) owns the screen that asks.
-
-## Wire and schema summary
+The approved v2 formula is unchanged:
 
 ```
-v25-body-mass: CREATE TABLE body_mass_reading (...); CREATE INDEX idx_body_mass_user_measured (user_id, measured_at DESC);
-
-POST /body-mass   Authorization: <APP_WRITE_API_KEY>
-  {"readingID": "mass-<uuid>", "kilograms": 82.4, "measuredAt": "2026-09-07T07:10:00Z", "source": "healthkit"}
-  200 {"readingID", "kilograms", "measuredAt", "source", "duplicate": false, "averageKilograms": 82.1, "replayed": true}
-  400 body_mass_invalid {reason}, 409 body_mass_conflict, 413, 401, 503
-GET  /body-mass   Authorization: <READ_API_KEY>
-  200 {"averageKilograms", "latest": {kilograms, measuredAt, source} | null, "windowDays": 7, "source": "measured" | "configured"}
-ironroad-qa weigh-in <kg> [--at <ISO date>]   -> posts through the real route
+e1RM = effectiveLoadKg * (1 + reps / 30)
+S = (e1RM / datedBodyMassKg)^0.5
+setXP = reps * 250 * I^2.5 * S * historicalModifiers * P
+P = 1 + 9 * (levelBefore / 99)^2
 ```
 
-## File structure
+Use the existing `WorkoutScoring.calculate` path for ingestion and replay. Set
+the unreleased `ScoringVersion.v2.strengthExponent` to `0.5`; do not introduce a
+second S calculation in the projection or change v1. S applies to lifting only;
+warm-ups use their actual effective load. It belongs to base XP before P,
+muscle memory and Energy, so Journey and unopened drop calculations retain the
+S1 materialised-base contract. Derived awards do not take S.
 
-- Create: `Sources/IronroadCore/BodyMass.swift`, `Sources/IronroadCore/BodyMassPayloads.swift`, `Sources/IronroadPersistence/SQLiteBodyMassStore.swift` (the store and the provider), `Sources/ironroad-qa/BodyMassCommands.swift`; tests `Tests/IronroadCoreTests/BodyMassTests.swift`, `StrengthTermTests.swift`, `Tests/IronroadPersistenceTests/SQLiteBodyMassStoreTests.swift`, `Tests/IronroadServerTests/BodyMassRouteTests.swift`.
-- Modify: `Database.swift` (v25), `ScoringVersion.swift` (`v2.strengthExponent = 0.5`), `Projection.swift` (Decision 4), `SQLiteProjectionStore.swift` (fill `bodyMassKilograms` through the provider), `SQLiteStrengthStandardsStore.swift` and `SQLiteStoreSet.swift` (the provider), `Stores.swift` (`BodyMassStore`), `ServerStores.swift`, `ServerComposition.swift`, `WebhookRouter.swift` (two routes), `UnconfiguredWriteRouteTests` (+1 row), `MigrationLedgerTests` (+1), `QACommandLine.swift`, `ironroad-qa/Entrypoint.swift`, `QAServerClient.swift`, `docs/operations/qa-rig.md`; Task 6 only: `Apps/iOS/HealthKitBodyMassClient.swift` (create), `Apps/iOS/RecoveryEnergyPersistence.swift` (the outbox document), `Apps/Shared/SkillsAPIClient.swift` (`submitBodyMass`), `project.yml` (`NSHealthShareUsageDescription` reworded), `Apps/iOS/PrivacyInfo.xcprivacy`.
+For a workout at `t`, average **every valid reading** in `(t - 604800, t]`.
+If none are in that interval, use the latest reading at or before `t`, however
+old. Only if no earlier reading exists use the configured mass. A future reading
+is never current before its `measuredAt`, even when accepted within the route's
+five-minute clock allowance. Latest ties sort by `(measuredAt, readingID)`
+descending; mean accumulation uses a fixed ordering independent of arrival.
 
----
+The same dated value resolves raw Hevy bodyweight load and S. The v34 ingestion
+mass/effective-load fields are audit provenance, not a v2 cache. New v1 provenance
+retains its historical effective load; frozen legacy rows follow S1's refusal
+and preservation rules. Strength standards use the same provider on the date of
+the lift. A measured reading can be stale for badge verification without ceasing
+to be the last-known scoring fallback.
 
-### Task 1: `BodyMass.average` and the payloads
+**A reading can affect the entire causal suffix.** A day-10 reading may still
+price a day-30 workout through last-known fallback, and changed bodyweight bests
+and P can affect later workouts even after a newer reading arrives. Replay from
+`measuredAt` with full earlier context. The original “at most a week” promise was
+incorrect and must not be implemented or repeated.
 
-**Files:** create `BodyMass.swift`, `BodyMassPayloads.swift`, `Tests/IronroadCoreTests/BodyMassTests.swift`.
+Mass copy is neutral. Reject values outside finite inclusive 40–250 kg; never
+clamp them. That range is the original named assumption, not a new calibration.
+Assisted bodyweight can have S below one: at 80 kg, 10 reps at an effective
+40 kg gives `sqrt(2/3) = 0.8164965809`; unassisted 80 kg gives
+`sqrt(4/3) = 1.1547005384`. There is no special bodyweight rule.
 
-**Interfaces.**
-```swift
-public struct BodyMassSample: Sendable, Equatable { public let kilograms: Double; public let measuredAt: Date }
-public enum BodyMass {
-    public static let windowDays: Double = 7
-    public static let minimumKilograms: Double = 40, maximumKilograms: Double = 250   // Assumption
-    public static func average(readings: [BodyMassSample], endingAt: Date, windowDays: Double = windowDays) -> Double?
-    public static func validate(kilograms: Double) -> Bool
-}
-public struct BodyMassReadingRequest: Codable { readingID, kilograms, measuredAt: Date, source: String }
-public struct BodyMassReceiptPayload: Codable { readingID, kilograms, measuredAt, source, duplicate: Bool, averageKilograms: Double, replayed: Bool }
-public struct BodyMassStatePayload: Codable { averageKilograms: Double, latest: BodyMassLatestPayload?, windowDays: Double, source: String }
-public enum BodyMassValidationError: Error { malformedReadingID, kilogramsOutOfRange, unknownSource, measuredInTheFuture }
-public enum BodyMassReadings { public static func validate(_ request: BodyMassReadingRequest, now: Date) throws(BodyMassValidationError) }
+## Transaction and storage
+
+S2 owns additive **`v25-body-mass`**. S1 owns v23/v24/v34; W1 owns v33; W6 owns
+v35; accounts start at v36. Rehearse the path where v33 is already applied and
+the newly registered earlier identifiers must run, on both Mac and Linux.
+
+`body_mass_reading` is scoped by user, with a unique `(user_id, reading_id)`,
+kilograms, measured/received timestamps, source and the original projection run
+ID. The index is `(user_id, measured_at DESC, reading_id DESC)`. The run ID may
+be null only inside the insertion transaction, before replay creates its audit;
+no successful operation commits a reading without its original run ID. Use
+portable CREATE TABLE constraints; validate finite/range/date values in Swift
+at the route and writer boundaries.
+
+`SQLiteBodyMassStore.record` owns a single writer transaction:
+
+1. Validate the request and received time; detect the scoped existing ID.
+2. Same ID and same kilograms/date/source returns the original run ID with
+   current state, `duplicate: true`, `replayed: false`, without any mutation.
+   A changed body returns conflict without a replay.
+3. Capture effective Stats totals **before inserting the reading**.
+4. Insert, then call S1's transaction-local
+   `performReplay(anchor: measuredAt, reason: .weighIn, now: receivedAt, in: db,
+   for: user, bodyMassResolver: datedResolver, beforeTotals: capturedTotals,
+   causeKey: "body-mass:<source>:<readingID>")`.
+5. Store that audit's run ID, build the state and commit together. Any failure
+   rolls back the reading, audit, materialisations and correction notification.
+
+`ProjectionBodyMassResolver` is synchronous and receives the active GRDB
+`Database`. It must never call an async provider or re-enter the database actor.
+The public async provider wraps this same reader for ingestion and standards.
+All causal writers receive the same resolver. A missing configured value and
+no prior reading fail the required v2 input explicitly; do not fabricate mass.
+
+Every new reading creates an audit even when no workout follows. `replayed`
+means the run visited a suffix entry, not that a displayed level changed.
+Cancelled transactions must not late-write. S1 owns signed correction receipts;
+terminal v1 receipts remain immutable.
+
+## Stable wire contract
+
+All dates use the existing ISO8601 API codec. Body size limit: 2 KiB. POST accepts
+exactly these four keys, rejecting unknown/duplicate keys and malformed dates:
+
+```
+POST /body-mass     Authorization: <raw APP_WRITE_API_KEY>
+{"readingID":"mass-<lowercase UUID>","kilograms":82.4,
+ "measuredAt":"2026-09-09T07:10:00Z","source":"manual"}
 ```
 
-- [ ] **Step 1: Failing tests.** `BodyMassTests`: `sevenDayWindowIsAMean` (three readings in the window → their mean); `windowIsHalfOpen` (a reading exactly seven days before `endingAt` is excluded, one a second later included); `fallsBackToLatestBefore` (no reading in the window, two older ones → the latest); `nilWithNoReadings`; `readingsAfterEndingAtAreIgnored`; `validateRange` (39.9 and 250.1 refused; 40 and 250 accepted); `requestValidation` (bad prefix, future by six minutes, unknown source, each its own error; five minutes in the future accepted).
-- [ ] **Step 2: Run; expect "cannot find 'BodyMass'".**
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: `./scripts/test.sh --filter BodyMassTests`; read the count.**
-- [ ] **Step 5: Commit** "BodyMass.average: the seven-day window and the fallback".
+`BodyMassSource` is Codable: `manual`, `healthkit`. The backend accepts both;
+HealthKit import is deferred. The timestamp must be finite and no later than
+server time plus 300 seconds. The reading ID follows the exact lowercase UUID
+grammar with the `mass-` prefix, without whitespace/control characters.
 
----
+`BodyMassReceiptPayload` has `schemaVersion: 1`, the original submitted
+`readingID`, `kilograms`, `measuredAt`, `source`, plus `duplicate`, `replayed`,
+`projectionRunID: Int64`, and `state: BodyMassStatePayload`.
 
-### Task 2: Migration `v25-body-mass`, the store and the provider
-
-**Files:** modify `Database.swift`; create `SQLiteBodyMassStore.swift`, `Tests/IronroadPersistenceTests/SQLiteBodyMassStoreTests.swift`; modify `Stores.swift`, `SQLiteStoreSet.swift`, `SQLiteStrengthStandardsStore.swift`, `MigrationLedgerTests`, `DatabaseTests`.
-
-**Interfaces.**
-```swift
-public enum BodyMassRecordResult: Sendable, Equatable { case recorded(BodyMassStatePayload), duplicate(BodyMassStatePayload), conflict }
-public protocol BodyMassStore: Sendable {
-    func record(_ request: BodyMassReadingRequest, receivedAt: Date, for user: UserID) async throws -> BodyMassRecordResult
-    func state(at date: Date, for user: UserID) async throws -> BodyMassStatePayload
-    func earliestWorkoutEndedAtOrAfter(_ date: Date, for user: UserID) async throws -> Date?
-}
-public struct SQLiteBodyMassProvider: BodyMassProviding { init(database:, configured: any BodyMassProviding) }
+```
+GET /body-mass      Authorization: <raw READ_API_KEY>
 ```
 
-- [ ] **Step 1: Failing tests.** `MigrationLedgerTests` gains `"v25-body-mass"`; `DatabaseTests` pins the table. `SQLiteBodyMassStoreTests`: `recordThenStateReportsTheAverage`; `duplicateSameBodyIsDuplicate`; `duplicateChangedBodyIsConflict`; `providerAveragesOverTheWindowEndingAtTheDate` (three readings, a workout date, the mean of the two inside the window); `providerFallsBackToConfigured` (no readings → the configured reading with `source: .configured`); `providerMeasuredAtIsTheLatestInWindow`; `secondUserInvisible`; `strengthStandardsReadTheAverage` (seed readings and a bench set; the standard's `bodyMassKilograms` equals the average, `bodyMassSource == "measured"`).
-- [ ] **Step 2: Run; expect the ledger mismatch and the missing store.**
-- [ ] **Step 3: Implement.** The migration; the store; the provider; `SQLiteStoreSet` constructs the provider over its database with the injected configured provider and hands it to the strength-standards store and (Task 4) the projection store.
-- [ ] **Step 4: Filter, full suite, count. Commit** "v25-body-mass: readings, the seven-day provider, standards read it".
+`BodyMassStatePayload` has `schemaVersion: 1`, `asOf` (this request's server
+time), `averageKilograms`, `latest` (nullable), `windowDays: 7`, and `source`
+(`measured` or `configured`). `latest` contains `readingID`, `kilograms`,
+`measuredAt`, and the reading source. It is the latest raw eligible reading,
+not an invented measurement of the mean. Preserve its date in the UI.
 
----
+Errors: 400 `body_mass_invalid` with a stable validation `reason`; 409
+`body_mass_conflict`; 413 `payload_too_large`; 401 `unauthorized`; 503 for an
+unconfigured key/store or failed operation. No mass values or credentials in
+error/log messages. Guard order matches the existing derived-award route.
 
-### Task 3: The routes and the QA command
+The QA command and W5 phone client use this exact payload and retain the same
+reading ID across retries. Root owns `ironroad-qa weigh-in`; W5 owns a usable
+manual entry flow and saved-state feedback. The earlier HealthKit-only Task 6
+does not satisfy W5.
 
-**Files:** modify `WebhookRouter.swift`, `ServerStores.swift`, `ServerComposition.swift`; create `Tests/IronroadServerTests/BodyMassRouteTests.swift`; modify `UnconfiguredWriteRouteTests`; `QACommandLine.swift`, `ironroad-qa/Entrypoint.swift`, `QAServerClient.swift`; create `Sources/ironroad-qa/BodyMassCommands.swift`; modify `QACommandLineTests`, `docs/operations/qa-rig.md`.
+## Calibration: calculate before promising
 
-- [ ] **Step 1: Failing tests.** `BodyMassRouteTests`: 200 with the receipt and `replayed: false` when no workout follows the date (a projection-store double records the call); `replayed: true` and the double called with `fromDate == measuredAt`, `reason == .weighIn` when a workout follows; duplicate → 200 `duplicate: true`; conflict → 409; each 400 reason; 413; 401 with the read key; 503 without the write key or the store; `GET /body-mass` shape for measured and configured. `UnconfiguredWriteRouteTests` gains the `POST /body-mass` row. `QACommandLineTests` (+2): `weigh-in 82.4`, `weigh-in 82.4 --at 2026-09-01T07:00:00Z`; a non-numeric mass is `dataError`.
-- [ ] **Step 2: Run; expect 404s and the missing grammar.**
-- [ ] **Step 3: Implement.** Guard order as `POST /awards/derived`: store and key (503) → auth (401) → body size (413) → decode (400) → validate (400 with `reason`) → record → replay if needed → 200/409. The CLI posts a `mass-<uuid>` it mints. `docs/operations/qa-rig.md` gains "Weighing in" beside *Correcting a session*: `weigh-in 90 --at <a date before the last session>`, then `GET /skills` moves.
-- [ ] **Step 4: Filter, full suite, count. Commit** "POST /body-mass and GET /body-mass; ironroad-qa weigh-in".
+The formula takes precedence over rounded examples. The real shared scorer for
+three sets of 8 at 32 kg, body mass 80 kg, fresh rolling best and level 1 gives
+`I = 1 / (1 + 8/30)`, `S = sqrt((32*(1+8/30))/80)`, and
+**2367.3102604681 XP, level 14**. The old 16–18 example incorrectly fixed I at
+one. At the same reps/intensity, e1RM ratios 2 and 1/3 differ by
+`sqrt(6) = 2.4494897428`, not 2.6. Do not change constants to match either prose
+number.
 
----
+Run an early actual `Projection.replay` probe. Pin the original 5 sets,
+intensity 0.84, neutral Energy and 1.4 hits/week generalist or 3 specialist.
+**Fixture interpretation:** starting **e1RM** of 0.4× body mass, rising
+geometrically to 1.5× by two years, then flat; constant body mass 80 kg.
+This trajectory is a disclosed model assumption. It differs from S1's historical
+100 kg best and 1% weekly fixture, whose absolute load did not matter before S.
+Record actual 80/90/95/99 dates and compare the original targets (1.1±0.15,
+2.5±0.3, 3.6, 5.0±0.5 years; specialist 2.3±0.3). Any mismatch is an explicit
+calibration/release gap for owner decision, while independent engineering
+continues. Do not retune scale/coefficient/reps, widen tolerances or hide it in
+an expected failure to make the approved formula appear calibrated.
 
-### Task 4: `S` in the projection
+## Mini tasks
 
-**Files:** modify `ScoringVersion.swift`, `Projection.swift`, `SQLiteProjectionStore.swift`; create `Tests/IronroadCoreTests/StrengthTermTests.swift`; modify `ProjectionTests` (+2), `SQLiteProjectionStoreTests` (+2), `CalibrationTests` (the five-day lifter fixture gains a body mass of 80 kg and a starting bench of 0.4 × bodyweight rising to 1.5 ×; re-check decision 27's milestones still land).
+### 1. Pure contract and early formula probe
 
-- [ ] **Step 1: Failing tests.** `StrengthTermTests`: `twiceBodyweightEarns2_6xThirdBodyweight` (same set, e1RM 160 vs 26.7 at 80 kg: ratio 2.6 ± 0.05 after the square root, i.e. `sqrt(2.0) / sqrt(0.333) = 2.45`; **the decision's 2.6 assumes exponent 0.5 over 2.0 / 0.33 with the beginner at a third; assert 2.45 ± 0.05 and quote the decision's rounding in the test**); `cutBuysNoise` (80 kg at 140 kg max → 1.323; 72 kg at 133 → 1.359, up 2.7 per cent ± 0.2); `bulkIsFlat` (90 kg at 154 → 1.308); `firstSessionLandsNearLevel17` (I = 1.0, mass 0.4 × bodyweight, `v2` base 250, three sets of eight: the resulting level is 16 to 18); `bodyweightExerciseCarriesSAtLeastOne` (a pull-up set at body mass with ten reps → S = sqrt(1.33) ≈ 1.15; the commit shows the table for 5, 10, 15 reps and for dips at +20 kg); `v1EntriesIgnoreS`. `ProjectionTests.bodyMassRequiredUnderV2ThrowsWhenNil`; `ProjectionTests.strengthTermScalesSetXPNotAttribution` (the skill split is unchanged). `SQLiteProjectionStoreTests.streamReaderFillsBodyMassFromTheProvider`; `weighInReplaysAtMostAWeek` (readings and four workouts across a month; a new reading dated day 10 changes only the workouts in days 10 to 16, asserted by comparing `xp_event` rows before and after).
-- [ ] **Step 2: Run; expect no `S` applied.**
-- [ ] **Step 3: Implement** per Decision 4, the provider wiring in the store's stream reader, and the trigger already written in Task 3 now exercised end to end.
-- [ ] **Step 4: Filter, then `CalibrationTests`, then the full suite; record the count. If the five-day lifter now misses a milestone, record the achieved figures and stop; do not retune the base here (that is Ollie's).**
-- [ ] **Step 5: Commit** "S = (e1RM / bodyMass)^0.5 under v2, per set, in the projection; a weigh-in replays a week".
+- [x] Amend this work order with the reviewed causal, wire and ownership rules.
+- [x] Runtime RED using the existing shared v2 scorer, not a missing-type build
+  error: exact first-session XP, relative strength, assisted/unassisted load,
+  actual warm-up load, required mass and unchanged v1.
+- [x] Core reading types, exact ID/range/date validation, stable averaging and
+  payload round trips; boundary, future, tie and shuffled-order cases.
+- [x] Enable the approved exponent in v2 and record RED→GREEN counts.
+- [x] Run the actual long-horizon probe and archive achieved milestones before
+  claiming calibration. Report any target conflict to root.
 
----
+### 2. Dated provider and atomic reading store
 
-### Task 5: Documents, release, pull request
+- [x] v25 migration and ledger expectations; fresh and already-v33 upgrade on Mac.
+- [x] Scoped deterministic dated reader: seven-day mean, indefinite fallback,
+  configured only when no prior reading; same-date tie and second-user tests.
+- [x] Atomic record/replay/run-ID response; same-body retry, changed-body 409,
+  concurrent duplicate, failure rollback and writer cancellation proof.
+- [x] Full causal suffix: a reading changes a day-30 fallback, later bests/P,
+  and arrival order converges; no old v1 receipt mutation.
+- [ ] New after-history/future reading audits without being treated as current.
 
-- [ ] **Step 1:** README: a "### Body mass" section after *Derived awards* (the routes, the window, the fallback, that a reading replays at most a week, the assumptions A1, A2, the range). HANDOVER: a "**Body mass and the strength term.**" paragraph (what exists, the provider, the rejected snapshot column, the phone task still owed). The pivot plan's Task 2 handles the spec.
-- [ ] **Step 2:** Full suite; count; release both nodes to `branch`, then `merged` in the pull request; republish the preview after each `claim.py` write.
-- [ ] **Step 3: Commit and open the pull request** with the count and the assumptions.
+### 3. Production composition and routes
 
----
+- [x] One dated reader for ingestion, all replay writers and standards.
+- [x] Real bodyweight ingestion/replay agrees on effective load and S; standards
+  read the dated mean rather than current raw/configured mass.
+- [x] Strict POST and authenticated GET; composed SQLite tests for wire,
+  duplicates/conflict, finite timestamp, size, source and configuration failures.
+- [x] Deliver stable public initialisers to W5 and root's QA command.
 
-### Task 6 (Xcode-gated): The phone submits readings
+### 4. Review and integration
 
-**Files:** create `Apps/iOS/HealthKitBodyMassClient.swift`; modify `Apps/Shared/SkillsAPIClient.swift` (`submitBodyMass(_:) async throws -> BodyMassReceiptPayload` over `writeRequest`), `Apps/iOS/RecoveryEnergyPersistence.swift` (a `bodyMassOutboxByReadingID` document field, drained like the attestation outbox), `Apps/iOS/SettingsScreen.swift` (a "Body mass from Health" toggle beside "Sleep recovery"; the typed value moves to G4's onboarding), `project.yml` (`INFOPLIST_KEY_NSHealthShareUsageDescription` reworded to name sleep and body mass; run `xcodegen generate`), `Apps/iOS/PrivacyInfo.xcprivacy` (no new type: Health is already declared), `AppsTests/iOS/HealthKitBodyMassClientTests.swift`.
+- [ ] Focused and full Swift suite; migration portability and Linux runtime.
+- [ ] Independent source review; resolve material findings with regressions.
+- [ ] Root integrates global docs, QA/CLI, roadmap evidence and PR; re-run
+  integration gates. No production reset or deployment implied by this card.
 
-- [ ] **Step 1: Failing tests** (`xcodebuild test -project Ironroad.xcodeproj -scheme Ironroad -destination 'platform=iOS Simulator,name=iPhone 17'`): `HealthKitBodyMassClientTests.samplesBecomeRequestsWithStableIDs` (the same `HKSample.uuid` maps to the same `mass-<uuid>` on every run); `outboxDrainsAndRetries`; `disabledToggleClearsAnchorKeepsReadingsOnServer` (nothing is deleted server-side).
-- [ ] **Step 2: Implement** on the sleep client's pattern: authorisation for `HKQuantityType(.bodyMass)` read only, an anchored query, `HKQuantity` in kilograms, the outbox drained on foreground.
-- [ ] **Step 3: Build both schemes for the Simulator (`CODE_SIGNING_ALLOWED=NO`), run the iPhone unit tests, regenerate the project; commit** "The phone submits Health body-mass readings".
+## HANDOFF NOTES
 
-## Acceptance criteria
+2026-09-09: meaningful shared-scorer RED ran six tests / one suite with eight
+issues (`/tmp/ironroad-s2-strength-red.log`): without S, the actual first session
+gave 3325.783802349246 XP and level 17; required mass, strength ratios and warm-up
+load also failed. With the approved exponent, the combined Core/probe run
+executed 21 tests / four suites, with exactly one issue
+(`/tmp/ironroad-s2-core-calibration-probe.log`). Strength, body-mass and registry
+suites passed. The actual generalist reached 80/90/95/99 at
+**1.4246575342 / 2.5342465753 / 3.4794520548 / 4.5616438356 years**;
+specialist 99 was **2.4100456621 years**. Generalist 80 misses the old
+1.1±0.15-year target. This remains an explicit calibration claim gap reported to
+root; no constants or tolerances were changed.
 
-- `BodyMassTests` at least 7; `SQLiteBodyMassStoreTests` at least 8; `BodyMassRouteTests` at least 9; `StrengthTermTests` at least 6; each seen failing once.
-- `MigrationLedgerTests` ends at `v25-body-mass`; `MigrationPortabilityTests` green.
-- `CalibrationTests` still inside tolerance, or the achieved figures recorded and the task stopped.
-- `grep -n "0.5" Sources/IronroadCore/ScoringVersion.swift` shows the exponent only inside `v2`; `grep -rn "windowDays" Sources` only in `BodyMass.swift` and its callers by name.
-- `JourneyTests.baseSetXPIsUnscaledByLevel` and `FightEngineTests.golden` unchanged.
+The schema-2 S1 receipt checkpoint is integrated at `cfd23ad`. A full package
+run executed 1937 tests / 222 suites and exposed 32 issues, classified in
+`/tmp/ironroad-s2-full-compatibility-issues.log`: S2 missing-mass/expected-strength
+fixtures, S1 schema-2/derived compatibility issues assigned to S1, the calibration
+gap above, and the empty-suffix case below. The old P-only calibration is now
+explicitly historical, under a private no-S version ID; its original targets and
+fixture remain intact. The actual S2 level-80 assertion still fails visibly.
+
+After S2 fixture corrections, the bounded gate passed **112 tests / 18 suites**
+(`/tmp/ironroad-s2-bounded-green.log`). It covers strict route/auth/size errors,
+the actual composed reading mean → webhook → Stats/schema-2 receipt path for
+weighted and bodyweight work, dated standards, durable restart, duplicate/run-ID,
+changed replay rollback, cancellation inside the writer, deterministic averaging,
+full causal suffix and order convergence, and Mac migration upgrade/portability.
+The original endpoint runtime RED had 404s before the routes existed. Early
+causal-fixture failures were corrected as fixture assumptions: synthetic users
+need notification preferences, and purely unassisted bodyweight cancels mass in
+S. The final causal fixture includes fixed-load sets and a 50 kg corrected
+reading to cross a level/P boundary; this changes no calibration input or rule.
+
+**Still failing upstream:** a reading after all workouts must not adapt unknown
+legacy history. `afterHistoryReadingDoesNotAdaptUnchangedLegacyRows` reproduced
+`missingHistoricalAdaptation` with a zero-workout suffix
+(`/tmp/ironroad-s2-no-suffix-red.log`, six tests / three suites, one issue).
+Noether owns the shared `performReplay` zero-suffix audit fix. That one test is
+explicitly excluded from the bounded green gate; it is not waived for release.
+S1 correction notification integration and full Mac/Linux gates remain owed.
+S2 uses isolated scratch `/tmp/ironroad-s2-body-mass-build` with one build job.
+HealthKit remains deferred; manual W5 plus W8 live evidence still gate the slice.
 
 ## Rejected designs
 
-- **A `body_mass_kg` snapshot on `workout_log`.** Stale on the next reading; the projection is the truth and the provider is cheap.
-- **Applying `S` inside `LiftingXP.calculate`.** It would give `LiftingXP` a body-mass input and make the per-set trace version-dependent; the projection already owns the version.
-- **Raw readings instead of the average.** Decision 35: a day's swing is 2.5 per cent of mass and every raw reading would trigger a replay.
-- **A `CHECK` on the kilogram range.** The ceiling is a guess; Swift validation can move without a migration.
+- At-most-week replay: contradicted by persistent last-known fallback and
+  downstream best/P causality.
+- A current body-mass snapshot on `workout_log`: stale after backdated readings.
+  v34 audit provenance is retained for a different, historical purpose.
+- A second S implementation inside the projection or `LiftingXP.calculate`:
+  ingestion and replay already share the versioned scorer.
+- Separate reading and async replay transactions: could acknowledge an input
+  without its correction, or capture the wrong before totals.
+- Raw measurements instead of the seven-day mean, clamping rejected readings,
+  or silently retuning the scoring formula to match rounded examples.

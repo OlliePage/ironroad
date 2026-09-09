@@ -142,6 +142,7 @@ struct ReplayClockTests {
                 user: .owner,
                 energyXPDeadlinePolicy: .default,
                 now: clock.now,
+                projectionBodyMassResolver: { _, _, _ in 80 },
                 refreshExerciseTemplates: stash.refreshExerciseTemplates
             )
             let processor = ScoringWorkoutProcessor(
@@ -193,6 +194,7 @@ struct ReplayClockTests {
             user: .owner,
             energyXPDeadlinePolicy: .default,
             now: clock2.now,
+            projectionBodyMassResolver: { _, _, _ in 80 },
             refreshExerciseTemplates: stash.refreshExerciseTemplates
         )
         let processor2 = ScoringWorkoutProcessor(

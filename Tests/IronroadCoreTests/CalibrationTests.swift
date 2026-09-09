@@ -7,6 +7,17 @@ private let calibrationEpoch = Date(timeIntervalSince1970: 1_700_000_000)
 private let daysPerYear: Double = 365
 private let secondsPerDay: Double = 86_400
 
+// Historical S1 P-only evidence, explicitly not the completed production
+// v2 formula. Keep the old fixture/targets reproducible under their original
+// inputs; StrengthCalibrationTests exercises actual S2 and visibly reports
+// the unresolved level-80 target miss. The private ID cannot be stamped by
+// production, and no production constant or tolerance is changed here.
+private let historicalPOnlyVersion = ScoringVersion(
+    id: 1_002, lifting: .init(workingSetScale: 250), levelMultiplierCoefficient: 9,
+    strengthExponent: nil, skillsTakingLevelMultiplier: Set(Skill.lifting).union([.prayer, .flexibility]),
+    muscleMemory: .default, decay: ScoringVersion.v2.decay, cardio: ScoringVersion.v2.cardio
+)
+
 /// Builds a modelled lifter's stream: one exercise, hit at a fixed weekly
 /// frequency, whose working weight tracks a rolling best that rises weekly
 /// for the model's growth phase and then holds flat.
@@ -136,7 +147,7 @@ private func yearsToReach(
 /// not derived from anything else in this codebase — if the model cannot
 /// land inside them, that is a fact about decision 9's arithmetic, not
 /// about this test.
-@Suite("Calibration: the level multiplier under modelled training")
+@Suite("Historical S1 P-only calibration, without the S2 strength term")
 struct CalibrationTests {
 
     @Test("A five-day generalist lifter reaches 80 / 90 / 99 on schedule")
@@ -149,13 +160,13 @@ struct CalibrationTests {
             growthYears: 2,
             years: 6,
             trackedSkill: .chest,
-            scoringVersion: ScoringVersion.v2.id,
+            scoringVersion: historicalPOnlyVersion.id,
             energyMultiplier: 1.0
         )
         let stream = fixture.stream(startingAt: calibrationEpoch)
         let horizon = calibrationEpoch.addingTimeInterval(fixture.years * daysPerYear * secondsPerDay)
         let state = try Projection.replay(
-            stream: stream, versions: ScoringVersion.registry, evaluateDecayThrough: horizon
+            stream: stream, versions: [historicalPOnlyVersion.id: historicalPOnlyVersion], evaluateDecayThrough: horizon
         )
 
         let year80 = yearsToReach(level: 80, skill: .chest, state: state, start: calibrationEpoch)
@@ -181,13 +192,13 @@ struct CalibrationTests {
             growthYears: 2,
             years: 3,
             trackedSkill: .biceps,
-            scoringVersion: ScoringVersion.v2.id,
+            scoringVersion: historicalPOnlyVersion.id,
             energyMultiplier: 1.0
         )
         let stream = fixture.stream(startingAt: calibrationEpoch)
         let horizon = calibrationEpoch.addingTimeInterval(fixture.years * daysPerYear * secondsPerDay)
         let state = try Projection.replay(
-            stream: stream, versions: ScoringVersion.registry, evaluateDecayThrough: horizon
+            stream: stream, versions: [historicalPOnlyVersion.id: historicalPOnlyVersion], evaluateDecayThrough: horizon
         )
 
         let year99 = yearsToReach(level: 99, skill: .biceps, state: state, start: calibrationEpoch)

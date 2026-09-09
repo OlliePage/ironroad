@@ -85,7 +85,7 @@ struct ScoringWorkoutProcessorTests {
         #expect(commit.kind == .earned)
     }
 
-    @Test("A workout scores at the stamped version's base — v2's 250, 2.5× v1's 100")
+    @Test("A workout scores at the stamped version's base, P and dated strength term")
     func scoresAtTheStampedVersionsBase() async throws {
         // S1-projection ruling B (2026-09-06): the processor takes its
         // lifting constants from the version it stamps
@@ -110,7 +110,8 @@ struct ScoringWorkoutProcessorTests {
 
         #expect(ScoringVersion.current == .v2)
         #expect(v1Chest > 0)
-        #expect(abs(defaultChest - v1Chest * 2.5 * (1 + 9 / pow(99.0, 2))) < 1e-9)
+        let strength = sqrt((100 * (1 + 5.0 / 30)) / 80)
+        #expect(abs(defaultChest - v1Chest * 2.5 * strength * (1 + 9 / pow(99.0, 2))) < 1e-9)
     }
 
     @Test("The immutable workout drill-down comes from the scored set result")

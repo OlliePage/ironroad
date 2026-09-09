@@ -92,8 +92,9 @@ struct ScoringPersistenceIntegrationTests {
             // of an independent `.default` (`v1`'s), so the stamp always
             // describes how the row was actually scored. P now applies at the prior level,
             // using the same scorer as replay. These are pre-Energy values.
-            #expect(abs((bySkill[Skill.chest.rawValue] ?? 0) - 850.2429487707104 * (1 + 9 / pow(99.0, 2))) < 1e-10)
-            #expect(abs((bySkill[Skill.triceps.rawValue] ?? 0) - 280.58017309433444 * (1 + 9 / pow(99.0, 2))) < 1e-10)
+            let strength = sqrt((100 * (1 + 5.0 / 30)) / 80)
+            #expect(abs((bySkill[Skill.chest.rawValue] ?? 0) - 850.2429487707104 * strength * (1 + 9 / pow(99.0, 2))) < 1e-10)
+            #expect(abs((bySkill[Skill.triceps.rawValue] ?? 0) - 280.58017309433444 * strength * (1 + 9 / pow(99.0, 2))) < 1e-10)
 
             let fetchedShell = try Row.fetchOne(
                 db,
