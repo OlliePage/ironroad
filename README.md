@@ -486,18 +486,16 @@ curl -X POST -H "Authorization: $APP_WRITE_API_KEY" \
 ### Clue scrolls
 
 A scored session may also drop a clue scroll (`it-quests`): a generated
-micro-challenge with no expiry (decision 20; the seven-day clock and the
-perished state below are as built and are being removed), drawn from one more
-unit roll after
+micro-challenge with no expiry (decision 20), drawn from one more unit roll after
 the session table's own, against the same unmodified `baseWorkoutXP` every
 other roll reads (uncommon: 10 % cap at 1,250 XP, **Assumption**). A win while
-the user already holds `ClueScrollRules.maximumActiveScrolls` (**3**,
-**Assumption**) unexpired, uncompleted scrolls is skipped and logged, so
+the user already holds `ClueScrollRules.maximumActiveScrolls` (**1**, decision 20)
+uncompleted scrolls is skipped and logged, so
 scrolls never pile up unread. One of four templates is drawn — `sets_on_skill`
 ("Log *n* scored sets for *Skill* in one sitting"), `untrained_skills` ("One
 sitting touching *k* skills you have not trained in the last 30 days"),
 `volume_on_skill` ("Move *v* kg for *Skill* in one sitting") and
-`sessions_in_window` ("Log *n* sessions before this scroll perishes") — each
+`sessions_since_issue` ("Log *n* sittings") — each
 judgeable from `workout_set`, `workout_set_xp` and `workout_log` alone; the
 spec's hike example needs HealthKit and cardio XP, neither of which exists
 yet, so it is out of scope. A template with no eligible parameters for the
@@ -508,27 +506,29 @@ retried ingest reproduces the identical scroll and `UNIQUE (user_id, source,
 source_ref)` makes a second write a no-op regardless.
 
 Under decision 20 one scroll is open at a time, no new scroll drops while one
-is live, and scrolls live in their own container.
+is live, and scrolls live in their own container outside the bag. Migration
+`v29-scroll-rules` preserves every existing scroll, including previously
+expired ones and accounts already holding more than one. Those accounts finish
+their saved scrolls before another can issue. The bag's intended 28-slot
+capacity is not currently enforced by server grants, drops or purchases.
 
 Every active scroll is judged against every later scored workout's trace, in
 the same transaction as that workout's own award, after `session_drop` is
-written. A workout at or before a scroll's `expiresAt` can complete it (a
-closed interval); after, never; a scroll can never be completed by the very
-workout that issued it. Completion pays **2** (**Assumption**) fragments of a
+written. Workouts predating issuance and the workout that issued the scroll
+cannot complete it. There is no upper time bound. Completion pays **2**
+(**Assumption**) fragments of a
 set chosen by the scroll's own stream, credited into `session_drop` for the
 completing workout — the same bundle the user already opens from that
 workout row, the spec's casket — summing into any fragment of the same set
 that workout also rolled from the ordinary session table.
 
-`GET /quests` (read key) lists every scroll: `active`, `completed` and
-`perished` (not completed, past expiry — a perished scroll is shown, never
-deleted), each `{id, template, conditionText, skill?, target, progress,
-issuedAt, expiresAt, daysRemaining, completedAt?, completedWorkoutID?,
-reward}`. `progress` for an active or perished scroll is computed live — the
-best session in `[issuedAt, min(now, expiresAt)]` — not merely whatever it
-was worth the last time a workout was judged against it. `completed` and
-`perished` are bounded at **50** entries, newest first; `active` is not,
-bounded already by the cap above. Nothing here pushes: a completed scroll
+`GET /quests` (read key) returns `active` and `completed`, each
+`{id, template, conditionText, skill?, skills?, target, progress, issuedAt,
+completedAt?, completedWorkoutID?, reward}`. Active progress is computed from
+the best session in `[issuedAt, now]`, or the session count for
+`sessions_since_issue`; the issuing workout is excluded. Completed progress
+stays at the earned target. `completed` is bounded at **50** entries, newest
+first; `active` retains every incomplete legacy scroll. Nothing here pushes: a completed scroll
 reaching the phone as a level-up-style notification needs a new version of
 the versioned, immutable workout outcome content, not a change here.
 

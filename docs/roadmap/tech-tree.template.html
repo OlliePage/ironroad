@@ -19,6 +19,7 @@
     --s-merged: #2a78d6;
     --s-branch: #1baf7a;
     --s-active: #eb6834;
+    --s-paused: #b18bce;
     --s-designed: #4a3aa7;
     --s-open: #8A857B;
     --s-blocked: #e34948;
@@ -46,6 +47,7 @@
       --s-merged: #3987e5;
       --s-branch: #199e70;
       --s-active: #d95926;
+      --s-paused: #8062a0;
       --s-designed: #9085e9;
       --s-open: #8A8A86;
       --s-blocked: #e66767;
@@ -70,6 +72,7 @@
     --s-merged: #3987e5;
     --s-branch: #199e70;
     --s-active: #d95926;
+    --s-paused: #8062a0;
     --s-designed: #9085e9;
     --s-open: #8A8A86;
     --s-blocked: #e66767;
@@ -389,6 +392,7 @@
     </header>
     <div class="now">
       <div class="panel" id="panel-active"></div>
+      <div class="panel" id="panel-paused"></div>
       <div class="panel" id="panel-blocked"></div>
       <div class="panel" id="panel-frontier"></div>
     </div>
@@ -400,7 +404,7 @@
         <div class="eyebrow">Branches</div>
         <h2>What lives off master</h2>
       </div>
-      <p>Every branch with commits master does not have, what it carries, and what should happen to it. Node chips open the node.</p>
+      <p>Branches and retained worktrees checked in the dated queue audit. Each row records its checkpoint, PR and next step. A saved worktree is not a running agent. Node chips open the node.</p>
     </header>
     <div class="table-wrap">
       <table id="branches">
@@ -827,6 +831,7 @@ python3 tools/roadmap/claim.py &lt;node-id&gt; --release merged --evidence &lt;p
       `<p class="summary">${esc(n.summary)}</p>` +
       (n.blocker ? `<div class="callout block"><b>Blocked by:</b> ${esc(n.blocker)}</div>` : '') +
       (n.session ? `<div class="callout session"><b>Being worked:</b> ${esc(n.session)}</div>` : '') +
+      (n.pauseReason ? `<div class="callout"><b>Paused:</b> ${esc(n.pauseReason)}</div>` : '') +
       `<h4>Needs first (${n.depends.length})</h4><div class="linklist">${linkList(n.depends)}</div>` +
       `<h4>Unlocks (${(dependents[n.id] || []).length})</h4><div class="linklist">${linkList(dependents[n.id] || [])}</div>` +
       `<h4>Evidence</h4><div class="evidence">${n.evidence.length ? n.evidence.map(e => /^https?:/.test(e) ? `<a href="${esc(e)}">${esc(e)}</a>` : `<span>${esc(e)}</span>`).join('') : '<span class="none">None recorded yet</span>'}</div>` +
@@ -851,20 +856,26 @@ python3 tools/roadmap/claim.py &lt;node-id&gt; --release merged --evidence &lt;p
   }
   (function nowPanels() {
     const act = computed.active.map(id => byId[id]);
+    const claims = {};
+    act.forEach(n => { (claims[(n.session || '').split(' — ')[0]] ||= []).push(n); });
     const pa = document.getElementById('panel-active');
-    pa.innerHTML = `<h3>Being worked now <span class="n num">${act.length}</span></h3><p class="lead">Nodes a session has claimed. Check here before starting the same thing twice.</p>` +
-      (act.length ? act.map(n => itemHtml(n, n.session || '')).join('') : '<p class="lead">Nothing is claimed.</p>');
+    pa.innerHTML = `<h3>Being worked now <span class="n num">${act.length}</span></h3><p class="lead">${act.length} deliverables across ${Object.keys(claims).length} branches. Claims count work, not agents; one session may coordinate several branches.</p>` +
+      (act.length ? Object.entries(claims).map(([branch, list]) => `<div class="group-h">${esc(branch)}</div>` + list.map(n => itemHtml(n, n.session || '')).join('')).join('') : '<p class="lead">Nothing is claimed.</p>');
+
+    const paused = tree.nodes.filter(n => n.status === 'paused');
+    document.getElementById('panel-paused').innerHTML = `<h3>Paused work <span class="n num">${paused.length}</span></h3><p class="lead">Partial work remains on its branch. Resume and finish these existing items before opening another workstream.</p>` +
+      (paused.length ? paused.map(n => itemHtml(n, `${n.branch}: ${n.pauseReason}`)).join('') : '<p class="lead">No paused work.</p>');
 
     const bl = computed.blocked.map(id => byId[id]);
     const groups = {};
     bl.forEach(n => { (groups[n.blocker] ||= []).push(n); });
     const pb = document.getElementById('panel-blocked');
-    pb.innerHTML = `<h3>Waiting on a decision <span class="n num">${bl.length}</span></h3><p class="lead">Each blocker names who decides. Nothing here should be picked by default.</p>` +
+    pb.innerHTML = `<h3>Waiting on an action <span class="n num">${bl.length}</span></h3><p class="lead">Each blocker names the missing decision, prerequisite or operator action.</p>` +
       Object.entries(groups).map(([k, list]) => `<div class="group-h">${esc(k)}</div>` + list.map(n => itemHtml(n, `Unlocks ${(dependents[n.id] || []).length} downstream node${(dependents[n.id] || []).length === 1 ? '' : 's'}.`)).join('')).join('');
 
     const fr = computed.frontier.map(id => byId[id]).sort((a, b) => areaOrder.indexOf(a.area) - areaOrder.indexOf(b.area) || (a.status === 'designed' ? -1 : 1) - (b.status === 'designed' ? -1 : 1));
     const pf = document.getElementById('panel-frontier');
-    pf.innerHTML = `<h3>Ready to start <span class="n num">${fr.length}</span></h3><p class="lead">Everything beneath these already exists on master or a branch. <em>Designed</em> ones have a plan to execute; <em>open</em> ones need a design first.</p>` +
+    pf.innerHTML = `<h3>${tree.meta.queuePolicy ? 'Ready later' : 'Ready to start'} <span class="n num">${fr.length}</span></h3><p class="lead">${tree.meta.queuePolicy ? esc(tree.meta.queuePolicy) : 'Everything beneath these already exists on master or a branch. Designed ones have a plan; open ones need a design first.'}</p>` +
       fr.map(n => itemHtml(n, n.status === 'designed' ? 'Design exists; ready to plan and build.' : 'No design yet; start with a spec.')).join('');
 
     document.querySelectorAll('.item[data-go]').forEach(b => b.addEventListener('click', () => { select(b.dataset.go); scrollTo(b.dataset.go); }));

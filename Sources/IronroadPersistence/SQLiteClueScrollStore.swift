@@ -157,20 +157,19 @@ func judgeClueScrolls(
     session: ClueScrollSession,
     for user: UserID
 ) throws {
-    // Decision 20 deleted the scroll clock: every uncompleted scroll is
-    // live, so the boundary comparator this comment once described
-    // (fixer pass L1, `expires_at > occurredAt`) no longer exists.
+    // No expiry, but issuance still bounds eligibility: a recovered older
+    // workout cannot complete a scroll that did not exist when it happened.
     let rows = try Row.fetchAll(
         db,
         sql: """
             SELECT id, source, source_ref, template, params_json, condition_text,
                    skill, target, issued_at, reward_json
             FROM clue_scroll
-            WHERE user_id = ? AND completed_at IS NULL
+            WHERE user_id = ? AND completed_at IS NULL AND issued_at <= ?
               AND NOT (source = 'session' AND source_ref = ?)
             ORDER BY id
             """,
-        arguments: [user.rawValue, workoutID]
+        arguments: [user.rawValue, occurredAt.timeIntervalSince1970, workoutID]
     )
 
     for row in rows {
@@ -178,18 +177,7 @@ func judgeClueScrolls(
 
         var sessionsInWindow = 0
         if record.templateID == .sessionsSinceIssue {
-            sessionsInWindow = try Int.fetchOne(
-                db,
-                sql: """
-                    SELECT COUNT(*) FROM xp_award
-                    WHERE user_id = ? AND kind = 'earned'
-                      AND occurred_at >= ? AND occurred_at <= ?
-                    """,
-                arguments: [
-                    user.rawValue, record.issuedAt.timeIntervalSince1970,
-                    occurredAt.timeIntervalSince1970
-                ]
-            ) ?? 0
+            sessionsInWindow = try sessionCountSinceIssue(db: db, for: user, scroll: record, at: occurredAt)
         }
 
         let progress = ClueScrollJudge.evaluate(
@@ -357,13 +345,29 @@ func readQuests(
     return QuestsPayload(active: active, completed: completed)
 }
 
-/// A distinct `[issuedAt, windowEnd]` span, used only to key the caches
-/// below: several active scrolls issued around the same moment share one
-/// span. `windowEnd` is always the evaluation instant now that Decision 20
-/// removed the scroll's own clock (see `progressWindow(for:at:)`).
+/// Cache identity includes the issuing workout: two legacy scrolls may share
+/// a time span while excluding different source sessions from their counts.
+/// `to` is the evaluation instant; scrolls no longer have an expiry bound.
 private struct ClueScrollWindow: Hashable {
     let from: Date
     let to: Date
+    let excludedWorkoutID: String?
+}
+
+/// Both judging and live progress count later earned sessions, including
+/// zero-XP sessions, while excluding the session that issued this scroll.
+private func sessionCountSinceIssue(
+    db: Database, for user: UserID, scroll: ClueScrollRecord, at date: Date
+) throws -> Int {
+    let excluded = scroll.source == .session ? scroll.sourceRef : nil
+    return try Int.fetchOne(db, sql: """
+        SELECT COUNT(*) FROM xp_award
+        WHERE user_id = ? AND kind = 'earned' AND occurred_at >= ? AND occurred_at <= ?
+          AND (? IS NULL OR workout_id != ?)
+        """, arguments: [
+            user.rawValue, scroll.issuedAt.timeIntervalSince1970, date.timeIntervalSince1970,
+            excluded, excluded
+        ]) ?? 0
 }
 
 /// Decision 20: with no expiry there is no window to clamp to. Progress runs
@@ -388,21 +392,17 @@ private func liveProgress(
     return try rows.map { row in
         let record = try clueScrollRecord(from: row)
         let bounds = progressWindow(for: record, at: date)
-        let window = ClueScrollWindow(from: bounds.from, to: bounds.to)
+        let window = ClueScrollWindow(
+            from: bounds.from, to: bounds.to,
+            excludedWorkoutID: record.source == .session ? record.sourceRef : nil
+        )
 
         let progress: Int
         if record.templateID == .sessionsSinceIssue {
             if let cached = sessionCountCache[window] {
                 progress = cached
             } else {
-                let count = try Int.fetchOne(
-                    db,
-                    sql: """
-                        SELECT COUNT(*) FROM xp_award
-                        WHERE user_id = ? AND kind = 'earned' AND occurred_at >= ? AND occurred_at <= ?
-                        """,
-                    arguments: [user.rawValue, window.from.timeIntervalSince1970, window.to.timeIntervalSince1970]
-                ) ?? 0
+                let count = try sessionCountSinceIssue(db: db, for: user, scroll: record, at: date)
                 sessionCountCache[window] = count
                 progress = count
             }

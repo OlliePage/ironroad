@@ -1449,8 +1449,9 @@ public struct IronroadDatabase: Sendable {
         // every row copied. No row is dropped — a scroll that had "perished"
         // under the old rule simply becomes live again, because nothing is
         // ever taken away from training that actually happened. This card
-        // (`it-scroll-rules`) owns `v29`; there is a deliberate gap because
-        // other in-flight cards own `v23` through `v28`.
+        // (`it-scroll-rules`) owns `v29`. Register it after the already-merged
+        // v33 so existing W1 databases can upgrade too; reserved identifiers
+        // do not require migrations to land in numerical order.
         migrator.registerMigration("v29-scroll-rules") { db in
             try db.execute(sql: "ALTER TABLE clue_scroll RENAME TO clue_scroll_v21")
             try db.execute(sql: """
@@ -1483,7 +1484,12 @@ public struct IronroadDatabase: Sendable {
                     id, user_id, source, source_ref,
                     CASE template WHEN 'sessions_in_window' THEN 'sessions_since_issue'
                                   ELSE template END,
-                    params_json, condition_text, skill, target, issued_at,
+                    params_json,
+                    CASE WHEN template = 'sessions_in_window'
+                              AND condition_text = 'Log ' || target || ' sittings before this scroll perishes'
+                         THEN 'Log ' || target || ' sittings'
+                         ELSE condition_text END,
+                    skill, target, issued_at,
                     completed_at, completed_workout_id, reward_json, roll, chance
                 FROM clue_scroll_v21
                 """)
