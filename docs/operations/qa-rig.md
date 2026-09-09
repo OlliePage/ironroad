@@ -833,3 +833,19 @@ not simply not yet built:
   that production's own delivery path fires.
 - **Changes to `Dockerfile`, CI, `project.yml`, `Apps/`, or any existing
   migration.**
+
+
+## Scroll-rule regression checks
+
+`./scripts/test.sh --filter SQLiteClueScrollTests` exercises the real SQLite
+score/quest paths with deterministic fixtures: a scroll remains open after a
+year, recovered workouts cannot complete a scroll issued later, session-count
+scrolls exclude their issuing workout, repeat grants are idempotent, and v22
+and v33 databases migrate without losing legacy scrolls or completed rewards.
+The latter includes accounts above the new one-scroll issuance cap and a
+separate account. `QuestRouteTests` covers the authenticated response contract.
+
+On a populated rig, `GET /quests` returns active and completed scrolls with
+countable progress, without expiry fields. Scrolls live outside the bag.
+Completion still uses the completing workout's ordinary drop bundle; this
+change adds neither a state-writing QA route nor a scroll push notification.

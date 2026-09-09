@@ -711,7 +711,7 @@ Nothing interlocks. Every item is independently applicable, and if you want to s
 
 Two consequences of that principle:
 
-- **No per-item hold caps.** Nothing caps how many lamps or potions you may hold; the bag's 28 slots are the only limit, and lamps stack.
+- **No per-item hold caps.** Nothing caps how many lamps or potions you may hold. The intended bag limit is 28 slots and lamps stack; the current server does not enforce capacity on grants, drops or purchases. Scrolls live outside the bag.
 - **No expiry on resources.** A lamp that expires can't be saved for the right moment. Clue scrolls have no expiry either (decision 20).
 
 The freedom is close to free, because the two mechanics that need honest numbers — the pet curve and the neglect bonus — both read earned XP, which lamps and potions never touch.
@@ -746,7 +746,7 @@ Drops are opened, not revealed. A session's drop sits unopened on its row until 
 
 **Bag.** 28 slots, like OSRS. Everything you hold lives here: lamps, potions, cosmetic fragments. Lamps stack rather than taking a slot each. Items are used from the bag and nowhere else — spending a lamp means opening the bag, tapping it, and choosing a skill, rather than triggering it from the skill detail screen.
 
-A full bag blocks new drops. You drop something to make room, as in OSRS — nothing is held in escrow.
+The intended capacity rule is that a full bag blocks new drops and something must be dropped to make room, with nothing held in escrow. This capacity check is not implemented yet; the current server accepts grants, drops and purchases without a bag-capacity limit. Clue scrolls use their own container and never consume a slot.
 
 **Decided (decision 3):** lamps never merge. A stack is distinct lamps applied one at a time; a batch-spend control applies several sequentially under one confirmation.
 
@@ -829,7 +829,7 @@ raw Health data on-device, and submit an idempotent derived award to the server.
 >
 > **Screen 4b — Collection Log.** The RuneScape collection log reimagined for training. Left rail or top segmented control of muscle-group categories, each showing a filled/total count (e.g. "Back 23/61"). Main area is a grid of exercise slots: filled entries show the exercise name and a small tier indicator (1 / 10 / 100 sessions); unfilled entries are greyed placeholders. Include an overall completion percentage. One entry shown in detail: sessions logged, best estimated 1RM, lifetime volume, date first logged. Also show a small strength-standards strip with earned and unearned badges (bodyweight bench, 1.5× squat, 2× deadlift). Filter control: all / obtained / missing.
 >
-> **Screen 4c — Pets, Quests, Diaries.** Three sibling tabs. Pets: a fifteen-slot grid where each obtained pet is an illustrated creature presented like a Pokémon card — art inside a decorative border, with the skill it belongs to named; unobtained slots are silhouettes. Design two example creatures fully. Quests: a list of active clue scrolls with condition, days remaining and countable progress, plus one shown as perished. Diaries: seven domains with four tiers each, all tiers visible and unlocked, tasks ticking automatically.
+> **Screen 4c — Pets, Quests, Diaries.** Three sibling tabs. Pets: a fifteen-slot grid where each obtained pet is an illustrated creature presented like a Pokémon card — art inside a decorative border, with the skill it belongs to named; unobtained slots are silhouettes. Design two example creatures fully. Quests: the one open clue scroll with its condition and countable progress, plus a completed scroll and its casket. There is no expiry or perished state. Diaries: seven domains with four tiers each, all tiers visible and unlocked, tasks ticking automatically.
 >
 > **Screen 5 — Widgets and notifications.** An iPhone medium widget (total level + five lowest skills) and a watchOS circular complication showing a single skill icon and level, with a picker for which skill it tracks. Also design the level-up moment in three places: the push notification on the lock screen, the banner if the app is open, and the in-app level-up card shown next time you open the app.
 >

@@ -4,8 +4,9 @@
     claim.py <node-id> "what you are doing"
         status -> active, session -> "<branch> — what you are doing", updated -> today
     claim.py <node-id> --release <status> [--evidence PATH ...] [--branch NAME]
-        status -> live|merged|branch|designed|open|blocked|out, session removed
+        status -> live|merged|branch|paused|designed|open|blocked|out, session removed
         (branch requires --branch or is taken from git; blocked requires --blocker)
+        (paused preserves its branch and requires --reason)
     claim.py --new <node-id> --area <area-id> --title "..." --size S|M|L \
              [--depends a,b] --summary "..." "what you are doing"
         adds the node (status active, claimed) at the end of its area
@@ -64,7 +65,7 @@ def do_list(tree: dict, what: str) -> int:
     if what == "ready":
         rows = [n for n in nodes if n["status"] in ("designed", "open")
                 and all(by_id[d]["status"] in settled for d in n["depends"] if d in by_id)]
-    elif what in ("active", "blocked"):
+    elif what in ("active", "blocked", "paused", "branch"):
         rows = [n for n in nodes if n["status"] == what]
     else:
         code = what.upper()
@@ -73,7 +74,7 @@ def do_list(tree: dict, what: str) -> int:
             sys.exit(f"nothing matches '{what}': use ready, active, blocked or an area code "
                      + "/".join(a["code"] for a in tree["areas"]))
     for n in rows:
-        extra = n.get("blocker") or n.get("session") or n.get("branch") or ""
+        extra = n.get("blocker") or n.get("pauseReason") or n.get("session") or n.get("branch") or ""
         print(f"{areas[n['area']]['code']}  {n['id']:<26} {n['status']:<9} {n['size']}  {n['title']}" + (f"  · {extra}" if extra else ""))
     return 0
 
@@ -133,12 +134,15 @@ def main(argv: list[str]) -> int:
         status = opts["--release"][0]
         if status not in {s["id"] for s in tree["statuses"]}:
             sys.exit("--release must be one of " + ", ".join(s["id"] for s in tree["statuses"]))
+        if status == "paused" and not opts.get("--reason"):
+            sys.exit('a paused node needs --reason "checkpoint and next step"')
+        previous_branch = node.get("branch") or node.get("session", "").split(" — ", 1)[0] or br
         node["status"] = status
         node.pop("session", None)
         if opts.get("--evidence"):
             node["evidence"] = sorted(set(node.get("evidence", [])) | set(opts["--evidence"]))
-        if status == "branch":
-            node["branch"] = opts.get("--branch", [br])[0]
+        if status in ("branch", "paused"):
+            node["branch"] = opts.get("--branch", [previous_branch if status == "paused" else br])[0]
         else:
             node.pop("branch", None)
         if status == "blocked":
@@ -147,6 +151,10 @@ def main(argv: list[str]) -> int:
             node["blocker"] = " ".join(opts["--blocker"])
         else:
             node.pop("blocker", None)
+        if status == "paused":
+            node["pauseReason"] = " ".join(opts["--reason"])
+        else:
+            node.pop("pauseReason", None)
         node["updated"] = today()
         save(tree)
         print(f"released {nid} -> {status}")
@@ -158,6 +166,10 @@ def main(argv: list[str]) -> int:
         sys.exit(f"{nid} is already {node['status']}; claim a node that still has work in it, or --new")
     node["status"] = "active"
     node["session"] = f"{br} — {positional[1]}"
+    node.pop("pauseReason", None)
+    node.pop("blocker", None)
+    if "branch" in node:
+        node["branch"] = br
     node["updated"] = today()
     save(tree)
     print(f"claimed {nid} on {br}")

@@ -1,12 +1,13 @@
 import Foundation
 
-/// `it-quests`: a generated micro-challenge with a seven-day expiry, earned
-/// as an uncommon session drop and judged automatically from later workouts'
-/// immutable traces. The spec's own examples ("three sets above 85% on any
-/// horizontal push", "a hike with 400 m of ascent") — the hike needs
-/// HealthKit and cardio XP, which do not exist yet, so every template here
-/// is judgeable from `workout_set`, `workout_set_xp` and `workout_log`
-/// alone (lifting only).
+/// `it-quests`: a generated micro-challenge, earned as an uncommon session
+/// drop and judged automatically from later workouts' immutable traces.
+/// Decision 20 removed its original seven-day expiry: an issued scroll now
+/// lives until it is completed, never on a clock of its own. The spec's own
+/// examples ("three sets above 85% on any horizontal push", "a hike with
+/// 400 m of ascent") — the hike needs HealthKit and cardio XP, which do not
+/// exist yet, so every template here is judgeable from `workout_set`,
+/// `workout_set_xp` and `workout_log` alone (lifting only).
 ///
 /// Where a clue scroll's row lives, and how it is issued, judged and read,
 /// is `IronroadPersistence`'s (`SQLiteClueScrollStore`); everything here is
@@ -37,22 +38,24 @@ public enum ClueScrollIssueOutcome: Sendable, Equatable {
 
 /// The four generated challenges, in the fixed order `ClueScrollTemplates
 /// .all` draws them and the plan's own table lists them.
-public enum ClueScrollTemplateID: String, Sendable, Equatable, Codable {
+public enum ClueScrollTemplateID: String, Sendable, Equatable, Codable, CaseIterable {
     case setsOnSkill = "sets_on_skill"
     case untrainedSkills = "untrained_skills"
     case volumeOnSkill = "volume_on_skill"
-    case sessionsInWindow = "sessions_in_window"
+    /// Decision 20 deleted the clock, so there is no window to be "in".
+    /// The count runs from the scroll's own `issuedAt` to now, unbounded.
+    case sessionsSinceIssue = "sessions_since_issue"
 }
 
 /// Wire-facing constants for `GET /quests`, named so a reviewer finds the
 /// bound here rather than inline. The odds and every generation number live
 /// on `ClueScrollRules`.
 public enum ClueScrollConstants {
-    /// `GET /quests`'s `completed` and `perished` lists never report more
-    /// than this, newest first. `active` is not bounded here: it is already
-    /// bounded structurally by `ClueScrollRules.maximumActiveScrolls`.
+    /// `GET /quests`'s `completed` list never reports more than this,
+    /// newest first. `active` is not bounded here: it is already bounded
+    /// structurally by `ClueScrollRules.maximumActiveScrolls`.
     public static let maximumListed = 50
-    /// Seconds in a calendar day, for `expiryDays` and `daysRemaining`.
+    /// Seconds in a calendar day, for `historyDays` and `untrainedDays`.
     public static let secondsPerDay: Double = 86_400
 }
 
@@ -68,11 +71,11 @@ public struct ClueScrollRules: Sendable, Equatable {
     public var maximumChance: Double
     /// `chance = min(maximumChance, baseWorkoutXP / baseXPPerUnitChance)`.
     public var baseXPPerUnitChance: Double
-    /// A win while the user already holds this many unexpired, uncompleted
-    /// scrolls is skipped and logged, so scrolls never pile up unread.
+    /// Decision 20: one scroll open at a time. No new scroll drops while one
+    /// is live. The cap gates issuance only — a database that predates this
+    /// change may hold more than one incomplete scroll, and those are left
+    /// alone rather than cancelled.
     public var maximumActiveScrolls: Int
-    /// How long an issued scroll lives before it perishes.
-    public var expiryDays: Double
     /// The lifting history window `ClueScrollHistory` aggregates over: best
     /// single-session scored-set count and volume per skill, and session
     /// count.
@@ -90,7 +93,7 @@ public struct ClueScrollRules: Sendable, Equatable {
     public var volumeTargetMultiplier: Double
     /// `volume_on_skill`'s target is rounded up to this many kg.
     public var volumeRounding: Double
-    /// `sessions_in_window`'s drawn session count.
+    /// `sessions_since_issue`'s drawn session count.
     public var sessionsRange: ClosedRange<Int>
     /// How many fragments of the reward's chosen set a completed scroll
     /// pays out.
@@ -99,8 +102,7 @@ public struct ClueScrollRules: Sendable, Equatable {
     public init(
         maximumChance: Double = 0.10,
         baseXPPerUnitChance: Double = 12_500,
-        maximumActiveScrolls: Int = 3,
-        expiryDays: Double = 7,
+        maximumActiveScrolls: Int = 1,
         historyDays: Double = 90,
         untrainedDays: Double = 30,
         setsRange: ClosedRange<Int> = 8...15,
@@ -113,7 +115,6 @@ public struct ClueScrollRules: Sendable, Equatable {
         self.maximumChance = maximumChance
         self.baseXPPerUnitChance = baseXPPerUnitChance
         self.maximumActiveScrolls = maximumActiveScrolls
-        self.expiryDays = expiryDays
         self.historyDays = historyDays
         self.untrainedDays = untrainedDays
         self.setsRange = setsRange
@@ -130,7 +131,6 @@ public struct ClueScrollRules: Sendable, Equatable {
         case invalidMaximumChance
         case invalidBaseXPPerUnitChance
         case invalidMaximumActiveScrolls
-        case invalidExpiryDays
         case invalidHistoryDays
         case invalidUntrainedDays
         case invalidSetsRange
@@ -152,7 +152,6 @@ public struct ClueScrollRules: Sendable, Equatable {
             throw .invalidBaseXPPerUnitChance
         }
         guard maximumActiveScrolls > 0 else { throw .invalidMaximumActiveScrolls }
-        guard expiryDays.isFinite, expiryDays > 0 else { throw .invalidExpiryDays }
         guard historyDays.isFinite, historyDays > 0 else { throw .invalidHistoryDays }
         guard untrainedDays.isFinite, untrainedDays > 0 else { throw .invalidUntrainedDays }
         guard setsRange.lowerBound > 0 else { throw .invalidSetsRange }
@@ -444,12 +443,14 @@ struct VolumeOnSkillTemplate: ClueScrollTemplate {
     }
 }
 
-/// "Log {n} sittings before this scroll perishes" — `n` from `sessionsRange`.
-/// Always eligible: a brand-new account can still take this one. Worded
-/// "sittings", not "sessions" (fixer pass M1, same stemming reason as
-/// `SetsOnSkillTemplate`'s own comment above).
+/// "Log {n} sittings" — `n` from `sessionsRange`. Always eligible: a
+/// brand-new account can still take this one. Worded "sittings", not
+/// "sessions" (fixer pass M1, same stemming reason as `SetsOnSkillTemplate`'s
+/// own comment above). Decision 20 deleted the scroll's own clock, so the
+/// old condition text ("...before this scroll perishes") would no longer be
+/// true; the count now simply runs from issue to completion, unbounded.
 struct SessionsInWindowTemplate: ClueScrollTemplate {
-    let id: ClueScrollTemplateID = .sessionsInWindow
+    let id: ClueScrollTemplateID = .sessionsSinceIssue
 
     func eligible(history: ClueScrollHistory, rules: ClueScrollRules) -> Bool { true }
 
@@ -464,7 +465,7 @@ struct SessionsInWindowTemplate: ClueScrollTemplate {
     }
 
     func conditionText(params: ClueScrollParameters) -> String {
-        "Log \(params.target) sittings before this scroll perishes"
+        "Log \(params.target) sittings"
     }
 
     func progress(
@@ -550,7 +551,6 @@ public struct ClueScrollRecord: Sendable, Equatable {
     public let conditionText: String
     public let target: Int
     public let issuedAt: Date
-    public let expiresAt: Date
     public let completedAt: Date?
     public let completedWorkoutID: String?
     public let rewardItemID: ItemID
@@ -565,7 +565,6 @@ public struct ClueScrollRecord: Sendable, Equatable {
         conditionText: String,
         target: Int,
         issuedAt: Date,
-        expiresAt: Date,
         completedAt: Date?,
         completedWorkoutID: String?,
         rewardItemID: ItemID,
@@ -579,7 +578,6 @@ public struct ClueScrollRecord: Sendable, Equatable {
         self.conditionText = conditionText
         self.target = target
         self.issuedAt = issuedAt
-        self.expiresAt = expiresAt
         self.completedAt = completedAt
         self.completedWorkoutID = completedWorkoutID
         self.rewardItemID = rewardItemID
