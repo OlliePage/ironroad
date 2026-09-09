@@ -1,10 +1,13 @@
 # Watch connection ownership
 
 **State:** implemented under `sh-watch-connection-ownership`; focused Shared
-tests pass. Watch UI/adapter integration and root branch release remain pending.
+tests and the first signed Watch adapter/form integration pass. The Watch lane
+is qualifying separate follow-up fixes; root branch release and physical proof
+remain pending.
 Root owns registration, integration, roadmap publication and release. This work
-owns only `Apps/Shared/ConnectionSettings.swift`, focused Shared tests and this
-note. Watch forms, reads, HealthKit and navigation belong to the Watch lane.
+owns `Apps/Shared/ConnectionSettings.swift`, focused Shared tests, this note and
+the bounded Watch setup delta in `docs/operations/push-notifications.md`.
+Watch forms, reads, HealthKit and navigation belong to the Watch lane.
 
 ## Contract
 
@@ -45,6 +48,10 @@ note. Watch forms, reads, HealthKit and navigation belong to the Watch lane.
 - [x] Prove local/follow switching, stale/contradictory contexts, relaunch,
   storage failures, unknown profile protection and least-privilege serialization.
 - [x] Prepare the coherent Shared checkpoint for Watch UI compilation and controls.
+- [x] Qualify the actual Watch save adapter and Watch-only setup-code boundary
+  in the Watch lane's first signed integration run.
+- [x] Document native setup/test/save, optional iPhone settings, permissions,
+  key rotation and the separately pending physical proof in the push runbook.
 - [ ] Root: integrated signed Apple qualification and branch release.
 
 ## Acceptance matrix
@@ -58,11 +65,13 @@ note. Watch forms, reads, HealthKit and navigation belong to the Watch lane.
 | Storage failure | `nativeSaveFailureIsAtomic`, `failedClearRetainsActiveAndRetriesExactContext`, `explicitFollowFailureIsAtomic`, `failedFollowerWriteRetriesWithoutPublication`: no partial active publication; same context can retry |
 | Legacy/unreadable profile | `legacyProfileMigrationAndCurrentValidation`, `unknownStoredOwnershipRequiresExplicitRepair`: schema-2 follows iPhone; unreadable authoritative storage does not auto-overwrite |
 | Credentials | `transferParserAndLeastPrivilege`, `testWatchNotificationProfileExcludesAppWriteKeyAndTokens`: no app-write, provider credential or token in active/alternate profile or context |
-| Production wiring | Source-reviewed Watch APIs call the tested model; signed Watch adapter/form integration is owned by the Watch lane/root |
+| Production wiring | Signed Watch `nativeSetupCodeIsWatchScoped` and the held native-draft regression exercise real Watch APIs; first Watch run 52 tests / 4 suites passes, with separate follow-up fixes under qualification |
 
 ## HANDOFF NOTES
 
 - Claim checkpoint `715caea`; root coordinates its publication.
+- Shared source checkpoint `157edfa` contains the complete model and Watch
+  adapter. This documentation follow-up changes neither source nor gate inputs.
 - Meaningful RED: `/tmp/ironroad-watch-connection-profile-red.log`, signed iOS
   `NotificationInstallationTests`, 10 tests / 1 suite with exactly three expected
   failures in `watchProfilePersistsConnectionOwnership`: old schema 2, missing
@@ -84,6 +93,21 @@ note. Watch forms, reads, HealthKit and navigation belong to the Watch lane.
     -only-testing:IronroadTests/NotificationInstallationTests \
     -only-testing:IronroadTests/WatchConnectionOwnershipTests test
   ```
+- First signed Watch integration: `/tmp/ironroad-watch-independent-green.log`,
+  **52 tests / 4 suites passed**, exit 0. It compiles and exercises the actual
+  Watch adapter against `157edfa`, including
+  `nativeSetupCodeIsWatchScoped` (reject broad app-write codes, save read/alerts
+  credentials) and “Native draft probe and save reject a connection changed
+  while the probe was held.” Bundle:
+  `/tmp/ironroad-watch-progression-derived-data/Logs/Test/Test-IronroadWatch-2026.09.09_16-18-38-+0100.xcresult`.
+  This is scoped adapter evidence: separate reviewed coordinator/UI corrections
+  are still being qualified by the Watch lane. Physical HTTPS, offline/relaunch,
+  permission/registration and APNs proof remain **OPERATOR TODO**.
+- [Runbook delta](../../operations/push-notifications.md#connect-the-watch-before-enabling-delivery):
+  native Connection fields and exact buttons, optional existing setup-code
+  format, deliberate Use iPhone settings, per-owner alerts-key rotation and a
+  physical Watch procedure with the iPhone powered off. Existing Apple signing,
+  routing and separately authorised production maintenance boundaries remain.
 - Independent production review by Noether found no blocker in the model,
   migration, least-privilege fields, transaction ordering or real WC adapter.
   The initial review was pinned to `ConnectionSettings.swift` SHA-256

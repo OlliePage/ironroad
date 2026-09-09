@@ -14,8 +14,10 @@ session; confirm the live app and release from the Fly dashboard before
 using any `ironroad` app/URL command below. The commands below describe that
 post-cutover target; they are not themselves evidence that the notification
 release has been deployed on top of it. Complete section 0's remaining
-operator steps (re-point the Hevy webhook, re-pair iPhone and Watch) before
-relying on any `ironroad.fly.dev` response being a real workout history.
+operator steps for Hevy delivery before relying on any `ironroad.fly.dev`
+response being a real workout history. Configure each installed client for the
+intended server; the Watch-native candidate below can save its own connection,
+with iPhone settings transfer optional.
 
 The production boundary is deliberate:
 
@@ -109,6 +111,9 @@ environment-scoped key is installed.
 4. Install a normal Debug build and its embedded Watch app. Do not use a
    `CODE_SIGNING_ALLOWED=NO` artifact: unsigned compile gates cannot prove
    Keychain or push entitlements.
+   This pairing/signing procedure does not require the Ironroad iPhone app to
+   configure the Watch. After installation, use native Watch setup below; Apple
+   still controls provisioning and notification routing between paired devices.
 5. Inspect the final signed products locally; do not retain the full profile
    output in tickets or logs:
 
@@ -435,10 +440,45 @@ point are recorded.
 
 ## 6. OPERATOR TODO — enable sandbox APNs and register both devices
 
+### Connect the Watch before enabling delivery
+
+Native setup and the shared ownership model have passed their first signed
+Simulator checks. Final Watch integration fixes and physical-device proof are
+still pending; these instructions do not establish a deployed release. See the
+[Watch ownership evidence](../superpowers/plans/2026-09-09-watch-connection-ownership.md).
+Saving a production client credential remains a **PRODUCTION MUTATION** under
+the authorised maintenance window in `production-runbook.md`; a disposable local
+QA profile can exercise the same controls without changing production.
+
+1. On Watch, tap **Connect this Watch**, or open **Settings → Connection**.
+   Enter the intended **HTTPS server address**, put `READ_API_KEY` in **Access
+   key**, and optionally put `NOTIFICATION_WRITE_API_KEY` in **Alerts key**.
+   The read key is sufficient for Stats, workouts and results; alerts registration
+   also requires the alerts key. Never enter app-write or Hevy/provider keys.
+2. Tap **Test connection**. A successful test reads `/skills`; it neither saves
+   the draft nor proves a fresh Hevy import. Tap **Save on this Watch**, return to
+   Workouts and refresh. Check Stats and recent workouts against that server.
+   Reopen Connection and confirm **Saved on this Watch**.
+3. An optional **Watch setup code** uses the existing `IRONROAD1.` format with
+   only URL/read/alerts access. Tap **Use setup code**, then Test and Save as
+   above. A phone setup code containing an app-write key is rejected; it is not
+   a Watch pairing code or a new backend enrolment flow.
+4. To choose companion settings deliberately, tap **Use iPhone settings** when
+   available. The latest usable received configuration is applied and future
+   phone changes are followed. An unavailable or latest-cleared phone connection
+   cannot replace a locally saved connection. **Save on this Watch** returns to
+   local ownership; incoming phone changes then leave its active settings intact.
+
+### Allow alerts and verify registration
+
 Apply the APNs secrets from section 2, then set `PUSH_ENABLED=true` only in the
 authorised window. Confirm the installed Debug builds report sandbox and these
-two exact topics. In Settings, explain the benefit before tapping Enable;
-permission is user-initiated and must not be prompted repeatedly after denial.
+two exact topics. On Watch, open **Settings → Notifications**, tap **Enable
+alerts** and allow the system request. If registration needs attention, check the
+saved alerts key and use **Retry registration**. Permission is user-initiated;
+after denial, change it in system notification settings instead of repeatedly
+prompting. Server reads remain usable with alerts disabled. The iPhone follows
+its own Settings permission and registration flow.
 
 Verify two active redacted registration rows without selecting installation
 IDs or token blobs:
@@ -449,9 +489,11 @@ fly ssh console --app ironroad --command \
 ```
 
 Expected topics are exactly `uk.co.ollie.ironroad` and
-`uk.co.ollie.ironroad.watch`, both in `sandbox`. The Watch application context
-must decode to field names `serverURL`, `readKey`, and
-`notificationWriteKey`. Inspect field presence locally (or stop at a debugger
+`uk.co.ollie.ironroad.watch`, both in `sandbox`. A Watch-only proof requires its
+own row; a phone registration is not a prerequisite for Watch server reads or
+registration. If optional iPhone transfer is used, the application context's
+credential fields are `serverURL`, `readKey`, and `notificationWriteKey`.
+Inspect field presence locally (or stop at a debugger
 before decode); record only the names. Prove `appWriteKey` and any token field
 are absent. The automated boundary is also pinned by
 `NotificationInstallationTests.testWatchNotificationProfileExcludesAppWriteKeyAndTokens`.
@@ -517,6 +559,28 @@ Record the Fly release/migration, device and OS versions, event ID, redacted
 delivery states, before/after total level, and screenshots of the system alert,
 iPhone reveal, and Watch reveal. Never capture keys or tokens.
 
+### Additional OPERATOR TODO — Watch without the iPhone connection
+
+After the authorised installation/setup above, give Watch its own working Wi-Fi
+or cellular connection and turn the iPhone off for this proof. Do not unpair or
+change Apple provisioning. Record the network and phone-power conditions.
+
+1. Save native Watch credentials, test the connection, then open Stats, Workouts
+   and Results without launching the iPhone app. Relaunch Watch and repeat.
+2. With alerts disabled, verify Refresh still discovers a newly imported workout
+   and its actual Stats. Distinguish the Watch's successful read from the displayed
+   server Hevy-check/import times.
+3. Briefly disconnect Watch networking: saved Stats/workouts must remain labelled
+   as saved data. Restore its connection and retry successfully.
+4. After enabling/registering Watch alerts in section 6, finish a controlled real
+   workout and inspect the separate skill messages. Use ordinary system tap to
+   open the canonical result; if a connection fails, use its native **Connection**
+   or **Retry** action and recover on Watch.
+
+Keep read/relaunch/offline evidence separate from physical APNs evidence. Apple
+owns routing and delivery timing; neither a Simulator push nor a successful read
+proves physical delivery. All four checks remain pending for this candidate.
+
 ## 9. Rotation and invalidation
 
 ### Application credentials
@@ -526,8 +590,10 @@ Generate `APP_WRITE_API_KEY` and `NOTIFICATION_WRITE_API_KEY` independently with
 
 - Rotate `APP_WRITE_API_KEY` on Fly, restart, then update the iPhone promptly.
   Watch must remain unchanged because it never holds that credential.
-- Rotate `NOTIFICATION_WRITE_API_KEY` on Fly, restart, update the iPhone, and
-  allow the versioned WatchConnectivity context to replace it on Watch.
+- Rotate `NOTIFICATION_WRITE_API_KEY` on Fly, restart, and update each configured
+  client. For **Saved on this Watch**, edit its native Alerts key and Save; phone
+  changes do not replace it. For **Following iPhone settings**, update the phone
+  and allow its versioned configuration to arrive on Watch.
   Registration and seen writes will fail safely during the short handoff;
   outcome reads and XP continue.
 - Run `scripts/verify-notifications.sh` with the new values. Do not retire the
