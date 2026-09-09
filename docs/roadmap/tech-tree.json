@@ -4057,6 +4057,21 @@
       "session": "codex/workout-mini-app — Complete the actively running phone correction inbox and manual body-mass slice with scoped durable writes and signed UI checks"
     },
     {
+      "id": "sh-watch-independent-workouts",
+      "area": "shell",
+      "title": "Independent Watch workout experience",
+      "status": "active",
+      "size": "M",
+      "summary": "Let the Watch save its own scoped server connection, read workouts and Stats directly, and recover from missing or failed connections on-device; iPhone sync is optional and cannot overwrite a deliberately local connection.",
+      "session": "codex/watch-progression-receipts — Make Watch connection, workout results and recovery native while keeping iPhone sync optional",
+      "depends": [
+        "sh-watch",
+        "nt-watch-level-up-surfaces"
+      ],
+      "evidence": [],
+      "updated": "2026-09-09"
+    },
+    {
       "id": "ch-runtime-proof",
       "area": "character",
       "title": "Growth and skinning on a real phone",
