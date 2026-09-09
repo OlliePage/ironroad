@@ -194,6 +194,16 @@ processing time, and must finish both normally and on expiration.
   The amendment changes only the phone envelope/two fallback surfaces and their
   tests; extension sources/resources/project remain identical to the signed
   Release qualification above. Root owns final integrated app/native UI gates.
+- Fallback repair checkpoint `022ee98` has exported, visually inspected captures
+  under `/tmp/ironroad-phone-fallback-icon-attachments/`: Chest banner
+  `694FDB01-32A8-4A52-A37C-C65931FA1C7B.png`, Triceps banner
+  `43FB4DAA-2D87-411C-B5E8-91C53FF69D81.png`, offline Chest detail
+  `95384134-AF4E-4D47-9BEB-B90EB8047C92.png`, offline Triceps detail
+  `02EC261D-58D1-4D76-9D18-5396953E2FC5.png`, and unavailable Triceps detail
+  `7329310A-492C-4A01-9662-F4470A824EA5.png`. The decorative art now matches the
+  preview skill; the existing neutral connection state remains. Hosted detail
+  fixtures use the Journey history-label default; the actual mini-root continues
+  supplying its existing Workouts label.
 - Phone simulator `9C448242-A4D0-4C57-BF38-EC74FB857CB0`, derived data
   `/tmp/ironroad-w3-derived-data`, jobs 1, no parallel simulator tests. Watch uses
   its own worktree/devices/cache; compiler intervals are coordinated. Root owns
