@@ -385,21 +385,20 @@
       "id": "in-missed-workout-recovery",
       "area": "ingest",
       "title": "Recover workouts missed after connection",
-      "status": "paused",
+      "status": "live",
       "size": "M",
-      "summary": "Persist the Hevy connection boundary and recover every later missing workout through the existing durable ingest boundary. Bootstrap selects only the newest workout within fourteen days, once. Discovery and queue storage build independently; W7 requires reviewed chronological replay before release.",
+      "summary": "Merged in PR 60 and deployed in Fly v7. Durable Hevy discovery retains the connection boundary and recovers later missing workouts through the existing ingest service. The two-scan bootstrap selected the actual September 4 workout once on September 9; Stats advanced 15 to 126 with one award and one canonical result. Current Linux, migration, restart and duplicate checks pass.",
       "depends": [
         "in-backfill",
         "in-hevy-client",
         "in-ledger"
       ],
       "evidence": [
-        "docs/superpowers/plans/2026-09-08-workout-only-punch-cards.md",
-        "docs/roadmap/2026-09-09-active-work-audit.md"
+        "docs/operations/2026-09-09-workout-slice-release.md",
+        "docs/roadmap/2026-09-09-active-work-audit.md",
+        "docs/superpowers/plans/2026-09-08-workout-only-punch-cards.md"
       ],
-      "updated": "2026-09-09",
-      "branch": "codex/workout-import-recovery",
-      "pauseReason": "Durable discovery, pagination/restart recovery and duplicate-delivery checks are committed in draft PR #57. Await the reviewed S1 correction/replay integration before release."
+      "updated": "2026-09-09"
     },
     {
       "id": "in-unopened-drop-replay",
@@ -768,7 +767,7 @@
       "id": "en-workout-only-xp",
       "area": "energy",
       "title": "Immediate workout XP and truthful outcomes",
-      "status": "merged",
+      "status": "live",
       "size": "M",
       "summary": "Persist a per-workout finalization policy; selected new workouts receive neutral 1x XP and a canonical outcome in the initial score transaction. Receipt levels use the same effective totals as Stats. Existing Energy evidence behaviour remains the compatibility default. W1.",
       "depends": [
@@ -776,6 +775,7 @@
         "nt-outcomes"
       ],
       "evidence": [
+        "docs/operations/2026-09-09-workout-slice-release.md",
         "docs/superpowers/plans/2026-09-08-immediate-workout-outcomes.md",
         "https://github.com/OlliePage/ironroad/pull/55"
       ],
@@ -4645,7 +4645,7 @@
         "docs/product/2026-09-08-workout-only-first-slice.md"
       ],
       "updated": "2026-09-09",
-      "session": "codex/workout-slice-rollout — Deploy merged PR 60 to canonical Fly, verify real Hevy ingestion, install signed phone and Watch, and qualify real push without resetting progress."
+      "session": "codex/workout-slice-rollout — Fly v7 recovered the real September 4 workout once, level 15 to 126. Fix the discovered missing APNs bundle metadata, reinstall signed apps, then finish automatic Watch configuration and live notification proof."
     },
     {
       "id": "qa-release-rehearsal",
