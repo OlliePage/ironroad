@@ -57,9 +57,7 @@ enum ProgressionCommands {
     }
 
     private static func printJSON<T: Encodable>(_ value: T) throws {
-        let encoder = QADevJSON.encoder()
-        encoder.outputFormatting = [.sortedKeys]
-        FileHandle.standardOutput.write(try encoder.encode(value) + Data("\n".utf8))
+        FileHandle.standardOutput.write(try APIJSONCoding.encode(value) + Data("\n".utf8))
     }
 
     private static func writeStandardError(_ message: String) {

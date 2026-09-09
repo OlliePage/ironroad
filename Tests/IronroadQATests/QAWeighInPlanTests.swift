@@ -18,20 +18,28 @@ struct QAWeighInPlanTests {
         let retry = try QAWeighInPlan(kilograms: kilograms, measuredAt: measuredAt, readingID: readingID,
             now: now.addingTimeInterval(86_400))
         #expect(retry.request == first.request)
-        let encoder = JSONEncoder()
-        encoder.outputFormatting = [.sortedKeys]
-        #expect(try encoder.encode(retry.request) == encoder.encode(first.request))
-        #expect(first.request.measuredAt.timeIntervalSince1970 == 1_800_000_000)
+        let body = try APIJSONCoding.encode(first.request)
+        #expect(try APIJSONCoding.encode(retry.request) == body)
+        #expect(try APIJSONCoding.decode(BodyMassReadingRequest.self, from: body) == first.request)
         #expect(first.request.source == .manual)
     }
 
     @Test("Explicit timestamps and IDs are frozen without reminting")
     func explicitInput() throws {
-        let at = Date(timeIntervalSince1970: 1_800_000_000)
+        let at = try APIJSONCoding.decode(Date.self, from: Data(#""2026-09-09T08:00:00.123Z""#.utf8))
         let id = "mass-00000000-0000-0000-0000-000000000002"
         let plan = try QAWeighInPlan(kilograms: 75, measuredAt: at, readingID: id,
             now: at.addingTimeInterval(86_400), makeID: { preconditionFailure("Must retain the supplied ID") })
         #expect(plan.request.readingID == id)
         #expect(plan.request.measuredAt == at)
+        #expect(plan.retryArguments.contains("2026-09-09T08:00:00.123Z"))
+    }
+
+    @Test("Explicit finer-than-wire timestamps are refused rather than silently shifted")
+    func unrepresentableExplicitTime() throws {
+        let at = Date(timeIntervalSince1970: 1_800_000_000.123456)
+        #expect(throws: BodyMassValidationError.invalidMeasuredAt) {
+            try QAWeighInPlan(kilograms: 80, measuredAt: at, readingID: nil, now: at)
+        }
     }
 }

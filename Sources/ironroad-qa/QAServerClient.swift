@@ -87,8 +87,8 @@ public struct QAServerClient: Sendable {
                 return outcome.message
             case let .unauthorised(path):
                 return "The QA server rejected the credentials for \(path) (401). Check that "
-                    + "qa.env's HEVY_WEBHOOK_SECRET and READ_API_KEY match the running server's "
-                    + "configuration — neither value is ever printed here."
+                    + "qa.env's HEVY_WEBHOOK_SECRET, READ_API_KEY and APP_WRITE_API_KEY match the running server's "
+                    + "configuration — no credential value is ever printed here."
             }
         }
     }
@@ -433,17 +433,14 @@ public struct QAServerClient: Sendable {
     }
 
     public func recordBodyMass(_ request: BodyMassReadingRequest, appWriteAPIKey: String) async throws -> BodyMassReceiptPayload {
-        let encoder = JSONEncoder()
-        encoder.outputFormatting = [.sortedKeys]
         let result = try await perform(method: .POST, path: constants.bodyMassPath,
-            authorization: appWriteAPIKey, body: encoder.encode(request))
+            authorization: appWriteAPIKey, body: APIJSONCoding.encode(request))
         guard result.status == 200 else {
             throw statusError(method: .POST, path: constants.bodyMassPath, status: result.status, body: result.body)
         }
         do {
-            // This is a production route: dates use the normal numeric codec,
-            // independent of the ISO8601-only /dev routes.
-            let receipt = try JSONDecoder().decode(BodyMassReceiptPayload.self, from: result.body)
+            // This route explicitly uses the canonical RFC3339 API codec.
+            let receipt = try APIJSONCoding.decode(BodyMassReceiptPayload.self, from: result.body)
             guard receipt.schemaVersion == 1, receipt.projectionRunID > 0,
                   receipt.readingID == request.readingID, receipt.kilograms == request.kilograms,
                   receipt.measuredAt == request.measuredAt, receipt.source == request.source,

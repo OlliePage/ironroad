@@ -69,9 +69,11 @@ IDs are minted once. The resolved ID/date are printed before submission, and a
 retry must reuse both so a lost response cannot create another reading. Parser
 and request-building tests pin these exact grammars and identities.
 
-The QA command freezes timestamps to whole seconds before submitting, matching
-the existing QA clock's ISO8601 precision. The printed retry therefore recreates
-the identical numeric-date production request, even after the QA clock moves.
+The QA command uses the body-mass route's explicit `APIJSONCoding` RFC3339
+millisecond codec. It preserves explicit milliseconds and refuses an explicit
+date that cannot round-trip at that precision. Default clock dates are
+canonicalised once. The printed retry recreates the identical production
+request, even after the QA clock moves.
 Audit wire type `ProjectionRunPayload` is Core schema 1 with positive `runID`,
 nonnegative `workoutsReplayed` and known-skill `levelsChanged` containing actual
 distinct before/after levels. The server domain receipt converts once; clients
@@ -138,3 +140,15 @@ new changes or unresolved failures. Hosted Actions remains disabled.
   `/tmp/ironroad-w7-projection-routes-red.log`. Compile-only setup errors are
   not counted as behavioral RED. The weigh-in retry regression reconstructs
   the exact original request from printed arguments after the clock advances.
+- Independent QA/admin review of `10f3c10` found the weigh-in client used the
+  wrong request/response date codec and discarded explicit milliseconds. The
+  real HTTPS QA server rejected the pre-fix CLI request with HTTP 400 in
+  `/tmp/ironroad-w7-real-cli-red.log`. The client and printed receipt now use
+  `APIJSONCoding`; explicit millisecond dates survive and finer precision is
+  refused. `/tmp/ironroad-w7-cli-review-fix-green.log` passes **49 tests / 10
+  suites**, including the current-master migration ledger.
+  `tools/qa/check_progression_cli.py` passes against the built server and CLI
+  in `/tmp/ironroad-w7-real-cli-green.log`: actual replay, edit and same-cause
+  retry, millisecond weigh-in, identical retry retaining one reading/audit,
+  conflicting retry refusal, and deletion returning current total level 15.
+  The isolated server is stopped and its disposable data removed on every exit.
