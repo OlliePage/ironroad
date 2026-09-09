@@ -4010,7 +4010,7 @@
       "id": "sh-workout-mini-app",
       "area": "shell",
       "title": "Workout-only phone root and active refresh",
-      "status": "paused",
+      "status": "active",
       "size": "M",
       "summary": "Stats, Workouts and Settings in a lightweight root, with scoped cached progress, a persisted Workouts/Journey preference and bounded active refresh. No art or world initialization required for the workout loop. Refine W3 before dispatch.",
       "depends": [
@@ -4024,7 +4024,7 @@
       ],
       "updated": "2026-09-09",
       "branch": "codex/workout-mini-app",
-      "pauseReason": "W3 phone-root and source-status checkpoints are committed. The work order still owes coordinator review and full integrated gates. Await the scoring/body-mass continuation, then resume review and release this existing branch."
+      "session": "codex/workout-mini-app — Complete the actively running phone correction inbox and manual body-mass slice with scoped durable writes and signed UI checks"
     },
     {
       "id": "ch-runtime-proof",
