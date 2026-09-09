@@ -67,8 +67,8 @@ struct SQLiteStoreSetTests {
         #expect(set.stores.strengthStandards is SQLiteStrengthStandardsStore)
     }
 
-    @Test("The store graph forwards policy, deadline and content to both terminal paths", arguments: WorkoutXPFinalizationPolicy.allCases)
-    func workoutPolicyReachesTheScoreTransaction(policy: WorkoutXPFinalizationPolicy) async throws {
+    @Test("The store graph forwards policy, deadline and content to both terminal paths", arguments: IronroadCore.WorkoutXPFinalizationPolicy.allCases)
+    func workoutPolicyReachesTheScoreTransaction(policy: IronroadCore.WorkoutXPFinalizationPolicy) async throws {
         let database = try IronroadDatabase.inMemory()
         let set = SQLiteStoreSet(
             database: database, user: .owner, energyXPDeadlinePolicy: .default,
@@ -97,8 +97,8 @@ struct SQLiteStoreSetTests {
         #expect(result.presentation.title == "Configured level copy")
     }
 
-    @Test("Configured policy closes the webhook-to-skills-and-outcome loop", arguments: WorkoutXPFinalizationPolicy.allCases)
-    func configuredPolicyReachesWebhookAndReadRoutes(policy: WorkoutXPFinalizationPolicy) async throws {
+    @Test("Configured policy closes the webhook-to-skills-and-outcome loop", arguments: IronroadCore.WorkoutXPFinalizationPolicy.allCases)
+    func configuredPolicyReachesWebhookAndReadRoutes(policy: IronroadCore.WorkoutXPFinalizationPolicy) async throws {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent("w1-router-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: directory) }
@@ -232,8 +232,8 @@ struct SQLiteStoreSetTests {
         #expect(fetchedAt == instant.timeIntervalSince1970)
     }
 
-    @Test("The user reaches scoring and immediate receipts without leaking to the owner", arguments: WorkoutXPFinalizationPolicy.allCases)
-    func theUserReachesTheLedgerAndTheScoreStore(policy: WorkoutXPFinalizationPolicy) async throws {
+    @Test("The user reaches scoring and immediate receipts without leaking to the owner", arguments: IronroadCore.WorkoutXPFinalizationPolicy.allCases)
+    func theUserReachesTheLedgerAndTheScoreStore(policy: IronroadCore.WorkoutXPFinalizationPolicy) async throws {
         let database = try IronroadDatabase.inMemory()
         let user = try UserID("qa-second")
         try await database.writer.write { db in
