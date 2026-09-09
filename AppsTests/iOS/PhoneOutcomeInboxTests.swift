@@ -1078,6 +1078,7 @@ actor PhoneOutcomeAPIFake: PhoneWorkoutOutcomeAPI {
     }
 
     func setUnseen(_ page: WorkoutOutcomeListPayload) { unseen = page }
+    func setOutcome(_ outcome: WorkoutOutcomePayload) { outcomes[outcome.id] = outcome }
     func setListFailures(_ count: Int) { listFailuresRemaining = count }
     func listRequestCount() -> Int { listRequests }
     func setOutcomeError(_ error: WorkoutOutcomeClientError?, eventID: String) { outcomeErrors[eventID] = error }
@@ -1094,6 +1095,7 @@ actor PhoneOutcomeAPIFake: PhoneWorkoutOutcomeAPI {
 
     func markSeen(eventID: String) async throws -> WorkoutOutcomePayload {
         marked.append(eventID)
+        let response = outcomes[eventID]
         if holdSeen {
             holdSeen = false
             await withCheckedContinuation { continuation in
@@ -1107,7 +1109,7 @@ actor PhoneOutcomeAPIFake: PhoneWorkoutOutcomeAPI {
             seenFailuresRemaining -= 1
             throw WorkoutOutcomeClientError.transport
         }
-        guard let outcome = outcomes[eventID] else {
+        guard let outcome = response else {
             throw WorkoutOutcomeClientError.notFound
         }
         if unseen.outcomes.contains(where: { $0.id == eventID }) {
@@ -1276,7 +1278,8 @@ func phoneOutcomeCopy(
         skillAwards: outcome.skillAwards,
         reward: outcome.reward,
         presentation: outcome.presentation,
-        seenAt: seenAt
+        seenAt: seenAt,
+        progression: outcome.progression
     )
 }
 

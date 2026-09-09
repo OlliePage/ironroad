@@ -92,7 +92,7 @@ struct WorkoutOutcomeListPayload: Decodable, Sendable, Equatable {
         }
         let container = try decoder.container(keyedBy: CodingKeys.self)
         schemaVersion = try container.decode(Int.self, forKey: .schemaVersion)
-        outcomes = try container.decode([WorkoutOutcomePayload].self, forKey: .outcomes)
+        outcomes = try container.decode([StrictWorkoutOutcome].self, forKey: .outcomes).map(\.value)
         unseenCount = try container.decode(Int.self, forKey: .unseenCount)
         hasMore = try container.decode(Bool.self, forKey: .hasMore)
 
@@ -250,12 +250,12 @@ struct WorkoutOutcomeClient: Sendable {
             throw WorkoutOutcomeClientError.invalidRequest
         }
         let request = try readRequest(path: "outcomes/\(eventID)")
-        let value = try await decoded(
+        let document = try await decoded(
             request,
             status: 200,
-            exactKeys: Self.outcomeKeys,
-            as: WorkoutOutcomePayload.self
+            as: StrictWorkoutOutcome.self
         )
+        let value = document.value
         do {
             let validated = try value.validated()
             guard validated.id == eventID else {
@@ -279,12 +279,12 @@ struct WorkoutOutcomeClient: Sendable {
             key: try requiredNotificationWriteKey(),
             body: SeenRequest(schemaVersion: 1)
         )
-        let value = try await decoded(
+        let document = try await decoded(
             request,
             status: 200,
-            exactKeys: Self.outcomeKeys,
-            as: WorkoutOutcomePayload.self
+            as: StrictWorkoutOutcome.self
         )
+        let value = document.value
         do {
             let validated = try value.validated()
             guard validated.id == eventID, validated.seenAt != nil else {
@@ -643,13 +643,6 @@ struct WorkoutOutcomeClient: Sendable {
         return url.port ?? 443
     }
 
-    private static let outcomeKeys: Set<String> = [
-        "schemaVersion", "id", "source", "sourceWorkoutID", "workoutID",
-        "workoutTitle", "occurredAt", "finalizedAt", "energyXP", "totalXP",
-        "totalLevelBefore", "totalLevelAfter", "skillAwards", "reward",
-        "presentation", "seenAt"
-    ]
-
     private static let preferenceKeys: Set<String> = [
         "schemaVersion", "revision", "preferences"
     ]
@@ -658,6 +651,58 @@ struct WorkoutOutcomeClient: Sendable {
         "schemaVersion", "installationID", "platform", "environment", "topic",
         "revision", "enabled", "appVersion"
     ]
+}
+
+/// The Core payload validates receipt facts. This boundary also rejects fields
+/// outside the supported wire versions on detail, seen and nested list reads.
+private struct StrictWorkoutOutcome: Decodable, Sendable {
+    let value: WorkoutOutcomePayload
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: Keys.self)
+        let version = try container.decode(Int.self, forKey: .schemaVersion)
+        let keys: Set<String>
+        switch version {
+        case 1: keys = Self.legacyKeys
+        case 2: keys = Self.legacyKeys.union(["progression"])
+        default: throw WorkoutOutcomeClientError.malformedResponse
+        }
+        try requireExactOutcomeKeys(decoder, keys: keys)
+        if version == 2 { _ = try container.decode(StrictProgression.self, forKey: .progression) }
+        value = try WorkoutOutcomePayload(from: decoder)
+    }
+
+    private enum Keys: String, CodingKey { case schemaVersion, progression }
+    private static let legacyKeys: Set<String> = [
+        "schemaVersion", "id", "source", "sourceWorkoutID", "workoutID",
+        "workoutTitle", "occurredAt", "finalizedAt", "energyXP", "totalXP",
+        "totalLevelBefore", "totalLevelAfter", "skillAwards", "reward",
+        "presentation", "seenAt"
+    ]
+}
+
+private struct StrictProgression: Decodable {
+    init(from decoder: Decoder) throws {
+        try requireExactOutcomeKeys(decoder, keys: ["asOf", "skills"])
+        let container = try decoder.container(keyedBy: Keys.self)
+        _ = try container.decode([StrictProgressionSkill].self, forKey: .skills)
+    }
+    private enum Keys: String, CodingKey { case skills }
+}
+
+private struct StrictProgressionSkill: Decodable {
+    init(from decoder: Decoder) throws {
+        try requireExactOutcomeKeys(decoder, keys: [
+            "skill", "totalXPBefore", "totalXPAfter", "levelBefore", "levelAfter"
+        ])
+    }
+}
+
+private func requireExactOutcomeKeys(_ decoder: Decoder, keys: Set<String>) throws {
+    let container = try decoder.container(keyedBy: OutcomeClientCodingKey.self)
+    guard Set(container.allKeys.map(\.stringValue)) == keys else {
+        throw WorkoutOutcomeClientError.malformedResponse
+    }
 }
 
 private struct SeenRequest: Encodable {

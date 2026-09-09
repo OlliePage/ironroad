@@ -5,6 +5,15 @@ struct PhoneOutcomeRenderTaskIdentity: Equatable {
     let eventID: String
     let presentation: PhoneOutcomePresentationIdentity
     let isCanonical: Bool
+    let canonicalContent: WorkoutOutcomePayload?
+
+    init(eventID: String, presentation: PhoneOutcomePresentationIdentity,
+         isCanonical: Bool, canonicalContent: WorkoutOutcomePayload? = nil) {
+        self.eventID = eventID
+        self.presentation = presentation
+        self.isCanonical = isCanonical
+        self.canonicalContent = canonicalContent
+    }
 }
 
 struct PhoneOutcomeBanner: View {
@@ -78,7 +87,10 @@ struct PhoneOutcomeBanner: View {
     }
 
     private var renderTaskIdentity: PhoneOutcomeRenderTaskIdentity {
-        .init(eventID: content.id, presentation: renderIdentity, isCanonical: category != nil)
+        let canonical: WorkoutOutcomePayload?
+        if case .canonical(let outcome) = content { canonical = outcome } else { canonical = nil }
+        return .init(eventID: content.id, presentation: renderIdentity, isCanonical: canonical != nil,
+                     canonicalContent: canonical)
     }
 
     @ViewBuilder

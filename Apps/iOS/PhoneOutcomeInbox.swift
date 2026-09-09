@@ -334,7 +334,13 @@ final class PhoneOutcomeInbox: ObservableObject {
 
     private func publishPage() {
         guard let page = lastPage else { return }
-        outcomes = page.outcomes.filter { !renderedEventIDs.contains($0.id) }
+        outcomes = page.outcomes
+            .map { canonicalByID[$0.id] ?? $0 }
+            .filter { !renderedEventIDs.contains($0.id) }
+            .sorted {
+                if $0.finalizedAt == $1.finalizedAt { return $0.id < $1.id }
+                return $0.finalizedAt < $1.finalizedAt
+            }
         let suppressedInPage = page.outcomes.count - outcomes.count
         unseenCount = max(outcomes.count, page.unseenCount - suppressedInPage)
         hasMore = page.hasMore
@@ -358,23 +364,36 @@ final class PhoneOutcomeInbox: ObservableObject {
     }
 
     private func accept(_ outcome: WorkoutOutcomePayload, automaticallyPresent: Bool) {
-        let isNew = canonicalByID[outcome.id] == nil
+        let previous = canonicalByID[outcome.id]
+        // An earlier request can finish after the server upgrades this stable
+        // event ID. Its valid legacy receipt must not replace the newer facts.
+        if let previous, outcome.schemaVersion < previous.schemaVersion { return }
+        let isNew = previous == nil
+        let updatesProgression = previous.map {
+            $0.schemaVersion != outcome.schemaVersion || $0.progression != outcome.progression
+        } ?? false
         canonicalByID[outcome.id] = outcome
-        if isNew { canonicalRevision &+= 1 }
+        if isNew || updatesProgression { canonicalRevision &+= 1 }
         envelopeStore.discard(eventID: outcome.id)
         if outcome.seenAt != nil { renderedEventIDs.insert(outcome.id) }
-        if let index = queuedBanners.firstIndex(where: { $0.id == outcome.id }),
-           case .connectionRequired = queuedBanners[index] {
-            queuedBanners[index] = .canonical(outcome)
+        if let index = queuedBanners.firstIndex(where: { $0.id == outcome.id }) {
+            if case .connectionRequired = queuedBanners[index] {
+                queuedBanners[index] = .canonical(outcome)
+            } else if updatesProgression {
+                queuedBanners[index] = .canonical(outcome)
+            }
         }
-        let replacesFallback: Bool
         if case .connectionRequired = banner, banner?.id == outcome.id {
-            replacesFallback = true
-        } else { replacesFallback = false }
+            banner = .canonical(outcome)
+        } else if updatesProgression, banner?.id == outcome.id {
+            banner = .canonical(outcome)
+        }
         if case .connectionRequired = presentedDetail, presentedDetail?.id == outcome.id {
             presentedDetail = .canonical(outcome)
+        } else if updatesProgression, presentedDetail?.id == outcome.id {
+            presentedDetail = .canonical(outcome)
         }
-        if (isNew && automaticallyPresent) || replacesFallback {
+        if isNew && automaticallyPresent {
             enqueue(.canonical(outcome))
         }
     }
@@ -532,6 +551,13 @@ final class PhoneOutcomeInbox: ObservableObject {
             guard isCurrent(identity) else { return false }
             guard seen.id == eventID, seen.seenAt != nil else {
                 throw WorkoutOutcomeClientError.malformedResponse
+            }
+            // A retry after migration can be the first read of the upgraded
+            // receipt. Its Stats facts are valid even if local retry cleanup
+            // later fails; the stable event ID remains the write identity.
+            let previous = canonicalByID[eventID]
+            if previous?.schemaVersion != seen.schemaVersion || previous?.progression != seen.progression {
+                accept(seen, automaticallyPresent: false)
             }
             let remaining = pendingReceiptIDs.subtracting([eventID])
             try receiptPersistence.save(remaining, scope: activeIdentity.readScope)
