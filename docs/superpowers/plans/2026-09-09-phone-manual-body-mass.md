@@ -63,8 +63,8 @@ roadmap, release and final configured proof. HealthKit remains deferred.
 
 | Done | Input | Required result | Proof to add |
 |---|---|---|---|
-| [ ] | Valid GET/POST and duplicate receipt | Correct raw credential, exact ISO8601 bytes; compare full original request | Shared actual transport fixture |
-| [ ] | Missing/wrong key, bad ID/range/date, invalid state or mismatched receipt | Bounded sanitized error; no wrong-scope write or confirmation | Client mutation/error table |
+| [x] | Valid GET/POST and duplicate receipt | Correct raw credential, exact ISO8601 bytes; compare full original request | `readsAndRecordsExactCanonicalBytes`, `duplicateAndStaleLatestAreValid` |
+| [ ] | Missing/wrong key, bad ID/range/date, invalid state or mismatched receipt | Bounded sanitized error; no wrong-scope write or confirmation | `validatesInputAndKeyBoundariesBeforeTransport`, `rejectsInvalidStateAndReceipt`, `sanitizesHTTPErrors` pass; extra ID/date/bounds variants remain to add |
 | [ ] | Save with held POST | Intent exists on disk before transport starts; second save cannot replace it | Real-file model regression |
 | [ ] | Lost response/offline/relaunch | Retry exact same bytes/UUID under matching active credentials; confirm once | Reconstructed model and held transport |
 | [ ] | Read scope changes or key rotates while GET/POST is held | Reject old success/failure/cleanup; new scope untouched; same scope retry preserved | Request-ownership regression |
@@ -78,11 +78,11 @@ roadmap, release and final configured proof. HealthKit remains deferred.
 
 ### 1. Strict transport and durable intent
 
-- [ ] Add failing APIJSONCoding transport fixtures and durable save-before-send
-  / exact-retry tests before implementation.
-- [ ] Implement bounded read/write client and exact body preparation/validation.
-- [ ] Implement scoped atomic pending-intent storage; preserve unreadable files.
-- [ ] Run focused signed transport/storage tests and commit a coherent checkpoint.
+- [x] Add failing APIJSONCoding transport fixtures and exact durable round-trip,
+  replacement/retirement and unreadable-file tests before implementation.
+- [x] Implement bounded read/write client and exact body preparation/validation.
+- [x] Implement scoped atomic pending-intent storage; preserve unreadable files.
+- [x] Run focused signed transport/storage tests and commit a coherent checkpoint.
 
 ### 2. Model and existing cadence
 
@@ -114,3 +114,18 @@ Only phone `9C448242-A4D0-4C57-BF38-EC74FB857CB0`, DD
 Do not merge while an Xcode build is active. Root's configured QA log may contain
 ephemeral setup input; inspect only filtered test status, never raw Type lines.
 Concrete new suite names and RED/GREEN paths will be recorded as they land.
+
+- Client RED `/tmp/ironroad-mass-client-red.log`: 5 tests / 25 issues against
+  the initial unavailable client boundary. GREEN `/tmp/ironroad-mass-client-green.log`:
+  5 tests / 1 suite. Dates are verified as RFC3339 strings, including canonical
+  millisecond precision before a request is frozen; original receipt fields and
+  the separate current mean are checked independently.
+- Storage RED `/tmp/ironroad-mass-persistence-red.log`: 3 tests / 6 issues
+  against the initial non-persistent methods. The implementation now preserves
+  exact request bytes per scope, checks the old document before every save,
+  rejects replacement/wrong retirement, and retains an unreadable file.
+- Combined signed GREEN `/tmp/ironroad-mass-transport-storage-green.log`:
+  **8 Swift tests / 2 suites**. Bundle:
+  `/tmp/ironroad-w3-derived-data/Logs/Test/Test-Ironroad-2026.09.09_12-04-34-+0100.xcresult`.
+  `PhoneBodyMassStore` and its coordinator/Settings integration remain in progress;
+  this checkpoint alone does not provide a usable Save flow.
