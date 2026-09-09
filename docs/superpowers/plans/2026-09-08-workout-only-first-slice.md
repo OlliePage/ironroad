@@ -1,5 +1,11 @@
 # Workout-only first slice — implementation programme
 
+> **Superseded shell policy — September 9:** Ollie clarified that this is a
+> tighter loop in the same app. The alternate Workouts/Journey roots and
+> mode preference below are historical and must not be restored. Preserve
+> the reliable services in the accepted top/bottom stone shell. Current
+> contract and verification: [single-app work order](2026-09-09-unified-phone-workout-loop.md).
+
 > **For agentic workers:** execute one bounded work order at a time, using
 > implementer and independent reviewer subagents. Follow TDD for behaviour,
 > checkpoint with commits, and keep the punch-card evidence current. Never edit

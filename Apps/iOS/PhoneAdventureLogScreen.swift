@@ -12,7 +12,9 @@ struct PhoneAdventureLogScreen: View {
     let openOutcomeInbox: () -> Void
     @StateObject private var viewModel: PhoneAdventureLogViewModel
     private let managesLifecycle: Bool
-    private let isWorkoutExperience: Bool
+    private let showsReadStatus: Bool
+    private let outcomeSyncMessage: String?
+    private let outcomeInbox: PhoneOutcomeInbox?
     private let syncStatus: PhoneWorkoutSyncStatusViewModel?
     private let refreshAction: @MainActor () async -> Void
     @Environment(\.scenePhase) private var scenePhase
@@ -24,12 +26,13 @@ struct PhoneAdventureLogScreen: View {
         xpFinalizationRevision: Int = 0,
         unseenOutcomeCount: Int,
         openOutcomeInbox: @escaping () -> Void,
-        permitsRefresh: @escaping @MainActor () -> Bool = { true }
+        permitsRefresh: @escaping @MainActor () -> Bool = { true },
+        outcomeInbox: PhoneOutcomeInbox? = nil
     ) {
         self.init(settings: settings, xpFinalizationRevision: xpFinalizationRevision,
                   unseenOutcomeCount: unseenOutcomeCount, openOutcomeInbox: openOutcomeInbox,
                   viewModel: PhoneAdventureLogViewModel(settings: settings, permitsRefresh: permitsRefresh),
-                  managesLifecycle: true)
+                  managesLifecycle: true, outcomeInbox: outcomeInbox)
     }
 
     init(
@@ -39,17 +42,21 @@ struct PhoneAdventureLogScreen: View {
         openOutcomeInbox: @escaping () -> Void,
         viewModel: PhoneAdventureLogViewModel,
         managesLifecycle: Bool = false,
-        isWorkoutExperience: Bool = false,
+        showsReadStatus: Bool = true,
         syncStatus: PhoneWorkoutSyncStatusViewModel? = nil,
-        refresh: (@MainActor () async -> Void)? = nil
+        outcomeSyncMessage: String? = nil,
+        refresh: (@MainActor () async -> Void)? = nil,
+        outcomeInbox: PhoneOutcomeInbox? = nil
     ) {
         self.settings = settings
         self.xpFinalizationRevision = xpFinalizationRevision
         self.unseenOutcomeCount = unseenOutcomeCount
         self.openOutcomeInbox = openOutcomeInbox
         self.managesLifecycle = managesLifecycle
-        self.isWorkoutExperience = isWorkoutExperience
+        self.showsReadStatus = showsReadStatus
         self.syncStatus = syncStatus
+        self.outcomeSyncMessage = outcomeSyncMessage
+        self.outcomeInbox = outcomeInbox
         self.refreshAction = refresh ?? { await viewModel.refresh() }
         _viewModel = StateObject(wrappedValue: viewModel)
     }
@@ -62,9 +69,8 @@ struct PhoneAdventureLogScreen: View {
                 ScrollView {
                     LazyVStack(spacing: 10) {
                         PhoneAdventureLogHero(workoutCount: viewModel.workouts.count,
-                            title: isWorkoutExperience ? "WORKOUTS" : "ADVENTURE LOG",
-                            subtitle: isWorkoutExperience ? "XP FROM YOUR WORKOUTS" : "SERVER-SCORED WORKOUT HISTORY")
-                        if isWorkoutExperience {
+                            title: "ADVENTURE LOG", subtitle: "SERVER-SCORED WORKOUT HISTORY")
+                        if showsReadStatus {
                             PhoneReadStatusView(lastSuccessfulUpdate: viewModel.lastSuccessfulUpdate,
                                 isLoading: viewModel.isLoading, errorMessage: nil,
                                 cacheErrorMessage: viewModel.cacheErrorMessage)
@@ -72,12 +78,11 @@ struct PhoneAdventureLogScreen: View {
                         if let syncStatus {
                             PhoneWorkoutSyncStatusView(viewModel: syncStatus)
                         }
-                        if unseenOutcomeCount > 0 {
-                            PhoneAdventureOutcomeCallout(
-                                count: unseenOutcomeCount,
-                                open: openOutcomeInbox
-                            )
-                        }
+                        PhoneAdventureOutcomeCallout(
+                            count: unseenOutcomeCount,
+                            syncMessage: outcomeSyncMessage,
+                            open: openOutcomeInbox
+                        )
                         content
                     }
                     .frame(maxWidth: 700)
@@ -125,7 +130,8 @@ struct PhoneAdventureLogScreen: View {
 
     @ViewBuilder
     private var content: some View {
-        if viewModel.isLoading, viewModel.workouts.isEmpty {
+        if viewModel.workouts.isEmpty,
+           viewModel.isLoading || (viewModel.lastSuccessfulUpdate == nil && viewModel.errorMessage == nil) {
             PhoneLogLoadingPanel(label: "READING THE LOG...")
         } else if let errorMessage = viewModel.errorMessage,
                   viewModel.workouts.isEmpty
@@ -141,7 +147,7 @@ struct PhoneAdventureLogScreen: View {
             }
         } else if viewModel.workouts.isEmpty {
             PhoneLogMessagePanel(
-                title: isWorkoutExperience ? "NO WORKOUTS YET" : "NO ADVENTURES YET",
+                title: "NO WORKOUTS YET",
                 message: "Finish a workout in Hevy and it will appear here automatically.",
                 iconRows: PhoneLogPixelArt.book,
                 seed: 3_002
@@ -161,7 +167,8 @@ struct PhoneAdventureLogScreen: View {
                     PhoneWorkoutDetailScreen(
                         summary: workout,
                         settings: settings,
-                        xpFinalizationRevision: xpFinalizationRevision
+                        xpFinalizationRevision: xpFinalizationRevision,
+                        outcomeInbox: outcomeInbox
                     )
                     .phoneShellNavigationDepth(
                         PhoneShellNavigationDepth.firstPush
@@ -176,7 +183,7 @@ struct PhoneAdventureLogScreen: View {
 
     private func beginRefresh() -> Task<Void, Never>? {
         guard managesLifecycle else {
-            // Workouts owns the operation in its coordinator. This task only
+            // The app owns the operation in its coordinator. This task only
             // joins a manual request; this view cannot retire that shared model.
             return Task { await refreshAction() }
         }
@@ -197,16 +204,27 @@ struct PhoneAdventureLogScreen: View {
 
 private struct PhoneAdventureOutcomeCallout: View {
     let count: Int
+    let syncMessage: String?
     let open: () -> Void
 
     var body: some View {
         Button(action: open) {
             HStack(spacing: 10) {
-                PhoneOutcomeCountBadge(count: count)
-                Text("\(count) UNSEEN WORKOUT \(count == 1 ? "OUTCOME" : "OUTCOMES")")
-                    .font(IronroadStyle.gameFont(size: 18))
-                    .foregroundStyle(IronroadStyle.figure)
-                    .minimumScaleFactor(0.72)
+                if count > 0 { PhoneOutcomeCountBadge(count: count) }
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(count > 0
+                         ? "\(count) UNSEEN WORKOUT \(count == 1 ? "OUTCOME" : "OUTCOMES")"
+                         : "WORKOUT OUTCOMES")
+                        .font(IronroadStyle.gameFont(size: 18))
+                        .foregroundStyle(IronroadStyle.figure)
+                        .minimumScaleFactor(0.72)
+                    if let syncMessage {
+                        Text(syncMessage)
+                            .font(.system(size: 12))
+                            .foregroundStyle(IronroadStyle.cream)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
                 Spacer()
                 Text("OPEN INBOX")
                     .font(.system(size: 9, weight: .heavy))
@@ -225,7 +243,9 @@ private struct PhoneAdventureOutcomeCallout: View {
             )
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("\(count) unseen workout outcomes")
+        .accessibilityLabel("Workout outcomes")
+        .accessibilityValue(syncMessage ?? "\(count) unseen results")
+        .accessibilityHint("Opens workout outcome inbox")
         .accessibilityIdentifier("phone.adventure-log.outcomes")
     }
 }
@@ -378,20 +398,23 @@ private struct PhoneWorkoutRow: View {
     }
 }
 
-private struct PhoneWorkoutDetailScreen: View {
+struct PhoneWorkoutDetailScreen: View {
     let summary: WorkoutSummaryPayload
     @ObservedObject var settings: ConnectionSettings
     let xpFinalizationRevision: Int
+    private let outcomeInbox: PhoneOutcomeInbox?
     @StateObject private var viewModel: PhoneWorkoutDetailViewModel
 
     init(
         summary: WorkoutSummaryPayload,
         settings: ConnectionSettings,
-        xpFinalizationRevision: Int
+        xpFinalizationRevision: Int,
+        outcomeInbox: PhoneOutcomeInbox? = nil
     ) {
         self.summary = summary
         self.settings = settings
         self.xpFinalizationRevision = xpFinalizationRevision
+        self.outcomeInbox = outcomeInbox
         _viewModel = StateObject(
             wrappedValue: PhoneWorkoutDetailViewModel(
                 workoutID: summary.id,
@@ -414,6 +437,10 @@ private struct PhoneWorkoutDetailScreen: View {
                         iconRows: PhoneLogPixelArt.book,
                         seed: 3_400
                     )
+                    if let outcomeInbox {
+                        PhoneWorkoutResultButton(workoutID: summary.id,
+                            settings: settings, inbox: outcomeInbox)
+                    }
                     detailContent
                 }
                 .frame(maxWidth: 700)
@@ -542,8 +569,43 @@ private struct PhoneWorkoutDetailScreen: View {
     }
 }
 
+/// The result is a separately stored canonical receipt. A workout ID is only
+/// a lookup key into the retained, scoped inbox; it never becomes an event ID.
+private struct PhoneWorkoutResultButton: View {
+    let workoutID: String
+    @ObservedObject var settings: ConnectionSettings
+    @ObservedObject var inbox: PhoneOutcomeInbox
+
+    var body: some View {
+        if let outcome = inbox.canonicalWorkout(for: workoutID,
+            connection: .current(settings)) {
+            let identity = inbox.presentationIdentity
+            Button {
+                inbox.open(outcome, identity: identity)
+            } label: {
+                HStack {
+                    Text("View result")
+                        .font(.system(size: 15, weight: .semibold))
+                    Spacer(minLength: 8)
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 12, weight: .bold))
+                        .accessibilityHidden(true)
+                }
+                .foregroundStyle(IronroadStyle.figure)
+                .padding(.horizontal, 14)
+                .frame(minHeight: 48)
+                .phoneLogSurface(colour: IronroadStyle.phoneRail,
+                    border: IronroadStyle.phoneBronze, seed: 3_409)
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint("Opens the stored workout result")
+            .accessibilityIdentifier("phone.workout.view-result")
+        }
+    }
+}
+
 /// Both history rows and workout detail use the policy saved with that workout.
-/// A current experience choice cannot turn an old evidence result into an
+/// Current Energy settings cannot turn an old evidence result into an
 /// immediate award, or add an Energy prerequisite to an immediate award.
 struct PhoneWorkoutXPContext: View {
     let debit: RecoveryEnergyWorkoutDebit?

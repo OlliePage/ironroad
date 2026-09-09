@@ -14,8 +14,8 @@ struct PhoneSkillGridScreen: View {
         GeometryReader { proxy in
             let columnCount = dynamicType.isAccessibilitySize ? 2 : 3
             let rowCount = max(1, (viewModel.snapshots.count + columnCount - 1) / columnCount)
-            let rowHeight = max(dynamicType.isAccessibilitySize ? 116 : 78,
-                (proxy.size.height - (showsReadStatus ? 176 : 52) - CGFloat(rowCount - 1) * 6) / CGFloat(rowCount))
+            let rowHeight = max(dynamicType.isAccessibilitySize ? 116 : 84,
+                (proxy.size.height - (showsReadStatus ? 132 : 52) - CGFloat(rowCount - 1) * 6) / CGFloat(rowCount))
             ScrollView {
                 VStack(spacing: 8) {
                     if showsReadStatus {
@@ -65,7 +65,7 @@ struct PhoneSkillGridScreen: View {
                     .overlay(alignment: .top) { Rectangle().fill(IronroadStyle.muted.opacity(0.45)).frame(height: 1) }
                     }
                     if showsReadStatus {
-                        Text("Endurance, Conditioning, Flexibility and Prayer are not connected to Apple Health in Workouts.")
+                        Text("Hevy workouts update lifting skills. Endurance, Conditioning, Flexibility and Prayer tracking is coming later.")
                             .font(.system(size: 12))
                             .foregroundStyle(IronroadStyle.muted)
                             .accessibilityIdentifier("phone.workout.unconnected-sources")

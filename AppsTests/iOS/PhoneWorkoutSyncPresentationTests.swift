@@ -14,7 +14,7 @@ final class PhoneWorkoutSyncPresentationTests: XCTestCase {
         await history.refresh()
         let host = try WorkoutViewHost(PhoneAdventureLogScreen(settings: fixture.reads.settings,
             unseenOutcomeCount: 0, openOutcomeInbox: {}, viewModel: history,
-            isWorkoutExperience: true, syncStatus: status))
+            syncStatus: status))
         defer { host.close() }
         try await settle()
         let text = try host.renderedText(test: self, name: "workout-source-and-phone-dates")
@@ -96,7 +96,7 @@ final class PhoneWorkoutSyncPresentationTests: XCTestCase {
         grid.close()
         let history = try WorkoutViewHost(PhoneAdventureLogScreen(settings: fixture.reads.settings,
             unseenOutcomeCount: 0, openOutcomeInbox: {}, viewModel: fixture.coordinator.history,
-            isWorkoutExperience: true, syncStatus: fixture.coordinator.syncStatus))
+            syncStatus: fixture.coordinator.syncStatus))
         defer { history.close() }
         try await settle()
         let text = try history.renderedText(test: self, name: "workout-source-failed-history-retained")

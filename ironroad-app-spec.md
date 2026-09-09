@@ -22,7 +22,7 @@ supersede it. Each says so explicitly and records what it changed and why:
 
 | Document | Extends |
 |---|---|
-| `docs/product/2026-09-08-workout-only-first-slice.md` | Scoped workout-only release: immediate neutral Energy when explicitly selected, phone-first Stats/history, preserved progress and historical policy; lifting S1/S2 still gates release. Supersedes only the Energy latency and broader ship-order requirements for this slice. |
+| `docs/product/2026-09-08-workout-only-first-slice.md` | Incremental workout loop in the existing app: immediate neutral Energy when explicitly selected, shared Stats/history, independent Watch use, preserved progress and historical policy; lifting S1/S2 still gates release. Supersedes only the Energy latency and broader ship-order requirements for this slice. |
 | `docs/product/2026-09-06-grill-session-decisions.md` | Thirty-seven decisions from the three 6 September grill sessions. **Binding**; wins over every passage below it names as superseded, until that passage is corrected. |
 | `docs/product/2026-09-02-energy-and-sleep-recovery.md` | The Energy resource, sleep restoration, and the pre-workout multiplier applied to completed-workout XP. Approved and implemented. |
 | `docs/product/2026-09-02-world-map-and-journey-progression.md` | The world map, Move Points, bosses, death, combat statistics and skill-gated shortcuts. **Proposed, not binding.** |

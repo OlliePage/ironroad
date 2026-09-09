@@ -10,10 +10,9 @@ final class IronroadUISmokeTests: XCTestCase {
         app = XCUIApplication()
         // The smoke mode constructs an empty, isolated connection profile and
         // disables root networking, persistence, HealthKit and Energy outbox
-        // work. The second argument only chooses the deterministic destination.
+        // work. The demo argument opens Skills in the normal shared shell.
         app.launchArguments = [
-            "--ironroad-ui-smoke", "--ironroad-journey",
-            "--ironroad-demo-skills"
+            "--ironroad-ui-smoke", "--ironroad-demo-skills"
         ]
         app.launch()
     }
@@ -61,7 +60,7 @@ final class IronroadUISmokeTests: XCTestCase {
         assertVisible("phone.map.screen")
     }
 
-    func testJourneyStaysAvailableAfterClosingThePanel() {
+    func testWorldMapStaysAvailableAfterClosingThePanel() {
         assertVisible("phone.skills.screen")
         button("phone.shell.close").tap()
         assertVisible("phone.map.screen")
@@ -81,7 +80,7 @@ final class IronroadUISmokeTests: XCTestCase {
         )
     }
 
-    func testMapOpensAChartFromBothAnotherPanelAndTheJourney() {
+    func testMapOpensAChartFromBothAnotherPanelAndTheWorldMap() {
         button("phone.navigation.inventory").tap()
         assertVisible("phone.inventory.screen")
         button("phone.navigation.map").tap()
@@ -184,7 +183,7 @@ final class IronroadUISmokeTests: XCTestCase {
         // server answered. Either proves the tap arrived.
         app.terminate()
         app = XCUIApplication()
-        app.launchArguments = ["--ironroad-ui-smoke", "--ironroad-journey"]
+        app.launchArguments = ["--ironroad-ui-smoke"]
         app.launchEnvironment["IRONROAD_DEMO_LEG"] = "8"
         app.launch()
 
@@ -381,8 +380,7 @@ final class IronroadUISmokeTests: XCTestCase {
         app.terminate()
         app = XCUIApplication()
         app.launchArguments = [
-            "--ironroad-ui-smoke", "--ironroad-journey",
-            "--ironroad-demo-fight"
+            "--ironroad-ui-smoke", "--ironroad-demo-fight"
         ]
         app.launch()
 
@@ -483,8 +481,8 @@ final class IronroadUISmokeTests: XCTestCase {
         let form = element("phone.settings.screen")
         let start = form.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: up ? 0.80 : 0.45))
         let end = form.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: up ? 0.45 : 0.80))
-        // A full-speed swipe skips past the short Server section in Journey's
-        // smaller retained panel. A bounded drag preserves reachable rows.
+        // A full-speed swipe skips past the short Server section in the
+        // retained panel. A bounded drag preserves reachable rows.
         start.press(forDuration: 0.1, thenDragTo: end)
     }
 
@@ -493,9 +491,8 @@ final class IronroadUISmokeTests: XCTestCase {
     /// server, not to type anything.
     private func openTheManualRoute() {
         let disclosure = button("phone.settings.keys-disclosure")
-        // The experience preference adds a row above Server. Reach the real
-        // manual control through the form even when that row moves it below
-        // the first viewport; waiting alone cannot materialize a lazy row.
+        // Body weight and connection status precede this control. Scroll
+        // through the form to materialize its rows below the first viewport.
         for _ in 0..<6 where !disclosure.exists || !disclosure.isHittable {
             scrollSettingsStep(up: true)
         }

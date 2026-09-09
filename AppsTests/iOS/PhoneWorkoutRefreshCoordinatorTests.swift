@@ -6,6 +6,31 @@ import Testing
 @Suite("Workout foreground refresh", .serialized)
 @MainActor
 struct PhoneWorkoutRefreshCoordinatorTests {
+    @Test("Energy finalization during earlier reads shares one post-arrival progress pass")
+    func energyFinalizationForcesFollowUp() async throws {
+        let fixture = try WorkoutRefreshFixture()
+        defer { fixture.close() }
+        await fixture.skillsAPI.holdNext()
+        await fixture.historyAPI.holdNext()
+        fixture.coordinator.setActive(true)
+        try await fixture.skillsAPI.waitForCalls(1)
+        try await fixture.historyAPI.waitForCalls(1)
+        fixture.coordinator.progressionDidChange()
+        fixture.coordinator.progressionDidChange()
+        await fixture.skillsAPI.succeed(workoutSkillsFixture(xp: 174))
+        await fixture.historyAPI.succeed(workoutHistoryFixture(id: "after-energy-finalization"))
+        await fixture.skillsAPI.release(1)
+        await fixture.historyAPI.release(1)
+        try await waitForWorkoutRefresh(fixture.coordinator)
+        #expect(fixture.coordinator.skills.totalLevel == 17)
+        #expect(fixture.coordinator.history.workouts.map(\.id) == ["after-energy-finalization"])
+        #expect(await fixture.skillsAPI.calls == 2)
+        #expect(await fixture.historyAPI.calls == 2)
+        #expect(fixture.inbox.canonicalRevision == 0)
+        #expect(fixture.coordinator.bodyMass.mutationRevision == 0)
+        #expect(await fixture.clock.delays == [.seconds(15)])
+    }
+
     @Test("A confirmed weigh-in during earlier reads forces a post-arrival Stats and history pass")
     func bodyMassMutationForcesFollowUp() async throws {
         let fixture = try WorkoutRefreshFixture()

@@ -11,7 +11,6 @@ import XCTest
 /// Prefix these variables with TEST_RUNNER_ when invoking xcodebuild:
 /// IRONROAD_OUTCOME_ACCEPTANCE_URL, _READ_KEY, _WRITE_KEY,
 /// _NOTIFICATION_WRITE_KEY, _WEBHOOK_SECRET, _WORKOUT_ID and _SETUP_CODE.
-/// Optional _EXPERIENCE selects `workouts` or `journey` (default Journey).
 /// No application fixture mode, push delivery or Hevy connection is involved.
 @MainActor
 final class IronroadWorkoutOutcomeAcceptanceTests: XCTestCase {
@@ -27,8 +26,7 @@ final class IronroadWorkoutOutcomeAcceptanceTests: XCTestCase {
             throw AcceptanceFailure.requiresEmptyDisposableInbox
         }
         app = XCUIApplication()
-        app.launchArguments = [configuration.usesWorkouts ? "--ironroad-workouts" : "--ironroad-journey",
-                               "--ironroad-demo-skills"]
+        app.launchArguments = ["--ironroad-demo-skills"]
         app.launch()
         try pointAppAtLocalServer()
     }
@@ -56,15 +54,16 @@ final class IronroadWorkoutOutcomeAcceptanceTests: XCTestCase {
         XCTAssertEqual(outcome.presentation.actionIdentifier, "VIEW_LEVELS",
                        "Use a real first-workout fixture that crosses a skill level.")
         XCTAssertGreaterThan(outcome.totalXP, 0)
-        XCTAssertGreaterThan(outcome.totalLevelAfter, 15)
+        XCTAssertEqual(outcome.totalLevelAfter, 151,
+                       "The captured full-body-a fixture at the runner's 80 kg default must produce total level 151.")
         let gains = (outcome.progression?.skills ?? outcome.skillAwards)
             .filter { $0.levelAfter > $0.levelBefore }
         let raised = gains.count
         XCTAssertGreaterThan(raised, 1, "This captured workout must exercise several level-up pages.")
         let finalLevelMessages = gains.map { "Your \($0.skill.capitalized) level is now \($0.levelAfter)." }
 
-        // Scene activation discovers the workout in either experience; Workouts
-        // also has its active cadence, independent of push permission.
+        // The shared shell discovers the workout on scene activation and its
+        // active refresh cadence, independent of push permission.
         app.activate()
         let banner = element("phone.outcome.banner")
         XCTAssertTrue(banner.waitForExistence(timeout: 15))
@@ -125,34 +124,60 @@ final class IronroadWorkoutOutcomeAcceptanceTests: XCTestCase {
         XCTAssertTrue(element("phone.outcome.detail").waitForNonExistence(timeout: 5))
         let stats = element("phone.skills.screen")
         XCTAssertTrue(stats.waitForExistence(timeout: 10))
-        if configuration.usesWorkouts {
-            XCTAssertTrue(element("phone.workout.root").exists)
-            XCTAssertFalse(element("phone.navigation.map").exists)
-        } else {
-            XCTAssertTrue(element("phone.shell.overlay").exists, "View levels must preserve or open the Stats panel.")
-        }
+        XCTAssertTrue(element("phone.root").exists)
+        XCTAssertTrue(element("phone.shell.overlay").exists, "View levels must preserve or open the Stats panel.")
         XCTAssertTrue(stats.isHittable, "The stored View levels action must open the Stats destination.")
         XCTAssertTrue(app.staticTexts["TOTAL LEVEL \(outcome.totalLevelAfter)"].waitForExistence(timeout: 10),
                       "Stats must display the terminal outcome's total level.")
         capture("Stored level action opened current Stats")
         try await waitForSeenReceipt(eventID: outcome.id)
 
-        if configuration.usesWorkouts {
-            button("phone.navigation.adventure-log").tap()
-            let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", outcome.workoutTitle)).firstMatch
-            XCTAssertTrue(row.waitForExistence(timeout: 10),
-                          "The same accepted workout must appear in the refreshed Workouts history.")
-            row.tap()
-            XCTAssertTrue(app.navigationBars["Workout"].waitForExistence(timeout: 10))
-            XCTAssertTrue(app.staticTexts["XP GAINED"].waitForExistence(timeout: 10))
-            capture("Accepted workout has reachable stored detail")
-            app.navigationBars["Workout"].buttons.firstMatch.tap()
-            XCTAssertTrue(row.waitForExistence(timeout: 5))
-            button("phone.navigation.skills").tap()
-            XCTAssertTrue(stats.isHittable)
-            try await verifyManualWeighIn()
-            try await verifyCorrectionAfterDeletion()
-        }
+        button("phone.navigation.adventure-log").tap()
+        let history = element("phone.adventure-log.screen")
+        XCTAssertTrue(history.waitForExistence(timeout: 10))
+        let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", outcome.workoutTitle)).firstMatch
+        // Read/source status shares the retained panel with real history.
+        // Reach its accepted row through the ordinary scrolling surface.
+        for _ in 0..<8 where !row.exists || !row.isHittable { history.swipeUp() }
+        XCTAssertTrue(row.exists && row.isHittable,
+                      "The accepted workout must be reachable in the refreshed Adventure Log.")
+        row.tap()
+        XCTAssertTrue(app.navigationBars["Workout"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["XP GAINED"].waitForExistence(timeout: 10))
+        capture("Accepted workout has reachable stored detail")
+
+        let viewResult = button("phone.workout.view-result")
+        XCTAssertTrue(viewResult.waitForExistence(timeout: 10))
+        XCTAssertTrue(viewResult.isHittable)
+        viewResult.tap()
+        let reopenedResult = element("phone.outcome.detail")
+        XCTAssertTrue(reopenedResult.waitForExistence(timeout: 5))
+        XCTAssertTrue(dialog.waitForExistence(timeout: 5),
+                      "Saved workout detail must open its known canonical receipt, including after it was seen.")
+        XCTAssertEqual(page.label, "Level-up 1 of \(raised)")
+        XCTAssertTrue(skip.isHittable)
+        skip.tap()
+        XCTAssertFalse(dialog.exists)
+        XCTAssertTrue(reopenedResult.descendants(matching: .any).matching(NSPredicate(
+            format: "label CONTAINS %@ AND label CONTAINS %@", "TOTAL LEVEL",
+            "\(outcome.totalLevelBefore) → \(outcome.totalLevelAfter)")).firstMatch.exists)
+        for _ in 0..<8 where !actionIsVisible() { reopenedResult.swipeUp() }
+        XCTAssertTrue(actionIsVisible())
+        XCTAssertTrue(reopenedResult.staticTexts[outcome.workoutTitle].exists)
+        XCTAssertEqual(action.label, outcome.presentation.actionTitle)
+        capture("Saved workout detail reopened its known canonical result")
+        let closeResult = reopenedResult.buttons["Close"].firstMatch
+        XCTAssertTrue(closeResult.isHittable)
+        closeResult.tap()
+        XCTAssertTrue(reopenedResult.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Workout"].waitForExistence(timeout: 5))
+        XCTAssertTrue(viewResult.isHittable, "Closing the result must return to the retained workout detail.")
+        app.navigationBars["Workout"].buttons.firstMatch.tap()
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        button("phone.navigation.skills").tap()
+        XCTAssertTrue(stats.isHittable)
+        try await verifyManualWeighIn()
+        try await verifyCorrectionAfterDeletion()
     }
 
     private func verifyManualWeighIn() async throws {
@@ -401,7 +426,6 @@ final class IronroadWorkoutOutcomeAcceptanceTests: XCTestCase {
         let workoutID: String
         let webhookPath: String
         let setupCode: String
-        let usesWorkouts: Bool
         var credentials: [String] { [readKey, writeKey, notificationWriteKey, webhookSecret, setupCode] }
 
         init(environment: [String: String]) throws {
@@ -423,11 +447,6 @@ final class IronroadWorkoutOutcomeAcceptanceTests: XCTestCase {
             workoutID = environment[prefix + "WORKOUT_ID"]!
             webhookPath = environment[prefix + "WEBHOOK_PATH"] ?? "/webhooks/hevy"
             setupCode = environment[prefix + "SETUP_CODE"]!
-            let experience = environment[prefix + "EXPERIENCE"] ?? "journey"
-            guard ["workouts", "journey"].contains(experience) else {
-                throw AcceptanceFailure.requiresCompleteLocalConfiguration
-            }
-            usesWorkouts = experience == "workouts"
         }
     }
 
@@ -462,6 +481,7 @@ final class IronroadWorkoutOutcomeAcceptanceTests: XCTestCase {
         let sourceWorkoutID: String
         let workoutTitle: String
         let totalXP: Double
+        let totalLevelBefore: Int
         let totalLevelAfter: Int
         let skillAwards: [SkillLevels]
         let progression: Progression?

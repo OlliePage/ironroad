@@ -1,5 +1,11 @@
 # [Size M] Workout mini-app — W3 work order
 
+> **Superseded shell policy — September 9:** Ollie clarified that this is a
+> tighter loop in the same app. The alternate Workouts/Journey roots and
+> mode preference below are historical and must not be restored. Preserve
+> the reliable services in the accepted top/bottom stone shell. Current
+> contract and verification: [single-app work order](2026-09-09-unified-phone-workout-loop.md).
+
 > **For agentic workers:** implement task by task with failing behavior tests,
 > then the smallest wired production change. Tick only with actual passing
 > evidence. Read `HANDOVER.md`, `docs/lessons-learned.md`, the app spec and design.

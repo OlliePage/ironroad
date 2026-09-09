@@ -1,3 +1,4 @@
+import Combine
 import IronroadCore
 import SwiftUI
 import Vision
@@ -233,37 +234,113 @@ final class PhoneOutcomePresentationTests: XCTestCase {
 
     func testCurrentRootRefreshesSkillsForNewCanonicalRevisionsOnly() async throws {
         for runsLiveRefreshes in [true, false] {
+            let fixture = try WorkoutRefreshFixture()
+            defer { fixture.close() }
             let first = try phoneOutcomeFixture()
             let second = try phoneOutcomeFixture(id: phoneEventID(2))
-            let api = PhoneOutcomeAPIFake(unseen: try phoneOutcomeList([], unseenCount: 0),
-                                         outcomes: [first.id: first, second.id: second])
-            let inbox = PhoneOutcomeInbox(clientProvider: { api })
-            let settings = ConnectionSettings.preview()
-            let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
-            defer { try? FileManager.default.removeItem(at: directory) }
+            await fixture.outcomesAPI.setOutcome(second)
+            let inbox = fixture.inbox
+            let settings = fixture.reads.settings
             let notifications = PhoneNotificationCoordinator(
                 center: PhoneNotificationCenterFake(state: .denied),
                 application: PhoneRemoteApplicationFake(),
                 installation: NotificationInstallation(platform: .ios, storage: CoordinatorMemoryInstallationStorage()),
                 environmentProvider: { nil }, appVersion: "W2-test", inbox: inbox)
-            var refreshCount = 0
+            let initialPass = observeWorkoutPass(fixture.coordinator)
+            defer { initialPass.observation.cancel() }
             let host = try PhoneOutcomeTestHost(PhoneRootScreen(
-                viewModel: .preview(), settings: settings,
+                viewModel: fixture.coordinator.skills, settings: settings,
                 energyStore: RecoveryEnergyStore(settings: settings,
-                    persistence: RecoveryEnergyPersistence(rootOverride: directory)),
+                    persistence: RecoveryEnergyPersistence(rootOverride: fixture.reads.directory.appendingPathComponent("energy")),
+                    permitsRefresh: { false }),
                 notifications: notifications, runsLiveRefreshes: runsLiveRefreshes,
-                outcomeSkillsRefresh: { refreshCount += 1 }))
+                workoutCoordinator: fixture.coordinator, initialDestination: .skills)
+                .environment(\.scenePhase, .active))
+            defer { host.close() }
             try await settle()
+            if runsLiveRefreshes {
+                try await awaitWorkoutPass(initialPass.events, phase: "Initial root reads")
+                XCTAssertTrue(fixture.coordinator.isActive)
+            }
+            let initialSkillReads = await fixture.skillsAPI.calls
+            let initialHistoryReads = await fixture.historyAPI.calls
+            XCTAssertEqual(initialSkillReads, runsLiveRefreshes ? 1 : 0)
+            XCTAssertEqual(initialHistoryReads, runsLiveRefreshes ? 1 : 0)
+
+            await fixture.skillsAPI.succeed(workoutSkillsFixture(xp: 174))
+            let firstPass = observeWorkoutPass(fixture.coordinator)
+            defer { firstPass.observation.cancel() }
+            await inbox.handle(userInfo: phonePushPayload(eventID: first.id), origin: .foreground)
+            if runsLiveRefreshes {
+                try await awaitWorkoutPass(firstPass.events, phase: "First canonical arrival")
+                XCTAssertTrue(fixture.coordinator.isActive)
+            }
+            try await settle()
+            let firstSkillReads = await fixture.skillsAPI.calls
+            let firstHistoryReads = await fixture.historyAPI.calls
+            XCTAssertEqual(firstSkillReads, initialSkillReads + (runsLiveRefreshes ? 1 : 0))
+            XCTAssertEqual(firstHistoryReads, initialHistoryReads + (runsLiveRefreshes ? 1 : 0))
+            XCTAssertEqual(fixture.coordinator.skills.totalLevel, runsLiveRefreshes ? 17 : 15)
+            XCTAssertEqual(inbox.canonicalRevision, 1)
+
             await inbox.handle(userInfo: phonePushPayload(eventID: first.id), origin: .foreground)
             try await settle()
-            XCTAssertEqual(refreshCount, runsLiveRefreshes ? 1 : 0)
-            await inbox.handle(userInfo: phonePushPayload(eventID: first.id), origin: .foreground)
-            try await settle()
-            XCTAssertEqual(refreshCount, runsLiveRefreshes ? 1 : 0)
+            let duplicateSkillReads = await fixture.skillsAPI.calls
+            let duplicateHistoryReads = await fixture.historyAPI.calls
+            XCTAssertEqual(duplicateSkillReads, firstSkillReads)
+            XCTAssertEqual(duplicateHistoryReads, firstHistoryReads)
+            XCTAssertEqual(inbox.canonicalRevision, 1)
+
+            await fixture.skillsAPI.succeed(workoutSkillsFixture(xp: 276))
+            let secondPass = observeWorkoutPass(fixture.coordinator)
+            defer { secondPass.observation.cancel() }
             await inbox.handle(userInfo: phonePushPayload(eventID: second.id), origin: .foreground)
+            if runsLiveRefreshes {
+                try await awaitWorkoutPass(secondPass.events, phase: "Second canonical arrival")
+                XCTAssertTrue(fixture.coordinator.isActive)
+            }
             try await settle()
-            XCTAssertEqual(refreshCount, runsLiveRefreshes ? 2 : 0)
+            let secondSkillReads = await fixture.skillsAPI.calls
+            let secondHistoryReads = await fixture.historyAPI.calls
+            XCTAssertEqual(secondSkillReads, initialSkillReads + (runsLiveRefreshes ? 2 : 0))
+            XCTAssertEqual(secondHistoryReads, initialHistoryReads + (runsLiveRefreshes ? 2 : 0))
+            XCTAssertEqual(fixture.coordinator.skills.totalLevel, runsLiveRefreshes ? 18 : 15)
+            XCTAssertEqual(inbox.canonicalRevision, 2)
             host.close()
+            try await settle()
+            XCTAssertFalse(fixture.coordinator.isActive)
+        }
+    }
+
+    private func observeWorkoutPass(_ coordinator: PhoneWorkoutRefreshCoordinator)
+        -> (events: AsyncStream<Void>, observation: AnyCancellable)
+    {
+        let signal = AsyncStream<Void>.makeStream(bufferingPolicy: .bufferingNewest(1))
+        // Subscribe before the trigger. A completed pass can precede the
+        // awaiting test; its signal must survive that scheduling order.
+        let observation = coordinator.$isRefreshing.dropFirst().filter { !$0 }.prefix(1).sink { _ in
+            signal.continuation.yield(())
+            signal.continuation.finish()
+        }
+        return (signal.stream, observation)
+    }
+
+    private func awaitWorkoutPass(_ events: AsyncStream<Void>, phase: String) async throws {
+        let completed = try await withThrowingTaskGroup(of: Bool.self) { group in
+            group.addTask {
+                for await _ in events { return true }
+                return false
+            }
+            group.addTask {
+                try await Task.sleep(for: .seconds(5))
+                return false
+            }
+            defer { group.cancelAll() }
+            return try await group.next() ?? false
+        }
+        guard completed else {
+            XCTFail("\(phase) did not finish its actual coordinator pass.")
+            throw WorkoutReadTestError.timedOut
         }
     }
 

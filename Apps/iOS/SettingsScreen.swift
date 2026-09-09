@@ -5,7 +5,6 @@ import UIKit
 struct SettingsScreen: View {
     @ObservedObject var settings: ConnectionSettings
     private let energyStore: RecoveryEnergyStore?
-    private let experience: PhoneExperiencePreference?
     private let bodyMassStore: PhoneBodyMassStore?
     private let refreshWorkoutProgress: () async -> Void
     @ObservedObject var notifications: PhoneNotificationCoordinator
@@ -42,14 +41,12 @@ struct SettingsScreen: View {
         settings: ConnectionSettings,
         energyStore: RecoveryEnergyStore? = nil,
         notifications: PhoneNotificationCoordinator,
-        experience: PhoneExperiencePreference? = nil,
         bodyMassStore: PhoneBodyMassStore? = nil,
         refreshWorkoutProgress: @escaping () async -> Void = {},
         onClose: (() -> Void)? = nil
     ) {
         self.settings = settings
         self.energyStore = energyStore
-        self.experience = experience
         self.bodyMassStore = bodyMassStore
         self.refreshWorkoutProgress = refreshWorkoutProgress
         self.notifications = notifications
@@ -125,7 +122,6 @@ struct SettingsScreen: View {
     var body: some View {
         NavigationStack {
             Form {
-                if let experience { PhoneExperienceSettingsSection(preference: experience) }
                 if let bodyMassStore {
                     Section {
                         NavigationLink("Body weight") {

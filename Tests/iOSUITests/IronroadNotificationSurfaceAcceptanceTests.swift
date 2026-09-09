@@ -25,7 +25,7 @@ final class IronroadNotificationSurfaceAcceptanceTests: XCTestCase {
 
         let app = XCUIApplication()
         let system = XCUIApplication(bundleIdentifier: "com.apple.springboard")
-        app.launchArguments = ["--ironroad-workouts", "--ironroad-demo-skills"]
+        app.launchArguments = ["--ironroad-demo-skills"]
         app.launch()
         defer { app.terminate() }
         let settings = app.buttons["phone.navigation.settings"].firstMatch

@@ -874,8 +874,10 @@ at a time, never a general-purpose cheat menu.
 `tools/qa/check_workout_phone.py` runs the normal signed app against a fresh HTTPS
 QA server. It replays the owner's captured `full-body-a` workout under a fresh ID
 and shifted dates, preserving all exercises, sets and timestamp intervals. It does
-not connect to Hevy or Fly. Use a dedicated disposable Simulator whose name contains
-`QA`: the runner checks and removes its installed Ironroad profile before launch.
+not connect to Hevy or Fly. Use an already isolated disposable Simulator whose
+name contains `QA`: the runner checks and removes its installed Ironroad app
+container before launch. Uninstall can retain Keychain, so this Simulator must
+have only disposable localhost QA credentials; a name check alone cannot prove that.
 Build without `Secrets/worlds.json` or bundled world credentials, and trust the
 supplied localhost certificate on that exact Simulator first.
 
@@ -893,15 +895,18 @@ python3 tools/qa/check_workout_phone.py \
   --output-prefix /tmp/ironroad-phone-acceptance-unique-run
 ```
 
-Use a new output prefix for each run. The runner creates a private mode-0600 Xcode
-log, an `.xcresult` bundle and, only after full verification, a redacted JSON receipt.
+Use a new output prefix for each run. The runner creates private mode-0600 Xcode
+and server logs, an `.xcresult` bundle and, only after full verification, a redacted JSON receipt.
 Xcode activity can contain the disposable setup code: keep logs/bundles local and
 share only inspected, credential-free captures. The temporary server/database are
 removed on success, rejection and timeout.
 
 The selected UI case connects through real Settings, delivers the ordinary webhook,
 opens the canonical banner, taps parchment Continue then Skip, and follows the stored
-View levels action to current Stats. It opens stored workout history, records manual
+View levels action to current Stats in the existing eight-tab Ironroad shell.
+There is no experience selector or alternate app root. The captured fixture
+must reach total level 151 from 15. It opens stored workout history and its known
+canonical result, closes back to the retained workout detail, records manual
 82.4 kg through Settings and checks the real server readback. It then deletes the
 fixture through the authenticated QA revision path, proves repeated deletion is a
 no-op, consumes the neutral correction and checks total level 15 and no unseen rows.

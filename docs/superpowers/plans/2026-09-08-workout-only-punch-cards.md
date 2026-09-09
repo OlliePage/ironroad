@@ -16,7 +16,7 @@ are filled when PRs exist. “Designed” is not “implemented”, and “merge
 | S1-R Replay repairs | L | Review findings archived; refine shared S2 input schema before dispatch | `in-scoring-version`, `in-projection` | Seven reviewed regression fixes, original task-4 rereview |
 | W4 Finish S1 | L | S1-R | Existing S1 nodes | Live call sites for replay/corrections, QA affordance and complete S1 acceptance |
 | W5 Strength/body mass | M | W4; existing S2 plan reviewed against repaired inputs | `in-strength-term`, `pr-weigh-ins` | New-version fixture, dated average/correction tests and phone input |
-| W3 Workout root | M | W2 merged | `sh-workout-mini-app` | Stats/Workouts/Settings without game construction, refresh/offline UI proof |
+| W3 Workout services | M | W2 merged | `sh-workout-mini-app`, `sh-unified-phone-app` | Shared refresh/offline progress in the existing app shell; alternate root withdrawn |
 | W6 Import recovery | M | Source discovery builds against existing ingest; integrated release requires W4 | `in-backfill`, `in-missed-workout-recovery` | Bootstrap, withheld webhook, pagination/restart and delayed chronology proof |
 | W7 Integrated QA | M | W1, W2, W3, W4, W5, W6 | `qa-workout-slice-e2e` | Real fixture through router/SQLite/phone; failures, corrections and duplicates |
 | W8 Phone release | M | W7; release-window operations | `pl-workout-slice-release` | Actual Fly migration/image and signed physical-phone workout proof |
@@ -110,27 +110,22 @@ phone test confirms real Settings Save and server readback of manual 82.4 kg in
 `/tmp/ironroad-w7-phone-captured-green2.xcresult`. The generalist level-80 estimate is still an
 explicit owner decision; neither formula nor tolerance was changed to hide it.
 
-## W3 — Stats, Workouts, Settings
+## W3 — reliable workout services inside Ironroad
 
-**Files:** `IronroadApp`, new `PhoneWorkoutRootScreen`/refresh coordinator,
-`PhoneSkillGridScreen`, `SkillGridViewModel`, `PhoneAdventureLogScreen` and Settings.
-W2 owns the inbox API; W3 consumes its committed `canonicalRevision` seam.
+**September 9 correction:** the alternate Workouts/Journey shell was a
+misinterpretation. Preserve the services and the existing app; current call sites
+and acceptance are in the [single-app work order](2026-09-09-unified-phone-workout-loop.md).
 
-- [x] Select Workouts by default; persist Settings choice of Workouts/Journey.
-  Preserve explicit Journey/demo launch arguments and all accepted tab behaviours.
-- [x] Reuse the grid, remove its unused equipment-model/bake dependencies and
-  make its gear action optional. Never instantiate the world/fight root here.
-- [x] Expose/inject the history model so this root controls refresh. Persist a
-  connection-scoped last-successful Stats snapshot/timestamp and history snapshot.
-- [x] Implement one coalescing refresh loop: enter/resume/configuration change,
-  active 15-second cadence, 30/60-second backoff, manual retry, cancellation.
-  Accept each result only for its request generation and connection identity.
-- [x] After a new canonical event, coalesce a follow-up Skills/history fetch so
-  earlier in-flight reads cannot leave the grid behind its newly displayed receipt.
-- [x] Retain world/setup-code/Keychain connection setup; hide optional Energy
-  controls and do not start/refresh the Energy ledger in workout mode.
-- [ ] Render-test fresh/loaded/error/offline, permission denied, multiple results,
-  changing connection, background/resume and Journey navigation regressions.
+- [x] Connection-scoped saved Stats/history/source snapshots with honest timestamps.
+- [x] One foreground coordinator: launch/resume/configuration, 15-second active
+  cadence, 30/60-second failure backoff, coalesced manual refresh and cancellation.
+- [x] Canonical arrival and body-mass changes force a post-arrival progress read.
+- [x] Existing outcome inbox, setup/Keychain and server identities are reused.
+- [ ] Qualify those same services within `PhoneRootScreen`, retaining the accepted
+  eight tabs, stone rails/pillars, stateful overlays and game/gear/Energy access.
+  No persisted mode switch, isolated root or duplicate Home history cache.
+- [ ] Rendered/offline/connection/notification-denial regressions and the real
+  configured single-app loop pass; release `sh-unified-phone-app` with evidence.
 
 **Evidence / PR:** [W3 work order](2026-09-09-workout-mini-app.md),
 [source status](2026-09-09-workout-source-status.md) and

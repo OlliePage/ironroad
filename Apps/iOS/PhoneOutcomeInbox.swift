@@ -484,6 +484,23 @@ final class PhoneOutcomeInbox: ObservableObject {
         open(.outcome(outcome))
     }
 
+    /// Seen receipts remain in this canonical store after leaving the unseen
+    /// page. Refuse ambiguous or retired matches instead of guessing an ID.
+    func canonicalWorkout(
+        for workoutID: String,
+        connection: PhoneOutcomeConnectionIdentity
+    ) -> WorkoutOutcomePayload? {
+        guard connection == activeIdentity, activeIdentity == identityProvider() else { return nil }
+        let matches = canonicalByID.values.compactMap(\.workoutOutcome)
+            .filter { $0.workoutID == workoutID }
+        return matches.count == 1 ? matches[0] : nil
+    }
+
+    func open(_ outcome: WorkoutOutcomePayload, identity: PhoneOutcomePresentationIdentity) {
+        guard isCurrent(identity) else { return }
+        open(outcome)
+    }
+
     func open(_ outcome: ProgressionInboxItem) {
         guard canonicalByID[outcome.id] == outcome else { return }
         launchRule = .none

@@ -71,8 +71,9 @@ level 15 → 96 and confirmed the server receipt. See the
 [W2 work order](docs/superpowers/plans/2026-09-08-reliable-phone-outcome-inbox.md)
 for regression evidence and the
 [punch cards](docs/superpowers/plans/2026-09-08-workout-only-punch-cards.md)
-for W3's independent workout root and later scoring/import/release work. Physical
-VoiceOver traversal remains W8 operator evidence; this is not the live mini-app.
+for W3's reliable workout services and later scoring/import/release work. The
+September 9 single-app correction below supersedes its alternate root. Physical
+VoiceOver traversal remains W8 operator evidence; this is not deployed yet.
 
 Rows, stores and routes are scoped by a `UserID`. `SingleOwnerUserResolver` in
 `Sources/IronroadServer/CurrentUser.swift` is the **only** place that decides
@@ -159,17 +160,18 @@ the only place that decides identity.
 
 ---
 
-## Workout-only first slice (2026-09-08)
+## Workout-to-level first slice (2026-09-08; single-app correction September 9)
 
 Ollie asked to save the workout-to-level plan on master and start reviewed subagent
 implementation. `docs/product/2026-09-08-workout-only-first-slice.md` is the scoped
 contract: immediate neutral Energy for new workouts when selected,
-Stats/Workouts/Settings, and the same durable progress for the full game later.
+the same durable progress for the full game later, and a complete loop inside
+the existing Ironroad app. Ollie explicitly rejected an alternate app/mode.
 The September 9 Watch amendment below extends the original phone-first scope.
 The programme and punch cards are under `docs/superpowers/plans/2026-09-08-workout-only-*`.
 W1 and W2 are merged, with their proof recorded above. Remaining implementation
-is integrated on `codex/workout-slice-integration`: the independent Workouts root,
-scoped Stats/history caches and refresh, missed-Hevy discovery, repaired versioned
+is integrated on `codex/workout-slice-integration`: scoped Stats/history caches
+and refresh, missed-Hevy discovery, repaired versioned
 scoring/replay, dated mass and manual Settings entry, and neutral correction
 messages on phone/Watch. The seven original S1 findings and their repairs are
 archived in `2026-09-08-s1-review-repair.md`; no competing scoring fold was added.
@@ -180,10 +182,23 @@ latest evidence. macOS and pinned Linux each run 2,078 tests / 238 suites with
 only the explicit calibration failure below. The signed real HTTPS phone loop
 now proves separate per-skill banners, real import, Stats 15 → 151, manual
 82.4 kg, canonical navigation/seen and a deletion correction back to 15. The
-combined independent/styled Watch gate passes 57 tests / 5 suites. The signed
-iOS Simulator Release includes the current Watch and both notification extensions;
+latest Watch parity gate passes 72 tests / 6 suites, with 62 affected iPhone/Shared
+tests / 6 suites passing. Source `56ddab9` builds as a signed iOS Simulator
+Release with the current Watch and both notification extensions;
 their signatures, versions and bounded extension resources pass inspection.
-This is neither merged implementation nor a deployed mini-app yet.
+This is neither merged implementation nor deployed yet. The phone shell
+correction below is undergoing its own current-source qualification.
+
+**Single-app correction (2026-09-09):** Ollie clarified that the workout loop
+is an agile increment within Ironroad. Remove the alternate Workouts root and
+Workouts/Journey picker. Preserve the accepted top/bottom stone rails, pillars,
+retained panels and game/gear/Energy access. The existing `PhoneRootScreen` now
+consumes one `PhoneWorkoutRefreshCoordinator`; Home, Skills, Adventure Log and
+Settings share its scoped data. Retain all saved progress, body mass, source
+recovery, notifications and connection services for the full game. Read the
+[single-app work order](docs/superpowers/plans/2026-09-09-unified-phone-workout-loop.md)
+for current evidence. Older W3 instructions to construct an isolated shell are
+historical and must not be reintroduced.
 
 **Notification amendment (2026-09-09):** Ollie now requires the OSRS-style art on
 Watch, phone banners/inbox and push notifications, sized for each surface. Read

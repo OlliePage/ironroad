@@ -46,6 +46,14 @@ final class PhoneWorkoutRefreshCoordinator: ObservableObject {
         settings.$configurationVersion.dropFirst().sink { [weak self] version in
             self?.configurationDidChange(version)
         }.store(in: &observations)
+        // The shell derives history and body-mass state from this retained
+        // owner. Forward child changes without creating another read owner.
+        self.history.objectWillChange.sink { [weak self] in
+            self?.objectWillChange.send()
+        }.store(in: &observations)
+        self.bodyMass.objectWillChange.sink { [weak self] in
+            self?.objectWillChange.send()
+        }.store(in: &observations)
     }
 
     func setActive(_ active: Bool) {
@@ -61,9 +69,15 @@ final class PhoneWorkoutRefreshCoordinator: ObservableObject {
 
     func refresh() async {
         guard let work = beginRefresh() else { return }
-        // The active experience owns the operation. Cancelling a joining pull
+        // The active app owns the operation. Cancelling a joining pull
         // gesture cannot discard the pass another caller is still awaiting.
         await work.value
+    }
+
+    /// A separately owned Energy finalization may arrive during a read.
+    /// Join the same post-arrival follow-up used by receipts and weigh-ins.
+    func progressionDidChange() {
+        schedulePostArrivalRefresh()
     }
 
     private func beginRefresh() -> Task<Void, Never>? {
@@ -80,7 +94,7 @@ final class PhoneWorkoutRefreshCoordinator: ObservableObject {
             guard let self else { return }
             await self.runCycle(owner: owner)
         }
-        // Keep the actual operation as owner, so cancelling the experience
+        // Keep the actual operation as owner, so suspending the app
         // propagates into its structured child reads.
         cycle = work
         return work

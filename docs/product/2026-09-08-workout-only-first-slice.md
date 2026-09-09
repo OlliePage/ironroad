@@ -13,21 +13,24 @@ Stats and the congratulations on iPhone or Apple Watch. There
 is a readable XP receipt even when no level is crossed. The existing server and
 database remain authoritative; this progress is the full game's progress later.
 
-The phone has three destinations: **Stats**, **Workouts**, **Settings**. The
-workout view uses existing icons, fonts and outcome treatment. It does not
-construct a map, character renderer, fight, equipment coordinator or loot screen.
-The same iPhone target retains the game view. A persisted Settings choice switches
-between Workouts and Journey; Workouts is the default when no choice exists.
-Existing game/demo UI tests select Journey explicitly. No new app identity,
-second production database, account system or raw Health upload is introduced.
+**September 9 single-app correction:** the slice is a complete workout loop
+inside the existing Ironroad app. The original three-tab Workouts shell and
+Workouts/Journey preference were an implementation misinterpretation and are
+withdrawn. Use the accepted top/bottom navigation, stone pillars, retained panels
+and actual destinations. Skills shows earned levels; Home and Adventure Log
+show the same saved workouts/results; Settings owns setup and body mass.
+Existing game, gear and Energy access remains. One refresh coordinator, ledger,
+outcome inbox and connection scope serve both this loop and future gameplay.
+No temporary progress, separate app identity or second production database.
+Read the [single-app work order](../superpowers/plans/2026-09-09-unified-phone-workout-loop.md).
 
-**September 9 Watch amendment:** the Watch is independently useful. Its own
-Workouts entry offers Stats, recent workouts, results, source status and Settings.
-Connection setup and retry happen on the Watch; an iPhone is optional for settings
-transfer. Direct server reads and saved progress must work without a companion
-process. The existing Watch game remains reachable, and this amendment adds no
-new gameplay. See the
-[independent Watch work order](../superpowers/plans/2026-09-09-independent-watch-workouts.md).
+**Latest September 9 Watch amendment:** configure only on iPhone and sync
+automatically to Watch. The Watch then reads the server directly and retains
+progress without a nearby phone. Its established slotted honeycomb exposes the
+phone's seven non-game tabs plus Results and Energy; there is no Journey tab or
+second launcher. A floating centre control prevents getting lost while panning.
+Read the [parity work order](../superpowers/plans/2026-09-09-watch-phone-parity.md);
+it supersedes earlier manual Watch setup and optional-transfer instructions.
 
 ## Scoped amendments
 
@@ -64,10 +67,9 @@ This document takes precedence only for this workout-only slice:
    extensions, actual delivery proof and truthful text fallback. Widgets and live
    workout tracking remain later work. Apple's collapsed system frame and paired
    device routing remain platform behavior.
-5. **Watch owns its experience and can own its connection.** A native saved
-   connection persists through relaunch. Incoming iPhone settings cannot overwrite
-   a Watch-owned connection; explicitly choosing iPhone settings resumes that
-   optional transfer. Native launch/resume/refresh recovers results without push,
+5. **Watch owns its experience; iPhone owns configuration.** The automatically
+   delivered connection persists through relaunch. iPhone saves, changes and
+   clears are authoritative when delivered. Native launch/resume/refresh recovers results without push,
    caches current reads for offline use and durably retries rendered-result
    acknowledgements. Scope changes retire old data and network work immediately.
    Only the server URL, read key and optional notification-write key are needed

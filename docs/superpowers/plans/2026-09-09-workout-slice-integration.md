@@ -1,5 +1,11 @@
 # [Size M] Prove the workout-only closed loop — W7
 
+> **Superseded shell policy — September 9:** Ollie clarified that this is a
+> tighter loop in the same app. The alternate Workouts/Journey roots and
+> mode preference below are historical and must not be restored. Preserve
+> the reliable services in the accepted top/bottom stone shell. Current
+> contract and verification: [single-app work order](2026-09-09-unified-phone-workout-loop.md).
+
 **Date:** 2026-09-09. **State:** implementing; release prerequisites remain open.
 **Node:** `qa-workout-slice-e2e`.
 **Current qualification record:**

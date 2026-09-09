@@ -6,6 +6,84 @@ import Testing
 @MainActor
 @Suite("Phone workout outcome inbox")
 struct PhoneOutcomeInboxTests {
+    @Test("Workout lookup retains a seen canonical receipt without deriving an ID or making another request")
+    func workoutLookupRetainsSeenCanonicalReceipt() async throws {
+        let outcome = try phoneOutcomeFixture(seenAt: Date(timeIntervalSince1970: 2_000))
+        let workoutID = try #require(outcome.workoutID)
+        let api = PhoneOutcomeAPIFake(unseen: try phoneOutcomeList([], unseenCount: 0),
+            outcomes: [outcome.id: outcome])
+        let inbox = PhoneOutcomeInbox(clientProvider: { api })
+        #expect(inbox.canonicalWorkout(for: workoutID, connection: .isolated) == nil)
+        await inbox.handle(userInfo: phonePushPayload(eventID: outcome.id), origin: .response)
+        inbox.presentedDetail = nil
+        #expect(inbox.items.isEmpty)
+        #expect(inbox.canonicalWorkout(for: workoutID, connection: .isolated) == outcome)
+        #expect(inbox.canonicalWorkout(for: "absent-workout", connection: .isolated) == nil)
+        #expect(inbox.canonicalWorkout(for: workoutID,
+            connection: .init(readScope: "different-account", configurationVersion: 0)) == nil)
+        inbox.open(outcome, identity: inbox.presentationIdentity)
+        #expect(inbox.presentedDetail == .canonical(outcome))
+        #expect(await api.outcomeRequestCount() == 1)
+        #expect(await api.listRequestCount() == 0)
+        #expect(await api.markedEventIDs().isEmpty)
+    }
+
+    @Test("Workout result actions reject replaced scope and generation even before inbox invalidation")
+    func workoutResultActionRejectsRetiredIdentity() async throws {
+        for changesReadScope in [false, true] {
+            let outcome = try phoneOutcomeFixture()
+            let workoutID = try #require(outcome.workoutID)
+            let api = PhoneOutcomeAPIFake(unseen: try phoneOutcomeList([outcome], unseenCount: 1))
+            var identity = PhoneOutcomeConnectionIdentity(readScope: "original", configurationVersion: 0)
+            let inbox = PhoneOutcomeInbox(clientProvider: { api }, identityProvider: { identity })
+            await inbox.refresh()
+            let captured = inbox.presentationIdentity
+            let selected = try #require(inbox.canonicalWorkout(for: workoutID, connection: identity))
+            identity = .init(readScope: changesReadScope ? "replacement" : "original", configurationVersion: 1)
+            // Settings can publish before the inbox's observer runs.
+            #expect(inbox.canonicalWorkout(for: workoutID, connection: identity) == nil)
+            inbox.open(selected, identity: captured)
+            #expect(inbox.presentedDetail == nil)
+            inbox.connectionDidChange(identity)
+            await inbox.refresh()
+            #expect(inbox.canonicalWorkout(for: workoutID, connection: identity) == outcome)
+            // Reconfiguration re-arms launch presentation for the current
+            // receipt. Close that legitimate presentation before the probe.
+            inbox.presentedDetail = nil
+            inbox.open(selected, identity: captured)
+            #expect(inbox.presentedDetail == nil, "Equal payload bytes cannot revive a retired action.")
+            inbox.open(outcome, identity: inbox.presentationIdentity)
+            #expect(inbox.presentedDetail == .canonical(outcome))
+            #expect(await api.markedEventIDs().isEmpty, "Opening is not the factual render boundary.")
+        }
+    }
+
+    @Test("A correction cannot stand in for a workout receipt and ambiguous records do not select an arbitrary ID")
+    func workoutLookupRequiresUniqueWorkoutKind() async throws {
+        let workout = try phoneOutcomeFixture()
+        let workoutID = try #require(workout.workoutID)
+        let correction = try phoneCorrectionFixture()
+        let server = MixedInboxHTTPServer(items: [.correction(correction)])
+        let client = server.client()
+        let inbox = PhoneOutcomeInbox(clientProvider: { client })
+        await inbox.refresh()
+        #expect(inbox.canonicalWorkout(for: correction.sourceWorkoutID ?? workoutID,
+            connection: .isolated) == nil)
+        // The wire contract orders the mixed page by finalization, then ID.
+        await server.setItems([.outcome(workout), .correction(correction)])
+        await inbox.refresh()
+        #expect(inbox.errorMessage == nil)
+        #expect(inbox.canonicalWorkout(for: workoutID, connection: .isolated) == workout)
+        let duplicate = try phoneOutcomeFixture(id: phoneEventID(999))
+        #expect(duplicate.id != workout.id)
+        #expect(try #require(duplicate.workoutID) == workoutID)
+        await server.setItems([.outcome(workout), .outcome(duplicate)])
+        await inbox.refresh()
+        #expect(inbox.errorMessage == nil)
+        #expect(inbox.canonicalWorkout(for: workoutID, connection: .isolated) == nil)
+        #expect(await server.acknowledgedIDs().isEmpty)
+    }
+
     @Test("A reconfigured inbox rejects an old list completion")
     func scopeChangeRejectsLateListCompletion() async throws {
         let outcome = try phoneOutcomeFixture()

@@ -1,12 +1,17 @@
 #!/usr/bin/env python3
-"""Prove the workout-only phone loop against a disposable HTTPS QA server.
+"""Prove Ironroad's workout loop against a disposable HTTPS QA server.
 
 Build for testing first, without Secrets/worlds.json, and trust the supplied
 localhost certificate on a dedicated disposable Simulator whose name contains
-QA. This command removes that Simulator's Ironroad app profile, replays the
+QA and has held only disposable local QA profiles. This command uninstalls
+that Simulator's Ironroad app container, replays the
 captured full-body-a training inputs under a fresh ID/current dates, and runs
-normal Settings/import/level-up/weigh-in/correction UI actions. It never connects
-to Hevy or Fly. Xcode logs contain disposable setup input and remain mode 0600.
+normal Settings/import/level-up/weigh-in/correction UI actions. Uninstalling an
+app does not prove its Keychain is empty: normal launch may read surviving
+settings before the UI saves local QA, so the isolated-device premise matters.
+The QA server uses only stashed fixtures, with push delivery disabled. Neither
+source nor built bundled-world credentials are allowed. Xcode logs contain
+disposable setup input and remain mode 0600.
 The QA server and its temporary database are cleaned up on every exit.
 Success requires the intended case to pass once and the final real server state
 to confirm the manual 82.4 kg reading, deleted workout XP and empty unseen inbox.
@@ -98,7 +103,7 @@ parser = argparse.ArgumentParser(description=__doc__)
 for option in ('server', 'certificate', 'key', 'derived-data', 'output-prefix'):
     parser.add_argument('--' + option, required=True, type=Path)
 parser.add_argument('--simulator', required=True,
-    help='Disposable Simulator UUID whose name contains QA; boots it and removes its Ironroad app profile.')
+    help='Isolated QA Simulator UUID; boots it and uninstalls its Ironroad app container. Keychain may survive.')
 args = parser.parse_args()
 repository = Path(__file__).resolve().parents[2]
 server_binary = args.server.resolve(strict=True)
@@ -130,7 +135,8 @@ require(not (repository / 'Secrets/worlds.json').exists(), 'Build without bundle
 require(not (Path(derived_data) / 'Build/Products/Debug-iphonesimulator/Ironroad.app/BundledWorlds.json').exists(),
     'The built app must not contain bundled world credentials.')
 # listapps uses Apple's text plist format. A fresh Simulator needs no uninstall;
-# an existing profile must actually be removed before the normal app launch.
+# remove an existing app container before normal launch. Keychain may survive,
+# so the caller must still supply a Simulator with only disposable QA profiles.
 try:
     installed = json.loads(subprocess.check_output(['plutil', '-convert', 'json', '-o', '-', '-'],
         input=subprocess.check_output(['xcrun', 'simctl', 'listapps', simulator],
@@ -171,7 +177,7 @@ with tempfile.TemporaryDirectory(prefix='ironroad-w7-phone-data-') as directory:
             data = response.read()
             return json.loads(data) if data else None
 
-    with (root / 'server.log').open('w') as server_log:
+    with os.fdopen(os.open(root / 'server.log', os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), 'w') as server_log:
         server = subprocess.Popen([str(server_binary)], env=environment, stdout=server_log, stderr=server_log)
         try:
             deadline = time.monotonic() + 15
@@ -207,10 +213,12 @@ with tempfile.TemporaryDirectory(prefix='ironroad-w7-phone-data-') as directory:
             setup = dict(v=1, u=url, r=credentials['read'], a=credentials['write'], n=credentials['notify'])
             code = 'IRONROAD1.' + base64.urlsafe_b64encode(json.dumps(setup, sort_keys=True,
                 separators=(',', ':')).encode()).decode().rstrip('=')
-            test_environment = environment.copy()
+            # Do not inherit an earlier run's optional test configuration.
+            test_environment = {key: value for key, value in environment.items()
+                if not key.startswith('TEST_RUNNER_IRONROAD_OUTCOME_ACCEPTANCE_')}
             config = dict(URL=url, READ_KEY=credentials['read'], WRITE_KEY=credentials['write'],
                 NOTIFICATION_WRITE_KEY=credentials['notify'], WEBHOOK_SECRET=credentials['webhook'],
-                WORKOUT_ID=workout_id, SETUP_CODE=code, EXPERIENCE='workouts')
+                WORKOUT_ID=workout_id, SETUP_CODE=code)
             test_environment.update({'TEST_RUNNER_IRONROAD_OUTCOME_ACCEPTANCE_' + k: v for k, v in config.items()})
             command = ['xcodebuild', '-project', 'Ironroad.xcodeproj', '-scheme', 'Ironroad',
                 '-configuration', 'Debug', '-destination', 'id=' + simulator, '-derivedDataPath', derived_data,
@@ -230,7 +238,7 @@ with tempfile.TemporaryDirectory(prefix='ironroad-w7-phone-data-') as directory:
             mass = request('/body-mass', credential=credentials['read'])
             verified_final_state(state, outcomes, mass)
             receipt = dict(exitCode=result.returncode, realHTTPS=True, applicationFixtureMode=False,
-                experience='workouts', fixture='qa/fixtures/full-body-a.json',
+                fixture='qa/fixtures/full-body-a.json',
                 fixtureSHA256=hashlib.sha256(fixture_bytes).hexdigest(),
                 resultBundle=str(result_bundle), privateLog=str(test_log),
                 finalTotalLevel=state['totalLevel'], finalMass=mass['averageKilograms'],
