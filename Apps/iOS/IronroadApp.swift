@@ -6,8 +6,7 @@ struct IronroadApp: App {
     @UIApplicationDelegateAdaptor(IronroadAppDelegate.self)
     private var appDelegate
     @StateObject private var settings: ConnectionSettings
-    @StateObject private var viewModel: SkillGridViewModel
-    @StateObject private var energyStore: RecoveryEnergyStore
+    @StateObject private var experience: PhoneExperiencePreference
     @StateObject private var notifications: PhoneNotificationCoordinator
     private let runsLiveRefreshes: Bool
 
@@ -24,6 +23,19 @@ struct IronroadApp: App {
             let settings = ConnectionSettings()
         #endif
         runsLiveRefreshes = !isUISmokeTest
+        #if DEBUG
+            let override = PhoneExperience.launchOverride(arguments: ProcessInfo.processInfo.arguments)
+            let preferenceDefaults = isUISmokeTest
+                ? UserDefaults(suiteName: ProcessInfo.processInfo.environment["IRONROAD_UI_EXPERIENCE_SUITE"]
+                    ?? "uk.co.ollie.ironroad.ui-smoke.experience")!
+                : .standard
+        #else
+            let override: PhoneExperience? = nil
+            let preferenceDefaults = UserDefaults.standard
+        #endif
+        _experience = StateObject(wrappedValue: PhoneExperiencePreference(
+            defaults: preferenceDefaults, initialOverride: override
+        ))
 
         #if DEBUG
             // Developer-only live demo bootstrap. A host-side script places
@@ -66,10 +78,6 @@ struct IronroadApp: App {
         settings.connectToDefaultWorldIfUnconfigured()
 
         _settings = StateObject(wrappedValue: settings)
-        _viewModel = StateObject(wrappedValue: SkillGridViewModel(settings: settings))
-        _energyStore = StateObject(
-            wrappedValue: RecoveryEnergyStore(settings: settings)
-        )
         let notifications = PhoneNotificationCoordinator.shared
         if !isUISmokeTest {
             notifications.configure(settings: settings)
@@ -96,14 +104,40 @@ struct IronroadApp: App {
     }
 
     private var rootScreen: some View {
-        PhoneRootScreen(
-            viewModel: viewModel,
-            settings: settings,
-            energyStore: energyStore,
-            notifications: notifications,
-            runsLiveRefreshes: runsLiveRefreshes
-        )
+        PhoneExperienceRoot(preference: experience, workouts: {
+            PhoneWorkoutRootScreen(settings: settings, notifications: notifications,
+                experience: experience, runsLiveRefreshes: runsLiveRefreshes)
+        }, journey: {
+            PhoneJourneyExperienceScreen(settings: settings, notifications: notifications,
+                experience: experience, runsLiveRefreshes: runsLiveRefreshes)
+        })
             .environmentObject(settings)
             .preferredColorScheme(.dark)
+    }
+}
+
+/// These services exist only while the Journey experience is selected.
+private struct PhoneJourneyExperienceScreen: View {
+    @ObservedObject var settings: ConnectionSettings
+    @ObservedObject var notifications: PhoneNotificationCoordinator
+    @ObservedObject var experience: PhoneExperiencePreference
+    @StateObject private var viewModel: SkillGridViewModel
+    @StateObject private var energyStore: RecoveryEnergyStore
+    let runsLiveRefreshes: Bool
+
+    init(settings: ConnectionSettings, notifications: PhoneNotificationCoordinator,
+         experience: PhoneExperiencePreference, runsLiveRefreshes: Bool) {
+        self.settings = settings
+        self.notifications = notifications
+        self.experience = experience
+        self.runsLiveRefreshes = runsLiveRefreshes
+        _viewModel = StateObject(wrappedValue: SkillGridViewModel(settings: settings))
+        _energyStore = StateObject(wrappedValue: RecoveryEnergyStore(settings: settings))
+    }
+
+    var body: some View {
+        PhoneRootScreen(viewModel: viewModel, settings: settings, energyStore: energyStore,
+            notifications: notifications, runsLiveRefreshes: runsLiveRefreshes,
+            experience: experience)
     }
 }

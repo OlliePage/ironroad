@@ -4,7 +4,7 @@
 > then the smallest wired production change. Tick only with actual passing
 > evidence. Read `HANDOVER.md`, `docs/lessons-learned.md`, the app spec and design.
 
-**Date:** 2026-09-09. **State:** refined; implementation starting.
+**Date:** 2026-09-09. **State:** guarded reads, refresh coordinator and independent root implemented; focused model and navigation gates passed. Hosted offline/source proof, Journey-exit ownership and final integration remain.
 **Goal:** open Ironroad into useful Stats, Workouts and Settings, discover workout
 results while active, and retain honest last-known progress while disconnected.
 **Contract:** [accepted slice](../../product/2026-09-08-workout-only-first-slice.md)
@@ -169,25 +169,27 @@ that old formula's total when the release scoring version changes.
 
 ### Task 2 — lifecycle refresh
 
-- [ ] Add failing controlled-clock/continuation coordinator tests for coalescing,
+- [x] Added failing controlled-clock/continuation coordinator tests for coalescing,
   all backoff transitions, cancellation/resume, replacement ownership and the
   canonical-during-held-read intersection.
-- [ ] Implement the coordinator and direct W2 revision subscription, wire models
+- [x] Implemented the coordinator and direct W2 revision subscription, wired models
   and inbox; no periodic work exists outside the active coordinator.
-- [ ] Run focused tests, verify exact nonzero counts and commit with evidence.
+- [x] Focused signed tests passed: 23 tests/four suites, including eight coordinator
+  methods. Core coordinator and root are checkpointed together with evidence.
 
 ### Task 3 — independent root and settings
 
 - [ ] Add failing experience selection/persistence and hosted lazy-root proofs;
   add real UI tests for three destinations, initial Stats and mode switch.
-- [ ] Select experience in `IronroadApp`; construct Energy/game only inside
+- [x] Selected experience in `IronroadApp`; constructed Energy/game only inside
   Journey; wire Workouts root lifecycle, injected history/manual refresh and
   W2 presentation/actions. Reuse Settings with optional observed Energy child.
-- [ ] Remove unused grid dependencies, retain optional Journey gear action,
+- [x] Removed unused grid dependencies, retained optional Journey gear action,
   show server-read timestamps/errors and unconnected HealthKit source explanation.
-- [ ] Make Journey/demo launches explicit in existing UI tests. Prove the
+- [x] Made Journey/demo launches explicit in existing UI tests. Proved the
   reachable controls and retained overlays, not mere accessibility existence.
-- [ ] Commit the integrated root after focused rendered/UI gates pass.
+- [ ] Finish hosted rendered and Journey-exit lifecycle proof, then commit final
+  root evidence. The initial root's two real UI navigation tests passed.
 
 ### Task 4 — complete integration evidence
 
@@ -261,6 +263,26 @@ Configured UI logs may contain setup input: retain only filtered status evidence
   in two suites passed**. The cache/source identity, held old success, cancelled
   completion, replacement cleanup, saved notification-key rotation, offline
   reconstruction, malformed payload and failed persistence cases executed.
-- Current phase: Task 2 coordinator red tests next; root/UI gates pending.
+- Task 2 evidence: `/tmp/ironroad-w3-refresh-red.log`, signed exit 65, two tests
+  failed seven assertions: concurrent reads duplicated, no cadence was scheduled,
+  and held pre-arrival reads left old Stats/history after canonical acceptance.
+  `/tmp/ironroad-w3-refresh-green.log` passed **23 tests in four suites**, exit 0:
+  eight coordinator tests plus read/cache/experience tests. Concrete coordinator
+  methods are `enterAndManualCoalesce`, `canonicalArrivalForcesFollowUp`,
+  `boundedBackoffAndRecovery`, `manualAndResumeBypassBackoff`,
+  `backgroundRejectsLateCompletionAndPreservesReplacement`,
+  `savedConfigurationStartsCurrentScopeImmediately`,
+  `canonicalAfterCompletionBypassesWaitAndDeduplicates`, and
+  `inactiveExperienceDoesNotPoll`.
+- Initial Task 3 UI evidence: `/tmp/ironroad-w3-root-red.log`, signed exit 65,
+  `testWorkoutsStartsAtStatsAndKeepsThreeDestinationsReachable` failed because the
+  old app did not construct the workout root. After wiring,
+  `/tmp/ironroad-w3-root-green.log`, signed exit 0, both that test (13.901 seconds)
+  and `testExperienceChoicePersistsWithoutSavingAConnection` (20.968 seconds)
+  passed. This covers real tab/Settings/skill-detail actions and persistence,
+  not the still-pending configured workout/offline presentation proof.
+- Current phase: hosted factual/offline/lazy-root tests, Journey-exit work
+  cancellation and full Journey/W2 regressions next. The app delegate's existing
+  HealthKit observer resume is now conditional on the selected Journey mode.
 - **OPERATOR TODO:** W8 physical VoiceOver/live-loop proof; W9 physical APNs.
   No operator step blocks useful local W3 implementation.

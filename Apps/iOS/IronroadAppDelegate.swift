@@ -21,7 +21,14 @@ final class IronroadAppDelegate: NSObject, UIApplicationDelegate,
         UNUserNotificationCenter.current().delegate = self
         PhoneNotificationCoordinator.shared.prepareForLaunch()
         Task { @MainActor in
-            await HealthKitSleepClient.shared.resumeBackgroundObservationIfEnabled()
+            #if DEBUG
+                let override = PhoneExperience.launchOverride(arguments: ProcessInfo.processInfo.arguments)
+            #else
+                let override: PhoneExperience? = nil
+            #endif
+            if PhoneExperiencePreference(initialOverride: override).selection == .journey {
+                await HealthKitSleepClient.shared.resumeBackgroundObservationIfEnabled()
+            }
             await PhoneNotificationCoordinator.shared
                 .refreshAuthorizationAndRegistration()
         }

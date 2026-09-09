@@ -12,7 +12,7 @@ final class IronroadUISmokeTests: XCTestCase {
         // disables root networking, persistence, HealthKit and Energy outbox
         // work. The second argument only chooses the deterministic destination.
         app.launchArguments = [
-            "--ironroad-ui-smoke",
+            "--ironroad-ui-smoke", "--ironroad-journey",
             "--ironroad-demo-skills"
         ]
         app.launch()
@@ -184,7 +184,7 @@ final class IronroadUISmokeTests: XCTestCase {
         // server answered. Either proves the tap arrived.
         app.terminate()
         app = XCUIApplication()
-        app.launchArguments = ["--ironroad-ui-smoke"]
+        app.launchArguments = ["--ironroad-ui-smoke", "--ironroad-journey"]
         app.launchEnvironment["IRONROAD_DEMO_LEG"] = "8"
         app.launch()
 
@@ -378,7 +378,7 @@ final class IronroadUISmokeTests: XCTestCase {
         app.terminate()
         app = XCUIApplication()
         app.launchArguments = [
-            "--ironroad-ui-smoke",
+            "--ironroad-ui-smoke", "--ironroad-journey",
             "--ironroad-demo-fight"
         ]
         app.launch()

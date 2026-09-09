@@ -26,7 +26,7 @@ final class IronroadWorkoutOutcomeAcceptanceTests: XCTestCase {
             throw AcceptanceFailure.requiresEmptyDisposableInbox
         }
         app = XCUIApplication()
-        app.launchArguments = ["--ironroad-demo-skills"]
+        app.launchArguments = ["--ironroad-journey", "--ironroad-demo-skills"]
         app.launch()
         try pointAppAtLocalServer()
     }

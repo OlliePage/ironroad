@@ -12,6 +12,7 @@ struct PhoneAdventureLogScreen: View {
     let openOutcomeInbox: () -> Void
     @StateObject private var viewModel: PhoneAdventureLogViewModel
     private let managesLifecycle: Bool
+    private let isWorkoutExperience: Bool
     private let refreshAction: @MainActor () async -> Void
     @Environment(\.scenePhase) private var scenePhase
 
@@ -33,6 +34,7 @@ struct PhoneAdventureLogScreen: View {
         openOutcomeInbox: @escaping () -> Void,
         viewModel: PhoneAdventureLogViewModel,
         managesLifecycle: Bool = false,
+        isWorkoutExperience: Bool = false,
         refresh: (@MainActor () async -> Void)? = nil
     ) {
         self.settings = settings
@@ -40,6 +42,7 @@ struct PhoneAdventureLogScreen: View {
         self.unseenOutcomeCount = unseenOutcomeCount
         self.openOutcomeInbox = openOutcomeInbox
         self.managesLifecycle = managesLifecycle
+        self.isWorkoutExperience = isWorkoutExperience
         self.refreshAction = refresh ?? { await viewModel.refresh() }
         _viewModel = StateObject(wrappedValue: viewModel)
     }
@@ -51,7 +54,13 @@ struct PhoneAdventureLogScreen: View {
 
                 ScrollView {
                     LazyVStack(spacing: 10) {
-                        PhoneAdventureLogHero(workoutCount: viewModel.workouts.count)
+                        PhoneAdventureLogHero(workoutCount: viewModel.workouts.count,
+                            title: isWorkoutExperience ? "WORKOUTS" : "ADVENTURE LOG")
+                        if isWorkoutExperience {
+                            PhoneReadStatusView(lastSuccessfulUpdate: viewModel.lastSuccessfulUpdate,
+                                isLoading: viewModel.isLoading, errorMessage: viewModel.errorMessage,
+                                cacheErrorMessage: viewModel.cacheErrorMessage)
+                        }
                         if unseenOutcomeCount > 0 {
                             PhoneAdventureOutcomeCallout(
                                 count: unseenOutcomeCount,
@@ -105,7 +114,7 @@ struct PhoneAdventureLogScreen: View {
             }
         } else if viewModel.workouts.isEmpty {
             PhoneLogMessagePanel(
-                title: "NO ADVENTURES YET",
+                title: isWorkoutExperience ? "NO WORKOUTS YET" : "NO ADVENTURES YET",
                 message: "Finish a Hevy workout. Its webhook will score the session and add it here automatically.",
                 iconRows: PhoneLogPixelArt.book,
                 seed: 3_002
@@ -176,6 +185,7 @@ private struct PhoneAdventureOutcomeCallout: View {
 
 private struct PhoneAdventureLogHero: View {
     let workoutCount: Int
+    let title: String
 
     var body: some View {
         HStack(spacing: 13) {
@@ -183,7 +193,7 @@ private struct PhoneAdventureLogHero: View {
                 .frame(width: 54, height: 54)
 
             VStack(alignment: .leading, spacing: 2) {
-                Text("ADVENTURE LOG")
+                Text(title)
                     .font(IronroadStyle.gameFont(size: 25))
                     .foregroundStyle(IronroadStyle.figure)
                     .shadow(color: .black, radius: 0, x: 1, y: 1)

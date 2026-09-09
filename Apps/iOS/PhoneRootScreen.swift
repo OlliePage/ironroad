@@ -11,6 +11,7 @@ struct PhoneRootScreen: View {
     @StateObject private var fight: PhoneFightCoordinator
     private let runsLiveRefreshes: Bool
     private let outcomeSkillsRefresh: @MainActor () async -> Void
+    private let experience: PhoneExperiencePreference?
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -55,7 +56,8 @@ struct PhoneRootScreen: View {
         energyStore: RecoveryEnergyStore,
         notifications: PhoneNotificationCoordinator,
         runsLiveRefreshes: Bool = true,
-        outcomeSkillsRefresh: (@MainActor () async -> Void)? = nil
+        outcomeSkillsRefresh: (@MainActor () async -> Void)? = nil,
+        experience: PhoneExperiencePreference? = nil
     ) {
         self.viewModel = viewModel
         self.settings = settings
@@ -63,6 +65,7 @@ struct PhoneRootScreen: View {
         self.notifications = notifications
         self.runsLiveRefreshes = runsLiveRefreshes
         self.outcomeSkillsRefresh = outcomeSkillsRefresh ?? { await viewModel.refresh() }
+        self.experience = experience
         _outcomeInbox = ObservedObject(wrappedValue: notifications.inbox)
         _equipmentModel = StateObject(
             wrappedValue: PhoneEquipmentViewModel(settings: settings)
@@ -364,6 +367,7 @@ struct PhoneRootScreen: View {
             SettingsScreen(
                 settings: settings, energyStore: energyStore,
                 notifications: notifications,
+                experience: experience,
                 onClose: {
                     shell.dismiss()
                 }
@@ -385,12 +389,10 @@ struct PhoneRootScreen: View {
                 PhoneSkillGridScreen(
                     viewModel: viewModel,
                     settings: settings,
-                    equipmentModel: equipmentModel,
                     xpFinalizationRevision: energyStore.xpFinalizationRevision,
                     openWornEquipment: {
                         shell.select(.wornEquipment)
-                    },
-                    equipmentBake: isBakedAvatarEnabled ? avatarEquipmentBake : nil
+                    }
                 )
                     .toolbar(.hidden, for: .navigationBar)
             }
@@ -718,7 +720,7 @@ struct PhoneOutcomeCountBadge: View {
     }
 }
 
-private struct PhoneOutcomeWaitingBanner: View {
+struct PhoneOutcomeWaitingBanner: View {
     let count: Int
     let openOldest: () -> Void
     let openInbox: () -> Void
