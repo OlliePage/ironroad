@@ -1,13 +1,14 @@
 # Avatar handover
 
-> **AD-026: rounded muscle geometry (2026-09-09).** The
+> **AD-027: rounded muscle sculpt accepted by Ollie (2026-09-09).** The
 > [v4 source gallery](../../design/authoring/2026-09-09-rounded-muscles-v4/index.html)
 > replaces the pointed glute shelf with rounded full geometry and softens
-> thigh attachments, preserving independent strong growth. Fresh source
-> `8b7c7c08…` has a declared local XYZ base correction and its own scoped
-> validation, not an inherited v3 pass. Minor creases and visual approval
-> remain open; no production body, garment, appearance identity or phone
-> build is changed. See the muscle-growth report for exact domains/evidence.
+> thigh attachments, preserving independent strong growth. Source `8b7c7c08…`
+> is now the accepted lower-muscle sculpt baseline; [the approval record](../../design/authoring/2026-09-09-rounded-muscles-v4/approval.md)
+> pins the reviewed version. Its local XYZ base correction, scoped checks and
+> minor creases remain documented. This is not a full body freeze: production
+> channels, mixed growth/poses, garments, materials and live-camera approval
+> remain open. No production asset, appearance identity or phone build changes.
 
 > **Independent leg growth is now required (AD-023):** read
 > `docs/character/2026-09-08-independent-muscle-growth.md` before more growth

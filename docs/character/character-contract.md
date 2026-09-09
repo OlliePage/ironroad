@@ -2055,6 +2055,16 @@ shading. Retain independent controls, prominent growth, fixed stature and
 limb lengths; report and revalidate any local basis change. No old growth
 band, collision gate, production schema or art-approval rule is relaxed.
 
+**13.28 (2026-09-09, AD-027): rounded v4 sculpt accepted.** Ollie accepted
+source `8b7c7c08…` and its matched comparison as the lower-muscle source-shape
+baseline. Preserve its rounded fullness, prominent independent growth and
+unchanged calf shape; the exact source/author/render hashes are pinned in
+`design/authoring/2026-09-09-rounded-muscles-v4/approval.md`. This accepts the
+sculpt, not a production body freeze or a replacement for AD-018's overall
+visual anchor. Versioned production channels, mixed growth/definition and
+pose checks, garment fit, materials and actual live-camera acceptance remain
+required. Historical capture-time receipts are not retroactively relabelled.
+
 ---
 
 ## Appendix A. Worked derivation and golden vectors

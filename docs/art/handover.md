@@ -1,13 +1,14 @@
 # Art workstream handover
 
-> **AD-026: rounded muscle source preview (2026-09-09).** The
+> **AD-027: rounded muscle sculpt accepted by Ollie (2026-09-09).** The
 > [v4 comparison](../../design/authoring/2026-09-09-rounded-muscles-v4/index.html)
 > uses fresh Blender geometry: full rounded glutes, softer thigh attachments
-> and the stronger independent range. Source `8b7c7c08…` changes the local
-> base as well as growth shapes; its checks are recorded in the muscle-growth
-> report. Rejected early sources remain archived. Minor attachment creases,
-> visual approval, production migration, clothed readability and phone
-> integration remain open; smooth shading is not the implementation.
+> and the stronger independent range. Preserve source `8b7c7c08…` as the
+> accepted sculpt baseline; [the approval record](../../design/authoring/2026-09-09-rounded-muscles-v4/approval.md)
+> pins the exact source, author and reviewed renders. Its declared local base
+> correction and scoped checks remain recorded, including minor creases.
+> Production migration, body freeze, materials, clothing, full motion and
+> phone/live-camera acceptance remain open. Earlier captures stay historical.
 
 > **AD-023: independent lower-muscle growth.**
 > `docs/character/2026-09-08-independent-muscle-growth.md` records separate

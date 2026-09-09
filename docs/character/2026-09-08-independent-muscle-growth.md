@@ -302,13 +302,21 @@ received visual approval.
 
 ## Rounded v4 source checkpoint — AD-026
 
+**Accepted by Ollie as the sculpt baseline under AD-027, 2026-09-09:**
+“looks much better, lets save that and update the tech tree”. The
+[approval record](../../design/authoring/2026-09-09-rounded-muscles-v4/approval.md)
+pins the exact source, author and reviewed images. Carry this rounded,
+prominent independent anatomy forward; this does not freeze the entire body
+or complete production growth, clothing, materials, motion or phone integration.
+
 The held fresh-Blender source is
 `8b7c7c081cb6b5da27d0b1b64c6f9f365fcfd02327ea06117a1df6bf8618808a`.
 Its [authoring receipt](../../design/authoring/2026-09-09-rounded-muscles-v4/study.json)
 records exact geometry parity to the selected, explicitly temporary collars8
 prototype and actual Blender key-block/readback proofs. The final generator
-has no temporary-prototype file dependency. The source is unapproved and is
-not installed in the app.
+has no temporary-prototype file dependency. The source shape is now accepted
+under AD-027 but is not installed in the app. Capture-time receipts remain
+unchanged as historical records; this approval is recorded separately.
 
 AD-026 changes the actual local source geometry, not just its shading. Matched
 side/rear review rejected both an initial transverse refinement and a larger
@@ -372,10 +380,11 @@ use that held source: three 1600 × 3000 matched side/rear images, plus a
 1206 × 630 full-body reference displayed at 402 × 210 CSS pixels, with the
 human at 100 pt. It is the same neutral-clay, elevated orthographic size
 proxy as v3, not an actual game camera or clothed capture. The gallery was
-opened in Safari. Source selection and passing checks are not Ollie's visual
-approval: the faint medial fold, outer-upper-hip seam and small quad/knee
-transition lines remain for review. The old angular glute shelf is visibly
-replaced by a full rounded curve; there is no claim of finished anatomical art.
+opened in Safari. At capture, source selection and passing checks did not
+constitute Ollie's approval; the later AD-027 decision accepts this sculpt.
+The faint medial fold, outer-upper-hip seam and small quad/knee transition
+lines remain documented. The old angular glute shelf is visibly replaced by
+a full rounded curve; this is not approval of the complete production body.
 
 Completed verification on the held source:
 
