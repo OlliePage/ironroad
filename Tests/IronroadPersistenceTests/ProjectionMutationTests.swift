@@ -10,6 +10,60 @@ import Testing
 struct ProjectionMutationTests {
     private let instant = Date(timeIntervalSince1970: 1_700_000_000)
 
+    @Test("Named rescore failure rolls stamps, projection and correction back; retry retains the original receipt")
+    func namedRescoreRollbackIncludesCorrectionAndOperation() async throws {
+        let database = try IronroadDatabase.inMemory()
+        let request = DerivedAwardRequest(awardID: "derived-00000000-0000-4000-8000-000000000083",
+            source: "healthkit.mindful-minutes", skill: .prayer, xp: 82.99, occurredAt: instant, formulaVersion: 1)
+        let source = try DerivedAwards.validate(request, now: instant)
+        _ = try await SQLiteDerivedAwardStore(database: database).record(request, source: source,
+            receivedAt: instant, scoringVersion: 1, for: .owner)
+        let before = try await mutationRows(database)
+        try await database.writer.write { db in
+            try db.execute(sql: "CREATE TRIGGER fail_rescore_operation BEFORE INSERT ON scoring_rescore_operation BEGIN SELECT RAISE(ABORT, 'rescore failpoint'); END")
+        }
+        let projection = SQLiteProjectionStore(database: database)
+        await #expect(throws: DatabaseError.self) {
+            try await projection.rescore(toScoringVersion: 2, operationID: "correct-prayer-v2", now: instant, for: .owner)
+        }
+        #expect(try await mutationRows(database) == before)
+        try await database.writer.write { db in try db.execute(sql: "DROP TRIGGER fail_rescore_operation") }
+        let run = try await projection.rescore(toScoringVersion: 2, operationID: "correct-prayer-v2", now: instant, for: .owner)
+        #expect(run.levelsChanged[.prayer]?.before == 1 && run.levelsChanged[.prayer]?.after == 2)
+        let page = try await SQLiteGameEventStore(database: database).unseen(limit: 20, for: .owner)
+        let item = try #require(page.items.first)
+        guard case .correction(let correction) = item else { Issue.record("Expected the rescore correction"); return }
+        #expect(correction.cause == .rescore && page.unseenCount == 1)
+        _ = try await SQLiteGameEventStore(database: database).markCorrectionSeen(eventID: correction.id, at: instant, for: .owner)
+        let committed = try await mutationRows(database)
+        let duplicate = try await projection.rescore(toScoringVersion: 2, operationID: "correct-prayer-v2",
+                                                     now: instant.addingTimeInterval(60), for: .owner)
+        #expect(duplicate == run)
+        #expect(try await mutationRows(database) == committed)
+    }
+
+    @Test("A correction-causing replay requires its stable cause before opening materialization")
+    func correctionReplayWithoutCauseRefusesMutation() async throws {
+        let database = try IronroadDatabase.inMemory()
+        let before = try await mutationRows(database)
+        await #expect(throws: ProjectionOperationError.invalidOperationID) {
+            try await SQLiteProjectionStore(database: database).replay(fromDate: nil, reason: .rescore, now: instant, for: .owner)
+        }
+        #expect(try await mutationRows(database) == before)
+    }
+
+    private func mutationRows(_ database: IronroadDatabase) async throws -> [String: [Row]] {
+        try await database.writer.read { db in
+            try Dictionary(uniqueKeysWithValues: ["xp_award", "workout_log", "derived_award", "workout_scoring_input",
+                "workout_set", "workout_set_xp", "workout_base_award", "xp_event", "muscle_memory_event", "rolling_best", "skill_decay_event",
+                "projection_run", "scoring_rescore_operation", "workout_revision_application", "correction_event", "correction_push_delivery",
+                "game_event", "game_event_skill_award", "game_event_progression", "game_event_presentation", "event_receipt", "push_delivery",
+                "recovery_energy_xp_outcome", "session_drop", "session_drop_roll", "bag_item", "skill_pet", "clue_scroll", "journey_spend"].map {
+                    ($0, try Row.fetchAll(db, sql: "SELECT * FROM \($0) ORDER BY rowid"))
+                })
+        }
+    }
+
     @Test("An empty anchored suffix audits without adapting or decaying unaffected legacy history")
     func emptySuffixPreservesUnknownHistory() async throws {
         let database = try IronroadDatabase.inMemory()

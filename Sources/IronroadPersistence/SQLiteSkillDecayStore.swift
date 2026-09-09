@@ -10,13 +10,16 @@ import IronroadServer
 /// legacy append-only evaluator below. Mixed unknown inputs refuse replay.
 public struct SQLiteSkillDecayStore: SkillDecayStore {
     private let database: IronroadDatabase
-    private let rules: SkillDecay.Rules
+    private let legacyRules: SkillDecay.Rules
     private let bodyMassResolver: ProjectionBodyMassResolver
 
+    /// `rules` preserves the pre-projection legacy evaluator's configuration.
+    /// Recoverable entries always use their stamped version's decay rules;
+    /// this argument cannot silently change historical scoring semantics.
     public init(database: IronroadDatabase, rules: SkillDecay.Rules = .default,
                 bodyMassResolver: @escaping ProjectionBodyMassResolver = { _, _, _ in nil }) {
         self.database = database
-        self.rules = rules
+        self.legacyRules = rules
         self.bodyMassResolver = bodyMassResolver
     }
 
@@ -40,7 +43,7 @@ public struct SQLiteSkillDecayStore: SkillDecayStore {
                     at: now,
                     in: db,
                     for: user,
-                    rules: rules.group(for: skill)
+                    rules: legacyRules.group(for: skill)
                 )
                 appendedRowCount += appended
                 totalXPRemoved += removed

@@ -6,7 +6,7 @@
 > with passing evidence committed alongside the code. This archival document
 > does not claim that the repairs are built or that S1 is complete.
 
-**Date:** 2026-09-08. **Status:** R1 contract reviewed 2026-09-09; repairs in progress.
+**Date:** 2026-09-08. **Status:** server repairs and final focused acceptance complete 2026-09-09; combined S2/client/full release gates remain coordinator-owned.
 **Archive node:** `qa-hevy-loop-plan`. **Implementation nodes:**
 `in-scoring-version`, `in-projection`, `pr-level-multiplier`, and
 `wd-move-points-projection`, claimed by the coordinator when their work starts.
@@ -294,37 +294,39 @@ the explicitly approved unopened-bundle reroll in S1 Task 5.
 
 ### R2 — Prove and repair ingestion/replay agreement
 
-- [ ] Add the F1 and F2 regressions through `ScoringWorkoutProcessor` and
+- [x] Add the F1 and F2 regressions through `ScoringWorkoutProcessor` and
   `SQLiteWorkoutScoreStore`, showing their failures before the fix.
-- [ ] Update `ScoringWorkoutProcessor`, `Projection`, `ScoringVersion`, the raw
+- [x] Update `ScoringWorkoutProcessor`, `Projection`, `ScoringVersion`, the raw
   trace writer and `SQLiteProjectionStore` reader to consume the R1 contract.
   Add additive schema support in `Database.swift` and migration tests where
   required. Reuse `resolveLoad`, absolute attribution and one versioned
   calculation; preserve history's original Hevy display values.
-- [ ] Wire the calculation at the production ingest call site, not only in a
+- [x] Wire the calculation at the production ingest call site, not only in a
   helper test. Verify derived-award scoring and no-change replay use the same
   version meaning. Run the focused gate below, record the test count and commit.
 
 ### R3 — Repair pending, frozen and deleted materialisation
 
-- [ ] Add F3, F4 and F5 regressions; show lost-award, wrong-coordinate and
-  stale-best failures on the old code.
-- [ ] Repair `SQLiteProjectionStore` and the existing Energy-finalisation
+- [x] Add F3, F4 and F5 regressions for lost pending awards, source coordinates
+  and absent best keys. Retain the archived defect provenance and distinguish
+  it from the fresh runtime RED commands recorded in HANDOFF NOTES.
+- [x] Repair `SQLiteProjectionStore` and the existing Energy-finalisation
   transaction as the R1 contract requires. Replace absent bests for the replayed
   user. Preserve source coordinates and frozen amounts without inferred shares.
-- [ ] Run the focused gate and record equal results after two replays, duplicate
+- [x] Run the focused gate and record equal results after two replays, duplicate
   finalisation, a failure rollback and a second-user fixture. Commit.
 
 ### R4 — Preserve historical inputs and separate base awards
 
-- [ ] Add F6/F7 regressions, including the nonzero bonus that Task 4 omitted.
-  Show failure before changing the fold or journey reader.
-- [ ] Read immutable grants and historical modifiers through the R1 input
+- [x] Add F6/F7 regressions, including the nonzero bonus that Task 4 omitted.
+  Record the fresh Move Point RED before its reader repair; prove real
+  historical gear and nonzero bonus through two subsequent replays.
+- [x] Read immutable grants and historical modifiers through the R1 input
   contract; preserve their physical rows. Update `Projection`, the ingest trace
   writer and `SQLiteProjectionStore` together.
-- [ ] Materialise the pre-`P` base award and consume it in
+- [x] Materialise the pre-`P` base award and consume it in
   `SQLiteJourneyStore.readAwards`. Do not change world spends or opened rewards.
-- [ ] Run the focused gate, check `/skills`, workout detail and existing journey
+- [x] Run the focused gate, check `/skills`, workout detail and existing journey
   payloads through their actual read stores, and commit the checkpoint.
 
 ### R5 — Independent review, integration evidence and handoff
@@ -335,7 +337,7 @@ the explicitly approved unopened-bundle reroll in S1 Task 5.
 - [ ] Independent reviewer checks F1–F7, the write matrix and preservation table
   against source and fresh test output. Record any still-open item explicitly;
   do not label Task 4 complete while one remains.
-- [ ] Update S1's tracked checklist and superseded backfill/column semantics to
+- [x] Update S1's tracked checklist and superseded backfill/column semantics to
   match the implementation. Carry this document and its evidence with the code.
 - [ ] **RUNBOOK DELTA:** no new operator interface is planned. Record additive
   migration/rehearsal results and the continued no-deploy release gate in
@@ -381,22 +383,23 @@ first-slice acceptance card; this repair does not alter `Apps/` screens.
 
 ## Remaining work and readiness
 
-S1 Tasks 5–10 still owe unopened-drop replay, edit/delete triggers and their
-serialization, QA replay affordances, correction outcomes/delivery, named
-rescoring, documents and final acceptance. F7 moves the base-award reader repair
-into S1-R; it does not complete the rest of Task 5 or the later economy work.
-Reconcile S1's original `unscoredRevisionDoesNothing` test with the mini-app's
-separate missing-workout recovery card; the latter deliberately adds ingestion.
+S1 server implementation now includes unopened-drop reconciliation, durable
+edit/delete triggers with source revision fencing, correction inbox/outbox,
+named-rescore transaction and rollback, historical inputs/base awards and
+canonical decay. The original S1 plan's current checklist maps each checkpoint
+and the coordinator-owned QA/CLI/documentation work. Unscored discoveries remain
+W6's common ingestion responsibility; reconciliation does not silently duplicate it.
 
-S2 still owes dated readings, its shared seven-day provider, the strength term,
-replay triggers, client input and recalibration verification. Its existing
-`strengthExponent: nil` in `ScoringVersion.v2` at 2472c9b is deliberate unfinished
-work. Do not release a version and later change its meaning in place to add S2.
+Completed S2 is being integrated by the coordinator with dated mass and literal
+S, including use of the actual dated resolver in nightly evaluation. This
+isolated branch's `strengthExponent: nil` does not represent releasable v2.
+Combined source review, full macOS/Linux gates, migration rehearsal, platform
+tests, calibration report and real closed-loop acceptance remain explicit
+release requirements. No production data was changed by this worktree.
 
-**Readiness:** ready to archive and resume at R1; not an immediately dispatchable
-code-only ticket for R2–R5. R1 must settle the missing persisted-input contract
-and frozen-row ambiguity with the S2 implementer/reviewer. No user product
-decision is requested by this archive. No repair checkbox is complete yet.
+**Readiness:** server work is ready for independent final integration review;
+do not redispatch R1 or build a rival fold. Known historical input limitations
+and formula/reporting boundaries are recorded below and must survive integration.
 
 ## HANDOFF NOTES
 
@@ -731,9 +734,9 @@ final Linux/platform gates remain the coordinator's responsibility.
   above. This is branch evidence, not a deployment or full integrated release.
 - **Previous evidence:** ignored ledger recorded 1,826 tests/203 suites after
   Task 4 and no task review; this document preserves that distinction.
-- **Next action:** finish named-rescore failure and negative Move Point acceptance
-  checks, reconcile the original S1 checklist, and hand the final server checkpoint
-  to the coordinator for independent review with completed S2 and client changes.
+- **Next action:** coordinator integrates the final contract checkpoint with
+  completed S2 and client work, runs full gates and independently reviews the
+  combined source. Implementer proceeds to the separately assigned W6 review.
 - **Conflict ownership:** coordinate `Database.swift`, `Projection.swift`,
   `ScoringWorkoutProcessor.swift`, `SQLiteStores.swift` and
   `SQLiteProjectionStore.swift` with W1 and S2; use one schema owner.
@@ -741,4 +744,33 @@ final Linux/platform gates remain the coordinator's responsibility.
   real closed-loop gate. No Fly deployment or production rescore is performed
   by this archival work.
 - **Independent repair review:** R1 contract and bounded arithmetic/provenance
-  checkpoints reviewed; complete final integration review remains outstanding.
+  checkpoints reviewed. Independent read-only review of `054ef89` found no
+  blocker in canonical decay; that reviewer did not claim new test execution.
+  Complete final integration review remains outstanding.
+
+### 2026-09-09 final contract acceptance
+
+`swift test --jobs 2 --filter 'ProjectionMutationTests|SQLiteCanonicalDecayTests|ScoringReplayAgreementTests|SQLiteJourneyStoreTests|JourneyRouteTests|JourneyTests'`
+passes **60 tests / 6 suites**, exit 0
+(`/tmp/ironroad-s1-final-contracts-green.log`). Added proof:
+
+- Named rescore's final operation-insert failpoint rolls back historical
+  stamps, client base/formula, materialization, correction, audit and world
+  rows. Retry creates one correction; after marking it seen, exact operation
+  retry returns the original receipt with every stored row unchanged.
+- Correction-causing replay without a stable cause refuses before writes.
+- A real Hevy 12-set session earns 5 Move Points and spends them through the
+  actual Journey store. Editing it to 7 sets leaves 3 earned points and the
+  original spend: real GET reports balance −2, position 5 and spendable 0;
+  the next real POST returns 409 `insufficient_move_points`. Played world and
+  original outcome rows remain exact. Negative balance behavior already
+  existed; this is new integration proof, not a new clamp or wire-code change.
+- The retained `SQLiteSkillDecayStore.rules` argument applies only to wholly
+  legacy history. Recoverable inputs always use their stamped version's decay
+  rules; a custom legacy 365-day grace cannot silently retune them.
+
+These extend the earlier meaningful RED/repair checkpoints; no claim is made
+that already-working Journey debt behavior needed a production-code repair.
+The coordinator's S2 integration must pass `datedBodyMassResolver` to the decay
+store, not the configured fallback closure. Final README/operator/QA recipes,
+global handover, roadmap, publication and releases stay in the coordinator lane.

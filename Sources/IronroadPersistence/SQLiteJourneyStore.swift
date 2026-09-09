@@ -19,8 +19,8 @@ public enum SQLiteJourneyStoreError: Error, Equatable {
 /// behaviour audit (`journey_node_event`, `v20-journey-node-event`).
 ///
 /// Move Points and position are both projections, never a second ledger:
-/// `awards(for:)` recomputes every workout's Move Points live from the
-/// immutable `workout_set_xp` trace and that workout's *current* Energy
+/// `awards(for:)` recomputes every workout's Move Points live from its
+/// explicit pre-P base award (or the supported legacy trace) and recorded Energy
 /// outcome, exactly as `SQLiteStores.readTotals` projects XP totals. Nothing
 /// here writes to `xp_event`, `xp_award` or `workout_set_xp`.
 ///

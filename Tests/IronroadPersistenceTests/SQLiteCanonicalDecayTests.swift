@@ -10,6 +10,24 @@ import Testing
 struct SQLiteCanonicalDecayTests {
     private let origin = Date(timeIntervalSince1970: 86_400 * 19_700)
 
+    @Test("The legacy rules override cannot change a recoverable entry's stamped decay rules")
+    func configuredRulesOnlyApplyToLegacyHistory() async throws {
+        let recorded = try IronroadDatabase.inMemory()
+        let legacy = try IronroadDatabase.inMemory()
+        try await seed(recorded)
+        try await SQLiteSkillXPStore(database: legacy).append(workoutID: "legacy-only", xpBySkill: [.endurance: 100_000],
+            kind: .earned, occurredAt: origin, for: .owner)
+        let override = SkillDecay.Rules(cardio: .init(graceDays: 365, halfLifeDays: 28, floorLevelsBelowPeak: 25))
+        let modernBatch = try await SQLiteSkillDecayStore(database: recorded, rules: override).evaluate(at: date(40), for: .owner)
+        let legacyBatch = try await SQLiteSkillDecayStore(database: legacy, rules: override).evaluate(at: date(40), for: .owner)
+        #expect(modernBatch.totalXPRemoved > 0)
+        #expect(legacyBatch == SkillDecayBatch(appendedRowCount: 0, totalXPRemoved: 0))
+        let expected = SkillDecay.projection(peakXP: 100_000, lastFedAt: origin, evaluatedAt: date(40),
+                                            rules: ScoringVersion.v1.decay.cardio)
+        let actual = try #require(try await SQLiteSkillXPStore(database: recorded).totals(for: .owner).first { $0.skill == .endurance })
+        #expect(abs(actual.total - expected) < 1e-6)
+    }
+
     @Test("Daily and one-shot evaluation have identical amounts and actual checkpoints")
     func evaluationCadenceDoesNotChangeProjection() async throws {
         let daily = try IronroadDatabase.inMemory()
