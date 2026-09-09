@@ -5,7 +5,7 @@
     "master": "c0b68e2",
     "artifactUrl": "https://claude.ai/code/artifact/83226f18-9293-408c-840b-0bdaaba66308",
     "schematic": "docs/roadmap/production-schematic.md",
-    "note": "Edit this graph and rebuild both pages. Status is evidence-led, never inferred from a push. Roadmap-only changes three-way merge onto origin/master; Pages follows verified master, with source.json identifying the source commit. Install tools/roadmap/git_hooks.py for Git-native push validation and remote-confirmed local publication. Hosted Actions stays manual-only. See docs/roadmap/2026-09-08-full-game-audit.md.",
+    "note": "Edit this graph and rebuild both pages. Status is evidence-led. Roadmap-only changes merge into fetched origin/master without discarding concurrent nodes; the public page carries the master update log. Active counts deliverables, not agents. Paused work retains its branch and next step. Finish the existing queue before starting new game work. See docs/roadmap/2026-09-09-active-work-audit.md; the remaining full-game tooling and art work is still on PR #48.",
     "pagesUrl": "https://olliepage.github.io/p-b34bad6f3a43/",
     "pagesRepo": "OlliePage/p-b34bad6f3a43",
     "releaseCoverageRequired": true,
@@ -4493,6 +4493,20 @@
       "checkedAt": "2026-09-09T08:31:18+00:00",
       "head": "793ba2e002e1a40e8b2d42cae6d6b68ad01b2577",
       "worktree": "fitscape-native-tab-panels"
+    },
+    {
+      "name": "codex/replay-unopened-drops",
+      "role": "active",
+      "ahead": 24,
+      "files": 52,
+      "last": "2026-09-09T09:50:28+01:00",
+      "note": "Concurrent helper for the existing S1 replay workstream; S1 owns scoring call sites. 25 commits behind audit master; 0 uncommitted path(s), preserved.",
+      "nodes": [
+        "in-unopened-drop-replay"
+      ],
+      "checkedAt": "2026-09-09T08:54:43+00:00",
+      "head": "1c3b514fb098c411a474b46a0153a7cd63163ad3",
+      "worktree": "fitscape-replay-unopened-drops"
     },
     {
       "name": "codex/avatar-body-source",
