@@ -4528,29 +4528,33 @@
       "id": "nt-level-up-art-payload",
       "area": "outcomes",
       "title": "Frozen skill artwork in level-up pushes",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Carry the persisted skill icon into native level-up notification previews without changing XP, receipts or delivery behavior.",
-      "session": "codex/scoring-replay-repairs — Implement strict native level-up preview metadata and frozen skill art hints in APNs with behavioral tests",
       "depends": [
         "nt-apns"
       ],
-      "evidence": [],
-      "updated": "2026-09-09"
+      "evidence": [
+        "docs/superpowers/plans/2026-09-09-per-skill-notification-backend.md"
+      ],
+      "updated": "2026-09-09",
+      "branch": "codex/scoring-replay-repairs"
     },
     {
       "id": "nt-per-skill-level-up-delivery",
       "area": "outcomes",
       "title": "Deliver one final-level congratulations per raised skill",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Frozen per-skill notices and independent APNs deliveries, with final levels only and one canonical outcome",
-      "session": "codex/scoring-replay-repairs — nt-per-skill-level-up-delivery",
       "depends": [
         "nt-level-up-art-payload"
       ],
-      "evidence": [],
-      "updated": "2026-09-09"
+      "evidence": [
+        "docs/superpowers/plans/2026-09-09-per-skill-notification-backend.md"
+      ],
+      "updated": "2026-09-09",
+      "branch": "codex/scoring-replay-repairs"
     }
   ],
   "branches": [
