@@ -4107,6 +4107,20 @@
       "updated": "2026-09-09"
     },
     {
+      "id": "sh-watch-workout-dashboard",
+      "area": "shell",
+      "title": "Native Watch workout dashboard",
+      "status": "active",
+      "size": "M",
+      "summary": "A glanceable dark Watch dashboard for Stats, results, workouts and native Settings, using the existing direct server loop.",
+      "session": "codex/workout-slice-integration — Build a compact Watch-native workout dashboard from the supplied references using real levels and existing routes",
+      "depends": [
+        "sh-watch-independent-workouts"
+      ],
+      "evidence": [],
+      "updated": "2026-09-09"
+    },
+    {
       "id": "ch-runtime-proof",
       "area": "character",
       "title": "Growth and skinning on a real phone",
