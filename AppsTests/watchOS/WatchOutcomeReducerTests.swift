@@ -227,6 +227,49 @@ struct WatchLevelUpMessageTests {
             .environment(\.dynamicTypeSize, .accessibility2), width: 162,
             name: "watch-notification-large-text.png")
     }
+
+    @Test("Fallback artwork uses only a strictly validated per-skill notice")
+    func fallbackSkillArtworkRequiresValidatedPreview() throws {
+        let validPayload = try watchPerSkillPushPayload()
+        let valid = try #require(WatchNotificationEnvelope.from(validPayload))
+        #expect(valid.fallbackIconToken == .skill(.chest))
+
+        var malformedPayload = validPayload
+        malformedPayload["icon_token"] = "skill.unknown"
+        let malformed = try #require(WatchNotificationEnvelope.from(malformedPayload))
+        #expect(malformed.fallbackIconToken == .adventureLog)
+        var legacyPayload = validPayload
+        legacyPayload.removeValue(forKey: "level_up_version")
+        let legacy = try #require(WatchNotificationEnvelope.from(legacyPayload))
+        #expect(legacy.fallbackIconToken == .adventureLog)
+        var oversizedPayload = validPayload
+        oversizedPayload["aps"] = [
+            "category": WorkoutOutcomeCategoryIdentifier.levelUp.rawValue,
+            "alert": ["title": String(repeating: "x", count: 129), "body": valid.body]
+        ]
+        #expect(WatchNotificationEnvelope.from(oversizedPayload)?.fallbackIconToken == .adventureLog)
+
+        let coordinator = WatchNotificationCoordinator(
+            center: WatchNotificationCenterFake(state: .denied), application: WatchRemoteApplicationFake(),
+            haptics: WatchHapticFake(), installation: NotificationInstallation(
+                platform: .watchos, storage: WatchMemoryInstallationStorage()),
+            environmentProvider: { nil }, appVersion: "test"
+        )
+        let screen = WatchWorkoutOutcomeScreen(presentation: .routeFallback,
+            coordinator: coordinator, onAction: { _ in })
+        func pixels(_ envelope: WatchNotificationEnvelope) throws -> Data {
+            let renderer = ImageRenderer(content: screen.fallbackIcon(envelope))
+            renderer.scale = 2
+            let image = try #require(renderer.cgImage)
+            #expect(image.width == 84 && image.height == 84)
+            let data = try #require(image.dataProvider?.data)
+            return Data(bytes: try #require(CFDataGetBytePtr(data)), count: CFDataGetLength(data))
+        }
+        // Exercise the exact icon component used by the real fallback screen.
+        // Valid Chest art differs from the book; rejected previews use that same book.
+        #expect(try pixels(valid) != pixels(malformed))
+        #expect(try pixels(malformed) == pixels(legacy))
+    }
 }
 
 @MainActor
@@ -259,6 +302,14 @@ func watchLevelUpNotificationContent(skill: Skill = .chest, level: Int = 30) thr
                         "level_up_version": 1, "notification_id": notice.notificationID,
                         "final_level": notice.finalLevel]
     return content
+}
+
+func watchPerSkillPushPayload(skill: Skill = .chest, level: Int = 30) throws -> [AnyHashable: Any] {
+    let content = try watchLevelUpNotificationContent(skill: skill, level: level)
+    var payload = content.userInfo
+    payload["aps"] = ["category": content.categoryIdentifier,
+                      "alert": ["title": content.title, "body": content.body]]
+    return payload
 }
 
 func watchEventID(_ index: Int) -> String {

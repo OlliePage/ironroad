@@ -66,6 +66,8 @@ struct WatchNotificationEnvelope: Sendable, Equatable {
     let title: String
     let body: String
 
+    var fallbackIconToken: WorkoutOutcomeIconToken { .adventureLog }
+
     init(title: String, body: String) {
         self.title = Self.bounded(title, bytes: Self.maximumTitleBytes)
         self.body = Self.bounded(body, bytes: Self.maximumBodyBytes)

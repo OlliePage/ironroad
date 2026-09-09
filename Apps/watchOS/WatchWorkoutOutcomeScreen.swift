@@ -269,12 +269,7 @@ struct WatchWorkoutOutcomeScreen: View {
     ) -> some View {
         ScrollView {
             VStack(spacing: 7) {
-                Image("NavLog")
-                    .resizable()
-                    .interpolation(.none)
-                    .scaledToFit()
-                    .frame(width: 42, height: 42)
-                    .accessibilityHidden(true)
+                fallbackIcon(envelope)
                 if let envelope {
                     Text(envelope.title)
                         .font(IronroadStyle.gameFont(size: 17))
@@ -298,6 +293,12 @@ struct WatchWorkoutOutcomeScreen: View {
     private func xp(_ value: Double) -> String {
         if value.rounded() == value { return String(Int(value)) }
         return value.formatted(.number.precision(.fractionLength(0...1)))
+    }
+
+    func fallbackIcon(_ envelope: WatchNotificationEnvelope?) -> some View {
+        WatchOutcomeIcon(token: envelope?.fallbackIconToken ?? .adventureLog)
+            .frame(width: 42, height: 42)
+            .accessibilityHidden(true)
     }
 }
 

@@ -215,6 +215,39 @@ struct WatchNotificationCoordinatorTests {
         #expect(await api.markedEventIDs().isEmpty)
     }
 
+    @Test("Connection, offline and not-found fallbacks retain validated skill art without receipt authority")
+    func fallbackSkillArtDoesNotAcceptCanonicalFacts() async throws {
+        let payload = try watchPerSkillPushPayload()
+        let eventID = watchEventID(81)
+        for mode in 0..<3 {
+            let api = WatchOutcomeAPIFake(outcomeErrors: [eventID: mode == 1 ? .transport : .notFound])
+            let haptics = WatchHapticFake()
+            let coordinator = makeCoordinator(center: .init(state: .authorized), application: .init(),
+                                              api: api, haptics: haptics)
+            if mode == 0 { coordinator.configure(clientProvider: { nil }, retryImmediately: false) }
+            await coordinator.receive(userInfo: payload, isForeground: false)
+            let envelope: WatchNotificationEnvelope?
+            switch coordinator.presentedOutcome {
+            case .connectionRequired(let id, let value)?:
+                #expect(mode != 2)
+                #expect(id == eventID)
+                envelope = value
+            case .unavailable(let id, let value)?:
+                #expect(mode == 2)
+                #expect(id == eventID)
+                envelope = value
+            default:
+                Issue.record("Expected noncanonical fallback")
+                continue
+            }
+            #expect(envelope?.fallbackIconToken == .skill(.chest))
+            #expect(coordinator.presentedOutcome?.canonical == nil)
+            #expect(await api.outcomeRequestCount() == (mode == 0 ? 0 : 1))
+            #expect(await api.markedEventIDs().isEmpty)
+            #expect(haptics.played.isEmpty)
+        }
+    }
+
     @Test("A held response from a retired connection cannot replace its successor")
     func oldConnectionCannotPublish() async throws {
         let old = try watchLevelOutcome()
