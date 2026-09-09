@@ -29,7 +29,7 @@ parser = argparse.ArgumentParser(description=__doc__)
 for option in ('server', 'certificate', 'key', 'derived-data', 'output-prefix'):
     parser.add_argument('--' + option, required=True, type=Path)
 parser.add_argument('--simulator', required=True,
-    help='Booted disposable Simulator UUID whose name contains QA; its Ironroad app profile is removed.')
+    help='Disposable Simulator UUID whose name contains QA; boots it and removes its Ironroad app profile.')
 args = parser.parse_args()
 repository = Path(__file__).resolve().parents[2]
 server_binary = args.server.resolve(strict=True)
@@ -47,7 +47,13 @@ assert server_binary.is_file() and certificate.is_file() and private_key.is_file
 # device name or an app artifact carrying bundled world credentials.
 devices = json.loads(subprocess.check_output(['xcrun', 'simctl', 'list', 'devices', '--json']))
 device = next(d for group in devices['devices'].values() for d in group if d['udid'] == simulator)
-assert 'qa' in device['name'].lower() and device['state'] == 'Booted'
+assert 'qa' in device['name'].lower()
+if device['state'] == 'Shutdown':
+    subprocess.run(['xcrun', 'simctl', 'boot', simulator], check=True, timeout=30)
+    subprocess.run(['xcrun', 'simctl', 'bootstatus', simulator, '-b'], check=True, timeout=60,
+                   stdout=subprocess.DEVNULL)
+else:
+    assert device['state'] == 'Booted'
 assert not (repository / 'Secrets/worlds.json').exists()
 assert not (Path(derived_data) / 'Build/Products/Debug-iphonesimulator/Ironroad.app/BundledWorlds.json').exists()
 subprocess.run(['xcrun', 'simctl', 'uninstall', simulator, 'uk.co.ollie.ironroad'],

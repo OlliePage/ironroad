@@ -34,7 +34,7 @@ final class IronroadWorkoutOutcomeAcceptanceTests: XCTestCase {
     }
 
     override func tearDown() async throws {
-        if testRun?.hasSucceeded == false, app != nil {
+        if (testRun?.totalFailureCount ?? 0) > 0, app != nil {
             capture("Failed workout outcome interaction")
         }
         app?.terminate()
@@ -155,7 +155,11 @@ final class IronroadWorkoutOutcomeAcceptanceTests: XCTestCase {
         XCTAssertEqual(state.latest?.kilograms, 82.4)
         XCTAssertEqual(state.latest?.source, "manual")
         XCTAssertTrue(element("phone.body-mass.average").label.contains("82.4"))
-        XCTAssertFalse(element("phone.body-mass.pending").exists)
+        // The result group also contains the confirmed receipt. Assert the
+        // visible state and unlocked form, rather than absence of its container.
+        XCTAssertFalse(app.staticTexts["Waiting for confirmation"].exists)
+        XCTAssertFalse(button("phone.body-mass.retry").exists)
+        XCTAssertTrue(kilograms.isEnabled)
         capture("Manual weight confirmed by the real server")
         app.navigationBars.buttons.firstMatch.tap()
         XCTAssertTrue(element("phone.settings.screen").waitForExistence(timeout: 5))
