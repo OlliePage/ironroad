@@ -57,18 +57,17 @@ struct WatchRecoveryScreen: View {
     var body: some View {
         WatchMasterScreen(title: "Recovery") {
             VStack(spacing: 7) {
-                WatchMasterIcon(name: "RecoverySleepMoon", size: 79)
-                    .background(Circle().fill(WatchMasterStyle.gold.opacity(0.1)).blur(radius: 15))
+                WatchMasterIcon(name: "RecoverySleepMoon", size: 40)
+                    .background(Circle().fill(WatchMasterStyle.gold.opacity(0.1)).blur(radius: 8))
                 Text(latest == nil ? "Rest & recover" : "Rest restored").font(IronroadStyle.gameFont(size: 23))
                     .foregroundStyle(WatchMasterStyle.gold)
                 if let entry = latest {
                     Text("\(entry.signedAppliedChange) Energy").font(IronroadStyle.gameFont(size: 27))
                         .foregroundStyle(WatchMasterStyle.cream)
-                    Text(entry.title).foregroundStyle(WatchMasterStyle.muted)
                 }
             }.frame(maxWidth: .infinity).padding(.vertical, 5)
             WatchMasterPanel {
-                Text("Sleep recovery").foregroundStyle(WatchMasterStyle.gold)
+                Text(latest?.title ?? "Sleep recovery").foregroundStyle(WatchMasterStyle.gold)
                 Text(snapshot.sleepState.title).accessibilityIdentifier("watch.energy.sleep")
                 if let entry = latest {
                     Text("\(entry.balanceBefore) → \(entry.balanceAfter) Energy")

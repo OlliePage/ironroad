@@ -10,6 +10,12 @@ five larger-text views and a reduced-motion celebration. The notification image
 hosts the real notification card with validated frozen preview content; it is
 not evidence of OS notification delivery.
 
+Recovery, Resources and Move Points include Ollie's follow-up: smaller moon/map
+artwork, one recovery source label and equal-height resource cards. Their captures
+were refreshed on both sizes; unchanged screens retain their earlier native
+captures. `capture_watch_master.py --screens recovery resources move` supports
+this focused update without replacing unrelated capture records.
+
 | Gate | Result |
 |---|---|
 | Full Swift server/core/persistence suite | 2,082 tests / 238 suites pass on the merged formula-preserving baseline |

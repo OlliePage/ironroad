@@ -72,7 +72,7 @@
     },
     {
       "path": "Apps/watchOS/WatchEnergyDetailScreen.swift",
-      "sha256": "c6f25fd7ec07aa435ad577dd974f1f4039dba52dbd024e7aefd268b766f98a6b"
+      "sha256": "49f45325002342e34b8f72cc2fd6b7a5ebb44dd160685f0bfb492279167f43aa"
     },
     {
       "path": "Apps/watchOS/WatchEquipmentScreens.swift",
@@ -104,7 +104,7 @@
     },
     {
       "path": "Apps/watchOS/WatchResourceIsland.swift",
-      "sha256": "7908a4f1cfe25504b3f08efaccfcfdaddb41e59dd6cb90c94e9c7c211a536910"
+      "sha256": "5c443ad995de197a2353663eb620bf003cf88cf1cfe528f673bb8479f9a1f821"
     },
     {
       "path": "Apps/watchOS/WatchResourceReadModels.swift",
@@ -174,5 +174,6 @@
       "path": "Tests/IronroadServerTests/FightRouteTests.swift",
       "sha256": "d960ed7eceb8d12000b48787450787b093b87701db92726fb2de797384896523"
     }
-  ]
+  ],
+  "layoutFollowup": "Resource card alignment and smaller Recovery/Move icons; these routes recaptured at both sizes."
 }

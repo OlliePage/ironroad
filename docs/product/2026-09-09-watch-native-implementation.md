@@ -12,6 +12,13 @@ physical Watch acceptance have not happened.
 
 ## Implemented surfaces
 
+The native review follow-up reduces the Recovery moon from 79 to 40 pt and the
+Move Points map from 62 to 32 pt. The recovery source title appears once in its
+detail card. Resource cards place icon/value together and reserve an equal
+two-line label area, so Combat level wrapping does not misalign the row. Both
+Watch sizes are recaptured; the HTML master's moon/map sizes follow the same
+correction. This changes layout only, preserving all resource and receipt facts.
+
 | Contract | Native implementation and data | Evidence / remaining boundary |
 |---|---|---|
 | W0 materials/art | Black, cream, gold and inset bronze; existing navigation, skill, boot and moon art; Watch-local heart and two character exports | Source/export hashes and actual native usage in the asset manifest. Full art acceptance remains open. |

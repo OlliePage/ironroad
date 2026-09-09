@@ -4,7 +4,7 @@ Native capture, not an image generation.
   "device": "86522936-293B-4BEF-B09F-964B9EA1FBBF",
   "size": "40mm",
   "options": [],
-  "sha256": "6cf6a3dc4258f6b21fb1c18ccdba30c2c963ed06893fc9fd5aefe41449fd928f",
+  "sha256": "2ab30551aaf22f5d189fab8ed29840557d666bdfee8d76811aec6136f5f91f93",
   "method": "Unaltered simctl screenshot of native app with injected DEBUG read fixtures"
 }
 Launch: xcrun simctl launch 86522936-293B-4BEF-B09F-964B9EA1FBBF uk.co.ollie.ironroad.watch --watch-master-proof resources

@@ -78,9 +78,15 @@ struct WatchResourceIsland: View {
     }
     private func expandedFact(_ fact: WatchResourceFact) -> some View {
         WatchMasterPanel {
-            WatchMasterIcon(name: fact.icon, size: 26)
-            Text(fact.value).font(IronroadStyle.gameFont(size: 25)).foregroundStyle(WatchMasterStyle.gold)
-            Text(fact.title).font(.caption2).fixedSize(horizontal: false, vertical: true)
+            HStack(spacing: 4) {
+                WatchMasterIcon(name: fact.icon, size: 26)
+                Text(fact.value).font(IronroadStyle.gameFont(size: 25))
+                    .foregroundStyle(WatchMasterStyle.gold)
+                    .lineLimit(1).minimumScaleFactor(0.65)
+            }
+            Text(fact.title).font(.caption2)
+                .lineLimit(2, reservesSpace: true)
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
     private func compactFact(_ fact: WatchResourceFact) -> some View {
@@ -131,7 +137,7 @@ struct WatchJourneyScreen: View {
     var body: some View {
         WatchMasterScreen(title: "Move Points") {
             VStack(spacing: 5) {
-                WatchMasterIcon(name: "NavMap", size: 62)
+                WatchMasterIcon(name: "NavMap", size: 32)
                 Text(journey.value.map { String($0.balance) } ?? "—")
                     .font(IronroadStyle.gameFont(size: 38)).foregroundStyle(WatchMasterStyle.gold)
                 Text("Move Points").foregroundStyle(WatchMasterStyle.cream)

@@ -112,7 +112,7 @@
     "device": "CDFC6E49-EDF2-410D-8AFC-80202B0A48F9",
     "size": "46mm",
     "options": [],
-    "sha256": "5828b5a11d84c5a3bde1a949044414aed17b2ae2a834d85885bf6b2079967990",
+    "sha256": "d1e800507f98c9e58157140234e226bd0bb94c7c05deeb83fc1bc60a72198bc7",
     "method": "Unaltered simctl screenshot of native app with injected DEBUG read fixtures",
     "path": "recovery.png"
   },
@@ -121,7 +121,7 @@
     "device": "CDFC6E49-EDF2-410D-8AFC-80202B0A48F9",
     "size": "46mm",
     "options": [],
-    "sha256": "d09532cebbe816dea2462a5f0ef4f71e5204e8d89e089e4e54095f7d96053af1",
+    "sha256": "c92418a1e61d392283713f57a5d972ccda714a21f2b7a7f86b7a71f17211ae3d",
     "method": "Unaltered simctl screenshot of native app with injected DEBUG read fixtures",
     "path": "resources.png"
   },
@@ -130,7 +130,7 @@
     "device": "CDFC6E49-EDF2-410D-8AFC-80202B0A48F9",
     "size": "46mm",
     "options": [],
-    "sha256": "7f3ac7375d64522284d1e75d6c3bc159de1f63d54c7853a263fbae980d520ad8",
+    "sha256": "92dda95bcbd25f9459dda7afd5699d818203b0c463988a1a854aab099cd38cb8",
     "method": "Unaltered simctl screenshot of native app with injected DEBUG read fixtures",
     "path": "move.png"
   },
@@ -212,7 +212,7 @@
     "options": [
       "--watch-proof-bottom"
     ],
-    "sha256": "c558b1724d332987b3362279bea7c5443667a7b2aa55db1243208a03e7aaf58a",
+    "sha256": "95c60106d000ce8f1719bbcf980d8647335fbea3b8fc9d52c4f2e5331973ae40",
     "method": "Unaltered simctl screenshot of native app with injected DEBUG read fixtures",
     "path": "resources-bottom.png"
   },
