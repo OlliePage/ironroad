@@ -4128,7 +4128,7 @@
       "id": "sh-watch-phone-parity",
       "area": "shell",
       "title": "iPhone configuration and Watch destination parity",
-      "status": "branch",
+      "status": "merged",
       "size": "L",
       "summary": "Configure on iPhone and sync automatically; expose the shared non-game tabs through the Watch honeycomb with persistent recenter navigation.",
       "depends": [
@@ -4136,10 +4136,10 @@
         "sh-watch-connection-ownership"
       ],
       "evidence": [
+        "docs/operations/2026-09-09-workout-slice-release.md",
         "docs/superpowers/plans/2026-09-09-watch-phone-parity.md"
       ],
-      "updated": "2026-09-09",
-      "branch": "codex/workout-slice-integration"
+      "updated": "2026-09-09"
     },
     {
       "id": "sh-unified-phone-app",
