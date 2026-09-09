@@ -774,3 +774,26 @@ that already-working Journey debt behavior needed a production-code repair.
 The coordinator's S2 integration must pass `datedBodyMassResolver` to the decay
 store, not the configured fallback closure. Final README/operator/QA recipes,
 global handover, roadmap, publication and releases stay in the coordinator lane.
+
+### 2026-09-09 W7 composed late-discovery acceptance
+
+Against integrated `b1a0df6`, including completed S2's literal strength term,
+`swift test --jobs 1 --filter 'QAWorkoutImportTests|QAProjectionRouteTests'`
+passes **5 tests / 2 suites**, exit 0
+(`/tmp/ironroad-w7-late-discovery-green3.log`). The new
+`lateDiscoveryAgreesWithChronologicalScoring` test completes an empty bootstrap,
+then uses real QA discovery, shared ingest, SQLite and the body-mass API. Both
+workouts end after the persisted connection boundary. Recorded 80/100 kg
+readings, deliberately distinct from the 60 kg configured fallback, resolve
+at their respective workout dates. Discovering the older, stronger workout
+after the newer one actually reprices the committed later XP and matches
+chronological ingestion exactly at the same instant: GET `/skills`, earned XP,
+source-coordinate set XP and rolling bests. Repeated discovery, webhooks and
+stable unchanged revisions preserve all original award/outcome/receipt rows.
+
+Actual changed-source and deletion behavior remains separately proved by
+`QAProjectionRouteTests.composedProjection`, which passed in the same gate.
+This closes the missing composed late-import proof without changing production
+code or widening bootstrap eligibility. The two earlier compile-only fixture
+fixes are not claimed as behavioral RED evidence. Full integration, device and
+release gates remain with the coordinator.
