@@ -59,7 +59,7 @@ struct SQLiteWorkoutOutcomeFinalizerTests {
         #expect(outcome.totalLevelAfter == after.reduce(0) { $0 + $1.level })
         if balance == 50 {
             #expect(outcome.presentation.title == "5 levels gained!")
-            #expect(outcome.presentation.body == "Chest 5 → 9 · Triceps 1 → 2 · +686 XP.")
+            #expect(outcome.presentation.body == "Chest 5 → 9 · Triceps 1 → 2 · 686 XP earned.")
         }
         let history = try #require(try await SQLiteWorkoutHistoryStore(database: database)
             .workout(id: "return", for: .owner))
@@ -219,7 +219,7 @@ struct SQLiteWorkoutOutcomeFinalizerTests {
             #expect(outcome.totalXP == 132)
             #expect(outcome.skillAwards.map(\.skill) == [.chest])
             #expect(outcome.skillAwards.first?.xpAwarded == 132)
-            #expect(outcome.presentation.contentVersion == 1)
+            #expect(outcome.presentation.contentVersion == 2)
             #expect(outcome.presentation.category == .levelUp)
             #expect(outcome.seenAt == nil)
             #expect(outcome.reward == nil)
@@ -349,7 +349,7 @@ struct SQLiteWorkoutOutcomeFinalizerTests {
                 )
                 #expect(outcome.energyXP.multiplier == testCase.1)
                 #expect(isClose(outcome.totalXP, testCase.2))
-                #expect(outcome.presentation.body.contains("+\(testCase.3) XP"))
+                #expect(outcome.presentation.body.contains("\(testCase.3) XP earned"))
                 #expect(outcome.totalLevelBefore == Skill.allCases.count)
                 #expect(outcome.totalLevelAfter == Skill.allCases.count
                     + outcome.skillAwards.reduce(0) {
@@ -359,7 +359,7 @@ struct SQLiteWorkoutOutcomeFinalizerTests {
                 if index == 0 {
                     #expect(outcome.presentation.title == "4 levels gained!")
                     #expect(outcome.presentation.body
-                        == "Chest 1 → 4 · Triceps 1 → 2 · +497 XP.")
+                        == "Chest 1 → 4 · Triceps 1 → 2 · 497 XP earned.")
                 }
             }
         }
@@ -798,7 +798,7 @@ struct SQLiteWorkoutOutcomeFinalizerTests {
                 arguments: [eventID]
             )
             #expect(outcome.presentation == frozen)
-            #expect(outcome.presentation.contentVersion == 1)
+            #expect(outcome.presentation.contentVersion == 2)
             #expect(deliveryCount == 1)
         }
     }
@@ -843,7 +843,7 @@ struct SQLiteWorkoutOutcomeFinalizerTests {
             ).presentation
         }
         #expect(after == before)
-        #expect(after.contentVersion == 1)
+        #expect(after.contentVersion == 2)
     }
 
     @Test("Push disabled still finalises a readable outcome without a delivery")
@@ -1057,7 +1057,7 @@ struct SQLiteWorkoutOutcomeFinalizerTests {
                 arguments: [eventID]
             )
             let counts = try [
-                "game_event_skill_award", "game_event_presentation",
+                "game_event_skill_award", "game_event_progression", "game_event_presentation",
                 "event_receipt", "push_delivery"
             ].map { table in
                 try Int.fetchOne(
@@ -1068,7 +1068,7 @@ struct SQLiteWorkoutOutcomeFinalizerTests {
             }
             #expect(energyStatus == "pending")
             #expect(eventState == "pending")
-            #expect(counts == [0, 0, 0, 0])
+            #expect(counts == [0, 0, 0, 0, 0])
         }
     }
 

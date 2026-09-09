@@ -400,6 +400,43 @@ decision is requested by this archive. No repair checkbox is complete yet.
 
 ## HANDOFF NOTES
 
+### 2026-09-09 schema-2 receipt checkpoint
+
+Schema 2 now adds `progression: WorkoutOutcomeProgressionSnapshot` with
+`asOf` and all 15 canonical `skills: [WorkoutOutcomeSkillProgression]` rows.
+Each row has `skill`, `totalXPBefore`, `totalXPAfter`, `levelBefore`,
+`levelAfter`; computed `xpChange`/`levelChange` are signed. `totalXP` and
+`skillAwards[].xpAwarded` remain the workout's nonnegative Energy-adjusted
+earned XP including its stored raw bonus. The award rows' current before/after
+fields must match their full snapshot. Schema 1 still requires its original
+award/delta identity and refuses a progression snapshot.
+
+Every actual score/Energy finalization captures totals before its mutation and
+passes them into the same writer's finalizer. Only unpublished pending shells
+and their eligibility markers are promoted to schema 2, preserving event ID,
+challenge, deadline and finalization policy. Terminal schema-1 receipts stay
+unchanged. Content version 2 names earned XP separately and selects level-up
+copy from actual full-snapshot rises, including collateral skills. Signed
+downward changes do not manufacture a rise. Nonfinite raw totals and impossible
+clamped ledgers still fail before public terminal state can commit.
+
+Unreleased v34 runs the reviewed deferred-FK rebuild via
+`WorkoutOutcomeSnapshotMigration.swift`. Original parent/award rowids and all
+old column values survive; the schema-1 monotonic CHECK branches remain. A
+version-bound `game_event_progression` child stores the full snapshot. No
+previous migration identifier or deployed scoring version was redefined.
+
+Fresh schema-2 RED was the typed `unsupportedSchemaVersion(2)` on a positive
+100-XP award with a signed −500 current change. The final focused gate passed
+**71 tests / 10 suites**, exit 0 (`/tmp/ironroad-s1-outcome-v2-green6.log`): Core
+wire/content, finalizer/initial-score failpoints including new snapshot rows,
+real 60-day historical import, stronger old input reducing a collateral skill,
+same-ID pending promotion, composed router/StoreSet, old v1/seen/pending/leased
+push migration, failed migration rollback/FK restoration, and migration ledger
+including actual v33-before-v23 upgrade. Linux and app consumers remain root
+integration gates. Public `ServerComposition.scoringProcessor` now exposes the
+existing shared processor to the delegated QA affordance, without a second gate.
+
 ### 2026-09-09 causal writer and public API checkpoint
 
 Real imports now reread and fold their chronological context inside the writer;

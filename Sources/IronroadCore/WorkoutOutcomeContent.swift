@@ -24,15 +24,21 @@ public struct WorkoutOutcomeContentArguments: Sendable, Equatable {
     public let workoutTitle: String
     public let wholeXP: Int
     public let skillAwards: [WorkoutOutcomeSkillAward]
+    public let levelChanges: [WorkoutOutcomeSkillProgression]
 
     public init(
         workoutTitle: String,
         wholeXP: Int,
-        skillAwards: [WorkoutOutcomeSkillAward]
+        skillAwards: [WorkoutOutcomeSkillAward],
+        levelChanges: [WorkoutOutcomeSkillProgression]? = nil
     ) {
         self.workoutTitle = workoutTitle
         self.wholeXP = wholeXP
         self.skillAwards = skillAwards
+        self.levelChanges = levelChanges ?? skillAwards.map {
+            .init(skill: $0.skill, totalXPBefore: $0.totalXPBefore, totalXPAfter: $0.totalXPAfter,
+                  levelBefore: $0.levelBefore, levelAfter: $0.levelAfter)
+        }
     }
 }
 
@@ -79,17 +85,20 @@ public struct WorkoutOutcomePresentationFacts: Sendable, Equatable {
     public let totalXP: Double
     public let skillAwards: [WorkoutOutcomeSkillAward]
     public let reward: WorkoutOutcomeReward?
+    public let progression: WorkoutOutcomeProgressionSnapshot?
 
     public init(
         workoutTitle: String,
         totalXP: Double,
         skillAwards: [WorkoutOutcomeSkillAward],
-        reward: WorkoutOutcomeReward?
+        reward: WorkoutOutcomeReward?,
+        progression: WorkoutOutcomeProgressionSnapshot? = nil
     ) {
         self.workoutTitle = workoutTitle
         self.totalXP = totalXP
         self.skillAwards = skillAwards
         self.reward = reward
+        self.progression = progression
     }
 }
 
@@ -125,12 +134,16 @@ public enum WorkoutOutcomePresenter {
                 < (Skill.allCases.firstIndex(of: $1.skill) ?? .max)
         }
         let levelAwards = orderedAwards.filter { $0.levelAfter > $0.levelBefore }
-        let defaultLevelKey: WorkoutOutcomeContentKey = levelAwards.count == 1
+        let levelChanges = facts.progression?.levelIncreases ?? levelAwards.map {
+            WorkoutOutcomeSkillProgression(skill: $0.skill, totalXPBefore: $0.totalXPBefore,
+                totalXPAfter: $0.totalXPAfter, levelBefore: $0.levelBefore, levelAfter: $0.levelAfter)
+        }
+        let defaultLevelKey: WorkoutOutcomeContentKey = levelChanges.count == 1
             ? .singleLevel
             : .multiLevel
 
         let selected: (key: WorkoutOutcomeContentKey, push: Bool)
-        if !levelAwards.isEmpty, preferences.levelUps {
+        if !levelChanges.isEmpty, preferences.levelUps {
             selected = (defaultLevelKey, true)
         } else if facts.reward != nil, preferences.lootReady {
             selected = (.sealedReward, true)
@@ -138,7 +151,7 @@ public enum WorkoutOutcomePresenter {
             selected = (.summary, true)
         } else if facts.totalXP == 0, preferences.zeroXPDiagnostics {
             selected = (.zeroXP, true)
-        } else if !levelAwards.isEmpty {
+        } else if !levelChanges.isEmpty {
             selected = (defaultLevelKey, false)
         } else if facts.reward != nil {
             selected = (.sealedReward, false)
@@ -151,7 +164,8 @@ public enum WorkoutOutcomePresenter {
         let arguments = WorkoutOutcomeContentArguments(
             workoutTitle: workoutTitle,
             wholeXP: Int(facts.totalXP.rounded(.down)),
-            skillAwards: levelAwards
+            skillAwards: levelAwards,
+            levelChanges: levelChanges
         )
         let rendered = try content.content(for: selected.key, arguments: arguments).validated()
         let category: WorkoutOutcomePresentationCategory
@@ -187,6 +201,44 @@ public enum WorkoutOutcomePresenter {
             presentation: presentation,
             isPushEligible: selected.push
         )
+    }
+}
+
+/// Schema 2 describes the workout award and transaction-time current levels
+/// separately. Existing frozen content-version-1 strings never change.
+public struct EnglishWorkoutOutcomeContentV2: WorkoutOutcomeContentProviding {
+    public let contentVersion = 2
+    public init() {}
+
+    public func content(for key: WorkoutOutcomeContentKey, arguments: WorkoutOutcomeContentArguments) throws -> WorkoutOutcomeContent {
+        let xp = EnglishWorkoutOutcomeContentV1.grouped(arguments.wholeXP)
+        switch key {
+        case .singleLevel:
+            guard arguments.levelChanges.count == 1, let change = arguments.levelChanges.first,
+                  change.levelChange > 0 else { throw WorkoutOutcomeContentError.invalidFacts }
+            return WorkoutOutcomeContent(title: "Level up!",
+                body: "\(change.skill.displayName) is now level \(change.levelAfter). \(xp) XP earned from \(arguments.workoutTitle).",
+                iconToken: .skill(change.skill), actionIdentifier: .viewLevels, actionTitle: "View levels")
+        case .multiLevel:
+            guard arguments.levelChanges.count > 1, arguments.levelChanges.allSatisfy({ $0.levelChange > 0 }) else {
+                throw WorkoutOutcomeContentError.invalidFacts
+            }
+            let ranked = arguments.levelChanges.sorted {
+                if $0.levelChange != $1.levelChange { return $0.levelChange > $1.levelChange }
+                return Skill.allCases.firstIndex(of: $0.skill)! < Skill.allCases.firstIndex(of: $1.skill)!
+            }
+            var facts = ranked.prefix(2).map { "\($0.skill.displayName) \($0.levelBefore) → \($0.levelAfter)" }
+            if ranked.count > 2 { facts.append("+\(ranked.count - 2) more") }
+            return WorkoutOutcomeContent(title: "\(ranked.reduce(0) { $0 + $1.levelChange }) levels gained!",
+                body: facts.joined(separator: " · ") + " · \(xp) XP earned.",
+                iconToken: .skill(ranked[0].skill), actionIdentifier: .viewLevels, actionTitle: "View levels")
+        case .summary:
+            return WorkoutOutcomeContent(title: "Scored",
+                body: "\(xp) XP earned from \(arguments.workoutTitle). Current stats updated.",
+                iconToken: .adventureLog, actionIdentifier: .viewWorkout, actionTitle: "View the log")
+        default:
+            return try EnglishWorkoutOutcomeContentV1().content(for: key, arguments: arguments)
+        }
     }
 }
 
@@ -268,7 +320,7 @@ public struct EnglishWorkoutOutcomeContentV1: WorkoutOutcomeContentProviding {
         }
     }
 
-    private static func grouped(_ value: Int) -> String {
+    fileprivate static func grouped(_ value: Int) -> String {
         let formatter = NumberFormatter()
         formatter.locale = Locale(identifier: "en_GB")
         formatter.numberStyle = .decimal
