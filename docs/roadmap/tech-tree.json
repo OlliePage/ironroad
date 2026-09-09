@@ -5028,7 +5028,7 @@
       "id": "pr-equipment-xp-plan",
       "area": "progression",
       "title": "Equipment-led progression and loot mechanics plan",
-      "status": "branch",
+      "status": "active",
       "size": "M",
       "summary": "Record the accepted equipment-driven XP, true-random workout/fight/boss loot, equip requirements, calibration gates and staged implementation work orders.",
       "depends": [
@@ -5044,7 +5044,8 @@
         "qa/calibration/README.md"
       ],
       "updated": "2026-09-10",
-      "branch": "codex/equipment-xp-plan"
+      "branch": "codex/equipment-xp-plan",
+      "session": "codex/equipment-xp-plan — Finish the reviewed archive PR, save exact handover and verify context-clear state"
     },
     {
       "id": "in-equipment-xp-loot",
