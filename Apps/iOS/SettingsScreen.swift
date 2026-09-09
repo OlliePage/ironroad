@@ -6,6 +6,8 @@ struct SettingsScreen: View {
     @ObservedObject var settings: ConnectionSettings
     private let energyStore: RecoveryEnergyStore?
     private let experience: PhoneExperiencePreference?
+    private let bodyMassStore: PhoneBodyMassStore?
+    private let refreshWorkoutProgress: () async -> Void
     @ObservedObject var notifications: PhoneNotificationCoordinator
     private let onClose: (() -> Void)?
     @Environment(\.dismiss) private var dismiss
@@ -41,11 +43,15 @@ struct SettingsScreen: View {
         energyStore: RecoveryEnergyStore? = nil,
         notifications: PhoneNotificationCoordinator,
         experience: PhoneExperiencePreference? = nil,
+        bodyMassStore: PhoneBodyMassStore? = nil,
+        refreshWorkoutProgress: @escaping () async -> Void = {},
         onClose: (() -> Void)? = nil
     ) {
         self.settings = settings
         self.energyStore = energyStore
         self.experience = experience
+        self.bodyMassStore = bodyMassStore
+        self.refreshWorkoutProgress = refreshWorkoutProgress
         self.notifications = notifications
         self.onClose = onClose
         let world = ServerWorld.world(matching: settings.serverURLString)
@@ -120,6 +126,15 @@ struct SettingsScreen: View {
         NavigationStack {
             Form {
                 if let experience { PhoneExperienceSettingsSection(preference: experience) }
+                if let bodyMassStore {
+                    Section {
+                        NavigationLink("Body weight") {
+                            PhoneBodyMassScreen(store: bodyMassStore, refresh: refreshWorkoutProgress)
+                        }
+                        .accessibilityIdentifier("phone.settings.body-mass")
+                    }
+                    .listRowBackground(IronroadStyle.well)
+                }
                 Section {
                     HStack(spacing: 12) {
                         PixelIcon(rows: InterfacePixelArt.gear)
@@ -289,7 +304,9 @@ struct SettingsScreen: View {
                             "Choosing a server fills in its address and keys from the ones stored in this build, so there is nothing to type."
                         )
                         Text(
-                            "The keys stay separate underneath: the watch receives the read and notification keys and never the app write key, which finalizes Energy-adjusted XP from this iPhone alone."
+                            bodyMassStore == nil
+                                ? "The keys stay separate underneath: the watch receives the read and notification keys and never the app write key, which finalizes Energy-adjusted XP from this iPhone alone."
+                                : "The app write key lets this iPhone record weight. It is not sent to your watch."
                         )
                         Text(
                             "Everything is stored in this device's Keychain. A setup code is worth exactly as much as the keys inside it, so treat it the same way."

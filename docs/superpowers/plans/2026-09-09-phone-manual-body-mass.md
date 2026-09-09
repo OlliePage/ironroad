@@ -1,9 +1,10 @@
 # [Size M] Manual body mass in Workouts Settings — W5 phone work order
 
-**State:** strict transport and durable intent are implemented at `137a70a`;
-model/cadence implementation is green on `codex/workout-mini-app`,
-active node `sh-workout-mini-app`. The stable S2 route/DTO was integrated at
-`1e94b5b` before this work began.
+**State:** phone implementation and focused signed tests are green on
+`codex/workout-mini-app`, active node `sh-workout-mini-app`. Transport/storage
+landed at `137a70a`, and the independently reviewed model/cadence at `d02a3b2`.
+Root's real Settings action proof and final integrated gates remain pending.
+The stable S2 route/DTO was integrated at `1e94b5b` before this work began.
 **Owner:** phone agent owns Shared/iOS clients, models, Settings composition,
 matching tests/project and this file. Root owns backend, QA CLI, shared plans,
 roadmap, release and final configured proof. HealthKit remains deferred.
@@ -65,7 +66,7 @@ roadmap, release and final configured proof. HealthKit remains deferred.
   uses the coordinator's refresh callback for entry and Retry; no view-owned
   read or write service is constructed. Confirmation is scoped separately from
   the monotonic mutation revision and clears when the read account changes.
-- Planned reachable UI identifiers: `phone.settings.body-mass` (Body weight),
+- Implemented reachable UI identifiers: `phone.settings.body-mass` (Body weight),
   `phone.body-mass.screen`, `phone.body-mass.kilograms` (Weight (kg)),
   `phone.body-mass.measured-at` (Measured at), `phone.body-mass.save`
   (Record weight), `phone.body-mass.keyboard-done`, `phone.body-mass.retry`,
@@ -73,6 +74,14 @@ roadmap, release and final configured proof. HealthKit remains deferred.
   `phone.body-mass.average`, and `phone.body-mass.latest`. Root owns the existing
   configured UI acceptance file and its real route/action proof; the phone
   agent owns the screen and hosted presentation controls.
+- The rendered average, raw latest and phone-read timestamp are distinct. A
+  configured fallback says Server default and No measurement used yet, so a
+  future accepted reading need not falsely appear in the current snapshot.
+  Pending copy says Retry keeps this same measurement; it does not assert a
+  disk write before the persistence operation has completed. A storage error
+  remains visible, and an unknown result cannot be discarded as a rejection.
+- Reused inbox/fallback history actions accept an optional `historyActionLabel`:
+  Workouts passes Workouts, and Journey retains the Adventure Log default.
 
 ## State/write matrix
 
@@ -86,8 +95,10 @@ roadmap, release and final configured proof. HealthKit remains deferred.
 | [x] | Persistence unreadable/write/retirement failure | Preserve unknown intent; do not pretend saved; allow stable retry after repair | `unreadableIntentRecoversWithoutAnotherSave`, `storageFailuresKeepExactIntent`, `inactiveAndRejectedSavePolicy`; actual UI copy remains below |
 | [x] | Held old GET completes after accepted POST | Neither model publication nor recreated cache regresses | `heldReadCannotReplaceConfirmedWrite` (late success and error) |
 | [x] | POST succeeds during held Skills/history cycle | A fresh post-arrival cycle becomes final grid/history; one timer remains | `bodyMassMutationForcesFollowUp`, `bodyMassUsesExistingCadence`; existing twelve-test coordinator suite remains green |
-| [ ] | Configured default, current measured mean, stale raw latest and offline cache | Each label/date/value remains truthful | Hosted actual body-mass screen |
+| [x] | Configured default, current measured mean, stale raw latest and offline cache | Each label/date/value remains truthful | `testConfiguredFallbackDoesNotInventAMeasurement`, `testCurrentAverageAndRawLatestHaveDistinctDates`, `testOfflineCacheRetainsLastKnownMeasurementAndPhoneReadTime` |
 | [ ] | Actual Workouts Settings link/form/action | Saved connection used, no Energy construction, visible pending/success/retry | Reachable UI or hosted action + configured QA proof |
+| [x] | Actual pending, confirmed and storage-failure screen states | Unknown result stays pending; confirmed receipt and uncleared retry remain separate | `testUnknownWriteStaysPendingUntilMatchingReceiptArrives`, `testStorageFailureDoesNotClaimADurableSave`, `testConfirmedWriteWithUnclearedRetryKeepsBothFacts` |
+| [x] | Locale decimal separator, grouping and trailing text | Accept valid local decimal input without reinterpreting another value | `localeAndAmbiguousInput` |
 
 ## Mini tasks
 
@@ -110,15 +121,17 @@ roadmap, release and final configured proof. HealthKit remains deferred.
 
 ### 3. Usable manual Settings entry
 
-- [ ] Add actual view/action regressions for configured/mean/latest/offline and
-  pending/save/retry states; no implementation diagnostics in the user flow.
-- [ ] Add optional Workouts Settings seam and neutral body-mass page/form.
-- [ ] Keep existing setup/experience/Journey tests green; regenerate project and
-  run focused signed tests, export and inspect the real screen.
+- [x] Add actual hosted-view regressions for configured/mean/latest/offline and
+  pending/confirmed/storage states, plus locale form validation.
+- [x] Add optional Workouts Settings seam and neutral body-mass page/form.
+- [x] Keep the eight existing Workouts/Journey hosted controls green; regenerate
+  the project, run focused signed tests, and export/inspect the real screen.
+- [ ] Root proves the reachable link/form/save/receipt through the real configured
+  UI test, then retains setup/experience/Journey UI smoke in the final gate.
 
 ### 4. Handoff
 
-- [ ] Record exact tests/logs/screens and any independent review corrections.
+- [x] Record focused tests/logs/screens and independent model review.
 - [ ] Root runs integrated configured QA using the real mass route, complete
   platform gates and release. No physical/live evidence is claimed here.
 
@@ -128,7 +141,8 @@ Only phone `9C448242-A4D0-4C57-BF38-EC74FB857CB0`, DD
 `/tmp/ironroad-w3-derived-data`, jobs 2, parallel testing NO and one destination.
 Do not merge while an Xcode build is active. Root's configured QA log may contain
 ephemeral setup input; inspect only filtered test status, never raw Type lines.
-Concrete new suite names and RED/GREEN paths will be recorded as they land.
+Focused suites and RED/GREEN paths are recorded below. The actual configured
+action and final platform gates remain root-owned acceptance evidence.
 
 - Client RED `/tmp/ironroad-mass-client-red.log`: 5 tests / 25 issues against
   the initial unavailable client boundary. GREEN `/tmp/ironroad-mass-client-green.log`:
@@ -163,5 +177,33 @@ Concrete new suite names and RED/GREEN paths will be recorded as they land.
   combined run exposed a test-clock registration race: its sleep count was
   visible before its continuation could be advanced. Publishing the count
   atomically with registration fixes that test double; this is not claimed as
-  a production regression. The Settings screen and configured action proof
-  remain pending at this model checkpoint.
+  a production regression. Bundle:
+  `/tmp/ironroad-w3-derived-data/Logs/Test/Test-Ironroad-2026.09.09_12-28-54-+0100.xcresult`.
+- Independent review: root found no blocker in `137a70a` transport/persistence;
+  Tesla found no blocker in `d02a3b2` after reviewing exact pending intent,
+  GET/POST scope/key ownership and the mutation/cadence intersection. The source
+  review did not claim UI action proof.
+- UI RED `/tmp/ironroad-mass-ui-red.log`: **6 hosted XCTest tests / 13 failed
+  assertions**, plus **1 Swift form test / 4 issues**, against the minimal Body
+  weight view and initial unavailable parser. The final storage-screen control
+  asserts the visible persistence failure without claiming that an unknown
+  prior request was never sent.
+- UI GREEN `/tmp/ironroad-mass-ui-green.log`: **14 hosted XCTest tests** (the six
+  new screen controls and all eight existing Workouts/Journey hosted controls)
+  plus **1 Swift test / 1 suite**. Final pending-copy verification
+  `/tmp/ironroad-mass-ui-final-green.log`: **6 hosted XCTest tests** plus
+  **1 Swift test / 1 suite**. Final bundle:
+  `/tmp/ironroad-w3-derived-data/Logs/Test/Test-Ironroad-2026.09.09_12-38-03-+0100.xcresult`.
+- Final attachments in `/tmp/ironroad-mass-ui-final-attachments/`: current average
+  and raw latest `AA5AD0B6-8348-4D56-AA4D-031865558F89.png`, unknown-result pending
+  `8239BA7B-FBBC-4FBB-8657-7E76F4DE4F82.png`, confirmed reading
+  `82C0D169-46A9-4C3D-A022-63B776D2D377.png`, and failed persistence
+  `929F6E19-5311-40D7-A677-BBEA1172D2C9.png`. The phone agent visually inspected
+  the current/failed-storage screens and the final pending copy. These are
+  synthetic hosted states, separate from root's real route/receipt acceptance.
+- Project regeneration includes the two new UI/test files. The final
+  `scripts/regenerate-project.sh --check` exited **0**, including its five
+  generator tests, in `/tmp/ironroad-mass-project-final-check.log`. This was run
+  after staging the generated references because the script compares the
+  generated file to the index. `git diff --check` and the staged diff check are
+  clean. No phone Xcode run remains active at handoff.
