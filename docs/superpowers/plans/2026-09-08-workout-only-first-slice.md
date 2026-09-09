@@ -100,15 +100,24 @@ and runbook contents were verified on master; production remains unchanged.
 
 Use [the full W2 work order](2026-09-08-reliable-phone-outcome-inbox.md).
 
-- [ ] Write failing tests for two events, push/list overlap, request/configuration
+- [x] Write failing tests for two events, push/list overlap, request/configuration
   races, missing clients and failed seen requests.
-- [ ] Add scoped pending-receipt persistence and generation-guarded API operations.
-- [ ] Queue canonical discoveries without replacing visible content; preserve
+- [x] Add scoped pending-receipt persistence and generation-guarded API operations.
+- [x] Queue canonical discoveries without replacing visible content; preserve
   launch/backlog rules and explicit historical opens.
-- [ ] Wire accepted new outcomes to an actual current-root Stats refresh, resetting
+- [x] Wire accepted new outcomes to an actual current-root Stats refresh, resetting
   reveal state for a different event. W2 must function before W3 exists.
-- [ ] Run package and signed simulator tests, check the generated project and
+- [x] Run package and signed simulator tests, check the generated project and
   render/inspect the affected presentation; obtain independent review and PR.
+
+[PR #56](https://github.com/OlliePage/ironroad/pull/56) has final source evidence
+at `a95fb8c`: 157 Swift tests, 11 hosted presentation tests and 18 UI tests passed,
+including a configured real workout through the disposable HTTPS QA server.
+The stored action kept Stats open and displayed the canonical total level, 15 → 96;
+the server then confirmed its seen receipt. Two unrelated fight cases were skipped.
+The package suite, signed Watch tests and compile/project gates passed; see the
+work order for revisions and result bundles. Physical VoiceOver traversal joins
+the W8 operator proof. W3 still supplies the independent workout root.
 
 ### Subsequent mini tasks
 
@@ -161,10 +170,11 @@ Hosted Actions stays off. No art implementation is included in this programme.
 ## HANDOFF NOTES
 
 - Phase (2026-09-09): archive merged in PR #54 (`93fa92b`), W1 merged in PR #55
-  (`67a24f5`); both content checks passed on master. W2 PR #56 contains core
-  implementation and signed focused evidence, with W1 integrated at `3c58689`.
-  Its final list-cancellation repair, full platform gates and local-QA screen
-  interaction proof are in progress; its roadmap node remains active.
+  (`67a24f5`); both content checks passed on master. W2 PR #56 completed its
+  implementation, independent source review and final platform/QA gates at
+  `a95fb8c`, including the stored-action routing regression. Follow the roadmap
+  node for the verified merge state. W3 and S1-R are the next independent cards;
+  W8 retains physical-device, VoiceOver and deployment proof.
 - Coordinator: this session. First implementers: separate server W1 and phone W2
   agents, each reviewed by an agent that did not implement that task.
 - Source review: S1 task 4 has seven blocking findings in

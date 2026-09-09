@@ -51,16 +51,19 @@ image passed. Independent source review found no blocker. No deployment claimed.
 
 [Dispatchable work order](2026-09-08-reliable-phone-outcome-inbox.md).
 
-- [ ] Scoped request generations and persisted rendered/seen retry state.
-- [ ] Unified discovery queue, launch/backlog rules and duplicate suppression.
-- [ ] Current-root Stats refresh and reveal reset wired in production views.
-- [ ] Signed simulator tests/visual proof, regression gates and independent review.
+- [x] Scoped request generations and persisted rendered/seen retry state.
+- [x] Unified discovery queue, launch/backlog rules and duplicate suppression.
+- [x] Current-root Stats refresh and reveal reset wired in production views.
+- [x] Signed simulator tests/visual proof, regression gates and independent review.
 
-**Evidence / PR:** [PR #56](https://github.com/OlliePage/ironroad/pull/56), draft.
-Core source checkpoint `1dfb566` passed 61 focused signed tests; W1/master integrated
-in `3c58689`. Final review found one additional overlapping list-cancellation case;
-its regression/fix and the full platform gates remain in progress. A real local-QA
-acceptance test is also being added for Skip and the stored View levels action.
+**Evidence / PR:** [PR #56](https://github.com/OlliePage/ironroad/pull/56), final
+source `a95fb8c`. Full signed iOS evidence: 157 Swift tests, 11 hosted presentation
+tests and 18 UI tests passed; two unrelated fight cases skipped. The configured
+workout test ran through the real local QA server, tapped Skip and stored View
+levels, verified Stats total level 15 → 96 and the server's seen receipt. Both
+rendered screens were inspected. Package 1,838/207, signed Watch 12/2 and compile/
+project gates passed with revision details in the work order. Independent review
+found no blocker. Physical VoiceOver traversal remains W8 operator evidence.
 
 ## S1-R / W4 — repair, then finish the existing projection branch
 
@@ -160,6 +163,10 @@ create Hevy subscriptions is assumed; verify the actual developer setting at W8.
   Hevy workout with IronRoad closed. Record IDs, before/after payloads and screenshots.
 - [ ] Repeat the delivery: same totals, no duplicate event. Open with notifications
   denied: the result remains discoverable. Mark only the phone-first milestone live.
+- [ ] **OPERATOR TODO (from W2):** on the signed physical phone, traverse the
+  level-up banner, final workout facts, Skip and stored View levels action with
+  VoiceOver. Record focus order, spoken XP/levels and successful Stats navigation.
+  Simulator accessibility identifiers and touch tests do not prove this traversal.
 
 **Evidence / PR:** pending. **Release:** not authorised by the planning merge.
 
@@ -176,10 +183,11 @@ loot, maps and fights remain their existing later roadmap work, not hidden subta
 
 ## HANDOFF NOTES
 
-- Last checkpoint (2026-09-09): W0 and W1 merged; W2 implementation is integrated
-  with W1 and completing final review/platform evidence. W3 and S1-R remain the
-  next independent work orders to refine after this first wave.
-- Start W1 and W2 after W0 is verified on master; they share no implementation files
-  other than final coordinator-owned programme evidence/roadmap reconciliation.
+- Last checkpoint (2026-09-09): W0 and W1 merged; W2 implementation and final
+  platform/QA evidence complete in PR #56. The roadmap carries its verified merge
+  state. W3 and S1-R are the next independent work orders to refine.
+- W1 and W2 started from the verified W0 archive in isolated worktrees. Their
+  implementation ownership was separate; the coordinator integrated shared
+  programme evidence and roadmap state.
 - Future agents read the contract and their card's full work order before claiming.
 - Preserve this queue on master; update status/evidence through reviewed task PRs.

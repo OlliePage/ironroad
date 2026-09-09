@@ -444,6 +444,24 @@ that the active overlay retracts and its old controls are not hittable, instead
 of assuming their objects are destroyed. Check the actual screen and hierarchy
 before changing working navigation code to satisfy a stale lifetime assertion.
 
+### Prove the visible destination and tap short-lived controls promptly
+*2026-09-09*
+
+**What happened.** W2's real QA acceptance found retained Settings after Done
+and an outcome action reported as hittable below the viewport. The first
+`waitForExistence` poll also missed Skip's under-two-second reveal window.
+An explicit Stats overlay assertion then caught a real routing bug: the stored
+View levels action toggled an already-open Stats panel closed, while its
+retained screen still existed.
+
+**Why it matters.** A retained accessibility object can conceal a closed panel.
+
+**What to do.** Assert the concrete overlay and screen hittability together.
+Scroll the owning Settings form or outcome detail, and check that the action's
+centre lies inside the app frame. Tap transient Skip using an immediate
+existence check before taking captures. Keep the already-open Stats regression
+in the real QA test; existence alone would have passed the broken navigation.
+
 ### A full Linux test run needs the source fixtures
 *2026-09-09*
 

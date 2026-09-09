@@ -299,6 +299,82 @@ may be shown again after a crash; the server still retains its unseen result.
 These are client recovery semantics, with no new key, entitlement or deployment
 step. Simulator evidence does not replace the physical APNs proof below.
 
+#### Repeatable local QA outcome acceptance
+
+`IronroadWorkoutOutcomeAcceptanceTests.testRealWorkoutSkipAndStoredLevelActionReachStats`
+exercises the real Settings setup-code flow, webhook, canonical outcome, Skip,
+stored View levels action and server seen receipt. It deliberately leaves Stats
+open before the workout arrives, so the action must preserve that destination.
+
+1. Use a **dedicated disposable iPhone Simulator with no personal Ironroad
+   profile**, and build from a checkout without `Secrets/worlds.json` (the built
+   app must contain no `BundledWorlds.json`). The test launches the normal app
+   before saving its QA connection. Keep Reduce Motion off for this Skip proof.
+   Follow the [QA rig walkthrough](qa-rig.md#walkthrough) for fresh credentials,
+   localhost TLS and trusting the certificate on that Simulator's literal UDID.
+   Use a fresh disposable `QA_DATA_DIR`; keep its `qa.env` private instead of
+   printing it. Set `QA_SERVER_URL` to its HTTPS loopback address and start
+   `ironroad-qa-server` with `WORKOUT_XP_FINALIZATION_POLICY=immediateNeutral`
+   and `PUSH_ENABLED=false`. No personal or Fly server belongs in this test.
+2. Prepare the committed `qa/fixtures/full-body-a.json` through the existing
+   [QA stash routes](qa-rig.md#the-dev-routes). Read `GET /dev/clock`; copy the
+   workout with a fresh lowercase UUID, set `end_time` to that QA instant in
+   whole-second ISO 8601, and shift `start_time` to preserve its duration. Keep
+   every other field unchanged, as `FixtureReplay.rewrite` does. Save the new
+   ID as `W2_WORKOUT_ID`. `PUT /dev/hevy/exercise-templates` with the committed
+   `qa/fixtures/exercise-templates.json` array, then `POST /dev/hevy/workouts`
+   with the copied workout document; both must return 200. These routes use
+   `Authorization: <HEVY_WEBHOOK_SECRET>` verbatim. Stash only: `ironroad-qa send`
+   also fires the webhook, which this test must fire itself after Settings saves.
+3. With the read key, confirm `/skills` starts at total level 15 and
+   `/outcomes?state=unseen&limit=20` returns no rows and `unseenCount: 0`.
+   A previous accepted workout needs a fresh disposable database and fixture
+   before another run; acknowledging its outcome does not restore this baseline.
+
+Set `W2_PHONE_UDID` to the dedicated Simulator and run the following from the
+repository root, using that rig's generated `qa.env` without key overrides.
+The existing production [setup-code generator](../../tools/connection/setup_code.py)
+produces the same `IRONROAD1.` format the app accepts; its output is captured
+directly into the runner environment. All seven variables below are required.
+Xcode forwards them after removing `TEST_RUNNER_`; an unconfigured test skips,
+and partial configuration fails.
+
+```sh
+set +x
+umask 077
+. "$QA_DATA_DIR/qa.env"
+export TEST_RUNNER_IRONROAD_OUTCOME_ACCEPTANCE_URL="$QA_SERVER_URL"
+export TEST_RUNNER_IRONROAD_OUTCOME_ACCEPTANCE_READ_KEY="$READ_API_KEY"
+export TEST_RUNNER_IRONROAD_OUTCOME_ACCEPTANCE_WRITE_KEY="$APP_WRITE_API_KEY"
+export TEST_RUNNER_IRONROAD_OUTCOME_ACCEPTANCE_NOTIFICATION_WRITE_KEY="$NOTIFICATION_WRITE_API_KEY"
+export TEST_RUNNER_IRONROAD_OUTCOME_ACCEPTANCE_WEBHOOK_SECRET="$HEVY_WEBHOOK_SECRET"
+export TEST_RUNNER_IRONROAD_OUTCOME_ACCEPTANCE_WORKOUT_ID="$W2_WORKOUT_ID"
+export TEST_RUNNER_IRONROAD_OUTCOME_ACCEPTANCE_SETUP_CODE="$(python3 tools/connection/setup_code.py \
+  --env "$QA_DATA_DIR/qa.env" --url "$QA_SERVER_URL")"
+W2_ACCEPTANCE_ARTIFACTS="$(mktemp -d /tmp/ironroad-outcome-acceptance.XXXXXX)"
+xcodebuild -project Ironroad.xcodeproj -scheme Ironroad -configuration Debug \
+  -destination "platform=iOS Simulator,id=$W2_PHONE_UDID" \
+  -derivedDataPath "$W2_ACCEPTANCE_ARTIFACTS/DerivedData" \
+  -resultBundlePath "$W2_ACCEPTANCE_ARTIFACTS/Outcome.xcresult" \
+  -parallel-testing-enabled NO -jobs 2 \
+  -only-testing:IronroadUITests/IronroadWorkoutOutcomeAcceptanceTests/testRealWorkoutSkipAndStoredLevelActionReachStats \
+  test > "$W2_ACCEPTANCE_ARTIFACTS/runner.log" 2>&1
+```
+
+Use the signed Simulator test build; an unsigned compile is not this proof.
+Require an executed pass, not a skipped test. The test sends
+`POST /webhooks/hevy` with `{"workoutId":"<stashed-id>"}`, checks one terminal
+outcome with positive XP and stored `VIEW_LEVELS`, resumes the app, taps Skip
+and View levels, matches Stats to the canonical total, and waits for `seenAt`.
+It attaches the outcome and Stats screens plus redacted hierarchies.
+
+Keep the runner log and result bundle inside the private directory. XCTest's
+`Type` events can contain the entire setup code even though Settings screenshot
+and hierarchy attachments are suppressed. Do not print raw logs or share the
+bundle; extract reviewed, credential-free evidence only. This local pass proves
+the actual screen interactions. **W8 OPERATOR TODO:** physical VoiceOver traversal
+of totals and stored actions remains unproved. W9 owns physical APNs delivery.
+
 ## 5. OPERATOR TODO — additive migration with push disabled
 
 Follow `docs/operations/production-runbook.md` for snapshot, migration
