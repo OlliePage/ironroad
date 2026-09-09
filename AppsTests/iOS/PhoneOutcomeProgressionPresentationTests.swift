@@ -33,9 +33,12 @@ final class PhoneOutcomeProgressionPresentationTests: XCTestCase {
         await api.setSeenError(.transport)
         let inbox = PhoneOutcomeInbox(clientProvider: { api })
         await inbox.handle(userInfo: phonePushPayload(eventID: legacy.id), origin: .response)
-        let host = try WorkoutViewHost(ProgressionDetailHost(inbox: inbox))
+        let sequence = PhoneLevelUpSequence()
+        let host = try WorkoutViewHost(ProgressionDetailHost(inbox: inbox, sequence: sequence))
         defer { host.close() }
-        try await Task.sleep(for: .milliseconds(2300))
+        try await Task.sleep(for: .milliseconds(350))
+        finishPhoneLevelUpIntro(sequence)
+        try await Task.sleep(for: .milliseconds(150))
         let before = try host.renderedText(test: self, name: "before-same-id-progression-upgrade")
         XCTAssertNotNil(before.range(of: "[vy]iew levels", options: .regularExpression), before)
         await api.setUnseen(try phoneOutcomeList([upgraded], unseenCount: 1))
@@ -57,10 +60,13 @@ final class PhoneOutcomeProgressionPresentationTests: XCTestCase {
                                      outcomes: [outcome.id: outcome])
         let inbox = PhoneOutcomeInbox(clientProvider: { api })
         await inbox.handle(userInfo: phonePushPayload(eventID: outcome.id), origin: .response)
+        let sequence = PhoneLevelUpSequence()
         let host = try WorkoutViewHost(PhoneWorkoutOutcomeScreen(detail: .canonical(outcome), inbox: inbox,
-            performStoredAction: { _ in }, openAdventureLog: {}, reduceMotionOverride: true))
+            performStoredAction: { _ in }, openAdventureLog: {}, reduceMotionOverride: true, levelUpSequence: sequence))
         defer { host.close() }
         try await Task.sleep(for: .milliseconds(350))
+        finishPhoneLevelUpIntro(sequence)
+        try await Task.sleep(for: .milliseconds(150))
         let text = try host.renderedText(test: self, name: "raw-award-and-current-stats")
             .replacingOccurrences(of: "\\s*→\\s*", with: " → ", options: .regularExpression)
         XCTAssertTrue(text.contains("+25 xp"), text)
@@ -77,10 +83,11 @@ final class PhoneOutcomeProgressionPresentationTests: XCTestCase {
 @MainActor
 private struct ProgressionDetailHost: View {
     @ObservedObject var inbox: PhoneOutcomeInbox
+    let sequence: PhoneLevelUpSequence
     var body: some View {
         if let detail = inbox.presentedDetail {
             PhoneWorkoutOutcomeScreen(detail: detail, inbox: inbox,
-                performStoredAction: { _ in }, openAdventureLog: {}, reduceMotionOverride: false)
+                performStoredAction: { _ in }, openAdventureLog: {}, reduceMotionOverride: false, levelUpSequence: sequence)
         }
     }
 }
