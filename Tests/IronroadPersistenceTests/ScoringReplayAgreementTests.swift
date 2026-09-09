@@ -1,6 +1,8 @@
 import Foundation
 import GRDB
 import HevyKit
+import Hummingbird
+import HummingbirdTesting
 import IronroadCore
 @testable import IronroadServer
 import Testing
@@ -10,6 +12,55 @@ import Testing
 @Suite("Scoring and replay agreement")
 struct ScoringReplayAgreementTests {
     private let date = Date(timeIntervalSince1970: 1_700_000_000)
+
+    @Test("Corrected Move Points can go negative while the played world stays and another spend returns 409")
+    func correctedJourneyDebtPreservesWorldAndRefusesSpend() async throws {
+        let database = try IronroadDatabase.inMemory()
+        let scoring = processor(database: database,
+            workout: fixture(id: "spent-session", type: "weight_reps", weight: 80, setCount: 12),
+            type: "weight_reps", version: .v1)
+        try await scoring.process(workoutID: "spent-session")
+        let journey = SQLiteJourneyStore(database: database)
+        #expect(try await journey.state(for: .owner).balance == 5)
+        guard case .spent = try await journey.spend(regionID: "lowlands", toLeg: 5, ordinal: 1, at: date, for: .owner) else {
+            Issue.record("The original earned Move Points must fund the fixture journey")
+            return
+        }
+        let played = try await playedJourneyRows(database)
+        let originalReceipt = try await immutableScoringSnapshot(database)
+        _ = try await processor(database: database,
+            workout: fixture(id: "spent-session", type: "weight_reps", weight: 80, setCount: 7), type: "weight_reps")
+            .reingest(workoutID: "spent-session", causeKey: "remove-duplicate-sets", at: date)
+        let ingest = WebhookIngestService(authenticator: WebhookAuthenticator(expectedHeader: "secret"),
+            ledger: InMemoryIngestLedger(), processor: scoring, archive: InMemoryRawBodyArchive(), runner: ImmediateBackgroundRunner())
+        let router = WebhookRouter.build(ingest: ingest, webhookPath: "/webhooks/hevy",
+            xpStore: SQLiteSkillXPStore(database: database), readAPIKey: "read", appWriteAPIKey: "write",
+            journey: journey, now: { date })
+        try await Application(router: router).test(.router) { client in
+            try await client.execute(uri: "/journey", method: .get, headers: [.authorization: "read"]) { response in
+                #expect(response.status == .ok)
+                let state = try APIJSONCoding.decode(JourneyStatePayload.self, from: Data(response.body.readableBytesView))
+                #expect(state.balance == -2 && state.position == 5 && state.spendable == 0)
+            }
+            try await client.execute(uri: "/journey/spend", method: .post,
+                headers: [.authorization: "write", .contentType: "application/json"],
+                body: ByteBuffer(string: #"{"regionID":"lowlands","toLeg":6,"ordinal":2}"#)) { response in
+                #expect(response.status == .conflict)
+                #expect(String(decoding: response.body.readableBytesView, as: UTF8.self).contains("insufficient_move_points"))
+            }
+        }
+        #expect(try await playedJourneyRows(database) == played)
+        #expect(try await immutableScoringSnapshot(database) == originalReceipt)
+    }
+
+    private func playedJourneyRows(_ database: IronroadDatabase) async throws -> [String: [Row]] {
+        try await database.writer.read { db in
+            try Dictionary(uniqueKeysWithValues: ["journey_spend", "journey_node_event", "journey_gather", "bag_item",
+                "pile_item", "shop_transaction", "fight", "skill_pet", "clue_scroll", "equipment_drop"].map {
+                ($0, try Row.fetchAll(db, sql: "SELECT * FROM \($0) ORDER BY rowid"))
+            })
+        }
+    }
 
     @Test("An anchored source edit preserves canonical interior decay checkpoints and played state")
     func anchoredEditPreservesCanonicalDecayAndWorld() async throws {
@@ -660,15 +711,16 @@ struct ScoringReplayAgreementTests {
         let effective: Double
     }
 
-    private func fixture(id: String, type: String, weight: Double?, at endedAt: Date? = nil, reps: Double = 8) -> HevyWorkout {
+    private func fixture(id: String, type: String, weight: Double?, at endedAt: Date? = nil, reps: Double = 8,
+                         setCount: Int = 1) -> HevyWorkout {
         let formatter = ISO8601DateFormatter()
         let date = endedAt ?? date
         return HevyWorkout(
             id: id, title: "Replay fixture", startTime: formatter.string(from: date.addingTimeInterval(-1800)),
             endTime: formatter.string(from: date), exercises: [
-                HevyExercise(title: "Recorded exercise", exerciseTemplateID: "exercise", sets: [
+                HevyExercise(title: "Recorded exercise", exerciseTemplateID: "exercise", sets: (0..<setCount).map { _ in
                     HevySet(type: .normal, weightKg: weight, reps: reps)
-                ])
+                })
             ]
         )
     }
