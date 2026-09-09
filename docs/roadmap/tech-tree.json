@@ -4227,7 +4227,7 @@
       "id": "sh-watch-character-home",
       "area": "shell",
       "title": "Character-led Watch Home",
-      "status": "active",
+      "status": "paused",
       "size": "M",
       "summary": "Compose the existing Home around total level, the actual character, recent gains and latest outcome; retain the honeycomb and shared routes.",
       "depends": [
@@ -4235,12 +4235,15 @@
         "ch-watch-portrait"
       ],
       "evidence": [
-        "docs/product/2026-09-09-watch-visual-contract.md",
+        "design/reviews/2026-09-09-watch-native-master/README.md",
         "docs/art/2026-09-09-watch-assets.md",
+        "docs/product/2026-09-09-watch-native-implementation.md",
+        "docs/product/2026-09-09-watch-visual-contract.md",
         "docs/superpowers/plans/2026-09-09-watch-visual-delivery.md"
       ],
       "updated": "2026-09-09",
-      "session": "codex/watch-native-master — Build the approved total-level Home composition and scoped character artwork"
+      "branch": "codex/watch-native-master",
+      "pauseReason": "Native Home built with equipment-driven illustration; level-driven body appearance contract remains open."
     },
     {
       "id": "sh-watch-skill-receipts",
