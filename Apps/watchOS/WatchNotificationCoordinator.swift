@@ -136,7 +136,7 @@ struct WatchCanonicalPresentation: Identifiable, Sendable, Equatable {
     let id: UUID
 }
 
-enum WatchOutcomeDestination: Hashable { case skills, connection, settings, results, workouts, journey, workout(String) }
+enum WatchOutcomeDestination: Hashable { case home, skills, connection, settings, results, workouts, journey, workout(String) }
 
 struct WatchAcceptedResult {
     let item: ProgressionInboxItem

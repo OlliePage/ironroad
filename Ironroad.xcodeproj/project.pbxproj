@@ -42,6 +42,7 @@
 		219A6F189C80324B8E59ED63 /* RecoveryEnergyPersistence.swift in Sources */ = {isa = PBXBuildFile; fileRef = FDBAF7FD8720A4DEA6E020A4 /* RecoveryEnergyPersistence.swift */; };
 		22B0FBF22462A7FA942D737B /* SettingsScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 506365F166ACDB35E97D04CD /* SettingsScreen.swift */; };
 		230E440DE791F5FFE2F07B57 /* RecoveryEnergyScopeIdentity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 658D904409008A0A99702651 /* RecoveryEnergyScopeIdentity.swift */; };
+		24741C17FF13DE166AC62849 /* WatchHoneycombLauncher.swift in Sources */ = {isa = PBXBuildFile; fileRef = 36A97B09CFB21892F94CEC31 /* WatchHoneycombLauncher.swift */; };
 		25199BB1CFF86F055363AB41 /* StoredWorldCredentialsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 90E826ECBE742D022C3E2E07 /* StoredWorldCredentialsTests.swift */; };
 		266B22F0A10796385CEB34C7 /* PhoneShellLayoutTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E0D0D81DB6D39223B0670326 /* PhoneShellLayoutTests.swift */; };
 		267836B1A51EDA28CF1341F2 /* PhoneExperienceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC5ECEE5A0A22CB7B3E20187 /* PhoneExperienceTests.swift */; };
@@ -349,6 +350,7 @@
 		2D7B0CC877D95EF69B25BDD2 /* FightCopy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FightCopy.swift; sourceTree = "<group>"; };
 		2DB8153BF813B6144C4B3817 /* WorldMapView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorldMapView.swift; sourceTree = "<group>"; };
 		364343DCB6B46F23A0C7CD32 /* IronroadTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = IronroadTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		36A97B09CFB21892F94CEC31 /* WatchHoneycombLauncher.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchHoneycombLauncher.swift; sourceTree = "<group>"; };
 		3762D97C67078FDED54B3918 /* HealthKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = HealthKit.framework; path = System/Library/Frameworks/HealthKit.framework; sourceTree = SDKROOT; };
 		382CEB480D243F706A54B4F6 /* PhoneSkillDetailScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneSkillDetailScreen.swift; sourceTree = "<group>"; };
 		3850FEF299B29C2FFCB310CC /* FightActionRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FightActionRow.swift; sourceTree = "<group>"; };
@@ -849,6 +851,7 @@
 				EDD5C1B0767359B7CAD6345F /* PrivacyInfo.xcprivacy */,
 				AEA3EE41340C4E41FB2F4C69 /* WatchConnectionScreen.swift */,
 				5F175185C1CCE26C4ED89D55 /* WatchEnergyDetailScreen.swift */,
+				36A97B09CFB21892F94CEC31 /* WatchHoneycombLauncher.swift */,
 				59775779C19A3FAC177DE95D /* WatchLevelUpDialog.swift */,
 				76314C047BE32A4FAE6C780F /* WatchLevelUpNotification.swift */,
 				9FF2CA05E169ADB716150E82 /* WatchLevelUpSequence.swift */,
@@ -1315,6 +1318,7 @@
 				3512B0A66C47CFCD09B38C21 /* SkillsAPIClient.swift in Sources */,
 				E4750CC3EF9C133322A831D7 /* WatchConnectionScreen.swift in Sources */,
 				380E6E5AC228682C5AC84AB5 /* WatchEnergyDetailScreen.swift in Sources */,
+				24741C17FF13DE166AC62849 /* WatchHoneycombLauncher.swift in Sources */,
 				B7C71C351843147B21FC45C3 /* WatchLevelUpDialog.swift in Sources */,
 				2B670C7E7F647B6115156B7B /* WatchLevelUpNotification.swift in Sources */,
 				69D60139A0199687D4FE8551 /* WatchLevelUpSequence.swift in Sources */,

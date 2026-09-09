@@ -37,6 +37,9 @@ struct IronroadWatchApp: App {
                 .navigationDestination(for: WatchOutcomeDestination.self) { destination in
                     Group {
                     switch destination {
+                    case .home:
+                        WatchProgressHomeScreen(viewModel: viewModel, settings: settings,
+                            workoutStore: workouts.history, refreshOverride: { await workouts.refresh() })
                     case .skills:
                         WatchSkillGridScreen(
                             viewModel: viewModel,

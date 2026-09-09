@@ -74,31 +74,29 @@ private struct WatchDashboardOverview: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
-        let width = max(154, min(206, size.width - 8))
         if dynamicTypeSize > .large {
             VStack(spacing: 8) {
-                dashboard(width: width)
+                dashboard
                 if let status { Text(status.full).font(.footnote).foregroundStyle(IronroadStyle.lagging) }
             }
             .fixedSize(horizontal: false, vertical: true)
         } else {
             ZStack {
-                dashboard(width: width)
-                    .position(x: size.width / 2, y: size.height / 2)
+                dashboard
                 if let status {
                     Text(status.short)
                         .font(.footnote).foregroundStyle(IronroadStyle.lagging)
                         .lineLimit(1)
                         .accessibilityLabel(status.full)
-                        .position(x: size.width / 2, y: size.height - 10)
+                        .position(x: size.width / 2, y: WatchLauncherGeometry(size: size).statusY)
                 }
             }
             .frame(width: size.width, height: size.height)
         }
     }
 
-    private func dashboard(width: CGFloat) -> some View {
-        WatchWorkoutDashboard(width: width, totalLevel: skills.hasLoadedOnce ? skills.totalLevel : nil,
+    private var dashboard: some View {
+        WatchWorkoutDashboard(size: size, totalLevel: skills.hasLoadedOnce ? skills.totalLevel : nil,
             unseenCount: results.unseenCount, isRefreshing: isRefreshing, onRefresh: onRefresh)
     }
 
