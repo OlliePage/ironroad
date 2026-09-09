@@ -1,9 +1,8 @@
 # Watch connection ownership
 
-**State:** implemented under `sh-watch-connection-ownership`; focused Shared
-tests and the first signed Watch adapter/form integration pass. The Watch lane
-is qualifying separate follow-up fixes; root branch release and physical proof
-remain pending.
+**State:** qualified on the branch under `sh-watch-connection-ownership`; focused
+Shared tests and the final signed Watch adapter/form integration pass. Root
+publishes branch status; physical installation and push proof remain pending.
 Root owns registration, integration, roadmap publication and release. This work
 owns `Apps/Shared/ConnectionSettings.swift`, focused Shared tests, this note and
 the bounded Watch setup delta in `docs/operations/push-notifications.md`.
@@ -52,7 +51,7 @@ Watch forms, reads, HealthKit and navigation belong to the Watch lane.
   in the Watch lane's first signed integration run.
 - [x] Document native setup/test/save, optional iPhone settings, permissions,
   key rotation and the separately pending physical proof in the push runbook.
-- [ ] Root: integrated signed Apple qualification and branch release.
+- [x] Root: integrated signed Apple qualification; evidence ready for branch release.
 
 ## Acceptance matrix
 
@@ -122,3 +121,15 @@ Watch forms, reads, HealthKit and navigation belong to the Watch lane.
   `9C448242-A4D0-4C57-BF38-EC74FB857CB0`, derived data
   `/tmp/ironroad-w3-derived-data`; Watch lane owns its separate device/cache.
 - No deployment, Apple portal, personal profile or production credential changes.
+
+
+Final integration on 9 September includes the reviewed native recovery fixes and
+style checkpoint: **57 signed Watch tests / 5 suites**, generic Watch Release and
+root's signed combined iOS Simulator Release all pass. The actual 40 mm Watch
+accepted the Watch-only code through its native secure editor, tested the server,
+saved locally and retained its connection and Stats after relaunch while the
+companion Simulator stayed shut down. See
+`/tmp/ironroad-watch-independent-native-receipt.json`,
+`/tmp/ironroad-watch-independent-styled-final-tests.log` and
+`/tmp/ironroad-native-watch-integrated-release.json`. These supplement the
+focused 25-test Shared gate rather than claiming physical device transport.
