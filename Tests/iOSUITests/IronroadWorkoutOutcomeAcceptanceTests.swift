@@ -1,4 +1,5 @@
 import Foundation
+import UIKit
 import XCTest
 
 /// Real phone UI against a disposable, HTTPS loopback QA server. The runner
@@ -10,12 +11,13 @@ import XCTest
 /// contact an existing or bundled world before the test selects local QA.
 /// Prefix these variables with TEST_RUNNER_ when invoking xcodebuild:
 /// IRONROAD_OUTCOME_ACCEPTANCE_URL, _READ_KEY, _WRITE_KEY,
-/// _NOTIFICATION_WRITE_KEY, _WEBHOOK_SECRET and _WORKOUT_ID.
+/// _NOTIFICATION_WRITE_KEY, _WEBHOOK_SECRET, _WORKOUT_ID and _SETUP_CODE.
 /// No application fixture mode, push delivery or Hevy connection is involved.
 @MainActor
 final class IronroadWorkoutOutcomeAcceptanceTests: XCTestCase {
     private var app: XCUIApplication!
     private var configuration: Configuration!
+    private var isConfiguringConnection = true
 
     override func setUp() async throws {
         continueAfterFailure = false
@@ -27,7 +29,7 @@ final class IronroadWorkoutOutcomeAcceptanceTests: XCTestCase {
         app = XCUIApplication()
         app.launchArguments = ["--ironroad-demo-skills"]
         app.launch()
-        pointAppAtLocalServer()
+        try pointAppAtLocalServer()
     }
 
     override func tearDown() async throws {
@@ -89,42 +91,54 @@ final class IronroadWorkoutOutcomeAcceptanceTests: XCTestCase {
         try await waitForSeenReceipt(eventID: outcome.id)
     }
 
-    private func pointAppAtLocalServer() {
+    private func pointAppAtLocalServer() throws {
         let settings = button("phone.navigation.settings")
-        XCTAssertTrue(settings.waitForExistence(timeout: 10))
-        settings.tap()
-        XCTAssertTrue(element("phone.settings.screen").waitForExistence(timeout: 5))
-        replaceText(in: app.textFields["phone.settings.server-url"].firstMatch,
-                    with: configuration.baseURL.absoluteString)
-        let disclosure = button("phone.settings.keys-disclosure")
-        revealConnectionControl(disclosure)
-        disclosure.tap()
-        replaceText(in: app.secureTextFields["phone.settings.read-key"].firstMatch,
-                    with: configuration.readKey)
-        replaceText(in: app.secureTextFields["phone.settings.app-write-key"].firstMatch,
-                    with: configuration.writeKey)
-        replaceText(in: app.secureTextFields["phone.settings.notification-write-key"].firstMatch,
-                    with: configuration.notificationWriteKey)
-        button("phone.settings.save").tap()
-        XCTAssertTrue(element("phone.settings.screen").waitForNonExistence(timeout: 5),
-                      "The local QA profile must save before firing its workout webhook.")
-    }
-
-    private func replaceText(in field: XCUIElement, with value: String) {
-        revealConnectionControl(field)
-        field.tap()
-        let existing = field.value as? String ?? ""
-        if !existing.isEmpty, existing != field.placeholderValue {
-            field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: existing.count + 8))
+        guard settings.waitForExistence(timeout: 10) else {
+            throw AcceptanceFailure.requiredConnectionControlUnavailable
         }
-        field.typeText(value)
+        settings.tap()
+        let screen = element("phone.settings.screen")
+        guard screen.waitForExistence(timeout: 5) else {
+            throw AcceptanceFailure.requiredConnectionControlUnavailable
+        }
+        // Open the existing setup flow before focusing any field. The Paste
+        // button applies all fields directly, so no caret clearing or keyboard
+        // scrolling is involved and XCTest never logs the code via typeText.
+        let disclosure = button("phone.settings.keys-disclosure")
+        try revealConnectionControl(disclosure)
+        disclosure.tap()
+        let paste = button("phone.settings.setup-code.paste")
+        try revealConnectionControl(paste)
+        UIPasteboard.general.setItems(
+            [["public.utf8-plain-text": configuration.setupCode]],
+            options: [.localOnly: true, .expirationDate: Date().addingTimeInterval(60)]
+        )
+        defer { UIPasteboard.general.items = [] }
+        paste.tap()
+        let allowPaste = app.alerts.buttons["Allow Paste"].firstMatch
+        if allowPaste.waitForExistence(timeout: 2) { allowPaste.tap() }
+        let server = app.textFields["phone.settings.server-url"].firstMatch
+        try revealConnectionControl(server, scrollUp: false)
+        let exactURL = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "value == %@", configuration.baseURL.absoluteString), object: server)
+        guard XCTWaiter.wait(for: [exactURL], timeout: 5) == .completed else {
+            throw AcceptanceFailure.setupCodeDidNotFillExpectedServer
+        }
+        button("phone.settings.save").tap()
+        guard screen.waitForNonExistence(timeout: 5) else {
+            throw AcceptanceFailure.connectionProfileDidNotSave
+        }
+        isConfiguringConnection = false
     }
 
-    private func revealConnectionControl(_ control: XCUIElement) {
-        // Form rows below the keyboard may not exist in the accessibility
-        // snapshot yet, including the explicit button that reveals the keys.
-        for _ in 0..<8 where !control.exists || !control.isHittable { app.swipeUp() }
-        XCTAssertTrue(control.exists && control.isHittable, "A required connection control must be reachable.")
+    private func revealConnectionControl(_ control: XCUIElement, scrollUp: Bool = true) throws {
+        let form = element("phone.settings.screen")
+        for _ in 0..<8 where !control.exists || !control.isHittable {
+            if scrollUp { form.swipeUp() } else { form.swipeDown() }
+        }
+        guard control.exists && control.isHittable else {
+            throw AcceptanceFailure.requiredConnectionControlUnavailable
+        }
     }
 
     private func fireStashedWorkoutWebhook() async throws {
@@ -192,6 +206,9 @@ final class IronroadWorkoutOutcomeAcceptanceTests: XCTestCase {
     }
 
     private func capture(_ name: String) {
+        // Connection setup carries credentials; never attach that screen or
+        // its hierarchy, including when setup fails before saving the profile.
+        guard !isConfiguringConnection else { return }
         let screenshot = XCTAttachment(screenshot: app.screenshot())
         screenshot.name = name
         screenshot.lifetime = .keepAlways
@@ -220,11 +237,12 @@ final class IronroadWorkoutOutcomeAcceptanceTests: XCTestCase {
         let webhookSecret: String
         let workoutID: String
         let webhookPath: String
-        var credentials: [String] { [readKey, writeKey, notificationWriteKey, webhookSecret] }
+        let setupCode: String
+        var credentials: [String] { [readKey, writeKey, notificationWriteKey, webhookSecret, setupCode] }
 
         init(environment: [String: String]) throws {
             let prefix = "IRONROAD_OUTCOME_ACCEPTANCE_"
-            let required = ["URL", "READ_KEY", "WRITE_KEY", "NOTIFICATION_WRITE_KEY", "WEBHOOK_SECRET", "WORKOUT_ID"]
+            let required = ["URL", "READ_KEY", "WRITE_KEY", "NOTIFICATION_WRITE_KEY", "WEBHOOK_SECRET", "WORKOUT_ID", "SETUP_CODE"]
             if required.allSatisfy({ environment[prefix + $0] == nil }) {
                 throw XCTSkip("Set the IRONROAD_OUTCOME_ACCEPTANCE_* local QA variables to run outcome acceptance.")
             }
@@ -240,6 +258,7 @@ final class IronroadWorkoutOutcomeAcceptanceTests: XCTestCase {
             webhookSecret = environment[prefix + "WEBHOOK_SECRET"]!
             workoutID = environment[prefix + "WORKOUT_ID"]!
             webhookPath = environment[prefix + "WEBHOOK_PATH"] ?? "/webhooks/hevy"
+            setupCode = environment[prefix + "SETUP_CODE"]!
         }
     }
 
@@ -267,6 +286,9 @@ final class IronroadWorkoutOutcomeAcceptanceTests: XCTestCase {
     private enum AcceptanceFailure: Error {
         case requiresCompleteLocalConfiguration
         case requiresEmptyDisposableInbox
+        case requiredConnectionControlUnavailable
+        case setupCodeDidNotFillExpectedServer
+        case connectionProfileDidNotSave
         case requestRejected
         case terminalOutcomeTimedOut
         case seenReceiptTimedOut
