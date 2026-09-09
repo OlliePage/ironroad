@@ -865,6 +865,11 @@ manufacturing a cancellation error inside the transaction. The original
 cancellation/`SQLITE_INTERRUPT` and zero reading/audit assertions remain.
 
 The repaired focused Linux test passes **1 test / 1 suite** in 0.037 s
-(`/tmp/ironroad-w7-linux-cancellation-handshake.log`). The full warm run under
-the same limits is the next required evidence; calibration is neither skipped
-nor relaxed. No production source or scoring formula changed.
+(`/tmp/ironroad-w7-linux-cancellation-handshake.log`). The full warm run uses
+the same immutable `9ad9049` inputs plus only `a352934`'s cancellation test,
+verified byte-for-byte in `/tmp/ironroad-w7-linux-repeat-input-receipt.json`.
+It executes **2,048 tests / 235 suites with exactly one issue**, exit 1
+(`/tmp/ironroad-w7-full-linux-cancellation-handshake.log`). Cancellation passes
+under full load in 35.691 s; only the unchanged level-80 calibration claim
+fails. Calibration is neither skipped nor relaxed, so this is not a completely
+green release gate. No production source or scoring formula changed.
