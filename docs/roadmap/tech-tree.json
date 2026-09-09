@@ -316,7 +316,7 @@
       "id": "in-projection",
       "area": "ingest",
       "title": "XP as a projection of the raw stream",
-      "status": "designed",
+      "status": "active",
       "size": "L",
       "summary": "The raw workout stream is the only authoritative state. XP, levels, peaks, the decay log, the muscle-memory ledger, fitness level and Move Points are deterministic projections replayed from it under each workout's stamped version; a Hevy correction re-runs the projection. World state (visited nodes, fights, gathers, purchases, sales, opened drops, pets won, region progress) never replays. Decision 4.",
       "depends": [
@@ -328,7 +328,8 @@
       "evidence": [
         "docs/product/2026-09-06-grill-session-decisions.md#4-xp-and-levels-are-a-projection-of-the-raw-ledger"
       ],
-      "updated": "2026-09-06"
+      "updated": "2026-09-09",
+      "session": "codex/scoring-replay-repairs — S1-R: unify raw stream, frozen rows, pending awards and chronological materialization; complete actual correction triggers"
     },
     {
       "id": "in-strength-term",
