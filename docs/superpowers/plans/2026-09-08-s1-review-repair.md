@@ -841,3 +841,30 @@ Receipts, retained copies, private logs and replayable temporary drivers are in
 `prove_*.py` scripts. This is offline synthetic upgrade evidence, **not** a live
 snapshot restore, production import/rescore or deployment proof. The coordinator
 still owns full Linux/macOS suites and release/operator acceptance.
+
+### 2026-09-09 full Linux portability and cancellation checkpoint
+
+Independent source review of `6651c71` (integrated as `24dfac2`) found no
+blocker: the test-only owned `DatabaseValue` snapshots retain each ordered
+column and GRDB's existing value-equality semantics. SQL, assertions, arithmetic
+and tolerances remain unchanged. The immutable `9ad9049` input archive, including
+all committed QA fixtures, then ran `./scripts/test.sh --jobs 2` in the pinned
+builder: **2,048 tests / 235 suites, two issues**
+(`/tmp/ironroad-w7-full-linux-9ad9049.log`). Compilation produced zero errors,
+zero inferred-`Void` warnings and zero unused `fetchAll`/`fetchOne` warnings.
+
+One issue is the unchanged calibration claim: level 80 at 1.4246575342465753
+years exceeds 1.1 ± 0.15. The other occurred before the cancellation test could
+enter its writer checkpoint: its global-queue semaphore wait expired under the
+concurrent full run. The unchanged test passes alone in 0.043 s, proving that
+isolated success does not settle the scheduling defect. The replacement uses
+an async checkpoint signal, closes that signal on early record-task completion,
+and cancels before releasing the writer on every exit. Only the actual writer
+waits synchronously; a one-minute outer test limit bounds the test without
+manufacturing a cancellation error inside the transaction. The original
+cancellation/`SQLITE_INTERRUPT` and zero reading/audit assertions remain.
+
+The repaired focused Linux test passes **1 test / 1 suite** in 0.037 s
+(`/tmp/ironroad-w7-linux-cancellation-handshake.log`). The full warm run under
+the same limits is the next required evidence; calibration is neither skipped
+nor relaxed. No production source or scoring formula changed.
