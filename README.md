@@ -96,9 +96,9 @@ on a private repository and this is a hobby project that should cost nothing,
 so its push/pull_request triggers are off by decision (Ollie, 2026-09-06) and
 the file is reference material, not a gate. The gates are local and free.
 `./scripts/test.sh` on the Dockerfile's pinned Swift 6.2.4 toolchain is the
-Linux gate a contributor actually runs. The current local baseline is 1269
-Swift tests across 159 suites (Linux), plus the iPhone and Watch unit tests
-and seven iPhone UI smoke tests.
+Linux gate a contributor actually runs. Record the executed test counts and
+revision in the current work order; the iPhone and Watch suites are separate
+signed Simulator gates.
 
 On a filesystem that disallows git lockfile operations (some network and
 container mounts), pass `--scratch-path` somewhere local:
@@ -131,14 +131,15 @@ override only the webhook-secret check locally.
 |---|---|---|
 | `HEVY_API_KEY` | *required* | Hevy Pro API key, from `hevy.com/settings?developer` |
 | `HEVY_WEBHOOK_SECRET` | *required* | Exact authorization header value configured alongside the webhook URL in Hevy |
-| `BODY_MASS_KG` | *required* | The owner's body mass in kilograms, used to resolve bodyweight exercise loads. Read through `bodyMassKilograms(for:)`, which is the seam where a per-user store replaces this single value. |
+| `BODY_MASS_KG` | *required* | Positive configured fallback when no dated reading precedes a workout. The shared dated provider resolves both bodyweight loads and relative strength. |
 | `READ_API_KEY` | *required* | Separate credential sent by the app to authenticated read endpoints |
-| `APP_WRITE_API_KEY` | *required* | iPhone-only credential accepted by bounded Energy-XP finalisation and equipment-slot mutation routes |
+| `APP_WRITE_API_KEY` | *required* | iPhone-only credential for body-mass readings, Energy finalisation and existing app mutations |
 | `NOTIFICATION_WRITE_API_KEY` | *required* | Scoped iPhone/Watch credential accepted only for push registration/disable and seen receipts |
 | `DATABASE_PATH` | `./ironroad.sqlite` | SQLite database; set to `/data/ironroad.sqlite` on Fly |
 | `FAILED_INGEST_RETRY_INTERVAL_SECONDS` | `300` | How often failed post-acknowledgement workout jobs are retried; accepted range 30–86,400 seconds |
 | `ENERGY_XP_GRACE_PERIOD_SECONDS` | `86400` | Server-clock window for complete phone evidence before neutral `1.00x` finalisation; accepted range 60–604,800 seconds |
 | `WORKOUT_XP_FINALIZATION_POLICY` | `energyEvidence` | Exact values `energyEvidence` or `immediateNeutral`. New workouts either await phone evidence/the existing deadline, or commit neutral 1× XP and their outcome immediately. Persisted policies and earlier pending deadlines never change on a mode switch. |
+| `IRONROAD_IMPORT_INTERVAL_SECONDS` | `300` | Completed-workout discovery through the durable ingest queue; 30–86,400 seconds, or `0` to disable. QA defaults to manual discovery. |
 | `IRONROAD_RECONCILE_INTERVAL_SECONDS` | `21600` | How often `WorkoutReconciliationService` pages `/v1/workouts/events` looking for edits and deletions the webhook missed; accepted range 300–604,800 seconds, or `0` to disable the service outright |
 | `PORT` | `8080` | Fly.io sets this |
 | `HOST` | `0.0.0.0` | Loopback would be unreachable from outside a container |
@@ -159,6 +160,29 @@ override only the webhook-secret check locally.
 `GET /health` reports liveness only, deliberately: a health check that also
 pinged Hevy would take the receiver out of rotation during a Hevy outage,
 which is the opposite of what should happen.
+
+The workout-only phone experience has **Stats, Workouts and Settings**, with
+one active refresh owner and scoped cached progress. The reviewed Fly config
+selects `immediateNeutral` and five-minute missed-workout discovery for the next
+deploy. It does not change the running server until that deploy. One recent
+workout may bootstrap a new connection; ordinary recovery then follows the
+persisted connection boundary. `GET /sync` distinguishes source contact,
+completed discovery and successful scoring from the phone's last refresh.
+
+`GET /body-mass` reads the current dated average; app-write-authenticated
+`POST /body-mass` saves a stable reading and its affected scoring projection in
+one transaction. Retry the identical ID and body after an unknown response.
+The preceding seven-day window falls back to the latest older reading, then
+configured mass. Dates use RFC3339 milliseconds. Manual phone entry is the first
+slice; HealthKit body-mass collection remains a later task.
+
+Schema-2 receipts separate the workout's raw XP from actual current Stats
+changes, including collateral skills. Only current level increases celebrate.
+An edit, deletion, weigh-in or explicit rescore that changes levels adds a
+neutral correction to the same inbox. Existing schema-1 receipt identity, copy
+and seen state remain intact. See the [integration work order](docs/superpowers/plans/2026-09-09-workout-slice-integration.md)
+for current build evidence and the [production runbook](docs/operations/production-runbook.md)
+for snapshot, migration and named-rescore steps.
 
 `GET /skills` returns all fifteen skills in fixed grid order, including
 untrained skills at level 1. It exposes personal training history and therefore
@@ -861,10 +885,12 @@ webhook idempotency and the rolling e1RM state needed during ingest. Store
 protocols remain in `IronroadServer` and GRDB stays isolated in
 `IronroadPersistence`, keeping a later CloudKit move contained.
 
-**Bodyweight loads use configured body mass.** Plain bodyweight movements use
-`BODY_MASS_KG`, weighted variants add logged weight, and assisted variants
-subtract assistance. Non-positive results and unfamiliar exercise types are
-reported but never guessed at, because a bad append is permanent.
+**Bodyweight loads use dated body mass.** Plain bodyweight movements use the
+resolved historical mass, weighted variants add logged weight, and assisted
+variants subtract assistance. Scoring v2 also applies the square root of
+e1RM/body mass to lifting XP. The stamped formula and historical inputs drive
+replay; non-positive loads, missing adaptation and unfamiliar exercise types
+are reported rather than guessed.
 The live Hevy strings are `bodyweight_weighted` and `bodyweight_assisted`;
 the reversed spellings are deliberately not accepted.
 
