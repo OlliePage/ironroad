@@ -45,6 +45,7 @@ final class IronroadWorkoutOutcomeAcceptanceTests: XCTestCase {
         XCTAssertTrue(element("phone.skills.screen").waitForExistence(timeout: 10))
         XCTAssertTrue(app.staticTexts["TOTAL LEVEL 15"].waitForExistence(timeout: 10),
                       "The disposable server's initial Stats must load before the workout arrives.")
+        let bottomRailY = button("phone.navigation.home").frame.minY
 
         // Keep the app away while the webhook is processed: no banner can
         // render and acknowledge the result before we capture its stored facts.
@@ -75,7 +76,17 @@ final class IronroadWorkoutOutcomeAcceptanceTests: XCTestCase {
                        "A congratulations banner names exactly one skill's recorded final level.")
         XCTAssertFalse(button("phone.outcome.banner.continue").exists)
         XCTAssertFalse(button("phone.outcome.banner.action").exists)
+        try requireAppWideTopBanner(banner)
+        XCTAssertEqual(button("phone.navigation.home").frame.minY, bottomRailY, accuracy: 1,
+                       "A notification must overlay the app without moving its navigation.")
         capture("First skill final-level congratulations banner")
+        // The notification belongs to the app, independent of which retained
+        // destination is open. The bottom rail remains usable below it.
+        button("phone.navigation.home").tap()
+        XCTAssertTrue(element("phone.home.screen").waitForExistence(timeout: 5))
+        XCTAssertTrue(openBanner.label.contains(firstMessage))
+        try requireAppWideTopBanner(banner)
+        capture("App-wide congratulations over Home")
         button("phone.outcome.banner.dismiss").tap()
         let nextBanner = app.buttons.matching(NSPredicate(
             format: "identifier == %@ AND NOT (label CONTAINS %@)",
@@ -178,6 +189,19 @@ final class IronroadWorkoutOutcomeAcceptanceTests: XCTestCase {
         XCTAssertTrue(stats.isHittable)
         try await verifyManualWeighIn()
         try await verifyCorrectionAfterDeletion()
+    }
+
+    private func requireAppWideTopBanner(_ banner: XCUIElement) throws {
+        let topTab = button("phone.navigation.skills")
+        let panel = element("phone.shell.overlay")
+        // A conventional foreground notification floats above the top rail;
+        // anchoring below it makes the notice look like Skills-panel content.
+        guard topTab.exists, !topTab.frame.isEmpty, panel.exists, !panel.frame.isEmpty,
+              !banner.frame.isEmpty, app.frame.contains(banner.frame),
+              banner.frame.minY <= topTab.frame.minY + 12,
+              banner.frame.minY < panel.frame.minY else {
+            throw AcceptanceFailure.bannerWasNotAtAppTop
+        }
     }
 
     private func verifyManualWeighIn() async throws {
@@ -525,6 +549,7 @@ final class IronroadWorkoutOutcomeAcceptanceTests: XCTestCase {
     }
 
     private enum AcceptanceFailure: Error {
+        case bannerWasNotAtAppTop
         case weightConfirmationWasNotReachable
         case skipWasNotReachable
         case skipDidNotRevealFacts

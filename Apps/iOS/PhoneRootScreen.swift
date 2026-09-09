@@ -201,6 +201,8 @@ struct PhoneRootScreen: View {
             .padding(.horizontal, 7)
             .padding(.bottom, 3)
         }
+        // Foreground notifications float over the app's top navigation, using
+        // the root safe area without taking space from any destination.
         .overlay(alignment: .top) {
             if let banner = outcomeInbox.banner {
                 PhoneOutcomeBanner(
@@ -213,8 +215,8 @@ struct PhoneRootScreen: View {
                     }
                 )
                 .padding(.horizontal, 15)
-                .padding(.top, 82)
-                .transition(.move(edge: .top).combined(with: .opacity))
+                .padding(.top, 8)
+                .transition(reduceMotion ? .opacity : .move(edge: .top).combined(with: .opacity))
                 .zIndex(5)
             } else if case .waiting(let count) = outcomeInbox.launchRule {
                 PhoneOutcomeWaitingBanner(count: count) {
@@ -223,12 +225,13 @@ struct PhoneRootScreen: View {
                     outcomeInbox.openInbox()
                 }
                 .padding(.horizontal, 15)
-                .padding(.top, 82)
-                .transition(.move(edge: .top).combined(with: .opacity))
+                .padding(.top, 8)
+                .transition(reduceMotion ? .opacity : .move(edge: .top).combined(with: .opacity))
                 .zIndex(5)
             }
         }
-        .animation(.snappy(duration: 0.3), value: outcomeInbox.banner?.id)
+        .animation(reduceMotion ? .easeInOut(duration: 0.2) : .snappy(duration: 0.3),
+                   value: outcomeInbox.banner?.id)
         .onChange(of: shell.openDestination) { old, _ in
             if old == .settings, runsLiveRefreshes {
                 Task { await workoutCoordinator.refresh() }

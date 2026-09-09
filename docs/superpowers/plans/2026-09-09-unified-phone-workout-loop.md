@@ -9,6 +9,28 @@ workout-to-level loop must complement the finished game. The three-tab alternate
 root and Workouts/Journey mode switch are withdrawn. Preserve the accepted
 top/bottom stone navigation, panels, state retention and actual game access.
 
+## Latest presentation review — September 9
+
+Ollie's three follow-up changes keep this same app and its shared services:
+
+- The staggered current/base skill numbers need a clearly visible forward slash.
+  Use a warm cream stroke with a dark backing in points; preserve the number
+  columns, boost/drain colors, accessibility and grid dimensions.
+- Foreground congratulations belong at the app's top safe area, floating over
+  navigation. The previous 82 pt inset made the notice look embedded in Skills.
+  Keep the root-owned queue and receipt behavior, use an 8 pt inset, and honor
+  Reduce Motion. The banner must survive a switch to Home without moving the
+  underlying rail. Existing native background push and modal deferral remain.
+- Replace the old two-rectangle book glyph in Log, workout rows/detail and the
+  empty state with the accepted `NavLog` leather journal asset. Reuse its shared
+  nearest-neighbor artwork at existing sizes; no duplicate icon set is needed.
+
+The new native top-position assertion first failed with
+`bannerWasNotAtAppTop` against the old 82 pt placement:
+`/tmp/ironroad-phone-review-top-red.xcresult` (one intended case failed, 38.571 s).
+The failure is behavioral evidence, not a compile or setup failure. Current
+presentation qualification and replacement native captures are in progress.
+
 ## Implementation and acceptance
 
 - [x] `IronroadApp` constructs only `PhoneRootScreen`, with the same persistent

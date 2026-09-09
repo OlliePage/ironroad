@@ -139,7 +139,7 @@ struct PhoneAdventureLogScreen: View {
             PhoneLogMessagePanel(
                 title: "LOG UNAVAILABLE",
                 message: errorMessage,
-                iconRows: PhoneLogPixelArt.lock,
+                icon: .pixels(PhoneLogPixelArt.lock),
                 seed: 3_001,
                 actionTitle: "TRY AGAIN"
             ) {
@@ -149,7 +149,7 @@ struct PhoneAdventureLogScreen: View {
             PhoneLogMessagePanel(
                 title: "NO WORKOUTS YET",
                 message: "Finish a workout in Hevy and it will appear here automatically.",
-                iconRows: PhoneLogPixelArt.book,
+                icon: .journal,
                 seed: 3_002
             )
         } else {
@@ -257,7 +257,7 @@ private struct PhoneAdventureLogHero: View {
 
     var body: some View {
         HStack(spacing: 13) {
-            PixelIcon(rows: PhoneLogPixelArt.book)
+            PhoneLogIcon.journal
                 .frame(width: 54, height: 54)
 
             VStack(alignment: .leading, spacing: 2) {
@@ -306,7 +306,7 @@ private struct PhoneWorkoutRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .top, spacing: 10) {
-                PixelIcon(rows: PhoneLogPixelArt.book)
+                PhoneLogIcon.journal
                     .frame(width: 42, height: 42)
 
                 VStack(alignment: .leading, spacing: 3) {
@@ -434,7 +434,7 @@ struct PhoneWorkoutDetailScreen: View {
                         title: viewModel.detail?.title ?? summary.title,
                         metadata: workoutMetadata,
                         xp: viewModel.detail?.totalXP ?? summary.totalXP,
-                        iconRows: PhoneLogPixelArt.book,
+                        icon: .journal,
                         seed: 3_400
                     )
                     if let outcomeInbox {
@@ -496,7 +496,7 @@ struct PhoneWorkoutDetailScreen: View {
                     title: detail.totalXP > 0 ? "NO EXERCISE DETAIL" : "NO XP AWARDED",
                     message: detail.detailMessage
                         ?? "No exercise or set rows were stored for this workout.",
-                    iconRows: PhoneLogPixelArt.scroll,
+                    icon: .pixels(PhoneLogPixelArt.scroll),
                     seed: 3_403
                 )
             } else {
@@ -536,7 +536,7 @@ struct PhoneWorkoutDetailScreen: View {
             PhoneLogMessagePanel(
                 title: "WORKOUT UNAVAILABLE",
                 message: errorMessage,
-                iconRows: PhoneLogPixelArt.lock,
+                icon: .pixels(PhoneLogPixelArt.lock),
                 seed: 3_404,
                 actionTitle: "TRY AGAIN"
             ) {
@@ -550,7 +550,7 @@ struct PhoneWorkoutDetailScreen: View {
             title: "SUMMARY-ONLY RECORD",
             message: message
                 ?? "This XP award predates detailed workout history. The XP is real, but exercise and set rows will not be invented.",
-            iconRows: PhoneLogPixelArt.scroll,
+            icon: .pixels(PhoneLogPixelArt.scroll),
             seed: 3_405
         )
     }
@@ -795,7 +795,7 @@ private struct PhoneExerciseDetailScreen: View {
                         title: exercise.title,
                         metadata: "\(exercise.sets.count) \(exercise.sets.count == 1 ? "SET" : "SETS")",
                         xp: exercise.totalXP,
-                        iconRows: PhoneLogPixelArt.weight,
+                        icon: .pixels(PhoneLogPixelArt.weight),
                         seed: UInt64(3_600 + max(0, exercise.index))
                     )
 
@@ -817,7 +817,7 @@ private struct PhoneExerciseDetailScreen: View {
                         PhoneLogMessagePanel(
                             title: "NO SET DETAIL",
                             message: "No sets were stored for this exercise.",
-                            iconRows: PhoneLogPixelArt.scroll,
+                            icon: .pixels(PhoneLogPixelArt.scroll),
                             seed: 3_699
                         )
                     } else {
@@ -929,7 +929,7 @@ struct PhoneSetDetailScreen: View {
                         xpState: set.isScored
                             ? (set.totalXP > 0 ? .awarded : .noAward)
                             : .notScored,
-                        iconRows: PhoneLogPixelArt.weight,
+                        icon: .pixels(PhoneLogPixelArt.weight),
                         seed: UInt64(3_800 + max(0, set.index))
                     )
 
@@ -948,7 +948,7 @@ struct PhoneSetDetailScreen: View {
                             title: "SET NOT SCORED",
                             message: set.message
                                 ?? "This set did not meet the scoring rules, so it awarded no XP.",
-                            iconRows: PhoneLogPixelArt.lock,
+                            icon: .pixels(PhoneLogPixelArt.lock),
                             seed: UInt64(3_860 + max(0, set.index))
                         )
                     }
@@ -1037,18 +1037,37 @@ private struct PhoneLogMetric: Identifiable {
     var id: String { label }
 }
 
+private enum PhoneLogIcon: View {
+    case journal
+    case pixels([String])
+
+    @ViewBuilder
+    var body: some View {
+        switch self {
+        case .journal:
+            Image("NavLog")
+                .resizable()
+                .interpolation(.none)
+                .scaledToFit()
+                .accessibilityHidden(true)
+        case .pixels(let rows):
+            PixelIcon(rows: rows)
+        }
+    }
+}
+
 private struct PhoneLogHeroCard: View {
     let eyebrow: String
     let title: String
     let metadata: String
     let xp: Double
     var xpState: PhoneXPBadge.State = .awarded
-    let iconRows: [String]
+    let icon: PhoneLogIcon
     let seed: UInt64
 
     var body: some View {
         HStack(spacing: 13) {
-            PixelIcon(rows: iconRows)
+            icon
                 .frame(width: 54, height: 54)
 
             VStack(alignment: .leading, spacing: 3) {
@@ -1330,7 +1349,7 @@ private struct PhoneLogStatusBanner: View {
 private struct PhoneLogMessagePanel: View {
     let title: String
     let message: String
-    let iconRows: [String]
+    let icon: PhoneLogIcon
     let seed: UInt64
     let actionTitle: String?
     let action: (() -> Void)?
@@ -1338,14 +1357,14 @@ private struct PhoneLogMessagePanel: View {
     init(
         title: String,
         message: String,
-        iconRows: [String],
+        icon: PhoneLogIcon,
         seed: UInt64,
         actionTitle: String? = nil,
         action: (() -> Void)? = nil
     ) {
         self.title = title
         self.message = message
-        self.iconRows = iconRows
+        self.icon = icon
         self.seed = seed
         self.actionTitle = actionTitle
         self.action = action
@@ -1353,7 +1372,7 @@ private struct PhoneLogMessagePanel: View {
 
     var body: some View {
         VStack(spacing: 8) {
-            PixelIcon(rows: iconRows)
+            icon
                 .frame(width: 48, height: 48)
             Text(title)
                 .font(IronroadStyle.gameFont(size: 20))
@@ -1502,14 +1521,6 @@ private enum PhoneAdventureLogError {
 }
 
 private enum PhoneLogPixelArt {
-    static let book = [
-        "................", "..kkkkkkkkkkkk..", ".kBBBBkkkkbbbbk.",
-        "kBbbbbkkkkbbbbbk", "kBbbbbkkkkbbbbbk", "kBbbbbkkkkbbbbbk",
-        "kBbbbbkkkkbbbbbk", "kBbbbbkkkkbbbbbk", "kBbbbbkkkkbbbbbk",
-        "kBbbbbkkkkbbbbbk", "kBbbbbkkkkbbbbbk", ".kBBBBkkkkbbbbk.",
-        "..kkkkkkkkkkkk..", "................", "................", "................"
-    ]
-
     static let scroll = [
         "................", "....kkkkkkkk....", "...ksssssssskk..",
         "..kstttttttttsk.", "..kstkkkkkkktsk.", "..kstttttttttsk.",
