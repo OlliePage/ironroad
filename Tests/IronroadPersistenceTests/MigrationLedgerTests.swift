@@ -51,7 +51,8 @@ struct MigrationLedgerTests {
         "v22-journey-gather",
         "v23-scoring-version",
         "v33-workout-xp-policy",
-        "v34-scoring-replay-inputs"
+        "v34-scoring-replay-inputs",
+        "v24-correction-event"
     ]
 
     @Test("The registered ledger is exactly the expected identifiers, in order")

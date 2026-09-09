@@ -912,7 +912,7 @@ struct SQLiteProjectionStoreTests {
 
         let store = SQLiteProjectionStore(database: database)
         let receipt = try await store.replay(
-            fromDate: nil, reason: .hevyDelete, now: Date(timeIntervalSince1970: 1_700_000_600), for: .owner
+            fromDate: nil, reason: .devReplay, now: Date(timeIntervalSince1970: 1_700_000_600), for: .owner
         )
 
         let change = try #require(receipt.levelsChanged[.quads])

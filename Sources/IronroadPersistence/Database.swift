@@ -1613,6 +1613,10 @@ public struct IronroadDatabase: Sendable {
                 """)
         }
 
+        migrator.registerMigration("v24-correction-event") { db in
+            try migrateCorrectionOutcomes(in: db)
+        }
+
         return migrator
     }
 }

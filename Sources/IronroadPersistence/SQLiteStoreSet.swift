@@ -173,7 +173,7 @@ public struct SQLiteStoreSet: Sendable {
             filesystemUsePercent: monitoringFilesystemUsePercent,
             archiveCount: monitoringArchiveCount
         )
-        self.projection = SQLiteProjectionStore(database: database, bodyMassResolver: projectionBodyMassResolver)
+        self.projection = SQLiteProjectionStore(database: database, bodyMassResolver: projectionBodyMassResolver, deliveryCreationEnabled: deliveryCreationEnabled)
     }
 
     /// The same stores behind the server's protocols. `workoutEnergyXP` fills

@@ -472,6 +472,31 @@ with an actual FK to that correction parent. The existing workout push FK is
 unchanged. The same delivery worker drains the second conforming outbox;
 PUSH remains disabled for the slice release until the W9 physical setup gate.
 
+The SQLite correction parent, scoped cause uniqueness, atomic replay writer,
+combined page and detail/seen dispatch are now implemented. Reserved v24 runs
+after v34, and its `(user_id, projection_run_id)` FK targets the final rebuilt
+audit table. It stores canonical changed-level rows and the entire presentation
+as immutable JSON; only `seen_at` advances. Alert intent creation uses the
+existing `levelUps` preference and `deliveryCreationEnabled` flag. The second
+outbox drain is still the next checkpoint; no enabled push release is claimed.
+
+S2's synchronous call now accepts defaulted `sourceWorkoutID: String? = nil`
+and `deliveryCreationEnabled: Bool = false` after `causeKey`. Actual Hevy
+revisions supply their source ID; mass/rescore causes leave it nil. Anonymous
+correction-eligible replay is rejected with `invalidOperationID`; the original
+generic signature remains usable for `dev_replay`, and an explicit-cause
+overload is available for deliberate corrections. No cause is manufactured
+from a run ID or date. Empty affected suffixes still write a zero-workout audit
+without requiring unrelated legacy adaptation.
+
+Evidence: `/tmp/ironroad-s1-correction-storage-green.log` passes 27 tests /
+5 suites, including the previously failing real edit → one stable correction
+and the v33-first migration. `/tmp/ironroad-s1-correction-inbox-green2.log`
+passes 31 tests / 5 suites, including actual SQLite route authentication,
+shared-kind ordering/limit/count, corrupt-row rejection, scoped reads and
+first-seen persistence across reopen. Mutation failpoint and delivery worker
+proof remain required before completing Task 8.
+
 ### 2026-09-09 schema-2 receipt checkpoint
 
 Schema 2 now adds `progression: WorkoutOutcomeProgressionSnapshot` with

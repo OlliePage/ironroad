@@ -21,7 +21,7 @@ struct ProjectionMutationTests {
         let before = try await database.writer.read { db in try Row.fetchAll(db, sql: "SELECT * FROM xp_event") }
         let projection = SQLiteProjectionStore(database: database)
         let later = instant.addingTimeInterval(100 * 86_400)
-        let receipt = try await projection.replay(fromDate: later, reason: .weighIn, now: later, for: .owner)
+        let receipt = try await projection.replay(fromDate: later, reason: .weighIn, now: later, causeKey: "mass-after-history", for: .owner)
         #expect(receipt.workoutsReplayed == 0)
         #expect(receipt.levelsChanged.isEmpty)
         let after = try await database.writer.read { db in
@@ -35,7 +35,7 @@ struct ProjectionMutationTests {
         // Moving the anchor over the unknown history still refuses replay;
         // the fast path does not invent its original adaptation.
         await #expect(throws: SQLiteProjectionStoreError.missingHistoricalAdaptation(workoutID: "legacy")) {
-            try await projection.replay(fromDate: instant, reason: .weighIn, now: later, for: .owner)
+            try await projection.replay(fromDate: instant, reason: .weighIn, now: later, causeKey: "mass-after-history", for: .owner)
         }
     }
 

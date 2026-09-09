@@ -33,17 +33,29 @@ public typealias ProjectionBodyMassResolver = @Sendable (Database, Date, UserID)
 public struct SQLiteProjectionStore: ProjectionStore {
     let database: IronroadDatabase
     let bodyMassResolver: ProjectionBodyMassResolver
+    let deliveryCreationEnabled: Bool
 
     public init(database: IronroadDatabase,
-                bodyMassResolver: @escaping ProjectionBodyMassResolver = { _, _, _ in nil }) {
+                bodyMassResolver: @escaping ProjectionBodyMassResolver = { _, _, _ in nil },
+                deliveryCreationEnabled: Bool = false) {
         self.database = database
         self.bodyMassResolver = bodyMassResolver
+        self.deliveryCreationEnabled = deliveryCreationEnabled
     }
 
     public func replay(fromDate anchor: Date?, reason: ProjectionReason, now: Date, for user: UserID) async throws -> ProjectionRunReceipt {
         try await database.writer.write { db in
             try performReplay(anchor: anchor, reason: reason, now: now, in: db, for: user,
                               bodyMassResolver: bodyMassResolver)
+        }
+    }
+
+    public func replay(fromDate anchor: Date?, reason: ProjectionReason, now: Date, causeKey: String,
+                       sourceWorkoutID: String? = nil, for user: UserID) async throws -> ProjectionRunReceipt {
+        try await database.writer.write { db in
+            try performReplay(anchor: anchor, reason: reason, now: now, in: db, for: user,
+                              bodyMassResolver: bodyMassResolver, causeKey: causeKey,
+                              sourceWorkoutID: sourceWorkoutID, deliveryCreationEnabled: deliveryCreationEnabled)
         }
     }
 
@@ -62,7 +74,7 @@ public struct SQLiteProjectionStore: ProjectionStore {
             try db.execute(sql: "UPDATE derived_award SET scoring_version = ? WHERE user_id = ?", arguments: [toScoringVersion, user.rawValue])
             let receipt = try performReplay(anchor: nil, reason: .rescore, now: now, in: db, for: user,
                                             bodyMassResolver: bodyMassResolver, beforeTotals: beforeTotals,
-                                            causeKey: "rescore:\(operationID)")
+                                            causeKey: "rescore:\(operationID)", deliveryCreationEnabled: deliveryCreationEnabled)
             try db.execute(sql: """
                 INSERT INTO scoring_rescore_operation (user_id, operation_id, target_scoring_version, projection_run_id)
                 VALUES (?, ?, ?, ?)
@@ -131,8 +143,22 @@ func replayAfterEnergyFinalization(workoutID: String, at now: Date, in db: Datab
 @discardableResult
 func performReplay(anchor: Date?, reason: ProjectionReason, now: Date, in db: Database, for user: UserID,
                    bodyMassResolver: ProjectionBodyMassResolver = { _, _, _ in nil },
-                   beforeTotals: [SkillTotals]? = nil, causeKey: String? = nil) throws -> ProjectionRunReceipt {
+                   beforeTotals: [SkillTotals]? = nil, causeKey: String? = nil,
+                   sourceWorkoutID: String? = nil, deliveryCreationEnabled: Bool = false) throws -> ProjectionRunReceipt {
+    try validate(occurredAt: now)
+    if let anchor { try validate(occurredAt: anchor) }
     if let causeKey { try validateProjectionCause(causeKey) }
+    let correctionCause = CorrectionCause(rawValue: reason.rawValue)
+    if let correctionCause {
+        guard let causeKey,
+              (correctionCause != .hevyEdit && correctionCause != .hevyDelete) || sourceWorkoutID != nil else {
+            throw ProjectionOperationError.invalidOperationID
+        }
+        if let originalRun = try existingCorrectionRun(causeKey: causeKey, cause: correctionCause,
+                                                       sourceWorkoutID: sourceWorkoutID, in: db, for: user) {
+            return try readProjectionRun(id: originalRun, in: db, for: user)
+        }
+    }
     let before = try beforeTotals ?? readTotals(in: db, for: user)
     try WorkoutScoring.validate(totals: Dictionary(uniqueKeysWithValues: before.map { ($0.skill, $0) }))
     if let anchor {
@@ -227,8 +253,15 @@ func performReplay(anchor: Date?, reason: ProjectionReason, now: Date, in db: Da
     for row in after where beforeBySkill[row.skill] != row.level {
         changed[row.skill] = (beforeBySkill[row.skill] ?? 1, row.level)
     }
-    return try recordProjectionRun(reason: reason, now: now, workoutsReplayed: ids.count,
-                                   levelsChanged: changed, in: db, for: user)
+    let receipt = try recordProjectionRun(reason: reason, now: now, workoutsReplayed: ids.count,
+                                          levelsChanged: changed, in: db, for: user)
+    if let correctionCause, let causeKey {
+        try recordCorrection(cause: correctionCause, causeKey: causeKey, sourceWorkoutID: sourceWorkoutID,
+                             occurredAt: anchor ?? now, finalizedAt: now, runID: receipt.runID,
+                             before: before, after: after, deliveryCreationEnabled: deliveryCreationEnabled,
+                             in: db, for: user)
+    }
+    return receipt
 }
 
 private func recordProjectionRun(reason: ProjectionReason, now: Date, workoutsReplayed: Int,

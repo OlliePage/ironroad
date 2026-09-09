@@ -139,6 +139,7 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
     private let energyXPDeadlinePolicy: WorkoutEnergyXPDeadlinePolicy
     private let workoutXPFinalizationPolicy: WorkoutXPFinalizationPolicy
     private let outcomeFinalizer: SQLiteWorkoutOutcomeFinalizer
+    var deliveryCreationEnabled: Bool { outcomeFinalizer.deliveryCreationEnabled }
     private let now: @Sendable () -> Date
     /// Whose scoring transactions this store commits. `WorkoutScoreStore` is
     /// deliberately not widened: every method on it operates within a single
