@@ -56,6 +56,14 @@ targets:
       - target: IronroadWatch
         embed: true
         platformFilter: iOS
+    # Custom keys need an explicit plist input. Keep GENERATE_INFOPLIST_FILE
+    # enabled so Xcode also merges the existing platform/system settings below.
+    info:
+      path: Apps/iOS/Info.plist
+      properties:
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        IronroadAPSEnvironment: $(APS_ENVIRONMENT)
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: uk.co.ollie.ironroad
@@ -71,7 +79,6 @@ targets:
         CODE_SIGN_STYLE: Automatic
         CODE_SIGN_ENTITLEMENTS: Apps/iOS/Ironroad.entitlements
         ENABLE_PREVIEWS: true
-        INFOPLIST_KEY_IronroadAPSEnvironment: $(APS_ENVIRONMENT)
       configs:
         Debug:
           APS_ENVIRONMENT: development
@@ -200,6 +207,12 @@ targets:
         product: IronroadCore
       - sdk: Security.framework
       - sdk: WatchConnectivity.framework
+    info:
+      path: Apps/watchOS/Info.plist
+      properties:
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        IronroadAPSEnvironment: $(APS_ENVIRONMENT)
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: uk.co.ollie.ironroad.watch
@@ -215,7 +228,6 @@ targets:
         CODE_SIGN_STYLE: Automatic
         CODE_SIGN_ENTITLEMENTS: Apps/watchOS/IronroadWatch.entitlements
         ENABLE_PREVIEWS: true
-        INFOPLIST_KEY_IronroadAPSEnvironment: $(APS_ENVIRONMENT)
       configs:
         Debug:
           APS_ENVIRONMENT: development

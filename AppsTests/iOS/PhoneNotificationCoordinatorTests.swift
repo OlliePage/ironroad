@@ -7,6 +7,24 @@ import Testing
 @MainActor
 @Suite("Phone notification coordinator")
 struct PhoneNotificationCoordinatorTests {
+    @Test("The signed phone host bundle exposes its configured APNs environment")
+    func signedHostBundleExposesPushEnvironment() {
+        #if DEBUG
+        let apsEnvironment = "development"
+        let expectedEnvironment: NotificationPushEnvironment = .sandbox
+        #else
+        let apsEnvironment = "production"
+        let expectedEnvironment: NotificationPushEnvironment = .production
+        #endif
+
+        // Read the built host, not a fixture or injected environment provider.
+        // This catches a signed app whose generated Info.plist omitted the key.
+        #expect(Bundle.main.bundleIdentifier == "uk.co.ollie.ironroad")
+        #expect(Bundle.main.object(forInfoDictionaryKey: "IronroadAPSEnvironment") as? String
+            == apsEnvironment)
+        #expect(PhonePushBuildEnvironment.current() == expectedEnvironment)
+    }
+
     @Test("Saved connection changes synchronously invalidate old outcome presentation")
     func savedConnectionResetsInboxSynchronously() throws {
         let suiteName = "ironroad.w2.connection-test." + UUID().uuidString

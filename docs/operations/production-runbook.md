@@ -11,11 +11,13 @@ applied migrations, and recovered interrupted ingest claims. Migrations run in
 the application process; there is no Fly release command because release
 Machines do not mount the production volume.
 
-The completed-workout notification branch adds
-`v10-workout-outcomes-and-push`. Its mandatory deployment delta is
+The original notification release added `v10-workout-outcomes-and-push`; the
+workout slice extends it through the current registered migrations, including
+v36 per-skill deliveries. Its mandatory deployment delta is
 `docs/operations/push-notifications.md`: the server now requires a distinct
-`NOTIFICATION_WRITE_API_KEY` even with push disabled, and the first v10 deploy
-must keep `PUSH_ENABLED=false`. Read both runbooks before operating this tree.
+`NOTIFICATION_WRITE_API_KEY` even with push disabled. Keep `PUSH_ENABLED=false`
+until physical registration and APNs preflight pass. Read both runbooks before
+operating this tree.
 
 Commands are labelled as follows:
 
@@ -31,11 +33,25 @@ not.
 
 ## 0. Ironroad is deployed; these operator steps remain
 
-The cutover happened on 2026-09-03. Fly app `ironroad` is live at
-`ironroad.fly.dev` in `lhr`, one always-on `shared-cpu-1x` 256 MB machine with
-an encrypted 1 GB `ironroad_data` volume at `/data`, serving
-`/data/ironroad.sqlite`. All migrations applied to an empty database and
-`/health` returns 200.
+The empty-database cutover happened on 2026-09-03. On **2026-09-09 at 21:32 UTC**,
+PR #60 (merged `8beeed06`) reached Fly release **v7** on the same canonical
+Machine `7811d23eb2e278` and encrypted 1 GB `ironroad_data` volume
+`vol_re1edo289g9k26l4`, mounted at `/data`. The database remains
+`/data/ironroad.sqlite`; app/origin are `ironroad` / `ironroad.fly.dev` in `lhr`.
+The image is
+`registry.fly.io/ironroad@sha256:d8052b90e00ec1b74ac3c7f494cb7262e2b5fbaf34f5338ab80f519c6a0de1ba`.
+The service health check passes, with `WORKOUT_XP_FINALIZATION_POLICY=immediateNeutral`,
+`IRONROAD_IMPORT_INTERVAL_SECONDS=300` and `PUSH_ENABLED=false`. Receipt:
+`/tmp/ironroad-physical-rollout/fly-deployment.json`. Physical iPhone and Watch installation is complete. Automatic Watch
+configuration and actual Hevy recovery/readback remain pending; follow the
+[current release record](2026-09-09-workout-slice-release.md) for subsequent evidence.
+
+**Subsequent v8 release:** after the corrected physical apps registered on both
+sandbox topics, the same qualified image and canonical Machine/volume were
+updated with `PUSH_ENABLED=true`. Health passes, and the September 4 workout
+remains recorded once with total level 126. This is the current delivery-enabled
+configuration; v7 above records the initial muted migration. Actual fresh-workout
+APNs transport and device presentation remain separate proof.
 
 The old `fitness-xp` app is **still running and untouched**. Its data was
 deliberately not migrated — this deployment is R&D and its stored XP was
@@ -60,19 +76,29 @@ seen receipts. It must differ from `READ_API_KEY` and `APP_WRITE_API_KEY`.
 
 ### Remaining operator steps
 
-1. **Re-point the Hevy webhook** to `https://ironroad.fly.dev/webhooks/hevy` at
-   `hevy.com/settings?developer`, with the `Bearer …` value set as
-   `HEVY_WEBHOOK_SECRET`. Then follow section 6 to prove a real delivery scores
-   and is idempotent.
-2. **Re-pair the iPhone.** The bundle identifier is now `uk.co.ollie.ironroad`,
-   so iOS treats it as a new application: the Keychain record and the local
-   Energy ledger are gone. Enter the new origin and the API keys, and re-grant
-   HealthKit sleep permission.
-3. **Re-pair the Apple Watch**, which takes the read key from the phone.
-4. **Destroy `fitness-xp`** once Ironroad has scored a real workout:
-   `fly apps destroy fitness-xp`. Until then it is the rollback.
+1. **Verify the existing Hevy subscription and recovery.** Ollie reports the
+   correct `https://ironroad.fly.dev/webhooks/hevy` URL and a successful save.
+   Authorization must equal the complete deployed `HEVY_WEBHOOK_SECRET` literally,
+   including its existing `Bearer ` prefix. The local development `.env` token
+   does not match Ironroad; do not copy it or infer delivery from subscription
+   success. Check `/sync`, `/workouts` and `/skills` for the bounded bootstrap
+   result before any manual recovery action, then use section 6 for a new real
+   delivery/idempotency proof.
+2. **Install and configure the signed iPhone build.** Save the canonical URL,
+   read, app-write and notification-write keys in normal iPhone Settings, using
+   the setup-code/Paste flow if preferred. Preserve existing Keychain/cache
+   state. Optional HealthKit permission is separate and is not required for
+   immediate workout XP.
+3. **Install/open the paired Watch build.** Verify automatic iPhone configuration
+   adoption and direct reads, then phone-away refresh/relaunch. No re-pairing,
+   Watch credential entry or opt-in transfer is required. Only URL, read and
+   notification-write access cross to Watch.
+4. **Keep push disabled** until both physical registrations and APNs preflight
+   pass in `push-notifications.md`. The key is securely staged; delivery is not
+   yet proved. Retirement of `fitness-xp` remains a separate explicit action,
+   not a prerequisite for this rollout.
 
-### Two defects the first deploy exposed
+### Historical defects exposed by the September 3 deploy
 
 Both were invisible locally and fatal in the container. Recorded because the
 test suite cannot catch either class.
@@ -85,7 +111,8 @@ test suite cannot catch either class.
   error". All tests passed while the server crash-looped. The `CHECK` is gone;
   both values are validated in Swift.
 
-Delete this section once the four steps above are done.
+Keep these failures as historical context; current completion belongs in the
+release record.
 
 ## Recovery objectives and invariants
 
@@ -121,8 +148,10 @@ server and the phone continues to use its existing scoped app credentials.
 
 Migration `v35-workout-import-recovery` adds per-user discovery state and queue;
 S1 repair owns v34 and S2 retains v25. Follow the same snapshot, copied-database
-migration and reviewed-image gates below before applying any of them. This
-section describes implemented behavior; it is not evidence of a live release.
+migration and reviewed-image gates below before applying any future update.
+Release v7 selects the policy and interval above; that configuration alone does
+not establish successful source contact or import. Record actual `/sync` and
+workout/Stats readback separately.
 
 First import-enabled boot persists one connection time. Bootstrap imports at
 most one workout from the fourteen days up to that boundary, chosen by actual
@@ -631,21 +660,21 @@ server schema/read compatibility first, then the iPhone writer, then Watch.
 
 5. Run all server checks in the next section. If any fail, execute the rollback
    decision tree before installing a new client.
-6. On a normally signed physical iPhone, update the Keychain connection
-   profile with the existing server URL/read key and the new write key. The
-   write key stays on iPhone and must not be copied to Watch.
-7. Open the app and allow its serialized refresh to drain workout debits before
-   submitting pending Energy challenges. Verify no request loop or `409`/`412`
-   error appears. Workouts created between server and phone rollout remain
-   pending and eventually use neutral `1.00x`; they must never be manually
-   forced to a tired tier.
-8. Install the paired Watch build and verify the revisioned Energy snapshot,
-   Skills and Adventure Log. The Watch receives neither write key nor HealthKit
-   sleep data.
-9. Complete one small real Hevy workout. Verify one debit, one pending-to-
-   terminal Energy result, one append-only award, and either zero or one audited
-   unique weapon drop. A missing Ironbound Barbell is normal: the roll is
-   probabilistic and historical workouts are not rerolled.
+6. On a normally signed physical iPhone, save the canonical server URL and
+   existing read, app-write and notification-write keys in normal Settings.
+   Only URL/read/notification-write transfer automatically to Watch; app-write
+   and HealthKit sleep data remain on iPhone.
+7. Open the app and verify serialized refresh without a request loop or
+   `409`/`412` error. New `immediateNeutral` workouts already have their terminal
+   1.00x outcome without a phone request. Existing `energyEvidence` rows retain
+   their evidence/deadline behavior; never manually force an Energy tier.
+8. Install/open the paired Watch build and verify automatic connection adoption,
+   the revisioned Energy snapshot, Skills and Adventure Log. Verify fresh direct
+   reads with the phone away after initial transfer.
+9. Complete one small real Hevy workout. Verify one debit, one terminal outcome
+   under the stored policy and one append-only award. New immediate-neutral
+   workouts do not require a pending-to-terminal phone submission. Equipment
+   drops remain probabilistic; do not replay history to obtain one.
 
 ## 5. Post-deploy health, authentication and data checks
 
@@ -737,8 +766,10 @@ fish for an equipment drop.
 
 1. In Hevy, confirm the callback is exactly
    `https://ironroad.fly.dev/webhooks/hevy` and its Authorization value is the
-   same `HEVY_WEBHOOK_SECRET` digest represented in Fly. Neither UI can reveal
-   the other side; compare from the password manager, not screenshots.
+   complete deployed `HEVY_WEBHOOK_SECRET` literal, including its existing
+   `Bearer ` prefix. A Fly digest is an equality check, not a value to enter in
+   Hevy. Use the verified production credential record; do not copy local `.env`
+   or add/strip a prefix. Subscription success alone does not prove delivery.
 2. Record the redacted `/skills` and `/workouts` baseline.
 3. Log and finish one short, recognisable real workout in Hevy.
 4. Hevy should receive a prompt 2xx acknowledgement. Within normal processing
@@ -746,8 +777,9 @@ fish for an equipment drop.
    `Workout ingested` for the same workout ID. Do not retain full logs publicly.
 5. The authenticated `/workouts` response should contain that ID once. Its
    detail route must reconcile set → exercise → workout XP. `/energy/workout-
-   debits` must contain one debit and the phone must turn its pending challenge
-   into one terminal outcome.
+   debits` must contain one debit. Under `immediateNeutral`, the terminal outcome
+   exists without the phone; an older `energyEvidence` workout instead follows
+   its retained evidence/deadline policy.
 6. If Hevy permits a test redelivery, redeliver the same event once. Otherwise,
    wait for a natural retry only; do not create one through raw SQL. Expected
    log: `Duplicate webhook delivery ignored`, with no new award, debit, set
@@ -978,8 +1010,9 @@ client cutover window:
 
 1. Prepare a signed iPhone build/profile ready to receive both new values.
 2. Stage the new Fly secret and deploy.
-3. Immediately save the new profile in iPhone Settings. Copy only the new read
-   profile to the paired Watch; never copy the write key.
+3. Immediately save the new profile in iPhone Settings and verify automatic
+   Watch adoption. URL/read/notification-write transfer; app-write stays on
+   iPhone. Do not enter credentials on Watch.
 4. Prove authenticated reads and the malformed-body `400` write check.
 5. If the client cannot be updated, stage the old value again and redeploy.
 

@@ -25,28 +25,38 @@ looking for newer versions.
 
 ---
 
-> **OUTSTANDING — read before deploying.** Per `docs/operations/production-runbook.md`
-> §0, the cutover happened on 2026-09-03: production is now Fly app `ironroad`
-> at `ironroad.fly.dev`, serving `/data/ironroad.sqlite` on the `ironroad_data`
-> volume, cut over with an empty database rather than a migration of
-> `fitness-xp`'s data (that data was deliberately disposable — R&D, decided
-> 2026-09-02). The 2026-09-02 statement that production was still `fitness-xp`
-> is superseded by that date. September 9 read-only inventory independently
-> confirms the literal app, Machine and volume; live Ironroad still has total
-> level 15 and no ingests/workouts, while Hevy exposes the September 4 workout.
-> Ollie confirms Hevy currently has the correct Ironroad webhook URL, a filled
-> Authorization header and successful subscription. Delivery of that workout
-> is not proved; the local development webhook token does not match Ironroad's
-> deployed header. Read the current
-> [release record](docs/operations/2026-09-09-workout-slice-release.md) for the
-> evidence and limits. The old `fitness-xp` app remains untouched. Device setup,
-> ingress proof and eventual old-app retirement remain separate operator work.
+> **CURRENT RELEASE — 2026-09-09, after physical registration.** [PR #60](https://github.com/OlliePage/ironroad/pull/60)
+> merged at `8beeed06a5633fb9f04a7d16ee879241bbc3bc8d`. Fly release **v8** is now
+> live on `ironroad.fly.dev`, using the same Machine `7811d23eb2e278` and encrypted
+> `ironroad_data` volume `vol_re1edo289g9k26l4`; `/data/ironroad.sqlite` remains
+> canonical. The deployed image is
+> `registry.fly.io/ironroad@sha256:d8052b90e00ec1b74ac3c7f494cb7262e2b5fbaf34f5338ab80f519c6a0de1ba`.
+> Its health check passes, `WORKOUT_XP_FINALIZATION_POLICY=immediateNeutral`,
+> `IRONROAD_IMPORT_INTERVAL_SECONDS=300`, and `PUSH_ENABLED=true` are verified in
+> `/tmp/ironroad-physical-rollout/fly-push-enabled.json`. Qualified runtime inputs
+> remain `9fd66fa`: macOS and pinned Linux each pass **2,080 tests / 238 suites**,
+> zero failures/skips. Physical iPhone and Watch apps are **installed**; Ollie confirms the phone is
+> fully connected to Prod after normal setup-code/Paste/Done entry. Automatic
+> Hevy recovery completed at 21:42 UTC: September 4 is recorded once and total
+> level is **126** (from 15), with one canonical result and nine level-up notices.
+> The live read/auth and stable copied-database checks pass. The physical
+> notification packaging defect is fixed at `3450c2c`; corrected apps are installed
+> and both devices have enabled sandbox registrations with their own exact topics.
+> Watch needed no manual credential entry. Delivery is enabled in live v8. Actual
+> APNs delivery from a fresh Hevy workout and phone-away Watch use remain to verify. The pre-deploy level-15/empty-history audit
+> is historical, not a post-deploy result. Hevy's subscription success does not
+> prove delivery. Its Authorization field must match Ironroad's complete deployed
+> literal header; the local `.env` value is not that authority. All client setup
+> belongs on iPhone and transfers automatically to Watch. See the current
+> [release record](docs/operations/2026-09-09-workout-slice-release.md).
+> The September 3 empty-database cutover and untouched `fitness-xp` app remain
+> historical context; no old-app retirement or production reset is implied.
 
 ---
 
 ## Multi-user seams
 
-**W1 workout XP policy (PR #55 merged 2026-09-09; not deployed).**
+**W1 workout XP policy (PR #55 merged 2026-09-09; included in live v7).**
 `WORKOUT_XP_FINALIZATION_POLICY` accepts `energyEvidence` (unchanged default) or
 `immediateNeutral`. Both server composition roots pass it to the score store;
 v33 persists it per workout. Immediate scores commit neutral 1/1 Energy and
@@ -58,22 +68,25 @@ and use Stats' decayed totals; Energy payloads and set history keep their trace
 XP contract. W1 takes v33, S1 repairs take v34, import recovery takes v35, per-skill
 notifications take v36, and F1 starts at v37. The v23–v32 reservations remain unchanged, including S2 v25. Read
 the [W1 work order](docs/superpowers/plans/2026-09-08-immediate-workout-outcomes.md)
-for verification progress. Reviewed S1/S2 and the remaining first-slice work
-are still release prerequisites; no production flag or import was changed.
+for its original verification checkpoints. S1/S2 and the remaining first-slice
+implementation merged in PR #60; v7 now selects immediate neutral outcomes.
+Actual import/readback evidence remains in the release record.
 
-**W2 workout inbox (PR #56, 2026-09-09; not deployed).** The phone now persists
+**W2 workout inbox (PR #56, 2026-09-09; original checkpoint).** The phone persists
 rendered/seen retry intent per connection, rejects superseded requests and queues
 canonical results without replacing the visible celebration. A new accepted
 outcome refreshes Stats in the existing root; the stored View levels action
-preserves an already-open Stats panel. Final signed Simulator acceptance sent a
-real fixture through the local QA server, tapped Skip/View levels, matched total
+preserves an already-open Stats panel. That checkpoint's signed Simulator
+acceptance sent a real fixture through the local QA server, tapped Skip/View levels, matched total
 level 15 → 96 and confirmed the server receipt. See the
 [W2 work order](docs/superpowers/plans/2026-09-08-reliable-phone-outcome-inbox.md)
 for regression evidence and the
 [punch cards](docs/superpowers/plans/2026-09-08-workout-only-punch-cards.md)
 for W3's reliable workout services and later scoring/import/release work. The
 September 9 single-app correction below supersedes its alternate root. Physical
-VoiceOver traversal remains W8 operator evidence; this is not deployed yet.
+VoiceOver traversal remains W8 operator evidence. The backend is now live in v7;
+the final phone and Watch builds are installed; physical behavior remains
+recorded separately in the release record.
 
 Rows, stores and routes are scoped by a `UserID`. `SingleOwnerUserResolver` in
 `Sources/IronroadServer/CurrentUser.swift` is the **only** place that decides
@@ -169,8 +182,8 @@ the same durable progress for the full game later, and a complete loop inside
 the existing Ironroad app. Ollie explicitly rejected an alternate app/mode.
 The September 9 Watch amendment below extends the original phone-first scope.
 The programme and punch cards are under `docs/superpowers/plans/2026-09-08-workout-only-*`.
-W1 and W2 are merged, with their proof recorded above. Remaining implementation
-is integrated on `codex/workout-slice-integration`: scoped Stats/history caches
+W1 and W2 are merged, with their original proof recorded above. PR #60 merged
+the remaining implementation at `8beeed06`: scoped Stats/history caches
 and refresh, missed-Hevy discovery, repaired versioned
 scoring/replay, dated mass and manual Settings entry, and neutral correction
 messages on phone/Watch. The seven original S1 findings and their repairs are
@@ -178,18 +191,19 @@ archived in `2026-09-08-s1-review-repair.md`; no competing scoring fold was adde
 The [W7 work order](docs/superpowers/plans/2026-09-09-workout-slice-integration.md)
 is the integration work order; the
 [release record](docs/operations/2026-09-09-workout-slice-release.md) carries the
-latest evidence. macOS and pinned Linux each run 2,078 tests / 238 suites with
-only the explicit calibration failure below. The current single-app signed
-HTTPS phone acceptance on `cbe85bd` passes one
-exact case with zero failures/skips: separate per-skill banners, real captured
-workout import, Stats 15 → 151, manual 82.4 kg, canonical navigation/seen,
-saved-workout result reopening and a deletion correction back to 15. The
-latest Watch parity gate passes 72 tests / 6 suites, with 62 affected iPhone/Shared
-tests / 6 suites passing. Candidate `cbe85bd` builds as a signed iOS Simulator
-Release with the current independent Watch and both notification extensions.
-Their signatures, versions, bounded extension resources and project generation
-pass inspection; evidence is in the single-app work order. Implementation is
-not merged or deployed.
+latest evidence. Final `9fd66fa` macOS and pinned Linux gates each pass **2,080
+tests / 238 suites**, zero failures/skips; the accepted formula's real-fold tests
+run as regressions and pacing calibration is deferred. The latest phone follow-up
+passes **34 focused controls** and one configured HTTPS acceptance on `9fd66fa`:
+separate per-skill banners, captured workout import, Stats 15 → 151, manual
+82.4 kg, canonical navigation/seen, saved-result reopening and a deletion
+correction back to 15. The earlier Watch parity gate passes 72 tests / 6 suites,
+with 62 affected iPhone/Shared tests / 6 suites passing. Final signed Simulator
+Release and physical phone/embedded Watch products pass signature, entitlement,
+version and resource audits. Build and Simulator proof does not establish a
+physical install. Fly v7 is live and both physical products are now installed;
+automatic Watch adoption and actual Hevy recovery/readback remain pending in the
+release record.
 
 **Single-app correction (2026-09-09):** Ollie clarified that the workout loop
 is an agile increment within Ironroad. Remove the alternate Workouts root and
@@ -199,10 +213,10 @@ consumes one `PhoneWorkoutRefreshCoordinator`; Home, Skills, Adventure Log and
 Settings share its scoped data. Retain all saved progress, body mass, source
 recovery, notifications and connection services for the full game. Read the
 [single-app work order](docs/superpowers/plans/2026-09-09-unified-phone-workout-loop.md)
-for current evidence: production source `11f2fa7` passes **115 affected phone
-checks** (94 hosted/model and 21 native), with zero failures/skips; the configured
-case above and 12 QA runner controls also pass. Actual native phone captures are
-in `design/demos/unified-phone-workout-loop`. Older W3 instructions to construct
+for current evidence. Its initial `11f2fa7` checkpoint passed **115 affected phone
+checks** (94 hosted/model and 21 native), with zero failures/skips, plus 12 QA runner
+controls; the later `9fd66fa` follow-up and configured case are recorded above.
+Actual native phone captures are in `design/demos/unified-phone-workout-loop`. Older W3 instructions to construct
 an isolated shell are historical and must not be reintroduced.
 
 **Notification amendment (2026-09-09):** Ollie now requires the OSRS-style art on
@@ -213,10 +227,12 @@ Notification cards contain only the icon and message and use ordinary dismissal,
 with no Continue/Skip/page footer. The phone foreground banner dismisses one skill
 at a time; the Watch app scrolls separate cards above the full receipt. The full
 phone workout detail retains its own Continue/Skip navigation. Native notification
-scenes/extensions and the final integrated acceptance are being qualified in
-[draft PR #60](https://github.com/OlliePage/ironroad/pull/60). Physical Watch/push proof is now required for that requested
-experience. The existing APNs key/provisioning and maintenance-window steps remain
-open; no notification is called live from a Simulator capture.
+scenes/extensions and the integrated Simulator acceptance are included in
+[merged PR #60](https://github.com/OlliePage/ironroad/pull/60). The APNs key has been
+provided and deployed with push disabled. Both physical apps are installed, but
+registrations, key scope
+and actual delivery still need proof. The live v8 server enables delivery after both registrations pass; no
+notification is called delivered from a Simulator capture.
 
 **Independent Watch amendment (2026-09-09):** the Watch must be useful without
 an iPhone connection during ordinary use. Direct server reads for
@@ -286,10 +302,11 @@ real-fold tests now protect the accepted formula's recorded outputs, with no
 production constant change or skipped execution. See the
 [decision record](docs/operations/2026-09-09-xp-calibration-deferred.md).
 Ollie also authorised final verification, PR completion, Fly deployment, real
-Hevy ingestion, physical iPhone/Watch updates and real push checks. Checked-in
-Fly configuration selects immediate neutral outcomes and five-minute discovery
-for the reviewed release; its actual deployment and device state belongs in the
-release record. Push remains off until signed registrations and APNs setup pass.
+Hevy ingestion, physical iPhone/Watch updates and real push checks.
+Fly v7 now selects immediate neutral outcomes and five-minute discovery; its
+actual import and device results belong in the release record. Push remained off
+in the initial v7 release. After both signed registrations passed, v8 enabled
+delivery; fresh-workout transport/visual proof is still separate.
 Prayer/cardio and game rendering remain outside this useful workout loop. Watch
 and APNs are tracked explicitly by the amendments. No production reset is
 authorised.
@@ -890,19 +907,26 @@ is authorised.
 
 ## Wave two, in flight
 
-The original `s1-projection` checkpoint is preserved, and its continuation is
-`codex/scoring-replay-repairs`; do not restart the old branch as a second S1.
+The original `s1-projection` checkpoint and its `codex/scoring-replay-repairs`
+continuation are preserved; their reviewed S1 work merged in PR #60. Do not
+restart either as a second S1.
 `n1-digest` is paused after its reviewed pure fold. G6's scroll half has now been
 reviewed and completed during queue cleanup; its separate movement-table half
 has not started. The current branch/status inventory is
 `docs/roadmap/2026-09-09-active-work-audit.md`. The historical record is
 `docs/superpowers/2026-09-08-wave-two-handover.md`: it names
-every branch, every unreviewed commit range, the open Move Points question that blocks
-S1's task 6, and the order to resume in.
+the branches, unreviewed ranges and then-open Move Points question at that
+checkpoint. Those historical S1 blockers are superseded by PR #60.
 
 ## Repo state
 
-**1775 Swift tests pass across 198 suites** (Linux toolchain, `./scripts/test.sh`,
+The current release is PR #60 / Fly v7, with **2,080 tests / 238 suites passing
+on each of macOS and pinned Linux at `9fd66fa`**. Read the release record above
+for signed Apple, exact-image and remaining physical evidence. The following
+paragraph records the **September 5 historical checkpoint**, not current tool
+availability or qualification.
+
+**1775 Swift tests passed across 198 suites** (Linux toolchain, `./scripts/test.sh`,
 2026-09-05), plus 35 iPhone unit tests, seven iPhone UI smoke tests, and 12
 Watch unit tests — the Apple-side counts are unchanged from the last Xcode
 run recorded below and were not re-run in this Linux session. The
@@ -995,10 +1019,10 @@ The v8-to-v9 migration test uses populated pending and terminal Energy rows and
 proves exact GRDB `DatabaseValue` equality for every scoped pre-v9 XP, workout
 history, Energy and equipment field. It also pins all seven tables' column
 metadata, PKs, FKs, defaults, nullability, checks, unique/index definitions and
-production-shaped unseen/outbox query plans. Because v9 is not deployed and
-the declared production baseline is v8, the corrected per-platform delivery
-constraint belongs in v9; treat that migration as immutable after its first
-authorised deployment.
+production-shaped unseen/outbox query plans. At this September 3 checkpoint,
+v9 was not deployed and the declared baseline was v8, so the corrected
+per-platform delivery constraint belonged in v9. Applied migrations are now
+immutable; this historical note is not permission to edit one.
 
 External evidence is deliberately absent: no Fly release/migration was made,
 no Apple App ID/profile or APNs secret was changed, no physical device/OS pair
@@ -1065,8 +1089,8 @@ the description below is a 2026-09-02 snapshot of the app while it still
 carried the `fitness_xp_data` volume name and a scored `totalLevel: 96`. The
 cutover on 2026-09-03 replaced that volume with `ironroad_data` and started
 the database empty by deliberate decision — the old data was disposable R&D,
-not migrated — so a live check today would show `totalLevel: 1` until the
-webhook is re-pointed and a workout is scored again. Kept below as the
+not migrated. The later September 9 pre-deploy check found total level 15;
+current post-v7 readback belongs in the release record. Kept below as the
 historical record of the pre-cutover check, not as the current state.
 
 The production server was live at `https://ironroad.fly.dev` as Fly app
@@ -1899,25 +1923,29 @@ Mac exactly as before.
   always-on 256 MB machine, the encrypted 1 GB `fitness_xp_data` volume, and
   `BODY_MASS_KG=109`. **Superseded 2026-09-03**: the runbook's cutover
   replaced that volume with `ironroad_data` and started the database empty;
-  see the OUTSTANDING banner above. Its original four values are installed as
-  Fly secrets; the new server binary will also require distinct
-  `APP_WRITE_API_KEY` and `NOTIFICATION_WRITE_API_KEY` values before an
-  authorised Energy/notification deployment.
-- **Register the Hevy webhook manually.** In Hevy developer settings, use
-  `https://ironroad.fly.dev/webhooks/hevy` and the exact
-  `HEVY_WEBHOOK_SECRET` value from the ignored local `.env`. The public API has
-  no endpoint for creating this subscription.
-- **Configure the phone if needed.** Set the server URL to
+  see the current release banner above. September 9 preflight confirmed the
+  required deployed secret names, including distinct `APP_WRITE_API_KEY` and
+  `NOTIFICATION_WRITE_API_KEY`; do not rotate them merely to install the client.
+- **Verify the existing Hevy subscription.** Ollie reports the correct URL,
+  `https://ironroad.fly.dev/webhooks/hevy`, and a successful subscription. The
+  complete deployed `HEVY_WEBHOOK_SECRET` is the literal Authorization header,
+  including its existing `Bearer ` prefix; do not add or strip it. The local
+  development `.env` token does not match Ironroad and must not be copied into
+  Hevy. Subscription success is not delivery proof. Use the implemented bounded
+  bootstrap/discovery and authenticated readback before considering any recovery
+  mutation; the public API has no subscription-creation endpoint.
+- **Physical apps installed; finish configuration proof.** Set the server URL to
   `https://ironroad.fly.dev` and enter the read, app-write and notification-write
-  credentials in a normally signed build. WatchConnectivity transfers only the
-  server URL, read key and notification-write key.
+  credentials in normal iPhone Settings in the signed build. WatchConnectivity
+  automatically transfers only the server URL, read key and notification-write
+  key; Watch has no manual credential-entry flow.
 - **WatchConnectivity still needs a paired physical-device check.** Immediate
   and durable transfer paths compile, but simulator builds cannot prove
   delivery between physical devices.
-- **Completed-workout notifications are implemented locally, not live.** The
-  additive Fly migration must first run with `PUSH_ENABLED=false`; Apple App ID
-  changes, APNs token-auth secrets, independently registered physical iPhone
-  and Watch builds, and a real closed-app workout proof remain operator-only
-  steps. Use `docs/operations/push-notifications.md`. Active-workout Live
+- **The notification backend is live with delivery enabled.** Fly v8 has
+  `PUSH_ENABLED=true`. The APNs key is deployed and both corrected physical apps
+  have enabled sandbox registrations. Actual provider/topic authorization and
+  a real closed-app device delivery remain unproved. Use
+  `docs/operations/push-notifications.md`. Active-workout Live
   Activities for lifting — intentionally unimplemented; the Watch shows live
   cardio XP during a Watch-recorded workout (decision 25).
