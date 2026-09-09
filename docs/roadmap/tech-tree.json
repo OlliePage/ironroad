@@ -309,14 +309,14 @@
       "evidence": [
         "docs/product/2026-09-06-grill-session-decisions.md#5-every-workout-is-stamped-with-its-formula-version"
       ],
-      "updated": "2026-09-06",
-      "session": "s1-projection — S1 tasks 1-4 of 10 done and pushed on s1-projection (1826 tests green); task 4 is UNREVIEWED; open: Move Points read XP with P baked in, decision 3 prices them before P"
+      "updated": "2026-09-09",
+      "session": "codex/scoring-replay-repairs — S1-R and W4: continue preserved S1 implementation, repair ingestion/replay agreement and finish correction triggers before release"
     },
     {
       "id": "in-projection",
       "area": "ingest",
       "title": "XP as a projection of the raw stream",
-      "status": "designed",
+      "status": "active",
       "size": "L",
       "summary": "The raw workout stream is the only authoritative state. XP, levels, peaks, the decay log, the muscle-memory ledger, fitness level and Move Points are deterministic projections replayed from it under each workout's stamped version; a Hevy correction re-runs the projection. World state (visited nodes, fights, gathers, purchases, sales, opened drops, pets won, region progress) never replays. Decision 4.",
       "depends": [
@@ -328,7 +328,8 @@
       "evidence": [
         "docs/product/2026-09-06-grill-session-decisions.md#4-xp-and-levels-are-a-projection-of-the-raw-ledger"
       ],
-      "updated": "2026-09-06"
+      "updated": "2026-09-09",
+      "session": "codex/scoring-replay-repairs — S1-R: unify raw stream, frozen rows, pending awards and chronological materialization; complete actual correction triggers"
     },
     {
       "id": "in-strength-term",
@@ -351,34 +352,36 @@
       "id": "in-backfill",
       "area": "ingest",
       "title": "One backfilled session",
-      "status": "designed",
+      "status": "active",
       "size": "S",
       "summary": "On connect, the most recent Hevy workout within fourteen days is fetched and scored as the first session; nothing older is imported. Decision 7.",
       "depends": [
         "in-hevy-client",
-        "in-scoring-version"
+        "in-ledger"
       ],
       "evidence": [
         "docs/product/2026-09-06-grill-session-decisions.md#7-everyone-starts-at-level-1-with-a-prologue-and-one-backfilled-session"
       ],
-      "updated": "2026-09-06"
+      "updated": "2026-09-09",
+      "session": "codex/workout-import-recovery — W6: one durable newest-workout bootstrap; reuse the current ingest boundary while S1 completes chronological scoring"
     },
     {
       "id": "in-missed-workout-recovery",
       "area": "ingest",
       "title": "Recover workouts missed after connection",
-      "status": "designed",
+      "status": "active",
       "size": "M",
-      "summary": "Persist the Hevy connection boundary and recover every later missed workout through the canonical ingest/replay path. Bootstrap imports only the newest workout within fourteen days, once. Refine W6 after S1; duplicate triggers never award twice.",
+      "summary": "Persist the Hevy connection boundary and recover every later missing workout through the existing durable ingest boundary. Bootstrap selects only the newest workout within fourteen days, once. Discovery and queue storage build independently; W7 requires reviewed chronological replay before release.",
       "depends": [
-        "in-projection",
         "in-backfill",
-        "in-reconcile"
+        "in-hevy-client",
+        "in-ledger"
       ],
       "evidence": [
         "docs/superpowers/plans/2026-09-08-workout-only-punch-cards.md"
       ],
-      "updated": "2026-09-08"
+      "updated": "2026-09-09",
+      "session": "codex/workout-import-recovery — W6: durable paginated catch-up after connection, retryable source queue and truthful authenticated sync status"
     },
     {
       "id": "pr-skills",
@@ -554,7 +557,7 @@
       "id": "pr-level-multiplier",
       "area": "progression",
       "title": "Level multiplier P",
-      "status": "designed",
+      "status": "active",
       "size": "M",
       "summary": "P = 1 + 9 × (level/99)², a maximum of ten, with the lifting base constant raised 2.5× (100 to 250), under one scoring version; prayer and flexibility take the same P; cardio stays flat. Recalibrated to a five-year max for a five-day lifter: 80 at 1.1 years, 90 at 2.5, 99 at 5.0. Evaluated at ingest against the level at that moment under the stamped version; Move Points keep reading base XP before it. Decisions 27 and 29.",
       "depends": [
@@ -565,7 +568,8 @@
         "Tests/IronroadCoreTests/JourneyTests.swift",
         "docs/product/2026-09-06-grill-session-decisions.md#27-the-earn-rate-is-recalibrated-to-a-five-year-max"
       ],
-      "updated": "2026-09-06"
+      "updated": "2026-09-09",
+      "session": "codex/scoring-replay-repairs — S1-R: apply stamped level multiplier consistently at ingestion and replay, preserving pre-P economic awards"
     },
     {
       "id": "pr-pause",
@@ -1587,7 +1591,7 @@
       "id": "wd-move-points-projection",
       "area": "world",
       "title": "Move Points as a projection",
-      "status": "designed",
+      "status": "active",
       "size": "M",
       "summary": "The balance is the replayed award history minus the spend log plus recorded sales; after a correction it may go negative, and walking resumes only when training has brought it back above zero. Income rises 2.5× under decision 27 and spans 10× across a career. Decisions 4 and 27.",
       "depends": [
@@ -1597,7 +1601,8 @@
       "evidence": [
         "docs/product/2026-09-06-grill-session-decisions.md#4-xp-and-levels-are-a-projection-of-the-raw-ledger"
       ],
-      "updated": "2026-09-06"
+      "updated": "2026-09-09",
+      "session": "codex/scoring-replay-repairs — S1-R: read replayed base awards before P, preserve world spend and sale history through corrections"
     },
     {
       "id": "wd-region-tiers",
@@ -3968,7 +3973,7 @@
         "docs/superpowers/plans/2026-09-08-workout-only-punch-cards.md"
       ],
       "updated": "2026-09-09",
-      "session": "codex/workout-mini-app — W3: implement independent Stats, Workouts and Settings root with scoped offline snapshots and bounded active refresh"
+      "session": "codex/workout-mini-app — Integrate upstream workout sync status into the verified workout-only root and its single refresh cycle"
     },
     {
       "id": "ch-runtime-proof",
@@ -4338,12 +4343,13 @@
         "sh-workout-mini-app",
         "in-missed-workout-recovery",
         "in-strength-term",
-        "pr-level-multiplier"
+        "pr-level-multiplier",
+        "in-projection"
       ],
       "evidence": [
         "docs/superpowers/plans/2026-09-08-workout-only-punch-cards.md"
       ],
-      "updated": "2026-09-08"
+      "updated": "2026-09-09"
     },
     {
       "id": "ch-body-uv-seams",
@@ -4373,7 +4379,7 @@
       "status": "active",
       "size": "L",
       "summary": "Preserve individual training effects in body shape: calves, quads, hamstrings and glutes grow independently, with versioned channels/keys, isolation and mixed-growth tests, matching garment deformation and shared live/bake appearance. AD-025 requires stronger thigh/glute maxima that read at gameplay distance under clothing; compare 1.5x/2x source growth before choosing production bands. Aggregate lower-body mass is legacy compatibility, not acceptance.",
-      "session": "codex/avatar-body-source — AD-025: held v3 compares current, 1.5x and 2x Q/H/G growth with unchanged calves and a 100pt map-size proxy; 417 fast tests and 37 scoped geometry tests pass. Glute upper ridge, clothed/live-camera readability and production migration remain open",
+      "session": "codex/avatar-body-source — Round the block-like thigh and glute geometry from the v3 study, preserving strong independent growth and fixed stature; compare actual source surfaces before art approval",
       "depends": [
         "ch-visual-standard",
         "ch-sculpted-loader"
