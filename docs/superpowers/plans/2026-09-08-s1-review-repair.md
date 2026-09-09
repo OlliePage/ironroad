@@ -400,6 +400,51 @@ decision is requested by this archive. No repair checkbox is complete yet.
 
 ## HANDOFF NOTES
 
+### 2026-09-09 outcome contract amendment (unreleased schema 2)
+
+The coordinator's working ruling preserves the accepted slice requirement that
+outcome levels match effective Stats at the transaction. An optional product
+preference was offered; after the reply window this is the disclosed assumption
+used to continue engineering, subject to later owner steering. It changes no
+scoring or decay constant and does not reinterpret any schema-1 receipt.
+
+Historical import makes schema 1's identity mathematically insufficient. Under
+the existing lifting rules, a sole recorded 100 XP award with Energy 1, followed
+by 60 idle days, has 61.919010875501094 decay and 38.080989124498906 effective XP.
+The existing finalizer reads the post-replay total twice, once excluding the new
+workout but retaining its decay; that exclusion gives zero. Its valid schema-1
+guard therefore refuses `38.080989 = 0 + 100`. A stronger older workout can also
+reprice later intensity enough to reduce current totals despite earning XP.
+
+Schema 2 must carry these separate, typed facts:
+
+- Original workout-earned amounts per skill, nonnegative and exactly reconciled
+  to pre-Energy progression plus stored raw muscle memory, then recorded Energy.
+- Full effective Stats snapshots before and after the causal transaction. Capture
+  **before** prior to source/Energy mutation; read **after** after materialisation.
+  Include collateral skills; a workout's own award rows are not the complete
+  set of affected skills. Store the snapshot's effective timestamp.
+- Signed effective XP/level changes derived from those snapshots. Do not impose
+  `raw workout award == effective change`. Level-up copy uses actual increases;
+  unchanged/downward results must not claim an increase.
+
+Schema-1 validation, terminal IDs, presentation and seen state remain frozen.
+Pending unpublished shells need an explicit same-ID promotion policy alongside
+their Energy marker; their original deadline, challenge and finalisation policy
+remain intact. The schema recipe must be reviewed against the existing parent
+and child CHECK/FK constraints before implementation. Migration, rollback,
+mixed-version inbox, decoder, current-level content and real composition tests
+gate this amendment; merely dropping the old equality check is not a repair.
+
+The named-rescore command is also refined to
+`rescore --to <version> --operation <stable-name>` (coordinator approved). The
+operation name contains 1–128 ASCII letters, digits, `.`, `_` or `-`. Reusing a
+name with the same target returns the original receipt; reusing it with another
+target conflicts. Validate both fields before opening a database or listener.
+QA replay/re-ingest continues using the existing raw `HEVY_WEBHOOK_SECRET` header,
+with 401 on missing/incorrect secret; the app write key remains the app-mutation
+credential. The named CLI and QA surface implementation are delegated by root.
+
 ### 2026-09-09 implementation checkpoint: source arithmetic and materialisation
 
 R1 is reviewed and committed (`872e834`). The next checkpoint implements the
