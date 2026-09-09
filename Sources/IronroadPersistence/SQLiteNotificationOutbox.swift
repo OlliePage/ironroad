@@ -3,21 +3,31 @@ import GRDB
 import IronroadCore
 import IronroadServer
 
+enum SQLiteNotificationEventKind: Sendable {
+    case workout, correction
+    var deliveryTable: String { self == .workout ? "push_delivery" : "correction_push_delivery" }
+    var eventTable: String { self == .workout ? "game_event" : "correction_event" }
+}
+
 public struct SQLiteNotificationOutbox: NotificationOutbox {
     private let database: IronroadDatabase
     private let leaseIDGenerator: @Sendable () -> UUID
+    private let kind: SQLiteNotificationEventKind
 
     public init(database: IronroadDatabase) {
         self.database = database
         self.leaseIDGenerator = UUID.init
+        self.kind = .workout
     }
 
     init(
         database: IronroadDatabase,
-        leaseIDGenerator: @escaping @Sendable () -> UUID
+        leaseIDGenerator: @escaping @Sendable () -> UUID,
+        kind: SQLiteNotificationEventKind = .workout
     ) {
         self.database = database
         self.leaseIDGenerator = leaseIDGenerator
+        self.kind = kind
     }
 
     public func claimDue(
@@ -36,16 +46,17 @@ public struct SQLiteNotificationOutbox: NotificationOutbox {
         }
 
         return try await database.writer.write { db in
-            try cancelExpiredAndStaleDeliveries(at: at, in: db)
+            try cancelExpiredAndStaleDeliveries(at: at, kind: kind, in: db)
             let candidates = try String.fetchAll(
                 db,
                 sql: """
                     SELECT delivery.delivery_id
-                    FROM push_delivery delivery
+                    FROM \(kind.deliveryTable) delivery
                     JOIN device_push_registration registration
                       ON registration.installation_id = delivery.installation_id
                      AND registration.platform = delivery.platform
                      AND registration.revision = delivery.registration_revision
+                     AND registration.user_id = delivery.user_id
                      AND registration.enabled = 1
                     WHERE delivery.expires_at > ?
                       AND (
@@ -72,7 +83,7 @@ public struct SQLiteNotificationOutbox: NotificationOutbox {
                 let leaseID = leaseIDGenerator()
                 try db.execute(
                     sql: """
-                        UPDATE push_delivery
+                        UPDATE \(kind.deliveryTable)
                         SET state = 'leased', lease_id = ?,
                             lease_expires_at = ?, attempts = attempts + 1
                         WHERE delivery_id = ? AND expires_at > ?
@@ -82,9 +93,10 @@ public struct SQLiteNotificationOutbox: NotificationOutbox {
                           )
                           AND EXISTS (
                             SELECT 1 FROM device_push_registration registration
-                            WHERE registration.installation_id = push_delivery.installation_id
-                              AND registration.platform = push_delivery.platform
-                              AND registration.revision = push_delivery.registration_revision
+                            WHERE registration.installation_id = \(kind.deliveryTable).installation_id
+                              AND registration.platform = \(kind.deliveryTable).platform
+                              AND registration.revision = \(kind.deliveryTable).registration_revision
+                              AND registration.user_id = \(kind.deliveryTable).user_id
                               AND registration.enabled = 1
                           )
                         """,
@@ -101,7 +113,7 @@ public struct SQLiteNotificationOutbox: NotificationOutbox {
                 claims.append(try loadClaim(
                     deliveryID: deliveryID,
                     leaseID: leaseID,
-                    from: db
+                    kind: kind, from: db
                 ))
             }
             return claims
@@ -124,7 +136,7 @@ public struct SQLiteNotificationOutbox: NotificationOutbox {
                 sql: """
                     SELECT event_id, installation_id, platform,
                            registration_revision, state, lease_id, expires_at
-                    FROM push_delivery WHERE delivery_id = ?
+                    FROM \(kind.deliveryTable) WHERE delivery_id = ?
                     """,
                 arguments: [claim.deliveryID]
             ) else { return .staleLease }
@@ -147,7 +159,7 @@ public struct SQLiteNotificationOutbox: NotificationOutbox {
                     completedAt: at,
                     failureKind: "expired",
                     failureReason: "notification_expired",
-                    in: db
+                    kind: kind, in: db
                 )
                 return db.changesCount == 1 ? .applied : .staleLease
             }
@@ -161,7 +173,7 @@ public struct SQLiteNotificationOutbox: NotificationOutbox {
                     completedAt: at,
                     failureKind: nil,
                     failureReason: nil,
-                    in: db
+                    kind: kind, in: db
                 )
             case .retryable(let reason, let providerRetryAfter):
                 guard let dueAt = retryAt ?? providerRetryAfter,
@@ -176,7 +188,7 @@ public struct SQLiteNotificationOutbox: NotificationOutbox {
                         completedAt: at,
                         failureKind: "expired",
                         failureReason: "notification_expired",
-                        in: db
+                        kind: kind, in: db
                     )
                 } else {
                     try transition(
@@ -187,7 +199,7 @@ public struct SQLiteNotificationOutbox: NotificationOutbox {
                         failureKind: providerRetryAfter == nil
                             ? "transient" : "rate_limited",
                         failureReason: sanitizedFailureReason(reason),
-                        in: db
+                        kind: kind, in: db
                     )
                 }
             case .invalidToken(let reason):
@@ -198,7 +210,7 @@ public struct SQLiteNotificationOutbox: NotificationOutbox {
                     completedAt: at,
                     failureKind: "invalid_token",
                     failureReason: sanitizedFailureReason(reason),
-                    in: db
+                    kind: kind, in: db
                 )
                 guard db.changesCount == 1 else { return .staleLease }
                 try db.execute(
@@ -226,7 +238,7 @@ public struct SQLiteNotificationOutbox: NotificationOutbox {
                     completedAt: at,
                     failureKind: "permanent",
                     failureReason: sanitizedFailureReason(reason),
-                    in: db
+                    kind: kind, in: db
                 )
             }
             return db.changesCount == 1 ? .applied : .staleLease
@@ -236,11 +248,12 @@ public struct SQLiteNotificationOutbox: NotificationOutbox {
 
 private func cancelExpiredAndStaleDeliveries(
     at: Date,
+    kind: SQLiteNotificationEventKind,
     in db: Database
 ) throws {
     try db.execute(
         sql: """
-            UPDATE push_delivery
+            UPDATE \(kind.deliveryTable)
             SET state = 'cancelled', lease_id = NULL,
                 lease_expires_at = NULL, completed_at = ?,
                 failure_kind = 'expired', failure_reason = 'notification_expired'
@@ -251,7 +264,7 @@ private func cancelExpiredAndStaleDeliveries(
     )
     try db.execute(
         sql: """
-            UPDATE push_delivery
+            UPDATE \(kind.deliveryTable)
             SET state = 'cancelled', lease_id = NULL,
                 lease_expires_at = NULL, completed_at = ?,
                 failure_kind = 'invalid_token',
@@ -259,9 +272,10 @@ private func cancelExpiredAndStaleDeliveries(
             WHERE state IN ('pending', 'retry_wait', 'leased')
               AND NOT EXISTS (
                 SELECT 1 FROM device_push_registration registration
-                WHERE registration.installation_id = push_delivery.installation_id
-                  AND registration.platform = push_delivery.platform
-                  AND registration.revision = push_delivery.registration_revision
+                WHERE registration.installation_id = \(kind.deliveryTable).installation_id
+                  AND registration.platform = \(kind.deliveryTable).platform
+                  AND registration.revision = \(kind.deliveryTable).registration_revision
+                  AND registration.user_id = \(kind.deliveryTable).user_id
                   AND registration.enabled = 1
               )
             """,
@@ -272,6 +286,7 @@ private func cancelExpiredAndStaleDeliveries(
 private func loadClaim(
     deliveryID: String,
     leaseID: UUID,
+    kind: SQLiteNotificationEventKind,
     from db: Database
 ) throws -> ClaimedPushDelivery {
     // This lookup runs inside `claimDue`'s cross-user sweep, so it has no
@@ -289,8 +304,8 @@ private func loadClaim(
                    delivery.attempts, delivery.expires_at, delivery.user_id,
                    event.finalized_at, registration.environment,
                    registration.topic, registration.token
-            FROM push_delivery delivery
-            JOIN game_event event
+            FROM \(kind.deliveryTable) delivery
+            JOIN \(kind.eventTable) event
               ON event.event_id = delivery.event_id
              AND event.user_id = delivery.user_id
             JOIN device_push_registration registration
@@ -310,7 +325,8 @@ private func loadClaim(
           let token = try? PushToken(bytes: row["token"] as Data),
           let apnsID = UUID(uuidString: row["apns_id"] as String),
           let owner = try? UserID(row["user_id"] as String),
-          let outcome = try readStoredWorkoutOutcome(
+          let presentation = try readNotificationPresentation(
+              kind: kind,
               eventID: row["event_id"],
               for: owner,
               from: db
@@ -327,7 +343,7 @@ private func loadClaim(
         registrationRevision: row["registration_revision"],
         apnsID: apnsID,
         collapseID: row["collapse_id"],
-        presentation: outcome.presentation,
+        presentation: presentation,
         terminalAt: Date(timeIntervalSince1970: row["finalized_at"]),
         expiresAt: Date(timeIntervalSince1970: row["expires_at"]),
         leaseID: leaseID,
@@ -342,11 +358,12 @@ private func transition(
     completedAt: Date?,
     failureKind: String?,
     failureReason: String?,
+    kind: SQLiteNotificationEventKind,
     in db: Database
 ) throws {
     try db.execute(
         sql: """
-            UPDATE push_delivery
+            UPDATE \(kind.deliveryTable)
             SET state = ?, due_at = COALESCE(?, due_at),
                 lease_id = NULL, lease_expires_at = NULL,
                 completed_at = ?, provider_status = NULL,
@@ -380,4 +397,12 @@ private func sanitizedFailureReason(_ value: String) -> String {
         result = candidate
     }
     return result.isEmpty ? "provider_failure" : result
+}
+
+private func readNotificationPresentation(kind: SQLiteNotificationEventKind, eventID: String,
+                                           for user: UserID, from db: Database) throws -> WorkoutOutcomePresentationPayload? {
+    switch kind {
+    case .workout: return try readStoredWorkoutOutcome(eventID: eventID, for: user, from: db)?.presentation
+    case .correction: return try readStoredCorrection(eventID: eventID, for: user, from: db)?.presentation
+    }
 }

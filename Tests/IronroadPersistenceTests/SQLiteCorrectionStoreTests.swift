@@ -3,13 +3,69 @@ import GRDB
 import Hummingbird
 import HummingbirdTesting
 import IronroadCore
-import IronroadServer
+@testable import IronroadServer
 import Testing
 @testable import IronroadPersistence
 
 @Suite("SQLite correction inbox")
 struct SQLiteCorrectionStoreTests {
     private let instant = Date(timeIntervalSince1970: 30_000)
+
+    @Test("The existing delivery worker drains both FK-backed outboxes with stored copy")
+    func workerDrainsCorrectionAndWorkout() async throws {
+        let database = try IronroadDatabase.inMemory()
+        try await register(database: database)
+        let workoutID = "evt_70707070707070707070707070707070"
+        try await NotificationPersistenceTestSupport.score(database: database, workoutID: "push-original", eventID: workoutID)
+        _ = try await NotificationPersistenceTestSupport.finalize(database: database, workoutID: "push-original",
+                                                                 finalizedAt: instant, deliveryCreationEnabled: true)
+        let correctionID = try await seed(database: database, key: "push-correction", at: instant, deliveryCreationEnabled: true)
+        let provider = CorrectionRecordingProvider()
+        let worker = PushDeliveryService(outbox: SQLiteProgressionNotificationOutbox(database: database), provider: provider,
+            constants: .default, retryPolicy: .init(jitter: { 0 }), now: { instant },
+            sleep: { _ in throw CancellationError() }, shutdownSleep: { _ in })
+        try await worker.run()
+        let sent = await provider.sent
+        #expect(Set(sent.map(\.eventID)) == [workoutID, correctionID])
+        let corrected = try #require(sent.first { $0.eventID == correctionID })
+        #expect(corrected.presentation == (try await SQLiteGameEventStore(database: database).correction(eventID: correctionID, for: .owner))?.presentation)
+        #expect(corrected.presentation.title == "Stats updated")
+        let states = try await database.writer.read { db in
+            (try String.fetchAll(db, sql: "SELECT state FROM push_delivery"),
+             try String.fetchAll(db, sql: "SELECT state FROM correction_push_delivery"))
+        }
+        #expect(states.0 == ["accepted"] && states.1 == ["accepted"])
+    }
+
+    @Test("Correction lease reclamation rejects an old worker and respects retry deadlines")
+    func correctionLeaseAndRetry() async throws {
+        let database = try IronroadDatabase.inMemory()
+        try await register(database: database)
+        _ = try await seed(database: database, key: "lease", at: instant, deliveryCreationEnabled: true)
+        let outbox = SQLiteCorrectionNotificationOutbox(database: database)
+        let first = try #require(try await outbox.claimDue(at: instant, limit: 20, leaseTTL: 30).first)
+        #expect(try await outbox.claimDue(at: instant.addingTimeInterval(29), limit: 20, leaseTTL: 30).isEmpty)
+        let reclaimed = try #require(try await outbox.claimDue(at: instant.addingTimeInterval(30), limit: 20, leaseTTL: 30).first)
+        #expect(first.leaseID != reclaimed.leaseID && reclaimed.attempt == 2)
+        #expect(try await outbox.complete(first, result: .accepted, at: instant.addingTimeInterval(31), retryAt: nil) == .staleLease)
+        #expect(try await outbox.complete(reclaimed, result: .retryable(reason: "temporary", retryAfter: nil),
+            at: instant.addingTimeInterval(31), retryAt: instant.addingTimeInterval(40)) == .applied)
+        #expect(try await outbox.claimDue(at: instant.addingTimeInterval(39), limit: 20, leaseTTL: 30).isEmpty)
+        let retried = try #require(try await outbox.claimDue(at: instant.addingTimeInterval(40), limit: 20, leaseTTL: 30).first)
+        #expect(retried.attempt == 3 && retried.presentation == first.presentation && retried.apnsID == first.apnsID)
+        #expect(try await outbox.complete(retried, result: .accepted, at: instant.addingTimeInterval(41), retryAt: nil) == .applied)
+    }
+
+    @Test("Disabled delivery creation or level notifications retain the inbox without an alert")
+    func correctionDeliveryGates() async throws {
+        let database = try IronroadDatabase.inMemory()
+        try await register(database: database)
+        _ = try await seed(database: database, key: "gate", at: instant)
+        try await database.writer.write { db in try db.execute(sql: "UPDATE notification_preference SET level_ups = 0 WHERE user_id = 'owner'") }
+        _ = try await seed(database: database, key: "preference", at: instant, deliveryCreationEnabled: true)
+        #expect(try await SQLiteGameEventStore(database: database).unseen(limit: 20, for: .owner).unseenCount == 2)
+        #expect(try await SQLiteCorrectionNotificationOutbox(database: database).claimDue(at: instant, limit: 20, leaseTTL: 30).isEmpty)
+    }
 
     @Test("One global page orders both kinds and preserves first-seen receipts across reopen")
     func combinedPageAndPersistentSeen() async throws {
@@ -124,8 +180,23 @@ struct SQLiteCorrectionStoreTests {
             return try #require(eventID)
         }
     }
+
+    private func register(database: IronroadDatabase) async throws {
+        let result = try await SQLiteDevicePushRegistrationStore(database: database).register(
+            installationID: "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa", platform: .ios, environment: .sandbox,
+            token: PushToken(hexadecimal: "01020304"), expectedRevision: nil, appVersion: "1", at: instant, for: .owner)
+        guard case .updated = result else { throw PushContractError.unavailable }
+    }
 }
 
 private struct NoCorrectionProcessor: WorkoutProcessor {
     func process(workoutID: String) async throws {}
+}
+
+private actor CorrectionRecordingProvider: PushProvider {
+    var sent: [ClaimedPushDelivery] = []
+    func send(_ delivery: ClaimedPushDelivery) -> PushDeliveryResult {
+        sent.append(delivery)
+        return .accepted
+    }
 }
