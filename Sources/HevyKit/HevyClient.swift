@@ -68,10 +68,10 @@ public actor HevyClient {
     /// `pageSize` is capped at 10 by the API.
     public func workouts(page: Int = 1, pageSize: Int = 10) async throws -> HevyPage<HevyWorkout> {
         try await get(
-            HevyPage<HevyWorkout>.self,
+            HevyWorkoutsPage.self,
             path: "/v1/workouts",
             query: ["page": "\(page)", "pageSize": "\(min(pageSize, 10))"]
-        )
+        ).value
     }
 
     /// Updates and deletes since a date. The reconciliation fallback for

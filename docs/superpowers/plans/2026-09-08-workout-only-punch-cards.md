@@ -17,7 +17,7 @@ are filled when PRs exist. “Designed” is not “implemented”, and “merge
 | W4 Finish S1 | L | S1-R | Existing S1 nodes | Live call sites for replay/corrections, QA affordance and complete S1 acceptance |
 | W5 Strength/body mass | M | W4; existing S2 plan reviewed against repaired inputs | `in-strength-term`, `pr-weigh-ins` | New-version fixture, dated average/correction tests and phone input |
 | W3 Workout root | M | W2 merged | `sh-workout-mini-app` | Stats/Workouts/Settings without game construction, refresh/offline UI proof |
-| W6 Import recovery | M | W4; refine source/cursor contract before dispatch | `in-backfill`, `in-missed-workout-recovery` | Bootstrap, withheld webhook, pagination/restart and delayed chronology proof |
+| W6 Import recovery | M | Source discovery builds against existing ingest; integrated release requires W4 | `in-backfill`, `in-missed-workout-recovery` | Bootstrap, withheld webhook, pagination/restart and delayed chronology proof |
 | W7 Integrated QA | M | W1, W2, W3, W4, W5, W6 | `qa-workout-slice-e2e` | Real fixture through router/SQLite/phone; failures, corrections and duplicates |
 | W8 Phone release | M | W7; release-window operations | `pl-workout-slice-release` | Actual Fly migration/image and signed physical-phone workout proof |
 | W9 Lock-screen delivery | S | W8; APNs provisioning | `nt-apple-setup`, `nt-closed-app-proof` | Physical iPhone delivery; existing phone+Watch gate stays incomplete until Watch proof |

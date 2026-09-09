@@ -51,7 +51,8 @@ Old pending evidence rows keep their challenge/deadline and timeout worker;
 terminal results never change on a mode switch. The wire status stays
 `neutralUnavailable`. Newly finalised receipts include stored muscle memory
 and use Stats' decayed totals; Energy payloads and set history keep their trace
-XP contract. W1 takes v33, F1 starts at v34, and v23–v32 remain reserved. Read
+XP contract. W1 takes v33, S1 repairs take v34, import recovery takes v35, and
+F1 starts at v36. The v23–v32 reservations remain unchanged, including S2 v25. Read
 the [W1 work order](docs/superpowers/plans/2026-09-08-immediate-workout-outcomes.md)
 for verification progress. Reviewed S1/S2 and the remaining first-slice work
 are still release prerequisites; no production flag or import was changed.
@@ -167,7 +168,8 @@ findings archived in `2026-09-08-s1-review-repair.md`, including recovered rulin
 from its ignored SDD ledger. Existing behaviour remains the server default until
 release configuration changes. Prayer/cardio, physical Watch proof, game rendering
 and APNs do not gate the first useful phone loop. No production reset is authorised.
-The new migration reservation is W1 v33; the unstarted accounts range moves to v34+.
+Migration reservations are W1 v33, S1 repair v34, W6 import recovery v35, and the
+unstarted accounts range v36+. S2 retains v25; no applied identifier is rewritten.
 
 ---
 
