@@ -4949,7 +4949,7 @@
       "id": "sh-watch-connection-settings",
       "area": "shell",
       "title": "Watch connection status and force iPhone sync",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "Hevy, Fly.io and companion states; Dev/Prod world, last successful iPhone sync and explicit scoped companion refresh with pending/success/retry. Never trigger Hevy ingestion.",
       "depends": [
@@ -4957,13 +4957,14 @@
       ],
       "evidence": [
         "design/reviews/2026-09-09-watch-native-master/README.md",
+        "design/reviews/2026-09-09-watch-native-master/acceptance.md",
         "docs/art/2026-09-09-watch-assets.md",
         "docs/product/2026-09-09-watch-native-implementation.md",
         "docs/product/2026-09-09-watch-visual-contract.md",
-        "docs/superpowers/plans/2026-09-09-watch-visual-delivery.md"
+        "docs/superpowers/plans/2026-09-09-watch-visual-delivery.md",
+        "https://github.com/OlliePage/ironroad/pull/62"
       ],
-      "updated": "2026-09-09",
-      "branch": "codex/watch-native-master"
+      "updated": "2026-09-09"
     },
     {
       "id": "pr-xp-pacing-calibration",
