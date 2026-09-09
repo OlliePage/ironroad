@@ -10,7 +10,7 @@
 > then the smallest wired production change. Tick only with actual passing
 > evidence. Read `HANDOVER.md`, `docs/lessons-learned.md`, the app spec and design.
 
-**Date:** 2026-09-09. **State:** guarded reads, refresh coordinator, independent root and Journey-exit ownership implemented. Focused W2/W3 model and hosted gates passed; configured Workouts acceptance passed; coordinator review, full integration gates and branch release remain.
+**Date:** 2026-09-09. **Historical superseded checkpoint:** guarded reads, refresh coordinator, independent root and Journey-exit ownership implemented. Focused W2/W3 model and hosted gates passed; configured Workouts acceptance passed; coordinator review, full integration gates and branch release remain.
 **Goal:** open Ironroad into useful Stats, Workouts and Settings, discover workout
 results while active, and retain honest last-known progress while disconnected.
 **Contract:** [accepted slice](../../product/2026-09-08-workout-only-first-slice.md)

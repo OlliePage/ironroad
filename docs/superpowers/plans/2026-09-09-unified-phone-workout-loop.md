@@ -1,7 +1,7 @@
 # One Ironroad app: complete the workout loop in its existing shell
 
 **Node:** `sh-unified-phone-app`. **Branch:** `codex/workout-slice-integration`.
-**Delivery:** existing draft PR #60, built code undergoing QA. This is not a
+**Delivery:** existing draft PR #60, branch-qualified implementation. This is not a
 second builder-plan PR. The original plan was saved on master through PR #54.
 
 Ollie's correction is binding: build useful increments of the same app. The
@@ -25,15 +25,15 @@ top/bottom stone navigation, panels, state retention and actual game access.
 - [x] Keep stored View levels/history actions idempotent while real tab taps
   keep their accepted toggle behavior. Keep the same refresh owner while a
   full-screen result is open. Home and Log expose Results even at zero unseen.
-- [ ] Home and Adventure Log use the same real workout detail; a known canonical
+- [x] Home and Adventure Log use the same real workout detail; a known canonical
   result opens through the scoped inbox, never an invented event ID.
-- [ ] All eight existing rail destinations remain: Skills, Quests, Inventory,
+- [x] All eight existing rail destinations remain: Skills, Quests, Inventory,
   Worn Equipment, Map, Home, Adventure Log and Settings. Retained Skills detail,
   Settings draft, panel close/reverse animation and normal game access pass the
   existing UI smoke suite. No second frame or navigation design is introduced.
-- [ ] Current hosted and configured Simulator acceptance pass. Record actual
+- [x] Current hosted and configured Simulator acceptance pass. Record actual
   counts/captures below; a build alone is not rendered or real-server proof.
-- [ ] RUNBOOK DELTA: amend the product contract, handover, release record and PR
+- [x] RUNBOOK DELTA: amend the product contract, handover, release record and PR
   to one app; remove the mode-selection setup step. Existing deployment/APNs and
   physical-device gates remain in the production runbooks.
 
@@ -109,6 +109,64 @@ Finish with the signed combined Release, extension/signature resource audit,
 committed, independent source review and the roadmap branch release. Existing
 Watch evidence is recorded separately; do not represent it as physical proof.
 
+## Current qualification — September 9
+
+- Production source `11f2fa757a12902d25763a6cbb40d0b0ccec0a08` passes
+  **115 affected phone tests**, zero failures, skips or expected failures:
+  **94 model/hosted cases** and **21 native navigation cases**. The structured
+  summary is `/tmp/ironroad-unified-phone-final-summary.json`; the corresponding
+  `.xcresult` and `.log` use prefix `/tmp/ironroad-unified-phone-final`.
+  This includes all seventeen existing smoke cases and four single-app cases.
+- The existing 65%-of-panel Skills density assertion first caught a real
+  regression. Retaining the full eight-tab frame required an 84 pt minimum row
+  and 132 pt read-status reserve. The unchanged assertion now passes, and the
+  inspected 20:13 capture shows all fifteen skills in the first viewport.
+- The QA runner's **12 negative controls pass**. It refuses non-QA devices,
+  bundled credentials, wrong/empty/skipped test results and incomplete final
+  server state. No production endpoint, pre-ingested app fixture or push
+  permission is needed by the configured acceptance.
+- Test-only follow-up `cbe85bd` preserves the production source above. Actual
+  coordinate input opens the visible, enabled Body weight row even though the
+  retained AX snapshot reports its Close button across the entire panel and
+  `isHittable=false` on that row. Ordinary Save confirmed 82.4 kg on the server.
+  The acceptance now scrolls back to the confirmation inserted above the Form's
+  retained position. It still requires the actual destination, exact confirmation,
+  real manual reading, correction and seen state. No production hit-testing
+  behavior was changed to satisfy a snapshot. This does not prove VoiceOver.
+- Earlier failed bundles remain under prefixes
+  `/tmp/ironroad-unified-phone-final-20260909` and
+  `/tmp/ironroad-unified-phone-touch-20260909`. They are not passing configured
+  acceptance evidence; the latter also exposed a secondary test-teardown crash,
+  fixed by guarding the capture's optional test state.
+- The final configured case on `cbe85bd` **passes once, with zero failures,
+  skips or expected failures**. Evidence prefix:
+  `/tmp/ironroad-unified-phone-retained-form-20260909` (`.json`, `.xcresult`, private
+  `.log`). Normal Settings setup precedes the actual webhook of the captured
+  six-exercise/twenty-one-set workout. Separate skill banners, canonical
+  Continue/Skip, stored View levels, Stats **15 → 151**, seen acknowledgement,
+  saved-workout receipt reopening and retained Back navigation all pass. The
+  manual **82.4 kg** save and exact visible “Weight recorded.” capture match the
+  server. Deletion then produces a neutral correction, total **15** and unseen
+  **0**. No application fixture mode, live Hevy/Fly or APNs transport is claimed.
+  The disposable server/database are cleaned up by the runner.
+
+- The combined **signed iOS Simulator Release passes** on `cbe85bd`, including
+  the independent Watch and both notification extensions. Strict signatures,
+  matching versions, independent-Watch flag, exactly fifteen skill assets in each
+  extension, the content font, bounded source/resource entitlements and absence
+  of bundled world credentials pass inspection. Evidence:
+  `/tmp/ironroad-unified-phone-release.json`, `.log` and
+  `/tmp/ironroad-unified-phone-extension-audit.log`. The embedded Watch executable
+  hash is unchanged from the qualified `56ddab9` Watch Release.
+- Project generation **passes** after the generated project was committed:
+  `/tmp/ironroad-unified-phone-project-check.log`. Independent source review
+  approves shared ownership, scoped canonical navigation and the bounded native
+  touch acceptance; no production review blocker remains for this correction.
+
+The
+[phone gallery](../../../design/demos/unified-phone-workout-loop/index.html)
+contains only actual native captures, with source and attachment provenance.
+
 ## HANDOFF NOTES
 
 Root integrates the retained shell/coordinator and owns the compiler. Noether
@@ -117,8 +175,8 @@ Home/history and independently reviews root ownership; Lovelace migrates native
 UI tests and maintains current Watch capture evidence. All edits are in the
 same worktree, with disjoint file ownership while agents run.
 
-Verification is in progress. Do not mark the node built or the PR release-ready
-until the commands and configured loop above have actual evidence. Production
-maintenance, APNs setup/physical devices and the pre-existing calibration
-decision are separate operator/release work, not reasons to retain an alternate
-phone application.
+Local qualification for this single-app correction is complete. The node may
+move to `branch`, with this file as its evidence; it is not merged or live.
+Production maintenance, APNs setup/physical devices and the pre-existing
+calibration decision remain recorded release gates for the broader integration.
+The plan and punch cards retain one app and shared progression for future game work.

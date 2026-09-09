@@ -179,15 +179,17 @@ The [W7 work order](docs/superpowers/plans/2026-09-09-workout-slice-integration.
 is the integration work order; the
 [release record](docs/operations/2026-09-09-workout-slice-release.md) carries the
 latest evidence. macOS and pinned Linux each run 2,078 tests / 238 suites with
-only the explicit calibration failure below. The signed real HTTPS phone loop
-now proves separate per-skill banners, real import, Stats 15 → 151, manual
-82.4 kg, canonical navigation/seen and a deletion correction back to 15. The
+only the explicit calibration failure below. The current single-app signed
+HTTPS phone acceptance on `cbe85bd` passes one
+exact case with zero failures/skips: separate per-skill banners, real captured
+workout import, Stats 15 → 151, manual 82.4 kg, canonical navigation/seen,
+saved-workout result reopening and a deletion correction back to 15. The
 latest Watch parity gate passes 72 tests / 6 suites, with 62 affected iPhone/Shared
-tests / 6 suites passing. Source `56ddab9` builds as a signed iOS Simulator
-Release with the current Watch and both notification extensions;
-their signatures, versions and bounded extension resources pass inspection.
-This is neither merged implementation nor deployed yet. The phone shell
-correction below is undergoing its own current-source qualification.
+tests / 6 suites passing. Candidate `cbe85bd` builds as a signed iOS Simulator
+Release with the current independent Watch and both notification extensions.
+Their signatures, versions, bounded extension resources and project generation
+pass inspection; evidence is in the single-app work order. Implementation is
+not merged or deployed.
 
 **Single-app correction (2026-09-09):** Ollie clarified that the workout loop
 is an agile increment within Ironroad. Remove the alternate Workouts root and
@@ -197,8 +199,11 @@ consumes one `PhoneWorkoutRefreshCoordinator`; Home, Skills, Adventure Log and
 Settings share its scoped data. Retain all saved progress, body mass, source
 recovery, notifications and connection services for the full game. Read the
 [single-app work order](docs/superpowers/plans/2026-09-09-unified-phone-workout-loop.md)
-for current evidence. Older W3 instructions to construct an isolated shell are
-historical and must not be reintroduced.
+for current evidence: production source `11f2fa7` passes **115 affected phone
+checks** (94 hosted/model and 21 native), with zero failures/skips; the configured
+case above and 12 QA runner controls also pass. Actual native phone captures are
+in `design/demos/unified-phone-workout-loop`. Older W3 instructions to construct
+an isolated shell are historical and must not be reintroduced.
 
 **Notification amendment (2026-09-09):** Ollie now requires the OSRS-style art on
 Watch, phone banners/inbox and push notifications, sized for each surface. Read

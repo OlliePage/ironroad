@@ -116,7 +116,7 @@ announced. No reset of earned progress is part of this programme.
   formula is included merely to make every tile move.
 - [ ] Reduce Motion shows final facts promptly; VoiceOver reads skill, XP and
   level transition. The static parchment is immediately available and Continue or
-  Skip reveals all facts without a timer. Existing Journey navigation continues to work.
+  Skip reveals all facts without a timer. Existing Map/game navigation continues to work.
 - [ ] Watch, phone banner/inbox and native notifications show correctly scaled
   skill art and readable level-up messages. Native preview rendering creates no
   canonical receipt; opening it fetches the recorded result through the existing route.

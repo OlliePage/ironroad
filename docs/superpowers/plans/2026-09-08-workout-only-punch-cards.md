@@ -121,17 +121,22 @@ and acceptance are in the [single-app work order](2026-09-09-unified-phone-worko
   cadence, 30/60-second failure backoff, coalesced manual refresh and cancellation.
 - [x] Canonical arrival and body-mass changes force a post-arrival progress read.
 - [x] Existing outcome inbox, setup/Keychain and server identities are reused.
-- [ ] Qualify those same services within `PhoneRootScreen`, retaining the accepted
+- [x] Qualify those same services within `PhoneRootScreen`, retaining the accepted
   eight tabs, stone rails/pillars, stateful overlays and game/gear/Energy access.
   No persisted mode switch, isolated root or duplicate Home history cache.
-- [ ] Rendered/offline/connection/notification-denial regressions and the real
+- [x] Rendered/offline/connection/notification-denial regressions and the real
   configured single-app loop pass; release `sh-unified-phone-app` with evidence.
 
 **Evidence / PR:** [W3 work order](2026-09-09-workout-mini-app.md),
 [source status](2026-09-09-workout-source-status.md) and
 [correction inbox](2026-09-09-phone-correction-inbox.md) record source/tests and
 independent reviews. The existing W2 inbox and connection store are reused.
-Final integrated signed regression/configured-server proof is owned by W7.
+The [single-app work order](2026-09-09-unified-phone-workout-loop.md) records
+current production source `11f2fa7`: **115 affected phone tests pass** (94 model/
+hosted + 21 native), with 12 QA runner controls. Test-only `cbe85bd` passes the
+exact configured HTTPS case once, with zero skips/failures: captured workout,
+Stats 15 → 151 → 15, separate skill notices, saved canonical result reopening,
+manual 82.4 kg and unseen 0. These are branch proofs; W8 remains live release work.
 
 ## W6 — one backfill and reliable catch-up
 
