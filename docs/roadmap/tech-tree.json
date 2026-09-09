@@ -2,7 +2,7 @@
   "meta": {
     "title": "Ironroad Tech Tree",
     "asOf": "2026-09-09",
-    "master": "9ee1dc4",
+    "master": "c0b68e2",
     "artifactUrl": "https://claude.ai/code/artifact/83226f18-9293-408c-840b-0bdaaba66308",
     "schematic": "docs/roadmap/production-schematic.md",
     "note": "Edit this graph and rebuild both pages. Status is evidence-led, never inferred from a push. Roadmap-only changes three-way merge onto origin/master; Pages follows verified master, with source.json identifying the source commit. Install tools/roadmap/git_hooks.py for Git-native push validation and remote-confirmed local publication. Hosted Actions stays manual-only. See docs/roadmap/2026-09-08-full-game-audit.md.",
@@ -1290,9 +1290,9 @@
       "id": "it-scroll-rules",
       "area": "items",
       "title": "Scrolls never expire",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
-      "summary": "No expiry, no perished state, one scroll open at a time, no new scroll while one is live, a container of their own outside the 28-slot bag; sessions_in_window becomes sessions_since_issue. Decision 20.",
+      "summary": "Scrolls never expire and have no perished state. New issuance defaults to one, while all legacy scrolls and completed rewards survive v29. Progress excludes the issuing workout, and recovered older workouts cannot complete future scrolls. The v22 and v33 upgrade paths and both Apple builds are verified. Decision 20; merged in PR #58.",
       "depends": [
         "it-quests"
       ],
@@ -1302,10 +1302,10 @@
         "Tests/IronroadPersistenceTests/SQLiteClueScrollTests.swift",
         "Tests/IronroadServerTests/QuestRouteTests.swift",
         "docs/product/2026-09-06-grill-session-decisions.md#20-clue-scrolls-never-expire",
-        "docs/roadmap/2026-09-09-active-work-audit.md"
+        "docs/roadmap/2026-09-09-active-work-audit.md",
+        "https://github.com/OlliePage/ironroad/pull/58"
       ],
-      "updated": "2026-09-09",
-      "branch": "codex/tech-tree-queue-cleanup"
+      "updated": "2026-09-09"
     },
     {
       "id": "it-movement-table",
@@ -4569,16 +4569,16 @@
     },
     {
       "name": "codex/tech-tree-queue-cleanup",
-      "role": "branch",
-      "ahead": 2,
+      "role": "merged",
+      "ahead": 0,
       "files": 15,
       "last": "2026-09-09T09:16:47+01:00",
-      "note": "Queue audit and completion of preserved G6 scroll work. Full macOS/Linux suites and both Apple compile gates passed; proceeding through the cleanup PR.",
+      "note": "PR #58 merged. All 18 original claims audited and the existing scroll node completed with macOS/Linux and Apple build evidence. This checkout is retained for review.",
       "nodes": [
         "it-scroll-rules"
       ],
-      "checkedAt": "2026-09-09T08:31:18+00:00",
-      "head": "43d7ca23a1467ef80eeb84ff74615fe344035b3a",
+      "checkedAt": "2026-09-09T08:48:59+00:00",
+      "head": "c0b68e260803ac27113f2ffa7d65c67bc763062e",
       "worktree": "fitscape-queue-cleanup"
     },
     {
