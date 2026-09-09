@@ -9,7 +9,7 @@ import Testing
 struct WatchOutcomeReducerTests {
     @Test("Each action advances exactly one compact reveal beat")
     func oneScreenPerBeat() throws {
-        var reducer = WatchOutcomeReducer(outcome: try watchLevelOutcome())
+        var reducer = WatchOutcomeReducer(outcome: try watchOrdinaryOutcome())
         #expect(reducer.beat == .workoutXP)
         reducer.advance()
         #expect(reducer.beat == .skillSplit)
@@ -23,7 +23,7 @@ struct WatchOutcomeReducerTests {
 
     @Test("Skip and Reduce Motion expose the final factual state immediately")
     func skipAndReduceMotion() throws {
-        let outcome = try watchLevelOutcome()
+        let outcome = try watchOrdinaryOutcome()
         var reducer = WatchOutcomeReducer(outcome: outcome)
         reducer.skip()
         #expect(reducer.beat == .finalSummary)
@@ -31,6 +31,33 @@ struct WatchOutcomeReducerTests {
         let reduced = WatchOutcomeReducer(outcome: outcome, reduceMotion: true)
         #expect(reduced.beat == .finalSummary)
         #expect(reduced.outcome.presentation == outcome.presentation)
+    }
+
+    @Test("A raised skill gets one static page before complete receipt facts")
+    func onePagePerActualRaisedSkill() throws {
+        var multi = WatchOutcomeReducer(outcome: try watchLevelOutcome())
+        #expect(multi.beat == .levelTransitions)
+        multi.advance()
+        #expect(multi.beat == .levelTransitions)
+        multi.advance()
+        #expect(multi.beat == .finalSummary)
+
+        // A schema-two collateral increase is the only actual level gain in
+        // this source. Its raw workout award has no corresponding increase.
+        var single = WatchOutcomeReducer(outcome: try watchCurrentStatsOutcome())
+        #expect(single.beat == .levelTransitions)
+        single.advance()
+        #expect(single.beat == .finalSummary)
+    }
+
+    @Test("Reduce Motion keeps the static congratulations and Skip opens all facts")
+    func staticLevelUpsUnderReduceMotion() throws {
+        var reducer = WatchOutcomeReducer(outcome: try watchLevelOutcome(), reduceMotion: true)
+        #expect(reducer.beat == .levelTransitions)
+        reducer.skip()
+        #expect(reducer.beat == .finalSummary)
+        reducer.advance()
+        #expect(reducer.beat == .finalSummary)
     }
 
     @Test("Haptics distinguish zero XP, an ordinary result, and a level transition")
