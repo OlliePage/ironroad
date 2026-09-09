@@ -2899,19 +2899,22 @@
       "id": "pl-physical-devices",
       "area": "platform",
       "title": "Signed builds on real devices",
-      "status": "blocked",
+      "status": "paused",
       "size": "M",
-      "summary": "Signed Debug builds are installed on real hardware as of 2026-09-06: uk.co.ollie.ironroad on the paired iPhone 17 Pro and uk.co.ollie.ironroad.watch on the Apple Watch Ultra, the Watch copy propagated from the phone. The Watch was registered in the developer account by automatic provisioning. What that does not yet prove is behaviour: Keychain, HealthKit background delivery and WatchConnectivity all need the app driven by hand on both devices, with connection settings entered and Health access granted. The 12 Watch unit tests could not be driven onto the Watch from the command line (the runner crashes before it connects); they are pure logic with no device dependency and pass on the simulator, so this is a convenience, not a gap.",
+      "summary": "Accepted signed phone/Watch builds are installed on the physical iPhone 17 Pro and Watch Ultra. The missing Watch test-host framework runpath is repaired and 77 tests pass on the actual Ultra; existing configuration, fresh direct reads and automatic companion exchange are proved. Hands-on navigation/accessibility, phone-away operation and HealthKit background delivery remain separate operator checks.",
       "depends": [
         "sh-connection",
         "en-sleep"
       ],
       "evidence": [
+        "design/reviews/2026-09-09-watch-native-master/physical-device-acceptance.json",
+        "docs/operations/2026-09-09-watch-visual-device-acceptance.md",
         "docs/operations/push-notifications.md",
         "docs/roadmap/2026-09-09-active-work-audit.md"
       ],
-      "updated": "2026-09-09",
-      "blocker": "Ollie: reconnect the paired Watch and exercise Keychain, HealthKit background delivery and WatchConnectivity on the physical devices. PR #49 proves phone installation/launch, but explicitly leaves the latest Watch installation and behavioural proof unconfirmed."
+      "updated": "2026-09-10",
+      "branch": "codex/watch-device-acceptance",
+      "pauseReason": "Signed normal builds installed/launched; 77 Watch tests pass on real Ultra and fresh direct reads/companion exchange are proved. Manual interaction, accessibility, phone-away use and HealthKit background delivery remain."
     },
     {
       "id": "pl-backups",
