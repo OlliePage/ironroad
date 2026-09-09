@@ -34,10 +34,11 @@
     "zoomControl": true,
     "mobileOverflow": false
   },
-  "projectGeneration": "determinism checked before commit; committed check follows",
+  "projectGeneration": "passes scripts/regenerate-project.sh --check on committed 0e9c688",
   "roadmapGeneration": "passes --check",
   "masterReferences": 20,
   "artValidation": "16 unchanged baseline breaches; no new breach",
   "physicalDeviceAcceptance": false,
-  "fullArtShipGatePassed": false
+  "fullArtShipGatePassed": false,
+  "nativeCommit": "0e9c688"
 }
