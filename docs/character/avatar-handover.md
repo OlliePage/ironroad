@@ -1,5 +1,14 @@
 # Avatar handover
 
+> **AD-026: rounded muscle geometry (2026-09-09).** The
+> [v4 source gallery](../../design/authoring/2026-09-09-rounded-muscles-v4/index.html)
+> replaces the pointed glute shelf with rounded full geometry and softens
+> thigh attachments, preserving independent strong growth. Fresh source
+> `8b7c7c08…` has a declared local XYZ base correction and its own scoped
+> validation, not an inherited v3 pass. Minor creases and visual approval
+> remain open; no production body, garment, appearance identity or phone
+> build is changed. See the muscle-growth report for exact domains/evidence.
+
 > **Independent leg growth is now required (AD-023):** read
 > `docs/character/2026-09-08-independent-muscle-growth.md` before more growth
 > authoring. Calves, quads, hamstrings and glutes must develop independently;

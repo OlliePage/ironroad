@@ -366,6 +366,28 @@ The first mass field also changed sign abruptly at the crotch and folded
 at the armpit. Smooth the authored field and check the complete 27-sample
 growth grid; do not lower the inversion, stretch or growth-band gates.
 
+### A smoother mesh is not necessarily a rounder muscle
+*2026-09-09*
+
+**What happened.** Two lower-body refinements passed surface checks and
+improved some face-angle measurements, yet matched side/rear renders still
+showed the same pointed glute shelf. Smooth shading and small surface
+adjustments retained the underlying wedge. Fitting a genuinely rounded end
+shape changed the silhouette, but exposed new sharp attachment creases.
+
+**What to do.** Inspect actual exported geometry with matched cameras early,
+before an expensive full validation run. Judge the whole contour as well as
+local face angles. Refine the base and grown surface together where their
+junction causes the defect, then revalidate both. Fixed stature and bone
+lengths do not require every tissue vertex to retain its Y coordinate.
+Preserve rejected captures; a technical pass is not visual acceptance.
+
+Do not freeze every zero-delta neighbour when smoothing a grown endpoint:
+that holds one side of the old boundary fixed and can sharpen the crease.
+Use a smooth anatomical collar across the join, keep protected regions
+fixed, and measure any changed overlap between independently controlled
+muscles.
+
 ### Generated art arrives as a full-canvas export
 *2026-09-03*
 

@@ -1,5 +1,14 @@
 # Art workstream handover
 
+> **AD-026: rounded muscle source preview (2026-09-09).** The
+> [v4 comparison](../../design/authoring/2026-09-09-rounded-muscles-v4/index.html)
+> uses fresh Blender geometry: full rounded glutes, softer thigh attachments
+> and the stronger independent range. Source `8b7c7c08…` changes the local
+> base as well as growth shapes; its checks are recorded in the muscle-growth
+> report. Rejected early sources remain archived. Minor attachment creases,
+> visual approval, production migration, clothed readability and phone
+> integration remain open; smooth shading is not the implementation.
+
 > **AD-023: independent lower-muscle growth.**
 > `docs/character/2026-09-08-independent-muscle-growth.md` records separate
 > calves/quads/hamstrings/glutes as a production requirement. The current

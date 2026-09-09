@@ -2046,6 +2046,15 @@ not reinterpret the legacy §3.4.5 bands or silently migrate their numerical
 gates. Final local bands, versioned consumers and garment transmission still
 need the explicit independent-muscle implementation under §10 and §13.25.
 
+**13.27 (2026-09-09, AD-026): muscular growth is rounded anatomy.**
+Ollie rejected the stronger study's block-like contours. Large muscles must
+remain full, rounded human forms with continuous anatomical transitions,
+including the underlying pelvis/upper-thigh surface where it creates a hard
+ridge. This is source geometry work, not an acceptance pass from smooth
+shading. Retain independent controls, prominent growth, fixed stature and
+limb lengths; report and revalidate any local basis change. No old growth
+band, collision gate, production schema or art-approval rule is relaxed.
+
 ---
 
 ## Appendix A. Worked derivation and golden vectors

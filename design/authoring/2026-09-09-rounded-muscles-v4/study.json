@@ -1,0 +1,1147 @@
+{
+  "authoring": {
+    "actual_blender_key_positions_sha256": {
+      "Basis": "8df2e4e2bd3a333ca963444e461baf56416c8f0231820fb1c2e4feb689763964",
+      "artist_leg_calves": "9967c6184ad6c3ca573b0f212c90b84a876d893da02b82df5bb42eedf08b59df",
+      "artist_leg_glutes": "33b9aa88089dd724e0977abb7ce3ff5d58707c50da23288f8776d8fef742cb2f",
+      "artist_leg_hamstrings": "57bb2486b860da97ef9a337d3fd49f7c386da15d1c4efa6596b9a3316c209363",
+      "artist_leg_quads": "c60f5d1491716505ebe95c94e59d4dcc209e488e4179f11740947b99ee3eeac4",
+      "ir_lean": "cd6e271f49f7f3825ccb886eef9cc713e1a798e2f416a7cae3a2ccb6b7b20016",
+      "ir_mass_lower": "74e1d0871d461b4ab52ec3c11fa0d4899343a727ca1fe12595e22f7ddc19727e",
+      "ir_mass_upper": "d0d07b25a29b9dff7b69106941745efe6c857a0e1f2fb84d9fac468c884a1f60",
+      "src_corner_lower_lean": "18920e0189f40ea82736f4c0fcf58151a624b41937cab02ac94b438a0c6f70ac",
+      "src_corner_upper_lean": "c043d0541dd4cd7234250a47a88ab76aefecd87d70671e92381e2ff4dbed70d0"
+    },
+    "anatomical_sculpt_version": 4,
+    "art_approved": false,
+    "artist_keys": {
+      "calves": "artist_leg_calves",
+      "glutes": "artist_leg_glutes",
+      "hamstrings": "artist_leg_hamstrings",
+      "quads": "artist_leg_quads"
+    },
+    "base_authoring": {
+      "anchor": "design/style/character.png",
+      "art_approved": false,
+      "blender": "5.2.1 LTS",
+      "inputs": {
+        "design/style/character.png": "5cc55921a8ef73dd047c62dae6786d56d6fdd964daafb35bf6e0fac7788ace7a",
+        "tools/character/blender/_rig.py": "f8eea7a52da8aa2e995d1c44b057138a74b3b4d4822479fdc31c31b1efc279af",
+        "tools/character/blender/body.py": "9e0840b9f128a3c5159e7a21a1740ecfef8442a7c2a5e61a9144ea619e122c91",
+        "tools/character/ironroad_character/contract.py": "24d0524cfb5bcb04b68490f2c20982873f5d22e6a7668df8e5cd77dccb3d38c2",
+        "tools/character/ironroad_character/gltf.py": "bb1134d206a6c458b222ae7843d59504b4b3dc0f086e03f3b50914261a3e2bd7",
+        "tools/character/ironroad_character/mathutil.py": "ecd34fa6f63efbf20f073cde067760efcc6aef931f1d39460272797ba5c06b1f"
+      },
+      "script": "tools/character/blender/body.py",
+      "stage": 2,
+      "voxel_m": 0.0035
+    },
+    "basis_change_domain": {
+      "absolute_x_less_than_m": 0.23,
+      "changed_axes": [
+        "x",
+        "y",
+        "z"
+      ],
+      "reference": "held v3 Basis coordinates",
+      "y_open_m": [
+        0.515,
+        1.115
+      ]
+    },
+    "blender": "5.2.1 LTS",
+    "checks": {
+      "actual_peak_cross_displacements_m": {
+        "calves": {
+          "calves": 0.0322361535912541,
+          "glutes": 0.0,
+          "hamstrings": 0.0,
+          "quads": 0.0
+        },
+        "glutes": {
+          "calves": 0.0,
+          "glutes": 0.0777895170458148,
+          "hamstrings": 1.0729870812532122e-06,
+          "quads": 0.0
+        },
+        "hamstrings": {
+          "calves": 0.0,
+          "glutes": 8.210658809886559e-05,
+          "hamstrings": 0.06309452758256043,
+          "quads": 0.0
+        },
+        "quads": {
+          "calves": 0.0,
+          "glutes": 0.0,
+          "hamstrings": 0.0,
+          "quads": 0.08200170361176118
+        }
+      },
+      "all_max_added_volume_v3_ratio": 1.0830502846670726,
+      "all_max_v3_volume_ratio": 1.021494638678144,
+      "all_max_volume_m3": 0.07195733479876497,
+      "anatomical_feather_overlaps": {
+        "glutes:calves": {
+          "both_over_one_mm_vertices": 0,
+          "both_over_point_one_mm_vertices": 0,
+          "max_shared_displacements_m": [
+            0,
+            0
+          ],
+          "maximum_simultaneous_smaller_displacement_m": 0.0,
+          "reference_bounds_m": null,
+          "shared_vertices": 0
+        },
+        "hamstrings:calves": {
+          "both_over_one_mm_vertices": 0,
+          "both_over_point_one_mm_vertices": 0,
+          "max_shared_displacements_m": [
+            0,
+            0
+          ],
+          "maximum_simultaneous_smaller_displacement_m": 0.0,
+          "reference_bounds_m": null,
+          "shared_vertices": 0
+        },
+        "hamstrings:glutes": {
+          "both_over_one_mm_vertices": 208,
+          "both_over_point_one_mm_vertices": 328,
+          "max_shared_displacements_m": [
+            0.06309452758256043,
+            0.0777895170458148
+          ],
+          "maximum_simultaneous_smaller_displacement_m": 0.03354507750225708,
+          "reference_bounds_m": [
+            [
+              -0.17580166459083557,
+              0.6300511956214905,
+              -0.09970911592245102
+            ],
+            [
+              0.17580166459083557,
+              0.9708123803138733,
+              0.03454478085041046
+            ]
+          ],
+          "shared_vertices": 618
+        },
+        "quads:calves": {
+          "both_over_one_mm_vertices": 0,
+          "both_over_point_one_mm_vertices": 0,
+          "max_shared_displacements_m": [
+            0,
+            0
+          ],
+          "maximum_simultaneous_smaller_displacement_m": 0.0,
+          "reference_bounds_m": null,
+          "shared_vertices": 0
+        },
+        "quads:glutes": {
+          "both_over_one_mm_vertices": 18,
+          "both_over_point_one_mm_vertices": 72,
+          "max_shared_displacements_m": [
+            0.052122019508751005,
+            0.035496206877722994
+          ],
+          "maximum_simultaneous_smaller_displacement_m": 0.0031163033077064436,
+          "reference_bounds_m": [
+            [
+              -0.17580166459083557,
+              0.6347981691360474,
+              -0.06561295688152313
+            ],
+            [
+              0.17580166459083557,
+              0.9896109104156494,
+              0.041433610022068024
+            ]
+          ],
+          "shared_vertices": 262
+        },
+        "quads:hamstrings": {
+          "both_over_one_mm_vertices": 88,
+          "both_over_point_one_mm_vertices": 206,
+          "max_shared_displacements_m": [
+            0.07377051325929207,
+            0.04744803860341877
+          ],
+          "maximum_simultaneous_smaller_displacement_m": 0.00790451623803687,
+          "reference_bounds_m": [
+            [
+              -0.17580166459083557,
+              0.5192935466766357,
+              -0.06561295688152313
+            ],
+            [
+              0.17580166459083557,
+              0.9708123803138733,
+              0.04125732183456421
+            ]
+          ],
+          "shared_vertices": 484
+        }
+      },
+      "artist_fields": {
+        "calves": {
+          "affected_vertices": 652,
+          "fixed_gain": 1.0,
+          "grown_volume_m3": 0.05851056322849008,
+          "maximum_displacement_m": 0.0322361535912541,
+          "maximum_extraction_error_m": 0.0,
+          "maximum_y_displacement_m": 0.0,
+          "peak_reference_position_m": [
+            0.09508238732814789,
+            0.34802207350730896,
+            -0.061187744140625
+          ],
+          "peak_vertex": 3391,
+          "support_bounds_m": [
+            [
+              -0.15072667598724365,
+              0.19152407348155975,
+              -0.0613965205848217
+            ],
+            [
+              0.15072667598724365,
+              0.46955880522727966,
+              0.007143322844058275
+            ]
+          ],
+          "v3_grown_volume_ratio": 1.0072417353257244,
+          "v3_peak_ratio": 1.0,
+          "v3_volume_gain_ratio": 1.0,
+          "volume_gain_over_basis_m3": 0.0008131786323924695
+        },
+        "glutes": {
+          "affected_vertices": 1092,
+          "anterior_collar_tail": {
+            "maximum_displacement_m": 5.019197964568203e-07,
+            "reference_domain": "old Z > .04 m and old Y > .90 m",
+            "vertices_over_point_one_mm": 0
+          },
+          "fixed_gain": 1.034008831482097,
+          "grown_volume_m3": 0.06206204903120383,
+          "maximum_displacement_m": 0.0777895170458148,
+          "maximum_extraction_error_m": 0.0,
+          "maximum_y_displacement_m": 0.0,
+          "peak_reference_position_m": [
+            0.10114743560552597,
+            0.9615635871887207,
+            -0.08687181025743484
+          ],
+          "peak_vertex": 4208,
+          "support_bounds_m": [
+            [
+              -0.17580166459083557,
+              0.6300511956214905,
+              -0.09970911592245102
+            ],
+            [
+              0.17580166459083557,
+              1.1105754375457764,
+              0.041433610022068024
+            ]
+          ],
+          "v3_grown_volume_ratio": 1.0207598647096605,
+          "v3_peak_ratio": 0.9595994915653075,
+          "v3_volume_gain_ratio": 1.238856600791998,
+          "volume_gain_over_basis_m3": 0.004364664435106219
+        },
+        "hamstrings": {
+          "affected_vertices": 1100,
+          "fixed_gain": 1.0451618340233866,
+          "grown_volume_m3": 0.06102442670253936,
+          "maximum_displacement_m": 0.06309452758256043,
+          "maximum_extraction_error_m": 0.0,
+          "maximum_y_displacement_m": 0.0,
+          "peak_reference_position_m": [
+            0.10687442123889923,
+            0.7111220359802246,
+            -0.07710738480091095
+          ],
+          "peak_vertex": 3800,
+          "support_bounds_m": [
+            [
+              -0.17580166459083557,
+              0.5190922617912292,
+              -0.09970911592245102
+            ],
+            [
+              0.17580166459083557,
+              0.9708123803138733,
+              0.04125732183456421
+            ]
+          ],
+          "v3_grown_volume_ratio": 1.007515538543773,
+          "v3_peak_ratio": 1.0000001534779914,
+          "v3_volume_gain_ratio": 1.0104900909062626,
+          "volume_gain_over_basis_m3": 0.0033270421064417466
+        },
+        "quads": {
+          "affected_vertices": 1132,
+          "fixed_gain": 1.0693033912765832,
+          "grown_volume_m3": 0.06325170652579308,
+          "maximum_displacement_m": 0.08200170361176118,
+          "maximum_extraction_error_m": 0.0,
+          "maximum_y_displacement_m": 0.0,
+          "peak_reference_position_m": [
+            0.12387046962976456,
+            0.7093183398246765,
+            0.05958482623100281
+          ],
+          "peak_vertex": 883,
+          "support_bounds_m": [
+            [
+              -0.17580166459083557,
+              0.5176447629928589,
+              -0.06561295688152313
+            ],
+            [
+              0.17580166459083557,
+              1.0094891786575317,
+              0.09564516693353653
+            ]
+          ],
+          "v3_grown_volume_ratio": 1.0080434353253644,
+          "v3_peak_ratio": 1.000000117110074,
+          "v3_volume_gain_ratio": 1.0153611280208885,
+          "volume_gain_over_basis_m3": 0.005554321929695467
+        }
+      },
+      "asset_version_diagnostics": {
+        "edge_ratio_range": [
+          0.23260943923283695,
+          2.9892572804428053
+        ],
+        "edges_outside_runtime_numeric_range_diagnostic_only": [
+          {
+            "new_length_m": 0.0013668263090289468,
+            "old_length_m": 0.005849423410589973,
+            "ratio": 0.2336685538192368,
+            "regions": [
+              "thigh_L",
+              "thigh_L"
+            ],
+            "vertices": [
+              689,
+              690
+            ]
+          },
+          {
+            "new_length_m": 0.00256033094140798,
+            "old_length_m": 0.011006995029316695,
+            "ratio": 0.23260943923283695,
+            "regions": [
+              "thigh_L",
+              "thigh_L"
+            ],
+            "vertices": [
+              3793,
+              3880
+            ]
+          },
+          {
+            "new_length_m": 0.0013668263090289468,
+            "old_length_m": 0.005849423410589973,
+            "ratio": 0.2336685538192368,
+            "regions": [
+              "thigh_R",
+              "thigh_R"
+            ],
+            "vertices": [
+              7703,
+              7704
+            ]
+          },
+          {
+            "new_length_m": 0.00256033094140798,
+            "old_length_m": 0.011006995029316695,
+            "ratio": 0.23260943923283695,
+            "regions": [
+              "thigh_R",
+              "thigh_R"
+            ],
+            "vertices": [
+              10805,
+              10892
+            ]
+          }
+        ],
+        "face_normal_dot_min": 0.7615902763477495,
+        "face_normal_dot_negative_count": 0,
+        "new_raw_basis_min_edge_m": 0.0013668263090289468,
+        "new_raw_basis_min_face_area_m2": 6.615876117287042e-07,
+        "scope": "old v3 asset vs newly authored zero Basis; not a runtime growth gate"
+      },
+      "basis_change": {
+        "allowed_domain": {
+          "absolute_x_less_than_m": 0.23,
+          "changed_axes": [
+            "x",
+            "y",
+            "z"
+          ],
+          "reference": "held v3 Basis coordinates",
+          "y_open_m": [
+            0.515,
+            1.115
+          ]
+        },
+        "changed_bounds_m": [
+          [
+            -0.17580166459083557,
+            0.5166282057762146,
+            -0.09991132467985153
+          ],
+          [
+            0.17580166459083557,
+            1.113045334815979,
+            0.09999027848243713
+          ]
+        ],
+        "changed_vertices": 2524,
+        "maximum_displacement_m": 0.03226032216480806,
+        "maximum_xyz_displacement_m": [
+          0.019019290804862976,
+          0.015147984027862549,
+          0.029331836849451065
+        ],
+        "maximum_y_displacement_m": 0.015147984027862549,
+        "normals_recomputed": true,
+        "old_volume_m3": 0.05727671297596984,
+        "stature_exact": true,
+        "v3_volume_ratio": 1.0073445489147441,
+        "volume_m3": 0.05769738459609761,
+        "y_coordinates_exact": false
+      },
+      "calf_delta_exact": true,
+      "garment_conformance": false,
+      "in_game": false,
+      "legacy_delta_buffers_exact": true,
+      "legacy_partition": false,
+      "multidimensional_acceptance": false,
+      "regional_growth_conformance": false,
+      "rest_crown_m": 1.7999999523162842,
+      "rest_sole_m": 0.0,
+      "selected_prototype_geometry_exact": true,
+      "triangles": 27596,
+      "vertices": 13800
+    },
+    "experimental_lower_muscles": true,
+    "export_adapter": "Actual key-block readback; original legacy delta bytes retained only after exact float32 coordinate reconstruction guard",
+    "field_design": {
+      "calves": {
+        "core_y_m": [
+          0.245,
+          0.425
+        ],
+        "landmarks_m": {
+          "lateral_belly": [
+            0.122,
+            0.382,
+            -0.045
+          ],
+          "medial_belly": [
+            0.082,
+            0.35,
+            -0.055
+          ]
+        },
+        "primary_direction": "-Z posterior",
+        "shape": "Posterior medial/lateral gastrocnemius bellies, medial lower; broad soleus fades into fixed Achilles",
+        "support_y_m": [
+          0.19,
+          0.47
+        ],
+        "v2_displacement_multiplier": 1
+      },
+      "glutes": {
+        "allowed_support_domain": {
+          "absolute_x_less_than_m": 0.23,
+          "changed_axes": [
+            "x",
+            "y",
+            "z"
+          ],
+          "reference": "held v3 Basis coordinates",
+          "y_open_m": [
+            0.515,
+            1.115
+          ]
+        },
+        "core_y_m": [
+          0.9,
+          1.005
+        ],
+        "ellipsoid": {
+          "basis_x_z_radii_m": [
+            0.095,
+            0.098
+          ],
+          "centre_m": [
+            0.1,
+            0.94,
+            -0.005
+          ],
+          "grown_x_z_radii_m": [
+            0.112,
+            0.176
+          ],
+          "medial_lower_feather_m": [
+            0.89,
+            0.96
+          ],
+          "outer_lower_feather_m": [
+            0.775,
+            0.82
+          ],
+          "smooth_union_radius_width": 0.1,
+          "upper_feather_m": [
+            1.075,
+            1.115
+          ],
+          "y_radius_m": 0.16
+        },
+        "feather_polynomial": "quintic smoothstep, C2 endpoints",
+        "overlap_note": "Topology-aware anatomical collars cross old zero-delta neighbours; overlap and peak-core cross-displacements are measured, not claimed disjoint",
+        "primary_direction": "-Z posterior and lateral X, with local Y redistribution at joins; posterior-dominant field with numerical collar tails measured",
+        "shape": "Actual paired ellipsoid endpoints replace the pointed carrier; shared collars join rounded cheeks to posterior thigh and lateral pelvis"
+      },
+      "hamstrings": {
+        "allowed_support_domain": {
+          "absolute_x_less_than_m": 0.23,
+          "changed_axes": [
+            "x",
+            "y",
+            "z"
+          ],
+          "reference": "held v3 Basis coordinates",
+          "y_open_m": [
+            0.515,
+            1.115
+          ]
+        },
+        "core_y_m": [
+          0.6,
+          0.81
+        ],
+        "landmarks_m": {
+          "lateral_belly": [
+            0.13,
+            0.737,
+            -0.07
+          ],
+          "medial_belly": [
+            0.08,
+            0.685,
+            -0.07
+          ]
+        },
+        "overlap_note": "Topology-aware anatomical collars cross old zero-delta neighbours; overlap and peak-core cross-displacements are measured, not claimed disjoint",
+        "primary_direction": "-Z posterior",
+        "shape": "Long paired posterior thigh bellies, lateral belly slightly higher; fades beneath the glute; twice v2 displacement at authoring maximum; actual XYZ surface fairing and shared geometric collars soften tendon transitions",
+        "support_y_m": [
+          0.53,
+          0.915
+        ],
+        "v2_displacement_multiplier": 2
+      },
+      "quads": {
+        "allowed_support_domain": {
+          "absolute_x_less_than_m": 0.23,
+          "changed_axes": [
+            "x",
+            "y",
+            "z"
+          ],
+          "reference": "held v3 Basis coordinates",
+          "y_open_m": [
+            0.515,
+            1.115
+          ]
+        },
+        "core_y_m": [
+          0.575,
+          0.84
+        ],
+        "landmarks_m": {
+          "lateral_vastus": [
+            0.147,
+            0.715,
+            0.055
+          ],
+          "medial_vastus": [
+            0.061,
+            0.595,
+            0.055
+          ],
+          "rectus": [
+            0.1,
+            0.76,
+            0.07
+          ]
+        },
+        "overlap_note": "Topology-aware anatomical collars cross old zero-delta neighbours; overlap and peak-core cross-displacements are measured, not claimed disjoint",
+        "primary_direction": "+Z anterior",
+        "shape": "Anterior rectus and broad lateral vastus belly; lower medial teardrop, no posterior thigh growth; twice v2 displacement at authoring maximum; actual XYZ surface fairing and shared geometric collars soften tendon transitions",
+        "support_y_m": [
+          0.515,
+          0.945
+        ],
+        "v2_displacement_multiplier": 2
+      }
+    },
+    "field_method": "independent_anatomical_displacement_fields_with_actual_surface_rounding",
+    "fixed_field_gains": {
+      "calves": 1.0,
+      "glutes": 1.034008831482097,
+      "hamstrings": 1.0451618340233866,
+      "quads": 1.0693033912765832
+    },
+    "fresh_blender_export": true,
+    "in_game": false,
+    "inputs": {
+      "design/authoring/2026-09-08-lower-muscles-v2/muscles.source.glb": "604af3c27971faddae96e0f7abecacfa3c0de250a33acf60aa9b8706a10c02a5",
+      "design/authoring/2026-09-08-lower-muscles-v2/study.json": "bbbf7fa78481939e2e6e7e8a88ed661fca65f75f1f589d42019ba4347c196d20",
+      "design/authoring/2026-09-09-lower-muscles-v3/muscles.source.glb": "a4a8287061b0ee996cee669479824870ee0204cef0e9a54ae6ca30149596e5b9",
+      "design/authoring/2026-09-09-lower-muscles-v3/study.json": "ee8d3fad2b8ac74348918e401f36d504ed19c09850c71eccfb9b059ea4e455de",
+      "design/style/character.png": "5cc55921a8ef73dd047c62dae6786d56d6fdd964daafb35bf6e0fac7788ace7a",
+      "tools/character/blender/_rig.py": "f8eea7a52da8aa2e995d1c44b057138a74b3b4d4822479fdc31c31b1efc279af",
+      "tools/character/blender/body.py": "9e0840b9f128a3c5159e7a21a1740ecfef8442a7c2a5e61a9144ea619e122c91",
+      "tools/character/blender/lower_muscle_sculpt.py": "580250cb54afc5000b9ab97ae353758169b44ca67f13a0eaa80943528f33c215",
+      "tools/character/blender/lower_muscle_sculpt_v3.py": "54d92c85904ea416fbc63bff9bfc35feb37775ab3c5eff40bc3bf7a892031291",
+      "tools/character/blender/lower_muscle_sculpt_v4.py": "3d8293e50495b97474de598c5f106f48e887658295655709ef0f4f4a89a485d4",
+      "tools/character/blender/lower_muscle_study.py": "fe7ae9a6eec2eca5701c27e62b4f23856692abe1d90e0fce93b9045f4c628f35",
+      "tools/character/ironroad_character/appearance.py": "54ab2984dc941ea90cb47fd64c796a2b2495da92629e7a63b0dbab9f013bbe6a",
+      "tools/character/ironroad_character/contract.py": "24d0524cfb5bcb04b68490f2c20982873f5d22e6a7668df8e5cd77dccb3d38c2",
+      "tools/character/ironroad_character/gltf.py": "bb1134d206a6c458b222ae7843d59504b4b3dc0f086e03f3b50914261a3e2bd7",
+      "tools/character/ironroad_character/mathutil.py": "ecd34fa6f63efbf20f073cde067760efcc6aef931f1d39460272797ba5c06b1f"
+    },
+    "legacy_float32_representation": {
+      "ir_lean": {
+        "naive_delta_scalar_mismatches": 6,
+        "preserved_buffer_float32_coordinate_mismatches": 0
+      },
+      "ir_mass_lower": {
+        "naive_delta_scalar_mismatches": 361,
+        "preserved_buffer_float32_coordinate_mismatches": 0
+      },
+      "ir_mass_upper": {
+        "naive_delta_scalar_mismatches": 96,
+        "preserved_buffer_float32_coordinate_mismatches": 0
+      },
+      "src_corner_lower_lean": {
+        "naive_delta_scalar_mismatches": 361,
+        "preserved_buffer_float32_coordinate_mismatches": 0
+      },
+      "src_corner_upper_lean": {
+        "naive_delta_scalar_mismatches": 100,
+        "preserved_buffer_float32_coordinate_mismatches": 0
+      }
+    },
+    "legacy_keys_preserved": [
+      "ir_mass_upper",
+      "ir_mass_lower",
+      "ir_lean",
+      "src_corner_upper_lean",
+      "src_corner_lower_lean"
+    ],
+    "legacy_partition": false,
+    "local_basis_correction": true,
+    "local_basis_y_redistribution": true,
+    "numpy": "2.3.4",
+    "prior_conformance_covers_changed_basis": false,
+    "production_schema": false,
+    "prototype_only": false,
+    "script": "tools/character/blender/lower_muscle_sculpt_v4.py",
+    "script_sha256": "3d8293e50495b97474de598c5f106f48e887658295655709ef0f4f4a89a485d4",
+    "selected_prototype": {
+      "art_approved": false,
+      "float32_array_sha256": {
+        "Basis": "8df2e4e2bd3a333ca963444e461baf56416c8f0231820fb1c2e4feb689763964",
+        "artist_leg_calves": "31c03cdf0b0a29a13041513c6f1ec01cfb3f7da29e506eb8bb1e3a8ae0202874",
+        "artist_leg_glutes": "12ec481ab4cd0c1e33a463971d4eccdbe7904a9ca220ee5c7cdebe133d83accd",
+        "artist_leg_hamstrings": "0c8544525b586150322966f82f68260355452daf8f02e4d61bde22e45786cff7",
+        "artist_leg_quads": "036872ab1a8eb3032b27a5fff6abe768e771f06e13cdde089017e4bef3f8dfe1"
+      },
+      "name": "array-collars8",
+      "sha256": "eca0d2b009e0d23a6d6913de6c5de827de5a1b44fc50ad4efc5ca9274e4b4e4d"
+    },
+    "source_method": "actual_blender_key_blocks",
+    "stage": 2,
+    "surface_rounding": {
+      "collars": {
+        "edge_weights": "inverse mean length over Basis and isolated Q/H/G endpoints",
+        "fixed_field_gains": {
+          "calves": 1.0,
+          "glutes": 1.034008831482097,
+          "hamstrings": 1.0451618340233866,
+          "quads": 1.0693033912765832
+        },
+        "lateral_feather_m": [
+          0.205,
+          0.23
+        ],
+        "longitudinal_feathers_m": [
+          [
+            0.515,
+            0.565
+          ],
+          [
+            1.065,
+            1.115
+          ]
+        ],
+        "medial_protection_m": [
+          0.035,
+          0.065
+        ],
+        "passes": 8,
+        "step": 0.3,
+        "zero_delta_neighbours_frozen": false
+      },
+      "ellipsoid": {
+        "basis_x_z_radii_m": [
+          0.095,
+          0.098
+        ],
+        "centre_m": [
+          0.1,
+          0.94,
+          -0.005
+        ],
+        "grown_x_z_radii_m": [
+          0.112,
+          0.176
+        ],
+        "medial_lower_feather_m": [
+          0.89,
+          0.96
+        ],
+        "outer_lower_feather_m": [
+          0.775,
+          0.82
+        ],
+        "smooth_union_radius_width": 0.1,
+        "upper_feather_m": [
+          1.075,
+          1.115
+        ],
+        "y_radius_m": 0.16
+      },
+      "float32_boundaries": [
+        "held v3 Basis and actual v3 deltas",
+        "paired-faired Basis and Q/H key deltas",
+        "ellipsoid Basis and G key delta",
+        "collar-faired Basis and Q/H/G key deltas"
+      ],
+      "initial_fairing": {
+        "edge_weight_power": 1,
+        "fixed_field_gains": {
+          "hamstrings": 0.9908524359365671,
+          "quads": 0.9924720124929522
+        },
+        "lateral_feather_m": [
+          0.205,
+          0.23
+        ],
+        "longitudinal_feathers_m": [
+          [
+            0.515,
+            0.61
+          ],
+          [
+            1.025,
+            1.115
+          ]
+        ],
+        "negative_step": -0.42,
+        "pairs": 40,
+        "positive_step": 0.4
+      },
+      "method": "paired_xyz_fairing_then_actual_ellipsoid_union_then_shared_geometric_collars",
+      "minimum_weight_distance_m": 0.001,
+      "normal_policy": "recomputed area-weighted actual Basis normals, including affected one-ring neighbours",
+      "volume_note": "Actual volumes are reported; the fuller glute dome intentionally adds more tissue than v3"
+    }
+  },
+  "roundtrip_checks": {
+    "actual_peak_cross_displacements_m": {
+      "calves": {
+        "calves": 0.0322361535912541,
+        "glutes": 0.0,
+        "hamstrings": 0.0,
+        "quads": 0.0
+      },
+      "glutes": {
+        "calves": 0.0,
+        "glutes": 0.0777895170458148,
+        "hamstrings": 1.0729870812532122e-06,
+        "quads": 0.0
+      },
+      "hamstrings": {
+        "calves": 0.0,
+        "glutes": 8.210658809886559e-05,
+        "hamstrings": 0.06309452758256043,
+        "quads": 0.0
+      },
+      "quads": {
+        "calves": 0.0,
+        "glutes": 0.0,
+        "hamstrings": 0.0,
+        "quads": 0.08200170361176118
+      }
+    },
+    "all_max_added_volume_v3_ratio": 1.0830502846670726,
+    "all_max_v3_volume_ratio": 1.021494638678144,
+    "all_max_volume_m3": 0.07195733479876497,
+    "anatomical_feather_overlaps": {
+      "glutes:calves": {
+        "both_over_one_mm_vertices": 0,
+        "both_over_point_one_mm_vertices": 0,
+        "max_shared_displacements_m": [
+          0,
+          0
+        ],
+        "maximum_simultaneous_smaller_displacement_m": 0.0,
+        "reference_bounds_m": null,
+        "shared_vertices": 0
+      },
+      "hamstrings:calves": {
+        "both_over_one_mm_vertices": 0,
+        "both_over_point_one_mm_vertices": 0,
+        "max_shared_displacements_m": [
+          0,
+          0
+        ],
+        "maximum_simultaneous_smaller_displacement_m": 0.0,
+        "reference_bounds_m": null,
+        "shared_vertices": 0
+      },
+      "hamstrings:glutes": {
+        "both_over_one_mm_vertices": 208,
+        "both_over_point_one_mm_vertices": 328,
+        "max_shared_displacements_m": [
+          0.06309452758256043,
+          0.0777895170458148
+        ],
+        "maximum_simultaneous_smaller_displacement_m": 0.03354507750225708,
+        "reference_bounds_m": [
+          [
+            -0.17580166459083557,
+            0.6300511956214905,
+            -0.09970911592245102
+          ],
+          [
+            0.17580166459083557,
+            0.9708123803138733,
+            0.03454478085041046
+          ]
+        ],
+        "shared_vertices": 618
+      },
+      "quads:calves": {
+        "both_over_one_mm_vertices": 0,
+        "both_over_point_one_mm_vertices": 0,
+        "max_shared_displacements_m": [
+          0,
+          0
+        ],
+        "maximum_simultaneous_smaller_displacement_m": 0.0,
+        "reference_bounds_m": null,
+        "shared_vertices": 0
+      },
+      "quads:glutes": {
+        "both_over_one_mm_vertices": 18,
+        "both_over_point_one_mm_vertices": 72,
+        "max_shared_displacements_m": [
+          0.052122019508751005,
+          0.035496206877722994
+        ],
+        "maximum_simultaneous_smaller_displacement_m": 0.0031163033077064436,
+        "reference_bounds_m": [
+          [
+            -0.17580166459083557,
+            0.6347981691360474,
+            -0.06561295688152313
+          ],
+          [
+            0.17580166459083557,
+            0.9896109104156494,
+            0.041433610022068024
+          ]
+        ],
+        "shared_vertices": 262
+      },
+      "quads:hamstrings": {
+        "both_over_one_mm_vertices": 88,
+        "both_over_point_one_mm_vertices": 206,
+        "max_shared_displacements_m": [
+          0.07377051325929207,
+          0.04744803860341877
+        ],
+        "maximum_simultaneous_smaller_displacement_m": 0.00790451623803687,
+        "reference_bounds_m": [
+          [
+            -0.17580166459083557,
+            0.5192935466766357,
+            -0.06561295688152313
+          ],
+          [
+            0.17580166459083557,
+            0.9708123803138733,
+            0.04125732183456421
+          ]
+        ],
+        "shared_vertices": 484
+      }
+    },
+    "artist_fields": {
+      "calves": {
+        "affected_vertices": 652,
+        "fixed_gain": 1.0,
+        "grown_volume_m3": 0.05851056322849008,
+        "maximum_displacement_m": 0.0322361535912541,
+        "maximum_extraction_error_m": 0.0,
+        "maximum_y_displacement_m": 0.0,
+        "peak_reference_position_m": [
+          0.09508238732814789,
+          0.34802207350730896,
+          -0.061187744140625
+        ],
+        "peak_vertex": 3391,
+        "support_bounds_m": [
+          [
+            -0.15072667598724365,
+            0.19152407348155975,
+            -0.0613965205848217
+          ],
+          [
+            0.15072667598724365,
+            0.46955880522727966,
+            0.007143322844058275
+          ]
+        ],
+        "v3_grown_volume_ratio": 1.0072417353257244,
+        "v3_peak_ratio": 1.0,
+        "v3_volume_gain_ratio": 1.0,
+        "volume_gain_over_basis_m3": 0.0008131786323924695
+      },
+      "glutes": {
+        "affected_vertices": 1092,
+        "anterior_collar_tail": {
+          "maximum_displacement_m": 5.019197964568203e-07,
+          "reference_domain": "old Z > .04 m and old Y > .90 m",
+          "vertices_over_point_one_mm": 0
+        },
+        "fixed_gain": 1.034008831482097,
+        "grown_volume_m3": 0.06206204903120383,
+        "maximum_displacement_m": 0.0777895170458148,
+        "maximum_extraction_error_m": 0.0,
+        "maximum_y_displacement_m": 0.0,
+        "peak_reference_position_m": [
+          0.10114743560552597,
+          0.9615635871887207,
+          -0.08687181025743484
+        ],
+        "peak_vertex": 4208,
+        "support_bounds_m": [
+          [
+            -0.17580166459083557,
+            0.6300511956214905,
+            -0.09970911592245102
+          ],
+          [
+            0.17580166459083557,
+            1.1105754375457764,
+            0.041433610022068024
+          ]
+        ],
+        "v3_grown_volume_ratio": 1.0207598647096605,
+        "v3_peak_ratio": 0.9595994915653075,
+        "v3_volume_gain_ratio": 1.238856600791998,
+        "volume_gain_over_basis_m3": 0.004364664435106219
+      },
+      "hamstrings": {
+        "affected_vertices": 1100,
+        "fixed_gain": 1.0451618340233866,
+        "grown_volume_m3": 0.06102442670253936,
+        "maximum_displacement_m": 0.06309452758256043,
+        "maximum_extraction_error_m": 0.0,
+        "maximum_y_displacement_m": 0.0,
+        "peak_reference_position_m": [
+          0.10687442123889923,
+          0.7111220359802246,
+          -0.07710738480091095
+        ],
+        "peak_vertex": 3800,
+        "support_bounds_m": [
+          [
+            -0.17580166459083557,
+            0.5190922617912292,
+            -0.09970911592245102
+          ],
+          [
+            0.17580166459083557,
+            0.9708123803138733,
+            0.04125732183456421
+          ]
+        ],
+        "v3_grown_volume_ratio": 1.007515538543773,
+        "v3_peak_ratio": 1.0000001534779914,
+        "v3_volume_gain_ratio": 1.0104900909062626,
+        "volume_gain_over_basis_m3": 0.0033270421064417466
+      },
+      "quads": {
+        "affected_vertices": 1132,
+        "fixed_gain": 1.0693033912765832,
+        "grown_volume_m3": 0.06325170652579308,
+        "maximum_displacement_m": 0.08200170361176118,
+        "maximum_extraction_error_m": 0.0,
+        "maximum_y_displacement_m": 0.0,
+        "peak_reference_position_m": [
+          0.12387046962976456,
+          0.7093183398246765,
+          0.05958482623100281
+        ],
+        "peak_vertex": 883,
+        "support_bounds_m": [
+          [
+            -0.17580166459083557,
+            0.5176447629928589,
+            -0.06561295688152313
+          ],
+          [
+            0.17580166459083557,
+            1.0094891786575317,
+            0.09564516693353653
+          ]
+        ],
+        "v3_grown_volume_ratio": 1.0080434353253644,
+        "v3_peak_ratio": 1.000000117110074,
+        "v3_volume_gain_ratio": 1.0153611280208885,
+        "volume_gain_over_basis_m3": 0.005554321929695467
+      }
+    },
+    "asset_version_diagnostics": {
+      "edge_ratio_range": [
+        0.23260943923283695,
+        2.9892572804428053
+      ],
+      "edges_outside_runtime_numeric_range_diagnostic_only": [
+        {
+          "new_length_m": 0.0013668263090289468,
+          "old_length_m": 0.005849423410589973,
+          "ratio": 0.2336685538192368,
+          "regions": [
+            "thigh_L",
+            "thigh_L"
+          ],
+          "vertices": [
+            689,
+            690
+          ]
+        },
+        {
+          "new_length_m": 0.00256033094140798,
+          "old_length_m": 0.011006995029316695,
+          "ratio": 0.23260943923283695,
+          "regions": [
+            "thigh_L",
+            "thigh_L"
+          ],
+          "vertices": [
+            3793,
+            3880
+          ]
+        },
+        {
+          "new_length_m": 0.0013668263090289468,
+          "old_length_m": 0.005849423410589973,
+          "ratio": 0.2336685538192368,
+          "regions": [
+            "thigh_R",
+            "thigh_R"
+          ],
+          "vertices": [
+            7703,
+            7704
+          ]
+        },
+        {
+          "new_length_m": 0.00256033094140798,
+          "old_length_m": 0.011006995029316695,
+          "ratio": 0.23260943923283695,
+          "regions": [
+            "thigh_R",
+            "thigh_R"
+          ],
+          "vertices": [
+            10805,
+            10892
+          ]
+        }
+      ],
+      "face_normal_dot_min": 0.7615902763477495,
+      "face_normal_dot_negative_count": 0,
+      "new_raw_basis_min_edge_m": 0.0013668263090289468,
+      "new_raw_basis_min_face_area_m2": 6.615876117287042e-07,
+      "scope": "old v3 asset vs newly authored zero Basis; not a runtime growth gate"
+    },
+    "basis_change": {
+      "allowed_domain": {
+        "absolute_x_less_than_m": 0.23,
+        "changed_axes": [
+          "x",
+          "y",
+          "z"
+        ],
+        "reference": "held v3 Basis coordinates",
+        "y_open_m": [
+          0.515,
+          1.115
+        ]
+      },
+      "changed_bounds_m": [
+        [
+          -0.17580166459083557,
+          0.5166282057762146,
+          -0.09991132467985153
+        ],
+        [
+          0.17580166459083557,
+          1.113045334815979,
+          0.09999027848243713
+        ]
+      ],
+      "changed_vertices": 2524,
+      "maximum_displacement_m": 0.03226032216480806,
+      "maximum_xyz_displacement_m": [
+        0.019019290804862976,
+        0.015147984027862549,
+        0.029331836849451065
+      ],
+      "maximum_y_displacement_m": 0.015147984027862549,
+      "normals_recomputed": true,
+      "old_volume_m3": 0.05727671297596984,
+      "stature_exact": true,
+      "v3_volume_ratio": 1.0073445489147441,
+      "volume_m3": 0.05769738459609761,
+      "y_coordinates_exact": false
+    },
+    "calf_delta_exact": true,
+    "garment_conformance": false,
+    "in_game": false,
+    "legacy_delta_buffers_exact": true,
+    "legacy_partition": false,
+    "multidimensional_acceptance": false,
+    "regional_growth_conformance": false,
+    "rest_crown_m": 1.7999999523162842,
+    "rest_sole_m": 0.0,
+    "selected_prototype_geometry_exact": true,
+    "triangles": 27596,
+    "vertices": 13800
+  },
+  "sha256": "8b7c7c081cb6b5da27d0b1b64c6f9f365fcfd02327ea06117a1df6bf8618808a",
+  "source": "design/authoring/2026-09-09-rounded-muscles-v4/muscles.source.glb"
+}

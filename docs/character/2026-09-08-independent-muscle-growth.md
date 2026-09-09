@@ -38,6 +38,17 @@ glute contour must report its actual peak ratio rather than claim identical
 shape scaling. Neither candidate is approved in advance. Unclothed source
 stills cannot close the garment-readability gate.
 
+**AD-026, 2026-09-09:** Ollie rejected the v3 shapes' sharp, block-like
+edges. Large muscle bellies must look rounded and full, with continuous
+transitions into neighbouring tissue. The prior preview already uses smooth
+polygon shading; its angular underlying hip/pelvis and muscle contours must
+be reshaped in the actual source. Retain the stronger range and independent
+controls, not a smaller or uniformly inflated leg. If the local lower-body
+basis changes, declare and measure that change, preserve stature/rig and
+protected areas, and revalidate it. Prior exact-basis and legacy-geometry
+passes do not automatically apply to a new basis. Old sources and their
+comparison receipts remain historical evidence, not files to overwrite.
+
 ## The reproduced gap
 
 The skill/XP data already distinguishes all four IDs. No new skills, XP
@@ -288,3 +299,118 @@ build is replaced by this study. The matrices keep legacy growth/lean off
 and bearing 1, so full mixed-growth, all registered poses, actual live
 cameras and garment fit remain open. Neither stronger candidate has
 received visual approval.
+
+## Rounded v4 source checkpoint — AD-026
+
+The held fresh-Blender source is
+`8b7c7c081cb6b5da27d0b1b64c6f9f365fcfd02327ea06117a1df6bf8618808a`.
+Its [authoring receipt](../../design/authoring/2026-09-09-rounded-muscles-v4/study.json)
+records exact geometry parity to the selected, explicitly temporary collars8
+prototype and actual Blender key-block/readback proofs. The final generator
+has no temporary-prototype file dependency. The source is unapproved and is
+not installed in the app.
+
+AD-026 changes the actual local source geometry, not just its shading. Matched
+side/rear review rejected both an initial transverse refinement and a larger
+XYZ refinement because they retained the pointed glute shelf. An explicit
+rounded end-surface projection finally changed the silhouette. Its first
+attachment treatment still produced sharp fan-like creases; smoothing across
+both sides of those joins, rather than freezing zero-delta neighbours, made
+the transition materially more continuous. Quads and hamstrings retain their
+strong anterior/posterior bellies with softer knee attachments.
+
+The selected recipe fits paired rounded glute surfaces, then uses shared
+local surface smoothing for the base and grown endpoints. The old v2/v3
+sources, scripts and receipts remain unchanged. The first rejected v4
+Blender source and its capture-time author/renderer/QA snapshots are retained
+under `design/authoring/2026-09-09-rounded-muscles-v4/rejected-early/`.
+Intermediate array prototypes were explicitly labelled and cannot enter the
+final gallery as fresh Blender sources.
+
+Unlike v3, this revision may redistribute local tissue in X, Y and Z. The
+edit domain is measured on the held v3 coordinates: 0.515 < Y < 1.115 m and
+|X| < 0.23 m. Protected vertices, the rest skeleton, skeletal limb lengths,
+crown/sole stature, topology, skin weights, UVs/material, five legacy delta
+buffers and the calf delta remain fixed. Individual tissue-vertex Y identity
+was an experiment constraint, not the fixed-stature requirement.
+
+The actual base changes 2,524 vertices by at most 32.2603 mm, including up to
+15.1480 mm of local Y redistribution. Base volume is 1.00734 times v3; stature
+stays 1.8 m. The grown muscle measurements are:
+
+| Muscle | Maximum added displacement | Peak relative to v3 | Added volume relative to v3 |
+|---|---:|---:|---:|
+| Quads | 82.0017 mm | 1.0000 | 1.01536 |
+| Hamstrings | 63.0945 mm | 1.0000 | 1.01049 |
+| Glutes | 77.7895 mm | 0.95960 | 1.23886 |
+| Calves | 32.2362 mm | 1.0000 | 1.00000 |
+
+These are displacement and added-volume comparisons, not circumference-band
+measurements. The glute remains near twice the v2 peak while its rounded
+envelope contains more added tissue than v3. The shared collars are not
+disjoint supports: at the hamstring peak, the glute field contributes
+0.082107 mm; at the glute peak, the hamstring field contributes 0.001073 mm.
+Other fields are exactly zero at the quad and calf peaks. The receipt records
+all overlaps and the sub-micrometre anterior glute tail; no independent
+control is driven by another control's value.
+
+Validation must distinguish these domains:
+
+- Actual new geometry and growth are checked against the new source's own
+  base, with unchanged absolute mesh, inversion, stretch and collision rules.
+- Old-v3 to new-base edge/normal differences are asset-redesign diagnostics,
+  not a runtime morph between two models. Section 3.4.7 constrains a channel
+  sample against **its own rest mesh**, not a historical source's edge lengths.
+  Report these differences without treating them as a hidden exemption.
+- Legacy compatibility uses the unchanged importer, quantisation, masks,
+  corrective derivation and original 27-sample gate. It does not validate
+  independent production channels that the legacy importer still ignores.
+
+The [final gallery](../../design/authoring/2026-09-09-rounded-muscles-v4/index.html)
+and [render receipt](../../design/authoring/2026-09-09-rounded-muscles-v4/views.json)
+use that held source: three 1600 × 3000 matched side/rear images, plus a
+1206 × 630 full-body reference displayed at 402 × 210 CSS pixels, with the
+human at 100 pt. It is the same neutral-clay, elevated orthographic size
+proxy as v3, not an actual game camera or clothed capture. The gallery was
+opened in Safari. Source selection and passing checks are not Ollie's visual
+approval: the faint medial fold, outer-upper-hip seam and small quad/knee
+transition lines remain for review. The old angular glute shelf is visibly
+replaced by a full rounded curve; there is no claim of finished anatomical art.
+
+Completed verification on the held source:
+
+- Fast source/tool/gallery suites: **493 passed in 10.40 s**, including the
+  current author and final render/artifact checks. Historical source/tool
+  tests are included; do not add earlier checkpoint counts to this total.
+- Original imported-body measurement subset: **56 passed, 13 skipped,
+  30 deselected in 20.81 s**. Skips are central loops with no mirrored side.
+  The exclusions are the 27 grid samples run separately below, the old
+  exact-five-source-key assertion (v4 deliberately has nine), and the old
+  v8-only provenance and regeneration assertions. No measurement tolerance
+  changed; the new source has its own nine-key and actual-export proof.
+- Independent [geometry receipt](../../design/authoring/2026-09-09-rounded-muscles-v4/geometry-checks.json):
+  **90 passed in 317.96 s**. All **28 raw artist** full-body configurations
+  and **27 imported original legacy-grid** configurations have **zero raw
+  intersecting triangle pairs**. Twenty further intermediate-growth cases
+  have surface-only coverage, not additional collision coverage. Preservation,
+  actual Blender coordinates, locality, normal derivation, contour measurement
+  and the corrected diagnostic-domain helpers are covered separately.
+- Old-to-new source edge ratios include four edges below 0.25, with a minimum
+  of 0.232609. These are measured redesign differences, not runtime growth
+  violations: the affected new edges are 1.36683 and 2.56033 mm and their
+  mirrors, above the unchanged absolute minimum. Actual new-source growth
+  comparisons retain the original limits.
+- The additional absolute-edge diagnostic on imported legacy `mu = 1`
+  still finds 28 sub-millimetre upper-torso triangles in nine samples. Their
+  IDs and actual positions are exactly unchanged from imported v3. The
+  original grid gate passes; this inherited diagnostic is not silently
+  reclassified as an unconditional full-conformance pass.
+
+Source, author, renderer, QA and historical-reference hashes were held for
+their respective runs. The five legacy float32 displacement buffers are
+preserved only after proving that they reconstruct every actual authored
+Blender key coordinate exactly; all ten base/key coordinate hashes survive
+the GLB readback. Previous production assets, schema registries and hashed
+modules are unchanged. Production independent-channel migration, mixed
+growth/definition, equipment, all-clip live presentation and phone/Watch
+integration remain open; this source checkpoint does not freeze the body.
