@@ -6,7 +6,7 @@
 > with passing evidence committed alongside the code. This archival document
 > does not claim that the repairs are built or that S1 is complete.
 
-**Date:** 2026-09-08. **Status:** source review completed; repairs not started.
+**Date:** 2026-09-08. **Status:** R1 contract reviewed 2026-09-09; repairs in progress.
 **Archive node:** `qa-hevy-loop-plan`. **Implementation nodes:**
 `in-scoring-version`, `in-projection`, `pr-level-multiplier`, and
 `wd-move-points-projection`, claimed by the coordinator when their work starts.
@@ -212,21 +212,85 @@ and QA tasks connect it. Allocation caps do not apply to this recalculation.
 
 ### R1 — Reconcile the branch and record the scoring-data contract
 
-- [ ] Create an isolated integration worktree from the then-current fetched
+- [x] Create an isolated integration worktree from the then-current fetched
   master; preserve the old `s1-projection` ref and its commit history. Integrate
   its reviewed foundation and Task 4 for repair. Do not use a shared stash.
-- [ ] Recheck `Database.registeredMigrationIdentifiers` on master before
+- [x] Recheck `Database.registeredMigrationIdentifiers` on master before
   numbering new migrations. At review time local master `793ba2e` ended at v22;
   this is evidence, not a reserved migration number. Preserve master's shared
   copy changes in `HevyKit`, Core and tests.
-- [ ] In this document, record the exact raw/adapted input fields, base/final XP
+- [x] In this document, record the exact raw/adapted input fields, base/final XP
   outputs, source-coordinate representation, frozen-row treatment, grant and
   modifier inputs, and version policy agreed with S2. S2's live dated provider
   remains authoritative for its average. Reject unknown versions and malformed
   required inputs at the shared boundary; never fall back silently.
-- [ ] Have an independent reviewer check that contract against F1–F7 before
+- [x] Have an independent reviewer check that contract against F1–F7 before
   schema/code work. Commit the integration and contract checkpoint. This is an
   implementation-design task, not a request to reconsider the approved formula.
+
+#### Reviewed R1 contract (2026-09-09)
+
+The coordinator preserved `s1-projection` at `e7d3254`, created the isolated
+`codex/scoring-replay-repairs` fork, and merged fetched master by content in
+`5cbf658`. This preserves S1's foundation and W1/W2. Independent reviewer
+`review_s1` checked and approved this contract against the source before repair
+code. The post-merge focused baseline executed **43 tests in 7 suites**, all
+passing; those existing tests do not close F1–F7.
+
+| Boundary | Required meaning |
+|---|---|
+| Raw history | Existing workout date, source exercise/set indices, raw logged weight, repetitions and set kind remain authoritative. A nil logged weight is valid bodyweight input. Absolute attribution remains primary 1.0 plus each secondary 0.33, including combined shares. |
+| Missing provenance | Additive **v34** records a versioned `workout_scoring_input` document per user/workout: source coordinates, exercise type, adapted-set inclusion, effective load and body mass at ingestion, and historical numeric modifiers by exercise/skill. This document supplies missing provenance, not a second copy of raw weight/reps/date. Record all adapted sets, including those subsequently skipped by the scorer. |
+| Raw versus effective load | For new v1 inputs, replay uses recorded `effectiveLoadAtIngest`; for complete v2 inputs, resolve raw load/type through `HevyKit.resolveLoad` using the same dated body mass that prices S. Recorded load/mass are immutable ingestion audit, never a v2 cache. Unknown versions and malformed required inputs throw before writes. |
+| One calculation | The shared Core workout scorer is called by both `ScoringWorkoutProcessor` and the fold. It calculates versioned lifting/set factors and S, applies recorded numeric equipment modifiers, then P at every skill's pre-entry effective level. Snapshot all those levels before crediting any skill in that entry. Derived-award ingestion and replay share analogous grading; client `formula_version` and server `scoring_version` retain distinct meanings. |
+| Explicit outputs | `unmodifiedBaseXP` includes versioned lifting factors, absolute attribution and S. `baseXPBeforeP` additionally includes historical equipment/session factors. `progressionXPBeforeEnergy = baseXPBeforeP × P`. `rawMuscleMemoryBonus` is priced on `baseXPBeforeP` and pre-entry total/peak; it never takes P. None of these stored outputs includes Energy. |
+| Materialisation | `xp_event.xp` and `workout_set_xp.xp` are progression before Energy; `muscle_memory_event.xp_bonus` is the raw bonus. Persist them directly, without multiplying then dividing Energy. Effective running contribution is `E × (progression + bonus)`; pending E is zero but underlying rows, valid training/grace and bests remain. |
+| Base awards | v34 also materialises per-workout pre-P/pre-Energy adjusted base for Journey and unmodified base for loot. Move Points apply recorded E once, never P or muscle memory. Gear keeps its existing exclusion from loot odds. Frozen v1 can use authoritative recorded earned XP as adjusted base because P=1; an unavailable old v2 base stays explicitly unavailable, never divided by a guessed P. |
+| Frozen records | Missing complete provenance freezes awards even where v23 attribution exists. Preserve authoritative per-skill earned rows, raw bonus rows and original-coordinate set rows separately; never infer one from another. Apply recorded E once only when folding their effective contribution. Never reprice frozen P/S/bonus. |
+| Immutable grants | Grants are separate dated inputs with stable identities. They affect total and earned-plus-granted peak at/after their date, receive no P/S/E/bonus, and do not reset training grace. Typed stable sort keys distinguish grants, derived awards and workouts sharing an instant or textual ID. |
+| Bests and coordinates | Merging repeated templates is an internal calculation detail with an explicit inverse coordinate map. Frozen rows retain their original keys. A replay transaction replaces the user's complete best-key set, including removing the last deleted exercise, without touching another user's bests. |
+| Version policy | An edit keeps its recorded version. Registry entries describe the complete calculation actually applied; a default change never re-stamps history. Only a named historical rescore changes stamps. Partial v2 remains undeployable until reviewed S2 completes it. |
+
+**Supported historical limitation.** Before v34, history did not retain exercise
+type or effective load. Even a positive logged weight may be added weight or
+assistance, so it cannot establish that historical input. When replay needs
+such unknown context, throw `missingHistoricalAdaptation` before mutation and
+leave XP, bonuses, source coordinates, bests and audit state intact. Do not seed
+the fold with today's `rolling_best`. Exact frozen tests must carry explicitly
+proven adaptation context; an independent regression proves refusal without it.
+Canonical re-ingest with newly established dated mass is an intentional audited
+correction under the stamped version, not proof of the missing old mass. The
+release rehearsal must identify affected legacy rows before enabling replay.
+
+**S2 seam.** The dated average is the literal approved mean over
+`(workoutDate − 7 days, workoutDate]`, otherwise the latest earlier reading,
+otherwise configured fallback. One pure calculation and synchronous SQLite
+reader serve both the transaction and the asynchronous provider wrapper;
+never enter the database asynchronously from its writer transaction. The same
+resolved mass supplies bodyweight load and S. A reading at day 10 can change a
+day-30 workout through last-known fallback, and downstream bests/P can propagate
+further. Replay the complete causal suffix from the reading, with full prior
+context; the old S2 “at most a week” claim is superseded, not its averaging rule.
+
+**Write/identity contract.** New late imports, edits, deletes, weigh-ins and
+named rescores share scoring ownership and reread dependencies in the writer
+transaction. External fetch precedes that transaction. Raw mutation, projection,
+correction and applied-revision marker commit together. A time-changing edit
+anchors at `min(oldDate, newDate)`. Terminalising earlier pending Energy also
+requires causal suffix replay before publishing its outcome, preserving the
+terminal Energy decision and already-published historical game events. Correction
+events have their own durable user/cause identity (source revision, mass reading
+or named rescore), independent of a fresh `projection_run` audit ID. Retrying one
+cause cannot mint a second correction or repeat world effects. Empty/no-change
+replays still receive an audit receipt. The existing physical award key remains
+`(workout_id, kind)`; user scope does not widen that key.
+
+**Migration ownership.** Preserve v23; S1 owns v24 corrections and v34 repair,
+S2 owns v25, W1's v33 is already on master, W6 owns v35, and F1 starts at v36.
+Test an actual database with v33 applied and v23/v24 absent as well as a fresh
+database; reserved identifiers do not imply numeric execution order. The final
+Linux rehearsal must cover that upgrade. World rows stay byte-identical except
+the explicitly approved unopened-bundle reroll in S1 Task 5.
 
 ### R2 — Prove and repair ingestion/replay agreement
 
