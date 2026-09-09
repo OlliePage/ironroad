@@ -636,6 +636,7 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
                 throw SQLiteStoreValidationError.invalidEnergyXPCommitDate
             }
 
+            let beforeTotals = try readTotals(in: db, for: user)
             // Claim first. Any later failure, including the debit insert,
             // rolls this marker and every other score row back together.
             try claimAward(
@@ -697,7 +698,8 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
                 // writer rereads grants, Energy, dated mass and every prior
                 // input; no async provider is entered from this transaction.
                 try performReplay(anchor: occurredAt, reason: .hevyImport, now: committedAt, in: db, for: user,
-                                  bodyMassResolver: bodyMassResolver)
+                                  bodyMassResolver: bodyMassResolver, beforeTotals: beforeTotals,
+                                  causeKey: "hevy-import:\(workoutID)")
                 let actualBase = try Double.fetchOne(db, sql: "SELECT unmodified_base_xp FROM workout_base_award WHERE user_id = ? AND workout_id = ?", arguments: [user.rawValue, workoutID])
                 let preparedBase = scoringResult.unmodified.xpBySkill.values.reduce(0, +)
                 guard let actualBase, WorkoutHistoryConstants.default.reconciles(actualBase, preparedBase) else {
@@ -795,7 +797,7 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
                 }
                 _ = try outcomeFinalizer.finalizeWorkoutOutcome(
                     workoutID: workoutID, terminalEnergy: energy,
-                    finalizedAt: committedAt, for: user, in: db
+                    finalizedAt: committedAt, for: user, in: db, beforeTotals: beforeTotals
                 )
             }
             return (pets: wonPets, clueScrollOutcome: clueScrollOutcome)

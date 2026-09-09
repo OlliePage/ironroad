@@ -329,7 +329,7 @@ struct ScoringPersistenceIntegrationTests {
                     && ($0["environment"] as String) == "sandbox"
                     && ($0["title"] as String) == "10 levels gained!"
                     && ($0["body"] as String)
-                        == "Chest 1 → 8 · Triceps 1 → 4 · +1,245 XP."
+                        == "Chest 1 → 8 · Triceps 1 → 4 · 1,245 XP earned."
             })
         }
     }
