@@ -430,7 +430,16 @@ unscored work, deletion and preserved v1 stamp, prior projection cases and
 composition/migration checks. Correction persistence and drop rerolls remain
 next; no completion claim for the full work order.
 
-### 2026-09-09 correction inbox interface (implementation next)
+### 2026-09-09 correction inbox interface
+
+The Core wire types and server page contract are implemented and independently
+handoff-ready. `CorrectionOutcomeTests`, `WorkoutOutcomeTests`,
+`WorkoutOutcomeContentTests`, `DisplayCopyRegistryTests` and `OutcomeRouteTests`
+pass together: 30 tests / 6 suites, `/tmp/ironroad-s1-correction-wire-green2.log`.
+The first copy scan rejected the word “workout”; the frozen copy now says
+“A Hevy entry was edited/removed” and passes the existing strict speech rule.
+Persistence, the combined SQLite page, route dispatch and delivery remain the
+next checkpoint; the DTO checkpoint does not claim those paths are complete.
 
 The coordinator accepted an additive tagged inbox. `GET /outcomes?state=unseen`
 keeps its current fields and adds `items: [ProgressionInboxItem]`: either
