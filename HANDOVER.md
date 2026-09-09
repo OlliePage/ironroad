@@ -31,12 +31,16 @@ looking for newer versions.
 > volume, cut over with an empty database rather than a migration of
 > `fitness-xp`'s data (that data was deliberately disposable — R&D, decided
 > 2026-09-02). The 2026-09-02 statement that production was still `fitness-xp`
-> is superseded by that date. This account is taken from the runbook's own
-> record, not independently reproved in this session — confirm the live app,
-> release and volume from the Fly dashboard before deploying. The old
-> `fitness-xp` app still exists as an untouched rollback; the runbook's
-> section 0 "Remaining operator steps" (re-point the Hevy webhook, re-pair
-> iPhone and Watch, eventually destroy `fitness-xp`) are not yet done.
+> is superseded by that date. September 9 read-only inventory independently
+> confirms the literal app, Machine and volume; live Ironroad still has total
+> level 15 and no ingests/workouts, while Hevy exposes the September 4 workout.
+> Ollie confirms Hevy currently has the correct Ironroad webhook URL, a filled
+> Authorization header and successful subscription. Delivery of that workout
+> is not proved; the local development webhook token does not match Ironroad's
+> deployed header. Read the current
+> [release record](docs/operations/2026-09-09-workout-slice-release.md) for the
+> evidence and limits. The old `fitness-xp` app remains untouched. Device setup,
+> ingress proof and eventual old-app retirement remain separate operator work.
 
 ---
 
@@ -159,8 +163,9 @@ the only place that decides identity.
 
 Ollie asked to save the workout-to-level plan on master and start reviewed subagent
 implementation. `docs/product/2026-09-08-workout-only-first-slice.md` is the scoped
-contract: immediate neutral Energy for new workouts when selected, phone-first
+contract: immediate neutral Energy for new workouts when selected,
 Stats/Workouts/Settings, and the same durable progress for the full game later.
+The September 9 Watch amendment below extends the original phone-first scope.
 The programme and punch cards are under `docs/superpowers/plans/2026-09-08-workout-only-*`.
 W1 and W2 are merged, with their proof recorded above. Remaining implementation
 is integrated on `codex/workout-slice-integration`: the independent Workouts root,
@@ -169,10 +174,13 @@ scoring/replay, dated mass and manual Settings entry, and neutral correction
 messages on phone/Watch. The seven original S1 findings and their repairs are
 archived in `2026-09-08-s1-review-repair.md`; no competing scoring fold was added.
 The [W7 work order](docs/superpowers/plans/2026-09-09-workout-slice-integration.md)
-is the current integration/evidence handoff. macOS and pinned Linux each run
-2,048 tests with only the explicit calibration failure below. The pre-parchment
-signed phone loop proves real import, Stats 15 → 151, manual 82.4 kg and a deletion
-correction back to 15; the signed Watch read/correction gate passes 29 tests.
+is the integration work order; the
+[release record](docs/operations/2026-09-09-workout-slice-release.md) carries the
+latest evidence. macOS and pinned Linux each run 2,078 tests / 238 suites with
+only the explicit calibration failure below. The signed real HTTPS phone loop
+now proves separate per-skill banners, real import, Stats 15 → 151, manual
+82.4 kg, canonical navigation/seen and a deletion correction back to 15. The
+final Watch notification component gate passes 38 tests / 3 suites.
 This is neither merged implementation nor a deployed mini-app yet.
 
 **Notification amendment (2026-09-09):** Ollie now requires the OSRS-style art on
@@ -188,14 +196,25 @@ scenes/extensions and the final integrated acceptance are being qualified in
 experience. The existing APNs key/provisioning and maintenance-window steps remain
 open; no notification is called live from a Simulator capture.
 
+**Independent Watch amendment (2026-09-09):** the Watch must be useful without
+an iPhone connection. Native setup/Settings, direct server reads for
+Workouts/Stats/results, offline state and no-push result recovery are active
+under `sh-watch-independent-workouts`. `sh-watch-connection-ownership` persists
+whether the Watch owns its connection or explicitly follows the phone; incoming
+companion context must not overwrite Watch-owned credentials or scoped caches.
+Only endpoint/read/notification-write credentials belong on Watch. The existing
+Watch app already runs independently and makes direct requests; this work closes
+setup and recovery gaps. Prior fallback captures that tell the user to connect
+to iPhone are superseded. No new backend pairing/account system is included.
+
 The accepted formula's generalist simulation reaches level 80 at 1.4247 years,
 outside the old 1.1±0.15-year estimate; 99 is 4.5616 years. Its calibration test
 remains a real failure pending Ollie's keep-formula/update-estimate versus
 rebalance decision. Do not skip it or quietly widen its tolerance. Checked-in
 Fly configuration selects immediate neutral outcomes and five-minute discovery
 for the next reviewed release, while production remains unchanged and push off.
-Prayer/cardio and game rendering remain outside the useful phone loop. Watch and
-APNs are tracked explicitly by the notification amendment. No production reset is
+Prayer/cardio and game rendering remain outside this useful workout loop. Watch
+and APNs are tracked explicitly by the amendments. No production reset is
 authorised.
 Migration reservations are W1 v33, S1 repair v34, W6 import recovery v35, per-skill
 notifications v36, and the unstarted accounts range v37+. S2 retains v25; no applied identifier is rewritten.

@@ -2,6 +2,11 @@
 
 **Date:** 2026-09-09. **State:** implementing; release prerequisites remain open.
 **Node:** `qa-workout-slice-e2e`.
+**Current qualification record:**
+[September 9 release record](../../operations/2026-09-09-workout-slice-release.md).
+The handoff below retains the chronology of earlier gates; the release record
+distinguishes the final per-skill backend checkpoint from earlier artifacts and
+tracks the new independent Watch work.
 **Binding scope:** [first slice](../../product/2026-09-08-workout-only-first-slice.md),
 [programme](2026-09-08-workout-only-first-slice.md), reviewed S1-R/S2 and W1–W6
 work orders. The coordinator integrates the existing isolated branches, reviews
@@ -279,3 +284,37 @@ new changes or unresolved failures. Hosted Actions remains disabled.
   owns three claimed parallel implementations. This supersedes the earlier optional
   Watch/APNs wording for that experience. New payload/native source must receive
   relevant final gates; earlier artifacts are retained with their original scope.
+- Per-skill notification backend `0578e51` now runs **2,078 tests / 238 suites**
+  on both macOS and pinned Linux: 2,077 pass, zero Linux skips, and only the same
+  unresolved calibration assertion fails. Full logs, immutable input checks,
+  all **30** migration registrations and the newly qualified production image
+  are linked in the release record. Native service/content extension code and
+  local native presentation are separate from physical APNs delivery.
+- The final captured-workout phone case with per-skill banners passes against
+  real HTTPS: dismissal advances Chest to the next distinct skill, tapping opens
+  canonical detail, Continue/Skip reaches facts and stored View levels/seen/history
+  agree with Stats **15 → 151 → 15**. Manual mass is **82.4 kg**, deletion creates
+  one neutral correction and final unseen count is **0**. Evidence:
+  `/tmp/ironroad-final-workout-skills-first.json` and `.xcresult`, one exact case,
+  zero skips/failures, no app fixture mode.
+- The real iPhone Simulator notification case now passes separate Chest 30 and
+  Triceps 2 banners, content-extension parchment and native default taps:
+  `/tmp/ironroad-final-native-skills-background3.json` and `.xcresult`. The test
+  waits for actual app background before injection and uses a physical coordinate
+  touch on the deliberately noninteractive extension content. Captures confirm
+  both final-level sentences and matching skill icons after opening the app;
+  the subsequent integration test also asserts those distinct fallback bodies.
+  This does not prove APNs or native service-extension thumbnail delivery.
+- Ollie now requires broad Watch use without an iPhone. The separate
+  [Watch work order](2026-09-09-independent-watch-workouts.md) and connection
+  ownership node add native setup, direct Stats/history/results, scoped cache
+  retirement and durable seen retry. The existing notification artwork component
+  is branch-qualified at 38 tests / 3 suites plus generic Release; the new Watch
+  scope remains active and must be integrated before the final Apple release.
+- September 9 read-only production proof finds live Ironroad on its old v10-era
+  image with no ingests/workouts; Hevy exposes September 4. The correct Hevy URL
+  and saved-subscription success are confirmed by Ollie. Local credentials match
+  only the old server when formed as a complete Bearer header, but Hevy's saved
+  header and subscription timing are unknown. The release record preserves these
+  conditional findings and the existing fourteen-day bootstrap recovery path.
+  No live replay, secret change, deployment or physical install has occurred.

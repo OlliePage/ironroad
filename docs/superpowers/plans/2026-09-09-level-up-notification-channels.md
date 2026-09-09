@@ -31,6 +31,14 @@ uses individually framed cards in its standard scroll view, followed by complete
 receipt facts, and retains its native sheet dismissal. Phone full-receipt
 navigation is separate from these notification cards.
 
+**Watch independence amendment:** native opening must not send the user to iPhone
+for routine setup or recovery. The
+[independent Watch work order](2026-09-09-independent-watch-workouts.md) adds
+native connection Settings, direct Workouts/Stats/results and durable recovery.
+It preserves the strict preview/canonical boundary here and makes companion sync
+optional. Earlier fallback screenshots containing iPhone-directed copy are
+historical component proof, not the final Watch experience.
+
 ## Channel contract
 
 | Surface | Content and art | Interaction and evidence |
@@ -123,15 +131,15 @@ and this work order travel by PR; only the roadmap goes directly to master.
 
 ## Acceptance and release evidence
 
-- [ ] Per-skill behavioral RED/GREEN: one 1→30 message, separate second-skill
+- [x] Per-skill behavioral RED/GREEN: one 1→30 message, separate second-skill
   message, no intermediate thresholds or extra aggregate push, deterministic
   order, distinct collapse/delivery IDs and stable retries; one canonical receipt.
-- [ ] Exact final-level preview wire contract, malformed/legacy fallback and
+- [x] Exact final-level preview wire contract, malformed/legacy fallback and
   copied migration preservation with no rewriting of accepted historical sends.
-- [ ] Signed phone banner/inbox/content and service success/failure/expiry controls.
-- [ ] Actual native iOS notification presentation and action; clearly distinguish
+- [x] Signed phone banner/inbox/content and service success/failure/expiry controls.
+- [x] Actual native iOS notification presentation and action; clearly distinguish
   content-extension/attachment execution from merely simulated APNs transport.
-- [ ] Signed Watch small/large message-only layouts, native dismissal/opening and
+- [x] Signed Watch small/large message-only layouts, native dismissal/opening and
   notification scene; separate cards and immediately reachable full receipt facts;
   no celebration for zero/decreased/correction-only Stats and no premature seen.
 - [ ] Final configured HTTPS workout loop plus affected package/Release/image/project
@@ -158,3 +166,16 @@ The pre-amendment phone parchment is integrated through `0d3208f`, including the
 reviewed same-event no-level-to-gain upgrade repair. Its current proof is 24 hosted
 tests plus 11 sequence tests. The prior full configured phone loop and signed Watch
 proof remain evidence of those earlier source checkpoints, not this expanded scope.
+
+The current component and integrated evidence is in the
+[release record](../../operations/2026-09-09-workout-slice-release.md): backend
+checkpoint `0578e51` has 2,078 tests / 238 suites on each platform with only the
+unchanged calibration issue; all 30 migrations and the new runtime image pass.
+Phone notification components and final fallback icons have signed tests and
+captures. The real HTTPS per-skill workout loop passes. Native Simulator
+Chest 30/Triceps 2 banners, parchment expansion and default taps pass in
+`/tmp/ironroad-final-native-skills-background3.json`, with both skill-specific
+fallbacks inspected. Watch components pass 38 tests / 3 suites and generic
+Release, with real small/native captures and wider component exports. These
+checked component gates do not complete the independent Watch amendment or
+physical APNs/VoiceOver proof; final integration repeats affected Apple gates.

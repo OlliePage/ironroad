@@ -8,8 +8,8 @@ and [punch cards](../superpowers/plans/2026-09-08-workout-only-punch-cards.md).
 
 ## The useful release
 
-Finish a workout in Hevy, earn XP on Fly while the phone is closed, then open
-IronRoad into Stats and see the new levels and a congratulations message. There
+Finish a workout in Hevy, earn XP on Fly while IronRoad is closed, then view
+Stats and the congratulations on iPhone or Apple Watch. There
 is a readable XP receipt even when no level is crossed. The existing server and
 database remain authoritative; this progress is the full game's progress later.
 
@@ -20,6 +20,14 @@ The same iPhone target retains the game view. A persisted Settings choice switch
 between Workouts and Journey; Workouts is the default when no choice exists.
 Existing game/demo UI tests select Journey explicitly. No new app identity,
 second production database, account system or raw Health upload is introduced.
+
+**September 9 Watch amendment:** the Watch is independently useful. Its own
+Workouts entry offers Stats, recent workouts, results, source status and Settings.
+Connection setup and retry happen on the Watch; an iPhone is optional for settings
+transfer. Direct server reads and saved progress must work without a companion
+process. The existing Watch game remains reachable, and this amendment adds no
+new gameplay. See the
+[independent Watch work order](../superpowers/plans/2026-09-09-independent-watch-workouts.md).
 
 ## Scoped amendments
 
@@ -56,6 +64,14 @@ This document takes precedence only for this workout-only slice:
    extensions, actual delivery proof and truthful text fallback. Widgets and live
    workout tracking remain later work. Apple's collapsed system frame and paired
    device routing remain platform behavior.
+5. **Watch owns its experience and can own its connection.** A native saved
+   connection persists through relaunch. Incoming iPhone settings cannot overwrite
+   a Watch-owned connection; explicitly choosing iPhone settings resumes that
+   optional transfer. Native launch/resume/refresh recovers results without push,
+   caches current reads for offline use and durably retries rendered-result
+   acknowledgements. Scope changes retire old data and network work immediately.
+   Only the server URL, read key and optional notification-write key are needed
+   on Watch; app-write and Hevy credentials remain outside this path.
 
 The final lifting formula remains `reps × 250 × I^2.5 × P × S`, with
 `P = 1 + 9(L/99)^2`, the approved strength term and dated body-mass inputs.
@@ -78,8 +94,10 @@ announced. No reset of earned progress is part of this programme.
   decay and muscle memory. An old receipt reports the level at its transaction;
   later workouts may legitimately make the current grid higher or lower.
 - [ ] Level-up copy is factual and shared through the versioned content catalogue.
-  Example: “Congratulations! Your Chest level is now 12.” Several skills and
-  levels share one logical result. No level crossed means an ordinary XP receipt.
+  Example: “Congratulations! Your Chest level is now 12.” Each raised skill has
+  its own message at its final recorded level; a jump from 1 to 30 gives one
+  level-30 message. Several skills share one logical workout receipt while their
+  notifications remain distinct. No level crossed means an ordinary XP receipt.
 - [ ] Multiple arrivals queue; push plus polling of one event does not produce
   two celebrations. Explicitly reopening a historical notification is permitted.
 - [ ] Canonical content is marked seen only after rendering. Failed receipts
@@ -100,6 +118,12 @@ announced. No reset of earned progress is part of this programme.
 - [ ] Watch, phone banner/inbox and native notifications show correctly scaled
   skill art and readable level-up messages. Native preview rendering creates no
   canonical receipt; opening it fetches the recorded result through the existing route.
+- [ ] Notification cards contain only the skill art and congratulations, with
+  native opening/dismissal and no custom Continue/Skip/page footer. The phone's
+  full result retains its own navigation to complete workout facts.
+- [ ] Watch setup, Stats/history/results, source status and recovery work without
+  iPhone. Locally owned settings survive newer companion messages and clears;
+  choosing to follow iPhone settings is explicit and optional.
 
 ## Data/action invariants
 
@@ -111,6 +135,7 @@ announced. No reset of earned progress is part of this programme.
 | Changed Hevy weight or deleted workout | Chronological replay uses stamped formulas and load inputs; corrects bests, XP and levels without replaying played world state | S1-R and S1 completion |
 | Same event from list and push | One queue entry; active detail/banner is not overwritten | W2 inbox tests |
 | Seen request fails or write key rotates | Pending receipt stays scoped to endpoint/read identity and retries with current write credentials | W2 persistence tests |
+| Watch-owned connection receives phone configuration | Active credentials, visible scope and cached data stay unchanged; explicit follow is atomic and respects latest companion freshness | Watch ownership and recovery tests |
 | Server/APNs unavailable | No lost XP, fabricated result or cleared last-known Stats; outbox/ingest retry independently | W1/W2/W7 |
 | Source formula version changes | Prior workout retains its historical version and Energy policy | S1/S2 release gates |
 
@@ -131,5 +156,6 @@ versions and physical-phone evidence. Until then this is built work, not a live 
 
 The September 9 notification amendment additionally requires physical Watch and
 APNs proof after token/topic/environment setup. Track that evidence independently
-from the phone loop so a local preview cannot imply live push delivery. Full-game
-roadmap gates remain separate.
+from the phone loop so a local preview cannot imply live push delivery. The Watch
+amendment also requires native setup, reads, offline progress and result recovery
+without a running phone. Full-game roadmap gates remain separate.

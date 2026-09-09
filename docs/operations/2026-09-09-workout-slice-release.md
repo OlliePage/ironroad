@@ -1,11 +1,15 @@
 # Workout slice release record — 2026-09-09
 
-**State:** preparation and local qualification; no production maintenance window
-or deployment has been performed. Implementation branch:
-`codex/workout-slice-integration`. W7 is the integration work order; the
+**State:** draft [PR #60](https://github.com/OlliePage/ironroad/pull/60), local
+qualification and the requested independent Watch experience in progress. No
+production maintenance window, deployment or physical-device install has been
+performed. Implementation branch: `codex/workout-slice-integration`. W7 is the
+integration work order; the
 [notification amendment](../superpowers/plans/2026-09-09-level-up-notification-channels.md)
-adds required Watch and push artwork/delivery. The original plan is already on
-master through PR #54; W1/W2 are merged through PRs #55/#56.
+adds required Watch and push artwork/delivery. The subsequent Watch amendment
+requires native connection setup, direct Workouts/Stats/results and recovery,
+with companion sync optional. The original plan is already on master through
+PR #54; W1/W2 are merged through PRs #55/#56.
 
 ## Literal production baseline
 
@@ -19,7 +23,7 @@ these observations do not imply a later deployment.
 | Serving Machine | `7811d23eb2e278`, `started`, `lhr`, shared 1 CPU / 256 MB |
 | Canonical volume | `vol_re1edo289g9k26l4`, `ironroad_data`, encrypted 1 GB |
 | Mount / database | `/data` / `/data/ironroad.sqlite` |
-| Current release | `v6`, 2026-09-07 07:40 UTC |
+| Current release | `v6`, metadata updated 2026-09-07 07:40 UTC; its image is the same image first successfully deployed September 3 |
 | Current image | `registry.fly.io/ironroad:deployment-01M1MBRFZXR89MYXMVE8T760E9` |
 | Health | HTTP 200 |
 | Existing push gate | `PUSH_ENABLED=false` |
@@ -27,29 +31,73 @@ these observations do not imply a later deployment.
 | Required application secrets | All six names deployed: Hevy API/webhook, configured body mass, read, app-write, notification-write |
 | APNs provider secrets | Missing in the September 9 read-only audit; `nt-apple-setup` remains open for its token-auth key |
 
-`fitness-xp` remains untouched. No secret value belongs in this record. An
-authenticated Stats/workout baseline must be refreshed during preflight; the
-older total-15/empty-history assessment is not represented as a current read.
+The later September 9 read-only ingress audit rechecked the actual live data:
 
-## Completed local evidence before the notification amendment
+- Authenticated Ironroad `/skills` returns total level **15** and
+  `/workouts?limit=10` returns **no workouts**. The stable copied database has
+  migrations v1–v10, zero ingests/workouts/awards/templates and no webhook archive
+  files. The workout slice and periodic source discovery are not deployed.
+- Hevy's authenticated API returns the September 4 **Ollie & Chris** workout,
+  ending at `2026-09-04T13:34:20Z`, ID
+  `45c1caf4-fe86-47ba-be36-3d4290d2ba1b`. The user confirms this is the latest
+  workout and currently sees `https://ironroad.fly.dev/webhooks/hevy`, a filled
+  Authorization field and a successful subscription in Hevy settings.
+- `fitness-xp` has one completed September 1 ingest; it also lacks September 4.
+  Its Hevy API-key digest matches Ironroad's; their webhook-secret digests differ.
+  The local development `.env` token plus literal `Bearer ` matches only
+  **fitness-xp**, not Ironroad; the raw token matches neither (checked 14:55 UTC,
+  equality flags only). This would explain a 401 **if** Hevy was configured from
+  that file; the actual saved Hevy value is not known.
+- Both currently deployed servers require their configured complete Authorization
+  header, including `Bearer `. The receiver compares it literally. Auth
+  rejection happens before the durable ledger/archive, so empty ingest records
+  do not distinguish a rejected delivery from no delivery. Subscription timing
+  relative to September 4 is still unconfirmed. A successful subscription is
+  not recorded here as proof that this workout reached Ironroad. Hevy's public
+  web client shows success after its subscription-save call resolves and describes
+  notifications for newly saved workouts. The client does not verify delivery to
+  our server; unobserved Hevy backend behavior is unknown.
+
+Private evidence: `/tmp/ironroad-live-workout-comparison.json`,
+`/tmp/ironroad-ingress-readonly/diagnosis.json`,
+`/tmp/ironroad-ingress-readonly/followup-diagnosis.json`,
+`/tmp/ironroad-ingress-readonly/webhook-secret-equality.json` and public-source
+excerpts/hashes in `/tmp/ironroad-hevy-public-source/webhook-excerpts.json`. No secret values
+or digests belong in this record. The audit did not change either Fly app or
+Hevy settings. These read-only database copies are not a verified Fly snapshot
+and restore drill. Refresh the live baseline again during release preflight.
+
+The implemented recovery policy can select the latest completed workout from
+the fourteen days before its first import-enabled connection. September 4 is
+currently eligible, subject to the actual deployment time and source scans.
+Keep its identity in the release proof; do not manufacture a new workout or
+inject a second XP award to compensate for the missing webhook.
+
+## Current local evidence
 
 | Gate | Evidence and limit |
 |---|---|
-| Full macOS / pinned Swift 6.2.4 Linux | Each executes 2,048 tests / 235 suites. Exactly one real failure: generalist level-80 calibration. Logs `/tmp/ironroad-w7-final-macos.log` and `/tmp/ironroad-w7-full-linux-cancellation-handshake.log` |
-| Release server / command process | macOS Release builds; actual rescore grammar refuses before DB/listener, repeat keeps audit, conflict refuses. `/tmp/ironroad-w7-macos-release.log`, `/tmp/ironroad-w7-rescore-release-proof.json` |
-| Real HTTPS QA commands | Replay/edit/retry, exact millisecond weigh-in/retry/conflict and delete pass. `/tmp/ironroad-w7-progression-cli-final.json` |
-| Linux production runtime | Built from `b1a0df6`, UID 10001; actual health/auth/mass/duplicate and all 29 migrations pass. `/tmp/ironroad-w7-runtime-smoke.json` |
-| Copied migration rehearsal | Synthetic v22 and v33-before-v23 copies, Linux SQLite 3.37.2; all 29 migrations, 35 protected business tables, exact second application, FK/integrity, refusal without fabricated provenance. `/tmp/ironroad-w7-migration-rehearsal/`. This is not a live Fly snapshot drill |
-| Signed phone regression | 245 Swift tests / 35 suites, 40 hosted, 20 UI; two unrelated configured fight cases and the separately run workout case skipped in broad run. `/tmp/ironroad-w7-full-ios.xcresult` |
-| Configured signed phone | One actual captured-workout UI test: Stats 15 → 151, stored action/seen/history, manual 82.4 kg, stable deletion correction → Stats 15 and unseen 0. `/tmp/ironroad-w7-phone-captured-green2.xcresult` |
-| Native parchment refinement | 24 hosted plus 11 sequence tests pass, including same-event no-level-to-gain Continue/Skip repair. Integrated through `0d3208f`; actual configured final button run remains owed |
-| Signed Watch / generic Release | 29 tests / 2 suites and Release build at `9ad9049`. `/tmp/ironroad-w7-watch-integrated.xcresult`; predates the newly requested Watch parchment/notification scene |
+| Full macOS / pinned Swift 6.2.4 Linux | Backend checkpoint `0578e51`: each executes **2,078 tests / 238 suites**, 2,077 pass and exactly one real calibration failure. Linux has zero skips and unchanged frozen inputs. `/tmp/ironroad-final-skill-macos-complete.log`, `/tmp/ironroad-per-skill-linux-0578e51/result.json` |
+| Release server / QA server | macOS Release and QA-server builds pass. `/tmp/ironroad-final-skill-macos-release.log`, `/tmp/ironroad-final-skill-qa-server.log`. Earlier command-process proof remains applicable: real rescore refusal before DB/listener, stable duplicate audit and conflict refusal; `/tmp/ironroad-w7-rescore-release-proof.json` |
+| Real HTTPS QA commands | Replay/edit/retry, exact millisecond weigh-in/retry/conflict and delete pass. `/tmp/ironroad-w7-progression-cli-final.json`; per-skill notifications do not change this command contract |
+| Linux production runtime | Actual image below runs as UID 10001 with network disabled. Health/auth/scoped reads, 82.4 kg mass round trip, stable duplicate audit, all **30 migrations**, FK/integrity and graceful shutdown pass. `/tmp/ironroad-final-skill-runtime.json` |
+| Copied migration rehearsal | Synthetic v22 and v33-before-v23 copies: all 30 registrations, 35 protected business tables, unchanged ledger prefix, exact second application, FK/integrity, zero retroactive notices/deliveries, and typed missing-provenance rescore refusal with zero writes. `/tmp/ironroad-per-skill-migration/qualification.json`. Not a live Fly snapshot drill |
+| Signed phone components | Message-only banners, service/content extensions and per-skill sequences qualified; the final strict fallback-icon change adds a passing 46 Swift / 21 hosted focused gate. See `2026-09-09-phone-level-up-notifications.md` for source revisions, capture paths and the earlier OCR retry. Release bundle/signature audit predates only the phone fallback-icon follow-up |
+| Configured signed phone | The real HTTPS captured-workout case passes with the new per-skill banners: first dismissal reveals the next skill, tap opens canonical detail, Continue/Skip reaches facts, stored View levels/seen/history, Stats **15 → 151**, manual **82.4 kg**, deletion correction → **15**, unseen **0**. One exact case, zero skips/failures. `/tmp/ironroad-final-workout-skills-first.json` and `.xcresult` |
+| Native iPhone system presentation | One exact two-skill case now **passes**, zero skips/failures: separate system banners, installed parchment extension and actual default taps. Screenshots/hierarchies independently confirm Chest 30 then Triceps 2 and their matching fallback icons. `/tmp/ironroad-final-native-skills-background3.json` and `.xcresult`. QA now waits for app background and taps the noninteractive card's actual coordinates; earlier failed attempts remain excluded. The next integrated run also enforces the inspected per-skill fallback body in assertions. Local `simctl push` does not prove APNs or native service-attachment delivery |
+| Watch notification components | Final strict fallback skill art, native message-only notifications and canonical cards: **38 tests / 3 suites** and generic Watch Release pass. `/tmp/ironroad-watch-fallback-skill-art-green.log`, `/tmp/ironroad-watch-fallback-skill-art-release.log`. Real Simulator Chest/Triceps notifications and native tap captured; no physical APNs proof |
+| Independent Watch experience | Native setup, persisted Watch-vs-companion ownership, direct history/Stats/results, scoped read cancellation and durable no-push recovery are active work. Existing component captures with an iPhone-connection redirect are superseded designs, not final acceptance of this amendment |
 
-The pre-amendment Linux runtime artifact is `ironroad-w7-check:b1a0df6`, image
-`sha256:be85f2028de447f96d4a8f98d7a71bf2528cfbec21c060d2051ce745c7630464`,
-server SHA-256 `1d1cb7f9b36132c547b7accf114f7d4c8eb519d48306d11b0cf1e98b1210199f`.
-Adding the APNs icon metadata changes production inputs: qualify and record a new
-image before deployment, rather than reusing this older artifact as final proof.
+The qualified backend runtime artifact is `ironroad-final-skill-check:0578e51`,
+image `sha256:7f387cc72ad64470f48e3f88724928824e7a58e316f16c01a850331c09164e0c`,
+server SHA-256
+`d3864c846004948eaca53d3cfa07404eaccf6b966b9df62d101f0af19c1b666f`.
+Frozen context/source evidence is
+`/tmp/ironroad-final-skill-image-input-0578e51.json`; build and runtime receipts
+are `/tmp/ironroad-final-skill-image-build.json` and
+`/tmp/ironroad-final-skill-runtime.json`. This includes v36 per-skill delivery.
+Later Apple-only changes require affected Apple qualification; any changed
+production input requires requalifying the runtime before deployment.
 
 ## Outstanding decisions and gates
 
@@ -57,13 +105,18 @@ image before deployment, rather than reusing this older artifact as final proof.
   the old **1.1 ± 0.15** estimate; level 99 is **4.5616438 years**. Ollie must choose
   whether to retain the formula and update the estimate or rebalance it. No
   tolerance, constant, skipped-test marker or production version has been changed.
-- Complete the three notification channel tasks, source review, signed native
-  captures, configured workout button proof, final affected package/image/Apple
-  gates and generated project check. Record final source/image hashes here.
+- Complete independent Watch setup/ownership/results, source review, the
+  final integrated native iPhone regression, final affected Apple gates and
+  generated project check. Preserve the already completed backend and configured
+  workout evidence above; record the final integrated Apple source revision.
 - Create the APNs key authorised for the selected environment and both app topics,
   and prepare matching signed phone/Watch/notification-extension products. Existing
   App ID capability evidence is recorded under `nt-apple-setup`; do not repeat
   portal changes simply because the key is still missing.
+- The paired real iPhone and Watch currently have disconnected development
+  tunnels. Existing phone/Watch development profiles have the development APNs
+  entitlement; the two new notification extensions have no local profiles yet.
+  Physical signed installation and actual APNs delivery remain outstanding.
 - Obtain the maintenance window required by the production/push runbooks after
   the candidate is reviewable. No failing release gate is waived by that window.
 
@@ -90,14 +143,18 @@ Record any newly created resource IDs before the next dependent operation.
    migration/health/auth/data checks; enable delivery only with matching registered
    signed devices and the runbook's release gate. No historical rescore or reset.
 5. Install the reviewed signed phone and Watch builds, verify their APNs environments,
-   normal connection setup and device registrations, and check the Hevy developer
-   webhook setting. Complete an actual Hevy workout with Ironroad closed. Capture
+   native Watch connection setup, optional companion sync and device registrations.
+   Confirm the correct Hevy URL and literal deployed Authorization value without
+   exposing the secret. Verify recovery of the eligible missed workout once,
+   then complete an actual new Hevy workout with Ironroad closed. Capture
    native banner/expanded/Watch art on the device Apple routes it to, then open the
    result and match canonical receipt and Stats. Check the other device's own
    notification/registration path separately; do not promise simultaneous alerts.
 6. Repeat delivery: same XP/event/receipt identity. Verify permission-denied
-   foreground discovery, readable offline Stats, Continue/Skip/View levels and
-   physical VoiceOver. Record the new release/image, source workout/event IDs and
+   foreground discovery, readable offline Stats, phone full-detail navigation,
+   Watch-native result recovery without iPhone and physical VoiceOver. Notification
+   cards keep native dismissal and have no Continue/Skip actions. Record the new
+   release/image, source workout/event IDs and
    inspected screenshots without credentials.
 
 ## Recovery
