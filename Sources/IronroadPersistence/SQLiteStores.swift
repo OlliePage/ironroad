@@ -135,6 +135,7 @@ public struct SQLiteSkillXPStore: SkillXPStore {
 /// are committed in one SQLite transaction.
 public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
     let database: IronroadDatabase
+    let bodyMassResolver: ProjectionBodyMassResolver
     private let energyXPDeadlinePolicy: WorkoutEnergyXPDeadlinePolicy
     private let workoutXPFinalizationPolicy: WorkoutXPFinalizationPolicy
     private let outcomeFinalizer: SQLiteWorkoutOutcomeFinalizer
@@ -143,7 +144,7 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
     /// deliberately not widened: every method on it operates within a single
     /// workout, which belongs to exactly one person, so the identity is a
     /// property of the store rather than an argument repeated on each call.
-    private let user: UserID
+    let user: UserID
     private let eventIDGenerator: @Sendable () -> String
     private let initialScoreFailpoint: SQLiteInitialScoreFailpoint
     /// The muscle-memory rule an earned award pays under (`MuscleMemory` in
@@ -155,6 +156,7 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
 
     public init(
         database: IronroadDatabase,
+        bodyMassResolver: @escaping ProjectionBodyMassResolver = { _, _, _ in nil },
         energyXPDeadlinePolicy: WorkoutEnergyXPDeadlinePolicy = .default,
         workoutXPFinalizationPolicy: WorkoutXPFinalizationPolicy = .default,
         now: @escaping @Sendable () -> Date = Date.init,
@@ -165,6 +167,7 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
         deliveryCreationEnabled: Bool = false
     ) {
         self.database = database
+        self.bodyMassResolver = bodyMassResolver
         self.energyXPDeadlinePolicy = energyXPDeadlinePolicy
         self.workoutXPFinalizationPolicy = workoutXPFinalizationPolicy
         self.outcomeFinalizer = SQLiteWorkoutOutcomeFinalizer(
@@ -184,6 +187,7 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
 
     init(
         database: IronroadDatabase,
+        bodyMassResolver: @escaping ProjectionBodyMassResolver = { _, _, _ in nil },
         energyXPDeadlinePolicy: WorkoutEnergyXPDeadlinePolicy = .default,
         workoutXPFinalizationPolicy: WorkoutXPFinalizationPolicy = .default,
         now: @escaping @Sendable () -> Date = Date.init,
@@ -203,6 +207,7 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
         self.muscleMemoryRules = muscleMemoryRules
         self.clueScrollRules = clueScrollRules
         self.database = database
+        self.bodyMassResolver = bodyMassResolver
         self.energyXPDeadlinePolicy = energyXPDeadlinePolicy
         self.workoutXPFinalizationPolicy = workoutXPFinalizationPolicy
         self.outcomeFinalizer = SQLiteWorkoutOutcomeFinalizer(
@@ -223,10 +228,12 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
     }
 
     public func scoringContext(workoutID: String, at date: Date, exerciseIDs: [String]) async throws -> WorkoutScoringContext {
-        let totals = try await database.writer.read { db in
-            Dictionary(uniqueKeysWithValues: try readTotals(in: db, for: user).map { ($0.skill, $0) })
+        try await database.writer.read { db in
+            let entry = ProjectionEntry.workout(WorkoutEntry(id: workoutID, occurredAt: date, scoringVersion: ScoringVersion.current.id,
+                exercises: [], energyMultiplier: nil, bodyMassKilograms: nil, deleted: false))
+            let state = try projectionState(before: entry, at: date, in: db, for: user, bodyMassResolver: bodyMassResolver)
+            return WorkoutScoringContext(totals: state.totals, bests: state.rollingBests.filter { exerciseIDs.contains($0.key) })
         }
-        return WorkoutScoringContext(totals: totals, bests: try await bests(forExerciseIDs: exerciseIDs))
     }
 
     public func equipmentState() async throws -> EquipmentStatePayload {
@@ -679,6 +686,29 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
                 to: db,
                 for: user
             )
+            var committedXPBySkill = xpBySkill
+            if let scoringResult {
+                if workoutXPFinalizationPolicy == .immediateNeutral {
+                    guard try finalizeNeutralUnavailable(workoutID: workoutID, finalizedAt: committedAt, for: user, in: db) else {
+                        throw SQLiteRecoveryEnergyXPError.invalidStoredOutcome(workoutID: workoutID)
+                    }
+                }
+                // Source + the entire causal suffix commit together. The
+                // writer rereads grants, Energy, dated mass and every prior
+                // input; no async provider is entered from this transaction.
+                try performReplay(anchor: occurredAt, reason: .hevyImport, now: committedAt, in: db, for: user,
+                                  bodyMassResolver: bodyMassResolver)
+                let actualBase = try Double.fetchOne(db, sql: "SELECT unmodified_base_xp FROM workout_base_award WHERE user_id = ? AND workout_id = ?", arguments: [user.rawValue, workoutID])
+                let preparedBase = scoringResult.unmodified.xpBySkill.values.reduce(0, +)
+                guard let actualBase, WorkoutHistoryConstants.default.reconciles(actualBase, preparedBase) else {
+                    throw WorkoutScoring.Error.scoringContextChanged
+                }
+                let actualXP = try Row.fetchAll(db, sql: "SELECT skill, xp FROM xp_event WHERE user_id = ? AND workout_id = ? AND kind = 'earned'", arguments: [user.rawValue, workoutID])
+                committedXPBySkill = try Dictionary(uniqueKeysWithValues: actualXP.map { row in
+                    guard let skill = Skill(rawValue: row["skill"]) else { throw WorkoutScoring.Error.invalidProgression }
+                    return (skill, row["xp"] as Double)
+                })
+            }
             if let equipmentDrop {
                 try writeEquipmentDrop(
                     equipmentDrop,
@@ -692,7 +722,7 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
             // a fast no-op rather than a redundant roll thrown away.
             let wonPets = try writeSkillPetDrops(
                 petRolls,
-                xpBySkill: xpBySkill,
+                xpBySkill: committedXPBySkill,
                 workoutID: workoutID,
                 acquiredAt: occurredAt,
                 to: db,
@@ -739,7 +769,7 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
             } else {
                 clueScrollOutcome = .lost
             }
-            try write(bests: rollingBests, to: db, for: user)
+            if scoringInput == nil { try write(bests: rollingBests, to: db, for: user) }
             try writePendingWorkoutEventShell(
                 eventID: eventIDGenerator(),
                 workoutID: workoutID,
@@ -753,9 +783,12 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
                 throw SQLiteInitialScoreInjectedFailure.afterEventShell
             }
             if workoutXPFinalizationPolicy == .immediateNeutral {
-                guard try finalizeNeutralUnavailable(
-                    workoutID: workoutID, finalizedAt: committedAt, for: user, in: db
-                ), let energy = try readRecoveryEnergyXPOutcome(
+                if scoringInput == nil {
+                    guard try finalizeNeutralUnavailable(workoutID: workoutID, finalizedAt: committedAt, for: user, in: db) else {
+                        throw SQLiteRecoveryEnergyXPError.invalidStoredOutcome(workoutID: workoutID)
+                    }
+                }
+                guard let energy = try readRecoveryEnergyXPOutcome(
                     workoutID: workoutID, for: user, from: db
                 ) else {
                     throw SQLiteRecoveryEnergyXPError.invalidStoredOutcome(workoutID: workoutID)

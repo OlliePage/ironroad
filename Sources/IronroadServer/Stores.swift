@@ -524,11 +524,14 @@ public protocol SessionDropStore: Sendable {
 /// these five raw values, and `rescore`'s raw value is its own case name —
 /// there is no separate literal to keep in step with the constraint.
 public enum ProjectionReason: String, Sendable, Equatable, CaseIterable {
+    case hevyImport = "hevy_import"
+    case derivedAward = "derived_award"
     case hevyEdit = "hevy_edit"
     case hevyDelete = "hevy_delete"
     case weighIn = "weigh_in"
     case rescore
     case devReplay = "dev_replay"
+    case energyFinalized = "energy_finalized"
 }
 
 /// What one `ProjectionStore.replay` call did. `levelsChanged` carries only
@@ -582,6 +585,34 @@ public protocol ProjectionStore: Sendable {
         now: Date,
         for user: UserID
     ) async throws -> ProjectionRunReceipt
+
+    func rescore(toScoringVersion: Int, operationID: String, now: Date, for user: UserID) async throws -> ProjectionRunReceipt
+}
+
+public enum ProjectionOperationError: Error, Equatable, Sendable {
+    case invalidOperationID
+    case operationConflict
+    case unavailable
+}
+
+/// Also called by the administrative CLI before it opens a database.
+public enum ProjectionOperations {
+    public static func validateRescore(toScoringVersion: Int, operationID: String) throws {
+        guard ScoringVersion.supported(id: toScoringVersion) != nil else {
+            throw Projection.Error.unsupportedScoringVersion(toScoringVersion)
+        }
+        let characters = Array(operationID.utf8)
+        guard (1...128).contains(characters.count), characters.allSatisfy({
+            (48...57).contains($0) || (65...90).contains($0) || (97...122).contains($0)
+                || $0 == 45 || $0 == 46 || $0 == 95
+        }) else { throw ProjectionOperationError.invalidOperationID }
+    }
+}
+
+public extension ProjectionStore {
+    func rescore(toScoringVersion: Int, operationID: String, now: Date, for user: UserID) async throws -> ProjectionRunReceipt {
+        throw ProjectionOperationError.unavailable
+    }
 }
 
 public actor InMemoryRollingBestStore: RollingBestStore {

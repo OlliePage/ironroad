@@ -70,7 +70,7 @@ struct ScoringReplayAgreementTests {
         _ = try await SQLiteProjectionStore(database: database, bodyMassResolver: { _, _, _ in 80 })
             .replay(fromDate: nil, reason: .devReplay, now: date, for: .owner)
         expectSame(before, try await snapshot(database))
-        let timeout = SQLiteRecoveryEnergyXPStore(database: database)
+        let timeout = SQLiteRecoveryEnergyXPStore(database: database, bodyMassResolver: { _, _, _ in 80 })
         _ = try await timeout.finalizeExpired(at: date.addingTimeInterval(86_400), limit: 10)
         let after = try await snapshot(database)
         #expect(after.xp == before.xp)
@@ -145,14 +145,168 @@ struct ScoringReplayAgreementTests {
         #expect(state.balance == Journey.movePoints(baseSessionXP: base, multiplier: 1))
     }
 
+    @Test("Late imports and equal-date ties agree with chronological ingestion", arguments: [false, true])
+    func lateImportReplaysCausalSuffix(_ sameDate: Bool) async throws {
+        let chronological = try IronroadDatabase.inMemory()
+        let reversed = try IronroadDatabase.inMemory()
+        let a = fixture(id: "a", type: "weight_reps", weight: 100, at: sameDate ? date : date.addingTimeInterval(-3_600))
+        let b = fixture(id: "b", type: "weight_reps", weight: 80)
+        for workout in [a, b] {
+            try await processor(database: chronological, workout: workout, type: "weight_reps").process(workoutID: workout.id!)
+        }
+        try await processor(database: reversed, workout: b, type: "weight_reps").process(workoutID: "b")
+        let terminalBefore = try await reversed.writer.read { db in
+            try Row.fetchAll(db, sql: "SELECT * FROM game_event WHERE workout_id = 'b'")
+        }
+        try await processor(database: reversed, workout: a, type: "weight_reps").process(workoutID: "a")
+        expectSame(try await snapshot(chronological), try await snapshot(reversed))
+        let terminalAfter = try await reversed.writer.read { db in
+            try Row.fetchAll(db, sql: "SELECT * FROM game_event WHERE workout_id = 'b'")
+        }
+        #expect(terminalBefore == terminalAfter)
+    }
+
+    @Test("A grant after a workout cannot raise that workout's pre-entry level")
+    func grantAfterWorkoutDoesNotAffectItsGrade() async throws {
+        let database = try IronroadDatabase.inMemory()
+        try await SQLiteSkillXPStore(database: database).append(workoutID: "later-lamp", xpBySkill: [.chest: Double(LevelCurve.xp(forLevel: 50))], kind: .granted, occurredAt: date, for: .owner)
+        try await processor(database: database, workout: fixture(id: "earlier", type: "weight_reps", weight: 80, at: date.addingTimeInterval(-3_600)), type: "weight_reps").process(workoutID: "earlier")
+        let before = try await snapshot(database)
+        let expected = 8.0 * 250 * pow(1 / (1 + 8.0 / 30), 2.5) * (1 + 9 / pow(99.0, 2))
+        #expect(abs((before.xp["earlier/chest/earned"] ?? 0) - expected) < 1e-9)
+        _ = try await SQLiteProjectionStore(database: database, bodyMassResolver: { _, _, _ in 80 }).replay(fromDate: nil, reason: .devReplay, now: date, for: .owner)
+        expectSame(before, try await snapshot(database))
+    }
+
+    @Test("Derived client base remains immutable while server P matches replay", arguments: [Skill.prayer, .flexibility, .endurance, .conditioning])
+    func derivedServerGradeMatchesReplay(_ skill: Skill) async throws {
+        let database = try IronroadDatabase.inMemory()
+        try await SQLiteSkillXPStore(database: database).append(workoutID: "prior-lamp", xpBySkill: [skill: Double(LevelCurve.xp(forLevel: 50))], kind: .granted, occurredAt: date.addingTimeInterval(-1), for: .owner)
+        let source = try #require(DerivedAwardSources.all.first { $0.skills.contains(skill) })
+        let request = DerivedAwardRequest(awardID: "derived-test", source: source.id, skill: skill, xp: 100, occurredAt: date, formulaVersion: 1)
+        let store = SQLiteDerivedAwardStore(database: database)
+        _ = try await store.record(request, source: source, receivedAt: date, scoringVersion: 2, for: .owner)
+        let before = try await snapshot(database)
+        let expected: Double = 100 * ([Skill.prayer, .flexibility].contains(skill) ? (1 + 9 * pow(50.0 / 99, 2)) : 1)
+        #expect(abs((before.xp["derived-test/\(skill.rawValue)/earned"] ?? 0) - expected) < 1e-9)
+        _ = try await SQLiteProjectionStore(database: database).replay(fromDate: nil, reason: .devReplay, now: date, for: .owner)
+        expectSame(before, try await snapshot(database))
+        let recorded = try await database.writer.read { db in
+            try Row.fetchOne(db, sql: "SELECT xp, formula_version, scoring_version FROM derived_award WHERE award_id = 'derived-test'")
+        }
+        #expect(recorded?["xp"] as Double? == 100)
+        #expect(recorded?["formula_version"] as Int? == 1)
+        #expect(recorded?["scoring_version"] as Int? == 2)
+        guard case .duplicate = try await store.record(request, source: source, receivedAt: date, scoringVersion: 2, for: .owner) else {
+            Issue.record("Expected duplicate after a no-change replay")
+            return
+        }
+    }
+
+    @Test("An older pending Energy result regrades the later suffix before committing")
+    func olderEnergyFinalizationReplaysLaterProgression() async throws {
+        let expectedDB = try IronroadDatabase.inMemory()
+        let pendingDB = try IronroadDatabase.inMemory()
+        let a = fixture(id: "a", type: "weight_reps", weight: 100, at: date.addingTimeInterval(-3_600))
+        let b = fixture(id: "b", type: "weight_reps", weight: 80)
+        for workout in [a, b] {
+            try await processor(database: expectedDB, workout: workout, type: "weight_reps").process(workoutID: workout.id!)
+        }
+        try await processor(database: pendingDB, workout: a, type: "weight_reps", policy: .energyEvidence).process(workoutID: "a")
+        try await processor(database: pendingDB, workout: b, type: "weight_reps").process(workoutID: "b")
+        let pending = try await snapshot(pendingDB)
+        let expected = try await snapshot(expectedDB)
+        #expect(pending.xp["b/chest/earned"] != expected.xp["b/chest/earned"])
+        let timeout = SQLiteRecoveryEnergyXPStore(database: pendingDB, bodyMassResolver: { _, _, _ in 80 })
+        _ = try await timeout.finalizeExpired(at: date.addingTimeInterval(86_400), limit: 10)
+        expectSame(expected, try await snapshot(pendingDB))
+        let repeated = try await timeout.finalizeExpired(at: date.addingTimeInterval(86_400), limit: 10)
+        #expect(repeated.finalizedCount == 0)
+        expectSame(expected, try await snapshot(pendingDB))
+    }
+
+    @Test("Dated body mass can include and exclude an assisted set without changing its raw history")
+    func bodyMassReplayUpdatesSetEligibility() async throws {
+        let database = try IronroadDatabase.inMemory()
+        try await processor(database: database, workout: fixture(id: "assisted", type: "bodyweight_assisted", weight: 90),
+                            type: "bodyweight_assisted").process(workoutID: "assisted")
+        let history = SQLiteWorkoutHistoryStore(database: database)
+        let original = try #require(try await history.workout(id: "assisted", for: .owner))
+        #expect(original.exercises[0].sets[0].isScored == false)
+        _ = try await SQLiteProjectionStore(database: database, bodyMassResolver: { _, _, _ in 100 })
+            .replay(fromDate: date, reason: .weighIn, now: date, for: .owner)
+        let included = try #require(try await history.workout(id: "assisted", for: .owner))
+        #expect(included.exercises[0].sets[0].isScored)
+        #expect(included.exercises[0].sets[0].message == nil)
+        #expect(included.exercises[0].sets[0].weightKilograms == 90)
+        #expect(included.exercises[0].sets[0].attributions.first?.xp ?? 0 > 0)
+        _ = try await SQLiteProjectionStore(database: database, bodyMassResolver: { _, _, _ in 80 })
+            .replay(fromDate: date, reason: .weighIn, now: date, for: .owner)
+        let excluded = try #require(try await history.workout(id: "assisted", for: .owner))
+        #expect(excluded.exercises[0].sets[0].isScored == false)
+        #expect(excluded.exercises[0].sets[0].message == original.exercises[0].sets[0].message)
+        #expect(excluded.exercises[0].sets[0].attributions.isEmpty)
+        #expect(excluded.exercises[0].sets[0].weightKilograms == 90)
+        let input = try await database.writer.read { db in
+            try String.fetchOne(db, sql: "SELECT input_json FROM workout_scoring_input WHERE workout_id = 'assisted'")
+        }
+        let provenance = try JSONDecoder().decode(WorkoutScoringInput.self, from: Data(try #require(input).utf8))
+        #expect(provenance.bodyMassAtIngestKilograms == 80)
+        #expect(provenance.exercises[0].sets[0].effectiveLoadAtIngest == nil)
+    }
+
+    @Test("A real re-ingest keeps its version and award identity while correcting the suffix")
+    func editedWorkoutReplaysUnderItsStampedVersion() async throws {
+        let database = try IronroadDatabase.inMemory()
+        let a = fixture(id: "a", type: "weight_reps", weight: 100, at: date.addingTimeInterval(-3_600))
+        let b = fixture(id: "b", type: "weight_reps", weight: 80)
+        for workout in [a, b] {
+            try await processor(database: database, workout: workout, type: "weight_reps", version: .v1).process(workoutID: workout.id!)
+        }
+        let before = try await snapshot(database)
+        let immutable = try await immutableScoringSnapshot(database)
+        let edited = fixture(id: "a", type: "weight_reps", weight: 200, at: date.addingTimeInterval(-3_600))
+        let editor = processor(database: database, workout: edited, type: "weight_reps")
+        let receipt = try #require(try await editor.reingest(workoutID: "a", causeKey: "edit-a-1", at: date))
+        #expect(receipt.workoutsReplayed == 2)
+        let after = try await snapshot(database)
+        #expect((after.xp["b/chest/earned"] ?? 0) < (before.xp["b/chest/earned"] ?? 0))
+        #expect(try await immutableScoringSnapshot(database) == immutable)
+        let raw = try await database.writer.read { db in
+            (try Double.fetchOne(db, sql: "SELECT weight_kg FROM workout_set WHERE workout_id = 'a'"),
+             try Int.fetchOne(db, sql: "SELECT scoring_version FROM workout_log WHERE workout_id = 'a'"),
+             try String.fetchOne(db, sql: "SELECT reason FROM projection_run ORDER BY id DESC LIMIT 1"))
+        }
+        #expect(raw.0 == 200 && raw.1 == 1 && raw.2 == "hevy_edit")
+        #expect(try await editor.reingest(workoutID: "a", causeKey: "edit-a-1", at: date) == nil)
+        expectSame(after, try await snapshot(database))
+        #expect(try await editor.markDeleted(workoutID: "a", causeKey: "delete-a", at: date) != nil)
+        let deleted = try await snapshot(database)
+        #expect(deleted.xp["a/chest/earned"] == nil)
+        #expect((deleted.xp["b/chest/earned"] ?? 0) > (after.xp["b/chest/earned"] ?? 0))
+        #expect(try await immutableScoringSnapshot(database) == immutable)
+        #expect(try await editor.markDeleted(workoutID: "a", causeKey: "delete-a", at: date) == nil)
+    }
+
+    private func immutableScoringSnapshot(_ database: IronroadDatabase) async throws -> [String: [String]] {
+        try await database.writer.read { db in
+            var result: [String: [String]] = [:]
+            for table in ["xp_award", "recovery_energy_workout_debit", "recovery_energy_xp_outcome", "game_event", "game_event_skill_award", "game_event_presentation", "event_receipt"] {
+                result[table] = try Row.fetchAll(db, sql: "SELECT * FROM \(table) ORDER BY rowid").map(\.description)
+            }
+            return result
+        }
+    }
+
     struct LoadCase: Sendable {
         let type: String
         let weight: Double?
         let effective: Double
     }
 
-    private func fixture(id: String, type: String, weight: Double?) -> HevyWorkout {
+    private func fixture(id: String, type: String, weight: Double?, at endedAt: Date? = nil) -> HevyWorkout {
         let formatter = ISO8601DateFormatter()
+        let date = endedAt ?? date
         return HevyWorkout(
             id: id, title: "Replay fixture", startTime: formatter.string(from: date.addingTimeInterval(-1800)),
             endTime: formatter.string(from: date), exercises: [
@@ -174,7 +328,7 @@ struct ScoringReplayAgreementTests {
                 primaryMuscleGroup: .chest, secondaryMuscleGroups: [], isCustom: false
             )]),
             scoreStore: SQLiteWorkoutScoreStore(
-                database: database, workoutXPFinalizationPolicy: policy,
+                database: database, bodyMassResolver: { _, _, _ in 80 }, workoutXPFinalizationPolicy: policy,
                 now: { committedAt }, user: .owner
             ),
             configuration: BodyweightConfiguration(bodyMassKilograms: 80), scoringVersion: version,

@@ -264,12 +264,15 @@ public enum EquipmentXPModifier {
     public static func modifiers(
         equippedItemIDs: Set<EquipmentItemID>, taggedExerciseIDs: [String: Set<String>]
     ) -> [String: [Skill: Double]] {
+        modifiers(boosts: equippedItemIDs.sorted(by: { $0.rawValue < $1.rawValue }).flatMap { EquipmentCatalog.item($0).xpBoosts },
+                  taggedExerciseIDs: taggedExerciseIDs)
+    }
+
+    public static func modifiers(boosts: [EquipmentXPBoost], taggedExerciseIDs: [String: Set<String>]) -> [String: [Skill: Double]] {
         var result: [String: [Skill: Double]] = [:]
-        for id in equippedItemIDs.sorted(by: { $0.rawValue < $1.rawValue }) {
-            for boost in EquipmentCatalog.item(id).xpBoosts {
-                for exerciseID in taggedExerciseIDs[boost.exerciseTag] ?? [] {
-                    result[exerciseID, default: [:]][boost.skill, default: 1] *= boost.multiplier
-                }
+        for boost in boosts {
+            for exerciseID in taggedExerciseIDs[boost.exerciseTag] ?? [] {
+                result[exerciseID, default: [:]][boost.skill, default: 1] *= boost.multiplier
             }
         }
         return result

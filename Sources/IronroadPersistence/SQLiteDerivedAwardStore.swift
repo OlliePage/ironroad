@@ -14,15 +14,18 @@ import IronroadServer
 /// one under the same id.
 public struct SQLiteDerivedAwardStore: DerivedAwardStore {
     private let database: IronroadDatabase
+    private let bodyMassResolver: ProjectionBodyMassResolver
     /// The muscle-memory rule an earned append pays under, exactly as
     /// `SQLiteSkillXPStore` and `SQLiteWorkoutScoreStore` take it.
     private let muscleMemoryRules: MuscleMemory.Rules
 
     public init(
         database: IronroadDatabase,
+        bodyMassResolver: @escaping ProjectionBodyMassResolver = { _, _, _ in nil },
         muscleMemoryRules: MuscleMemory.Rules = .default
     ) {
         self.database = database
+        self.bodyMassResolver = bodyMassResolver
         self.muscleMemoryRules = muscleMemoryRules
     }
 
@@ -54,6 +57,10 @@ public struct SQLiteDerivedAwardStore: DerivedAwardStore {
         for user: UserID
     ) async throws -> DerivedAwardRecordResult {
         try validate(occurredAt: request.occurredAt)
+        guard let version = ScoringVersion.supported(id: scoringVersion) else {
+            throw Projection.Error.unsupportedScoringVersion(scoringVersion)
+        }
+        try validateXPForAppend([request.skill: request.xp])
         guard receivedAt.timeIntervalSince1970.isFinite else {
             throw SQLiteStoreValidationError.invalidOccurrenceDate
         }
@@ -78,6 +85,13 @@ public struct SQLiteDerivedAwardStore: DerivedAwardStore {
                 return .duplicate(try totals(for: request.skill, in: db, for: user))
             }
 
+            let entry = ProjectionEntry.derivedAward(DerivedAwardEntry(id: request.awardID,
+                occurredAt: request.occurredAt, scoringVersion: scoringVersion,
+                xpBySkill: [request.skill: request.xp], source: source.id))
+            let prefix = try projectionState(before: entry, at: request.occurredAt, in: db, for: user,
+                                             bodyMassResolver: bodyMassResolver)
+            let graded = try WorkoutScoring.grade(baseXPBySkill: [request.skill: request.xp],
+                                                   version: version, totalsBefore: prefix.totals)
             // Claim first, exactly as every other score commit does: a
             // failure past this point rolls the marker back too, so a
             // corrected retry is never blocked by a half-written award.
@@ -108,11 +122,12 @@ public struct SQLiteDerivedAwardStore: DerivedAwardStore {
                 for: user
             )
             try writeAward(
-                xpBySkill: [request.skill: request.xp],
+                xpBySkill: graded.progressionBeforeEnergy,
                 workoutID: request.awardID,
                 kind: .earned,
                 occurredAt: request.occurredAt,
                 muscleMemoryRules: muscleMemoryRules,
+                rawBonusBySkill: graded.rawMuscleMemoryBonus,
                 to: db,
                 for: user
             )
@@ -135,6 +150,8 @@ public struct SQLiteDerivedAwardStore: DerivedAwardStore {
                     scoringVersion
                 ]
             )
+            try performReplay(anchor: request.occurredAt, reason: .derivedAward, now: receivedAt,
+                              in: db, for: user, bodyMassResolver: bodyMassResolver)
             return .recorded(try totals(for: request.skill, in: db, for: user))
         }
     }

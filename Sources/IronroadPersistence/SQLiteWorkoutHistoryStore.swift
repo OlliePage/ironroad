@@ -366,10 +366,18 @@ func validateWorkoutHistory(
 func writeWorkoutHistory(
     _ workout: WorkoutDetailPayload,
     scoringVersion: Int,
+    replacingExisting: Bool = false,
     to db: Database,
     for user: UserID
 ) throws {
-    try db.execute(
+    if replacingExisting {
+        try db.execute(sql: "UPDATE workout_log SET title = ?, started_at = ?, ended_at = ?, scoring_version = ? WHERE user_id = ? AND workout_id = ?",
+                       arguments: [workout.title, workout.startedAt?.timeIntervalSince1970, workout.endedAt.timeIntervalSince1970, scoringVersion, user.rawValue, workout.id])
+        for table in ["workout_set_xp", "workout_set", "workout_exercise"] {
+            try db.execute(sql: "DELETE FROM \(table) WHERE user_id = ? AND workout_id = ?", arguments: [user.rawValue, workout.id])
+        }
+    } else {
+        try db.execute(
         sql: """
             INSERT INTO workout_log (
                 workout_id, title, started_at, ended_at, user_id, scoring_version
@@ -384,7 +392,8 @@ func writeWorkoutHistory(
             user.rawValue,
             scoringVersion
         ]
-    )
+        )
+    }
 
     for exercise in workout.exercises.sorted(by: { $0.index < $1.index }) {
         try db.execute(

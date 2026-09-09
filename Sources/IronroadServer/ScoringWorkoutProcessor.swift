@@ -10,6 +10,10 @@ import Logging
 /// prevents a successful XP append followed by a failed best update from
 /// stranding the workout in a permanently unretryable half-state.
 public protocol WorkoutScoreStore: Sendable {
+    func reingestionContext(workoutID: String, causeKey: String) async throws -> WorkoutReingestionContext?
+    func replaceWorkout(_ workout: WorkoutDetailPayload, scoringVersion: Int, attribution: [Int: [Skill: Double]],
+                        scoringInput: WorkoutScoringInput, causeKey: String, at: Date) async throws -> ProjectionRunReceipt?
+    func markDeleted(workoutID: String, causeKey: String, at: Date) async throws -> ProjectionRunReceipt?
     func scoringContext(workoutID: String, at date: Date, exerciseIDs: [String]) async throws -> WorkoutScoringContext
     func bests(
         forExerciseIDs ids: [String]
@@ -194,7 +198,29 @@ public struct WorkoutScoringContext: Sendable {
     }
 }
 
+public struct WorkoutReingestionContext: Sendable {
+    public let version: ScoringVersion
+    public let originalInput: WorkoutScoringInput
+    public let modifiersByTemplateID: [String: [Skill: Double]]
+
+    public init(version: ScoringVersion, originalInput: WorkoutScoringInput, modifiersByTemplateID: [String: [Skill: Double]]) {
+        self.version = version
+        self.originalInput = originalInput
+        self.modifiersByTemplateID = modifiersByTemplateID
+    }
+}
+
 public extension WorkoutScoreStore {
+    func reingestionContext(workoutID: String, causeKey: String) async throws -> WorkoutReingestionContext? {
+        throw ProjectionOperationError.unavailable
+    }
+    func replaceWorkout(_ workout: WorkoutDetailPayload, scoringVersion: Int, attribution: [Int: [Skill: Double]],
+                        scoringInput: WorkoutScoringInput, causeKey: String, at: Date) async throws -> ProjectionRunReceipt? {
+        throw ProjectionOperationError.unavailable
+    }
+    func markDeleted(workoutID: String, causeKey: String, at: Date) async throws -> ProjectionRunReceipt? {
+        throw ProjectionOperationError.unavailable
+    }
     func scoringContext(workoutID: String, at date: Date, exerciseIDs: [String]) async throws -> WorkoutScoringContext {
         WorkoutScoringContext(totals: [:], bests: try await bests(forExerciseIDs: exerciseIDs))
     }
@@ -535,14 +561,39 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
 
     public func process(workoutID: String) async throws {
         try await serialization.withLock {
-            try await processSerially(workoutID: workoutID)
+            for attempt in 0..<3 {
+                do {
+                    _ = try await processSerially(workoutID: workoutID)
+                    return
+                } catch WorkoutScoring.Error.scoringContextChanged where attempt < 2 {
+                    continue
+                }
+            }
+        }
+    }
+
+    public func reingest(workoutID: String, causeKey: String, at: Date) async throws -> ProjectionRunReceipt? {
+        try await serialization.withLock {
+            for attempt in 0..<3 {
+                do {
+                    guard let context = try await scoreStore.reingestionContext(workoutID: workoutID, causeKey: causeKey) else { return nil }
+                    return try await processSerially(workoutID: workoutID, revision: (context, causeKey, at))
+                } catch WorkoutScoring.Error.scoringContextChanged where attempt < 2 { continue }
+            }
+            throw WorkoutScoring.Error.scoringContextChanged
+        }
+    }
+
+    public func markDeleted(workoutID: String, causeKey: String, at: Date) async throws -> ProjectionRunReceipt? {
+        try await serialization.withLock {
+            try await scoreStore.markDeleted(workoutID: workoutID, causeKey: causeKey, at: at)
         }
     }
 
     /// A rolling-best read and its score commit form one logical operation.
     /// Serializing that operation prevents concurrent webhook jobs from both
     /// scoring against the same stale best or committing an older best last.
-    private func processSerially(workoutID: String) async throws {
+    private func processSerially(workoutID: String, revision: (context: WorkoutReingestionContext, causeKey: String, at: Date)? = nil) async throws -> ProjectionRunReceipt? {
         let workout = try await fetchWorkout(workoutID)
         guard let fetchedID = workout.id,
               !fetchedID.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
@@ -568,7 +619,12 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
         ))
         let templatesByID = try await templates.templates(forIDs: templateIDs)
 
-        let mass = try await bodyMassKilogramsAt?(occurredAt) ?? configuration.bodyMassKilograms
+        let mass: Double
+        if let revision, revision.context.version.id == 1 {
+            mass = revision.context.originalInput.bodyMassAtIngestKilograms
+        } else {
+            mass = try await bodyMassKilogramsAt?(occurredAt) ?? configuration.bodyMassKilograms
+        }
         guard mass.isFinite, mass > 0 else { throw WorkoutScoring.Error.bodyMassRequired }
         let adapted = WorkoutAdapter.adapt(
             workout: workout,
@@ -655,15 +711,20 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
         // in that case would itself diverge from `SQLiteStores.swift` and
         // `SQLiteDerivedAwardStore.swift`, which stamp `current.id` with no
         // such fallback.
-        let stampedScoringVersion = scoringVersion
+        let stampedScoringVersion = revision?.context.version ?? scoringVersion
         guard ScoringVersion.supported(id: stampedScoringVersion.id) == stampedScoringVersion else {
             throw ScoringWorkoutProcessorError.unregisteredScoringVersion
         }
-        let equipmentState = try await scoreStore.equipmentState()
-        let modifiers = EquipmentXPModifier.modifiers(
-            equippedItemIDs: equipmentState.equippedItemIDs,
+        let equipmentState: EquipmentStatePayload
+        if revision == nil { equipmentState = try await scoreStore.equipmentState() }
+        else { equipmentState = .empty }
+        let historicalBoosts = revision?.context.originalInput.equipmentBoostsAtIngest
+            ?? equipmentState.equippedItemIDs.sorted(by: { $0.rawValue < $1.rawValue }).flatMap { EquipmentCatalog.item($0).xpBoosts }
+        var modifiers = EquipmentXPModifier.modifiers(
+            boosts: historicalBoosts,
             taggedExerciseIDs: taggedExerciseIDs(templatesByID: templatesByID)
         )
+        if let revision { modifiers.merge(revision.context.modifiersByTemplateID) { _, recorded in recorded } }
         let scoring = try WorkoutScoring.calculate(
             exercises: exercises, at: occurredAt, version: stampedScoringVersion,
             totalsBefore: context.totals, bodyMassKilograms: mass, modifiersByExerciseID: modifiers
@@ -671,7 +732,7 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
         let baseResult = scoring.unmodified
         let result = scoring.progressionBeforeEnergy
         let scoringInput = makeScoringInput(workout: workout, adapted: adapted, templates: templatesByID,
-                                           modifiers: modifiers, bodyMassKilograms: mass)
+                                           modifiers: modifiers, bodyMassKilograms: mass, equipmentBoosts: historicalBoosts)
         // Preserve eligible template attribution even when today's mass made
         // every assisted set unscorable. A later dated reading can change it.
         for inputExercise in scoringInput.exercises {
@@ -701,6 +762,10 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
             title: workoutTitle,
             recoveryEnergyDebit: recoveryEnergyDebit
         )
+        if let revision {
+            return try await scoreStore.replaceWorkout(workoutHistory, scoringVersion: stampedScoringVersion.id,
+                attribution: attributionsByExerciseIndex, scoringInput: scoringInput, causeKey: revision.causeKey, at: revision.at)
+        }
         // Loot quality is based on unmodified workout XP. Equipment may make
         // progression more valuable, but it must never improve its own (or a
         // future item's) drop odds.
@@ -843,11 +908,12 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
                 )
             ])
         }
+        return nil
     }
 
     private func makeScoringInput(
         workout: HevyWorkout, adapted: AdaptedWorkout, templates: [String: HevyExerciseTemplate],
-        modifiers: [String: [Skill: Double]], bodyMassKilograms: Double
+        modifiers: [String: [Skill: Double]], bodyMassKilograms: Double, equipmentBoosts: [EquipmentXPBoost]
     ) -> WorkoutScoringInput {
         var loadsBySource: [WorkoutSetCoordinate: Double] = [:]
         for exercise in adapted.exercises {
@@ -869,7 +935,7 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
                                     .init(exerciseIndex: index, setIndex: setIndex)
                                 ])
                              }, modifiersBySkill: modifiers[id] ?? [:])
-            })
+            }, equipmentBoostsAtIngest: equipmentBoosts)
     }
 
     /// Hevy exposes no equipment field. Its standard template title is the
