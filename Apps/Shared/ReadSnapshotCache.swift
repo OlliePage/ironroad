@@ -80,6 +80,17 @@ struct ReadSnapshotCache<Value: Codable & Sendable>: Sendable {
 }
 
 enum ReadPayloadValidation {
+    static func syncStatus(_ payload: WorkoutSyncPayload) throws {
+        let dates = [payload.connectedAt, payload.bootstrapCompletedAt,
+                     payload.lastSourceContactAt, payload.lastCompletedSourceCheckAt,
+                     payload.lastSuccessfulImportAt].compactMap { $0 }
+        guard payload.schemaVersion == WorkoutSyncPayload.currentSchemaVersion,
+              payload.queuedCount >= 0, payload.processingCount >= 0, payload.failedCount >= 0,
+              dates.allSatisfy({ $0.timeIntervalSinceReferenceDate.isFinite }) else {
+            throw SkillsAPIError.malformedResponse
+        }
+    }
+
     static func skills(_ payload: SkillsPayload) throws {
         guard Set(payload.skills.map(\.skill)).count == payload.skills.count else {
             throw SkillsAPIError.malformedResponse
@@ -121,5 +132,11 @@ extension ReadSnapshotCache where Value == SkillsPayload {
 extension ReadSnapshotCache where Value == WorkoutListPayload {
     static func history(rootURL: URL? = nil) -> Self {
         .init(kind: "history", rootURL: rootURL, validate: ReadPayloadValidation.workouts)
+    }
+}
+
+extension ReadSnapshotCache where Value == WorkoutSyncPayload {
+    static func syncStatus(rootURL: URL? = nil) -> Self {
+        .init(kind: "sync-status", rootURL: rootURL, validate: ReadPayloadValidation.syncStatus)
     }
 }

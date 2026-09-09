@@ -3,7 +3,8 @@
 > Implement each task with observable regression tests and wired production
 > callers. Read HANDOVER, lessons, the accepted slice and W3 work order first.
 
-**State:** client implementation starting after the stable Core contract landed.
+**State:** transport, scoped durable model and coordinator pass focused signed
+tests; Workouts source-status presentation is in progress.
 **Branch:** `codex/workout-mini-app`; phone node `sh-workout-mini-app`, refreshed
 claim `1fca365`. Core-only payload checkpoint `a58be11` matches backend `4fc7f94`.
 **Scope:** phone source-status transport, scoped durable read state, the existing
@@ -79,19 +80,19 @@ seen writes retain their existing boundary.
 
 ### Task 1 — transport and guarded durable status
 
-- [ ] Add request/codec/error tests and a meaningful missing-status-state RED.
-- [ ] Add the authenticated client method, typed validation/cache and guarded
+- [x] Add request/codec/error tests and a meaningful missing-status-state RED.
+- [x] Add the authenticated client method, typed validation/cache and guarded
   model. Preserve old snapshots only as explicitly last-known source facts.
-- [ ] Prove held late success/error, cancellation, configuration replacement,
+- [x] Prove held late success/error, cancellation, configuration replacement,
   scope isolation, offline reconstruction and persistence/invalid-value failure.
-- [ ] Run focused signed tests and checkpoint model/transport evidence.
+- [x] Run focused signed tests and checkpoint model/transport evidence.
 
 ### Task 2 — one production refresh owner
 
-- [ ] Extend the existing controlled coordinator fixture with a status fake and
+- [x] Extend the existing controlled coordinator fixture with a status fake and
   meaningful failure for the absent coordinator-owned read.
-- [ ] Add the status child to the existing cycle, cancellation/reset and backoff.
-- [ ] Prove coalescing, cadence and canonical follow-up through actual coordinator
+- [x] Add the status child to the existing cycle, cancellation/reset and backoff.
+- [x] Prove coalescing, cadence and canonical follow-up through actual coordinator
   calls with no separate status scheduler. Retain W3/W2 behavior tests.
 
 ### Task 3 — useful source state and integration
@@ -137,5 +138,23 @@ the deliberately captured non-Settings screenshots. No physical/live proof here.
 - Starting source: W3 `8ba0976`, evidence `526ca4b`; W6 Core-only `a58be11`.
 - Root retains backend work and roadmap/release ownership; no uncommitted backend
   source was merged into this phone worktree.
-- Pending: all implementation/runtime evidence above. W8 physical VoiceOver/live
-  loop and W9 APNs remain separate operator work.
+- Meaningful UI RED: `IronroadWorkoutMiniAppTests.testWorkoutsExplainsSourceStatusSeparatelyFromStatsReads`
+  failed because the actual Workouts destination had no source-status element
+  (`/tmp/ironroad-w6-missing-source-status-red.log`, 12.585 seconds). It remains
+  presentation-task evidence until the card is wired and that test passes.
+- Meaningful coordinator RED: `sourceStatusSharesCadenceAndReadBackoff` failed
+  with five missing-read/backoff assertions in the existing production coordinator
+  (`/tmp/ironroad-w6-source-cadence-red.log`, 9 tests/1 suite, 1 failed). The
+  production cycle now performs the status read, invalidates it on exit/config
+  changes and includes only retryable phone-read failures in cadence backoff.
+- Signed GREEN: `/tmp/ironroad-w6-model-cadence-green.log` passed 24 Swift tests
+  in 3 suites: `WorkoutSyncClientTests` (3), `PhoneWorkoutSyncStatusTests` (11)
+  and `PhoneWorkoutRefreshCoordinatorTests` (10). The latter includes held status
+  in manual coalescing, background replacement and canonical follow-up fixtures;
+  it asserts no old status cache write and a final post-arrival import timestamp.
+  The model suite independently reconstructs offline state, rejects old-scope
+  success/error and same-scope old errors, and repairs a corrupt cache only after
+  a valid current response. These are local fake transport/source fixtures.
+- Pending: rendered source-state variants, reachable Workouts UI and final
+  integrated runtime/platform gates. W8 physical VoiceOver/live loop and W9 APNs
+  remain separate operator work.

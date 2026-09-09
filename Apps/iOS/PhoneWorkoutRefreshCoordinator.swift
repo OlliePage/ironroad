@@ -5,6 +5,7 @@ import Foundation
 final class PhoneWorkoutRefreshCoordinator: ObservableObject {
     let skills: SkillGridViewModel
     let history: PhoneAdventureLogViewModel
+    let syncStatus: PhoneWorkoutSyncStatusViewModel
     let inbox: PhoneOutcomeInbox
     @Published private(set) var isActive = false
     @Published private(set) var isRefreshing = false
@@ -22,10 +23,12 @@ final class PhoneWorkoutRefreshCoordinator: ObservableObject {
 
     init(settings: ConnectionSettings, inbox: PhoneOutcomeInbox,
          skills: SkillGridViewModel? = nil, history: PhoneAdventureLogViewModel? = nil,
+         syncStatus: PhoneWorkoutSyncStatusViewModel? = nil,
          sleep: @escaping @Sendable (Duration) async throws -> Void = { try await Task.sleep(for: $0) }) {
         self.settings = settings
         self.skills = skills ?? SkillGridViewModel(settings: settings)
         self.history = history ?? PhoneAdventureLogViewModel(settings: settings)
+        self.syncStatus = syncStatus ?? PhoneWorkoutSyncStatusViewModel(settings: settings)
         self.inbox = inbox
         self.sleep = sleep
         observedCanonicalRevision = inbox.canonicalRevision
@@ -82,13 +85,15 @@ final class PhoneWorkoutRefreshCoordinator: ObservableObject {
             let readsOutcomes = includesOutcomes
             async let readSkills: Void = skills.refresh()
             async let readHistory: Void = history.refresh()
+            async let readSync: Void = syncStatus.refresh()
             async let readOutcomes: Void = refreshOutcomes(ifNeeded: readsOutcomes)
-            _ = await (readSkills, readHistory, readOutcomes)
+            _ = await (readSkills, readHistory, readSync, readOutcomes)
             guard isCurrent(owner) else { return }
             includesOutcomes = false
         } while needsCanonicalFollowUp
 
-        let failed = skills.errorMessage != nil || history.errorMessage != nil || inbox.errorMessage != nil
+        let failed = skills.errorMessage != nil || history.errorMessage != nil
+            || syncStatus.hasRetryableReadFailure || inbox.errorMessage != nil
         consecutiveFailures = failed ? min(2, consecutiveFailures + 1) : 0
         let delay: Duration = switch consecutiveFailures {
         case 0: .seconds(15)
@@ -128,6 +133,7 @@ final class PhoneWorkoutRefreshCoordinator: ObservableObject {
         cancelOwnedWork()
         skills.configurationDidChange(version: version)
         history.configurationDidChange(version: version)
+        syncStatus.configurationDidChange(version: version)
         consecutiveFailures = 0
         hasRequestedLaunchDiscovery = false
         if isActive { _ = beginRefresh() }
@@ -141,6 +147,7 @@ final class PhoneWorkoutRefreshCoordinator: ObservableObject {
         scheduledWait = nil
         skills.cancelRefresh()
         history.cancelRefresh()
+        syncStatus.cancelRefresh()
         needsCanonicalFollowUp = false
         isRefreshing = false
         nextRefreshDelay = nil

@@ -6,21 +6,48 @@ import Testing
 @Suite("Workout foreground refresh", .serialized)
 @MainActor
 struct PhoneWorkoutRefreshCoordinatorTests {
+    @Test("Source status shares the active cadence while source failure leaves existing Stats usable")
+    func sourceStatusSharesCadenceAndReadBackoff() async throws {
+        let fixture = try WorkoutRefreshFixture()
+        defer { fixture.close() }
+        fixture.coordinator.setActive(true)
+        try await fixture.clock.waitForSleeps(1)
+        #expect(await fixture.syncAPI.calls == 1)
+        #expect(fixture.coordinator.syncStatus.snapshot == workoutSyncFixture())
+        #expect(fixture.coordinator.skills.totalLevel == 16)
+        await fixture.syncAPI.fail(.transport)
+        await fixture.clock.advance()
+        try await fixture.clock.waitForSleeps(2)
+        #expect(await fixture.syncAPI.calls == 2)
+        #expect(fixture.coordinator.nextRefreshDelay == .seconds(30))
+        #expect(fixture.coordinator.skills.totalLevel == 16)
+        await fixture.syncAPI.succeed(.init(configured: true, failureCode: .sourceUnavailable))
+        await fixture.clock.advance()
+        try await fixture.clock.waitForSleeps(3)
+        #expect(fixture.coordinator.syncStatus.snapshot?.failureCode == .sourceUnavailable)
+        #expect(fixture.coordinator.syncStatus.readFailure == nil)
+        #expect(fixture.coordinator.nextRefreshDelay == .seconds(15))
+    }
+
     @Test("Enter and manual refresh join one held pass and then wait fifteen seconds")
     func enterAndManualCoalesce() async throws {
         let fixture = try WorkoutRefreshFixture()
         defer { fixture.close() }
         await fixture.skillsAPI.holdNext()
         await fixture.historyAPI.holdNext()
+        await fixture.syncAPI.holdNext()
         fixture.coordinator.setActive(true)
         try await fixture.skillsAPI.waitForCalls(1)
         try await fixture.historyAPI.waitForCalls(1)
+        try await fixture.syncAPI.waitForCalls(1)
         let manual = Task { await fixture.coordinator.refresh() }
         for _ in 0..<100 { await Task.yield() }
         #expect(await fixture.skillsAPI.calls == 1)
         #expect(await fixture.historyAPI.calls == 1)
+        #expect(await fixture.syncAPI.calls == 1)
         await fixture.skillsAPI.release(1)
         await fixture.historyAPI.release(1)
+        await fixture.syncAPI.release(1)
         await manual.value
         #expect(fixture.coordinator.nextRefreshDelay == .seconds(15))
     }
@@ -31,20 +58,29 @@ struct PhoneWorkoutRefreshCoordinatorTests {
         defer { fixture.close() }
         await fixture.skillsAPI.holdNext()
         await fixture.historyAPI.holdNext()
+        await fixture.syncAPI.holdNext()
         fixture.coordinator.setActive(true)
         try await fixture.skillsAPI.waitForCalls(1)
         try await fixture.historyAPI.waitForCalls(1)
+        try await fixture.syncAPI.waitForCalls(1)
         let outcome = try phoneOutcomeFixture()
         await fixture.inbox.handle(userInfo: phonePushPayload(eventID: outcome.id), origin: .foreground)
         await fixture.skillsAPI.succeed(workoutSkillsFixture(xp: 174))
         await fixture.historyAPI.succeed(workoutHistoryFixture(id: "new-workout"))
+        let importedAt = Date(timeIntervalSince1970: 1_800_000_000)
+        await fixture.syncAPI.succeed(.init(configured: true, lastSuccessfulImportAt: importedAt))
         await fixture.skillsAPI.release(1)
         await fixture.historyAPI.release(1)
+        await fixture.syncAPI.release(1)
         try await waitForWorkoutRefresh(fixture.coordinator)
         #expect(fixture.coordinator.skills.totalLevel == 17)
         #expect(fixture.coordinator.history.workouts.map(\.id) == ["new-workout"])
         #expect(await fixture.skillsAPI.calls == 2)
         #expect(await fixture.historyAPI.calls == 2)
+        #expect(await fixture.syncAPI.calls == 2)
+        #expect(fixture.coordinator.syncStatus.snapshot?.lastSuccessfulImportAt == importedAt)
+        #expect(try fixture.syncCache.load(scope: ReadRequestIdentity.current(fixture.reads.settings).scope)?
+            .value.lastSuccessfulImportAt == importedAt)
         #expect(fixture.inbox.canonicalRevision == 1)
     }
 
@@ -65,6 +101,7 @@ struct PhoneWorkoutRefreshCoordinatorTests {
         #expect(await fixture.clock.delays == [.seconds(15), .seconds(30), .seconds(60), .seconds(60), .seconds(15)])
         #expect(await fixture.skillsAPI.calls == 5)
         #expect(await fixture.historyAPI.calls == 5)
+        #expect(await fixture.syncAPI.calls == 5)
     }
 
     @Test("Manual and resume bypass a failed wait without waiting for its clock")
@@ -92,31 +129,42 @@ struct PhoneWorkoutRefreshCoordinatorTests {
         defer { fixture.close() }
         await fixture.skillsAPI.holdNext()
         await fixture.historyAPI.holdNext()
+        await fixture.syncAPI.holdNext()
         fixture.coordinator.setActive(true)
         try await fixture.skillsAPI.waitForCalls(1)
         try await fixture.historyAPI.waitForCalls(1)
+        try await fixture.syncAPI.waitForCalls(1)
         fixture.coordinator.setActive(false)
         #expect(!fixture.coordinator.isRefreshing)
         await fixture.skillsAPI.succeed(workoutSkillsFixture(xp: 174))
         await fixture.historyAPI.succeed(workoutHistoryFixture(id: "resumed"))
+        await fixture.syncAPI.succeed(.init(configured: false))
         await fixture.skillsAPI.holdNext()
         await fixture.historyAPI.holdNext()
+        await fixture.syncAPI.holdNext()
         fixture.coordinator.setActive(true)
         try await fixture.skillsAPI.waitForCalls(2)
         try await fixture.historyAPI.waitForCalls(2)
+        try await fixture.syncAPI.waitForCalls(2)
         await fixture.skillsAPI.release(1)
         await fixture.historyAPI.release(1)
+        await fixture.syncAPI.release(1)
         for _ in 0..<100 { await Task.yield() }
         #expect(fixture.coordinator.isRefreshing)
         #expect(fixture.coordinator.skills.totalLevel == 15)
         let scope = ReadRequestIdentity.current(fixture.reads.settings).scope
         #expect(try fixture.reads.skillsCache.load(scope: scope) == nil)
         #expect(try fixture.reads.historyCache.load(scope: scope) == nil)
+        #expect(try fixture.syncCache.load(scope: scope) == nil)
+        #expect(fixture.coordinator.syncStatus.snapshot == nil)
+        #expect(fixture.coordinator.syncStatus.isLoading)
         await fixture.skillsAPI.release(2)
         await fixture.historyAPI.release(2)
+        await fixture.syncAPI.release(2)
         try await waitForWorkoutRefresh(fixture.coordinator)
         #expect(fixture.coordinator.skills.totalLevel == 17)
         #expect(fixture.coordinator.history.workouts.map(\.id) == ["resumed"])
+        #expect(fixture.coordinator.syncStatus.snapshot?.configured == false)
     }
 
     @Test("A saved configuration switch immediately replaces held work and loads the new scope")
@@ -166,7 +214,21 @@ struct PhoneWorkoutRefreshCoordinatorTests {
         for _ in 0..<100 { await Task.yield() }
         #expect(await fixture.skillsAPI.calls == 1)
         #expect(await fixture.historyAPI.calls == 1)
+        #expect(await fixture.syncAPI.calls == 1)
         #expect(fixture.coordinator.nextRefreshDelay == nil)
+    }
+
+    @Test("An older unsupported status route does not back off healthy progress reads")
+    func unavailableStatusRouteKeepsHealthyCadence() async throws {
+        let fixture = try WorkoutRefreshFixture()
+        defer { fixture.close() }
+        await fixture.syncAPI.fail(.server(status: 404))
+        fixture.coordinator.setActive(true)
+        try await fixture.clock.waitForSleeps(1)
+        #expect(fixture.coordinator.syncStatus.snapshot == nil)
+        #expect(fixture.coordinator.syncStatus.readFailure == .routeUnavailable)
+        #expect(fixture.coordinator.skills.totalLevel == 16)
+        #expect(fixture.coordinator.nextRefreshDelay == .seconds(15))
     }
 }
 
@@ -175,10 +237,12 @@ struct WorkoutRefreshFixture {
     let reads = WorkoutReadFixture()
     let skillsAPI = ControlledWorkoutRead(workoutSkillsFixture())
     let historyAPI = ControlledWorkoutRead(workoutHistoryFixture())
+    let syncAPI = ControlledWorkoutRead(workoutSyncFixture())
     let outcomesAPI: PhoneOutcomeAPIFake
     let inbox: PhoneOutcomeInbox
     let clock = ControlledWorkoutClock()
     let coordinator: PhoneWorkoutRefreshCoordinator
+    var syncCache: ReadSnapshotCache<WorkoutSyncPayload> { .syncStatus(rootURL: reads.directory) }
 
     init() throws {
         let outcome = try phoneOutcomeFixture()
@@ -187,8 +251,12 @@ struct WorkoutRefreshFixture {
         let api = outcomesAPI
         inbox = PhoneOutcomeInbox(clientProvider: { api })
         let clock = clock
+        let syncAPI = syncAPI
+        let syncStatus = PhoneWorkoutSyncStatusViewModel(settings: reads.settings,
+            cache: .syncStatus(rootURL: reads.directory), request: { _, _ in try await syncAPI.read() })
         coordinator = PhoneWorkoutRefreshCoordinator(settings: reads.settings, inbox: inbox,
             skills: reads.skills(api: skillsAPI), history: reads.history(api: historyAPI),
+            syncStatus: syncStatus,
             sleep: { try await clock.sleep($0) })
     }
     func close() {
