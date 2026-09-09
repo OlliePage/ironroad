@@ -92,3 +92,15 @@ Receipt: `/tmp/ironroad-watch-honeycomb-gallery-check.json`. The Watch retains
 its own saved connection and total 151 after termination/relaunch on `cb088b6`.
 Native Test/Save is retained from the unchanged form at `4b04815` (17:35), while
 current connection fields and launcher/navigation captures are from `cb088b6`.
+
+After acceptance, the isolated QA server was stopped using its identity-checked
+lifecycle script. Its transient setup code, private config, database and fixture
+stash were removed; redacted status/cleanup receipts remain at
+`/tmp/ironroad-watch-native-qa-owm2t53t/final-redacted-status.json` and
+`stopped-receipt.json`. Final state was one workout, total 151, canonical result
+seen and zero unread. No production or Simulator profiles were changed.
+
+Roadmap status is published to master and the configured Pages mirror. This
+session has no Claude Artifact publishing tool, so the separate
+`meta.artifactUrl` preview cannot be refreshed here; the Pages mirror carries
+the current status.
