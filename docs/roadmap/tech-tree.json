@@ -879,19 +879,21 @@
       "id": "nt-closed-app-proof",
       "area": "outcomes",
       "title": "Closed-app workout proof",
-      "status": "active",
+      "status": "paused",
       "size": "S",
-      "summary": "Ready for a fresh real Hevy workout: Fly v8 delivery is enabled and both corrected physical devices have their own sandbox registrations. Confirm the Hevy-origin webhook, provider response and native per-skill notification on the device Apple routes it to; check both topic paths separately. September 4 was recovered while push was off and is not retroactive transport proof.",
+      "summary": "The September 9 user-submitted Hevy test was scored once (total 126 to 150), all six per-skill APNs deliveries were accepted, and Ollie confirmed alerts on both devices. Source deletion restored total 126 while retaining audit evidence. This was periodic discovery, with zero webhook archive files; direct Hevy webhook and detailed physical interaction/phone-away proof remain.",
       "depends": [
         "nt-apple-setup",
         "pl-deploy-energy-push"
       ],
       "evidence": [
+        "docs/operations/2026-09-09-real-workout-push-proof.md",
         "docs/operations/2026-09-09-workout-slice-release.md",
         "docs/operations/push-notifications.md#8-operator-todo--real-closed-app-workout-proof"
       ],
       "updated": "2026-09-09",
-      "session": "codex/real-workout-push-proof — Observe the user-submitted Hevy test workout, physical APNs delivery, and subsequent source deletion with XP reversal"
+      "branch": "codex/real-workout-push-proof",
+      "pauseReason": "Physical deliveries and deletion proven; direct Hevy webhook and detailed physical interaction/phone-away checks remain"
     },
     {
       "id": "nt-live-activities",
@@ -4963,18 +4965,18 @@
       "id": "pr-xp-pacing-calibration",
       "area": "progression",
       "title": "Calibrate progression pacing after real workout use",
-      "status": "active",
+      "status": "open",
       "size": "M",
-      "summary": "Deferred by Ollie on 2026-09-09. Keep the accepted XP formula for the first slice, gather real workout experience, then review pacing with disclosed fixtures. This follow-up does not gate the slice; any future formula change must preserve stamped versions and the explicit rescore contract.",
+      "summary": "The first live test has been investigated: zero-kg weighted sets were correctly skipped, recorded 32-kg rows and bodyweight failure sets explain Back 22 to 31 exactly. Calibration remains open for limited-range bodyweight credit, converging muscle-group attribution and early levels. No constants or historical scores were retuned; retain stamped versions and the explicit rescore contract.",
       "depends": [
         "pr-level-multiplier",
         "in-strength-term"
       ],
       "evidence": [
+        "docs/operations/2026-09-09-real-workout-push-proof.md",
         "docs/operations/2026-09-09-xp-calibration-deferred.md"
       ],
-      "updated": "2026-09-09",
-      "session": "codex/real-workout-push-proof — Investigate the first live test's level jump from stored set provenance; record calibration findings without changing the accepted formula"
+      "updated": "2026-09-09"
     }
   ],
   "branches": [

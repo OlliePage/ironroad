@@ -42,8 +42,16 @@ looking for newer versions.
 > The live read/auth and stable copied-database checks pass. The physical
 > notification packaging defect is fixed at `3450c2c`; corrected apps are installed
 > and both devices have enabled sandbox registrations with their own exact topics.
-> Watch needed no manual credential entry. Delivery is enabled in live v8. Actual
-> APNs delivery from a fresh Hevy workout and phone-away Watch use remain to verify. The pre-deploy level-15/empty-history audit
+> Watch needed no manual credential entry. Delivery is enabled in live v8. A fresh
+> September 9 Hevy test awarded XP once (total 126 → 150), produced three skill
+> notices with six accepted APNs deliveries, and Ollie confirmed notifications on
+> both physical devices. Hevy deletion then restored total 126 through normal
+> reconciliation. The saved zero-weight sets were correctly skipped; the high
+> gain came from recorded 32 kg rows and bodyweight failure sets. See the
+> [live push and scoring investigation](docs/operations/2026-09-09-real-workout-push-proof.md).
+> The test arrived through periodic discovery, so the Hevy-origin webhook remains
+> unproved, alongside phone-away Watch use and detailed physical interaction checks.
+> The pre-deploy level-15/empty-history audit
 > is historical, not a post-deploy result. Hevy's subscription success does not
 > prove delivery. Its Authorization field must match Ironroad's complete deployed
 > literal header; the local `.env` value is not that authority. All client setup

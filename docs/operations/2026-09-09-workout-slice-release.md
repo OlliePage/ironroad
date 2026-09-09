@@ -5,8 +5,12 @@
 real September 4 recovery, total level **126**, and push delivery enabled. Both
 updated physical apps have enabled sandbox registrations. The packaging repair
 and rollout evidence are in [PR #61](https://github.com/OlliePage/ironroad/pull/61).
-Actual APNs delivery from a fresh Hevy workout, phone-away physical Watch use and
-physical accessibility remain to verify. Current local/native qualification
+Actual APNs delivery is now proved by a fresh Hevy test: six per-skill deliveries
+were accepted and Ollie confirmed notifications on both devices. Its later deletion
+restored total level 126. The [live proof and scoring investigation](2026-09-09-real-workout-push-proof.md)
+records the exact sets, XP and cleanup. The test used periodic discovery;
+Hevy-origin webhook delivery, phone-away physical Watch use and physical
+accessibility remain to verify. Current local/native qualification
 passes inside the existing phone shell and shared Watch honeycomb. Ollie has now authorised
 final verification, PR completion, Fly deployment, real Hevy ingestion,
 physical iPhone/Watch updates and real push testing. The authorised release
