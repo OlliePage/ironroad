@@ -362,6 +362,50 @@ struct PhoneOutcomeInboxTests {
         #expect(await api.outcomeRequestCount() == 2)
     }
 
+    @Test("Missing-client exact deliveries retain only their envelope and can recover")
+    func missingClientExactDeliveryRemainsUnseenAndRetryable() async throws {
+        for origin in [PhoneOutcomeDeliveryOrigin.foreground, .response] {
+            let outcome = try phoneOutcomeFixture()
+            let api = PhoneOutcomeAPIFake(unseen: try phoneOutcomeList([], unseenCount: 0),
+                                         outcomes: [outcome.id: outcome])
+            let store = MemoryPhoneOutcomeReceiptPersistence()
+            var connected = false
+            let inbox = PhoneOutcomeInbox(clientProvider: { connected ? api : nil }, receiptPersistence: store)
+            let payload = phonePushPayload(eventID: outcome.id, title: "Delivered title", body: "Delivered body")
+            await inbox.handle(userInfo: payload, origin: origin)
+            if origin == .foreground {
+                guard case .connectionRequired(let eventID, let envelope)? = inbox.banner else {
+                    Issue.record("Expected the bounded foreground envelope")
+                    continue
+                }
+                #expect(eventID == outcome.id)
+                #expect(envelope.title == "Delivered title" && envelope.body == "Delivered body")
+            } else {
+                guard case .connectionRequired(let eventID, let envelope)? = inbox.presentedDetail else {
+                    Issue.record("Expected the noncanonical response detail")
+                    continue
+                }
+                #expect(eventID == outcome.id)
+                #expect(envelope?.title == "Delivered title" && envelope?.body == "Delivered body")
+            }
+            #expect(inbox.canonicalRevision == 0)
+            #expect(inbox.outcomes.isEmpty)
+            #expect(store.load(scope: "isolated").isEmpty)
+            #expect(await api.outcomeRequestCount() == 0)
+            #expect(await api.markedEventIDs().isEmpty)
+
+            connected = true
+            await inbox.handle(userInfo: payload, origin: origin)
+            #expect(inbox.canonicalRevision == 1)
+            #expect(origin == .foreground ? inbox.banner == .canonical(outcome)
+                : inbox.presentedDetail == .canonical(outcome))
+            #expect(await api.outcomeRequestCount() == 1)
+            #expect(await api.markedEventIDs().isEmpty)
+            await inbox.renderCanonicalForTest(outcome)
+            #expect(await api.markedEventIDs() == [outcome.id])
+        }
+    }
+
     @Test("Receipt intent exists durably before its request begins")
     func renderPersistsBeforeSeenRequest() async throws {
         let outcome = try phoneOutcomeFixture()
@@ -503,6 +547,44 @@ struct PhoneOutcomeInboxTests {
         #expect(await new.markedEventIDs() == [outcome.id])
         #expect(store.load(scope: "same").isEmpty)
         #expect(inbox.presentedDetail == nil)
+    }
+
+    @Test("A held receipt from an old notification key cannot retire the current key's retry")
+    func notificationKeyRotationRejectsHeldOldReceiptCompletion() async throws {
+        let outcome = try phoneOutcomeFixture()
+        let store = MemoryPhoneOutcomeReceiptPersistence()
+        let old = PhoneOutcomeAPIFake(unseen: try phoneOutcomeList([], unseenCount: 0),
+                                     outcomes: [outcome.id: outcome])
+        let current = PhoneOutcomeAPIFake(unseen: try phoneOutcomeList([outcome], unseenCount: 1),
+                                         outcomes: [outcome.id: outcome])
+        var identity = PhoneOutcomeConnectionIdentity(readScope: "same", configurationVersion: 0)
+        let inbox = PhoneOutcomeInbox(clientProvider: { identity.configurationVersion == 0 ? old : current },
+            identityProvider: { identity }, receiptPersistence: store)
+        await inbox.handle(userInfo: phonePushPayload(eventID: outcome.id), origin: .foreground)
+        await old.holdNextSeen()
+        let oldRender = Task { await inbox.renderCanonicalForTest(outcome) }
+        await old.waitForSeenRequest()
+        #expect(store.load(scope: "same") == [outcome.id])
+
+        identity = .init(readScope: "same", configurationVersion: 1)
+        inbox.connectionDidChange(identity)
+        await current.setSeenError(.unauthorised)
+        await inbox.refresh()
+        let currentError = inbox.receiptSyncMessage
+        #expect(currentError != nil)
+        #expect(await current.markedEventIDs() == [outcome.id])
+        await old.releaseSeen()
+        await oldRender.value
+        #expect(store.load(scope: "same") == [outcome.id])
+        #expect(inbox.receiptSyncMessage == currentError)
+        #expect(inbox.banner == nil && inbox.presentedDetail == nil)
+
+        await current.setSeenError(nil)
+        await inbox.refresh()
+        #expect(await old.markedEventIDs() == [outcome.id])
+        #expect(await current.markedEventIDs() == [outcome.id, outcome.id])
+        #expect(store.load(scope: "same").isEmpty)
+        #expect(inbox.receiptSyncMessage == nil)
     }
 
     @Test("Acknowledgement refills the existing capped page")
