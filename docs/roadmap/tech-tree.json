@@ -4687,18 +4687,25 @@
       "id": "pl-watch-visual-device-acceptance",
       "area": "platform",
       "title": "Accepted Watch visual build on physical devices",
-      "status": "active",
+      "status": "paused",
       "size": "M",
       "summary": "Preserve the visual master and completion tracker on master; qualify and install the accepted Watch build, record physical launch/connectivity/accessibility evidence and explicit remaining operator checks.",
-      "session": "codex/watch-device-acceptance — Verify merged Watch designs, install the accepted native build on connected hardware, and record only observed device acceptance",
       "depends": [
         "sh-watch-visual-contract",
         "sh-watch-resource-island",
         "nt-watch-art-polish",
         "sh-watch-connection-settings"
       ],
-      "evidence": [],
-      "updated": "2026-09-09"
+      "evidence": [
+        "HANDOVER.md",
+        "design/concepts/watch/README.md",
+        "design/reviews/2026-09-09-watch-native-master/physical-device-acceptance.json",
+        "docs/operations/2026-09-09-watch-visual-device-acceptance.md",
+        "docs/product/2026-09-09-watch-native-implementation.md"
+      ],
+      "updated": "2026-09-10",
+      "branch": "codex/watch-device-acceptance",
+      "pauseReason": "Accepted design/code are on master; final signed normal builds installed and launched, live Watch reads/automatic companion exchange proved, 77 hardware tests and 2082 Swift tests pass. Pause for manual controls/accessibility/phone-away checks and compatible character endpoint deployment; resume from the design index and handover."
     },
     {
       "id": "qa-release-rehearsal",
