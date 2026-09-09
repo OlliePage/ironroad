@@ -10,48 +10,45 @@ struct WatchWorkoutsRootScreen: View {
 
     var body: some View {
         GeometryReader { proxy in
-            ScrollView {
-                VStack(spacing: 10) {
-                    Text("IRONROAD")
-                        .font(IronroadStyle.gameFont(size: 14))
-                        .foregroundStyle(WatchWorkoutStyle.gold)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.leading, 7)
-                    if settings.configuration == nil {
-                        WatchWorkoutPanel(title: "YOUR TRAINING", seed: 3_721) {
-                            Text("Your workouts and levels, directly on this Watch.")
-                            Button("Connect this Watch", action: onConnect)
-                                .buttonStyle(WatchWorkoutButtonStyle(emphasized: true))
-                                .accessibilityIdentifier("watch.workouts.connect")
-                            if let message = settings.persistenceErrorMessage {
-                                Text(message).foregroundStyle(IronroadStyle.lagging)
-                            }
-                        }
-                        NavigationLink("Settings", value: WatchOutcomeDestination.settings)
-                            .buttonStyle(WatchWorkoutButtonStyle())
-                            .accessibilityIdentifier("watch.workouts.settings")
-                    } else {
-                        WatchDashboardOverview(skills: hub.skills, results: hub.results,
-                            width: max(154, min(206, proxy.size.width - 8)))
-                        if let message = notifications.receiptSyncMessage {
-                            Text(message).font(.footnote).foregroundStyle(IronroadStyle.lagging)
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
-                        Button(hub.isRefreshing ? "Refreshing…" : "Refresh") {
-                            Task { await hub.refresh() }
-                        }
-                        .buttonStyle(WatchWorkoutButtonStyle())
-                        .disabled(hub.isRefreshing)
-                        .accessibilityIdentifier("watch.workouts.refresh")
-                    }
+            if settings.configuration != nil, dynamicTypeSize <= .large {
+                ZStack(alignment: .topLeading) {
+                    WatchDashboardOverview(skills: hub.skills, results: hub.results,
+                        notifications: notifications, size: proxy.size,
+                        isRefreshing: hub.isRefreshing, onRefresh: refresh)
+                    brand.font(IronroadStyle.gameFont(size: 12))
+                        .padding(.leading, 11).padding(.top, 7)
                 }
-                .padding(.horizontal, 4)
-                .padding(.top, dynamicTypeSize > .large ? 0 : 9)
-                .padding(.bottom, 9)
+            } else {
+                ScrollView {
+                    VStack(spacing: 10) {
+                        brand.font(IronroadStyle.gameFont(size: 14))
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        if settings.configuration == nil {
+                            WatchWorkoutPanel(title: "YOUR TRAINING", seed: 3_721) {
+                                Text("Your workouts and levels, directly on this Watch.")
+                                Button("Connect this Watch", action: onConnect)
+                                    .buttonStyle(WatchWorkoutButtonStyle(emphasized: true))
+                                    .accessibilityIdentifier("watch.workouts.connect")
+                                if let message = settings.persistenceErrorMessage {
+                                    Text(message).foregroundStyle(IronroadStyle.lagging)
+                                }
+                            }
+                            NavigationLink("Settings", value: WatchOutcomeDestination.settings)
+                                .buttonStyle(WatchWorkoutButtonStyle())
+                                .accessibilityIdentifier("watch.workouts.settings")
+                        } else {
+                            WatchDashboardOverview(skills: hub.skills, results: hub.results,
+                                notifications: notifications, size: proxy.size,
+                                isRefreshing: hub.isRefreshing, onRefresh: refresh)
+                        }
+                    }
+                    .padding(.horizontal, 4).padding(.bottom, 9)
+                }
+                .scrollIndicators(.hidden)
             }
-            .scrollIndicators(.hidden)
         }
-        .ignoresSafeArea(.container, edges: dynamicTypeSize > .large ? .bottom : .all)
+        .ignoresSafeArea(.container,
+            edges: settings.configuration != nil && dynamicTypeSize <= .large ? .all : .bottom)
         .background(WatchWorkoutStyle.background)
         .containerBackground(WatchWorkoutStyle.background.gradient, for: .navigation)
         .navigationTitle("")
@@ -59,29 +56,62 @@ struct WatchWorkoutsRootScreen: View {
         .tint(WatchWorkoutStyle.gold)
         .accessibilityIdentifier("watch.workouts.root")
     }
+
+    private var brand: some View {
+        Text("IRONROAD").foregroundStyle(WatchWorkoutStyle.gold).allowsHitTesting(false)
+    }
+
+    private func refresh() { Task { await hub.refresh() } }
 }
 
 private struct WatchDashboardOverview: View {
     @ObservedObject var skills: SkillGridViewModel
     @ObservedObject var results: WatchResultStore
-    let width: CGFloat
+    @ObservedObject var notifications: WatchNotificationCoordinator
+    let size: CGSize
+    let isRefreshing: Bool
+    let onRefresh: () -> Void
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
-        VStack(spacing: 8) {
-            WatchWorkoutDashboard(width: width,
-                totalLevel: skills.hasLoadedOnce ? skills.totalLevel : nil,
-                unseenCount: results.unseenCount)
-            if skills.errorMessage != nil {
-                Text(skills.hasLoadedOnce ? "Saved levels · refresh to update" : "Levels could not be updated")
-                    .font(.footnote).foregroundStyle(IronroadStyle.lagging)
-            } else if !skills.hasLoadedOnce {
-                Text("Loading your levels…").font(.footnote).foregroundStyle(WatchWorkoutStyle.muted)
+        let width = max(154, min(206, size.width - 8))
+        if dynamicTypeSize > .large {
+            VStack(spacing: 8) {
+                dashboard(width: width)
+                if let status { Text(status.full).font(.footnote).foregroundStyle(IronroadStyle.lagging) }
             }
-            if let failure = results.failure {
-                Text(failure.message).font(.footnote).foregroundStyle(IronroadStyle.lagging)
+            .fixedSize(horizontal: false, vertical: true)
+        } else {
+            ZStack {
+                dashboard(width: width)
+                    .position(x: size.width / 2, y: size.height / 2)
+                if let status {
+                    Text(status.short)
+                        .font(.footnote).foregroundStyle(IronroadStyle.lagging)
+                        .lineLimit(1)
+                        .accessibilityLabel(status.full)
+                        .position(x: size.width / 2, y: size.height - 10)
+                }
             }
+            .frame(width: size.width, height: size.height)
         }
-        .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private func dashboard(width: CGFloat) -> some View {
+        WatchWorkoutDashboard(width: width, totalLevel: skills.hasLoadedOnce ? skills.totalLevel : nil,
+            unseenCount: results.unseenCount, isRefreshing: isRefreshing, onRefresh: onRefresh)
+    }
+
+    private var status: (short: String, full: String)? {
+        if skills.errorMessage != nil {
+            return skills.hasLoadedOnce
+                ? ("Saved levels", "Saved levels. Refresh to update.")
+                : ("Levels unavailable", "Levels could not be updated. Open Stats for details.")
+        }
+        if !skills.hasLoadedOnce { return ("Loading levels…", "Loading your levels.") }
+        if let message = notifications.receiptSyncMessage { return ("Read status pending", message) }
+        if let failure = results.failure { return ("Results need refresh", failure.message) }
+        return nil
     }
 }
 

@@ -36,18 +36,27 @@ struct WatchWorkoutDashboard: View {
     let width: CGFloat
     let totalLevel: Int?
     let unseenCount: Int?
+    var isRefreshing = false
+    var onRefresh: () -> Void = {}
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         if dynamicTypeSize > .large {
             VStack(spacing: 9) {
+                Button(action: onRefresh) {
                 VStack(spacing: 3) {
                     Text("Total level").font(.headline).foregroundStyle(WatchWorkoutStyle.cream)
                     Text(totalLevel.map(String.init) ?? "—")
                         .font(IronroadStyle.gameFont(size: 30))
                         .foregroundStyle(WatchWorkoutStyle.gold)
+                    Text(isRefreshing ? "Refreshing…" : "Refresh").font(.footnote)
                 }
-                .accessibilityElement(children: .combine)
+                }
+                .buttonStyle(.plain)
+                .disabled(isRefreshing)
+                .accessibilityLabel("Refresh levels")
+                .accessibilityValue(totalLevel.map { "Total level \($0)" } ?? "Not loaded")
+                .accessibilityIdentifier("watch.workouts.refresh")
                 ForEach(WatchWorkoutDashboardDestination.allCases) { item in
                     link(item, compact: false, side: width)
                 }
@@ -62,6 +71,7 @@ struct WatchWorkoutDashboard: View {
                 Circle()
                     .stroke(WatchWorkoutStyle.bronze.opacity(0.22), lineWidth: 0.5)
                     .frame(width: width - side * 0.6)
+                Button(action: onRefresh) {
                 VStack(spacing: 0) {
                     Text("TOTAL").font(IronroadStyle.gameFont(size: 9))
                     Text("LEVEL").font(IronroadStyle.gameFont(size: 9))
@@ -70,13 +80,21 @@ struct WatchWorkoutDashboard: View {
                         .foregroundStyle(WatchWorkoutStyle.gold)
                         .lineLimit(1)
                         .minimumScaleFactor(0.8)
+                    Image(systemName: "arrow.clockwise")
+                        .font(.system(size: 8, weight: .medium))
+                        .padding(.top, 2)
                 }
                 .foregroundStyle(WatchWorkoutStyle.muted)
                 .frame(width: centreWidth, height: centreWidth)
                 .background(Circle().fill(WatchWorkoutStyle.panel))
                 .overlay(Circle().stroke(WatchWorkoutStyle.bronze, lineWidth: 0.7))
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(totalLevel.map { "Total level \($0)" } ?? "Total level not loaded")
+                .contentShape(Circle())
+                }
+                .buttonStyle(.plain)
+                .disabled(isRefreshing)
+                .accessibilityLabel("Refresh levels")
+                .accessibilityValue(totalLevel.map { "Total level \($0)" } ?? "Not loaded")
+                .accessibilityIdentifier("watch.workouts.refresh")
                 ForEach(WatchWorkoutDashboardDestination.allCases) { item in
                     link(item, compact: true, side: side)
                         .position(position(item, side: side))
