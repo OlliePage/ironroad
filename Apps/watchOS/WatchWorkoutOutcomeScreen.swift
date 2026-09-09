@@ -31,25 +31,60 @@ struct WatchOutcomeReducer: Sendable, Equatable {
     }
 
     static func haptic(for outcome: WorkoutOutcomePayload) -> WatchOutcomeHaptic {
-        guard outcome.totalXP > 0 else { return .none }
-        return outcome.skillAwards.contains { $0.levelAfter > $0.levelBefore }
-            ? .levelUp
-            : .success
+        let hasIncrease = outcome.progression.map { !$0.levelIncreases.isEmpty }
+            ?? outcome.skillAwards.contains { $0.levelAfter > $0.levelBefore }
+        if hasIncrease { return .levelUp }
+        return outcome.totalXP > 0 ? .success : .none
+    }
+
+    static func haptic(for item: ProgressionInboxItem) -> WatchOutcomeHaptic {
+        switch item {
+        case .outcome(let outcome): haptic(for: outcome)
+        case .correction: .none
+        }
+    }
+}
+
+/// The rows used by both the compact Stats beat and its immediately available
+/// final state. Raw workout awards are deliberately separate from these deltas.
+struct WatchProgressionFacts {
+    let item: ProgressionInboxItem
+
+    var workoutXP: Double? { item.workoutOutcome?.totalXP }
+    var revealsWorkout: Bool { item.workoutOutcome != nil }
+    var snapshotAt: Date? {
+        switch item {
+        case .outcome(let outcome): outcome.progression?.asOf
+        case .correction(let correction): correction.finalizedAt
+        }
+    }
+    var stats: [WorkoutOutcomeSkillProgression] {
+        switch item {
+        case .outcome(let outcome):
+            let awarded = Set(outcome.skillAwards.map(\.skill))
+            return outcome.progression?.skills.filter { $0.xpChange != 0 || awarded.contains($0.skill) } ?? []
+        case .correction(let correction): return correction.skills
+        }
     }
 }
 
 struct WatchWorkoutOutcomeScreen: View {
     let presentation: WatchOutcomePresentation
     @ObservedObject var coordinator: WatchNotificationCoordinator
+    let onAction: (WatchCanonicalPresentation) -> Void
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var beat: WatchOutcomeBeat = .workoutXP
+    @State private var beatPresentationID: String?
 
     var body: some View {
         Group {
             switch presentation {
-            case .canonical(let outcome):
-                canonical(outcome)
+            case .canonical(let accepted):
+                switch accepted.item {
+                case .outcome(let outcome): canonical(outcome)
+                case .correction(let correction): correctionSummary(correction)
+                }
             case .connectionRequired(_, let envelope):
                 fallback(
                     envelope: envelope,
@@ -78,20 +113,26 @@ struct WatchWorkoutOutcomeScreen: View {
                 } label: {
                     Image(systemName: "xmark")
                 }
-                .accessibilityLabel("Close workout outcome")
+                .accessibilityLabel("Close result")
             }
         }
         .task(id: presentation.id) {
-            guard case .canonical(let outcome) = presentation else { return }
-            if reduceMotion { beat = .finalSummary }
+            // A new accepted identity resets even when the event ID is reused
+            // on another connection. Corrections never enter the reveal.
+            guard case .canonical(let accepted) = presentation else { return }
+            beat = !reduceMotion && WatchProgressionFacts(item: accepted.item).revealsWorkout
+                ? .workoutXP : .finalSummary
+            beatPresentationID = presentation.id
             await Task.yield()
-            await coordinator.didRenderCanonical(outcome)
+            guard !Task.isCancelled else { return }
+            await coordinator.didRenderCanonical(accepted)
         }
         .accessibilityIdentifier("watch.outcome.detail")
     }
 
     private func canonical(_ outcome: WorkoutOutcomePayload) -> some View {
-        let displayedBeat = reduceMotion ? WatchOutcomeBeat.finalSummary : beat
+        let displayedBeat = reduceMotion ? WatchOutcomeBeat.finalSummary
+            : (beatPresentationID == presentation.id ? beat : .workoutXP)
         return VStack(spacing: 5) {
             Group {
                 switch displayedBeat {
@@ -123,7 +164,7 @@ struct WatchWorkoutOutcomeScreen: View {
                 }
                 .font(IronroadStyle.gameFont(size: 13))
             } else {
-                Button(outcome.presentation.actionTitle) { dismiss() }
+                Button(outcome.presentation.actionTitle, action: storedAction)
                     .buttonStyle(.borderedProminent)
                     .tint(IronroadStyle.phoneBronze)
                     .font(IronroadStyle.gameFont(size: 14))
@@ -143,7 +184,7 @@ struct WatchWorkoutOutcomeScreen: View {
                 .multilineTextAlignment(.center)
                 .lineLimit(2)
                 .minimumScaleFactor(0.66)
-            Text("+\(xp(outcome.totalXP)) XP")
+            Text("+\(xp(outcome.totalXP)) \(outcome.schemaVersion == 2 ? "workout XP" : "XP")")
                 .font(IronroadStyle.gameFont(size: 23))
                 .foregroundStyle(IronroadStyle.figure)
             Text(outcome.presentation.body)
@@ -158,7 +199,7 @@ struct WatchWorkoutOutcomeScreen: View {
     private func skillSplit(_ outcome: WorkoutOutcomePayload) -> some View {
         ScrollView {
             VStack(spacing: 5) {
-                Text("SKILL XP")
+                Text(outcome.schemaVersion == 2 ? "WORKOUT XP" : "SKILL XP")
                     .font(IronroadStyle.gameFont(size: 17))
                     .foregroundStyle(IronroadStyle.figure)
                 if outcome.skillAwards.isEmpty {
@@ -191,6 +232,9 @@ struct WatchWorkoutOutcomeScreen: View {
     private func levelTransitions(_ outcome: WorkoutOutcomePayload) -> some View {
         ScrollView {
             VStack(spacing: 6) {
+                if outcome.progression != nil {
+                    currentStats(WatchProgressionFacts(item: .outcome(outcome)))
+                } else {
                 Text("LEVELS")
                     .font(IronroadStyle.gameFont(size: 17))
                     .foregroundStyle(IronroadStyle.figure)
@@ -213,12 +257,14 @@ struct WatchWorkoutOutcomeScreen: View {
                         .accessibilityElement(children: .combine)
                     }
                 }
+                }
             }
         }
         .scrollIndicators(.hidden)
     }
 
     private func finalSummary(_ outcome: WorkoutOutcomePayload) -> some View {
+        ScrollView {
         VStack(spacing: 5) {
             WatchOutcomeIcon(token: outcome.presentation.iconToken)
                 .frame(width: 38, height: 38)
@@ -227,7 +273,7 @@ struct WatchWorkoutOutcomeScreen: View {
                 .foregroundStyle(IronroadStyle.figure)
                 .lineLimit(2)
                 .multilineTextAlignment(.center)
-            Text("+\(xp(outcome.totalXP)) XP")
+            Text("+\(xp(outcome.totalXP)) \(outcome.schemaVersion == 2 ? "workout XP" : "XP")")
                 .font(IronroadStyle.gameFont(size: 21))
                 .foregroundStyle(IronroadStyle.levelUp)
             Text("Total level \(outcome.totalLevelAfter)")
@@ -236,8 +282,97 @@ struct WatchWorkoutOutcomeScreen: View {
             Text(outcome.finalizedAt.formatted(date: .abbreviated, time: .shortened))
                 .font(.system(size: 9))
                 .foregroundStyle(IronroadStyle.muted)
+            if outcome.progression != nil {
+                currentStats(WatchProgressionFacts(item: .outcome(outcome)))
+            }
+            receiptStatus
         }
-        .accessibilityElement(children: .combine)
+        }
+        .scrollIndicators(.hidden)
+    }
+
+    private func correctionSummary(_ correction: CorrectionOutcomePayload) -> some View {
+        ScrollView {
+            VStack(spacing: 7) {
+                WatchOutcomeIcon(token: correction.presentation.iconToken)
+                    .frame(width: 34, height: 34)
+                Text(correction.presentation.title)
+                    .font(IronroadStyle.gameFont(size: 19))
+                    .foregroundStyle(IronroadStyle.cream)
+                    .accessibilityAddTraits(.isHeader)
+                Text(correction.presentation.body)
+                    .font(.system(size: 11))
+                    .foregroundStyle(IronroadStyle.cream)
+                currentStats(WatchProgressionFacts(item: .correction(correction)))
+                receiptStatus
+                Button(correction.presentation.actionTitle, action: storedAction)
+                    .buttonStyle(.bordered)
+                    .accessibilityIdentifier("watch.correction.action")
+            }
+            .multilineTextAlignment(.center)
+            .padding(.horizontal, 5)
+        }
+        .accessibilityIdentifier("watch.correction.detail")
+    }
+
+    func currentStats(_ facts: WatchProgressionFacts) -> some View {
+        VStack(spacing: 5) {
+            Text("STATS AT SYNC")
+                .font(IronroadStyle.gameFont(size: 16))
+                .foregroundStyle(IronroadStyle.cream)
+                .accessibilityAddTraits(.isHeader)
+            if let date = facts.snapshotAt {
+                Text(date.formatted(date: .abbreviated, time: .shortened))
+                    .font(.system(size: 9))
+                    .foregroundStyle(IronroadStyle.muted)
+            }
+            if facts.stats.isEmpty {
+                Text("No current Stats change")
+                    .font(.system(size: 11))
+                    .foregroundStyle(IronroadStyle.muted)
+            }
+            ForEach(facts.stats, id: \.skill) { row in
+                VStack(spacing: 2) {
+                    HStack(spacing: 4) {
+                        WatchOutcomeSkillIcon(skill: row.skill).frame(width: 22, height: 22)
+                        Text(row.skill.displayName).font(IronroadStyle.gameFont(size: 13))
+                        Spacer(minLength: 2)
+                        Text("\(row.levelBefore) → \(row.levelAfter)")
+                            .font(IronroadStyle.gameFont(size: 16))
+                    }
+                    Text("\(signedXP(row.xpChange)) current XP")
+                        .font(.system(size: 10, weight: .medium))
+                }
+                .foregroundStyle(IronroadStyle.cream)
+                .padding(5)
+                .background(IronroadStyle.well)
+                .clipShape(RoundedRectangle(cornerRadius: 4))
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("\(row.skill.displayName), level \(row.levelBefore) to \(row.levelAfter), \(signedXP(row.xpChange)) current XP")
+            }
+        }
+        .accessibilityIdentifier("watch.outcome.current-stats")
+    }
+
+    @ViewBuilder
+    private var receiptStatus: some View {
+        if let message = coordinator.receiptSyncMessage {
+            Text(message).font(.system(size: 10)).foregroundStyle(IronroadStyle.muted)
+            Button("Retry sync") { Task { await coordinator.retryPendingReceipts() } }
+                .font(.system(size: 11))
+                .buttonStyle(.bordered)
+        }
+    }
+
+    private func signedXP(_ value: Double) -> String {
+        if value > 0 { return "+\(xp(value))" }
+        if value < 0 { return "−\(xp(-value))" }
+        return "0"
+    }
+
+    private func storedAction() {
+        guard case .canonical(let captured) = presentation else { return }
+        onAction(captured)
     }
 
     private func fallback(

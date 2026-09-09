@@ -1,5 +1,7 @@
 import Foundation
+import ImageIO
 import IronroadCore
+import SwiftUI
 import Testing
 @testable import Ironroad
 
@@ -36,6 +38,88 @@ struct WatchOutcomeReducerTests {
         #expect(WatchOutcomeReducer.haptic(for: try watchZeroOutcome()) == .none)
         #expect(WatchOutcomeReducer.haptic(for: try watchOrdinaryOutcome()) == .success)
         #expect(WatchOutcomeReducer.haptic(for: try watchLevelOutcome()) == .levelUp)
+    }
+
+    @Test("Schema two level-up haptic includes an actual collateral skill increase")
+    func collateralLevelHaptic() throws {
+        let outcome = try watchCurrentStatsOutcome()
+        #expect(outcome.skillAwards.allSatisfy { $0.levelAfter == $0.levelBefore })
+        #expect(outcome.progression?.levelIncreases.map(\.skill) == [.endurance])
+        #expect(WatchOutcomeReducer.haptic(for: outcome) == .levelUp)
+    }
+
+    @Test("Raw workout XP is separate from signed and collateral current Stats")
+    func rawAwardAndCurrentStatsRemainSeparate() throws {
+        let outcome = try watchCurrentStatsOutcome()
+        let facts = WatchProgressionFacts(item: .outcome(outcome))
+        #expect(facts.workoutXP == 250)
+        #expect(outcome.skillAwards.map(\.xpAwarded) == [250])
+        #expect(facts.stats.map(\.skill) == [.chest, .endurance, .prayer])
+        #expect(facts.stats.map(\.xpChange) == [5, 100, -100])
+        #expect(facts.stats.map(\.levelChange) == [0, 1, -1])
+        #expect(facts.snapshotAt == outcome.finalizedAt)
+        #expect(facts.revealsWorkout)
+    }
+
+    @Test("Decreases never trigger a level-up haptic even with a positive raw award")
+    func decreasingStatsAreNotALevelUp() throws {
+        let outcome = try watchCurrentStatsOutcome(collateralIncrease: false)
+        #expect(outcome.totalLevelAfter < outcome.totalLevelBefore)
+        #expect(WatchOutcomeReducer.haptic(for: outcome) == .success)
+    }
+
+    @Test("Corrections have immediate neutral facts and no workout XP or celebration")
+    func correctionFactsAreNeutral() throws {
+        let correction = try watchCorrection()
+        let item = ProgressionInboxItem.correction(correction)
+        let facts = WatchProgressionFacts(item: item)
+        #expect(!facts.revealsWorkout)
+        #expect(facts.workoutXP == nil)
+        #expect(facts.stats.map(\.levelChange) == [-1, 1])
+        #expect(facts.stats.map(\.xpChange) == [-100, 100])
+        #expect(WatchOutcomeReducer.haptic(for: item) == .none)
+        #expect(item.presentation == correction.presentation)
+    }
+
+    @Test("Native Watch Stats components render visible pixels for visual inspection")
+    @MainActor
+    func renderCurrentStatsAndCorrectionLayouts() throws {
+        let coordinator = WatchNotificationCoordinator(
+            center: WatchNotificationCenterFake(state: .denied), application: WatchRemoteApplicationFake(),
+            haptics: WatchHapticFake(), installation: NotificationInstallation(
+                platform: .watchos, storage: WatchMemoryInstallationStorage()),
+            environmentProvider: { nil }, appVersion: "test"
+        )
+        let samples: [(String, ProgressionInboxItem)] = [
+            ("watch-current-stats.png", .outcome(try watchCurrentStatsOutcome())),
+            ("watch-correction.png", .correction(try watchCorrection()))
+        ]
+        for (name, item) in samples {
+            let screen = WatchWorkoutOutcomeScreen(
+                presentation: .canonical(.init(item: item, generation: 0, id: UUID())),
+                coordinator: coordinator, onAction: { _ in }
+            )
+            // ImageRenderer does not draw Watch ScrollView backing views.
+            // Export the actual shared Stats component and reject blank images.
+            let content = screen.currentStats(WatchProgressionFacts(item: item))
+            .environment(\.colorScheme, .dark)
+            .frame(width: 198, height: 242)
+            .background(IronroadStyle.background)
+            let renderer = ImageRenderer(content: content)
+            renderer.scale = 2
+            let image = try #require(renderer.cgImage)
+            #expect(image.width == 396 && image.height == 484)
+            let data = try #require(image.dataProvider?.data)
+            let bytes = Data(bytes: try #require(CFDataGetBytePtr(data)), count: CFDataGetLength(data))
+            let colours = Set(stride(from: 0, to: bytes.count - 3, by: 4).map { bytes[$0..<($0 + 4)] })
+            #expect(colours.count > 20)
+            let directory = try #require(FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first)
+            try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+            let output = directory.appendingPathComponent(name)
+            let destination = try #require(CGImageDestinationCreateWithURL(output as CFURL, "public.png" as CFString, 1, nil))
+            CGImageDestinationAddImage(destination, image, nil)
+            #expect(CGImageDestinationFinalize(destination))
+        }
     }
 
     @Test("Arbitrary valid stored presentation copy passes through unchanged")
@@ -218,6 +302,56 @@ func watchOutcomeCopy(
         skillAwards: outcome.skillAwards,
         reward: outcome.reward,
         presentation: outcome.presentation,
-        seenAt: seenAt
+        seenAt: seenAt,
+        progression: outcome.progression
     )
+}
+
+func watchCurrentStatsOutcome(
+    id: String = watchEventID(20),
+    collateralIncrease: Bool = true
+) throws -> WorkoutOutcomePayload {
+    let rows = Skill.allCases.map { skill in
+        let before: Double = skill == .chest ? 40 : (skill == .prayer ? 100 : 0)
+        let after: Double = skill == .chest ? 45
+            : (skill == .endurance && collateralIncrease ? 100 : 0)
+        return WorkoutOutcomeSkillProgression(
+            skill: skill, totalXPBefore: before, totalXPAfter: after,
+            levelBefore: LevelCurve.level(forXP: Int(before)),
+            levelAfter: LevelCurve.level(forXP: Int(after))
+        )
+    }
+    let chest = rows[0]
+    return try WorkoutOutcomePayload(
+        schemaVersion: 2, id: id, source: .hevy,
+        sourceWorkoutID: "old-bench", workoutID: "old-bench",
+        workoutTitle: "Historical Bench", occurredAt: Date(timeIntervalSince1970: 100),
+        finalizedAt: Date(timeIntervalSince1970: 109),
+        energyXP: .init(status: .neutralUnavailable, tier: nil,
+                        multiplierNumerator: 1, multiplierDenominator: 1),
+        totalXP: 250, totalLevelBefore: rows.reduce(0) { $0 + $1.levelBefore },
+        totalLevelAfter: rows.reduce(0) { $0 + $1.levelAfter },
+        skillAwards: [.init(skill: .chest, xpAwarded: 250,
+                            totalXPBefore: chest.totalXPBefore, totalXPAfter: chest.totalXPAfter,
+                            levelBefore: chest.levelBefore, levelAfter: chest.levelAfter)],
+        reward: nil,
+        presentation: .init(contentVersion: 2, category: .workoutSummary,
+                            categoryIdentifier: .workoutSummary, title: "Workout scored",
+                            body: "250 workout XP recorded.", iconToken: .adventureLog,
+                            actionIdentifier: .viewWorkout, actionTitle: "View workout",
+                            route: .workoutOutcome),
+        seenAt: nil, progression: .init(asOf: Date(timeIntervalSince1970: 109), skills: rows)
+    ).validated()
+}
+
+func watchCorrection(id: String = watchEventID(30)) throws -> CorrectionOutcomePayload {
+    let rows: [WorkoutOutcomeSkillProgression] = [
+        .init(skill: .chest, totalXPBefore: 100, totalXPAfter: 0, levelBefore: 2, levelAfter: 1),
+        .init(skill: .endurance, totalXPBefore: 0, totalXPAfter: 100, levelBefore: 1, levelAfter: 2)
+    ]
+    return try CorrectionOutcomePayload(
+        id: id, cause: .weighIn, sourceWorkoutID: nil,
+        occurredAt: Date(timeIntervalSince1970: 100), finalizedAt: Date(timeIntervalSince1970: 109),
+        skills: rows, presentation: CorrectionContentV1.make(cause: .weighIn, skills: rows), seenAt: nil
+    ).validated()
 }

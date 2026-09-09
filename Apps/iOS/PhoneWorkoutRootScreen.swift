@@ -83,12 +83,12 @@ struct PhoneWorkoutRootScreen: View {
             }
         }
         .sheet(isPresented: $inbox.isShowingInbox) {
-            PhoneOutcomeInboxScreen(inbox: inbox, openAdventureLog: { destination = .workouts })
+            PhoneOutcomeInboxScreen(inbox: inbox, openAdventureLog: { destination = .workouts }, historyActionLabel: "Workouts")
         }
         .fullScreenCover(item: $inbox.presentedDetail) { detail in
             PhoneWorkoutOutcomeScreen(detail: detail, inbox: inbox,
                 performStoredAction: routeStoredAction,
-                openAdventureLog: { destination = .workouts })
+                openAdventureLog: { destination = .workouts }, historyActionLabel: "Workouts")
         }
         .onAppear { coordinator.setActive(runsLiveRefreshes && scenePhase == .active) }
         .onChange(of: scenePhase) { _, phase in
@@ -185,7 +185,9 @@ struct PhoneWorkoutRootScreen: View {
                 refresh: { await coordinator.refresh() })
         case .settings:
             SettingsScreen(settings: settings, notifications: notifications,
-                experience: experience, onClose: { destination = .stats })
+                experience: experience, bodyMassStore: coordinator.bodyMass,
+                refreshWorkoutProgress: { await coordinator.refresh() },
+                onClose: { destination = .stats })
         }
     }
 

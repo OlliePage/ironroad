@@ -421,7 +421,7 @@ struct SQLiteStoresTests {
         )
 
         let attributionRows = try await database.writer.read { db in
-            try Row.fetchAll(
+            try SQLiteTestRowSnapshot.fetchAll(
                 db,
                 sql: """
                     SELECT exercise_index, skill, share
@@ -446,7 +446,7 @@ struct SQLiteStoresTests {
         #expect(byExerciseAndSkill["1-quads"] == 1.0)
 
         let rollRows = try await database.writer.read { db in
-            try Row.fetchAll(
+            try SQLiteTestRowSnapshot.fetchAll(
                 db,
                 sql: """
                     SELECT entry_index, roll FROM session_drop_roll

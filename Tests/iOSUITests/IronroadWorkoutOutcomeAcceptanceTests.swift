@@ -34,7 +34,7 @@ final class IronroadWorkoutOutcomeAcceptanceTests: XCTestCase {
     }
 
     override func tearDown() async throws {
-        if testRun?.hasSucceeded == false, app != nil {
+        if (testRun?.totalFailureCount ?? 0) > 0, app != nil {
             capture("Failed workout outcome interaction")
         }
         app?.terminate()
@@ -117,7 +117,106 @@ final class IronroadWorkoutOutcomeAcceptanceTests: XCTestCase {
             XCTAssertTrue(row.waitForExistence(timeout: 5))
             button("phone.navigation.skills").tap()
             XCTAssertTrue(stats.isHittable)
+            try await verifyManualWeighIn()
+            try await verifyCorrectionAfterDeletion()
         }
+    }
+
+    private func verifyManualWeighIn() async throws {
+        button("phone.navigation.settings").tap()
+        XCTAssertTrue(element("phone.settings.screen").waitForExistence(timeout: 5))
+        let bodyWeight = button("phone.settings.body-mass")
+        // Settings may retain the lower Keys scroll position used at setup.
+        // Body weight is near the top, above the connection controls.
+        try revealConnectionControl(bodyWeight, scrollUp: false)
+        bodyWeight.tap()
+        let form = element("phone.body-mass.screen")
+        XCTAssertTrue(form.waitForExistence(timeout: 5))
+        let kilograms = app.textFields["phone.body-mass.kilograms"].firstMatch
+        XCTAssertTrue(kilograms.waitForExistence(timeout: 5))
+        kilograms.tap()
+        if let existing = kilograms.value as? String, !existing.isEmpty,
+           existing != kilograms.placeholderValue {
+            kilograms.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: existing.count))
+        }
+        kilograms.typeText("82.4")
+        let done = button("phone.body-mass.keyboard-done")
+        XCTAssertTrue(done.waitForExistence(timeout: 5))
+        done.tap()
+        let save = button("phone.body-mass.save")
+        for _ in 0..<8 where !save.isHittable { form.swipeUp() }
+        XCTAssertTrue(save.isHittable)
+        save.tap()
+        let status = element("phone.body-mass.save-status")
+        XCTAssertTrue(status.waitForExistence(timeout: 15))
+        XCTAssertEqual(status.label, "Weight recorded.")
+        let state = try await read(BodyMassState.self, from: endpoint("/body-mass"))
+        XCTAssertEqual(state.averageKilograms, 82.4, accuracy: 0.0001)
+        XCTAssertEqual(state.latest?.kilograms, 82.4)
+        XCTAssertEqual(state.latest?.source, "manual")
+        XCTAssertTrue(element("phone.body-mass.average").label.contains("82.4"))
+        // The result group also contains the confirmed receipt. Assert the
+        // visible state and unlocked form, rather than absence of its container.
+        XCTAssertFalse(app.staticTexts["Waiting for confirmation"].exists)
+        XCTAssertFalse(button("phone.body-mass.retry").exists)
+        XCTAssertTrue(kilograms.isEnabled)
+        capture("Manual weight confirmed by the real server")
+        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(element("phone.settings.screen").waitForExistence(timeout: 5))
+        button("phone.settings.close").tap()
+        button("phone.navigation.skills").tap()
+        XCTAssertTrue(element("phone.skills.screen").waitForExistence(timeout: 5))
+    }
+
+    private func verifyCorrectionAfterDeletion() async throws {
+        // The same authenticated QA domain path is used by source
+        // reconciliation. A correction must be observed through the normal
+        // phone refresh, rendered neutrally, and acknowledged by that render.
+        XCUIDevice.shared.press(.home)
+        func delete() async throws -> Bool {
+            var request = URLRequest(url: endpoint("/dev/projection/revision"))
+            request.httpMethod = "POST"
+            request.setValue(configuration.webhookSecret, forHTTPHeaderField: "Authorization")
+            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            request.httpBody = try JSONSerialization.data(withJSONObject: [
+                "workoutID": configuration.workoutID,
+                "revisionID": "phone-acceptance-delete", "kind": "deleted"
+            ])
+            return try JSONDecoder().decode(RevisionReceipt.self, from: await data(for: request)).applied
+        }
+        let applied = try await delete()
+        XCTAssertTrue(applied)
+        let repeated = try await delete()
+        XCTAssertFalse(repeated, "Repeating the source cause must not create another correction.")
+        let page = try await read(CorrectionList.self, from: endpoint("/outcomes", query: [
+            .init(name: "state", value: "unseen"), .init(name: "limit", value: "20")
+        ]))
+        let correction = try XCTUnwrap(page.items.compactMap(\.correction).first)
+        XCTAssertEqual(page.unseenCount, 1)
+        XCTAssertEqual(correction.cause, "hevy_delete")
+        XCTAssertEqual(correction.sourceWorkoutID, configuration.workoutID)
+        XCTAssertEqual(correction.presentation.title, "Stats updated")
+        XCTAssertEqual(correction.presentation.actionIdentifier, "VIEW_LEVELS")
+
+        app.activate()
+        let banner = element("phone.outcome.banner")
+        XCTAssertTrue(banner.waitForExistence(timeout: 15))
+        XCTAssertTrue(banner.label.contains(correction.presentation.title))
+        banner.tap()
+        XCTAssertTrue(element("phone.outcome.detail").waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["Skip"].exists, "A correction must not play a workout reward reveal.")
+        XCTAssertTrue(app.staticTexts["Stats updated"].firstMatch.exists)
+        let action = button("phone.outcome.action")
+        for _ in 0..<8 where !action.isHittable { element("phone.outcome.detail").swipeUp() }
+        XCTAssertTrue(action.isHittable)
+        XCTAssertEqual(action.label, correction.presentation.actionTitle)
+        capture("Real deletion correction and stored level action")
+        action.tap()
+        XCTAssertTrue(element("phone.outcome.detail").waitForNonExistence(timeout: 5))
+        XCTAssertTrue(element("phone.skills.screen").waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["TOTAL LEVEL 15"].waitForExistence(timeout: 10))
+        capture("Correction opened current Stats after deletion")
+        try await waitForSeenReceipt(eventID: correction.id)
     }
 
     private func pointAppAtLocalServer() throws {
@@ -202,7 +301,7 @@ final class IronroadWorkoutOutcomeAcceptanceTests: XCTestCase {
     private func waitForSeenReceipt(eventID: String) async throws {
         let deadline = Date().addingTimeInterval(10)
         while Date() < deadline {
-            let outcome = try await read(Outcome.self, from: endpoint("/outcomes/" + eventID))
+            let outcome = try await read(SeenReceipt.self, from: endpoint("/outcomes/" + eventID))
             if outcome.seenAt != nil { return }
             try await Task.sleep(for: .milliseconds(200))
         }
@@ -299,6 +398,25 @@ final class IronroadWorkoutOutcomeAcceptanceTests: XCTestCase {
     private struct OutcomeList: Decodable {
         let outcomes: [Outcome]
         let unseenCount: Int
+    }
+
+    private struct RevisionReceipt: Decodable { let applied: Bool }
+    private struct BodyMassState: Decodable {
+        struct Latest: Decodable { let kilograms: Double; let source: String }
+        let averageKilograms: Double
+        let latest: Latest?
+    }
+    private struct SeenReceipt: Decodable { let seenAt: String? }
+    private struct CorrectionList: Decodable {
+        struct Item: Decodable { let kind: String; let correction: Correction? }
+        let items: [Item]
+        let unseenCount: Int
+    }
+    private struct Correction: Decodable {
+        let id: String
+        let cause: String
+        let sourceWorkoutID: String?
+        let presentation: Presentation
     }
 
     private struct Outcome: Decodable {

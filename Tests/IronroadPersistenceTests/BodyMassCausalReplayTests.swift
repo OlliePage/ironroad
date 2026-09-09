@@ -63,14 +63,14 @@ struct BodyMassCausalReplayTests {
         _ = try await stores.skillDecay.evaluate(at: now, for: user)
         let afterNightly = try await stores.skillXP.totals(for: user)
         let nightRows = try await db.writer.read { db in
-            try Row.fetchAll(db, sql: "SELECT * FROM skill_decay_event WHERE user_id = ? ORDER BY skill, evaluated_day", arguments: [user.rawValue])
+            try SQLiteTestRowSnapshot.fetchAll(db, sql: "SELECT * FROM skill_decay_event WHERE user_id = ? ORDER BY skill, evaluated_day", arguments: [user.rawValue])
         }
         #expect(!nightRows.isEmpty)
         #expect(try await stores.bodyMass.state(at: now, for: user).averageKilograms == 50)
         _ = try await stores.projection.replay(fromDate: nil, reason: .devReplay, now: now, for: user)
         #expect(try await stores.skillXP.totals(for: user) == afterNightly)
         let replayRows = try await db.writer.read { db in
-            try Row.fetchAll(db, sql: "SELECT * FROM skill_decay_event WHERE user_id = ? ORDER BY skill, evaluated_day", arguments: [user.rawValue])
+            try SQLiteTestRowSnapshot.fetchAll(db, sql: "SELECT * FROM skill_decay_event WHERE user_id = ? ORDER BY skill, evaluated_day", arguments: [user.rawValue])
         }
         #expect(replayRows == nightRows)
     }
@@ -84,7 +84,7 @@ struct BodyMassCausalReplayTests {
         _ = try await store.record(reading(2, kg: 100, day: 35), receivedAt: at(43), for: user)
         let before = try await snapshot(db)
         let originalReceipts = try await db.writer.read { db in
-            try Row.fetchAll(db, sql: "SELECT * FROM game_event WHERE user_id = ? ORDER BY event_id", arguments: [user.rawValue])
+            try SQLiteTestRowSnapshot.fetchAll(db, sql: "SELECT * FROM game_event WHERE user_id = ? ORDER BY event_id", arguments: [user.rawValue])
         }
         let result = try await store.record(reading(1, kg: 50, day: 10), receivedAt: at(43), for: user)
         guard case .recorded(let receipt) = result else { Issue.record("Reading should be new"); return }
@@ -103,7 +103,7 @@ struct BodyMassCausalReplayTests {
             }
         }
         let receiptsAfter = try await db.writer.read { db in
-            try Row.fetchAll(db, sql: "SELECT * FROM game_event WHERE user_id = ? ORDER BY event_id", arguments: [user.rawValue])
+            try SQLiteTestRowSnapshot.fetchAll(db, sql: "SELECT * FROM game_event WHERE user_id = ? ORDER BY event_id", arguments: [user.rawValue])
         }
         let originalIDs = Set(originalReceipts.map { $0["event_id"] as String })
         #expect(receiptsAfter.filter { originalIDs.contains($0["event_id"] as String) } == originalReceipts)
@@ -174,7 +174,7 @@ struct BodyMassCausalReplayTests {
         let provider = SQLiteBodyMassProvider(database: db, configured: { _, _, _ in 100 })
         try await seedWorkouts(in: db, provider: provider)
         let before = try await snapshot(db)
-        let auditsBefore = try await db.writer.read { db in try Row.fetchAll(db, sql: "SELECT * FROM projection_run ORDER BY id") }
+        let auditsBefore = try await db.writer.read { db in try SQLiteTestRowSnapshot.fetchAll(db, sql: "SELECT * FROM projection_run ORDER BY id") }
         let store = SQLiteBodyMassStore(database: db, provider: provider) { stage, _ in
             if stage == .replayed { throw Injected() }
         }
@@ -185,7 +185,7 @@ struct BodyMassCausalReplayTests {
         try await db.writer.read { (db: Database) throws -> Void in
             #expect(try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM body_mass_reading") == 0)
         }
-        let auditsAfter = try await db.writer.read { db in try Row.fetchAll(db, sql: "SELECT * FROM projection_run ORDER BY id") }
+        let auditsAfter = try await db.writer.read { db in try SQLiteTestRowSnapshot.fetchAll(db, sql: "SELECT * FROM projection_run ORDER BY id") }
         #expect(auditsAfter == auditsBefore)
     }
 
@@ -236,13 +236,13 @@ struct BodyMassCausalReplayTests {
         }
     }
 
-    private func snapshot(_ db: IronroadDatabase) async throws -> [[Row]] {
+    private func snapshot(_ db: IronroadDatabase) async throws -> [[SQLiteTestRowSnapshot]] {
         let user = user
         return try await db.writer.read { db in
-            [try Row.fetchAll(db, sql: "SELECT workout_id, skill, xp, kind, occurred_at FROM xp_event WHERE user_id = ? ORDER BY workout_id, skill", arguments: [user.rawValue]),
-             try Row.fetchAll(db, sql: "SELECT * FROM rolling_best WHERE user_id = ? ORDER BY exercise_id", arguments: [user.rawValue]),
-             try Row.fetchAll(db, sql: "SELECT workout_id, exercise_index, set_index, skill, xp FROM workout_set_xp WHERE user_id = ? ORDER BY workout_id, exercise_index, set_index, skill", arguments: [user.rawValue]),
-             try Row.fetchAll(db, sql: "SELECT workout_id, base_xp_before_p, unmodified_base_xp FROM workout_base_award WHERE user_id = ? ORDER BY workout_id", arguments: [user.rawValue])]
+            [try SQLiteTestRowSnapshot.fetchAll(db, sql: "SELECT workout_id, skill, xp, kind, occurred_at FROM xp_event WHERE user_id = ? ORDER BY workout_id, skill", arguments: [user.rawValue]),
+             try SQLiteTestRowSnapshot.fetchAll(db, sql: "SELECT * FROM rolling_best WHERE user_id = ? ORDER BY exercise_id", arguments: [user.rawValue]),
+             try SQLiteTestRowSnapshot.fetchAll(db, sql: "SELECT workout_id, exercise_index, set_index, skill, xp FROM workout_set_xp WHERE user_id = ? ORDER BY workout_id, exercise_index, set_index, skill", arguments: [user.rawValue]),
+             try SQLiteTestRowSnapshot.fetchAll(db, sql: "SELECT workout_id, base_xp_before_p, unmodified_base_xp FROM workout_base_award WHERE user_id = ? ORDER BY workout_id", arguments: [user.rawValue])]
         }
     }
 }

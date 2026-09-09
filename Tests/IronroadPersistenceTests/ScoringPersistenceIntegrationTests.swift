@@ -73,7 +73,7 @@ struct ScoringPersistenceIntegrationTests {
             .flatMap(\.attributions).reduce(0) { $0 + $1.xp } > 0)
 
         let workoutEndDate = try #require(workout.endDate)
-        try await database.writer.read { db in
+        try await database.writer.read { (db: Database) throws -> Void in
             let baseXP = try Row.fetchAll(
                 db,
                 sql: """
@@ -83,7 +83,7 @@ struct ScoringPersistenceIntegrationTests {
                     """,
                 arguments: ["realistic-bench-workout"]
             )
-            let bySkill = Dictionary(uniqueKeysWithValues: baseXP.map {
+            let bySkill: [String: Double] = Dictionary(uniqueKeysWithValues: baseXP.map {
                 ($0["skill"] as String, $0["xp"] as Double)
             })
             // S1-projection ruling B (2026-09-06): `ScoringWorkoutProcessor`
@@ -92,9 +92,12 @@ struct ScoringPersistenceIntegrationTests {
             // of an independent `.default` (`v1`'s), so the stamp always
             // describes how the row was actually scored. P now applies at the prior level,
             // using the same scorer as replay. These are pre-Energy values.
-            let strength = sqrt((100 * (1 + 5.0 / 30)) / 80)
-            #expect(abs((bySkill[Skill.chest.rawValue] ?? 0) - 850.2429487707104 * strength * (1 + 9 / pow(99.0, 2))) < 1e-10)
-            #expect(abs((bySkill[Skill.triceps.rawValue] ?? 0) - 280.58017309433444 * strength * (1 + 9 / pow(99.0, 2))) < 1e-10)
+            let strength: Double = sqrt((100 * (1 + 5.0 / 30)) / 80)
+            let progression: Double = 1 + 9 / pow(99.0, 2)
+            let expectedChest = 850.2429487707104 * strength * progression
+            let expectedTriceps = 280.58017309433444 * strength * progression
+            #expect(abs((bySkill[Skill.chest.rawValue] ?? 0) - expectedChest) < 1e-10)
+            #expect(abs((bySkill[Skill.triceps.rawValue] ?? 0) - expectedTriceps) < 1e-10)
 
             let fetchedShell = try Row.fetchOne(
                 db,
@@ -320,18 +323,17 @@ struct ScoringPersistenceIntegrationTests {
                 == ["ios", "watchos"])
             #expect(deliveries.map { $0["topic"] as String }
                 == ["uk.co.ollie.ironroad", "uk.co.ollie.ironroad.watch"])
-            // S1-projection ruling B: base XP is now the v2-scaled figures
-            // above (850.2429487707104 chest, 280.58017309433444 triceps).
-            // P(1) and the recorded 11/10 Energy factor give 1,245
-            // whole XP, with the same Chest/Triceps level crossings.
-            #expect(deliveries.allSatisfy {
-                ($0["event_id"] as String) == eventID
-                    && ($0["registration_revision"] as Int) == 1
-                    && ($0["environment"] as String) == "sandbox"
-                    && ($0["title"] as String) == "10 levels gained!"
-                    && ($0["body"] as String)
-                        == "Chest 1 → 8 · Triceps 1 → 4 · 1,245 XP earned."
-            })
+            // The v2 amounts above include S = sqrt((100 * (1 + 5/30)) / 80),
+            // P(1) and recorded 11/10 Energy. The resulting 1,503 whole XP
+            // crosses Chest to 9 and Triceps to 4; both deliveries use that
+            // same stored canonical copy.
+            for delivery in deliveries {
+                #expect((delivery["event_id"] as String) == eventID)
+                #expect((delivery["registration_revision"] as Int) == 1)
+                #expect((delivery["environment"] as String) == "sandbox")
+                #expect((delivery["title"] as String) == "11 levels gained!")
+                #expect((delivery["body"] as String) == "Chest 1 → 9 · Triceps 1 → 4 · 1,503 XP earned.")
+            }
         }
     }
 

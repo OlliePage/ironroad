@@ -52,14 +52,14 @@ struct ProjectionMutationTests {
         #expect(try await mutationRows(database) == before)
     }
 
-    private func mutationRows(_ database: IronroadDatabase) async throws -> [String: [Row]] {
+    private func mutationRows(_ database: IronroadDatabase) async throws -> [String: [SQLiteTestRowSnapshot]] {
         try await database.writer.read { db in
             try Dictionary(uniqueKeysWithValues: ["xp_award", "workout_log", "derived_award", "workout_scoring_input",
                 "workout_set", "workout_set_xp", "workout_base_award", "xp_event", "muscle_memory_event", "rolling_best", "skill_decay_event",
                 "projection_run", "scoring_rescore_operation", "workout_revision_application", "correction_event", "correction_push_delivery",
                 "game_event", "game_event_skill_award", "game_event_progression", "game_event_presentation", "event_receipt", "push_delivery",
                 "recovery_energy_xp_outcome", "session_drop", "session_drop_roll", "bag_item", "skill_pet", "clue_scroll", "journey_spend"].map {
-                    ($0, try Row.fetchAll(db, sql: "SELECT * FROM \($0) ORDER BY rowid"))
+                    ($0, try SQLiteTestRowSnapshot.fetchAll(db, sql: "SELECT * FROM \($0) ORDER BY rowid"))
                 })
         }
     }
@@ -72,14 +72,14 @@ struct ProjectionMutationTests {
             try db.execute(sql: "INSERT INTO workout_log (user_id, workout_id, title, ended_at) VALUES ('owner', 'legacy', 'Legacy', ?)", arguments: [instant.timeIntervalSince1970])
             try db.execute(sql: "INSERT INTO xp_event (user_id, workout_id, skill, xp, kind, occurred_at) VALUES ('owner', 'legacy', 'chest', 100, 'earned', ?)", arguments: [instant.timeIntervalSince1970])
         }
-        let before = try await database.writer.read { db in try Row.fetchAll(db, sql: "SELECT * FROM xp_event") }
+        let before = try await database.writer.read { db in try SQLiteTestRowSnapshot.fetchAll(db, sql: "SELECT * FROM xp_event") }
         let projection = SQLiteProjectionStore(database: database)
         let later = instant.addingTimeInterval(100 * 86_400)
         let receipt = try await projection.replay(fromDate: later, reason: .weighIn, now: later, causeKey: "mass-after-history", for: .owner)
         #expect(receipt.workoutsReplayed == 0)
         #expect(receipt.levelsChanged.isEmpty)
         let after = try await database.writer.read { db in
-            (try Row.fetchAll(db, sql: "SELECT * FROM xp_event"),
+            (try SQLiteTestRowSnapshot.fetchAll(db, sql: "SELECT * FROM xp_event"),
              try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM skill_decay_event"),
              try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM projection_run WHERE reason = 'weigh_in' AND workouts_replayed = 0"))
         }

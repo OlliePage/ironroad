@@ -53,11 +53,11 @@ struct ScoringReplayAgreementTests {
         #expect(try await immutableScoringSnapshot(database) == originalReceipt)
     }
 
-    private func playedJourneyRows(_ database: IronroadDatabase) async throws -> [String: [Row]] {
+    private func playedJourneyRows(_ database: IronroadDatabase) async throws -> [String: [SQLiteTestRowSnapshot]] {
         try await database.writer.read { db in
             try Dictionary(uniqueKeysWithValues: ["journey_spend", "journey_node_event", "journey_gather", "bag_item",
                 "pile_item", "shop_transaction", "fight", "skill_pet", "clue_scroll", "equipment_drop"].map {
-                ($0, try Row.fetchAll(db, sql: "SELECT * FROM \($0) ORDER BY rowid"))
+                ($0, try SQLiteTestRowSnapshot.fetchAll(db, sql: "SELECT * FROM \($0) ORDER BY rowid"))
             })
         }
     }
@@ -82,7 +82,7 @@ struct ScoringReplayAgreementTests {
             type: "weight_reps", version: .v1, committedAt: secondDate).process(workoutID: "decay-second")
         _ = try await decay.evaluate(at: date, for: .owner)
         let before = try await database.writer.read { db in
-            try Row.fetchAll(db, sql: "SELECT * FROM skill_decay_event ORDER BY skill, CAST(evaluated_day AS INTEGER)")
+            try SQLiteTestRowSnapshot.fetchAll(db, sql: "SELECT * FROM skill_decay_event ORDER BY skill, CAST(evaluated_day AS INTEGER)")
         }
         #expect(!before.isEmpty)
         #expect(before.last?["occurred_at"] as Double? == secondDate.timeIntervalSince1970)
@@ -93,7 +93,7 @@ struct ScoringReplayAgreementTests {
             type: "weight_reps").reingest(workoutID: "decay-second", causeKey: "decay-source-edit", at: date)
         for _ in 0..<2 {
             let rows = try await database.writer.read { db in
-                try Row.fetchAll(db, sql: "SELECT * FROM skill_decay_event ORDER BY skill, CAST(evaluated_day AS INTEGER)")
+                try SQLiteTestRowSnapshot.fetchAll(db, sql: "SELECT * FROM skill_decay_event ORDER BY skill, CAST(evaluated_day AS INTEGER)")
             }
             #expect(rows == before)
             #expect(try await immutableScoringSnapshot(database) == immutable)
@@ -244,14 +244,14 @@ struct ScoringReplayAgreementTests {
         let run = try #require(try await editor.reingest(workoutID: "corrected", causeKey: "edit-corrected-1", at: date))
         #expect(!run.levelsChanged.isEmpty)
         let first = try await database.writer.read { db in
-            try Row.fetchAll(db, sql: "SELECT * FROM correction_event ORDER BY event_id")
+            try SQLiteTestRowSnapshot.fetchAll(db, sql: "SELECT * FROM correction_event ORDER BY event_id")
         }
         #expect(first.count == 1)
         #expect(first.first?["cause"] as String? == "hevy_edit")
         #expect(first.first?["cause_key"] as String? == "edit-corrected-1")
         #expect(try await editor.reingest(workoutID: "corrected", causeKey: "edit-corrected-1", at: date) == nil)
         #expect(try await database.writer.read { db in
-            try Row.fetchAll(db, sql: "SELECT * FROM correction_event ORDER BY event_id")
+            try SQLiteTestRowSnapshot.fetchAll(db, sql: "SELECT * FROM correction_event ORDER BY event_id")
         } == first)
         #expect(try await immutableScoringSnapshot(database) == immutable)
     }
@@ -376,7 +376,7 @@ struct ScoringReplayAgreementTests {
         }
         let before = try await SQLiteSkillXPStore(database: database).totals(for: .owner)
         let oldReceipts = try await database.writer.read { db in
-            try Row.fetchAll(db, sql: "SELECT * FROM game_event ORDER BY event_id")
+            try SQLiteTestRowSnapshot.fetchAll(db, sql: "SELECT * FROM game_event ORDER BY event_id")
         }
         try await processor(database: database,
             workout: fixture(id: "stronger-old", type: "weight_reps", weight: 400, at: date.addingTimeInterval(-10)),
@@ -394,7 +394,7 @@ struct ScoringReplayAgreementTests {
             #expect(progression.totalXPBefore == old.total)
         }
         #expect(try await database.writer.read { db in
-            try Row.fetchAll(db, sql: "SELECT * FROM game_event WHERE workout_id <> 'stronger-old' ORDER BY event_id")
+            try SQLiteTestRowSnapshot.fetchAll(db, sql: "SELECT * FROM game_event WHERE workout_id <> 'stronger-old' ORDER BY event_id")
         } == oldReceipts)
     }
 
@@ -461,11 +461,11 @@ struct ScoringReplayAgreementTests {
         let before = try await snapshot(database)
         #expect((before.xp["pending/chest/earned"] ?? 0) > 0)
         #expect(before.totals.first { $0.skill == .chest }?.total == 0)
-        let shell = try await database.writer.read { db -> Row in
-            return try #require(try Row.fetchOne(db, sql: "SELECT event_id, schema_version FROM game_event WHERE workout_id = 'pending'"))
+        let shell = try await database.writer.read { db -> SQLiteTestRowSnapshot in
+            return try #require(try SQLiteTestRowSnapshot.fetchOne(db, sql: "SELECT event_id, schema_version FROM game_event WHERE workout_id = 'pending'"))
         }
         let energyIdentity = try await database.writer.read { db in
-            try Row.fetchAll(db, sql: "SELECT challenge, deadline_at, finalization_policy FROM recovery_energy_xp_outcome WHERE workout_id = 'pending'")
+            try SQLiteTestRowSnapshot.fetchAll(db, sql: "SELECT challenge, deadline_at, finalization_policy FROM recovery_energy_xp_outcome WHERE workout_id = 'pending'")
         }
         #expect(shell["schema_version"] as Int == 1)
         _ = try await SQLiteProjectionStore(database: database, bodyMassResolver: { _, _, _ in 80 })
@@ -480,7 +480,7 @@ struct ScoringReplayAgreementTests {
         #expect(receipt.id == shell["event_id"] as String && receipt.schemaVersion == 2)
         #expect(receipt.progression?.skills.count == Skill.allCases.count)
         #expect(try await database.writer.read { db in
-            try Row.fetchAll(db, sql: "SELECT challenge, deadline_at, finalization_policy FROM recovery_energy_xp_outcome WHERE workout_id = 'pending'")
+            try SQLiteTestRowSnapshot.fetchAll(db, sql: "SELECT challenge, deadline_at, finalization_policy FROM recovery_energy_xp_outcome WHERE workout_id = 'pending'")
         } == energyIdentity)
     }
 
@@ -563,12 +563,12 @@ struct ScoringReplayAgreementTests {
         }
         try await processor(database: reversed, workout: b, type: "weight_reps").process(workoutID: "b")
         let terminalBefore = try await reversed.writer.read { db in
-            try Row.fetchAll(db, sql: "SELECT * FROM game_event WHERE workout_id = 'b'")
+            try SQLiteTestRowSnapshot.fetchAll(db, sql: "SELECT * FROM game_event WHERE workout_id = 'b'")
         }
         try await processor(database: reversed, workout: a, type: "weight_reps").process(workoutID: "a")
         expectSame(try await snapshot(chronological), try await snapshot(reversed))
         let terminalAfter = try await reversed.writer.read { db in
-            try Row.fetchAll(db, sql: "SELECT * FROM game_event WHERE workout_id = 'b'")
+            try SQLiteTestRowSnapshot.fetchAll(db, sql: "SELECT * FROM game_event WHERE workout_id = 'b'")
         }
         #expect(terminalBefore == terminalAfter)
     }
@@ -599,7 +599,7 @@ struct ScoringReplayAgreementTests {
         _ = try await SQLiteProjectionStore(database: database).replay(fromDate: nil, reason: .devReplay, now: date, for: .owner)
         expectSame(before, try await snapshot(database))
         let recorded = try await database.writer.read { db in
-            try Row.fetchOne(db, sql: "SELECT xp, formula_version, scoring_version FROM derived_award WHERE award_id = 'derived-test'")
+            try SQLiteTestRowSnapshot.fetchOne(db, sql: "SELECT xp, formula_version, scoring_version FROM derived_award WHERE award_id = 'derived-test'")
         }
         #expect(recorded?["xp"] as Double? == 100)
         #expect(recorded?["formula_version"] as Int? == 1)

@@ -131,11 +131,13 @@ the W8 operator proof. W3 still supplies the independent workout root.
 
 ### Subsequent mini tasks
 
-Use the [punch-card queue](2026-09-08-workout-only-punch-cards.md). Every card names
-scope, prerequisites, files, tests and evidence. It is intentional that the first
-two are fully dispatchable work orders and later cards retain explicit refinement
-requirements. Refine one card just before starting it, against the current merged
-source, so this archive does not pretend future schema and PR numbers are settled.
+Use the [punch-card queue](2026-09-08-workout-only-punch-cards.md). W3–W6 now have
+implemented, reviewed work orders and are integrated on
+`codex/workout-slice-integration`. [W7](2026-09-09-workout-slice-integration.md)
+records the remaining combined qualification: full server/platform gates, the
+actual phone form/receipt loop, copied-database rehearsal and release artifacts.
+The unchanged level-80 calibration estimate remains an owner decision. W8/W9
+retain deployment, physical-phone/VoiceOver and optional push/Watch proof.
 
 ## Required release gates
 
