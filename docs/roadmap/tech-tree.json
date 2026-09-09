@@ -974,6 +974,20 @@
       "updated": "2026-09-09"
     },
     {
+      "id": "ou-watch-progression-receipts",
+      "area": "outcomes",
+      "title": "Read current Stats and correction receipts on Watch",
+      "status": "active",
+      "size": "M",
+      "summary": "Preserve workout receipt compatibility while rendering signed current Stats and neutral correction notices, using the canonical mixed inbox and existing scoped seen flow.",
+      "session": "codex/watch-progression-receipts — Finish current Stats and neutral correction receipts on Watch with connection ownership, signed renderer and haptic checks",
+      "depends": [
+        "in-projection"
+      ],
+      "evidence": [],
+      "updated": "2026-09-09"
+    },
+    {
       "id": "it-barbell",
       "area": "items",
       "title": "Ironbound Barbell vertical slice",
