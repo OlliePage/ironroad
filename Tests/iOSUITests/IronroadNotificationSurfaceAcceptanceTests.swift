@@ -65,10 +65,14 @@ final class IronroadNotificationSurfaceAcceptanceTests: XCTestCase {
 
             XCTAssertFalse(content.buttons["Continue"].exists)
             XCTAssertFalse(content.buttons["Skip"].exists)
-            XCTAssertTrue(content.isHittable)
-            // The card accepts the ordinary system tap. It has no custom
-            // action button and the extension itself performs no navigation.
-            content.tap()
+            // The extension's text is deliberately noninteractive. Its AX
+            // element cannot synthesize a tap; touch the visible card at its
+            // actual screen position and let the system handle the default.
+            guard !content.frame.isEmpty, system.frame.contains(content.frame) else {
+                XCTFail("The native parchment must be visible inside the screen.")
+                return
+            }
+            content.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
             XCTAssertTrue(app.wait(for: .runningForeground, timeout: 10))
             let detail = app.descendants(matching: .any)["phone.outcome.detail"].firstMatch
             XCTAssertTrue(detail.waitForExistence(timeout: 20))
