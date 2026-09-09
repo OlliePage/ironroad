@@ -54,16 +54,21 @@ enum BodyMassMutationCheckpoint: Sendable {
 public struct SQLiteBodyMassStore: BodyMassStore {
     private let database: IronroadDatabase
     private let provider: SQLiteBodyMassProvider
+    private let deliveryCreationEnabled: Bool
     private let checkpoint: @Sendable (BodyMassMutationCheckpoint, Database) throws -> Void
 
-    public init(database: IronroadDatabase, provider: SQLiteBodyMassProvider) {
-        self.init(database: database, provider: provider, checkpoint: { _, _ in })
+    public init(database: IronroadDatabase, provider: SQLiteBodyMassProvider,
+                deliveryCreationEnabled: Bool = false) {
+        self.init(database: database, provider: provider,
+            deliveryCreationEnabled: deliveryCreationEnabled, checkpoint: { _, _ in })
     }
 
     init(database: IronroadDatabase, provider: SQLiteBodyMassProvider,
+         deliveryCreationEnabled: Bool = false,
          checkpoint: @escaping @Sendable (BodyMassMutationCheckpoint, Database) throws -> Void) {
         self.database = database
         self.provider = provider
+        self.deliveryCreationEnabled = deliveryCreationEnabled
         self.checkpoint = checkpoint
     }
 
@@ -106,7 +111,8 @@ public struct SQLiteBodyMassStore: BodyMassStore {
             try checkpoint(.inserted, db)
             let replay = try performReplay(anchor: request.measuredAt, reason: .weighIn, now: receivedAt,
                 in: db, for: user, bodyMassResolver: provider.resolver, beforeTotals: before,
-                causeKey: "body-mass:\(request.source.rawValue):\(request.readingID)")
+                causeKey: "body-mass:\(request.source.rawValue):\(request.readingID)",
+                deliveryCreationEnabled: deliveryCreationEnabled)
             try checkpoint(.replayed, db)
             try db.execute(sql: "UPDATE body_mass_reading SET projection_run_id = ? WHERE user_id = ? AND reading_id = ?",
                            arguments: [replay.runID, user.rawValue, request.readingID])

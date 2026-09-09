@@ -95,7 +95,8 @@ public struct SQLiteStoreSet: Sendable {
         let bodyMassProvider = SQLiteBodyMassProvider(database: database, configured: projectionBodyMassResolver)
         let datedBodyMassResolver = bodyMassProvider.resolver
         self.bodyMassProvider = bodyMassProvider
-        self.bodyMass = SQLiteBodyMassStore(database: database, provider: bodyMassProvider)
+        self.bodyMass = SQLiteBodyMassStore(database: database, provider: bodyMassProvider,
+            deliveryCreationEnabled: deliveryCreationEnabled)
         self.ingestLedger = SQLiteIngestLedger(
             database: database,
             now: now,

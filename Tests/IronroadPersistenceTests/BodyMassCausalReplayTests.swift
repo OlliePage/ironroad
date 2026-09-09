@@ -17,6 +17,40 @@ struct BodyMassCausalReplayTests {
               kilograms: kg, measuredAt: at(day), source: .manual)
     }
 
+    @Test("The composed weigh-in correction obeys the delivery and level-notification gates", arguments: [true, false], [true, false])
+    func composedCorrectionDelivery(deliveryEnabled: Bool, levelNotifications: Bool) async throws {
+        let db = try IronroadDatabase.inMemory()
+        let now = at(43)
+        let stores = SQLiteStoreSet(database: db, user: user, energyXPDeadlinePolicy: .default,
+            workoutXPFinalizationPolicy: .immediateNeutral, now: { now },
+            deliveryCreationEnabled: deliveryEnabled,
+            projectionBodyMassResolver: { _, _, _ in 100 }, refreshExerciseTemplates: { [] })
+        try await seedWorkouts(in: db, provider: stores.bodyMassProvider)
+        try await db.writer.write { db in
+            try db.execute(sql: "UPDATE notification_preference SET level_ups = ? WHERE user_id = ?",
+                arguments: [levelNotifications, user.rawValue])
+        }
+        let registration = try await stores.devicePushRegistrations.register(
+            installationID: "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa", platform: .ios, environment: .sandbox,
+            token: PushToken(hexadecimal: "01020304"), expectedRevision: nil, appVersion: "1", at: now, for: user)
+        guard case .updated = registration else { Issue.record("Expected an active registration"); return }
+        let request = reading(1, kg: 50, day: 10)
+        _ = try await stores.bodyMass.record(request, receivedAt: now, for: user)
+        let corrections = try await stores.workoutOutcomes.unseen(limit: 20, for: user).items.compactMap { item -> CorrectionOutcomePayload? in
+            guard case .correction(let correction) = item else { return nil }
+            return correction
+        }
+        let correction = try #require(corrections.first)
+        #expect(corrections.count == 1 && correction.cause == .weighIn)
+        let due = try await stores.notificationOutbox.claimDue(at: now, limit: 20, leaseTTL: 30)
+        #expect(due.map(\.eventID) == (deliveryEnabled && levelNotifications ? [correction.id] : []))
+        _ = try await stores.bodyMass.record(request, receivedAt: now, for: user)
+        try await db.writer.read { (db: Database) throws -> Void in
+            #expect(try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM correction_event WHERE user_id = ?", arguments: [user.rawValue]) == 1)
+            #expect(try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM correction_push_delivery WHERE user_id = ?", arguments: [user.rawValue]) == (deliveryEnabled && levelNotifications ? 1 : 0))
+        }
+    }
+
     @Test("A day-10 reading changes day-30 fallback and later P after a newer mass restores the load")
     func fullCausalSuffixAndPreservedReceipts() async throws {
         let db = try IronroadDatabase.inMemory()

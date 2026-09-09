@@ -152,3 +152,13 @@ new changes or unresolved failures. Hosted Actions remains disabled.
   retry, millisecond weigh-in, identical retry retaining one reading/audit,
   conflicting retry refusal, and deletion returning current total level 15.
   The isolated server is stopped and its disposable data removed on every exit.
+- The S1 correction outbox and S2 weigh-in composition initially dropped the
+  delivery-creation flag. A real composed, four-case preference/release-gate
+  regression recorded two runtime failures in
+  `/tmp/ironroad-w7-weigh-in-delivery-red2.log` (the initial compile-only test
+  setup is not behavioral evidence). `SQLiteStoreSet` and the body-mass writer
+  now forward that flag into the same correction transaction. **22 tests / 5
+  suites** pass in `/tmp/ironroad-w7-weigh-in-delivery-green.log`, including
+  real correction worker delivery, duplicate receipt/outbox preservation,
+  cancellation, route composition and dated causal replay. Push remains
+  disabled unless explicitly configured and allowed by notification preference.
