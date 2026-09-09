@@ -1265,8 +1265,8 @@
       "evidence": [
         "docs/product/2026-09-06-grill-session-decisions.md#20-clue-scrolls-never-expire"
       ],
-      "updated": "2026-09-06",
-      "session": "g6-collections — G6 tasks 1-3 done and pushed on g6-collections (1811 tests green, UNREVIEWED); task 4 (spec corrections) and the whole movement-table half not started"
+      "updated": "2026-09-09",
+      "session": "codex/tech-tree-queue-cleanup — Review preserved G6 scroll implementation, complete migration and expiry-copy checks, and finish the existing scroll node before starting other work"
     },
     {
       "id": "it-movement-table",
