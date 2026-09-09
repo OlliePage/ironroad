@@ -129,65 +129,84 @@ struct WatchConnectionScreen: View {
     }
 
     var body: some View {
-        List {
-            Section {
-                Text("Connect this Watch directly to Ironroad.")
-                    .font(.footnote)
+        WatchDestinationScaffold(title: "CONNECTION", subtitle: "IRONROAD",
+                                 iconRows: InterfacePixelArt.gear, seed: 3_710) {
+            formContent
+        }
+        .navigationTitle("Connection")
+        .tint(IronroadStyle.levelUp)
+        .accessibilityIdentifier("watch.connection.screen")
+        .onDisappear { testing?.cancel(); testing = nil; draft.retireProbe() }
+    }
+
+    @ViewBuilder
+    private var formContent: some View {
+        WatchWorkoutPanel(title: "THIS WATCH", seed: 3_711) {
+            Text("Connect this Watch directly to Ironroad.")
+            WatchWorkoutField(title: "SERVER") {
                 TextField("HTTPS server address", text: $draft.serverURL)
                     .textContentType(.URL)
                     .accessibilityIdentifier("watch.connection.url")
+            }
+            WatchWorkoutField(title: "ACCESS KEY") {
                 SecureField("Access key", text: $draft.readKey)
                     .privacySensitive()
                     .accessibilityIdentifier("watch.connection.read-key")
+            }
+            WatchWorkoutField(title: "ALERTS KEY · OPTIONAL") {
                 SecureField("Alerts key (optional)", text: $draft.notificationKey)
                     .privacySensitive()
                     .accessibilityIdentifier("watch.connection.notification-key")
-                Text("The alerts key enables notifications and keeps your read status up to date.")
-                    .font(.footnote)
-                Button(draft.isTesting ? "Testing…" : "Test connection") {
-                    testing?.cancel()
-                    testing = Task { await draft.testConnection() }
-                }
-                .disabled(draft.isTesting)
-                .accessibilityIdentifier("watch.connection.test")
-                Button("Save on this Watch") {
-                    if draft.save() { finish() }
-                }
-                .accessibilityIdentifier("watch.connection.save")
-            } header: { Text("Watch connection") }
+            }
+            Text("The alerts key enables notifications and keeps your read status up to date.")
+                .foregroundStyle(IronroadStyle.muted)
+            Button(draft.isTesting ? "Testing…" : "Test connection") {
+                testing?.cancel()
+                testing = Task { await draft.testConnection() }
+            }
+            .buttonStyle(WatchWorkoutButtonStyle())
+            .disabled(draft.isTesting)
+            .accessibilityIdentifier("watch.connection.test")
+            Button("Save on this Watch") {
+                if draft.save() { finish() }
+            }
+            .buttonStyle(WatchWorkoutButtonStyle(emphasized: true))
+            .accessibilityIdentifier("watch.connection.save")
+        }
 
-            if let message = draft.message {
-                Text(message).font(.footnote)
+        if let message = draft.message {
+            WatchWorkoutPanel(title: "CONNECTION STATUS", seed: 3_712) {
+                Text(message)
                     .accessibilityIdentifier("watch.connection.message")
             }
+        }
 
-            Section {
+        WatchWorkoutPanel(title: "SETUP CODE · OPTIONAL", seed: 3_713) {
+            WatchWorkoutField(title: "WATCH SETUP CODE") {
                 SecureField("Watch setup code", text: $draft.setupCode)
                     .privacySensitive()
                     .accessibilityIdentifier("watch.connection.setup-code")
-                Button("Use setup code") { draft.applySetupCode() }
-                    .disabled(draft.setupCode.isEmpty)
-                    .accessibilityIdentifier("watch.connection.apply-code")
-            } header: { Text("Optional setup code") }
-
-            Section {
-                Text(settings.watchConnectionSource == .local
-                     ? "Saved on this Watch" : "Following iPhone settings")
-                    .font(.footnote)
-                Button("Use iPhone settings") {
-                    if draft.usePhone() { finish() }
-                }
-                .disabled(!settings.canUsePhoneConnection)
-                .accessibilityIdentifier("watch.connection.use-phone")
-                if !settings.canUsePhoneConnection {
-                    Text("No companion settings are available. You can connect this Watch above.")
-                        .font(.footnote)
-                }
-            } header: { Text("Optional companion sync") }
+            }
+            Button("Use setup code") { draft.applySetupCode() }
+                .buttonStyle(WatchWorkoutButtonStyle())
+                .disabled(draft.setupCode.isEmpty)
+                .accessibilityIdentifier("watch.connection.apply-code")
         }
-        .navigationTitle("Connection")
-        .accessibilityIdentifier("watch.connection.screen")
-        .onDisappear { testing?.cancel(); testing = nil; draft.retireProbe() }
+
+        WatchWorkoutPanel(title: "IPHONE · OPTIONAL", seed: 3_714) {
+            Text(settings.watchConnectionSource == .local
+                 ? "Saved on this Watch" : "Following iPhone settings")
+            Button("Use iPhone settings") {
+                if draft.usePhone() { finish() }
+            }
+            .buttonStyle(WatchWorkoutButtonStyle())
+            .disabled(!settings.canUsePhoneConnection)
+            .accessibilityIdentifier("watch.connection.use-phone")
+            if !settings.canUsePhoneConnection {
+                Text("No companion settings are available. You can connect this Watch above.")
+                    .foregroundStyle(IronroadStyle.muted)
+            }
+        }
     }
 
     private func finish() {

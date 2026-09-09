@@ -2862,11 +2862,12 @@ enum WatchAdventureLogError {
     }
 }
 
-private struct WatchDestinationScaffold<Content: View>: View {
+struct WatchDestinationScaffold<Content: View>: View {
     let title: String
     let subtitle: String
     let iconRows: [String]
     let seed: UInt64
+    let usesNativeList: Bool
     let content: Content
 
     init(
@@ -2874,12 +2875,14 @@ private struct WatchDestinationScaffold<Content: View>: View {
         subtitle: String,
         iconRows: [String],
         seed: UInt64,
+        usesNativeList: Bool = false,
         @ViewBuilder content: () -> Content
     ) {
         self.title = title
         self.subtitle = subtitle
         self.iconRows = iconRows
         self.seed = seed
+        self.usesNativeList = usesNativeList
         self.content = content()
     }
 
@@ -2887,42 +2890,53 @@ private struct WatchDestinationScaffold<Content: View>: View {
         ZStack {
             IronroadStyle.background.ignoresSafeArea()
 
-            ScrollView {
-                VStack(spacing: 7) {
-                    HStack(spacing: 7) {
-                        PixelIcon(rows: iconRows)
-                            .frame(width: 30, height: 30)
-
-                        VStack(alignment: .leading, spacing: -1) {
-                            Text(title)
-                                .font(IronroadStyle.gameFont(size: 13))
-                                .fontWeight(.bold)
-                                .tracking(0.65)
-                                .foregroundStyle(IronroadStyle.figure)
-                            Text(subtitle)
-                                .font(IronroadStyle.gameFont(size: 11))
-                                .foregroundStyle(IronroadStyle.header)
-                        }
-
-                        Spacer(minLength: 0)
-                    }
-                    .padding(7)
-                    .stoneSurface(
-                        WatchOSRSStyle.panel,
-                        border: WatchOSRSStyle.darkBronze,
-                        cornerRadius: 2,
-                        seed: seed,
-                        shadow: true
-                    )
-
+            if usesNativeList {
+                // Keep Watch's native pull-to-refresh behavior on the new
+                // workout lists, with the same header and stone content.
+                List {
+                    header
+                        .listRowBackground(Color.clear)
+                        .listRowInsets(EdgeInsets(top: 3, leading: 2, bottom: 3, trailing: 2))
                     content
+                        .listRowBackground(Color.clear)
+                        .listRowInsets(EdgeInsets(top: 3, leading: 2, bottom: 3, trailing: 2))
                 }
-                .padding(.horizontal, 2)
-                .padding(.bottom, 6)
+                .listStyle(.plain)
+                .scrollContentBackground(.hidden)
+            } else {
+                ScrollView {
+                    VStack(spacing: 7) {
+                        header
+                        content
+                    }
+                    .padding(.horizontal, 2)
+                    .padding(.bottom, 6)
+                }
+                .scrollIndicators(.hidden)
             }
-            .scrollIndicators(.hidden)
         }
         .containerBackground(IronroadStyle.background.gradient, for: .navigation)
+    }
+
+    private var header: some View {
+        HStack(spacing: 7) {
+            PixelIcon(rows: iconRows)
+                .frame(width: 30, height: 30)
+            VStack(alignment: .leading, spacing: -1) {
+                Text(title)
+                    .font(IronroadStyle.gameFont(size: 13))
+                    .fontWeight(.bold)
+                    .tracking(0.65)
+                    .foregroundStyle(IronroadStyle.figure)
+                Text(subtitle)
+                    .font(IronroadStyle.gameFont(size: 11))
+                    .foregroundStyle(IronroadStyle.header)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(7)
+        .stoneSurface(WatchOSRSStyle.panel, border: WatchOSRSStyle.darkBronze,
+                      cornerRadius: 2, seed: seed, shadow: true)
     }
 }
 
@@ -2962,7 +2976,7 @@ private struct WatchLockedCard: View {
     }
 }
 
-private enum WatchPixelArt {
+enum WatchPixelArt {
     static let scroll = [
         "...kkkkkk...", "..kttttttk..", ".kttttttttk.", ".ktkkkkkttk.",
         ".kttttttttk.", ".ktkkkkkttk.", ".kttttttttk.", ".ktkkkkkttk.",
@@ -3000,7 +3014,7 @@ private enum WatchPixelArt {
     ]
 }
 
-private enum WatchOSRSStyle {
+enum WatchOSRSStyle {
     static let panel = Color(red: 0.32, green: 0.25, blue: 0.16)
     static let warmStone = Color(red: 0.38, green: 0.30, blue: 0.20)
     static let darkWell = Color(red: 0.10, green: 0.075, blue: 0.045)

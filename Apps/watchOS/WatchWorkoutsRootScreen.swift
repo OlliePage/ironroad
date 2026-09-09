@@ -9,43 +9,53 @@ struct WatchWorkoutsRootScreen: View {
     let onWorkout: (String) -> Void
 
     var body: some View {
-        List {
+        WatchDestinationScaffold(title: "IRONROAD", subtitle: "WORKOUTS",
+                                 iconRows: WatchPixelArt.weight, seed: 3_720, usesNativeList: true) {
             if settings.configuration == nil {
-                Section {
+                WatchWorkoutPanel(title: "YOUR TRAINING", seed: 3_721) {
                     Text("Your workouts and levels, directly on this Watch.")
-                        .font(.footnote)
                     Button("Connect this Watch", action: onConnect)
+                        .buttonStyle(WatchWorkoutButtonStyle(emphasized: true))
                         .accessibilityIdentifier("watch.workouts.connect")
                     if let message = settings.persistenceErrorMessage {
-                        Text(message).font(.footnote)
+                        Text(message).foregroundStyle(IronroadStyle.lagging)
                     }
                 }
             } else {
-                Section {
                     NavigationLink(value: WatchOutcomeDestination.skills) {
                         WatchStatsSummary(skills: hub.skills)
                     }
+                    .buttonStyle(.plain)
                     .accessibilityIdentifier("watch.workouts.stats")
                     NavigationLink(value: WatchOutcomeDestination.results) {
                         WatchResultsLabel(store: hub.results)
                     }
+                    .buttonStyle(.plain)
                     .accessibilityIdentifier("watch.workouts.results")
-                }
                 WatchSourceStatusCard(source: hub.source)
                 WatchRecentWorkouts(settings: settings, history: hub.history, onWorkout: onWorkout)
                 if let message = notifications.receiptSyncMessage {
-                    Section { Text(message).font(.footnote) }
+                    WatchWorkoutPanel(title: "RESULTS UPDATE", seed: 3_722) {
+                        Text(message).foregroundStyle(IronroadStyle.lagging)
+                    }
                 }
                 Button(hub.isRefreshing ? "Refreshing…" : "Refresh") {
                     Task { await hub.refresh() }
                 }
+                .buttonStyle(WatchWorkoutButtonStyle())
                 .disabled(hub.isRefreshing)
                 .accessibilityIdentifier("watch.workouts.refresh")
             }
-            NavigationLink("Settings", value: WatchOutcomeDestination.settings)
-                .accessibilityIdentifier("watch.workouts.settings")
+            NavigationLink(value: WatchOutcomeDestination.settings) {
+                WatchWorkoutNavigationLabel(assetName: "NavSettings", title: "SETTINGS") {
+                    Text("Connection & alerts")
+                }
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("watch.workouts.settings")
         }
         .navigationTitle("Workouts")
+        .tint(IronroadStyle.levelUp)
         .refreshable { await hub.refresh() }
         .accessibilityIdentifier("watch.workouts.root")
     }
@@ -54,29 +64,19 @@ struct WatchWorkoutsRootScreen: View {
 private struct WatchStatsSummary: View {
     @ObservedObject var skills: SkillGridViewModel
     var body: some View {
-        VStack(alignment: .leading, spacing: 3) {
-            Label("Stats", systemImage: "chart.bar.fill")
-            if skills.hasLoadedOnce {
-                Text("Total level \(skills.totalLevel)")
-                    .font(IronroadStyle.gameFont(size: 18))
-                    .foregroundStyle(IronroadStyle.levelUp)
-            } else { Text("Open your skill levels").font(.footnote) }
-            if skills.errorMessage != nil {
-                Text(skills.hasLoadedOnce ? "Saved Stats · retry to update" : "Stats could not be updated")
-                    .font(.footnote)
-            }
-        }
+        WatchWorkoutStatsCard(totalLevel: skills.hasLoadedOnce ? skills.totalLevel : nil,
+            message: skills.errorMessage == nil ? nil
+                : skills.hasLoadedOnce ? "Saved Stats · retry to update" : "Stats could not be updated")
     }
 }
 
 private struct WatchResultsLabel: View {
     @ObservedObject var store: WatchResultStore
     var body: some View {
-        VStack(alignment: .leading, spacing: 3) {
-            Label("Results", systemImage: "bell.badge")
+        WatchWorkoutNavigationLabel(assetName: "NavQuests", title: "RESULTS") {
             if let count = store.unseenCount {
-                Text("\(count) unread at last check").font(.footnote)
-            } else { Text("Workout results and Stats updates").font(.footnote) }
+                Text("\(count) unread at last check")
+            } else { Text("Workout results and Stats updates") }
         }
     }
 }
@@ -84,28 +84,28 @@ private struct WatchResultsLabel: View {
 struct WatchSourceStatusCard: View {
     @ObservedObject var source: WatchScopedRead<WorkoutSyncPayload>
     var body: some View {
-        Section {
+        WatchWorkoutPanel(title: "HEVY SYNC", seed: 3_723) {
             if let state = source.value {
-                Text(Self.summary(state)).font(.footnote)
+                Text(Self.summary(state))
                 if let date = state.lastCompletedSourceCheckAt {
                     Text("Hevy checked \(date.formatted(date: .abbreviated, time: .shortened))")
-                        .font(.footnote)
+                        .foregroundStyle(IronroadStyle.muted)
                 }
                 if let date = state.lastSuccessfulImportAt {
                     Text("Last import \(date.formatted(date: .abbreviated, time: .shortened))")
-                        .font(.footnote)
+                        .foregroundStyle(IronroadStyle.muted)
                 }
             } else if source.isLoading {
-                Text("Reading Hevy sync status…").font(.footnote)
+                Text("Reading Hevy sync status…")
             } else {
-                Text("Hevy sync status is not available yet.").font(.footnote)
+                Text("Hevy sync status is not available yet.")
             }
             if let failure = source.failure {
-                Text(failure.message).font(.footnote)
-                if source.value != nil { Text("Showing saved source status.").font(.footnote) }
+                Text(failure.message).foregroundStyle(IronroadStyle.lagging)
+                if source.value != nil { Text("Showing saved source status.").foregroundStyle(IronroadStyle.muted) }
             }
-            if let error = source.cacheError { Text(error).font(.footnote) }
-        } header: { Text("Hevy sync") }
+            if let error = source.cacheError { Text(error).foregroundStyle(IronroadStyle.lagging) }
+        }
         .accessibilityIdentifier("watch.workouts.source-status")
     }
 
@@ -129,14 +129,13 @@ private struct WatchRecentWorkouts: View {
 
     var body: some View {
         let identity = ReadRequestIdentity.current(settings)
-        Section {
+        WatchWorkoutPanel(title: "RECENT WORKOUTS", seed: 3_724) {
             if history.workouts.isEmpty {
                 Text(history.isLoading ? "Loading workouts…"
                      : history.errorMessage == nil ? "No imported workouts yet." : "Workouts could not be loaded.")
-                    .font(.footnote)
                 if history.errorMessage == nil && !history.isLoading {
                     Text("Imported workouts and their XP will appear here.")
-                        .font(.footnote)
+                        .foregroundStyle(IronroadStyle.muted)
                 }
             }
             ForEach(history.workouts.prefix(50)) { workout in
@@ -144,25 +143,21 @@ private struct WatchRecentWorkouts: View {
                     guard identity == .current(settings) else { return }
                     onWorkout(workout.id)
                 } label: {
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text(workout.title).font(.headline)
-                        Text(workout.endedAt.formatted(date: .abbreviated, time: .shortened))
-                            .font(.footnote)
-                        Text("\(workout.totalXP.formatted(.number.precision(.fractionLength(0...1)))) workout XP")
-                            .font(.footnote)
-                    }
+                    WatchWorkoutRecordLabel(title: workout.title, date: workout.endedAt,
+                        detail: "\(workout.totalXP.formatted(.number.precision(.fractionLength(0...1)))) workout XP")
                 }
+                .buttonStyle(.plain)
                 .accessibilityIdentifier("watch.workouts.history.\(workout.id)")
             }
             if let message = history.errorMessage {
-                Text(message).font(.footnote)
-                if history.hasLoadedOnce { Text("Showing saved workouts.").font(.footnote) }
+                Text(message).foregroundStyle(IronroadStyle.lagging)
+                if history.hasLoadedOnce { Text("Showing saved workouts.").foregroundStyle(IronroadStyle.muted) }
             }
             if let date = history.lastSuccessfulUpdate {
-                Text("Saved \(date.formatted(date: .abbreviated, time: .shortened))").font(.footnote)
+                Text("Saved \(date.formatted(date: .abbreviated, time: .shortened))").foregroundStyle(IronroadStyle.muted)
             }
-            if let error = history.cacheError { Text(error).font(.footnote) }
-        } header: { Text("Recent workouts") }
+            if let error = history.cacheError { Text(error).foregroundStyle(IronroadStyle.lagging) }
+        }
     }
 }
 
@@ -175,14 +170,18 @@ struct WatchResultsScreen: View {
 
     var body: some View {
         let connection = WatchOutcomeConnectionIdentity.current(settings)
-        List {
+        WatchDestinationScaffold(title: "RESULTS", subtitle: "WORKOUT UPDATES",
+                                 iconRows: WatchPixelArt.scroll, seed: 3_725, usesNativeList: true) {
             if store.items.isEmpty {
-                Text(store.failure != nil ? "Results could not be loaded."
-                     : store.isLoading || store.lastSuccessfulUpdate == nil ? "Loading results…" : "No new results.")
-                    .font(.footnote)
+                WatchWorkoutPanel(title: "YOUR RESULTS", seed: 3_726) {
+                    Text(store.failure != nil ? "Results could not be loaded."
+                         : store.isLoading || store.lastSuccessfulUpdate == nil ? "Loading results…" : "No new results.")
+                }
             }
             if let count = store.unseenCount, count > 0 {
-                Text("\(count) unread at last check. More appear as you view results.").font(.footnote)
+                WatchWorkoutPanel(title: "UNREAD RESULTS", seed: 3_727) {
+                    Text("\(count) unread at last check. More appear as you view results.")
+                }
             }
             ForEach(store.items) { item in
                 Button {
@@ -191,25 +190,31 @@ struct WatchResultsScreen: View {
                         await notifications.openResult(eventID: item.id, expectedConnection: connection)
                     }
                 } label: {
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text(item.workoutOutcome?.workoutTitle ?? "Stats updated").font(.headline)
-                        Text(item.finalizedAt.formatted(date: .abbreviated, time: .shortened))
-                            .font(.footnote)
-                        Text(item.seenAt == nil ? "View result" : "View saved result").font(.footnote)
-                    }
+                    WatchWorkoutRecordLabel(title: item.workoutOutcome?.workoutTitle ?? "Stats updated",
+                        date: item.finalizedAt, detail: item.seenAt == nil ? "View result" : "View saved result")
                 }
+                .buttonStyle(.plain)
                 .accessibilityIdentifier("watch.results.\(item.id)")
             }
             if let failure = store.failure {
-                Text(failure.message).font(.footnote)
-                Button("Connection", action: onConnection)
+                WatchWorkoutPanel(title: "CONNECTION", seed: 3_728) {
+                    Text(failure.message).foregroundStyle(IronroadStyle.lagging)
+                    Button("Connection", action: onConnection)
+                        .buttonStyle(WatchWorkoutButtonStyle())
+                }
             }
-            if let error = store.cacheError { Text(error).font(.footnote) }
-            if let message = notifications.receiptSyncMessage { Text(message).font(.footnote) }
+            if let error = store.cacheError {
+                WatchWorkoutPanel(title: "SAVED RESULTS", seed: 3_729) { Text(error) }
+            }
+            if let message = notifications.receiptSyncMessage {
+                WatchWorkoutPanel(title: "RESULTS UPDATE", seed: 3_730) { Text(message) }
+            }
             Button("Refresh") { Task { await refresh() } }
+                .buttonStyle(WatchWorkoutButtonStyle())
                 .accessibilityIdentifier("watch.results.refresh")
         }
         .navigationTitle("Results")
+        .tint(IronroadStyle.levelUp)
         .refreshable { await refresh() }
         .accessibilityIdentifier("watch.results.screen")
     }
