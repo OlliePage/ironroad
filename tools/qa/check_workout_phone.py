@@ -8,12 +8,15 @@ captured full-body-a training inputs under a fresh ID/current dates, and runs
 normal Settings/import/level-up/weigh-in/correction UI actions. It never connects
 to Hevy or Fly. Xcode logs contain disposable setup input and remain mode 0600.
 The QA server and its temporary database are cleaned up on every exit.
+Success requires the intended case to pass once and the final real server state
+to confirm the manual 82.4 kg reading, deleted workout XP and empty unseen inbox.
 """
 import argparse
 import base64
 from datetime import datetime, timedelta, timezone
 import hashlib
 import json
+import math
 import os
 from pathlib import Path
 import socket
@@ -25,11 +28,77 @@ import urllib.error
 import urllib.request
 import uuid
 
+TEST_IDENTIFIER = 'IronroadUITests/IronroadWorkoutOutcomeAcceptanceTests/testRealWorkoutSkipAndStoredLevelActionReachStats'
+
+
+def require(condition, message):
+    # These are execution gates, including under python -O.
+    if not condition:
+        raise SystemExit('Phone acceptance refused: ' + message)
+
+
+def verified_test_result(bundle):
+    require(bundle.is_dir(), 'Xcode did not write a result bundle.')
+    try:
+        def read_result(kind):
+            return json.loads(subprocess.check_output(
+                ['xcrun', 'xcresulttool', 'get', 'test-results', kind, '--path', str(bundle)],
+                stderr=subprocess.DEVNULL, timeout=30))
+        summary = read_result('summary')
+        tree = read_result('tests')
+    except (OSError, ValueError, subprocess.SubprocessError):
+        # Never copy arbitrary xcresult diagnostics or test activity into a
+        # public receipt: Xcode records credential-bearing typing actions.
+        raise SystemExit('Phone acceptance refused: the result bundle could not be read.') from None
+    require(isinstance(summary, dict), 'Missing test summary.')
+    counts = dict(totalTestCount=1, passedTests=1, failedTests=0, skippedTests=0, expectedFailures=0)
+    require(summary.get('result') == 'Passed' and all(
+        type(summary.get(key)) is int and summary[key] == value for key, value in counts.items()),
+        'Exactly one passing case and zero failed, skipped or expected-failure cases are required.')
+
+    def cases(nodes):
+        require(isinstance(nodes, list), 'Missing test case hierarchy.')
+        found = []
+        for node in nodes:
+            require(isinstance(node, dict), 'Malformed test case hierarchy.')
+            if node.get('nodeType') == 'Test Case':
+                found.append(node)
+            found.extend(cases(node.get('children', [])))
+        return found
+
+    require(isinstance(tree, dict), 'Missing test case hierarchy.')
+    executed = cases(tree.get('testNodes'))
+    require(len(executed) == 1 and executed[0].get('result') == 'Passed'
+        and executed[0].get('nodeIdentifier') == TEST_IDENTIFIER.split('/', 1)[1] + '()'
+        and executed[0].get('nodeIdentifierURL') == 'test://com.apple.xcode/Ironroad/' + TEST_IDENTIFIER,
+        'The passing case must be the selected Ironroad workout phone acceptance test.')
+    return dict(executedTests=summary['totalTestCount'], passedTests=summary['passedTests'],
+        failedTests=summary['failedTests'], skippedTests=summary['skippedTests'],
+        expectedFailures=summary['expectedFailures'], verifiedTestIdentifier=TEST_IDENTIFIER)
+
+
+def verified_final_state(state, outcomes, mass):
+    def is_recorded_mass(value):
+        return type(value) in (int, float) and math.isfinite(value) and math.isclose(
+            value, 82.4, rel_tol=0, abs_tol=0.0001)
+
+    require(isinstance(state, dict) and type(state.get('totalLevel')) is int and state['totalLevel'] == 15,
+        'Deleted workout XP must leave the initial total level 15.')
+    require(isinstance(outcomes, dict) and type(outcomes.get('unseenCount')) is int
+        and outcomes['unseenCount'] == 0 and outcomes.get('items') == [] and outcomes.get('outcomes') == [],
+        'The workout and correction must both be acknowledged with no unseen items.')
+    require(isinstance(mass, dict) and is_recorded_mass(mass.get('averageKilograms')),
+        'The real server must confirm the expected 82.4 kg average.')
+    latest = mass.get('latest')
+    require(isinstance(latest, dict) and is_recorded_mass(latest.get('kilograms'))
+        and latest.get('source') == 'manual', 'The latest reading must be the manual 82.4 kg entry.')
+
+
 parser = argparse.ArgumentParser(description=__doc__)
 for option in ('server', 'certificate', 'key', 'derived-data', 'output-prefix'):
     parser.add_argument('--' + option, required=True, type=Path)
 parser.add_argument('--simulator', required=True,
-    help='Booted disposable Simulator UUID whose name contains QA; its Ironroad app profile is removed.')
+    help='Disposable Simulator UUID whose name contains QA; boots it and removes its Ironroad app profile.')
 args = parser.parse_args()
 repository = Path(__file__).resolve().parents[2]
 server_binary = args.server.resolve(strict=True)
@@ -41,17 +110,37 @@ output_base = args.output_prefix.resolve()
 output_base.parent.mkdir(parents=True, exist_ok=True)
 test_log = output_base.with_suffix('.log')
 result_bundle = output_base.with_suffix('.xcresult')
-assert not result_bundle.exists(), 'Use a fresh label so prior evidence is preserved.'
-assert server_binary.is_file() and certificate.is_file() and private_key.is_file()
+require(not any(path.exists() or path.is_symlink() for path in
+    (result_bundle, test_log, output_base.with_suffix('.json'))),
+    'Use a fresh label so prior evidence is preserved.')
+require(server_binary.is_file() and certificate.is_file() and private_key.is_file(),
+    'Server binary and TLS files must exist.')
 # The caller supplies a dedicated QA Simulator. Refuse an ordinary personal
 # device name or an app artifact carrying bundled world credentials.
 devices = json.loads(subprocess.check_output(['xcrun', 'simctl', 'list', 'devices', '--json']))
 device = next(d for group in devices['devices'].values() for d in group if d['udid'] == simulator)
-assert 'qa' in device['name'].lower() and device['state'] == 'Booted'
-assert not (repository / 'Secrets/worlds.json').exists()
-assert not (Path(derived_data) / 'Build/Products/Debug-iphonesimulator/Ironroad.app/BundledWorlds.json').exists()
-subprocess.run(['xcrun', 'simctl', 'uninstall', simulator, 'uk.co.ollie.ironroad'],
-               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+require('qa' in device['name'].lower(), 'Use a dedicated disposable QA Simulator.')
+if device['state'] == 'Shutdown':
+    subprocess.run(['xcrun', 'simctl', 'boot', simulator], check=True, timeout=30)
+    subprocess.run(['xcrun', 'simctl', 'bootstatus', simulator, '-b'], check=True, timeout=60,
+                   stdout=subprocess.DEVNULL)
+else:
+    require(device['state'] == 'Booted', 'The QA Simulator must be booted.')
+require(not (repository / 'Secrets/worlds.json').exists(), 'Build without bundled world credentials.')
+require(not (Path(derived_data) / 'Build/Products/Debug-iphonesimulator/Ironroad.app/BundledWorlds.json').exists(),
+    'The built app must not contain bundled world credentials.')
+# listapps uses Apple's text plist format. A fresh Simulator needs no uninstall;
+# an existing profile must actually be removed before the normal app launch.
+try:
+    installed = json.loads(subprocess.check_output(['plutil', '-convert', 'json', '-o', '-', '-'],
+        input=subprocess.check_output(['xcrun', 'simctl', 'listapps', simulator],
+            stderr=subprocess.DEVNULL, timeout=30), stderr=subprocess.DEVNULL, timeout=30))
+    require(isinstance(installed, dict), 'Could not verify the Simulator app profiles.')
+    if 'uk.co.ollie.ironroad' in installed:
+        subprocess.run(['xcrun', 'simctl', 'uninstall', simulator, 'uk.co.ollie.ironroad'],
+            check=True, timeout=30, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+except (OSError, ValueError, subprocess.SubprocessError):
+    raise SystemExit('Phone acceptance refused: could not remove the existing Ironroad profile.') from None
 
 with tempfile.TemporaryDirectory(prefix='ironroad-w7-phone-data-') as directory:
     root = Path(directory)
@@ -87,15 +176,17 @@ with tempfile.TemporaryDirectory(prefix='ironroad-w7-phone-data-') as directory:
         try:
             deadline = time.monotonic() + 15
             while True:
-                assert server.poll() is None, 'Disposable QA server exited before readiness'
+                require(server.poll() is None, 'Disposable QA server exited before readiness.')
                 try:
                     request('/health')
                     break
                 except (OSError, urllib.error.URLError):
-                    assert time.monotonic() < deadline, 'Disposable QA server did not become ready'
+                    require(time.monotonic() < deadline, 'Disposable QA server did not become ready.')
                     time.sleep(0.1)
             now = datetime.now(timezone.utc).replace(microsecond=0)
-            iso = lambda date: date.isoformat(timespec='seconds').replace('+00:00', 'Z')
+            # Preserve fractional created/updated intervals in the captured
+            # fixture as well as every exercise/set value; only ID/dates move.
+            iso = lambda date: date.isoformat().replace('+00:00', 'Z')
             workout_id = 'phone-' + uuid.uuid4().hex
             fixture_path = repository / 'qa/fixtures/full-body-a.json'
             fixture_bytes = fixture_path.read_bytes()
@@ -110,7 +201,7 @@ with tempfile.TemporaryDirectory(prefix='ironroad-w7-phone-data-') as directory:
             templates = [value for value in json.loads(
                 (repository / 'qa/fixtures/exercise-templates.json').read_text())
                 if value['id'] in template_ids]
-            assert {value['id'] for value in templates} == template_ids
+            require({value['id'] for value in templates} == template_ids, 'Captured exercise templates are incomplete.')
             request('/dev/hevy/exercise-templates', 'PUT', templates, credentials['webhook'])
             request('/dev/hevy/workouts', 'POST', workout, credentials['webhook'])
             setup = dict(v=1, u=url, r=credentials['read'], a=credentials['write'], n=credentials['notify'])
@@ -124,22 +215,26 @@ with tempfile.TemporaryDirectory(prefix='ironroad-w7-phone-data-') as directory:
             command = ['xcodebuild', '-project', 'Ironroad.xcodeproj', '-scheme', 'Ironroad',
                 '-configuration', 'Debug', '-destination', 'id=' + simulator, '-derivedDataPath', derived_data,
                 '-parallel-testing-enabled', 'NO', '-jobs', '2', '-resultBundlePath', str(result_bundle),
-                '-only-testing:IronroadUITests/IronroadWorkoutOutcomeAcceptanceTests/testRealWorkoutSkipAndStoredLevelActionReachStats',
+                '-only-testing:' + TEST_IDENTIFIER,
                 'test-without-building']
             # Xcode records typed setup codes. Keep its log private; public receipts
             # report only evidence and artifact paths, never configuration values.
             with os.fdopen(os.open(test_log, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), 'w') as log:
                 result = subprocess.run(command, cwd=repository, env=test_environment,
                     stdout=log, stderr=subprocess.STDOUT, timeout=300)
+            if result.returncode != 0:
+                raise SystemExit(result.returncode)
+            verification = verified_test_result(result_bundle)
             state = request('/skills', credential=credentials['read'])
             outcomes = request('/outcomes?state=unseen&limit=20', credential=credentials['read'])
             mass = request('/body-mass', credential=credentials['read'])
+            verified_final_state(state, outcomes, mass)
             receipt = dict(exitCode=result.returncode, realHTTPS=True, applicationFixtureMode=False,
                 experience='workouts', fixture='qa/fixtures/full-body-a.json',
                 fixtureSHA256=hashlib.sha256(fixture_bytes).hexdigest(),
                 resultBundle=str(result_bundle), privateLog=str(test_log),
                 finalTotalLevel=state['totalLevel'], finalMass=mass['averageKilograms'],
-                finalUnseenCount=outcomes['unseenCount'], itemCount=len(outcomes['items']))
+                finalUnseenCount=outcomes['unseenCount'], itemCount=len(outcomes['items']), **verification)
             output_base.with_suffix('.json').write_text(json.dumps(receipt, sort_keys=True, indent=2) + '\n')
             print(json.dumps(receipt, sort_keys=True), flush=True)
             raise SystemExit(result.returncode)

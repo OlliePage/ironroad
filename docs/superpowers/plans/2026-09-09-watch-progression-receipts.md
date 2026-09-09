@@ -116,3 +116,13 @@ operator proof and must not be reported as completed from these results.
 The inspected component exports are also copied to
 `/tmp/ironroad-watch-current-stats-component.png` and
 `/tmp/ironroad-watch-correction-component.png` for integration review.
+
+Final integration at `9ad9049373998aa65cc79800e222bccf41b0034b` reran the full
+signed Watch scheme after Shared/Core/project changes: **29 tests / 2 suites**,
+30 parameterized executions, no skips or failures. Result:
+`/tmp/ironroad-w7-watch-integrated.xcresult`; log:
+`/tmp/ironroad-w7-watch-integrated-tests.log`. The generic Watch Simulator
+Release build also passed (`/tmp/ironroad-w7-watch-integrated-release.log`).
+Root independently inspected the correction runtime and signed Stats component.
+The dedicated pair was shut down after these runs. Later iPhone-only parchment
+changes must preserve the Watch input contents before reusing this evidence.

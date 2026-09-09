@@ -83,16 +83,16 @@ do not calculate an audit or a level.
 
 | Done | Boundary | Required evidence |
 |---|---|---|
-| [ ] | Immediate/evidence history after mode changes | Real SQLite summary/detail reads retain each policy; legacy decode and impossible policy/bonus guards; actual phone copy |
+| [x] | Immediate/evidence history after mode changes | Real SQLite summary/detail reads retain each policy; legacy decode and impossible policy/bonus guards; actual phone copy |
 | [x] | Rescore process starts with invalid arguments | `tools/qa/check_rescore_mode.py`: four invalid invocations exit 64 before DB creation; valid/repeat/conflict retain one audit, with configured listener port held throughout |
 | [x] | QA replay/revision auth, validation and failures | Real composed replay/edit/delete, stable revision retry and unchanged state on refusal; production routes absent |
-| [ ] | New dated mass and duplicate/conflicting retry | Real composed route/store/replay, manual phone submit and same current average in both consumers |
-| [ ] | Empty connection, one bootstrap, missed/racing webhook | Real captured fixture through discovery/router/SQLite, one award and one outcome |
-| [ ] | Late older workout, edit and delete | Chronological projection and current Stats agree; one correction per cause; played world state preserved |
-| [ ] | Zero XP, one/multiple skill increases, decreases after correction | Canonical versioned receipt drives copy; no fabricated level-up; mixed v1/v2 decode and seen retry |
-| [ ] | Resume, offline, credential change and departing Journey reads | Signed phone runtime and scoped durable-cache tests; one refresh owner |
-| [ ] | Source replay and several queued receipts | No duplicate award/event/presentation; stored View levels reaches matching Stats |
-| [ ] | Fresh/legacy/already-v33 SQLite upgrade | macOS and pinned Linux migrations; rollback retains source, receipt and FK integrity |
+| [x] | New dated mass and duplicate/conflicting retry | Real composed route/store/replay, manual phone submit and same current average in both consumers |
+| [x] | Empty connection, one bootstrap, missed/racing webhook | Real captured fixture through discovery/router/SQLite, one award and one outcome |
+| [x] | Late older workout, edit and delete | Chronological projection and current Stats agree; one correction per cause; played world state preserved |
+| [x] | Zero XP, one/multiple skill increases, decreases after correction | Canonical versioned receipt drives copy; no fabricated level-up; mixed v1/v2 decode and seen retry |
+| [x] | Resume, offline, credential change and departing Journey reads | Signed phone runtime and scoped durable-cache tests; one refresh owner |
+| [x] | Source replay and several queued receipts | No duplicate award/event/presentation; stored View levels reaches matching Stats |
+| [x] | Fresh/legacy/already-v33 SQLite upgrade | macOS and pinned Linux migrations; rollback retains source, receipt and FK integrity |
 | [ ] | Final integrated code | Full package, production image, signed Apple runtime/compile and generated-project checks |
 | [ ] | RUNBOOK DELTA | Production/QA command syntax, snapshot/migration/image gates, policy/source/body-mass semantics and truthful remaining physical proof |
 
@@ -218,3 +218,43 @@ new changes or unresolved failures. Hosted Actions remains disabled.
   `/tmp/ironroad-w7-rescore-release-proof.json`. The actual HTTPS QA CLI passes
   replay/edit/retry/millisecond-weigh-in/conflict/delete again in
   `/tmp/ironroad-w7-progression-cli-final.json`; both rigs clean up their data.
+- Full configured phone acceptance passes in
+  `/tmp/ironroad-w7-phone-captured-green2.xcresult` (one real UI test, 81.312s):
+  captured `full-body-a`, ordinary authenticated webhook, Stats **15 → 151**,
+  canonical Skip/View levels/seen, refreshed stored history, actual Settings
+  entry and confirmed **82.4 kg** from GET `/body-mass`, then one stable deletion
+  correction returning Stats to **15** and unseen count to **0**. The first
+  configured W5 attempt had an incorrect test assumption that a confirmation
+  container must disappear; it now asserts actual pending copy/Retry are absent
+  and the form is unlocked. Production UI needed no change for that assertion.
+  Summary: `/tmp/ironroad-w7-phone-captured-green2.json`. The wrapper now boots
+  its explicitly selected dedicated QA Simulator when a prior test shut it down.
+  Its teardown checks actual failure count instead of pre-completion success.
+- This full loop proof precedes Ollie's new OSRS parchment direction. The phone
+  builder is adding a compact per-raised-skill introduction with Continue/Skip;
+  it uses canonical level facts and preserves the existing detailed/stored-action
+  boundary. Final integration must rerun the configured UI with that refinement.
+- After the pinned Linux compiler rejected escaping non-Sendable `GRDB.Row`
+  snapshots, `24dfac2` retained complete ordered columns/DatabaseValue values
+  across async boundaries. SQL and all field/equality assertions are unchanged;
+  an inferred `Void == Void` comparison is now a real preserved-state assertion.
+  Independent source review is clean; 91 tests / 8 affected suites pass on macOS.
+  Full macOS again runs **2,048 / 235** with only the explicit calibration issue
+  (`/tmp/ironroad-w7-full-macos-portable.log`). Linux compiles without inferred
+  Void/discarded-fetch errors; its full run also exposed a cancellation-test
+  scheduling timeout, under repair before the final full rerun.
+- Offline copied-database proof uses Linux SQLite **3.37.2**, the pinned builder
+  and actual nonroot runtime image, all with network disabled. Synthetic v22 and
+  v33-before-v23 copies reach all **29** migrations, preserve **35** existing
+  business tables (**21** nonempty), and pass exact second-migration, FK and
+  integrity checks. Unknown source provenance refuses actual named rescore
+  without changing any row or inventing an audit/input. Runtime first-open and
+  repeated refusal also pass. Receipts are under
+  `/tmp/ironroad-w7-migration-rehearsal/`; these are not live snapshot proof.
+  The existing rehearsal's ledger checker now preserves the historical applied
+  prefix before appending missing registrations. Its six unit tests and actual
+  copied-ledger checks pass; the complete macOS REPL workflow was not run.
+- Integrated Watch at `9ad9049` passes the full signed **29 / 2** and generic
+  Release build. See the Watch work order and
+  `/tmp/ironroad-w7-watch-integrated.xcresult`. Physical delivery, haptics and
+  VoiceOver remain separate operator evidence.
