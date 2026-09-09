@@ -415,6 +415,21 @@
       "updated": "2026-09-09"
     },
     {
+      "id": "in-equipment-xp-loot",
+      "area": "ingest",
+      "title": "Versioned equipment XP and workout loot",
+      "status": "designed",
+      "size": "L",
+      "summary": "E2: apply prior gear to future workouts and loot with atomic versioned outcomes and preserved historical draws; include the separate Health award path.",
+      "depends": [
+        "it-progression-contracts"
+      ],
+      "evidence": [
+        "docs/superpowers/plans/2026-09-10-equipment-led-progression.md"
+      ],
+      "updated": "2026-09-10"
+    },
+    {
       "id": "pr-skills",
       "area": "progression",
       "title": "Fifteen skills and the level curve",
@@ -1375,6 +1390,22 @@
         "docs/product/2026-09-06-grill-session-decisions.md#32-the-equipment-catalogue-expands-reforging-is-cut"
       ],
       "updated": "2026-09-06"
+    },
+    {
+      "id": "it-progression-contracts",
+      "area": "items",
+      "title": "Shared progression equipment contracts",
+      "status": "designed",
+      "size": "L",
+      "summary": "E1: select measured rules, unify workout/generic ownership, version effects and define restricted Watch item authority before runtime fan-out.",
+      "depends": [
+        "pr-xp-pacing-calibration",
+        "it-catalogue"
+      ],
+      "evidence": [
+        "docs/superpowers/plans/2026-09-10-equipment-led-progression.md"
+      ],
+      "updated": "2026-09-10"
     },
     {
       "id": "wd-shell",
@@ -4499,6 +4530,21 @@
       "releaseRequired": true
     },
     {
+      "id": "fi-progression-loot-sources",
+      "area": "fights",
+      "title": "Fight and boss progression loot policy",
+      "status": "designed",
+      "size": "M",
+      "summary": "E6 later: normal fights and bosses are loot sources; decide future-workout-XP gear eligibility and encounter gating while retaining no direct combat XP.",
+      "depends": [
+        "it-progression-contracts"
+      ],
+      "evidence": [
+        "docs/superpowers/plans/2026-09-10-equipment-led-progression.md"
+      ],
+      "updated": "2026-09-10"
+    },
+    {
       "id": "qa-live-render-budget",
       "area": "quality",
       "title": "Sustained live-render device budget",
@@ -4696,6 +4742,23 @@
       ],
       "evidence": [],
       "updated": "2026-09-09"
+    },
+    {
+      "id": "pl-equipment-progression-release",
+      "area": "platform",
+      "title": "Equipment progression release proof",
+      "status": "designed",
+      "size": "L",
+      "summary": "E5: integrate and rehearse the forward-only release, Fly ingestion and physical phone/Watch rewards, equip, next-workout XP and push; declare PB scope explicitly.",
+      "depends": [
+        "in-equipment-xp-loot",
+        "sh-phone-progression-items",
+        "sh-watch-progression-items"
+      ],
+      "evidence": [
+        "docs/superpowers/plans/2026-09-10-equipment-led-progression.md"
+      ],
+      "updated": "2026-09-10"
     },
     {
       "id": "qa-release-rehearsal",
@@ -4987,12 +5050,42 @@
       "updated": "2026-09-09"
     },
     {
+      "id": "sh-phone-progression-items",
+      "area": "shell",
+      "title": "Phone progression inventory and equipment",
+      "status": "designed",
+      "size": "M",
+      "summary": "E3: existing phone inventory/equipment/results consume the canonical server item contract and perform reliable open/equip mutations.",
+      "depends": [
+        "it-progression-contracts"
+      ],
+      "evidence": [
+        "docs/superpowers/plans/2026-09-10-equipment-led-progression.md"
+      ],
+      "updated": "2026-09-10"
+    },
+    {
+      "id": "sh-watch-progression-items",
+      "area": "shell",
+      "title": "Native Watch reward and equipment actions",
+      "status": "designed",
+      "size": "L",
+      "summary": "E4: automatic narrow-capability provisioning, direct Watch open/equip, scoped offline state and existing Ironroad honeycomb/visual system.",
+      "depends": [
+        "it-progression-contracts"
+      ],
+      "evidence": [
+        "docs/superpowers/plans/2026-09-10-equipment-led-progression.md"
+      ],
+      "updated": "2026-09-10"
+    },
+    {
       "id": "pr-xp-pacing-calibration",
       "area": "progression",
       "title": "Calibrate progression pacing after real workout use",
-      "status": "open",
+      "status": "designed",
       "size": "M",
-      "summary": "The first live test has been investigated: zero-kg weighted sets were correctly skipped, recorded 32-kg rows and bodyweight failure sets explain Back 22 to 31 exactly. Calibration remains open for limited-range bodyweight credit, converging muscle-group attribution and early levels. No constants or historical scores were retuned; retain stamped versions and the explicit rescore contract.",
+      "summary": "E0 ready: offline shared-scoring, seeded gear/loot economy comparison; preserve v2 and measure early pacing, lucky/dry careers and personal-record bonus sensitivities before selecting runtime numbers.",
       "depends": [
         "pr-level-multiplier",
         "in-strength-term"
@@ -5002,23 +5095,48 @@
         "Sources/IronroadCore/LiftingXP.swift",
         "docs/operations/2026-09-09-real-workout-push-proof.md",
         "docs/operations/2026-09-09-xp-calibration-deferred.md",
+        "docs/superpowers/plans/2026-09-10-progression-calibration.md",
         "https://github.com/OlliePage/ironroad/pull/63"
       ],
-      "updated": "2026-09-09"
+      "updated": "2026-09-10"
     },
     {
       "id": "pr-equipment-xp-plan",
       "area": "progression",
       "title": "Equipment-led progression and loot mechanics plan",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Record the accepted equipment-driven XP, true-random workout/fight/boss loot, equip requirements, calibration gates and staged implementation work orders.",
-      "session": "codex/equipment-xp-plan — Write the binding mechanics amendment, evidence-based calibration work orders and a durable context-clear handover",
       "depends": [
         "in-xp-engine",
         "it-catalogue"
       ],
-      "evidence": [],
+      "evidence": [
+        "docs/operations/2026-09-10-progression-context-handover.md",
+        "docs/product/2026-09-10-equipment-led-progression-and-loot.md",
+        "docs/product/2026-09-10-personal-record-xp-bonus.md",
+        "docs/superpowers/plans/2026-09-10-equipment-led-progression.md",
+        "docs/superpowers/plans/2026-09-10-progression-calibration.md",
+        "qa/calibration/README.md"
+      ],
+      "updated": "2026-09-10",
+      "branch": "codex/equipment-xp-plan"
+    },
+    {
+      "id": "pr-personal-record-bonus",
+      "area": "progression",
+      "title": "Personal-record XP bonus",
+      "status": "designed",
+      "size": "L",
+      "summary": "E7: supported Hevy API has no documented PR marker; baseline complete history independently, detect versioned records and calibrate an exercise XP bump.",
+      "depends": [
+        "pr-xp-pacing-calibration",
+        "it-progression-contracts"
+      ],
+      "evidence": [
+        "docs/superpowers/plans/2026-09-10-equipment-led-progression.md",
+        "docs/product/2026-09-10-personal-record-xp-bonus.md"
+      ],
       "updated": "2026-09-10"
     }
   ],

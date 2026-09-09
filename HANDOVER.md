@@ -23,6 +23,24 @@ appearance. Where they disagree, the spec wins on behaviour and the design wins
 on appearance. Read both before writing anything. They are current — do not go
 looking for newer versions.
 
+**NEXT PROGRESSION WORK — 2026-09-10.** Ollie approved lower early XP with
+substantial equipment-led growth, genuinely random workout loot (including
+gear → more XP → better future loot), skill equip requirements and no forced
+upgrades/pet guarantees. Regular fights and bosses also drop loot later;
+direct combat XP remains excluded and their XP-gear eligibility is still open.
+A new personal best should earn an XP bump; the supported Hevy API exposes no
+documented record marker, so the planned fallback needs a separate historical
+records baseline. Exact new numbers have not been selected.
+
+Read the [mechanics amendment](docs/product/2026-09-10-equipment-led-progression-and-loot.md),
+[programme/punch cards](docs/superpowers/plans/2026-09-10-equipment-led-progression.md),
+[E0 calibration work order](docs/superpowers/plans/2026-09-10-progression-calibration.md)
+and [personal-record investigation](docs/product/2026-09-10-personal-record-xp-bonus.md).
+The [context handover](docs/operations/2026-09-10-progression-context-handover.md)
+contains the exact restart task and preserved live evidence. **Begin E0 next;
+no new runtime mechanics, PB bonus, deployment or device update has been made
+by this planning archive.** Keep the live v2 formula and existing progress intact.
+
 ---
 
 > **CURRENT RELEASE — 2026-09-09, after physical registration.** [PR #60](https://github.com/OlliePage/ironroad/pull/60)
