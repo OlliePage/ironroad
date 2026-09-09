@@ -316,7 +316,6 @@
 		0BAD07017259FD287F4B8814 /* PhoneFightCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneFightCoordinator.swift; sourceTree = "<group>"; };
 		0BFE30920AE80FB23B08C03A /* WorkoutOutcomeClientTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutOutcomeClientTests.swift; sourceTree = "<group>"; };
 		0C2CAAC969EB0BBD37761D01 /* FightEnemyPlate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FightEnemyPlate.swift; sourceTree = "<group>"; };
-		0CD92E81C47B67ADE09E75BA /* fitscape-workout-slice-integration */ = {isa = PBXFileReference; lastKnownFileType = folder; name = "fitscape-workout-slice-integration"; path = .; sourceTree = SOURCE_ROOT; };
 		14A78F252C8CA95F29C5E2EE /* FightYourPlate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FightYourPlate.swift; sourceTree = "<group>"; };
 		15DB216FFB0AF52E6541849F /* WorldMapAvatarMarker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorldMapAvatarMarker.swift; sourceTree = "<group>"; };
 		17BC52C04374963BBEE65642 /* PhoneBodyMassIntentPersistence.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneBodyMassIntentPersistence.swift; sourceTree = "<group>"; };
@@ -359,6 +358,7 @@
 		49A9726A0C5404AC1DC97521 /* RecoveryEnergyRefreshOrchestration.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecoveryEnergyRefreshOrchestration.swift; sourceTree = "<group>"; };
 		4BAD5673798C1472071B214F /* PreviewSkillStateGoldenVectorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PreviewSkillStateGoldenVectorTests.swift; sourceTree = "<group>"; };
 		4C632CCDE5C0802C2B66CC93 /* FightIntentPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FightIntentPanel.swift; sourceTree = "<group>"; };
+		4C715155EFC4CE7756913266 /* ironroad */ = {isa = PBXFileReference; lastKnownFileType = folder; name = ironroad; path = .; sourceTree = SOURCE_ROOT; };
 		4D675DF071B7CD37D6F7B55C /* ReadRequestIdentity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReadRequestIdentity.swift; sourceTree = "<group>"; };
 		506365F166ACDB35E97D04CD /* SettingsScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsScreen.swift; sourceTree = "<group>"; };
 		52994A5287B4A17E4D009A55 /* PhoneOutcomeProgressionInboxTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneOutcomeProgressionInboxTests.swift; sourceTree = "<group>"; };
@@ -726,7 +726,7 @@
 		7D1CE89A7761188C623A8893 /* Packages */ = {
 			isa = PBXGroup;
 			children = (
-				0CD92E81C47B67ADE09E75BA /* fitscape-workout-slice-integration */,
+				4C715155EFC4CE7756913266 /* ironroad */,
 			);
 			name = Packages;
 			sourceTree = "<group>";
