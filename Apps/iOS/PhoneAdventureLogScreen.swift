@@ -13,6 +13,7 @@ struct PhoneAdventureLogScreen: View {
     @StateObject private var viewModel: PhoneAdventureLogViewModel
     private let managesLifecycle: Bool
     private let isWorkoutExperience: Bool
+    private let syncStatus: PhoneWorkoutSyncStatusViewModel?
     private let refreshAction: @MainActor () async -> Void
     @Environment(\.scenePhase) private var scenePhase
     @State private var isMounted = false
@@ -39,6 +40,7 @@ struct PhoneAdventureLogScreen: View {
         viewModel: PhoneAdventureLogViewModel,
         managesLifecycle: Bool = false,
         isWorkoutExperience: Bool = false,
+        syncStatus: PhoneWorkoutSyncStatusViewModel? = nil,
         refresh: (@MainActor () async -> Void)? = nil
     ) {
         self.settings = settings
@@ -47,6 +49,7 @@ struct PhoneAdventureLogScreen: View {
         self.openOutcomeInbox = openOutcomeInbox
         self.managesLifecycle = managesLifecycle
         self.isWorkoutExperience = isWorkoutExperience
+        self.syncStatus = syncStatus
         self.refreshAction = refresh ?? { await viewModel.refresh() }
         _viewModel = StateObject(wrappedValue: viewModel)
     }
@@ -65,6 +68,9 @@ struct PhoneAdventureLogScreen: View {
                             PhoneReadStatusView(lastSuccessfulUpdate: viewModel.lastSuccessfulUpdate,
                                 isLoading: viewModel.isLoading, errorMessage: nil,
                                 cacheErrorMessage: viewModel.cacheErrorMessage)
+                        }
+                        if let syncStatus {
+                            PhoneWorkoutSyncStatusView(viewModel: syncStatus)
                         }
                         if unseenOutcomeCount > 0 {
                             PhoneAdventureOutcomeCallout(

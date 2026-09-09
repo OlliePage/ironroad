@@ -265,7 +265,7 @@ private struct JourneyHistoryHost: View {
 }
 
 @MainActor
-private final class WorkoutViewHost {
+final class WorkoutViewHost {
     let window: UIWindow
     private let previousKeyWindow: UIWindow?
 

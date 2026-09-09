@@ -67,6 +67,17 @@ final class IronroadWorkoutMiniAppTests: XCTestCase {
         XCTAssertTrue(element("phone.skills.screen").isHittable)
     }
 
+    func testWorkoutsExplainsSourceStatusSeparatelyFromStatsReads() {
+        app.buttons["phone.navigation.adventure-log"].tap()
+        XCTAssertTrue(element("phone.adventure-log.screen").waitForExistence(timeout: 5))
+        XCTAssertTrue(element("phone.workout.source-status").waitForExistence(timeout: 5),
+                      "Workouts must explain Hevy source status independently of the phone's successful progress reads.")
+        XCTAssertTrue(app.staticTexts["Connect Ironroad in Settings to read source status."].exists)
+        XCTAssertFalse(app.staticTexts["Hevy check complete"].exists)
+        app.buttons["phone.navigation.skills"].tap()
+        XCTAssertTrue(app.staticTexts["TOTAL LEVEL 15"].exists)
+    }
+
     private func element(_ identifier: String) -> XCUIElement {
         app.descendants(matching: .any).matching(identifier: identifier).firstMatch
     }

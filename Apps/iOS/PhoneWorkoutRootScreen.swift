@@ -181,6 +181,7 @@ struct PhoneWorkoutRootScreen: View {
                 xpFinalizationRevision: inbox.canonicalRevision,
                 unseenOutcomeCount: inbox.unseenCount, openOutcomeInbox: { inbox.openInbox() },
                 viewModel: coordinator.history, isWorkoutExperience: true,
+                syncStatus: coordinator.syncStatus,
                 refresh: { await coordinator.refresh() })
         case .settings:
             SettingsScreen(settings: settings, notifications: notifications,

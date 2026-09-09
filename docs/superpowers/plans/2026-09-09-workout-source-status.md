@@ -3,8 +3,8 @@
 > Implement each task with observable regression tests and wired production
 > callers. Read HANDOVER, lessons, the accepted slice and W3 work order first.
 
-**State:** transport, scoped durable model and coordinator pass focused signed
-tests; Workouts source-status presentation is in progress.
+**State:** transport, scoped durable model, coordinator and rendered source-status
+variants pass focused signed tests. Root owns integrated backend/runtime gates.
 **Branch:** `codex/workout-mini-app`; phone node `sh-workout-mini-app`, refreshed
 claim `1fca365`. Core-only payload checkpoint `a58be11` matches backend `4fc7f94`.
 **Scope:** phone source-status transport, scoped durable read state, the existing
@@ -59,17 +59,17 @@ backend W6, programme/cards/runbooks/roadmap, integration gates and release.
 
 | Done | Input/state | Required visible/state result | Proof |
 |---|---|---|---|
-| [ ] | Server-shaped numeric-date status and read/app keys | GET `/sync`, raw read key only, expected timeout/cache policy; exact status dates decoded | Transport request/response test |
-| [ ] | Unauthorized, missing route, bad JSON/schema/count/date, arbitrary transport text | Named neutral read failure; no provider text or invented configured state | Client/model tests |
-| [ ] | Successful response with earlier source contact/check/import than phone read | Source dates unchanged; local status-read time advances independently | Model and rendered card |
-| [ ] | Valid `configured:false` or configured with no completed check | Explicit disconnected/waiting source state; no false import success | Model and rendered card |
-| [ ] | Cached connected status then phone/source unavailable | Retain last-known source facts and Stats/history; show stale/read/source failure distinctly | Durable reconstruction and rendered status |
-| [ ] | Endpoint/read-key changes during held success or error | Synchronous reset; old result cannot publish, persist or retire replacement loading | Held continuation model tests |
-| [ ] | Notification/app key rotation with same read identity | Keep scoped cache, reject old request generation, retry with current configuration | Model test |
-| [ ] | Duplicate manual/resume requests during active read | One coalesced status request in existing pass; all callers await same owner | Coordinator test |
-| [ ] | Active cadence, failure/backoff/recovery, background, canonical arrival | Status shares 15/30/60 lifecycle; no late publication or extra timer; post-arrival read | Existing coordinator tests extended with status |
-| [ ] | Queued/processing/failed imports or scan/source failure | Counts and bounded retry explanation; no countdown or claim that XP is already awarded | Model/view variants |
-| [ ] | Typed cache missing/corrupt or write denied | Neutral unknown/current valid state with truthful offline storage error | Cache/model test |
+| [x] | Server-shaped numeric-date status and read/app keys | GET `/sync`, raw read key only, expected timeout/cache policy; exact status dates decoded | `numericDatesAndReadCredential` |
+| [x] | Unauthorized, missing route, bad JSON/schema/count/date, arbitrary transport text | Named neutral read failure; no provider text or invented configured state | `namedHTTPAndDecodeFailures`, `transportTextIsDiscarded`, `invalidStatusCannotReplaceSavedFacts`, `arbitraryProviderTextIsSanitized` |
+| [x] | Successful response with earlier source contact/check/import than phone read | Source dates unchanged; local status-read time advances independently | `sourceTimesAreNotPhoneReadTime`, `testSourceAndPhoneReadDatesRenderSeparatelyBesideRealHistory` |
+| [x] | Valid `configured:false` or configured with no completed check | Explicit disconnected/waiting source state; no false import success | `unavailableRouteIsNotDisconnectedSource`, `testUnsupportedDisconnectedAndFirstCheckAreDistinctStates` |
+| [x] | Cached connected status then phone/source unavailable | Retain last-known source facts and Stats/history; show stale/read/source failure distinctly | `offlineRelaunchKeepsSavedSourceFacts`, `testOfflineRelaunchShowsSavedSourceFactsAndSeparateReadFailure`, `testSourceFailureLeavesRenderedStatsAndHistoryUsable` |
+| [x] | Endpoint/read-key changes during held success or error | Synchronous reset; old result cannot publish, persist or retire replacement loading | `scopeSwitchRejectsHeldSuccessAndFailure` |
+| [x] | Notification/app key rotation with same read identity | Keep scoped cache, reject old request generation, retry with current configuration | `keyRotationRetainsSnapshotAndRejectsOldError` |
+| [x] | Duplicate manual/resume requests during active read | One coalesced status request in existing pass; all callers await same owner | `enterAndManualCoalesce`, `manualAndResumeBypassBackoff` |
+| [x] | Active cadence, failure/backoff/recovery, background, canonical arrival | Status shares 15/30/60 lifecycle; no late publication or extra timer; post-arrival read | `sourceStatusSharesCadenceAndReadBackoff`, `boundedBackoffAndRecovery`, `backgroundRejectsLateCompletionAndPreservesReplacement`, `canonicalArrivalForcesFollowUp`, `inactiveExperienceDoesNotPoll`, `unavailableStatusRouteKeepsHealthyCadence` |
+| [x] | Queued/processing/failed imports or scan/source failure | Counts and bounded retry explanation; no countdown or claim that XP is already awarded | `sourceFailureIsNotReadFailure`, `testOfflineRelaunchShowsSavedSourceFactsAndSeparateReadFailure` |
+| [x] | Typed cache missing/corrupt or write denied | Neutral unknown/current valid state with truthful offline storage error | `corruptCacheIsNotAConfiguredSource`, `failedPersistenceKeepsCurrentStatus`, `unavailableRouteIsNotDisconnectedSource` |
 
 The only new write is an atomic whole-snapshot replacement under `(sync-status,
 readScope)` after a valid current GET. It is not an XP ledger and performs no
@@ -97,12 +97,12 @@ seen writes retain their existing boundary.
 
 ### Task 3 — useful source state and integration
 
-- [ ] Wire the observed status card through the Workouts root and history view.
-- [ ] Render configured/unknown/unsupported/offline/pending/failure variants using
+- [x] Wire the observed status card through the Workouts root and history view.
+- [x] Render configured/unknown/unsupported/offline/pending/failure variants using
   real production views; verify old Stats still display through source failure.
-- [ ] Retain reachable history/detail and Settings navigation; adjust real UI
+- [x] Retain reachable history/detail and Settings navigation; adjust real UI
   scrolling only if additional source content moves a lazy row below the viewport.
-- [ ] Regenerate project, run signed focused gates, inspect screenshots and
+- [x] Regenerate project, run signed focused gates, inspect screenshots and
   document exact pass counts, failures/fixes and unproved runtime cases below.
 - [ ] Root integrates the stable backend and runs configured W7 status/ingest
   proof, complete package/platform gates, runbook delta and branch release.
@@ -140,8 +140,8 @@ the deliberately captured non-Settings screenshots. No physical/live proof here.
   source was merged into this phone worktree.
 - Meaningful UI RED: `IronroadWorkoutMiniAppTests.testWorkoutsExplainsSourceStatusSeparatelyFromStatsReads`
   failed because the actual Workouts destination had no source-status element
-  (`/tmp/ironroad-w6-missing-source-status-red.log`, 12.585 seconds). It remains
-  presentation-task evidence until the card is wired and that test passes.
+  (`/tmp/ironroad-w6-missing-source-status-red.log`, 12.585 seconds). The same
+  test passes against the wired card in the presentation gate below (6.640 seconds).
 - Meaningful coordinator RED: `sourceStatusSharesCadenceAndReadBackoff` failed
   with five missing-read/backoff assertions in the existing production coordinator
   (`/tmp/ironroad-w6-source-cadence-red.log`, 9 tests/1 suite, 1 failed). The
@@ -155,6 +155,21 @@ the deliberately captured non-Settings screenshots. No physical/live proof here.
   The model suite independently reconstructs offline state, rejects old-scope
   success/error and same-scope old errors, and repairs a corrupt cache only after
   a valid current response. These are local fake transport/source fixtures.
-- Pending: rendered source-state variants, reachable Workouts UI and final
-  integrated runtime/platform gates. W8 physical VoiceOver/live loop and W9 APNs
-  remain separate operator work.
+- Presentation GREEN: `/tmp/ironroad-w6-presentation-green.log` passed 24 Swift
+  tests/3 suites, 12 hosted tests (8 W3 + 4 source-status) and all 3
+  `IronroadWorkoutMiniAppTests` UI tests. The signed bundle is
+  `/tmp/ironroad-w3-derived-data/Logs/Test/Test-Ironroad-2026.09.09_08-57-20-+0100.xcresult`.
+  Actual UI checks retain default Stats, all three destinations, skill detail/back
+  and persisted Journey/Workouts choice, and prove the unconfigured source card.
+  Real history rows remain visible beside a full source card in hosted tests;
+  source failures retain rendered Stats total 16 and the stored 83 XP row. W3's
+  configured workout/detail acceptance is recorded in its work order; W7 owns
+  rerunning that route against the integrated source-status backend.
+- Exported screenshots were inspected under `/tmp/ironroad-w6-status-attachments/`:
+  `2A1E8C26-05C4-47E1-B70D-C085AE7871DD.png` shows distinct source/read dates and
+  the retained workout; `CB3E72D4-A49B-4B1B-974C-CF56363D96B9.png` shows saved
+  status, pending counts and separate source/read failures. These use controlled
+  timestamps, not evidence of a live Hevy connection.
+- Pending: integrated runtime/platform gates, final project freshness check,
+  runbook delta and root branch release. W8 physical VoiceOver/live loop and W9
+  APNs remain separate operator work.
