@@ -117,10 +117,10 @@ Every checked row must cite actual passing tests in the handoff.
 | [x] | Second user and foreign queue/ingest rows | No cross-user candidate, count, receipt or status | SQLite and authenticated-route scoping tests |
 | [x] | Source check succeeds but scoring fails | Distinct source time, processing failure and last success | `/sync` payload from actual stores |
 | [x] | Unconfigured / unauthorized status read | Truthful disabled state or existing API error shape; this route has no query inputs | Route/auth matrix |
-| [ ] | New older workout arrives after a newer award | Chronological Stats agree with replay | Integrated S1+W6 real fixture, release prerequisite |
-| [ ] | Edited/deleted scored source workout | S1 correction path applies once; discovery gives no new award | Integrated S1 revision/deduplication proof |
+| [x] | New older workout arrives after a newer award | Chronological Stats agree with replay | Integrated S1+W6 real fixture, release prerequisite |
+| [x] | Edited/deleted scored source workout | S1 correction path applies once; discovery gives no new award | Integrated S1 revision/deduplication proof |
 | [x] | QA source scan and manual trigger | Fixture only; production route absent | Composed QA/production tests |
-| [ ] | Phone reads sync during offline/error/recovery | Upstream and server-read status remain distinct | W3 refresh integration + rendered test |
+| [x] | Phone reads sync during offline/error/recovery | Upstream and server-read status remain distinct | W3 refresh integration + rendered test |
 
 ## Mini tasks
 
@@ -133,8 +133,8 @@ Every checked row must cite actual passing tests in the handoff.
 - [x] Atomic page/bootstrap/queue store tests, including restart and user scoping.
 - [x] Common discovered-ID ingest boundary and coalesced source service tests.
 - [x] Production/QA configuration, router, fixture-list and trigger wiring.
-- [ ] Client sync read integrated into the existing W3 refresh and status surface.
-- [ ] Merge reviewed S1, verify delayed chronology, duplicate and correction paths.
+- [x] Client sync read integrated into the existing W3 refresh and status surface.
+- [x] Merge reviewed S1, verify delayed chronology, duplicate and correction paths.
 - [x] **RUNBOOK DELTA:** connection boundary, one bootstrap, ongoing scan/retry,
   disabled mode, `/sync` semantics, source failures, QA commands and migration IDs
   in production/QA runbooks; repeat the delta in the PR completion description.
@@ -195,3 +195,10 @@ macOS. Hosted GitHub Actions remains off.
   existing refresh coordinator. S1 chronological and revision composition,
   Linux/migration, production image and integrated Apple gates remain required;
   neither these tests nor the checked backend cells claim deployment.
+- Integrated W7 now proves the checked late/revision/phone rows: `278fdc0` adds
+  real captured late-discovery equivalence under dated mass; full macOS/Linux
+  each execute 2,048/235 with only the separate level-80 calibration failure.
+  The signed phone suite includes source offline/recovery states, and actual
+  configured import/delete returns Stats 15 → 151 → 15 with stable receipt IDs.
+  See W7 for exact artifacts. The full-release checkbox remains open for the
+  calibration decision and newly requested notification channel qualification.

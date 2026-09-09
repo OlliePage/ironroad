@@ -34,8 +34,10 @@ This document takes precedence only for this workout-only slice:
    remains the server's compatibility default until the release configuration is
    deliberately changed. This amends the latency requirement in the September 2
    Energy/outcome designs; it does not fabricate a phone attestation.
-2. **A phone-first release precedes the full game.** The September 6 decision 15
-   no longer requires prayer, cardio or physical Watch proof before this slice.
+2. **A workout release precedes the full game.** The September 6 decision 15
+   no longer requires prayer or cardio before this slice. The September 9
+   notification amendment below adds Watch and push acceptance to the requested
+   experience while retaining an independently useful phone loop.
    Reviewed S1/S2 lifting versioning, chronological corrections, the approved
    lifting formula and body-mass handling remain release requirements. App-side
    reliability and immediate finalisation may be built against master before
@@ -47,8 +49,13 @@ This document takes precedence only for this workout-only slice:
    all later missing workouts through the same durable scoring/replay boundary,
    including an older delivery arriving after a newer workout.
 4. **Notifications are a transport.** Permission denial does not stop XP or the
-   in-app celebration. Lock-screen APNs setup/proof follows the useful phone loop.
-   A Watch installation, widgets and live workout tracking are later cards.
+   in-app celebration. On September 9 Ollie required the OSRS treatment on Watch,
+   phone notification banners/inbox and push notifications, with art sized for
+   each channel. The [channel work order](../superpowers/plans/2026-09-09-level-up-notification-channels.md)
+   defines native Watch/phone layouts, iOS thumbnail and expanded notification
+   extensions, actual delivery proof and truthful text fallback. Widgets and live
+   workout tracking remain later work. Apple's collapsed system frame and paired
+   device routing remain platform behavior.
 
 The final lifting formula remains `reps × 250 × I^2.5 × P × S`, with
 `P = 1 + 9(L/99)^2`, the approved strength term and dated body-mass inputs.
@@ -88,7 +95,11 @@ announced. No reset of earned progress is part of this programme.
   no invented XP. Timed planks currently score no lifting XP. No new duration
   formula is included merely to make every tile move.
 - [ ] Reduce Motion shows final facts promptly; VoiceOver reads skill, XP and
-  level transition. Existing Journey navigation continues to work.
+  level transition. The static parchment is immediately available and Continue or
+  Skip reveals all facts without a timer. Existing Journey navigation continues to work.
+- [ ] Watch, phone banner/inbox and native notifications show correctly scaled
+  skill art and readable level-up messages. Native preview rendering creates no
+  canonical receipt; opening it fetches the recorded result through the existing route.
 
 ## Data/action invariants
 
@@ -118,6 +129,7 @@ denied, preserves Stats while offline and handles a delayed import/correction in
 the isolated QA rig. Record actual server/app commits, image/schema/scoring/policy
 versions and physical-phone evidence. Until then this is built work, not a live loop.
 
-APNs has a separate physical-device proof after token/topic/environment setup.
-The existing phone-and-Watch, full progression and full-game roadmap gates are
-not satisfied by this narrower phone release.
+The September 9 notification amendment additionally requires physical Watch and
+APNs proof after token/topic/environment setup. Track that evidence independently
+from the phone loop so a local preview cannot imply live push delivery. Full-game
+roadmap gates remain separate.

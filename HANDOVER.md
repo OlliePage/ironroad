@@ -169,8 +169,20 @@ scoring/replay, dated mass and manual Settings entry, and neutral correction
 messages on phone/Watch. The seven original S1 findings and their repairs are
 archived in `2026-09-08-s1-review-repair.md`; no competing scoring fold was added.
 The [W7 work order](docs/superpowers/plans/2026-09-09-workout-slice-integration.md)
-is the current integration/evidence handoff. Final Linux/Apple qualification is
-in progress; this is neither merged implementation nor a deployed mini-app yet.
+is the current integration/evidence handoff. macOS and pinned Linux each run
+2,048 tests with only the explicit calibration failure below. The pre-parchment
+signed phone loop proves real import, Stats 15 → 151, manual 82.4 kg and a deletion
+correction back to 15; the signed Watch read/correction gate passes 29 tests.
+This is neither merged implementation nor a deployed mini-app yet.
+
+**Notification amendment (2026-09-09):** Ollie now requires the OSRS-style art on
+Watch, phone banners/inbox and push notifications, sized for each surface. Read
+`docs/superpowers/plans/2026-09-09-level-up-notification-channels.md`. The native
+phone parchment is integrated with reviewed Continue/Skip behavior; the additional
+Watch layout, notification scenes/extensions and frozen push icon hint are being
+built in parallel. Physical Watch/push proof is now required for that requested
+experience. The existing APNs key/provisioning and maintenance-window steps remain
+open; no notification is called live from a Simulator capture.
 
 The accepted formula's generalist simulation reaches level 80 at 1.4247 years,
 outside the old 1.1±0.15-year estimate; 99 is 4.5616 years. Its calibration test
@@ -178,8 +190,9 @@ remains a real failure pending Ollie's keep-formula/update-estimate versus
 rebalance decision. Do not skip it or quietly widen its tolerance. Checked-in
 Fly configuration selects immediate neutral outcomes and five-minute discovery
 for the next reviewed release, while production remains unchanged and push off.
-Prayer/cardio, physical Watch proof, game rendering and APNs do not gate the first
-useful phone loop. No production reset is authorised.
+Prayer/cardio and game rendering remain outside the useful phone loop. Watch and
+APNs are tracked explicitly by the notification amendment. No production reset is
+authorised.
 Migration reservations are W1 v33, S1 repair v34, W6 import recovery v35, and the
 unstarted accounts range v36+. S2 retains v25; no applied identifier is rewritten.
 
