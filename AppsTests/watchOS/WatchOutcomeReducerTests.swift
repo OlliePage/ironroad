@@ -295,6 +295,72 @@ struct WatchIndependentReadTests {
         #expect(coordinator.presentedOutcome == nil)
         #expect(await api.markedEventIDs().isEmpty)
     }
+
+    @Test("A failed receipt-journal read cannot overwrite unknown durable intents")
+    func failedReceiptLoadMustMergeBeforeSaving() async throws {
+        let fixture = WatchReadFixture()
+        defer { fixture.clean() }
+        let a = try watchLevelOutcome(id: watchEventID(71))
+        let b = try watchLevelOutcome(id: watchEventID(72))
+        let scope = ReadRequestIdentity.current(fixture.settings).scope
+        let disk = WatchSeenReceiptStorage.disk(rootURL: fixture.root)
+        try disk.save([a.id], scope)
+        var loadFails = true
+        let storage = WatchSeenReceiptStorage(load: { scope in
+            if loadFails { throw ReadSnapshotCacheError.unreadable }
+            return try disk.load(scope)
+        }, save: disk.save)
+        let api = WatchOutcomeAPIFake(outcomes: [a.id: a, b.id: b])
+        let coordinator = nativeWatchCoordinator(settings: fixture.settings, api: api, storage: storage)
+        await coordinator.openResult(eventID: b.id)
+        await coordinator.didRenderCanonical(try #require(coordinator.presentedOutcome?.canonical))
+        #expect(await api.markedEventIDs().isEmpty)
+        #expect(try disk.load(scope) == [a.id])
+        loadFails = false
+        await coordinator.retryPendingReceipts()
+        #expect(Set(await api.markedEventIDs()) == [a.id, b.id])
+        #expect(try disk.load(scope).isEmpty)
+        let relaunched = nativeWatchCoordinator(settings: fixture.settings, api: api, storage: disk)
+        await relaunched.retryPendingReceipts()
+        #expect(Set(await api.markedEventIDs()) == [a.id, b.id])
+        #expect(await api.markedEventIDs().count == 2)
+    }
+
+    @Test("An equal fallback after connection retirement cannot revive the old Retry")
+    func oldFallbackCannotRetryAfterConnectionRetirement() async throws {
+        for rotatesReadKey in [false, true] {
+            let fixture = WatchReadFixture()
+            defer { fixture.clean() }
+            let outcome = try watchLevelOutcome()
+            let api = WatchOutcomeAPIFake(outcomes: [outcome.id: outcome])
+            let coordinator = nativeWatchCoordinator(settings: fixture.settings, api: api)
+            let captured = WatchOutcomePresentation.connectionRequired(eventID: outcome.id, envelope: nil)
+            coordinator.presentedOutcome = captured
+            #expect(fixture.settings.saveWatchConnection(serverURLString: fixture.settings.serverURLString,
+                readKey: rotatesReadKey ? "new-read-fixture" : fixture.settings.readKey,
+                notificationWriteKey: "new-alerts-fixture"))
+            coordinator.presentedOutcome = .connectionRequired(eventID: outcome.id, envelope: nil)
+            await coordinator.retry(captured)
+            #expect(await api.outcomeRequestCount() == 0)
+            #expect(coordinator.presentedOutcome?.canonical == nil)
+        }
+    }
+
+    @Test("Dismissing and reopening the same fallback cannot revive a held Retry")
+    func oldFallbackCannotRetryAfterReopen() async throws {
+        let fixture = WatchReadFixture()
+        defer { fixture.clean() }
+        let outcome = try watchLevelOutcome()
+        let api = WatchOutcomeAPIFake(outcomes: [outcome.id: outcome])
+        let coordinator = nativeWatchCoordinator(settings: fixture.settings, api: api)
+        let captured = WatchOutcomePresentation.connectionRequired(eventID: outcome.id, envelope: nil)
+        coordinator.presentedOutcome = captured
+        coordinator.presentedOutcome = nil
+        coordinator.presentedOutcome = .connectionRequired(eventID: outcome.id, envelope: nil)
+        await coordinator.retry(captured)
+        #expect(await api.outcomeRequestCount() == 0)
+        #expect(coordinator.presentedOutcome?.canonical == nil)
+    }
 }
 
 @MainActor
