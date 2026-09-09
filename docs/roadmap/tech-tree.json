@@ -352,34 +352,36 @@
       "id": "in-backfill",
       "area": "ingest",
       "title": "One backfilled session",
-      "status": "designed",
+      "status": "active",
       "size": "S",
       "summary": "On connect, the most recent Hevy workout within fourteen days is fetched and scored as the first session; nothing older is imported. Decision 7.",
       "depends": [
         "in-hevy-client",
-        "in-scoring-version"
+        "in-ledger"
       ],
       "evidence": [
         "docs/product/2026-09-06-grill-session-decisions.md#7-everyone-starts-at-level-1-with-a-prologue-and-one-backfilled-session"
       ],
-      "updated": "2026-09-06"
+      "updated": "2026-09-09",
+      "session": "codex/workout-import-recovery — Backend committed and macOS verified: stable bootstrap, restart and moved-page recovery; integrated release gates pending"
     },
     {
       "id": "in-missed-workout-recovery",
       "area": "ingest",
       "title": "Recover workouts missed after connection",
-      "status": "designed",
+      "status": "active",
       "size": "M",
-      "summary": "Persist the Hevy connection boundary and recover every later missed workout through the canonical ingest/replay path. Bootstrap imports only the newest workout within fourteen days, once. Refine W6 after S1; duplicate triggers never award twice.",
+      "summary": "Persist the Hevy connection boundary and recover every later missing workout through the existing durable ingest boundary. Bootstrap selects only the newest workout within fourteen days, once. Discovery and queue storage build independently; W7 requires reviewed chronological replay before release.",
       "depends": [
-        "in-projection",
         "in-backfill",
-        "in-reconcile"
+        "in-hevy-client",
+        "in-ledger"
       ],
       "evidence": [
         "docs/superpowers/plans/2026-09-08-workout-only-punch-cards.md"
       ],
-      "updated": "2026-09-08"
+      "updated": "2026-09-09",
+      "session": "codex/workout-import-recovery — W6: durable paginated catch-up after connection, retryable source queue and truthful authenticated sync status"
     },
     {
       "id": "pr-skills",
@@ -604,7 +606,7 @@
       "id": "pr-weigh-ins",
       "area": "progression",
       "title": "Weigh-ins",
-      "status": "designed",
+      "status": "active",
       "size": "S",
       "summary": "Body mass readings with a date from Health behind the BodyMassProviding seam, entering scoring as a seven-day rolling average with the last known figure as fallback; mass older than 14 days greys out the standards. The reward-the-act framing is withdrawn (decision 35). Decisions 6 and 35.",
       "depends": [
@@ -614,7 +616,8 @@
         "ironroad-app-spec.md#weigh-ins",
         "docs/product/2026-09-06-grill-session-decisions.md#35-body-mass-enters-as-a-7-day-rolling-average"
       ],
-      "updated": "2026-09-06"
+      "updated": "2026-09-09",
+      "session": "codex/workout-body-mass — Build dated body-mass average, atomic reading/replay and authenticated routes alongside S1 receipt repair"
     },
     {
       "id": "pr-cardio-attribution",
@@ -3971,7 +3974,7 @@
         "docs/superpowers/plans/2026-09-08-workout-only-punch-cards.md"
       ],
       "updated": "2026-09-09",
-      "session": "codex/workout-mini-app — W3: implement independent Stats, Workouts and Settings root with scoped offline snapshots and bounded active refresh"
+      "session": "codex/workout-mini-app — Integrate upstream workout sync status into the verified workout-only root and its single refresh cycle"
     },
     {
       "id": "ch-runtime-proof",
@@ -4332,7 +4335,7 @@
       "id": "qa-workout-slice-e2e",
       "area": "quality",
       "title": "Workout-to-level integration proof",
-      "status": "designed",
+      "status": "active",
       "size": "M",
       "summary": "Prove the complete workout-only loop with real Hevy fixtures and reviewed S1/S2 scoring, including missed webhook recovery, duplicate delivery, offline phone, accurate Stats and one canonical level-up reveal. Refine W7 on the integrated source.",
       "depends": [
@@ -4341,12 +4344,14 @@
         "sh-workout-mini-app",
         "in-missed-workout-recovery",
         "in-strength-term",
-        "pr-level-multiplier"
+        "pr-level-multiplier",
+        "in-projection"
       ],
       "evidence": [
         "docs/superpowers/plans/2026-09-08-workout-only-punch-cards.md"
       ],
-      "updated": "2026-09-08"
+      "updated": "2026-09-09",
+      "session": "codex/workout-slice-integration — Prepare integrated fixture acceptance and close scoring, history-policy and QA command seams; component gates remain in flight"
     },
     {
       "id": "ch-body-uv-seams",
