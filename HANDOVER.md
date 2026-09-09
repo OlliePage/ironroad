@@ -308,6 +308,28 @@ iPhone. This does not change the phone's own visual treatment. PR #61's explicit
 APNs bundle metadata is retained in this integration. Current native acceptance
 and post-integration evidence live beside the gallery.
 
+**Watch physical acceptance follow-up (2026-09-09):** the designs and tracker
+are preserved on `master`; use the [permanent Watch design entry point](design/concepts/watch/README.md).
+The accepted normal build is installed on the phone and Watch Ultra. A missing
+Watch test-host framework search path was repaired in `project.yml`; all **77
+tests / 7 suites now pass on the physical Ultra**. Actual post-install Watch
+reads and a fresh companion exchange are recorded in the
+[physical acceptance record](docs/operations/2026-09-09-watch-visual-device-acceptance.md).
+Manual taps/Crown, physical accessibility and phone-away checks remain explicit
+operator gates. The new character/HP endpoint still needs compatible server
+deployment. Do not replace those boundaries with the older blanket claim that
+physical Watch tests cannot run.
+
+**Context reset / resume order:** pause after merging this qualified follow-up.
+Start from fetched `master`, then read the Watch design entry point, completion
+tracker and physical acceptance record linked above. Refresh Fly's actual release
+and deploy the compatible server under the production runbook before claiming
+the new HP read works (the live route currently returns 404). Finish the remaining
+operator checks without inferring success from unit tests. The next feature is
+the complete dated XP contract that unlocks both Today and weekly summaries;
+body growth, wider inventory stacks and next-unlock lookup remain separate.
+Do not reopen AD-018 or rebuild the existing screens as if they were missing.
+
 **Preserve the slotted Watch launcher:** Ollie's September 9 correction confirms
 the regular hexagon mould from `320a2e5` remains the accepted geometry. The
 workout home briefly bypassed it with four separate buttons; that is a regression,

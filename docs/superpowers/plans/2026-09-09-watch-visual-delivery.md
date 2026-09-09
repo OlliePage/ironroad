@@ -10,8 +10,33 @@ contracts and delivery breakdown. It does not implement the native features.
 **Implementation checkpoint:** Ollie subsequently approved revision 02 and asked
 to build it. The [native implementation record](../../product/2026-09-09-watch-native-implementation.md)
 and [native gallery](../../../design/reviews/2026-09-09-watch-native-master/index.html)
-record the resulting integrated branch and its remaining gates. The unchecked
-programme rows below are not retroactively claimed complete by that build.
+record the implementation merged through PR #62 and its remaining gates. The
+unchecked programme rows below preserve the original work-order detail; use the
+completion tracker for current status rather than dispatching them as wholly
+unbuilt work.
+
+**Pause checkpoint (2026-09-10 London):** the accepted normal phone/Watch build is
+installed. All **77 Watch tests / 7 suites pass on the physical Ultra**, after a
+Watch test-host framework runpath fix. **2,082 Swift tests / 238 suites**, both
+Release compile gates and project regeneration pass. Direct Watch reads and a
+fresh automatic companion exchange are proved. See the
+[device evidence and remaining gates](../../operations/2026-09-09-watch-visual-device-acceptance.md).
+
+Resume in this order:
+
+1. Refresh the actual Fly release and use the production runbook to deploy the
+   compatible master server. The current `/watch/character` check returns 404;
+   verify the authenticated read and truthful unknown-HP states after deployment.
+2. Finish the short physical operator matrix: four resource targets, Inventory
+   Crown scrolling, manual iPhone sync, readability, VoiceOver, system large text
+   and Reduce Motion, then phone-away relaunch. Record actual observations only.
+3. Pin the complete dated XP read for W3/W8: timezone/windows, earned versus
+   current/granted/corrected XP, completeness and empty/partial states. Then build
+   Today and weekly summaries from that read. This is the next feature dependency.
+
+The body-growth portion of W2, broader stack/capacity projection in W10 and real
+unlock lookup in W9 remain separate unfinished work. Current visual approval
+does not need repeating. No new feature implementation is started at this pause.
 
 ## Programme, not one giant builder PR
 
@@ -23,9 +48,11 @@ feature PR's branch. No placeholder PR numbers or implicit unmerged dependencies
 
 No repository `docs/protocol.md` or Foundry authoring section was found. Apply
 the Foundry skill's precise acceptance discipline without inventing a configured
-dispatcher/runbook PR. The CLI GitHub identity could not resolve this private
-repository during preparation; no PR routing or dependency number is claimed.
-Git SSH and roadmap publication work independently.
+dispatcher/runbook PR. The original preparation's GitHub identity issue is now
+resolved: the authenticated local `gh` session works with `GH_TOKEN` and
+`GITHUB_TOKEN` unset for that command, as recorded in the lessons. Do not print
+credentials. Code/docs continue through PRs; roadmap-only status follows the
+repository's direct-master publication rule.
 
 ## Delivery slices
 

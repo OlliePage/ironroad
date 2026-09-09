@@ -415,21 +415,6 @@
       "updated": "2026-09-09"
     },
     {
-      "id": "in-equipment-xp-loot",
-      "area": "ingest",
-      "title": "Versioned equipment XP and workout loot",
-      "status": "designed",
-      "size": "L",
-      "summary": "E2: apply prior gear to future workouts and loot with atomic versioned outcomes and preserved historical draws; include the separate Health award path.",
-      "depends": [
-        "it-progression-contracts"
-      ],
-      "evidence": [
-        "docs/superpowers/plans/2026-09-10-equipment-led-progression.md"
-      ],
-      "updated": "2026-09-10"
-    },
-    {
       "id": "pr-skills",
       "area": "progression",
       "title": "Fifteen skills and the level curve",
@@ -1390,22 +1375,6 @@
         "docs/product/2026-09-06-grill-session-decisions.md#32-the-equipment-catalogue-expands-reforging-is-cut"
       ],
       "updated": "2026-09-06"
-    },
-    {
-      "id": "it-progression-contracts",
-      "area": "items",
-      "title": "Shared progression equipment contracts",
-      "status": "designed",
-      "size": "L",
-      "summary": "E1: select measured rules, unify workout/generic ownership, version effects and define restricted Watch item authority before runtime fan-out.",
-      "depends": [
-        "pr-xp-pacing-calibration",
-        "it-catalogue"
-      ],
-      "evidence": [
-        "docs/superpowers/plans/2026-09-10-equipment-led-progression.md"
-      ],
-      "updated": "2026-09-10"
     },
     {
       "id": "wd-shell",
@@ -2930,19 +2899,22 @@
       "id": "pl-physical-devices",
       "area": "platform",
       "title": "Signed builds on real devices",
-      "status": "blocked",
+      "status": "paused",
       "size": "M",
-      "summary": "Signed Debug builds are installed on real hardware as of 2026-09-06: uk.co.ollie.ironroad on the paired iPhone 17 Pro and uk.co.ollie.ironroad.watch on the Apple Watch Ultra, the Watch copy propagated from the phone. The Watch was registered in the developer account by automatic provisioning. What that does not yet prove is behaviour: Keychain, HealthKit background delivery and WatchConnectivity all need the app driven by hand on both devices, with connection settings entered and Health access granted. The 12 Watch unit tests could not be driven onto the Watch from the command line (the runner crashes before it connects); they are pure logic with no device dependency and pass on the simulator, so this is a convenience, not a gap.",
+      "summary": "Accepted signed phone/Watch builds are installed on the physical iPhone 17 Pro and Watch Ultra. The missing Watch test-host framework runpath is repaired and 77 tests pass on the actual Ultra; existing configuration, fresh direct reads and automatic companion exchange are proved. Hands-on navigation/accessibility, phone-away operation and HealthKit background delivery remain separate operator checks.",
       "depends": [
         "sh-connection",
         "en-sleep"
       ],
       "evidence": [
+        "design/reviews/2026-09-09-watch-native-master/physical-device-acceptance.json",
+        "docs/operations/2026-09-09-watch-visual-device-acceptance.md",
         "docs/operations/push-notifications.md",
         "docs/roadmap/2026-09-09-active-work-audit.md"
       ],
-      "updated": "2026-09-09",
-      "blocker": "Ollie: reconnect the paired Watch and exercise Keychain, HealthKit background delivery and WatchConnectivity on the physical devices. PR #49 proves phone installation/launch, but explicitly leaves the latest Watch installation and behavioural proof unconfirmed."
+      "updated": "2026-09-10",
+      "branch": "codex/watch-device-acceptance",
+      "pauseReason": "Signed normal builds installed/launched; 77 Watch tests pass on real Ultra and fresh direct reads/companion exchange are proved. Manual interaction, accessibility, phone-away use and HealthKit background delivery remain."
     },
     {
       "id": "pl-backups",
@@ -4530,21 +4502,6 @@
       "releaseRequired": true
     },
     {
-      "id": "fi-progression-loot-sources",
-      "area": "fights",
-      "title": "Fight and boss progression loot policy",
-      "status": "designed",
-      "size": "M",
-      "summary": "E6 later: normal fights and bosses are loot sources; decide future-workout-XP gear eligibility and encounter gating while retaining no direct combat XP.",
-      "depends": [
-        "it-progression-contracts"
-      ],
-      "evidence": [
-        "docs/superpowers/plans/2026-09-10-equipment-led-progression.md"
-      ],
-      "updated": "2026-09-10"
-    },
-    {
       "id": "qa-live-render-budget",
       "area": "quality",
       "title": "Sustained live-render device budget",
@@ -4730,35 +4687,32 @@
       "id": "pl-watch-visual-device-acceptance",
       "area": "platform",
       "title": "Accepted Watch visual build on physical devices",
-      "status": "active",
+      "status": "paused",
       "size": "M",
       "summary": "Preserve the visual master and completion tracker on master; qualify and install the accepted Watch build, record physical launch/connectivity/accessibility evidence and explicit remaining operator checks.",
-      "session": "codex/watch-device-acceptance — Verify merged Watch designs, install the accepted native build on connected hardware, and record only observed device acceptance",
       "depends": [
         "sh-watch-visual-contract",
         "sh-watch-resource-island",
         "nt-watch-art-polish",
         "sh-watch-connection-settings"
       ],
-      "evidence": [],
-      "updated": "2026-09-09"
-    },
-    {
-      "id": "pl-equipment-progression-release",
-      "area": "platform",
-      "title": "Equipment progression release proof",
-      "status": "designed",
-      "size": "L",
-      "summary": "E5: integrate and rehearse the forward-only release, Fly ingestion and physical phone/Watch rewards, equip, next-workout XP and push; declare PB scope explicitly.",
-      "depends": [
-        "in-equipment-xp-loot",
-        "sh-phone-progression-items",
-        "sh-watch-progression-items"
-      ],
       "evidence": [
-        "docs/superpowers/plans/2026-09-10-equipment-led-progression.md"
+        "HANDOVER.md",
+        "README.md",
+        "design/concepts/watch/README.md",
+        "design/reviews/2026-09-09-watch-native-master/physical-device-acceptance.json",
+        "docs/art/2026-09-09-watch-assets.md",
+        "docs/lessons-learned.md",
+        "docs/operations/2026-09-09-watch-visual-device-acceptance.md",
+        "docs/product/2026-09-09-watch-native-implementation.md",
+        "docs/product/2026-09-09-watch-visual-contract.md",
+        "docs/superpowers/plans/2026-09-09-watch-visual-delivery.md",
+        "https://github.com/OlliePage/ironroad/pull/64",
+        "project.yml"
       ],
-      "updated": "2026-09-10"
+      "updated": "2026-09-10",
+      "branch": "codex/watch-device-acceptance",
+      "pauseReason": "PR #64 merged at ba89895; accepted designs, tracker/specs/plan/handover and physical evidence are preserved on master. Normal apps installed; 77 hardware tests and 2082 Swift tests pass. Resume with compatible character endpoint deployment and manual controls/accessibility/phone-away checks, then complete dated XP."
     },
     {
       "id": "qa-release-rehearsal",
@@ -5050,36 +5004,6 @@
       "updated": "2026-09-09"
     },
     {
-      "id": "sh-phone-progression-items",
-      "area": "shell",
-      "title": "Phone progression inventory and equipment",
-      "status": "designed",
-      "size": "M",
-      "summary": "E3: existing phone inventory/equipment/results consume the canonical server item contract and perform reliable open/equip mutations.",
-      "depends": [
-        "it-progression-contracts"
-      ],
-      "evidence": [
-        "docs/superpowers/plans/2026-09-10-equipment-led-progression.md"
-      ],
-      "updated": "2026-09-10"
-    },
-    {
-      "id": "sh-watch-progression-items",
-      "area": "shell",
-      "title": "Native Watch reward and equipment actions",
-      "status": "designed",
-      "size": "L",
-      "summary": "E4: automatic narrow-capability provisioning, direct Watch open/equip, scoped offline state and existing Ironroad honeycomb/visual system.",
-      "depends": [
-        "it-progression-contracts"
-      ],
-      "evidence": [
-        "docs/superpowers/plans/2026-09-10-equipment-led-progression.md"
-      ],
-      "updated": "2026-09-10"
-    },
-    {
       "id": "pr-xp-pacing-calibration",
       "area": "progression",
       "title": "Calibrate progression pacing after real workout use",
@@ -5121,6 +5045,99 @@
       ],
       "updated": "2026-09-10",
       "branch": "codex/equipment-xp-plan"
+    },
+    {
+      "id": "in-equipment-xp-loot",
+      "area": "ingest",
+      "title": "Versioned equipment XP and workout loot",
+      "status": "designed",
+      "size": "L",
+      "summary": "E2: apply prior gear to future workouts and loot with atomic versioned outcomes and preserved historical draws; include the separate Health award path.",
+      "depends": [
+        "it-progression-contracts"
+      ],
+      "evidence": [
+        "docs/superpowers/plans/2026-09-10-equipment-led-progression.md"
+      ],
+      "updated": "2026-09-10"
+    },
+    {
+      "id": "it-progression-contracts",
+      "area": "items",
+      "title": "Shared progression equipment contracts",
+      "status": "designed",
+      "size": "L",
+      "summary": "E1: select measured rules, unify workout/generic ownership, version effects and define restricted Watch item authority before runtime fan-out.",
+      "depends": [
+        "pr-xp-pacing-calibration",
+        "it-catalogue"
+      ],
+      "evidence": [
+        "docs/superpowers/plans/2026-09-10-equipment-led-progression.md"
+      ],
+      "updated": "2026-09-10"
+    },
+    {
+      "id": "fi-progression-loot-sources",
+      "area": "fights",
+      "title": "Fight and boss progression loot policy",
+      "status": "designed",
+      "size": "M",
+      "summary": "E6 later: normal fights and bosses are loot sources; decide future-workout-XP gear eligibility and encounter gating while retaining no direct combat XP.",
+      "depends": [
+        "it-progression-contracts"
+      ],
+      "evidence": [
+        "docs/superpowers/plans/2026-09-10-equipment-led-progression.md"
+      ],
+      "updated": "2026-09-10"
+    },
+    {
+      "id": "pl-equipment-progression-release",
+      "area": "platform",
+      "title": "Equipment progression release proof",
+      "status": "designed",
+      "size": "L",
+      "summary": "E5: integrate and rehearse the forward-only release, Fly ingestion and physical phone/Watch rewards, equip, next-workout XP and push; declare PB scope explicitly.",
+      "depends": [
+        "in-equipment-xp-loot",
+        "sh-phone-progression-items",
+        "sh-watch-progression-items"
+      ],
+      "evidence": [
+        "docs/superpowers/plans/2026-09-10-equipment-led-progression.md"
+      ],
+      "updated": "2026-09-10"
+    },
+    {
+      "id": "sh-phone-progression-items",
+      "area": "shell",
+      "title": "Phone progression inventory and equipment",
+      "status": "designed",
+      "size": "M",
+      "summary": "E3: existing phone inventory/equipment/results consume the canonical server item contract and perform reliable open/equip mutations.",
+      "depends": [
+        "it-progression-contracts"
+      ],
+      "evidence": [
+        "docs/superpowers/plans/2026-09-10-equipment-led-progression.md"
+      ],
+      "updated": "2026-09-10"
+    },
+    {
+      "id": "sh-watch-progression-items",
+      "area": "shell",
+      "title": "Native Watch reward and equipment actions",
+      "status": "designed",
+      "size": "L",
+      "summary": "E4: automatic narrow-capability provisioning, direct Watch open/equip, scoped offline state and existing Ironroad honeycomb/visual system.",
+      "depends": [
+        "it-progression-contracts"
+      ],
+      "evidence": [
+        "docs/superpowers/plans/2026-09-10-equipment-led-progression.md"
+      ],
+      "updated": "2026-09-10"
     },
     {
       "id": "pr-personal-record-bonus",
