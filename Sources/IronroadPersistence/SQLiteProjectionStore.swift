@@ -103,6 +103,8 @@ struct ProjectionStreamContext {
     var occurredAtByWorkoutID: [String: Date] = [:]
     var frozenWorkoutIDs: Set<String> = []
     var omittedSetsByWorkoutID: [String: [WorkoutSetCoordinate: String]] = [:]
+    var deletedWorkoutIDs: Set<String> = []
+    var derivedAwardIDs: Set<String> = []
 }
 
 func projectionState(before entry: ProjectionEntry, at date: Date, in db: Database, for user: UserID,
@@ -221,6 +223,12 @@ func performReplay(anchor: Date?, reason: ProjectionReason, now: Date, in db: Da
             INSERT INTO workout_base_award (user_id, workout_id, base_xp_before_p, unmodified_base_xp) VALUES (?, ?, ?, ?)
             """, arguments: [user.rawValue, row.workoutID, row.baseXPBeforeP, row.unmodifiedBaseXP])
     }
+    let bases = Dictionary(uniqueKeysWithValues: state.baseAwards.map { ($0.workoutID, $0) })
+    for id in ids where !context.derivedAwardIDs.contains(id) {
+        try reconcileUnopenedSessionDrops(workoutID: id,
+            baseWorkoutXP: context.deletedWorkoutIDs.contains(id) ? 0 : bases[id]?.unmodifiedBaseXP,
+            occurredAt: context.occurredAtByWorkoutID[id]!, in: db, for: user)
+    }
     let anchorDay = anchor.map { Int(floor($0.timeIntervalSince1970 / 86400)) }
     let projectedDecayKeys = Set(state.decayEvents.map { "\($0.skill.rawValue)/\($0.evaluatedDay)" })
     for row in try Row.fetchAll(db, sql: "SELECT skill, evaluated_day FROM skill_decay_event WHERE user_id = ?", arguments: [user.rawValue]) {
@@ -320,6 +328,7 @@ func readProjectionStream(from db: Database, for user: UserID,
     for row in derived {
         let id: String = row["award_id"]
         derivedIDs.insert(id)
+        context.derivedAwardIDs.insert(id)
         let date = Date(timeIntervalSince1970: row["occurred_at"])
         entries.append(.derivedAward(.init(id: id, occurredAt: date, scoringVersion: row["scoring_version"],
                                           xpBySkill: [try storedSkill(row["skill"]): row["xp"]], source: row["source"])))
@@ -337,6 +346,7 @@ func readProjectionStream(from db: Database, for user: UserID,
         let deleted = (row["deleted_at"] as Double?) != nil
         context.occurredAtByWorkoutID[id] = date
         if deleted {
+            context.deletedWorkoutIDs.insert(id)
             entries.append(.workout(.init(id: id, occurredAt: date, scoringVersion: versionID, exercises: [],
                                           energyMultiplier: nil, bodyMassKilograms: nil, deleted: true)))
             continue

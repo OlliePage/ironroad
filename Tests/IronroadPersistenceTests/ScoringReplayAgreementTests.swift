@@ -11,6 +11,46 @@ import Testing
 struct ScoringReplayAgreementTests {
     private let date = Date(timeIntervalSince1970: 1_700_000_000)
 
+    @Test("Real scoring stores luck before replay and edits reroll only unopened rewards")
+    func realReplayUsesOriginalLuckAndPreservesOpenedRewards() async throws {
+        let database = try IronroadDatabase.inMemory()
+        let original = fixture(id: "loot-replay", type: "weight_reps", weight: 80)
+        try await processor(database: database, workout: original, type: "weight_reps", version: .v1, dropRoll: 0.04)
+            .process(workoutID: "loot-replay")
+        let first = try await database.writer.read { db in
+            (try String.fetchAll(db, sql: "SELECT item_id FROM session_drop WHERE workout_id = 'loot-replay' ORDER BY item_id"),
+             try Double.fetchAll(db, sql: "SELECT roll FROM session_drop_roll WHERE workout_id = 'loot-replay' ORDER BY entry_index"))
+        }
+        #expect(first.0.contains("lamp_lesser"))
+        #expect(first.1 == Array(repeating: 0.04, count: 9))
+        let lower = fixture(id: "loot-replay", type: "weight_reps", weight: 80, reps: 1)
+        let editor = processor(database: database, workout: lower, type: "weight_reps")
+        _ = try await editor.reingest(workoutID: "loot-replay", causeKey: "lower-loot", at: date)
+        let lowered = try await database.writer.read { db in
+            try String.fetchAll(db, sql: "SELECT item_id FROM session_drop WHERE workout_id = 'loot-replay' ORDER BY item_id")
+        }
+        #expect(!lowered.contains("lamp_lesser"))
+        _ = try await processor(database: database, workout: original, type: "weight_reps")
+            .reingest(workoutID: "loot-replay", causeKey: "restore-loot", at: date)
+        let restored = try await database.writer.read { db in
+            (try String.fetchAll(db, sql: "SELECT item_id FROM session_drop WHERE workout_id = 'loot-replay' ORDER BY item_id"),
+             try Double.fetchAll(db, sql: "SELECT roll FROM session_drop_roll WHERE workout_id = 'loot-replay' ORDER BY entry_index"))
+        }
+        #expect(restored.0 == first.0 && restored.1 == first.1)
+        _ = try await SQLiteSessionDropStore(database: database).open(workoutID: "loot-replay", at: date, for: .owner)
+        let opened = try await rewardWorldRows(database)
+        _ = try await editor.reingest(workoutID: "loot-replay", causeKey: "opened-loot", at: date)
+        #expect(try await rewardWorldRows(database) == opened)
+    }
+
+    private func rewardWorldRows(_ database: IronroadDatabase) async throws -> [String: [String]] {
+        try await database.writer.read { db in
+            try Dictionary(uniqueKeysWithValues: ["session_drop", "session_drop_roll", "bag_item", "clue_scroll", "skill_pet", "equipment_drop"].map {
+                ($0, try Row.fetchAll(db, sql: "SELECT * FROM \($0) ORDER BY rowid").map(\.description))
+            })
+        }
+    }
+
     @Test("A failure after correction creation rolls source, projection and audit back before retry")
     func correctionAndRevisionRollbackTogether() async throws {
         let database = try IronroadDatabase.inMemory()
@@ -544,6 +584,7 @@ struct ScoringReplayAgreementTests {
                            version: ScoringVersion = .current,
                            policy: WorkoutXPFinalizationPolicy = .immediateNeutral,
                            muscle: HevyMuscleGroup = .chest,
+                           dropRoll: Double = 0.999,
                            fetchWorkout: (@Sendable (String) async throws -> HevyWorkout)? = nil) -> ScoringWorkoutProcessor {
         let committedAt = date
         return ScoringWorkoutProcessor(
@@ -557,7 +598,7 @@ struct ScoringReplayAgreementTests {
                 now: { committedAt }, user: .owner
             ),
             configuration: BodyweightConfiguration(bodyMassKilograms: 80), scoringVersion: version,
-            dropRoll: { 0.999 }
+            dropRoll: { dropRoll }
         )
     }
 

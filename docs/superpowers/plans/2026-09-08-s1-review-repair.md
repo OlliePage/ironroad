@@ -514,6 +514,22 @@ terminal-schema-1 migration preservation tests remain in place. Full server
 integration, S2 mass-correction proof, client consumers and release gates are
 still coordinated separately.
 
+Task 5 now uses the reviewed `reconcileUnopenedSessionDrops` helper in the real
+projection transaction. Initial scoring writes its nine draws before replay;
+the materializer uses unmodified pre-P/pre-Energy base, skips derived awards,
+preserves unknown legacy base and treats deletion as zero ordinary reward.
+Opened bundles freeze completely. Completed clue rewards share physical drop
+rows, so their recorded quantities are preserved while only the ordinary
+component is rerolled. Mixed ordinary/clue rows follow an edited source date;
+clue-only rows keep their existing date. No completed clue is re-judged.
+
+The helper's nine direct tests passed independently. The real processor/edit/
+restore/open/edit regression first failed because a lesser lamp remained after
+its new chance fell below the stored draw (`/tmp/ironroad-s1-real-drops-red.log`).
+The integrated focused gate passes 50 tests / 5 suites in
+`/tmp/ironroad-s1-real-drops-green.log`, including all stored luck, restored
+winners, opened world preservation, W1 finalization and causal replay checks.
+
 ### 2026-09-09 schema-2 receipt checkpoint
 
 Schema 2 now adds `progression: WorkoutOutcomeProgressionSnapshot` with
