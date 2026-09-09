@@ -920,7 +920,7 @@
       "id": "nt-inbox-recovery",
       "area": "outcomes",
       "title": "Reliable phone outcome queue and seen retries",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "Queue push and foreground discoveries once, isolate connection changes, persist rendered seen receipts across failures and restarts, and refresh current Stats when canonical outcomes arrive. W2; no new polling timer.",
       "depends": [
@@ -928,10 +928,10 @@
       ],
       "evidence": [
         "docs/superpowers/plans/2026-09-08-reliable-phone-outcome-inbox.md",
+        "https://github.com/OlliePage/ironroad/commit/0c978d4f03ab91d928e358ba477b482871ec2a4f",
         "https://github.com/OlliePage/ironroad/pull/56"
       ],
-      "updated": "2026-09-09",
-      "branch": "codex/workout-inbox-recovery"
+      "updated": "2026-09-09"
     },
     {
       "id": "it-barbell",
