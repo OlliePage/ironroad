@@ -4203,7 +4203,7 @@
       "id": "sh-watch-resource-island",
       "area": "shell",
       "title": "Compact Watch HP, Combat, Energy and Move Points island",
-      "status": "designed",
+      "status": "active",
       "size": "M",
       "summary": "Slim four-stat rail on Launcher/Home, current authoritative HP and existing Fitness projection labelled Combat, Energy and signed Move Points. Scoped read-only detail routes; 40 mm grouped target and large-text layout.",
       "depends": [
@@ -4216,7 +4216,8 @@
         "docs/art/2026-09-09-watch-assets.md",
         "docs/superpowers/plans/2026-09-09-watch-visual-delivery.md"
       ],
-      "updated": "2026-09-09"
+      "updated": "2026-09-09",
+      "session": "codex/watch-native-master — Build the slim four-stat rail and scoped detail reads"
     },
     {
       "id": "sh-watch-character-home",
