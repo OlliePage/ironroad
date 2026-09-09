@@ -211,7 +211,8 @@ that old formula's total when the release scoring version changes.
 
 - [x] Ran all W2 regressions and configured local-QA real-workout acceptance in
   Workouts mode; collected root/offline/source and canonical-action screenshots.
-- [ ] Regenerate the project and prove `scripts/regenerate-project.sh --check`.
+- [x] Regenerated the project; `scripts/regenerate-project.sh --check` passed
+  against committed source/project `8ba0976` (five generator tests, exit 0).
 - [ ] **RUNBOOK DELTA (coordinator):** document default Workouts, Settings mode
   selection, active 15/30/60 read cadence, manual/resume bypass, scoped caches,
   last-read timestamps and the distinction from future upstream sync status in
@@ -401,5 +402,10 @@ Configured UI logs may contain setup input: retain only filtered status evidence
   The preceding focused checkpoint also passed all **81 Swift tests/seven
   suites and 11 W2 hosted tests**; its one new hosted transaction timeout was
   corrected as described above, then all seven W3 hosted tests ran again.
+- Review checkpoint `8ba0976` contains all W3 source, tests and generated project
+  references. `/tmp/ironroad-w3-project-check.log` passed the five generator tests
+  and committed-project freshness check, exit 0; `git diff --check` also passed.
+  No Xcode build or QA server remains running in the W3 lane. Root owns the
+  runbook delta, independent review, full integration gates and branch release.
 - **OPERATOR TODO:** W8 physical VoiceOver/live-loop proof; W9 physical APNs.
   No operator step blocks useful local W3 implementation.
