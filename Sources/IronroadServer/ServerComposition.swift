@@ -164,6 +164,14 @@ public struct ServerComposition {
             configuration: BodyweightConfiguration(
                 bodyMassKilograms: settings.bodyMassKilograms
             ),
+            bodyMassKilogramsAt: { date in
+                guard let provider = stores.bodyMassProvider else { return settings.bodyMassKilograms }
+                let user = try currentUser.user(origin: .webhookDelivery)
+                guard let reading = try await provider.bodyMass(on: date, for: user) else {
+                    throw WorkoutScoring.Error.bodyMassRequired
+                }
+                return reading.kilograms
+            },
             clueScrollRules: settings.clueScrollRules,
             logger: logger
         )
@@ -223,6 +231,7 @@ public struct ServerComposition {
             equipment: stores.equipment,
             collectionLog: stores.collectionLog,
             strengthStandards: stores.strengthStandards,
+            bodyMass: stores.bodyMass,
             derivedAwards: stores.derivedAwards,
             skillPets: stores.skillPets,
             sessionDrops: stores.sessionDrops,

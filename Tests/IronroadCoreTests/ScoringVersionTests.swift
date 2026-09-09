@@ -36,7 +36,7 @@ struct ScoringVersionTests {
 
         #expect(v2.lifting.workingSetScale == 250)
         #expect(v2.levelMultiplierCoefficient == 9)
-        #expect(v2.strengthExponent == nil)
+        #expect(v2.strengthExponent == 0.5)
         #expect(v2.cardio.prayerXPPerMinute == 136)
         #expect(v2.cardio.mepScale == 50)
 

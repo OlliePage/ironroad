@@ -16,8 +16,8 @@ public struct ScoringVersion: Sendable, Equatable {
     /// `levelMultiplier(forLevel:)`. Zero makes `P` equal to 1 at every
     /// level, which is `v1`'s behaviour.
     public let levelMultiplierCoefficient: Double
-    /// Nil until a follow-on plan lands the strength curve; unset by both
-    /// versions here.
+    /// Nil for historical v1; v2 takes the approved square-root strength
+    /// term using the same dated mass as bodyweight load adaptation.
     public let strengthExponent: Double?
     /// Which skills' XP is multiplied by `P`. Empty for `v1`.
     public let skillsTakingLevelMultiplier: Set<Skill>
@@ -69,7 +69,7 @@ public struct ScoringVersion: Sendable, Equatable {
         id: 2,
         lifting: LiftingXP.Constants(workingSetScale: 250),
         levelMultiplierCoefficient: 9,
-        strengthExponent: nil,
+        strengthExponent: 0.5,
         skillsTakingLevelMultiplier: Set(Skill.lifting).union([.prayer, .flexibility]),
         muscleMemory: .default,
         decay: SkillDecay.Rules(

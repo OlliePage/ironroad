@@ -77,6 +77,8 @@ public struct ServerStores: Sendable {
     /// Optional for the same reason every store since `workoutOutcomes` is:
     /// a composition built without it simply has no replay path yet.
     public let projection: (any ProjectionStore)?
+    public let bodyMass: (any BodyMassStore)?
+    public let bodyMassProvider: (any BodyMassProviding)?
 
     public init(
         ingestLedger: any IngestLedger,
@@ -106,9 +108,13 @@ public struct ServerStores: Sendable {
         reconciliation: (any ReconciliationStore)? = nil,
         clueScrolls: (any ClueScrollStore)? = nil,
         monitoring: (any MonitoringStore)? = nil,
-        projection: (any ProjectionStore)? = nil
+        projection: (any ProjectionStore)? = nil,
+        bodyMass: (any BodyMassStore)? = nil,
+        bodyMassProvider: (any BodyMassProviding)? = nil
     ) {
         self.projection = projection
+        self.bodyMass = bodyMass
+        self.bodyMassProvider = bodyMassProvider
         self.collectionLog = collectionLog
         self.strengthStandards = strengthStandards
         self.derivedAwards = derivedAwards

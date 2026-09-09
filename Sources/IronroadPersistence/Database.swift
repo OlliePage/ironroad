@@ -1611,6 +1611,29 @@ public struct IronroadDatabase: Sendable {
                 """)
         }
 
+        // Register after v34: that migration rebuilds projection_run, and
+        // this new table retains a foreign key to the original audit ID.
+        // Migration identifiers express ownership, not numerical ordering.
+        migrator.registerMigration("v25-body-mass") { db in
+            try db.execute(sql: """
+                CREATE TABLE body_mass_reading (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    user_id TEXT NOT NULL,
+                    reading_id TEXT NOT NULL,
+                    kilograms DOUBLE NOT NULL CHECK (kilograms > 0),
+                    measured_at DOUBLE NOT NULL,
+                    source TEXT NOT NULL CHECK (source IN ('healthkit', 'manual')),
+                    received_at DOUBLE NOT NULL,
+                    projection_run_id INTEGER REFERENCES projection_run (id),
+                    UNIQUE (user_id, reading_id)
+                )
+                """)
+            try db.execute(sql: """
+                CREATE INDEX idx_body_mass_user_measured
+                ON body_mass_reading (user_id, measured_at DESC, reading_id DESC)
+                """)
+        }
+
         return migrator
     }
 }

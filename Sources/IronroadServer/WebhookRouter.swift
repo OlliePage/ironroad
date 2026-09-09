@@ -37,6 +37,7 @@ public enum WebhookRouter {
         equipment: (any EquipmentStore)? = nil,
         collectionLog: (any CollectionLogStore)? = nil,
         strengthStandards: (any StrengthStandardsStore)? = nil,
+        bodyMass: (any BodyMassStore)? = nil,
         derivedAwards: (any DerivedAwardStore)? = nil,
         derivedAwardConstants: DerivedAwardConstants = .default,
         skillPets: (any SkillPetStore)? = nil,
