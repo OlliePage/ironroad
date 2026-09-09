@@ -4165,7 +4165,7 @@
       "id": "sh-watch-visual-contract",
       "area": "shell",
       "title": "Watch visual contract and implementation programme",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "Revision 02: sixteen-screen HTML master, twenty preserved reference images, proposed mace-holding paper doll and HUD heart, five explicit user corrections and feature-sized native contracts. Validated design evidence, not native implementation.",
       "depends": [
@@ -4174,12 +4174,13 @@
       "evidence": [
         "design/concepts/watch/previews/browser-check.json",
         "design/concepts/watch/watch-master.html",
+        "design/reviews/2026-09-09-watch-native-master/acceptance.md",
         "docs/art/2026-09-09-watch-assets.md",
         "docs/product/2026-09-09-watch-visual-contract.md",
-        "docs/superpowers/plans/2026-09-09-watch-visual-delivery.md"
+        "docs/superpowers/plans/2026-09-09-watch-visual-delivery.md",
+        "https://github.com/OlliePage/ironroad/pull/62"
       ],
-      "updated": "2026-09-09",
-      "branch": "codex/watch-visual-contract"
+      "updated": "2026-09-09"
     },
     {
       "id": "sh-watch-art-production",
