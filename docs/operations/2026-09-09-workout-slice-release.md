@@ -5,9 +5,11 @@ qualification complete for automatic iPhone-to-Watch configuration, independent
 Watch use and shared honeycomb routes. The tighter workout loop passes current
 regression and configured acceptance inside the existing phone shell under
 `sh-unified-phone-app`; the
-production and physical-device gates below remain open. No
-production maintenance window, deployment or physical-device install has been
-performed. Implementation branch: `codex/workout-slice-integration`. W7 is the
+production and physical-device gates below remain open. Ollie has now authorised
+final verification, PR completion, Fly deployment, real Hevy ingestion,
+physical iPhone/Watch updates and real push testing. The authorised release
+window is being prepared; completed actions are recorded below as they occur.
+Implementation branch: `codex/workout-slice-integration`. W7 is the
 integration work order; the
 [notification amendment](../superpowers/plans/2026-09-09-level-up-notification-channels.md)
 adds required Watch and push artwork/delivery. The latest Watch correction
@@ -88,6 +90,30 @@ inject a second XP award to compensate for the missing webhook.
 
 ## Current local evidence
 
+The September 9 presentation follow-up is qualified at test candidate `9fd66fa`,
+with production phone changes from `58fc9ef`: visible current/base slashes,
+app-wide top congratulations and the finished journal artwork. Its **34 focused
+checks** and **one configured native acceptance case** pass, with no failures or
+skips. The configured test proves the same notice over Skills and Home, real
+history/detail/result navigation, Stats **15 → 151 → 15**, manual **82.4 kg** and
+unseen **0**. Current artifacts are `/tmp/ironroad-phone-review-focused-summary.json`,
+`/tmp/ironroad-phone-review-top-final.json` and their `.xcresult` bundles.
+
+The rebuilt signed combined Simulator Release and extension/project audits
+also pass at `9fd66fa`, including the shared slash in Watch. See
+`/tmp/ironroad-phone-review-release.json`, `.log`,
+`/tmp/ironroad-phone-review-extension-audit.log` and
+`/tmp/ironroad-phone-review-project-check.log`. The earlier single-app and Watch
+proof below remains historical evidence; the new Watch executable has its own
+recorded hash.
+
+Final unfiltered macOS package qualification at `9fd66fa` passes **2,080 tests /
+238 suites**, zero failures or skips. The accepted-formula regressions run and
+match their existing recorded outputs. `/tmp/ironroad-slice-final-macos.json`
+and `.log` retain the exact command/source and counts. Pinned Linux and the
+production **linux/amd64** image are being qualified separately; this does not
+turn the older calibration-failing runs into passes.
+
 | Gate | Evidence and limit |
 |---|---|
 | Full macOS / pinned Swift 6.2.4 Linux | Backend checkpoint `0578e51`: each executes **2,078 tests / 238 suites**, 2,077 pass and exactly one real calibration failure. Linux has zero skips and unchanged frozen inputs. `/tmp/ironroad-final-skill-macos-complete.log`, `/tmp/ironroad-per-skill-linux-0578e51/result.json` |
@@ -104,7 +130,7 @@ inject a second XP award to compensate for the missing webhook.
 | Independent Watch experience | Source `56ddab9` passes actual paired iPhone Settings Paste/Save → automatic Watch adoption, fresh scoped workout **151**, native Refresh and termination/relaunch with phone shut down and advancing cache timestamps. All nine honeycomb routes, native Back and floating centre action pass. Home → workout → canonical result acknowledges unseen **1 → 0**. `/tmp/ironroad-watch-auto-sync-proof-xbe4qd1m/receipt.json`, `/tmp/ironroad-watch-phone-parity-gallery` and the checked-in Watch gallery. No Watch profile injection; no physical/APNs claim |
 | Watch visual alignment | Charcoal/bronze surfaces and bundled pixel art carry through connection status, history, Results and gear. Source `56ddab9` passes the full Watch gate **72 / 6**, including actual workout and gear component exports at small/wide/large text sizes. The gallery distinguishes native captures from controlled fixture exports; obsolete manual setup/Journey images and unsupported renderer outputs are excluded |
 | Watch honeycomb and phone parity | Seven shared non-game phone destinations plus Results/Energy retain equal regular hexagons and native two-axis panning. Journey is removed; a floating control returns to Home. Geometry and destination checks pass **13 tests / 2 suites**, including all sixteen seams and every cell reaching centre. `/tmp/ironroad-watch-phone-parity-geometry.log`; current native proof is in the parity work order |
-| Current signed Apple Release | Candidate `cbe85bd` builds in Release for iOS Simulator with the independent Watch and both notification extensions embedded. Phone/Watch signatures, matching versions, independent-Watch flag, extension signatures/assets/whitelists, absence of bundled world credentials and project generation all pass. `/tmp/ironroad-unified-phone-release.json`, `.log`, `/tmp/ironroad-unified-phone-extension-audit.log` and `/tmp/ironroad-unified-phone-project-check.log`. The Watch executable hash matches the earlier qualified `56ddab9` Release. No physical install or APNs transport is implied |
+| Initial signed Apple Release | Candidate `cbe85bd` builds in Release for iOS Simulator with the independent Watch and both notification extensions embedded. Phone/Watch signatures, matching versions, independent-Watch flag, extension signatures/assets/whitelists, absence of bundled world credentials and project generation all pass. `/tmp/ironroad-unified-phone-release.json`, `.log`, `/tmp/ironroad-unified-phone-extension-audit.log` and `/tmp/ironroad-unified-phone-project-check.log`. The Watch executable hash matches the earlier qualified `56ddab9` Release. No physical install or APNs transport is implied |
 
 The qualified backend runtime artifact is `ironroad-final-skill-check:0578e51`,
 image `sha256:7f387cc72ad64470f48e3f88724928824e7a58e316f16c01a850331c09164e0c`,
@@ -122,12 +148,14 @@ backend checkpoint, not a claim that a newer image has already been tested.
 
 ## Outstanding decisions and gates
 
-- The accepted formula reaches generalist level 80 in **1.4246575 years**, outside
-  the old **1.1 ± 0.15** estimate; level 99 is **4.5616438 years**. Ollie must choose
-  whether to retain the formula and update the estimate or rebalance it. No
-  tolerance, constant, skipped-test marker or production version has been changed.
-  The broader `qa-workout-slice-e2e` node is therefore blocked on this named
-  decision; the shared workout services and unified phone nodes are branch-qualified.
+- **Resolved by Ollie, September 9:** retain the current XP formula and defer
+  pacing calibration. The old **1.1 ± 0.15** estimate is not a slice release
+  target. Actual generalist results remain level 80 at **1.4246575 years** and
+  level 99 at **4.5616438 years**. The historical failed runs above remain
+  unchanged; both real-fold tests continue as accepted-formula regressions,
+  without changing production constants or skipping execution. See the
+  [decision and exact baselines](2026-09-09-xp-calibration-deferred.md).
+  `qa-workout-slice-e2e` is active for final qualification and rollout.
 - Review and merge the integrated candidate with the evidence above. The current
   parity work order owns native iPhone setup/automatic transfer and Watch route
   proof. Affected Apple tests, the signed combined Release and project generation
@@ -140,8 +168,9 @@ backend checkpoint, not a claim that a newer image has already been tested.
   tunnels. Existing phone/Watch development profiles have the development APNs
   entitlement; the two new notification extensions have no local profiles yet.
   Physical signed installation and actual APNs delivery remain outstanding.
-- Obtain the maintenance window required by the production/push runbooks after
-  the candidate is reviewable. No failing release gate is waived by that window.
+- The user authorised deployment and device/push work in this session. Complete
+  the snapshot/rehearsal and actual engineering checks before each dependent
+  operation; no second permission request is needed for this authorised scope.
 
 ## Planned window and proof
 

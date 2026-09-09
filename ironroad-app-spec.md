@@ -100,9 +100,10 @@ readings (decision 35).
 the curve: enough help at level 95 means far too much at level 50, and enough at
 level 50 leaves the late game a wall. A quadratic is nearly flat early and rises
 steeply late, which is where the problem is. The coefficient is 9, not 4
-(decision 27); see *Level-scaled set XP* below for the arc it produces: a
-five-day lifter reaches 80 at 1.1 years, 90 at 2.5, 95 at 3.6 and 99 at 5.0.
-The coefficient is the constant to tune; the shape is not.
+(decision 27). Its historical pacing estimates were 80 at 1.1 years, 90 at 2.5,
+95 at 3.6 and 99 at 5.0 for a five-day lifter. On September 9, Ollie
+[accepted the current formula and deferred pacing calibration](docs/operations/2026-09-09-xp-calibration-deferred.md).
+Those estimates are not slice acceptance targets; the formula above is unchanged.
 
 `P` is evaluated against the level at that moment, under the scoring version
 stamped on the workout; a replay reproduces it exactly (see *Architecture*).
@@ -378,7 +379,7 @@ three-times-a-week specialist's 2.3 years to 99 (*Level-scaled set XP*,
 below). It was round one's own original table, modelling that specialist
 case and presenting it as the general arc, that understated the real
 five-day-lifter timeline by roughly a factor of five; recomputing it
-correctly is what produced this dead arc, which decision 27 then corrects to
+correctly is what produced this dead arc, which decision 27 then estimated at
 1.1, 2.5 and 5.0 years. The base constant and `P`'s coefficient were
 recalibrated for exactly this reason.
 
@@ -390,7 +391,9 @@ scaling would have bought weeks against years.
 
 ### Level-scaled set XP
 
-**Binding.** `k` remains open to calibration; the mechanism does not.
+**Binding.** Retain the current formula for this slice. Pacing calibration is
+deferred by the [September 9 owner decision](docs/operations/2026-09-09-xp-calibration-deferred.md);
+later tuning must follow the scoring-version contract.
 
 Apply one multiplier to set XP, scaled by the level of the skill receiving it:
 
@@ -404,7 +407,8 @@ setXP = reps × 250 × I^2.5 × P × S
 is evaluated against the level at that moment, under the scoring version
 stamped on the workout; a replay reproduces it exactly (see *Architecture*).
 
-For a five-day lifter hitting each muscle 1.4 times a week:
+Historical decision-27 estimates for a five-day lifter hitting each muscle
+1.4 times a week, retained for comparison rather than as current release targets:
 
 | Level | Years |
 |---:|---:|
@@ -413,7 +417,9 @@ For a five-day lifter hitting each muscle 1.4 times a week:
 | 95 | 3.6 |
 | 99 | 5.0 |
 
-A specialist training one muscle three times a week reaches 99 in 2.3 years.
+The historical specialist estimate was 99 in 2.3 years at three sessions per
+week. The linked September 9 decision records the actual current-formula fixture
+outputs and the earlier failed estimate; it does not claim these estimates were met.
 
 **Why quadratic and not linear.** A linear `P` cannot serve both ends of the
 curve. Tuned to fix the late game it inflates the early game; tuned for the

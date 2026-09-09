@@ -1,17 +1,20 @@
 # Ironroad phone workout loop
 
-Open [the review gallery](index.html) for eight native captures of the completed
+Open [the review gallery](index.html) for nine native captures of the completed
 local workout loop. The single `PhoneRootScreen` retains Ironroad's stone frame,
 side pillars and eight tabs: Skills, Quests, Inventory, Worn Equipment, Map, Home,
 Adventure Log and Settings. The [initial Inventory capture](inventory-empty.png)
-is retained separately as another view of the same shell.
+and [Adventure Log capture](history-journal.png) are linked separately, making
+eleven PNGs in this directory.
 
 All images are actual signed Debug iPhone Simulator screenshots from 9 September
-2026. Production source is `11f2fa7`, which passed 115 checks: 94 model/hosted checks and
-21 navigation checks. The configured acceptance candidate is `cbe85bd`; its
-subsequent changes affect the UI test harness only, with production code unchanged
-from `11f2fa7`. The images were inspected for visible content and credentials,
-then copied byte-for-byte. They are not mockups or recomposited artwork.
+2026, with production phone source `58fc9ef`. Its 34 focused checks passed,
+including the unchanged native density/reachability test. The configured
+acceptance passed at test-only checkpoint `9fd66fa`, with that same production
+source. The images were inspected for visible content and credentials, then
+copied byte-for-byte. They are not mockups or recomposited artwork. The earlier
+115 model/hosted/navigation checks at `11f2fa7` remain historical evidence;
+their screenshots and the earlier configured captures have been replaced here.
 
 The configured run used the real HTTPS API of a disposable local QA server and
 the captured `qa/fixtures/full-body-a.json` workout at the 80 kg server default.
@@ -23,8 +26,12 @@ level **15 → 151 → 15**, the **82.4 kg** manual reading and zero unread resu
 after deletion/correction. This is local Simulator evidence, not live Hevy/Fly,
 APNs transport or physical-device proof.
 
-The first and second banners show separate recorded Chest level 16 and Back
-level 29 messages. Adventure Log opens the saved workout detail and its real
+The first banner shows recorded Chest level 16 at the top of Skills. Tapping
+Home keeps that same notice at the top of the app; dismissing it reveals the
+separate Back level 29 notice over Home. All earlier banners below the top rail
+have been replaced. The Skills current/base separators are legible in warm
+cream, and Adventure Log uses the finished leather journal art in its header,
+workout row and detail. Adventure Log opens the saved workout detail and its real
 View result action; the same known canonical receipt remains available after
 being read, and Close returns to that detail. The weight image visibly shows
 **“Weight recorded.”**, current average **82.4 kg** and latest measurement
@@ -34,36 +41,39 @@ server and UI then returned to total level 15.
 
 Configured evidence is retained at:
 
-- `/tmp/ironroad-unified-phone-retained-form-20260909.json` — filtered result:
+- `/tmp/ironroad-phone-review-top-final.json` — filtered result:
   1 executed / 1 passed, 0 failures / skips / expected failures; final mass 82.4,
   final total level 15, final unread count 0.
-- `/tmp/ironroad-unified-phone-retained-form-20260909.xcresult`.
-- `/tmp/ironroad-unified-phone-retained-form-attachments/manifest.json` — exports
-  used below; configured capture clocks read 20:44–20:45.
+- `/tmp/ironroad-phone-review-top-final.xcresult`.
+- `/tmp/ironroad-phone-review-top-final-attachments/manifest.json` — 27 exported
+  attachments; the nine selected configured images below read 21:44–21:45.
 - Captured fixture SHA-256:
   `947b119ad9e9f6b9092a47aada3574e345b129b96754bad0fe13b5f959639095`.
 
 The empty Skills and Inventory images come from
-`/tmp/ironroad-unified-phone-grid.xcresult`, with 1 passed test, 0 failures and
-0 skips: `IronroadUISmokeTests/testGridsUseThePanelHeightAndAllSkillsRemainReachable()`.
-Their clock reads 20:13. That working-tree capture has the same production code
-later committed as `11f2fa7`, including the updated 84 pt minimum skill row and
-132 pt status reserve. All fifteen skill cells are visible. The earlier 19:55
-smaller-grid image has been replaced. This isolated empty profile has no
+`/tmp/ironroad-phone-review-focused.xcresult`, with 34 passed checks, 0 failures
+and 0 skips, including
+`IronroadUISmokeTests/testGridsUseThePanelHeightAndAllSkillsRemainReachable()`.
+Their clock reads 21:20 and source is `58fc9ef`. The 84 pt minimum skill row and
+132 pt status reserve remain, with legible current/base separators and all
+fifteen skill cells visible. Both earlier empty-grid captures have been replaced.
+This isolated empty profile has no
 successful workout-progress read and no loaded items; it does not establish a
 successful empty server/equipment read. Exports remain under
-`/tmp/ironroad-unified-phone-grid-attachments/`.
+`/tmp/ironroad-phone-review-focused-attachments/`.
 
 Every PNG is 1206 × 2622. Exact source attachments and SHA-256 digests:
 
 | Gallery file | Exported attachment | SHA-256 |
 | --- | --- | --- |
-| [skills-empty.png](skills-empty.png) | `AB3A3D69-C5A1-4C2D-B080-158632199614.png` · Full skills | `f7150f78be61c581f0fdca13329a3e1a92a98c286b0cd785b6c098e4579960da` |
-| [inventory-empty.png](inventory-empty.png) | `3AC0915B-B118-4906-AEE7-CA0BFA381DAE.png` · Full inventory | `b2d62037813a3e94acb929528081e06e51e5732e5e346f142a56f2e42aba6139` |
-| [stats-151.png](stats-151.png) | `41A5BEBE-4BAE-4CF4-8E1A-BB8BDAC6D581.png` · Stored level action opened current Stats | `881054415e047d6d01e2ee2daf0a6b79dffe6f0232232a27c96c648f0c823548` |
-| [banner-chest.png](banner-chest.png) | `0E28FB3E-265A-48D7-8646-50C91DE5F80D.png` · First skill final-level congratulations banner | `80c366ec58c2548f45e22b1d4921b4e80efbb04756a2a8e05e6d2efa6ef8a103` |
-| [banner-back.png](banner-back.png) | `655261AA-1745-4C2C-9231-513EA0539FF0.png` · Dismissing one skill exposes the next congratulations banner | `3347912c96670a35207ab3a85d885fcd10a4768417c356c134ce9e3f75b1d3b9` |
-| [workout-detail.png](workout-detail.png) | `21B18A21-31C2-4C0F-841E-E1A9CA3A4574.png` · Accepted workout has reachable stored detail | `83f0047092d2ea9bd1d0e316275ba7d00fe840933647cf1086ffeccccd8be347` |
-| [saved-result.png](saved-result.png) | `96001991-91D0-409D-A89C-DA3BFF8BFD2A.png` · Saved workout detail reopened its known canonical result | `b8adfb273ab1adfd58458a5004a4d8f389af64409b77928e66abc01fc5ccca9e` |
-| [weight-recorded.png](weight-recorded.png) | `29249CEC-77FC-4002-B68A-AF4ED625B465.png` · Manual weight confirmed by the real server | `e2687b5c5c739474383f56c90623e11dc524ab6c0b7345dd7aec3fc5fdf2f9de` |
-| [correction.png](correction.png) | `3A45A569-2CFE-4302-9E1F-0CF9C5063AC5.png` · Real deletion correction and stored level action | `9f2570b0f9f858c92bac6bcc3c3198affa4eb20eecd34e1aa9c80fa49acbbfd8` |
+| [skills-empty.png](skills-empty.png) | `0C696AE8-71C8-48DE-A1D4-367A05C81590.png` · Full skills | `9654badca1bd20ea8a441ba29330012e14f308cbf39572ee3bcb4af2ce9e5b61` |
+| [inventory-empty.png](inventory-empty.png) | `C0B9737A-ED4F-455E-A4F5-0AF7DD4209CA.png` · Full inventory | `633dade98a7e58f9682fc47c027023c3ef847bec91f9771e998304ba456910c4` |
+| [stats-151.png](stats-151.png) | `105DBA56-D594-4485-A9C6-D4BCDACAAEE4.png` · Stored level action opened current Stats | `bd7a4f68e2659100618ebc457efe4e99b2d4dbc7d43ed02d6ca402c3f5fb3b71` |
+| [banner-chest.png](banner-chest.png) | `20EE08BA-2979-425F-AC98-A6B4F825DBB9.png` · First skill final-level congratulations banner | `52bf5293b07cabb46b94b4d6064afd946eb99fcdb26f3d69f8f2dd7fb3123226` |
+| [banner-home.png](banner-home.png) | `BE3C4858-1D7E-454F-85F4-1F860B73205C.png` · App-wide congratulations over Home | `df8bc2cd948c33fdc5ef609b209bbeb9a27995e1ecd3097cafad5c35ffc5b43b` |
+| [banner-back.png](banner-back.png) | `F6135B6E-1399-4C1C-9D40-D4F5EC730C68.png` · Dismissing one skill exposes the next congratulations banner | `fc35eae1ab67fb74140aff401f1d854a0ea4a5895b554301b837ef10e74415a9` |
+| [history-journal.png](history-journal.png) | `8D75F54E-8C75-48C0-AA7B-F09B7ADF4D57.png` · Accepted workout in Adventure Log | `3c27f0dc8c187c094f8b29bd16b5d2f380ff08d919fb00885ce3188b8579440e` |
+| [workout-detail.png](workout-detail.png) | `28D12220-B55C-4EE0-A8A9-DFA19E60A2FB.png` · Accepted workout has reachable stored detail | `2a34bbee7fc008c60910c1e5d0c8b3fbda1caeb590cb0e7999618f884fb492cf` |
+| [saved-result.png](saved-result.png) | `EAAED89E-8C68-4A28-9741-E703ED0C2E06.png` · Saved workout detail reopened its known canonical result | `7468cfc17bdf3c3588fe8f1f2af91fd85693df3e2519e163abbcd84d3c093059` |
+| [weight-recorded.png](weight-recorded.png) | `381F3483-2117-4F5A-B019-B90C3AD5FAFC.png` · Manual weight confirmed by the real server | `fb472953668339694db5d76d6adc697ec1fe6337697d68ac17bb5abcc874424e` |
+| [correction.png](correction.png) | `6330E19B-51F6-4EAA-89FC-D284E2544855.png` · Real deletion correction and stored level action | `08ee654528fd689c5b9bd1a369269aa1b1d4f73714d595ab3118b78ad9b841dd` |

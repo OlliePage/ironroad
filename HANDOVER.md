@@ -263,11 +263,17 @@ reads, scoped caches and receipt recovery. Use the concepts for materials,
 not to replace the settled slotted geometry again.
 
 The accepted formula's generalist simulation reaches level 80 at 1.4247 years,
-outside the old 1.1±0.15-year estimate; 99 is 4.5616 years. Its calibration test
-remains a real failure pending Ollie's keep-formula/update-estimate versus
-rebalance decision. Do not skip it or quietly widen its tolerance. Checked-in
+outside the old 1.1±0.15-year estimate; 99 is 4.5616 years. **Ollie decided on
+September 9 to keep the formula and defer pacing calibration; the old estimate
+must not block this slice.** The historical failed runs remain recorded. Both
+real-fold tests now protect the accepted formula's recorded outputs, with no
+production constant change or skipped execution. See the
+[decision record](docs/operations/2026-09-09-xp-calibration-deferred.md).
+Ollie also authorised final verification, PR completion, Fly deployment, real
+Hevy ingestion, physical iPhone/Watch updates and real push checks. Checked-in
 Fly configuration selects immediate neutral outcomes and five-minute discovery
-for the next reviewed release, while production remains unchanged and push off.
+for the reviewed release; its actual deployment and device state belongs in the
+release record. Push remains off until signed registrations and APNs setup pass.
 Prayer/cardio and game rendering remain outside this useful workout loop. Watch
 and APNs are tracked explicitly by the amendments. No production reset is
 authorised.

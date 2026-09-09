@@ -156,10 +156,12 @@ geometrically to 1.5× by two years, then flat; constant body mass 80 kg.
 This trajectory is a disclosed model assumption. It differs from S1's historical
 100 kg best and 1% weekly fixture, whose absolute load did not matter before S.
 Record actual 80/90/95/99 dates and compare the original targets (1.1±0.15,
-2.5±0.3, 3.6, 5.0±0.5 years; specialist 2.3±0.3). Any mismatch is an explicit
-calibration/release gap for owner decision, while independent engineering
-continues. Do not retune scale/coefficient/reps, widen tolerances or hide it in
-an expected failure to make the approved formula appear calibrated.
+2.5±0.3, 3.6, 5.0±0.5 years; specialist 2.3±0.3) as historical estimates.
+The [September 9 owner decision](../../operations/2026-09-09-xp-calibration-deferred.md)
+retains the current formula and defers pacing calibration, so the mismatch no
+longer blocks this slice. Keep both real-fold tests running as exact regression
+checks for the retained formula. Do not retune scale/coefficient/reps, widen the
+old target tolerances or suppress execution to claim calibration.
 
 ## Mini tasks
 
@@ -213,8 +215,10 @@ executed 21 tests / four suites, with exactly one issue
 suites passed. The actual generalist reached 80/90/95/99 at
 **1.4246575342 / 2.5342465753 / 3.4794520548 / 4.5616438356 years**;
 specialist 99 was **2.4100456621 years**. Generalist 80 misses the old
-1.1±0.15-year target. This remains an explicit calibration claim gap reported to
-root; no constants or tolerances were changed.
+1.1±0.15-year target. This was reported to root as an explicit calibration claim
+gap at that checkpoint; no constants or tolerances were changed. The later
+[owner decision](../../operations/2026-09-09-xp-calibration-deferred.md) retains the
+formula and defers pacing calibration without rewriting this failed-run evidence.
 
 The schema-2 S1 receipt checkpoint is integrated at `cfd23ad`. A full package
 run executed 1937 tests / 222 suites and exposed 32 issues, classified in
@@ -222,7 +226,9 @@ run executed 1937 tests / 222 suites and exposed 32 issues, classified in
 fixtures, S1 schema-2/derived compatibility issues assigned to S1, the calibration
 gap above, and the empty-suffix case below. The old P-only calibration is now
 explicitly historical, under a private no-S version ID; its original targets and
-fixture remain intact. The actual S2 level-80 assertion still fails visibly.
+fixture remain intact. The actual S2 level-80 assertion failed visibly in that
+run; the later decision replaces obsolete pacing gates with current-formula
+regression assertions, keeping the actual fold and its disclosed fixture.
 
 After S2 fixture corrections, the bounded gate passed **112 tests / 18 suites**
 (`/tmp/ironroad-s2-bounded-green.log`). It covers strict route/auth/size errors,
