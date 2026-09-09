@@ -889,7 +889,8 @@
       "evidence": [
         "docs/operations/2026-09-09-real-workout-push-proof.md",
         "docs/operations/2026-09-09-workout-slice-release.md",
-        "docs/operations/push-notifications.md#8-operator-todo--real-closed-app-workout-proof"
+        "docs/operations/push-notifications.md#8-operator-todo--real-closed-app-workout-proof",
+        "https://github.com/OlliePage/ironroad/pull/63"
       ],
       "updated": "2026-09-09",
       "branch": "codex/real-workout-push-proof",
@@ -4981,7 +4982,8 @@
       ],
       "evidence": [
         "docs/operations/2026-09-09-real-workout-push-proof.md",
-        "docs/operations/2026-09-09-xp-calibration-deferred.md"
+        "docs/operations/2026-09-09-xp-calibration-deferred.md",
+        "https://github.com/OlliePage/ironroad/pull/63"
       ],
       "updated": "2026-09-09"
     }
