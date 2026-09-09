@@ -63,7 +63,7 @@ struct APNsPushProviderTests {
         await pool.shutdown()
     }
 
-    @Test("Both platforms preserve the legacy envelope and frozen artwork", arguments: PushPlatform.allCases)
+    @Test("Existing aggregates preserve frozen wire and use ordinary-preview fallback", arguments: PushPlatform.allCases)
     func frozenArtworkAndLegacyEnvelope(_ platform: PushPlatform) throws {
         // Deliberately disagree with the words: artwork comes from the stored
         // icon, never from parsing copy or recomputing the biggest skill.
@@ -95,12 +95,59 @@ struct APNsPushProviderTests {
         let title = try #require(alert["title"])
         let body = try #require(alert["body"])
         let category = try #require(aps["category"] as? String)
-        let preview = try #require(LevelUpNotificationPreview.parse(userInfo: root,
-            title: title, body: body, categoryIdentifier: category))
-        #expect(preview.eventID == old.eventID)
-        #expect(preview.skill == .forearms)
-        #expect(preview.title == presentation.title)
-        #expect(preview.body == presentation.body)
+        #expect(LevelUpNotificationPreview.parse(userInfo: root,
+            title: title, body: body, categoryIdentifier: category) == nil)
+        #expect(root["level_up_version"] == nil)
+        #expect(root["notification_id"] == nil)
+        #expect(root["final_level"] == nil)
+    }
+
+    @Test("Two final-level notices keep distinct APNs identities and one canonical route", arguments: PushPlatform.allCases)
+    func perSkillRequests(_ platform: PushPlatform) throws {
+        let notices = try [LevelUpNotificationContent.make(eventID: Self.eventID, skill: .chest, finalLevel: 30),
+                           LevelUpNotificationContent.make(eventID: Self.eventID, skill: .triceps, finalLevel: 2)]
+        var requests: [APNsTransportRequest] = []
+        for (index, notice) in notices.enumerated() {
+            let apnsID = UUID(uuidString: index == 0 ? "11111111-1111-1111-1111-111111111111" : "22222222-2222-2222-2222-222222222222")!
+            let claim = Self.claim(platform: platform, collapseID: notice.notificationID,
+                presentation: Self.noticePresentation(notice), notice: notice, apnsID: apnsID)
+            let request = try APNsPushProvider.makeRequest(claim)
+            requests.append(request)
+            #expect(try APNsPushProvider.makeRequest(claim) == request)
+            let root = try #require(JSONSerialization.jsonObject(with: request.body) as? [String: Any])
+            #expect(Set(root.keys) == ["aps", "schema_version", "event_id", "route", "icon_token",
+                                      "level_up_version", "notification_id", "final_level"])
+            #expect(root["level_up_version"] as? Int == 1)
+            #expect(root["notification_id"] as? String == notice.notificationID)
+            #expect(root["final_level"] as? Int == notice.finalLevel)
+            let aps = try #require(root["aps"] as? [String: Any])
+            let alert = try #require(aps["alert"] as? [String: String])
+            #expect(alert == ["title": "Congratulations!", "body": notice.body])
+            #expect(aps["mutable-content"] as? Int == (platform == .ios ? 1 : nil))
+            #expect(request.headers["apns-collapse-id"] == notice.notificationID)
+            #expect(request.headers["apns-id"] == apnsID.uuidString.lowercased())
+            let old = try JSONDecoder().decode(LegacyEnvelope.self, from: request.body)
+            #expect(old.eventID == Self.eventID && old.route == "workout_outcome")
+            let parsed = LevelUpNotificationPreview.parse(userInfo: root, title: notice.title, body: notice.body,
+                categoryIdentifier: WorkoutOutcomeCategoryIdentifier.levelUp.rawValue)
+            #expect(parsed == notice)
+        }
+        #expect(Set(requests.compactMap { $0.headers["apns-collapse-id"] }).count == 2)
+        #expect(Set(requests.compactMap { $0.headers["apns-id"] }).count == 2)
+    }
+
+    @Test("Mismatched per-skill copy or collapse identity never reaches transport")
+    func inconsistentPerSkillClaim() async throws {
+        let notice = try LevelUpNotificationContent.make(eventID: Self.eventID, skill: .chest, finalLevel: 30)
+        let transport = ScriptedAPNsTransport()
+        let pool = APNsProviderPool(sandbox: transport, production: ScriptedAPNsTransport(), refreshFactory: { _ in ScriptedAPNsTransport() })
+        let provider = APNsPushProvider(pool: pool)
+        for claim in [Self.claim(presentation: Self.noticePresentation(notice), notice: notice),
+                      Self.claim(collapseID: notice.notificationID, presentation: Self.presentation(), notice: notice)] {
+            #expect(await provider.send(claim) == .permanentFailure(reason: "apns_invalid_delivery"))
+        }
+        #expect(await transport.recordedRequests().isEmpty)
+        await pool.shutdown()
     }
 
     @Test("Other categories keep their original wire without celebration art", arguments: PushPlatform.allCases)
@@ -145,8 +192,12 @@ struct APNsPushProviderTests {
             .deletingLastPathComponent().deletingLastPathComponent()
             .appendingPathComponent("Apps/Fixtures/Notifications")
         for (file, expectedSkill, mutable) in [
-            ("multi-level-bench.apns", Skill.chest as Skill?, true),
-            ("multi-level-bench-watch.apns", Skill.chest as Skill?, false),
+            ("multi-level-bench.apns", nil, true),
+            ("multi-level-bench-watch.apns", nil, false),
+            ("chest-level-30.apns", Skill.chest as Skill?, true),
+            ("chest-level-30-watch.apns", Skill.chest as Skill?, false),
+            ("triceps-level-2.apns", Skill.triceps as Skill?, true),
+            ("triceps-level-2-watch.apns", Skill.triceps as Skill?, false),
             ("malformed-art.apns", nil, true)
         ] {
             let data = try Data(contentsOf: directory.appendingPathComponent(file))
@@ -354,7 +405,9 @@ struct APNsPushProviderTests {
         platform: PushPlatform = .ios,
         environment: PushEnvironment = .sandbox,
         collapseID: String = eventID,
-        presentation: WorkoutOutcomePresentationPayload = presentation()
+        presentation: WorkoutOutcomePresentationPayload = presentation(),
+        notice: LevelUpNotificationPreview? = nil,
+        apnsID: UUID = UUID(uuidString: "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee")!
     ) -> ClaimedPushDelivery {
         ClaimedPushDelivery(
             deliveryID: "delivery-1",
@@ -365,14 +418,21 @@ struct APNsPushProviderTests {
             topic: platform.topic,
             token: try! PushToken(hexadecimal: "01020304"),
             registrationRevision: 1,
-            apnsID: UUID(uuidString: "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee")!,
+            apnsID: apnsID,
             collapseID: collapseID,
             presentation: presentation,
             terminalAt: terminalAt,
             expiresAt: expiration,
             leaseID: UUID(uuidString: "11111111-2222-3333-4444-555555555555")!,
-            attempt: 1
+            attempt: 1,
+            levelUpNotification: notice
         )
+    }
+
+    private static func noticePresentation(_ notice: LevelUpNotificationPreview) -> WorkoutOutcomePresentationPayload {
+        .init(contentVersion: LevelUpNotificationContent.contentVersion, category: .levelUp, categoryIdentifier: .levelUp,
+              title: notice.title, body: notice.body, iconToken: .skill(notice.skill), actionIdentifier: .viewLevels,
+              actionTitle: "View levels", route: .workoutOutcome)
     }
 
     private static func presentation(

@@ -251,7 +251,7 @@ public struct MonitoringMeasurements: Sendable, Equatable {
     /// `observed_at` age window let a permanently unscored workout "age out"
     /// to `ok` once it passed the window, while still unscored).
     public var unscoredWorkouts: Int
-    /// `COUNT(push_delivery.state = 'dead_letter')`, already filtered to
+    /// Dead-letter rows across all durable notification queues, filtered to
     /// rows created in the last `MonitoringThresholds.deadLetterWindowDays`.
     /// Deployment-wide, not scoped to the resolved user: the outbox itself
     /// is deployment-wide by design (see HANDOVER's *Multi-user seams*).

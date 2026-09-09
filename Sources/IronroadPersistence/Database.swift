@@ -1537,7 +1537,8 @@ public struct IronroadDatabase: Sendable {
         }
 
         // v23–v32 are reserved by the grill workstreams. W1 owns v33;
-        // S1 repair owns v34, workout import v35, and unstarted accounts v36+.
+        // S1 repair owns v34, workout import v35, per-skill notices v36,
+        // and unstarted accounts v37+.
         // Plain ADD COLUMN remains portable to production's Jammy SQLite.
         migrator.registerMigration("v33-workout-xp-policy") { db in
             try db.execute(sql: """
@@ -1736,6 +1737,10 @@ public struct IronroadDatabase: Sendable {
                 """)
         }
 
+
+        migrator.registerMigration("v36-per-skill-level-up-notifications") { db in
+            try migratePerSkillLevelUpNotifications(in: db)
+        }
 
         return migrator
     }

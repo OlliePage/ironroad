@@ -338,7 +338,17 @@ struct SQLiteWorkoutOutcomeFinalizer: Sendable {
         )
         try trigger(.afterReceipt)
 
-        if deliveryCreationEnabled, presented.isPushEligible {
+        guard let stored = try readStoredWorkoutOutcome(eventID: shell.eventID, for: user, from: db) else {
+            throw SQLiteWorkoutOutcomeFinalizerError.invalidEvent(workoutID: workoutID)
+        }
+        let levelNotices = try LevelUpNotificationContent.notices(for: stored)
+        try insertWorkoutLevelUpNotices(levelNotices, finalizedAt: finalizedAt,
+            deliveryCreationEnabled: deliveryCreationEnabled && preferences.levelUps,
+            deliveryIDGenerator: deliveryIDGenerator, apnsIDGenerator: apnsIDGenerator, in: db, for: user)
+
+        // Per-skill notices replace the aggregate only when level-ups are
+        // selected. Otherwise preserve the existing summary/reward preferences.
+        if levelNotices.isEmpty || !preferences.levelUps, deliveryCreationEnabled, presented.isPushEligible {
             // Only this user's own registered devices: a push about one
             // account's workout must never reach another account's phone.
             let registrations = try Row.fetchAll(
@@ -383,15 +393,6 @@ struct SQLiteWorkoutOutcomeFinalizer: Sendable {
         }
         try trigger(.afterDeliveries)
 
-        guard let stored = try readStoredWorkoutOutcome(
-            eventID: shell.eventID,
-            for: user,
-            from: db
-        ) else {
-            throw SQLiteWorkoutOutcomeFinalizerError.invalidEvent(
-                workoutID: workoutID
-            )
-        }
         return stored
     }
 

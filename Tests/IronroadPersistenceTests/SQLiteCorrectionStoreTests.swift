@@ -11,7 +11,7 @@ import Testing
 struct SQLiteCorrectionStoreTests {
     private let instant = Date(timeIntervalSince1970: 30_000)
 
-    @Test("The existing delivery worker drains both FK-backed outboxes with stored copy")
+    @Test("The existing delivery worker drains per-skill notices and neutral corrections with stored copy")
     func workerDrainsCorrectionAndWorkout() async throws {
         let database = try IronroadDatabase.inMemory()
         try await register(database: database)
@@ -31,10 +31,28 @@ struct SQLiteCorrectionStoreTests {
         #expect(corrected.presentation == (try await SQLiteGameEventStore(database: database).correction(eventID: correctionID, for: .owner))?.presentation)
         #expect(corrected.presentation.title == "Stats updated")
         let states = try await database.writer.read { db in
-            (try String.fetchAll(db, sql: "SELECT state FROM push_delivery"),
-             try String.fetchAll(db, sql: "SELECT state FROM correction_push_delivery"))
+            (try String.fetchAll(db, sql: "SELECT state FROM level_up_push_delivery"),
+             try String.fetchAll(db, sql: "SELECT state FROM correction_push_delivery"),
+             try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM push_delivery"))
         }
-        #expect(states.0 == ["accepted"] && states.1 == ["accepted"])
+        #expect(states.0 == ["accepted"] && states.1 == ["accepted"] && states.2 == 0)
+        let raised = try #require(sent.first { $0.eventID == workoutID })
+        #expect(raised.levelUpNotification?.skill == .chest)
+        #expect(raised.presentation.title == "Congratulations!")
+        #expect(corrected.levelUpNotification == nil)
+    }
+
+    @Test("A failed neutral correction contributes to the shared dead-letter monitor")
+    func correctionDeadLetterMonitoring() async throws {
+        let database = try IronroadDatabase.inMemory()
+        try await register(database: database)
+        _ = try await seed(database: database, key: "monitored", at: instant, deliveryCreationEnabled: true)
+        let outbox = SQLiteProgressionNotificationOutbox(database: database)
+        let claim = try #require(try await outbox.claimDue(at: instant, limit: 20, leaseTTL: 30).first)
+        #expect(claim.levelUpNotification == nil)
+        #expect(try await outbox.complete(claim, result: .permanentFailure(reason: "test_failure"), at: instant, retryAt: nil) == .applied)
+        let measured = try await SQLiteMonitoringStore(database: database).measure(at: instant, for: .owner)
+        #expect(measured.deadLetterPushes == 1)
     }
 
     @Test("Correction lease reclamation rejects an old worker and respects retry deadlines")

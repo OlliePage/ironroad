@@ -12,6 +12,74 @@ struct WorkoutOutcomeSnapshotMigrationTests {
     private let tables = ["game_event", "game_event_skill_award", "game_event_presentation", "event_receipt",
                           "push_delivery", "device_push_registration", "recovery_energy_xp_outcome"]
 
+    @Test("Per-skill migration leaves old pending, leased and accepted alerts frozen and never fans them out")
+    func perSkillMigrationPreservesExistingDeliveries() throws {
+        let queue = try oldDatabase()
+        try IronroadDatabase.migrator.migrate(queue, upTo: "v35-workout-import-recovery")
+        try queue.write { db in
+            try db.execute(sql: """
+                INSERT INTO device_push_registration (installation_id, platform, environment, topic, token,
+                    revision, app_version, enabled, updated_at)
+                VALUES ('33333333-3333-3333-3333-333333333333', 'ios', 'sandbox', 'uk.co.ollie.ironroad',
+                    ?, 1, 'test', 1, 150)
+                """, arguments: [Data([3])])
+            try db.execute(sql: """
+                INSERT INTO push_delivery (delivery_id, event_id, installation_id, platform, registration_revision,
+                    apns_id, collapse_id, state, attempts, created_at, due_at, expires_at, completed_at)
+                VALUES ('accepted-before-v36', ?, '33333333-3333-3333-3333-333333333333', 'ios', 1,
+                    '33333333-3333-3333-3333-333333333333', ?, 'accepted', 1, 200, 200, 1000, 250)
+                """, arguments: [terminalID, terminalID])
+        }
+        let names = try queue.read { db in
+            try String.fetchAll(db, sql: "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name <> 'grdb_migrations' ORDER BY name")
+        }
+        func allOldRows() throws -> [String: [SQLiteTestRowSnapshot]] {
+            try queue.read { db in
+                try Dictionary(uniqueKeysWithValues: names.map {
+                    ($0, try SQLiteTestRowSnapshot.fetchAll(db, sql: "SELECT rowid, * FROM \($0) ORDER BY rowid"))
+                })
+            }
+        }
+        let before = try allOldRows()
+        for _ in 0..<2 {
+            try IronroadDatabase.migrator.migrate(queue)
+            #expect(try allOldRows() == before)
+            try queue.read { db in
+                #expect(try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM workout_level_up_notice") == 0)
+                #expect(try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM level_up_push_delivery") == 0)
+                #expect(try Int.fetchOne(db, sql: "PRAGMA foreign_keys") == 1)
+                #expect(try String.fetchOne(db, sql: "PRAGMA integrity_check") == "ok")
+                try db.checkForeignKeys()
+                let targets = try Row.fetchAll(db, sql: "PRAGMA foreign_key_list(push_delivery)").map { $0["table"] as String }
+                #expect(targets == ["device_push_registration", "device_push_registration", "game_event"])
+                let receipt = try #require(try readStoredWorkoutOutcome(eventID: terminalID, for: .owner, from: db))
+                #expect(receipt.schemaVersion == 1 && receipt.seenAt == Date(timeIntervalSince1970: 250))
+                #expect(receipt.presentation.body == "Chest is now level 3.")
+            }
+        }
+    }
+
+    @Test("Failed per-skill migration leaves no new table, index or trigger")
+    func perSkillMigrationRollback() throws {
+        let queue = try oldDatabase()
+        try IronroadDatabase.migrator.migrate(queue, upTo: "v35-workout-import-recovery")
+        let before = try queue.read { db in
+            try SQLiteTestRowSnapshot.fetchAll(db, sql: "SELECT * FROM sqlite_master ORDER BY type, name")
+        }
+        enum Injected: Error { case afterCreate }
+        var failing = DatabaseMigrator()
+        failing.registerMigration("test-v36-failure") { db in
+            try migratePerSkillLevelUpNotifications(in: db)
+            throw Injected.afterCreate
+        }
+        #expect(throws: Injected.self) { try failing.migrate(queue) }
+        try queue.read { db in
+            #expect(try SQLiteTestRowSnapshot.fetchAll(db, sql: "SELECT * FROM sqlite_master ORDER BY type, name") == before)
+            #expect(try Int.fetchOne(db, sql: "PRAGMA foreign_keys") == 1)
+            try db.checkForeignKeys()
+        }
+    }
+
     @Test("Upgrade preserves old terminal receipts, seen state, pending shells and leased deliveries")
     func preservesVersionOneRowsAndForeignKeys() throws {
         let queue = try oldDatabase()

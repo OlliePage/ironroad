@@ -47,6 +47,9 @@ struct APNsWireMessage: APNSMessage, Equatable {
     let eventID: String
     let route: String
     let iconToken: String?
+    let levelUpVersion: Int?
+    let notificationID: String?
+    let finalLevel: Int?
 
     enum CodingKeys: String, CodingKey {
         case aps
@@ -54,6 +57,9 @@ struct APNsWireMessage: APNSMessage, Equatable {
         case eventID = "event_id"
         case route
         case iconToken = "icon_token"
+        case levelUpVersion = "level_up_version"
+        case notificationID = "notification_id"
+        case finalLevel = "final_level"
     }
 }
 
@@ -135,6 +141,16 @@ public struct APNsPushProvider: PushProvider, Sendable {
         } else {
             iconToken = nil
         }
+        if let notice = delivery.levelUpNotification {
+            guard notice.eventID == delivery.eventID,
+                  notice.notificationID == delivery.collapseID,
+                  delivery.presentation.category == .levelUp,
+                  delivery.presentation.iconToken == .skill(notice.skill),
+                  delivery.presentation.title == notice.title,
+                  delivery.presentation.body == notice.body else {
+                throw APNsProviderRequestError.invalidDelivery
+            }
+        }
         let message = APNsWireMessage(
             aps: .init(
                 alert: .init(
@@ -147,7 +163,10 @@ public struct APNsPushProvider: PushProvider, Sendable {
             schemaVersion: 1,
             eventID: delivery.eventID,
             route: delivery.presentation.route.rawValue,
-            iconToken: iconToken
+            iconToken: iconToken,
+            levelUpVersion: delivery.levelUpNotification == nil ? nil : 1,
+            notificationID: delivery.levelUpNotification?.notificationID,
+            finalLevel: delivery.levelUpNotification?.finalLevel
         )
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]

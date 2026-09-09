@@ -4,9 +4,15 @@ import IronroadCore
 import IronroadServer
 
 enum SQLiteNotificationEventKind: Sendable {
-    case workout, correction
-    var deliveryTable: String { self == .workout ? "push_delivery" : "correction_push_delivery" }
-    var eventTable: String { self == .workout ? "game_event" : "correction_event" }
+    case workout, correction, levelUp
+    var deliveryTable: String {
+        switch self {
+        case .workout: "push_delivery"
+        case .correction: "correction_push_delivery"
+        case .levelUp: "level_up_push_delivery"
+        }
+    }
+    var eventTable: String { self == .correction ? "correction_event" : "game_event" }
 }
 
 public struct SQLiteNotificationOutbox: NotificationOutbox {
@@ -47,11 +53,21 @@ public struct SQLiteNotificationOutbox: NotificationOutbox {
 
         return try await database.writer.write { db in
             try cancelExpiredAndStaleDeliveries(at: at, kind: kind, in: db)
+            let noticeJoin = kind == .levelUp ? """
+                JOIN workout_level_up_notice notice ON notice.notification_id = delivery.notification_id
+                    AND notice.event_id = delivery.event_id AND notice.user_id = delivery.user_id
+                """ : ""
+            let skillCases = Skill.allCases.enumerated().map { "WHEN '\($0.element.rawValue)' THEN \($0.offset)" }.joined(separator: " ")
+            let noticeOrder = kind == .levelUp ? """
+                delivery.event_id ASC, CASE notice.skill \(skillCases) END ASC,
+                delivery.installation_id ASC, delivery.platform ASC,
+                """ : ""
             let candidates = try String.fetchAll(
                 db,
                 sql: """
                     SELECT delivery.delivery_id
                     FROM \(kind.deliveryTable) delivery
+                    \(noticeJoin)
                     JOIN device_push_registration registration
                       ON registration.installation_id = delivery.installation_id
                      AND registration.platform = delivery.platform
@@ -67,6 +83,7 @@ public struct SQLiteNotificationOutbox: NotificationOutbox {
                       )
                     ORDER BY delivery.due_at ASC,
                              delivery.created_at ASC,
+                             \(noticeOrder)
                              delivery.delivery_id ASC
                     LIMIT ?
                     """,
@@ -302,6 +319,7 @@ private func loadClaim(
                    delivery.platform, delivery.registration_revision,
                    delivery.apns_id, delivery.collapse_id,
                    delivery.attempts, delivery.expires_at, delivery.user_id,
+                   \(kind == .levelUp ? "delivery.notification_id" : "NULL") AS notification_id,
                    event.finalized_at, registration.environment,
                    registration.topic, registration.token
             FROM \(kind.deliveryTable) delivery
@@ -324,13 +342,20 @@ private func loadClaim(
           row["topic"] as String == platform.topic,
           let token = try? PushToken(bytes: row["token"] as Data),
           let apnsID = UUID(uuidString: row["apns_id"] as String),
-          let owner = try? UserID(row["user_id"] as String),
-          let presentation = try readNotificationPresentation(
-              kind: kind,
-              eventID: row["event_id"],
-              for: owner,
-              from: db
-          ) else { throw PushContractError.unavailable }
+          let owner = try? UserID(row["user_id"] as String) else { throw PushContractError.unavailable }
+    let presentation: WorkoutOutcomePresentationPayload
+    let levelUpNotification: LevelUpNotificationPreview?
+    if kind == .levelUp {
+        guard let notificationID: String = row["notification_id"],
+              let stored = try readStoredWorkoutLevelUpNotice(eventID: row["event_id"],
+                  notificationID: notificationID, for: owner, from: db) else { throw PushContractError.unavailable }
+        (levelUpNotification, presentation) = stored
+    } else {
+        guard let stored = try readNotificationPresentation(kind: kind, eventID: row["event_id"],
+            for: owner, from: db) else { throw PushContractError.unavailable }
+        presentation = stored
+        levelUpNotification = nil
+    }
 
     return ClaimedPushDelivery(
         deliveryID: deliveryID,
@@ -347,7 +372,8 @@ private func loadClaim(
         terminalAt: Date(timeIntervalSince1970: row["finalized_at"]),
         expiresAt: Date(timeIntervalSince1970: row["expires_at"]),
         leaseID: leaseID,
-        attempt: row["attempts"]
+        attempt: row["attempts"],
+        levelUpNotification: levelUpNotification
     )
 }
 
@@ -404,5 +430,6 @@ private func readNotificationPresentation(kind: SQLiteNotificationEventKind, eve
     switch kind {
     case .workout: return try readStoredWorkoutOutcome(eventID: eventID, for: user, from: db)?.presentation
     case .correction: return try readStoredCorrection(eventID: eventID, for: user, from: db)?.presentation
+    case .levelUp: throw PushContractError.unavailable
     }
 }

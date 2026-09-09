@@ -226,19 +226,20 @@ struct SQLiteWorkoutOutcomeFinalizerTests {
 
             let counts = try [
                 "game_event_skill_award", "game_event_presentation",
-                "event_receipt", "push_delivery"
+                "event_receipt", "push_delivery", "workout_level_up_notice", "level_up_push_delivery"
             ].map { table in
                 try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM \(table)") ?? -1
             }
-            #expect(counts == [1, 1, 1, 1])
+            #expect(counts == [1, 1, 1, 0, 1, 1])
             let delivery = try #require(
-                try Row.fetchOne(db, sql: "SELECT * FROM push_delivery")
+                try Row.fetchOne(db, sql: "SELECT * FROM level_up_push_delivery")
             )
             #expect(delivery["delivery_id"] as String == "delivery-complete")
             #expect(delivery["event_id"] as String == eventID)
             #expect(delivery["registration_revision"] as Int == 1)
             #expect(delivery["apns_id"] as String == apnsID.uuidString.lowercased())
-            #expect(delivery["collapse_id"] as String == eventID)
+            #expect(delivery["notification_id"] as String == eventID + ".level.chest")
+            #expect(delivery["collapse_id"] as String == eventID + ".level.chest")
             #expect(delivery["state"] as String == "pending")
             #expect(delivery["attempts"] as Int == 0)
             #expect(delivery["expires_at"] as Double
@@ -445,13 +446,14 @@ struct SQLiteWorkoutOutcomeFinalizerTests {
                 )
                 let deliveryCount = try Int.fetchOne(
                     db,
-                    sql: "SELECT COUNT(*) FROM push_delivery WHERE event_id = ?",
+                    sql: "SELECT COUNT(*) FROM level_up_push_delivery WHERE event_id = ?",
                     arguments: [eventID]
                 )
                 #expect(state == "terminal")
                 #expect(presentationCount == 1)
                 #expect(receiptCount == 1)
                 #expect(deliveryCount == 1)
+            #expect(try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM push_delivery WHERE event_id = ?", arguments: [eventID]) == 0)
             }
         }
     }
@@ -512,10 +514,11 @@ struct SQLiteWorkoutOutcomeFinalizerTests {
             #expect(outcome.reward == nil)
             let deliveryCount = try Int.fetchOne(
                 db,
-                sql: "SELECT COUNT(*) FROM push_delivery WHERE event_id = ?",
+                sql: "SELECT COUNT(*) FROM level_up_push_delivery WHERE event_id = ?",
                 arguments: [eventID]
             )
             #expect(deliveryCount == 1)
+            #expect(try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM push_delivery WHERE event_id = ?", arguments: [eventID]) == 0)
         }
     }
 
@@ -794,12 +797,13 @@ struct SQLiteWorkoutOutcomeFinalizerTests {
             )
             let deliveryCount = try Int.fetchOne(
                 db,
-                sql: "SELECT COUNT(*) FROM push_delivery WHERE event_id = ?",
+                sql: "SELECT COUNT(*) FROM level_up_push_delivery WHERE event_id = ?",
                 arguments: [eventID]
             )
             #expect(outcome.presentation == frozen)
             #expect(outcome.presentation.contentVersion == 2)
             #expect(deliveryCount == 1)
+            #expect(try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM push_delivery WHERE event_id = ?", arguments: [eventID]) == 0)
         }
     }
 
@@ -886,7 +890,7 @@ struct SQLiteWorkoutOutcomeFinalizerTests {
             ) == 1)
             #expect(try Int.fetchOne(
                 db,
-                sql: "SELECT COUNT(*) FROM push_delivery WHERE event_id = ?",
+                sql: "SELECT COUNT(*) FROM level_up_push_delivery WHERE event_id = ?",
                 arguments: [eventID]
             ) == 0)
             #expect(try Int.fetchOne(
@@ -1058,7 +1062,7 @@ struct SQLiteWorkoutOutcomeFinalizerTests {
             )
             let counts = try [
                 "game_event_skill_award", "game_event_progression", "game_event_presentation",
-                "event_receipt", "push_delivery"
+                "event_receipt", "push_delivery", "workout_level_up_notice", "level_up_push_delivery"
             ].map { table in
                 try Int.fetchOne(
                     db,
@@ -1068,7 +1072,7 @@ struct SQLiteWorkoutOutcomeFinalizerTests {
             }
             #expect(energyStatus == "pending")
             #expect(eventState == "pending")
-            #expect(counts == [0, 0, 0, 0, 0])
+            #expect(counts == [0, 0, 0, 0, 0, 0, 0])
         }
     }
 

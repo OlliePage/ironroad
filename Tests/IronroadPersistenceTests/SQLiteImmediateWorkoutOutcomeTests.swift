@@ -116,9 +116,10 @@ struct SQLiteImmediateWorkoutOutcomeTests {
         let snapshot = try await scoreSnapshot(database: database)
         for table in ["workout_log", "recovery_energy_xp_outcome", "muscle_memory_event",
                       "equipment_drop", "skill_pet", "session_drop", "clue_scroll",
-                      "rolling_best", "event_receipt", "push_delivery"] {
+                      "rolling_best", "event_receipt", "workout_level_up_notice", "level_up_push_delivery"] {
             #expect(snapshot[table]?.count == 1, "Missing successful retry write in \(table)")
         }
+        #expect(snapshot["push_delivery"]?.count == 0)
         await #expect(throws: DuplicateXPAppend.self) {
             try await score(database: database, id: "workout", xpBySkill: [.chest: 400],
                 store: healthy, allStateWrites: true)
@@ -222,7 +223,9 @@ struct SQLiteImmediateWorkoutOutcomeTests {
         #expect(result.totalXP == 120)
         let snapshot = try await scoreSnapshot(database: database)
         #expect(snapshot["event_receipt"]?.count == 1)
-        #expect(snapshot["push_delivery"]?.count == (enabled && !optedOut ? 1 : 0))
+        #expect(snapshot["workout_level_up_notice"]?.count == 1)
+        #expect(snapshot["level_up_push_delivery"]?.count == (enabled && !optedOut ? 1 : 0))
+        #expect(snapshot["push_delivery"]?.count == 0)
     }
 
     @Test("A duplicate score after reopen preserves original copy and exactly one receipt")
@@ -316,7 +319,8 @@ struct SQLiteImmediateWorkoutOutcomeTests {
                 "xp_award", "xp_event", "workout_log", "workout_exercise", "workout_set", "workout_set_xp",
                 "recovery_energy_workout_debit", "recovery_energy_xp_outcome", "muscle_memory_event",
                 "equipment_drop", "skill_pet", "session_drop", "clue_scroll", "rolling_best",
-                "game_event", "game_event_skill_award", "game_event_progression", "game_event_presentation", "event_receipt", "push_delivery"
+                "game_event", "game_event_skill_award", "game_event_progression", "game_event_presentation", "event_receipt", "push_delivery",
+                "workout_level_up_notice", "level_up_push_delivery"
             ].map { table in (table, try Row.fetchAll(db, sql: "SELECT * FROM \(table) ORDER BY rowid")) })
         }
     }

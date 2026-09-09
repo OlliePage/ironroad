@@ -6,7 +6,7 @@ import Testing
 
 @testable import IronroadPersistence
 
-@Suite("SQLite notification outbox")
+@Suite("SQLite legacy notification outbox")
 struct SQLiteNotificationOutboxTests {
     private let installationID = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"
     private let terminalAt = Date(timeIntervalSince1970: 30_000)
@@ -382,9 +382,22 @@ struct SQLiteNotificationOutboxTests {
             database: database,
             workoutID: workoutID,
             finalizedAt: finalizedAt,
-            deliveryCreationEnabled: true,
-            deliveryIDGenerator: { deliveryID },
-            apnsIDGenerator: UUID.init
+            deliveryCreationEnabled: false
         )
+        // Grandfathered aggregate rows remain sendable after v36. New finals
+        // use the per-skill queue; this suite deliberately exercises the old
+        // table and its unchanged canonical presentation join.
+        try await database.writer.write { db in
+            try db.execute(sql: """
+                INSERT INTO push_delivery (user_id, delivery_id, event_id, installation_id,
+                    platform, registration_revision, apns_id, collapse_id, state, attempts,
+                    created_at, due_at, expires_at)
+                SELECT user_id, ?, ?, installation_id, platform, revision, ?, ?, 'pending', 0, ?, ?, ?
+                FROM device_push_registration WHERE user_id = 'owner' AND installation_id = ? AND platform = 'ios'
+                """, arguments: [deliveryID, eventID, UUID().uuidString.lowercased(), eventID,
+                    finalizedAt.timeIntervalSince1970, finalizedAt.timeIntervalSince1970,
+                    finalizedAt.addingTimeInterval(86_400).timeIntervalSince1970, installationID])
+            #expect(db.changesCount == 1)
+        }
     }
 }

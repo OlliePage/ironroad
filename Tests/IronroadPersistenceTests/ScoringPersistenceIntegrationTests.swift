@@ -299,40 +299,45 @@ struct ScoringPersistenceIntegrationTests {
                 arguments: [eventID]
             ) == 1)
 
-            let deliveries = try Row.fetchAll(
-                db,
-                sql: """
-                    SELECT delivery.event_id, delivery.platform,
-                           delivery.registration_revision,
-                           registration.environment, registration.topic,
-                           presentation.title, presentation.body
-                    FROM push_delivery delivery
-                    JOIN device_push_registration registration
-                      ON registration.installation_id = delivery.installation_id
-                     AND registration.platform = delivery.platform
-                     AND registration.revision = delivery.registration_revision
-                    JOIN game_event_presentation presentation
-                      ON presentation.event_id = delivery.event_id
-                    WHERE delivery.event_id = ?
-                    ORDER BY delivery.platform
-                    """,
-                arguments: [eventID]
-            )
-            #expect(deliveries.count == 2)
-            #expect(deliveries.map { $0["platform"] as String }
-                == ["ios", "watchos"])
-            #expect(deliveries.map { $0["topic"] as String }
-                == ["uk.co.ollie.ironroad", "uk.co.ollie.ironroad.watch"])
-            // The v2 amounts above include S = sqrt((100 * (1 + 5/30)) / 80),
-            // P(1) and recorded 11/10 Energy. The resulting 1,503 whole XP
-            // crosses Chest to 9 and Triceps to 4; both deliveries use that
-            // same stored canonical copy.
+            // The parent keeps its frozen aggregate receipt while transport
+            // uses one final-level notice per increased skill and own device.
+            let canonical = try #require(try readStoredWorkoutOutcome(eventID: eventID, for: .owner, from: db))
+            #expect(canonical.presentation.title == "11 levels gained!")
+            #expect(canonical.presentation.body == "Chest 1 → 9 · Triceps 1 → 4 · 1,503 XP earned.")
+            #expect(try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM push_delivery WHERE event_id = ?", arguments: [eventID]) == 0)
+            let deliveries = try Row.fetchAll(db, sql: """
+                SELECT delivery.event_id, delivery.notification_id, delivery.platform,
+                    delivery.registration_revision, registration.environment, registration.topic,
+                    notice.skill, notice.final_level, notice.presentation_json
+                FROM level_up_push_delivery delivery
+                JOIN device_push_registration registration
+                  ON registration.installation_id = delivery.installation_id
+                 AND registration.platform = delivery.platform
+                 AND registration.revision = delivery.registration_revision
+                 AND registration.user_id = delivery.user_id
+                JOIN workout_level_up_notice notice
+                  ON notice.notification_id = delivery.notification_id
+                 AND notice.event_id = delivery.event_id AND notice.user_id = delivery.user_id
+                WHERE delivery.event_id = ? AND delivery.user_id = 'owner'
+                ORDER BY notice.skill, delivery.platform
+                """, arguments: [eventID])
+            #expect(deliveries.count == 4)
+            #expect(deliveries.map { $0["platform"] as String } == ["ios", "watchos", "ios", "watchos"])
+            #expect(deliveries.map { $0["topic"] as String } == [
+                "uk.co.ollie.ironroad", "uk.co.ollie.ironroad.watch",
+                "uk.co.ollie.ironroad", "uk.co.ollie.ironroad.watch"])
+            #expect(deliveries.map { $0["final_level"] as Int } == [9, 9, 4, 4])
             for delivery in deliveries {
+                let skill = try #require(Skill(rawValue: delivery["skill"]))
+                let presentation = try JSONDecoder().decode(WorkoutOutcomePresentationPayload.self,
+                    from: Data((delivery["presentation_json"] as String).utf8))
                 #expect((delivery["event_id"] as String) == eventID)
+                #expect((delivery["notification_id"] as String) == eventID + ".level." + skill.rawValue)
                 #expect((delivery["registration_revision"] as Int) == 1)
                 #expect((delivery["environment"] as String) == "sandbox")
-                #expect((delivery["title"] as String) == "11 levels gained!")
-                #expect((delivery["body"] as String) == "Chest 1 → 9 · Triceps 1 → 4 · 1,503 XP earned.")
+                #expect(presentation.title == "Congratulations!")
+                #expect(presentation.body == "Your \(skill.displayName) level is now \(delivery["final_level"] as Int).")
+                #expect(presentation.iconToken == .skill(skill))
             }
         }
     }
