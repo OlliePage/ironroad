@@ -6,18 +6,24 @@ Developer account change, secret rotation, or physical-device installation.
 Those steps are labelled **OPERATOR TODO** and require a separate authorised
 maintenance window.
 
-Per `docs/operations/production-runbook.md` §0, the cutover to Fly app
-`ironroad` happened on 2026-09-03 — superseding the earlier state where
-production still ran as `fitness-xp` with the legacy database filename — but
-that account is the runbook's own record, not independently reproved in this
-session; confirm the live app and release from the Fly dashboard before
-using any `ironroad` app/URL command below. The commands below describe that
-post-cutover target; they are not themselves evidence that the notification
-release has been deployed on top of it. Complete section 0's remaining
-operator steps for Hevy delivery before relying on any `ironroad.fly.dev`
-response being a real workout history. Configure each installed client for the
-intended server. Configure the current candidate on iPhone; saves, changes and
-clears transfer automatically to Watch. Watch then reads the server directly.
+**Current release, 2026-09-09 21:32 UTC:** PR #60 is merged at `8beeed06` and Fly
+**v7** is live on the same canonical Ironroad Machine/volume. The exact image and
+health/configuration receipt are recorded in
+[production runbook §0](production-runbook.md#0-ironroad-is-deployed-these-operator-steps-remain)
+and `/tmp/ironroad-physical-rollout/fly-deployment.json`. Immediate neutral XP and
+300-second discovery are selected; **push remains disabled**. The APNs key is
+deployed with push disabled, and both physical apps are installed. Registrations,
+key scope and actual delivery remain unproved. Hevy recovery and
+post-deploy readback are still being checked. Follow the
+[current release record](2026-09-09-workout-slice-release.md), not historical
+Simulator or pre-deploy observations, for those results. Configure the connection
+only on iPhone; saves, changes and clears transfer automatically to Watch, which
+then reads the server directly.
+
+**Subsequent v8 release:** delivery is now enabled after both corrected physical
+apps registered in sandbox on their exact topics. The image, volume and stored
+September 4 result are retained. Real fresh-workout APNs delivery remains pending;
+no historical delivery rows were fabricated. Use the release record for evidence.
 
 The production boundary is deliberate:
 
@@ -36,7 +42,10 @@ The production boundary is deliberate:
 - APNs is transport, not authority. iPhone and Watch fetch the outcome by its
   event ID, deduplicate that ID, and acknowledge it only after canonical facts
   render.
-- `PUSH_ENABLED=false` is the safe default in `fly.toml`.
+- Initial migration ran with `PUSH_ENABLED=false`. After the two physical
+  registrations passed, the canonical `fly.toml` was changed to `true` for the
+  authorised delivery release. New/local server configuration still defaults
+  to off; follow the release record for the actual live state.
 
 Apple's current token-auth overview is
 [Establishing a token-based connection to APNs](https://developer.apple.com/documentation/usernotifications/establishing-a-token-based-connection-to-apns).
@@ -412,15 +421,18 @@ bundle; extract reviewed, credential-free evidence only. This local pass proves
 the actual screen interactions. **W8 OPERATOR TODO:** physical VoiceOver traversal
 of totals and stored actions remains unproved. W9 owns physical APNs delivery.
 
-## 5. OPERATOR TODO — additive migration with push disabled
+## 5. Additive migration with push disabled; verify live results
 
-Follow `docs/operations/production-runbook.md` for snapshot, migration
-rehearsal, one-Machine topology, deploy, and rollback discipline. Before the
-deploy, confirm `fly.toml` still has `PUSH_ENABLED = "false"` and that
-`APP_WRITE_API_KEY` and `NOTIFICATION_WRITE_API_KEY` are staged.
+The v7 deployment is complete with push disabled; its authenticated data checks
+are still being recorded. Do not redeploy just to repeat this checklist. For a
+future update, follow `docs/operations/production-runbook.md` for snapshot,
+migration rehearsal, one-Machine topology, deploy and rollback discipline.
+For an initial migration or deliberately muted maintenance window, deploy with
+`PUSH_ENABLED=false` explicitly; do not assume the canonical configuration is
+still muted after the successful registration gate. Preserve the required
+`APP_WRITE_API_KEY` and `NOTIFICATION_WRITE_API_KEY` secrets.
 
-Deploy the additive schema and outcome routes. Keep all APNs delivery off.
-Verify:
+After the authorised deployment, keep all APNs delivery off while verifying:
 
 1. `/health` is 200 and `scripts/verify-notifications.sh` passes.
 2. Existing total level, workout history, Energy, and equipment match the
@@ -471,8 +483,8 @@ Apply the APNs secrets from section 2, then set `PUSH_ENABLED=true` only in the
 authorised window. Confirm the installed Debug builds report sandbox and these
 two exact topics. On Watch, open **Settings → Notifications**, tap **Enable
 alerts** and allow the system request. If registration needs attention, check the
-saved alerts key and use **Retry registration**. Permission is user-initiated;
-after denial, change it in system notification settings instead of repeatedly
+iPhone connection and its automatic Watch transfer, then use **Retry
+registration**. Permission is user-initiated; after denial, change it in system notification settings instead of repeatedly
 prompting. Server reads remain usable with alerts disabled. The iPhone follows
 its own Settings permission and registration flow.
 
@@ -561,8 +573,10 @@ After the authorised installation/setup above, give Watch its own working Wi-Fi
 or cellular connection and turn the iPhone off for this proof. Do not unpair or
 change Apple provisioning. Record the network and phone-power conditions.
 
-1. Save native Watch credentials, test the connection, then open Stats, Workouts
-   and Results without launching the iPhone app. Relaunch Watch and repeat.
+1. First save the connection in normal iPhone Settings and verify automatic
+   Watch adoption while the pair can communicate. Then turn the phone off and
+   open Stats, Workouts and Results on Watch. Relaunch Watch and repeat; never
+   enter a setup code, URL or credential on Watch.
 2. With alerts disabled, verify Refresh still discovers a newly imported workout
    and its actual Stats. Distinguish the Watch's successful read from the displayed
    server Hevy-check/import times.
@@ -586,10 +600,10 @@ Generate `APP_WRITE_API_KEY` and `NOTIFICATION_WRITE_API_KEY` independently with
 
 - Rotate `APP_WRITE_API_KEY` on Fly, restart, then update the iPhone promptly.
   Watch must remain unchanged because it never holds that credential.
-- Rotate `NOTIFICATION_WRITE_API_KEY` on Fly, restart, and update each configured
-  client. For **Saved on this Watch**, edit its native Alerts key and Save; phone
-  changes do not replace it. For **Following iPhone settings**, update the phone
-  and allow its versioned configuration to arrive on Watch.
+- Rotate `NOTIFICATION_WRITE_API_KEY` on Fly, restart, and save the new value
+  only in iPhone Settings. Verify its versioned configuration arrives
+  automatically on Watch. The older local-owned/opt-in setup policy is
+  superseded; there is no native Watch key-edit flow.
   Registration and seen writes will fail safely during the short handoff;
   outcome reads and XP continue.
 - Run `scripts/verify-notifications.sh` with the new values. Do not retire the

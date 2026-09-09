@@ -7,6 +7,23 @@ import Testing
 @MainActor
 @Suite("Watch notification coordinator", .serialized)
 struct WatchNotificationCoordinatorTests {
+    @Test("The signed Watch host bundle exposes its configured APNs environment")
+    func signedHostBundleExposesPushEnvironment() {
+        #if DEBUG
+        let apsEnvironment = "development"
+        let expectedEnvironment: NotificationPushEnvironment = .sandbox
+        #else
+        let apsEnvironment = "production"
+        let expectedEnvironment: NotificationPushEnvironment = .production
+        #endif
+
+        // Exercise the actual bundled metadata and production availability gate.
+        #expect(Bundle.main.bundleIdentifier == "uk.co.ollie.ironroad.watch")
+        #expect(Bundle.main.object(forInfoDictionaryKey: "IronroadAPSEnvironment") as? String
+            == apsEnvironment)
+        #expect(WatchPushBuildEnvironment.current() == expectedEnvironment)
+    }
+
     @Test("Watch launch registers every category and never prompts")
     func launchAndPermissionStates() async {
         let states: [WatchNotificationAuthorizationState] = [
