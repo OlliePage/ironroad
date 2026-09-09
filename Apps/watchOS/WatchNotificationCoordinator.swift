@@ -65,12 +65,20 @@ struct WatchNotificationEnvelope: Sendable, Equatable {
 
     let title: String
     let body: String
+    private let levelUpSkill: Skill?
 
-    var fallbackIconToken: WorkoutOutcomeIconToken { .adventureLog }
+    var fallbackIconToken: WorkoutOutcomeIconToken {
+        levelUpSkill.map(WorkoutOutcomeIconToken.skill) ?? .adventureLog
+    }
 
     init(title: String, body: String) {
+        self.init(title: title, body: body, levelUpSkill: nil)
+    }
+
+    private init(title: String, body: String, levelUpSkill: Skill?) {
         self.title = Self.bounded(title, bytes: Self.maximumTitleBytes)
         self.body = Self.bounded(body, bytes: Self.maximumBodyBytes)
+        self.levelUpSkill = levelUpSkill
     }
 
     static func from(_ userInfo: [AnyHashable: Any]) -> Self? {
@@ -82,7 +90,14 @@ struct WatchNotificationEnvelope: Sendable, Equatable {
         guard let fields = alert as? [String: Any] else { return nil }
         let title = fields["title"] as? String ?? ""
         let body = fields["body"] as? String ?? ""
-        return title.isEmpty && body.isEmpty ? nil : Self(title: title, body: body)
+        guard !title.isEmpty || !body.isEmpty else { return nil }
+        // Validate the original fields before bounding display copy, so an
+        // oversized/malformed notice cannot become valid through truncation.
+        // Only its local art hint survives; it supplies no canonical Stats.
+        let preview = LevelUpNotificationPreview.parse(
+            userInfo: userInfo, title: title, body: body,
+            categoryIdentifier: aps["category"] as? String ?? "")
+        return Self(title: title, body: body, levelUpSkill: preview?.skill)
     }
 
     private static func bounded(_ value: String, bytes: Int) -> String {
