@@ -320,7 +320,7 @@ struct WatchNotificationCoordinatorTests {
         #expect(!coordinator.isCurrentPresentation(original))
         #expect(coordinator.isCurrentPresentation(changed))
         #expect(coordinator.storedAction(for: original) == nil)
-        #expect(coordinator.storedAction(for: changed) == .viewLevels)
+        #expect(coordinator.storedAction(for: changed) == .viewWorkout)
         await coordinator.didRenderCanonical(original)
         #expect(await api.markedEventIDs().isEmpty)
         coordinator.configure(clientProvider: { api }, retryImmediately: false,
