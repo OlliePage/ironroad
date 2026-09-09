@@ -15,7 +15,10 @@
     a { color: #ffdc85; }
     a:focus-visible { outline: 3px solid #ffe294; outline-offset: 3px; }
     .muted, figcaption { color: #b7ae98; }
-    figure { margin: 24px 0; max-width: 402px; }
+    nav { display: flex; flex-wrap: wrap; gap: 8px; margin: 24px 0; }
+    nav a { padding: 10px 14px; min-height: 44px; border: 1px solid #716044; border-radius: 5px; background: #242018; text-decoration: none; }
+    .screens { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr)); gap: 24px; max-width: 828px; margin: 22px 0 30px; align-items: start; }
+    figure { margin: 0; max-width: 402px; }
     img { display: block; width: 100%; height: auto; border: 1px solid #413b2d; border-radius: 6px; }
     figcaption { font-size: 13px; line-height: 1.5; margin-top: 10px; }
     footer { border-top: 1px solid #413b2d; margin-top: 28px; padding-top: 14px; font-size: 13px; line-height: 1.5; color: #aaa18b; }
@@ -26,29 +29,89 @@
   <main>
     <h1>Ironroad phone workout loop</h1>
     <p>The single phone shell keeps the existing eight tabs, stone frame and side pillars. Workout progress and its results use these same destinations.</p>
-    <p class="muted">Actual native iPhone Simulator captures from the signed Debug working tree, before the final source commit. The isolated QA profile has no imported workouts.</p>
-    <section aria-labelledby="empty-heading">
-      <h2 id="empty-heading">Skills before the first workout</h2>
-      <p class="muted">Total level 15 and the waiting message show the initial state. All eight navigation controls remain visible.</p>
-      <figure>
-        <a href="skills-empty.png" aria-label="Open the full-resolution native Skills screenshot">
-          <img src="skills-empty.png" width="1206" height="2622" alt="Ironroad Skills at total level 15, with fifteen starting-level skills, a waiting-for-progress message and all eight tabs in the stone shell.">
-        </a>
-        <figcaption>9 September 2026 · 20:13 · signed Debug Simulator · updated skill grid from the passing native density and reachability test · unmodified capture.</figcaption>
-      </figure>
+    <p class="muted">Eight actual signed Debug iPhone Simulator captures. The configured local test imported a captured workout, reached total level 151, recorded 82.4 kg, then verified the correction after deleting that workout.</p>
+    <nav aria-label="Workout loop review">
+      <a href="#skills">Skills</a><a href="#banners">Congratulations</a><a href="#history">Saved workout</a><a href="#weight">Body weight</a><a href="#correction">Correction</a>
+    </nav>
+    <section id="skills" aria-labelledby="skills-heading">
+      <h2 id="skills-heading">The first workout updates the same Skills tab</h2>
+      <p class="muted">The isolated empty profile starts at total level 15. The configured test then shows the server's recorded total level 151. All eight navigation controls remain available.</p>
+      <div class="screens">
+        <figure>
+          <a href="skills-empty.png" aria-label="Open the full-resolution empty Skills screenshot">
+            <img src="skills-empty.png" width="1206" height="2622" alt="Ironroad Skills at total level 15, with fifteen starting-level skills, a waiting-for-progress message and all eight tabs in the stone shell.">
+          </a>
+          <figcaption>20:13 · isolated empty QA profile · passing native layout and reachability test.</figcaption>
+        </figure>
+        <figure>
+          <a href="stats-151.png" aria-label="Open the full-resolution Stats 151 screenshot">
+            <img src="stats-151.png" width="1206" height="2622" alt="The same Skills tab at total level 151 after the captured workout, including Chest 16 and Back 29.">
+          </a>
+          <figcaption>20:44 · actual configured workout · stored View levels action opened current Stats.</figcaption>
+        </figure>
+      </div>
     </section>
-    <section aria-labelledby="inventory-heading">
-      <h2 id="inventory-heading">Inventory in the same shell</h2>
-      <p class="muted">The initial inventory has no items loaded. All eight tabs and the surrounding stone frame remain available.</p>
-      <figure>
-        <a href="inventory-empty.png" aria-label="Open the full-resolution native Inventory screenshot">
-          <img src="inventory-empty.png" width="1206" height="2622" alt="Ironroad Inventory in the same eight-tab stone shell, showing 0 of 28 slots used in the isolated QA profile.">
-        </a>
-        <figcaption>9 September 2026 · 20:13 · native Inventory capture from the same passing test · unmodified capture.</figcaption>
-      </figure>
+    <section id="banners" aria-labelledby="banners-heading">
+      <h2 id="banners-heading">One congratulations message per raised skill</h2>
+      <p class="muted">Each message shows the skill's own art and final recorded level. Dismissing Chest exposes the next separate Back message.</p>
+      <div class="screens">
+        <figure>
+          <a href="banner-chest.png" aria-label="Open the full-resolution Chest congratulations banner">
+            <img src="banner-chest.png" width="1206" height="2622" loading="lazy" alt="A parchment banner says Congratulations! Your Chest level is now 16, with the Chest icon.">
+          </a>
+          <figcaption>20:44 · first actual foreground congratulations banner · Chest level 16.</figcaption>
+        </figure>
+        <figure>
+          <a href="banner-back.png" aria-label="Open the full-resolution Back congratulations banner">
+            <img src="banner-back.png" width="1206" height="2622" loading="lazy" alt="After dismissing Chest, a separate parchment banner says Congratulations! Your Back level is now 29, with the Back icon.">
+          </a>
+          <figcaption>20:44 · dismissing the first skill reveals Back level 29.</figcaption>
+        </figure>
+      </div>
     </section>
-    <p class="muted">Configured workout, Stats 151 and canonical-result evidence will follow the inspected acceptance run.</p>
-    <footer><a href="README.md">Source and capture provenance</a>. These actual screenshots do not establish live Fly, APNs or physical-device proof.</footer>
+    <section id="history" aria-labelledby="history-heading">
+      <h2 id="history-heading">The saved workout and its recorded result stay reachable</h2>
+      <p class="muted">Adventure Log opens the imported workout. Its View result action reopens the same canonical facts after the result has been read; Close returns to workout detail.</p>
+      <div class="screens">
+        <figure>
+          <a href="workout-detail.png" aria-label="Open the full-resolution saved workout detail">
+            <img src="workout-detail.png" width="1206" height="2622" loading="lazy" alt="Adventure Log shows the captured full-body workout, recorded XP, View result action and per-skill XP breakdown.">
+          </a>
+          <figcaption>20:44 · actual saved workout detail with its reachable View result action.</figcaption>
+        </figure>
+        <figure>
+          <a href="saved-result.png" aria-label="Open the full-resolution saved canonical workout result">
+            <img src="saved-result.png" width="1206" height="2622" loading="lazy" alt="The reopened canonical result shows the recorded skill level and XP transitions, workout title, Close and View levels.">
+          </a>
+          <figcaption>20:44 · View result reopened these same stored facts · actual native Close returned to the detail.</figcaption>
+        </figure>
+      </div>
+    </section>
+    <section id="weight" aria-labelledby="weight-heading">
+      <h2 id="weight-heading">A manual weight is confirmed by the server</h2>
+      <p class="muted">The native Settings form visibly confirms “Weight recorded.” Both the current average and latest measurement show 82.4 kg.</p>
+      <div class="screens">
+        <figure>
+          <a href="weight-recorded.png" aria-label="Open the full-resolution recorded body-weight confirmation">
+            <img src="weight-recorded.png" width="1206" height="2622" loading="lazy" alt="Body weight in the existing Settings panel visibly says Weight recorded, with current average 82.4 kg and latest measurement 82.4 kg.">
+          </a>
+          <figcaption>20:45 · actual form submission and HTTPS confirmation · captured after scrolling to the visible result.</figcaption>
+        </figure>
+      </div>
+    </section>
+    <section id="correction" aria-labelledby="correction-heading">
+      <h2 id="correction-heading">A deleted workout produces a neutral correction</h2>
+      <p class="muted">The local test then deletes the imported workout. Its stored correction explains the reductions, and View levels returns Skills to total level 15. The server finishes with zero unread results.</p>
+      <div class="screens">
+        <figure>
+          <a href="correction.png" aria-label="Open the full-resolution deletion correction">
+            <img src="correction.png" width="1206" height="2622" loading="lazy" alt="A neutral Stats updated receipt explains that a Hevy entry was removed and shows recorded skill reductions, including Chest 16 to 1 and Back 29 to 1.">
+          </a>
+          <figcaption>20:45 · actual stored deletion correction and View levels action.</figcaption>
+        </figure>
+      </div>
+    </section>
+    <footer>Production source <code>11f2fa7</code> · configured acceptance <code>cbe85bd</code> · 9 September 2026.<br>All images are unchanged native screenshots. <a href="README.md">Exact source, test evidence and image hashes</a> · <a href="inventory-empty.png">Additional initial Inventory capture</a>.<br>The configured run uses a disposable local HTTPS server and a captured workout fixture; these images do not establish live Hevy/Fly, APNs transport or physical-device proof.</footer>
   </main>
 </body>
 </html>
