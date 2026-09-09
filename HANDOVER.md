@@ -199,19 +199,25 @@ experience. The existing APNs key/provisioning and maintenance-window steps rema
 open; no notification is called live from a Simulator capture.
 
 **Independent Watch amendment (2026-09-09):** the Watch must be useful without
-an iPhone connection. Native setup/Settings, direct server reads for
-Workouts/Stats/results, offline state and no-push result recovery are implemented
-under `sh-watch-independent-workouts`. `sh-watch-connection-ownership` persists
-whether the Watch owns its connection or explicitly follows the phone; incoming
-companion context must not overwrite Watch-owned credentials or scoped caches.
-Only endpoint/read/notification-write credentials belong on Watch. The existing
-Watch app already runs independently and makes direct requests; this work closes
-setup and recovery gaps. Ordinary native setup/Test/Save on the 40 mm Simulator
-works with the companion shut down: Stats 151, real workout detail, canonical
-congratulations, unseen 1 → 0 and retained state after relaunch. Shared ownership
-passes 25 tests / 2 suites; the combined Watch gate passes 57 / 5. Prior fallback
-captures that tell the user to connect to iPhone are superseded. No new backend
-pairing/account system is included.
+an iPhone connection during ordinary use. Direct server reads for
+Workouts/Stats/results, scoped offline state and no-push result recovery are
+implemented under `sh-watch-independent-workouts`. Earlier native 40 mm proof
+loaded Stats 151, real workout detail, canonical congratulations, unseen 1 → 0
+and retained state after relaunch with the companion shut down. Those earlier
+captures used manual Watch setup; that setup policy is superseded below.
+
+**Latest iPhone configuration and Watch parity correction (2026-09-09):**
+Ollie explicitly requires all connection entry on iPhone, automatically synced
+to Watch. `sh-watch-phone-parity` replaces the previous local-versus-optional-
+companion choice. The Watch retains a securely saved connection for independent
+direct reads, but iPhone saves, changes and clears become authoritative when
+delivered. Only endpoint/read/notification-write credentials belong on Watch;
+app-write, Hevy and provider secrets remain excluded. No Watch setup code, URL
+field, key entry or opt-in transfer button remains. Settings reports automatic
+sync and offers a supplemental retry. Read the
+[parity work order](docs/superpowers/plans/2026-09-09-watch-phone-parity.md)
+for current qualification and limits; prior ownership tests and screenshots
+are historical evidence, not the current interaction contract.
 
 **Watch style amendment (2026-09-09):** `sh-watch-workout-style` brings the native
 Connection, Workouts, source status, history and Results screens into a charcoal
@@ -222,17 +228,19 @@ distinguishes actual small-Watch captures from component sizing exports; this
 does not establish physical Watch installation or APNs delivery.
 
 **Preserve the slotted Watch launcher:** Ollie's September 9 correction confirms
-the seven-cell honeycomb from `320a2e5` remains the accepted geometry. The
+the regular hexagon mould from `320a2e5` remains the accepted geometry. The
 workout home briefly bypassed it with four separate buttons; that is a regression,
-not a new accepted design. `sh-watch-workout-dashboard` restores the shared
-`WatchHoneycombCanvas`, `WatchLauncherGeometry` and regular hexagon paths for
-both workout home and Journey. The workout slots are Results / Workouts;
-Stats / Home / Journey; Refresh / Settings. The centre shows the actual total
-skill level and opens the existing progress summary. The original equal cells,
-complete seams, two-axis panning and named Home recenter anchor stay intact;
-larger text gets all seven actions in a flowing layout. The hub still owns
-reads, scoped caches and receipt recovery. Use the new concept images for
-materials, not to replace this settled geometry again.
+not a new accepted design. The latest parity correction removes the unapproved
+Journey tab and its second launcher. The honeycomb uses the phone's actual
+non-game destinations: Home, Skills, Adventure Log, Quests, Inventory, Worn
+Equipment and Settings. Results and Energy extend the grid above and below;
+cells do not shrink. Home shows the actual total skill level. A floating centre
+control appears after panning; larger text gets every destination in a flowing
+layout. Inventory/equipment use recorded server ownership and worn state;
+Quests shares the phone's current locked availability. Map movement, spending
+Move Points, battles and their Bag remain on iPhone. The hub still owns direct
+reads, scoped caches and receipt recovery. Use the concepts for materials,
+not to replace the settled slotted geometry again.
 
 The accepted formula's generalist simulation reaches level 80 at 1.4247 years,
 outside the old 1.1±0.15-year estimate; 99 is 4.5616 years. Its calibration test

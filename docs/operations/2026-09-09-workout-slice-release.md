@@ -1,15 +1,21 @@
 # Workout slice release record — 2026-09-09
 
 **State:** draft [PR #60](https://github.com/OlliePage/ironroad/pull/60), local
-qualification complete for the independent Watch loop and restored honeycomb; the
+qualification complete for the earlier independent Watch loop and restored
+honeycomb, with the latest iPhone-configuration/Watch-parity correction being
+qualified under `sh-watch-phone-parity`; the
 production and physical-device gates below remain open. No
 production maintenance window, deployment or physical-device install has been
 performed. Implementation branch: `codex/workout-slice-integration`. W7 is the
 integration work order; the
 [notification amendment](../superpowers/plans/2026-09-09-level-up-notification-channels.md)
-adds required Watch and push artwork/delivery. The subsequent Watch amendment
-requires native connection setup, direct Workouts/Stats/results and recovery,
-with companion sync optional. The original plan is already on master through
+adds required Watch and push artwork/delivery. The latest Watch correction
+requires configuration on iPhone and automatic transfer to Watch, direct
+Workouts/Stats/results and recovery without a nearby phone, and the phone's
+non-game destinations in the slotted honeycomb. It supersedes manual Watch
+setup, opt-in companion sync and the unapproved Journey launcher. Read the
+[parity work order](../superpowers/plans/2026-09-09-watch-phone-parity.md).
+The original plan is already on master through
 PR #54; W1/W2 are merged through PRs #55/#56.
 
 ## Literal production baseline
@@ -148,7 +154,8 @@ Record any newly created resource IDs before the next dependent operation.
    migration/health/auth/data checks; enable delivery only with matching registered
    signed devices and the runbook's release gate. No historical rescore or reset.
 5. Install the reviewed signed phone and Watch builds, verify their APNs environments,
-   native Watch connection setup, optional companion sync and device registrations.
+   connection entry on iPhone, automatic transfer and subsequent direct Watch
+   reads with the phone away, and device registrations.
    Confirm the correct Hevy URL and literal deployed Authorization value without
    exposing the secret. Verify recovery of the eligible missed workout once,
    then complete an actual new Hevy workout with Ironroad closed. Capture

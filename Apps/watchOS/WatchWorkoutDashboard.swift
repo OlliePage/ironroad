@@ -1,77 +1,101 @@
 import SwiftUI
 
-enum WatchWorkoutDashboardDestination: String, CaseIterable, Identifiable {
-    case results, workouts, stats, journey, settings
+enum WatchWorkoutDashboardDestination: Hashable, CaseIterable, Identifiable {
+    case tab(ShellDestination), results, energy
 
-    var id: Self { self }
-    var title: String { rawValue.capitalized }
+    static var allCases: [Self] {
+        ShellDestination.watchDestinations.map(Self.tab) + [.results, .energy]
+    }
+    var id: String {
+        switch self {
+        case .tab(let tab): "tab.\(tab.rawValue)"
+        case .results: "results"
+        case .energy: "energy"
+        }
+    }
+    var title: String {
+        switch self {
+        case .tab(let tab): tab.title
+        case .results: "Results"
+        case .energy: "Energy"
+        }
+    }
+    var compactTitle: String {
+        switch self {
+        case .tab(let tab): tab.compactTitle
+        case .results, .energy: title.uppercased()
+        }
+    }
     var assetName: String {
         switch self {
-        case .stats: "NavSkills"
+        case .tab(let tab): tab.navigationAssetName
         case .results: "NavQuests"
-        case .workouts: "NavLog"
-        case .journey: "NavHome"
-        case .settings: "NavSettings"
+        case .energy: "RecoveryEnergyBoot"
         }
     }
     var route: WatchOutcomeDestination {
         switch self {
-        case .stats: .skills
+        case .tab(let tab): .tab(tab)
         case .results: .results
-        case .workouts: .workouts
-        case .journey: .journey
-        case .settings: .settings
+        case .energy: .energy
+        }
+    }
+    var accessibilityID: String {
+        switch self {
+        case .tab(let tab): "watch.navigation.\(tab.accessibilityIDComponent)"
+        case .results: "watch.workouts.results"
+        case .energy: "watch.energy.open-detail"
         }
     }
     var position: WatchLauncherGeometry.Position {
         switch self {
-        case .results: .topLeading
-        case .workouts: .topTrailing
-        case .stats: .middleLeading
-        case .journey: .middleTrailing
-        case .settings: .bottomTrailing
+        case .tab(.home): .centre
+        case .tab(.inventory): .topLeading
+        case .tab(.quests): .topTrailing
+        case .tab(.skills): .middleLeading
+        case .tab(.adventureLog): .middleTrailing
+        case .tab(.wornEquipment): .bottomLeading
+        case .tab(.settings): .bottomTrailing
+        case .results: .secondaryTop
+        case .energy: .secondaryBottom
+        case .tab(.map), .tab(.bag): .centre // excluded by shared Watch destination contract
         }
     }
 }
 
-/// Live workout state in the established seven-cell Watch launcher. Geometry,
-/// shared seams, hit regions, panning and centring are shared with Journey.
+/// The phone’s non-game tabs in the established slotted Watch launcher.
+/// Secondary cells extend the grid without shrinking its shared hexagon mould.
 /// Navigation leaves all reads and receipt ownership with the existing hub.
 struct WatchWorkoutDashboard: View {
     let size: CGSize
     let totalLevel: Int?
     let unseenCount: Int?
-    var isRefreshing = false
-    var onRefresh: () -> Void = {}
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
-        let geometry = WatchLauncherGeometry(size: size)
+        let geometry = WatchLauncherGeometry(size: size, includesSecondaryCells: true)
         if dynamicTypeSize > .large {
             VStack(spacing: 9) {
                 home(geometry: geometry, compact: false)
-                ForEach(WatchWorkoutDashboardDestination.allCases) { item in
+                ForEach(WatchWorkoutDashboardDestination.allCases.filter { $0 != .tab(.home) }) { item in
                     link(item, geometry: geometry, compact: false)
                 }
-                refresh(geometry: geometry, compact: false)
             }
         } else {
-            WatchHoneycombCanvas(geometry: geometry) {
+            WatchHoneycombCanvas(geometry: geometry, showsCentreControl: true) {
                 home(geometry: geometry, compact: true)
                     .position(geometry.point(for: .centre))
-                ForEach(WatchWorkoutDashboardDestination.allCases) { item in
+                ForEach(WatchWorkoutDashboardDestination.allCases.filter { $0 != .tab(.home) }) { item in
                     link(item, geometry: geometry, compact: true)
                         .position(geometry.point(for: item.position))
                 }
-                refresh(geometry: geometry, compact: true)
-                    .position(geometry.point(for: .bottomLeading))
             }
             .frame(width: size.width, height: size.height)
         }
     }
 
     private func home(geometry: WatchLauncherGeometry, compact: Bool) -> some View {
-        NavigationLink(value: WatchOutcomeDestination.home) {
+        NavigationLink(value: WatchOutcomeDestination.tab(.home)) {
             VStack(spacing: compact ? -1 : 4) {
                 PixelIcon(rows: InterfacePixelArt.adventurer)
                     .frame(width: geometry.avatarWidth, height: geometry.avatarHeight)
@@ -91,27 +115,7 @@ struct WatchWorkoutDashboard: View {
         .accessibilityLabel("Home")
         .accessibilityValue(totalLevel.map { "Total level \($0)" } ?? "Levels not loaded")
         .accessibilityHint("Opens your progress and latest workout")
-        .accessibilityIdentifier("watch.workouts.home")
-    }
-
-    private func refresh(geometry: WatchLauncherGeometry, compact: Bool) -> some View {
-        Button(action: onRefresh) {
-            VStack(spacing: compact ? 2 : 7) {
-                Image(systemName: "arrow.clockwise")
-                    .font(.system(size: geometry.destinationIconSide * 0.7, weight: .medium))
-                    .frame(width: geometry.destinationIconSide, height: geometry.destinationIconSide)
-                    .accessibilityHidden(true)
-                Text(isRefreshing ? "Updating…" : "Refresh")
-                    .textCase(compact ? .uppercase : nil)
-                    .font(compact ? IronroadStyle.gameFont(size: geometry.destinationLabelSize) : .headline)
-            }
-            .foregroundStyle(WatchWorkoutStyle.gold)
-            .modifier(WatchWorkoutLauncherCell(geometry: geometry, compact: compact))
-        }
-        .buttonStyle(WatchLauncherButtonStyle())
-        .disabled(isRefreshing)
-        .accessibilityLabel(isRefreshing ? "Refreshing levels" : "Refresh levels")
-        .accessibilityIdentifier("watch.workouts.refresh")
+        .accessibilityIdentifier("watch.navigation.home")
     }
 
     private func link(_ item: WatchWorkoutDashboardDestination,
@@ -124,7 +128,7 @@ struct WatchWorkoutDashboard: View {
                     .frame(width: compact ? geometry.destinationIconSide : 38,
                            height: compact ? geometry.destinationIconSide : 38)
                     .accessibilityHidden(true)
-                Text(compact ? item.title.uppercased() : item.title)
+                Text(compact ? item.compactTitle : item.title)
                     .font(compact ? IronroadStyle.gameFont(size: geometry.destinationLabelSize) : .headline)
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: compact ? nil : .infinity,
@@ -152,7 +156,7 @@ struct WatchWorkoutDashboard: View {
             ? unseenCount.map { "\($0) unread at last check" } ?? "Unread count not loaded"
             : "")
         .accessibilityHint("Opens \(item.title)")
-        .accessibilityIdentifier("watch.workouts.\(item.rawValue)")
+        .accessibilityIdentifier(item.accessibilityID)
     }
 }
 

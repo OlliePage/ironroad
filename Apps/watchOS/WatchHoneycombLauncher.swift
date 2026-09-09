@@ -1,37 +1,75 @@
 import IronroadCore
 import SwiftUI
 
-/// The original Watch launcher canvas, shared by the workout home and Journey.
+/// The Watch's slotted launcher canvas.
 /// Equal cells share complete faces. Native two-axis panning keeps generous
 /// targets, and the named centre anchor restores the launch position on return.
 struct WatchHoneycombCanvas<Content: View>: View {
     let geometry: WatchLauncherGeometry
+    var showsCentreControl = false
     @ViewBuilder let content: Content
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var isAwayFromHome = false
 
     var body: some View {
         ScrollViewReader { proxy in
-            ScrollView([.horizontal, .vertical]) {
-                ZStack {
-                    Color.clear
-                        .frame(width: 1, height: 1)
-                        .position(geometry.point(for: .centre))
-                        .id(WatchLauncherScrollAnchor.home)
-                        .allowsHitTesting(false)
-                    content
+            ZStack {
+                ScrollView([.horizontal, .vertical]) {
+                    ZStack {
+                        Color.clear
+                            .frame(width: 1, height: 1)
+                            .background {
+                                GeometryReader { anchor in
+                                    Color.clear.preference(key: WatchHoneycombHomeLocation.self,
+                                        value: anchor.frame(in: .named("watch.honeycomb.viewport")))
+                                }
+                            }
+                            .position(geometry.point(for: .centre))
+                            .id(WatchLauncherScrollAnchor.home)
+                            .allowsHitTesting(false)
+                        content
+                    }
+                    .frame(width: geometry.contentWidth, height: geometry.contentHeight)
                 }
-                .frame(width: geometry.contentWidth, height: geometry.contentHeight)
-            }
-            .scrollIndicators(.hidden)
-            .defaultScrollAnchor(.center, for: .initialOffset)
-            .frame(width: geometry.viewportWidth, height: geometry.viewportHeight)
-            .clipped()
-            .position(x: geometry.centreX, y: geometry.viewportY)
-            .accessibilityLabel("Navigation grid")
-            .onAppear { centreLauncher(proxy) }
-            .onChange(of: geometry.contentSize) { centreLauncher(proxy) }
-            .onChange(of: scenePhase) {
-                if scenePhase == .active { centreLauncher(proxy) }
+                .scrollIndicators(.hidden)
+                .defaultScrollAnchor(.center, for: .initialOffset)
+                .frame(width: geometry.viewportWidth, height: geometry.viewportHeight)
+                .coordinateSpace(name: "watch.honeycomb.viewport")
+                .clipped()
+                .position(x: geometry.centreX, y: geometry.viewportY)
+                .accessibilityLabel("Navigation grid")
+                .onAppear { centreLauncher(proxy) }
+                .onChange(of: geometry.contentSize) { centreLauncher(proxy) }
+                .onChange(of: scenePhase) {
+                    if scenePhase == .active { centreLauncher(proxy) }
+                }
+                .onPreferenceChange(WatchHoneycombHomeLocation.self) { frame in
+                    guard let frame, geometry.viewportWidth > 0, geometry.viewportHeight > 0 else { return }
+                    isAwayFromHome = abs(frame.midX - geometry.viewportWidth / 2) > 12
+                        || abs(frame.midY - geometry.viewportHeight / 2) > 12
+                }
+                if showsCentreControl && isAwayFromHome {
+                    Button {
+                        withAnimation(reduceMotion ? nil : .easeOut(duration: 0.2)) {
+                            centreLauncher(proxy)
+                        }
+                    } label: {
+                        Image(systemName: "scope")
+                            .font(.system(size: 19, weight: .medium))
+                            .foregroundStyle(WatchWorkoutStyle.gold)
+                            .frame(width: 44, height: 44)
+                            .background(Circle().fill(WatchWorkoutStyle.panel))
+                            .overlay(Circle().stroke(WatchWorkoutStyle.bronze, lineWidth: 1))
+                            .contentShape(Circle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Centre honeycomb")
+                    .accessibilityHint("Returns the Home tile to the middle")
+                    .accessibilityIdentifier("watch.navigation.recentre")
+                    .position(x: max(22, geometry.size.width - 27),
+                              y: max(22, geometry.viewportY + geometry.viewportHeight / 2 - 24))
+                }
             }
         }
     }
@@ -39,6 +77,13 @@ struct WatchHoneycombCanvas<Content: View>: View {
     private func centreLauncher(_ proxy: ScrollViewProxy) {
         guard geometry.contentWidth > 0, geometry.contentHeight > 0 else { return }
         proxy.scrollTo(WatchLauncherScrollAnchor.home, anchor: .center)
+    }
+}
+
+private struct WatchHoneycombHomeLocation: PreferenceKey {
+    static var defaultValue: CGRect? { nil }
+    static func reduce(value: inout CGRect?, nextValue: () -> CGRect?) {
+        value = nextValue() ?? value
     }
 }
 
@@ -104,15 +149,7 @@ struct WatchLauncherHexagon: InsettableShape {
 }
 
 struct WatchLauncherGeometry {
-    enum Position {
-        case topLeading
-        case topTrailing
-        case middleLeading
-        case centre
-        case middleTrailing
-        case bottomLeading
-        case bottomTrailing
-    }
+    typealias Position = WatchHoneycombMetrics.Position
 
     let size: CGSize
     let destinationWidth: CGFloat
@@ -146,12 +183,13 @@ struct WatchLauncherGeometry {
         CGSize(width: contentWidth, height: contentHeight)
     }
 
-    init(size: CGSize) {
+    init(size: CGSize, includesSecondaryCells: Bool = false) {
         self.size = size
         let sizeProgress = min(1, max(0, (size.width - 162) / 46))
         let mould = WatchHoneycombMetrics(
             canvasWidth: Double(size.width),
-            canvasHeight: Double(size.height)
+            canvasHeight: Double(size.height),
+            includesSecondaryCells: includesSecondaryCells
         )
         self.mould = mould
         destinationWidth = CGFloat(mould.tileWidth)
@@ -181,31 +219,10 @@ struct WatchLauncherGeometry {
     }
 
     func point(for position: Position) -> CGPoint {
-        guard let direction = position.faceDirection else {
-            return CGPoint(
-                x: CGFloat(mould.centreX),
-                y: CGFloat(mould.centreY)
-            )
-        }
-        let offset = mould.offset(for: direction)
+        let offset = mould.offset(for: position)
         return CGPoint(
             x: CGFloat(mould.centreX + offset.x),
             y: CGFloat(mould.centreY + offset.y)
         )
     }
 }
-
-private extension WatchLauncherGeometry.Position {
-    var faceDirection: HoneycombMould.FaceDirection? {
-        switch self {
-        case .topLeading: .topLeading
-        case .topTrailing: .topTrailing
-        case .middleLeading: .leading
-        case .centre: nil
-        case .middleTrailing: .trailing
-        case .bottomLeading: .bottomLeading
-        case .bottomTrailing: .bottomTrailing
-        }
-    }
-}
-

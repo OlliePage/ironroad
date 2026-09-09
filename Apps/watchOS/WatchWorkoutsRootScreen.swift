@@ -13,8 +13,7 @@ struct WatchWorkoutsRootScreen: View {
             if settings.configuration != nil, dynamicTypeSize <= .large {
                 ZStack(alignment: .topLeading) {
                     WatchDashboardOverview(skills: hub.skills, results: hub.results,
-                        notifications: notifications, size: proxy.size,
-                        isRefreshing: hub.isRefreshing, onRefresh: refresh)
+                        notifications: notifications, size: proxy.size)
                     brand.font(IronroadStyle.gameFont(size: 12))
                         .padding(.leading, 11).padding(.top, 7)
                 }
@@ -25,21 +24,20 @@ struct WatchWorkoutsRootScreen: View {
                             .frame(maxWidth: .infinity, alignment: .leading)
                         if settings.configuration == nil {
                             WatchWorkoutPanel(title: "YOUR TRAINING", seed: 3_721) {
-                                Text("Your workouts and levels, directly on this Watch.")
-                                Button("Connect this Watch", action: onConnect)
+                                Text("Set up Ironroad on your iPhone. Your settings sync to this Watch automatically.")
+                                Button("Check setup", action: onConnect)
                                     .buttonStyle(WatchWorkoutButtonStyle(emphasized: true))
                                     .accessibilityIdentifier("watch.workouts.connect")
                                 if let message = settings.persistenceErrorMessage {
                                     Text(message).foregroundStyle(IronroadStyle.lagging)
                                 }
                             }
-                            NavigationLink("Settings", value: WatchOutcomeDestination.settings)
+                            NavigationLink("Settings", value: WatchOutcomeDestination.tab(.settings))
                                 .buttonStyle(WatchWorkoutButtonStyle())
                                 .accessibilityIdentifier("watch.workouts.settings")
                         } else {
                             WatchDashboardOverview(skills: hub.skills, results: hub.results,
-                                notifications: notifications, size: proxy.size,
-                                isRefreshing: hub.isRefreshing, onRefresh: refresh)
+                                notifications: notifications, size: proxy.size)
                         }
                     }
                     .padding(.horizontal, 4).padding(.bottom, 9)
@@ -61,7 +59,6 @@ struct WatchWorkoutsRootScreen: View {
         Text("IRONROAD").foregroundStyle(WatchWorkoutStyle.gold).allowsHitTesting(false)
     }
 
-    private func refresh() { Task { await hub.refresh() } }
 }
 
 private struct WatchDashboardOverview: View {
@@ -69,8 +66,6 @@ private struct WatchDashboardOverview: View {
     @ObservedObject var results: WatchResultStore
     @ObservedObject var notifications: WatchNotificationCoordinator
     let size: CGSize
-    let isRefreshing: Bool
-    let onRefresh: () -> Void
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
@@ -97,14 +92,14 @@ private struct WatchDashboardOverview: View {
 
     private var dashboard: some View {
         WatchWorkoutDashboard(size: size, totalLevel: skills.hasLoadedOnce ? skills.totalLevel : nil,
-            unseenCount: results.unseenCount, isRefreshing: isRefreshing, onRefresh: onRefresh)
+            unseenCount: results.unseenCount)
     }
 
     private var status: (short: String, full: String)? {
         if skills.errorMessage != nil {
             return skills.hasLoadedOnce
                 ? ("Saved levels", "Saved levels. Refresh to update.")
-                : ("Levels unavailable", "Levels could not be updated. Open Stats for details.")
+                : ("Levels unavailable", "Levels could not be updated. Open Skills for details.")
         }
         if !skills.hasLoadedOnce { return ("Loading levels…", "Loading your levels.") }
         if let message = notifications.receiptSyncMessage { return ("Read status pending", message) }
@@ -120,7 +115,7 @@ struct WatchWorkoutsListScreen: View {
     let onWorkout: (String) -> Void
 
     var body: some View {
-        WatchDestinationScaffold(title: "WORKOUTS", subtitle: "IRONROAD",
+        WatchDestinationScaffold(title: ShellDestination.adventureLog.title.uppercased(), subtitle: "WORKOUTS",
             iconRows: WatchPixelArt.weight, seed: 3_720, usesNativeList: true,
             usesWorkoutStyle: true, headerAssetName: "NavLog") {
             WatchSourceStatusCard(source: hub.source)
@@ -137,7 +132,7 @@ struct WatchWorkoutsListScreen: View {
             .disabled(hub.isRefreshing)
             .accessibilityIdentifier("watch.workouts.list.refresh")
         }
-        .navigationTitle("Workouts")
+        .navigationTitle(ShellDestination.adventureLog.title)
         .tint(WatchWorkoutStyle.gold)
         .refreshable { await hub.refresh() }
         .accessibilityIdentifier("watch.workouts.list")

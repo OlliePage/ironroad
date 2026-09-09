@@ -1,492 +1,6 @@
 import IronroadCore
 import SwiftUI
 
-struct WatchHomeScreen: View {
-    @ObservedObject var viewModel: SkillGridViewModel
-    @ObservedObject var settings: ConnectionSettings
-    @ObservedObject var notifications: WatchNotificationCoordinator
-    @StateObject private var workoutStore: WatchWorkoutListViewModel
-    @Environment(\.scenePhase) private var scenePhase
-    private let refreshOverride: (() async -> Void)?
-    private let permitsNativeBack: Bool
-
-    init(
-        viewModel: SkillGridViewModel,
-        settings: ConnectionSettings,
-        notifications: WatchNotificationCoordinator,
-        workoutStore: WatchWorkoutListViewModel? = nil,
-        refresh: (() async -> Void)? = nil,
-        permitsNativeBack: Bool = false
-    ) {
-        self.viewModel = viewModel
-        self.settings = settings
-        self.notifications = notifications
-        self.refreshOverride = refresh
-        self.permitsNativeBack = permitsNativeBack
-        _workoutStore = StateObject(
-            wrappedValue: workoutStore ?? WatchWorkoutListViewModel(settings: settings)
-        )
-    }
-
-    var body: some View {
-        GeometryReader { proxy in
-            let geometry = WatchLauncherGeometry(size: proxy.size)
-
-            ZStack {
-                WatchLauncherBackdrop(geometry: geometry)
-
-                launcherCanvas(geometry: geometry)
-
-                Text("IRONROAD")
-                    .font(IronroadStyle.gameFont(size: geometry.titleSize))
-                    .foregroundStyle(IronroadStyle.levelUp)
-                    .shadow(color: .black, radius: 0, x: 1, y: 1)
-                    .position(x: geometry.titleX, y: geometry.headerY)
-                    .allowsHitTesting(false)
-
-                WatchLauncherStatusStrip(
-                    fitnessLevel: viewModel.hasLoadedOnce
-                        ? viewModel.fitnessLevel : nil,
-                    totalXP: viewModel.hasLoadedOnce ? totalXP : nil,
-                    connectionLabel: connectionLabel,
-                    connectionColour: connectionColour,
-                    settings: settings
-                )
-                .frame(width: geometry.statusWidth, height: geometry.statusHeight)
-                .position(x: geometry.centreX, y: geometry.statusY)
-            }
-        }
-        .ignoresSafeArea(.container, edges: permitsNativeBack ? .bottom : .all)
-        .containerBackground(IronroadStyle.background.gradient, for: .navigation)
-        .navigationTitle(permitsNativeBack ? "Journey" : "")
-        .toolbar(permitsNativeBack ? .visible : .hidden, for: .navigationBar)
-        .task(id: settings.configurationVersion) {
-            guard refreshOverride == nil else { return }
-            async let content: Void = refresh()
-            async let registration: Void = notifications
-                .refreshAuthorizationAndRegistration()
-            _ = await (content, registration)
-        }
-        .onChange(of: scenePhase) { _, phase in
-            if phase == .active, refreshOverride == nil {
-                Task {
-                    async let content: Void = refresh()
-                    async let registration: Void = notifications
-                        .refreshAuthorizationAndRegistration()
-                    _ = await (content, registration)
-                }
-            }
-        }
-    }
-
-    private func launcherCanvas(geometry: WatchLauncherGeometry) -> some View {
-        WatchHoneycombCanvas(geometry: geometry) {
-            destinationLink(.inventory, geometry: geometry)
-                .position(geometry.point(for: .topLeading))
-            destinationLink(.quests, geometry: geometry)
-                .position(geometry.point(for: .topTrailing))
-            destinationLink(.skills, geometry: geometry)
-                .position(geometry.point(for: .middleLeading))
-            homeLink(geometry: geometry)
-                .position(geometry.point(for: .centre))
-            destinationLink(.adventureLog, geometry: geometry)
-                .position(geometry.point(for: .middleTrailing))
-            destinationLink(.equipment, geometry: geometry)
-                .position(geometry.point(for: .bottomLeading))
-            destinationLink(.settings, geometry: geometry)
-                .position(geometry.point(for: .bottomTrailing))
-        }
-    }
-
-    private func homeLink(geometry: WatchLauncherGeometry) -> some View {
-        NavigationLink {
-            WatchProgressHomeScreen(
-                viewModel: viewModel,
-                settings: settings,
-                workoutStore: workoutStore,
-                refreshOverride: refreshOverride
-            )
-        } label: {
-            centreMedallion(geometry: geometry)
-                .frame(
-                    width: geometry.centreWidth,
-                    height: geometry.centreHeight
-                )
-                .contentShape(WatchLauncherHexagon())
-        }
-        .buttonStyle(WatchLauncherButtonStyle(pressedScale: 0.95))
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(homeAccessibilityLabel)
-        .accessibilityValue(homeAccessibilityValue)
-        .accessibilityHint("Opens your progress and latest workout")
-        .accessibilityIdentifier("watch.navigation.home")
-    }
-
-    private func centreMedallion(geometry: WatchLauncherGeometry) -> some View {
-        VStack(spacing: -2) {
-            PixelIcon(rows: InterfacePixelArt.adventurer)
-                .frame(width: geometry.avatarWidth, height: geometry.avatarHeight)
-
-            Text("HOME • LEVEL")
-                .font(.system(size: geometry.eyebrowSize, weight: .heavy))
-                .tracking(0.35)
-                .foregroundStyle(IronroadStyle.header)
-                .lineLimit(1)
-                .minimumScaleFactor(0.75)
-
-            Text(displayedTotalLevel)
-                .font(IronroadStyle.gameFont(size: geometry.levelSize))
-                .foregroundStyle(IronroadStyle.levelUp)
-                .minimumScaleFactor(0.55)
-                .lineLimit(1)
-                .contentTransition(.numericText())
-                .shadow(color: .black, radius: 0, x: 1, y: 1)
-
-            WatchLauncherLevelProgress(progress: overallLevelCompletion)
-                .frame(width: geometry.centreWidth * 0.61, height: 5)
-                .padding(.top, 1)
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background {
-            WatchLauncherHexagon()
-                .fill(
-                    RadialGradient(
-                        colors: [
-                            WatchOSRSStyle.medallionHighlight,
-                            WatchOSRSStyle.medallion
-                        ],
-                        center: .topLeading,
-                        startRadius: 1,
-                        endRadius: geometry.centreHeight
-                    )
-                )
-        }
-        .overlay {
-            WatchLauncherHexagon()
-                .strokeBorder(WatchOSRSStyle.darkBronze, lineWidth: 1.75)
-            WatchLauncherHexagon(insetAmount: 2.5)
-                .stroke(WatchOSRSStyle.bronze.opacity(0.52), lineWidth: 1)
-        }
-    }
-
-    private var connectionLabel: String {
-        connectionStatus.label
-    }
-
-    private var connectionColour: Color {
-        connectionStatus.colour
-    }
-
-    private var connectionStatus: WatchConnectionStatus {
-        .resolve(
-            skillHasLoaded: viewModel.hasLoadedOnce,
-            skillIsLoading: viewModel.isLoading,
-            skillHasError: viewModel.errorMessage != nil,
-            workoutHasLoaded: workoutStore.hasLoadedOnce,
-            workoutIsLoading: workoutStore.isLoading,
-            workoutHasError: workoutStore.errorMessage != nil
-        )
-    }
-
-    private var totalXP: Double {
-        viewModel.snapshots.reduce(0) { $0 + $1.totalXP }
-    }
-
-    private var formattedTotalXP: String {
-        totalXP.formatted(
-            .number
-                .grouping(.automatic)
-                .precision(.fractionLength(0))
-        )
-    }
-
-    /// A presentation-only completion measure across the defined 15...1,485
-    /// Total Level range. Fractional current-skill progress keeps it continuous
-    /// across individual level-ups without inventing a player XP curve.
-    private var overallLevelCompletion: Double {
-        guard viewModel.hasLoadedOnce else { return 0 }
-        let levelSpan = Double(
-            LevelCurve.maximumLevel - LevelCurve.minimumLevel
-        )
-        let completedUnits = viewModel.snapshots.reduce(0.0) { total, snapshot in
-            let level = min(
-                max(snapshot.level, LevelCurve.minimumLevel),
-                LevelCurve.maximumLevel
-            )
-            let wholeLevels = Double(level - LevelCurve.minimumLevel)
-            let fractionalLevel = level < LevelCurve.maximumLevel
-                ? min(max(snapshot.progress, 0), 1)
-                : 0
-            return total + wholeLevels + fractionalLevel
-        }
-        let availableUnits = Double(Skill.allCases.count) * levelSpan
-        guard availableUnits > 0 else { return 0 }
-        return min(max(completedUnits / availableUnits, 0), 1)
-    }
-
-    private var displayedTotalLevel: String {
-        viewModel.hasLoadedOnce ? String(viewModel.totalLevel) : "—"
-    }
-
-    private var homeAccessibilityLabel: String {
-        guard viewModel.hasLoadedOnce else {
-            return "Home, adventurer, levels unavailable"
-        }
-        return "Home, adventurer, total level \(viewModel.totalLevel)"
-    }
-
-    private var homeAccessibilityValue: String {
-        guard viewModel.hasLoadedOnce else { return "Updating skill data" }
-        return "\(formattedTotalXP) total XP, "
-            + "\(Int((overallLevelCompletion * 100).rounded())) percent overall level completion"
-    }
-
-    private func destinationLink(
-        _ destination: WatchDestination,
-        geometry: WatchLauncherGeometry
-    ) -> some View {
-        NavigationLink {
-            switch destination {
-            case .inventory:
-                WatchInventoryScreen()
-            case .quests:
-                WatchQuestsScreen()
-            case .skills:
-                WatchSkillGridScreen(
-                    viewModel: viewModel,
-                    configurationVersion: settings.configurationVersion,
-                    refresh: refreshOverride
-                )
-            case .adventureLog:
-                WatchAdventureLogScreen(
-                    settings: settings,
-                    viewModel: workoutStore,
-                    refreshOverride: refreshOverride
-                )
-            case .equipment:
-                WatchEquipmentScreen(viewModel: viewModel)
-            case .settings:
-                WatchSettingsScreen(
-                    connectionLabel: connectionLabel,
-                    connectionColour: connectionColour,
-                    settings: settings,
-                    notifications: notifications,
-                    showsJourney: false
-                )
-            }
-        } label: {
-            VStack(spacing: -1) {
-                Image(destination.assetName)
-                    .resizable()
-                    .renderingMode(.original)
-                    .interpolation(.none)
-                    .antialiased(false)
-                    .scaledToFit()
-                    .frame(
-                        width: geometry.destinationIconSide,
-                        height: geometry.destinationIconSide
-                    )
-
-                Text(destination.compactLabel)
-                    .font(IronroadStyle.gameFont(size: geometry.destinationLabelSize))
-                    .fontWeight(.bold)
-                    .tracking(0.08)
-                    .foregroundStyle(IronroadStyle.figure)
-                    .shadow(color: .black, radius: 0, x: 1, y: 1)
-                    .multilineTextAlignment(.center)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.5)
-                    .allowsTightening(true)
-            }
-            .frame(
-                width: geometry.destinationWidth,
-                height: geometry.destinationHeight
-            )
-            .background {
-                WatchLauncherHexagon()
-                    .fill(
-                        RadialGradient(
-                            colors: [
-                                destination.tint.opacity(0.82),
-                                WatchOSRSStyle.destination
-                            ],
-                            center: .topLeading,
-                            startRadius: 1,
-                            endRadius: geometry.destinationHeight
-                        )
-                    )
-            }
-            .overlay {
-                WatchLauncherHexagon()
-                    .strokeBorder(WatchOSRSStyle.darkBronze, lineWidth: 1.75)
-                WatchLauncherHexagon(insetAmount: 2.5)
-                    .stroke(WatchOSRSStyle.bronze.opacity(0.58), lineWidth: 1)
-
-                WatchLauncherBadge(value: badgeValue(for: destination))
-                    .frame(width: geometry.badgeSide, height: geometry.badgeSide)
-                    .position(x: geometry.badgeX, y: geometry.badgeY)
-            }
-            .contentShape(WatchLauncherHexagon())
-        }
-        .buttonStyle(WatchLauncherButtonStyle())
-        .accessibilityLabel(destination.title)
-        .accessibilityValue(badgeValue(for: destination).accessibilityValue)
-        .accessibilityHint("Opens \(destination.title)")
-        .accessibilityIdentifier(
-            "watch.navigation.\(destination.accessibilityIDComponent)"
-        )
-    }
-
-    private func badgeValue(
-        for destination: WatchDestination
-    ) -> WatchLauncherBadgeValue {
-        switch destination {
-        case .inventory:
-            .locked(accessibilityValue: "Rewards are not live yet")
-        case .quests:
-            .locked(accessibilityValue: "Quest mechanics are not live yet")
-        case .skills:
-            viewModel.hasLoadedOnce
-                ? .count(
-                    trainedSkillCount,
-                    accessibilityValue: "\(trainedSkillCount) trained skills"
-                )
-                : .pending
-        case .adventureLog:
-            workoutStore.hasLoadedOnce
-                ? .count(
-                    workoutStore.workouts.count,
-                    accessibilityValue:
-                        "\(workoutStore.workouts.count) workouts shown"
-                )
-                : .pending
-        case .equipment:
-            .locked(accessibilityValue: "Equipment drops are not live yet")
-        case .settings:
-            .status(
-                connectionColour,
-                accessibilityValue: "Connection \(connectionLabel.lowercased())"
-            )
-        }
-    }
-
-    private var trainedSkillCount: Int {
-        viewModel.snapshots.filter { $0.totalXP > 0 }.count
-    }
-
-    private func refresh() async {
-        async let skills: Void = viewModel.refresh()
-        async let workouts: Void = workoutStore.refresh()
-        _ = await (skills, workouts)
-    }
-}
-
-private struct WatchLauncherLevelProgress: View {
-    let progress: Double
-
-    var body: some View {
-        GeometryReader { proxy in
-            ZStack(alignment: .leading) {
-                RoundedRectangle(cornerRadius: 2)
-                    .fill(.black.opacity(0.72))
-
-                RoundedRectangle(cornerRadius: 1.5)
-                    .fill(
-                        LinearGradient(
-                            colors: [
-                                IronroadStyle.levelUp,
-                                IronroadStyle.figure
-                            ],
-                            startPoint: .leading,
-                            endPoint: .trailing
-                        )
-                    )
-                    .frame(
-                        width: max(0, proxy.size.width - 2) * clampedProgress,
-                        height: max(0, proxy.size.height - 2)
-                    )
-                    .offset(x: 1)
-            }
-            .overlay {
-                RoundedRectangle(cornerRadius: 2)
-                    .stroke(WatchOSRSStyle.bronze.opacity(0.8), lineWidth: 1)
-            }
-        }
-        .accessibilityHidden(true)
-    }
-
-    private var clampedProgress: Double {
-        min(max(progress, 0), 1)
-    }
-}
-
-private enum WatchLauncherBadgeValue {
-    case count(Int, accessibilityValue: String)
-    case locked(accessibilityValue: String)
-    case pending
-    case status(Color, accessibilityValue: String)
-
-    var accessibilityValue: String {
-        switch self {
-        case .count(_, let accessibilityValue),
-             .locked(let accessibilityValue),
-             .status(_, let accessibilityValue):
-            accessibilityValue
-        case .pending:
-            "Updating"
-        }
-    }
-}
-
-private struct WatchLauncherBadge: View {
-    let value: WatchLauncherBadgeValue
-
-    var body: some View {
-        ZStack {
-            Circle()
-                .fill(
-                    RadialGradient(
-                        colors: [
-                            WatchOSRSStyle.medallionHighlight,
-                            WatchOSRSStyle.darkWell
-                        ],
-                        center: .topLeading,
-                        startRadius: 1,
-                        endRadius: 18
-                    )
-                )
-            Circle()
-                .stroke(WatchOSRSStyle.darkBronze, lineWidth: 1.5)
-            Circle()
-                .inset(by: 2)
-                .stroke(WatchOSRSStyle.bronze.opacity(0.62), lineWidth: 0.75)
-
-            switch value {
-            case .count(let count, _):
-                Text(count > 99 ? "99+" : String(count))
-                    .font(IronroadStyle.gameFont(size: count > 99 ? 7 : 10))
-                    .foregroundStyle(IronroadStyle.figure)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.65)
-            case .locked:
-                Image(systemName: "lock.fill")
-                    .font(.system(size: 8, weight: .black))
-                    .foregroundStyle(IronroadStyle.header)
-            case .pending:
-                Image(systemName: "hourglass")
-                    .font(.system(size: 8, weight: .black))
-                    .foregroundStyle(IronroadStyle.header)
-            case .status(let colour, _):
-                Circle()
-                    .fill(colour)
-                    .frame(width: 7, height: 7)
-                    .shadow(color: colour.opacity(0.7), radius: 2)
-            }
-        }
-        .accessibilityHidden(true)
-    }
-}
-
 private enum WatchConnectionStatus {
     case syncing
     case live
@@ -539,268 +53,6 @@ private enum WatchConnectionStatus {
     }
 }
 
-private enum WatchDestination {
-    case inventory
-    case quests
-    case skills
-    case adventureLog
-    case equipment
-    case settings
-
-    var title: String {
-        switch self {
-        case .inventory: "Inventory"
-        case .quests: "Quests"
-        case .skills: "Skills"
-        case .adventureLog: "Adventure Log"
-        case .equipment: "Equipment"
-        case .settings: "Settings"
-        }
-    }
-
-    var compactLabel: String {
-        switch self {
-        case .adventureLog: "LOG"
-        default: title.uppercased()
-        }
-    }
-
-    var assetName: String {
-        switch self {
-        case .inventory: "NavInventory"
-        case .quests: "NavQuests"
-        case .skills: "NavSkills"
-        case .adventureLog: "NavLog"
-        case .equipment: "NavEquipment"
-        case .settings: "NavSettings"
-        }
-    }
-
-    var tint: Color {
-        switch self {
-        case .inventory: Color(red: 0.38, green: 0.22, blue: 0.10)
-        case .quests: Color(red: 0.36, green: 0.29, blue: 0.16)
-        case .skills: Color(red: 0.36, green: 0.20, blue: 0.12)
-        case .adventureLog: Color(red: 0.27, green: 0.18, blue: 0.11)
-        case .equipment: Color(red: 0.24, green: 0.25, blue: 0.23)
-        case .settings: Color(red: 0.20, green: 0.23, blue: 0.25)
-        }
-    }
-
-    var accessibilityIDComponent: String {
-        switch self {
-        case .inventory: "inventory"
-        case .quests: "quests"
-        case .skills: "skills"
-        case .adventureLog: "adventure-log"
-        case .equipment: "equipment"
-        case .settings: "settings"
-        }
-    }
-
-}
-
-private struct WatchLauncherBackdrop: View {
-    let geometry: WatchLauncherGeometry
-
-    var body: some View {
-        ZStack {
-            RadialGradient(
-                colors: [
-                    WatchOSRSStyle.backdropGlow,
-                    IronroadStyle.background,
-                    .black
-                ],
-                center: UnitPoint(x: 0.5, y: 0.46),
-                startRadius: 3,
-                endRadius: 185
-            )
-
-            Circle()
-                .stroke(WatchOSRSStyle.bronze.opacity(0.08), lineWidth: 14)
-                .frame(width: geometry.size.width * 0.75)
-                .position(
-                    x: geometry.centreX,
-                    y: geometry.size.height * 0.465
-                )
-
-            Circle()
-                .stroke(
-                    WatchOSRSStyle.bronze.opacity(0.12),
-                    style: StrokeStyle(lineWidth: 1, dash: [3, 5])
-                )
-                .frame(width: geometry.size.width * 0.62)
-                .position(
-                    x: geometry.centreX,
-                    y: geometry.size.height * 0.465
-                )
-
-            LinearGradient(
-                colors: [.black.opacity(0.06), .clear, .black.opacity(0.5)],
-                startPoint: .top,
-                endPoint: .bottom
-            )
-        }
-        .ignoresSafeArea()
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
-    }
-}
-
-private struct WatchLauncherStatusStrip: View {
-    let fitnessLevel: Int?
-    let totalXP: Double?
-    let connectionLabel: String
-    let connectionColour: Color
-    @ObservedObject var settings: ConnectionSettings
-
-    var body: some View {
-        HStack(spacing: 3) {
-            WatchLauncherMetric(
-                assetName: "NavSkills",
-                value: fitnessLevel.map(String.init) ?? "—",
-                accessibilityLabel: fitnessLevel.map {
-                    "Fitness level \($0)"
-                } ?? "Fitness level updating"
-            )
-
-            divider
-
-            WatchLauncherMetric(
-                pixelRows: WatchPixelArt.spark,
-                value: formattedXP,
-                accessibilityLabel: wholeXP.map {
-                    "\($0) total XP"
-                } ?? "Total XP updating"
-            )
-
-            divider
-
-            NavigationLink {
-                WatchEnergyDetailScreen(settings: settings)
-            } label: {
-                WatchLauncherMetric(
-                    assetName: "RecoveryEnergyBoot",
-                    value: String(settings.recoveryEnergySnapshot.balance),
-                    valueColour: settings.recoveryEnergySnapshot.band.colour,
-                    accessibilityLabel:
-                        "Energy \(settings.recoveryEnergySnapshot.balance), \(settings.recoveryEnergySnapshot.band.displayName)"
-                )
-            }
-            .buttonStyle(.plain)
-            .accessibilityHint("Opens Energy history")
-            .accessibilityIdentifier("watch.energy.open-detail")
-
-            Circle()
-                .fill(connectionColour)
-                .frame(width: 6, height: 6)
-                .shadow(color: connectionColour.opacity(0.65), radius: 2)
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel("Connection \(connectionLabel.lowercased())")
-        }
-        .padding(.horizontal, 5)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .stoneSurface(
-            WatchOSRSStyle.statusWell,
-            border: WatchOSRSStyle.darkBronze,
-            cornerRadius: 9,
-            seed: 1_320,
-            shadow: true
-        )
-        .overlay {
-            RoundedRectangle(cornerRadius: 7)
-                .inset(by: 2.5)
-                .stroke(WatchOSRSStyle.bronze.opacity(0.48), lineWidth: 1)
-        }
-    }
-
-    private var wholeXP: Int? {
-        guard let totalXP, totalXP.isFinite else { return nil }
-        return max(0, Int(totalXP.rounded(.down)))
-    }
-
-    private var formattedXP: String {
-        guard let wholeXP else { return "—" }
-        return wholeXP.formatted(
-            .number
-                .notation(.compactName)
-                .precision(.fractionLength(0...1))
-        )
-    }
-
-    private var divider: some View {
-        Rectangle()
-            .fill(WatchOSRSStyle.darkBronze)
-            .frame(width: 1, height: 15)
-            .overlay(alignment: .trailing) {
-                Rectangle()
-                    .fill(WatchOSRSStyle.bronze.opacity(0.25))
-                    .frame(width: 1)
-                    .offset(x: 1)
-            }
-    }
-}
-
-private struct WatchLauncherMetric: View {
-    let assetName: String?
-    let pixelRows: [String]?
-    let value: String
-    let valueColour: Color
-    let accessibilityLabel: String
-
-    init(
-        assetName: String,
-        value: String,
-        valueColour: Color = IronroadStyle.cream,
-        accessibilityLabel: String
-    ) {
-        self.assetName = assetName
-        pixelRows = nil
-        self.value = value
-        self.valueColour = valueColour
-        self.accessibilityLabel = accessibilityLabel
-    }
-
-    init(
-        pixelRows: [String],
-        value: String,
-        valueColour: Color = IronroadStyle.cream,
-        accessibilityLabel: String
-    ) {
-        assetName = nil
-        self.pixelRows = pixelRows
-        self.value = value
-        self.valueColour = valueColour
-        self.accessibilityLabel = accessibilityLabel
-    }
-
-    var body: some View {
-        HStack(spacing: 3) {
-            if let assetName {
-                Image(assetName)
-                    .resizable()
-                    .renderingMode(.original)
-                    .interpolation(.none)
-                    .antialiased(false)
-                    .scaledToFit()
-                    .frame(width: 16, height: 16)
-            } else if let pixelRows {
-                PixelIcon(rows: pixelRows)
-                    .frame(width: 12, height: 12)
-            }
-
-            Text(value)
-                .font(IronroadStyle.gameFont(size: 12))
-                .foregroundStyle(valueColour)
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
-                .shadow(color: .black, radius: 0, x: 1, y: 1)
-        }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(accessibilityLabel)
-    }
-}
-
 struct WatchProgressHomeScreen: View {
     @ObservedObject var viewModel: SkillGridViewModel
     @ObservedObject var settings: ConnectionSettings
@@ -821,6 +73,10 @@ struct WatchProgressHomeScreen: View {
                     )
 
                     latestWorkoutContent
+
+                    Button("Refresh") { Task { await refresh() } }
+                        .buttonStyle(WatchWorkoutButtonStyle())
+                        .accessibilityIdentifier("watch.home.refresh")
                 }
                 .padding(.horizontal, 2)
                 .padding(.bottom, 7)
@@ -875,15 +131,11 @@ struct WatchProgressHomeScreen: View {
     @ViewBuilder
     private var latestWorkoutContent: some View {
         if let latestWorkout {
-            NavigationLink {
-                WatchWorkoutDetailScreen(
-                    summary: latestWorkout,
-                    settings: settings
-                )
-            } label: {
+            NavigationLink(value: WatchOutcomeDestination.workout(latestWorkout.id)) {
                 WatchWorkoutRow(workout: latestWorkout)
             }
             .buttonStyle(.plain)
+            .accessibilityIdentifier("watch.home.latest-workout")
 
             if !visibleAttributions.isEmpty {
                 WatchAttributionPanel(
@@ -1681,114 +933,23 @@ private struct WatchSkillTile: View {
     }
 }
 
-private struct WatchInventoryScreen: View {
-    private let columns = [
-        GridItem(.flexible(), spacing: 4),
-        GridItem(.flexible(), spacing: 4),
-        GridItem(.flexible(), spacing: 4)
-    ]
-
+struct WatchQuestsScreen: View {
     var body: some View {
         WatchDestinationScaffold(
-            title: "INVENTORY",
-            subtitle: "YOUR REWARDS",
-            iconRows: InterfacePixelArt.pack,
-            seed: 1_600
-        ) {
-            LazyVGrid(columns: columns, spacing: 4) {
-                ForEach(0..<6, id: \.self) { slot in
-                    PixelIcon(rows: WatchPixelArt.emptySlot)
-                        .frame(width: 22, height: 22)
-                        .frame(maxWidth: .infinity, minHeight: 38)
-                        .stoneSurface(
-                            WatchOSRSStyle.darkWell,
-                            border: WatchOSRSStyle.darkBronze,
-                            cornerRadius: 3,
-                            seed: UInt64(1_610 + slot)
-                        )
-                        .accessibilityLabel("Empty inventory slot")
-                }
-            }
-
-            Text("NO REWARDS YET")
-                .font(IronroadStyle.gameFont(size: 13))
-                .foregroundStyle(IronroadStyle.subdued)
-                .multilineTextAlignment(.center)
-        }
-        .navigationTitle("Inventory")
-    }
-}
-
-private struct WatchQuestsScreen: View {
-    var body: some View {
-        WatchDestinationScaffold(
-            title: "QUESTS",
-            subtitle: "QUEST BOARD",
+            title: ShellDestination.quests.title.uppercased(),
+            subtitle: "LOCKED FOR NOW",
             iconRows: WatchPixelArt.scroll,
-            seed: 1_700
+            seed: 1_700,
+            usesWorkoutStyle: true,
+            headerAssetName: ShellDestination.quests.navigationAssetName
         ) {
-            WatchLockedCard(
-                title: "DAILY QUESTS",
-                message: "Awaiting a quest feed",
-                seed: 1_710
-            )
-            WatchLockedCard(
-                title: "WEEKLY QUESTS",
-                message: "Awaiting a quest feed",
-                seed: 1_711
-            )
-        }
-        .navigationTitle("Quests")
-    }
-}
-
-private struct WatchEquipmentScreen: View {
-    @ObservedObject var viewModel: SkillGridViewModel
-
-    private let columns = Array(
-        repeating: GridItem(.flexible(), spacing: 4),
-        count: 3
-    )
-
-    var body: some View {
-        WatchDestinationScaffold(
-            title: "EQUIPMENT",
-            subtitle: "WORN ITEMS",
-            iconRows: InterfacePixelArt.wornEquipment,
-            seed: 1_750
-        ) {
-            LazyVGrid(columns: columns, spacing: 4) {
-                ForEach(0..<6, id: \.self) { slot in
-                    PixelIcon(rows: WatchPixelArt.emptySlot)
-                        .frame(width: 20, height: 20)
-                        .frame(maxWidth: .infinity, minHeight: 36)
-                        .stoneSurface(
-                            WatchOSRSStyle.darkWell,
-                            border: WatchOSRSStyle.darkBronze,
-                            cornerRadius: 3,
-                            seed: UInt64(1_751 + slot)
-                        )
-                        .accessibilityLabel("Empty equipment slot")
-                }
+            WatchWorkoutPanel(title: "QUESTS", seed: 1_710) {
+                Text("Quest mechanics are not live yet. Future quest progress will use your stored workouts.")
             }
-
-            WatchLockedCard(
-                title: "NOTHING EQUIPPED",
-                message: "Equipment drops are not live yet",
-                seed: 1_758
-            )
-
-            HStack {
-                Text("TOTAL \(viewModel.totalLevel)")
-                Spacer(minLength: 4)
-                Text("FITNESS \(viewModel.fitnessLevel)")
-            }
-            .font(IronroadStyle.gameFont(size: 10))
-            .foregroundStyle(IronroadStyle.header)
-            .padding(.horizontal, 3)
-            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("watch.quests.availability")
         }
-        .navigationTitle("Equipment")
+        .navigationTitle(ShellDestination.quests.title)
+        .toolbar(.visible, for: .navigationBar)
     }
 }
 
@@ -1797,14 +958,15 @@ struct WatchSettingsScreen: View {
     let connectionColour: Color
     @ObservedObject var settings: ConnectionSettings
     @ObservedObject var notifications: WatchNotificationCoordinator
-    var showsJourney = true
 
     var body: some View {
         WatchDestinationScaffold(
             title: "SETTINGS",
-            subtitle: "WATCH CONNECTION",
+            subtitle: "CONNECTION & ALERTS",
             iconRows: InterfacePixelArt.gear,
-            seed: 1_780
+            seed: 1_780,
+            usesWorkoutStyle: true,
+            headerAssetName: ShellDestination.settings.navigationAssetName
         ) {
             HStack(spacing: 7) {
                 Circle()
@@ -1899,15 +1061,19 @@ struct WatchSettingsScreen: View {
 
             NavigationLink {
                 WatchConnectionScreen(settings: settings)
-            } label: { Label("Connection", systemImage: "network") }
-            .accessibilityIdentifier("watch.settings.connection")
-            Text(settings.watchConnectionSource == .local
-                 ? "Connection saved on this Watch" : "Following optional iPhone settings")
-                .font(.footnote)
-            if showsJourney {
-                NavigationLink("Journey", value: WatchOutcomeDestination.journey)
-                    .accessibilityIdentifier("watch.settings.journey")
+            } label: {
+                WatchWorkoutNavigationLabel(assetName: "NavSettings", title: "IPHONE SETTINGS") {
+                    Text(settings.watchConnectionSource == .local
+                         ? "Using saved settings while waiting for iPhone."
+                         : "Connection updates automatically.")
+                }
             }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("watch.settings.connection")
+            Text("Change your connection in Ironroad Settings on iPhone. Your Watch updates automatically.")
+                .font(.footnote)
+                .foregroundStyle(WatchWorkoutStyle.muted)
+                .fixedSize(horizontal: false, vertical: true)
         }
         .navigationTitle("Settings")
         .task {
@@ -2934,16 +2100,6 @@ enum WatchOSRSStyle {
         )
     }
 
-    #Preview("Watch home") {
-        NavigationStack {
-            WatchHomeScreen(
-                viewModel: .preview(),
-                settings: .preview()
-            )
-        }
-        .previewDevice(PreviewDevice(rawValue: "Apple Watch Series 10 (46mm)"))
-    }
-
     #Preview("Apple Watch 46 mm") {
         NavigationStack {
             WatchSkillGridScreen(viewModel: .preview(), configurationVersion: 0)
@@ -2960,7 +2116,7 @@ enum WatchOSRSStyle {
 
     #Preview("Inventory") {
         NavigationStack {
-            WatchInventoryScreen()
+            WatchInventoryScreen(model: .init(settings: .preview()), refresh: {})
         }
         .previewDevice(PreviewDevice(rawValue: "Apple Watch Series 10 (46mm)"))
     }

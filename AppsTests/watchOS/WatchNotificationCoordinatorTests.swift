@@ -550,16 +550,16 @@ struct WatchNotificationCoordinatorTests {
         defer { defaults.removePersistentDomain(forName: suite) }
         let settings = ConnectionSettings(defaults: defaults, activatesConnectivity: false,
                                           loadsStoredValues: false, bundledCredentials: { _ in nil })
-        #expect(settings.save(serverURLString: "https://watch-fixture.invalid", readKey: "old-fixture-read",
-                              appWriteKey: "", notificationWriteKey: "fixture-notification"))
+        #expect(applyWatchPhoneFixture(settings, serverURLString: "https://watch-fixture.invalid", readKey: "old-fixture-read",
+                              notificationWriteKey: "fixture-notification"))
         let coordinator = makeCoordinator(center: .init(state: .authorized), application: .init(), api: old)
         coordinator.configure(settings: settings, clientFactory: { _, key, _ in
             key == "old-fixture-read" ? old : current
         }, retryImmediately: false)
         let task = Task { await coordinator.receive(userInfo: watchPushPayload(eventID: outcome.id), isForeground: true) }
         await old.waitUntilOutcomeHeld()
-        #expect(settings.save(serverURLString: "https://watch-fixture.invalid", readKey: "new-fixture-read",
-                              appWriteKey: "", notificationWriteKey: "fixture-notification"))
+        #expect(applyWatchPhoneFixture(settings, serverURLString: "https://watch-fixture.invalid", readKey: "new-fixture-read",
+                              notificationWriteKey: "fixture-notification"))
         await old.releaseOutcome()
         await task.value
         #expect(coordinator.presentedOutcome == nil)

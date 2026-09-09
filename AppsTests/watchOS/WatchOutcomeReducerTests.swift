@@ -1,9 +1,11 @@
 import Foundation
 import ImageIO
 import IronroadCore
+import Security
 import SwiftUI
 import Testing
 @preconcurrency import UserNotifications
+@preconcurrency import WatchConnectivity
 @testable import Ironroad
 
 @MainActor
@@ -17,8 +19,8 @@ struct WatchIndependentReadTests {
             request: { _, _ in watchHistoryReadFixture() })
         await model.refresh()
         #expect(model.workouts.map(\.id) == ["watch-workout"])
-        #expect(fixture.settings.save(serverURLString: "https://other-watch.invalid",
-            readKey: "other-watch-read", appWriteKey: "", notificationWriteKey: ""))
+        #expect(applyWatchPhoneFixture(fixture.settings, serverURLString: "https://other-watch.invalid",
+            readKey: "other-watch-read", notificationWriteKey: ""))
         #expect(model.workouts.isEmpty)
         #expect(!model.hasLoadedOnce)
     }
@@ -50,8 +52,8 @@ struct WatchIndependentReadTests {
             request: { _, _, _ in await read.get() })
         let task = Task { await model.refresh() }
         try await read.waitUntilCalled()
-        #expect(fixture.settings.save(serverURLString: "https://other-watch.invalid",
-            readKey: "other-watch-read", appWriteKey: "", notificationWriteKey: ""))
+        #expect(applyWatchPhoneFixture(fixture.settings, serverURLString: "https://other-watch.invalid",
+            readKey: "other-watch-read", notificationWriteKey: ""))
         await read.release()
         await task.value
         #expect(model.detail == nil)
@@ -94,7 +96,7 @@ struct WatchIndependentReadTests {
             request: { _, _ in await read.get() })
         let task = Task { await history.refresh() }
         try await read.waitUntilCalled()
-        #expect(fixture.settings.saveWatchConnection(serverURLString: fixture.settings.serverURLString,
+        #expect(applyWatchPhoneFixture(fixture.settings, serverURLString: fixture.settings.serverURLString,
             readKey: fixture.settings.readKey, notificationWriteKey: "rotated-alerts-fixture"))
         #expect(history.workouts.map(\.id) == ["watch-workout"])
         await read.release()
@@ -119,7 +121,7 @@ struct WatchIndependentReadTests {
         await restored.refresh()
         #expect(restored.items == [.outcome(outcome)])
         #expect(restored.failure == .unavailable)
-        #expect(fixture.settings.saveWatchConnection(serverURLString: "https://new-watch.invalid",
+        #expect(applyWatchPhoneFixture(fixture.settings, serverURLString: "https://new-watch.invalid",
             readKey: "new-watch", notificationWriteKey: ""))
         #expect(store.items.isEmpty && restored.items.isEmpty)
     }
@@ -176,45 +178,153 @@ struct WatchIndependentReadTests {
         #expect(!hub.isRefreshing)
     }
 
-    @Test("Native draft probe and save reject a connection changed while the probe was held")
-    func nativeDraftRejectsLateProbeAndSave() async throws {
+    @Test("Watch no longer accepts manual connection edits")
+    func manualWatchConnectionEditingIsUnavailable() throws {
         let fixture = WatchReadFixture()
         defer { fixture.clean() }
-        let probe = HeldWatchRead(watchSkillsReadFixture(chestXP: 83))
-        let draft = WatchConnectionDraft(settings: fixture.settings,
-            probe: { _, _ in await probe.get() })
-        let task = Task { await draft.testConnection() }
-        try await probe.waitUntilCalled()
-        #expect(fixture.settings.saveWatchConnection(serverURLString: "https://current-watch.invalid",
-            readKey: "current-fixture", notificationWriteKey: ""))
-        await probe.release()
-        await task.value
-        #expect(draft.message == nil)
-        #expect(!draft.save())
-        #expect(fixture.settings.serverURLString == "https://current-watch.invalid")
-        #expect(draft.message?.contains("connection changed") == true)
+        let original = ReadRequestIdentity.current(fixture.settings)
+        #expect(!fixture.settings.save(serverURLString: "https://typed-watch.invalid",
+            readKey: "typed-key", appWriteKey: "forbidden-broad", notificationWriteKey: "typed-alerts"))
+        #expect(ReadRequestIdentity.current(fixture.settings) == original)
+        #expect(fixture.settings.persistenceErrorMessage?.contains("iPhone") == true)
     }
 
-    @Test("Native Watch setup rejects broad app-write codes and saves only scoped credentials")
-    func nativeSetupCodeIsWatchScoped() throws {
+    @Test("Incoming phone setup automatically saves only scoped credentials")
+    func incomingPhoneSetupIsWatchScoped() throws {
         let fixture = WatchReadFixture()
         defer { fixture.clean() }
-        let draft = WatchConnectionDraft(settings: fixture.settings)
-        draft.setupCode = try SetupCode.encode(.init(urlString: "https://watch-code.invalid",
-            readKey: "code-read", appWriteKey: "forbidden-app-write", notificationWriteKey: "code-alerts"))
-        draft.applySetupCode()
-        #expect(draft.setupCode.isEmpty)
-        #expect(draft.serverURL == fixture.settings.serverURLString)
-        #expect(draft.message?.contains("only read and alerts") == true)
-        draft.setupCode = try SetupCode.encode(.init(urlString: "https://watch-code.invalid",
-            readKey: "code-read", appWriteKey: "", notificationWriteKey: "code-alerts"))
-        draft.applySetupCode()
-        #expect(draft.save())
-        #expect(fixture.settings.watchConnectionSource == .local)
-        #expect(fixture.settings.configuration?.url.absoluteString == "https://watch-code.invalid")
-        #expect(fixture.settings.readKey == "code-read")
-        #expect(fixture.settings.notificationWriteKey == "code-alerts")
+        var context = ConnectionSettings.watchApplicationContext(serverURL: "https://phone-sync.invalid",
+            readKey: "phone-read", notificationWriteKey: "phone-alerts", connectivityGeneration: 2,
+            recoveryEnergySnapshot: .initial())
+        context["appWriteKey"] = "forbidden-app-write"
+        context["hevyKey"] = "forbidden-provider"
+        let transfer = try #require(WatchConnectionTransfer.parse(context))
+        #expect(fixture.settings.applyTransferredContext(transfer))
+        #expect(fixture.settings.watchConnectionSource == .iPhone)
+        #expect(fixture.settings.configuration?.url.absoluteString == "https://phone-sync.invalid")
+        #expect(fixture.settings.readKey == "phone-read")
+        #expect(fixture.settings.notificationWriteKey == "phone-alerts")
         #expect(fixture.settings.appWriteKey.isEmpty)
+    }
+
+    @Test("Automatic recovery never resurrects retained legacy credentials after migration")
+    func missingMigratedProfileNeedsFreshPhoneReply() throws {
+        let retired = try JSONEncoder().encode(watchSyncProfile(host: "retired", generation: 70))
+        let storage = WatchSyncProfileStore(legacy: retired)
+        let fixture = WatchSyncAdapterFixture(storage: storage, generation: 101)
+        defer { fixture.clean() }
+        #expect(fixture.settings.configuration == nil)
+        fixture.settings.requestPhoneConnectionSync()
+        #expect(storage.legacyReads.allSatisfy { !$0 })
+        #expect(storage.writeCount == 0)
+        #expect(fixture.settings.configuration == nil)
+        let current = try watchSyncTransfer(host: "current", generation: 3)
+        #expect(!fixture.settings.applyTransferredContext(current))
+        #expect(storage.writeCount == 0)
+        let request = try #require(fixture.settings.beginPhoneSyncRequest())
+        fixture.settings.finishPhoneSync(request, transfer: current)
+        #expect(fixture.settings.serverURLString == "https://current.invalid")
+        #expect(fixture.settings.readKey == "current-read")
+        #expect(storage.legacyReads.allSatisfy { !$0 })
+        #expect(storage.writeCount == 1)
+        let persisted = try JSONDecoder().decode(WatchNotificationConnectionProfile.self, from: #require(storage.current))
+        #expect(persisted.connectivityGeneration == 102)
+        #expect(persisted.iPhoneConfiguration?.connectivityGeneration == 3)
+    }
+
+    @Test("Unlock restores the real phone barrier and rejects an older queued transfer")
+    func lockedAdapterRestoresBarrierBeforeQueuedInput() throws {
+        let storage = WatchSyncProfileStore(current: try JSONEncoder().encode(watchSyncProfile(host: "known", generation: 8)))
+        storage.locked = true
+        let fixture = WatchSyncAdapterFixture(storage: storage, generation: 101)
+        defer { fixture.clean() }
+        #expect(!fixture.settings.applyTransferredContext(try watchSyncTransfer(host: "older", generation: 3)))
+        #expect(fixture.settings.configuration == nil)
+        #expect(storage.writeCount == 0)
+        storage.locked = false
+        fixture.settings.requestPhoneConnectionSync()
+        #expect(fixture.settings.serverURLString == "https://known.invalid")
+        #expect(fixture.settings.readKey == "known-read")
+        #expect(storage.writeCount == 0)
+        #expect(!fixture.settings.applyTransferredContext(try watchSyncTransfer(host: "older", generation: 3)))
+        #expect(fixture.settings.serverURLString == "https://known.invalid")
+    }
+
+    @Test("Storage recovery rejects an unsupported scoped snapshot wrapper")
+    func unlockedAdapterRejectsUnknownSnapshotWrapper() throws {
+        let storage = WatchSyncProfileStore(current: try JSONEncoder().encode(watchSyncProfile(host: "known", generation: 8)))
+        storage.locked = true
+        let fixture = WatchSyncAdapterFixture(storage: storage, generation: 8)
+        defer { fixture.clean() }
+        let foreign = RecoveryEnergyDeviceSnapshot(storeInstanceID: "unsupported-cache", revision: 9,
+            balance: 65, band: RecoveryEnergyCalculator.band(for: 65), entries: [], sleepState: .notEnabled,
+            refreshedAt: Date(timeIntervalSince1970: 1_800_000_000))
+        let json: [String: Any] = ["schemaVersion": 999, "connectivityGeneration": 8,
+            "snapshot": try JSONSerialization.jsonObject(with: JSONEncoder().encode(foreign))]
+        fixture.defaults.set(try JSONSerialization.data(withJSONObject: json), forKey: "ironroad.recoveryEnergySnapshot")
+        storage.locked = false
+        fixture.settings.requestPhoneConnectionSync()
+        #expect(fixture.settings.serverURLString == "https://known.invalid")
+        #expect(fixture.settings.recoveryEnergySnapshot.storeInstanceID == "uninitialised")
+        #expect(fixture.settings.recoveryEnergySnapshot.entries.isEmpty)
+    }
+
+    @Test("An activation failure retries through the actual settings adapter without a button")
+    func activationFailureAutomaticallyRetries() async throws {
+        let delay = HeldWatchRead(())
+        let storage = WatchSyncProfileStore(current: try JSONEncoder().encode(watchSyncProfile(host: "known", generation: 1)))
+        let fixture = WatchSyncAdapterFixture(storage: storage, retryDelay: { await delay.get() })
+        defer { fixture.clean() }
+        // Connectivity was deliberately disabled at construction. This calls
+        // the real delegate but cannot activate/contact a device WCSession.
+        fixture.settings.session(WCSession.default, activationDidCompleteWith: .notActivated,
+                                 error: SkillsAPIError.transport)
+        try await delay.waitUntilCalled()
+        #expect(fixture.settings.watchConnectionSyncMessage?.contains("retry automatically") == true)
+        await delay.release()
+        try await waitForWatchSync { fixture.settings.watchConnectionSyncMessage?.hasPrefix("Open Ironroad") == true }
+        #expect(fixture.settings.serverURLString == "https://known.invalid")
+        #expect(storage.writeCount == 0)
+    }
+
+    @Test("The actual WC error callback is safe off-main and schedules automatic retry")
+    func backgroundMessageErrorRetriesWithoutActorCrash() async throws {
+        let delay = HeldWatchRead(())
+        let storage = WatchSyncProfileStore(current: try JSONEncoder().encode(watchSyncProfile(host: "known", generation: 1)))
+        let fixture = WatchSyncAdapterFixture(storage: storage, retryDelay: { await delay.get() })
+        defer { fixture.clean() }
+        let request = try #require(fixture.settings.beginPhoneSyncRequest())
+        let handler = ConnectionSettings.makePhoneSyncErrorHandler(for: fixture.settings, requestID: request)
+        await Task.detached { handler(SkillsAPIError.transport) }.value
+        try await delay.waitUntilCalled()
+        #expect(!fixture.settings.isRequestingPhoneConnection)
+        #expect(fixture.settings.watchConnectionSyncMessage?.contains("retry automatically") == true)
+        await delay.release()
+        try await waitForWatchSync { fixture.settings.watchConnectionSyncMessage?.hasPrefix("Open Ironroad") == true }
+        #expect(storage.writeCount == 0)
+    }
+
+    @Test("The actual WC reply callback is safe off-main and publishes only its current request")
+    func backgroundReplyIsScopedAndStaleCompletionCannotReplaceIt() async throws {
+        let storage = WatchSyncProfileStore(current: try JSONEncoder().encode(watchSyncProfile(host: "known", generation: 1)))
+        let fixture = WatchSyncAdapterFixture(storage: storage)
+        defer { fixture.clean() }
+        let timedOut = try #require(fixture.settings.beginPhoneSyncRequest())
+        fixture.settings.finishPhoneSync(timedOut, transfer: nil)
+        let current = try #require(fixture.settings.beginPhoneSyncRequest())
+        let handler = ConnectionSettings.makePhoneSyncReplyHandler(for: fixture.settings, requestID: current)
+        await Task.detached {
+            handler(ConnectionSettings.watchApplicationContext(serverURL: "https://current.invalid",
+                readKey: "current-read", notificationWriteKey: "current-alerts", connectivityGeneration: 2,
+                recoveryEnergySnapshot: .initial(now: Date(timeIntervalSince1970: 0))))
+        }.value
+        try await waitForWatchSync { !fixture.settings.isRequestingPhoneConnection }
+        #expect(fixture.settings.serverURLString == "https://current.invalid")
+        #expect(storage.writeCount == 1)
+        fixture.settings.finishPhoneSync(timedOut, transfer: try watchSyncTransfer(host: "retired-reply", generation: 99))
+        #expect(fixture.settings.serverURLString == "https://current.invalid")
+        #expect(storage.writeCount == 1)
+        #expect(fixture.settings.watchConnectionSyncMessage == nil)
     }
 
     @Test("A lost seen response survives Watch relaunch and retires the same scoped ID")
@@ -339,7 +449,7 @@ struct WatchIndependentReadTests {
             let fallback = WatchOutcomePresentation.connectionRequired(eventID: outcome.id, envelope: nil)
             coordinator.presentedOutcome = fallback
             let captured = try #require(coordinator.recoveryIdentity(for: fallback))
-            #expect(fixture.settings.saveWatchConnection(serverURLString: fixture.settings.serverURLString,
+            #expect(applyWatchPhoneFixture(fixture.settings, serverURLString: fixture.settings.serverURLString,
                 readKey: rotatesReadKey ? "new-read-fixture" : fixture.settings.readKey,
                 notificationWriteKey: "new-alerts-fixture"))
             coordinator.presentedOutcome = .connectionRequired(eventID: outcome.id, envelope: nil)
@@ -397,13 +507,100 @@ private struct WatchReadFixture {
         let defaults = UserDefaults(suiteName: suite)!
         settings = ConnectionSettings(defaults: defaults, activatesConnectivity: false,
             loadsStoredValues: false, bundledCredentials: { _ in nil })
-        _ = settings.save(serverURLString: "https://watch-read.invalid", readKey: "watch-read-fixture",
-            appWriteKey: "", notificationWriteKey: "watch-notification-fixture")
+        _ = applyWatchPhoneFixture(settings, serverURLString: "https://watch-read.invalid", readKey: "watch-read-fixture",
+            notificationWriteKey: "watch-notification-fixture")
     }
     func clean() {
         UserDefaults.standard.removePersistentDomain(forName: suite)
         try? FileManager.default.removeItem(at: root)
     }
+}
+
+/// Test setup enters through the same least-privilege transfer seam as WCSession.
+@MainActor
+func applyWatchPhoneFixture(_ settings: ConnectionSettings, serverURLString: String,
+                            readKey: String, notificationWriteKey: String) -> Bool {
+    let context = ConnectionSettings.watchApplicationContext(serverURL: serverURLString,
+        readKey: readKey, notificationWriteKey: notificationWriteKey,
+        connectivityGeneration: Int64(settings.configurationVersion + 1), recoveryEnergySnapshot: .initial())
+    guard let transfer = WatchConnectionTransfer.parse(context) else { return false }
+    return settings.applyTransferredContext(transfer)
+}
+
+@MainActor
+private final class WatchSyncProfileStore {
+    var current: Data?
+    let legacy: Data?
+    var locked = false
+    private(set) var legacyReads: [Bool] = []
+    private(set) var writeCount = 0
+
+    init(current: Data? = nil, legacy: Data? = nil) {
+        self.current = current
+        self.legacy = legacy
+    }
+
+    func read(allowLegacy: Bool) -> ConnectionSettings.KeychainDataLoadResult {
+        legacyReads.append(allowLegacy)
+        if locked { return .unavailable(errSecInteractionNotAllowed) }
+        if let current { return .found(current) }
+        if allowLegacy, let legacy {
+            // Model the loader's real migration side effect. This must never
+            // run after the migration-complete marker has been saved.
+            current = legacy
+            writeCount += 1
+            return .found(legacy)
+        }
+        return .missing
+    }
+
+    func write(_ data: Data) -> OSStatus {
+        guard !locked else { return errSecInteractionNotAllowed }
+        current = data
+        writeCount += 1
+        return errSecSuccess
+    }
+}
+
+@MainActor
+private struct WatchSyncAdapterFixture {
+    let suite = "watch-phone-sync-\(UUID().uuidString)"
+    let defaults: UserDefaults
+    let settings: ConnectionSettings
+
+    init(storage: WatchSyncProfileStore, generation: Int64 = 0,
+         retryDelay: @escaping @Sendable () async throws -> Void = {
+             try await Task.sleep(for: .seconds(3))
+         }) {
+        let defaults = UserDefaults(suiteName: suite)!
+        self.defaults = defaults
+        defaults.set(true, forKey: "ironroad.watchConnectionProfile.v2.migrated")
+        defaults.set(generation, forKey: "ironroad.connectivityGeneration.v1")
+        settings = ConnectionSettings(defaults: defaults, activatesConnectivity: false,
+            loadsStoredValues: true, bundledCredentials: { _ in nil },
+            watchProfileLoader: { storage.read(allowLegacy: $0) },
+            watchProfileWriter: { storage.write($0) }, phoneSyncRetryDelay: retryDelay)
+    }
+
+    func clean() { defaults.removePersistentDomain(forName: suite) }
+}
+
+private func watchSyncProfile(host: String, generation: Int64) -> WatchNotificationConnectionProfile {
+    .init(serverURL: "https://\(host).invalid", readKey: "\(host)-read",
+          notificationWriteKey: "\(host)-alerts", connectivityGeneration: generation)
+}
+
+private func watchSyncTransfer(host: String, generation: Int64) throws -> WatchConnectionTransfer {
+    try #require(WatchConnectionTransfer.parse(ConnectionSettings.watchApplicationContext(
+        serverURL: "https://\(host).invalid", readKey: "\(host)-read", notificationWriteKey: "\(host)-alerts",
+        connectivityGeneration: generation, recoveryEnergySnapshot: .initial(now: Date(timeIntervalSince1970: 0)))))
+}
+
+@MainActor
+private func waitForWatchSync(_ predicate: () -> Bool) async throws {
+    let deadline = Date().addingTimeInterval(5)
+    while !predicate(), Date() < deadline { try await Task.sleep(for: .milliseconds(5)) }
+    try #require(predicate())
 }
 
 private actor HeldWatchRead<Value: Sendable> {

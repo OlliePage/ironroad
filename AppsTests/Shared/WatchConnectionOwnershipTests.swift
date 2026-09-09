@@ -7,102 +7,67 @@ import Testing
 @Suite("Watch connection ownership")
 @MainActor
 struct WatchConnectionOwnershipTests {
-    @Test("A native save atomically selects local ownership even for identical credentials")
-    func nativeSaveSelectsLocalAndRelaunches() throws {
-        let original = phoneProfile(generation: 8)
-        let storage = try MemoryWatchConnectionStore(profile: original)
-        let model = makeModel(original, storage: storage)
-
-        #expect(model.saveLocal(serverURLString: " https://phone.test \n", readKey: " read-phone ",
-                                notificationWriteKey: " notice-phone "))
-        #expect(model.profile.connectionSource == .local)
-        #expect(model.profile.connectivityGeneration == 9)
-        #expect(model.configurationRevision == 1)
-        #expect(model.snapshot.storeInstanceID == "uninitialised")
-        #expect(model.profile.iPhoneConfiguration == original.activeConfiguration)
-        #expect(storage.writeCount == 1)
-        let reopened = try storage.reopen(snapshot: model.snapshot)
-        #expect(reopened.profile == model.profile)
-        #expect(reopened.profile.connectionSource == .local)
-        #expect(reopened.canUsePhoneConnection)
-
-        let committedSnapshot = model.snapshot
-        #expect(model.saveLocal(serverURLString: "https://phone.test", readKey: "read-phone",
-                                notificationWriteKey: "notice-phone"))
-        #expect(storage.writeCount == 1)
-        #expect(model.configurationRevision == 1)
-        #expect(model.snapshot == committedSnapshot)
-    }
-
-    @Test("Phone changes and clears while local retain active scope and its cached snapshot")
-    func localIgnoresActiveReplacementAndPersistsLatestClear() throws {
-        let original = localProfile(generation: 40, companion: phoneProfile(generation: 2).activeConfiguration)
-        let cached = snapshot(revision: 7, store: "watch-local")
+    @Test("Latest iPhone configuration automatically replaces a legacy Watch-owned profile")
+    func latestPhoneAutomaticallyReplacesLegacyLocalProfile() throws {
+        let original = localProfile(generation: 100, companion: phoneProfile(generation: 2).activeConfiguration)
+        let cached = snapshot(revision: 7, store: "legacy-watch")
         let storage = try MemoryWatchConnectionStore(profile: original)
         let model = makeModel(original, snapshot: cached, storage: storage)
-        let newer = try transfer(host: "second", generation: 3, revision: 8)
-        #expect(model.receive(newer))
-        #expect(model.profile.activeConfiguration == original.activeConfiguration)
-        #expect(model.profile.connectionSource == .local)
-        #expect(model.configurationRevision == 0)
-        #expect(model.snapshot == cached)
-        #expect(model.canUsePhoneConnection)
+        let latest = try transfer(host: "latest-phone", generation: 3, revision: 9)
 
-        let clear = try transfer(host: "second", generation: 4, revision: 9, clear: true)
-        #expect(model.receive(clear))
-        #expect(!model.canUsePhoneConnection)
-        #expect(!model.usePhoneConnection())
-        #expect(model.profile.activeConfiguration == original.activeConfiguration)
-        #expect(model.snapshot == cached)
-        #expect(model.configurationRevision == 0)
-        let reopened = try storage.reopen(snapshot: cached)
-        #expect(reopened.profile.iPhoneConfiguration == clear.configuration)
-        #expect(!reopened.canUsePhoneConnection)
-        #expect(!reopened.receive(newer))
-        #expect(!reopened.receive(try transfer(host: "contradiction", generation: 4, revision: 10)))
-        #expect(!reopened.usePhoneConnection())
-        #expect(reopened.profile == model.profile)
-        #expect(reopened.snapshot == cached)
-        #expect(storage.writeCount == 2)
-    }
-
-    @Test("Following a lower companion counter succeeds after many native Watch revisions")
-    func explicitFollowUsesIndependentCompanionCounter() throws {
-        let original = localProfile(generation: 100, companion: phoneProfile(generation: 2).activeConfiguration)
-        let storage = try MemoryWatchConnectionStore(profile: original)
-        let model = makeModel(original, storage: storage)
-        let nextPhone = try transfer(host: "second", generation: 3, revision: 8)
-        #expect(model.receive(nextPhone))
-        #expect(model.profile.connectivityGeneration == 100)
-        #expect(model.configurationRevision == 0)
-        #expect(model.usePhoneConnection())
+        #expect(model.receive(latest))
         #expect(model.profile.connectionSource == .iPhone)
-        #expect(model.profile.serverURL == "https://second.test")
+        #expect(model.profile.serverURL == "https://latest-phone.test")
+        #expect(model.profile.readKey == "read-latest-phone")
         #expect(model.profile.connectivityGeneration == 101)
-        #expect(model.profile.iPhoneConfiguration?.connectivityGeneration == 3)
-        #expect(model.snapshot == nextPhone.snapshot)
+        #expect(model.profile.iPhoneConfiguration == latest.configuration)
         #expect(model.configurationRevision == 1)
-
-        let latestPhone = try transfer(host: "third", generation: 4, revision: 1)
-        #expect(model.receive(latestPhone))
-        #expect(model.profile.serverURL == "https://third.test")
-        #expect(model.profile.connectivityGeneration == 102)
-        #expect(model.configurationRevision == 2)
-        #expect(model.snapshot == latestPhone.snapshot)
+        #expect(model.snapshot == latest.snapshot)
+        #expect(storage.writeCount == 1)
         #expect(try storage.reopen(snapshot: model.snapshot).profile == model.profile)
     }
 
-    @Test("A local relaunch can follow durable companion credentials without stale Energy")
-    func followAfterRelaunchUsesNeutralSnapshot() throws {
-        let original = localProfile(generation: 20, companion: phoneProfile(generation: 3).activeConfiguration)
-        let cached = snapshot(revision: 11, store: "watch-local")
+    @Test("An automatic iPhone clear retires legacy Watch credentials and survives relaunch")
+    func automaticClearRetiresLegacyLocalScope() throws {
+        let original = localProfile(generation: 40, companion: phoneProfile(generation: 2).activeConfiguration)
         let storage = try MemoryWatchConnectionStore(profile: original)
-        let reopened = try storage.reopen(snapshot: cached)
-        #expect(reopened.usePhoneConnection())
-        #expect(reopened.profile.serverURL == "https://phone.test")
-        #expect(reopened.profile.connectionSource == .iPhone)
-        #expect(reopened.snapshot.storeInstanceID == "uninitialised")
-        #expect(reopened.snapshot != cached)
+        let model = makeModel(original, storage: storage)
+        let clear = try transfer(host: "phone", generation: 3, revision: 1, clear: true)
+
+        #expect(model.receive(clear))
+        #expect(model.profile.connectionSource == .iPhone)
+        #expect(model.profile.readKey.isEmpty)
+        #expect(model.profile.notificationWriteKey.isEmpty)
+        #expect(model.profile.connectivityGeneration == 41)
+        #expect(model.configurationRevision == 1)
+        let reopened = try storage.reopen(snapshot: model.snapshot)
+        #expect(reopened.profile == model.profile)
+        #expect(!reopened.receive(try transfer(host: "phone", generation: 2, revision: 20)))
+        #expect(!reopened.receive(try transfer(host: "contradiction", generation: 3, revision: 20)))
+        #expect(reopened.profile.readKey.isEmpty)
+    }
+
+    @Test("A failed automatic adoption publishes nothing and retries without a Watch opt-in")
+    func automaticAdoptionRetriesAtomically() throws {
+        let original = localProfile(generation: 80, companion: phoneProfile(generation: 2).activeConfiguration)
+        let cached = snapshot(revision: 7, store: "legacy-watch")
+        let storage = try MemoryWatchConnectionStore(profile: original)
+        let model = makeModel(original, snapshot: cached, storage: storage)
+        let latest = try transfer(host: "latest-phone", generation: 3, revision: 1)
+        let originalBytes = storage.data
+        storage.nextFailure = errSecInteractionNotAllowed
+
+        #expect(!model.receive(latest))
+        #expect(model.profile == original)
+        #expect(model.snapshot == cached)
+        #expect(model.configurationRevision == 0)
+        #expect(storage.data == originalBytes)
+        #expect(model.receive(latest))
+        #expect(model.profile.serverURL == "https://latest-phone.test")
+        #expect(model.profile.connectionSource == .iPhone)
+        #expect(model.configurationRevision == 1)
+        #expect(model.snapshot == latest.snapshot)
+        #expect(model.persistenceErrorMessage == nil)
     }
 
     @Test("Same-generation conflicts and old contexts cannot replace followed credentials")
@@ -143,76 +108,6 @@ struct WatchConnectionOwnershipTests {
         #expect(reopened.profile == model.profile)
     }
 
-    @Test("A failed native profile write leaves all active state untouched until retry")
-    func nativeSaveFailureIsAtomic() throws {
-        let original = phoneProfile(generation: 2)
-        let cached = snapshot(revision: 4)
-        let storage = try MemoryWatchConnectionStore(profile: original)
-        let model = makeModel(original, snapshot: cached, storage: storage)
-        let bytes = storage.data
-        storage.nextFailure = errSecInteractionNotAllowed
-        #expect(!model.saveLocal(serverURLString: "https://local.test", readKey: "read-local", notificationWriteKey: ""))
-        #expect(model.profile == original)
-        #expect(model.snapshot == cached)
-        #expect(model.configurationRevision == 0)
-        #expect(storage.data == bytes)
-        #expect(model.persistenceErrorMessage != nil)
-        #expect(model.saveLocal(serverURLString: "https://local.test", readKey: "read-local", notificationWriteKey: ""))
-        #expect(model.profile.connectionSource == .local)
-        #expect(model.profile.connectivityGeneration == 3)
-        #expect(model.configurationRevision == 1)
-        #expect(storage.writeCount == 1)
-        #expect(model.persistenceErrorMessage == nil)
-    }
-
-    @Test("Failed alternate-clear persistence cannot expose the older usable phone connection")
-    func failedClearRetainsActiveAndRetriesExactContext() throws {
-        let original = localProfile(generation: 20, companion: phoneProfile(generation: 2).activeConfiguration)
-        let cached = snapshot(revision: 7, store: "local-cache")
-        let storage = try MemoryWatchConnectionStore(profile: original)
-        let model = makeModel(original, snapshot: cached, storage: storage)
-        let bytes = storage.data
-        let clear = try transfer(host: "phone", generation: 3, revision: 10, clear: true)
-        storage.nextFailure = errSecInteractionNotAllowed
-        #expect(!model.receive(clear))
-        #expect(model.profile == original)
-        #expect(model.snapshot == cached)
-        #expect(model.configurationRevision == 0)
-        #expect(storage.data == bytes)
-        #expect(!model.canUsePhoneConnection)
-        #expect(!model.usePhoneConnection())
-        #expect(!model.receive(try transfer(host: "phone", generation: 2, revision: 11)))
-        #expect(model.receive(clear))
-        #expect(model.profile.iPhoneConfiguration == clear.configuration)
-        #expect(model.profile.activeConfiguration == original.activeConfiguration)
-        #expect(model.snapshot == cached)
-        #expect(model.configurationRevision == 0)
-        #expect(storage.writeCount == 1)
-    }
-
-    @Test("A failed explicit follow preserves local scope and adopts the latest context on retry")
-    func explicitFollowFailureIsAtomic() throws {
-        let original = localProfile(generation: 80, companion: phoneProfile(generation: 2).activeConfiguration)
-        let cached = snapshot(revision: 9, store: "local-cache")
-        let storage = try MemoryWatchConnectionStore(profile: original)
-        let model = makeModel(original, snapshot: cached, storage: storage)
-        let latest = try transfer(host: "latest", generation: 3, revision: 10)
-        let bytes = storage.data
-        storage.nextFailure = errSecInteractionNotAllowed
-        #expect(!model.usePhoneConnection(latestContext: latest))
-        #expect(model.profile == original)
-        #expect(model.snapshot == cached)
-        #expect(model.configurationRevision == 0)
-        #expect(storage.data == bytes)
-        #expect(model.canUsePhoneConnection)
-        #expect(model.usePhoneConnection())
-        #expect(model.profile.serverURL == "https://latest.test")
-        #expect(model.profile.iPhoneConfiguration == latest.configuration)
-        #expect(model.profile.connectivityGeneration == 81)
-        #expect(model.snapshot == latest.snapshot)
-        #expect(model.configurationRevision == 1)
-    }
-
     @Test("A failed automatic follower write can retry the same generation and snapshot")
     func failedFollowerWriteRetriesWithoutPublication() throws {
         let original = phoneProfile(generation: 5)
@@ -230,29 +125,6 @@ struct WatchConnectionOwnershipTests {
         #expect(model.snapshot == latest.snapshot)
         #expect(model.configurationRevision == 1)
         #expect(storage.writeCount == 1)
-    }
-
-    @Test("Unreadable authoritative storage blocks automatic overwrite until explicit repair")
-    func unknownStoredOwnershipRequiresExplicitRepair() throws {
-        let placeholder = WatchNotificationConnectionProfile(serverURL: "", readKey: "", notificationWriteKey: "", connectivityGeneration: 0)
-        let storage = MemoryWatchConnectionStore(data: Data("unreadable-fixture".utf8))
-        let model = WatchConnectionOwnershipModel(profile: placeholder, snapshot: snapshot(revision: 1),
-            hasPersistedProfile: false, allowsAutomaticUpdates: false, persistenceErrorMessage: "Stored profile unavailable",
-            persist: { storage.store($0) })
-        let latest = try transfer(host: "phone", generation: 5, revision: 10)
-        #expect(!model.receive(latest))
-        #expect(model.profile == placeholder)
-        #expect(model.configurationRevision == 0)
-        #expect(model.canUsePhoneConnection)
-        #expect(storage.writeCount == 0)
-        #expect(model.persistenceErrorMessage == "Stored profile unavailable")
-        #expect(model.usePhoneConnection())
-        #expect(model.profile.serverURL == "https://phone.test")
-        #expect(model.profile.connectionSource == .iPhone)
-        #expect(model.hasPersistedProfile)
-        #expect(model.receive(try transfer(host: "next", generation: 6, revision: 1)))
-        #expect(model.profile.serverURL == "https://next.test")
-        #expect(storage.writeCount == 2)
     }
 
     @Test("Legacy schema two follows iPhone; incomplete current ownership does not silently migrate")
@@ -288,8 +160,7 @@ struct WatchConnectionOwnershipTests {
         let exhausted = localProfile(generation: .max, companion: phoneProfile(generation: 2).activeConfiguration)
         let exhaustedStorage = try MemoryWatchConnectionStore(profile: exhausted)
         let full = makeModel(exhausted, storage: exhaustedStorage)
-        #expect(!full.usePhoneConnection())
-        #expect(!full.saveLocal(serverURLString: "https://new.test", readKey: "read-new", notificationWriteKey: ""))
+        #expect(!full.resumeAutomaticPhoneUpdates())
         #expect(full.profile == exhausted)
         #expect(full.configurationRevision == 0)
         #expect(exhaustedStorage.writeCount == 0)
@@ -329,18 +200,228 @@ struct WatchConnectionOwnershipTests {
         #expect(WatchConnectionTransfer.parse(context) == nil)
     }
 
-    @Test("Invalid native drafts never write credentials or change ownership")
-    func invalidNativeDraftsPreserveState() throws {
+    @Test("Launch adopts stored companion metadata from a legacy local profile without opt-in")
+    func launchAdoptsPersistedPhoneMetadata() throws {
+        let original = localProfile(generation: 40, companion: phoneProfile(generation: 2).activeConfiguration)
+        let cached = snapshot(revision: 7, store: "legacy-watch")
+        let storage = try MemoryWatchConnectionStore(profile: original)
+        let model = makeModel(original, snapshot: cached, storage: storage)
+        #expect(model.resumeAutomaticPhoneUpdates())
+        #expect(model.profile.serverURL == "https://phone.test")
+        #expect(model.profile.connectionSource == .iPhone)
+        #expect(model.profile.connectivityGeneration == 41)
+        #expect(model.profile.iPhoneConfiguration?.connectivityGeneration == 2)
+        #expect(model.configurationRevision == 1)
+        #expect(model.snapshot == .initial(now: Date(timeIntervalSince1970: 0)))
+        #expect(storage.writeCount == 1)
+        #expect(!model.resumeAutomaticPhoneUpdates())
+        #expect(try storage.reopen(snapshot: model.snapshot).profile == model.profile)
+    }
+
+    @Test("A stored companion clear wins at launch even after many local Watch revisions")
+    func launchAdoptsPersistedClear() throws {
+        let clear = try transfer(host: "phone", generation: 4, revision: 1, clear: true)
+        let original = localProfile(generation: 100, companion: clear.configuration)
+        let storage = try MemoryWatchConnectionStore(profile: original)
+        let model = makeModel(original, storage: storage)
+        #expect(model.resumeAutomaticPhoneUpdates())
+        #expect(model.profile.connectionSource == .iPhone)
+        #expect(model.profile.readKey.isEmpty && model.profile.notificationWriteKey.isEmpty)
+        #expect(model.profile.connectivityGeneration == 101)
+        #expect(model.snapshot == .initial(now: Date(timeIntervalSince1970: 0)))
+        #expect(!model.receive(try transfer(host: "phone", generation: 3, revision: 20)))
+        #expect(!model.receive(try transfer(host: "phone", generation: 4, revision: 20)))
+        #expect(try storage.reopen(snapshot: model.snapshot).profile == model.profile)
+    }
+
+    @Test("An offline legacy profile with no phone metadata remains usable until first sync")
+    func legacyOfflineConnectionIsRetained() throws {
+        let original = localProfile(generation: 70, companion: nil)
+        let cached = snapshot(revision: 8, store: "legacy-watch")
+        let storage = try MemoryWatchConnectionStore(profile: original)
+        let model = makeModel(original, snapshot: cached, storage: storage)
+        #expect(!model.resumeAutomaticPhoneUpdates())
+        #expect(model.profile == original)
+        #expect(model.snapshot == cached)
+        #expect(model.configurationRevision == 0)
+        #expect(storage.writeCount == 0)
+        #expect(model.receive(try transfer(host: "phone", generation: 0, revision: 1)))
+        #expect(model.profile.connectionSource == .iPhone)
+        #expect(model.profile.connectivityGeneration == 71)
+    }
+
+    @Test("Failed launch migration retries atomically on the next activation")
+    func launchMigrationRetriesAfterLockedKeychain() throws {
+        let original = localProfile(generation: 20, companion: phoneProfile(generation: 3).activeConfiguration)
+        let cached = snapshot(revision: 8, store: "legacy-watch")
+        let storage = try MemoryWatchConnectionStore(profile: original)
+        let model = makeModel(original, snapshot: cached, storage: storage)
+        let bytes = storage.data
+        storage.nextFailure = errSecInteractionNotAllowed
+        #expect(!model.resumeAutomaticPhoneUpdates())
+        #expect(model.profile == original && model.snapshot == cached)
+        #expect(model.configurationRevision == 0 && storage.data == bytes)
+        #expect(model.resumeAutomaticPhoneUpdates())
+        #expect(model.profile.connectionSource == .iPhone)
+        #expect(model.profile.connectivityGeneration == 21)
+        #expect(model.snapshot == .initial(now: Date(timeIntervalSince1970: 0)))
+        #expect(model.persistenceErrorMessage == nil)
+    }
+
+    @Test("An observed clear prevents an older usable phone profile from winning during write retry")
+    func failedClearCannotResurrectOlderConnection() throws {
+        let original = phoneProfile(generation: 8)
+        let cached = snapshot(revision: 5)
+        let storage = try MemoryWatchConnectionStore(profile: original)
+        let model = makeModel(original, snapshot: cached, storage: storage)
+        let clear = try transfer(host: "phone", generation: 9, revision: 1, clear: true)
+        storage.nextFailure = errSecInteractionNotAllowed
+        #expect(!model.receive(clear))
+        #expect(model.profile == original && model.snapshot == cached)
+        #expect(!model.receive(try transfer(host: "phone", generation: 8, revision: 50)))
+        #expect(model.resumeAutomaticPhoneUpdates())
+        #expect(model.profile.readKey.isEmpty)
+        #expect(model.profile.notificationWriteKey.isEmpty)
+        #expect(model.snapshot == .initial(now: clear.snapshot.refreshedAt))
+        #expect(storage.writeCount == 1)
+    }
+
+    @Test("Unlock recovery restores the stored replay barrier before reconsidering queued context")
+    func unreadableProfileRereadRejectsOlderQueuedContext() throws {
+        let known = phoneProfile(generation: 9)
+        let storage = try MemoryWatchConnectionStore(profile: known)
+        let placeholder = WatchNotificationConnectionProfile(serverURL: "", readKey: "", notificationWriteKey: "", connectivityGeneration: 0)
+        let model = WatchConnectionOwnershipModel(profile: placeholder, snapshot: .initial(),
+            hasPersistedProfile: false, allowsAutomaticUpdates: false,
+            persistenceErrorMessage: "Unlock this device", persist: { storage.store($0) })
+        #expect(!model.receive(try transfer(host: "older", generation: 8, revision: 20)))
+        #expect(!model.resumeAutomaticPhoneUpdates())
+        #expect(storage.writeCount == 0)
+        let cached = snapshot(revision: 7)
+        #expect(model.restoreStoredProfile(known, snapshot: cached))
+        #expect(model.profile == known && model.snapshot == cached)
+        #expect(!model.resumeAutomaticPhoneUpdates())
+        #expect(!model.receive(try transfer(host: "older", generation: 8, revision: 21)))
+        #expect(storage.writeCount == 0)
+        #expect(model.receive(try transfer(host: "newer", generation: 10, revision: 1)))
+        #expect(model.profile.serverURL == "https://newer.test")
+    }
+
+    @Test("A confirmed missing profile is repaired only by current companion reply and a successful secure write")
+    func freshReplyRepairsUnknownProfileAtomically() throws {
+        let placeholder = WatchNotificationConnectionProfile(serverURL: "", readKey: "", notificationWriteKey: "", connectivityGeneration: 0)
+        let storage = MemoryWatchConnectionStore(data: Data("corrupt-fixture".utf8))
+        let model = WatchConnectionOwnershipModel(profile: placeholder, snapshot: .initial(),
+            hasPersistedProfile: false, allowsAutomaticUpdates: false,
+            persistenceErrorMessage: "Stored profile unavailable", persist: { storage.store($0) })
+        let latest = try transfer(host: "phone", generation: 5, revision: 10)
+        #expect(!model.receive(latest))
+        #expect(!model.resumeAutomaticPhoneUpdates())
+        #expect(storage.writeCount == 0)
+        storage.nextFailure = errSecInteractionNotAllowed
+        #expect(!model.repairFromCurrentPhone(latest))
+        #expect(model.profile == placeholder)
+        #expect(model.configurationRevision == 0)
+        #expect(model.needsStoredProfileRecovery)
+        #expect(model.repairFromCurrentPhone(latest))
+        #expect(model.profile.serverURL == "https://phone.test")
+        #expect(!model.needsStoredProfileRecovery)
+        #expect(model.configurationRevision == 1)
+        #expect(model.receive(try transfer(host: "newer", generation: 6, revision: 1)))
+        #expect(storage.writeCount == 2)
+    }
+
+    @Test("Repeated activation does not rewrite an accepted profile or retire its read scope")
+    func retryIsIdempotentAfterSuccessfulAdoption() throws {
         let original = phoneProfile(generation: 3)
         let storage = try MemoryWatchConnectionStore(profile: original)
         let model = makeModel(original, storage: storage)
-        for url in ["http://local.test", "https://user:password@local.test", "not a URL"] {
-            #expect(!model.saveLocal(serverURLString: url, readKey: "read-local", notificationWriteKey: "notice-local"))
-        }
-        #expect(!model.saveLocal(serverURLString: "https://local.test", readKey: " \n", notificationWriteKey: "notice-local"))
-        #expect(model.profile == original)
-        #expect(model.configurationRevision == 0)
+        let latest = try transfer(host: "newer", generation: 4, revision: 1)
+        #expect(model.receive(latest))
+        let committed = model.profile
+        for _ in 0..<3 { #expect(model.resumeAutomaticPhoneUpdates()) }
+        #expect(model.profile == committed)
+        #expect(model.configurationRevision == 1)
+        #expect(storage.writeCount == 1)
+    }
+
+    @Test("An unknown Watch cache counter is never invented as trusted phone freshness")
+    func unknownHighLocalCounterAcceptsCurrentPhoneRepair() throws {
+        let placeholder = WatchNotificationConnectionProfile(serverURL: "", readKey: "",
+            notificationWriteKey: "", connectivityGeneration: 101)
+        let storage = MemoryWatchConnectionStore(data: Data("corrupt-fixture".utf8))
+        let model = WatchConnectionOwnershipModel(profile: placeholder, snapshot: .initial(),
+            hasPersistedProfile: false, allowsAutomaticUpdates: false,
+            persistenceErrorMessage: "Stored profile unavailable", persist: { storage.store($0) })
+        let phone = try transfer(host: "current", generation: 3, revision: 1)
+        #expect(!model.receive(phone))
+        #expect(model.profile == placeholder && model.configurationRevision == 0)
         #expect(storage.writeCount == 0)
+        storage.nextFailure = errSecInteractionNotAllowed
+        #expect(!model.repairFromCurrentPhone(phone))
+        #expect(model.profile == placeholder && model.needsStoredProfileRecovery)
+        #expect(model.repairFromCurrentPhone(phone))
+        #expect(model.profile.serverURL == "https://current.test")
+        #expect(model.profile.connectivityGeneration == 102)
+        #expect(model.profile.iPhoneConfiguration?.connectivityGeneration == 3)
+        #expect(model.snapshot == phone.snapshot)
+        #expect(storage.writeCount == 1)
+    }
+
+    @Test("Unlock recovery applies newer observed state before a held older reply can finish")
+    func recoveryAppliesPendingNewerTransfer() throws {
+        let persisted = phoneProfile(generation: 8)
+        let storage = try MemoryWatchConnectionStore(profile: persisted)
+        let placeholder = WatchNotificationConnectionProfile(serverURL: "", readKey: "",
+            notificationWriteKey: "", connectivityGeneration: 8)
+        let model = WatchConnectionOwnershipModel(profile: placeholder, snapshot: .initial(),
+            hasPersistedProfile: false, allowsAutomaticUpdates: false, persist: { storage.store($0) })
+        let latest = try transfer(host: "latest", generation: 10, revision: 1)
+        #expect(!model.receive(latest))
+        #expect(model.restoreStoredProfile(persisted, snapshot: snapshot(revision: 7)))
+        #expect(model.profile.serverURL == "https://latest.test")
+        #expect(model.profile.iPhoneConfiguration?.connectivityGeneration == 10)
+        #expect(model.snapshot == latest.snapshot)
+        #expect(!model.receive(try transfer(host: "held-older", generation: 9, revision: 50)))
+        #expect(storage.writeCount == 1)
+    }
+
+    @Test("A failed latest-state write after unlock leaves the recovered profile usable until retry")
+    func recoveryRetainsKnownProfileWhenPendingAdoptionFails() throws {
+        let persisted = phoneProfile(generation: 8)
+        let storage = try MemoryWatchConnectionStore(profile: persisted)
+        let placeholder = WatchNotificationConnectionProfile(serverURL: "", readKey: "",
+            notificationWriteKey: "", connectivityGeneration: 8)
+        let model = WatchConnectionOwnershipModel(profile: placeholder, snapshot: .initial(),
+            hasPersistedProfile: false, allowsAutomaticUpdates: false, persist: { storage.store($0) })
+        let latest = try transfer(host: "latest", generation: 10, revision: 1)
+        #expect(!model.receive(latest))
+        storage.nextFailure = errSecInteractionNotAllowed
+        let cached = snapshot(revision: 7)
+        #expect(model.restoreStoredProfile(persisted, snapshot: cached))
+        #expect(model.profile == persisted && model.snapshot == cached)
+        #expect(model.persistenceErrorMessage != nil)
+        #expect(!model.receive(try transfer(host: "older", generation: 9, revision: 50)))
+        #expect(model.resumeAutomaticPhoneUpdates())
+        #expect(model.profile.serverURL == "https://latest.test")
+        #expect(storage.writeCount == 1)
+        #expect(model.persistenceErrorMessage == nil)
+    }
+
+    @Test("The actual phone transport context excludes unfinished editable settings and broad credentials")
+    func phoneTransportUsesCommittedValues() throws {
+        let settings = ConnectionSettings.preview()
+        let before = try #require(settings.savedWatchApplicationContext)
+        settings.serverURLString = "https://unfinished.test"
+        settings.readKey = "unfinished-read"
+        settings.notificationWriteKey = "unfinished-notice"
+        settings.appWriteKey = "forbidden-broad-key"
+        let after = try #require(settings.savedWatchApplicationContext)
+        #expect(after["serverURL"] as? String == before["serverURL"] as? String)
+        #expect(after["readKey"] as? String == before["readKey"] as? String)
+        #expect(after["notificationWriteKey"] as? String == before["notificationWriteKey"] as? String)
+        #expect(after["appWriteKey"] == nil)
+        #expect(after["hevyKey"] == nil)
     }
 
     private func phoneProfile(generation: Int64) -> WatchNotificationConnectionProfile {

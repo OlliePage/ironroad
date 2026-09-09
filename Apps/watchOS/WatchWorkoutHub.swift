@@ -24,8 +24,8 @@ enum WatchReadFailure: Equatable {
 
     var message: String {
         switch self {
-        case .connectionRequired: "Connect this Watch in Connection settings."
-        case .unauthorized: "The access key was rejected. Edit this Watch's connection and retry."
+        case .connectionRequired: "Set up Ironroad on iPhone. Its settings sync here automatically."
+        case .unauthorized: "Ironroad rejected the saved connection. Check its settings on iPhone, then retry."
         case .unavailable: "Ironroad could not be reached. Check this Watch's network and retry."
         case .notFound: "This information is not available on the connected server."
         case .invalidResponse: "Ironroad returned a result that could not be read. Retry to update it."
@@ -197,6 +197,7 @@ final class WatchWorkoutHub: ObservableObject {
     let history: WatchWorkoutListViewModel
     let source: WatchScopedRead<WorkoutSyncPayload>
     let results: WatchResultStore
+    let equipment: WatchEquipmentReadModel
     @Published private(set) var isActive = false
     @Published private(set) var isRefreshing = false
     private let settings: ConnectionSettings
@@ -207,10 +208,12 @@ final class WatchWorkoutHub: ObservableObject {
     private var scheduled: Task<Void, Never>?
     private var generation = 0
     private var needsFollowUp = false
+    private var equipmentRequested = false
 
     init(settings: ConnectionSettings, notifications: WatchNotificationCoordinator,
          skills: SkillGridViewModel? = nil, history: WatchWorkoutListViewModel? = nil,
          source: WatchScopedRead<WorkoutSyncPayload>? = nil, results: WatchResultStore? = nil,
+         equipment: WatchEquipmentReadModel? = nil,
          sleep: @escaping @Sendable (Duration) async throws -> Void = { try await Task.sleep(for: $0) }) {
         self.settings = settings
         self.notifications = notifications
@@ -220,6 +223,7 @@ final class WatchWorkoutHub: ObservableObject {
             validate: ReadPayloadValidation.syncStatus,
             request: { try await SkillsAPIClient(baseURL: $0, readKey: $1).workoutSync() })
         self.results = results ?? WatchResultStore(settings: settings)
+        self.equipment = equipment ?? WatchEquipmentReadModel(settings: settings)
         self.sleep = sleep
         settings.$configurationVersion.dropFirst().sink { [weak self] version in
             self?.configurationDidChange(version)
@@ -238,6 +242,17 @@ final class WatchWorkoutHub: ObservableObject {
     func refresh() async {
         guard let work = beginRefresh() else { return }
         await work.value
+    }
+
+    func refreshEquipment() async {
+        equipmentRequested = true
+        if cycle != nil { needsFollowUp = true }
+        await refresh()
+    }
+
+    private func refreshEquipmentIfRequested() async {
+        guard equipmentRequested else { return }
+        await equipment.refresh()
     }
 
     private func beginRefresh() -> Task<Void, Never>? {
@@ -261,7 +276,8 @@ final class WatchWorkoutHub: ObservableObject {
             async let sync: Void = source.refresh()
             async let inbox: Void = results.refresh()
             async let receipts: Void = notifications.retryPendingReceipts()
-            _ = await (stats, workouts, sync, inbox, receipts)
+            async let gear: Void = refreshEquipmentIfRequested()
+            _ = await (stats, workouts, sync, inbox, receipts, gear)
             guard current(owner) else { return }
         } while needsFollowUp
         cycle = nil
@@ -289,6 +305,8 @@ final class WatchWorkoutHub: ObservableObject {
         history.configurationDidChange(version: version)
         source.configurationDidChange(version: version)
         results.configurationDidChange(version: version)
+        equipment.configurationDidChange(version: version)
+        equipmentRequested = false
         if isActive { _ = beginRefresh() }
     }
 
@@ -297,6 +315,7 @@ final class WatchWorkoutHub: ObservableObject {
         cycle?.cancel(); cycle = nil
         scheduled?.cancel(); scheduled = nil
         skills.cancelRefresh(); history.cancelRefresh(); source.cancelRefresh(); results.cancelRefresh()
+        equipment.cancelRefresh()
         needsFollowUp = false
         isRefreshing = false
     }

@@ -7,8 +7,8 @@ import Testing
 @Suite("Watch workout style exports")
 @MainActor
 struct WatchWorkoutStyleTests {
-    @Test("Export actual workout cards and field wrappers at small, wide and large-text sizes")
-    func exportWorkoutAndConnectionComponents() throws {
+    @Test("Export actual workout cards and launcher at small, wide and large-text sizes")
+    func exportWorkoutComponents() throws {
         for (name, width, size): (String, CGFloat, DynamicTypeSize) in [
             ("small", 162, .medium), ("wide", 198, .medium),
             ("large-text", 162, .accessibility1)
@@ -19,8 +19,6 @@ struct WatchWorkoutStyleTests {
                                              totalLevel: 151, unseenCount: 2)
                 .environment(\.dynamicTypeSize, size),
                        width: width, name: "watch-dashboard-\(name).png")
-            try export(connectionComponents.environment(\.dynamicTypeSize, size),
-                       width: width, name: "watch-connection-style-\(name).png")
             try export(WatchWorkoutDetailHeader(title: "Reintro - Full Body A (4 to 6 weeks)",
                                                metadata: "9 SEP AT 12:31 | 55 MIN", xpText: "33,128")
                 .environment(\.dynamicTypeSize, size),
@@ -48,41 +46,10 @@ struct WatchWorkoutStyleTests {
         }
     }
 
-    private var connectionComponents: some View {
-        VStack(spacing: 7) {
-            WatchWorkoutPanel(title: "THIS WATCH", seed: 3_711) {
-                Text("Connect this Watch directly to Ironroad.")
-                WatchWorkoutField(title: "SERVER") {
-                    TextField("HTTPS server address", text: .constant("https://ironroad.test"))
-                }
-                WatchWorkoutField(title: "ACCESS KEY") {
-                    SecureField("Access key", text: .constant("local-style-fixture"))
-                }
-                WatchWorkoutField(title: "ALERTS KEY · OPTIONAL") {
-                    SecureField("Alerts key (optional)", text: .constant(""))
-                }
-                Text("The alerts key enables notifications and keeps your read status up to date.")
-                    .foregroundStyle(IronroadStyle.muted)
-                Button("Test connection") {}
-                    .buttonStyle(WatchWorkoutButtonStyle())
-                Button("Save on this Watch") {}
-                    .buttonStyle(WatchWorkoutButtonStyle(emphasized: true))
-            }
-            WatchWorkoutPanel(title: "IPHONE · OPTIONAL", seed: 3_714) {
-                Text("Saved on this Watch")
-                Button("Use iPhone settings") {}
-                    .buttonStyle(WatchWorkoutButtonStyle())
-                    .disabled(true)
-                Text("No companion settings are available. You can connect this Watch above.")
-                    .foregroundStyle(IronroadStyle.muted)
-            }
-        }
-    }
-
     private func export<Content: View>(_ content: Content, width: CGFloat, name: String) throws {
         // This exports real production component composition for visual review,
-        // without asserting decorative constants. Native editor/scrolling proof
-        // is a separate actual Watch capture and functional acceptance.
+        // without asserting decorative constants. Connection and scrolling
+        // proof use actual Watch captures, not unsupported renderer placeholders.
         let renderer = ImageRenderer(content: content.padding(2).frame(width: width)
             .background(WatchWorkoutStyle.background).environment(\.colorScheme, .dark))
         renderer.scale = 2
