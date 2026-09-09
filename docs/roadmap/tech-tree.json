@@ -4160,9 +4160,9 @@
       "id": "sh-watch-visual-contract",
       "area": "shell",
       "title": "Watch visual contract and implementation programme",
-      "status": "active",
+      "status": "branch",
       "size": "M",
-      "summary": "Accepted eleven-image reference set, interactive fourteen-screen HTML master with existing-asset/native comparisons, production art contract and feature-sized native delivery plan. This node delivers validated design evidence, not native implementation.",
+      "summary": "Revision 02: sixteen-screen HTML master, twenty preserved reference images, proposed mace-holding paper doll and HUD heart, five explicit user corrections and feature-sized native contracts. Validated design evidence, not native implementation.",
       "depends": [
         "sh-watch"
       ],
@@ -4174,8 +4174,7 @@
         "docs/superpowers/plans/2026-09-09-watch-visual-delivery.md"
       ],
       "updated": "2026-09-09",
-      "branch": "codex/watch-visual-contract",
-      "session": "codex/watch-visual-contract — Revise Watch master to Ollie’s five review corrections: celebrations, paper-doll equipment, compact four-stat island, 28-slot inventory and connection settings"
+      "branch": "codex/watch-visual-contract"
     },
     {
       "id": "sh-watch-art-production",
@@ -4198,10 +4197,10 @@
     {
       "id": "sh-watch-resource-island",
       "area": "shell",
-      "title": "Floating Watch Energy and Move Points island",
+      "title": "Compact Watch HP, Combat, Energy and Move Points island",
       "status": "designed",
       "size": "M",
-      "summary": "Two readable persistent resource targets on launcher and Home, with a scoped read-only journey summary, truthful offline/unknown values and no spend actions.",
+      "summary": "Slim four-stat rail on Launcher/Home, current authoritative HP and existing Fitness projection labelled Combat, Energy and signed Move Points. Scoped read-only detail routes; 40 mm grouped target and large-text layout.",
       "depends": [
         "sh-watch-art-production",
         "sh-watch-phone-parity",
@@ -4256,7 +4255,7 @@
       "title": "Watch equipment art and character inspection",
       "status": "designed",
       "size": "M",
-      "summary": "Reuse real read-only equipment data and show accurate item artwork and character appearance. No new equip, consume or purchase actions.",
+      "summary": "Full-body paper doll with inspectable slot rails. Held weapon, worn item and item detail match one appearance/equipment fingerprint. Reuse existing read models; no equip, consume or purchase writes.",
       "depends": [
         "sh-watch-art-production",
         "sh-watch-phone-parity",
@@ -4799,7 +4798,7 @@
       "title": "Current-character portrait export for Watch",
       "status": "open",
       "size": "M",
-      "summary": "Define appearance identity and export the actual character still for Watch Home/equipment using the established source and bake. The HTML style-anchor portrait is not this production asset.",
+      "summary": "Define appearance identity and export matching character/equipment stills for Watch Home and paper-doll equipment, including worn-item fingerprint. The HTML generated candidate is not a production player export.",
       "depends": [
         "ch-style-anchor"
       ],
@@ -4864,10 +4863,45 @@
       "title": "Watch celebration art and lighting polish",
       "status": "designed",
       "size": "M",
-      "summary": "Improve illustration and restrained gold lighting within the accepted message-only parchment; preserve immutable notice ownership, correction exclusions and native dismissal.",
+      "summary": "Replace parchment with the user-selected black/gold icon-led Level Up composition. Preserve final-level facts, immutable notice ownership, correction exclusions and native dismissal.",
       "depends": [
         "sh-watch-art-production",
         "nt-watch-level-up-surfaces"
+      ],
+      "evidence": [
+        "docs/product/2026-09-09-watch-visual-contract.md",
+        "docs/art/2026-09-09-watch-assets.md",
+        "docs/superpowers/plans/2026-09-09-watch-visual-delivery.md"
+      ],
+      "updated": "2026-09-09"
+    },
+    {
+      "id": "sh-watch-inventory-grid",
+      "area": "shell",
+      "title": "Watch 28-slot inventory and item inspection",
+      "status": "designed",
+      "size": "M",
+      "summary": "Scrollable 28-space inventory, four/three/two column layouts, stable stacks and worn state. Reconcile bag projection; never truncate API overflow; occupied cells open read-only item detail.",
+      "depends": [
+        "sh-watch-art-production",
+        "sh-watch-phone-parity"
+      ],
+      "evidence": [
+        "docs/product/2026-09-09-watch-visual-contract.md",
+        "docs/art/2026-09-09-watch-assets.md",
+        "docs/superpowers/plans/2026-09-09-watch-visual-delivery.md"
+      ],
+      "updated": "2026-09-09"
+    },
+    {
+      "id": "sh-watch-connection-settings",
+      "area": "shell",
+      "title": "Watch connection status and force iPhone sync",
+      "status": "designed",
+      "size": "M",
+      "summary": "Hevy, Fly.io and companion states; Dev/Prod world, last successful iPhone sync and explicit scoped companion refresh with pending/success/retry. Never trigger Hevy ingestion.",
+      "depends": [
+        "sh-watch-phone-parity"
       ],
       "evidence": [
         "docs/product/2026-09-09-watch-visual-contract.md",

@@ -2,7 +2,7 @@
   "baselineCommit": "b50ead4",
   "existingBreachCount": 14,
   "newBreachCount": 0,
-  "proof": "Each failing existing file is byte-identical to the baseline; missing sidecars were absent there; failing decision rows are unchanged. New Watch references and AD-013 add no breach.",
+  "proof": "Reverified on revision 02: every failing existing file is byte-identical to b50ead4; missing sidecars were absent there; AD-010\u2013012 rows are unchanged. New review originals, generated candidate sidecars, browser captures and AD-013\u2013015 add no breach.",
   "existingBreaches": [
     "T-ART-01 design/concepts/navigation/2026-09-08-current-map.png: no 2026-09-08-current-map.prompt.txt sidecar",
     "T-ART-01 design/concepts/navigation/2026-09-08-current-skills.png: no 2026-09-08-current-skills.prompt.txt sidecar",
@@ -18,5 +18,6 @@
     "T-ART-03 AD-010: status 'accepted' is not in the \u00a72.6 list",
     "T-ART-03 AD-011: status 'accepted' is not in the \u00a72.6 list",
     "T-ART-03 AD-012: status 'accepted' is not in the \u00a72.6 list"
-  ]
+  ],
+  "revision": "02"
 }

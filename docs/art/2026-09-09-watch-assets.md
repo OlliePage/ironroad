@@ -1,7 +1,9 @@
 # Watch production asset contract
 
 **Date:** 2026-09-09. **Direction:** accepted by Ollie in this conversation.
-**Production status:** not produced by this planning change.
+**Revision:** 02. **Production status:** native exports are not produced by this
+planning change. Proposed character and heart illustrations now exist for the
+master; exact prompts and both generation stages are preserved in its art folder.
 **Related:** [screen contract](../product/2026-09-09-watch-visual-contract.md),
 [originals](../../design/concepts/watch/2026-09-09-reference-contract/README.md),
 [art pipeline](art-pipeline-contract.md), [rubric](critique-rubric.md).
@@ -36,17 +38,35 @@ and existing asset names are recorded in the manifest, not duplicated in views.
 | WA-03 | Moon and cloud recovery illustration, text-free; audit existing moon art, author full scene if needed | R01/R02; Energy/recovery hero | W0 |
 | WA-04 | Distinct illustrated Move Point token; readable beside boot, no duplicate boot or misleading coin | R03 material family; island at 16–24 pt and summary at 40–56 pt | W1 |
 | WA-05 | Fifteen skill illustrations, one per `Skill.allCases`; audit current `Skill*.imageset` family before commissioning replacements | R05/R06/R09; 24–42 pt tiles and 56–72 pt hero | W3; W0 audits sample Chest/Endurance/Prayer |
-| WA-06 | Character portrait from approved current appearance and actual worn state, clean alpha and matching light | R11; Home at 48–80 pt, W5 larger view | W2/W5; existing character pipeline owns source |
-| WA-07 | Gold illumination / particles integrated with the existing parchment; native animation or clean alpha layer, no text | R06/R08; canonical level-up screen | W4 |
-| WA-08 | Worn item illustrations covering the actual exposed catalogue; retain recognisable slots and material differences | R08; readable equipment rows plus portrait | W5 |
+| WA-06 | Character portrait from approved current appearance and actual worn state, clean alpha and matching light | R11 / Review 03; Home at 48–80 pt, full-body W5 paper doll | W2/W5; existing character pipeline owns source |
+| WA-07 | Gold radial rays / illumination on black behind a large skill icon, replacing parchment; native animation or clean alpha layer, no text | R06/R08; canonical level-up screen | W4 |
+| WA-08 | Worn item illustrations covering the actual exposed catalogue; retain recognisable slots and material differences | R08; paper-doll slot rails, actual held weapon and item detail | W5 |
 | WA-09 | Scroll/casket illustrations and real completion state; no invented reward object | R04/R08; active-scroll card | W6 |
 | WA-10 | Empty / unavailable art treatment using the relevant truthful icon family; no fake filled slots or success check | R02/R04/R08; all applicable destinations | Each owning feature |
+| WA-12 | Hit-points heart and combat sword; heart is a new proposed raster, sword reuses EquipmentWeapon | Review 06; slim four-stat island and character detail | W1 |
 | WA-11 | History/chart/next-unlock icons only where existing artwork cannot pass | R07/R08/R10; row/chart/requirement detail | W8/W9 |
 
 The three sampled skills do not license a three-skill production grid. W3 must
 cover all fifteen: Chest, Back, Shoulders, Biceps, Triceps, Forearms, Quads,
 Hamstrings, Glutes, Calves, Core, Endurance, Conditioning, Flexibility and Prayer.
 Use `Skill.allCases` to validate the exact set once at the asset boundary.
+
+### Revision 02 candidate register
+
+- Paper doll: [dark equipment illustration](../../design/concepts/watch/art/2026-09-09-paper-doll-mace.png)
+  and [exact edit prompt](../../design/concepts/watch/art/2026-09-09-paper-doll-mace.prompt.txt).
+  The [first draft and prompt](../../design/concepts/watch/art/2026-09-09-paper-doll-draft.prompt.txt)
+  preserve the generation lineage. Its baked checkerboard was rejected; the selected
+  master candidate uses an opaque dark field. Both calls used built-in image_gen.
+- HUD heart: [illustration](../../design/concepts/watch/art/2026-09-09-hit-points-heart.png)
+  and [exact prompt](../../design/concepts/watch/art/2026-09-09-hit-points-heart.prompt.txt),
+  generated with built-in image_gen against the user's selected HUD reference.
+  The HTML frames its generous source padding and uses screen blending on dark.
+- Both are **proposed**, not accepted native assets. Clean alpha, native-size
+  export and small-screen comparison are still required. Neither candidate may
+  be substituted for the real player's appearance without its revision contract.
+- The paper-doll look is specific to the user's Watch equipment review. It does
+  not silently replace the established painterly source for the open-world game.
 
 ## 3. Files and provenance
 
@@ -98,7 +118,10 @@ are never silently promoted to accepted. Original input images remain unchanged.
 Use the existing game font for prominent headings/figures when legible, native
 text styles for secondary explanations and accessibility. New primary labels
 and resource values must not be shrunk below 12 pt to make a composition fit.
-Target 44 × 44 pt tappable areas for the two new resource controls. Allow layout
+Use a 30 pt visible resource rail within a 44 pt-high interaction area. Four
+44 pt-wide targets fit the 46 mm preview. On 40 mm, use one full-width target
+opening the labelled four-stat detail; at larger text use a scrolling two-by-two
+panel. Inventory reflows from four to three to two columns. Allow layout
 growth instead of miniature type. The first native proof fixes exact geometry
 from the 40 mm screen, then validates the 46 mm version and enlarged text.
 

@@ -29,18 +29,21 @@ row owns its artwork, data contract, real route, error states and native proof.
 | ID / roadmap node | Deliverable | Production boundaries | Depends on | Done evidence |
 |---|---|---|---|---|
 | W0 / `sh-watch-art-production` | Art inventory, reusable material and Energy-screen exemplar | `WatchEnergyDetailScreen`, existing boot/moon; new Watch-local art exports/material; no new health data | This reference package; no unmerged Watch code required | Real Energy scene in two Watch sizes, source/export manifest, critique and concrete visual acceptance |
-| W1 / `sh-watch-resource-island` | Energy + Move Points island and read-only journey summary | Existing launcher/Home, hub-owned scoped journey read, `SkillsAPIClient`, `JourneyStatePayload` | W0 and merged `sh-watch-phone-parity` baseline | Both targets work; same resource values in detail; unknown/offline/scope-switch/negative balance; no spend calls |
+| W1 / `sh-watch-resource-island` | Slim HP / Combat / Energy / Move Points island, character stats and journey summary | Existing launcher/Home, hub-owned scoped journey read, `SkillsAPIClient`, `JourneyStatePayload` | W0 and merged `sh-watch-phone-parity` baseline | All four stats route correctly; compact grouped target; same values in detail; unknown/offline/scope-switch/negative balance; no spend calls |
 | W2 / `sh-watch-character-home` | Total-level/character Home with recent progress | Existing Home, same hub; approved appearance-to-still source | W1 and actual character still identity/export contract | Correct portrait and level; recent details open; unavailable state; native default and enlarged text |
 | W3 / `sh-watch-skill-receipts` | Refined skill detail, Today XP and recent contributions | `WatchSkillDetailScreen`, shared skill data, complete dated activity read | W0, merged current Stats/receipt baseline and pinned complete-day data contract | All 15 skill assets; 1/99 boundaries; dates/corrections; complete-day totals proven on fixture |
-| W4 / `nt-watch-art-polish` | Illustrated gold treatment within existing parchment congratulations | `WatchLevelUpDialog`, shared notice art; native notification scene where applicable | W0 and merged `nt-watch-level-up-surfaces` | Actual raised skills only, no custom steps; existing correction/dedupe/render ownership tests and native captures |
-| W5 / `sh-watch-equipment-art` | Real worn equipment and character inspection | Integrated `WatchEquipmentReadModel`/screens; read-only catalogue and appearance | W0, merged equipment baseline, character still contract for portrait | Empty/worn/offline states and correct art; no equip writes or fictional bonuses |
+| W4 / `nt-watch-art-polish` | Dark gold, icon-led level-up celebration replacing parchment | `WatchLevelUpDialog`, shared notice art; native notification scene where applicable | W0 and merged `nt-watch-level-up-surfaces` | Actual raised skills only, no custom steps; existing correction/dedupe/render ownership tests and native captures |
+| W5 / `sh-watch-equipment-art` | Paper doll, flanking slots and exact held-item appearance | Integrated `WatchEquipmentReadModel`/screens; read-only catalogue and appearance | W0, merged equipment baseline, character still contract for portrait | Empty/worn/swapped/offline states and matching appearance fingerprint; no equip writes or fictional bonuses |
 | W6 / `sh-watch-clue-card` | One live illustrated clue scroll and completed casket fact | Existing Quests route; scoped authoritative quest read | W0, merged `it-scroll-rules`, accepted quest copy/data shape | Active/none/completed/offline states; no expiry or reward invention |
 | W7 / `sh-watch-recovery-summary` | Consolidated morning/restoration receipt | Existing Energy detail and privacy-bounded replica | W0 | Actual applied restoration/balance/connection state; no raw sleep fields or sleep XP |
 | W8 / `sh-watch-activity-trends` | Date-grouped receipts and complete weekly XP summary | Current workout/receipt models plus complete-window read | W3's dated activity contract | Week boundaries/partial data/empty/corrected history; no daily streak |
 | W9 / `sh-watch-next-unlock` | Real upcoming requirement card | Existing skill and versioned item/world catalogues | W3 and canonical unlock lookup contract | True requirement or honest absence; no invented level rewards |
+| W10 / `sh-watch-inventory-grid` | 28-slot inventory grid and item inspection | Existing inventory/fight bag reads; stable stack and slot projection; no item writes | W0, merged equipment baseline and reconciled inventory projection | 0/1/28/overflow, stacks/worn state, every slot reachable at 40/46 mm and larger text |
+| W11 / `sh-watch-connection-settings` | Hevy/Fly.io/iPhone status, Dev/Prod badge and force companion sync | Existing ConnectionSettings/WCSession; pinned status payload and scoped sync acknowledgement | Merged `sh-watch-phone-parity`, explicit status/connection-generation contract | Independent outages, last success, pending/timeout/retry, duplicate taps and late old-world reply |
 
 W0 is the first bounded implementation. W1/W2 are the first Home release.
-W3/W4 improve the earned-progress loop next. W5/W6/W7 add useful destinations.
+W3/W4 improve the earned-progress loop next. W5/W10 build the connected equipment and inventory flow. W11 corrects Settings
+independently of the art pipeline; W6/W7 add the remaining useful destinations.
 W8/W9 follow only when their complete data/contracts exist. This ordering is
 priority; the dependency column is the actual build constraint.
 
@@ -52,7 +55,11 @@ priority; the dependency column is the actual build constraint.
 - [x] Deliver the interactive, self-contained HTML master with source notes.
 - [x] Validate routes, both sizes, state controls, embedded images and font.
 - [x] Link master/spec/asset contract/delivery plan in both directions.
-- [ ] Publish planning status with evidence; keep implementation nodes designed.
+- [x] Publish planning status with evidence; keep implementation nodes designed.
+- [x] Apply the five-point review to the master, preserve its nine images, and
+  record W10 inventory / W11 Settings as separate implementation slices.
+- [x] Create proposed paper-doll and HUD-heart art with exact built-in imagegen
+  prompts; actual native export/appearance proof remains unfinished.
 
 ## Task 2 — W0 art production and a real Energy exemplar
 
@@ -172,13 +179,18 @@ asset candidates are identifiable. Production candidate creation can start now.
 W1/W4/W5 depend on integration work not yet merged at inspection. W2 needs the
 actual appearance-to-portrait contract. W3/W8 need the complete-window data
 contract. W6 needs current scroll rules and copy. W9 needs an authoritative unlock
-lookup. These are named engineering/art deliverables, not questions that prevent
+lookup. W10 needs stable bag/stack/overflow ownership. W11 needs actual service
+health, world identity and a scoped companion-sync completion contract.
+These are named engineering/art deliverables, not questions that prevent
 finishing the master visual or making the first art candidates.
 
 ## HANDOFF NOTES
 
-- Current phase: HTML master complete; browser proof passes 98 screen/state cases, 15 skill links, seven launcher destinations and 11 reference dialogs, with no external requests or page errors. The 14 art-validator failures are unchanged from b50ead4; zero new failures.
-- First implementation: W0 audit/candidates and real Energy exemplar.
+- Current phase: HTML master complete; browser proof passes 112 screen/state cases, 15 skill links, seven launcher destinations, 20 reference dialogs and the five revised interaction flows, with no external requests or page errors. The 14 art-validator failures are unchanged from b50ead4; zero new failures.
+- Revision 02 supersedes parchment, the oversized two-resource island, a stock
+  character, the single-card inventory and navigation links in Settings.
+- First implementation: W0 audit/candidates and real Energy exemplar. W11 can be
+  prepared independently once its connection/status data contract is pinned.
 - Do not overwrite `codex/workout-slice-integration`; it has active unrelated work.
 - Native implementation, production asset acceptance and physical-device proof
   have not happened in this planning session.

@@ -25,6 +25,9 @@ reused. `tools/art/validate_art.py` checks the table's shape (T-ART-03).
 
 | AD-013 | 2026-09-09 | Watch art must match the eleven supplied concepts in calibre; adopt the reviewed screen adaptations and preserve original references in a visual master, with real production assets and native-screen proof required for completion. | USER | in build | `docs/product/2026-09-09-watch-visual-contract.md`; `design/concepts/watch/watch-master.html` |
 
+| AD-014 | 2026-09-09 | Watch review 02: replace parchment with dark gold icon-led level-ups; use a full-body equipment paper doll whose held mace matches the worn item; slim four-stat HP/Combat/Energy/Move island; 28-space inventory; Settings owns Hevy/Fly.io, iPhone sync and Dev/Prod notice. Supersedes conflicting revision 01 visuals. | USER | in build | `design/concepts/watch/2026-09-09-review-02/README.md`; `docs/product/2026-09-09-watch-visual-contract.md` |
+| AD-015 | 2026-09-09 | Proposed Watch paper-doll illustration holding the existing Ironbound Barbell mace, plus a HUD heart, generated from Ollie's selected review references. Master uses the dark-field character edit; the checkerboard draft is lineage only. No production character source or native asset acceptance is implied. | AI | proposed | `design/concepts/watch/art/2026-09-09-paper-doll-mace.png`; `design/concepts/watch/art/2026-09-09-hit-points-heart.png`; exact prompts beside both |
+
 The companion art brief, `research/art/ironroad-art-brief.md`, and its three
 prompts (the fight screen, the open world and the character) are the
 concept-stage inputs behind AD-010 through AD-012.

@@ -18,7 +18,7 @@ fs.mkdirSync(out,{recursive:true});
  await page.evaluate(()=>document.fonts.ready);
  assert.equal(await page.evaluate(()=>document.fonts.check('16px Game')),true);
  const screens=await page.evaluate(()=>WATCH_MASTER.screens);
- assert.equal(screens.length,14);
+ assert.equal(screens.length,16);
  let cases=0;
  for(const size of ['46','40']){
   await page.selectOption('#size',size);
@@ -66,10 +66,102 @@ fs.mkdirSync(out,{recursive:true});
  await page.locator('#watch [data-go="history"]').click();
  await page.locator('#watch [data-go="receipt"]').click();
  await page.locator('#watch [data-go="levelup"]').click();
- assert.match(await page.locator('#watch').innerText(),/is now 30/);
+ assert.match(await page.locator('#watch').innerText(),/You are now level 30/);
+ assert.equal(await page.locator('#watch .paper').count(),0);
+ assert.equal(await page.locator('#watch .celebration-hero').count(),1);
  assert(!/Next|Skip|Continue/.test(await page.locator('#watch').innerText()));
  await page.locator('#watch [data-back]').click();
  assert.equal(await page.locator('#watch .wtitle').innerText(),'XP receipt');
+ // Revision 02: the visible rail is slim while the standard hit targets stay 44 pt.
+ await page.evaluate(()=>WATCH_MASTER.select('home'));
+ assert.equal(await page.locator('#watch .island button').count(),4);
+ const rail=await page.locator('#watch .island').evaluate(e=>({height:e.clientHeight,inset:parseFloat(getComputedStyle(e,'::before').top)*2}));
+ assert.equal(rail.height-rail.inset,30);
+ for(const stat of ['hp','combat']){
+  await page.evaluate(()=>WATCH_MASTER.select('home'));
+  await page.locator('#watch .island .'+stat).click();
+  assert.match(await page.locator('#watch').innerText(),/36 \/ 36/);
+  assert.match(await page.locator('#watch').innerText(),/Combat level/);
+ }
+ for(const size of ['46','40']){
+  await page.selectOption('#size',size);
+  await page.evaluate(()=>WATCH_MASTER.select('inventory'));
+  assert.equal(await page.locator('#watch .inventory-slot').count(),28);
+  assert.equal(await page.locator('#watch .empty-slot').count(),27);
+  await page.locator('#watch .inventory-slot').last().scrollIntoViewIfNeeded();
+  assert(await page.locator('#watch .wbody').evaluate(e=>e.scrollTop>0));
+  await page.locator('#watch .inventory-slot.worn').click();
+  assert.equal(await page.evaluate(()=>selected),'item');
+  await page.locator('#watch [data-go="equipment"]').click();
+  const portrait=await page.locator('#watch .doll-image').getAttribute('src');
+  assert.match(await page.locator('#watch .doll-image').getAttribute('alt'),/equipped Ironbound Barbell/);
+  for(const slot of ['Head','Body','Legs','Feet','Cape','Hands','Shield']){
+   await page.locator('#watch [data-slot="'+slot+'"]').click();
+   assert.match(await page.locator('#watch .gear-detail').innerText(),/Nothing equipped/);
+   assert.equal(await page.locator('#watch .doll-image').getAttribute('src'),portrait);
+  }
+  await page.locator('#watch [data-slot="Weapon"]').click();
+  await page.locator('#watch .gear-detail[data-go="item"]').click();
+  assert.equal(await page.evaluate(()=>selected),'item');
+  await page.selectOption('#state','empty');
+  await page.evaluate(()=>WATCH_MASTER.select('inventory'));
+  assert.equal(await page.locator('#watch .empty-slot').count(),28);
+  await page.evaluate(()=>WATCH_MASTER.select('equipment'));
+  assert.equal(await page.locator('#watch .doll-image').count(),0);
+  await page.selectOption('#state','loaded');
+ }
+ await page.evaluate(()=>WATCH_MASTER.select('home'));
+ assert.equal(await page.locator('#watch .island.grouped button').count(),1);
+ await page.locator('#watch .island.grouped button').click();
+ await page.locator('#watch [data-go="energy"]').click();
+ assert.equal(await page.evaluate(()=>selected),'energy');
+ await page.selectOption('#size','46');
+ await page.evaluate(()=>WATCH_MASTER.select('settings'));
+ assert.equal(await page.locator('#watch [data-go="skills"],#watch [data-go="energy"]').count(),0);
+ assert.match(await page.locator('#watch').innerText(),/DEV WORLD/);
+ await page.locator('#watch [data-sync]').click();
+ assert(await page.locator('#watch [data-sync]').isDisabled());
+ await page.waitForFunction(()=>syncPhase==='complete');
+ assert.equal(await page.locator('#watch [data-last-sync]').innerText(),'Just now');
+ for(const [mode,phone,server,hevy,result] of [['phoneaway','Unreachable','Online','Connected','failed'],['serverdown','Reachable','Unavailable','Not verified','complete'],['syncfailed','Reachable','Online','Connected','failed']]){
+  await page.selectOption('#state',mode);
+  const rows=await page.locator('#watch .connection-row').allTextContents();
+  assert(rows.some(r=>r.includes('iPhone')&&r.includes(phone)));
+  assert(rows.some(r=>r.includes('Fly.io server')&&r.includes(server)));
+  assert(rows.some(r=>r.includes('Hevy')&&r.includes(hevy)));
+  await page.locator('#watch [data-sync]').click();
+  await page.waitForFunction(()=>syncPhase!=='pending');
+  assert.equal(await page.evaluate(()=>syncPhase),result);
+  assert.equal(await page.locator('#watch [data-last-sync]').innerText(),result==='complete'?'Just now':'Today, 10:09');
+ }
+ await page.selectOption('#state','loaded');
+ await page.locator('#watch [data-sync]').click();
+ await page.selectOption('#world','prod');
+ await page.waitForTimeout(1200);
+ assert.match(await page.locator('#watch').innerText(),/PROD WORLD/);
+ assert.equal(await page.locator('#watch [data-last-sync]').innerText(),'Today, 10:09');
+ assert.equal(await page.evaluate(()=>syncPhase),'idle');
+ await page.selectOption('#world','dev');
+ await page.selectOption('#state','empty');
+ assert.match(await page.locator('#watch').innerText(),/WORLD UNKNOWN/);
+ assert(await page.locator('#watch [data-sync]').isDisabled());
+ await page.selectOption('#state','loaded');
+ for(const [n,screen] of [[1,'levelup'],[2,'levelup'],[3,'equipment'],[4,'equipment'],[5,'home'],[6,'home'],[7,'inventory'],[8,'inventory'],[9,'settings']]){
+  await page.evaluate(s=>WATCH_MASTER.select(s),screen);
+  await page.locator('[data-review="'+n+'"]').click();
+  await page.locator('#dialogImage').evaluate(i=>i.decode());
+  await page.keyboard.press('Escape');
+ }
+ for(const screen of ['launcher','levelup','equipment','inventory','settings','combat']){
+  await page.evaluate(s=>{selectedSlot='Weapon';WATCH_MASTER.select(s)},screen);
+  await page.locator('#watch img').evaluateAll(is=>Promise.all(is.map(i=>i.decode())));
+  if(screen==='levelup')await page.waitForTimeout(1200);
+  await page.locator('.watch-wrap').screenshot({path:path.join(out,'watch-master-'+screen+'.png')});
+  if(screen==='settings'){
+   await page.locator('#watch [data-sync]').scrollIntoViewIfNeeded();
+   await page.locator('.watch-wrap').screenshot({path:path.join(out,'watch-master-settings-sync.png')});
+  }
+ }
  for(let n=1;n<=11;n++){
   await page.evaluate(n=>{const s=WATCH_MASTER.screens.find(s=>WATCH_MASTER.meta[s].refs.includes(n));WATCH_MASTER.select(s)},n);
   await page.locator('[data-ref="'+n+'"]').click();
@@ -85,7 +177,7 @@ fs.mkdirSync(out,{recursive:true});
  await page.screenshot({path:path.join(out,'watch-master-home.png'),fullPage:true});
  await page.evaluate(()=>WATCH_MASTER.setView('overview'));
  await page.locator('#overviewGrid img').evaluateAll(is=>Promise.all(is.map(i=>i.decode())));
- assert.equal(await page.locator('.overview-card').count(),14);
+ assert.equal(await page.locator('.overview-card').count(),16);
  await page.screenshot({path:path.join(out,'watch-master-overview.png'),fullPage:true});
  await page.locator('.overview-card[data-select="energy"]').click();
  assert.equal(await page.locator('#watch .wtitle').innerText(),'Energy');
@@ -99,6 +191,11 @@ fs.mkdirSync(out,{recursive:true});
  }
  await page.evaluate(()=>WATCH_MASTER.select('home'));
  await page.screenshot({path:path.join(out,'watch-master-small-large-text.png'),fullPage:true});
+ await page.locator('#watch .island').scrollIntoViewIfNeeded();
+ assert.equal(await page.locator('#watch .island button').count(),4);
+ await page.locator('.watch-wrap').screenshot({path:path.join(out,'watch-master-small-resources.png')});
+ await page.locator('#watch .island [data-go="move"]').click();
+ assert.equal(await page.evaluate(()=>selected),'move');
  await page.uncheck('#large');
  await page.uncheck('#motion');
  await page.setViewportSize({width:390,height:844});
@@ -108,7 +205,7 @@ fs.mkdirSync(out,{recursive:true});
  await page.screenshot({path:path.join(out,'watch-master-mobile.png'),fullPage:true});
  assert.deepEqual(errors,[]);
  assert.deepEqual(requests,[]);
- const result={date:'2026-09-09',type:'HTML browser proof only',browser:await browser.version(),screens:screens.length,renderedStateCases:cases,referenceDialogs:11,skillRoutes:15,fontLoaded:true,externalRequests:0,pageErrors:0,checks:['40/46 mm','loaded/offline/first visit','large text','reduced motion','Energy/Move Points routes','receipt/celebration routes','reference and native comparison dialogs','overview navigation','mobile width','embedded image decode']};
+ const result={date:'2026-09-09',type:'HTML browser proof only',browser:await browser.version(),screens:screens.length,renderedStateCases:cases,referenceDialogs:20,inventorySpaces:28,equipmentSlots:8,settingsSyncCases:5,skillRoutes:15,fontLoaded:true,externalRequests:0,pageErrors:0,checks:['40/46 mm','loaded/offline/first visit','large text','reduced motion','compact four-stat rail and 40 mm grouped target','28-space inventory and item routes','equipment slot inspection and matching fixture art','independent service statuses','companion sync pending/success/failure/scope change','Dev/Prod world','Energy/Move Points routes','receipt/celebration routes','reference and native comparison dialogs','overview navigation','mobile width','embedded image decode']};
  fs.writeFileSync(path.join(out,'browser-check.json'),JSON.stringify(result,null,2)+'\n');
  for(const p of fs.readdirSync(out).filter(p=>p.endsWith('.png'))){
   fs.writeFileSync(path.join(out,p.replace(/\.png$/,'.prompt.txt')),'prompt: Not image generated. Browser screenshot of watch-master.html from check_watch_master.cjs; HTML design evidence, not native watchOS proof.\n');
