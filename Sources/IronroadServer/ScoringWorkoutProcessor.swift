@@ -10,6 +10,11 @@ import Logging
 /// prevents a successful XP append followed by a failed best update from
 /// stranding the workout in a permanently unretryable half-state.
 public protocol WorkoutScoreStore: Sendable {
+    func reingestionContext(workoutID: String, causeKey: String, at: Date) async throws -> WorkoutReingestionContext?
+    func replaceWorkout(_ workout: WorkoutDetailPayload, scoringVersion: Int, attribution: [Int: [Skill: Double]],
+                        scoringInput: WorkoutScoringInput, expectedSourceRevision: Int, causeKey: String, at: Date) async throws -> ProjectionRunReceipt?
+    func markDeleted(workoutID: String, causeKey: String, at: Date) async throws -> ProjectionRunReceipt?
+    func scoringContext(workoutID: String, at date: Date, exerciseIDs: [String]) async throws -> WorkoutScoringContext
     func bests(
         forExerciseIDs ids: [String]
     ) async throws -> [String: LiftingXP.RollingBest]
@@ -145,9 +150,97 @@ public protocol WorkoutScoreStore: Sendable {
         clueScrollRoll: Double?,
         clueScrollChance: Double?
     ) async throws -> (pets: [Skill], clueScrollOutcome: ClueScrollIssueOutcome)
+
+    /// `v23-scoring-version`: production also stamps the version this
+    /// workout was scored under (`scoringVersion`), persists the adapter's
+    /// per-exercise attribution shares (`attribution`, keyed by source
+    /// exercise index, written to `workout_exercise_attribution`), and
+    /// persists every unit roll this commit drew (`unitRolls`, written to
+    /// `session_drop_roll` in array order — the seven `SessionDropTable
+    /// .default.entries` rolls, the fragment-set pick roll, then the
+    /// clue-scroll roll), so a later replay (S1) can reuse them rather than
+    /// drawing fresh ones. A store that does not implement this (the
+    /// fallback below, and every existing test double) discards all three
+    /// and behaves exactly as it did before this task.
+    func commit(
+        workoutID: String,
+        xpBySkill: [Skill: Double],
+        kind: XPKind,
+        occurredAt: Date,
+        rollingBests: [String: LiftingXP.RollingBest],
+        workout: WorkoutDetailPayload,
+        recoveryEnergyDebit: RecoveryEnergyWorkoutDebit,
+        equipmentDrop: WorkoutEquipmentDrop?,
+        petRolls: [Skill: Double],
+        sessionDrops: [SessionDropRoll],
+        clueScrollRoll: Double?,
+        clueScrollChance: Double?,
+        scoringVersion: Int,
+        attribution: [Int: [Skill: Double]],
+        unitRolls: [Double]
+    ) async throws -> (pets: [Skill], clueScrollOutcome: ClueScrollIssueOutcome)
+
+    func commit(
+        workoutID: String, xpBySkill: [Skill: Double], kind: XPKind, occurredAt: Date,
+        rollingBests: [String: LiftingXP.RollingBest], workout: WorkoutDetailPayload,
+        recoveryEnergyDebit: RecoveryEnergyWorkoutDebit, equipmentDrop: WorkoutEquipmentDrop?,
+        petRolls: [Skill: Double], sessionDrops: [SessionDropRoll], clueScrollRoll: Double?, clueScrollChance: Double?,
+        scoringVersion: Int, attribution: [Int: [Skill: Double]], unitRolls: [Double],
+        scoringInput: WorkoutScoringInput, scoringResult: WorkoutScoring.Result
+    ) async throws -> (pets: [Skill], clueScrollOutcome: ClueScrollIssueOutcome)
+}
+
+public struct WorkoutScoringContext: Sendable {
+    public let totals: [Skill: SkillTotals]
+    public let bests: [String: LiftingXP.RollingBest]
+    public init(totals: [Skill: SkillTotals], bests: [String: LiftingXP.RollingBest]) {
+        self.totals = totals; self.bests = bests
+    }
+}
+
+public struct WorkoutReingestionContext: Sendable {
+    public let version: ScoringVersion
+    public let originalInput: WorkoutScoringInput
+    public let modifiersByTemplateID: [String: [Skill: Double]]
+    public let sourceRevision: Int
+
+    public init(version: ScoringVersion, originalInput: WorkoutScoringInput, modifiersByTemplateID: [String: [Skill: Double]], sourceRevision: Int = 1) {
+        self.version = version
+        self.originalInput = originalInput
+        self.modifiersByTemplateID = modifiersByTemplateID
+        self.sourceRevision = sourceRevision
+    }
 }
 
 public extension WorkoutScoreStore {
+    func reingestionContext(workoutID: String, causeKey: String, at: Date) async throws -> WorkoutReingestionContext? {
+        throw ProjectionOperationError.unavailable
+    }
+    func replaceWorkout(_ workout: WorkoutDetailPayload, scoringVersion: Int, attribution: [Int: [Skill: Double]],
+                        scoringInput: WorkoutScoringInput, expectedSourceRevision: Int, causeKey: String, at: Date) async throws -> ProjectionRunReceipt? {
+        throw ProjectionOperationError.unavailable
+    }
+    func markDeleted(workoutID: String, causeKey: String, at: Date) async throws -> ProjectionRunReceipt? {
+        throw ProjectionOperationError.unavailable
+    }
+    func scoringContext(workoutID: String, at date: Date, exerciseIDs: [String]) async throws -> WorkoutScoringContext {
+        WorkoutScoringContext(totals: [:], bests: try await bests(forExerciseIDs: exerciseIDs))
+    }
+
+    func commit(
+        workoutID: String, xpBySkill: [Skill: Double], kind: XPKind, occurredAt: Date,
+        rollingBests: [String: LiftingXP.RollingBest], workout: WorkoutDetailPayload,
+        recoveryEnergyDebit: RecoveryEnergyWorkoutDebit, equipmentDrop: WorkoutEquipmentDrop?,
+        petRolls: [Skill: Double], sessionDrops: [SessionDropRoll], clueScrollRoll: Double?, clueScrollChance: Double?,
+        scoringVersion: Int, attribution: [Int: [Skill: Double]], unitRolls: [Double],
+        scoringInput: WorkoutScoringInput, scoringResult: WorkoutScoring.Result
+    ) async throws -> (pets: [Skill], clueScrollOutcome: ClueScrollIssueOutcome) {
+        try await commit(workoutID: workoutID, xpBySkill: xpBySkill, kind: kind, occurredAt: occurredAt,
+                         rollingBests: rollingBests, workout: workout, recoveryEnergyDebit: recoveryEnergyDebit,
+                         equipmentDrop: equipmentDrop, petRolls: petRolls, sessionDrops: sessionDrops,
+                         clueScrollRoll: clueScrollRoll, clueScrollChance: clueScrollChance,
+                         scoringVersion: scoringVersion, attribution: attribution, unitRolls: unitRolls)
+    }
     func equipmentState() async throws -> EquipmentStatePayload {
         .empty
     }
@@ -334,10 +427,49 @@ public extension WorkoutScoreStore {
         )
         return (pets: pets, clueScrollOutcome: .lost)
     }
+
+    /// Source-compatible fallback for non-production stores and every
+    /// existing test double (`v23-scoring-version`): the overload above
+    /// runs unchanged, discarding the version, the attribution and the unit
+    /// rolls exactly as a store with no replay-support of its own always
+    /// has.
+    func commit(
+        workoutID: String,
+        xpBySkill: [Skill: Double],
+        kind: XPKind,
+        occurredAt: Date,
+        rollingBests: [String: LiftingXP.RollingBest],
+        workout: WorkoutDetailPayload,
+        recoveryEnergyDebit: RecoveryEnergyWorkoutDebit,
+        equipmentDrop: WorkoutEquipmentDrop?,
+        petRolls: [Skill: Double],
+        sessionDrops: [SessionDropRoll],
+        clueScrollRoll: Double?,
+        clueScrollChance: Double?,
+        scoringVersion _: Int,
+        attribution _: [Int: [Skill: Double]],
+        unitRolls _: [Double]
+    ) async throws -> (pets: [Skill], clueScrollOutcome: ClueScrollIssueOutcome) {
+        try await commit(
+            workoutID: workoutID,
+            xpBySkill: xpBySkill,
+            kind: kind,
+            occurredAt: occurredAt,
+            rollingBests: rollingBests,
+            workout: workout,
+            recoveryEnergyDebit: recoveryEnergyDebit,
+            equipmentDrop: equipmentDrop,
+            petRolls: petRolls,
+            sessionDrops: sessionDrops,
+            clueScrollRoll: clueScrollRoll,
+            clueScrollChance: clueScrollChance
+        )
+    }
 }
 
 /// A fetched response that is unsafe to turn into append-only XP.
 public enum ScoringWorkoutProcessorError: Error, Sendable, Equatable {
+    case unregisteredScoringVersion
     case missingWorkoutID
     case workoutIDMismatch(expected: String, actual: String)
     case missingExercises(workoutID: String)
@@ -352,7 +484,17 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
     private let templates: any ExerciseTemplateProviding
     private let scoreStore: any WorkoutScoreStore
     private let configuration: BodyweightConfiguration
-    private let liftingConstants: LiftingXP.Constants
+    /// `nil` (the default) means "score with the constants of whichever
+    /// version this workout is stamped with" — resolved fresh in
+    /// `processSerially` from `ScoringVersion.current` so the stamp and the
+    /// constants used to produce the XP behind it can never diverge
+    /// (S1-projection ruling B, 2026-09-06: flipping `ScoringVersion
+    /// .current` must not silently leave ingest scoring at a stale base
+    /// while stamping a newer version onto the row). Non-nil overrides that
+    /// for a test that genuinely wants a constants value independent of the
+    /// stamped version.
+    private let scoringVersion: ScoringVersion
+    private let bodyMassKilogramsAt: (@Sendable (Date) async throws -> Double)?
     private let dropRoll: @Sendable () -> Double
     /// `it-quests`'s odds (fixer pass M2+M3): the one source of truth is
     /// `ServerSettings.clueScrollRules`, threaded here so this processor's
@@ -368,7 +510,8 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
         templates: any ExerciseTemplateProviding,
         scoreStore: any WorkoutScoreStore,
         configuration: BodyweightConfiguration,
-        liftingConstants: LiftingXP.Constants = .default,
+        scoringVersion: ScoringVersion = .current,
+        bodyMassKilogramsAt: (@Sendable (Date) async throws -> Double)? = nil,
         dropRoll: @escaping @Sendable () -> Double = {
             Double.random(in: 0..<1)
         },
@@ -379,7 +522,8 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
         self.templates = templates
         self.scoreStore = scoreStore
         self.configuration = configuration
-        self.liftingConstants = liftingConstants
+        self.scoringVersion = scoringVersion
+        self.bodyMassKilogramsAt = bodyMassKilogramsAt
         self.dropRoll = dropRoll
         self.clueScrollRules = clueScrollRules
         self.logger = logger
@@ -393,7 +537,7 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
         rollingBests: any RollingBestStore,
         xpStore: any SkillXPStore,
         configuration: BodyweightConfiguration,
-        liftingConstants: LiftingXP.Constants = .default,
+        scoringVersion: ScoringVersion = .current,
         dropRoll: @escaping @Sendable () -> Double = {
             Double.random(in: 0..<1)
         },
@@ -410,7 +554,7 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
                 user: user
             ),
             configuration: configuration,
-            liftingConstants: liftingConstants,
+            scoringVersion: scoringVersion,
             dropRoll: dropRoll,
             clueScrollRules: clueScrollRules,
             logger: logger
@@ -419,14 +563,39 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
 
     public func process(workoutID: String) async throws {
         try await serialization.withLock {
-            try await processSerially(workoutID: workoutID)
+            for attempt in 0..<3 {
+                do {
+                    _ = try await processSerially(workoutID: workoutID)
+                    return
+                } catch WorkoutScoring.Error.scoringContextChanged where attempt < 2 {
+                    continue
+                }
+            }
+        }
+    }
+
+    public func reingest(workoutID: String, causeKey: String, at: Date) async throws -> ProjectionRunReceipt? {
+        try await serialization.withLock {
+            for attempt in 0..<3 {
+                do {
+                    guard let context = try await scoreStore.reingestionContext(workoutID: workoutID, causeKey: causeKey, at: at) else { return nil }
+                    return try await processSerially(workoutID: workoutID, revision: (context, causeKey, at))
+                } catch WorkoutScoring.Error.scoringContextChanged where attempt < 2 { continue }
+            }
+            throw WorkoutScoring.Error.scoringContextChanged
+        }
+    }
+
+    public func markDeleted(workoutID: String, causeKey: String, at: Date) async throws -> ProjectionRunReceipt? {
+        try await serialization.withLock {
+            try await scoreStore.markDeleted(workoutID: workoutID, causeKey: causeKey, at: at)
         }
     }
 
     /// A rolling-best read and its score commit form one logical operation.
     /// Serializing that operation prevents concurrent webhook jobs from both
     /// scoring against the same stale best or committing an older best last.
-    private func processSerially(workoutID: String) async throws {
+    private func processSerially(workoutID: String, revision: (context: WorkoutReingestionContext, causeKey: String, at: Date)? = nil) async throws -> ProjectionRunReceipt? {
         let workout = try await fetchWorkout(workoutID)
         guard let fetchedID = workout.id,
               !fetchedID.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
@@ -452,10 +621,17 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
         ))
         let templatesByID = try await templates.templates(forIDs: templateIDs)
 
+        let mass: Double
+        if let revision, revision.context.version.id == 1 {
+            mass = revision.context.originalInput.bodyMassAtIngestKilograms
+        } else {
+            mass = try await bodyMassKilogramsAt?(occurredAt) ?? configuration.bodyMassKilograms
+        }
+        guard mass.isFinite, mass > 0 else { throw WorkoutScoring.Error.bodyMassRequired }
         let adapted = WorkoutAdapter.adapt(
             workout: workout,
             templates: templatesByID,
-            configuration: configuration
+            configuration: BodyweightConfiguration(bodyMassKilograms: mass)
         )
 
         for skipped in adapted.skipped {
@@ -477,28 +653,98 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
             ])
         }
 
+        // `v23-scoring-version`'s per-exercise attribution, keyed by source
+        // Hevy exercise index (matching `workout_exercise.exercise_index`,
+        // not `adapted.exercises`' merged template id): each adapted
+        // exercise's shares, written **absolute, exactly as the adapter
+        // computed them** — primary 1.0, each secondary 0.33 *on top*, e.g.
+        // a bench press tagged triceps and shoulders pays 100% + 33% + 33% =
+        // 166% of the set's base XP (`MuscleGroupAttribution.Constants
+        // .default`; ruling, 2026-09-07: normalising to fractions of their
+        // own sum would recover a different number — a quarter less per
+        // set — than what ingest actually paid, which a replay must
+        // reproduce exactly). A workout ingested before this task shipped
+        // has no attribution rows at all and is not backfilled — no formula
+        // can recover these absolute shares from their own already-summed
+        // `workout_set_xp` XP without misrecovering some real shape
+        // (Database.swift's `v23-scoring-version` migration comment), so
+        // that workout is frozen instead. Repeated uses of one template in
+        // this workout share the same shares, one row per source index the
+        // template actually scored a set for; an instance that scored
+        // nothing gets no entry, matching "no scored set, no rows" for that
+        // instance specifically, not just the template as a whole.
+        var attributionsByExerciseIndex: [Int: [Skill: Double]] = [:]
+        for exercise in adapted.exercises {
+            guard !exercise.attribution.isEmpty else { continue }
+            var shares: [Skill: Double] = [:]
+            for attribution in exercise.attribution {
+                shares[attribution.skill, default: 0] += attribution.share
+            }
+            let sourceIndices = Set(
+                (adapted.setSourcesByExerciseID[exercise.id] ?? [])
+                    .map(\.sourceExerciseIndex)
+            )
+            for sourceIndex in sourceIndices {
+                attributionsByExerciseIndex[sourceIndex] = shares
+            }
+        }
+
         let exerciseIDs = adapted.exercises.map(\.id)
-        let storedBests = try await scoreStore.bests(forExerciseIDs: exerciseIDs)
+        let context = try await scoreStore.scoringContext(workoutID: workoutID, at: occurredAt, exerciseIDs: exerciseIDs)
         let exercises = adapted.exercises.map { exercise in
             LiftingXP.Exercise(
                 id: exercise.id,
                 sets: exercise.sets,
                 attribution: exercise.attribution,
-                rollingBest: storedBests[exercise.id]
+                rollingBest: context.bests[exercise.id]
             )
         }
 
-        let baseResult = try LiftingXP.calculate(
-            exercises: exercises,
-            at: occurredAt,
-            constants: liftingConstants
+        // The version this workout is stamped with, resolved once and used
+        // for both the constants XP is actually computed under and the
+        // stamp itself — reading `ScoringVersion.current` twice
+        // independently (once to pick constants, once to stamp) is exactly
+        // how a flip of `.current` could leave a row stamped with a version
+        // whose constants were never actually applied to it (S1-projection
+        // ruling B, 2026-09-06). Read directly, not round-tripped through
+        // `supported(id:)`: `current` already *is* the `ScoringVersion`
+        // value, so a lookup-with-fallback here would only ever matter if
+        // `current` were somehow unregistered — and a silent `.v1` fallback
+        // in that case would itself diverge from `SQLiteStores.swift` and
+        // `SQLiteDerivedAwardStore.swift`, which stamp `current.id` with no
+        // such fallback.
+        let stampedScoringVersion = revision?.context.version ?? scoringVersion
+        guard ScoringVersion.supported(id: stampedScoringVersion.id) == stampedScoringVersion else {
+            throw ScoringWorkoutProcessorError.unregisteredScoringVersion
+        }
+        let equipmentState: EquipmentStatePayload
+        if revision == nil { equipmentState = try await scoreStore.equipmentState() }
+        else { equipmentState = .empty }
+        let historicalBoosts = revision?.context.originalInput.equipmentBoostsAtIngest
+            ?? equipmentState.equippedItemIDs.sorted(by: { $0.rawValue < $1.rawValue }).flatMap { EquipmentCatalog.item($0).xpBoosts }
+        var modifiers = EquipmentXPModifier.modifiers(
+            boosts: historicalBoosts,
+            taggedExerciseIDs: taggedExerciseIDs(templatesByID: templatesByID)
         )
-        let equipmentState = try await scoreStore.equipmentState()
-        let result = EquipmentXPModifier.applying(
-            equippedItemIDs: equipmentState.equippedItemIDs,
-            taggedExerciseIDs: taggedExerciseIDs(templatesByID: templatesByID),
-            to: baseResult
+        if let revision { modifiers.merge(revision.context.modifiersByTemplateID) { _, recorded in recorded } }
+        let scoring = try WorkoutScoring.calculate(
+            exercises: exercises, at: occurredAt, version: stampedScoringVersion,
+            totalsBefore: context.totals, bodyMassKilograms: mass, modifiersByExerciseID: modifiers
         )
+        let baseResult = scoring.unmodified
+        let result = scoring.progressionBeforeEnergy
+        let scoringInput = makeScoringInput(workout: workout, adapted: adapted, templates: templatesByID,
+                                           modifiers: modifiers, bodyMassKilograms: mass, equipmentBoosts: historicalBoosts)
+        // Preserve eligible template attribution even when today's mass made
+        // every assisted set unscorable. A later dated reading can change it.
+        for inputExercise in scoringInput.exercises {
+            let source = fetchedExercises[inputExercise.sourceExerciseIndex]
+            if let templateID = source.exerciseTemplateID, let template = templatesByID[templateID] {
+                attributionsByExerciseIndex[inputExercise.sourceExerciseIndex] = Dictionary(
+                    uniqueKeysWithValues: MuscleGroupAttribution.attribution(for: template).shares.map { ($0.skill, $0.share) }
+                )
+            }
+        }
 
         let rawTitle = workout.title?
             .trimmingCharacters(in: .whitespacesAndNewlines)
@@ -518,6 +764,11 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
             title: workoutTitle,
             recoveryEnergyDebit: recoveryEnergyDebit
         )
+        if let revision {
+            return try await scoreStore.replaceWorkout(workoutHistory, scoringVersion: stampedScoringVersion.id,
+                attribution: attributionsByExerciseIndex, scoringInput: scoringInput,
+                expectedSourceRevision: revision.context.sourceRevision, causeKey: revision.causeKey, at: revision.at)
+        }
         // Loot quality is based on unmodified workout XP. Equipment may make
         // progression more valuable, but it must never improve its own (or a
         // future item's) drop odds.
@@ -553,27 +804,30 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
             petRolls[skill] = dropRoll()
         }
 
-        // The session loot table (`it-drop-table`), drawn last: one unit roll
-        // per `SessionDropTable.default.entries`, in that fixed order, plus
-        // one more for the fragment-set pick, so a test can script every roll
-        // deterministically. Reads the same unmodified `baseWorkoutXP` as the
-        // Barbell's own roll, for the same reason: equipment must never
-        // improve drop odds.
-        let sessionDropUnitRolls = (0..<(SessionDropTable.default.entries.count + 1))
+        // The session loot table (`it-drop-table`) plus `it-quests`'s own
+        // roll, drawn last, together, into one array (`v23-scoring-version`):
+        // one unit roll per `SessionDropTable.default.entries`, in that
+        // fixed order, one more for the fragment-set pick, then one more for
+        // the clue scroll — nine rolls total, so a test can script every
+        // roll deterministically and `SQLiteWorkoutScoreStore.commit` can
+        // persist exactly these for a later replay to reuse
+        // (`session_drop_roll`). Reads the same unmodified `baseWorkoutXP`
+        // as the Barbell's own roll throughout, for the same reason:
+        // equipment must never improve drop odds.
+        let unitRolls = (0..<(SessionDropTable.default.entries.count + 2))
             .map { _ in dropRoll() }
+        let sessionDropUnitRolls = Array(unitRolls[0..<(SessionDropTable.default.entries.count + 1)])
         let sessionDrops = SessionDropTable.default.roll(
             baseWorkoutXP: baseWorkoutXP,
             unitRolls: sessionDropUnitRolls
         )
 
-        // `it-quests`'s one extra unit roll, drawn last of all — after the
-        // session table's own pick — against the same unmodified
-        // `baseWorkoutXP` every other roll here reads, so equipment can
-        // never improve these odds either. The win/lose decision is made
-        // right here, not by the store: `clueScrollRoll` carries the roll
-        // only when it won, `nil` on a loss, mirroring `equipmentDrop`'s own
-        // nil-on-loss shape even though a roll was always drawn.
-        let clueScrollUnitRoll = dropRoll()
+        // The win/lose decision is made right here, not by the store:
+        // `clueScrollRoll` carries the roll only when it won, `nil` on a
+        // loss, mirroring `equipmentDrop`'s own nil-on-loss shape even
+        // though a roll was always drawn (and is always stored, win or
+        // lose, as the last entry of `unitRolls`).
+        let clueScrollUnitRoll = unitRolls[SessionDropTable.default.entries.count + 1]
         let clueScrollChance = clueScrollRules.chance(baseWorkoutXP: baseWorkoutXP)
         let clueScrollRoll: Double? = clueScrollUnitRoll < clueScrollChance ? clueScrollUnitRoll : nil
 
@@ -601,7 +855,12 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
             petRolls: petRolls,
             sessionDrops: sessionDrops,
             clueScrollRoll: clueScrollRoll,
-            clueScrollChance: clueScrollChance
+            clueScrollChance: clueScrollChance,
+            scoringVersion: stampedScoringVersion.id,
+            attribution: attributionsByExerciseIndex,
+            unitRolls: unitRolls,
+            scoringInput: scoringInput,
+            scoringResult: scoring
         )
 
         // Fixer pass L2: a winning roll that could not actually be issued
@@ -652,6 +911,34 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
                 )
             ])
         }
+        return nil
+    }
+
+    private func makeScoringInput(
+        workout: HevyWorkout, adapted: AdaptedWorkout, templates: [String: HevyExerciseTemplate],
+        modifiers: [String: [Skill: Double]], bodyMassKilograms: Double, equipmentBoosts: [EquipmentXPBoost]
+    ) -> WorkoutScoringInput {
+        var loadsBySource: [WorkoutSetCoordinate: Double] = [:]
+        for exercise in adapted.exercises {
+            for (set, source) in zip(exercise.sets, adapted.setSourcesByExerciseID[exercise.id] ?? []) {
+                loadsBySource[.init(exerciseIndex: source.sourceExerciseIndex, setIndex: source.sourceSetIndex)] = set.weightKilograms
+            }
+        }
+        return WorkoutScoringInput(bodyMassAtIngestKilograms: bodyMassKilograms,
+            exercises: (workout.exercises ?? []).enumerated().compactMap { index, source in
+                guard let id = source.exerciseTemplateID, let template = templates[id], template.isCustom == false,
+                      !MuscleGroupAttribution.attribution(for: template).isEmpty else { return nil }
+                switch HevyExerciseType(rawValue: template.type) {
+                case .unrecognised, .timeOrDistance: return nil
+                default: break
+                }
+                return .init(sourceExerciseIndex: index, exerciseType: template.type ?? "",
+                             sets: (source.sets ?? []).indices.map { setIndex in
+                                .init(sourceSetIndex: setIndex, effectiveLoadAtIngest: loadsBySource[
+                                    .init(exerciseIndex: index, setIndex: setIndex)
+                                ])
+                             }, modifiersBySkill: modifiers[id] ?? [:])
+            }, equipmentBoostsAtIngest: equipmentBoosts)
     }
 
     /// Hevy exposes no equipment field. Its standard template title is the

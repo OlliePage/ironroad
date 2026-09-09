@@ -107,6 +107,8 @@ public struct ServerSettings: Sendable, Equatable {
 public struct ServerComposition {
     public let router: Router<BasicRequestContext>
     public let ingest: WebhookIngestService
+    /// QA revision affordances and reconciliation share the ingest gate.
+    public let scoringProcessor: ScoringWorkoutProcessor
     public let services: [any Service]
     public let runner: DetachedBackgroundRunner
     public let recoveredWorkoutIDs: [String]
@@ -286,6 +288,16 @@ public struct ServerComposition {
                 fetchEvents: { since, page, pageSize in
                     try await fetchWorkoutEvents(since, page, pageSize)
                 },
+                applyRevision: { revision, at in
+                    switch revision.kind {
+                    case .edited:
+                        _ = try await processor.reingest(workoutID: revision.workoutID, causeKey: revision.causeKey, at: at)
+                    case .deleted:
+                        _ = try await processor.markDeleted(workoutID: revision.workoutID, causeKey: revision.causeKey, at: at)
+                    case .unscored:
+                        break // Discovery belongs to the common ingest queue.
+                    }
+                },
                 interval: settings.workoutReconciliationInterval,
                 now: now,
                 logger: logger
@@ -296,6 +308,7 @@ public struct ServerComposition {
         return ServerComposition(
             router: router,
             ingest: ingest,
+            scoringProcessor: processor,
             services: services,
             runner: runner,
             recoveredWorkoutIDs: recoveredWorkoutIDs

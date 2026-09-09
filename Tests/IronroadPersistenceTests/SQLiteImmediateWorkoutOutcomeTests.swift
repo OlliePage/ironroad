@@ -138,7 +138,8 @@ struct SQLiteImmediateWorkoutOutcomeTests {
         #expect(result.totalLevelBefore == 19)
         #expect(result.totalLevelAfter == 24)
         #expect(result.presentation.title == "5 levels gained!")
-        #expect(result.presentation.body == "Chest 5 → 9 · Triceps 1 → 2 · +686 XP.")
+        #expect(result.presentation.contentVersion == 2)
+        #expect(result.presentation.body == "Chest 5 → 9 · Triceps 1 → 2 · 686 XP earned.")
         let totals = try await SQLiteSkillXPStore(database: database).totals(for: .owner)
         for award in result.skillAwards {
             let actual = try #require(totals.first { $0.skill == award.skill })
@@ -315,7 +316,7 @@ struct SQLiteImmediateWorkoutOutcomeTests {
                 "xp_award", "xp_event", "workout_log", "workout_exercise", "workout_set", "workout_set_xp",
                 "recovery_energy_workout_debit", "recovery_energy_xp_outcome", "muscle_memory_event",
                 "equipment_drop", "skill_pet", "session_drop", "clue_scroll", "rolling_best",
-                "game_event", "game_event_skill_award", "game_event_presentation", "event_receipt", "push_delivery"
+                "game_event", "game_event_skill_award", "game_event_progression", "game_event_presentation", "event_receipt", "push_delivery"
             ].map { table in (table, try Row.fetchAll(db, sql: "SELECT * FROM \(table) ORDER BY rowid")) })
         }
     }

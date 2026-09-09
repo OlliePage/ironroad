@@ -6,7 +6,7 @@
 > with passing evidence committed alongside the code. This archival document
 > does not claim that the repairs are built or that S1 is complete.
 
-**Date:** 2026-09-08. **Status:** source review completed; repairs not started.
+**Date:** 2026-09-08. **Status:** R1 contract reviewed 2026-09-09; repairs in progress.
 **Archive node:** `qa-hevy-loop-plan`. **Implementation nodes:**
 `in-scoring-version`, `in-projection`, `pr-level-multiplier`, and
 `wd-move-points-projection`, claimed by the coordinator when their work starts.
@@ -212,21 +212,85 @@ and QA tasks connect it. Allocation caps do not apply to this recalculation.
 
 ### R1 — Reconcile the branch and record the scoring-data contract
 
-- [ ] Create an isolated integration worktree from the then-current fetched
+- [x] Create an isolated integration worktree from the then-current fetched
   master; preserve the old `s1-projection` ref and its commit history. Integrate
   its reviewed foundation and Task 4 for repair. Do not use a shared stash.
-- [ ] Recheck `Database.registeredMigrationIdentifiers` on master before
+- [x] Recheck `Database.registeredMigrationIdentifiers` on master before
   numbering new migrations. At review time local master `793ba2e` ended at v22;
   this is evidence, not a reserved migration number. Preserve master's shared
   copy changes in `HevyKit`, Core and tests.
-- [ ] In this document, record the exact raw/adapted input fields, base/final XP
+- [x] In this document, record the exact raw/adapted input fields, base/final XP
   outputs, source-coordinate representation, frozen-row treatment, grant and
   modifier inputs, and version policy agreed with S2. S2's live dated provider
   remains authoritative for its average. Reject unknown versions and malformed
   required inputs at the shared boundary; never fall back silently.
-- [ ] Have an independent reviewer check that contract against F1–F7 before
+- [x] Have an independent reviewer check that contract against F1–F7 before
   schema/code work. Commit the integration and contract checkpoint. This is an
   implementation-design task, not a request to reconsider the approved formula.
+
+#### Reviewed R1 contract (2026-09-09)
+
+The coordinator preserved `s1-projection` at `e7d3254`, created the isolated
+`codex/scoring-replay-repairs` fork, and merged fetched master by content in
+`5cbf658`. This preserves S1's foundation and W1/W2. Independent reviewer
+`review_s1` checked and approved this contract against the source before repair
+code. The post-merge focused baseline executed **43 tests in 7 suites**, all
+passing; those existing tests do not close F1–F7.
+
+| Boundary | Required meaning |
+|---|---|
+| Raw history | Existing workout date, source exercise/set indices, raw logged weight, repetitions and set kind remain authoritative. A nil logged weight is valid bodyweight input. Absolute attribution remains primary 1.0 plus each secondary 0.33, including combined shares. |
+| Missing provenance | Additive **v34** records a versioned `workout_scoring_input` document per user/workout: source coordinates, exercise type, adapted-set inclusion, effective load and body mass at ingestion, and historical numeric modifiers by exercise/skill. This document supplies missing provenance, not a second copy of raw weight/reps/date. Record all adapted sets, including those subsequently skipped by the scorer. |
+| Raw versus effective load | For new v1 inputs, replay uses recorded `effectiveLoadAtIngest`; for complete v2 inputs, resolve raw load/type through `HevyKit.resolveLoad` using the same dated body mass that prices S. Recorded load/mass are immutable ingestion audit, never a v2 cache. Unknown versions and malformed required inputs throw before writes. |
+| One calculation | The shared Core workout scorer is called by both `ScoringWorkoutProcessor` and the fold. It calculates versioned lifting/set factors and S, applies recorded numeric equipment modifiers, then P at every skill's pre-entry effective level. Snapshot all those levels before crediting any skill in that entry. Derived-award ingestion and replay share analogous grading; client `formula_version` and server `scoring_version` retain distinct meanings. |
+| Explicit outputs | `unmodifiedBaseXP` includes versioned lifting factors, absolute attribution and S. `baseXPBeforeP` additionally includes historical equipment/session factors. `progressionXPBeforeEnergy = baseXPBeforeP × P`. `rawMuscleMemoryBonus` is priced on `baseXPBeforeP` and pre-entry total/peak; it never takes P. None of these stored outputs includes Energy. |
+| Materialisation | `xp_event.xp` and `workout_set_xp.xp` are progression before Energy; `muscle_memory_event.xp_bonus` is the raw bonus. Persist them directly, without multiplying then dividing Energy. Effective running contribution is `E × (progression + bonus)`; pending E is zero but underlying rows, valid training/grace and bests remain. |
+| Base awards | v34 also materialises per-workout pre-P/pre-Energy adjusted base for Journey and unmodified base for loot. Move Points apply recorded E once, never P or muscle memory. Gear keeps its existing exclusion from loot odds. Frozen v1 can use authoritative recorded earned XP as adjusted base because P=1; an unavailable old v2 base stays explicitly unavailable, never divided by a guessed P. |
+| Frozen records | Missing complete provenance freezes awards even where v23 attribution exists. Preserve authoritative per-skill earned rows, raw bonus rows and original-coordinate set rows separately; never infer one from another. Apply recorded E once only when folding their effective contribution. Never reprice frozen P/S/bonus. |
+| Immutable grants | Grants are separate dated inputs with stable identities. They affect total and earned-plus-granted peak at/after their date, receive no P/S/E/bonus, and do not reset training grace. Typed stable sort keys distinguish grants, derived awards and workouts sharing an instant or textual ID. |
+| Bests and coordinates | Merging repeated templates is an internal calculation detail with an explicit inverse coordinate map. Frozen rows retain their original keys. A replay transaction replaces the user's complete best-key set, including removing the last deleted exercise, without touching another user's bests. |
+| Version policy | An edit keeps its recorded version. Registry entries describe the complete calculation actually applied; a default change never re-stamps history. Only a named historical rescore changes stamps. Partial v2 remains undeployable until reviewed S2 completes it. |
+
+**Supported historical limitation.** Before v34, history did not retain exercise
+type or effective load. Even a positive logged weight may be added weight or
+assistance, so it cannot establish that historical input. When replay needs
+such unknown context, throw `missingHistoricalAdaptation` before mutation and
+leave XP, bonuses, source coordinates, bests and audit state intact. Do not seed
+the fold with today's `rolling_best`. Exact frozen tests must carry explicitly
+proven adaptation context; an independent regression proves refusal without it.
+Canonical re-ingest with newly established dated mass is an intentional audited
+correction under the stamped version, not proof of the missing old mass. The
+release rehearsal must identify affected legacy rows before enabling replay.
+
+**S2 seam.** The dated average is the literal approved mean over
+`(workoutDate − 7 days, workoutDate]`, otherwise the latest earlier reading,
+otherwise configured fallback. One pure calculation and synchronous SQLite
+reader serve both the transaction and the asynchronous provider wrapper;
+never enter the database asynchronously from its writer transaction. The same
+resolved mass supplies bodyweight load and S. A reading at day 10 can change a
+day-30 workout through last-known fallback, and downstream bests/P can propagate
+further. Replay the complete causal suffix from the reading, with full prior
+context; the old S2 “at most a week” claim is superseded, not its averaging rule.
+
+**Write/identity contract.** New late imports, edits, deletes, weigh-ins and
+named rescores share scoring ownership and reread dependencies in the writer
+transaction. External fetch precedes that transaction. Raw mutation, projection,
+correction and applied-revision marker commit together. A time-changing edit
+anchors at `min(oldDate, newDate)`. Terminalising earlier pending Energy also
+requires causal suffix replay before publishing its outcome, preserving the
+terminal Energy decision and already-published historical game events. Correction
+events have their own durable user/cause identity (source revision, mass reading
+or named rescore), independent of a fresh `projection_run` audit ID. Retrying one
+cause cannot mint a second correction or repeat world effects. Empty/no-change
+replays still receive an audit receipt. The existing physical award key remains
+`(workout_id, kind)`; user scope does not widen that key.
+
+**Migration ownership.** Preserve v23; S1 owns v24 corrections and v34 repair,
+S2 owns v25, W1's v33 is already on master, W6 owns v35, and F1 starts at v36.
+Test an actual database with v33 applied and v23/v24 absent as well as a fresh
+database; reserved identifiers do not imply numeric execution order. The final
+Linux rehearsal must cover that upgrade. World rows stay byte-identical except
+the explicitly approved unopened-bundle reroll in S1 Task 5.
 
 ### R2 — Prove and repair ingestion/replay agreement
 
@@ -335,6 +399,225 @@ and frozen-row ambiguity with the S2 implementer/reviewer. No user product
 decision is requested by this archive. No repair checkbox is complete yet.
 
 ## HANDOFF NOTES
+
+### 2026-09-09 durable revision and concurrency checkpoint
+
+The composed reconciliation service now applies recorded edits/deletions through
+its existing scoring processor. Pending applications are read independently of
+the feed cursor and retried before fetching new events; newly recorded work is
+applied in that pass. A source fetch failure leaves the intent durable and does
+not stop the service. The common writer commits the source, causal projection
+and application marker together; absent/deleted stale edits record an explicit
+no-op. Unscored discoveries remain the common ingestion queue's responsibility.
+
+A fresh race regression demonstrated two processor instances: one fetched stale
+raw data while another committed a replacement, then the stale fetch overwrote
+the new edit. Unreleased v34 now gives `workout_scoring_input` a source revision
+counter. Replacement compares the captured revision inside its writer and
+retries the canonical fetch on mismatch, including reps-only edits whose
+provenance JSON can be unchanged. Body-mass replay does not advance this counter.
+Replace/delete/rescore also capture true before totals before source mutation and
+pass their stable cause into replay, ready for correction persistence.
+
+Meaningful REDs: composed durable service left 80 kg unchanged, no applied marker
+and no deletion (3 issues, `/tmp/ironroad-s1-reconciliation-red2.log`); concurrent
+replacement overwrote the newer raw source and fetched only once (2 issues,
+`/tmp/ironroad-s1-revision-race-red.log`). The subsequent focused gate passed
+**61 tests / 6 suites**, exit 0 (`/tmp/ironroad-s1-reconciliation-final-green.log`),
+including a newly fetched revision applied in the same pass, weight and
+reps-only races, retry despite feed failure, ignored
+unscored work, deletion and preserved v1 stamp, prior projection cases and
+composition/migration checks. Correction persistence and drop rerolls remain
+next; no completion claim for the full work order.
+
+### 2026-09-09 correction inbox interface (implementation next)
+
+The coordinator accepted an additive tagged inbox. `GET /outcomes?state=unseen`
+keeps its current fields and adds `items: [ProgressionInboxItem]`: either
+`{kind: "outcome", outcome: WorkoutOutcomePayload}` or
+`{kind: "correction", correction: CorrectionOutcomePayload}`. One global
+oldest-first `(finalizedAt, eventID)` order, shared limit, count and `hasMore`
+cover both kinds. Marking items seen advances that same unseen page; there are
+no independently paginated kind-specific feeds. Legacy `outcomes` filters the
+selected page to workout receipts. New clients fall back only when `items` is
+absent; a present malformed array is a decode failure, never silently ignored.
+
+Existing workout detail/seen responses keep their exact payload shape. A
+correction detail/seen response is a typed `CorrectionOutcomePayload` with
+`kind: "correction"`, schema version 1, event ID, cause, optional source workout
+ID, source occurrence time, finalization time, changed skill progression rows,
+stored presentation and optional seen time. It has no raw workout XP, Energy or
+loot field. Its `VIEW_LEVELS` action refers to current Stats. Shared/iOS and
+Watch consumers are separately coordinated by root after the DTO checkpoint.
+
+The correction causes remain the original Task 8 set: `hevy_edit`,
+`hevy_delete`, `weigh_in`, `rescore`. One stable `(user, causeKey)` identity
+creates at most one correction when any level moves; exact retries retain its
+ID, content and seen state. Import/Energy-finalization audit reasons remain
+distinct, but their new schema-2 workout receipt already contains the full
+current snapshot and does not create a second competing correction receipt.
+Canonical historical workout receipts are never rewritten by a correction.
+
+The reserved v24 migration owns the correction table and its own delivery table
+with an actual FK to that correction parent. The existing workout push FK is
+unchanged. The same delivery worker drains the second conforming outbox;
+PUSH remains disabled for the slice release until the W9 physical setup gate.
+
+### 2026-09-09 schema-2 receipt checkpoint
+
+Schema 2 now adds `progression: WorkoutOutcomeProgressionSnapshot` with
+`asOf` and all 15 canonical `skills: [WorkoutOutcomeSkillProgression]` rows.
+Each row has `skill`, `totalXPBefore`, `totalXPAfter`, `levelBefore`,
+`levelAfter`; computed `xpChange`/`levelChange` are signed. `totalXP` and
+`skillAwards[].xpAwarded` remain the workout's nonnegative Energy-adjusted
+earned XP including its stored raw bonus. The award rows' current before/after
+fields must match their full snapshot. Schema 1 still requires its original
+award/delta identity and refuses a progression snapshot.
+
+Every actual score/Energy finalization captures totals before its mutation and
+passes them into the same writer's finalizer. Only unpublished pending shells
+and their eligibility markers are promoted to schema 2, preserving event ID,
+challenge, deadline and finalization policy. Terminal schema-1 receipts stay
+unchanged. Content version 2 names earned XP separately and selects level-up
+copy from actual full-snapshot rises, including collateral skills. Signed
+downward changes do not manufacture a rise. Nonfinite raw totals and impossible
+clamped ledgers still fail before public terminal state can commit.
+
+Unreleased v34 runs the reviewed deferred-FK rebuild via
+`WorkoutOutcomeSnapshotMigration.swift`. Original parent/award rowids and all
+old column values survive; the schema-1 monotonic CHECK branches remain. A
+version-bound `game_event_progression` child stores the full snapshot. No
+previous migration identifier or deployed scoring version was redefined.
+
+Fresh schema-2 RED was the typed `unsupportedSchemaVersion(2)` on a positive
+100-XP award with a signed −500 current change. The final focused gate passed
+**71 tests / 10 suites**, exit 0 (`/tmp/ironroad-s1-outcome-v2-green6.log`): Core
+wire/content, finalizer/initial-score failpoints including new snapshot rows,
+real 60-day historical import, stronger old input reducing a collateral skill,
+same-ID pending promotion, composed router/StoreSet, old v1/seen/pending/leased
+push migration, failed migration rollback/FK restoration, and migration ledger
+including actual v33-before-v23 upgrade. Linux and app consumers remain root
+integration gates. Public `ServerComposition.scoringProcessor` now exposes the
+existing shared processor to the delegated QA affordance, without a second gate.
+
+### 2026-09-09 causal writer and public API checkpoint
+
+Real imports now reread and fold their chronological context inside the writer;
+late imports, same-date ties, dated grants, derived prayer/flex P, and older
+pending Energy terminalization update the affected suffix. Explicit raw-set
+eligibility follows dated mass while ingest audit fields remain unchanged.
+Re-ingest keeps the recorded version and historical numeric equipment rules,
+replaces only source rows, and atomically records its stable cause with replay.
+Delete preserves the source/award/world identity and excludes the deleted entry.
+Named rescore validates its target/name before writing and returns its original
+receipt for the same operation; a reused name with a different target conflicts.
+
+The parallel S2 transaction seam is
+`performReplay(anchor:reason:now:in:for:bodyMassResolver:beforeTotals:causeKey:)`.
+The last two parameters are defaulted. S2 captures totals before inserting a
+reading and supplies `body-mass:<source>:<readingID>` in the same writer. The
+resolver is synchronous `(Database, Date, UserID) throws -> Double?`; it must
+not re-enter the database. Correction persistence is the next checkpoint.
+
+Public server seams for the delegated QA/CLI work are
+`ScoringWorkoutProcessor.reingest(workoutID:causeKey:at:)`,
+`markDeleted(workoutID:causeKey:at:)` (optional run receipt; repeated causes are
+no-ops), and `ProjectionStore.rescore(toScoringVersion:operationID:now:for:)`.
+`ProjectionOperations.validateRescore` is the pure pre-open CLI validator.
+Resolve a workout anchor through scoped `WorkoutHistoryStore.workout(id:for:)`.
+Durable reconciliation dispatch, correction events, unopened drop rerolls,
+schema-2 receipts, S2 and broad gates remain unfinished.
+
+Fresh focused REDs covered late import/tie/grant/derived grading (16 issues),
+older Energy repricing (6), eligibility (2), and real re-ingest before its SQL
+implementation (`unavailable`). Independent review also added a noon decay
+regression: the old writer moved the timestamp to midnight and regenerated its
+surrogate ID. Keyed upsert/removal now preserves every SQL decay column on two
+no-change replays. Final checkpoint command:
+`swift test --jobs 2 --filter 'ScoringReplayAgreementTests|ProjectionMutationTests|SQLiteProjectionStoreTests'`
+passed **24 tests / 3 suites**, exit 0,
+`/tmp/ironroad-s1-causal-checkpoint-green2.log`.
+
+### 2026-09-09 outcome contract amendment (unreleased schema 2)
+
+The coordinator's working ruling preserves the accepted slice requirement that
+outcome levels match effective Stats at the transaction. An optional product
+preference was offered; after the reply window this is the disclosed assumption
+used to continue engineering, subject to later owner steering. It changes no
+scoring or decay constant and does not reinterpret any schema-1 receipt.
+
+Historical import makes schema 1's identity mathematically insufficient. Under
+the existing lifting rules, a sole recorded 100 XP award with Energy 1, followed
+by 60 idle days, has 61.919010875501094 decay and 38.080989124498906 effective XP.
+The existing finalizer reads the post-replay total twice, once excluding the new
+workout but retaining its decay; that exclusion gives zero. Its valid schema-1
+guard therefore refuses `38.080989 = 0 + 100`. A stronger older workout can also
+reprice later intensity enough to reduce current totals despite earning XP.
+
+Schema 2 must carry these separate, typed facts:
+
+- Original workout-earned amounts per skill, nonnegative and exactly reconciled
+  to pre-Energy progression plus stored raw muscle memory, then recorded Energy.
+- Full effective Stats snapshots before and after the causal transaction. Capture
+  **before** prior to source/Energy mutation; read **after** after materialisation.
+  Include collateral skills; a workout's own award rows are not the complete
+  set of affected skills. Store the snapshot's effective timestamp.
+- Signed effective XP/level changes derived from those snapshots. Do not impose
+  `raw workout award == effective change`. Level-up copy uses actual increases;
+  unchanged/downward results must not claim an increase.
+
+Schema-1 validation, terminal IDs, presentation and seen state remain frozen.
+Pending unpublished shells need an explicit same-ID promotion policy alongside
+their Energy marker; their original deadline, challenge and finalisation policy
+remain intact. The schema recipe must be reviewed against the existing parent
+and child CHECK/FK constraints before implementation. Migration, rollback,
+mixed-version inbox, decoder, current-level content and real composition tests
+gate this amendment; merely dropping the old equality check is not a repair.
+
+The named-rescore command is also refined to
+`rescore --to <version> --operation <stable-name>` (coordinator approved). The
+operation name contains 1–128 ASCII letters, digits, `.`, `_` or `-`. Reusing a
+name with the same target returns the original receipt; reusing it with another
+target conflicts. Validate both fields before opening a database or listener.
+QA replay/re-ingest continues using the existing raw `HEVY_WEBHOOK_SECRET` header,
+with 401 on missing/incorrect secret; the app write key remains the app-mutation
+credential. The named CLI and QA surface implementation are delegated by root.
+
+### 2026-09-09 implementation checkpoint: source arithmetic and materialisation
+
+R1 is reviewed and committed (`872e834`). The next checkpoint implements the
+shared lifting calculation at real ingest and in the fold, explicit pre-Energy
+rows, raw bonus preservation, dated immutable grant inputs, source coordinates,
+historical load/modifier provenance, exact replacement of a user's best keys and
+the separate pre-P Journey base. Migration v34 adds provenance/base/application
+tables and expands replay reasons without changing the existing v23/v33 DDL.
+
+Fresh meaningful RED: real v2 ingest failed prior-level P and six bodyweight
+replay cases (16 runtime issues; `/tmp/ironroad-s1-r2-red.log`). F7 then failed
+with Move Points 1/4/11 for identical base at levels 1/50/99
+(`/tmp/ironroad-s1-r3-red.log`). The corrected paths pass these focused gates:
+
+- `swift test --jobs 2 --filter 'ScoringReplayAgreementTests|MigrationLedgerTests|ProjectionTests|SQLiteProjectionStoreTests|SQLiteJourneyStoreTests'`:
+  **46 tests / 6 suites**, exit 0 (`/tmp/ironroad-s1-r3-green.log`). Includes
+  pending → replay → real timeout, proven frozen XP 900 independent of its set
+  trace with raw bonus 123 and Energy 3/2, repeated/skipped source coordinates,
+  unknown legacy rejection before writes, user-scoped removal of an absent best,
+  world/grant/award preservation and an actual v33-before-v23 schema upgrade.
+- `swift test --jobs 2 --filter 'ScoringWorkoutProcessorTests|ScoringPersistenceIntegrationTests|ScoringVersionTests|EquipmentTests|MigrationPortabilityTests'`:
+  **43 tests / 5 suites**, exit 0 (`/tmp/ironroad-s1-r3-compatibility.log`).
+
+**Deliberately incomplete:** transaction-level rereading and causal late-import /
+older-Energy suffixes, derived grading, historical gear + nonzero recomputed MM
+agreement, correction outcomes, durable edit/delete application, unopened-drop
+replay, named rescore, QA affordances and S2. This checkpoint does not complete
+R2–R5, original Task 4, or the release gate. Scoring v2 remains unreleased until
+S2 makes its literal strength term complete. The next implementation step is
+causal transaction integration, with fresh failure and duplicate-delivery tests.
+
+Missing historical adaptation is a supported typed refusal; positive raw weight
+is not proof of old effective load. Proven frozen fixtures supply recorded
+adaptation explicitly. No migration fabricates it and no production operation
+has run. Root owns final Linux/rehearsal/platform gates and roadmap movement.
 
 - **Last verified state:** source-only inspection of `2472c9b` on 2026-09-08;
   branch tip `e7d3254`. Seven findings above, no fresh test run.

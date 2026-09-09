@@ -102,6 +102,7 @@ struct Entrypoint {
             deliveryCreationEnabled: configuration.pushEnabled,
             clueScrollRules: clueScrollRules,
             bodyMass: ConfiguredBodyMass(kilograms: configuration.bodyMassKilograms(for:)),
+            projectionBodyMassResolver: { _, _, user in configuration.bodyMassKilograms(for: user) },
             shopRules: configuration.shopRules,
             nodeRules: configuration.journeyNodeRules,
             monitoringThresholds: monitoringThresholds,

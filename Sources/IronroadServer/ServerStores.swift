@@ -72,6 +72,11 @@ public struct ServerStores: Sendable {
     /// without it serves the route as 503, and so composition roots that
     /// never gather monitoring measurements need change nothing.
     public let monitoring: (any MonitoringStore)?
+    /// `POST /dev/projection/replay` (QA server only) and every trigger a
+    /// later task wires (a Hevy edit or delete, a weigh-in, `rescore`).
+    /// Optional for the same reason every store since `workoutOutcomes` is:
+    /// a composition built without it simply has no replay path yet.
+    public let projection: (any ProjectionStore)?
 
     public init(
         ingestLedger: any IngestLedger,
@@ -100,8 +105,10 @@ public struct ServerStores: Sendable {
         shop: (any ShopStore)? = nil,
         reconciliation: (any ReconciliationStore)? = nil,
         clueScrolls: (any ClueScrollStore)? = nil,
-        monitoring: (any MonitoringStore)? = nil
+        monitoring: (any MonitoringStore)? = nil,
+        projection: (any ProjectionStore)? = nil
     ) {
+        self.projection = projection
         self.collectionLog = collectionLog
         self.strengthStandards = strengthStandards
         self.derivedAwards = derivedAwards

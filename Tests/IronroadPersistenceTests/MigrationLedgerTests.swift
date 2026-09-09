@@ -49,7 +49,9 @@ struct MigrationLedgerTests {
         "v20-journey-node-event",
         "v21-clue-scroll",
         "v22-journey-gather",
-        "v33-workout-xp-policy"
+        "v23-scoring-version",
+        "v33-workout-xp-policy",
+        "v34-scoring-replay-inputs"
     ]
 
     @Test("The registered ledger is exactly the expected identifiers, in order")
@@ -69,5 +71,29 @@ struct MigrationLedgerTests {
             )
         }
         #expect(applied == Self.expectedIdentifiers)
+    }
+
+    @Test("A deployed v33 schema upgrades through the previously reserved S1 migrations")
+    func deployedPolicySchemaUpgradesThroughReservedVersions() throws {
+        let queue = try DatabaseQueue()
+        try IronroadDatabase.migrator.migrate(queue, upTo: "v22-journey-gather")
+        // This is the actual W1 schema change, applied before v23 existed in
+        // the deployed binary. Its migration record follows real DDL.
+        var deployed = DatabaseMigrator()
+        deployed.registerMigration("v33-workout-xp-policy") { db in
+            try db.execute(sql: "ALTER TABLE recovery_energy_xp_outcome ADD COLUMN finalization_policy TEXT NOT NULL DEFAULT 'energyEvidence'")
+        }
+        try deployed.migrate(queue)
+        let before = try queue.read { db in try db.columns(in: "workout_log").map(\.name) }
+        #expect(!before.contains("scoring_version"))
+        try IronroadDatabase.migrator.migrate(queue)
+        try queue.read { db in
+            let applied = try String.fetchAll(db, sql: "SELECT identifier FROM grdb_migrations ORDER BY rowid")
+            #expect(Set(applied) == Set(Self.expectedIdentifiers))
+            #expect(try db.columns(in: "workout_log").contains { $0.name == "scoring_version" })
+            #expect(try db.columns(in: "recovery_energy_xp_outcome").filter { $0.name == "finalization_policy" }.count == 1)
+            #expect(try db.tableExists("workout_scoring_input"))
+            #expect(try String.fetchAll(db, sql: "PRAGMA foreign_key_check").isEmpty)
+        }
     }
 }

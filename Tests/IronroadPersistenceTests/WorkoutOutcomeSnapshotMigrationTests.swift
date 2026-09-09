@@ -1,0 +1,128 @@
+import Foundation
+import GRDB
+import IronroadCore
+import Testing
+
+@testable import IronroadPersistence
+
+@Suite("Workout outcome snapshot migration")
+struct WorkoutOutcomeSnapshotMigrationTests {
+    private let terminalID = "evt_11111111111111111111111111111111"
+    private let pendingID = "evt_22222222222222222222222222222222"
+    private let tables = ["game_event", "game_event_skill_award", "game_event_presentation", "event_receipt",
+                          "push_delivery", "device_push_registration", "recovery_energy_xp_outcome"]
+
+    @Test("Upgrade preserves old terminal receipts, seen state, pending shells and leased deliveries")
+    func preservesVersionOneRowsAndForeignKeys() throws {
+        let queue = try oldDatabase()
+        let columns = try queue.read { db in try Dictionary(uniqueKeysWithValues: tables.map { ($0, try db.columns(in: $0).map(\.name)) }) }
+        let before = try snapshot(queue, columns: columns)
+        try IronroadDatabase.migrator.migrate(queue)
+        #expect(try snapshot(queue, columns: columns) == before)
+        try queue.read { db in
+            #expect(try Int.fetchOne(db, sql: "PRAGMA foreign_keys") == 1)
+            try db.checkForeignKeys()
+            for child in ["game_event_skill_award", "game_event_presentation", "event_receipt", "push_delivery"] {
+                let targets = try Row.fetchAll(db, sql: "PRAGMA foreign_key_list(\(child))").map { $0["table"] as String }
+                #expect(targets.contains("game_event"))
+                #expect(!targets.contains { $0.contains("_new") || $0.contains("_old") })
+            }
+            #expect(try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM game_event_progression") == 0)
+            let receipt = try #require(try readStoredWorkoutOutcome(eventID: terminalID, for: .owner, from: db))
+            #expect(receipt.schemaVersion == 1 && receipt.progression == nil)
+            #expect(receipt.presentation.contentVersion == 1 && receipt.seenAt == Date(timeIntervalSince1970: 250))
+            #expect(throws: DatabaseError.self) {
+                try db.execute(sql: "UPDATE game_event SET total_level_after = 15 WHERE event_id = ?", arguments: [terminalID])
+            }
+            #expect(throws: DatabaseError.self) {
+                try db.execute(sql: "UPDATE game_event_skill_award SET total_xp_after = 0 WHERE event_id = ?", arguments: [terminalID])
+            }
+        }
+    }
+
+    @Test("A failed deferred rebuild rolls back every table and trigger and restores foreign keys")
+    func failedMigrationRestoresOriginalSchema() throws {
+        let queue = try oldDatabase()
+        let columns = try queue.read { db in try Dictionary(uniqueKeysWithValues: tables.map { ($0, try db.columns(in: $0).map(\.name)) }) }
+        let before = try snapshot(queue, columns: columns)
+        let schema = try queue.read { db in try Row.fetchAll(db, sql: "SELECT type, name, tbl_name, sql FROM sqlite_master ORDER BY type, name") }
+        enum Injected: Error { case afterRebuild }
+        var failing = DatabaseMigrator()
+        failing.registerMigration("test-failed-outcome-snapshot", foreignKeyChecks: .deferred) { db in
+            try migrateWorkoutOutcomeSnapshots(in: db)
+            throw Injected.afterRebuild
+        }
+        #expect(throws: Injected.self) { try failing.migrate(queue) }
+        #expect(try snapshot(queue, columns: columns) == before)
+        try queue.read { db in
+            #expect(try Row.fetchAll(db, sql: "SELECT type, name, tbl_name, sql FROM sqlite_master ORDER BY type, name") == schema)
+            #expect(try Int.fetchOne(db, sql: "PRAGMA foreign_keys") == 1)
+            try db.checkForeignKeys()
+            #expect(throws: DatabaseError.self) {
+                try db.execute(sql: "DELETE FROM game_event WHERE event_id = ?", arguments: [terminalID])
+            }
+        }
+    }
+
+    private func snapshot(_ queue: DatabaseQueue, columns: [String: [String]]) throws -> [String: [Row]] {
+        try queue.read { db in
+            try Dictionary(uniqueKeysWithValues: tables.map { table in
+                (table, try Row.fetchAll(db, sql: "SELECT rowid, \(columns[table]!.joined(separator: ", ")) FROM \(table) ORDER BY rowid"))
+            })
+        }
+    }
+
+    private func oldDatabase() throws -> DatabaseQueue {
+        let queue = try DatabaseQueue()
+        try IronroadDatabase.migrator.migrate(queue, upTo: "v33-workout-xp-policy")
+        try queue.write { db in
+            for (workoutID, eventID) in [("terminal", terminalID), ("pending", pendingID)] {
+                try db.execute(sql: "INSERT INTO xp_award (workout_id, kind, occurred_at, user_id) VALUES (?, 'earned', 100, 'owner')", arguments: [workoutID])
+                try db.execute(sql: "INSERT INTO workout_log (workout_id, title, started_at, ended_at, user_id) VALUES (?, 'Old workout', 0, 100, 'owner')", arguments: [workoutID])
+                try writeRecoveryEnergyWorkoutDebit(.init(workoutID: workoutID, startedAt: Date(timeIntervalSince1970: 0),
+                    occurredAt: Date(timeIntervalSince1970: 100), title: "Old workout", cost: 20, formulaVersion: 1),
+                    pendingXPDeadlineAt: Date(timeIntervalSince1970: 1_000), finalizationPolicy: .energyEvidence, to: db, for: .owner)
+                try db.execute(sql: "UPDATE recovery_energy_xp_outcome SET event_schema_version = 1 WHERE workout_id = ?", arguments: [workoutID])
+                try db.execute(sql: """
+                    INSERT INTO game_event (user_id, event_id, schema_version, source, source_workout_id, workout_id,
+                        workout_title, occurred_at, created_at, state)
+                    VALUES ('owner', ?, 1, 'hevy', ?, ?, 'Old workout', 100, 150, 'pending')
+                    """, arguments: [eventID, workoutID, workoutID])
+            }
+            _ = try finalizeNeutralUnavailable(workoutID: "terminal", finalizedAt: Date(timeIntervalSince1970: 200), for: .owner, in: db)
+            try db.execute(sql: """
+                UPDATE game_event SET state = 'terminal', finalized_at = 200, energy_status = 'neutralUnavailable',
+                    multiplier_numerator = 1, multiplier_denominator = 1, total_xp = 100,
+                    total_level_before = 16, total_level_after = 17 WHERE event_id = ?
+                """, arguments: [terminalID])
+            try db.execute(sql: """
+                INSERT INTO game_event_skill_award
+                    (event_id, ordinal, skill, xp_awarded, total_xp_before, total_xp_after, level_before, level_after)
+                VALUES (?, 0, 'chest', 100, 100, 200, 2, 3)
+                """, arguments: [terminalID])
+            try db.execute(sql: """
+                INSERT INTO game_event_presentation
+                    (event_id, content_version, category, category_identifier, title, body, icon_token, action_identifier, action_title, route)
+                VALUES (?, 1, 'levelUp', 'IRONROAD_LEVEL_UP_V1', 'Level up!', 'Chest is now level 3.',
+                    'skill.chest', 'VIEW_LEVELS', 'View levels', 'workout_outcome')
+                """, arguments: [terminalID])
+            try db.execute(sql: "INSERT INTO event_receipt (event_id, created_at, seen_at) VALUES (?, 200, 250)", arguments: [terminalID])
+            for (index, state) in ["pending", "leased"].enumerated() {
+                let installation = index == 0 ? "11111111-1111-1111-1111-111111111111" : "22222222-2222-2222-2222-222222222222"
+                try db.execute(sql: """
+                    INSERT INTO device_push_registration
+                        (installation_id, platform, environment, topic, token, revision, app_version, enabled, updated_at)
+                    VALUES (?, 'ios', 'sandbox', 'uk.co.ollie.ironroad', ?, 1, 'test', 1, 150)
+                    """, arguments: [installation, Data([UInt8(index + 1)])])
+                try db.execute(sql: """
+                    INSERT INTO push_delivery
+                        (delivery_id, event_id, installation_id, platform, registration_revision, apns_id, collapse_id,
+                         state, attempts, created_at, due_at, expires_at, lease_id, lease_expires_at)
+                    VALUES (?, ?, ?, 'ios', 1, ?, ?, ?, ?, 200, 200, 1000, ?, ?)
+                    """, arguments: ["delivery-\(index)", terminalID, installation, installation, terminalID,
+                        state, index, index == 1 ? "lease" : nil, index == 1 ? 500.0 : nil])
+            }
+        }
+        return queue
+    }
+}

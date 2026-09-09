@@ -139,7 +139,7 @@ public struct SQLiteJourneyStore: JourneyStore, Sendable {
         let balance = Journey.balance(awards: awards, spends: spends)
         let position = Journey.position(spends: spends)
         let spendable = constants.movePointsPerLeg > 0
-            ? balance / constants.movePointsPerLeg
+            ? max(0, balance) / constants.movePointsPerLeg
             : 0
         let nodeKind = constants.nodeKind(regionID: regionID, leg: position)?.rawValue
             ?? JourneyNodeKind.waypoint.rawValue
@@ -421,19 +421,35 @@ public struct SQLiteJourneyStore: JourneyStore, Sendable {
         try Row.fetchAll(
             db,
             sql: """
-                SELECT ws.workout_id AS workout_id,
-                       SUM(ws.xp) AS base_xp,
-                       outcome.status AS status,
-                       outcome.multiplier_numerator AS multiplier_numerator,
-                       outcome.multiplier_denominator AS multiplier_denominator
-                FROM workout_set_xp ws
+                WITH bases AS (
+                    SELECT base.user_id, base.workout_id, base.base_xp_before_p AS base_xp
+                    FROM workout_base_award base
+                    WHERE base.user_id = ? AND base.base_xp_before_p IS NOT NULL
+                    UNION ALL
+                    SELECT log.user_id, log.workout_id,
+                           COALESCE((SELECT SUM(xp.xp) FROM xp_event xp
+                                     WHERE xp.user_id = log.user_id AND xp.workout_id = log.workout_id
+                                       AND xp.kind = 'earned'),
+                                    (SELECT SUM(trace.xp) FROM workout_set_xp trace
+                                     WHERE trace.user_id = log.user_id AND trace.workout_id = log.workout_id), 0)
+                    FROM workout_log log
+                    WHERE log.user_id = ? AND log.scoring_version = 1
+                      AND NOT EXISTS (SELECT 1 FROM workout_base_award base
+                                      WHERE base.user_id = log.user_id AND base.workout_id = log.workout_id)
+                )
+                SELECT bases.workout_id, bases.base_xp,
+                       CASE WHEN derived.award_id IS NOT NULL THEN 'neutralUnavailable' ELSE outcome.status END AS status,
+                       CASE WHEN derived.award_id IS NOT NULL THEN 1 ELSE outcome.multiplier_numerator END AS multiplier_numerator,
+                       CASE WHEN derived.award_id IS NOT NULL THEN 1 ELSE outcome.multiplier_denominator END AS multiplier_denominator
+                FROM bases
+                JOIN workout_log log ON log.user_id = bases.user_id AND log.workout_id = bases.workout_id
                 LEFT JOIN recovery_energy_xp_outcome outcome
-                  ON outcome.workout_id = ws.workout_id
-                 AND outcome.user_id = ws.user_id
-                WHERE ws.user_id = ?
-                GROUP BY ws.workout_id
+                  ON outcome.workout_id = bases.workout_id AND outcome.user_id = bases.user_id
+                LEFT JOIN derived_award derived
+                  ON derived.award_id = bases.workout_id AND derived.user_id = bases.user_id
+                WHERE log.deleted_at IS NULL
                 """,
-            arguments: [user.rawValue]
+            arguments: [user.rawValue, user.rawValue]
         ).compactMap { row -> Journey.Award? in
             // Only a terminal outcome contributes. A pending one, and a
             // workout with no outcome row at all, contribute nothing rather

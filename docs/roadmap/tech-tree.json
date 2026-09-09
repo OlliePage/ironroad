@@ -335,7 +335,7 @@
       "id": "in-strength-term",
       "area": "ingest",
       "title": "Absolute-strength term",
-      "status": "designed",
+      "status": "active",
       "size": "M",
       "summary": "setXP gains × (e1RM / bodyMass)^0.5 under the new scoring version; body mass is the seven-day rolling average of readings, the last known figure as fallback; a reading dated before scored workouts re-scores them, bounded to a week by the average. Decisions 6 and 35. Assumption A1: the term is part of base XP, so Move Points and drop odds read it. A2: bodyweight exercises get no special case.",
       "depends": [
@@ -346,7 +346,8 @@
         "docs/product/2026-09-06-grill-session-decisions.md#6-lifting-xp-gains-an-absolute-strength-term",
         "docs/product/2026-09-06-grill-session-decisions.md#35-body-mass-enters-as-a-7-day-rolling-average"
       ],
-      "updated": "2026-09-06"
+      "updated": "2026-09-09",
+      "session": "codex/workout-body-mass — Enable and verify the literal strength term with dated provider inputs and honest shared-scorer calibration"
     },
     {
       "id": "in-backfill",
@@ -363,7 +364,7 @@
         "docs/product/2026-09-06-grill-session-decisions.md#7-everyone-starts-at-level-1-with-a-prologue-and-one-backfilled-session"
       ],
       "updated": "2026-09-09",
-      "session": "codex/workout-import-recovery — W6: one durable newest-workout bootstrap; reuse the current ingest boundary while S1 completes chronological scoring"
+      "session": "codex/workout-import-recovery — Backend committed and macOS verified: stable bootstrap, restart and moved-page recovery; integrated release gates pending"
     },
     {
       "id": "in-missed-workout-recovery",
@@ -606,7 +607,7 @@
       "id": "pr-weigh-ins",
       "area": "progression",
       "title": "Weigh-ins",
-      "status": "designed",
+      "status": "active",
       "size": "S",
       "summary": "Body mass readings with a date from Health behind the BodyMassProviding seam, entering scoring as a seven-day rolling average with the last known figure as fallback; mass older than 14 days greys out the standards. The reward-the-act framing is withdrawn (decision 35). Decisions 6 and 35.",
       "depends": [
@@ -616,7 +617,8 @@
         "ironroad-app-spec.md#weigh-ins",
         "docs/product/2026-09-06-grill-session-decisions.md#35-body-mass-enters-as-a-7-day-rolling-average"
       ],
-      "updated": "2026-09-06"
+      "updated": "2026-09-09",
+      "session": "codex/workout-body-mass — Build dated body-mass average, atomic reading/replay and authenticated routes alongside S1 receipt repair"
     },
     {
       "id": "pr-cardio-attribution",
@@ -1263,8 +1265,8 @@
       "evidence": [
         "docs/product/2026-09-06-grill-session-decisions.md#20-clue-scrolls-never-expire"
       ],
-      "updated": "2026-09-06",
-      "session": "g6-collections — G6 tasks 1-3 done and pushed on g6-collections (1811 tests green, UNREVIEWED); task 4 (spec corrections) and the whole movement-table half not started"
+      "updated": "2026-09-09",
+      "session": "codex/tech-tree-queue-cleanup — Review preserved G6 scroll implementation, complete migration and expiry-copy checks, and finish the existing scroll node before starting other work"
     },
     {
       "id": "it-movement-table",
@@ -1754,14 +1756,14 @@
       "title": "P2 sculpted body loader",
       "status": "merged",
       "size": "M",
-      "summary": "generator: \"sculpted\" reads an artist's or script's source with its weights, regions, keys and corners; T-KEY-06 fails the build with the reason. No sculpted body exists yet.",
+      "summary": "Legacy generator: \"sculpted\" reads an artist's or script's source with its weights, regions, keys and corners; T-KEY-06 fails the build with the reason. Scripted body sources now exist; production support for independent muscle channels remains separate under ch-muscle-growth.",
       "depends": [
         "ch-pipeline"
       ],
       "evidence": [
         "docs/superpowers/plans/2026-09-04-sculpted-body-loader-plan.md"
       ],
-      "updated": "2026-09-06"
+      "updated": "2026-09-09"
     },
     {
       "id": "ch-bake",
@@ -1901,10 +1903,14 @@
         "design/authoring/2026-09-08-body-demo/README.md",
         "design/authoring/2026-09-08-body-demo/demo.json",
         "docs/character/2026-09-08-hero-motion.md",
-        "tools/character/tests_source/test_body_refinement.py"
+        "tools/character/tests_source/test_body_refinement.py",
+        "docs/character/2026-09-08-independent-muscle-growth.md",
+        "design/authoring/2026-09-09-rounded-muscles-v4/study.json",
+        "design/authoring/2026-09-09-rounded-muscles-v4/geometry-checks.json",
+        "design/authoring/2026-09-09-rounded-muscles-v4/approval.md"
       ],
-      "updated": "2026-09-08",
-      "session": "codex/avatar-body-source — v8 source/rest-grid and selected motion checks pass; shoulders/skin remain provisional. Independent muscle growth, full posed conformance and art approval still gate body freeze"
+      "updated": "2026-09-09",
+      "session": "codex/avatar-body-source — AD-027: Ollie accepted rounded v4 lower-muscle sculpt 8b7c7c08; exact source and reviewed images preserved. Canonical production assets remain unchanged. Full body freeze still needs production growth, UV/material/face work, posed/equipment conformance and live-camera acceptance"
     },
     {
       "id": "ch-garments",
@@ -4334,7 +4340,7 @@
       "id": "qa-workout-slice-e2e",
       "area": "quality",
       "title": "Workout-to-level integration proof",
-      "status": "designed",
+      "status": "active",
       "size": "M",
       "summary": "Prove the complete workout-only loop with real Hevy fixtures and reviewed S1/S2 scoring, including missed webhook recovery, duplicate delivery, offline phone, accurate Stats and one canonical level-up reveal. Refine W7 on the integrated source.",
       "depends": [
@@ -4349,7 +4355,8 @@
       "evidence": [
         "docs/superpowers/plans/2026-09-08-workout-only-punch-cards.md"
       ],
-      "updated": "2026-09-09"
+      "updated": "2026-09-09",
+      "session": "codex/workout-slice-integration — Prepare integrated fixture acceptance and close scoring, history-policy and QA command seams; component gates remain in flight"
     },
     {
       "id": "ch-body-uv-seams",
@@ -4378,8 +4385,8 @@
       "title": "Independent muscle-group growth",
       "status": "active",
       "size": "L",
-      "summary": "Preserve individual training effects in body shape: calves, quads, hamstrings and glutes grow independently, with versioned channels/keys, isolation and mixed-growth tests, matching garment deformation and shared live/bake appearance. AD-025 requires stronger thigh/glute maxima that read at gameplay distance under clothing; compare 1.5x/2x source growth before choosing production bands. Aggregate lower-body mass is legacy compatibility, not acceptance.",
-      "session": "codex/avatar-body-source — Round the block-like thigh and glute geometry from the v3 study, preserving strong independent growth and fixed stature; compare actual source surfaces before art approval",
+      "summary": "AD-027: rounded v4 muscle sculpt accepted by Ollie and saved as the source-shape baseline, retaining prominent independent calves/quads/hamstrings/glutes. Still implement versioned production channels/appearance identity, mixed-growth and pose coverage, matching garment deformation and shared live/still consumers. AD-025 gameplay/clothing readability and AD-026 rounded fullness stay binding. Aggregate lower-body mass is legacy compatibility, not acceptance.",
+      "session": "codex/avatar-body-source — Accepted sculpt checkpoint saved: source 8b7c7c08, exact author/renders and scoped evidence (493 fast checks, 90 geometry tests with 55 clean collision cases, 56 imported measurements). Next: production identity/importer/runtime migration, full mixed growth/poses, clothing and actual map/fight acceptance; overall feature remains active",
       "depends": [
         "ch-visual-standard",
         "ch-sculpted-loader"
@@ -4407,7 +4414,19 @@
         "design/authoring/2026-09-09-lower-muscles-v3/index.html",
         "design/authoring/2026-09-09-lower-muscles-v3/study.json",
         "design/authoring/2026-09-09-lower-muscles-v3/views.json",
-        "design/authoring/2026-09-09-lower-muscles-v3/geometry-checks.json"
+        "design/authoring/2026-09-09-lower-muscles-v3/geometry-checks.json",
+        "tools/character/blender/lower_muscle_sculpt_v4.py",
+        "tools/character/tests_source/test_lower_muscle_sculpt_v4.py",
+        "tools/character/tests_source/test_rounded_muscle_sculpt_v4_poses.py",
+        "tools/character/scripts/lower_muscle_rounded_compare.py",
+        "tools/character/tests_source/test_lower_muscle_rounded_compare.py",
+        "design/authoring/2026-09-09-rounded-muscles-v4/index.html",
+        "design/authoring/2026-09-09-rounded-muscles-v4/study.json",
+        "design/authoring/2026-09-09-rounded-muscles-v4/views.json",
+        "design/authoring/2026-09-09-rounded-muscles-v4/geometry-checks.json",
+        "design/authoring/2026-09-09-rounded-muscles-v4/validation/README.md",
+        "design/authoring/2026-09-09-rounded-muscles-v4/rejected-early/README.md",
+        "design/authoring/2026-09-09-rounded-muscles-v4/approval.md"
       ],
       "updated": "2026-09-09"
     }
