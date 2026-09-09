@@ -4825,17 +4825,17 @@
       "id": "nt-phone-level-up-surfaces",
       "area": "outcomes",
       "title": "Parchment level-ups in phone banners and notifications",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "(summary to come)",
       "depends": [
         "nt-iphone"
       ],
       "evidence": [
+        "docs/operations/2026-09-09-workout-slice-release.md",
         "docs/superpowers/plans/2026-09-09-phone-level-up-notifications.md"
       ],
-      "updated": "2026-09-09",
-      "branch": "codex/workout-slice-integration"
+      "updated": "2026-09-09"
     },
     {
       "id": "nt-level-up-art-payload",
