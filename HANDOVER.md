@@ -42,7 +42,7 @@ looking for newer versions.
 
 ## Multi-user seams
 
-**W1 workout XP policy (2026-09-08, implementation branch; not deployed).**
+**W1 workout XP policy (PR #55 merged 2026-09-09; not deployed).**
 `WORKOUT_XP_FINALIZATION_POLICY` accepts `energyEvidence` (unchanged default) or
 `immediateNeutral`. Both server composition roots pass it to the score store;
 v33 persists it per workout. Immediate scores commit neutral 1/1 Energy and

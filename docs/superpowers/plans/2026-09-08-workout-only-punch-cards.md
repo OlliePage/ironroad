@@ -36,12 +36,16 @@ are filled when PRs exist. “Designed” is not “implemented”, and “merge
 
 [Dispatchable work order](2026-09-08-immediate-workout-outcomes.md).
 
-- [ ] Configuration and persisted policy, preserving existing behaviour by default.
-- [ ] Atomic neutral finalisation with no phone call; rollback and retry proof.
-- [ ] Canonical receipt and effective Stats agree, including muscle memory/decay.
-- [ ] Full gates, migration evidence, runbook delta and independent review.
+- [x] Configuration and persisted policy, preserving existing behaviour by default.
+- [x] Atomic neutral finalisation with no phone call; rollback and retry proof.
+- [x] Canonical receipt and effective Stats agree, including muscle memory/decay.
+- [x] Full gates, migration evidence, runbook delta and independent review.
 
-**Evidence / PR:** pending. **Next:** first failing test in W1.
+**Evidence / PR:** [PR #55](https://github.com/OlliePage/ironroad/pull/55), merged
+as `67a24f5`; 25 implementation/runbook files verified against tested source
+`c25e830` on master. Full macOS and Linux suites each passed 1,838 tests in 207
+suites; server/QA builds, Apple compile gates, project check and production Docker
+image passed. Independent source review found no blocker. No deployment claimed.
 
 ## W2 — reliable inbox
 
@@ -52,7 +56,11 @@ are filled when PRs exist. “Designed” is not “implemented”, and “merge
 - [ ] Current-root Stats refresh and reveal reset wired in production views.
 - [ ] Signed simulator tests/visual proof, regression gates and independent review.
 
-**Evidence / PR:** pending. **Next:** first failing inbox regression.
+**Evidence / PR:** [PR #56](https://github.com/OlliePage/ironroad/pull/56), draft.
+Core source checkpoint `1dfb566` passed 61 focused signed tests; W1/master integrated
+in `3c58689`. Final review found one additional overlapping list-cancellation case;
+its regression/fix and the full platform gates remain in progress. A real local-QA
+acceptance test is also being added for Skip and the stored View levels action.
 
 ## S1-R / W4 — repair, then finish the existing projection branch
 
@@ -168,8 +176,9 @@ loot, maps and fights remain their existing later roadmap work, not hidden subta
 
 ## HANDOFF NOTES
 
-- Last checkpoint: W0 complete; W1/W2 started in isolated claimed worktrees.
-  No implementation card is checked off until its evidence passes review.
+- Last checkpoint (2026-09-09): W0 and W1 merged; W2 implementation is integrated
+  with W1 and completing final review/platform evidence. W3 and S1-R remain the
+  next independent work orders to refine after this first wave.
 - Start W1 and W2 after W0 is verified on master; they share no implementation files
   other than final coordinator-owned programme evidence/roadmap reconciliation.
 - Future agents read the contract and their card's full work order before claiming.

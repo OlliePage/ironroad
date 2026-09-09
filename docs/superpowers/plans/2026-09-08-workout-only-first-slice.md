@@ -81,15 +81,20 @@ agents commit their own claimed/released graph with their work and hand it back.
 
 Use [the full W1 work order](2026-09-08-immediate-workout-outcomes.md).
 
-- [ ] Add failing policy/configuration and migration compatibility tests.
-- [ ] Add the persisted policy and actual server/QA composition wiring, with
+- [x] Add failing policy/configuration and migration compatibility tests.
+- [x] Add the persisted policy and actual server/QA composition wiring, with
   evidence mode as compatibility default and immediate mode available explicitly.
-- [ ] Finalise immediate neutral XP in the score transaction through the existing
+- [x] Finalise immediate neutral XP in the score transaction through the existing
   terminal writer. Cover injected failures and retried initial score.
-- [ ] Reconcile canonical outcome levels/awards with effective Stats, while
+- [x] Reconcile canonical outcome levels/awards with effective Stats, while
   preserving the distinct Energy base-trace contract and historical outcomes.
-- [ ] Run the work order's gates, update its runbook delta, obtain independent
+- [x] Run the work order's gates, update its runbook delta, obtain independent
   review, and open the implementation PR with real evidence.
+
+[PR #55](https://github.com/OlliePage/ironroad/pull/55) merged as `67a24f5`.
+Both macOS and pinned Linux full suites passed 1,838 tests in 207 suites; all
+W1 compile/image gates and independent source review passed. The implementation
+and runbook contents were verified on master; production remains unchanged.
 
 ### W2 — reliable outcome inbox and seen receipts
 
@@ -155,10 +160,11 @@ Hosted Actions stays off. No art implementation is included in this programme.
 
 ## HANDOFF NOTES
 
-- Phase: archive merged in PR #54 (`93fa92b`); master contents verified.
-  W1 and W2 development started on `codex/workout-immediate-xp` and
-  `codex/workout-inbox-recovery`, with their roadmap claims published on master.
-  No implementation acceptance checkbox is satisfied by this dispatch.
+- Phase (2026-09-09): archive merged in PR #54 (`93fa92b`), W1 merged in PR #55
+  (`67a24f5`); both content checks passed on master. W2 PR #56 contains core
+  implementation and signed focused evidence, with W1 integrated at `3c58689`.
+  Its final list-cancellation repair, full platform gates and local-QA screen
+  interaction proof are in progress; its roadmap node remains active.
 - Coordinator: this session. First implementers: separate server W1 and phone W2
   agents, each reviewed by an agent that did not implement that task.
 - Source review: S1 task 4 has seven blocking findings in
