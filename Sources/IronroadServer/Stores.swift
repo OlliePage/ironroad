@@ -20,70 +20,12 @@ public protocol EquipmentStore: Sendable {
 }
 import HevyKit
 
-/// Where a skill's XP came from. Earned and granted remain separate because
-/// later mechanics read earned XP, while level calculation uses their sum.
-public enum XPKind: String, Sendable, Codable, CaseIterable, Hashable {
-    case earned
-    case granted
-}
-
-public struct SkillTotals: Sendable, Equatable {
-    public let skill: Skill
-    public let earned: Double
-    public let granted: Double
-    /// Cumulative XP Atrophy has removed, summed from the append-only
-    /// `skill_decay_event` log. Zero for a skill decay has never evaluated.
-    /// Decay never edits `earned` or `granted`, so deleting every decay row
-    /// restores `total` (and `level`) to exactly what they were before —
-    /// the projection discipline the map and Energy already follow.
-    public let decayed: Double
-    /// Cumulative XP muscle memory has paid over sessions' base XP while the
-    /// skill climbed back towards `peakLevel`, summed from the append-only
-    /// `muscle_memory_event` log (`MuscleMemory` in IronroadCore holds the
-    /// rule). Kept out of `earned` so the neglect bonus and the pet curve,
-    /// which read earned XP only, stay honest; kept out of `peakLevel` so the
-    /// bonus can never raise the target it pays towards.
-    public let muscleMemory: Double
-
-    /// `earned + granted + muscleMemory - decayed`, floored at zero.
-    public var total: Double {
-        let raw = earned + granted + muscleMemory - decayed
-        guard !raw.isNaN else { return 0 }
-        return max(0, raw)
-    }
-
-    public var level: Int { Self.level(forTotal: total) }
-
-    /// The level `earned + granted` alone reaches, ignoring decay and the
-    /// muscle-memory bonus. Decay only removes, so this is always the
-    /// ceiling `level` can recover to without a fresh session — what the
-    /// skill grid's downward marker (a later, Xcode-gated task) draws
-    /// against, and the threshold muscle memory pays towards.
-    public var peakLevel: Int { Self.level(forTotal: earned + granted) }
-
-    public init(
-        skill: Skill,
-        earned: Double,
-        granted: Double,
-        decayed: Double = 0,
-        muscleMemory: Double = 0
-    ) {
-        self.skill = skill
-        self.earned = earned
-        self.granted = granted
-        self.decayed = decayed
-        self.muscleMemory = muscleMemory
-    }
-
-    private static func level(forTotal total: Double) -> Int {
-        // Avoid converting an arbitrarily large Double to Int. Levels cap at
-        // 99, so values beyond that threshold need no exact conversion.
-        let maximumXP = Double(LevelCurve.xp(forLevel: LevelCurve.maximumLevel))
-        guard total < maximumXP else { return LevelCurve.maximumLevel }
-        guard total.isFinite, total > 0 else { return LevelCurve.minimumLevel }
-        return LevelCurve.level(forXP: Int(total.rounded(.down)))
-    }
-}
+// `XPKind` and `SkillTotals` moved to `IronroadCore/SkillTotals.swift`
+// (S1-projection, Task 3): `Projection.replay` needs the identical struct
+// `/skills` has always used, and Core has no dependency on Server to borrow
+// it from here, so it moved down rather than being duplicated. Both types
+// stay `public` in `IronroadCore` and are used unqualified below exactly as
+// before, since every file here already imports `IronroadCore`.
 
 /// One evaluation's appended rows, summarised for a service log line —
 /// never the rows themselves, which stay internal to the store.
@@ -507,6 +449,33 @@ public protocol DerivedAwardStore: Sendable {
         receivedAt: Date,
         for user: UserID
     ) async throws -> DerivedAwardRecordResult
+
+    /// `v23-scoring-version`: production also stamps the version this award
+    /// was recorded under (`derived_award.scoring_version` and
+    /// `workout_log.scoring_version`), so a later replay (S1) can score it
+    /// under exactly those rules. A store predating this — every existing
+    /// test double — keeps its original four-argument implementation
+    /// unchanged; the default below discards the version and calls through
+    /// to it.
+    func record(
+        _ request: DerivedAwardRequest,
+        source: DerivedAwardSource,
+        receivedAt: Date,
+        scoringVersion: Int,
+        for user: UserID
+    ) async throws -> DerivedAwardRecordResult
+}
+
+public extension DerivedAwardStore {
+    func record(
+        _ request: DerivedAwardRequest,
+        source: DerivedAwardSource,
+        receivedAt: Date,
+        scoringVersion _: Int,
+        for user: UserID
+    ) async throws -> DerivedAwardRecordResult {
+        try await record(request, source: source, receivedAt: receivedAt, for: user)
+    }
 }
 
 /// Read-only skill-pet projection: `GET /pets`. A pet is won by the roll
@@ -542,6 +511,102 @@ public protocol SessionDropStore: Sendable {
         at date: Date,
         for user: UserID
     ) async throws -> SessionDropOpenResult
+}
+
+/// Why a replay ran, stamped on the `projection_run` row (`v23-scoring-version`,
+/// Decision 2). The CHECK constraint on `projection_run.reason` names exactly
+/// these five raw values, and `rescore`'s raw value is its own case name —
+/// there is no separate literal to keep in step with the constraint.
+public enum ProjectionReason: String, Sendable, Equatable, CaseIterable {
+    case hevyImport = "hevy_import"
+    case derivedAward = "derived_award"
+    case hevyEdit = "hevy_edit"
+    case hevyDelete = "hevy_delete"
+    case weighIn = "weigh_in"
+    case rescore
+    case devReplay = "dev_replay"
+    case energyFinalized = "energy_finalized"
+}
+
+/// What one `ProjectionStore.replay` call did. `levelsChanged` carries only
+/// the skills whose level actually moved between the totals read just before
+/// the rewrite and just after it, in the same transaction.
+///
+/// `Equatable` is hand-written rather than synthesized: `[Skill: (before:
+/// Int, after: Int)]`'s value is a bare tuple, which never conforms to
+/// `Equatable` as a protocol (only ever gaining the free-standing `==`
+/// operator for its arity), so `Dictionary`'s own conditional conformance —
+/// which needs `Value: Equatable` — cannot apply and the compiler has
+/// nothing to synthesize from.
+public struct ProjectionRunReceipt: Sendable, Equatable {
+    public let runID: Int64
+    public let workoutsReplayed: Int
+    public let levelsChanged: [Skill: (before: Int, after: Int)]
+
+    public init(
+        runID: Int64,
+        workoutsReplayed: Int,
+        levelsChanged: [Skill: (before: Int, after: Int)]
+    ) {
+        self.runID = runID
+        self.workoutsReplayed = workoutsReplayed
+        self.levelsChanged = levelsChanged
+    }
+
+    public static func == (lhs: Self, rhs: Self) -> Bool {
+        guard lhs.runID == rhs.runID, lhs.workoutsReplayed == rhs.workoutsReplayed,
+              lhs.levelsChanged.count == rhs.levelsChanged.count
+        else { return false }
+        for (skill, value) in lhs.levelsChanged {
+            guard let other = rhs.levelsChanged[skill],
+                  other.before == value.before, other.after == value.after
+            else { return false }
+        }
+        return true
+    }
+}
+
+/// The materialiser: turns `Projection.replay`'s pure fold into the rows
+/// every read path already trusts (`xp_event`, `muscle_memory_event`,
+/// `workout_set_xp`, `skill_decay_event`, `rolling_best`), rewriting only
+/// from the anchor forward and leaving every world-state table — journeys,
+/// fights, the bag, the shop, pets, drops — untouched
+/// (`SQLiteProjectionStoreTests.worldStateNeverReplays`, Decision 4).
+public protocol ProjectionStore: Sendable {
+    func replay(
+        fromDate anchor: Date?,
+        reason: ProjectionReason,
+        now: Date,
+        for user: UserID
+    ) async throws -> ProjectionRunReceipt
+
+    func rescore(toScoringVersion: Int, operationID: String, now: Date, for user: UserID) async throws -> ProjectionRunReceipt
+}
+
+public enum ProjectionOperationError: Error, Equatable, Sendable {
+    case invalidOperationID
+    case operationConflict
+    case unavailable
+}
+
+/// Also called by the administrative CLI before it opens a database.
+public enum ProjectionOperations {
+    public static func validateRescore(toScoringVersion: Int, operationID: String) throws {
+        guard ScoringVersion.supported(id: toScoringVersion) != nil else {
+            throw Projection.Error.unsupportedScoringVersion(toScoringVersion)
+        }
+        let characters = Array(operationID.utf8)
+        guard (1...128).contains(characters.count), characters.allSatisfy({
+            (48...57).contains($0) || (65...90).contains($0) || (97...122).contains($0)
+                || $0 == 45 || $0 == 46 || $0 == 95
+        }) else { throw ProjectionOperationError.invalidOperationID }
+    }
+}
+
+public extension ProjectionStore {
+    func rescore(toScoringVersion: Int, operationID: String, now: Date, for user: UserID) async throws -> ProjectionRunReceipt {
+        throw ProjectionOperationError.unavailable
+    }
 }
 
 public actor InMemoryRollingBestStore: RollingBestStore {

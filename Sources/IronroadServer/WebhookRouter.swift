@@ -1558,7 +1558,8 @@ public enum WebhookRouter {
                     )
                 }
                 switch try await derivedAwards.record(
-                    award, source: source, receivedAt: receivedAt, for: user
+                    award, source: source, receivedAt: receivedAt,
+                    scoringVersion: ScoringVersion.current.id, for: user
                 ) {
                 case .recorded(let totals):
                     return try apiJSONResponse(.ok, receipt(duplicate: false, totals: totals))

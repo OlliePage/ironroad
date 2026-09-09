@@ -73,6 +73,11 @@ public struct ServerStores: Sendable {
     /// never gather monitoring measurements need change nothing.
     public let monitoring: (any MonitoringStore)?
     public let workoutImport: (any WorkoutImportStore)?
+    /// `POST /dev/projection/replay` (QA server only) and every trigger a
+    /// later task wires (a Hevy edit or delete, a weigh-in, `rescore`).
+    /// Optional for the same reason every store since `workoutOutcomes` is:
+    /// a composition built without it simply has no replay path yet.
+    public let projection: (any ProjectionStore)?
 
     public init(
         ingestLedger: any IngestLedger,
@@ -102,8 +107,10 @@ public struct ServerStores: Sendable {
         reconciliation: (any ReconciliationStore)? = nil,
         clueScrolls: (any ClueScrollStore)? = nil,
         monitoring: (any MonitoringStore)? = nil,
-        workoutImport: (any WorkoutImportStore)? = nil
+        workoutImport: (any WorkoutImportStore)? = nil,
+        projection: (any ProjectionStore)? = nil
     ) {
+        self.projection = projection
         self.collectionLog = collectionLog
         self.strengthStandards = strengthStandards
         self.derivedAwards = derivedAwards

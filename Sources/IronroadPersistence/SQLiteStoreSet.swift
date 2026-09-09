@@ -1,4 +1,5 @@
 import Foundation
+import GRDB
 import HevyKit
 import IronroadCore
 import IronroadServer
@@ -39,6 +40,7 @@ public struct SQLiteStoreSet: Sendable {
     public let clueScrolls: SQLiteClueScrollStore
     public let monitoring: SQLiteMonitoringStore
     public let workoutImport: SQLiteWorkoutImportStore
+    public let projection: SQLiteProjectionStore
 
     public init(
         database: IronroadDatabase,
@@ -62,6 +64,7 @@ public struct SQLiteStoreSet: Sendable {
         // real `ConfiguredBodyMass(kilograms: ServerConfiguration
         // .bodyMassKilograms(for:))`.
         bodyMass: any BodyMassProviding = UnknownBodyMass(),
+        projectionBodyMassResolver: @escaping ProjectionBodyMassResolver = { _, _, _ in nil },
         // The merchant's three configurable rules (rotating gear count,
         // rotation seconds, buy price multiplier) — see `ServerConfiguration`'s
         // `IRONROAD_SHOP_*` variables, which is where a real deployment's
@@ -102,6 +105,7 @@ public struct SQLiteStoreSet: Sendable {
         self.skillXP = SQLiteSkillXPStore(database: database)
         self.workoutScores = SQLiteWorkoutScoreStore(
             database: database,
+            bodyMassResolver: projectionBodyMassResolver,
             energyXPDeadlinePolicy: energyXPDeadlinePolicy,
             workoutXPFinalizationPolicy: workoutXPFinalizationPolicy,
             now: now,
@@ -124,6 +128,7 @@ public struct SQLiteStoreSet: Sendable {
         // selecting immediate scoring must not change presentation or push policy.
         self.workoutEnergyXP = SQLiteRecoveryEnergyXPStore(
             database: database,
+            bodyMassResolver: projectionBodyMassResolver,
             now: now,
             content: workoutOutcomeContent,
             deliveryCreationEnabled: deliveryCreationEnabled
@@ -156,7 +161,7 @@ public struct SQLiteStoreSet: Sendable {
         )
         self.collectionLog = SQLiteCollectionLogStore(database: database)
         self.strengthStandards = SQLiteStrengthStandardsStore(database: database, bodyMass: bodyMass)
-        self.derivedAwards = SQLiteDerivedAwardStore(database: database)
+        self.derivedAwards = SQLiteDerivedAwardStore(database: database, bodyMassResolver: projectionBodyMassResolver)
         self.skillPets = SQLiteSkillPetStore(database: database)
         self.sessionDrops = SQLiteSessionDropStore(database: database)
         self.shop = SQLiteShopStore(database: database, rules: shopRules)
@@ -170,6 +175,7 @@ public struct SQLiteStoreSet: Sendable {
             filesystemUsePercent: monitoringFilesystemUsePercent,
             archiveCount: monitoringArchiveCount
         )
+        self.projection = SQLiteProjectionStore(database: database, bodyMassResolver: projectionBodyMassResolver)
     }
 
     /// The same stores behind the server's protocols. `workoutEnergyXP` fills
@@ -203,7 +209,8 @@ public struct SQLiteStoreSet: Sendable {
             reconciliation: reconciliation,
             clueScrolls: clueScrolls,
             monitoring: monitoring,
-            workoutImport: workoutImport
+            workoutImport: workoutImport,
+            projection: projection
         )
     }
 }

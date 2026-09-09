@@ -341,6 +341,40 @@ struct SQLiteDerivedAwardStoreTests {
         #expect(entry.detailsAvailable == false)
     }
 
+    @Test("record stamps derived_award.scoring_version and workout_log.scoring_version with the version passed")
+    func recordStampsVersion() async throws {
+        let database = try IronroadDatabase.inMemory()
+        let store = SQLiteDerivedAwardStore(database: database)
+        let request = makeRequest()
+
+        // Deliberately v2: both stamped columns' own SQL `DEFAULT 1` equals
+        // v1's id, so a test that passed v1 could pass even if the Swift
+        // call site never bound either column. v2 cannot — this holds
+        // regardless of what `ScoringVersion.current` resolves to, since
+        // this test passes the version explicitly and never reads `current`
+        // at all.
+        _ = try await store.record(
+            request, source: enduranceSource, receivedAt: dayZero,
+            scoringVersion: ScoringVersion.v2.id, for: .owner
+        )
+
+        let versions = try await database.writer.read { db -> (Int?, Int?) in
+            let derivedAwardVersion = try Int.fetchOne(
+                db,
+                sql: "SELECT scoring_version FROM derived_award WHERE award_id = ?",
+                arguments: [request.awardID]
+            )
+            let workoutLogVersion = try Int.fetchOne(
+                db,
+                sql: "SELECT scoring_version FROM workout_log WHERE workout_id = ?",
+                arguments: [request.awardID]
+            )
+            return (derivedAwardVersion, workoutLogVersion)
+        }
+        #expect(versions.0 == ScoringVersion.v2.id)
+        #expect(versions.1 == ScoringVersion.v2.id)
+    }
+
     @Test("received_at is the injected clock, not occurredAt")
     func receivedAtIsTheInjectedClock() async throws {
         let database = try IronroadDatabase.inMemory()

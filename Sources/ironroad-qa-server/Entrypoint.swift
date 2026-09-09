@@ -275,6 +275,7 @@ struct Entrypoint {
             now: now,
             exerciseTemplateTimeToLive: 0,
             bodyMass: ConfiguredBodyMass(kilograms: configuration.bodyMassKilograms(for:)),
+            projectionBodyMassResolver: { _, _, user in configuration.bodyMassKilograms(for: user) },
             refreshExerciseTemplates: stash.refreshExerciseTemplates
         )
 
