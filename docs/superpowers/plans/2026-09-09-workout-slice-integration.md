@@ -186,3 +186,17 @@ new changes or unresolved failures. Hosted Actions remains disabled.
   level-80 target remains a real calibration failure pending the owner's
   keep-formula/update-estimate versus rebalance decision; it is not skipped,
   marked expected or hidden behind a broader tolerance.
+- Final backend checkpoint `278fdc0` ran **2,048 tests / 235 suites** on macOS
+  (`/tmp/ironroad-w7-full-macos-final-backend.log`), with only the unchanged
+  level-80 calibration assertion failing. The additional composed discovery
+  test proves late/chronological ingestion agrees under dated mass, with stable
+  original award/outcome/receipt rows on discovery, webhook and revision retry.
+- Configured phone acceptance was extended to record a manual weight through
+  Settings and consume a real deletion correction through the normal inbox and
+  stored View levels action. The pre-W5 signed binary compiled and completed
+  real HTTPS import, Skip, matching Stats, seen receipt and history detail, then
+  failed at the absent Body weight Settings action (one executed test,
+  `/tmp/ironroad-w7-phone-body-mass-red.xcresult`). The disposable server stopped
+  and its data was removed. The first wrapper's post-test summary also used an
+  unsupported `state=all` read; that wrapper error is not behavioral evidence.
+  The configured W5 GREEN and final Apple integration gates remain pending.
