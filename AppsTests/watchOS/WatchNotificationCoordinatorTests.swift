@@ -33,6 +33,13 @@ struct WatchNotificationCoordinatorTests {
         ])
     }
 
+    @Test("Level-up notifications use native dismissal and their default open action")
+    func levelUpsHaveNoCustomAction() throws {
+        let definition = try #require(WatchNotificationCategories.phaseOne.first { $0.identifier == .levelUp })
+        #expect(definition.actionIdentifier == nil)
+        #expect(definition.actionTitle.isEmpty)
+    }
+
     @Test("Only a Watch user action requests its own permission")
     func promptIsWatchLocalAndUserInitiated() async {
         let center = WatchNotificationCenterFake(
