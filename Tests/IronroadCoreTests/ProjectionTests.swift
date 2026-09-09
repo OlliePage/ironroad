@@ -275,8 +275,8 @@ struct ProjectionTests {
             evaluateDecayThrough: epoch
         )
 
-        #expect(state.xpEvents.isEmpty)
-        #expect(state.setXP.isEmpty)
+        #expect(state.xpEvents.contains { $0.xp > 0 })
+        #expect(state.setXP.contains { $0.xp > 0 })
         #expect(state.muscleMemoryEvents.isEmpty)
         #expect(state.movePointAwards.isEmpty)
         #expect(state.totals[.chest]?.total == 0)
@@ -565,13 +565,13 @@ struct ProjectionTests {
         close(rawBonus, topUpBaseXP)
 
         let bonus = state.muscleMemoryEvents.first { $0.workoutID == "top-up" && $0.skill == .chest }?.xpBonus
-        close(bonus, rawBonus * 0.75)
+        close(bonus, rawBonus)
 
         // And explicitly not priced on the P/Energy-scaled `finalXP`: v1 has
         // no `P` (coefficient 0), so the only way this could differ from
         // the raw-priced answer is if Energy had already been folded in —
         // which would give `rawBonus` unscaled (0.75× too high).
-        #expect(abs((bonus ?? 0) - rawBonus) > 1)
+        #expect(abs((bonus ?? 0) - rawBonus * 0.75) > 1)
     }
 
     @Test("A frozen entry replays its recorded XP byte for byte")

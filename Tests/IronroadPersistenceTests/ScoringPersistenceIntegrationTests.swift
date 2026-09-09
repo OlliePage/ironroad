@@ -90,16 +90,10 @@ struct ScoringPersistenceIntegrationTests {
             // now scores with the constants of whichever version it stamps
             // (`ScoringVersion.current`, `v2` as of Task 3's Step 5) instead
             // of an independent `.default` (`v1`'s), so the stamp always
-            // describes how the row was actually scored. This path has no
-            // `P` at all — the level multiplier lives entirely inside
-            // `Projection.replay` (Task 3), which nothing here calls yet —
-            // so the only thing that changed is `workingSetScale`, 250
-            // against `v1`'s 100, exactly 2.5×. Both figures below are the
-            // old, v1-pinned amounts × 2.5, to the same 1e-10 precision:
-            // 340.09717950828417 × 2.5 = 850.2429487707104,
-            // 112.23206923773378 × 2.5 = 280.58017309433444.
-            #expect(abs((bySkill[Skill.chest.rawValue] ?? 0) - 850.2429487707104) < 1e-10)
-            #expect(abs((bySkill[Skill.triceps.rawValue] ?? 0) - 280.58017309433444) < 1e-10)
+            // describes how the row was actually scored. P now applies at the prior level,
+            // using the same scorer as replay. These are pre-Energy values.
+            #expect(abs((bySkill[Skill.chest.rawValue] ?? 0) - 850.2429487707104 * (1 + 9 / pow(99.0, 2))) < 1e-10)
+            #expect(abs((bySkill[Skill.triceps.rawValue] ?? 0) - 280.58017309433444 * (1 + 9 / pow(99.0, 2))) < 1e-10)
 
             let fetchedShell = try Row.fetchOne(
                 db,
@@ -327,23 +321,15 @@ struct ScoringPersistenceIntegrationTests {
                 == ["uk.co.ollie.ironroad", "uk.co.ollie.ironroad.watch"])
             // S1-projection ruling B: base XP is now the v2-scaled figures
             // above (850.2429487707104 chest, 280.58017309433444 triceps).
-            // `SQLiteWorkoutOutcomeFinalizer` applies `.freshLegs`'s 11/10
-            // multiplier on top: chest 850.2429487707104 × 1.1 =
-            // 935.2672436477816 (level 1 → 8, `LevelCurve.xp(forLevel: 8)`
-            // = 801 ≤ 935 < 969 = `xp(forLevel: 9)`), triceps
-            // 280.58017309433444 × 1.1 = 308.6381904037679 (level 1 → 4,
-            // `xp(forLevel: 4)` = 276 ≤ 308 < 388 = `xp(forLevel: 5)`), for
-            // 7 + 3 = 10 levels gained; total XP (850.2429487707104 +
-            // 280.58017309433444) × 1.1 = 1243.9054340515495, floored 1243
-            // — grouped by `EnglishWorkoutOutcomeContentV1.grouped` as
-            // "1,243" now that it has crossed four digits.
+            // P(1) and the recorded 11/10 Energy factor give 1,245
+            // whole XP, with the same Chest/Triceps level crossings.
             #expect(deliveries.allSatisfy {
                 ($0["event_id"] as String) == eventID
                     && ($0["registration_revision"] as Int) == 1
                     && ($0["environment"] as String) == "sandbox"
                     && ($0["title"] as String) == "10 levels gained!"
                     && ($0["body"] as String)
-                        == "Chest 1 → 8 · Triceps 1 → 4 · +1,243 XP."
+                        == "Chest 1 → 8 · Triceps 1 → 4 · +1,245 XP."
             })
         }
     }

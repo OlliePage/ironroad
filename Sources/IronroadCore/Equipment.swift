@@ -261,6 +261,19 @@ public enum WorkoutDropTable {
 /// aggregate by the same delta keeps workout, exercise, set and skill ledgers
 /// reconcilable without re-running the lifting formula later.
 public enum EquipmentXPModifier {
+    public static func modifiers(
+        equippedItemIDs: Set<EquipmentItemID>, taggedExerciseIDs: [String: Set<String>]
+    ) -> [String: [Skill: Double]] {
+        var result: [String: [Skill: Double]] = [:]
+        for id in equippedItemIDs.sorted(by: { $0.rawValue < $1.rawValue }) {
+            for boost in EquipmentCatalog.item(id).xpBoosts {
+                for exerciseID in taggedExerciseIDs[boost.exerciseTag] ?? [] {
+                    result[exerciseID, default: [:]][boost.skill, default: 1] *= boost.multiplier
+                }
+            }
+        }
+        return result
+    }
     public static func applying(
         equippedItemIDs: Set<EquipmentItemID>,
         taggedExerciseIDs: [String: Set<String>],

@@ -93,10 +93,7 @@ struct ScoringWorkoutProcessorTests {
         // an independent default, so a workout stamped `v2` is genuinely
         // scored under `v2`'s constants rather than silently staying at
         // `v1`'s base while claiming to be `v2`. A fresh account (level 1)
-        // holds `P` at 1 for both runs regardless — `P` does not exist
-        // anywhere in this pipeline at all, only inside `Projection.replay`
-        // — so this comparison is purely about `workingSetScale`, not
-        // muddied by the level multiplier.
+        // has P(1) = 1 + 9(1/99)^2 under v2; v1 has no P.
         let defaultStore = RecordingWorkoutScoreStore()
         try await makeProcessor(store: defaultStore).process(workoutID: "w1")
         let defaultChest = try #require(await defaultStore.commits.first?.xpBySkill[.chest])
@@ -107,13 +104,13 @@ struct ScoringWorkoutProcessorTests {
             templates: StubTemplates(values: ["t1": benchTemplate()]),
             scoreStore: v1Store,
             configuration: scoringConfiguration,
-            liftingConstants: ScoringVersion.v1.lifting
+            scoringVersion: .v1
         ).process(workoutID: "w1")
         let v1Chest = try #require(await v1Store.commits.first?.xpBySkill[.chest])
 
         #expect(ScoringVersion.current == .v2)
         #expect(v1Chest > 0)
-        #expect(abs(defaultChest - v1Chest * 2.5) < 1e-9)
+        #expect(abs(defaultChest - v1Chest * 2.5 * (1 + 9 / pow(99.0, 2))) < 1e-9)
     }
 
     @Test("The immutable workout drill-down comes from the scored set result")
@@ -360,7 +357,7 @@ struct ScoringWorkoutProcessorTests {
                 // its own would push this fixture's unmodified XP straight
                 // to the cap and silently defeat the comparison
                 // (S1-projection ruling B, 2026-09-06).
-                liftingConstants: ScoringVersion.v1.lifting,
+                scoringVersion: .v1,
                 dropRoll: SequencedRolls(scriptedRolls).next
             ).process(workoutID: "equipment-drop-workout")
         }
@@ -451,7 +448,7 @@ struct ScoringWorkoutProcessorTests {
         try await ScoringWorkoutProcessor(
             fetchWorkout: { _ in workout }, templates: templates, scoreStore: base,
             configuration: scoringConfiguration,
-            liftingConstants: ScoringVersion.v1.lifting,
+            scoringVersion: .v1,
             dropRoll: SequencedRolls(losingRolls(clueScrollRoll: 0.999)).next
         ).process(workoutID: "clue-equipment-workout")
         let unmodifiedXP = try #require(await base.commits.first?.xpBySkill.values.reduce(0, +))
@@ -460,7 +457,7 @@ struct ScoringWorkoutProcessorTests {
         try await ScoringWorkoutProcessor(
             fetchWorkout: { _ in workout }, templates: templates, scoreStore: equippedForXP,
             configuration: scoringConfiguration,
-            liftingConstants: ScoringVersion.v1.lifting,
+            scoringVersion: .v1,
             dropRoll: SequencedRolls(losingRolls(clueScrollRoll: 0.999)).next
         ).process(workoutID: "clue-equipment-workout")
         let boostedXP = try #require(await equippedForXP.commits.first?.xpBySkill.values.reduce(0, +))
@@ -479,7 +476,7 @@ struct ScoringWorkoutProcessorTests {
         try await ScoringWorkoutProcessor(
             fetchWorkout: { _ in workout }, templates: templates, scoreStore: equipped,
             configuration: scoringConfiguration,
-            liftingConstants: ScoringVersion.v1.lifting,
+            scoringVersion: .v1,
             dropRoll: SequencedRolls(losingRolls(clueScrollRoll: midRoll)).next
         ).process(workoutID: "clue-equipment-workout")
 
@@ -503,7 +500,7 @@ struct ScoringWorkoutProcessorTests {
         let drop = try #require(commit.equipmentDrop)
         #expect(drop.itemID == .ironboundBarbell)
         #expect(drop.roll == 0)
-        #expect(drop.baseWorkoutXP == commit.xpBySkill.values.reduce(0, +))
+        #expect(abs(drop.baseWorkoutXP * (1 + 9 / pow(99.0, 2)) - commit.xpBySkill.values.reduce(0, +)) < 1e-9)
     }
 
     @Test("One pet roll is drawn per skill with XP, after the Barbell roll, in Skill.allCases order")

@@ -1546,6 +1546,60 @@ public struct IronroadDatabase: Sendable {
                 """)
         }
 
+        // S1-R provenance cannot be backfilled from display weight or XP
+        // ratios. Missing inputs remain explicitly frozen/unknown.
+        migrator.registerMigration("v34-scoring-replay-inputs") { db in
+            try db.execute(sql: """
+                CREATE TABLE workout_scoring_input (
+                    user_id TEXT NOT NULL,
+                    workout_id TEXT NOT NULL,
+                    input_json TEXT NOT NULL,
+                    PRIMARY KEY (user_id, workout_id)
+                )
+                """)
+            try db.execute(sql: """
+                CREATE TABLE workout_base_award (
+                    user_id TEXT NOT NULL,
+                    workout_id TEXT NOT NULL,
+                    base_xp_before_p DOUBLE,
+                    unmodified_base_xp DOUBLE,
+                    PRIMARY KEY (user_id, workout_id)
+                )
+                """)
+            try db.execute(sql: """
+                CREATE TABLE workout_revision_application (
+                    user_id TEXT NOT NULL,
+                    cause_key TEXT NOT NULL,
+                    workout_id TEXT NOT NULL,
+                    applied_at DOUBLE NOT NULL,
+                    PRIMARY KEY (user_id, cause_key)
+                )
+                """)
+            // Preserve the original v23 ledger. Delayed Energy and late
+            // imports are explicit causes, never mislabelled as rescores.
+            try db.execute(sql: """
+                CREATE TABLE projection_run_repaired (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    user_id TEXT NOT NULL,
+                    reason TEXT NOT NULL CHECK (reason IN (
+                        'hevy_edit', 'hevy_delete', 'weigh_in', 'rescore', 'dev_replay',
+                        'hevy_import', 'energy_finalized'
+                    )),
+                    from_workout_id TEXT,
+                    started_at DOUBLE NOT NULL,
+                    finished_at DOUBLE NOT NULL,
+                    workouts_replayed INTEGER NOT NULL,
+                    levels_changed_json TEXT NOT NULL
+                )
+                """)
+            try db.execute(sql: """
+                INSERT INTO projection_run_repaired
+                    SELECT * FROM projection_run;
+                DROP TABLE projection_run;
+                ALTER TABLE projection_run_repaired RENAME TO projection_run;
+                """)
+        }
+
         return migrator
     }
 }

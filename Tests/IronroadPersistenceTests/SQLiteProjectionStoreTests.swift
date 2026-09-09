@@ -130,6 +130,18 @@ struct SQLiteProjectionStoreTests {
             attribution: fixture.attributionByExerciseIndex,
             unitRolls: []
         )
+        // This fixture explicitly supplies weight_reps adaptation; it is not
+        // a migration inference from a positive display weight. Unknown
+        // legacy context has a separate refusal regression below.
+        let input = WorkoutScoringInput(bodyMassAtIngestKilograms: 80, exercises: fixture.workout.exercises.map { exercise in
+            .init(sourceExerciseIndex: exercise.index, exerciseType: "weight_reps", sets: exercise.sets.map {
+                .init(sourceSetIndex: $0.index, effectiveLoadAtIngest: $0.weightKilograms)
+            }, modifiersBySkill: [:])
+        })
+        let json = String(decoding: try JSONEncoder().encode(input), as: UTF8.self)
+        try await scoreStore.database.writer.write { db in
+            try db.execute(sql: "INSERT INTO workout_scoring_input (user_id, workout_id, input_json) SELECT user_id, workout_id, ? FROM workout_log WHERE workout_id = ?", arguments: [json, fixture.workout.id])
+        }
     }
 
     /// Resolves a workout's pending Energy outcome (written automatically by
@@ -883,8 +895,8 @@ struct SQLiteProjectionStoreTests {
     /// exactly as a real legacy row looks: `workout_set_xp` and `xp_event`
     /// already hold the recorded, unscaled XP the old pipeline wrote, and no
     /// attribution row exists for any of its exercises.
-    @Test("A frozen (pre-v23) workout replays to byte-identical xp_event and workout_set_xp rows")
-    func frozenWorkoutRoundTripsUnchanged() async throws {
+    @Test("Unknown pre-v23 adaptation refuses replay before changing recorded rows")
+    func unknownHistoricalAdaptationRefusesReplay() async throws {
         let database = try IronroadDatabase.inMemory()
         let occurredAt: Double = 1_600_000_000
 
@@ -949,10 +961,11 @@ struct SQLiteProjectionStoreTests {
         ])
 
         let store = SQLiteProjectionStore(database: database)
-        let receipt = try await store.replay(
-            fromDate: nil, reason: .devReplay, now: Date(timeIntervalSince1970: occurredAt + 3_600), for: .owner
-        )
-        #expect(receipt.workoutsReplayed == 1)
+        await #expect(throws: SQLiteProjectionStoreError.missingHistoricalAdaptation(workoutID: "legacy-workout")) {
+            try await store.replay(
+                fromDate: nil, reason: .devReplay, now: Date(timeIntervalSince1970: occurredAt + 3_600), for: .owner
+            )
+        }
 
         let after = try await database.writer.read { db in
             (
@@ -965,9 +978,11 @@ struct SQLiteProjectionStoreTests {
         #expect(before.0 == after.0)
         #expect(before.1 == after.1)
 
-        // A frozen entry still feeds the rolling bests from its sets (the
-        // controller ruling), even though its XP is never recomputed.
-        let bests = try await database.writer.read { db in try Self.snapshotRollingBests(db, for: .owner) }
-        #expect(bests.contains { $0.exerciseID == "leg-extension-template" })
+        let counts = try await database.writer.read { db in
+            (try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM rolling_best"),
+             try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM projection_run"))
+        }
+        #expect(counts.0 == 0)
+        #expect(counts.1 == 0)
     }
 }

@@ -400,6 +400,42 @@ decision is requested by this archive. No repair checkbox is complete yet.
 
 ## HANDOFF NOTES
 
+### 2026-09-09 implementation checkpoint: source arithmetic and materialisation
+
+R1 is reviewed and committed (`872e834`). The next checkpoint implements the
+shared lifting calculation at real ingest and in the fold, explicit pre-Energy
+rows, raw bonus preservation, dated immutable grant inputs, source coordinates,
+historical load/modifier provenance, exact replacement of a user's best keys and
+the separate pre-P Journey base. Migration v34 adds provenance/base/application
+tables and expands replay reasons without changing the existing v23/v33 DDL.
+
+Fresh meaningful RED: real v2 ingest failed prior-level P and six bodyweight
+replay cases (16 runtime issues; `/tmp/ironroad-s1-r2-red.log`). F7 then failed
+with Move Points 1/4/11 for identical base at levels 1/50/99
+(`/tmp/ironroad-s1-r3-red.log`). The corrected paths pass these focused gates:
+
+- `swift test --jobs 2 --filter 'ScoringReplayAgreementTests|MigrationLedgerTests|ProjectionTests|SQLiteProjectionStoreTests|SQLiteJourneyStoreTests'`:
+  **46 tests / 6 suites**, exit 0 (`/tmp/ironroad-s1-r3-green.log`). Includes
+  pending → replay → real timeout, proven frozen XP 900 independent of its set
+  trace with raw bonus 123 and Energy 3/2, repeated/skipped source coordinates,
+  unknown legacy rejection before writes, user-scoped removal of an absent best,
+  world/grant/award preservation and an actual v33-before-v23 schema upgrade.
+- `swift test --jobs 2 --filter 'ScoringWorkoutProcessorTests|ScoringPersistenceIntegrationTests|ScoringVersionTests|EquipmentTests|MigrationPortabilityTests'`:
+  **43 tests / 5 suites**, exit 0 (`/tmp/ironroad-s1-r3-compatibility.log`).
+
+**Deliberately incomplete:** transaction-level rereading and causal late-import /
+older-Energy suffixes, derived grading, historical gear + nonzero recomputed MM
+agreement, correction outcomes, durable edit/delete application, unopened-drop
+replay, named rescore, QA affordances and S2. This checkpoint does not complete
+R2–R5, original Task 4, or the release gate. Scoring v2 remains unreleased until
+S2 makes its literal strength term complete. The next implementation step is
+causal transaction integration, with fresh failure and duplicate-delivery tests.
+
+Missing historical adaptation is a supported typed refusal; positive raw weight
+is not proof of old effective load. Proven frozen fixtures supply recorded
+adaptation explicitly. No migration fabricates it and no production operation
+has run. Root owns final Linux/rehearsal/platform gates and roadmap movement.
+
 - **Last verified state:** source-only inspection of `2472c9b` on 2026-09-08;
   branch tip `e7d3254`. Seven findings above, no fresh test run.
 - **Previous evidence:** ignored ledger recorded 1,826 tests/203 suites after

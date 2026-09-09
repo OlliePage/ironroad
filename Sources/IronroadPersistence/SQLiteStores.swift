@@ -222,6 +222,13 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
         try await readBests(ids: ids, from: database, for: user)
     }
 
+    public func scoringContext(workoutID: String, at date: Date, exerciseIDs: [String]) async throws -> WorkoutScoringContext {
+        let totals = try await database.writer.read { db in
+            Dictionary(uniqueKeysWithValues: try readTotals(in: db, for: user).map { ($0.skill, $0) })
+        }
+        return WorkoutScoringContext(totals: totals, bests: try await bests(forExerciseIDs: exerciseIDs))
+    }
+
     public func equipmentState() async throws -> EquipmentStatePayload {
         try await database.writer.read { db in
             // Pending drops count as already owned for uniqueness, but cannot be
@@ -533,6 +540,35 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
     /// clue-scroll roll, so a later replay (S1) can reuse exactly these
     /// rolls rather than drawing fresh ones.
     public func commit(
+        workoutID: String, xpBySkill: [Skill: Double], kind: XPKind, occurredAt: Date,
+        rollingBests: [String: LiftingXP.RollingBest], workout: WorkoutDetailPayload,
+        recoveryEnergyDebit: RecoveryEnergyWorkoutDebit, equipmentDrop: WorkoutEquipmentDrop?,
+        petRolls: [Skill: Double], sessionDrops: [SessionDropRoll], clueScrollRoll: Double?, clueScrollChance: Double?,
+        scoringVersion: Int, attribution: [Int: [Skill: Double]], unitRolls: [Double]
+    ) async throws -> (pets: [Skill], clueScrollOutcome: ClueScrollIssueOutcome) {
+        try await commitScore(workoutID: workoutID, xpBySkill: xpBySkill, kind: kind, occurredAt: occurredAt,
+            rollingBests: rollingBests, workout: workout, recoveryEnergyDebit: recoveryEnergyDebit,
+            equipmentDrop: equipmentDrop, petRolls: petRolls, sessionDrops: sessionDrops,
+            clueScrollRoll: clueScrollRoll, clueScrollChance: clueScrollChance,
+            scoringVersion: scoringVersion, attribution: attribution, unitRolls: unitRolls, scoringInput: nil, scoringResult: nil)
+    }
+
+    public func commit(
+        workoutID: String, xpBySkill: [Skill: Double], kind: XPKind, occurredAt: Date,
+        rollingBests: [String: LiftingXP.RollingBest], workout: WorkoutDetailPayload,
+        recoveryEnergyDebit: RecoveryEnergyWorkoutDebit, equipmentDrop: WorkoutEquipmentDrop?,
+        petRolls: [Skill: Double], sessionDrops: [SessionDropRoll], clueScrollRoll: Double?, clueScrollChance: Double?,
+        scoringVersion: Int, attribution: [Int: [Skill: Double]], unitRolls: [Double],
+        scoringInput: WorkoutScoringInput, scoringResult: WorkoutScoring.Result
+    ) async throws -> (pets: [Skill], clueScrollOutcome: ClueScrollIssueOutcome) {
+        try await commitScore(workoutID: workoutID, xpBySkill: xpBySkill, kind: kind, occurredAt: occurredAt,
+            rollingBests: rollingBests, workout: workout, recoveryEnergyDebit: recoveryEnergyDebit,
+            equipmentDrop: equipmentDrop, petRolls: petRolls, sessionDrops: sessionDrops,
+            clueScrollRoll: clueScrollRoll, clueScrollChance: clueScrollChance,
+            scoringVersion: scoringVersion, attribution: attribution, unitRolls: unitRolls, scoringInput: scoringInput, scoringResult: scoringResult)
+    }
+
+    private func commitScore(
         workoutID: String,
         xpBySkill: [Skill: Double],
         kind: XPKind,
@@ -547,7 +583,9 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
         clueScrollChance: Double?,
         scoringVersion: Int,
         attribution: [Int: [Skill: Double]],
-        unitRolls: [Double]
+        unitRolls: [Double],
+        scoringInput: WorkoutScoringInput?,
+        scoringResult: WorkoutScoring.Result?
     ) async throws -> (pets: [Skill], clueScrollOutcome: ClueScrollIssueOutcome) {
         try validateXPForAppend(xpBySkill)
         try validate(occurredAt: occurredAt)
@@ -606,6 +644,7 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
                 kind: kind,
                 occurredAt: occurredAt,
                 muscleMemoryRules: muscleMemoryRules,
+                rawBonusBySkill: scoringResult?.rawMuscleMemoryBonus,
                 to: db,
                 for: user
             )
@@ -618,6 +657,19 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
                 to: db,
                 for: user
             )
+            if let scoringInput, let scoringResult {
+                try validateScoringInput(scoringInput, workoutID: workoutID)
+                let json = String(decoding: try JSONEncoder().encode(scoringInput), as: UTF8.self)
+                try db.execute(sql: """
+                    INSERT INTO workout_scoring_input (user_id, workout_id, input_json) VALUES (?, ?, ?)
+                    """, arguments: [user.rawValue, workoutID, json])
+                try db.execute(sql: """
+                    INSERT INTO workout_base_award (user_id, workout_id, base_xp_before_p, unmodified_base_xp)
+                    VALUES (?, ?, ?, ?)
+                    """, arguments: [user.rawValue, workoutID,
+                        scoringResult.baseBeforeP.xpBySkill.values.reduce(0, +),
+                        scoringResult.unmodified.xpBySkill.values.reduce(0, +)])
+            }
             // The debit's parent history row now exists, but this remains the
             // same GRDB writer transaction as the award and rolling bests.
             try writeRecoveryEnergyWorkoutDebit(
@@ -934,15 +986,16 @@ func writeAward(
     kind: XPKind,
     occurredAt: Date,
     muscleMemoryRules: MuscleMemory.Rules,
+    rawBonusBySkill: [Skill: Double]? = nil,
     to db: Database,
     for user: UserID
 ) throws {
     try validateFiniteTotals(afterAdding: xpBySkill, in: db, for: user)
-    let bonusBySkill = kind == .earned
+    let bonusBySkill = try rawBonusBySkill ?? (kind == .earned
         ? try muscleMemoryBonus(
             forEarned: xpBySkill, rules: muscleMemoryRules, in: db, for: user
         )
-        : [:]
+        : [:])
     try write(
         xpBySkill: xpBySkill,
         workoutID: workoutID,

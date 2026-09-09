@@ -25,6 +25,7 @@ public enum Projection {
     /// integrity failure, not a scoring decision.
     public enum Error: Swift.Error, Sendable, Equatable {
         case unsupportedScoringVersion(Int)
+        case invalidEntry
     }
 
     /// Folds `stream` into the state every projection table is materialised
@@ -45,24 +46,29 @@ public enum Projection {
         versions: [Int: ScoringVersion],
         evaluateDecayThrough: Date
     ) throws -> ProjectionState {
+        guard evaluateDecayThrough.timeIntervalSince1970.isFinite else { throw Error.invalidEntry }
         let sorted = stream.sorted { lhs, rhs in
-            (lhs.occurredAt, lhs.id) < (rhs.occurredAt, rhs.id)
+            (lhs.occurredAt, lhs.id, lhs.typeOrder) < (rhs.occurredAt, rhs.id, rhs.typeOrder)
         }
 
         var fold = Fold(versions: versions)
 
         for entry in sorted {
+            guard entry.occurredAt.timeIntervalSince1970.isFinite, !entry.id.isEmpty else { throw Error.invalidEntry }
             switch entry {
             case .workout(let workout):
                 try fold.apply(workout: workout)
             case .derivedAward(let award):
                 try fold.apply(derivedAward: award)
+            case .grant(let grant):
+                try fold.apply(grant: grant)
             }
         }
 
         fold.finishDecay(through: evaluateDecayThrough)
-
-        return fold.state()
+        let state = fold.state()
+        try WorkoutScoring.validate(totals: state.totals)
+        return state
     }
 }
 
@@ -73,11 +79,13 @@ public enum Projection {
 public enum ProjectionEntry: Sendable, Equatable {
     case workout(WorkoutEntry)
     case derivedAward(DerivedAwardEntry)
+    case grant(GrantedXPEntry)
 
     var id: String {
         switch self {
         case .workout(let entry): entry.id
         case .derivedAward(let entry): entry.id
+        case .grant(let entry): entry.id
         }
     }
 
@@ -85,7 +93,24 @@ public enum ProjectionEntry: Sendable, Equatable {
         switch self {
         case .workout(let entry): entry.occurredAt
         case .derivedAward(let entry): entry.occurredAt
+        case .grant(let entry): entry.occurredAt
         }
+    }
+
+    var typeOrder: Int {
+        switch self { case .grant: 0; case .derivedAward: 1; case .workout: 2 }
+    }
+}
+
+/// Immutable lamps/world grants participate in the dated running state but
+/// are never regraded or emitted as replacement rows.
+public struct GrantedXPEntry: Sendable, Equatable {
+    public let id: String
+    public let occurredAt: Date
+    public let xpBySkill: [Skill: Double]
+
+    public init(id: String, occurredAt: Date, xpBySkill: [Skill: Double]) {
+        self.id = id; self.occurredAt = occurredAt; self.xpBySkill = xpBySkill
     }
 }
 
@@ -107,9 +132,7 @@ public struct WorkoutEntry: Sendable, Equatable {
     /// SQL does" — and, per `Journey.movePoints`'s own contract, a pending
     /// workout never reaches Move Points at all: no award is emitted for it.
     public let energyMultiplier: Double?
-    /// Unused until the strength term lands (S2); carried so the type is
-    /// stable across that follow-on plan rather than growing a new
-    /// initializer parameter then.
+    /// The dated mass used for both effective bodyweight load and S.
     public let bodyMassKilograms: Double?
     /// A deleted workout emits nothing and updates nothing — not even
     /// rolling bests — as if it had never been in the stream.
@@ -121,6 +144,8 @@ public struct WorkoutEntry: Sendable, Equatable {
     /// per-set XP safely recovered, so it is replayed exactly as recorded
     /// instead of recomputed. `nil` means an ordinary, recomputable entry.
     public let frozen: FrozenWorkoutRecord?
+    public let modifiersByExerciseID: [String: [Skill: Double]]
+    public let sourceCoordinatesByExerciseID: [String: [WorkoutSetCoordinate]]
 
     public init(
         id: String,
@@ -130,7 +155,9 @@ public struct WorkoutEntry: Sendable, Equatable {
         energyMultiplier: Double?,
         bodyMassKilograms: Double?,
         deleted: Bool,
-        frozen: FrozenWorkoutRecord? = nil
+        frozen: FrozenWorkoutRecord? = nil,
+        modifiersByExerciseID: [String: [Skill: Double]] = [:],
+        sourceCoordinatesByExerciseID: [String: [WorkoutSetCoordinate]] = [:]
     ) {
         self.id = id
         self.occurredAt = occurredAt
@@ -140,27 +167,37 @@ public struct WorkoutEntry: Sendable, Equatable {
         self.bodyMassKilograms = bodyMassKilograms
         self.deleted = deleted
         self.frozen = frozen
+        self.modifiersByExerciseID = modifiersByExerciseID
+        self.sourceCoordinatesByExerciseID = sourceCoordinatesByExerciseID
     }
 }
 
 /// A frozen workout's recorded scoring, carried verbatim: the fold does not
-/// run `LiftingXP.calculate` for it, does not apply `P`, and does not apply
-/// the Energy multiplier beyond what is already baked into these numbers —
-/// it re-emits them exactly (`ProjectionTests.frozenEntriesReproduceTheirRecordedXP`).
+/// reprice P or muscle memory. Source XP and bonuses remain pre-Energy;
+/// only the running totals apply the recorded Energy multiplier.
 public struct FrozenWorkoutRecord: Sendable, Equatable {
     /// The workout's recorded `workout_set_xp` rows, re-emitted unchanged.
     public let setXP: [FrozenSetXP]
+    public let xpBySkill: [Skill: Double]
+    public let rawMuscleMemoryBonus: [Skill: Double]
+    public let baseXPBeforeP: Double?
+    public let unmodifiedBaseXP: Double?
 
     public init(setXP: [FrozenSetXP]) {
         self.setXP = setXP
+        self.xpBySkill = setXP.reduce(into: [:]) { $0[$1.skill, default: 0] += $1.xp }
+        self.rawMuscleMemoryBonus = [:]
+        self.baseXPBeforeP = self.xpBySkill.values.reduce(0, +)
+        self.unmodifiedBaseXP = nil
     }
 
-    /// `setXP`'s `xp`, summed by skill — the recorded per-skill total the
-    /// fold emits as this entry's `xp_event` rows.
-    public var xpBySkill: [Skill: Double] {
-        setXP.reduce(into: [:]) { totals, row in
-            totals[row.skill, default: 0] += row.xp
-        }
+    public init(setXP: [FrozenSetXP], xpBySkill: [Skill: Double], rawMuscleMemoryBonus: [Skill: Double],
+                baseXPBeforeP: Double?, unmodifiedBaseXP: Double?) {
+        self.setXP = setXP
+        self.xpBySkill = xpBySkill
+        self.rawMuscleMemoryBonus = rawMuscleMemoryBonus
+        self.baseXPBeforeP = baseXPBeforeP
+        self.unmodifiedBaseXP = unmodifiedBaseXP
     }
 }
 
@@ -209,8 +246,7 @@ public struct DerivedAwardEntry: Sendable, Equatable {
 
 // MARK: - Projected rows
 
-/// The `xp_event` row this fold would write: already final — `P` and the
-/// Energy multiplier are both baked in, so nothing downstream re-scales it.
+/// The `xp_event` source row: progression includes P and excludes Energy.
 public struct ProjectedXPEvent: Sendable, Equatable {
     public let workoutID: String
     public let skill: Skill
@@ -227,17 +263,8 @@ public struct ProjectedXPEvent: Sendable, Equatable {
     }
 }
 
-/// **Not** the `muscle_memory_event` row as that table stores it today: the
-/// live column holds the *raw* bonus (priced pre-`P`, pre-Energy — ruling A,
-/// controller, 2026-09-06), and `readTotals` re-applies the Energy
-/// projection at read time, the same way it does for `xp_event`. `xpBonus`
-/// here is already Energy-scaled (never `P`-scaled — see `Fold.credit`'s own
-/// doc comment), matching `ProjectedXPEvent.xp`'s "already final" contract
-/// so both can be summed straight into a total without a second projection
-/// pass. A materialiser that writes `xpBonus` straight into
-/// `muscle_memory_event.xp_bonus` unchanged would therefore double-scale it
-/// by Energy the next time `readTotals` runs (Task 4: divide back out first,
-/// or stop the column ever being read through that projection again).
+/// The raw `muscle_memory_event` row, priced before P and Energy. The
+/// persistence reader applies Energy exactly once, including pending zero.
 public struct ProjectedMuscleMemoryEvent: Sendable, Equatable {
     public let workoutID: String
     public let skill: Skill
@@ -260,15 +287,20 @@ public struct ProjectedSetXP: Sendable, Equatable {
     public let setIndex: Int
     public let skill: Skill
     public let xp: Double
+    public enum CoordinateSpace: Sendable, Equatable { case source, adapted }
+    public let coordinateSpace: CoordinateSpace
+    public var coordinate: WorkoutSetCoordinate { .init(exerciseIndex: exerciseIndex, setIndex: setIndex) }
 
     public init(
-        workoutID: String, exerciseIndex: Int, setIndex: Int, skill: Skill, xp: Double
+        workoutID: String, exerciseIndex: Int, setIndex: Int, skill: Skill, xp: Double,
+        coordinateSpace: CoordinateSpace = .adapted
     ) {
         self.workoutID = workoutID
         self.exerciseIndex = exerciseIndex
         self.setIndex = setIndex
         self.skill = skill
         self.xp = xp
+        self.coordinateSpace = coordinateSpace
     }
 }
 
@@ -298,6 +330,12 @@ public struct ProjectedMovePointAward: Sendable, Equatable {
     }
 }
 
+public struct ProjectedBaseAward: Sendable, Equatable {
+    public let workoutID: String
+    public let baseXPBeforeP: Double?
+    public let unmodifiedBaseXP: Double?
+}
+
 /// Everything one call to `Projection.replay` produces.
 public struct ProjectionState: Sendable, Equatable {
     public let xpEvents: [ProjectedXPEvent]
@@ -306,11 +344,8 @@ public struct ProjectionState: Sendable, Equatable {
     public let decayEvents: [ProjectedDecayEvent]
     public let rollingBests: [String: LiftingXP.RollingBest]
     public let movePointAwards: [ProjectedMovePointAward]
-    /// Every skill's final totals — the same struct `/skills` reads live.
-    /// `granted` is always zero: grants (lamps, QA gifts) are not part of
-    /// the replayed stream and are added back by the materialisation layer,
-    /// which alone knows about them (constraints.md: "world state never
-    /// replays").
+    public let baseAwards: [ProjectedBaseAward]
+    /// Every skill's effective totals, including the immutable dated grants.
     public let totals: [Skill: SkillTotals]
 
     public init(
@@ -320,7 +355,8 @@ public struct ProjectionState: Sendable, Equatable {
         decayEvents: [ProjectedDecayEvent],
         rollingBests: [String: LiftingXP.RollingBest],
         movePointAwards: [ProjectedMovePointAward],
-        totals: [Skill: SkillTotals]
+        totals: [Skill: SkillTotals],
+        baseAwards: [ProjectedBaseAward] = []
     ) {
         self.xpEvents = xpEvents
         self.muscleMemoryEvents = muscleMemoryEvents
@@ -329,6 +365,7 @@ public struct ProjectionState: Sendable, Equatable {
         self.rollingBests = rollingBests
         self.movePointAwards = movePointAwards
         self.totals = totals
+        self.baseAwards = baseAwards
     }
 }
 
@@ -341,12 +378,9 @@ public struct ProjectionState: Sendable, Equatable {
 private struct Fold {
     let versions: [Int: ScoringVersion]
 
-    // Per-skill running totals. `earned` is also, by construction, the
-    // skill's all-time peak: nothing in this fold ever lowers it (a deleted
-    // workout is skipped outright, never subtracted), which is exactly
-    // `SkillTotals.peakLevel`'s "earned + granted, ignoring decay" — granted
-    // stays zero throughout, so `earned` alone is that peak.
+    // Effective earned + granted determines the peak, independently of MM.
     var earnedXP: [Skill: Double] = [:]
+    var grantedXP: [Skill: Double] = [:]
     var muscleMemoryXP: [Skill: Double] = [:]
     var decayedXP: [Skill: Double] = [:]
 
@@ -366,6 +400,7 @@ private struct Fold {
     var setXPRows: [ProjectedSetXP] = []
     var decayEventRows: [ProjectedDecayEvent] = []
     var movePointAwards: [ProjectedMovePointAward] = []
+    var baseAwards: [ProjectedBaseAward] = []
 
     private static let secondsPerDay: Double = 86_400
 
@@ -375,260 +410,134 @@ private struct Fold {
         guard let version = versions[workout.scoringVersion] else {
             throw Projection.Error.unsupportedScoringVersion(workout.scoringVersion)
         }
-
-        // "A deleted workout emits nothing and updates nothing" — skipped
-        // outright, before it can touch rolling bests, decay anchors or
-        // totals, exactly as if it had never been in the stream.
         guard !workout.deleted else { return }
-
-        // Rolling bests update from `exercises` unconditionally — frozen,
-        // pending Energy, or ordinary, e1RM needs no attribution and the
-        // controller ruling is explicit that a frozen entry "still updates
-        // the rolling bests from its sets".
-        let exercisesForRollingBest = workout.exercises.map { exercise in
-            LiftingXP.Exercise(
-                id: exercise.id,
-                sets: exercise.sets,
-                attribution: exercise.attribution,
-                rollingBest: rollingBests[exercise.id]
-            )
+        if let energy = workout.energyMultiplier {
+            guard energy.isFinite, energy >= 0 else { throw Projection.Error.invalidEntry }
         }
-        let result = try LiftingXP.calculate(
-            exercises: exercisesForRollingBest,
-            at: workout.occurredAt,
-            constants: version.lifting
-        )
-        for (exerciseID, best) in result.rollingBestsByExerciseID {
-            rollingBests[exerciseID] = best
-        }
-
-        let exerciseIndexByID = Dictionary(
-            uniqueKeysWithValues: workout.exercises.enumerated().map { ($1.id, $0) }
-        )
-
-        // Base (pre-`P`, pre-Energy) per-skill and per-set XP: either what
-        // `LiftingXP.calculate` + attribution just produced, or — for a
-        // frozen entry — exactly what history already recorded.
-        let baseXPBySkill: [Skill: Double]
-        let baseSetRows: [(exerciseIndex: Int, setIndex: Int, skill: Skill, xp: Double)]
-        if let frozen = workout.frozen {
-            baseXPBySkill = frozen.xpBySkill
-            baseSetRows = frozen.setXP.map {
-                (exerciseIndex: $0.exerciseIndex, setIndex: $0.setIndex, skill: $0.skill, xp: $0.xp)
-            }
-        } else {
-            baseXPBySkill = result.xpBySkill
-            baseSetRows = result.setResults.flatMap { setResult in
-                setResult.xpBySkill
-                    .sorted { $0.key.rawValue < $1.key.rawValue }
-                    .map { skill, xp in
-                        (
-                            exerciseIndex: exerciseIndexByID[setResult.exerciseID] ?? -1,
-                            setIndex: setResult.setIndex,
-                            skill: skill,
-                            xp: xp
-                        )
-                    }
-            }
-        }
-
-        // A frozen entry takes no `P` and no Energy multiplier beyond what
-        // is recorded: the per-skill factor is the identity. An ordinary
-        // entry applies `P` at the level held immediately before this entry
-        // (ruling 1) and the workout's terminal Energy multiplier — `nil`
-        // (pending) behaves as zero, "as today's SQL does". Decay is
-        // advanced for every touched skill first, frozen or not — the
-        // controller ruling is explicit that decay for the days a frozen
-        // entry covers is "computed by the fold as normal".
-        var factorBySkill: [Skill: Double] = [:]
-        for skill in baseXPBySkill.keys.sorted(by: { $0.rawValue < $1.rawValue }) {
+        let energy = workout.energyMultiplier ?? 0
+        let touched = Set(workout.exercises.flatMap { $0.attribution.map(\.skill) })
+            .union(workout.frozen?.xpBySkill.keys.map { $0 } ?? [])
+            .union(workout.frozen?.rawMuscleMemoryBonus.keys.map { $0 } ?? [])
+        for skill in touched.sorted(by: { $0.rawValue < $1.rawValue }) {
             advanceDecay(skill, upTo: workout.occurredAt)
-            guard workout.frozen == nil else {
-                factorBySkill[skill] = 1
-                continue
-            }
-            let level = levelForXP(total(for: skill))
-            let p = version.skillsTakingLevelMultiplier.contains(skill)
-                ? version.levelMultiplier(forLevel: level)
-                : 1
-            let energyFactor = workout.energyMultiplier ?? 0
-            factorBySkill[skill] = p * energyFactor
         }
-
-        // Ruling A (controller, 2026-09-06): muscle memory is priced on
-        // `base` — before `P` and before the Energy multiplier — never on
-        // `finalXP`. Today's live pipeline writes `muscle_memory_event` in
-        // `writeAward`, which runs before the Energy outcome step even
-        // exists in the same transaction, so it can only ever price the
-        // bonus off the raw, unscaled XP `LiftingXP.calculate` returned;
-        // `P` does not exist there at all. The bonus this fold credits
-        // then carries the *same* Energy factor as the session's own XP
-        // (matching `readTotals`'s read-time projection, which sums
-        // `muscle_memory_event` under the identical Energy projection as
-        // `xp_event`) but never `P` — there is no precedent either way for
-        // `P` scaling the bonus, and the ruling's own instruction is to
-        // keep it out, so it stays out rather than being guessed back in.
-        for skill in baseXPBySkill.keys.sorted(by: { $0.rawValue < $1.rawValue }) {
-            let base = baseXPBySkill[skill] ?? 0
-            let finalXP = base * (factorBySkill[skill] ?? 1)
-            let energyFactorForMuscleMemory = workout.frozen != nil ? 1 : (workout.energyMultiplier ?? 0)
-            credit(
-                skill: skill,
-                baseXPForMuscleMemory: base,
-                energyFactorForMuscleMemory: energyFactorForMuscleMemory,
-                finalXP: finalXP,
-                workoutID: workout.id,
-                occurredAt: workout.occurredAt,
-                scoringVersion: workout.scoringVersion,
-                muscleMemoryRules: version.muscleMemory
-            )
+        let exercises = workout.exercises.map { exercise in
+            LiftingXP.Exercise(id: exercise.id, sets: exercise.sets, attribution: exercise.attribution,
+                               rollingBest: rollingBests[exercise.id])
         }
-
-        // A pending workout's set rows would all scale to zero anyway (the
-        // Energy factor is zero), so they are omitted outright rather than
-        // recorded as zero-value rows — "contributes nothing" means no rows,
-        // not rows of nothing.
-        if workout.frozen != nil || workout.energyMultiplier != nil {
-            for row in baseSetRows {
-                let factor = factorBySkill[row.skill] ?? 1
-                setXPRows.append(ProjectedSetXP(
-                    workoutID: workout.id,
-                    exerciseIndex: row.exerciseIndex,
-                    setIndex: row.setIndex,
-                    skill: row.skill,
-                    xp: row.xp * factor
-                ))
-            }
-        }
-
-        // Move Points: the entry's base (pre-`P`) set XP, after the
-        // Energy multiplier — `Journey.movePoints`'s own contract is that a
-        // pending workout must never reach it, so nothing is emitted while
-        // `energyMultiplier` is nil. A frozen entry's recorded XP is already
-        // final, so it prices Move Points at multiplier 1.
+        let base: Double?
+        let unmodified: Double?
         if let frozen = workout.frozen {
-            let baseSessionXP = frozen.xpBySkill.values.reduce(0, +)
+            guard frozen.xpBySkill.values.allSatisfy({ $0.isFinite && $0 >= 0 }),
+                  frozen.rawMuscleMemoryBonus.values.allSatisfy({ $0.isFinite && $0 >= 0 }),
+                  frozen.setXP.allSatisfy({ $0.xp.isFinite && $0.xp >= 0 && $0.exerciseIndex >= 0 && $0.setIndex >= 0 })
+            else { throw Projection.Error.invalidEntry }
+            let bestResult = try LiftingXP.calculate(exercises: exercises, at: workout.occurredAt, constants: version.lifting)
+            rollingBests.merge(bestResult.rollingBestsByExerciseID) { _, new in new }
+            for skill in Set(frozen.xpBySkill.keys).union(frozen.rawMuscleMemoryBonus.keys).sorted(by: { $0.rawValue < $1.rawValue }) {
+                credit(skill: skill, progressionBeforeEnergy: frozen.xpBySkill[skill],
+                       rawBonus: frozen.rawMuscleMemoryBonus[skill] ?? 0, energy: energy,
+                       workoutID: workout.id, occurredAt: workout.occurredAt, scoringVersion: version.id)
+            }
+            setXPRows += frozen.setXP.map {
+                ProjectedSetXP(workoutID: workout.id, exerciseIndex: $0.exerciseIndex, setIndex: $0.setIndex,
+                               skill: $0.skill, xp: $0.xp, coordinateSpace: .source)
+            }
+            base = frozen.baseXPBeforeP
+            unmodified = frozen.unmodifiedBaseXP
+        } else {
+            let result = try WorkoutScoring.calculate(
+                exercises: exercises, at: workout.occurredAt, version: version,
+                totalsBefore: currentTotals(), bodyMassKilograms: workout.bodyMassKilograms,
+                modifiersByExerciseID: workout.modifiersByExerciseID
+            )
+            rollingBests.merge(result.progressionBeforeEnergy.rollingBestsByExerciseID) { _, new in new }
+            for skill in result.progressionBeforeEnergy.xpBySkill.keys.sorted(by: { $0.rawValue < $1.rawValue }) {
+                credit(skill: skill, progressionBeforeEnergy: result.progressionBeforeEnergy.xpBySkill[skill],
+                       rawBonus: result.rawMuscleMemoryBonus[skill] ?? 0, energy: energy,
+                       workoutID: workout.id, occurredAt: workout.occurredAt, scoringVersion: version.id)
+            }
+            let positions = Dictionary(uniqueKeysWithValues: workout.exercises.enumerated().map { ($1.id, $0) })
+            for row in result.progressionBeforeEnergy.setResults {
+                let source = workout.sourceCoordinatesByExerciseID[row.exerciseID]
+                    .flatMap { $0.indices.contains(row.setIndex) ? $0[row.setIndex] : nil }
+                for skill in row.xpBySkill.keys.sorted(by: { $0.rawValue < $1.rawValue }) {
+                    setXPRows.append(ProjectedSetXP(
+                        workoutID: workout.id, exerciseIndex: source?.exerciseIndex ?? positions[row.exerciseID]!,
+                        setIndex: source?.setIndex ?? row.setIndex, skill: skill, xp: row.xpBySkill[skill]!,
+                        coordinateSpace: source == nil ? .adapted : .source
+                    ))
+                }
+            }
+            base = result.baseBeforeP.xpBySkill.values.reduce(0, +)
+            unmodified = result.unmodified.xpBySkill.values.reduce(0, +)
+        }
+        for value in [base, unmodified].compactMap({ $0 }) {
+            guard value.isFinite, value >= 0 else { throw Projection.Error.invalidEntry }
+        }
+        baseAwards.append(ProjectedBaseAward(workoutID: workout.id, baseXPBeforeP: base, unmodifiedBaseXP: unmodified))
+        if let base, let energy = workout.energyMultiplier {
             movePointAwards.append(ProjectedMovePointAward(
-                workoutID: workout.id,
-                movePoints: Journey.movePoints(baseSessionXP: baseSessionXP, multiplier: 1)
-            ))
-        } else if let energyMultiplier = workout.energyMultiplier {
-            let baseSessionXP = baseXPBySkill.values.reduce(0, +)
-            movePointAwards.append(ProjectedMovePointAward(
-                workoutID: workout.id,
-                movePoints: Journey.movePoints(
-                    baseSessionXP: baseSessionXP, multiplier: energyMultiplier
-                )
+                workoutID: workout.id, movePoints: Journey.movePoints(baseSessionXP: base, multiplier: energy)
             ))
         }
     }
-
-    // MARK: Derived award entries
 
     mutating func apply(derivedAward award: DerivedAwardEntry) throws {
         guard let version = versions[award.scoringVersion] else {
             throw Projection.Error.unsupportedScoringVersion(award.scoringVersion)
         }
-
         for skill in award.xpBySkill.keys.sorted(by: { $0.rawValue < $1.rawValue }) {
             advanceDecay(skill, upTo: award.occurredAt)
-            let level = levelForXP(total(for: skill))
-            let p = version.skillsTakingLevelMultiplier.contains(skill)
-                ? version.levelMultiplier(forLevel: level)
-                : 1
-            let base = award.xpBySkill[skill] ?? 0
-            let finalXP = base * p
-            // Ruling A: priced on `base`, never `finalXP` — see the
-            // matching comment in `apply(workout:)`. A derived award has no
-            // Energy concept at all, so its bonus's Energy factor is 1.
-            credit(
-                skill: skill,
-                baseXPForMuscleMemory: base,
-                energyFactorForMuscleMemory: 1,
-                finalXP: finalXP,
-                workoutID: award.id,
-                occurredAt: award.occurredAt,
-                scoringVersion: award.scoringVersion,
-                muscleMemoryRules: version.muscleMemory
-            )
         }
-
-        let baseSessionXP = award.xpBySkill.values.reduce(0, +)
-        movePointAwards.append(ProjectedMovePointAward(
-            workoutID: award.id,
-            movePoints: Journey.movePoints(baseSessionXP: baseSessionXP, multiplier: 1)
-        ))
+        let graded = try WorkoutScoring.grade(baseXPBySkill: award.xpBySkill, version: version, totalsBefore: currentTotals())
+        for skill in graded.progressionBeforeEnergy.keys.sorted(by: { $0.rawValue < $1.rawValue }) {
+            credit(skill: skill, progressionBeforeEnergy: graded.progressionBeforeEnergy[skill],
+                   rawBonus: graded.rawMuscleMemoryBonus[skill] ?? 0, energy: 1,
+                   workoutID: award.id, occurredAt: award.occurredAt, scoringVersion: version.id)
+        }
+        let base = award.xpBySkill.values.reduce(0, +)
+        baseAwards.append(ProjectedBaseAward(workoutID: award.id, baseXPBeforeP: base, unmodifiedBaseXP: base))
+        movePointAwards.append(ProjectedMovePointAward(workoutID: award.id, movePoints: Journey.movePoints(baseSessionXP: base, multiplier: 1)))
     }
 
-    // MARK: Shared per-skill bookkeeping
+    mutating func apply(grant: GrantedXPEntry) throws {
+        guard grant.xpBySkill.values.allSatisfy({ $0.isFinite && $0 >= 0 }) else { throw Projection.Error.invalidEntry }
+        for skill in grant.xpBySkill.keys.sorted(by: { $0.rawValue < $1.rawValue }) {
+            advanceDecay(skill, upTo: grant.occurredAt)
+            grantedXP[skill, default: 0] += grant.xpBySkill[skill]!
+        }
+    }
 
-    /// Credits `finalXP` (already `P`- and Energy-scaled, or the frozen
-    /// recorded amount) to `skill`, prices and appends its muscle-memory
-    /// bonus against the *pre*-credit total and peak, appends the
-    /// `xp_event` row (skipped when there is nothing to record — a pending
-    /// workout contributes nothing, not a zero-value row), and resets the
-    /// skill's decay anchor to this entry, regardless of whether it carried
-    /// any XP: a session that happened resets grace even before its Energy
-    /// outcome resolves, exactly as `xp_event.occurred_at` does today.
-    ///
-    /// The bonus itself is priced on `baseXPForMuscleMemory` — the session's
-    /// raw, pre-`P`, pre-Energy XP for this skill, not `finalXP` — then
-    /// scaled by `energyFactorForMuscleMemory` alone (ruling A, controller,
-    /// 2026-09-06): today's live pipeline prices the bonus in `writeAward`
-    /// before the Energy outcome even exists in the same transaction, off
-    /// the raw XP `LiftingXP.calculate` returned, and only scales it by
-    /// Energy later, at read time, under the identical projection `xp_event`
-    /// itself reads under. `P` never enters the bonus at all.
+    /// Persist the source amounts while crediting only their effective value.
+    /// Pending source rows still reset training grace, as the SQL reader does.
     private mutating func credit(
-        skill: Skill,
-        baseXPForMuscleMemory: Double,
-        energyFactorForMuscleMemory: Double,
-        finalXP: Double,
-        workoutID: String,
-        occurredAt: Date,
-        scoringVersion: Int,
-        muscleMemoryRules: MuscleMemory.Rules
+        skill: Skill, progressionBeforeEnergy: Double?, rawBonus: Double, energy: Double,
+        workoutID: String, occurredAt: Date, scoringVersion: Int
     ) {
-        let preTotal = total(for: skill)
-        let prePeakLevel = levelForXP(earnedXP[skill] ?? 0)
-
-        let rawBonus = MuscleMemory.bonus(
-            baseXP: baseXPForMuscleMemory, total: preTotal, peakLevel: prePeakLevel,
-            rules: muscleMemoryRules
-        )
-        let bonus = rawBonus * energyFactorForMuscleMemory
-
-        earnedXP[skill, default: 0] += finalXP
-        if bonus > 0 {
-            muscleMemoryXP[skill, default: 0] += bonus
+        if let progressionBeforeEnergy {
+            earnedXP[skill, default: 0] += progressionBeforeEnergy * energy
+            xpEvents.append(ProjectedXPEvent(workoutID: workoutID, skill: skill, xp: progressionBeforeEnergy,
+                                             kind: .earned, occurredAt: occurredAt))
+            lastFedAt[skill] = occurredAt
+            lastFedVersion[skill] = scoringVersion
         }
-        // A session that happened resets grace even before its Energy
-        // outcome resolves (or, for a frozen entry, regardless of `P`/Energy
-        // never having applied) — the decay rules governing the *next* gap
-        // are this entry's own stamped version, never a global default.
-        lastFedAt[skill] = occurredAt
-        lastFedVersion[skill] = scoringVersion
-
-        if finalXP != 0 {
-            xpEvents.append(ProjectedXPEvent(
-                workoutID: workoutID, skill: skill, xp: finalXP, kind: .earned, occurredAt: occurredAt
-            ))
-        }
-        if bonus > 0 {
-            muscleMemoryEvents.append(ProjectedMuscleMemoryEvent(
-                workoutID: workoutID, skill: skill, xpBonus: bonus, occurredAt: occurredAt
-            ))
+        if rawBonus > 0 {
+            muscleMemoryXP[skill, default: 0] += rawBonus * energy
+            muscleMemoryEvents.append(ProjectedMuscleMemoryEvent(workoutID: workoutID, skill: skill,
+                                                                  xpBonus: rawBonus, occurredAt: occurredAt))
         }
     }
 
-    /// `earned + muscleMemory - decayed`, floored at zero — `SkillTotals
-    /// .total`'s formula with `granted` fixed at zero, computed from the
-    /// fold's running state rather than through a `SkillTotals` instance so
-    /// callers never pay for constructing one just to read a number.
+    private func currentTotals() -> [Skill: SkillTotals] {
+        Dictionary(uniqueKeysWithValues: Skill.allCases.map { skill in
+            (skill, SkillTotals(skill: skill, earned: earnedXP[skill] ?? 0, granted: grantedXP[skill] ?? 0,
+                               decayed: decayedXP[skill] ?? 0, muscleMemory: muscleMemoryXP[skill] ?? 0))
+        })
+    }
+
     private func total(for skill: Skill) -> Double {
-        let raw = (earnedXP[skill] ?? 0) + (muscleMemoryXP[skill] ?? 0) - (decayedXP[skill] ?? 0)
-        guard raw.isFinite, !raw.isNaN else { return 0 }
-        return max(0, raw)
+        currentTotals()[skill]!.total
     }
 
     private func levelForXP(_ xp: Double) -> Int {
@@ -658,7 +567,7 @@ private struct Fold {
     /// entry, never re-walking a day this function already covered.
     private mutating func advanceDecay(_ skill: Skill, upTo: Date) {
         guard let fedAt = lastFedAt[skill] else { return }
-        let peakXP = earnedXP[skill] ?? 0
+        let peakXP = (earnedXP[skill] ?? 0) + (grantedXP[skill] ?? 0)
         guard peakXP.isFinite, peakXP > 0 else { return }
         guard let versionID = lastFedVersion[skill], let version = versions[versionID] else {
             return
@@ -721,7 +630,7 @@ private struct Fold {
             result[skill] = SkillTotals(
                 skill: skill,
                 earned: earnedXP[skill] ?? 0,
-                granted: 0,
+                granted: grantedXP[skill] ?? 0,
                 decayed: decayedXP[skill] ?? 0,
                 muscleMemory: muscleMemoryXP[skill] ?? 0
             )
@@ -733,7 +642,8 @@ private struct Fold {
             decayEvents: decayEventRows,
             rollingBests: rollingBests,
             movePointAwards: movePointAwards,
-            totals: totals
+            totals: totals,
+            baseAwards: baseAwards
         )
     }
 }
