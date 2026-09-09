@@ -271,9 +271,10 @@ struct WatchIndependentReadTests {
         let coordinator = nativeWatchCoordinator(settings: fixture.settings, api: api)
         let fallback = WatchOutcomePresentation.connectionRequired(eventID: outcome.id, envelope: nil)
         coordinator.presentedOutcome = fallback
-        await coordinator.retry(fallback)
+        let captured = try #require(coordinator.recoveryIdentity(for: fallback))
+        await coordinator.retry(captured)
         #expect(coordinator.presentedOutcome?.canonical?.item == .outcome(outcome))
-        await coordinator.retry(fallback)
+        await coordinator.retry(captured)
         #expect(await api.outcomeRequestCount() == 1)
         #expect(await api.markedEventIDs().isEmpty)
     }
@@ -287,7 +288,8 @@ struct WatchIndependentReadTests {
         let coordinator = nativeWatchCoordinator(settings: fixture.settings, api: api)
         let fallback = WatchOutcomePresentation.connectionRequired(eventID: outcome.id, envelope: nil)
         coordinator.presentedOutcome = fallback
-        let task = Task { await coordinator.retry(fallback) }
+        let captured = try #require(coordinator.recoveryIdentity(for: fallback))
+        let task = Task { await coordinator.retry(captured) }
         await api.waitUntilOutcomeHeld()
         coordinator.presentedOutcome = nil
         await api.releaseOutcome()
@@ -334,12 +336,14 @@ struct WatchIndependentReadTests {
             let outcome = try watchLevelOutcome()
             let api = WatchOutcomeAPIFake(outcomes: [outcome.id: outcome])
             let coordinator = nativeWatchCoordinator(settings: fixture.settings, api: api)
-            let captured = WatchOutcomePresentation.connectionRequired(eventID: outcome.id, envelope: nil)
-            coordinator.presentedOutcome = captured
+            let fallback = WatchOutcomePresentation.connectionRequired(eventID: outcome.id, envelope: nil)
+            coordinator.presentedOutcome = fallback
+            let captured = try #require(coordinator.recoveryIdentity(for: fallback))
             #expect(fixture.settings.saveWatchConnection(serverURLString: fixture.settings.serverURLString,
                 readKey: rotatesReadKey ? "new-read-fixture" : fixture.settings.readKey,
                 notificationWriteKey: "new-alerts-fixture"))
             coordinator.presentedOutcome = .connectionRequired(eventID: outcome.id, envelope: nil)
+            #expect(!coordinator.isCurrentRecovery(captured))
             await coordinator.retry(captured)
             #expect(await api.outcomeRequestCount() == 0)
             #expect(coordinator.presentedOutcome?.canonical == nil)
@@ -353,10 +357,12 @@ struct WatchIndependentReadTests {
         let outcome = try watchLevelOutcome()
         let api = WatchOutcomeAPIFake(outcomes: [outcome.id: outcome])
         let coordinator = nativeWatchCoordinator(settings: fixture.settings, api: api)
-        let captured = WatchOutcomePresentation.connectionRequired(eventID: outcome.id, envelope: nil)
-        coordinator.presentedOutcome = captured
+        let fallback = WatchOutcomePresentation.connectionRequired(eventID: outcome.id, envelope: nil)
+        coordinator.presentedOutcome = fallback
+        let captured = try #require(coordinator.recoveryIdentity(for: fallback))
         coordinator.presentedOutcome = nil
         coordinator.presentedOutcome = .connectionRequired(eventID: outcome.id, envelope: nil)
+        #expect(!coordinator.isCurrentRecovery(captured))
         await coordinator.retry(captured)
         #expect(await api.outcomeRequestCount() == 0)
         #expect(coordinator.presentedOutcome?.canonical == nil)

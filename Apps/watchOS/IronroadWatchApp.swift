@@ -54,6 +54,10 @@ struct IronroadWatchApp: App {
                         WatchResultsScreen(settings: settings, notifications: notifications,
                             store: workouts.results, refresh: { await workouts.refresh() },
                             onConnection: { connectionRecovery = nil; outcomePath.append(.connection) })
+                    case .journey:
+                        WatchHomeScreen(viewModel: viewModel, settings: settings,
+                            notifications: notifications, workoutStore: workouts.history,
+                            refresh: { await workouts.refresh() }, permitsNativeBack: true)
                     case .workout(let id):
                         WatchWorkoutDetailScreen(workoutID: id, settings: settings,
                             resultID: workouts.results.result(for: id)?.id, onResult: openResult)
@@ -80,13 +84,13 @@ struct IronroadWatchApp: App {
                             }
                         },
                         onConnection: { captured in
-                            guard notifications.presentedOutcome == captured else { return }
-                            connectionRecovery = captured
+                            guard notifications.isCurrentRecovery(captured) else { return }
+                            connectionRecovery = captured.presentation
                             notifications.presentedOutcome = nil
                             outcomePath = [.connection]
                         },
                         onWorkouts: { captured in
-                            guard notifications.presentedOutcome == captured else { return }
+                            guard notifications.isCurrentRecovery(captured) else { return }
                             notifications.presentedOutcome = nil
                             outcomePath = []
                         }

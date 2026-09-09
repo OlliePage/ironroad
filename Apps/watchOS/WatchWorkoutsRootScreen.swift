@@ -177,7 +177,8 @@ struct WatchResultsScreen: View {
         let connection = WatchOutcomeConnectionIdentity.current(settings)
         List {
             if store.items.isEmpty {
-                Text(store.isLoading ? "Loading results…" : "No saved results yet.")
+                Text(store.failure != nil ? "Results could not be loaded."
+                     : store.isLoading || store.lastSuccessfulUpdate == nil ? "Loading results…" : "No new results.")
                     .font(.footnote)
             }
             if let count = store.unseenCount, count > 0 {

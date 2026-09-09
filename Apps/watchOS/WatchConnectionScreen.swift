@@ -142,7 +142,7 @@ struct WatchConnectionScreen: View {
                 SecureField("Alerts key (optional)", text: $draft.notificationKey)
                     .privacySensitive()
                     .accessibilityIdentifier("watch.connection.notification-key")
-                Text("The alerts key lets this Watch register notifications and sync seen results.")
+                Text("The alerts key enables notifications and keeps your read status up to date.")
                     .font(.footnote)
                 Button(draft.isTesting ? "Testing…" : "Test connection") {
                     testing?.cancel()

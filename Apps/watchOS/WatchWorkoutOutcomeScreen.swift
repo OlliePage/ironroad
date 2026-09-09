@@ -44,19 +44,21 @@ struct WatchWorkoutOutcomeScreen: View {
     let presentation: WatchOutcomePresentation
     @ObservedObject var coordinator: WatchNotificationCoordinator
     let onAction: (WatchCanonicalPresentation) -> Void
-    let onConnection: (WatchOutcomePresentation) -> Void
-    let onWorkouts: (WatchOutcomePresentation) -> Void
+    let onConnection: (WatchRecoveryIdentity) -> Void
+    let onWorkouts: (WatchRecoveryIdentity) -> Void
+    private let recoveryIdentity: WatchRecoveryIdentity?
     @Environment(\.dismiss) private var dismiss
 
     init(presentation: WatchOutcomePresentation, coordinator: WatchNotificationCoordinator,
          onAction: @escaping (WatchCanonicalPresentation) -> Void,
-         onConnection: @escaping (WatchOutcomePresentation) -> Void = { _ in },
-         onWorkouts: @escaping (WatchOutcomePresentation) -> Void = { _ in }) {
+         onConnection: @escaping (WatchRecoveryIdentity) -> Void = { _ in },
+         onWorkouts: @escaping (WatchRecoveryIdentity) -> Void = { _ in }) {
         self.presentation = presentation
         self.coordinator = coordinator
         self.onAction = onAction
         self.onConnection = onConnection
         self.onWorkouts = onWorkouts
+        recoveryIdentity = coordinator.recoveryIdentity(for: presentation)
     }
 
     var body: some View {
@@ -84,7 +86,7 @@ struct WatchWorkoutOutcomeScreen: View {
                 fallback(
                     envelope: nil,
                     title: "Open Workouts",
-                    message: "This notification route was not recognised. No result was marked seen."
+                    message: "This notification could not be opened. Your workouts and results are available in Workouts."
                 )
             }
         }
@@ -291,15 +293,15 @@ struct WatchWorkoutOutcomeScreen: View {
                 Text(message)
                     .font(.system(size: 10))
                     .foregroundStyle(IronroadStyle.muted)
-                if case .routeFallback = presentation {
-                    Button("Workouts") { onWorkouts(presentation) }
+                if let recoveryIdentity, case .routeFallback = presentation {
+                    Button("Workouts") { onWorkouts(recoveryIdentity) }
                         .accessibilityIdentifier("watch.outcome.workouts")
-                } else {
+                } else if let recoveryIdentity {
                     Button("Retry result") {
-                        Task { await coordinator.retry(presentation) }
+                        Task { await coordinator.retry(recoveryIdentity) }
                     }
                     .accessibilityIdentifier("watch.outcome.retry")
-                    Button("Connection") { onConnection(presentation) }
+                    Button("Connection") { onConnection(recoveryIdentity) }
                         .accessibilityIdentifier("watch.outcome.connection")
                 }
             }

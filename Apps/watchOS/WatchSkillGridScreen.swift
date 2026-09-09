@@ -7,17 +7,24 @@ struct WatchHomeScreen: View {
     @ObservedObject var notifications: WatchNotificationCoordinator
     @StateObject private var workoutStore: WatchWorkoutListViewModel
     @Environment(\.scenePhase) private var scenePhase
+    private let refreshOverride: (() async -> Void)?
+    private let permitsNativeBack: Bool
 
     init(
         viewModel: SkillGridViewModel,
         settings: ConnectionSettings,
-        notifications: WatchNotificationCoordinator
+        notifications: WatchNotificationCoordinator,
+        workoutStore: WatchWorkoutListViewModel? = nil,
+        refresh: (() async -> Void)? = nil,
+        permitsNativeBack: Bool = false
     ) {
         self.viewModel = viewModel
         self.settings = settings
         self.notifications = notifications
+        self.refreshOverride = refresh
+        self.permitsNativeBack = permitsNativeBack
         _workoutStore = StateObject(
-            wrappedValue: WatchWorkoutListViewModel(settings: settings)
+            wrappedValue: workoutStore ?? WatchWorkoutListViewModel(settings: settings)
         )
     }
 
@@ -49,17 +56,19 @@ struct WatchHomeScreen: View {
                 .position(x: geometry.centreX, y: geometry.statusY)
             }
         }
-        .ignoresSafeArea()
+        .ignoresSafeArea(.container, edges: permitsNativeBack ? .bottom : .all)
         .containerBackground(IronroadStyle.background.gradient, for: .navigation)
-        .toolbar(.hidden, for: .navigationBar)
+        .navigationTitle(permitsNativeBack ? "Journey" : "")
+        .toolbar(permitsNativeBack ? .visible : .hidden, for: .navigationBar)
         .task(id: settings.configurationVersion) {
+            guard refreshOverride == nil else { return }
             async let content: Void = refresh()
             async let registration: Void = notifications
                 .refreshAuthorizationAndRegistration()
             _ = await (content, registration)
         }
         .onChange(of: scenePhase) { _, phase in
-            if phase == .active {
+            if phase == .active, refreshOverride == nil {
                 Task {
                     async let content: Void = refresh()
                     async let registration: Void = notifications
@@ -140,7 +149,8 @@ struct WatchHomeScreen: View {
             WatchProgressHomeScreen(
                 viewModel: viewModel,
                 settings: settings,
-                workoutStore: workoutStore
+                workoutStore: workoutStore,
+                refreshOverride: refreshOverride
             )
         } label: {
             centreMedallion(geometry: geometry)
@@ -290,12 +300,14 @@ struct WatchHomeScreen: View {
             case .skills:
                 WatchSkillGridScreen(
                     viewModel: viewModel,
-                    configurationVersion: settings.configurationVersion
+                    configurationVersion: settings.configurationVersion,
+                    refresh: refreshOverride
                 )
             case .adventureLog:
                 WatchAdventureLogScreen(
                     settings: settings,
-                    viewModel: workoutStore
+                    viewModel: workoutStore,
+                    refreshOverride: refreshOverride
                 )
             case .equipment:
                 WatchEquipmentScreen(viewModel: viewModel)
@@ -304,7 +316,8 @@ struct WatchHomeScreen: View {
                     connectionLabel: connectionLabel,
                     connectionColour: connectionColour,
                     settings: settings,
-                    notifications: notifications
+                    notifications: notifications,
+                    showsJourney: false
                 )
             }
         } label: {
@@ -1005,6 +1018,7 @@ private struct WatchProgressHomeScreen: View {
     @ObservedObject var viewModel: SkillGridViewModel
     @ObservedObject var settings: ConnectionSettings
     @ObservedObject var workoutStore: WatchWorkoutListViewModel
+    var refreshOverride: (() async -> Void)? = nil
 
     var body: some View {
         ZStack {
@@ -1215,6 +1229,7 @@ private struct WatchProgressHomeScreen: View {
     }
 
     private func refresh() async {
+        if let refreshOverride { await refreshOverride(); return }
         async let skills: Void = viewModel.refresh()
         async let workouts: Void = workoutStore.refresh()
         _ = await (skills, workouts)
@@ -1995,6 +2010,7 @@ struct WatchSettingsScreen: View {
     let connectionColour: Color
     @ObservedObject var settings: ConnectionSettings
     @ObservedObject var notifications: WatchNotificationCoordinator
+    var showsJourney = true
 
     var body: some View {
         WatchDestinationScaffold(
@@ -2101,6 +2117,10 @@ struct WatchSettingsScreen: View {
             Text(settings.watchConnectionSource == .local
                  ? "Connection saved on this Watch" : "Following optional iPhone settings")
                 .font(.footnote)
+            if showsJourney {
+                NavigationLink("Journey", value: WatchOutcomeDestination.journey)
+                    .accessibilityIdentifier("watch.settings.journey")
+            }
         }
         .navigationTitle("Settings")
         .task {
@@ -2121,6 +2141,7 @@ struct WatchSettingsScreen: View {
 private struct WatchAdventureLogScreen: View {
     @ObservedObject var settings: ConnectionSettings
     @ObservedObject var viewModel: WatchWorkoutListViewModel
+    var refreshOverride: (() async -> Void)? = nil
 
     var body: some View {
         WatchDestinationScaffold(
@@ -2132,7 +2153,10 @@ private struct WatchAdventureLogScreen: View {
             adventureLogContent
         }
         .navigationTitle("Adventure Log")
-        .refreshable { await viewModel.refresh() }
+        .refreshable {
+            if let refreshOverride { await refreshOverride() }
+            else { await viewModel.refresh() }
+        }
     }
 
     @ViewBuilder

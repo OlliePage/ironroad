@@ -1,7 +1,7 @@
 # [Size M] Independent Watch workouts, Stats and recovery
 
 **Node:** `sh-watch-independent-workouts`. **Branch:** `codex/watch-progression-receipts`.
-**Date:** 2026-09-09. **State:** implementation work order; proof pending.
+**Date:** 2026-09-09. **State:** source implemented; final native qualification pending.
 
 Ollie requires Ironroad on Watch to work without the iPhone. The Watch already
 runs independently and makes authenticated HTTPS reads; its current Settings and
@@ -42,6 +42,8 @@ Watch setup or transfer path.
 - [ ] Workouts provides Stats, recent workout history, Results, source status,
   Settings and Refresh. It reads the server without WatchConnectivity or a phone
   process. Empty history distinguishes no imported workouts from connection failure.
+  Journey remains reachable from Settings with native Back navigation. Its Stats
+  and history reuse the foreground hub; it does not start another refresh owner.
 - [ ] Server source status comes only from `/sync`. A successful `/skills` read
   means the Watch reached Ironroad, not that Hevy was successfully checked.
 - [ ] Last successful Stats/history/status remain available offline in their
@@ -94,15 +96,15 @@ reported without overwriting an already committed connection.
 ## Mini tasks and commit points
 
 - [x] Claim before implementation; inspect actual direct client/profile boundaries.
-- [ ] Write failing meaningful native setup/recovery and scoped history tests;
+- [x] Write failing meaningful native setup/recovery and scoped history tests;
   record an actual behavioral RED rather than a missing-symbol build error.
-- [ ] Integrate the independent Shared profile ownership checkpoint and qualify
+- [x] Integrate the independent Shared profile ownership checkpoint and qualify
   the native draft/save/use-phone composition through its public boundary.
-- [ ] Add scoped history/detail/status/results reads with cancellation, validated
+- [x] Add scoped history/detail/status/results reads with cancellation, validated
   cache persistence and bounded result recovery; prove old-profile and old-read races.
-- [ ] Add Watch-native Workouts root and connection/recovery form. Reuse current
+- [x] Add Watch-native Workouts root and connection/recovery form. Reuse current
   Stats/history/receipt UI, preserve actual result route and stored View levels.
-- [ ] Persist seen retry intent on Watch and prove unknown response plus relaunch.
+- [x] Persist seen retry intent on Watch and prove unknown response plus relaunch.
 - [ ] Run full signed Watch tests, inspect real 40 mm setup/root/Stats/recovery
   screens, then generic Watch Release. Record failures and successful counts below.
 - [ ] Root independently reviews source and integrates; repeat any gate whose
@@ -130,9 +132,24 @@ never a pass. Root owns the broader integrated iOS, server and release gates.
 
 ## HANDOFF NOTES
 
-Design reviewed against root `438137b`; native source not yet built. Existing
-notification source `d10f19a` / evidence `f03cb37` is historical baseline: 38 signed
-Watch tests in three suites and generic Release passed. This work explicitly
-replaces that fallback's phone-directed recovery with functional native setup.
-Shared profile model and its tests are delegated to Lovelace; root coordinates
-its exact checkpoint and generated project changes. No production changes made.
+Shared profile checkpoint `157edfa` is integrated as `a39601a`. Its 25 tests in
+two signed iOS suites pass; Watch's actual conditional adapter is exercised by
+the native tests. Source `d1e363c` passed 52 Watch tests in four suites
+(`/tmp/ironroad-watch-independent-green.log`). That is intermediate evidence,
+not the final integration gate.
+
+The first three scoped-read regressions failed with five issues against the
+mechanically extracted old models (`a649231`), then passed after repair. Independent
+review found an unread-journal overwrite and stale fallback actions that could
+revive across profile rotation or same-value reopening. Test-only `0b1cc10`
+reproduced 11 issues in 17 tests. The repair merges the old scoped journal before
+any write/POST and captures a UUID plus connection generation for Retry,
+Connection and Workouts actions. The same 17-test suite now passes:
+`/tmp/ironroad-watch-independent-review-green.log`, result bundle
+`/tmp/ironroad-watch-progression-derived-data/Logs/Test/Test-IronroadWatch-2026.09.09_16-32-13-+0100.xcresult`.
+
+Root also required Journey to remain reachable and failed initial Results reads
+to differ from successful empty reads; both source corrections are implemented.
+Final full signed tests, generic Release, actual 40 mm native setup/direct-server
+proof and independent follow-up review remain pending. No production changes
+made. Physical Watch HTTPS/Wi-Fi/cellular and APNs remain operator evidence.

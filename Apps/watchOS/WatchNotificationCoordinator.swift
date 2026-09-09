@@ -136,11 +136,17 @@ struct WatchCanonicalPresentation: Identifiable, Sendable, Equatable {
     let id: UUID
 }
 
-enum WatchOutcomeDestination: Hashable { case skills, connection, settings, results, workout(String) }
+enum WatchOutcomeDestination: Hashable { case skills, connection, settings, results, journey, workout(String) }
 
 struct WatchAcceptedResult {
     let item: ProgressionInboxItem
     let readScope: String
+}
+
+struct WatchRecoveryIdentity: Sendable, Equatable {
+    let presentation: WatchOutcomePresentation
+    let generation: Int
+    let presentationID: UUID
 }
 
 /// Durable retry intent contains event IDs and the hashed read scope only.
@@ -374,6 +380,7 @@ final class WatchNotificationCoordinator: ObservableObject {
     @Published private(set) var statusMessage: String?
     @Published var presentedOutcome: WatchOutcomePresentation? {
         didSet {
+            presentationID = UUID()
             if presentedOutcome == nil { fetch?.task.cancel(); fetch = nil }
         }
     }
@@ -395,6 +402,8 @@ final class WatchNotificationCoordinator: ObservableObject {
     private var fetch: (id: UUID, eventID: String, task: Task<Void, Never>, cancellation: WatchOutcomeRequestCancellation)?
     private var receipts: [String: (id: UUID, task: Task<ProgressionInboxItem, any Error>)] = [:]
     private var pendingReceiptIDs: Set<String> = []
+    private var receiptsLoaded = false
+    private var presentationID = UUID()
     private var isConfigured = false
     private var foregroundEventIDs: Set<String> = []
     private var receiptEventIDs: Set<String> = []
@@ -485,12 +494,10 @@ final class WatchNotificationCoordinator: ObservableObject {
         if next.readScope != connection.readScope || !isConfigured {
             pendingReceiptIDs.removeAll()
             receiptEventIDs.removeAll()
-            if next.readScope != "unconfigured" {
-                do { pendingReceiptIDs = try receiptStorage.load(next.readScope) }
-                catch { receiptSyncMessage = "Saved seen receipts could not be read. Retry to recover results." }
-            }
+            receiptsLoaded = false
         }
         connection = next
+        if next.readScope != "unconfigured" { _ = loadPendingReceipts() }
         foregroundEventIDs.removeAll()
         presentedOutcome = nil
         acceptedResult = nil
@@ -591,9 +598,19 @@ final class WatchNotificationCoordinator: ObservableObject {
         await loadResult(eventID: eventID, envelope: envelope, isForeground: false)
     }
 
-    func retry(_ captured: WatchOutcomePresentation) async {
-        guard !Task.isCancelled, presentedOutcome == captured else { return }
-        switch captured {
+    func recoveryIdentity(for presentation: WatchOutcomePresentation) -> WatchRecoveryIdentity? {
+        guard presentedOutcome == presentation else { return nil }
+        return .init(presentation: presentation, generation: generation, presentationID: presentationID)
+    }
+
+    func isCurrentRecovery(_ captured: WatchRecoveryIdentity) -> Bool {
+        captured.generation == generation && captured.presentationID == presentationID
+            && presentedOutcome == captured.presentation
+    }
+
+    func retry(_ captured: WatchRecoveryIdentity) async {
+        guard !Task.isCancelled, isCurrentRecovery(captured) else { return }
+        switch captured.presentation {
         case .connectionRequired(let id, let envelope), .unavailable(let id, let envelope):
             await loadResult(eventID: id, envelope: envelope, isForeground: false)
         case .canonical, .routeFallback: return
@@ -692,6 +709,7 @@ final class WatchNotificationCoordinator: ObservableObject {
     }
 
     func retryPendingReceipts() async {
+        guard !Task.isCancelled, loadPendingReceipts() else { return }
         let expected = generation
         for id in pendingReceiptIDs.sorted() {
             guard !Task.isCancelled, generation == expected else { return }
@@ -701,13 +719,14 @@ final class WatchNotificationCoordinator: ObservableObject {
 
     private func sendReceipt(eventID: String) async {
         guard receipts[eventID] == nil, pendingReceiptIDs.contains(eventID) else { return }
+        guard loadPendingReceipts() else { return }
         do { try receiptStorage.save(pendingReceiptIDs, connection.readScope) }
         catch {
-            receiptSyncMessage = "Seen receipt could not be saved on this Watch. Retry to sync it."
+            receiptSyncMessage = "Read status could not be saved on this Watch. Retry to sync it."
             return
         }
         guard let client = clientProvider() else {
-            receiptSyncMessage = "Seen receipt waiting for a connection."
+            receiptSyncMessage = "Read status waiting for a connection."
             return
         }
         let requestID = UUID()
@@ -737,8 +756,24 @@ final class WatchNotificationCoordinator: ObservableObject {
             guard generation == requestGeneration, receipts[eventID]?.id == requestID,
                   !task.isCancelled else { return }
             receiptSyncMessage = (error as? WorkoutOutcomeClientError) == .notificationWriteNotConfigured
-                ? "Add the alerts key in this Watch's Connection settings to sync seen results."
-                : "Seen receipt waiting to sync."
+                ? "Add the alerts key in this Watch's Connection settings to sync your read status."
+                : "Read status waiting to sync."
+        }
+    }
+
+    /// A failed read leaves the old journal unknown. Merge it successfully
+    /// before any save, including a newly rendered result, so retry can never
+    /// replace durable A with only in-memory B.
+    private func loadPendingReceipts() -> Bool {
+        guard !receiptsLoaded else { return true }
+        guard connection.readScope != "unconfigured" else { return false }
+        do {
+            pendingReceiptIDs.formUnion(try receiptStorage.load(connection.readScope))
+            receiptsLoaded = true
+            return true
+        } catch {
+            receiptSyncMessage = "Saved read status could not be loaded. Retry to sync it."
+            return false
         }
     }
 
