@@ -4319,7 +4319,7 @@
       "id": "sh-watch-activity-trends",
       "area": "shell",
       "title": "Watch date-grouped receipts and XP trends",
-      "status": "designed",
+      "status": "active",
       "size": "M",
       "summary": "Date-grouped real receipts and complete-window weekly XP summaries once their data contract exists; no bounded-list estimates or consecutive-day streak.",
       "depends": [
@@ -4330,7 +4330,8 @@
         "docs/art/2026-09-09-watch-assets.md",
         "docs/superpowers/plans/2026-09-09-watch-visual-delivery.md"
       ],
-      "updated": "2026-09-09"
+      "updated": "2026-09-09",
+      "session": "codex/watch-native-master — Apply approved date-grouped native history to existing bounded workout receipts; no invented weekly aggregate"
     },
     {
       "id": "sh-watch-next-unlock",
