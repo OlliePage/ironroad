@@ -1,4 +1,4 @@
-# Ironroad, for every agent that works here
+# Ironroad, for every agent that works here (AGENTS.md mirrors CLAUDE.md; keep them identical)
 
 Read `HANDOVER.md` first: how to work, what is settled, what is open. This file adds
 the one rule that binds all of it together.
