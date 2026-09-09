@@ -335,7 +335,7 @@
       "id": "in-strength-term",
       "area": "ingest",
       "title": "Absolute-strength term",
-      "status": "designed",
+      "status": "active",
       "size": "M",
       "summary": "setXP gains × (e1RM / bodyMass)^0.5 under the new scoring version; body mass is the seven-day rolling average of readings, the last known figure as fallback; a reading dated before scored workouts re-scores them, bounded to a week by the average. Decisions 6 and 35. Assumption A1: the term is part of base XP, so Move Points and drop odds read it. A2: bodyweight exercises get no special case.",
       "depends": [
@@ -346,7 +346,8 @@
         "docs/product/2026-09-06-grill-session-decisions.md#6-lifting-xp-gains-an-absolute-strength-term",
         "docs/product/2026-09-06-grill-session-decisions.md#35-body-mass-enters-as-a-7-day-rolling-average"
       ],
-      "updated": "2026-09-06"
+      "updated": "2026-09-09",
+      "session": "codex/workout-body-mass — Enable and verify the literal strength term with dated provider inputs and honest shared-scorer calibration"
     },
     {
       "id": "in-backfill",
