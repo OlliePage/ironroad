@@ -881,15 +881,16 @@
       "title": "Closed-app workout proof",
       "status": "open",
       "size": "S",
-      "summary": "One real Hevy workout with the app closed arrives as a push on iPhone and Watch. The runbook's step 8; nothing may be called live before it.",
+      "summary": "Ready for a fresh real Hevy workout: Fly v8 delivery is enabled and both corrected physical devices have their own sandbox registrations. Confirm the Hevy-origin webhook, provider response and native per-skill notification on the device Apple routes it to; check both topic paths separately. September 4 was recovered while push was off and is not retroactive transport proof.",
       "depends": [
         "nt-apple-setup",
         "pl-deploy-energy-push"
       ],
       "evidence": [
+        "docs/operations/2026-09-09-workout-slice-release.md",
         "docs/operations/push-notifications.md#8-operator-todo--real-closed-app-workout-proof"
       ],
-      "updated": "2026-09-05"
+      "updated": "2026-09-09"
     },
     {
       "id": "nt-live-activities",
@@ -4654,19 +4655,20 @@
     {
       "id": "pl-workout-slice-release",
       "area": "platform",
-      "title": "Workout-only Fly and physical-phone release",
-      "status": "active",
+      "title": "Shared workout loop on Fly and physical devices",
+      "status": "branch",
       "size": "M",
-      "summary": "Release the narrower phone-first slice with a backed-up Fly volume, explicit immediate-neutral policy, verified Hevy webhook/catch-up and one real workout reaching phone Stats and its congratulations. W8 needs concrete operator authorization; no reset. APNs, cardio/prayer and physical Watch proof follow separately.",
+      "summary": "PR 60 is deployed on the canonical Fly volume; actual September 4 recovery produced one result and total level 126. PR 61 fixes physical APNs bundle metadata; corrected phone/Watch builds are installed, both sandbox registrations are enabled, and Fly v8 enables delivery. Actual fresh-workout push and phone-away physical Watch behavior remain separately recorded operator proof.",
       "depends": [
         "qa-workout-slice-e2e",
         "pl-runbook"
       ],
       "evidence": [
+        "docs/operations/2026-09-09-workout-slice-release.md",
         "docs/product/2026-09-08-workout-only-first-slice.md"
       ],
       "updated": "2026-09-09",
-      "session": "codex/workout-slice-rollout — Fly v7 recovered the real September 4 workout once, level 15 to 126. Fix the discovered missing APNs bundle metadata, reinstall signed apps, then finish automatic Watch configuration and live notification proof."
+      "branch": "codex/workout-slice-rollout"
     },
     {
       "id": "qa-release-rehearsal",
