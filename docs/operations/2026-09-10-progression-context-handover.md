@@ -74,7 +74,9 @@ the next task; it no longer depends on private temporary database copies.
 - [PR #63](https://github.com/OlliePage/ironroad/pull/63), merge `833d07e8`, saved
   the [physical proof and deletion investigation](2026-09-09-real-workout-push-proof.md).
   Read the current [release record](2026-09-09-workout-slice-release.md) before
-  any later production action. Other sessions own ongoing Watch visual work.
+  any later production action. Watch visual/device work is recorded separately
+  in the [physical Watch acceptance record](2026-09-09-watch-visual-device-acceptance.md);
+  preserve that newer device evidence when resuming this mechanics task.
 
 No secrets belong in these plans or fixtures. Existing keys/configuration are
 already installed; their locations in older private operator notes are not a
@@ -82,9 +84,9 @@ reason to read or copy them during calibration.
 
 ## Completion record
 
-The planning branch is `codex/equipment-xp-plan` in the
-`fitscape-workout-slice-integration` worktree. Its PR and completion evidence
-are linked from roadmap node `pr-equipment-xp-plan`.
+The archive is [PR #65](https://github.com/OlliePage/ironroad/pull/65), branch
+`codex/equipment-xp-plan` in the `fitscape-workout-slice-integration` worktree.
+Its completion evidence is also linked from roadmap node `pr-equipment-xp-plan`.
 Only E0 is ready for implementation; the later cards explicitly require its
 reviewed findings and locked contracts. The new mechanics and PB bonus have not
 been built or enabled. There is no automatic Foundry builder queue for this
@@ -95,6 +97,10 @@ The separate Claude Artifact publishing tool is unavailable in this session;
 do not claim that artifact preview was updated. Master/PR documents and the
 Pages mirror are the durable records available here.
 
-Before the final context-clear message, commit and merge these documents and
-fixtures, release this session's plan claim, verify the saved file contents,
-and finish all subagent work. Runtime development resumes in the next session.
+Completed: product/implementation/calibration review; archived fixtures and
+hashes; independent arithmetic/source checks; local link checks; current
+generated roadmap pages; reconciliation with the concurrent Watch release.
+There were no runtime changes requiring a new Swift/device test run. All
+subagent tasks in this session have finished. The coordinator verifies PR #65
+is merged and releases the plan claim before the final context-clear message.
+Runtime development resumes in the next session with E0.

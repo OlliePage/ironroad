@@ -5028,7 +5028,7 @@
       "id": "pr-equipment-xp-plan",
       "area": "progression",
       "title": "Equipment-led progression and loot mechanics plan",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Record the accepted equipment-driven XP, true-random workout/fight/boss loot, equip requirements, calibration gates and staged implementation work orders.",
       "depends": [
@@ -5041,11 +5041,13 @@
         "docs/product/2026-09-10-personal-record-xp-bonus.md",
         "docs/superpowers/plans/2026-09-10-equipment-led-progression.md",
         "docs/superpowers/plans/2026-09-10-progression-calibration.md",
-        "qa/calibration/README.md"
+        "https://github.com/OlliePage/ironroad/pull/65",
+        "qa/calibration/README.md",
+        "qa/calibration/fixtures/2026-09-04-verified-workout.json",
+        "qa/calibration/fixtures/2026-09-09-deleted-test-workout.json"
       ],
       "updated": "2026-09-10",
-      "branch": "codex/equipment-xp-plan",
-      "session": "codex/equipment-xp-plan — Finish the reviewed archive PR, save exact handover and verify context-clear state"
+      "branch": "codex/equipment-xp-plan"
     },
     {
       "id": "in-equipment-xp-loot",
