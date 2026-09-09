@@ -73,7 +73,7 @@ struct ScoringPersistenceIntegrationTests {
             .flatMap(\.attributions).reduce(0) { $0 + $1.xp } > 0)
 
         let workoutEndDate = try #require(workout.endDate)
-        try await database.writer.read { db in
+        try await database.writer.read { (db: Database) throws -> Void in
             let baseXP = try Row.fetchAll(
                 db,
                 sql: """
@@ -83,7 +83,7 @@ struct ScoringPersistenceIntegrationTests {
                     """,
                 arguments: ["realistic-bench-workout"]
             )
-            let bySkill = Dictionary(uniqueKeysWithValues: baseXP.map {
+            let bySkill: [String: Double] = Dictionary(uniqueKeysWithValues: baseXP.map {
                 ($0["skill"] as String, $0["xp"] as Double)
             })
             // S1-projection ruling B (2026-09-06): `ScoringWorkoutProcessor`
@@ -92,9 +92,12 @@ struct ScoringPersistenceIntegrationTests {
             // of an independent `.default` (`v1`'s), so the stamp always
             // describes how the row was actually scored. P now applies at the prior level,
             // using the same scorer as replay. These are pre-Energy values.
-            let strength = sqrt((100 * (1 + 5.0 / 30)) / 80)
-            #expect(abs((bySkill[Skill.chest.rawValue] ?? 0) - 850.2429487707104 * strength * (1 + 9 / pow(99.0, 2))) < 1e-10)
-            #expect(abs((bySkill[Skill.triceps.rawValue] ?? 0) - 280.58017309433444 * strength * (1 + 9 / pow(99.0, 2))) < 1e-10)
+            let strength: Double = sqrt((100 * (1 + 5.0 / 30)) / 80)
+            let progression: Double = 1 + 9 / pow(99.0, 2)
+            let expectedChest = 850.2429487707104 * strength * progression
+            let expectedTriceps = 280.58017309433444 * strength * progression
+            #expect(abs((bySkill[Skill.chest.rawValue] ?? 0) - expectedChest) < 1e-10)
+            #expect(abs((bySkill[Skill.triceps.rawValue] ?? 0) - expectedTriceps) < 1e-10)
 
             let fetchedShell = try Row.fetchOne(
                 db,

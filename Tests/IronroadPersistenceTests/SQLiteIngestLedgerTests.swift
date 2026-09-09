@@ -85,13 +85,13 @@ struct SQLiteIngestLedgerTests {
             occurredAt: Date(timeIntervalSince1970: 100), for: try UserID("other-ledger")
         )
         let before = try await database.writer.read { db in
-            try Row.fetchAll(db, sql: "SELECT * FROM ingest ORDER BY workout_id")
+            try SQLiteTestRowSnapshot.fetchAll(db, sql: "SELECT * FROM ingest ORDER BY workout_id")
         }
         await #expect(throws: SQLiteIngestLedgerError.self) {
             _ = try await own.claimFailedWorkoutIDs()
         }
         let after = try await database.writer.read { db in
-            try Row.fetchAll(db, sql: "SELECT * FROM ingest ORDER BY workout_id")
+            try SQLiteTestRowSnapshot.fetchAll(db, sql: "SELECT * FROM ingest ORDER BY workout_id")
         }
         #expect(after == before)
     }

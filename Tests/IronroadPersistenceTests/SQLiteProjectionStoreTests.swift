@@ -342,7 +342,7 @@ struct SQLiteProjectionStoreTests {
         try await Self.commit(second, scoringVersion: 1, scoreStore: score)
         try await Self.resolveEnergyNeutral(workoutID: second.workout.id, at: noon, database: database)
         let before = try await database.writer.read { db in
-            try Row.fetchAll(db, sql: "SELECT * FROM skill_decay_event ORDER BY user_id, skill, evaluated_day")
+            try SQLiteTestRowSnapshot.fetchAll(db, sql: "SELECT * FROM skill_decay_event ORDER BY user_id, skill, evaluated_day")
         }
         #expect(!before.isEmpty)
         #expect(before.last?["occurred_at"] as Double? == noon.timeIntervalSince1970)
@@ -351,7 +351,7 @@ struct SQLiteProjectionStoreTests {
             _ = try await projection.replay(fromDate: nil, reason: .devReplay,
                                              now: noon.addingTimeInterval(5 * 86_400), for: .owner)
             let after = try await database.writer.read { db in
-                try Row.fetchAll(db, sql: "SELECT * FROM skill_decay_event ORDER BY user_id, skill, evaluated_day")
+                try SQLiteTestRowSnapshot.fetchAll(db, sql: "SELECT * FROM skill_decay_event ORDER BY user_id, skill, evaluated_day")
             }
             #expect(after == before)
         }
@@ -502,7 +502,7 @@ struct SQLiteProjectionStoreTests {
         try await Self.commit(fixtureB, scoringVersion: ScoringVersion.v1.id, scoreStore: scoreStore)
 
         let beforeRows = try await database.writer.read { db in
-            try Row.fetchAll(
+            try SQLiteTestRowSnapshot.fetchAll(
                 db,
                 sql: "SELECT id, workout_id, skill, xp FROM xp_event WHERE workout_id = ? ORDER BY id",
                 arguments: ["early-workout"]
@@ -516,7 +516,7 @@ struct SQLiteProjectionStoreTests {
         )
 
         let afterRows = try await database.writer.read { db in
-            try Row.fetchAll(
+            try SQLiteTestRowSnapshot.fetchAll(
                 db,
                 sql: "SELECT id, workout_id, skill, xp FROM xp_event WHERE workout_id = ? ORDER BY id",
                 arguments: ["early-workout"]
@@ -690,9 +690,9 @@ struct SQLiteProjectionStoreTests {
             )
         ]
 
-        let before: [String: [Row]] = try await database.writer.read { db in
+        let before: [String: [SQLiteTestRowSnapshot]] = try await database.writer.read { db in
             try worldStateTables.reduce(into: [:]) { result, entry in
-                result[entry.table] = try Row.fetchAll(db, sql: entry.selectSQL, arguments: entry.arguments)
+                result[entry.table] = try SQLiteTestRowSnapshot.fetchAll(db, sql: entry.selectSQL, arguments: entry.arguments)
             }
         }
 
@@ -704,9 +704,9 @@ struct SQLiteProjectionStoreTests {
         // Decision 4 names exactly these tables as never rewritten by a
         // replay; this loop is the enumeration constraints.md's world-state
         // test requires, checked table by table.
-        let after: [String: [Row]] = try await database.writer.read { db in
+        let after: [String: [SQLiteTestRowSnapshot]] = try await database.writer.read { db in
             try worldStateTables.reduce(into: [:]) { result, entry in
-                result[entry.table] = try Row.fetchAll(db, sql: entry.selectSQL, arguments: entry.arguments)
+                result[entry.table] = try SQLiteTestRowSnapshot.fetchAll(db, sql: entry.selectSQL, arguments: entry.arguments)
             }
         }
         for entry in worldStateTables {
@@ -726,7 +726,7 @@ struct SQLiteProjectionStoreTests {
         )
 
         let before = try await database.writer.read { db in
-            try Row.fetchAll(
+            try SQLiteTestRowSnapshot.fetchAll(
                 db, sql: "SELECT id, workout_id, skill, xp, kind FROM xp_event WHERE kind = 'granted'"
             )
         }
@@ -738,7 +738,7 @@ struct SQLiteProjectionStoreTests {
         )
 
         let after = try await database.writer.read { db in
-            try Row.fetchAll(
+            try SQLiteTestRowSnapshot.fetchAll(
                 db, sql: "SELECT id, workout_id, skill, xp, kind FROM xp_event WHERE kind = 'granted'"
             )
         }
@@ -760,7 +760,7 @@ struct SQLiteProjectionStoreTests {
         try await Self.commit(fixture, scoringVersion: ScoringVersion.v1.id, scoreStore: scoreStore)
 
         let before = try await database.writer.read { db in
-            try Row.fetchAll(db, sql: "SELECT workout_id, kind, occurred_at, user_id FROM xp_award")
+            try SQLiteTestRowSnapshot.fetchAll(db, sql: "SELECT workout_id, kind, occurred_at, user_id FROM xp_award")
         }
         #expect(!before.isEmpty)
 
@@ -770,7 +770,7 @@ struct SQLiteProjectionStoreTests {
         )
 
         let after = try await database.writer.read { db in
-            try Row.fetchAll(db, sql: "SELECT workout_id, kind, occurred_at, user_id FROM xp_award")
+            try SQLiteTestRowSnapshot.fetchAll(db, sql: "SELECT workout_id, kind, occurred_at, user_id FROM xp_award")
         }
         #expect(before == after)
     }
@@ -793,7 +793,7 @@ struct SQLiteProjectionStoreTests {
         #expect(receipt.levelsChanged.isEmpty)
 
         let after = try await database.writer.read { db in
-            try Row.fetchAll(
+            try SQLiteTestRowSnapshot.fetchAll(
                 db,
                 sql: """
                     SELECT reason, from_workout_id, workouts_replayed, levels_changed_json
