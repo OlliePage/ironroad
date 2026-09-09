@@ -879,7 +879,7 @@
       "id": "nt-closed-app-proof",
       "area": "outcomes",
       "title": "Closed-app workout proof",
-      "status": "open",
+      "status": "active",
       "size": "S",
       "summary": "Ready for a fresh real Hevy workout: Fly v8 delivery is enabled and both corrected physical devices have their own sandbox registrations. Confirm the Hevy-origin webhook, provider response and native per-skill notification on the device Apple routes it to; check both topic paths separately. September 4 was recovered while push was off and is not retroactive transport proof.",
       "depends": [
@@ -890,7 +890,8 @@
         "docs/operations/2026-09-09-workout-slice-release.md",
         "docs/operations/push-notifications.md#8-operator-todo--real-closed-app-workout-proof"
       ],
-      "updated": "2026-09-09"
+      "updated": "2026-09-09",
+      "session": "codex/real-workout-push-proof — Observe the user-submitted Hevy test workout, physical APNs delivery, and subsequent source deletion with XP reversal"
     },
     {
       "id": "nt-live-activities",
