@@ -1,0 +1,125 @@
+import IronroadCore
+import SwiftUI
+import Testing
+import XCTest
+@testable import Ironroad
+
+@MainActor
+final class PhoneBodyMassPresentationTests: XCTestCase {
+    func testCurrentAverageAndRawLatestHaveDistinctDates() async throws {
+        let fixture = MassModelFixture()
+        defer { fixture.close() }
+        await fixture.model.refresh()
+        let host = try makeHost(fixture.model)
+        defer { host.close() }
+        try await settle()
+        let text = try host.renderedText(test: self, name: "body-weight-current-average-and-latest")
+        XCTAssertTrue(text.contains("80 kg") && text.contains("90 kg"), text)
+        XCTAssertTrue(text.contains("7-day average") && text.contains("latest measurement"), text)
+        XCTAssertTrue(text.contains("server state") && text.contains("measured"), text)
+        XCTAssertTrue(text.contains("record weight"), text)
+    }
+
+    func testConfiguredFallbackDoesNotInventAMeasurement() async throws {
+        let fixture = MassModelFixture()
+        defer { fixture.close() }
+        await fixture.api.setReadState(.init(asOf: Date(timeIntervalSince1970: 2_000),
+            averageKilograms: 30, latest: nil, source: .configured))
+        await fixture.model.refresh()
+        let host = try makeHost(fixture.model)
+        defer { host.close() }
+        try await settle()
+        let text = try host.renderedText(test: self, name: "body-weight-configured-default")
+        XCTAssertTrue(text.contains("30 kg") && text.contains("server default"), text)
+        XCTAssertTrue(text.contains("no measurement used yet"), text)
+        XCTAssertFalse(text.contains("7-day average"), text)
+    }
+
+    func testOfflineCacheRetainsLastKnownMeasurementAndPhoneReadTime() async throws {
+        let fixture = MassModelFixture()
+        defer { fixture.close() }
+        await fixture.api.setReadState(massStateFixture(asOf: Date(timeIntervalSince1970: 900_000),
+            average: 90, latestKg: 90))
+        await fixture.model.refresh()
+        await fixture.api.failRead(.transport)
+        let restored = fixture.makeModel()
+        restored.setActive(true)
+        defer { restored.setActive(false) }
+        await restored.refresh()
+        let host = try makeHost(restored)
+        defer { host.close() }
+        try await settle()
+        let text = try host.renderedText(test: self, name: "body-weight-offline-last-recorded")
+        XCTAssertTrue(text.contains("90 kg") && text.contains("using your last recorded weight"), text)
+        XCTAssertTrue(text.contains("last updated") && text.contains("reach the server"), text)
+        XCTAssertFalse(text.contains("hevy synced") || text.contains("weight recorded."), text)
+    }
+
+    func testUnknownWriteStaysPendingUntilMatchingReceiptArrives() async throws {
+        let fixture = MassModelFixture()
+        defer { fixture.close() }
+        await fixture.api.loseNextResponse()
+        await fixture.model.save(kilograms: 82.4, measuredAt: fixture.measurementDate)
+        let host = try makeHost(fixture.model)
+        defer { host.close() }
+        try await settle()
+        let pending = try host.renderedText(test: self, name: "body-weight-unknown-result-pending")
+        XCTAssertTrue(pending.contains("waiting for confirmation") && pending.contains("82.4 kg"), pending)
+        XCTAssertTrue(pending.contains("retry keeps this same measurement"), pending)
+        XCTAssertFalse(pending.contains("weight recorded."), pending)
+        await fixture.model.retryPending()
+        try await settle()
+        let confirmed = try host.renderedText(test: self, name: "body-weight-confirmed-reading")
+        XCTAssertTrue(confirmed.contains("weight recorded."), confirmed)
+        XCTAssertFalse(confirmed.contains("waiting for confirmation"), confirmed)
+    }
+
+    func testStorageFailureDoesNotClaimADurableSave() async throws {
+        let fixture = MassModelFixture()
+        defer { fixture.close() }
+        fixture.persistence.failSave = true
+        await fixture.model.save(kilograms: 82.4, measuredAt: fixture.measurementDate)
+        let host = try makeHost(fixture.model)
+        defer { host.close() }
+        try await settle()
+        let text = try host.renderedText(test: self, name: "body-weight-unwritten-intent")
+        XCTAssertTrue(text.contains("could not be saved on this phone") && text.contains("retry"), text)
+        XCTAssertFalse(text.contains("saved on this phone for retry") || text.contains("weight recorded."), text)
+    }
+
+    func testConfirmedWriteWithUnclearedRetryKeepsBothFacts() async throws {
+        let fixture = MassModelFixture()
+        defer { fixture.close() }
+        fixture.persistence.failRemove = true
+        await fixture.model.save(kilograms: 82.4, measuredAt: fixture.measurementDate)
+        let host = try makeHost(fixture.model)
+        defer { host.close() }
+        try await settle()
+        let text = try host.renderedText(test: self, name: "body-weight-confirmed-retirement-pending")
+        XCTAssertTrue(text.contains("weight recorded.") && text.contains("could not be cleared"), text)
+        XCTAssertFalse(text.contains("waiting for confirmation"), text)
+    }
+
+    private func makeHost(_ store: PhoneBodyMassStore) throws -> WorkoutViewHost {
+        try WorkoutViewHost(NavigationStack {
+            PhoneBodyMassScreen(store: store, refresh: {})
+        }.environment(\.locale, Locale(identifier: "en_GB")).preferredColorScheme(.dark))
+    }
+
+    private func settle() async throws { try await Task.sleep(for: .milliseconds(350)) }
+}
+
+@Suite("Manual weight form input")
+struct PhoneBodyMassFormInputTests {
+    @Test("The active decimal separator is respected without reinterpreting grouping or trailing text")
+    func localeAndAmbiguousInput() {
+        #expect(PhoneBodyMassFormInput.kilograms(from: "82.4", locale: Locale(identifier: "en_GB")) == 82.4)
+        #expect(PhoneBodyMassFormInput.kilograms(from: "82,4", locale: Locale(identifier: "de_DE")) == 82.4)
+        for value in ["82,4", "1,234", "82.4kg", "NaN", "39.9", "250.1", "", "82..4"] {
+            #expect(PhoneBodyMassFormInput.kilograms(from: value, locale: Locale(identifier: "en_GB")) == nil)
+        }
+        for value in ["40", "250"] {
+            #expect(PhoneBodyMassFormInput.kilograms(from: value, locale: Locale(identifier: "en_GB")) != nil)
+        }
+    }
+}

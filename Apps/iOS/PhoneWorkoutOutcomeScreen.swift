@@ -17,6 +17,7 @@ struct PhoneWorkoutOutcomeScreen: View {
     @ObservedObject var inbox: PhoneOutcomeInbox
     let performStoredAction: (ProgressionInboxItem) -> Void
     let openAdventureLog: () -> Void
+    private let historyActionLabel: String
     private let renderIdentity: PhoneOutcomePresentationIdentity
     private let reduceMotionOverride: Bool?
 
@@ -30,12 +31,14 @@ struct PhoneWorkoutOutcomeScreen: View {
         inbox: PhoneOutcomeInbox,
         performStoredAction: @escaping (ProgressionInboxItem) -> Void,
         openAdventureLog: @escaping () -> Void,
+        historyActionLabel: String = "Adventure Log",
         reduceMotionOverride: Bool? = nil
     ) {
         self.detail = detail
         self.inbox = inbox
         self.performStoredAction = performStoredAction
         self.openAdventureLog = openAdventureLog
+        self.historyActionLabel = historyActionLabel
         // Capture when the presentation is constructed, before its task can
         // yield to a connection change or another presentation.
         renderIdentity = inbox.presentationIdentity
@@ -427,7 +430,7 @@ struct PhoneWorkoutOutcomeScreen: View {
                 .foregroundStyle(IronroadStyle.muted)
                 .multilineTextAlignment(.center)
 
-            Button("Open Adventure Log") {
+            Button("Open \(historyActionLabel)") {
                 openAdventureLog()
                 dismiss()
             }
@@ -450,7 +453,15 @@ struct PhoneWorkoutOutcomeScreen: View {
 struct PhoneOutcomeInboxScreen: View {
     @ObservedObject var inbox: PhoneOutcomeInbox
     let openAdventureLog: () -> Void
+    private let historyActionLabel: String
     @Environment(\.dismiss) private var dismiss
+
+    init(inbox: PhoneOutcomeInbox, openAdventureLog: @escaping () -> Void,
+         historyActionLabel: String = "Adventure Log") {
+        self.inbox = inbox
+        self.openAdventureLog = openAdventureLog
+        self.historyActionLabel = historyActionLabel
+    }
 
     var body: some View {
         NavigationStack {
@@ -530,7 +541,7 @@ struct PhoneOutcomeInboxScreen: View {
                     Button("Close") { dismiss() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Adventure Log") {
+                    Button(historyActionLabel) {
                         openAdventureLog()
                         dismiss()
                     }

@@ -6,6 +6,46 @@ import Testing
 @Suite("Workout foreground refresh", .serialized)
 @MainActor
 struct PhoneWorkoutRefreshCoordinatorTests {
+    @Test("A confirmed weigh-in during earlier reads forces a post-arrival Stats and history pass")
+    func bodyMassMutationForcesFollowUp() async throws {
+        let fixture = try WorkoutRefreshFixture()
+        defer { fixture.close() }
+        await fixture.skillsAPI.holdNext()
+        await fixture.historyAPI.holdNext()
+        fixture.coordinator.setActive(true)
+        try await fixture.skillsAPI.waitForCalls(1)
+        try await fixture.historyAPI.waitForCalls(1)
+        await fixture.coordinator.bodyMass.save(kilograms: 82.4, measuredAt: Date(timeIntervalSince1970: 1_000))
+        await fixture.skillsAPI.succeed(workoutSkillsFixture(xp: 174))
+        await fixture.historyAPI.succeed(workoutHistoryFixture(id: "after-weigh-in"))
+        await fixture.skillsAPI.release(1)
+        await fixture.historyAPI.release(1)
+        try await waitForWorkoutRefresh(fixture.coordinator)
+        #expect(fixture.coordinator.skills.totalLevel == 17)
+        #expect(fixture.coordinator.history.workouts.map(\.id) == ["after-weigh-in"])
+        #expect(await fixture.skillsAPI.calls == 2)
+        #expect(await fixture.historyAPI.calls == 2)
+        #expect(fixture.coordinator.bodyMass.mutationRevision == 1)
+        #expect(fixture.inbox.canonicalRevision == 0)
+        #expect(await fixture.clock.delays == [.seconds(15)])
+    }
+
+    @Test("Body mass shares one active cadence and read failure backoff")
+    func bodyMassUsesExistingCadence() async throws {
+        let fixture = try WorkoutRefreshFixture()
+        defer { fixture.close() }
+        fixture.coordinator.setActive(true)
+        try await fixture.clock.waitForSleeps(1)
+        #expect(await fixture.massAPI.readCalls == 1)
+        await fixture.massAPI.failRead(.transport)
+        await fixture.clock.advance()
+        try await fixture.clock.waitForSleeps(2)
+        #expect(await fixture.massAPI.readCalls == 2)
+        #expect(fixture.coordinator.nextRefreshDelay == .seconds(30))
+        fixture.coordinator.setActive(false)
+        #expect(!fixture.coordinator.bodyMass.isActive)
+    }
+
     @Test("Source status shares the active cadence while source failure leaves existing Stats usable")
     func sourceStatusSharesCadenceAndReadBackoff() async throws {
         let fixture = try WorkoutRefreshFixture()
@@ -238,6 +278,7 @@ struct WorkoutRefreshFixture {
     let skillsAPI = ControlledWorkoutRead(workoutSkillsFixture())
     let historyAPI = ControlledWorkoutRead(workoutHistoryFixture())
     let syncAPI = ControlledWorkoutRead(workoutSyncFixture())
+    let massAPI = ControlledMassAPI()
     let outcomesAPI: PhoneOutcomeAPIFake
     let inbox: PhoneOutcomeInbox
     let clock = ControlledWorkoutClock()
@@ -252,11 +293,15 @@ struct WorkoutRefreshFixture {
         inbox = PhoneOutcomeInbox(clientProvider: { api })
         let clock = clock
         let syncAPI = syncAPI
+        let massAPI = massAPI
         let syncStatus = PhoneWorkoutSyncStatusViewModel(settings: reads.settings,
             cache: .syncStatus(rootURL: reads.directory), request: { _, _ in try await syncAPI.read() })
         coordinator = PhoneWorkoutRefreshCoordinator(settings: reads.settings, inbox: inbox,
             skills: reads.skills(api: skillsAPI), history: reads.history(api: historyAPI),
             syncStatus: syncStatus,
+            bodyMass: PhoneBodyMassStore(settings: reads.settings, cache: .bodyMass(rootURL: reads.directory),
+                persistence: PhoneBodyMassIntentPersistence(directory: reads.directory.appendingPathComponent("mass-intents")),
+                clientProvider: { massAPI }),
             sleep: { try await clock.sleep($0) })
     }
     func close() {
@@ -273,11 +318,16 @@ actor ControlledWorkoutClock {
     func sleep(_ duration: Duration) async throws {
         nextID += 1
         let id = nextID
-        delays.append(duration)
         try await withTaskCancellationHandler {
             try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, any Error>) in
                 if Task.isCancelled { continuation.resume(throwing: CancellationError()) }
-                else { waits[id] = continuation }
+                else {
+                    waits[id] = continuation
+                    // Publish the observed sleep only after advance can
+                    // actually resume it; the cancellation-handler hop may
+                    // otherwise let a caller advance before registration.
+                    delays.append(duration)
+                }
             }
         } onCancel: {
             Task { await self.cancel(id) }
