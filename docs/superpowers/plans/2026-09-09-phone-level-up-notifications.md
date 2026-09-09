@@ -1,9 +1,9 @@
 # Phone level-up notification work order
 
-**State:** notification surfaces/extensions and signed Release are qualified at
-`9e2ec96`. The later fallback skill-icon amendment also passed its focused GREEN;
-root integrated qualification remains. Node `nt-phone-level-up-surfaces` is claimed on
-`codex/workout-mini-app`; root owns roadmap publication and release.
+**State:** notification surfaces/extensions, strict fallback skill art, native
+Simulator presentation and the final integrated signed Release are qualified.
+Node `nt-phone-level-up-surfaces` was claimed on `codex/workout-mini-app`; root
+owns integration, roadmap publication and release. Physical APNs remains pending.
 The parent contract is `2026-09-09-level-up-notification-channels.md`.
 
 ## Final build contract
@@ -96,10 +96,11 @@ processing time, and must finish both normally and on expiration.
 - [x] Verify the committed generated project is current.
 - [x] Reproduce the user-reported fallback icon loss in real banner/detail renders.
 - [x] Prove the strict memory-preview and fallback icon amendment GREEN.
-- [ ] Root: actual native notification injection/expansion/default-tap evidence,
+- [x] Root: actual native notification injection/expansion/default-tap evidence,
   distinguishing simulator/hosted evidence from physical APNs delivery.
-- [ ] Root: independent review, configured workout integration, branch release
-  and physical phone/Watch delivery under the push runbook.
+- [x] Root: independent review and configured workout integration; evidence ready
+  for branch release.
+- [ ] Operator: physical phone/Watch delivery under the push runbook.
 
 ## Acceptance matrix
 
@@ -120,7 +121,7 @@ processing time, and must finish both normally and on expiration.
 | No custom native level-up action; compatible other routes | `levelUpCategoryHasNoCustomAction` checks the actual `UNNotificationCategory` builder; 10 coordinator tests |
 | Strict fallback icon without canonical authority | `testConnectionFallbackBannerKeepsTheStrictPreviewSkillIcon`, `testOfflineAndUnavailableDetailsKeepTheStrictPreviewSkillIcon`, `fallbackArtRequiresStrictOriginalMetadata`, `sameWorkoutFallbackUsesTheLatestTappedSkillAndClearsWithScope`; actual Chest/Triceps icon-only differences, unchanged text/state and no receipt writes |
 | Signed embedding and minimal resources | Debug and signed Release bundle audits passed at `9e2ec96`; fallback amendment does not change either extension |
-| Actual system notification, attachment visibility and native opening | Root-owned native UI run pending; no physical APNs claim |
+| Actual system notification and native opening | Final exact two-skill native UI case passes with distinct current-body assertions; expanded artwork inspected. Native service-attachment/APNs delivery remains physical evidence |
 
 ## HANDOFF NOTES
 
@@ -208,3 +209,40 @@ processing time, and must finish both normally and on expiration.
   `/tmp/ironroad-w3-derived-data`, jobs 1, no parallel simulator tests. Watch uses
   its own worktree/devices/cache; compiler intervals are coordinated. Root owns
   configured/native UI tests, roadmap, runbooks, publication and final release.
+
+
+### Final integrated native phone checks
+
+Root's Debug test build after Shared connection ownership and independent Watch
+integration passed (`/tmp/ironroad-native-watch-integrated-ios-build.log`). The
+subsequent strict checks each passed exactly once with zero skips or failures:
+
+- `/tmp/ironroad-native-notification-final-watch.json` and `.xcresult`: Chest 30
+  then Triceps 2 system banners, real parchment content extension, actual default
+  opening and distinct matching preview bodies/icons. The app is intentionally
+  unconfigured in this test; it truthfully offers connection to the Ironroad
+  server. Preview display is not a canonical receipt acknowledgement.
+- `/tmp/ironroad-native-watch-integrated-phone-loop.json` and `.xcresult`: normal
+  Workouts experience against real local HTTPS, captured workout import, separate
+  skill banners, canonical navigation/seen/history, Stats 15 → 151 → 15, manual
+  82.4 kg, and one deletion correction with final unseen count zero. No app
+  fixture mode or real Hevy/Fly request.
+
+The two-skill native capture was exported under
+`/tmp/ironroad-native-notification-final-watch-attachments/`; root inspected
+`1D654E92-D75E-4B17-B612-58C7E2D1D4DC.png` (expanded Triceps) and
+`141F6EB7-EC6A-4270-82FB-3503CA4FE121.png` (matching app preview). This is local
+Simulator delivery; hosted thumbnail generation and actual native APNs delivery
+remain separate kinds of evidence. Later Watch-only styling does not change
+these phone behavior inputs. Final combined Release/bundle audit follows below.
+
+
+Final root signed iOS Simulator Release at `bc2e877` passes:
+`/tmp/ironroad-native-watch-integrated-ios-release.log`. The bundle audit also
+passes for both actual embedded notification extensions: correct category and
+message-only interaction, signatures, matching versions, exactly 15 skill assets,
+explicit source/resource lists and no shared sensitive entitlements. Root verified
+the phone and embedded independent Watch signatures and version agreement.
+Receipts: `/tmp/ironroad-native-watch-integrated-release-bundle-audit.log` and
+`/tmp/ironroad-native-watch-integrated-release.json`. This completes affected
+local Apple qualification; it does not install or provision a physical device.
