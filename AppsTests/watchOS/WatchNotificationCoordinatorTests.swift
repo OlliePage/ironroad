@@ -319,6 +319,8 @@ struct WatchNotificationCoordinatorTests {
         coordinator.presentedOutcome = .canonical(changed)
         #expect(!coordinator.isCurrentPresentation(original))
         #expect(coordinator.isCurrentPresentation(changed))
+        #expect(coordinator.storedAction(for: original) == nil)
+        #expect(coordinator.storedAction(for: changed) == .viewLevels)
         await coordinator.didRenderCanonical(original)
         #expect(await api.markedEventIDs().isEmpty)
         coordinator.configure(clientProvider: { api }, retryImmediately: false,

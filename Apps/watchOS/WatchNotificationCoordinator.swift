@@ -578,15 +578,14 @@ final class WatchNotificationCoordinator: ObservableObject {
         !Task.isCancelled && generation == expected && fetch?.id == id
     }
 
-    /// Local page controls carry the complete accepted content as well as its
-    /// scope and UUID. A held tap cannot advance an upgraded or retired page.
+    /// Render acknowledgement and stored actions carry the complete accepted
+    /// content as well as its scope and UUID. Old content cannot act on an update.
     func isCurrentPresentation(_ presentation: WatchCanonicalPresentation) -> Bool {
         presentation.generation == generation && presentedOutcome?.canonical == presentation
     }
 
     func didRenderCanonical(_ presentation: WatchCanonicalPresentation) async {
-        guard !Task.isCancelled, presentation.generation == generation,
-              presentedOutcome?.canonical?.id == presentation.id,
+        guard !Task.isCancelled, isCurrentPresentation(presentation),
               presentation.item.seenAt == nil,
               !receiptEventIDs.contains(presentation.item.id) else { return }
         pendingReceiptIDs.insert(presentation.item.id)
@@ -597,8 +596,7 @@ final class WatchNotificationCoordinator: ObservableObject {
     /// This check is synchronous with navigation, so a retired sheet cannot
     /// send the newly configured Watch to an old result's destination.
     func storedAction(for presentation: WatchCanonicalPresentation) -> WorkoutOutcomeActionIdentifier? {
-        guard presentation.generation == generation,
-              presentedOutcome?.canonical?.id == presentation.id else { return nil }
+        guard isCurrentPresentation(presentation) else { return nil }
         return presentation.item.presentation.actionIdentifier
     }
 
