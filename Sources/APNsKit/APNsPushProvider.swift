@@ -34,24 +34,34 @@ struct APNsWireMessage: APNSMessage, Equatable {
 
         let alert: Alert
         let category: String
+        let mutableContent: Int?
+
+        enum CodingKeys: String, CodingKey {
+            case alert, category
+            case mutableContent = "mutable-content"
+        }
     }
 
     let aps: APS
     let schemaVersion: Int
     let eventID: String
     let route: String
+    let iconToken: String?
 
     enum CodingKeys: String, CodingKey {
         case aps
         case schemaVersion = "schema_version"
         case eventID = "event_id"
         case route
+        case iconToken = "icon_token"
     }
 }
 
 /// Maps immutable, persisted delivery facts to one visible APNs alert. It has
 /// no content policy: title, body, category, route and identifiers are copied
-/// verbatim from the frozen outcome snapshot.
+/// verbatim from the frozen outcome snapshot. A level-up's stored skill token
+/// lets native clients choose bundled art without interpreting notification
+/// copy. Only the iPhone attachment path requests a service extension.
 public struct APNsPushProvider: PushProvider, Sendable {
     public static let maximumPayloadBytes = 4_096
     public static let normalAlertPriority = 10
@@ -118,17 +128,26 @@ public struct APNsPushProvider: PushProvider, Sendable {
             throw APNsProviderRequestError.invalidDelivery
         }
 
+        let iconToken: String?
+        if delivery.presentation.category == .levelUp,
+           case .skill = delivery.presentation.iconToken {
+            iconToken = delivery.presentation.iconToken.rawValue
+        } else {
+            iconToken = nil
+        }
         let message = APNsWireMessage(
             aps: .init(
                 alert: .init(
                     title: delivery.presentation.title,
                     body: delivery.presentation.body
                 ),
-                category: delivery.presentation.categoryIdentifier.rawValue
+                category: delivery.presentation.categoryIdentifier.rawValue,
+                mutableContent: iconToken != nil && delivery.platform == .ios ? 1 : nil
             ),
             schemaVersion: 1,
             eventID: delivery.eventID,
-            route: delivery.presentation.route.rawValue
+            route: delivery.presentation.route.rawValue,
+            iconToken: iconToken
         )
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
