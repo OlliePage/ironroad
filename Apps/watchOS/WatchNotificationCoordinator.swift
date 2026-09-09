@@ -578,6 +578,12 @@ final class WatchNotificationCoordinator: ObservableObject {
         !Task.isCancelled && generation == expected && fetch?.id == id
     }
 
+    /// Local page controls carry the complete accepted content as well as its
+    /// scope and UUID. A held tap cannot advance an upgraded or retired page.
+    func isCurrentPresentation(_ presentation: WatchCanonicalPresentation) -> Bool {
+        presentation.generation == generation && presentedOutcome?.canonical == presentation
+    }
+
     func didRenderCanonical(_ presentation: WatchCanonicalPresentation) async {
         guard !Task.isCancelled, presentation.generation == generation,
               presentedOutcome?.canonical?.id == presentation.id,

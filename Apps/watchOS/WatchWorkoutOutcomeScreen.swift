@@ -11,15 +11,50 @@ enum WatchOutcomeBeat: Int, CaseIterable, Sendable, Equatable, Identifiable {
 }
 
 struct WatchOutcomeReducer: Sendable, Equatable {
-    let outcome: WorkoutOutcomePayload
+    private(set) var outcome: WorkoutOutcomePayload
     private(set) var beat: WatchOutcomeBeat
+    private var consumedSkills: Set<Skill> = []
+    private var completedLevelUps = false
 
     init(outcome: WorkoutOutcomePayload, reduceMotion: Bool = false) {
         self.outcome = outcome
-        beat = reduceMotion ? .finalSummary : .workoutXP
+        beat = WatchLevelUpGain.gains(in: .outcome(outcome)).isEmpty
+            ? (reduceMotion ? .finalSummary : .workoutXP) : .levelTransitions
+    }
+
+    var levelUpGains: [WatchLevelUpGain] { WatchLevelUpGain.gains(in: .outcome(outcome)) }
+    var levelUp: WatchLevelUpGain? {
+        guard beat == .levelTransitions, !completedLevelUps else { return nil }
+        return levelUpGains.first { !consumedSkills.contains($0.skill) }
+    }
+    var levelUpNumber: Int {
+        levelUpGains.filter { consumedSkills.contains($0.skill) }.count + 1
+    }
+
+    /// Adopt frozen facts from the same accepted result without replaying a
+    /// consumed page. An upgrade can introduce its first gain after a no-level
+    /// result; completing that intro still goes directly to all receipt facts.
+    func updating(_ outcome: WorkoutOutcomePayload, reduceMotion: Bool) -> Self {
+        var next = self
+        next.outcome = outcome
+        if !next.levelUpGains.isEmpty {
+            next.beat = !completedLevelUps && next.levelUpGains.contains { !consumedSkills.contains($0.skill) }
+                ? .levelTransitions : .finalSummary
+        } else if !levelUpGains.isEmpty || reduceMotion {
+            next.beat = .finalSummary
+        }
+        return next
     }
 
     mutating func advance() {
+        if let levelUp {
+            consumedSkills.insert(levelUp.skill)
+            if self.levelUp == nil {
+                completedLevelUps = true
+                beat = .finalSummary
+            }
+            return
+        }
         guard let next = WatchOutcomeBeat(rawValue: beat.rawValue + 1) else {
             return
         }
@@ -27,6 +62,7 @@ struct WatchOutcomeReducer: Sendable, Equatable {
     }
 
     mutating func skip() {
+        if !levelUpGains.isEmpty { completedLevelUps = true }
         beat = .finalSummary
     }
 
@@ -74,15 +110,23 @@ struct WatchWorkoutOutcomeScreen: View {
     let onAction: (WatchCanonicalPresentation) -> Void
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var beat: WatchOutcomeBeat = .workoutXP
-    @State private var beatPresentationID: String?
+    @StateObject private var sequence: WatchLevelUpSequence
+
+    init(presentation: WatchOutcomePresentation, coordinator: WatchNotificationCoordinator,
+         onAction: @escaping (WatchCanonicalPresentation) -> Void,
+         sequence: WatchLevelUpSequence? = nil) {
+        self.presentation = presentation
+        self.coordinator = coordinator
+        self.onAction = onAction
+        _sequence = StateObject(wrappedValue: sequence ?? WatchLevelUpSequence())
+    }
 
     var body: some View {
         Group {
             switch presentation {
             case .canonical(let accepted):
                 switch accepted.item {
-                case .outcome(let outcome): canonical(outcome)
+                case .outcome(let outcome): canonical(outcome, accepted: accepted)
                 case .correction(let correction): correctionSummary(correction)
                 }
             case .connectionRequired(_, let envelope):
@@ -116,23 +160,40 @@ struct WatchWorkoutOutcomeScreen: View {
                 .accessibilityLabel("Close result")
             }
         }
-        .task(id: presentation.id) {
+        .task(id: presentation) {
             // A new accepted identity resets even when the event ID is reused
             // on another connection. Corrections never enter the reveal.
-            guard case .canonical(let accepted) = presentation else { return }
-            beat = !reduceMotion && WatchProgressionFacts(item: accepted.item).revealsWorkout
-                ? .workoutXP : .finalSummary
-            beatPresentationID = presentation.id
+            guard !Task.isCancelled, case .canonical(let accepted) = presentation,
+                  coordinator.isCurrentPresentation(accepted) else { return }
+            sequence.activate(accepted, reduceMotion: reduceMotion)
             await Task.yield()
             guard !Task.isCancelled else { return }
             await coordinator.didRenderCanonical(accepted)
         }
+        .onChange(of: reduceMotion) { _, value in
+            guard case .canonical(let accepted) = presentation,
+                  coordinator.isCurrentPresentation(accepted) else { return }
+            sequence.activate(accepted, reduceMotion: value)
+        }
         .accessibilityIdentifier("watch.outcome.detail")
     }
 
-    private func canonical(_ outcome: WorkoutOutcomePayload) -> some View {
-        let displayedBeat = reduceMotion ? WatchOutcomeBeat.finalSummary
-            : (beatPresentationID == presentation.id ? beat : .workoutXP)
+    @ViewBuilder
+    private func canonical(_ outcome: WorkoutOutcomePayload, accepted: WatchCanonicalPresentation) -> some View {
+        if let frame = sequence.frame(for: accepted, reduceMotion: reduceMotion) {
+            if let gain = frame.reducer.levelUp {
+                WatchLevelUpDialog(gain: gain, pageNumber: frame.reducer.levelUpNumber,
+                                   pageCount: frame.reducer.levelUpGains.count,
+                                   recordedAt: outcome.progression?.asOf ?? outcome.finalizedAt,
+                                   continueAction: { advance(frame) }, skipAction: { skip(frame) })
+            } else {
+                receipt(outcome, frame: frame)
+            }
+        }
+    }
+
+    private func receipt(_ outcome: WorkoutOutcomePayload, frame: WatchLevelUpSequence.Frame) -> some View {
+        let displayedBeat = frame.reducer.beat
         return VStack(spacing: 5) {
             Group {
                 switch displayedBeat {
@@ -150,17 +211,13 @@ struct WatchWorkoutOutcomeScreen: View {
 
             if displayedBeat != .finalSummary {
                 HStack(spacing: 6) {
-                    Button("Skip") { beat = .finalSummary }
+                    Button("Skip") { skip(frame) }
                         .buttonStyle(.bordered)
                         .accessibilityIdentifier("watch.outcome.skip")
-                    Button("Next") {
-                        if let next = WatchOutcomeBeat(rawValue: beat.rawValue + 1) {
-                            beat = next
-                        }
-                    }
-                    .buttonStyle(.borderedProminent)
-                    .tint(IronroadStyle.phoneBronze)
-                    .accessibilityIdentifier("watch.outcome.next")
+                    Button("Next") { advance(frame) }
+                        .buttonStyle(.borderedProminent)
+                        .tint(IronroadStyle.phoneBronze)
+                        .accessibilityIdentifier("watch.outcome.next")
                 }
                 .font(IronroadStyle.gameFont(size: 13))
             } else {
@@ -172,6 +229,16 @@ struct WatchWorkoutOutcomeScreen: View {
             }
         }
         .padding(.horizontal, 5)
+    }
+
+    private func advance(_ frame: WatchLevelUpSequence.Frame) {
+        guard coordinator.isCurrentPresentation(frame.presentation) else { return }
+        sequence.advance(frame)
+    }
+
+    private func skip(_ frame: WatchLevelUpSequence.Frame) {
+        guard coordinator.isCurrentPresentation(frame.presentation) else { return }
+        sequence.skip(frame)
     }
 
     private func workoutXP(_ outcome: WorkoutOutcomePayload) -> some View {

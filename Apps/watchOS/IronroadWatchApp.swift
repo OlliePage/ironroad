@@ -1,3 +1,4 @@
+import IronroadCore
 import SwiftUI
 
 @main
@@ -57,5 +58,7 @@ struct IronroadWatchApp: App {
             }
             .preferredColorScheme(.dark)
         }
+        WKNotificationScene(controller: WatchLevelUpNotificationController.self,
+                            category: WorkoutOutcomeCategoryIdentifier.levelUp.rawValue)
     }
 }

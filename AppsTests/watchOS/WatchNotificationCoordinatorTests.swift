@@ -298,6 +298,67 @@ struct WatchNotificationCoordinatorTests {
         try await Task.sleep(for: .seconds(3))
     }
 
+    @Test("Held Watch page controls are retired by changed content and connection scope")
+    func pageOwnershipIncludesCanonicalContent() async throws {
+        let outcome = try watchLevelOutcome()
+        let api = WatchOutcomeAPIFake(outcomes: [outcome.id: outcome])
+        let coordinator = makeCoordinator(center: .init(state: .authorized), application: .init(), api: api)
+        await coordinator.receive(userInfo: watchPushPayload(eventID: outcome.id), isForeground: false)
+        let original = try #require(coordinator.presentedOutcome?.canonical)
+        #expect(coordinator.isCurrentPresentation(original))
+        let changed = WatchCanonicalPresentation(
+            item: .outcome(try watchCurrentStatsOutcome(id: outcome.id)),
+            generation: original.generation, id: original.id)
+        coordinator.presentedOutcome = .canonical(changed)
+        #expect(!coordinator.isCurrentPresentation(original))
+        #expect(coordinator.isCurrentPresentation(changed))
+        coordinator.configure(clientProvider: { api }, retryImmediately: false,
+                              connection: .init(readScope: "replacement-page-scope", configurationVersion: 1))
+        #expect(!coordinator.isCurrentPresentation(changed))
+        #expect(await api.markedEventIDs().isEmpty)
+    }
+
+    @Test("A native Watch notification preview cannot fetch, celebrate or acknowledge canonical state")
+    func notificationPreviewDoesNotAcceptCanonicalState() async throws {
+        let api = WatchOutcomeAPIFake(outcomes: [watchEventID(81): try watchLevelOutcome(id: watchEventID(81))])
+        let haptics = WatchHapticFake()
+        let coordinator = makeCoordinator(center: .init(state: .authorized), application: .init(),
+                                          api: api, haptics: haptics)
+        let notification = WatchLevelUpNotificationState()
+        notification.receive(watchLevelUpNotificationContent())
+        #expect(notification.preview?.eventID == watchEventID(81))
+        #expect(coordinator.presentedOutcome == nil)
+        #expect(await api.outcomeRequestCount() == 0)
+        #expect(await api.markedEventIDs().isEmpty)
+        #expect(haptics.played.isEmpty)
+        // The existing native action still uses the normal canonical route.
+        await coordinator.receive(userInfo: watchLevelUpNotificationContent().userInfo, isForeground: false)
+        #expect(await api.outcomeRequestCount() == 1)
+        #expect(coordinator.presentedOutcome?.canonical?.item.id == watchEventID(81))
+        #expect(await api.markedEventIDs().isEmpty)
+        #expect(haptics.played == [.levelUp])
+    }
+
+    @Test("The real Watch app mounts the parchment with its captured render receipt")
+    func actualWatchSheetShowsLevelUp() async throws {
+        let outcome = try watchLevelOutcome(id: watchEventID(83))
+        let api = WatchOutcomeAPIFake(outcomes: [outcome.id: outcome])
+        let coordinator = WatchNotificationCoordinator.shared
+        coordinator.configure(clientProvider: { api }, retryImmediately: false,
+                              connection: .init(readScope: "watch-hosted-parchment", configurationVersion: 0))
+        defer { coordinator.configure(clientProvider: { nil }, retryImmediately: false) }
+        await coordinator.receive(userInfo: watchPushPayload(eventID: outcome.id), isForeground: false)
+        for _ in 0..<100 {
+            if await api.markedEventIDs() == [outcome.id] { break }
+            try await Task.sleep(for: .milliseconds(50))
+        }
+        #expect(await api.markedEventIDs() == [outcome.id])
+        #expect(coordinator.presentedOutcome?.canonical?.item == .outcome(outcome))
+        print("WATCH_PARCHMENT_VISUAL_READY")
+        fflush(nil)
+        try await Task.sleep(for: .seconds(3))
+    }
+
     @Test("Missing-client foreground fallback recovers without poisoning deduplication")
     func missingClientRecovers() async throws {
         let outcome = try watchLevelOutcome()

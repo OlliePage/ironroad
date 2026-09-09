@@ -3,6 +3,7 @@ import ImageIO
 import IronroadCore
 import SwiftUI
 import Testing
+@preconcurrency import UserNotifications
 @testable import Ironroad
 
 @Suite("Watch outcome reducer")
@@ -168,6 +169,184 @@ struct WatchOutcomeReducerTests {
         #expect(reducer.outcome.presentation.title == "Server words ✦ exactly")
         #expect(reducer.outcome.presentation.actionTitle == "Stored action copy")
     }
+}
+
+@MainActor
+@Suite("Watch parchment presentation")
+struct WatchLevelUpSequenceTests {
+    @Test("Only canonical actual increases produce ordered Watch congratulations")
+    func canonicalGainFacts() throws {
+        let legacy = WatchLevelUpGain.gains(in: .outcome(try watchLevelOutcome()))
+        #expect(legacy.map(\.skill) == [.chest, .triceps])
+        #expect(legacy.map(\.before) == [1, 1])
+        #expect(legacy.map(\.after) == [4, 2])
+        #expect(legacy[0].congratulations == "Congratulations!\nYou advanced 3 Chest levels.")
+        #expect(legacy[1].newLevel == "Your Triceps level is now 2.")
+        let current = WatchLevelUpGain.gains(in: .outcome(try watchCurrentStatsOutcome()))
+        #expect(current.map(\.skill) == [.endurance])
+        #expect(current[0].congratulations == "Congratulations!\nYou advanced an Endurance level.")
+        #expect(WatchLevelUpGain.gains(in: .outcome(try watchCurrentStatsOutcome(collateralIncrease: false))).isEmpty)
+        #expect(WatchLevelUpGain.gains(in: .outcome(try watchOrdinaryOutcome())).isEmpty)
+        #expect(WatchLevelUpGain.gains(in: .outcome(try watchZeroOutcome())).isEmpty)
+        #expect(WatchLevelUpGain.gains(in: .correction(try watchCorrection())).isEmpty)
+    }
+
+    @Test("Continue and Skip carry page identity and cannot skip a successor")
+    func heldControlsCannotAdvanceSuccessor() throws {
+        let sequence = WatchLevelUpSequence()
+        let first = WatchCanonicalPresentation(item: .outcome(try watchLevelOutcome()), generation: 1, id: UUID())
+        sequence.activate(first)
+        let chest = try #require(sequence.currentFrame)
+        sequence.advance(chest)
+        let triceps = try #require(sequence.currentFrame)
+        #expect(triceps.reducer.levelUp?.skill == .triceps)
+        sequence.advance(chest)
+        sequence.skip(chest)
+        #expect(sequence.currentFrame == triceps)
+        sequence.advance(triceps)
+        #expect(sequence.currentFrame?.reducer.beat == .finalSummary)
+
+        let replacement = WatchCanonicalPresentation(item: first.item, generation: 2, id: UUID())
+        sequence.activate(replacement)
+        let replacementFrame = try #require(sequence.currentFrame)
+        #expect(replacementFrame.reducer.levelUp?.skill == .chest)
+        sequence.skip(triceps)
+        #expect(sequence.currentFrame == replacementFrame)
+        sequence.skip(replacementFrame)
+        #expect(sequence.currentFrame?.reducer.beat == .finalSummary)
+    }
+
+    @Test("A same-ID first-gain upgrade immediately reaches facts under both controls")
+    func noLevelUpgradeFinishesImmediately() throws {
+        for reduceMotion in [false, true] {
+            for usesSkip in [false, true] {
+                let sequence = WatchLevelUpSequence()
+                let id = UUID()
+                let original = WatchCanonicalPresentation(
+                    item: .outcome(try watchOrdinaryOutcome(id: watchEventID(82))), generation: 3, id: id)
+                sequence.activate(original, reduceMotion: reduceMotion)
+                let oldFrame = try #require(sequence.currentFrame)
+                let upgraded = WatchCanonicalPresentation(
+                    item: .outcome(try watchCurrentStatsOutcome(id: watchEventID(82))), generation: 3, id: id)
+                sequence.activate(upgraded, reduceMotion: reduceMotion)
+                let newFrame = try #require(sequence.currentFrame)
+                #expect(newFrame.reducer.levelUp?.skill == .endurance)
+                sequence.advance(oldFrame)
+                sequence.skip(oldFrame)
+                #expect(sequence.currentFrame == newFrame)
+                if usesSkip { sequence.skip(newFrame) } else { sequence.advance(newFrame) }
+                let completed = try #require(sequence.currentFrame)
+                #expect(completed.reducer.beat == .finalSummary)
+                #expect(completed.reducer.outcome.totalXP == 250)
+                #expect(completed.reducer.outcome.progression == upgraded.item.workoutOutcome?.progression)
+
+                let acknowledged = WatchCanonicalPresentation(
+                    item: .outcome(watchOutcomeCopy(completed.reducer.outcome, seenAt: Date())), generation: 3, id: id)
+                sequence.activate(acknowledged, reduceMotion: reduceMotion)
+                #expect(sequence.currentFrame?.reducer.beat == .finalSummary)
+                #expect(sequence.currentFrame?.reducer.levelUp == nil)
+            }
+        }
+    }
+
+    @Test("Same-ID content changes retain consumed skills and reject held old content")
+    func sameIdentityRetainsConsumedSkills() throws {
+        let sequence = WatchLevelUpSequence()
+        let outcome = try watchLevelOutcome()
+        let accepted = WatchCanonicalPresentation(item: .outcome(outcome), generation: 4, id: UUID())
+        sequence.activate(accepted)
+        sequence.advance(try #require(sequence.currentFrame))
+        let oldTriceps = try #require(sequence.currentFrame)
+        let updated = WatchCanonicalPresentation(
+            item: .outcome(watchOutcomeCopy(outcome, seenAt: Date())), generation: 4, id: accepted.id)
+        sequence.activate(updated)
+        let newTriceps = try #require(sequence.currentFrame)
+        #expect(newTriceps.reducer.levelUp?.skill == .triceps)
+        #expect(newTriceps.reducer.levelUpNumber == 2)
+        sequence.skip(oldTriceps)
+        #expect(sequence.currentFrame == newTriceps)
+        sequence.advance(newTriceps)
+        #expect(sequence.currentFrame?.reducer.beat == .finalSummary)
+        sequence.activate(.init(item: .correction(try watchCorrection()), generation: 4, id: UUID()))
+        #expect(sequence.currentFrame == nil)
+    }
+
+    @Test("A notification update replaces artwork and invalid metadata keeps ordinary text")
+    func notificationPreviewFallsBackWithoutInferringFacts() throws {
+        let state = WatchLevelUpNotificationState()
+        let content = watchLevelUpNotificationContent()
+        state.receive(content)
+        #expect(state.preview?.skill == .chest)
+        #expect(state.preview?.title == content.title)
+        #expect(state.preview?.body == content.body)
+        content.userInfo["icon_token"] = "skill.unrecognised"
+        content.body = "Chest level 99 is only text, never a new canonical fact."
+        state.receive(content)
+        #expect(state.preview == nil)
+        #expect(state.envelope.body == content.body)
+        content.userInfo["icon_token"] = "skill.endurance"
+        content.categoryIdentifier = WorkoutOutcomeCategoryIdentifier.correction.rawValue
+        state.receive(content)
+        #expect(state.preview == nil)
+        content.categoryIdentifier = WorkoutOutcomeCategoryIdentifier.levelUp.rawValue
+        content.title = String(repeating: "a", count: 150)
+        content.body = String(repeating: "b", count: 600)
+        state.receive(content)
+        #expect(state.preview == nil)
+        #expect(state.envelope.title.utf8.count == WatchNotificationEnvelope.maximumTitleBytes)
+        #expect(state.envelope.body.utf8.count == WatchNotificationEnvelope.maximumBodyBytes)
+    }
+
+    @Test("Small and large Watch layouts retain visible paper and local skill pixels")
+    func renderParchmentLayouts() throws {
+        let state = WatchLevelUpNotificationState()
+        state.receive(watchLevelUpNotificationContent())
+        let preview = try #require(state.preview)
+        let gain = try #require(WatchLevelUpGain.gains(in: .outcome(try watchLevelOutcome())).first)
+        for width: CGFloat in [162, 198] {
+            let dialog = WatchLevelUpDialog(gain: gain, pageNumber: 1, pageCount: 2,
+                recordedAt: Date(timeIntervalSince1970: 1_788_943_800), continueAction: {}, skipAction: {})
+            // Export the actual fact component, since ImageRenderer does not
+            // render Watch ScrollView backing views. The app-sheet test below
+            // supplies separate full-screen runtime evidence.
+            try exportWatchParchment(dialog.facts.padding(13).background { LevelUpParchment() },
+                width: width, name: "watch-level-up-\(Int(width)).png")
+            try exportWatchParchment(WatchLevelUpNotificationCard(preview: preview),
+                width: width, name: "watch-notification-\(Int(width)).png")
+        }
+        try exportWatchParchment(WatchLevelUpNotificationCard(preview: preview)
+            .environment(\.dynamicTypeSize, .accessibility2), width: 162,
+            name: "watch-notification-large-text.png")
+    }
+}
+
+@MainActor
+private func exportWatchParchment<Content: View>(_ content: Content, width: CGFloat, name: String) throws {
+    let renderer = ImageRenderer(content: content.frame(width: width).environment(\.colorScheme, .dark))
+    renderer.scale = 2
+    let image = try #require(renderer.cgImage)
+    #expect(image.width == Int(width * 2))
+    #expect(image.height > 100)
+    let data = try #require(image.dataProvider?.data)
+    let bytes = Data(bytes: try #require(CFDataGetBytePtr(data)), count: CFDataGetLength(data))
+    let colours = Set(stride(from: 0, to: bytes.count - 3, by: 4).map { bytes[$0..<($0 + 4)] })
+    #expect(colours.count > 30)
+    let directory = try #require(FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first)
+    try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+    let output = directory.appendingPathComponent(name)
+    let destination = try #require(CGImageDestinationCreateWithURL(output as CFURL, "public.png" as CFString, 1, nil))
+    CGImageDestinationAddImage(destination, image, nil)
+    #expect(CGImageDestinationFinalize(destination))
+}
+
+func watchLevelUpNotificationContent() -> UNMutableNotificationContent {
+    let content = UNMutableNotificationContent()
+    content.title = "4 levels gained!"
+    content.body = "Chest 1 → 4 · Triceps 1 → 2 · +497 XP."
+    content.categoryIdentifier = WorkoutOutcomeCategoryIdentifier.levelUp.rawValue
+    content.userInfo = ["schema_version": 1, "event_id": watchEventID(81),
+                        "route": "workout_outcome", "icon_token": "skill.chest"]
+    return content
 }
 
 func watchEventID(_ index: Int) -> String {
