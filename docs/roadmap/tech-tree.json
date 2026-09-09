@@ -1,13 +1,14 @@
 {
   "meta": {
     "title": "Ironroad Tech Tree",
-    "asOf": "2026-09-06",
+    "asOf": "2026-09-09",
     "master": "25fb06b",
     "artifactUrl": "https://claude.ai/code/artifact/83226f18-9293-408c-840b-0bdaaba66308",
     "schematic": "docs/roadmap/production-schematic.md",
-    "note": "Edit this file, run python3 tools/roadmap/build_tech_tree.py (or claim.py, which runs it), commit the JSON and both built pages to master. The page is served by GitHub Pages from the public mirror repo in pagesRepo; tools/roadmap/publish_pages.sh pushes master's built page there (the merge hook and the Roadmap workflow call it).",
+    "note": "Edit this graph and rebuild both pages. Status is evidence-led, never inferred from a push. Roadmap-only changes three-way merge onto origin/master; Pages follows verified master, with source.json identifying the source commit. Install tools/roadmap/git_hooks.py for Git-native push validation and remote-confirmed local publication. Hosted Actions stays manual-only. See docs/roadmap/2026-09-08-full-game-audit.md.",
     "pagesUrl": "https://olliepage.github.io/p-b34bad6f3a43/",
-    "pagesRepo": "OlliePage/p-b34bad6f3a43"
+    "pagesRepo": "OlliePage/p-b34bad6f3a43",
+    "releaseCoverageRequired": true
   },
   "statuses": [
     {
@@ -15,7 +16,7 @@
       "label": "Live",
       "glyph": "●",
       "progress": 1.0,
-      "meaning": "On master; server code deployed to Fly, app code buildable from master."
+      "meaning": "On master and deployed or proven for this node: server behaviour verified on Fly, app behaviour demonstrated on a signed physical device."
     },
     {
       "id": "merged",
@@ -308,8 +309,8 @@
       "evidence": [
         "docs/product/2026-09-06-grill-session-decisions.md#5-every-workout-is-stamped-with-its-formula-version"
       ],
-      "updated": "2026-09-06",
-      "session": "s1-projection — S1 tasks 1-4 of 10 done and pushed on s1-projection (1826 tests green); task 4 is UNREVIEWED; open: Move Points read XP with P baked in, decision 3 prices them before P"
+      "updated": "2026-09-09",
+      "session": "codex/scoring-replay-repairs — S1-R and W4: continue preserved S1 implementation, repair ingestion/replay agreement and finish correction triggers before release"
     },
     {
       "id": "in-projection",
@@ -361,6 +362,23 @@
         "docs/product/2026-09-06-grill-session-decisions.md#7-everyone-starts-at-level-1-with-a-prologue-and-one-backfilled-session"
       ],
       "updated": "2026-09-06"
+    },
+    {
+      "id": "in-missed-workout-recovery",
+      "area": "ingest",
+      "title": "Recover workouts missed after connection",
+      "status": "designed",
+      "size": "M",
+      "summary": "Persist the Hevy connection boundary and recover every later missed workout through the canonical ingest/replay path. Bootstrap imports only the newest workout within fourteen days, once. Refine W6 after S1; duplicate triggers never award twice.",
+      "depends": [
+        "in-projection",
+        "in-backfill",
+        "in-reconcile"
+      ],
+      "evidence": [
+        "docs/superpowers/plans/2026-09-08-workout-only-punch-cards.md"
+      ],
+      "updated": "2026-09-08"
     },
     {
       "id": "pr-skills",
@@ -710,6 +728,23 @@
       "updated": "2026-09-05"
     },
     {
+      "id": "en-workout-only-xp",
+      "area": "energy",
+      "title": "Immediate workout XP and truthful outcomes",
+      "status": "merged",
+      "size": "M",
+      "summary": "Persist a per-workout finalization policy; selected new workouts receive neutral 1x XP and a canonical outcome in the initial score transaction. Receipt levels use the same effective totals as Stats. Existing Energy evidence behaviour remains the compatibility default. W1.",
+      "depends": [
+        "en-finalisation",
+        "nt-outcomes"
+      ],
+      "evidence": [
+        "docs/superpowers/plans/2026-09-08-immediate-workout-outcomes.md",
+        "https://github.com/OlliePage/ironroad/pull/55"
+      ],
+      "updated": "2026-09-09"
+    },
+    {
       "id": "nt-outcomes",
       "area": "outcomes",
       "title": "Workout outcomes",
@@ -790,17 +825,17 @@
       "id": "nt-apple-setup",
       "area": "outcomes",
       "title": "App IDs, APNs key and signed devices",
-      "status": "blocked",
+      "status": "active",
       "size": "M",
-      "summary": "Operator-only: enable push on both App IDs, create the .p8, stage its secrets without echo, sign real devices and register both. The runbook's steps 1, 2 and 6. Starts now, independent of the deploy (decision 15).",
-      "blocker": "Ollie: Apple developer account and devices",
+      "summary": "Runbook step 1 is done as of 2026-09-06: automatic signing with provisioning updates enabled Push Notifications on both uk.co.ollie.ironroad and .watch, registered the Apple Watch in the developer account, and the signed products carry aps-environment=development — with HealthKit and background delivery on the phone and neither on the Watch, exactly as step 1.5 requires. Only step 2 remains and it is operator-only: create the APNs token-auth .p8 in the portal, which Apple shows once, and stage its secrets with the runbook's non-echoing script.",
       "depends": [
         "nt-apns"
       ],
       "evidence": [
         "docs/operations/push-notifications.md"
       ],
-      "updated": "2026-09-06"
+      "updated": "2026-09-06",
+      "session": "master — App IDs and devices done; the APNs .p8 is the only operator step left"
     },
     {
       "id": "nt-closed-app-proof",
@@ -852,7 +887,7 @@
       "id": "nt-decay-warnings",
       "area": "outcomes",
       "title": "Decay warnings",
-      "status": "designed",
+      "status": "active",
       "size": "M",
       "summary": "One push a week at most during a layoff, counting rather than naming (three skills drop a level in the next few days); tapping it shows which; tile markers and the inbox carry the detail. Decision 23.",
       "depends": [
@@ -862,7 +897,8 @@
       "evidence": [
         "ironroad-app-spec.md#notifications"
       ],
-      "updated": "2026-09-06"
+      "updated": "2026-09-06",
+      "session": "n1-digest — N1 task 1 of 5 done, reviewed and fixed, pushed on n1-digest; tasks 2-5 (copy, v32 migration, store, wiring) not started, briefs extracted"
     },
     {
       "id": "nt-rollback",
@@ -879,6 +915,23 @@
         "docs/product/2026-09-06-grill-session-decisions.md#24-corrections-are-a-second-kind-of-notification"
       ],
       "updated": "2026-09-06"
+    },
+    {
+      "id": "nt-inbox-recovery",
+      "area": "outcomes",
+      "title": "Reliable phone outcome queue and seen retries",
+      "status": "merged",
+      "size": "M",
+      "summary": "Queue push and foreground discoveries once, isolate connection changes, persist rendered seen receipts across failures and restarts, and refresh current Stats when canonical outcomes arrive. W2; no new polling timer.",
+      "depends": [
+        "nt-iphone"
+      ],
+      "evidence": [
+        "docs/superpowers/plans/2026-09-08-reliable-phone-outcome-inbox.md",
+        "https://github.com/OlliePage/ironroad/commit/0c978d4f03ab91d928e358ba477b482871ec2a4f",
+        "https://github.com/OlliePage/ironroad/pull/56"
+      ],
+      "updated": "2026-09-09"
     },
     {
       "id": "it-barbell",
@@ -950,7 +1003,7 @@
       "title": "The Bag tab",
       "status": "merged",
       "size": "M",
-      "summary": "During a fight the bag is the BAG box of the loadout strip and its stacks are cards in the hand; the bottom tile row keeps Map lit (the art brief supersedes the Map-becomes-Bag layout). The pure model exists in FightSession.",
+      "summary": "Merged bag/loadout and FightSession model. Approved fight composition retains BAG as the bottom navigation tile; stacks stay reachable through loadout/card surfaces. Historical Map-lit art brief superseded by the 2026-09-08 visual standard.",
       "depends": [
         "it-bag-server",
         "fi-session-model"
@@ -962,7 +1015,7 @@
         "docs/superpowers/plans/2026-09-04-fight-hand-and-screen.md",
         "research/art/ironroad-art-brief.md"
       ],
-      "updated": "2026-09-06"
+      "updated": "2026-09-08"
     },
     {
       "id": "it-drop-table",
@@ -1120,18 +1173,30 @@
     {
       "id": "it-charged-items",
       "area": "items",
-      "title": "Charged XP items",
-      "status": "blocked",
+      "title": "The Whetstone",
+      "status": "designed",
       "size": "M",
-      "summary": "The late-game carrot: a charged doubler denominated in levels, re-winnable so the chase survives being caught, rarity rising on the pet curve, the skill the player's choice.",
+      "summary": "The late-game carrot, settled 2026-09-06: a Whetstone holds half a level of bonus XP and doubles earned XP only, so lamps and bonus events pass through untouched and burn no charge; one charge size whatever the rarity; no rarer 3x tier; the player picks the skill; rarity rises on the pet curve. Re-winnable, so the chase survives being caught.",
       "depends": [
         "it-lamps"
       ],
       "evidence": [
-        "ironroad-app-spec.md#proposed-charged-xp-items-are-the-late-game-carrot"
+        "ironroad-app-spec.md#the-whetstone-is-the-late-game-carrot"
       ],
-      "updated": "2026-09-06",
-      "blocker": "Ollie: charge size per rarity, 2× or a rarer 3×, whether granted XP consumes charges, the name"
+      "updated": "2026-09-06"
+    },
+    {
+      "id": "it-degradation",
+      "area": "items",
+      "title": "Gear degrades with use",
+      "status": "open",
+      "size": "M",
+      "summary": "Worn gear wears out, which is what a campfire repairs and what gives Move Points a sink besides walking. Nothing describes it yet: 'degradation' appears once in the spec, as an aside about OSRS charges. Needs the rule (what wears, how fast, what a worn item does at zero) before wd-campfire-services can be built.",
+      "depends": [
+        "it-catalogue"
+      ],
+      "evidence": [],
+      "updated": "2026-09-06"
     },
     {
       "id": "it-cosmetics",
@@ -1185,7 +1250,7 @@
       "id": "it-scroll-rules",
       "area": "items",
       "title": "Scrolls never expire",
-      "status": "designed",
+      "status": "active",
       "size": "S",
       "summary": "No expiry, no perished state, one scroll open at a time, no new scroll while one is live, a container of their own outside the 28-slot bag; sessions_in_window becomes sessions_since_issue. Decision 20.",
       "depends": [
@@ -1194,7 +1259,8 @@
       "evidence": [
         "docs/product/2026-09-06-grill-session-decisions.md#20-clue-scrolls-never-expire"
       ],
-      "updated": "2026-09-06"
+      "updated": "2026-09-06",
+      "session": "g6-collections — G6 tasks 1-3 done and pushed on g6-collections (1811 tests green, UNREVIEWED); task 4 (spec corrections) and the whole movement-table half not started"
     },
     {
       "id": "it-movement-table",
@@ -1334,15 +1400,16 @@
       "title": "Journey view",
       "status": "designed",
       "size": "L",
-      "summary": "A close follow camera behind the walking character becomes home; the top-down plate stops being the stage. Portrait, perspective, the road receding.",
+      "summary": "Approved Closer map framing: a large readable live traveller plus enough surrounding route to navigate, perspective follow camera in portrait. Calibrate on phone, not the old atlas. Parchment chart remains a separate route-choice surface.",
       "depends": [
-        "ch-app-loader",
-        "wd-move-points"
+        "wd-move-points",
+        "ch-realitykit",
+        "ch-visual-standard"
       ],
       "evidence": [
         "docs/product/2026-09-03-journey-view-and-living-world.md#journey-view--home"
       ],
-      "updated": "2026-09-05"
+      "updated": "2026-09-08"
     },
     {
       "id": "wd-route-map",
@@ -1381,14 +1448,14 @@
       "title": "Drawn 2D world props",
       "status": "open",
       "size": "L",
-      "summary": "The rendering amendment for the world: drawn 2D props over the 3D-authored character. Creatures moved to fi-creature-art (two drawings over a blockout, decision 36). Runs before any prop authoring.",
+      "summary": "The rendering amendment for the world: are props drawn 2D over the 3D-authored character, or modelled? Creatures moved to fi-creature-art (two drawings over a blockout, decision 36). Must now also sort each prop class between the drawn, scripted and generated-mesh routes (ch-mesh-inputs). Ollie's look decision; runs before any prop authoring.",
       "depends": [
         "ch-art-contract"
       ],
       "evidence": [
         "docs/product/2026-09-03-fights-monsters-and-loot.md"
       ],
-      "updated": "2026-09-06"
+      "updated": "2026-09-07"
     },
     {
       "id": "wd-shortcuts",
@@ -1460,7 +1527,7 @@
       "title": "The shop screen",
       "status": "designed",
       "size": "S",
-      "summary": "The merchant's stall on the phone: today's stock, the coin stack, sell and buy over the three shop routes.",
+      "summary": "Merchant stall: today's stock, fixed-point Move Point balance/prices, sell and buy via shop routes. No coin stack; currency conversion is wd-move-point-economy.",
       "depends": [
         "wd-coins-shop",
         "wd-move-point-economy"
@@ -1468,7 +1535,7 @@
       "evidence": [
         "docs/superpowers/plans/2026-09-06-coins-and-shop.md"
       ],
-      "updated": "2026-09-06"
+      "updated": "2026-09-08"
     },
     {
       "id": "wd-audio",
@@ -1489,33 +1556,32 @@
       "id": "wd-campfire-services",
       "area": "world",
       "title": "Campfire services",
-      "status": "blocked",
+      "status": "designed",
       "size": "S",
-      "summary": "What a campfire does beyond setting the respawn point. The world design says restore and upgrade; the Energy rule says recovery is not the world's to write.",
+      "summary": "Settled 2026-09-06: a campfire sets the respawn point and repairs degraded gear, priced in Move Points, so mending competes with walking. It does not restore Energy — Energy is a real-world cooldown and recovery is not the world's to write. Needs it-degradation, since nothing degrades yet.",
       "depends": [
+        "it-degradation",
         "wd-nodes"
       ],
       "evidence": [
-        "docs/product/2026-09-02-world-map-and-journey-progression.md"
+        "docs/product/2026-09-02-world-map-and-journey-progression.md#nodes"
       ],
-      "updated": "2026-09-06",
-      "blocker": "Ollie: whether a campfire restores Energy and upgrades gear, or only sets respawn"
+      "updated": "2026-09-06"
     },
     {
       "id": "wd-region-lifecycle",
       "area": "world",
       "title": "Region lifecycle",
-      "status": "blocked",
+      "status": "designed",
       "size": "S",
-      "summary": "Archive or persist a finished region; a killed boss's region is never regenerated; what the map shows of the road behind.",
+      "summary": "Settled 2026-09-06: the road runs one way, in the Slay the Spire shape. Campfires and killed bosses are the checkpoints that move the save forward; everything behind the last checkpoint archives and is never regenerated. A region whose checkpoint is not yet reached persists, and a death returns you to its beginning.",
       "depends": [
         "wd-generator-swift"
       ],
       "evidence": [
-        "docs/product/2026-09-02-world-map-and-journey-progression.md"
+        "docs/product/2026-09-02-world-map-and-journey-progression.md#death"
       ],
-      "updated": "2026-09-06",
-      "blocker": "Ollie: archive or persist finished regions"
+      "updated": "2026-09-06"
     },
     {
       "id": "wd-move-points-projection",
@@ -1587,6 +1653,34 @@
       "updated": "2026-09-06"
     },
     {
+      "id": "wd-hero-meshes",
+      "area": "world",
+      "title": "Hero world assets by the generated-mesh route",
+      "status": "open",
+      "size": "L",
+      "summary": "Ruins, stalls, carts, gates and the six boss assets: the complex, one-off, non-repeating world art a script is bad at. Generated mesh in, script decimates to the §11.3 budget and exports. Shape depends on whether props are drawn or modelled.",
+      "depends": [
+        "wd-props-2d",
+        "ch-mesh-inputs"
+      ],
+      "evidence": [],
+      "updated": "2026-09-07"
+    },
+    {
+      "id": "wd-stage-props",
+      "area": "world",
+      "title": "Script-authored stage props",
+      "status": "open",
+      "size": "M",
+      "summary": "Trail stone, fire, bedroll, anvil, stall, chest, cairn, gate and the tree and rock families: 200-1500 triangles each, needed as families with variation, so written as Blender scripts rather than generated. The other half of the sorting table.",
+      "depends": [
+        "wd-props-2d",
+        "ch-mesh-inputs"
+      ],
+      "evidence": [],
+      "updated": "2026-09-07"
+    },
+    {
       "id": "ch-contract",
       "area": "character",
       "title": "Character contract v1.0.0 (§13.22)",
@@ -1619,18 +1713,20 @@
     {
       "id": "ch-body-resculpt-wip",
       "area": "character",
-      "title": "Retire the abandoned body re-sculpt",
-      "status": "open",
+      "title": "The abandoned body re-sculpt, retired",
+      "status": "merged",
       "size": "S",
-      "summary": "The avatar line's last commit (bc07af2) was a rescued WIP re-sculpt of the procedural body inside body.py, superseded the same day by AD-009 (Blender scripts). It leaves five tests red: test_chest_width_growth_band, test_growth_bands[L-case0/1], test_camp_reach_poses_do_not_self_intersect and test_T_ANM_07 (sit_down). Revert the WIP's body changes (or finish them to the bands) and rebuild the manifests so the module suite is green again.",
+      "summary": "bc07af2 rescued an unreviewed, untested re-sculpt of the procedural body into body.py; AD-009 superseded the approach the same day (geometry is a Blender script now), and it left five tests red. body.py is reverted to its pre-WIP state, which is the state the committed assets were built from: the module suite is green (606 pass, 15 skip) and every manifest verifies, so no rebuild was needed. The two plan documents the WIP also carried are kept.",
       "depends": [
         "ch-pipeline"
       ],
       "evidence": [
         "tools/character/ironroad_character/body.py",
-        "tools/character/tests/test_body_build.py"
+        "tools/character/tests/test_body_build.py",
+        "tools/character/tests/test_conformance.py"
       ],
-      "updated": "2026-09-06"
+      "updated": "2026-09-06",
+      "releaseExemption": "Historical retirement of an abandoned body approach; not a production asset."
     },
     {
       "id": "ch-texcoords",
@@ -1762,34 +1858,48 @@
       "id": "ch-style-anchor",
       "area": "character",
       "title": "Character style anchor",
-      "status": "designed",
+      "status": "branch",
       "size": "S",
-      "summary": "Painterly over 3D-authored geometry (decision 11; AD-010 accepted): produce design/style/character.png through the concept stage from the art brief's three renders (A fight, B world, C comparison); style lives in material and post, never in drawn frames.",
+      "summary": "USER-approved character/fight references and Closer map framing pinned with source/prompt/hash provenance (AD-016/018/019). Approves the target, not a finished mesh or live renderer. Earlier C painterly reference superseded.",
       "depends": [
         "ch-art-contract"
       ],
       "evidence": [
-        "design/concepts/character",
-        "docs/art/handover.md",
-        "research/art/ironroad-art-brief.md"
+        "design/style/approved-visuals.json",
+        "docs/art/visual-standard.md",
+        "tools/art/tests/test_validate_art.py"
       ],
-      "updated": "2026-09-06"
+      "updated": "2026-09-08",
+      "branch": "codex/v-rising-art-concepts"
     },
     {
       "id": "ch-body-script",
       "area": "character",
       "title": "Blender body script (A1/A2)",
-      "status": "open",
+      "status": "active",
+      "branch": "codex/avatar-body-source",
       "size": "L",
-      "summary": "tools/character/blender/body.py: lofted anatomy from the orthographic turnaround, regions, cleaned weights, three keys and two corners meeting the growth bands, UVs, a painted base colour. Conformance is the acceptance test.",
+      "summary": "tools/character/blender/body.py: authored anatomy, regions, cleaned weights, growth shapes, UVs and skin materials. The legacy three-input/five-target study is not the production freeze: AD-023 independent muscle growth must propagate first. Existing conformance and the new muscle/pose coverage are acceptance gates.",
       "depends": [
         "ch-style-anchor",
-        "ch-sculpted-loader"
+        "ch-sculpted-loader",
+        "ch-body-uv-seams",
+        "ch-muscle-growth"
       ],
       "evidence": [
-        "docs/art/handover.md#next-steps-in-order"
+        "docs/art/handover.md#next-steps-in-order",
+        "docs/character/2026-09-08-body-source.md",
+        "tools/character/blender/body.py",
+        "tools/character/tests_source/test_body_source.py",
+        "tools/character/scripts/body_demo.py",
+        "tools/character/tests_source/test_body_demo.py",
+        "design/authoring/2026-09-08-body-demo/README.md",
+        "design/authoring/2026-09-08-body-demo/demo.json",
+        "docs/character/2026-09-08-hero-motion.md",
+        "tools/character/tests_source/test_body_refinement.py"
       ],
-      "updated": "2026-09-05"
+      "updated": "2026-09-08",
+      "session": "codex/avatar-body-source — v8 source/rest-grid and selected motion checks pass; shoulders/skin remain provisional. Independent muscle growth, full posed conformance and art approval still gate body freeze"
     },
     {
       "id": "ch-garments",
@@ -1810,16 +1920,25 @@
       "id": "ch-animation",
       "area": "character",
       "title": "Clips and walk variants (N1/N3)",
-      "status": "open",
+      "status": "active",
       "size": "M",
       "summary": "The seventeen registry clips authored in Blender and imported rest-relative; heavy and light walks tuned to the root-motion distances.",
       "depends": [
-        "ch-body-script"
+        "ch-body-script",
+        "ch-visual-standard"
       ],
       "evidence": [
-        "docs/superpowers/plans/2026-09-04-production-avatar-punch-card.md"
+        "docs/superpowers/plans/2026-09-04-production-avatar-punch-card.md",
+        "docs/character/2026-09-08-hero-motion.md",
+        "tools/character/blender/locomotion.py",
+        "tools/character/tests_source/test_locomotion_source.py",
+        "tools/character/scripts/source_intersections.py",
+        "tools/character/tests_source/test_source_intersections.py",
+        "design/authoring/2026-09-08-hero-motion/README.md",
+        "design/authoring/2026-09-08-hero-motion/demo.json"
       ],
-      "updated": "2026-09-05"
+      "updated": "2026-09-08",
+      "session": "codex/avatar-body-source — Four authored clips, relaxed arms and breathing; selected v8 pose checks pass. Fixed-pelvis skating, camp endpoints, proposed pelvis amendment and full 17-clip acceptance remain open"
     },
     {
       "id": "ch-gate2",
@@ -1827,15 +1946,16 @@
       "title": "Gate 2: conformance on the real body",
       "status": "open",
       "size": "M",
-      "summary": "The conformance suite green on the scripted body and garments; a visual review at sprite scale.",
+      "summary": "Conformance green on the real scripted body/garments and registered clips, preserving growth extremes and armour transmission. Live visual review follows the approved standard; sprite-scale stills alone cannot sign off the new live character.",
       "depends": [
         "ch-garments",
-        "ch-animation"
+        "ch-animation",
+        "ch-visual-standard"
       ],
       "evidence": [
         "docs/superpowers/plans/2026-09-04-production-avatar-punch-card.md"
       ],
-      "updated": "2026-09-05"
+      "updated": "2026-09-08"
     },
     {
       "id": "ch-signoff",
@@ -1843,16 +1963,19 @@
       "title": "Visual sign-off against the reference",
       "status": "open",
       "size": "M",
-      "summary": "A stranger session scores the character at both profiles against the rubric: mean at least 8, none below 6. Bake time and sprite memory within the D2 budget.",
+      "summary": "Blind review of real live map/fight/equipment captures against the approved visual standard: mean at least 8, none below 6. Include growth/kit matrix and motion evidence; separate stills bake budgets from sustained phone performance.",
       "depends": [
         "ch-gate2",
         "ch-renderer",
-        "ch-app-loader"
+        "ch-app-loader",
+        "ch-realitykit",
+        "ch-fight-treatment",
+        "qa-live-render-budget"
       ],
       "evidence": [
         "docs/art/critique-rubric.md"
       ],
-      "updated": "2026-09-05"
+      "updated": "2026-09-08"
     },
     {
       "id": "ch-skillcapes",
@@ -1895,13 +2018,15 @@
       "depends": [
         "ch-swift-port",
         "ch-texcoords",
-        "ch-contract"
+        "ch-contract",
+        "ch-runtime-proof",
+        "ch-visual-standard"
       ],
       "evidence": [
         "docs/product/2026-09-06-grill-session-decisions.md#37-the-character-has-two-rendering-treatments",
         "research/art/ironroad-art-brief.md"
       ],
-      "updated": "2026-09-06"
+      "updated": "2026-09-08"
     },
     {
       "id": "ch-fight-treatment",
@@ -1919,6 +2044,63 @@
         "research/art/ironroad-art-brief.md"
       ],
       "updated": "2026-09-06"
+    },
+    {
+      "id": "ch-mesh-inputs",
+      "area": "character",
+      "title": "Generated meshes as script inputs",
+      "status": "designed",
+      "size": "M",
+      "summary": "Meshy, CC0 kits and any generated mesh may be a committed input to a script or a drawing, never an exported source: provenance sidecar, licence in the decision log, a script does every downstream step, the manifest hashes the script's output. Amends art contract §6.",
+      "depends": [
+        "ch-art-contract"
+      ],
+      "evidence": [
+        "docs/superpowers/plans/2026-09-07-generated-mesh-inputs.md",
+        "docs/superpowers/specs/2026-09-07-generated-mesh-inputs.md"
+      ],
+      "updated": "2026-09-07"
+    },
+    {
+      "id": "ch-vrising-art-direction",
+      "area": "character",
+      "title": "V Rising-inspired art direction concepts",
+      "status": "branch",
+      "size": "M",
+      "summary": "Contract review and three visual candidates for a human, dimensional protagonist and matching world and props. Concept proposals only; no replacement style anchor or production asset approval.",
+      "depends": [
+        "ch-art-contract"
+      ],
+      "evidence": [
+        "design/concepts/character/2026-09-08-avatar-camera-comparison.html",
+        "design/concepts/character/2026-09-08-avatar-move-steps-128pt-iphone17pro-v2.png",
+        "design/concepts/character/2026-09-08-iphone17pro-comparison.html",
+        "design/concepts/character/2026-09-08-v-rising-a-game-realism.png",
+        "design/concepts/character/2026-09-08-v-rising-b-naturalistic.png",
+        "design/concepts/character/2026-09-08-v-rising-c-sculpted-clarity.png",
+        "docs/art/2026-09-08-miniature-3d-art-review.md"
+      ],
+      "updated": "2026-09-08",
+      "branch": "codex/v-rising-art-concepts"
+    },
+    {
+      "id": "ch-visual-standard",
+      "area": "character",
+      "title": "Approved visual standard and live-motion contract",
+      "status": "branch",
+      "size": "M",
+      "summary": "Promote the approved fight/character references, preserve the canonical mesh schema, reconcile renderer and handover authority, and make visual and motion acceptance requirements traceable and testable.",
+      "depends": [
+        "fi-fight-art-direction"
+      ],
+      "evidence": [
+        "design/style/approved-visuals.json",
+        "docs/art/visual-standard.md",
+        "docs/product/2026-09-08-intent-only-combat.md",
+        "tools/art/tests/test_validate_art.py"
+      ],
+      "updated": "2026-09-08",
+      "branch": "codex/v-rising-art-concepts"
     },
     {
       "id": "fi-design",
@@ -2053,7 +2235,7 @@
       "title": "Fight screens",
       "status": "merged",
       "size": "L",
-      "summary": "Stage, plates, intent panel with the stated damage, hand, END TURN and FLEE, loadout strip, coordinator, encounter card and the three endings under Apps/iOS/Fight, driven by FightSession. The art brief §2 to §4 is the current layout. The simulator build and the hand-played fight are fi-e2e.",
+      "summary": "Existing stage/plates, intent model, hand, END TURN/FLEE, loadout, coordinator and endings under Apps/iOS/Fight. Merged earlier presentation uses a placeholder stage/atlas avatar; it is not the approved live look. New composition is ch-visual-standard; intent/motion are fi-telegraph/fi-stage-motion.",
       "depends": [
         "fi-session-model",
         "fi-client"
@@ -2065,7 +2247,7 @@
         "docs/superpowers/plans/2026-09-04-fight-hand-and-screen.md",
         "research/art/ironroad-art-brief.md"
       ],
-      "updated": "2026-09-06"
+      "updated": "2026-09-08"
     },
     {
       "id": "fi-e2e",
@@ -2109,14 +2291,15 @@
       "title": "Compendium and bestiary cards",
       "status": "open",
       "size": "M",
-      "summary": "Four reveal states from the registry with no second copy; the wire types exist. The BG3-style card is the creature's own two drawings (decision 36). After a biome has appeared once, the compendium may say what it follows (decision 34).",
+      "summary": "Four reveal states derived from the registry, with creature idle/wind-up drawings as cards. Learned move information and true versioned Max Hit ceilings, not raw offensive scaling stats; retrospective biome explanation after discovery only.",
       "depends": [
-        "fi-core"
+        "fi-core",
+        "fi-bestiary-max-hit"
       ],
       "evidence": [
         "Sources/IronroadCore/FightPayloads.swift"
       ],
-      "updated": "2026-09-06"
+      "updated": "2026-09-08"
     },
     {
       "id": "fi-gathering",
@@ -2269,18 +2452,18 @@
     {
       "id": "fi-telegraph",
       "area": "fights",
-      "title": "The telegraph, stated three ways",
+      "title": "Intent-only enemy telegraphs",
       "status": "designed",
       "size": "S",
-      "summary": "Every enemy move is announced by the wound-up drawing, an intent icon naming the kind of move, and the exact damage number, always; the move's name and gloss are earned through the compendium. Motion is shunt-forward: translate to strike, jolt when hit, fade on death; Reduce Motion turns the shunt into a scale pulse. Decision 36.",
+      "summary": "Always show wound-up pose and attack-kind icon/accessible label; reveal name/gloss via the compendium. Never show predicted damage/range, including accessibility. Actual damage/MISS/CRIT only after resolution; true bestiary ceilings are fi-bestiary-max-hit. USER 2026-09-08 amends decision 36.",
       "depends": [
-        "fi-screens"
+        "fi-screens",
+        "ch-visual-standard"
       ],
       "evidence": [
-        "docs/product/2026-09-06-grill-session-decisions.md#36-fights-use-shunt-forward-motion-creatures-are-two-drawings-each",
-        "research/art/ironroad-art-brief.md"
+        "docs/product/2026-09-08-intent-only-combat.md"
       ],
-      "updated": "2026-09-06"
+      "updated": "2026-09-08"
     },
     {
       "id": "fi-creature-art",
@@ -2291,13 +2474,48 @@
       "summary": "Eighteen species and nine bosses, each an idle drawing and a wound-up drawing hand-drawn over a rough 3D blockout so perspective, proportion and line weight match the flat-rendered character; the same drawings serve as the bestiary cards. One painted backdrop per enemy family, recoloured. Fifty-four drawings, twenty-seven blockouts. Decision 36.",
       "depends": [
         "ch-fight-treatment",
-        "ch-style-anchor"
+        "ch-style-anchor",
+        "fi-blockout-trial"
       ],
       "evidence": [
         "docs/product/2026-09-06-grill-session-decisions.md#36-fights-use-shunt-forward-motion-creatures-are-two-drawings-each",
         "research/art/ironroad-art-brief.md"
       ],
       "updated": "2026-09-06"
+    },
+    {
+      "id": "fi-blockout-trial",
+      "area": "fights",
+      "title": "One creature blockout, end to end",
+      "status": "open",
+      "size": "S",
+      "summary": "The go/no-go spike: one creature through the whole generated-mesh route — image, mesh, decimate, pose to the fight camera, drawn over — scored blind against the rubric before twenty-seven blockouts are commissioned. Decides whether the subscription is bought.",
+      "depends": [
+        "ch-mesh-inputs",
+        "ch-style-anchor"
+      ],
+      "evidence": [],
+      "updated": "2026-09-07"
+    },
+    {
+      "id": "fi-fight-art-direction",
+      "area": "fights",
+      "title": "Fight art and card-stage visual direction",
+      "status": "branch",
+      "size": "M",
+      "summary": "Record the preferred closer-map framing; review fight art, rendering and interface contracts; propose a clearer phone fight screen and a matching two-treatment character study without runtime changes.",
+      "depends": [
+        "fi-screens",
+        "ch-vrising-art-direction"
+      ],
+      "evidence": [
+        "design/concepts/fight/2026-09-08-closer-hero-fight-iphone17pro-v3.png",
+        "design/concepts/fight/2026-09-08-fight-comparison.html",
+        "design/concepts/fight/2026-09-08-world-fight-same-traveller.png",
+        "docs/art/2026-09-08-fight-art-review.md"
+      ],
+      "updated": "2026-09-08",
+      "branch": "codex/v-rising-art-concepts"
     },
     {
       "id": "sh-iphone",
@@ -2501,6 +2719,23 @@
       "updated": "2026-09-06"
     },
     {
+      "id": "sh-connection-ux",
+      "area": "shell",
+      "title": "Settings screen tells you why it refused",
+      "status": "merged",
+      "size": "S",
+      "summary": "The server field's placeholder was the real server address, rendered in link blue, so an empty field looked filled in; Done then failed in silence with the reason buried at the end of a paragraph of small print. Found on a real phone, 2026-09-06.",
+      "depends": [
+        "sh-connection"
+      ],
+      "evidence": [
+        "Apps/iOS/SettingsScreen.swift",
+        "Tests/iOSUITests/IronroadUISmokeTests.swift"
+      ],
+      "updated": "2026-09-06",
+      "releaseExemption": "Completed owner setup usability fix, retained as history; clean friend setup is pl-friend-build."
+    },
+    {
       "id": "pl-fly",
       "area": "platform",
       "title": "Fly deployment",
@@ -2574,18 +2809,18 @@
       "id": "pl-physical-devices",
       "area": "platform",
       "title": "Signed builds on real devices",
-      "status": "blocked",
+      "status": "active",
       "size": "M",
-      "summary": "Keychain, HealthKit background delivery and WatchConnectivity between physical devices can only be proven on a normally signed iPhone with a paired Watch.",
-      "blocker": "Ollie: devices and signing",
+      "summary": "Signed Debug builds are installed on real hardware as of 2026-09-06: uk.co.ollie.ironroad on the paired iPhone 17 Pro and uk.co.ollie.ironroad.watch on the Apple Watch Ultra, the Watch copy propagated from the phone. The Watch was registered in the developer account by automatic provisioning. What that does not yet prove is behaviour: Keychain, HealthKit background delivery and WatchConnectivity all need the app driven by hand on both devices, with connection settings entered and Health access granted. The 12 Watch unit tests could not be driven onto the Watch from the command line (the runner crashes before it connects); they are pure logic with no device dependency and pass on the simulator, so this is a convenience, not a gap.",
       "depends": [
         "sh-connection",
         "en-sleep"
       ],
       "evidence": [
-        "HANDOVER.md#production-and-remaining-setup"
+        "docs/operations/push-notifications.md"
       ],
-      "updated": "2026-09-05"
+      "updated": "2026-09-06",
+      "session": "master — both apps installed on real hardware; the behaviours still need exercising by hand"
     },
     {
       "id": "pl-backups",
@@ -2763,6 +2998,98 @@
       "updated": "2026-09-06"
     },
     {
+      "id": "pl-dev-server",
+      "area": "platform",
+      "title": "The dev server",
+      "status": "designed",
+      "size": "L",
+      "summary": "A second hosted server Ollie can break. Production forwards each workout it has already fetched from Hevy into the dev server's fixture stash and drives its ingest, so the dev server needs no Hevy key and the isolation gate is untouched. Chosen 2026-09-06 over pointing Hevy at two servers, which would rest on an unverified Hevy capability. The receiving half already exists as POST /dev/hevy/workouts and GET /dev/ingest/:workoutID.",
+      "depends": [
+        "qa-rig",
+        "pl-fly"
+      ],
+      "evidence": [
+        "docs/superpowers/specs/2026-09-06-dev-server-design.md"
+      ],
+      "updated": "2026-09-06"
+    },
+    {
+      "id": "pl-dev-forwarder",
+      "area": "platform",
+      "title": "Production forwards a copy",
+      "status": "designed",
+      "size": "M",
+      "summary": "After the scoring transaction commits, production posts the workout it already fetched to the dev server and drives its ingest. Strictly fire-and-forget: a slow or dead dev server can neither delay Hevy's five-second acknowledgement nor fail an ingest, and a failure is logged and never retried into the real ledger.",
+      "depends": [
+        "pl-dev-server",
+        "in-webhook"
+      ],
+      "evidence": [],
+      "updated": "2026-09-06",
+      "releaseExemption": "Optional development fixture forwarding, not a player-facing release requirement."
+    },
+    {
+      "id": "pl-dev-deploy",
+      "area": "platform",
+      "title": "The dev server on Fly",
+      "status": "merged",
+      "size": "M",
+      "summary": "Deploy ironroad-qa-server as a second Fly app with its own volume. The two properties that blocked it are now deliberate opt-ins rather than impossibilities: QA_HOSTED_BIND moves the bind address (HOST alone still cannot, at all) and QA_TLS_TERMINATED_BY_PROXY serves plain HTTP behind a proxy that already terminates TLS. Both default off, so the desk keeps every guarantee. Still to do: a Dockerfile and fly.toml for the second app, the volume, the secrets, and the HTTP client the forwarder posts with.",
+      "depends": [
+        "pl-dev-server",
+        "pl-fly"
+      ],
+      "evidence": [
+        "Sources/IronroadServer/DevServerClient.swift"
+      ],
+      "updated": "2026-09-06"
+    },
+    {
+      "id": "pl-dev-auth",
+      "area": "platform",
+      "title": "Harden the dev routes for the internet",
+      "status": "designed",
+      "size": "S",
+      "summary": "The seven /dev routes were written for loopback. Exposed publicly they need a credential of production strength, a refusal that does not distinguish a wrong key from a missing one, and a decision about whether the destructive reset is reachable at all.",
+      "depends": [
+        "pl-dev-deploy"
+      ],
+      "evidence": [],
+      "updated": "2026-09-06"
+    },
+    {
+      "id": "pl-dev-rename",
+      "area": "platform",
+      "title": "Practice becomes Dev",
+      "status": "merged",
+      "size": "S",
+      "summary": "The second server was called practice, which is neither standard nor true. Renamed throughout to dev, the word everyone already uses beside prod: the Fly app, its volume, the forwarding types and their environment variables, the roadmap nodes, the docs and the world picker's own labels, which now read Prod and Dev. Ollie, 2026-09-07.",
+      "depends": [
+        "pl-dev-deploy"
+      ],
+      "evidence": [
+        "docs/operations/dev-server.md"
+      ],
+      "updated": "2026-09-07",
+      "releaseExemption": "Completed development-environment naming cleanup, retained as history; security is gated separately by pl-dev-auth."
+    },
+    {
+      "id": "sh-dev-app",
+      "area": "shell",
+      "title": "A dev app beside the real one",
+      "status": "blocked",
+      "size": "M",
+      "summary": "A second instance of the app on the same phone, pointed at the dev server: its own bundle id, Keychain and icon, so both worlds are available at once instead of re-typing a server address. Ollie asked for this; re-pointing the single app is the free alternative and the decision has not been taken.",
+      "blocker": "Ollie: a second app on the phone, or re-point the one app",
+      "depends": [
+        "pl-dev-deploy",
+        "sh-connection"
+      ],
+      "evidence": [],
+      "updated": "2026-09-06",
+      "releaseExemption": "Optional developer-only second app; the production game does not require it."
+    },
+    {
       "id": "qa-swift-suite",
       "area": "quality",
       "title": "Swift test suite",
@@ -2832,7 +3159,7 @@
       "title": "Character and bake suites",
       "status": "merged",
       "size": "M",
-      "summary": "On master since 2026-09-06. Module suite under IRONROAD_FAST=1: 602 pass, 14 skip, 5 fail; bake tests 153 pass; the five failures (chest width and growth bands, camp-reach self-intersection, T-ANM-07 sit_down) reproduce identically on a pristine checkout of the branch's last commit bc07af2, the abandoned anatomical re-sculpt superseded by AD-009, so they pre-date the merge; see ch-body-resculpt-wip. Manifests hash every module, so any edit means a full rebuild.",
+      "summary": "On master since 2026-09-06. Module suite under IRONROAD_FAST=1: 606 pass, 15 skip, none failing since the abandoned re-sculpt was retired (ch-body-resculpt-wip); bake tests 153 pass; every manifest verifies. Manifests hash every module, so any edit means a full rebuild before the assets and the code agree again.",
       "depends": [
         "ch-pipeline"
       ],
@@ -2925,16 +3252,17 @@
       "id": "qa-python-toolchain",
       "area": "quality",
       "title": "Python suites in the local gate",
-      "status": "open",
+      "status": "merged",
       "size": "S",
-      "summary": "The character, world and art suites run only when someone remembers. scripts/test.sh (or a gate script beside it) should run them when the tools are present, so a merged branch cannot rot them unnoticed. No hosted CI by decision.",
+      "summary": "scripts/test-python.sh gates the character (module + bake), world and art pytest suites locally; scripts/test.sh --python runs it after the Swift suite, and --full (only meaningful with --python) forwards to the ~30-min character conformance suite (plain ./scripts/test.sh is unchanged). Creates .venv and installs the pinned requirements only when new or changed (a checksum stamp avoids hitting the network otherwise); IRONROAD_FAST=1 by default. On this Mac: character 544 pass/4 fail/13 skip, bake 153 pass, world 273 pass, art 20 pass (Blender installed) -- python gate: 990 passed, 4 failed, exit 1. The 4 character failures are the already-filed ch-body-resculpt-wip (open), not a Card P regression -- qa-character-suites documents the same defect. Proven by breaking and reverting a world test locally, a clean 1787-test Swift run, and a review pass (--full reaching the gate through scripts/test.sh, offline-safe install, one gate headline on stdout).",
       "depends": [
         "qa-character-suites"
       ],
       "evidence": [
+        "scripts/test-python.sh",
+        "scripts/test.sh",
         "tools/character/tests",
-        "tools/world/tests",
-        "scripts/test.sh"
+        "tools/world/tests"
       ],
       "updated": "2026-09-06"
     },
@@ -2958,7 +3286,8 @@
         "pl-user-seams",
         "pl-notification-scoping",
         "in-projection",
-        "in-scoring-version"
+        "in-scoring-version",
+        "pl-dev-auth"
       ],
       "evidence": [],
       "updated": "2026-09-06"
@@ -2979,6 +3308,7 @@
         "nt-watch",
         "en-watch",
         "sh-connection",
+        "sh-brand-icon",
         "pl-privacy"
       ],
       "evidence": [],
@@ -3002,10 +3332,11 @@
         "qa-fixtures",
         "qa-world-suite",
         "qa-art-validator",
-        "qa-character-suites"
+        "qa-character-suites",
+        "qa-full-game-roadmap"
       ],
       "evidence": [],
-      "updated": "2026-09-06"
+      "updated": "2026-09-08"
     },
     {
       "id": "go-progression",
@@ -3061,6 +3392,7 @@
         "fi-gathering",
         "fi-wild-encounters",
         "sh-style",
+        "sh-tab-overlays",
         "fi-open-encounter",
         "fi-flee",
         "fi-damage-skills",
@@ -3069,10 +3401,15 @@
         "fi-telegraph",
         "wd-move-points-projection",
         "wd-region-tiers",
-        "wd-move-point-economy"
+        "wd-move-point-economy",
+        "wd-movement-markers",
+        "fi-stage-motion",
+        "qa-workout-to-world",
+        "qa-session-recovery",
+        "qa-economy-balance"
       ],
       "evidence": [],
-      "updated": "2026-09-06"
+      "updated": "2026-09-08"
     },
     {
       "id": "go-collections",
@@ -3148,7 +3485,6 @@
         "wd-audio",
         "wd-coins-shop",
         "wd-shop-ui",
-        "wd-reforge",
         "wd-region-lifecycle",
         "wd-campfire-services",
         "fi-bosses",
@@ -3162,10 +3498,13 @@
         "fi-creature-art",
         "it-equipment-ladder",
         "wd-generator-window",
-        "wd-region-tiers"
+        "wd-region-tiers",
+        "wd-scene-motion",
+        "qa-live-render-budget",
+        "qa-content-complete"
       ],
       "evidence": [],
-      "updated": "2026-09-06"
+      "updated": "2026-09-08"
     },
     {
       "id": "go-friends",
@@ -3183,10 +3522,12 @@
         "sh-friends",
         "sh-leaderboard",
         "pl-privacy-policy",
-        "pl-data-deletion"
+        "pl-data-deletion",
+        "pl-friend-build",
+        "qa-two-user-isolation"
       ],
       "evidence": [],
-      "updated": "2026-09-06"
+      "updated": "2026-09-08"
     },
     {
       "id": "go-prod-ready",
@@ -3206,10 +3547,11 @@
         "go-collections",
         "go-companions",
         "go-living-world",
-        "go-friends"
+        "go-friends",
+        "qa-release-rehearsal"
       ],
       "evidence": [],
-      "updated": "2026-09-06"
+      "updated": "2026-09-08"
     },
     {
       "id": "qa-roadmap-pages",
@@ -3217,7 +3559,7 @@
       "title": "Tech tree hosted on GitHub Pages (public mirror)",
       "status": "live",
       "size": "S",
-      "summary": "ironroad stays private; the built page is pushed to a public repo with a random name and served by Pages with a no-index tag. publish_pages.sh, the merge hook and the workflow are in place. The mirror repo itself must be created and Pages switched on by Ollie: one script, tools/roadmap/bootstrap_pages_mirror.sh.",
+      "summary": "The private source repository publishes only the roadmap to the existing public Pages mirror in meta.pagesUrl. The page is live; no bootstrap is outstanding. Push/freshness/concurrency hardening is qa-full-game-roadmap, with automatic paid Actions still off.",
       "depends": [
         "qa-fleet-docs"
       ],
@@ -3378,13 +3720,16 @@
       "id": "qa-vocabulary-scan",
       "area": "quality",
       "title": "The speech rule, enforced",
-      "status": "designed",
+      "status": "merged",
       "size": "S",
-      "summary": "The banned-vocabulary scan narrows from muscle groups and modalities to training actions (exercises, loads, rep counts, frequencies, sessions) and widens from fight copy to every display string, the prologue included; skill names and world requirements are allowed. The fight surface additionally speaks only in Hit points, Stamina and Chi by style, naming a skill only on a lock label. Decision 1; the art brief §4.",
+      "summary": "The banned-vocabulary scan narrows from muscle groups and modalities to training actions (exercises, loads, rep counts, frequencies, sessions) and widens from fight copy to every display string, the prologue included; skill names and world requirements are allowed. The fight surface additionally speaks only in Hit points, Stamina and Chi by style, naming a skill only on a lock label. Decision 1; the art brief §4. Enforced across every IronroadCore string table, which a registry test requires to be registered and clean; the fight surface has its own stricter rule. Honest limit: the SwiftUI literals under Apps/ were scoped out of this plan and are not scanned, and the whole-branch review found real violations there that no tier exempts (the watch's daily and weekly quest headers, and the Energy spend line). Registration is a convention, not yet a mechanism: nothing forces the next string table to register.",
       "depends": [
         "qa-fight-suite"
       ],
       "evidence": [
+        "Sources/IronroadCore/DisplayCopyPolicy.swift",
+        "Sources/IronroadCore/DisplayCopyRegistry.swift",
+        "Tests/IronroadCoreTests/DisplayCopyPolicyTests.swift",
         "docs/product/2026-09-06-grill-session-decisions.md#1-the-no-instruction-rule-is-split-in-two",
         "research/art/ironroad-art-brief.md"
       ],
@@ -3405,6 +3750,660 @@
         "docs/superpowers/plans/2026-09-07-scoring-version-and-projection.md"
       ],
       "updated": "2026-09-06"
+    },
+    {
+      "id": "qa-grill-docs",
+      "area": "quality",
+      "title": "The documents after the grill",
+      "status": "merged",
+      "size": "M",
+      "summary": "Every passage the three rounds named as false is corrected: spec, README, HANDOVER, pitch, four product designs, the privacy audit, both contracts, the decision log, lessons-learned.",
+      "depends": [
+        "qa-grill-round-three"
+      ],
+      "evidence": [
+        "HANDOVER.md",
+        "README.md",
+        "docs/product/2026-09-06-ironroad-pitch.md",
+        "ironroad-app-spec.md"
+      ],
+      "updated": "2026-09-06"
+    },
+    {
+      "id": "qa-branch-prune",
+      "area": "quality",
+      "title": "Prune the superseded branches",
+      "status": "merged",
+      "size": "S",
+      "summary": "Thirty of thirty-one remote branches already merged into master are deleted; the settings-placeholder branch is kept because a live worktree holds it. The one unmerged branch, worktree-fights-and-loot-wip, is recorded as superseded in HANDOVER.md before deletion: its only commit surfaces the server's error envelope in the phone client, which changes Energy retry semantics and is not wanted.",
+      "depends": [
+        "qa-branch-merge"
+      ],
+      "evidence": [
+        "HANDOVER.md"
+      ],
+      "updated": "2026-09-06"
+    },
+    {
+      "id": "qa-wave-two-handover",
+      "area": "quality",
+      "title": "Where wave two stopped",
+      "status": "merged",
+      "size": "S",
+      "summary": "A dated handover for the three wave-two cards left in flight: S1 at task 4 of 10, G6 at tasks 1-3 of 8, N1 at task 1 of 5. Names every branch, every unreviewed commit, the open Move Points question, and the order to resume in.",
+      "depends": [
+        "qa-grill-punch-cards"
+      ],
+      "evidence": [
+        "docs/superpowers/2026-09-08-wave-two-handover.md"
+      ],
+      "updated": "2026-09-06"
+    },
+    {
+      "id": "qa-full-game-roadmap",
+      "area": "quality",
+      "title": "Full-game coverage and push-safe roadmap",
+      "status": "branch",
+      "size": "M",
+      "summary": "Audit full-game release coverage, attach missing acceptance gates, validate pushed snapshots outside Claude, and preserve concurrent roadmap changes when publishing verified master.",
+      "depends": [
+        "qa-roadmap-contract",
+        "qa-roadmap-history"
+      ],
+      "evidence": [
+        "docs/roadmap/2026-09-08-full-game-audit.md",
+        "tools/roadmap/git_hooks.py",
+        "tools/roadmap/tests/test_push_safety.py"
+      ],
+      "updated": "2026-09-08",
+      "releaseRequired": true,
+      "branch": "codex/v-rising-art-concepts"
+    },
+    {
+      "id": "sh-skill-panel",
+      "area": "shell",
+      "title": "The skills panel reads like OSRS",
+      "status": "merged",
+      "size": "M",
+      "summary": "The Skills tab icon was the same bicep that represents strength, and every tile read current/99, where the 99 is noise. The tab takes a bar-chart icon and the tiles read current over base, leaving the slot OSRS uses for a drained or boosted level.",
+      "depends": [
+        "sh-iphone"
+      ],
+      "evidence": [
+        "Apps/Shared/PixelIcon.swift",
+        "Apps/Shared/SkillAssets.xcassets/Navigation/NavSkills.imageset",
+        "AppsTests/Shared/SkillPanelLevelTests.swift"
+      ],
+      "updated": "2026-09-06",
+      "releaseExemption": "Completed shell polish retained as history; current accessibility and device proofs cover the shipping skill screen."
+    },
+    {
+      "id": "sh-server-worlds",
+      "area": "shell",
+      "title": "Pick a world, not an address",
+      "status": "merged",
+      "size": "M",
+      "summary": "Settings offers the servers by name — Real and Dev — pre-filling the address and remembering each world's keys in the Keychain, so switching is a tap rather than typing an address and three credentials. Asked for after the placeholder mistake made typing an address the evening's most expensive act.",
+      "depends": [
+        "sh-connection-ux"
+      ],
+      "evidence": [
+        "Apps/Shared/ServerWorld.swift",
+        "AppsTests/Shared/ServerWorldTests.swift",
+        "Tests/iOSUITests/IronroadUISmokeTests.swift"
+      ],
+      "updated": "2026-09-06",
+      "releaseExemption": "Completed owner-only server picker, retained as history; not a prerequisite for a friend's production-only install."
+    },
+    {
+      "id": "sh-setup-code",
+      "area": "shell",
+      "title": "One code, not four keys",
+      "status": "merged",
+      "size": "M",
+      "summary": "Connecting the phone asked for a server address and three separate keys, pasted one at a time. One setup code now carries all four; Settings takes a single paste and fills everything in. The three keys stay separate on the wire because least privilege is a real design decision, but the owner never sees them individually. Asked for by Ollie 2026-09-07: no app on the App Store makes you paste four long keys into a game.",
+      "depends": [
+        "sh-server-worlds"
+      ],
+      "evidence": [
+        "tools/connection/setup_code.py"
+      ],
+      "updated": "2026-09-07",
+      "releaseExemption": "Completed owner setup iteration; superseded personal flow, not the friend authentication contract."
+    },
+    {
+      "id": "sh-stored-keys",
+      "area": "shell",
+      "title": "Pick a world, paste nothing",
+      "status": "merged",
+      "size": "M",
+      "summary": "Every server's keys are stored on the owner's Mac in a gitignored file and embedded in the app at build time, so choosing Prod or Dev fills in the address and all three keys and there is nothing to paste. A first launch with nothing configured connects to Prod on its own. Asked for by Ollie 2026-09-07 after the setup code still required a paste. The keys are in the built app, deliberately: personal app, personal phone.",
+      "depends": [
+        "sh-setup-code"
+      ],
+      "evidence": [
+        "tools/connection/embed_world_credentials.sh"
+      ],
+      "updated": "2026-09-07",
+      "releaseExemption": "Owner-only credential convenience; friend distribution must strip owner keys under pl-friend-build."
+    },
+    {
+      "id": "sh-tab-panel-concept",
+      "area": "shell",
+      "title": "Translucent directional tab overlay concept",
+      "status": "merged",
+      "size": "S",
+      "summary": "Reviewable render and clickable study for full-height translucent overlays attached to the selected tab. Includes 450 ms reversible motion, full Skills and Inventory grids, and a functional Map destination with original parchment terrain, position and nearby landmarks, zoom, pan, fit and locate. Concept only; native app and production route-map implementation remain separate.",
+      "depends": [
+        "sh-iphone"
+      ],
+      "evidence": [
+        "design/concepts/navigation/2026-09-08-lowlands-parchment.png",
+        "design/concepts/navigation/2026-09-08-tab-panels-v2-inventory-preview.png",
+        "design/concepts/navigation/2026-09-08-tab-panels-v2-map-preview.png",
+        "design/concepts/navigation/2026-09-08-tab-panels-v2-preview.png",
+        "design/concepts/navigation/2026-09-08-tab-panels-v2.html",
+        "design/concepts/navigation/2026-09-08-tab-panels-v2.png",
+        "design/concepts/navigation/2026-09-08-tab-panels.md"
+      ],
+      "updated": "2026-09-08",
+      "releaseExemption": "Review artefact only; implementing or approving the shell redesign is a separate deliverable."
+    },
+    {
+      "id": "sh-tab-overlays",
+      "area": "shell",
+      "title": "Native directional tab overlays and parchment map",
+      "status": "merged",
+      "size": "M",
+      "summary": "Implement the approved translucent tab panels in SwiftUI, with 450 ms directional retraction, full Skills and Inventory grids, a useful parchment Map, retained navigation and Xcode/simulator verification.",
+      "depends": [
+        "sh-iphone",
+        "sh-tab-panel-concept",
+        "wd-shell"
+      ],
+      "evidence": [
+        "Apps/iOS/WorldMap/PhoneParchmentMapScreen.swift",
+        "Apps/iOS/WorldMap/PhoneShellOverlay.swift",
+        "Tests/iOSUITests/IronroadUISmokeTests.swift",
+        "design/concepts/navigation/2026-09-08-native-inventory.png",
+        "design/concepts/navigation/2026-09-08-native-map.png",
+        "design/concepts/navigation/2026-09-08-native-skills.png",
+        "docs/product/2026-09-08-native-tab-overlays.md"
+      ],
+      "updated": "2026-09-08"
+    },
+    {
+      "id": "sh-brand-icon",
+      "area": "shell",
+      "title": "Approved Iron Road icon and brand assets",
+      "status": "merged",
+      "size": "M",
+      "summary": "The owner-approved rich Iron Road icon replaces FS in both Xcode app catalogues and the current design source, with matching companion artwork and previews for different sizes and uses.",
+      "depends": [
+        "sh-style",
+        "ch-brand-exploration"
+      ],
+      "evidence": [
+        "Apps/Shared/SkillAssets.md",
+        "design/branding/README.md",
+        "design/branding/index.html",
+        "design/branding/validation.md",
+        "https://github.com/OlliePage/ironroad/pull/53"
+      ],
+      "updated": "2026-09-08"
+    },
+    {
+      "id": "sh-workout-mini-app",
+      "area": "shell",
+      "title": "Workout-only phone root and active refresh",
+      "status": "active",
+      "size": "M",
+      "summary": "Stats, Workouts and Settings in a lightweight root, with scoped cached progress, a persisted Workouts/Journey preference and bounded active refresh. No art or world initialization required for the workout loop. Refine W3 before dispatch.",
+      "depends": [
+        "nt-inbox-recovery",
+        "sh-connection",
+        "sh-skill-panel"
+      ],
+      "evidence": [
+        "docs/superpowers/plans/2026-09-08-workout-only-punch-cards.md"
+      ],
+      "updated": "2026-09-09",
+      "session": "codex/workout-mini-app — W3: implement independent Stats, Workouts and Settings root with scoped offline snapshots and bounded active refresh"
+    },
+    {
+      "id": "ch-runtime-proof",
+      "area": "character",
+      "title": "Growth and skinning on a real phone",
+      "status": "branch",
+      "size": "M",
+      "summary": "VS-01: import one canonical rigged body with all growth keys; apply skinning and growth together on a signed phone. Compare world/fight geometry, kit and sockets at asymmetric and armoured extremes. Record the supported conversion path before building the full renderer.",
+      "depends": [
+        "ch-visual-standard",
+        "ch-contract",
+        "ch-swift-port"
+      ],
+      "evidence": [
+        "docs/roadmap/2026-09-08-full-game-audit.md",
+        "tools/character/runtime/README.md"
+      ],
+      "updated": "2026-09-08",
+      "releaseRequired": true,
+      "branch": "codex/avatar-runtime-proof"
+    },
+    {
+      "id": "ch-brand-exploration",
+      "area": "character",
+      "title": "Iron Road icon and brand exploration",
+      "releaseExemption": "Optional identity exploration; this node explicitly does not install or approve a production identity.",
+      "status": "branch",
+      "size": "M",
+      "summary": "A reviewable icon and identity proposal centred on the barbell maul, with existing-art audit, visual concepts and small-size previews. Does not install or approve a production identity.",
+      "depends": [],
+      "evidence": [
+        "design/concepts/branding/2026-09-08/README.md",
+        "design/concepts/branding/2026-09-08/index.html",
+        "design/concepts/branding/2026-09-08/revision-03/README.md",
+        "design/concepts/branding/2026-09-08/revision-03/index.html",
+        "design/concepts/branding/2026-09-08/revision-04/README.md",
+        "design/concepts/branding/2026-09-08/revision-04/iron-road-rpg-icon-v4.png",
+        "design/concepts/branding/2026-09-08/revision-05/README.md",
+        "design/concepts/branding/2026-09-08/revision-05/iron-road-rpg-icon-v5.png",
+        "design/concepts/branding/2026-09-08/validation.md"
+      ],
+      "updated": "2026-09-08",
+      "branch": "codex/iron-road-brand-concepts"
+    },
+    {
+      "id": "wd-movement-markers",
+      "area": "world",
+      "title": "Spendable route steps and traveller motion",
+      "status": "designed",
+      "size": "M",
+      "summary": "VS-03/04: faint grounded landing cues reflect actual leg prices and travelled, affordable, unaffordable and pending states. Confirmed spends drive one walk; repeated taps, rejection, zero/negative MP and encounters never invent distance or double-charge. Include VoiceOver and Reduce Motion.",
+      "depends": [
+        "ch-visual-standard",
+        "wd-journey-view",
+        "wd-journey-phone"
+      ],
+      "evidence": [
+        "docs/art/visual-standard.md"
+      ],
+      "updated": "2026-09-08",
+      "releaseRequired": true
+    },
+    {
+      "id": "wd-scene-motion",
+      "area": "world",
+      "title": "Living scene motion and asset lifecycle",
+      "status": "open",
+      "size": "M",
+      "summary": "VS-06: stream and release scene assets; light, wind, water, embers and weather animate without hiding the hero or next route steps. Test foreground occlusion, camera bounds and background/resume. Presentation clocks and randomness never write generation or gameplay state.",
+      "depends": [
+        "wd-composer",
+        "wd-stage-props",
+        "ch-visual-standard"
+      ],
+      "evidence": [
+        "docs/roadmap/2026-09-08-full-game-audit.md"
+      ],
+      "updated": "2026-09-08",
+      "releaseRequired": true
+    },
+    {
+      "id": "fi-bestiary-max-hit",
+      "area": "fights",
+      "title": "Bestiary damage ceilings, not scaling stats",
+      "status": "designed",
+      "size": "M",
+      "summary": "Derive true Max Hit from shared versioned engine arithmetic including crits before defence/Block, respecting reveal gates and conditional or multi-hit labels. Endpoint tests prove ceilings and no RNG consumption. Do not expose raw species.maxHit as damage.",
+      "depends": [
+        "fi-core",
+        "ch-visual-standard"
+      ],
+      "evidence": [
+        "docs/product/2026-09-08-intent-only-combat.md"
+      ],
+      "updated": "2026-09-08",
+      "releaseRequired": true
+    },
+    {
+      "id": "fi-stage-motion",
+      "area": "fights",
+      "title": "Event-driven fight motion and resolved splats",
+      "status": "designed",
+      "size": "M",
+      "summary": "VS-05: live hero and registered idle/wind-up enemy frames follow resolved log order through intent, strike, hit/Block/MISS/CRIT, return and ending. Shared feet/pivots, no cards covering actors, no pre-hit damage preview, no reroll/reward replay after interruption; static accessible alternative.",
+      "depends": [
+        "ch-fight-treatment",
+        "fi-telegraph",
+        "fi-blockout-trial",
+        "fi-open-encounter"
+      ],
+      "evidence": [
+        "docs/art/visual-standard.md",
+        "docs/product/2026-09-08-intent-only-combat.md"
+      ],
+      "updated": "2026-09-08",
+      "releaseRequired": true
+    },
+    {
+      "id": "qa-live-render-budget",
+      "area": "quality",
+      "title": "Sustained live-render device budget",
+      "status": "open",
+      "size": "M",
+      "summary": "VS-08: record hardware/OS and profile sustained map/fight/equipment use with maximal kit/growth and populated scenes. Set and verify frame-pacing, memory, asset-load and thermal/battery budgets, Low Power Mode and background/resume. No concept or short simulator run counts.",
+      "depends": [
+        "ch-realitykit",
+        "ch-fight-treatment",
+        "fi-stage-motion",
+        "wd-scene-motion"
+      ],
+      "evidence": [
+        "docs/roadmap/2026-09-08-full-game-audit.md"
+      ],
+      "updated": "2026-09-08",
+      "releaseRequired": true
+    },
+    {
+      "id": "qa-workout-to-world",
+      "area": "quality",
+      "title": "Real workout to visible game reward",
+      "status": "open",
+      "size": "M",
+      "summary": "Capture one signed-phone path: real workout -> correct XP/MP receipt -> route spend -> encounter -> fight loot -> equip -> visibly changed map avatar -> death/pile recovery or Flee. Reconcile ledger, spend log, fight record and bag; fighting itself grants no workout XP or movement currency.",
+      "depends": [
+        "in-projection",
+        "wd-movement-markers",
+        "fi-open-encounter",
+        "fi-flee",
+        "fi-stage-motion",
+        "fi-death",
+        "it-bag-ui",
+        "nt-outcomes"
+      ],
+      "evidence": [
+        "docs/roadmap/2026-09-08-full-game-audit.md"
+      ],
+      "updated": "2026-09-08",
+      "releaseRequired": true
+    },
+    {
+      "id": "qa-session-recovery",
+      "area": "quality",
+      "title": "Interrupted and offline play recovery",
+      "status": "open",
+      "size": "M",
+      "summary": "Fault-inject timeout after server commit, duplicate taps, network loss, background kill and restart during spends, fights, drops and equipping. Restore authoritative state without rerolls, double awards/spends or lost gear; distinguish cached from confirmed state. Reinstall recovers server-owned progress.",
+      "depends": [
+        "fi-open-encounter",
+        "wd-movement-markers",
+        "it-bag-server",
+        "nt-outcomes"
+      ],
+      "evidence": [
+        "docs/roadmap/2026-09-08-full-game-audit.md"
+      ],
+      "updated": "2026-09-08",
+      "releaseRequired": true
+    },
+    {
+      "id": "qa-economy-balance",
+      "area": "quality",
+      "title": "Full-career progression and economy rehearsal",
+      "status": "open",
+      "size": "M",
+      "summary": "Versioned simulations and playtest report for beginner, midgame, maxed, asymmetric and returning trainees: workout MP income vs terrain/shop/repair/death costs, bosses, encounter RNG, gear ladder, drops and dry streaks. Record tuning decisions; do not silently alter formulas or rewards.",
+      "depends": [
+        "pr-level-multiplier",
+        "in-strength-term",
+        "pr-cardio-attribution",
+        "wd-region-tiers",
+        "wd-move-point-economy",
+        "it-equipment-ladder",
+        "fi-damage-skills",
+        "fi-hit-points"
+      ],
+      "evidence": [
+        "docs/roadmap/2026-09-08-full-game-audit.md"
+      ],
+      "updated": "2026-09-08",
+      "releaseRequired": true
+    },
+    {
+      "id": "qa-content-complete",
+      "area": "quality",
+      "title": "Shippable content inventory and rights",
+      "status": "open",
+      "size": "M",
+      "summary": "Inventory required biomes/stages, 18 species and 9 bosses (two frames each), gear/cosmetic/pet assets, cards/icons, sound/music and player text. Tie every shipped id to an asset and provenance/licence; no missing/placeholder content. Reconcile approved scope, including font redistribution before a friend receives a build.",
+      "depends": [
+        "fi-creature-art",
+        "wd-hero-meshes",
+        "wd-stage-props",
+        "it-equipment-ladder",
+        "it-diaries",
+        "it-pets",
+        "wd-audio",
+        "fi-compendium"
+      ],
+      "evidence": [
+        "docs/roadmap/2026-09-08-full-game-audit.md"
+      ],
+      "updated": "2026-09-08",
+      "releaseRequired": true
+    },
+    {
+      "id": "pl-workout-history-scoping",
+      "area": "platform",
+      "title": "Scope workout history for real accounts",
+      "status": "open",
+      "size": "M",
+      "summary": "Close the explicit HANDOVER seam: writeWorkoutHistory stamps user_id on workout_log, workout_exercise and workout_set rather than using the owner default. Prove independent histories for two accounts and review read joins; notification scoping did not fix this.",
+      "depends": [
+        "pl-user-seams"
+      ],
+      "evidence": [
+        "docs/roadmap/2026-09-08-full-game-audit.md"
+      ],
+      "updated": "2026-09-08",
+      "releaseRequired": true
+    },
+    {
+      "id": "qa-two-user-isolation",
+      "area": "quality",
+      "title": "Two-account isolation across the whole game",
+      "status": "open",
+      "size": "M",
+      "summary": "Two independent users: ingest/history/XP, journey/spends, fights, bag/pile, drops, pets, outbox/tokens, export and deletion. Cross-user ids/credentials cannot read or mutate another account. Sign-out/re-pair clears private phone/Watch state; dev fixtures/reset cannot expose or mutate production.",
+      "depends": [
+        "pl-auth",
+        "pl-hevy-per-user",
+        "pl-workout-history-scoping",
+        "pl-notification-scoping",
+        "pl-data-deletion"
+      ],
+      "evidence": [
+        "docs/roadmap/2026-09-08-full-game-audit.md"
+      ],
+      "updated": "2026-09-08",
+      "releaseRequired": true
+    },
+    {
+      "id": "pl-friend-build",
+      "area": "platform",
+      "title": "Clean friend install and upgrade path",
+      "status": "open",
+      "size": "M",
+      "summary": "A signed distributable build installs on a fresh friend's phone without Ollie's embedded owner keys, developer tools or manual secret pastes. Connect their own Hevy, exercise Health/notification permission denial/revocation and Watch pairing, and upgrade preserving progress. Existing TestFlight scope; no App Store launch added.",
+      "depends": [
+        "pl-auth",
+        "pl-hevy-per-user",
+        "pl-privacy-policy",
+        "pl-data-deletion",
+        "sh-onboarding"
+      ],
+      "evidence": [
+        "docs/roadmap/2026-09-08-full-game-audit.md"
+      ],
+      "updated": "2026-09-08",
+      "releaseRequired": true
+    },
+    {
+      "id": "pl-workout-slice-release",
+      "area": "platform",
+      "title": "Workout-only Fly and physical-phone release",
+      "status": "designed",
+      "size": "M",
+      "summary": "Release the narrower phone-first slice with a backed-up Fly volume, explicit immediate-neutral policy, verified Hevy webhook/catch-up and one real workout reaching phone Stats and its congratulations. W8 needs concrete operator authorization; no reset. APNs, cardio/prayer and physical Watch proof follow separately.",
+      "depends": [
+        "qa-workout-slice-e2e",
+        "pl-runbook"
+      ],
+      "evidence": [
+        "docs/product/2026-09-08-workout-only-first-slice.md"
+      ],
+      "updated": "2026-09-08"
+    },
+    {
+      "id": "qa-release-rehearsal",
+      "area": "quality",
+      "title": "Full-game release and recovery rehearsal",
+      "status": "open",
+      "size": "M",
+      "summary": "One release evidence bundle pins server/app/Watch commits, schema/scoring/asset versions, device evidence and content sign-off. Rehearse installed-version upgrade, migration failure recovery, backup restore with gameplay/XP intact, alert delivery and operator-approved rollback. No unapproved deploy/destructive action implied.",
+      "depends": [
+        "go-server-current",
+        "go-devices",
+        "go-master-truth",
+        "go-progression",
+        "go-game-loop",
+        "go-collections",
+        "go-companions",
+        "go-living-world",
+        "go-friends"
+      ],
+      "evidence": [
+        "docs/roadmap/2026-09-08-full-game-audit.md"
+      ],
+      "updated": "2026-09-08",
+      "releaseRequired": true
+    },
+    {
+      "id": "qa-device-refresh-20260908",
+      "area": "quality",
+      "title": "Latest app build on phone and Watch, 8 September",
+      "status": "blocked",
+      "size": "S",
+      "summary": "2026-09-08: signed iPhone and Watch Debug builds and signature checks pass; latest merged app installed and launched on iPhone 17 Pro with the existing private world configuration. Fixed Xcode repeatedly rewriting the generated Watch scheme; five generator regression tests and regeneration pass on branch. Watch installation remains unconfirmed after disconnect and network-tunnel timeout. No live 3D renderer or broader device QA is claimed.",
+      "depends": [
+        "sh-stored-keys"
+      ],
+      "evidence": [
+        "docs/operations/2026-09-08-device-refresh.md"
+      ],
+      "updated": "2026-09-08",
+      "blocker": "Device connection: unlock the paired Watch and make it reachable from Xcode; installation and launch remain unconfirmed after disconnect and network-tunnel timeout."
+    },
+    {
+      "id": "qa-hevy-loop-plan",
+      "area": "quality",
+      "title": "Hevy-to-levels thin-slice plan",
+      "status": "merged",
+      "size": "M",
+      "summary": "Audit Hevy/Fly/phone, archive the accepted workout-only contract, dispatchable W1/W2 work orders, S1 review repairs and later punch cards on master before development.",
+      "depends": [],
+      "evidence": [
+        "docs/product/2026-09-08-workout-only-first-slice.md",
+        "docs/roadmap/2026-09-08-hevy-levels-mini-app.md",
+        "docs/superpowers/plans/2026-09-08-immediate-workout-outcomes.md",
+        "docs/superpowers/plans/2026-09-08-reliable-phone-outcome-inbox.md",
+        "docs/superpowers/plans/2026-09-08-s1-review-repair.md",
+        "docs/superpowers/plans/2026-09-08-workout-only-first-slice.md",
+        "docs/superpowers/plans/2026-09-08-workout-only-punch-cards.md",
+        "https://github.com/OlliePage/ironroad/pull/54"
+      ],
+      "updated": "2026-09-08"
+    },
+    {
+      "id": "qa-workout-slice-e2e",
+      "area": "quality",
+      "title": "Workout-to-level integration proof",
+      "status": "designed",
+      "size": "M",
+      "summary": "Prove the complete workout-only loop with real Hevy fixtures and reviewed S1/S2 scoring, including missed webhook recovery, duplicate delivery, offline phone, accurate Stats and one canonical level-up reveal. Refine W7 on the integrated source.",
+      "depends": [
+        "en-workout-only-xp",
+        "nt-inbox-recovery",
+        "sh-workout-mini-app",
+        "in-missed-workout-recovery",
+        "in-strength-term",
+        "pr-level-multiplier"
+      ],
+      "evidence": [
+        "docs/superpowers/plans/2026-09-08-workout-only-punch-cards.md"
+      ],
+      "updated": "2026-09-08"
+    },
+    {
+      "id": "ch-body-uv-seams",
+      "area": "character",
+      "title": "Body UV seams without topology cracks",
+      "status": "active",
+      "branch": "codex/avatar-body-source",
+      "size": "M",
+      "summary": "Resolve the seam split gap between Blender's face-corner UVs, per-render-vertex glTF attributes and T-BDY-02's raw-index manifold gate. Preserve distinct seam UVs and consistent normals, weights and growth deltas while still rejecting genuine cracks or disconnected surfaces. A minimal unchanged-surface split currently fails; no validator relaxation is approved.",
+      "depends": [
+        "ch-texcoords",
+        "ch-sculpted-loader"
+      ],
+      "evidence": [
+        "docs/character/2026-09-08-body-source.md#open-uv-seam-interoperability-defect",
+        "docs/character/2026-09-08-uv-seam-proof.md",
+        "tools/character/scripts/source_uv_topology.py",
+        "tools/character/tests_source/test_source_uv_topology.py"
+      ],
+      "updated": "2026-09-08",
+      "session": "codex/avatar-body-source — Strict physical/seam-equivalence helper passes 74 fixture tests. Contract clarification and production exporter/loader/normal propagation remain unratified and unimplemented"
+    },
+    {
+      "id": "ch-muscle-growth",
+      "area": "character",
+      "title": "Independent muscle-group growth",
+      "status": "active",
+      "size": "L",
+      "summary": "Preserve individual training effects in body shape: calves, quads, hamstrings and glutes grow independently, with versioned channels/keys, isolation and mixed-growth tests, matching garment deformation and shared live/bake appearance. AD-025 requires stronger thigh/glute maxima that read at gameplay distance under clothing; compare 1.5x/2x source growth before choosing production bands. Aggregate lower-body mass is legacy compatibility, not acceptance.",
+      "session": "codex/avatar-body-source — AD-025: held v3 compares current, 1.5x and 2x Q/H/G growth with unchanged calves and a 100pt map-size proxy; 417 fast tests and 37 scoped geometry tests pass. Glute upper ridge, clothed/live-camera readability and production migration remain open",
+      "depends": [
+        "ch-visual-standard",
+        "ch-sculpted-loader"
+      ],
+      "evidence": [
+        "docs/character/2026-09-08-independent-muscle-growth.md",
+        "docs/art/visual-standard.md",
+        "tools/character/blender/lower_muscle_study.py",
+        "tools/character/tests_source/test_lower_muscle_study.py",
+        "design/authoring/2026-09-08-lower-muscles/index.html",
+        "design/authoring/2026-09-08-lower-muscles/study.json",
+        "tools/character/blender/lower_muscle_sculpt.py",
+        "tools/character/tests_source/test_lower_muscle_sculpt.py",
+        "tools/character/tests_source/test_lower_muscle_sculpt_poses.py",
+        "tools/character/scripts/lower_muscle_compare.py",
+        "tools/character/tests_source/test_lower_muscle_compare.py",
+        "design/authoring/2026-09-08-lower-muscles-v2/index.html",
+        "design/authoring/2026-09-08-lower-muscles-v2/study.json",
+        "design/authoring/2026-09-08-lower-muscles-v2/views.json",
+        "design/authoring/2026-09-08-lower-muscles-v2/geometry-checks.json",
+        "tools/character/blender/lower_muscle_sculpt_v3.py",
+        "tools/character/tests_source/test_lower_muscle_sculpt_v3.py",
+        "tools/character/scripts/lower_muscle_stronger_compare.py",
+        "tools/character/tests_source/test_lower_muscle_stronger_compare.py",
+        "design/authoring/2026-09-09-lower-muscles-v3/index.html",
+        "design/authoring/2026-09-09-lower-muscles-v3/study.json",
+        "design/authoring/2026-09-09-lower-muscles-v3/views.json",
+        "design/authoring/2026-09-09-lower-muscles-v3/geometry-checks.json"
+      ],
+      "updated": "2026-09-09"
     }
   ],
   "branches": [
