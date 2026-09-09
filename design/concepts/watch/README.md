@@ -1,4 +1,31 @@
-# Watch design master
+# Watch design and completion record
+
+This is the permanent entry point for the accepted native Watch design. The
+visual master, source artwork, specifications, implementation and native gallery
+are committed to `master` through [PR #62](https://github.com/OlliePage/ironroad/pull/62).
+They do not depend on retaining a developer worktree.
+
+| Record | Purpose |
+|---|---|
+| [Interactive visual master](watch-master.html) | The screen-by-screen appearance target, including Ollie's accepted corrections. Download/open the HTML in a browser; its artwork and fonts are embedded. |
+| [Completion tracker](../../../docs/product/2026-09-09-watch-native-implementation.md) | What each W0–W11 feature implements, its data source, and what is still missing. |
+| [Native screen gallery](../../reviews/2026-09-09-watch-native-master/index.html) | 58 actual Simulator captures of the implemented views at 40 mm and 46 mm, including larger text and reduced motion. |
+| [Physical device acceptance](../../../docs/operations/2026-09-09-watch-visual-device-acceptance.md) | Exact installed build, checks performed on hardware, their evidence and remaining hands-on checks. |
+| [Screen contract](../../../docs/product/2026-09-09-watch-visual-contract.md) | Binding feature requirements, selected concepts and state/accessibility acceptance. |
+| [Asset contract](../../../docs/art/2026-09-09-watch-assets.md) | Art fidelity, asset identity, provenance and export requirements. |
+| [Delivery plan](../../../docs/superpowers/plans/2026-09-09-watch-visual-delivery.md) | Original feature breakdown and dependency order. Its historical unchecked tasks are not the current completion ledger. |
+
+The [roadmap](https://olliepage.github.io/p-b34bad6f3a43/) records whether each
+deliverable is designed, partially built, merged or proven live. Visual acceptance
+is recorded as [AD-018](../../reviews/2026-09-09-watch-native-master/acceptance.md);
+it does not imply unperformed device checks have passed.
+
+For each subsequent feature, update the completion tracker and roadmap, and add
+native/device evidence alongside the existing gallery. Update the visual master
+when the accepted design changes. Keep all of those changes with the implementation
+PR so the target, delivered result and remaining work stay together on `master`.
+
+## Using the master
 
 Open **[watch-master.html](watch-master.html)**. This self-contained file embeds
 the artwork, browser-safe game font, eleven original concepts and nine revision-02 review images and twelve existing
@@ -16,13 +43,13 @@ existing implementation, new work, source art and data limits.
   quality bar. Revisions should happen here and in the relevant acceptance rows.
 - The real app uses the existing icons, proper production artwork, native text,
   live projections and actual controls. A screen bitmap is not implementation.
-- Revision 02 uses a new proposed paper-doll illustration holding the exact
+- Revision 02 uses a paper-doll illustration holding the exact
   weight-plate mace shown in its weapon slot and item detail. This is one static
-  preview loadout; native player-appearance export is a separate requirement.
+  preview loadout; native exports now also include an unarmed state. Training-driven body appearance remains separate work.
 - NavMap is explicitly a Move Point token candidate; the fuller moon scene,
   character still and scroll/casket artwork remain named production deliverables.
-- New data requirements stay visible: Watch journey reads, complete-day/week
-  activity, current clue rules/copy and actual appearance identity.
+- Remaining data requirements stay visible: complete-day/week activity and
+  training-driven appearance identity. Native journey and clue reads are implemented.
 - Recent native comparisons are unmodified files from the inspected integration
   checkpoint. Their individual SHA-256/source paths are preserved beside them.
 
@@ -76,8 +103,10 @@ reference lineage are checked in beside the assets:
 - [Paper doll holding the mace](art/2026-09-09-paper-doll-mace.png) · [prompt](art/2026-09-09-paper-doll-mace.prompt.txt)
 - [Hit-points heart](art/2026-09-09-hit-points-heart.png) · [prompt](art/2026-09-09-hit-points-heart.prompt.txt)
 
-They are proposed review assets, not approved production exports. The first
-character draft remains as provenance; its checkerboard is not used by the master.
+Native exports and their source hashes are recorded in the
+[accepted asset manifest](../../reviews/2026-09-09-watch-native-master/asset-manifest.json).
+AD-018 accepts the current native presentation. The first character draft remains
+as provenance; its checkerboard is not used by the master.
 
 ## Evidence and specifications
 
@@ -96,5 +125,6 @@ character draft remains as provenance; its checkerboard is not used by the maste
 - [Production asset contract](../../../docs/art/2026-09-09-watch-assets.md)
 - [Feature delivery plan](../../../docs/superpowers/plans/2026-09-09-watch-visual-delivery.md)
 
-The programme's native gates, independent art critique and concrete visual
-acceptance are still required before any new Watch feature is called complete.
+Current visual acceptance is recorded as AD-018. The completion tracker and
+physical acceptance record retain the uncompleted data and device requirements;
+new features still need their own native evidence.

@@ -14,6 +14,20 @@ Read the [numbered originals](../../design/concepts/watch/2026-09-09-reference-c
 [asset contract](../art/2026-09-09-watch-assets.md), and
 [delivery plan](../superpowers/plans/2026-09-09-watch-visual-delivery.md) together.
 
+**Implementation checkpoint (2026-09-10 London):** this contract and its visual
+master are preserved on `master` through PR #62. AD-018 accepts the delivered
+native presentation, including the 40 pt Recovery moon, 32 pt Move Points map,
+aligned resource cards and the selected equipped/unarmed artwork. These density
+corrections supersede earlier illustrative hero sizes. Read the
+[current completion tracker](2026-09-09-watch-native-implementation.md) and
+[physical acceptance record](../operations/2026-09-09-watch-visual-device-acceptance.md)
+for delivered behavior: 77 tests pass on the real Watch Ultra; normal installation,
+live Watch reads and automatic companion exchange are proved. Physical gestures,
+accessibility, phone-away behavior and the compatible server deployment remain
+open. The baseline in section 2 is the historical planning inspection, not today's
+list of missing implementations. The permanent entry point is the
+[Watch design record](../../design/concepts/watch/README.md).
+
 ## 1. Outcome and authority
 
 The Watch has the depth, lighting, illustrated detail and clear hierarchy of the
