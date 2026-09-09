@@ -1,0 +1,326 @@
+import Combine
+import Foundation
+import IronroadCore
+
+enum WatchReadFailure: Equatable {
+    case connectionRequired, unauthorized, unavailable, notFound, invalidResponse
+
+    init(_ error: any Error) {
+        switch error as? SkillsAPIError {
+        case .notConfigured: self = .connectionRequired
+        case .unauthorised: self = .unauthorized
+        case .server(status: 404): self = .notFound
+        case .malformedResponse: self = .invalidResponse
+        default:
+            switch error as? WorkoutOutcomeClientError {
+            case .readNotConfigured, .invalidConfiguration: self = .connectionRequired
+            case .unauthorised: self = .unauthorized
+            case .notFound, .server(status: 404): self = .notFound
+            case .malformedResponse: self = .invalidResponse
+            default: self = .unavailable
+            }
+        }
+    }
+
+    var message: String {
+        switch self {
+        case .connectionRequired: "Set up Ironroad on iPhone. Its settings sync here automatically."
+        case .unauthorized: "Ironroad rejected the saved connection. Check its settings on iPhone, then retry."
+        case .unavailable: "Ironroad could not be reached. Check this Watch's network and retry."
+        case .notFound: "This information is not available on the connected server."
+        case .invalidResponse: "Ironroad returned a result that could not be read. Retry to update it."
+        }
+    }
+}
+
+struct WatchResultSnapshot: Codable, Sendable {
+    let items: [ProgressionInboxItem]
+    /// Nil when a local canonical change makes the last list count stale.
+    let unseenCount: Int?
+}
+
+@MainActor
+final class WatchResultStore: ObservableObject {
+    nonisolated static let maximumSavedResults = 50
+    @Published private(set) var items: [ProgressionInboxItem] = []
+    @Published private(set) var unseenCount: Int?
+    @Published private(set) var lastSuccessfulUpdate: Date?
+    @Published private(set) var failure: WatchReadFailure?
+    @Published private(set) var cacheError: String?
+    @Published private(set) var isLoading = false
+    private let settings: ConnectionSettings
+    private let cache: ReadSnapshotCache<WatchResultSnapshot>
+    private let request: @Sendable (URL, String) async throws -> WorkoutOutcomeListPayload
+    private var identity: ReadRequestIdentity?
+    private var generation = 0
+    private var localRevision = 0
+    private var observation: AnyCancellable?
+
+    init(settings: ConnectionSettings, rootURL: URL? = nil,
+         request: @escaping @Sendable (URL, String) async throws -> WorkoutOutcomeListPayload = {
+             try await WorkoutOutcomeClient(baseURL: $0, readKey: $1).unseenOutcomes(limit: 20)
+         }) {
+        self.settings = settings
+        self.request = request
+        cache = .init(kind: "watch-results", rootURL: rootURL, validate: Self.validate)
+        configurationDidChange()
+        observation = settings.$configurationVersion.dropFirst().sink { [weak self] version in
+            self?.configurationDidChange(version: version)
+        }
+    }
+
+    func refresh() async {
+        guard !Task.isCancelled else { return }
+        configurationDidChange()
+        guard let configuration = settings.configuration else {
+            failure = .connectionRequired
+            return
+        }
+        generation &+= 1
+        let owner = generation
+        let scope = ReadRequestIdentity.current(settings)
+        let revision = localRevision
+        isLoading = true
+        defer { if owner == generation { isLoading = false } }
+        do {
+            let page = try await request(configuration.url, configuration.key)
+            guard accepts(owner, scope), revision == localRevision else { return }
+            // The transport validates order/count/identity. Validate fake/cache
+            // boundaries too before any facts reach the Watch display.
+            guard page.schemaVersion == 1, page.items.count <= 50,
+                  page.unseenCount >= page.items.count,
+                  page.hasMore == (page.unseenCount > page.items.count),
+                  page.items.allSatisfy({ $0.seenAt == nil }),
+                  Set(page.items.map(\.id)).count == page.items.count else {
+                throw WorkoutOutcomeClientError.malformedResponse
+            }
+            for item in page.items { try Self.validateItem(item) }
+            var merged = Dictionary(uniqueKeysWithValues: items.map { ($0.id, $0) })
+            let contradictsSeen = page.items.contains { merged[$0.id]?.seenAt != nil }
+            for item in page.items where merged[item.id]?.seenAt == nil { merged[item.id] = item }
+            // Always retain this capped unread page, so older backlog cannot be
+            // pushed off screen by a cache full of recently viewed results.
+            let priority = Set(page.items.map(\.id))
+            items = Self.bounded(Array(merged.values), prioritizing: priority)
+            unseenCount = contradictsSeen ? nil : page.unseenCount
+            lastSuccessfulUpdate = Date()
+            failure = nil
+            save(scope: scope.scope)
+        } catch {
+            guard accepts(owner, scope), revision == localRevision else { return }
+            failure = WatchReadFailure(error)
+        }
+    }
+
+    func recordCanonical(_ item: ProgressionInboxItem, scope: String) {
+        guard identity?.scope == scope, ReadRequestIdentity.current(settings).scope == scope else { return }
+        do { try Self.validateItem(item) } catch { return }
+        localRevision &+= 1
+        var merged = Dictionary(uniqueKeysWithValues: items.map { ($0.id, $0) })
+        // A stale unseen copy must not undo a confirmed server seen timestamp.
+        if merged[item.id]?.seenAt == nil || item.seenAt != nil { merged[item.id] = item }
+        items = Self.bounded(Array(merged.values), prioritizing: [item.id])
+        unseenCount = nil
+        save(scope: scope)
+    }
+
+    func result(for workoutID: String) -> ProgressionInboxItem? {
+        items.first { $0.workoutOutcome?.workoutID == workoutID }
+    }
+
+    func cancelRefresh() { generation &+= 1; isLoading = false }
+
+    func configurationDidChange(version: Int? = nil) {
+        let next = ReadRequestIdentity.current(settings, version: version)
+        guard next != identity else { return }
+        let changesScope = next.scope != identity?.scope
+        identity = next
+        cancelRefresh()
+        localRevision &+= 1
+        guard changesScope else { return }
+        items = []; unseenCount = nil; lastSuccessfulUpdate = nil
+        failure = nil; cacheError = nil
+        guard next.scope != "unconfigured" else { return }
+        do {
+            if let stored = try cache.load(scope: next.scope) {
+                items = stored.value.items
+                unseenCount = stored.value.unseenCount
+                lastSuccessfulUpdate = stored.savedAt
+            }
+        } catch { cacheError = ReadSnapshotCacheError.unreadable.localizedDescription }
+    }
+
+    private func accepts(_ owner: Int, _ scope: ReadRequestIdentity) -> Bool {
+        !Task.isCancelled && generation == owner && identity == scope && scope == .current(settings)
+    }
+
+    private func save(scope: String) {
+        do {
+            try cache.save(.init(items: items, unseenCount: unseenCount),
+                at: lastSuccessfulUpdate ?? Date(), scope: scope)
+            cacheError = nil
+        } catch { cacheError = ReadSnapshotCacheError.cannotSave.localizedDescription }
+    }
+
+    private nonisolated static func bounded(_ values: [ProgressionInboxItem],
+                                            prioritizing priority: Set<String>) -> [ProgressionInboxItem] {
+        Array(values.sorted {
+            if priority.contains($0.id) != priority.contains($1.id) { return priority.contains($0.id) }
+            if $0.finalizedAt != $1.finalizedAt { return $0.finalizedAt > $1.finalizedAt }
+            return $0.id > $1.id
+        }.prefix(maximumSavedResults))
+    }
+
+    private nonisolated static func validate(_ value: WatchResultSnapshot) throws {
+        guard value.items.count <= maximumSavedResults,
+              value.unseenCount.map({ $0 >= 0 }) ?? true,
+              Set(value.items.map(\.id)).count == value.items.count else {
+            throw WorkoutOutcomeClientError.malformedResponse
+        }
+        for item in value.items { try validateItem(item) }
+    }
+
+    private nonisolated static func validateItem(_ item: ProgressionInboxItem) throws {
+        switch item {
+        case .outcome(let value): try value.validated()
+        case .correction(let value): try value.validated()
+        }
+    }
+}
+
+/// Owns foreground reads. A joining gesture does not own cancellation; leaving
+/// the active Watch scene does. Canonical arrival during a read forces a later
+/// pass, so a pre-arrival response cannot be the final displayed Stats/history.
+@MainActor
+final class WatchWorkoutHub: ObservableObject {
+    let skills: SkillGridViewModel
+    let history: WatchWorkoutListViewModel
+    let source: WatchScopedRead<WorkoutSyncPayload>
+    let results: WatchResultStore
+    let equipment: WatchEquipmentReadModel
+    @Published private(set) var isActive = false
+    @Published private(set) var isRefreshing = false
+    private let settings: ConnectionSettings
+    private let notifications: WatchNotificationCoordinator
+    private let sleep: @Sendable (Duration) async throws -> Void
+    private var observations: Set<AnyCancellable> = []
+    private var cycle: Task<Void, Never>?
+    private var scheduled: Task<Void, Never>?
+    private var generation = 0
+    private var needsFollowUp = false
+    private var equipmentRequested = false
+
+    init(settings: ConnectionSettings, notifications: WatchNotificationCoordinator,
+         skills: SkillGridViewModel? = nil, history: WatchWorkoutListViewModel? = nil,
+         source: WatchScopedRead<WorkoutSyncPayload>? = nil, results: WatchResultStore? = nil,
+         equipment: WatchEquipmentReadModel? = nil,
+         sleep: @escaping @Sendable (Duration) async throws -> Void = { try await Task.sleep(for: $0) }) {
+        self.settings = settings
+        self.notifications = notifications
+        self.skills = skills ?? SkillGridViewModel(settings: settings)
+        self.history = history ?? WatchWorkoutListViewModel(settings: settings)
+        self.source = source ?? WatchScopedRead(settings: settings, cache: .syncStatus(),
+            validate: ReadPayloadValidation.syncStatus,
+            request: { try await SkillsAPIClient(baseURL: $0, readKey: $1).workoutSync() })
+        self.results = results ?? WatchResultStore(settings: settings)
+        self.equipment = equipment ?? WatchEquipmentReadModel(settings: settings)
+        self.sleep = sleep
+        settings.$configurationVersion.dropFirst().sink { [weak self] version in
+            self?.configurationDidChange(version)
+        }.store(in: &observations)
+        notifications.$acceptedResult.compactMap { $0 }.sink { [weak self] accepted in
+            self?.canonicalDidChange(accepted)
+        }.store(in: &observations)
+    }
+
+    func setActive(_ active: Bool) {
+        guard isActive != active else { return }
+        isActive = active
+        if active { _ = beginRefresh() } else { cancelOwnedWork() }
+    }
+
+    func refresh() async {
+        guard let work = beginRefresh() else { return }
+        await work.value
+    }
+
+    func refreshEquipment() async {
+        equipmentRequested = true
+        if cycle != nil { needsFollowUp = true }
+        await refresh()
+    }
+
+    private func refreshEquipmentIfRequested() async {
+        guard equipmentRequested else { return }
+        await equipment.refresh()
+    }
+
+    private func beginRefresh() -> Task<Void, Never>? {
+        guard isActive else { return nil }
+        scheduled?.cancel(); scheduled = nil
+        if let cycle { return cycle }
+        generation &+= 1
+        let owner = generation
+        isRefreshing = true
+        let work = Task<Void, Never> { @MainActor [weak self] in await self?.runCycle(owner) }
+        cycle = work
+        return work
+    }
+
+    private func runCycle(_ owner: Int) async {
+        repeat {
+            guard current(owner) else { return }
+            needsFollowUp = false
+            async let stats: Void = skills.refresh()
+            async let workouts: Void = history.refresh()
+            async let sync: Void = source.refresh()
+            async let inbox: Void = results.refresh()
+            async let receipts: Void = notifications.retryPendingReceipts()
+            async let gear: Void = refreshEquipmentIfRequested()
+            _ = await (stats, workouts, sync, inbox, receipts, gear)
+            guard current(owner) else { return }
+        } while needsFollowUp
+        cycle = nil
+        isRefreshing = false
+        let delay: Duration = skills.errorMessage == nil && history.errorMessage == nil
+            && source.failure == nil && results.failure == nil ? .seconds(30) : .seconds(60)
+        scheduled = Task { @MainActor [weak self, sleep] in
+            do { try await sleep(delay) } catch { return }
+            guard let self, self.current(owner) else { return }
+            self.scheduled = nil
+            _ = self.beginRefresh()
+        }
+    }
+
+    private func canonicalDidChange(_ accepted: WatchAcceptedResult) {
+        guard accepted.readScope == ReadRequestIdentity.current(settings).scope else { return }
+        results.recordCanonical(accepted.item, scope: accepted.readScope)
+        guard isActive else { return }
+        if cycle != nil { needsFollowUp = true } else { _ = beginRefresh() }
+    }
+
+    private func configurationDidChange(_ version: Int) {
+        cancelOwnedWork()
+        skills.configurationDidChange(version: version)
+        history.configurationDidChange(version: version)
+        source.configurationDidChange(version: version)
+        results.configurationDidChange(version: version)
+        equipment.configurationDidChange(version: version)
+        equipmentRequested = false
+        if isActive { _ = beginRefresh() }
+    }
+
+    private func cancelOwnedWork() {
+        generation &+= 1
+        cycle?.cancel(); cycle = nil
+        scheduled?.cancel(); scheduled = nil
+        skills.cancelRefresh(); history.cancelRefresh(); source.cancelRefresh(); results.cancelRefresh()
+        equipment.cancelRefresh()
+        needsFollowUp = false
+        isRefreshing = false
+    }
+
+    private func current(_ owner: Int) -> Bool {
+        isActive && !Task.isCancelled && generation == owner
+    }
+}

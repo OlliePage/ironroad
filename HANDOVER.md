@@ -31,12 +31,16 @@ looking for newer versions.
 > volume, cut over with an empty database rather than a migration of
 > `fitness-xp`'s data (that data was deliberately disposable — R&D, decided
 > 2026-09-02). The 2026-09-02 statement that production was still `fitness-xp`
-> is superseded by that date. This account is taken from the runbook's own
-> record, not independently reproved in this session — confirm the live app,
-> release and volume from the Fly dashboard before deploying. The old
-> `fitness-xp` app still exists as an untouched rollback; the runbook's
-> section 0 "Remaining operator steps" (re-point the Hevy webhook, re-pair
-> iPhone and Watch, eventually destroy `fitness-xp`) are not yet done.
+> is superseded by that date. September 9 read-only inventory independently
+> confirms the literal app, Machine and volume; live Ironroad still has total
+> level 15 and no ingests/workouts, while Hevy exposes the September 4 workout.
+> Ollie confirms Hevy currently has the correct Ironroad webhook URL, a filled
+> Authorization header and successful subscription. Delivery of that workout
+> is not proved; the local development webhook token does not match Ironroad's
+> deployed header. Read the current
+> [release record](docs/operations/2026-09-09-workout-slice-release.md) for the
+> evidence and limits. The old `fitness-xp` app remains untouched. Device setup,
+> ingress proof and eventual old-app retirement remain separate operator work.
 
 ---
 
@@ -51,7 +55,8 @@ Old pending evidence rows keep their challenge/deadline and timeout worker;
 terminal results never change on a mode switch. The wire status stays
 `neutralUnavailable`. Newly finalised receipts include stored muscle memory
 and use Stats' decayed totals; Energy payloads and set history keep their trace
-XP contract. W1 takes v33, F1 starts at v34, and v23–v32 remain reserved. Read
+XP contract. W1 takes v33, S1 repairs take v34, import recovery takes v35, per-skill
+notifications take v36, and F1 starts at v37. The v23–v32 reservations remain unchanged, including S2 v25. Read
 the [W1 work order](docs/superpowers/plans/2026-09-08-immediate-workout-outcomes.md)
 for verification progress. Reviewed S1/S2 and the remaining first-slice work
 are still release prerequisites; no production flag or import was changed.
@@ -66,8 +71,9 @@ level 15 → 96 and confirmed the server receipt. See the
 [W2 work order](docs/superpowers/plans/2026-09-08-reliable-phone-outcome-inbox.md)
 for regression evidence and the
 [punch cards](docs/superpowers/plans/2026-09-08-workout-only-punch-cards.md)
-for W3's independent workout root and later scoring/import/release work. Physical
-VoiceOver traversal remains W8 operator evidence; this is not the live mini-app.
+for W3's reliable workout services and later scoring/import/release work. The
+September 9 single-app correction below supersedes its alternate root. Physical
+VoiceOver traversal remains W8 operator evidence; this is not deployed yet.
 
 Rows, stores and routes are scoped by a `UserID`. `SingleOwnerUserResolver` in
 `Sources/IronroadServer/CurrentUser.swift` is the **only** place that decides
@@ -154,20 +160,119 @@ the only place that decides identity.
 
 ---
 
-## Workout-only first slice (2026-09-08)
+## Workout-to-level first slice (2026-09-08; single-app correction September 9)
 
 Ollie asked to save the workout-to-level plan on master and start reviewed subagent
 implementation. `docs/product/2026-09-08-workout-only-first-slice.md` is the scoped
-contract: immediate neutral Energy for new workouts when selected, phone-first
-Stats/Workouts/Settings, and the same durable progress for the full game later.
+contract: immediate neutral Energy for new workouts when selected,
+the same durable progress for the full game later, and a complete loop inside
+the existing Ironroad app. Ollie explicitly rejected an alternate app/mode.
+The September 9 Watch amendment below extends the original phone-first scope.
 The programme and punch cards are under `docs/superpowers/plans/2026-09-08-workout-only-*`.
-W1 immediate outcomes and W2 inbox reliability can build independently now. The
-reviewed S1/S2 lifting foundation still gates release; S1 task 4 has seven source
-findings archived in `2026-09-08-s1-review-repair.md`, including recovered rulings
-from its ignored SDD ledger. Existing behaviour remains the server default until
-release configuration changes. Prayer/cardio, physical Watch proof, game rendering
-and APNs do not gate the first useful phone loop. No production reset is authorised.
-The new migration reservation is W1 v33; the unstarted accounts range moves to v34+.
+W1 and W2 are merged, with their proof recorded above. Remaining implementation
+is integrated on `codex/workout-slice-integration`: scoped Stats/history caches
+and refresh, missed-Hevy discovery, repaired versioned
+scoring/replay, dated mass and manual Settings entry, and neutral correction
+messages on phone/Watch. The seven original S1 findings and their repairs are
+archived in `2026-09-08-s1-review-repair.md`; no competing scoring fold was added.
+The [W7 work order](docs/superpowers/plans/2026-09-09-workout-slice-integration.md)
+is the integration work order; the
+[release record](docs/operations/2026-09-09-workout-slice-release.md) carries the
+latest evidence. macOS and pinned Linux each run 2,078 tests / 238 suites with
+only the explicit calibration failure below. The current single-app signed
+HTTPS phone acceptance on `cbe85bd` passes one
+exact case with zero failures/skips: separate per-skill banners, real captured
+workout import, Stats 15 → 151, manual 82.4 kg, canonical navigation/seen,
+saved-workout result reopening and a deletion correction back to 15. The
+latest Watch parity gate passes 72 tests / 6 suites, with 62 affected iPhone/Shared
+tests / 6 suites passing. Candidate `cbe85bd` builds as a signed iOS Simulator
+Release with the current independent Watch and both notification extensions.
+Their signatures, versions, bounded extension resources and project generation
+pass inspection; evidence is in the single-app work order. Implementation is
+not merged or deployed.
+
+**Single-app correction (2026-09-09):** Ollie clarified that the workout loop
+is an agile increment within Ironroad. Remove the alternate Workouts root and
+Workouts/Journey picker. Preserve the accepted top/bottom stone rails, pillars,
+retained panels and game/gear/Energy access. The existing `PhoneRootScreen` now
+consumes one `PhoneWorkoutRefreshCoordinator`; Home, Skills, Adventure Log and
+Settings share its scoped data. Retain all saved progress, body mass, source
+recovery, notifications and connection services for the full game. Read the
+[single-app work order](docs/superpowers/plans/2026-09-09-unified-phone-workout-loop.md)
+for current evidence: production source `11f2fa7` passes **115 affected phone
+checks** (94 hosted/model and 21 native), with zero failures/skips; the configured
+case above and 12 QA runner controls also pass. Actual native phone captures are
+in `design/demos/unified-phone-workout-loop`. Older W3 instructions to construct
+an isolated shell are historical and must not be reintroduced.
+
+**Notification amendment (2026-09-09):** Ollie now requires the OSRS-style art on
+Watch, phone banners/inbox and push notifications, sized for each surface. Read
+`docs/superpowers/plans/2026-09-09-level-up-notification-channels.md`. Each raised skill now has one congratulations at its final recorded level, even
+for a large jump; different skills have separate notices and stable delivery IDs.
+Notification cards contain only the icon and message and use ordinary dismissal,
+with no Continue/Skip/page footer. The phone foreground banner dismisses one skill
+at a time; the Watch app scrolls separate cards above the full receipt. The full
+phone workout detail retains its own Continue/Skip navigation. Native notification
+scenes/extensions and the final integrated acceptance are being qualified in
+[draft PR #60](https://github.com/OlliePage/ironroad/pull/60). Physical Watch/push proof is now required for that requested
+experience. The existing APNs key/provisioning and maintenance-window steps remain
+open; no notification is called live from a Simulator capture.
+
+**Independent Watch amendment (2026-09-09):** the Watch must be useful without
+an iPhone connection during ordinary use. Direct server reads for
+Workouts/Stats/results, scoped offline state and no-push result recovery are
+implemented under `sh-watch-independent-workouts`. Earlier native 40 mm proof
+loaded Stats 151, real workout detail, canonical congratulations, unseen 1 → 0
+and retained state after relaunch with the companion shut down. Those earlier
+captures used manual Watch setup; that setup policy is superseded below.
+
+**Latest iPhone configuration and Watch parity correction (2026-09-09):**
+Ollie explicitly requires all connection entry on iPhone, automatically synced
+to Watch. `sh-watch-phone-parity` replaces the previous local-versus-optional-
+companion choice. The Watch retains a securely saved connection for independent
+direct reads, but iPhone saves, changes and clears become authoritative when
+delivered. Only endpoint/read/notification-write credentials belong on Watch;
+app-write, Hevy and provider secrets remain excluded. No Watch setup code, URL
+field, key entry or opt-in transfer button remains. Settings reports automatic
+sync and offers a supplemental retry. Read the
+[parity work order](docs/superpowers/plans/2026-09-09-watch-phone-parity.md)
+for current qualification and limits; prior ownership tests and screenshots
+are historical evidence, not the current interaction contract.
+
+**Watch style amendment (2026-09-09):** `sh-watch-workout-style` brings the native
+Connection, Workouts, source status, history and Results screens into a charcoal
+and bronze treatment with bundled pixel art. The earlier brown material pass
+is superseded. Semantic body text and native controls keep their scaling and behavior. The
+[style work order](docs/superpowers/plans/2026-09-09-watch-workout-style.md)
+distinguishes actual small-Watch captures from component sizing exports; this
+does not establish physical Watch installation or APNs delivery.
+
+**Preserve the slotted Watch launcher:** Ollie's September 9 correction confirms
+the regular hexagon mould from `320a2e5` remains the accepted geometry. The
+workout home briefly bypassed it with four separate buttons; that is a regression,
+not a new accepted design. The latest parity correction removes the unapproved
+Journey tab and its second launcher. The honeycomb uses the phone's actual
+non-game destinations: Home, Skills, Adventure Log, Quests, Inventory, Worn
+Equipment and Settings. Results and Energy extend the grid above and below;
+cells do not shrink. Home shows the actual total skill level. A floating centre
+control appears after panning; larger text gets every destination in a flowing
+layout. Inventory/equipment use recorded server ownership and worn state;
+Quests shares the phone's current locked availability. Map movement, spending
+Move Points, battles and their Bag remain on iPhone. The hub still owns direct
+reads, scoped caches and receipt recovery. Use the concepts for materials,
+not to replace the settled slotted geometry again.
+
+The accepted formula's generalist simulation reaches level 80 at 1.4247 years,
+outside the old 1.1±0.15-year estimate; 99 is 4.5616 years. Its calibration test
+remains a real failure pending Ollie's keep-formula/update-estimate versus
+rebalance decision. Do not skip it or quietly widen its tolerance. Checked-in
+Fly configuration selects immediate neutral outcomes and five-minute discovery
+for the next reviewed release, while production remains unchanged and push off.
+Prayer/cardio and game rendering remain outside this useful workout loop. Watch
+and APNs are tracked explicitly by the amendments. No production reset is
+authorised.
+Migration reservations are W1 v33, S1 repair v34, W6 import recovery v35, per-skill
+notifications v36, and the unstarted accounts range v37+. S2 retains v25; no applied identifier is rewritten.
 
 ---
 
@@ -1175,7 +1280,7 @@ groups are surfaced per-ingest via `Attribution.unmapped` rather than dropped
 silently, so the decision can be revisited on evidence.
 
 The iPhone and Watch grids share the supplied artwork in
-`Apps/Shared/SkillAssets.xcassets`; `Apps/Shared/SkillAssets.md` records the
+`Apps/Shared/SkillIcons.xcassets`; `Apps/Shared/SkillAssets.md` records the
 one-to-one source mapping and `scripts/extract-skill-logos.swift` regenerates
 the transparent, label-free assets. The screenshot composite at
 `design/SKILL LOGOS/Screenshot 2026-09-01 at 22.39.30.png` is the cell-lattice

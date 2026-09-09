@@ -38,7 +38,7 @@ the app.
 
 Both skill grids use the fifteen supplied illustrations from
 `design/SKILL LOGOS`. Their label-free transparent derivatives live in the
-shared `SkillAssets.xcassets` catalogue, so iPhone, Watch and workout XP
+shared `SkillIcons.xcassets` catalogue, so iPhone, Watch and workout XP
 attribution always use the same art. `scripts/extract-skill-logos.swift`
 rebuilds those assets deterministically without modifying the source designs;
 the exact source-to-skill map and provenance are in `Apps/Shared/SkillAssets.md`.

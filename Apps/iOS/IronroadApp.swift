@@ -24,7 +24,6 @@ struct IronroadApp: App {
             let settings = ConnectionSettings()
         #endif
         runsLiveRefreshes = !isUISmokeTest
-
         #if DEBUG
             // Developer-only live demo bootstrap. A host-side script places
             // the read key in this simulator's sandbox without putting it in
@@ -67,9 +66,7 @@ struct IronroadApp: App {
 
         _settings = StateObject(wrappedValue: settings)
         _viewModel = StateObject(wrappedValue: SkillGridViewModel(settings: settings))
-        _energyStore = StateObject(
-            wrappedValue: RecoveryEnergyStore(settings: settings)
-        )
+        _energyStore = StateObject(wrappedValue: RecoveryEnergyStore(settings: settings))
         let notifications = PhoneNotificationCoordinator.shared
         if !isUISmokeTest {
             notifications.configure(settings: settings)
@@ -96,13 +93,8 @@ struct IronroadApp: App {
     }
 
     private var rootScreen: some View {
-        PhoneRootScreen(
-            viewModel: viewModel,
-            settings: settings,
-            energyStore: energyStore,
-            notifications: notifications,
-            runsLiveRefreshes: runsLiveRefreshes
-        )
+        PhoneRootScreen(viewModel: viewModel, settings: settings, energyStore: energyStore,
+            notifications: notifications, runsLiveRefreshes: runsLiveRefreshes)
             .environmentObject(settings)
             .preferredColorScheme(.dark)
     }

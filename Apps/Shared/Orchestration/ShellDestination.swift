@@ -84,6 +84,12 @@ public enum ShellDestination: String, CaseIterable, Identifiable, Sendable {
         .map, .home, .adventureLog, .settings
     ]
 
+    /// The Watch shares the phone's destinations. Map movement and the
+    /// fight-only bag belong to the phone's gameplay surface.
+    public static var watchDestinations: [ShellDestination] {
+        allCases.filter { $0 != .map && $0 != .bag }
+    }
+
     /// During a fight there is nowhere to go, and the bag is the one thing
     /// the player reaches for, so the Map tile becomes the Bag tile.
     public static func bottomRow(inFight: Bool) -> [ShellDestination] {

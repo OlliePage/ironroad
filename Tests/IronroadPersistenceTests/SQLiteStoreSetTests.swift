@@ -47,7 +47,7 @@ struct SQLiteStoreSetTests {
             database: database,
             user: .owner,
             energyXPDeadlinePolicy: .default,
-            refreshExerciseTemplates: { [] }
+            projectionBodyMassResolver: { _, _, _ in 80 }, refreshExerciseTemplates: { [] }
         )
         let stores = set.stores
 
@@ -67,14 +67,14 @@ struct SQLiteStoreSetTests {
         #expect(set.stores.strengthStandards is SQLiteStrengthStandardsStore)
     }
 
-    @Test("The store graph forwards policy, deadline and content to both terminal paths", arguments: WorkoutXPFinalizationPolicy.allCases)
-    func workoutPolicyReachesTheScoreTransaction(policy: WorkoutXPFinalizationPolicy) async throws {
+    @Test("The store graph forwards policy, deadline and content to both terminal paths", arguments: IronroadCore.WorkoutXPFinalizationPolicy.allCases)
+    func workoutPolicyReachesTheScoreTransaction(policy: IronroadCore.WorkoutXPFinalizationPolicy) async throws {
         let database = try IronroadDatabase.inMemory()
         let set = SQLiteStoreSet(
             database: database, user: .owner, energyXPDeadlinePolicy: .default,
             workoutXPFinalizationPolicy: policy, now: { Self.instant },
             workoutOutcomeContent: StoreSetContentProvider(),
-            refreshExerciseTemplates: { [Self.benchTemplate] }
+            projectionBodyMassResolver: { _, _, _ in 80 }, refreshExerciseTemplates: { [Self.benchTemplate] }
         )
         try await ScoringWorkoutProcessor(
             fetchWorkout: { _ in Self.benchWorkout }, templates: set.exerciseTemplates,
@@ -97,8 +97,8 @@ struct SQLiteStoreSetTests {
         #expect(result.presentation.title == "Configured level copy")
     }
 
-    @Test("Configured policy closes the webhook-to-skills-and-outcome loop", arguments: WorkoutXPFinalizationPolicy.allCases)
-    func configuredPolicyReachesWebhookAndReadRoutes(policy: WorkoutXPFinalizationPolicy) async throws {
+    @Test("Configured policy closes the webhook-to-skills-and-outcome loop", arguments: IronroadCore.WorkoutXPFinalizationPolicy.allCases)
+    func configuredPolicyReachesWebhookAndReadRoutes(policy: IronroadCore.WorkoutXPFinalizationPolicy) async throws {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent("w1-router-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: directory) }
@@ -116,7 +116,7 @@ struct SQLiteStoreSetTests {
         let deadlinePolicy = WorkoutEnergyXPDeadlinePolicy(gracePeriodSeconds: TimeInterval(configuration.energyXPGracePeriodSeconds))
         let set = SQLiteStoreSet(database: database, user: .owner, energyXPDeadlinePolicy: deadlinePolicy,
             workoutXPFinalizationPolicy: configuration.workoutXPFinalizationPolicy, now: { Self.instant },
-            deliveryCreationEnabled: configuration.pushEnabled, refreshExerciseTemplates: { [Self.benchTemplate] })
+            deliveryCreationEnabled: configuration.pushEnabled, projectionBodyMassResolver: { _, _, _ in 80 }, refreshExerciseTemplates: { [Self.benchTemplate] })
         let settings = ServerSettings(webhookSecret: configuration.webhookSecret,
             webhookPath: configuration.webhookPath, readAPIKey: configuration.readAPIKey,
             appWriteAPIKey: configuration.appWriteAPIKey, notificationWriteAPIKey: configuration.notificationWriteAPIKey,
@@ -185,7 +185,7 @@ struct SQLiteStoreSetTests {
             database: database,
             user: .owner,
             energyXPDeadlinePolicy: .default,
-            refreshExerciseTemplates: { [] }
+            projectionBodyMassResolver: { _, _, _ in 80 }, refreshExerciseTemplates: { [] }
         )
 
         let payload = try await set.strengthStandards.strengthStandards(for: .owner)
@@ -202,7 +202,7 @@ struct SQLiteStoreSetTests {
             user: .owner,
             energyXPDeadlinePolicy: WorkoutEnergyXPDeadlinePolicy(gracePeriodSeconds: 3_600),
             now: { instant },
-            refreshExerciseTemplates: { [Self.benchTemplate] }
+            projectionBodyMassResolver: { _, _, _ in 80 }, refreshExerciseTemplates: { [Self.benchTemplate] }
         )
 
         _ = try await set.ingestLedger.claim(workoutID: "w1")
@@ -232,8 +232,8 @@ struct SQLiteStoreSetTests {
         #expect(fetchedAt == instant.timeIntervalSince1970)
     }
 
-    @Test("The user reaches scoring and immediate receipts without leaking to the owner", arguments: WorkoutXPFinalizationPolicy.allCases)
-    func theUserReachesTheLedgerAndTheScoreStore(policy: WorkoutXPFinalizationPolicy) async throws {
+    @Test("The user reaches scoring and immediate receipts without leaking to the owner", arguments: IronroadCore.WorkoutXPFinalizationPolicy.allCases)
+    func theUserReachesTheLedgerAndTheScoreStore(policy: IronroadCore.WorkoutXPFinalizationPolicy) async throws {
         let database = try IronroadDatabase.inMemory()
         let user = try UserID("qa-second")
         try await database.writer.write { db in
@@ -250,7 +250,7 @@ struct SQLiteStoreSetTests {
             energyXPDeadlinePolicy: WorkoutEnergyXPDeadlinePolicy(gracePeriodSeconds: 3_600),
             workoutXPFinalizationPolicy: policy,
             now: { Self.instant },
-            refreshExerciseTemplates: { [Self.benchTemplate] }
+            projectionBodyMassResolver: { _, _, _ in 80 }, refreshExerciseTemplates: { [Self.benchTemplate] }
         )
 
         _ = try await set.ingestLedger.claim(workoutID: "w1")

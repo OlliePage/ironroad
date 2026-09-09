@@ -1,5 +1,11 @@
 # Workout-only first slice — implementation programme
 
+> **Superseded shell policy — September 9:** Ollie clarified that this is a
+> tighter loop in the same app. The alternate Workouts/Journey roots and
+> mode preference below are historical and must not be restored. Preserve
+> the reliable services in the accepted top/bottom stone shell. Current
+> contract and verification: [single-app work order](2026-09-09-unified-phone-workout-loop.md).
+
 > **For agentic workers:** execute one bounded work order at a time, using
 > implementer and independent reviewer subagents. Follow TDD for behaviour,
 > checkpoint with commits, and keep the punch-card evidence current. Never edit
@@ -35,10 +41,11 @@ flowchart TD
     A --> R[S1-R Review repairs]
     R --> S1[S1 Finish replay and corrections]
     S1 --> S2[S2 Strength and body mass]
-    S1 --> W6[W6 Bootstrap and missed workouts]
+    R --> W6[W6 Bootstrap and missed workouts]
     W2 --> W3[W3 Workout root and refresh]
     W1 --> V[W7 Integrated QA]
     S2 --> V
+    S1 --> V
     W6 --> V
     W3 --> V
     V --> D[W8 Phone/Fly release proof]
@@ -50,6 +57,16 @@ current master. S1-R is archived as the next scoring card; its seven findings
 must be fixed before the existing branch is accepted. W3 can follow W2 using its
 committed inbox revision seam. Final release still waits for reviewed S1/S2; a
 green W1/W2 branch is not a completed mini-app.
+
+**2026-09-09 continuation:** W1 and W2 are merged in PRs #55 and #56. W3,
+S1-R/W4 and W6 are now being implemented in isolated worktrees. W6 discovers
+IDs through the existing ingest interface and can build alongside S1; its
+late-arrival scoring gate still requires reviewed S1, now also an explicit W7
+roadmap dependency. Its full work order is
+[`2026-09-09-workout-import-recovery.md`](2026-09-09-workout-import-recovery.md).
+Migration reservations now allocate S1 repair v34, W6 v35 and the final-level
+notification amendment v36, moving unstarted F1 to v37+ while preserving the
+older v23–v32 assignments, including S2 v25.
 
 Each implementation PR has one coherent deliverable. For a later PR with an
 unmerged prerequisite, add a `[Wave N]` title and an explicit `Depends on:
@@ -121,11 +138,16 @@ the W8 operator proof. W3 still supplies the independent workout root.
 
 ### Subsequent mini tasks
 
-Use the [punch-card queue](2026-09-08-workout-only-punch-cards.md). Every card names
-scope, prerequisites, files, tests and evidence. It is intentional that the first
-two are fully dispatchable work orders and later cards retain explicit refinement
-requirements. Refine one card just before starting it, against the current merged
-source, so this archive does not pretend future schema and PR numbers are settled.
+Use the [punch-card queue](2026-09-08-workout-only-punch-cards.md). W3–W6 now have
+implemented, reviewed work orders and are integrated on
+`codex/workout-slice-integration`. [W7](2026-09-09-workout-slice-integration.md)
+records the remaining combined qualification: full server/platform gates, the
+actual phone form/receipt loop, copied-database rehearsal and release artifacts.
+The unchanged level-80 calibration estimate remains an owner decision. W8/W9
+retain deployment and physical-phone/VoiceOver proof. Ollie's September 9
+[notification amendment](2026-09-09-level-up-notification-channels.md) now requires
+Watch and push, with native artwork sized for each channel. Their implementation
+runs in parallel against the existing delivery and canonical receipt boundaries.
 
 ## Required release gates
 
@@ -149,7 +171,8 @@ this Mac; record the resolved UUID/runtime and exact invocation as evidence.
 Normally signed tests are required for Keychain; unsigned builds only prove
 compilation. Run migrations on Linux and rehearse on a production-shaped copy per
 the production runbook. An unavailable Docker runtime is an unrun gate, not a pass.
-Hosted Actions stays off. No art implementation is included in this programme.
+Hosted Actions stays off. Notification layouts reuse the bundled skill artwork;
+game rendering and new character art remain outside this programme.
 
 ## Self-review and evidence rules
 

@@ -3,24 +3,24 @@ import GRDB
 import IronroadCore
 import IronroadServer
 
-/// The production `SkillDecayStore`: Atrophy's append-only log, one row per
-/// `(user, skill, calendar day)` past that skill's grace.
-///
-/// `evaluate` catches a skill up from the last day it was evaluated (or from
-/// the day its grace ended, if never evaluated) to `now`'s calendar day, one
-/// row at a time. Because `SkillDecay.projection` is monotonic in elapsed
-/// time, the running total after the last row in any single call always
-/// equals the pure projection evaluated once at `now` — a thirty-day gap
-/// produces the same final total as thirty separate one-day calls would
-/// have, which is what makes a restart, or a QA clock advance of any size,
-/// safe to catch up in one transaction.
+/// Atrophy materialization uses the same chronological fold as scoring and
+/// replay. A previous partial-day checkpoint is updated as time advances;
+/// evaluation cadence therefore cannot change Stats or the canonical rows.
+/// Histories predating every recoverable scoring/derived input retain the
+/// legacy append-only evaluator below. Mixed unknown inputs refuse replay.
 public struct SQLiteSkillDecayStore: SkillDecayStore {
     private let database: IronroadDatabase
-    private let rules: SkillDecay.Rules
+    private let legacyRules: SkillDecay.Rules
+    private let bodyMassResolver: ProjectionBodyMassResolver
 
-    public init(database: IronroadDatabase, rules: SkillDecay.Rules = .default) {
+    /// `rules` preserves the pre-projection legacy evaluator's configuration.
+    /// Recoverable entries always use their stamped version's decay rules;
+    /// this argument cannot silently change historical scoring semantics.
+    public init(database: IronroadDatabase, rules: SkillDecay.Rules = .default,
+                bodyMassResolver: @escaping ProjectionBodyMassResolver = { _, _, _ in nil }) {
         self.database = database
-        self.rules = rules
+        self.legacyRules = rules
+        self.bodyMassResolver = bodyMassResolver
     }
 
     @discardableResult
@@ -28,6 +28,13 @@ public struct SQLiteSkillDecayStore: SkillDecayStore {
         try validate(occurredAt: now)
 
         return try await database.writer.write { db in
+            let hasRecordedInputs = try Bool.fetchOne(db, sql: """
+                SELECT EXISTS (SELECT 1 FROM workout_scoring_input WHERE user_id = ?)
+                    OR EXISTS (SELECT 1 FROM derived_award WHERE user_id = ?)
+                """, arguments: [user.rawValue, user.rawValue]) ?? false
+            if hasRecordedInputs {
+                return try evaluateProjectedDecay(at: now, in: db, for: user, bodyMassResolver: bodyMassResolver)
+            }
             var appendedRowCount = 0
             var totalXPRemoved = 0.0
             for skill in Skill.allCases {
@@ -36,7 +43,7 @@ public struct SQLiteSkillDecayStore: SkillDecayStore {
                     at: now,
                     in: db,
                     for: user,
-                    rules: rules.group(for: skill)
+                    rules: legacyRules.group(for: skill)
                 )
                 appendedRowCount += appended
                 totalXPRemoved += removed

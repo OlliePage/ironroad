@@ -87,8 +87,8 @@ public struct QAServerClient: Sendable {
                 return outcome.message
             case let .unauthorised(path):
                 return "The QA server rejected the credentials for \(path) (401). Check that "
-                    + "qa.env's HEVY_WEBHOOK_SECRET and READ_API_KEY match the running server's "
-                    + "configuration — neither value is ever printed here."
+                    + "qa.env's HEVY_WEBHOOK_SECRET, READ_API_KEY and APP_WRITE_API_KEY match the running server's "
+                    + "configuration — no credential value is ever printed here."
             }
         }
     }
@@ -114,6 +114,9 @@ public struct QAServerClient: Sendable {
         public var ingestStatusPathPrefix: String
         public var skillsPath: String
         public var fightReplayPath: String
+        public var projectionReplayPath: String
+        public var projectionRevisionPath: String
+        public var bodyMassPath: String
         public var requestTimeoutSeconds: Int64
         public var maximumResponseBytes: Int
 
@@ -127,6 +130,9 @@ public struct QAServerClient: Sendable {
             ingestStatusPathPrefix: String = "/dev/ingest/",
             skillsPath: String = "/skills",
             fightReplayPath: String = "/dev/fights/replay",
+            projectionReplayPath: String = "/dev/projection/replay",
+            projectionRevisionPath: String = "/dev/projection/revision",
+            bodyMassPath: String = "/body-mass",
             requestTimeoutSeconds: Int64 = 10,
             maximumResponseBytes: Int = 16 * 1024 * 1024
         ) {
@@ -139,6 +145,9 @@ public struct QAServerClient: Sendable {
             self.ingestStatusPathPrefix = ingestStatusPathPrefix
             self.skillsPath = skillsPath
             self.fightReplayPath = fightReplayPath
+            self.projectionReplayPath = projectionReplayPath
+            self.projectionRevisionPath = projectionRevisionPath
+            self.bodyMassPath = bodyMassPath
             self.requestTimeoutSeconds = requestTimeoutSeconds
             self.maximumResponseBytes = maximumResponseBytes
         }
@@ -414,6 +423,53 @@ public struct QAServerClient: Sendable {
     }
 
     // MARK: - Clock transport
+
+    public func replayProjection(_ request: QAProjectionReplayRequest) async throws -> ProjectionRunPayload {
+        try await progressionRequest(request, path: constants.projectionReplayPath)
+    }
+
+    public func reviseWorkout(_ request: QAProjectionRevisionRequest) async throws -> QAProjectionRevisionPayload {
+        try await progressionRequest(request, path: constants.projectionRevisionPath)
+    }
+
+    public func recordBodyMass(_ request: BodyMassReadingRequest, appWriteAPIKey: String) async throws -> BodyMassReceiptPayload {
+        let result = try await perform(method: .POST, path: constants.bodyMassPath,
+            authorization: appWriteAPIKey, body: APIJSONCoding.encode(request))
+        guard result.status == 200 else {
+            throw statusError(method: .POST, path: constants.bodyMassPath, status: result.status, body: result.body)
+        }
+        do {
+            // This route explicitly uses the canonical RFC3339 API codec.
+            let receipt = try APIJSONCoding.decode(BodyMassReceiptPayload.self, from: result.body)
+            guard receipt.schemaVersion == 1, receipt.projectionRunID > 0,
+                  receipt.readingID == request.readingID, receipt.kilograms == request.kilograms,
+                  receipt.measuredAt == request.measuredAt, receipt.source == request.source,
+                  receipt.state.schemaVersion == 1, receipt.state.windowDays == BodyMass.windowDays,
+                  receipt.state.averageKilograms.isFinite, receipt.state.averageKilograms > 0,
+                  BodyMass.isRepresentable(receipt.state.asOf), !(receipt.duplicate && receipt.replayed) else {
+                throw BodyMassValidationError.invalidServerTime
+            }
+            return receipt
+        } catch {
+            throw ClientError.unexpectedStatus(method: "POST", path: constants.bodyMassPath,
+                status: result.status, body: "invalid body-mass audit receipt; reuse the printed ID and date when retrying")
+        }
+    }
+
+    private func progressionRequest<Input: Encodable, Output: Decodable>(
+        _ input: Input, path: String
+    ) async throws -> Output {
+        let result = try await perform(method: .POST, path: path, authorization: webhookSecret,
+            body: QADevJSON.encoder().encode(input))
+        guard result.status == 200 else {
+            throw statusError(method: .POST, path: path, status: result.status, body: result.body)
+        }
+        do { return try QADevJSON.decoder().decode(Output.self, from: result.body) }
+        catch {
+            throw ClientError.unexpectedStatus(method: "POST", path: path, status: result.status,
+                body: "invalid progression audit receipt")
+        }
+    }
 
     /// Performs the request and hands the raw status and body to
     /// `QAClockCommandOutcome.interpret` — the pure, unit-tested mapping —

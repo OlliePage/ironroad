@@ -5,6 +5,7 @@ public enum WorkoutOutcomePresentationCategory: String, Codable, Sendable, Equat
     case levelUp
     case rewardReady
     case decayWarning
+    case correction
 }
 
 public enum WorkoutOutcomeCategoryIdentifier: String, Codable, Sendable, Equatable {
@@ -12,6 +13,7 @@ public enum WorkoutOutcomeCategoryIdentifier: String, Codable, Sendable, Equatab
     case levelUp = "IRONROAD_LEVEL_UP_V1"
     case rewardReady = "IRONROAD_REWARD_READY_V1"
     case decayWarning = "IRONROAD_DECAY_WARNING_V1"
+    case correction = "IRONROAD_CORRECTION_V1"
 }
 
 public enum WorkoutOutcomeActionIdentifier: String, Codable, Sendable, Equatable {
@@ -124,6 +126,10 @@ public struct WorkoutOutcomePresentationPayload: Codable, Sendable, Equatable {
         case .decayWarning:
             guard categoryIdentifier == .decayWarning,
                   actionIdentifier == .viewSkill else {
+                throw WorkoutOutcomeContentError.inconsistentPresentation
+            }
+        case .correction:
+            guard categoryIdentifier == .correction, actionIdentifier == .viewLevels else {
                 throw WorkoutOutcomeContentError.inconsistentPresentation
             }
         }

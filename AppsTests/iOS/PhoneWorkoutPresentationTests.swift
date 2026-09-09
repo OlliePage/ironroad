@@ -1,0 +1,541 @@
+import IronroadCore
+import SwiftUI
+import Vision
+import XCTest
+@testable import Ironroad
+
+@MainActor
+final class PhoneWorkoutPresentationTests: XCTestCase {
+    func testSharedWorkoutDetailOnlyOffersAnActualScopedResult() async throws {
+        let settings = ConnectionSettings.preview()
+        settings.serverURLString = "https://workout-result-\(UUID().uuidString.lowercased()).invalid"
+        settings.readKey = "isolated-result-read"
+        let outcome = try phoneOutcomeFixture()
+        let api = PhoneOutcomeAPIFake(unseen: try phoneOutcomeList([], unseenCount: 0))
+        let inbox = PhoneOutcomeInbox(clientProvider: { api },
+            identityProvider: { .current(settings) })
+        let host = try WorkoutViewHost(WorkoutDetailResultHost(
+            summary: try resultSummary(outcome), settings: settings, inbox: inbox))
+        defer { host.close() }
+        try await settle()
+        let absent = try host.renderedText(test: self, name: "workout-detail-without-canonical-result")
+        XCTAssertFalse(absent.contains("view result"), absent)
+
+        // Arrival updates the same mounted detail through its observed inbox.
+        await api.setUnseen(try phoneOutcomeList([outcome], unseenCount: 1))
+        await inbox.refresh()
+        try await settle()
+        let matched = try host.renderedText(test: self, name: "workout-detail-known-canonical-result")
+        XCTAssertTrue(matched.contains("view result"), matched)
+        let marks = await api.markedEventIDs()
+        XCTAssertTrue(marks.isEmpty, "Showing the result link is not a canonical render.")
+        host.close()
+
+        let otherWorkout = try WorkoutViewHost(WorkoutDetailResultHost(
+            summary: try resultSummary(outcome, workoutID: "different-source-workout"),
+            settings: settings, inbox: inbox))
+        try await settle()
+        let unmatched = try otherWorkout.renderedText(test: self, name: "workout-detail-unmatched-workout-id")
+        XCTAssertFalse(unmatched.contains("view result"), unmatched)
+        otherWorkout.close()
+
+        let otherSettings = ConnectionSettings.preview()
+        otherSettings.serverURLString = "https://different-result-account.invalid"
+        otherSettings.readKey = "isolated-other-result-read"
+        let otherScope = try WorkoutViewHost(WorkoutDetailResultHost(
+            summary: try resultSummary(outcome), settings: otherSettings, inbox: inbox))
+        defer { otherScope.close() }
+        try await settle()
+        let wrongScope = try otherScope.renderedText(test: self, name: "workout-detail-wrong-account-result")
+        XCTAssertFalse(wrongScope.contains("view result"), wrongScope)
+        let exactReads = await api.outcomeRequestCount()
+        let lists = await api.listRequestCount()
+        XCTAssertEqual(exactReads, 0, "The link must not introduce a separate canonical lookup request.")
+        XCTAssertEqual(lists, 1)
+    }
+
+    func testKnownWorkoutResultUsesCanonicalScreenAndAcknowledgesItsOriginalIdentityOnce() async throws {
+        let settings = ConnectionSettings.preview()
+        settings.serverURLString = "https://workout-result-route-\(UUID().uuidString.lowercased()).invalid"
+        settings.readKey = "isolated-result-route-read"
+        let outcome = try phoneOutcomeFixture()
+        let workoutID = try XCTUnwrap(outcome.workoutID)
+        let api = PhoneOutcomeAPIFake(unseen: try phoneOutcomeList([outcome], unseenCount: 1),
+            outcomes: [outcome.id: outcome])
+        let inbox = PhoneOutcomeInbox(clientProvider: { api }, identityProvider: { .current(settings) })
+        await inbox.refresh()
+        let host = try WorkoutViewHost(WorkoutDetailResultHost(
+            summary: try resultSummary(outcome), settings: settings, inbox: inbox))
+        defer { inbox.presentedDetail = nil; host.close() }
+        try await settle()
+        let selected = try XCTUnwrap(inbox.canonicalWorkout(for: workoutID, connection: .current(settings)))
+        let captured = inbox.presentationIdentity
+        // Exercise the exact captured action's route and real full-screen
+        // render boundary. The configured UI acceptance separately taps it.
+        inbox.open(selected, identity: captured)
+        try await settle()
+        XCTAssertEqual(inbox.presentedDetail?.id, outcome.id)
+        XCTAssertEqual(inbox.presentedDetail?.item?.workoutOutcome?.totalXP, outcome.totalXP)
+        let text = try host.renderedText(test: self, name: "workout-detail-opens-canonical-result")
+        XCTAssertTrue(text.contains("congratulations"), text)
+        let firstMarks = await api.markedEventIDs()
+        XCTAssertEqual(firstMarks, [outcome.id])
+        XCTAssertEqual(inbox.unseenCount, 0)
+
+        inbox.presentedDetail = nil
+        try await settle()
+        let returned = try host.renderedText(test: self, name: "workout-detail-seen-result-remains-available")
+        XCTAssertTrue(returned.contains("view result"), returned)
+        let seen = try XCTUnwrap(inbox.canonicalWorkout(for: workoutID, connection: .current(settings)))
+        inbox.open(seen, identity: inbox.presentationIdentity)
+        try await settle()
+        XCTAssertEqual(inbox.presentedDetail?.id, outcome.id)
+        let repeatedMarks = await api.markedEventIDs()
+        XCTAssertEqual(repeatedMarks, [outcome.id])
+        let exactReads = await api.outcomeRequestCount()
+        XCTAssertEqual(exactReads, 0)
+    }
+
+    func testDepartingHistoryCannotReplaceNewerWorkoutCache() async throws {
+        let reads = WorkoutReadFixture()
+        defer { reads.removeCache() }
+        let oldAPI = ControlledWorkoutRead(workoutHistoryFixture(id: "initial-history"))
+        let old = reads.history(api: oldAPI)
+        let revision = HistoryRevision()
+        let host = try WorkoutViewHost(HistoryHost(settings: reads.settings,
+            model: old, revision: revision).environment(\.scenePhase, .active))
+        defer { host.close() }
+        try await settle()
+        try await oldAPI.waitForCalls(1)
+        await oldAPI.succeed(workoutHistoryFixture(id: "late-history"))
+        await oldAPI.holdNext()
+        revision.value += 1
+        try await settle()
+        try await oldAPI.waitForCalls(2)
+        host.close()
+        try await settle()
+        let currentAPI = ControlledWorkoutRead(workoutHistoryFixture(id: "new-workouts"))
+        let current = reads.history(api: currentAPI)
+        await current.refresh()
+        await oldAPI.release(2)
+        try await settle()
+        XCTAssertEqual(reads.history(api: currentAPI).workouts.map(\.id), ["new-workouts"])
+        XCTAssertEqual(current.workouts.map(\.id), ["new-workouts"])
+    }
+
+    func testRetainedRootRendersChangesFromItsSharedProgressModel() async throws {
+        let fixture = try WorkoutRefreshFixture()
+        defer { fixture.close() }
+        let host = try WorkoutViewHost(root(fixture, runsLiveRefreshes: false))
+        defer { host.close() }
+        try await settle()
+        let text = try host.renderedText(test: self, name: "unified-root-seed-stats")
+        assertRenderedTotal(15, in: text)
+        XCTAssertTrue(text.contains("chest") && text.contains("prayer"), text)
+        XCTAssertFalse(fixture.coordinator.isActive)
+
+        // Keep the same mounted root. A separate root-owned Stats model
+        // would leave its rendered level at 15 after this real fixture read.
+        await fixture.coordinator.skills.refresh()
+        try await settle()
+        XCTAssertEqual(fixture.coordinator.skills.totalLevel, 16)
+        assertRenderedTotal(16, in: try host.renderedText(test: self, name: "unified-root-shared-stats-update"))
+        let reads = await fixture.skillsAPI.calls
+        XCTAssertEqual(reads, 1)
+        XCTAssertFalse(fixture.coordinator.isActive)
+    }
+
+    func testParentReconstructionKeepsDefaultCoordinatorHistoryOwner() async throws {
+        let settings = ConnectionSettings.preview()
+        let identifier = UUID().uuidString.lowercased()
+        settings.serverURLString = "https://root-reconstruction-\(identifier).invalid"
+        settings.readKey = "isolated-parent-reconstruction-read"
+        let scope = ReadRequestIdentity.current(settings).scope
+        let cache = ReadSnapshotCache<WorkoutListPayload>.history()
+        let cacheFile = cache.fileURL(scope: scope)
+        guard !FileManager.default.fileExists(atPath: cacheFile.path) else {
+            XCTFail("The unique fake history scope must not replace an existing cache file.")
+            return
+        }
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(identifier)
+        defer {
+            try? FileManager.default.removeItem(at: cacheFile)
+            try? FileManager.default.removeItem(at: directory)
+        }
+        let date = Date(timeIntervalSince1970: 1_800_000_000)
+        let original = WorkoutListPayload(workouts: [.init(
+            id: "original-\(identifier)", title: "Morning workout", startedAt: nil,
+            endedAt: date, exerciseCount: 1, attributions: [.init(skill: .chest, xp: 83)],
+            detailsAvailable: true)])
+        let replacement = WorkoutListPayload(workouts: [.init(
+            id: "replacement-\(identifier)", title: "Evening workout", startedAt: nil,
+            endedAt: date, exerciseCount: 1, attributions: [.init(skill: .chest, xp: 174)],
+            detailsAvailable: true)])
+        try cache.save(original, at: date, scope: scope)
+        let api = PhoneOutcomeAPIFake(unseen: try phoneOutcomeList([], unseenCount: 0))
+        let inbox = PhoneOutcomeInbox(clientProvider: { api })
+        let reconstruction = PhoneRootReconstruction()
+        let host = try WorkoutViewHost(ReconstructingPhoneRoot(
+            reconstruction: reconstruction,
+            viewModel: SkillGridViewModel(settings: settings,
+                cache: .skills(rootURL: directory),
+                request: { _, _ in throw SkillsAPIError.transport }),
+            settings: settings,
+            energyStore: RecoveryEnergyStore(settings: settings,
+                persistence: RecoveryEnergyPersistence(rootOverride: directory.appendingPathComponent("energy")),
+                permitsRefresh: { false }),
+            notifications: notifications(inbox)))
+        defer { host.close() }
+        try await settle()
+        try host.scrollMainContentToBottom()
+        try await settle()
+        let before = try host.renderedText(test: self, name: "default-root-original-history-owner")
+        XCTAssertTrue(before.contains("morning workout"), before)
+        XCTAssertFalse(before.contains("evening workout"), before)
+        XCTAssertTrue(reconstruction.evaluatedGenerations.contains(0))
+
+        // Only a newly constructed candidate would load this changed disk
+        // snapshot. The existing owner has no live refresh and still owns A.
+        try cache.save(replacement, at: date.addingTimeInterval(60), scope: scope)
+        reconstruction.generation += 1
+        try await settle()
+        XCTAssertTrue(reconstruction.evaluatedGenerations.contains(1), "The parent must actually reconstruct the root value.")
+        try host.scrollMainContentToBottom()
+        try await settle()
+        let after = try host.renderedText(test: self, name: "default-root-retained-history-after-parent-rebuild")
+        XCTAssertTrue(after.contains("morning workout"), after)
+        XCTAssertFalse(after.contains("evening workout"), after)
+        XCTAssertEqual(try cache.load(scope: scope)?.value, replacement)
+        let outcomeReads = await api.listRequestCount()
+        XCTAssertEqual(outcomeReads, 0, "The inactive root must not mask reconstruction with a live refresh.")
+    }
+
+    func testCachedStatsRetainNumbersTimestampAndOfflineError() async throws {
+        let fixture = try WorkoutRefreshFixture()
+        defer { fixture.close() }
+        await fixture.coordinator.skills.refresh()
+        await fixture.skillsAPI.fail(.transport)
+        let restored = fixture.reads.skills(api: fixture.skillsAPI)
+        await restored.refresh()
+        let host = try WorkoutViewHost(NavigationStack {
+            PhoneSkillGridScreen(viewModel: restored, settings: fixture.reads.settings,
+                                 showsReadStatus: true)
+        })
+        defer { host.close() }
+        try await settle()
+        let text = try host.renderedText(test: self, name: "workout-offline-stats")
+        assertRenderedTotal(16, in: text)
+        XCTAssertTrue(text.contains("last updated"), text)
+        XCTAssertTrue(text.contains("reach the server"), text)
+        XCTAssertFalse(text.contains("hevy synced"), text)
+    }
+
+    func testCachedHistoryAndEmptyHistoryRenderTheirReadState() async throws {
+        let fixture = try WorkoutRefreshFixture()
+        defer { fixture.close() }
+        await fixture.coordinator.history.refresh()
+        await fixture.historyAPI.fail(.transport)
+        let restored = fixture.reads.history(api: fixture.historyAPI)
+        await restored.refresh()
+        let host = try WorkoutViewHost(PhoneAdventureLogScreen(settings: fixture.reads.settings,
+            unseenOutcomeCount: 0, openOutcomeInbox: {}, viewModel: restored))
+        try await settle()
+        let text = try host.renderedText(test: self, name: "workout-offline-history")
+        XCTAssertTrue(text.contains("bench day"), text)
+        XCTAssertTrue(text.contains("83") && text.contains("last updated"), text)
+        XCTAssertTrue(text.contains("reach the server"), text)
+        host.close()
+
+        await fixture.historyAPI.succeed(.init(workouts: []))
+        await restored.refresh()
+        let empty = try WorkoutViewHost(PhoneAdventureLogScreen(settings: fixture.reads.settings,
+            unseenOutcomeCount: 0, openOutcomeInbox: {}, viewModel: restored))
+        defer { empty.close() }
+        try await settle()
+        let emptyText = try empty.renderedText(test: self, name: "workout-empty-history")
+        XCTAssertTrue(emptyText.contains("no workouts yet"), emptyText)
+        XCTAssertTrue(emptyText.contains("last updated"), emptyText)
+        XCTAssertFalse(emptyText.contains("reach the server"), emptyText)
+    }
+
+    func testStoredSupportedUnsupportedAndTimedSetFactsRenderUnchanged() async throws {
+        let fixtures: [(String, WorkoutSetPayload, String)] = [
+            ("Bench press", .init(index: 0, type: "normal", weightKilograms: 60,
+                repetitions: 8, distanceMetres: nil, durationSeconds: nil, rpe: nil,
+                attributions: [.init(skill: .chest, xp: 83)], isScored: true, message: nil), "83"),
+            ("Custom movement", .init(index: 0, type: "normal", weightKilograms: nil,
+                repetitions: 8, distanceMetres: nil, durationSeconds: nil, rpe: nil,
+                attributions: [], isScored: false, message: "Custom exercise templates are not supported."),
+                "custom exercise templates are not supported"),
+            ("Plank", .init(index: 0, type: "normal", weightKilograms: nil,
+                repetitions: nil, distanceMetres: nil, durationSeconds: 60, rpe: nil,
+                attributions: [], isScored: false, message: "Duration-only sets do not award lifting XP."),
+                "duration-only sets do not award lifting xp")
+        ]
+        for (title, set, expected) in fixtures {
+            let host = try WorkoutViewHost(NavigationStack {
+                PhoneSetDetailScreen(set: set, exerciseTitle: title)
+            })
+            try await settle()
+            let text = try host.renderedText(test: self, name: "workout-source-" + title)
+            XCTAssertTrue(text.contains(expected), text)
+            if !set.isScored { XCTAssertTrue(text.contains("set not scored"), text) }
+            host.close()
+        }
+    }
+
+    func testLiveRootUsesCoordinatorWithNotificationsDenied() async throws {
+        let fixture = try WorkoutRefreshFixture()
+        defer { fixture.close() }
+        let notifications = notifications(fixture.inbox)
+        await notifications.refreshAuthorizationAndRegistration()
+        let host = try WorkoutViewHost(root(fixture, notifications: notifications)
+            .environment(\.scenePhase, .active))
+        defer { host.close() }
+        try await settle()
+        try await fixture.skillsAPI.waitForCalls(1)
+        try await fixture.clock.waitForSleeps(1)
+        XCTAssertEqual(notifications.authorizationState, .denied)
+        let outcome = try phoneOutcomeFixture()
+        await fixture.skillsAPI.succeed(workoutSkillsFixture(xp: 174))
+        await fixture.outcomesAPI.setUnseen(try phoneOutcomeList([outcome], unseenCount: 1))
+        // No delivered notification: the ordinary active cadence discovers
+        // the canonical outcome and triggers its post-arrival progress read.
+        await fixture.clock.advance()
+        try await settle()
+        XCTAssertTrue(fixture.coordinator.isActive)
+        try await fixture.clock.waitForSleeps(2)
+        try await settle()
+        XCTAssertEqual(fixture.coordinator.skills.totalLevel, 17)
+        let text = try host.renderedText(test: self, name: "workout-live-outcome-with-denied-push")
+        XCTAssertTrue(text.contains("congratulations"), text)
+        XCTAssertNotNil(text.range(of: "your chest le[vy]el is now 4", options: .regularExpression), text)
+        XCTAssertEqual(fixture.inbox.canonicalRevision, 1)
+        XCTAssertEqual(fixture.inbox.banner?.id, outcome.id)
+        let marked = await fixture.outcomesAPI.markedEventIDs()
+        XCTAssertEqual(marked, [outcome.id])
+        host.close()
+        try await settle()
+        XCTAssertFalse(fixture.coordinator.isActive)
+    }
+
+    func testFullScreenOutcomeKeepsForegroundReadsActive() async throws {
+        let fixture = try WorkoutRefreshFixture()
+        defer { fixture.close() }
+        let host = try WorkoutViewHost(root(fixture, initialDestination: .adventureLog)
+            .environment(\.scenePhase, .active))
+        defer { fixture.inbox.presentedDetail = nil; host.close() }
+        try await settle()
+        try await fixture.clock.waitForSleeps(1)
+        let outcome = try phoneOutcomeFixture()
+        await fixture.skillsAPI.succeed(workoutSkillsFixture(xp: 174))
+        await fixture.inbox.handle(userInfo: phonePushPayload(eventID: outcome.id), origin: .response)
+        try await settle()
+        XCTAssertTrue(fixture.coordinator.isActive)
+        XCTAssertEqual(fixture.coordinator.skills.totalLevel, 17)
+        XCTAssertEqual(fixture.inbox.presentedDetail?.id, outcome.id)
+        XCTAssertEqual(fixture.inbox.presentedDetail?.item?.workoutOutcome?.totalXP, outcome.totalXP)
+        let marked = await fixture.outcomesAPI.markedEventIDs()
+        XCTAssertEqual(marked, [outcome.id])
+        let before = await fixture.skillsAPI.calls
+        await fixture.clock.advance()
+        try await fixture.skillsAPI.waitForCalls(before + 1)
+        try await waitForWorkoutRefresh(fixture.coordinator)
+        XCTAssertTrue(fixture.coordinator.isActive)
+        XCTAssertEqual(fixture.inbox.presentedDetail?.id, outcome.id)
+        XCTAssertEqual(fixture.inbox.presentedDetail?.item?.workoutOutcome?.totalXP, outcome.totalXP)
+        let markedAfterRefresh = await fixture.outcomesAPI.markedEventIDs()
+        XCTAssertEqual(markedAfterRefresh, [outcome.id])
+        fixture.inbox.presentedDetail = nil
+        try await settle()
+    }
+
+    func testSavedReadIdentityClearsRenderedStatsBeforeReplacementReturns() async throws {
+        let fixture = try WorkoutRefreshFixture()
+        defer { fixture.close() }
+        let host = try WorkoutViewHost(root(fixture).environment(\.scenePhase, .active))
+        defer { host.close() }
+        try await settle()
+        try await fixture.clock.waitForSleeps(1)
+        XCTAssertEqual(fixture.coordinator.skills.totalLevel, 16)
+        XCTAssertFalse(fixture.coordinator.history.workouts.isEmpty)
+        await fixture.skillsAPI.holdNext()
+        await fixture.historyAPI.holdNext()
+        defer {
+            Task { await fixture.skillsAPI.release(2); await fixture.historyAPI.release(2) }
+        }
+        XCTAssertTrue(fixture.reads.settings.save(serverURLString: "https://other-w3.invalid",
+            readKey: "different-read-account", appWriteKey: "test-app-key", notificationWriteKey: "test-notification-key"))
+        // The mounted NavigationStack resets in a SwiftUI transaction before
+        // its replacement content's read tasks are scheduled.
+        try await settle()
+        XCTAssertTrue(fixture.coordinator.isActive, "A connection change must keep the visible app root active.")
+        try await fixture.skillsAPI.waitForCalls(2)
+        try await fixture.historyAPI.waitForCalls(2)
+        try await settle()
+        XCTAssertTrue(fixture.coordinator.history.workouts.isEmpty)
+        let text = try host.renderedText(test: self, name: "workout-new-account-awaiting-first-read")
+        assertRenderedTotal(15, in: text)
+        XCTAssertTrue(text.contains("waiting for your workout progress"), text)
+        XCTAssertFalse(text.contains("last updated"), text)
+        await fixture.skillsAPI.release(2)
+        await fixture.historyAPI.release(2)
+        try await waitForWorkoutRefresh(fixture.coordinator)
+    }
+
+    private func root(
+        _ fixture: WorkoutRefreshFixture,
+        notifications: PhoneNotificationCoordinator? = nil,
+        runsLiveRefreshes: Bool = true,
+        initialDestination: ShellDestination = .skills
+    ) -> PhoneRootScreen {
+        PhoneRootScreen(
+            viewModel: fixture.coordinator.skills,
+            settings: fixture.reads.settings,
+            energyStore: RecoveryEnergyStore(settings: fixture.reads.settings,
+                persistence: RecoveryEnergyPersistence(rootOverride: fixture.reads.directory.appendingPathComponent("energy")),
+                permitsRefresh: { false }),
+            notifications: notifications ?? self.notifications(fixture.inbox),
+            runsLiveRefreshes: runsLiveRefreshes,
+            workoutCoordinator: fixture.coordinator,
+            initialDestination: initialDestination
+        )
+    }
+
+    private func resultSummary(_ outcome: WorkoutOutcomePayload, workoutID: String? = nil) throws -> WorkoutSummaryPayload {
+        .init(id: try XCTUnwrap(workoutID ?? outcome.workoutID), title: outcome.workoutTitle,
+            startedAt: nil, endedAt: outcome.occurredAt, exerciseCount: 0,
+            attributions: [], detailsAvailable: false)
+    }
+
+    private func notifications(_ inbox: PhoneOutcomeInbox) -> PhoneNotificationCoordinator {
+        PhoneNotificationCoordinator(center: PhoneNotificationCenterFake(state: .denied),
+            application: PhoneRemoteApplicationFake(),
+            installation: NotificationInstallation(platform: .ios,
+                storage: CoordinatorMemoryInstallationStorage()),
+            environmentProvider: { nil }, appVersion: "W3-test", inbox: inbox)
+    }
+
+    private func settle() async throws { try await Task.sleep(for: .milliseconds(350)) }
+
+    private func assertRenderedTotal(_ expected: Int, in text: String) {
+        // Vision reads this font's V as Y. Keep the numeric assertion exact;
+        // the real UI acceptance also checks the exact accessibility label.
+        XCTAssertNotNil(text.range(of: "\\btotal le[vy]el \(expected)\\b", options: .regularExpression), text)
+    }
+}
+
+@MainActor
+private struct WorkoutDetailResultHost: View {
+    let summary: WorkoutSummaryPayload
+    let settings: ConnectionSettings
+    @ObservedObject var inbox: PhoneOutcomeInbox
+
+    var body: some View {
+        NavigationStack {
+            PhoneWorkoutDetailScreen(summary: summary, settings: settings,
+                xpFinalizationRevision: 0, outcomeInbox: inbox)
+        }
+        .fullScreenCover(item: $inbox.presentedDetail) { detail in
+            PhoneWorkoutOutcomeScreen(detail: detail, inbox: inbox,
+                performStoredAction: { _ in }, openAdventureLog: {}, reduceMotionOverride: true)
+        }
+    }
+}
+
+@MainActor
+private final class PhoneRootReconstruction: ObservableObject {
+    @Published var generation = 0
+    var evaluatedGenerations: Set<Int> = []
+}
+
+@MainActor
+private struct ReconstructingPhoneRoot: View {
+    @ObservedObject var reconstruction: PhoneRootReconstruction
+    let viewModel: SkillGridViewModel
+    let settings: ConnectionSettings
+    let energyStore: RecoveryEnergyStore
+    let notifications: PhoneNotificationCoordinator
+
+    var body: some View { root(for: reconstruction.generation) }
+
+    private func root(for generation: Int) -> PhoneRootScreen {
+        reconstruction.evaluatedGenerations.insert(generation)
+        return PhoneRootScreen(viewModel: viewModel, settings: settings,
+            energyStore: energyStore, notifications: notifications,
+            runsLiveRefreshes: false, initialDestination: .home)
+    }
+}
+
+@MainActor
+private final class HistoryRevision: ObservableObject {
+    @Published var value = 0
+}
+
+@MainActor
+private struct HistoryHost: View {
+    let settings: ConnectionSettings
+    let model: PhoneAdventureLogViewModel
+    @ObservedObject var revision: HistoryRevision
+    var body: some View {
+        PhoneAdventureLogScreen(settings: settings, xpFinalizationRevision: revision.value,
+            unseenOutcomeCount: 0, openOutcomeInbox: {}, viewModel: model, managesLifecycle: true)
+    }
+}
+
+@MainActor
+final class WorkoutViewHost {
+    let window: UIWindow
+    private let previousKeyWindow: UIWindow?
+
+    init<Content: View>(_ content: Content) throws {
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        previousKeyWindow = scene.windows.first(where: \.isKeyWindow)
+        window = UIWindow(windowScene: scene)
+        window.frame = scene.screen.bounds
+        window.rootViewController = UIHostingController(rootView: content)
+        window.makeKeyAndVisible()
+        window.layoutIfNeeded()
+    }
+
+    func close() {
+        window.isHidden = true
+        window.rootViewController = nil
+        previousKeyWindow?.makeKeyAndVisible()
+    }
+
+    func scrollMainContentToBottom() throws {
+        window.layoutIfNeeded()
+        @MainActor
+        func descendants(of view: UIView) -> [UIView] {
+            guard !view.isHidden else { return [] }
+            return [view] + view.subviews.flatMap { descendants(of: $0) }
+        }
+        let scrollViews = descendants(of: window).compactMap { $0 as? UIScrollView }
+            .filter { $0.isScrollEnabled && $0.bounds.width > 0 && $0.bounds.height > 0 }
+        let scrollView = try XCTUnwrap(scrollViews.max {
+            $0.bounds.width * $0.bounds.height < $1.bounds.width * $1.bounds.height
+        }, "Expected the actual Home scroll view in the hosted root.")
+        scrollView.setContentOffset(CGPoint(
+            x: -scrollView.adjustedContentInset.left,
+            y: max(-scrollView.adjustedContentInset.top,
+                scrollView.contentSize.height - scrollView.bounds.height + scrollView.adjustedContentInset.bottom)
+        ), animated: false)
+        scrollView.layoutIfNeeded()
+    }
+
+    func renderedText(test: XCTestCase, name: String) throws -> String {
+        window.layoutIfNeeded()
+        let renderer = UIGraphicsImageRenderer(bounds: window.bounds)
+        let image = renderer.image { _ in window.drawHierarchy(in: window.bounds, afterScreenUpdates: true) }
+        let attachment = XCTAttachment(image: image)
+        attachment.name = name; attachment.lifetime = .keepAlways; test.add(attachment)
+        let request = VNRecognizeTextRequest()
+        request.recognitionLevel = .accurate
+        request.usesLanguageCorrection = false
+        request.recognitionLanguages = ["en-GB"]
+        try VNImageRequestHandler(cgImage: XCTUnwrap(image.cgImage)).perform([request])
+        return request.results?.compactMap { $0.topCandidates(1).first?.string }
+            .joined(separator: " ").lowercased() ?? ""
+    }
+}

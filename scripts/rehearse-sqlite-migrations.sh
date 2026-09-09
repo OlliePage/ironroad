@@ -32,6 +32,10 @@ command -v swift >/dev/null || {
     echo "Swift is required." >&2
     exit 69
 }
+command -v python3 >/dev/null || {
+    echo "Python 3 is required for migration-ledger validation." >&2
+    exit 69
+}
 database_argument=$1
 if [[ "$database_argument" != *.rehearsal.sqlite ]]; then
     echo "The copy filename must end in .rehearsal.sqlite." >&2
@@ -108,6 +112,17 @@ table_fingerprint() {
 }
 
 check_database "$database_path"
+
+# Reserved migration IDs may have shipped in a different order. For example,
+# an existing W1 database has v33 before the subsequently registered v23.
+# GRDB retains that applied prefix and appends only missing registrations.
+before_migrations=""
+if [[ $(sqlite3 -readonly "$database_path" \
+    "SELECT COUNT(*) FROM sqlite_schema WHERE type='table' AND name='grdb_migrations';") == "1" ]]
+then
+    before_migrations=$(sqlite3 -readonly "$database_path" \
+        "SELECT identifier FROM grdb_migrations ORDER BY rowid;")
+fi
 
 # These are the business records an additive schema migration must not erase or
 # rescore. Tables absent from an old schema are allowed to be created later.
@@ -201,8 +216,10 @@ check_database "$database_path"
 # second thing to keep in sync with the flag below already proves the same
 # fact more directly in-process).
 echo "Reading the registered migration ledger from the package..."
-expected_migrations=$(swift run --package-path "$repository_root" \
+registered_migrations=$(swift run --package-path "$repository_root" \
     ironroad-server --print-migrations)
+expected_migrations=$(python3 "$repository_root/tools/qa/migration_ledger.py" \
+    "$before_migrations" "$registered_migrations")
 actual_migrations=$(sqlite3 -readonly "$database_path" \
     "SELECT identifier FROM grdb_migrations ORDER BY rowid;")
 if [[ "$actual_migrations" != "$expected_migrations" ]]; then

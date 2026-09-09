@@ -137,27 +137,41 @@ public struct WebhookIngestService: Sendable {
             ])
         }
 
+        return await submit(workoutID: payload.workoutID, isRecovery: false)
+    }
+
+    /// Source discovery shares the webhook's durable claim and processor.
+    /// It may repair the narrow crash window after an award was committed
+    /// but before its ingest marker was completed.
+    public func submitDiscoveredWorkout(workoutID: String) async -> Outcome {
+        await submit(workoutID: workoutID, isRecovery: true)
+    }
+
+    private func submit(workoutID: String, isRecovery: Bool) async -> Outcome {
         let claimed: Bool
         do {
-            claimed = try await ledger.claim(workoutID: payload.workoutID)
+            // A slow live fetch is still owned. Only boot recovery, after the
+            // old process is gone, can force an in-flight claim with zero.
+            claimed = try await ledger.claim(
+                workoutID: workoutID, staleAfter: .greatestFiniteMagnitude
+            )
         } catch {
             logger.error("Ingest ledger unavailable — asking Hevy to retry", metadata: [
-                "workoutID": .string(payload.workoutID),
+                "workoutID": .string(workoutID),
                 "error": .string(String(describing: error))
             ])
             return .ledgerUnavailable(reason: String(describing: error))
         }
 
         guard claimed else {
-            logger.info("Duplicate webhook delivery ignored", metadata: [
-                "workoutID": .string(payload.workoutID)
+            logger.info("Duplicate workout delivery ignored", metadata: [
+                "workoutID": .string(workoutID)
             ])
-            return .duplicate(workoutID: payload.workoutID)
+            return .duplicate(workoutID: workoutID)
         }
 
-        let workoutID = payload.workoutID
         await runner.run {
-            await process(workoutID: workoutID)
+            await process(workoutID: workoutID, isRecovery: isRecovery)
         }
 
         return .accepted(workoutID: workoutID)

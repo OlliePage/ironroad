@@ -104,7 +104,7 @@ public struct SkillDecayService: Service {
                         do {
                             let batch = try await evaluate(instant)
                             lastEvaluatedEpochDay = Self.epochDay(instant)
-                            if batch.appendedRowCount > 0 {
+                            if batch.appendedRowCount > 0 || batch.totalXPRemoved > 0 {
                                 logger.info("Evaluated skill decay", metadata: [
                                     "appendedRows": .stringConvertible(batch.appendedRowCount),
                                     "xpRemoved": .stringConvertible(batch.totalXPRemoved)

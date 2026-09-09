@@ -1,5 +1,15 @@
 # Ironroad notification surface concepts
 
+**Historical concepts, superseded on 9 September 2026.** The current
+[notification contract](../../docs/superpowers/plans/2026-09-09-level-up-notification-channels.md)
+uses one congratulations per raised skill at its final recorded level, with
+that skill's icon and native notification dismissal. Combined level summaries
+and notification Continue/Skip controls below are not the accepted design.
+The [independent Watch work](../../docs/superpowers/plans/2026-09-09-independent-watch-workouts.md)
+also replaces iPhone-directed recovery with native Watch connection and results.
+Keep these boards as concept history; use the current work orders and actual
+app captures for implementation and review.
+
 These boards turn the reference images into a production-shaped notification
 system that uses Ironroad's existing stone, gold, pixel-art, app icon, and
 RuneScape-inspired type. The UI is deterministic HTML/CSS and reuses checked-in

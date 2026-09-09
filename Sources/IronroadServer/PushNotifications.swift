@@ -205,6 +205,9 @@ public struct ClaimedPushDelivery: Sendable, Equatable {
     public let apnsID: UUID
     public let collapseID: String
     public let presentation: WorkoutOutcomePresentationPayload
+    /// A distinct frozen skill notice; its parent event remains the canonical
+    /// fetch/seen identity. Nil preserves an existing aggregate delivery.
+    public let levelUpNotification: LevelUpNotificationPreview?
     public let terminalAt: Date
     public let expiresAt: Date
     public let leaseID: UUID
@@ -225,7 +228,8 @@ public struct ClaimedPushDelivery: Sendable, Equatable {
         terminalAt: Date,
         expiresAt: Date,
         leaseID: UUID,
-        attempt: Int
+        attempt: Int,
+        levelUpNotification: LevelUpNotificationPreview? = nil
     ) {
         self.deliveryID = deliveryID
         self.eventID = eventID
@@ -238,6 +242,7 @@ public struct ClaimedPushDelivery: Sendable, Equatable {
         self.apnsID = apnsID
         self.collapseID = collapseID
         self.presentation = presentation
+        self.levelUpNotification = levelUpNotification
         self.terminalAt = terminalAt
         self.expiresAt = expiresAt
         self.leaseID = leaseID

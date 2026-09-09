@@ -476,3 +476,29 @@ suite in the production Docker build stage, mount both `scripts` and
 `qa/fixtures` read-only under `/build`; the Dockerfile copies neither directory.
 Retain the real fixture assertion and rerun the complete gate after correcting
 the test context.
+
+### Keep database snapshots real across Swift concurrency boundaries
+*2026-09-09*
+
+**What happened.** The pinned Swift 6.2 Linux compiler inferred `Void` for test
+read closures returning non-Sendable `GRDB.Row` values across async boundaries.
+Some later field reads failed compilation; several equality assertions instead
+compared `Void` with `Void`, proving nothing about retained database state.
+
+**What to do.** Copy each row's complete ordered column names and `DatabaseValue`
+values inside the database closure into a checked Sendable snapshot. Preserve the
+actual SQL and all row/field comparisons. Run the affected suites and the pinned
+Linux build; a green macOS run alone did not expose this portability failure.
+
+### Await test handshakes without blocking the task executor
+*2026-09-09*
+
+**What happened.** A cancellation regression held a real database write correctly
+but blocked a Swift task on a semaphore while waiting for that writer to enter.
+It passed alone and timed out during the full Linux suite. The failed timer could
+hide the intended cancellation boundary behind task-executor starvation.
+
+**What to do.** Await an asynchronous entry/completion signal from the test task.
+Keep the deliberate blocking hold on the database writer where the test needs it,
+cancel the child before releasing that hold during cleanup, and retain a bounded
+outer test timeout. The repaired test passes under the same full-suite load.

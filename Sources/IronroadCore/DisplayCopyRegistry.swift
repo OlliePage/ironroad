@@ -113,6 +113,15 @@ public enum DisplayCopyRegistry {
         registerLocked(context: "outcomeContent") {
             outcomeContentStrings()
         }
+        registerLocked(context: "correctionContent") {
+            let changes = Skill.allCases.map {
+                WorkoutOutcomeSkillProgression(skill: $0, totalXPBefore: 100, totalXPAfter: 0, levelBefore: 2, levelAfter: 1)
+            }
+            return CorrectionCause.allCases.flatMap { cause -> [String] in
+                guard let content = try? CorrectionContentV1.make(cause: cause, skills: changes) else { return [] }
+                return [content.title, content.body, content.actionTitle]
+            }
+        }
         registerLocked(context: "clueScrolls") {
             clueScrollStrings()
         }

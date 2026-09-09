@@ -1,32 +1,322 @@
 import Combine
+import CoreFoundation
 import IronroadCore
 import Foundation
 import Security
 @preconcurrency import WatchConnectivity
 
+#if os(iOS)
+/// WCSession's Objective-C reply block has no Sendable annotation. Transfer
+/// ownership through this box; the lock permits exactly one invocation, and
+/// the callback runs after unlocking. No application state or payload crosses
+/// executors in this box: the reply dictionary is built at its call site.
+private final class WatchConfigurationReply: @unchecked Sendable {
+    private let lock = NSLock()
+    private var handler: (([String: Any]) -> Void)?
+
+    init(_ handler: @escaping ([String: Any]) -> Void) { self.handler = handler }
+
+    func send(_ context: [String: Any]) {
+        lock.lock()
+        let callback = handler
+        handler = nil
+        lock.unlock()
+        callback?(context)
+    }
+}
+#endif
+
+enum WatchConnectionSource: String, Codable, Sendable, Equatable {
+    /// Read only for migration of a previously independent Watch profile.
+    case local
+    case iPhone
+}
+
+/// Only the credentials a Watch is permitted to receive. Its generation belongs
+/// to the companion and is independent of the Watch's active cache generation.
+struct WatchCompanionConnectionConfiguration: Codable, Sendable, Equatable {
+    let serverURL: String
+    let readKey: String
+    let notificationWriteKey: String
+    let connectivityGeneration: Int64
+
+    var isUsable: Bool {
+        !readKey.isEmpty && ConnectionSettings.validatedHTTPSURL(from: serverURL) != nil
+    }
+
+    var isValid: Bool {
+        connectivityGeneration >= 0
+            && serverURL == serverURL.trimmingCharacters(in: .whitespacesAndNewlines)
+            && readKey == readKey.trimmingCharacters(in: .whitespacesAndNewlines)
+            && notificationWriteKey == notificationWriteKey.trimmingCharacters(in: .whitespacesAndNewlines)
+            && ((readKey.isEmpty && notificationWriteKey.isEmpty) || isUsable)
+    }
+
+    var isEmpty: Bool { serverURL.isEmpty && readKey.isEmpty && notificationWriteKey.isEmpty }
+
+    func matches(_ other: Self) -> Bool {
+        serverURL == other.serverURL && readKey == other.readKey
+            && notificationWriteKey == other.notificationWriteKey
+    }
+}
+
+struct WatchConnectionTransfer: Sendable, Equatable {
+    let configuration: WatchCompanionConnectionConfiguration
+    let snapshot: RecoveryEnergyDeviceSnapshot
+
+    static func parse(_ context: [String: Any]) -> Self? {
+        let generation: Int64
+        if let raw = context["connectivityGeneration"] {
+            guard let number = raw as? NSNumber,
+                  CFGetTypeID(number) != CFBooleanGetTypeID(),
+                  let value = Int64(number.stringValue), value >= 0 else { return nil }
+            generation = value
+        } else {
+            generation = 0 // pre-generation companion migration
+        }
+        guard let rawURL = context["serverURL"] as? String,
+              let rawRead = context["readKey"] as? String,
+              let rawNotification = context["notificationWriteKey"] as? String,
+              let energyData = context["recoveryEnergySnapshot"] as? Data,
+              let decoded = try? JSONDecoder().decode(RecoveryEnergyDeviceSnapshot.self, from: energyData),
+              let snapshot = try? decoded.validated() else { return nil }
+        let url = rawURL.trimmingCharacters(in: .whitespacesAndNewlines)
+        let read = rawRead.trimmingCharacters(in: .whitespacesAndNewlines)
+        let usable = ConnectionSettings.validatedHTTPSURL(from: url) != nil && !read.isEmpty
+        return .init(configuration: .init(serverURL: url, readKey: usable ? read : "",
+            notificationWriteKey: usable ? rawNotification.trimmingCharacters(in: .whitespacesAndNewlines) : "",
+            connectivityGeneration: generation), snapshot: snapshot)
+    }
+}
+
 /// The exact profile persisted by the independent Watch app. Keeping this
 /// type available to iPhone unit tests makes the least-privilege boundary
 /// directly inspectable: there is no app-write or APNs-token field to encode.
-struct WatchNotificationConnectionProfile: Codable, Equatable {
-    static let currentSchemaVersion = 2
+struct WatchNotificationConnectionProfile: Codable, Sendable, Equatable {
+    static let currentSchemaVersion = 3
 
     let schemaVersion: Int
     let serverURL: String
     let readKey: String
     let notificationWriteKey: String
     let connectivityGeneration: Int64
+    let connectionSource: WatchConnectionSource
+    let iPhoneConfiguration: WatchCompanionConnectionConfiguration?
 
     init(
         serverURL: String,
         readKey: String,
         notificationWriteKey: String,
-        connectivityGeneration: Int64
+        connectivityGeneration: Int64,
+        connectionSource: WatchConnectionSource = .iPhone,
+        iPhoneConfiguration: WatchCompanionConnectionConfiguration? = nil
     ) {
         schemaVersion = Self.currentSchemaVersion
         self.serverURL = serverURL
         self.readKey = readKey
         self.notificationWriteKey = notificationWriteKey
         self.connectivityGeneration = connectivityGeneration
+        self.connectionSource = connectionSource
+        self.iPhoneConfiguration = iPhoneConfiguration ?? (
+            connectionSource == .iPhone && (!serverURL.isEmpty || !readKey.isEmpty || connectivityGeneration > 0)
+                ? .init(serverURL: serverURL, readKey: readKey, notificationWriteKey: notificationWriteKey,
+                        connectivityGeneration: connectivityGeneration)
+                : nil
+        )
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case schemaVersion, serverURL, readKey, notificationWriteKey, connectivityGeneration
+        case connectionSource, iPhoneConfiguration
+    }
+
+    init(from decoder: Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        let version = try values.decode(Int.self, forKey: .schemaVersion)
+        guard version == 2 || version == Self.currentSchemaVersion else {
+            throw DecodingError.dataCorruptedError(forKey: .schemaVersion, in: values,
+                debugDescription: "Unsupported Watch connection profile schema")
+        }
+        let url = try values.decode(String.self, forKey: .serverURL)
+        let read = try values.decode(String.self, forKey: .readKey)
+        let generation = try values.decode(Int64.self, forKey: .connectivityGeneration)
+        let source: WatchConnectionSource = version == 2 ? .iPhone : try values.decode(WatchConnectionSource.self, forKey: .connectionSource)
+        let companion = version == 2 ? nil : try values.decodeIfPresent(WatchCompanionConnectionConfiguration.self, forKey: .iPhoneConfiguration)
+        if version == Self.currentSchemaVersion, source == .iPhone, companion == nil,
+           !url.isEmpty || !read.isEmpty || generation > 0 {
+            throw DecodingError.dataCorruptedError(forKey: .iPhoneConfiguration, in: values,
+                debugDescription: "Missing companion freshness for a saved iPhone connection")
+        }
+        self.init(serverURL: url,
+            readKey: read,
+            notificationWriteKey: try values.decode(String.self, forKey: .notificationWriteKey),
+            connectivityGeneration: generation, connectionSource: source, iPhoneConfiguration: companion)
+    }
+
+    var activeConfiguration: WatchCompanionConnectionConfiguration {
+        .init(serverURL: serverURL, readKey: readKey, notificationWriteKey: notificationWriteKey,
+              connectivityGeneration: connectivityGeneration)
+    }
+
+    var isValid: Bool {
+        guard schemaVersion == Self.currentSchemaVersion, activeConfiguration.isValid,
+              iPhoneConfiguration?.isValid != false else { return false }
+        if connectionSource == .local { return activeConfiguration.isUsable }
+        return iPhoneConfiguration.map { $0.matches(activeConfiguration) } ?? true
+    }
+}
+
+/// The iPhone owns configuration. Legacy local profiles remain usable offline
+/// until known phone state can be saved atomically. Phone freshness is separate
+/// from the Watch's active revision, which owns held reads and scoped caches.
+@MainActor
+final class WatchConnectionOwnershipModel {
+    private(set) var profile: WatchNotificationConnectionProfile
+    private(set) var snapshot: RecoveryEnergyDeviceSnapshot
+    private(set) var configurationRevision = 0
+    private(set) var hasPersistedProfile: Bool
+    private(set) var persistenceErrorMessage: String?
+    private var allowsAutomaticUpdates: Bool
+    private var latestObserved: WatchConnectionTransfer?
+    private let persist: (Data) -> OSStatus
+
+    init(profile: WatchNotificationConnectionProfile, snapshot: RecoveryEnergyDeviceSnapshot,
+         hasPersistedProfile: Bool, allowsAutomaticUpdates: Bool = true,
+         persistenceErrorMessage: String? = nil, persist: @escaping (Data) -> OSStatus) {
+        self.profile = profile
+        self.snapshot = snapshot
+        self.hasPersistedProfile = hasPersistedProfile
+        self.allowsAutomaticUpdates = allowsAutomaticUpdates
+        self.persistenceErrorMessage = persistenceErrorMessage
+        self.persist = persist
+    }
+
+    var canUsePhoneConnection: Bool {
+        (latestObserved?.configuration ?? profile.iPhoneConfiguration)?.isUsable == true
+    }
+
+    var needsStoredProfileRecovery: Bool { !allowsAutomaticUpdates }
+
+    @discardableResult
+    func receive(_ transfer: WatchConnectionTransfer) -> Bool {
+        guard observe(transfer), allowsAutomaticUpdates else { return false }
+        return adoptPhone(transfer.configuration, snapshot: transfer.snapshot)
+    }
+
+    /// Called at launch and every activation/retry, without an ownership opt-in.
+    /// A legacy alternate profile has no scoped phone snapshot, so it starts
+    /// neutral until the next complete transfer arrives.
+    @discardableResult
+    func resumeAutomaticPhoneUpdates() -> Bool {
+        guard allowsAutomaticUpdates else { return false }
+        if let latestObserved {
+            return adoptPhone(latestObserved.configuration, snapshot: latestObserved.snapshot)
+        }
+        guard profile.connectionSource == .local, let configuration = profile.iPhoneConfiguration else { return false }
+        return adoptPhone(configuration, snapshot: .initial(now: Date(timeIntervalSince1970: 0)))
+    }
+
+    /// Unlock/storage recovery restores the recorded replay barrier before
+    /// reconsidering any context received while the profile was unreadable.
+    @discardableResult
+    func restoreStoredProfile(_ recovered: WatchNotificationConnectionProfile,
+                              snapshot recoveredSnapshot: RecoveryEnergyDeviceSnapshot) -> Bool {
+        guard needsStoredProfileRecovery, recovered.isValid,
+              (try? recoveredSnapshot.validated()) != nil else { return false }
+        let pending = latestObserved
+        latestObserved = nil
+        if recovered.connectionSource != profile.connectionSource || recovered.activeConfiguration != profile.activeConfiguration {
+            configurationRevision &+= 1
+        }
+        profile = recovered
+        snapshot = recoveredSnapshot
+        hasPersistedProfile = true
+        allowsAutomaticUpdates = true
+        persistenceErrorMessage = nil
+        if let pending { _ = observe(pending) }
+        _ = resumeAutomaticPhoneUpdates()
+        return true
+    }
+
+    /// Only a fresh companion request/reply, after storage is confirmed missing
+    /// or corrupt, may repair an unknown barrier. Queued contexts cannot do so.
+    @discardableResult
+    func repairFromCurrentPhone(_ transfer: WatchConnectionTransfer) -> Bool {
+        guard needsStoredProfileRecovery, observe(transfer),
+              adoptPhone(transfer.configuration, snapshot: transfer.snapshot) else { return false }
+        allowsAutomaticUpdates = true
+        return true
+    }
+
+    private func observe(_ transfer: WatchConnectionTransfer) -> Bool {
+        let incoming = transfer.configuration
+        guard incoming.isValid, (try? transfer.snapshot.validated()) != nil else { return false }
+        // A placeholder may retain a high Watch cache generation. Until the
+        // saved profile is readable, that is not evidence of phone freshness.
+        let knownPhoneConfiguration = needsStoredProfileRecovery ? nil : profile.iPhoneConfiguration
+        if let current = latestObserved?.configuration ?? knownPhoneConfiguration {
+            guard incoming.connectivityGeneration >= current.connectivityGeneration else { return false }
+            if incoming.connectivityGeneration == current.connectivityGeneration {
+                // One empty generation-zero context may acquire its first saved
+                // legacy connection. Later contradictions are always rejected.
+                guard incoming.matches(current) || (current.connectivityGeneration == 0 && current.isEmpty) else { return false }
+                if incoming.matches(current) {
+                    let previousSnapshot = latestObserved?.snapshot
+                        ?? (profile.connectionSource == .iPhone ? snapshot : nil)
+                    if let previousSnapshot, !transfer.snapshot.canReplace(previousSnapshot) {
+                        let uncommitted = !hasPersistedProfile || profile.iPhoneConfiguration != incoming
+                        guard uncommitted && transfer.snapshot == previousSnapshot else { return false }
+                    }
+                }
+            }
+        }
+        latestObserved = transfer
+        return true
+    }
+
+    private func adoptPhone(_ configuration: WatchCompanionConnectionConfiguration,
+                            snapshot phoneSnapshot: RecoveryEnergyDeviceSnapshot) -> Bool {
+        let changed = profile.connectionSource != .iPhone || !configuration.matches(profile.activeConfiguration)
+            || configuration.connectivityGeneration != profile.iPhoneConfiguration?.connectivityGeneration
+        guard let generation = nextGeneration(changed: changed) else { return false }
+        return commit(.init(serverURL: configuration.serverURL, readKey: configuration.readKey,
+            notificationWriteKey: configuration.notificationWriteKey, connectivityGeneration: generation,
+            connectionSource: .iPhone, iPhoneConfiguration: configuration),
+            snapshot: configuration.isUsable ? phoneSnapshot : .initial(now: phoneSnapshot.refreshedAt))
+    }
+
+    private func nextGeneration(changed: Bool) -> Int64? {
+        guard !changed || profile.connectivityGeneration < Int64.max else {
+            persistenceErrorMessage = "The connection generation is exhausted. Reinstall the app before saving another server."
+            return nil
+        }
+        return profile.connectivityGeneration + (changed ? 1 : 0)
+    }
+
+    private func commit(_ candidate: WatchNotificationConnectionProfile,
+                        snapshot newSnapshot: RecoveryEnergyDeviceSnapshot) -> Bool {
+        guard candidate.isValid, (try? newSnapshot.validated()) != nil,
+              let data = try? JSONEncoder().encode(candidate),
+              (try? JSONEncoder().encode(ConnectionSettings.ScopedRecoveryEnergySnapshot(
+                connectivityGeneration: candidate.connectivityGeneration, snapshot: newSnapshot))) != nil else {
+            persistenceErrorMessage = "The iPhone connection couldn't be saved securely. Sync will retry."
+            return false
+        }
+        if !hasPersistedProfile || candidate != profile {
+            let status = persist(data)
+            guard status == errSecSuccess else {
+                persistenceErrorMessage = ConnectionSettings.keychainErrorMessage(for: status)
+                return false
+            }
+        }
+        if candidate.connectionSource != profile.connectionSource || candidate.activeConfiguration != profile.activeConfiguration {
+            configurationRevision &+= 1
+        }
+        profile = candidate
+        snapshot = newSnapshot
+        hasPersistedProfile = true
+        persistenceErrorMessage = nil
+        return true
     }
 }
 
@@ -128,7 +418,7 @@ final class ConnectionSettings: NSObject, ObservableObject {
     /// connection generation. If the process dies after committing a new
     /// Keychain profile but before replacing this cache, the old generation is
     /// rejected on the next launch instead of being sent under new credentials.
-    private struct ScopedRecoveryEnergySnapshot: Codable, Equatable {
+    fileprivate struct ScopedRecoveryEnergySnapshot: Codable, Equatable {
         static let currentSchemaVersion = 1
 
         let schemaVersion: Int
@@ -145,7 +435,7 @@ final class ConnectionSettings: NSObject, ObservableObject {
         }
     }
 
-    private enum KeychainDataLoadResult {
+    enum KeychainDataLoadResult {
         case found(Data)
         case missing
         case unavailable(OSStatus)
@@ -163,6 +453,10 @@ final class ConnectionSettings: NSObject, ObservableObject {
     @Published private(set) var configurationVersion = 0
     @Published private(set) var persistenceErrorMessage: String?
     @Published private(set) var recoveryEnergySnapshot: RecoveryEnergyDeviceSnapshot
+    @Published private(set) var watchConnectionSource: WatchConnectionSource = .iPhone
+    @Published private(set) var canUsePhoneConnection = false
+    @Published private(set) var watchConnectionSyncMessage: String?
+    @Published private(set) var isRequestingPhoneConnection = false
 
     private let defaults: UserDefaults
     private var connectivitySession: WCSession?
@@ -175,6 +469,14 @@ final class ConnectionSettings: NSObject, ObservableObject {
     private var persistedNotificationWriteKey: String
     private var hasPersistedConnectionProfile: Bool
     private var persistedConnectivityGeneration: Int64
+    private var watchConnectionOwnership: WatchConnectionOwnershipModel?
+    private var phoneSyncRequestID: UUID?
+    private var phoneSyncTimeout: Task<Void, Never>?
+    private var phoneSyncRetry: Task<Void, Never>?
+    private var phoneSyncRetryCount = 0
+    private var phoneConnectivityNeedsRetry = false
+    private let phoneSyncRetryDelay: @Sendable () async throws -> Void
+    private let watchProfileLoader: (Bool) -> KeychainDataLoadResult
     /// False for the preview/smoke profile, which must not read or write the
     /// device's real remembered worlds: a UI test would otherwise pre-fill
     /// from whatever an earlier run happened to leave in the Keychain.
@@ -197,8 +499,20 @@ final class ConnectionSettings: NSObject, ObservableObject {
         activatesConnectivity: Bool,
         loadsStoredValues: Bool,
         bundledCredentials: @escaping @Sendable (ServerWorld) -> ServerWorldCredentials?
-            = { BundledWorlds.credentials(for: $0) }
+            = { BundledWorlds.credentials(for: $0) },
+        watchProfileLoader: ((Bool) -> KeychainDataLoadResult)? = nil,
+        watchProfileWriter: ((Data) -> OSStatus)? = nil,
+        phoneSyncRetryDelay: @escaping @Sendable () async throws -> Void = {
+            try await Task.sleep(for: .seconds(3))
+        }
     ) {
+        #if os(watchOS)
+            let loadWatchProfile = watchProfileLoader ?? { Self.loadCurrentWatchProfileResult(allowLegacy: $0) }
+        #else
+            let loadWatchProfile = watchProfileLoader ?? { _ in .missing }
+        #endif
+        self.watchProfileLoader = loadWatchProfile
+        self.phoneSyncRetryDelay = phoneSyncRetryDelay
         let legacyServerURLString = loadsStoredValues
             ? defaults.string(forKey: Keys.serverURL) ?? ""
             : ""
@@ -217,6 +531,7 @@ final class ConnectionSettings: NSObject, ObservableObject {
         var hasStoredConnectionProfile = false
         var acceptsLegacySnapshot = !loadsStoredValues
         var initialPersistenceErrorMessage: String?
+        var storedWatchProfile: WatchNotificationConnectionProfile?
         #if os(iOS)
             var migratedLegacyPhoneProfile = false
         #endif
@@ -421,8 +736,8 @@ final class ConnectionSettings: NSObject, ObservableObject {
             }
         #else
             let profileResult: KeychainDataLoadResult = loadsStoredValues
-                ? Self.loadCurrentWatchProfileResult(
-                    allowLegacy: !defaults.bool(
+                ? loadWatchProfile(
+                    !defaults.bool(
                         forKey: Keys.watchConnectionProfileMigrationComplete
                     )
                 )
@@ -437,6 +752,7 @@ final class ConnectionSettings: NSObject, ObservableObject {
                     storedReadKey = profile.readKey
                     storedNotificationWriteKey = profile.notificationWriteKey
                     storedConnectivityGeneration = profile.connectivityGeneration
+                    storedWatchProfile = profile
                     hasStoredConnectionProfile = true
                     defaults.set(
                         true,
@@ -445,7 +761,7 @@ final class ConnectionSettings: NSObject, ObservableObject {
                 } else {
                     storedServerURLString = ""
                     initialPersistenceErrorMessage =
-                        "The saved Watch connection profile couldn't be read securely. Sync Settings from iPhone again."
+                        "The saved connection couldn't be read securely. Open Ironroad on iPhone to sync it again."
                 }
                 acceptsLegacySnapshot = false
             case .missing:
@@ -456,7 +772,7 @@ final class ConnectionSettings: NSObject, ObservableObject {
                 if migrationWasCompleted {
                     storedServerURLString = ""
                     initialPersistenceErrorMessage =
-                        "The saved Watch connection profile is missing. Sync Settings from iPhone again."
+                        "The saved connection is missing. Open Ironroad on iPhone to sync it again."
                     acceptsLegacySnapshot = false
                 } else {
                     // The write credential is deliberately unavailable to
@@ -533,6 +849,22 @@ final class ConnectionSettings: NSObject, ObservableObject {
         recoveryEnergySnapshot = storedEnergySnapshot ?? .initial()
         persistenceErrorMessage = initialPersistenceErrorMessage
         super.init()
+
+        #if os(watchOS)
+            let profile = storedWatchProfile ?? WatchNotificationConnectionProfile(
+                serverURL: storedServerURLString, readKey: storedReadKey,
+                notificationWriteKey: storedNotificationWriteKey,
+                connectivityGeneration: storedConnectivityGeneration)
+            let ownership = WatchConnectionOwnershipModel(profile: profile,
+                snapshot: recoveryEnergySnapshot, hasPersistedProfile: hasStoredConnectionProfile,
+                allowsAutomaticUpdates: initialPersistenceErrorMessage == nil,
+                persistenceErrorMessage: initialPersistenceErrorMessage,
+                persist: watchProfileWriter ?? { Self.storeData($0, account: Keys.watchConnectionProfileKeychainAccount) })
+            watchConnectionOwnership = ownership
+            watchConnectionSource = ownership.profile.connectionSource
+            canUsePhoneConnection = ownership.canUsePhoneConnection
+            _ = changeWatchConnection { $0.resumeAutomaticPhoneUpdates() }
+        #endif
 
         guard activatesConnectivity, WCSession.isSupported() else { return }
         let session = WCSession.default
@@ -658,6 +990,10 @@ final class ConnectionSettings: NSObject, ObservableObject {
         appWriteKey: String,
         notificationWriteKey: String
     ) -> Bool {
+        #if os(watchOS)
+            persistenceErrorMessage = "Change your connection in Ironroad Settings on iPhone. Your Watch updates automatically."
+            return false
+        #else
         let urlString = serverURLString.trimmingCharacters(in: .whitespacesAndNewlines)
         let key = readKey.trimmingCharacters(in: .whitespacesAndNewlines)
         #if os(iOS)
@@ -784,131 +1120,212 @@ final class ConnectionSettings: NSObject, ObservableObject {
         persistenceErrorMessage = nil
         if didChange {
             configurationVersion &+= 1
-            if watchScopeChanged {
-                sendConfigurationToWatch()
-            }
         }
+        sendConfigurationToWatch()
         return true
+        #endif
     }
 
     #if os(watchOS)
-        /// Applies a complete Watch generation. The URL, read credential and
-        /// generation cross the Keychain boundary together. The separately
-        /// cached snapshot carries that generation, so an interruption can at
-        /// worst show the neutral bridge state, never the old account's Energy
-        /// beside a newly committed credential.
-        private func applyTransferredContext(
-            serverURL: String,
-            readKey: String,
-            notificationWriteKey: String,
-            connectivityGeneration: Int64,
-            energySnapshot: RecoveryEnergyDeviceSnapshot
-        ) {
-            guard connectivityGeneration >= persistedConnectivityGeneration else {
-                return
+        /// The same complete transfer seam is used by both WC delivery paths.
+        @discardableResult
+        func applyTransferredContext(_ transfer: WatchConnectionTransfer) -> Bool {
+            let saved = changeWatchConnection { $0.receive(transfer) }
+            if saved {
+                watchConnectionSyncMessage = nil
+                phoneConnectivityNeedsRetry = false
             }
-            let urlString = serverURL.trimmingCharacters(in: .whitespacesAndNewlines)
-            let key = readKey.trimmingCharacters(in: .whitespacesAndNewlines)
-            let notificationKey = notificationWriteKey.trimmingCharacters(
-                in: .whitespacesAndNewlines
-            )
-            // A saved invalid or empty phone configuration deliberately clears
-            // the Watch credential instead of leaving an old key active.
-            let storedKey = Self.validatedHTTPSURL(from: urlString) == nil
-                ? ""
-                : key
-            let storedNotificationKey = Self.validatedHTTPSURL(from: urlString) == nil
-                ? ""
-                : notificationKey
-            let configurationChanged = serverURLString != urlString
-                || self.readKey != storedKey
-                || self.notificationWriteKey != storedNotificationKey
-                || persistedServerURLString != urlString
-                || persistedReadKey != storedKey
-                || persistedNotificationWriteKey != storedNotificationKey
-            let generationChanged = connectivityGeneration
-                > persistedConnectivityGeneration
-            // Generation zero is the one-time migration path for an already-
-            // saved pre-generation phone. Later same-generation configuration
-            // changes are contradictory and are ignored.
-            if configurationChanged && !generationChanged
-                && (persistedConnectivityGeneration > 0
-                    || !persistedServerURLString.isEmpty
-                    || !persistedReadKey.isEmpty) {
-                return
-            }
-            guard configurationChanged || generationChanged
-                    || energySnapshot.canReplace(recoveryEnergySnapshot)
-            else { return }
+            retryPhoneSyncIfNeeded()
+            return saved
+        }
 
-            let profile = WatchNotificationConnectionProfile(
-                serverURL: urlString,
-                readKey: storedKey,
-                notificationWriteKey: storedNotificationKey,
-                connectivityGeneration: connectivityGeneration
-            )
-            let scopedSnapshot = ScopedRecoveryEnergySnapshot(
-                connectivityGeneration: connectivityGeneration,
-                snapshot: energySnapshot
-            )
-            guard let profileData = try? JSONEncoder().encode(profile),
-                  let snapshotData = try? JSONEncoder().encode(scopedSnapshot)
-            else {
-                persistenceErrorMessage =
-                    "The Watch connection couldn't be encoded securely. Sync again."
+        /// Uses the durable latest context immediately; a reachable companion
+        /// also supplies a fresh reply. Calls coalesce while a reply is held.
+        func requestPhoneConnectionSync() {
+            phoneSyncRetryCount = 0
+            phoneConnectivityNeedsRetry = false
+            performPhoneConnectionSync()
+        }
+
+        private func performPhoneConnectionSync() {
+            defer { retryPhoneSyncIfNeeded() }
+            _ = recoverWatchStorage()
+            _ = changeWatchConnection { $0.resumeAutomaticPhoneUpdates() }
+            guard let session = connectivitySession else {
+                phoneConnectivityNeedsRetry = false
+                watchConnectionSyncMessage = "Open Ironroad on your iPhone to sync your settings."
                 return
             }
+            if let latest = WatchConnectionTransfer.parse(session.receivedApplicationContext) {
+                _ = applyTransferredContext(latest)
+            }
+            guard session.activationState == .activated else {
+                watchConnectionSyncMessage = "Waiting for iPhone settings. Sync will retry automatically."
+                if session.activationState == .notActivated { session.activate() }
+                return
+            }
+            guard session.isReachable else {
+                watchConnectionSyncMessage = "Open Ironroad on your iPhone. Settings will sync when it is available."
+                return
+            }
+            guard let requestID = beginPhoneSyncRequest() else { return }
+            session.sendMessage(["requestConnectionConfiguration": requestID.uuidString],
+                replyHandler: Self.makePhoneSyncReplyHandler(for: self, requestID: requestID),
+                errorHandler: Self.makePhoneSyncErrorHandler(for: self, requestID: requestID))
+        }
 
-            let profileChanged = !hasPersistedConnectionProfile
-                || configurationChanged || generationChanged
-            if profileChanged {
-                let status = Self.storeData(
-                    profileData,
-                    account: Keys.watchConnectionProfileKeychainAccount
-                )
-                guard status == errSecSuccess else {
-                    persistenceErrorMessage = Self.keychainErrorMessage(for: status)
-                    configurationVersion &+= 1
-                    return
+        /// This factory is deliberately nonisolated: WCSession invokes its
+        /// callbacks on a background queue, including an immediate offline error.
+        nonisolated static func makePhoneSyncReplyHandler(for settings: ConnectionSettings,
+                                                          requestID: UUID) -> @Sendable ([String: Any]) -> Void {
+            { [weak settings] context in
+                let transfer = WatchConnectionTransfer.parse(context)
+                Task { @MainActor in settings?.finishPhoneSync(requestID, transfer: transfer) }
+            }
+        }
+
+        nonisolated static func makePhoneSyncErrorHandler(for settings: ConnectionSettings,
+                                                          requestID: UUID) -> @Sendable (any Error) -> Void {
+            { [weak settings] _ in
+                Task { @MainActor in settings?.finishPhoneSync(requestID, transfer: nil) }
+            }
+        }
+
+        func beginPhoneSyncRequest() -> UUID? {
+            guard phoneSyncRequestID == nil else { return nil }
+            let requestID = UUID()
+            phoneSyncRequestID = requestID
+            isRequestingPhoneConnection = true
+            watchConnectionSyncMessage = nil
+            phoneSyncTimeout = Task { [weak self] in
+                try? await Task.sleep(for: .seconds(15))
+                guard !Task.isCancelled else { return }
+                self?.finishPhoneSync(requestID, transfer: nil)
+            }
+            return requestID
+        }
+
+        func finishPhoneSync(_ requestID: UUID, transfer: WatchConnectionTransfer?) {
+            guard phoneSyncRequestID == requestID else { return }
+            phoneSyncRequestID = nil
+            phoneSyncTimeout?.cancel()
+            phoneSyncTimeout = nil
+            isRequestingPhoneConnection = false
+            guard let transfer else {
+                phoneConnectivityNeedsRetry = true
+                watchConnectionSyncMessage = "iPhone settings are not available yet. Sync will retry automatically."
+                retryPhoneSyncIfNeeded()
+                return
+            }
+            phoneConnectivityNeedsRetry = false
+            if recoverWatchStorage(allowFreshRepair: true) {
+                _ = applyTransferredContext(transfer)
+            } else if watchStorageCanBeRepaired {
+                _ = changeWatchConnection { $0.repairFromCurrentPhone(transfer) }
+            }
+            retryPhoneSyncIfNeeded()
+        }
+
+        func phoneConnectivityActivationFailed() {
+            phoneConnectivityNeedsRetry = true
+            watchConnectionSyncMessage = "Waiting for iPhone settings. Sync will retry automatically."
+            retryPhoneSyncIfNeeded()
+        }
+
+        private func retryPhoneSyncIfNeeded() {
+            guard persistenceErrorMessage != nil || phoneConnectivityNeedsRetry else {
+                phoneSyncRetry?.cancel()
+                phoneSyncRetry = nil
+                phoneSyncRetryCount = 0
+                return
+            }
+            guard phoneSyncRetry == nil, phoneSyncRetryCount < 3 else { return }
+            phoneSyncRetryCount += 1
+            let delay = phoneSyncRetryDelay
+            phoneSyncRetry = Task { [weak self] in
+                try? await delay()
+                guard !Task.isCancelled, let self else { return }
+                self.phoneSyncRetry = nil
+                self.performPhoneConnectionSync()
+            }
+        }
+
+        private var watchStorageCanBeRepaired = false
+
+        /// A locked Keychain is never treated as empty. A successful reread
+        /// restores the persisted generation before any queued transfer applies.
+        @discardableResult
+        private func recoverWatchStorage(allowFreshRepair: Bool = false) -> Bool {
+            watchStorageCanBeRepaired = false
+            guard watchConnectionOwnership?.needsStoredProfileRecovery == true else { return true }
+            switch watchProfileLoader(!defaults.bool(forKey: Keys.watchConnectionProfileMigrationComplete)) {
+            case .found(let data):
+                if let profile = try? JSONDecoder().decode(WatchNotificationConnectionProfile.self, from: data), profile.isValid {
+                    let scoped = defaults.data(forKey: Keys.recoveryEnergySnapshot).flatMap {
+                        try? JSONDecoder().decode(ScopedRecoveryEnergySnapshot.self, from: $0)
+                    }
+                    let snapshot = scoped.flatMap {
+                        $0.schemaVersion == ScopedRecoveryEnergySnapshot.currentSchemaVersion
+                            && $0.connectivityGeneration == profile.connectivityGeneration
+                            ? (try? $0.snapshot.validated()) : nil
+                    } ?? .initial()
+                    return changeWatchConnection { $0.restoreStoredProfile(profile, snapshot: snapshot) }
                 }
+                watchStorageCanBeRepaired = allowFreshRepair
+            case .missing:
+                watchStorageCanBeRepaired = allowFreshRepair
+            case .unavailable(let status):
+                watchStorageCanBeRepaired = allowFreshRepair && status == errSecDecode
             }
+            return false
+        }
 
-            hasPersistedConnectionProfile = true
-            defaults.set(
-                true,
-                forKey: Keys.watchConnectionProfileMigrationComplete
-            )
-            defaults.set(urlString, forKey: Keys.serverURL)
-            defaults.set(
-                connectivityGeneration,
-                forKey: Keys.connectivityGeneration
-            )
-            defaults.set(snapshotData, forKey: Keys.recoveryEnergySnapshot)
-            serverURLString = urlString
-            self.readKey = storedKey
-            self.notificationWriteKey = storedNotificationKey
-            persistedServerURLString = urlString
-            persistedReadKey = storedKey
-            persistedNotificationWriteKey = storedNotificationKey
-            if generationChanged || configurationChanged {
-                configurationVersion &+= 1
+        private func changeWatchConnection(_ action: (WatchConnectionOwnershipModel) -> Bool) -> Bool {
+            guard let ownership = watchConnectionOwnership else { return false }
+            let previousRevision = ownership.configurationRevision
+            let previousSnapshot = ownership.snapshot
+            let previouslyPersisted = ownership.hasPersistedProfile
+            let saved = action(ownership)
+            canUsePhoneConnection = ownership.canUsePhoneConnection
+            watchConnectionSource = ownership.profile.connectionSource
+            persistenceErrorMessage = ownership.persistenceErrorMessage
+            guard saved else { return false }
+
+            let profile = ownership.profile
+            let activeChanged = previousRevision != ownership.configurationRevision
+            let firstCommit = (!previouslyPersisted || !hasPersistedConnectionProfile) && ownership.hasPersistedProfile
+            hasPersistedConnectionProfile = ownership.hasPersistedProfile
+            appWriteKey = ""
+            if activeChanged || firstCommit {
+                serverURLString = profile.serverURL
+                readKey = profile.readKey
+                notificationWriteKey = profile.notificationWriteKey
+                persistedServerURLString = profile.serverURL
+                persistedReadKey = profile.readKey
+                persistedNotificationWriteKey = profile.notificationWriteKey
+                persistedAppWriteKey = ""
+                persistedConnectivityGeneration = profile.connectivityGeneration
+                defaults.set(true, forKey: Keys.watchConnectionProfileMigrationComplete)
+                defaults.set(profile.serverURL, forKey: Keys.serverURL)
+                defaults.set(profile.connectivityGeneration, forKey: Keys.connectivityGeneration)
             }
-            persistedConnectivityGeneration = connectivityGeneration
-            recoveryEnergySnapshot = energySnapshot
-            persistenceErrorMessage = nil
+            if activeChanged || firstCommit || previousSnapshot != ownership.snapshot {
+                // The scoped snapshot follows the same committed generation.
+                let scoped = ScopedRecoveryEnergySnapshot(connectivityGeneration: profile.connectivityGeneration,
+                                                          snapshot: ownership.snapshot)
+                if let data = try? JSONEncoder().encode(scoped) {
+                    defaults.set(data, forKey: Keys.recoveryEnergySnapshot)
+                }
+                recoveryEnergySnapshot = ownership.snapshot
+            }
+            if activeChanged { configurationVersion &+= 1 }
+            return true
         }
     #endif
 
     private func sendConfigurationToWatch() {
         #if os(iOS)
-            guard let session = connectivitySession else { return }
-            let context = Self.watchApplicationContext(
-                serverURL: serverURLString,
-                readKey: readKey,
-                notificationWriteKey: notificationWriteKey,
-                connectivityGeneration: persistedConnectivityGeneration,
-                recoveryEnergySnapshot: recoveryEnergySnapshot
-            )
+            guard let session = connectivitySession, let context = savedWatchApplicationContext else { return }
             do {
                 try session.updateApplicationContext(context)
             } catch {
@@ -918,9 +1335,19 @@ final class ConnectionSettings: NSObject, ObservableObject {
             if session.isReachable {
                 // Application context is the durable latest-state channel;
                 // this message makes a running watch update immediately.
-                session.sendMessage(context, replyHandler: nil) { _ in }
+                session.sendMessage(context, replyHandler: nil, errorHandler: nil)
             }
         #endif
+    }
+
+    /// Transport reads committed fields, never an in-progress Settings draft.
+    /// An unreadable phone profile must not revoke a still-usable Watch profile.
+    var savedWatchApplicationContext: [String: Any]? {
+        guard hasPersistedConnectionProfile || persistenceErrorMessage == nil else { return nil }
+        return Self.watchApplicationContext(serverURL: persistedServerURLString,
+            readKey: persistedReadKey, notificationWriteKey: persistedNotificationWriteKey,
+            connectivityGeneration: persistedConnectivityGeneration,
+            recoveryEnergySnapshot: recoveryEnergySnapshot)
     }
 
     /// A pure test seam for the complete latest-state transfer. The argument
@@ -947,7 +1374,7 @@ final class ConnectionSettings: NSObject, ObservableObject {
         return context
     }
 
-    private static func validatedHTTPSURL(from value: String) -> URL? {
+    nonisolated static func validatedHTTPSURL(from value: String) -> URL? {
         let value = value.trimmingCharacters(in: .whitespacesAndNewlines)
         guard let url = URL(string: value),
               url.scheme?.lowercased() == "https",
@@ -999,31 +1426,7 @@ final class ConnectionSettings: NSObject, ObservableObject {
         private static func isValid(
             _ profile: WatchNotificationConnectionProfile
         ) -> Bool {
-            guard profile.schemaVersion
-                    == WatchNotificationConnectionProfile.currentSchemaVersion,
-                  profile.connectivityGeneration >= 0,
-                  profile.serverURL
-                    == profile.serverURL.trimmingCharacters(
-                        in: .whitespacesAndNewlines
-                    ),
-                  profile.readKey
-                    == profile.readKey.trimmingCharacters(
-                        in: .whitespacesAndNewlines
-                    ),
-                  profile.notificationWriteKey
-                    == profile.notificationWriteKey.trimmingCharacters(
-                        in: .whitespacesAndNewlines
-                    ) else {
-                return false
-            }
-            // An invalid/cleared phone configuration has no credentials. Any
-            // usable scoped credential must remain bound to the read key and
-            // the same valid HTTPS origin.
-            if profile.readKey.isEmpty && profile.notificationWriteKey.isEmpty {
-                return true
-            }
-            return !profile.readKey.isEmpty
-                && validatedHTTPSURL(from: profile.serverURL) != nil
+            profile.isValid
         }
     #endif
 
@@ -1183,7 +1586,7 @@ final class ConnectionSettings: NSObject, ObservableObject {
         return SecItemUpdate(base as CFDictionary, attributes as CFDictionary)
     }
 
-    private static func keychainErrorMessage(for status: OSStatus) -> String {
+    fileprivate static func keychainErrorMessage(for status: OSStatus) -> String {
         if status == errSecMissingEntitlement {
             return "The access key couldn't be saved securely because this app build doesn't have Keychain access. Run a normally signed Simulator build from Xcode, then try again."
         }
@@ -1213,14 +1616,19 @@ extension ConnectionSettings: WCSessionDelegate {
         activationDidCompleteWith activationState: WCSessionActivationState,
         error: Error?
     ) {
-        guard error == nil, activationState == .activated else { return }
+        guard error == nil, activationState == .activated else {
+            #if os(watchOS)
+                Task { @MainActor [weak self] in self?.phoneConnectivityActivationFailed() }
+            #endif
+            return
+        }
 
         #if os(iOS)
             Task { @MainActor [weak self] in
                 self?.sendConfigurationToWatch()
             }
         #else
-            receive(applicationContext: session.receivedApplicationContext)
+            Task { @MainActor [weak self] in self?.requestPhoneConnectionSync() }
         #endif
     }
 
@@ -1235,37 +1643,40 @@ extension ConnectionSettings: WCSessionDelegate {
         receive(applicationContext: message)
     }
 
+    nonisolated func session(_ session: WCSession, didReceiveMessage message: [String: Any],
+                             replyHandler: @escaping ([String: Any]) -> Void) {
+        #if os(iOS)
+            let reply = WatchConfigurationReply(replyHandler)
+            guard message.count == 1,
+                  let requestID = message["requestConnectionConfiguration"] as? String,
+                  UUID(uuidString: requestID) != nil else { reply.send([:]); return }
+            Task { @MainActor [weak self] in
+                guard let self, let context = self.savedWatchApplicationContext else { reply.send([:]); return }
+                self.sendConfigurationToWatch()
+                reply.send(context)
+            }
+        #else
+            replyHandler([:])
+        #endif
+    }
+
+    nonisolated func sessionReachabilityDidChange(_ session: WCSession) {
+        guard session.isReachable else { return }
+        Task { @MainActor [weak self] in
+            #if os(iOS)
+                self?.sendConfigurationToWatch()
+            #else
+                self?.requestPhoneConnectionSync()
+            #endif
+        }
+    }
+
     private nonisolated func receive(applicationContext: [String: Any]) {
         #if os(watchOS)
-            let generation = (
-                applicationContext[Keys.contextConnectivityGeneration] as? NSNumber
-            )?.int64Value ?? 0
-            guard let serverURL = applicationContext[Keys.contextServerURL]
-                    as? String,
-                  let readKey = applicationContext[Keys.contextReadKey] as? String,
-                  let notificationWriteKey = applicationContext[
-                    Keys.contextNotificationWriteKey
-                  ] as? String,
-                  generation >= 0,
-                  let energyData = applicationContext[
-                    Keys.contextRecoveryEnergySnapshot
-                  ] as? Data,
-                  let decoded = try? JSONDecoder().decode(
-                    RecoveryEnergyDeviceSnapshot.self,
-                    from: energyData
-                  ),
-                  let incoming = try? decoded.validated()
-            else { return }
+            guard let transfer = WatchConnectionTransfer.parse(applicationContext) else { return }
 
             Task { @MainActor [weak self] in
-                guard let self else { return }
-                applyTransferredContext(
-                    serverURL: serverURL,
-                    readKey: readKey,
-                    notificationWriteKey: notificationWriteKey,
-                    connectivityGeneration: generation,
-                    energySnapshot: incoming
-                )
+                self?.applyTransferredContext(transfer)
             }
         #endif
     }

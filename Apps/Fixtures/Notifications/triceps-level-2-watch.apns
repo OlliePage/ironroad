@@ -1,0 +1,17 @@
+{
+  "Simulator Target Bundle": "uk.co.ollie.ironroad.watch",
+  "aps": {
+    "alert": {
+      "title": "Congratulations!",
+      "body": "Your Triceps level is now 2."
+    },
+    "category": "IRONROAD_LEVEL_UP_V1"
+  },
+  "schema_version": 1,
+  "event_id": "evt_00000000000000000000000000000002",
+  "route": "workout_outcome",
+  "icon_token": "skill.triceps",
+  "level_up_version": 1,
+  "notification_id": "evt_00000000000000000000000000000002.level.triceps",
+  "final_level": 2
+}
