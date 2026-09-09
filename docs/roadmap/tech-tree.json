@@ -4998,6 +4998,8 @@
         "in-strength-term"
       ],
       "evidence": [
+        "Sources/HevyKit/HevyExerciseType.swift",
+        "Sources/IronroadCore/LiftingXP.swift",
         "docs/operations/2026-09-09-real-workout-push-proof.md",
         "docs/operations/2026-09-09-xp-calibration-deferred.md",
         "https://github.com/OlliePage/ironroad/pull/63"
