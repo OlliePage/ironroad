@@ -4681,6 +4681,23 @@
       "updated": "2026-09-09"
     },
     {
+      "id": "pl-watch-visual-device-acceptance",
+      "area": "platform",
+      "title": "Accepted Watch visual build on physical devices",
+      "status": "active",
+      "size": "M",
+      "summary": "Preserve the visual master and completion tracker on master; qualify and install the accepted Watch build, record physical launch/connectivity/accessibility evidence and explicit remaining operator checks.",
+      "session": "codex/watch-device-acceptance — Verify merged Watch designs, install the accepted native build on connected hardware, and record only observed device acceptance",
+      "depends": [
+        "sh-watch-visual-contract",
+        "sh-watch-resource-island",
+        "nt-watch-art-polish",
+        "sh-watch-connection-settings"
+      ],
+      "evidence": [],
+      "updated": "2026-09-09"
+    },
+    {
       "id": "qa-release-rehearsal",
       "area": "quality",
       "title": "Full-game release and recovery rehearsal",
