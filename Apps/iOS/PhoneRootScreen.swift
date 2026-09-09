@@ -332,7 +332,7 @@ struct PhoneRootScreen: View {
         .preferredColorScheme(.dark)
     }
 
-    private func routeStoredAction(_ outcome: WorkoutOutcomePayload) {
+    private func routeStoredAction(_ outcome: ProgressionInboxItem) {
         let destination: ShellDestination
         switch outcome.presentation.actionIdentifier {
         case .viewWorkout:

@@ -79,10 +79,10 @@ struct PhoneNotificationCoordinatorTests {
     @Test("Every Phase 1 category has its one foreground action")
     func phaseOneCategories() {
         #expect(PhoneNotificationCategories.phaseOne.map(\.identifier) == [
-            .workoutSummary, .levelUp, .rewardReady, .decayWarning
+            .workoutSummary, .levelUp, .rewardReady, .decayWarning, .correction
         ])
         #expect(PhoneNotificationCategories.phaseOne.map(\.actionIdentifier) == [
-            .viewWorkout, .viewLevels, .openLoot, .viewSkill
+            .viewWorkout, .viewLevels, .openLoot, .viewSkill, .viewLevels
         ])
         #expect(PhoneNotificationCategories.phaseOne.allSatisfy {
             !$0.actionTitle.isEmpty

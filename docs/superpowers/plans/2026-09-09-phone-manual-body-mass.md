@@ -28,7 +28,8 @@ roadmap, release and final configured proof. HealthKit remains deferred.
   only when the read/account scope matches. Refuse to replace unreadable data
   or start a second reading while the first is unresolved.
 - Validate every successful state/receipt response before publication: schema,
-  finite/ranged mass, dates, canonical reading ID/source, seven-day window and
+  finite positive configured average or 40…250 measured/latest mass, dates,
+  canonical reading ID/source, seven-day window and
   configured-vs-measured state consistency. A POST receipt must match the
   original ID, mass, canonical date and manual source; its original projection
   run is positive. `duplicate`/`replayed` are not claims that levels increased.

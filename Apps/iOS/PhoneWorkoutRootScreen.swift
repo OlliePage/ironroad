@@ -189,7 +189,7 @@ struct PhoneWorkoutRootScreen: View {
         }
     }
 
-    private func routeStoredAction(_ outcome: WorkoutOutcomePayload) {
+    private func routeStoredAction(_ outcome: ProgressionInboxItem) {
         switch outcome.presentation.actionIdentifier {
         case .viewLevels, .viewSkill: destination = .stats
         default: destination = .workouts

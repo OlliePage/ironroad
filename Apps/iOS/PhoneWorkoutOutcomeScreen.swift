@@ -15,7 +15,7 @@ enum PhoneOutcomeRevealPolicy {
 struct PhoneWorkoutOutcomeScreen: View {
     let detail: PhoneOutcomeDetail
     @ObservedObject var inbox: PhoneOutcomeInbox
-    let performStoredAction: (WorkoutOutcomePayload) -> Void
+    let performStoredAction: (ProgressionInboxItem) -> Void
     let openAdventureLog: () -> Void
     private let renderIdentity: PhoneOutcomePresentationIdentity
     private let reduceMotionOverride: Bool?
@@ -28,7 +28,7 @@ struct PhoneWorkoutOutcomeScreen: View {
     init(
         detail: PhoneOutcomeDetail,
         inbox: PhoneOutcomeInbox,
-        performStoredAction: @escaping (WorkoutOutcomePayload) -> Void,
+        performStoredAction: @escaping (ProgressionInboxItem) -> Void,
         openAdventureLog: @escaping () -> Void,
         reduceMotionOverride: Bool? = nil
     ) {
@@ -45,8 +45,7 @@ struct PhoneWorkoutOutcomeScreen: View {
     private var reduceMotion: Bool { reduceMotionOverride ?? systemReduceMotion }
 
     private var renderTaskIdentity: PhoneOutcomeRenderTaskIdentity {
-        let canonical: WorkoutOutcomePayload?
-        if case .canonical(let outcome) = detail { canonical = outcome } else { canonical = nil }
+        let canonical = detail.item
         return .init(eventID: detail.id, presentation: renderIdentity, isCanonical: canonical != nil,
                      canonicalContent: canonical)
     }
@@ -89,10 +88,10 @@ struct PhoneWorkoutOutcomeScreen: View {
         }
         .preferredColorScheme(.dark)
         .task(id: renderTaskIdentity) {
-            guard case .canonical(let outcome) = detail else { return }
+            guard let item = detail.item else { return }
             await Task.yield()
             guard !Task.isCancelled else { return }
-            await inbox.didRenderCanonical(.init(outcome: outcome, identity: renderIdentity))
+            await inbox.didRenderCanonical(.init(item: item, identity: renderIdentity))
         }
         .task(id: revealTaskIdentity) {
             revealIdentity = revealTaskIdentity
@@ -122,6 +121,7 @@ struct PhoneWorkoutOutcomeScreen: View {
     private var content: some View {
         switch detail {
         case .canonical(let outcome): canonical(outcome)
+        case .correction(let correction): correctionContent(correction)
         case .connectionRequired(_, let envelope):
             fallback(
                 envelope: envelope,
@@ -140,7 +140,7 @@ struct PhoneWorkoutOutcomeScreen: View {
     private func canonical(_ outcome: WorkoutOutcomePayload) -> some View {
         return ScrollView {
             VStack(spacing: 14) {
-                presentationHeader(outcome)
+                presentationHeader(.outcome(outcome))
 
                 if displayedPhase >= 1 {
                     outcomeTotals(outcome)
@@ -156,27 +156,7 @@ struct PhoneWorkoutOutcomeScreen: View {
                     finalFacts(outcome)
                         .transition(.opacity)
 
-                    HStack(spacing: 10) {
-                        Button(outcome.presentation.actionTitle) {
-                            performStoredAction(outcome)
-                            dismiss()
-                        }
-                        .buttonStyle(.borderedProminent)
-                        .tint(IronroadStyle.phoneBronze)
-                        .font(IronroadStyle.gameFont(size: 19))
-                        .accessibilityIdentifier("phone.outcome.action")
-
-                        if let next = inbox.outcomes.first(where: {
-                            $0.id != outcome.id
-                        }) {
-                            Button("Next") {
-                                inbox.open(next)
-                            }
-                            .buttonStyle(.bordered)
-                            .font(IronroadStyle.gameFont(size: 19))
-                            .accessibilityLabel("Next workout outcome")
-                        }
-                    }
+                    outcomeActions(.outcome(outcome))
                 }
             }
             .frame(maxWidth: 620)
@@ -187,7 +167,50 @@ struct PhoneWorkoutOutcomeScreen: View {
         .scrollIndicators(.hidden)
     }
 
-    private func presentationHeader(_ outcome: WorkoutOutcomePayload) -> some View {
+    private func correctionContent(_ correction: CorrectionOutcomePayload) -> some View {
+        ScrollView {
+            VStack(spacing: 14) {
+                presentationHeader(.correction(correction))
+                VStack(alignment: .leading, spacing: 12) {
+                    progressionFacts(correction.skills, awardedSkills: [])
+                    Text("Stats as of " + correction.finalizedAt.formatted(date: .abbreviated, time: .shortened))
+                        .font(.system(size: 12))
+                        .foregroundStyle(IronroadStyle.muted)
+                }
+                .padding(14)
+                .stoneSurface(IronroadStyle.phoneRail, border: IronroadStyle.phoneBronze,
+                              cornerRadius: 6, seed: 9_180)
+                outcomeActions(.correction(correction))
+            }
+            .frame(maxWidth: 620)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 20)
+            .frame(maxWidth: .infinity)
+        }
+        .scrollIndicators(.hidden)
+    }
+
+    private func outcomeActions(_ item: ProgressionInboxItem) -> some View {
+        HStack(spacing: 10) {
+            Button(item.presentation.actionTitle) {
+                performStoredAction(item)
+                dismiss()
+            }
+            .buttonStyle(.borderedProminent)
+            .tint(IronroadStyle.phoneBronze)
+            .font(IronroadStyle.gameFont(size: 19))
+            .accessibilityIdentifier("phone.outcome.action")
+
+            if let next = inbox.items.first(where: { $0.id != item.id }) {
+                Button("Next") { inbox.open(next) }
+                    .buttonStyle(.bordered)
+                    .font(IronroadStyle.gameFont(size: 19))
+                    .accessibilityLabel("Next update")
+            }
+        }
+    }
+
+    private func presentationHeader(_ outcome: ProgressionInboxItem) -> some View {
         HStack(spacing: 14) {
             PhoneOutcomeIcon(token: outcome.presentation.iconToken)
                 .frame(width: 64, height: 64)
@@ -209,7 +232,7 @@ struct PhoneWorkoutOutcomeScreen: View {
                     .foregroundStyle(
                         outcome.presentation.category == .decayWarning
                             ? IronroadStyle.decayText
-                            : IronroadStyle.figure
+                            : outcome.presentation.category == .correction ? IronroadStyle.cream : IronroadStyle.figure
                     )
                     .minimumScaleFactor(0.68)
                 Text(outcome.presentation.body)
@@ -281,7 +304,7 @@ struct PhoneWorkoutOutcomeScreen: View {
     private func finalFacts(_ outcome: WorkoutOutcomePayload) -> some View {
         VStack(alignment: .leading, spacing: 9) {
             if let progression = outcome.progression {
-                progressionFacts(progression, awardedSkills: Set(outcome.skillAwards.map(\.skill)))
+                progressionFacts(progression.skills, awardedSkills: Set(outcome.skillAwards.map(\.skill)))
             } else {
                 ForEach(outcome.skillAwards.filter { $0.levelAfter > $0.levelBefore }, id: \.skill) {
                     award in
@@ -313,9 +336,9 @@ struct PhoneWorkoutOutcomeScreen: View {
         )
     }
 
-    private func progressionFacts(_ snapshot: WorkoutOutcomeProgressionSnapshot,
+    private func progressionFacts(_ skills: [WorkoutOutcomeSkillProgression],
                                   awardedSkills: Set<Skill>) -> some View {
-        let rows = snapshot.skills.filter { $0.xpChange != 0 || $0.levelChange != 0 || awardedSkills.contains($0.skill) }
+        let rows = skills.filter { $0.xpChange != 0 || $0.levelChange != 0 || awardedSkills.contains($0.skill) }
         return VStack(alignment: .leading, spacing: 10) {
             Text("STATS AT THIS UPDATE")
                 .font(.system(size: 10, weight: .bold))
@@ -435,18 +458,18 @@ struct PhoneOutcomeInboxScreen: View {
                 IronroadStyle.background.ignoresSafeArea()
                 ScrollView {
                     LazyVStack(spacing: 10) {
-                        if inbox.isLoading, inbox.outcomes.isEmpty {
+                        if inbox.isLoading, inbox.items.isEmpty {
                             ProgressView("Reading outcomes…")
                                 .tint(IronroadStyle.figure)
                                 .foregroundStyle(IronroadStyle.muted)
                                 .padding(30)
-                        } else if inbox.outcomes.isEmpty, !inbox.hasMore {
-                            Text(inbox.errorMessage ?? "No unseen workout outcomes.")
+                        } else if inbox.items.isEmpty, !inbox.hasMore {
+                            Text(inbox.errorMessage ?? "No unseen updates.")
                                 .foregroundStyle(IronroadStyle.muted)
                                 .multilineTextAlignment(.center)
                                 .padding(30)
                         } else {
-                            ForEach(inbox.outcomes) { outcome in
+                            ForEach(inbox.items) { outcome in
                                 Button {
                                     inbox.open(outcome)
                                 } label: {
@@ -456,7 +479,8 @@ struct PhoneOutcomeInboxScreen: View {
                                         VStack(alignment: .leading, spacing: 3) {
                                             Text(outcome.presentation.title)
                                                 .font(IronroadStyle.gameFont(size: 20))
-                                                .foregroundStyle(IronroadStyle.figure)
+                                                .foregroundStyle(outcome.presentation.category == .correction
+                                                    ? IronroadStyle.cream : IronroadStyle.figure)
                                             Text(outcome.presentation.body)
                                                 .font(.system(size: 13))
                                                 .foregroundStyle(IronroadStyle.cream)
@@ -498,7 +522,7 @@ struct PhoneOutcomeInboxScreen: View {
                 }
                 .refreshable { await inbox.refresh() }
             }
-            .navigationTitle("Workout Outcomes")
+            .navigationTitle("Workout Updates")
             .toolbarBackground(IronroadStyle.phoneRail, for: .navigationBar)
             .toolbarBackground(.visible, for: .navigationBar)
             .toolbar {

@@ -5,10 +5,10 @@ struct PhoneOutcomeRenderTaskIdentity: Equatable {
     let eventID: String
     let presentation: PhoneOutcomePresentationIdentity
     let isCanonical: Bool
-    let canonicalContent: WorkoutOutcomePayload?
+    let canonicalContent: ProgressionInboxItem?
 
     init(eventID: String, presentation: PhoneOutcomePresentationIdentity,
-         isCanonical: Bool, canonicalContent: WorkoutOutcomePayload? = nil) {
+         isCanonical: Bool, canonicalContent: ProgressionInboxItem? = nil) {
         self.eventID = eventID
         self.presentation = presentation
         self.isCanonical = isCanonical
@@ -78,17 +78,16 @@ struct PhoneOutcomeBanner: View {
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("phone.outcome.banner")
         .task(id: renderTaskIdentity) {
-            if case .canonical(let outcome) = content {
+            if let item = content.item {
                 await Task.yield()
                 guard !Task.isCancelled else { return }
-                await didRenderCanonical(.init(outcome: outcome, identity: renderIdentity))
+                await didRenderCanonical(.init(item: item, identity: renderIdentity))
             }
         }
     }
 
     private var renderTaskIdentity: PhoneOutcomeRenderTaskIdentity {
-        let canonical: WorkoutOutcomePayload?
-        if case .canonical(let outcome) = content { canonical = outcome } else { canonical = nil }
+        let canonical = content.item
         return .init(eventID: content.id, presentation: renderIdentity, isCanonical: canonical != nil,
                      canonicalContent: canonical)
     }
@@ -98,6 +97,8 @@ struct PhoneOutcomeBanner: View {
         switch content {
         case .canonical(let outcome):
             PhoneOutcomeIcon(token: outcome.presentation.iconToken)
+        case .correction(let correction):
+            PhoneOutcomeIcon(token: correction.presentation.iconToken)
         case .connectionRequired:
             Image("NavLog")
                 .resizable()
@@ -110,6 +111,7 @@ struct PhoneOutcomeBanner: View {
     private var title: String {
         switch content {
         case .canonical(let outcome): outcome.presentation.title
+        case .correction(let correction): correction.presentation.title
         case .connectionRequired(_, let envelope): envelope.title
         }
     }
@@ -117,6 +119,7 @@ struct PhoneOutcomeBanner: View {
     private var bodyText: String {
         switch content {
         case .canonical(let outcome): outcome.presentation.body
+        case .correction(let correction): correction.presentation.body
         case .connectionRequired(_, let envelope): envelope.body
         }
     }
@@ -124,13 +127,13 @@ struct PhoneOutcomeBanner: View {
     private var actionTitle: String {
         switch content {
         case .canonical(let outcome): outcome.presentation.actionTitle
+        case .correction(let correction): correction.presentation.actionTitle
         case .connectionRequired: "Connect to view the full result"
         }
     }
 
     private var category: WorkoutOutcomePresentationCategory? {
-        guard case .canonical(let outcome) = content else { return nil }
-        return outcome.presentation.category
+        content.item?.presentation.category
     }
 
     private var surfaceColour: Color {
@@ -143,7 +146,11 @@ struct PhoneOutcomeBanner: View {
     }
 
     private var titleColour: Color {
-        category == .decayWarning ? IronroadStyle.decayText : IronroadStyle.figure
+        switch category {
+        case .decayWarning: IronroadStyle.decayText
+        case .correction: IronroadStyle.cream
+        default: IronroadStyle.figure
+        }
     }
 
     private var borderColour: Color {

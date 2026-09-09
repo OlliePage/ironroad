@@ -5,6 +5,8 @@ protocol PhoneWorkoutOutcomeAPI: Sendable {
     func unseenOutcomes(limit: Int) async throws -> WorkoutOutcomeListPayload
     func outcome(eventID: String) async throws -> WorkoutOutcomePayload
     func markSeen(eventID: String) async throws -> WorkoutOutcomePayload
+    func inboxItem(eventID: String) async throws -> ProgressionInboxItem
+    func markItemSeen(eventID: String) async throws -> ProgressionInboxItem
     func notificationPreferences() async throws -> NotificationPreferencesPayload
     func replaceNotificationPreferences(
         _ preferences: NotificationPreferenceSet,
@@ -26,6 +28,16 @@ protocol PhoneWorkoutOutcomeAPI: Sendable {
     ) async throws -> DevicePushDisableResult
 }
 
+extension PhoneWorkoutOutcomeAPI {
+    func inboxItem(eventID: String) async throws -> ProgressionInboxItem {
+        .outcome(try await outcome(eventID: eventID))
+    }
+
+    func markItemSeen(eventID: String) async throws -> ProgressionInboxItem {
+        .outcome(try await markSeen(eventID: eventID))
+    }
+}
+
 extension WorkoutOutcomeClient: PhoneWorkoutOutcomeAPI {}
 
 enum PhoneOutcomeLaunchRule: Sendable, Equatable {
@@ -37,26 +49,60 @@ enum PhoneOutcomeLaunchRule: Sendable, Equatable {
 
 enum PhoneOutcomeDetail: Identifiable, Sendable, Equatable {
     case canonical(WorkoutOutcomePayload)
+    case correction(CorrectionOutcomePayload)
     case connectionRequired(eventID: String, envelope: CachedNotificationEnvelope?)
     case unavailable(eventID: String, envelope: CachedNotificationEnvelope?)
 
     var id: String {
         switch self {
         case .canonical(let outcome): outcome.id
+        case .correction(let correction): correction.id
         case .connectionRequired(let eventID, _), .unavailable(let eventID, _):
             eventID
+        }
+    }
+
+    var item: ProgressionInboxItem? {
+        switch self {
+        case .canonical(let outcome): .outcome(outcome)
+        case .correction(let correction): .correction(correction)
+        case .connectionRequired, .unavailable: nil
+        }
+    }
+
+    init(item: ProgressionInboxItem) {
+        switch item {
+        case .outcome(let outcome): self = .canonical(outcome)
+        case .correction(let correction): self = .correction(correction)
         }
     }
 }
 
 enum PhoneOutcomeBannerContent: Identifiable, Sendable, Equatable {
     case canonical(WorkoutOutcomePayload)
+    case correction(CorrectionOutcomePayload)
     case connectionRequired(eventID: String, envelope: CachedNotificationEnvelope)
 
     var id: String {
         switch self {
         case .canonical(let outcome): outcome.id
+        case .correction(let correction): correction.id
         case .connectionRequired(let eventID, _): eventID
+        }
+    }
+
+    var item: ProgressionInboxItem? {
+        switch self {
+        case .canonical(let outcome): .outcome(outcome)
+        case .correction(let correction): .correction(correction)
+        case .connectionRequired: nil
+        }
+    }
+
+    init(item: ProgressionInboxItem) {
+        switch item {
+        case .outcome(let outcome): self = .canonical(outcome)
+        case .correction(let correction): self = .correction(correction)
         }
     }
 }
@@ -91,8 +137,17 @@ struct PhoneOutcomePresentationIdentity: Sendable, Equatable, Hashable {
 }
 
 struct PhoneRenderedOutcome: Sendable {
-    let outcome: WorkoutOutcomePayload
+    let item: ProgressionInboxItem
     let identity: PhoneOutcomePresentationIdentity
+
+    init(item: ProgressionInboxItem, identity: PhoneOutcomePresentationIdentity) {
+        self.item = item
+        self.identity = identity
+    }
+
+    init(outcome: WorkoutOutcomePayload, identity: PhoneOutcomePresentationIdentity) {
+        self.init(item: .outcome(outcome), identity: identity)
+    }
 }
 
 /// Cancellation can arrive off the main actor. Joining a later live request and
@@ -121,7 +176,8 @@ final class PhoneOutcomeInbox: ObservableObject {
     typealias ClientProvider = @MainActor () -> (any PhoneWorkoutOutcomeAPI)?
     typealias IdentityProvider = @MainActor () -> PhoneOutcomeConnectionIdentity
 
-    @Published private(set) var outcomes: [WorkoutOutcomePayload] = []
+    @Published private(set) var items: [ProgressionInboxItem] = []
+    var outcomes: [WorkoutOutcomePayload] { items.compactMap(\.workoutOutcome) }
     @Published private(set) var unseenCount = 0
     @Published private(set) var hasMore = false
     @Published private(set) var isLoading = false
@@ -178,7 +234,7 @@ final class PhoneOutcomeInbox: ObservableObject {
     private var renderedEventIDs: Set<String> = []
     private var receiptRequests: [String: Int] = [:]
     private var fetches: [String: Fetch] = [:]
-    private var canonicalByID: [String: WorkoutOutcomePayload] = [:]
+    private var canonicalByID: [String: ProgressionInboxItem] = [:]
     private var queuedBanners: [PhoneOutcomeBannerContent] = []
     private var lastPage: WorkoutOutcomeListPayload?
 
@@ -225,7 +281,7 @@ final class PhoneOutcomeInbox: ObservableObject {
         receiptsLoaded = false
         receiptSyncMessage = nil
         _ = loadReceipts()
-        outcomes = []
+        items = []
         lastPage = nil
         unseenCount = 0
         hasMore = false
@@ -317,7 +373,7 @@ final class PhoneOutcomeInbox: ObservableObject {
                 guard isCurrent(identity), activeRefresh?.token == request else { return }
                 let evaluatesLaunch = launchEvaluationRequested
                 lastPage = page
-                for outcome in page.outcomes {
+                for outcome in page.items {
                     accept(outcome, automaticallyPresent: !evaluatesLaunch && !launchBacklog)
                 }
                 publishPage()
@@ -334,15 +390,15 @@ final class PhoneOutcomeInbox: ObservableObject {
 
     private func publishPage() {
         guard let page = lastPage else { return }
-        outcomes = page.outcomes
+        items = page.items
             .map { canonicalByID[$0.id] ?? $0 }
             .filter { !renderedEventIDs.contains($0.id) }
             .sorted {
                 if $0.finalizedAt == $1.finalizedAt { return $0.id < $1.id }
                 return $0.finalizedAt < $1.finalizedAt
             }
-        let suppressedInPage = page.outcomes.count - outcomes.count
-        unseenCount = max(outcomes.count, page.unseenCount - suppressedInPage)
+        let suppressedInPage = page.items.count - items.count
+        unseenCount = max(items.count, page.unseenCount - suppressedInPage)
         hasMore = page.hasMore
         if case .waiting = launchRule {
             launchRule = unseenCount > 0 ? .waiting(count: unseenCount) : .none
@@ -355,7 +411,7 @@ final class PhoneOutcomeInbox: ObservableObject {
         launchRule = Self.launchRule(for: unseenCount)
         switch launchRule {
         case .presentOnlyOutcome:
-            if let only = outcomes.first { open(only) }
+            if let only = items.first { open(only) }
         case .openInbox:
             launchBacklog = true
             isShowingInbox = true
@@ -363,51 +419,76 @@ final class PhoneOutcomeInbox: ObservableObject {
         }
     }
 
-    private func accept(_ outcome: WorkoutOutcomePayload, automaticallyPresent: Bool) {
+    private func accept(_ outcome: ProgressionInboxItem, automaticallyPresent: Bool) {
         let previous = canonicalByID[outcome.id]
         // An earlier request can finish after the server upgrades this stable
         // event ID. Its valid legacy receipt must not replace the newer facts.
-        if let previous, outcome.schemaVersion < previous.schemaVersion { return }
+        if let previous {
+            guard Self.sameKind(previous, outcome) else { return }
+            if case .outcome(let old) = previous, case .outcome(let new) = outcome,
+               new.schemaVersion < old.schemaVersion { return }
+        }
         let isNew = previous == nil
-        let updatesProgression = previous.map {
-            $0.schemaVersion != outcome.schemaVersion || $0.progression != outcome.progression
-        } ?? false
+        let updatesProgression = previous.map { Self.changedFacts($0, outcome) } ?? false
         canonicalByID[outcome.id] = outcome
         if isNew || updatesProgression { canonicalRevision &+= 1 }
         envelopeStore.discard(eventID: outcome.id)
         if outcome.seenAt != nil { renderedEventIDs.insert(outcome.id) }
         if let index = queuedBanners.firstIndex(where: { $0.id == outcome.id }) {
             if case .connectionRequired = queuedBanners[index] {
-                queuedBanners[index] = .canonical(outcome)
+                queuedBanners[index] = .init(item: outcome)
             } else if updatesProgression {
-                queuedBanners[index] = .canonical(outcome)
+                queuedBanners[index] = .init(item: outcome)
             }
         }
         if case .connectionRequired = banner, banner?.id == outcome.id {
-            banner = .canonical(outcome)
+            banner = .init(item: outcome)
         } else if updatesProgression, banner?.id == outcome.id {
-            banner = .canonical(outcome)
+            banner = .init(item: outcome)
         }
         if case .connectionRequired = presentedDetail, presentedDetail?.id == outcome.id {
-            presentedDetail = .canonical(outcome)
+            presentedDetail = .init(item: outcome)
         } else if updatesProgression, presentedDetail?.id == outcome.id {
-            presentedDetail = .canonical(outcome)
+            presentedDetail = .init(item: outcome)
         }
         if isNew && automaticallyPresent {
-            enqueue(.canonical(outcome))
+            enqueue(.init(item: outcome))
+        }
+    }
+
+    private static func sameKind(_ lhs: ProgressionInboxItem, _ rhs: ProgressionInboxItem) -> Bool {
+        switch (lhs, rhs) {
+        case (.outcome, .outcome), (.correction, .correction): true
+        default: false
+        }
+    }
+
+    private static func changedFacts(_ lhs: ProgressionInboxItem, _ rhs: ProgressionInboxItem) -> Bool {
+        switch (lhs, rhs) {
+        case (.outcome(let old), .outcome(let new)):
+            old.schemaVersion != new.schemaVersion || old.progression != new.progression
+        case (.correction(let old), .correction(let new)):
+            old.cause != new.cause || old.sourceWorkoutID != new.sourceWorkoutID
+                || old.occurredAt != new.occurredAt || old.finalizedAt != new.finalizedAt
+                || old.skills != new.skills || old.presentation != new.presentation
+        default: true
         }
     }
 
     func openOldest() {
-        guard let oldest = outcomes.first else { openInbox(); return }
+        guard let oldest = items.first else { openInbox(); return }
         open(oldest)
     }
 
     func open(_ outcome: WorkoutOutcomePayload) {
+        open(.outcome(outcome))
+    }
+
+    func open(_ outcome: ProgressionInboxItem) {
         guard canonicalByID[outcome.id] == outcome else { return }
         launchRule = .none
         queuedBanners.removeAll { $0.id == outcome.id }
-        presentedDetail = .canonical(outcome)
+        presentedDetail = .init(item: outcome)
     }
 
     func openInbox() {
@@ -466,11 +547,11 @@ final class PhoneOutcomeInbox: ObservableObject {
             if fetches[eventID]?.token == request { fetches.removeValue(forKey: eventID) }
         }
         do {
-            let outcome = try await client.outcome(eventID: eventID)
+            let outcome = try await client.inboxItem(eventID: eventID)
             guard isCurrent(identity), fetches[eventID]?.token == request else { return }
             let opensDetail = fetches[eventID]?.opensDetail == true
             accept(outcome, automaticallyPresent: !opensDetail)
-            if opensDetail { open(outcome) }
+            if opensDetail, let canonical = canonicalByID[eventID] { open(canonical) }
         } catch {
             guard isCurrent(identity), fetches[eventID]?.token == request else { return }
             presentFailure(eventID: eventID,
@@ -480,10 +561,10 @@ final class PhoneOutcomeInbox: ObservableObject {
     }
 
     func didRenderCanonical(_ rendered: PhoneRenderedOutcome) async {
-        let outcome = rendered.outcome
+        let outcome = rendered.item
         guard isCurrent(rendered.identity), outcome.seenAt == nil,
               canonicalByID[outcome.id] == outcome,
-              (banner == .canonical(outcome) || presentedDetail == .canonical(outcome)),
+              (banner?.item == outcome || presentedDetail?.item == outcome),
               !renderedEventIDs.contains(outcome.id) else { return }
         renderedEventIDs.insert(outcome.id)
         pendingReceiptIDs.insert(outcome.id)
@@ -547,7 +628,7 @@ final class PhoneOutcomeInbox: ObservableObject {
             if receiptRequests[eventID] == request { receiptRequests.removeValue(forKey: eventID) }
         }
         do {
-            let seen = try await client.markSeen(eventID: eventID)
+            let seen = try await client.markItemSeen(eventID: eventID)
             guard isCurrent(identity) else { return false }
             guard seen.id == eventID, seen.seenAt != nil else {
                 throw WorkoutOutcomeClientError.malformedResponse
@@ -556,7 +637,10 @@ final class PhoneOutcomeInbox: ObservableObject {
             // receipt. Its Stats facts are valid even if local retry cleanup
             // later fails; the stable event ID remains the write identity.
             let previous = canonicalByID[eventID]
-            if previous?.schemaVersion != seen.schemaVersion || previous?.progression != seen.progression {
+            if let previous, !Self.sameKind(previous, seen) {
+                throw WorkoutOutcomeClientError.malformedResponse
+            }
+            if previous.map({ Self.changedFacts($0, seen) }) ?? true {
                 accept(seen, automaticallyPresent: false)
             }
             let remaining = pendingReceiptIDs.subtracting([eventID])
@@ -584,6 +668,7 @@ final class PhoneOutcomeInbox: ObservableObject {
     private static func date(for content: PhoneOutcomeBannerContent) -> Date {
         switch content {
         case .canonical(let outcome): outcome.finalizedAt
+        case .correction(let correction): correction.finalizedAt
         case .connectionRequired(_, let envelope): envelope.receivedAt
         }
     }
@@ -622,6 +707,7 @@ final class PhoneOutcomeInbox: ObservableObject {
         guard let current = banner else { return }
         switch current {
         case .canonical(let outcome): open(outcome)
+        case .correction(let correction): open(.correction(correction))
         case .connectionRequired(let eventID, let envelope):
             presentedDetail = .connectionRequired(eventID: eventID, envelope: envelope)
         }
