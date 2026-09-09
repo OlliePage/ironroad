@@ -320,19 +320,19 @@ struct WatchNotificationCoordinatorTests {
 
     @Test("A native Watch notification preview cannot fetch, celebrate or acknowledge canonical state")
     func notificationPreviewDoesNotAcceptCanonicalState() async throws {
-        let api = WatchOutcomeAPIFake(outcomes: [watchEventID(81): try watchLevelOutcome(id: watchEventID(81))])
+        let api = WatchOutcomeAPIFake(outcomes: [watchEventID(81): try watchMaximumLevelOutcome(id: watchEventID(81))])
         let haptics = WatchHapticFake()
         let coordinator = makeCoordinator(center: .init(state: .authorized), application: .init(),
                                           api: api, haptics: haptics)
         let notification = WatchLevelUpNotificationState()
-        notification.receive(watchLevelUpNotificationContent())
+        notification.receive(try watchLevelUpNotificationContent())
         #expect(notification.preview?.eventID == watchEventID(81))
         #expect(coordinator.presentedOutcome == nil)
         #expect(await api.outcomeRequestCount() == 0)
         #expect(await api.markedEventIDs().isEmpty)
         #expect(haptics.played.isEmpty)
         // The existing native action still uses the normal canonical route.
-        await coordinator.receive(userInfo: watchLevelUpNotificationContent().userInfo, isForeground: false)
+        await coordinator.receive(userInfo: try watchLevelUpNotificationContent().userInfo, isForeground: false)
         #expect(await api.outcomeRequestCount() == 1)
         #expect(coordinator.presentedOutcome?.canonical?.item.id == watchEventID(81))
         #expect(await api.markedEventIDs().isEmpty)

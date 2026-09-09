@@ -288,11 +288,18 @@ struct WatchLevelUpSequenceTests {
     @Test("A notification update replaces artwork and invalid metadata keeps ordinary text")
     func notificationPreviewFallsBackWithoutInferringFacts() throws {
         let state = WatchLevelUpNotificationState()
-        let content = watchLevelUpNotificationContent()
+        let content = try watchLevelUpNotificationContent()
         state.receive(content)
         #expect(state.preview?.skill == .chest)
         #expect(state.preview?.title == content.title)
         #expect(state.preview?.body == content.body)
+        #expect(state.preview?.finalLevel == 30)
+        let firstID = state.preview?.notificationID
+        state.receive(try watchLevelUpNotificationContent(skill: .triceps, level: 2))
+        #expect(state.preview?.body == "Your Triceps level is now 2.")
+        #expect(state.preview?.notificationID != firstID)
+        #expect(state.preview?.eventID == watchEventID(81))
+        state.receive(content)
         content.userInfo["icon_token"] = "skill.unrecognised"
         content.body = "Chest level 99 is only text, never a new canonical fact."
         state.receive(content)
@@ -303,18 +310,29 @@ struct WatchLevelUpSequenceTests {
         state.receive(content)
         #expect(state.preview == nil)
         content.categoryIdentifier = WorkoutOutcomeCategoryIdentifier.levelUp.rawValue
+        content.userInfo["icon_token"] = "skill.chest"
         content.title = String(repeating: "a", count: 150)
         content.body = String(repeating: "b", count: 600)
         state.receive(content)
         #expect(state.preview == nil)
         #expect(state.envelope.title.utf8.count == WatchNotificationEnvelope.maximumTitleBytes)
         #expect(state.envelope.body.utf8.count == WatchNotificationEnvelope.maximumBodyBytes)
+
+        let aggregate = try watchLevelUpNotificationContent()
+        aggregate.userInfo.removeValue(forKey: "level_up_version")
+        aggregate.userInfo.removeValue(forKey: "notification_id")
+        aggregate.userInfo.removeValue(forKey: "final_level")
+        aggregate.title = "4 levels gained!"
+        aggregate.body = "Chest 1 → 4 · Triceps 1 → 2 · +497 XP."
+        state.receive(aggregate)
+        #expect(state.preview == nil)
+        #expect(state.envelope.body == aggregate.body)
     }
 
     @Test("Small and large Watch layouts retain visible paper and local skill pixels")
     func renderParchmentLayouts() throws {
         let state = WatchLevelUpNotificationState()
-        state.receive(watchLevelUpNotificationContent())
+        state.receive(try watchLevelUpNotificationContent())
         let preview = try #require(state.preview)
         let gain = try #require(WatchLevelUpGain.gains(in: .outcome(try watchLevelOutcome())).first)
         for width: CGFloat in [162, 198] {
@@ -353,13 +371,16 @@ private func exportWatchParchment<Content: View>(_ content: Content, width: CGFl
     #expect(CGImageDestinationFinalize(destination))
 }
 
-func watchLevelUpNotificationContent() -> UNMutableNotificationContent {
+func watchLevelUpNotificationContent(skill: Skill = .chest, level: Int = 30) throws -> UNMutableNotificationContent {
+    let notice = try LevelUpNotificationContent.make(eventID: watchEventID(81), skill: skill, finalLevel: level)
     let content = UNMutableNotificationContent()
-    content.title = "4 levels gained!"
-    content.body = "Chest 1 → 4 · Triceps 1 → 2 · +497 XP."
+    content.title = notice.title
+    content.body = notice.body
     content.categoryIdentifier = WorkoutOutcomeCategoryIdentifier.levelUp.rawValue
-    content.userInfo = ["schema_version": 1, "event_id": watchEventID(81),
-                        "route": "workout_outcome", "icon_token": "skill.chest"]
+    content.userInfo = ["schema_version": 1, "event_id": notice.eventID,
+                        "route": "workout_outcome", "icon_token": "skill.\(skill.rawValue)",
+                        "level_up_version": 1, "notification_id": notice.notificationID,
+                        "final_level": notice.finalLevel]
     return content
 }
 
