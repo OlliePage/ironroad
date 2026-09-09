@@ -990,15 +990,15 @@
       "branch": "codex/workout-slice-integration"
     },
     {
-      "id": "nt-phone-level-up-surfaces",
+      "id": "nt-watch-level-up-surfaces",
       "area": "outcomes",
-      "title": "Parchment level-ups in phone banners and notifications",
+      "title": "Watch parchment level-ups and notification artwork",
       "status": "active",
       "size": "M",
-      "summary": "(summary to come)",
-      "session": "codex/workout-mini-app — nt-phone-level-up-surfaces",
+      "summary": "Carry the stored workout level-up celebration to a compact Watch parchment and category-matched notification artwork, preserving actual Stats, receipt ownership and tap-to-canonical routing.",
+      "session": "codex/watch-progression-receipts — Implement compact Watch parchment level-up pages and a native art notification scene with canonical action and identity guards",
       "depends": [
-        "nt-iphone"
+        "nt-watch"
       ],
       "evidence": [],
       "updated": "2026-09-09"
@@ -4509,6 +4509,20 @@
       "updated": "2026-09-09",
       "branch": "codex/avatar-body-source",
       "pauseReason": "Ollie accepted source sculpt 8b7c7c08, preserved in draft PR #52. Production channels/identity/import/runtime, mixed poses, garments and real map/fight evidence remain. Resume from that accepted source, not a new sculpt."
+    },
+    {
+      "id": "nt-phone-level-up-surfaces",
+      "area": "outcomes",
+      "title": "Parchment level-ups in phone banners and notifications",
+      "status": "active",
+      "size": "M",
+      "summary": "(summary to come)",
+      "session": "codex/workout-mini-app — nt-phone-level-up-surfaces",
+      "depends": [
+        "nt-iphone"
+      ],
+      "evidence": [],
+      "updated": "2026-09-09"
     },
     {
       "id": "nt-level-up-art-payload",
