@@ -4062,17 +4062,17 @@
       "id": "sh-watch-connection-ownership",
       "area": "shell",
       "title": "Watch-owned connection and optional sync",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "Preserve native Watch connection ownership in its atomic Keychain profile; ignore unsolicited companion replacement while local, and allow explicit return to companion sync with existing validation and generation guards.",
       "depends": [
         "sh-watch"
       ],
       "evidence": [
+        "docs/operations/2026-09-09-workout-slice-release.md",
         "docs/superpowers/plans/2026-09-09-watch-connection-ownership.md"
       ],
-      "updated": "2026-09-09",
-      "branch": "codex/workout-slice-integration"
+      "updated": "2026-09-09"
     },
     {
       "id": "sh-watch-independent-workouts",
