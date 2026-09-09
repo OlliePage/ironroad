@@ -16,8 +16,8 @@ public struct ScoringVersion: Sendable, Equatable {
     /// `levelMultiplier(forLevel:)`. Zero makes `P` equal to 1 at every
     /// level, which is `v1`'s behaviour.
     public let levelMultiplierCoefficient: Double
-    /// Nil until a follow-on plan lands the strength curve; unset by both
-    /// versions here.
+    /// Nil for historical v1; v2 takes the approved square-root strength
+    /// term using the same dated mass as bodyweight load adaptation.
     public let strengthExponent: Double?
     /// Which skills' XP is multiplied by `P`. Empty for `v1`.
     public let skillsTakingLevelMultiplier: Set<Skill>
@@ -69,7 +69,7 @@ public struct ScoringVersion: Sendable, Equatable {
         id: 2,
         lifting: LiftingXP.Constants(workingSetScale: 250),
         levelMultiplierCoefficient: 9,
-        strengthExponent: nil,
+        strengthExponent: 0.5,
         skillsTakingLevelMultiplier: Set(Skill.lifting).union([.prayer, .flexibility]),
         muscleMemory: .default,
         decay: SkillDecay.Rules(
@@ -83,11 +83,11 @@ public struct ScoringVersion: Sendable, Equatable {
         cardio: CardioXP.Constants(mepScale: 50, prayerXPPerMinute: 136)
     )
 
-    /// The version newly ingested workouts are stamped with. `v1` until the
-    /// grill landed (Task 3's Step 5 flips this to `v2`, now that
-    /// `Projection.replay` exists and the calibration in
-    /// `CalibrationTests` holds). Computed, not stored, so it stays
-    /// concurrency-safe global state rather than a mutable global var.
+    /// Newly ingested workouts use the approved v2 formula. Its release
+    /// still requires S1/S2 integration and the explicit calibration ruling
+    /// recorded in the S2 work order; historical P-only calibration is not
+    /// evidence that the completed strength formula meets every old target.
+    /// Computed, not stored, so this is not mutable global state.
     ///
     /// `ScoringWorkoutProcessor` resolves this value once per workout and
     /// scores with *its* `lifting` constants, then stamps `scoring_version`

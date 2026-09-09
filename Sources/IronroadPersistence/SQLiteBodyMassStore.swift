@@ -1,0 +1,162 @@
+import Foundation
+import GRDB
+import IronroadCore
+import IronroadServer
+
+public enum SQLiteBodyMassError: Error, Equatable {
+    case unavailable
+    case invalidStoredReading
+}
+
+/// Both interfaces resolve through readBodyMassState in the caller's actual
+/// snapshot. The synchronous resolver is safe inside a replay writer.
+public struct SQLiteBodyMassProvider: BodyMassProviding {
+    private let database: IronroadDatabase
+    private let configured: ProjectionBodyMassResolver
+
+    public init(database: IronroadDatabase,
+                configured: @escaping ProjectionBodyMassResolver = { _, _, _ in nil }) {
+        self.database = database
+        self.configured = configured
+    }
+
+    public var resolver: ProjectionBodyMassResolver {
+        let fallback = configured
+        return { db, date, user in
+            try readBodyMassState(at: date, in: db, for: user, configured: fallback)?.averageKilograms
+        }
+    }
+
+    var readingResolver: @Sendable (Database, Date, UserID) throws -> BodyMassReading? {
+        let fallback = configured
+        return { db, date, user in
+            try readBodyMassState(at: date, in: db, for: user, configured: fallback).map {
+                BodyMassReading(kilograms: $0.averageKilograms, measuredAt: $0.latest?.measuredAt, source: $0.source)
+            }
+        }
+    }
+
+    public func bodyMass(on date: Date, for user: UserID) async throws -> BodyMassReading? {
+        let read = readingResolver
+        return try await database.writer.read { db in try read(db, date, user) }
+    }
+
+    func state(at date: Date, in db: Database, for user: UserID) throws -> BodyMassStatePayload? {
+        try readBodyMassState(at: date, in: db, for: user, configured: configured)
+    }
+}
+
+enum BodyMassMutationCheckpoint: Sendable {
+    case inserted
+    case replayed
+}
+
+public struct SQLiteBodyMassStore: BodyMassStore {
+    private let database: IronroadDatabase
+    private let provider: SQLiteBodyMassProvider
+    private let checkpoint: @Sendable (BodyMassMutationCheckpoint, Database) throws -> Void
+
+    public init(database: IronroadDatabase, provider: SQLiteBodyMassProvider) {
+        self.init(database: database, provider: provider, checkpoint: { _, _ in })
+    }
+
+    init(database: IronroadDatabase, provider: SQLiteBodyMassProvider,
+         checkpoint: @escaping @Sendable (BodyMassMutationCheckpoint, Database) throws -> Void) {
+        self.database = database
+        self.provider = provider
+        self.checkpoint = checkpoint
+    }
+
+    public func state(at date: Date, for user: UserID) async throws -> BodyMassStatePayload {
+        try await database.writer.read { db in
+            guard let state = try provider.state(at: date, in: db, for: user) else { throw SQLiteBodyMassError.unavailable }
+            return state
+        }
+    }
+
+    public func record(_ request: BodyMassReadingRequest, receivedAt: Date, for user: UserID) async throws -> BodyMassRecordResult {
+        try BodyMassReadings.validate(request, now: receivedAt)
+        return try await database.writer.write { db in
+            try Task.checkCancellation()
+            // Repeat at the writer boundary so no direct store caller can
+            // bypass the finite timestamp/range/identity contract.
+            try BodyMassReadings.validate(request, now: receivedAt)
+            if let existing = try Row.fetchOne(db, sql: """
+                SELECT kilograms, measured_at, source, projection_run_id
+                FROM body_mass_reading WHERE user_id = ? AND reading_id = ?
+                """, arguments: [user.rawValue, request.readingID]) {
+                guard (existing["kilograms"] as Double) == request.kilograms,
+                      (existing["measured_at"] as Double) == request.measuredAt.timeIntervalSince1970,
+                      (existing["source"] as String) == request.source.rawValue else { return .conflict }
+                guard let runID: Int64 = existing["projection_run_id"],
+                      try Bool.fetchOne(db, sql: "SELECT EXISTS(SELECT 1 FROM projection_run WHERE user_id = ? AND id = ?)",
+                                        arguments: [user.rawValue, runID]) == true else { throw SQLiteBodyMassError.invalidStoredReading }
+                let result = try receipt(for: request, runID: runID, duplicate: true, replayed: false,
+                                         at: receivedAt, in: db, user: user)
+                try Task.checkCancellation()
+                return .duplicate(result)
+            }
+            let before = try readTotals(in: db, for: user)
+            try db.execute(sql: """
+                INSERT INTO body_mass_reading (user_id, reading_id, kilograms, measured_at, source, received_at)
+                VALUES (?, ?, ?, ?, ?, ?)
+                """, arguments: [user.rawValue, request.readingID, request.kilograms,
+                                  request.measuredAt.timeIntervalSince1970, request.source.rawValue,
+                                  receivedAt.timeIntervalSince1970])
+            try checkpoint(.inserted, db)
+            let replay = try performReplay(anchor: request.measuredAt, reason: .weighIn, now: receivedAt,
+                in: db, for: user, bodyMassResolver: provider.resolver, beforeTotals: before,
+                causeKey: "body-mass:\(request.source.rawValue):\(request.readingID)")
+            try checkpoint(.replayed, db)
+            try db.execute(sql: "UPDATE body_mass_reading SET projection_run_id = ? WHERE user_id = ? AND reading_id = ?",
+                           arguments: [replay.runID, user.rawValue, request.readingID])
+            let result = try receipt(for: request, runID: replay.runID, duplicate: false,
+                replayed: replay.workoutsReplayed > 0, at: receivedAt, in: db, user: user)
+            try Task.checkCancellation()
+            return .recorded(result)
+        }
+    }
+
+    private func receipt(for request: BodyMassReadingRequest, runID: Int64, duplicate: Bool, replayed: Bool,
+                         at date: Date, in db: Database, user: UserID) throws -> BodyMassReceiptPayload {
+        guard let state = try provider.state(at: date, in: db, for: user) else { throw SQLiteBodyMassError.unavailable }
+        return BodyMassReceiptPayload(readingID: request.readingID, kilograms: request.kilograms,
+            measuredAt: request.measuredAt, source: request.source, duplicate: duplicate,
+            replayed: replayed, projectionRunID: runID, state: state)
+    }
+}
+
+private func readBodyMassState(at date: Date, in db: Database, for user: UserID,
+                               configured: ProjectionBodyMassResolver) throws -> BodyMassStatePayload? {
+    guard BodyMass.isRepresentable(date) else { throw BodyMassValidationError.invalidServerTime }
+    guard let latestRow = try Row.fetchOne(db, sql: """
+        SELECT reading_id, kilograms, measured_at, source FROM body_mass_reading
+        WHERE user_id = ? AND measured_at <= ? ORDER BY measured_at DESC, reading_id DESC LIMIT 1
+        """, arguments: [user.rawValue, date.timeIntervalSince1970]) else {
+        guard let mass = try configured(db, date, user), mass.isFinite, mass > 0 else { return nil }
+        return BodyMassStatePayload(asOf: date, averageKilograms: mass, latest: nil, source: .configured)
+    }
+    func sample(_ row: Row) throws -> BodyMassSample {
+        let mass: Double = row["kilograms"]
+        let measured = Date(timeIntervalSince1970: row["measured_at"])
+        guard BodyMass.validate(kilograms: mass), BodyMass.isRepresentable(measured),
+              BodyMassSource(rawValue: row["source"]) != nil else { throw SQLiteBodyMassError.invalidStoredReading }
+        return BodyMassSample(readingID: row["reading_id"], kilograms: mass, measuredAt: measured)
+    }
+    let latest = try sample(latestRow)
+    let lowerBound = date.addingTimeInterval(-BodyMass.windowSeconds)
+    let readings: [BodyMassSample]
+    if latest.measuredAt <= lowerBound {
+        readings = [latest]
+    } else {
+        readings = try Row.fetchAll(db, sql: """
+            SELECT reading_id, kilograms, measured_at, source FROM body_mass_reading
+            WHERE user_id = ? AND measured_at > ? AND measured_at <= ? ORDER BY measured_at, reading_id
+            """, arguments: [user.rawValue, lowerBound.timeIntervalSince1970, date.timeIntervalSince1970]).map(sample)
+    }
+    guard let summary = BodyMass.summary(readings: readings, endingAt: date),
+          let source = BodyMassSource(rawValue: latestRow["source"]) else { throw SQLiteBodyMassError.invalidStoredReading }
+    return BodyMassStatePayload(asOf: date, averageKilograms: summary.averageKilograms,
+        latest: .init(readingID: latest.readingID, kilograms: latest.kilograms,
+                      measuredAt: latest.measuredAt, source: source), source: .measured)
+}

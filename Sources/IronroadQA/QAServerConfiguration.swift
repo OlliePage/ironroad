@@ -174,6 +174,7 @@ public struct QAServerConfiguration: Sendable, Equatable {
     public let notificationWriteAPIKey: String
     public let bodyMassKilograms: Double
     public let failedIngestRetryIntervalSeconds: Int
+    public let workoutImportIntervalSeconds: Int
     public let energyXPGracePeriodSeconds: Int
     public let workoutXPFinalizationPolicy: WorkoutXPFinalizationPolicy
     public let host: String
@@ -194,6 +195,7 @@ public struct QAServerConfiguration: Sendable, Equatable {
         notificationWriteAPIKey: String,
         bodyMassKilograms: Double,
         failedIngestRetryIntervalSeconds: Int,
+        workoutImportIntervalSeconds: Int,
         energyXPGracePeriodSeconds: Int,
         workoutXPFinalizationPolicy: WorkoutXPFinalizationPolicy,
         host: String,
@@ -210,6 +212,7 @@ public struct QAServerConfiguration: Sendable, Equatable {
         self.notificationWriteAPIKey = notificationWriteAPIKey
         self.bodyMassKilograms = bodyMassKilograms
         self.failedIngestRetryIntervalSeconds = failedIngestRetryIntervalSeconds
+        self.workoutImportIntervalSeconds = workoutImportIntervalSeconds
         self.energyXPGracePeriodSeconds = energyXPGracePeriodSeconds
         self.workoutXPFinalizationPolicy = workoutXPFinalizationPolicy
         self.host = host
@@ -300,6 +303,9 @@ public struct QAServerConfiguration: Sendable, Equatable {
 
         var derived = environment
         derived["HEVY_API_KEY"] = defaults.absentHevyKeyPlaceholder
+        // Fixture tests opt into periodic discovery deliberately, or trigger
+        // /dev/sync after staging a complete source. Production defaults to 5m.
+        derived["IRONROAD_IMPORT_INTERVAL_SECONDS"] = environment["IRONROAD_IMPORT_INTERVAL_SECONDS"] ?? "0"
         // Loopback unless this one variable says otherwise. `HOST` itself is
         // still overwritten, so the opt-out cannot happen by accident.
         let hostedBind = environment[Defaults.hostedBindVariable]?
@@ -349,6 +355,7 @@ public struct QAServerConfiguration: Sendable, Equatable {
             notificationWriteAPIKey: base.notificationWriteAPIKey,
             bodyMassKilograms: base.bodyMassKilograms,
             failedIngestRetryIntervalSeconds: base.failedIngestRetryIntervalSeconds,
+            workoutImportIntervalSeconds: base.workoutImportIntervalSeconds,
             energyXPGracePeriodSeconds: base.energyXPGracePeriodSeconds,
             workoutXPFinalizationPolicy: base.workoutXPFinalizationPolicy,
             host: base.host,

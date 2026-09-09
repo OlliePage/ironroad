@@ -1537,7 +1537,7 @@ public struct IronroadDatabase: Sendable {
         }
 
         // v23–v32 are reserved by the grill workstreams. W1 owns v33;
-        // the unstarted accounts work starts at v34 (grill-workstreams).
+        // S1 repair owns v34, workout import v35, and unstarted accounts v36+.
         // Plain ADD COLUMN remains portable to production's Jammy SQLite.
         migrator.registerMigration("v33-workout-xp-policy") { db in
             try db.execute(sql: """
@@ -1612,6 +1612,74 @@ public struct IronroadDatabase: Sendable {
                 ALTER TABLE projection_run_repaired RENAME TO projection_run;
                 """)
         }
+
+        migrator.registerMigration("v24-correction-event") { db in
+            try migrateCorrectionOutcomes(in: db)
+        }
+
+        // Register after v34: that migration rebuilds projection_run, and
+        // this new table retains a foreign key to the original audit ID.
+        // Migration identifiers express ownership, not numerical ordering.
+        migrator.registerMigration("v25-body-mass") { db in
+            try db.execute(sql: """
+                CREATE TABLE body_mass_reading (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    user_id TEXT NOT NULL,
+                    reading_id TEXT NOT NULL,
+                    kilograms DOUBLE NOT NULL CHECK (kilograms > 0),
+                    measured_at DOUBLE NOT NULL,
+                    source TEXT NOT NULL CHECK (source IN ('healthkit', 'manual')),
+                    received_at DOUBLE NOT NULL,
+                    projection_run_id INTEGER REFERENCES projection_run (id),
+                    UNIQUE (user_id, reading_id)
+                )
+                """)
+            try db.execute(sql: """
+                CREATE INDEX idx_body_mass_user_measured
+                ON body_mass_reading (user_id, measured_at DESC, reading_id DESC)
+                """)
+        }
+
+        migrator.registerMigration("v35-workout-import-recovery") { db in
+            try db.execute(sql: """
+                CREATE TABLE workout_import_state (
+                    user_id TEXT PRIMARY KEY NOT NULL,
+                    connected_at DOUBLE NOT NULL,
+                    bootstrap_completed_at DOUBLE,
+                    bootstrap_workout_id TEXT,
+                    candidate_workout_id TEXT,
+                    candidate_ended_at DOUBLE,
+                    next_page INTEGER NOT NULL DEFAULT 1 CHECK (next_page >= 1),
+                    scan_fingerprint TEXT,
+                    previous_bootstrap_fingerprint TEXT,
+                    bootstrap_ready INTEGER NOT NULL DEFAULT 0 CHECK (bootstrap_ready IN (0, 1)),
+                    last_source_contact_at DOUBLE,
+                    last_completed_source_check_at DOUBLE,
+                    failure_code TEXT
+                )
+                """)
+            try db.execute(sql: """
+                CREATE TABLE workout_import_queue (
+                    user_id TEXT NOT NULL,
+                    workout_id TEXT NOT NULL,
+                    ended_at DOUBLE NOT NULL,
+                    discovered_at DOUBLE NOT NULL,
+                    submitted_at DOUBLE,
+                    PRIMARY KEY (user_id, workout_id),
+                    FOREIGN KEY (user_id) REFERENCES workout_import_state (user_id)
+                        ON UPDATE RESTRICT ON DELETE RESTRICT
+                )
+                """)
+            try db.execute(sql: """
+                CREATE INDEX idx_workout_import_queue_order
+                ON workout_import_queue (user_id, ended_at, workout_id)
+                """)
+            try db.execute(sql: """
+                CREATE INDEX idx_ingest_user_state
+                ON ingest (user_id, state, since, workout_id)
+                """)
+        }
+
 
         return migrator
     }

@@ -374,6 +374,7 @@ public func validateWorkoutOutcome(_ outcome: WorkoutOutcomePayload) throws {
 
     do {
         try outcome.presentation.validated()
+        guard outcome.presentation.category != .correction else { throw WorkoutOutcomeValidationError.inconsistentPresentation }
     } catch {
         throw WorkoutOutcomeValidationError.inconsistentPresentation
     }

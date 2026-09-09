@@ -29,7 +29,18 @@ struct Entrypoint {
         // rehearsal database file. `IronroadDatabase.registeredMigrationIdentifiers`
         // is the migrator's own list — there is no second, hand-maintained
         // copy for this to drift from.
-        if CommandLine.arguments.dropFirst().contains("--print-migrations") {
+        let command: ServerCommand
+        do {
+            command = try ServerCommandLine.parse(Array(CommandLine.arguments.dropFirst()))
+        } catch {
+            FileHandle.standardError.write(Data((ServerCommandLine.usage + "\n").utf8))
+            exit(64)
+        }
+        if command == .help {
+            print(ServerCommandLine.usage)
+            return
+        }
+        if command == .printMigrations {
             for identifier in IronroadDatabase.registeredMigrationIdentifiers {
                 print(identifier)
             }
@@ -53,10 +64,6 @@ struct Entrypoint {
             logger.critical("Cannot start: \(error)")
             exit(78) // EX_CONFIG
         }
-
-        // `.shared` rather than an owned client: it needs no shutdown, which
-        // removes the one thing in this file that could block process exit.
-        let hevy = HevyClient(apiKey: configuration.hevyAPIKey, httpClient: .shared)
 
         // Step 2: open the database.
         let database: IronroadDatabase
@@ -90,6 +97,38 @@ struct Entrypoint {
         // can never diverge.
         let monitoringThresholds = MonitoringThresholds.default
 
+        // A named administrative operation never composes the server: no
+        // interrupted-ingest recovery, outbound clients, APNs or listener.
+        if case let .rescore(version, operationID) = command {
+            let administration = SQLiteStoreSet(
+                database: database, user: user,
+                energyXPDeadlinePolicy: energyXPDeadlinePolicy,
+                workoutXPFinalizationPolicy: configuration.workoutXPFinalizationPolicy,
+                deliveryCreationEnabled: configuration.pushEnabled,
+                projectionBodyMassResolver: { _, _, user in configuration.bodyMassKilograms(for: user) },
+                refreshExerciseTemplates: { [] }
+            )
+            do {
+                let receipt = try await administration.projection.rescore(
+                    toScoringVersion: version, operationID: operationID, now: Date(), for: user)
+                let encoder = JSONEncoder()
+                encoder.outputFormatting = [.sortedKeys]
+                let data = try encoder.encode(receipt.payload())
+                FileHandle.standardOutput.write(data + Data("\n".utf8))
+                return
+            } catch ProjectionOperationError.operationConflict {
+                logger.error("Rescore operation name already belongs to another target version")
+                exit(65)
+            } catch {
+                logger.error("Rescore did not complete; inspect the database audit before retrying the same named operation")
+                exit(74)
+            }
+        }
+
+        // `.shared` needs no shutdown. Administrative mode returns above
+        // before constructing any outbound HTTP client.
+        let hevy = HevyClient(apiKey: configuration.hevyAPIKey, httpClient: .shared)
+
         // Step 3: build the concrete store graph. This is the only line in
         // this file that names a concrete store type; `IronroadServer` sees
         // only the `ServerStores` protocols below.
@@ -101,7 +140,6 @@ struct Entrypoint {
             now: Date.init,
             deliveryCreationEnabled: configuration.pushEnabled,
             clueScrollRules: clueScrollRules,
-            bodyMass: ConfiguredBodyMass(kilograms: configuration.bodyMassKilograms(for:)),
             projectionBodyMassResolver: { _, _, user in configuration.bodyMassKilograms(for: user) },
             shopRules: configuration.shopRules,
             nodeRules: configuration.journeyNodeRules,
@@ -132,6 +170,7 @@ struct Entrypoint {
             workoutReconciliationInterval: .seconds(
                 configuration.workoutReconciliationIntervalSeconds
             ),
+            workoutImportIntervalSeconds: configuration.workoutImportIntervalSeconds,
             shopRules: configuration.shopRules,
             journeyNodeRules: configuration.journeyNodeRules,
             clueScrollRules: clueScrollRules,
@@ -197,6 +236,7 @@ struct Entrypoint {
                 fetchWorkoutEvents: { since, page, pageSize in
                     try await hevy.workoutEvents(since: since, page: page, pageSize: pageSize)
                 },
+                fetchWorkouts: { page, size in try await hevy.workouts(page: page, pageSize: size) },
                 logger: logger
             )
         } catch {

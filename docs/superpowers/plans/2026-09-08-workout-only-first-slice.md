@@ -35,10 +35,11 @@ flowchart TD
     A --> R[S1-R Review repairs]
     R --> S1[S1 Finish replay and corrections]
     S1 --> S2[S2 Strength and body mass]
-    S1 --> W6[W6 Bootstrap and missed workouts]
+    R --> W6[W6 Bootstrap and missed workouts]
     W2 --> W3[W3 Workout root and refresh]
     W1 --> V[W7 Integrated QA]
     S2 --> V
+    S1 --> V
     W6 --> V
     W3 --> V
     V --> D[W8 Phone/Fly release proof]
@@ -50,6 +51,15 @@ current master. S1-R is archived as the next scoring card; its seven findings
 must be fixed before the existing branch is accepted. W3 can follow W2 using its
 committed inbox revision seam. Final release still waits for reviewed S1/S2; a
 green W1/W2 branch is not a completed mini-app.
+
+**2026-09-09 continuation:** W1 and W2 are merged in PRs #55 and #56. W3,
+S1-R/W4 and W6 are now being implemented in isolated worktrees. W6 discovers
+IDs through the existing ingest interface and can build alongside S1; its
+late-arrival scoring gate still requires reviewed S1, now also an explicit W7
+roadmap dependency. Its full work order is
+[`2026-09-09-workout-import-recovery.md`](2026-09-09-workout-import-recovery.md).
+Migration reservations now allocate S1 repair v34 and W6 v35, moving unstarted
+F1 to v36+ while preserving the older v23–v32 assignments, including S2 v25.
 
 Each implementation PR has one coherent deliverable. For a later PR with an
 unmerged prerequisite, add a `[Wave N]` title and an explicit `Depends on:

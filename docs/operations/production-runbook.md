@@ -106,6 +106,95 @@ If those RPO/RTO values are unacceptable, the next development task is an
 automated, encrypted off-platform backup and restore test—not a second Machine
 sharing SQLite.
 
+## Workout-only source recovery
+
+The workout slice uses `WORKOUT_XP_FINALIZATION_POLICY=immediateNeutral` for
+immediate levels from new workouts, and `IRONROAD_IMPORT_INTERVAL_SECONDS=300`
+for source discovery when a webhook is missed. The policy remains evidence-based
+unless selected explicitly. Discovery accepts zero to disable periodic checks,
+or 30–86,400 seconds; invalid values refuse boot. Hevy credentials stay on the
+server and the phone continues to use its existing scoped app credentials.
+
+Migration `v35-workout-import-recovery` adds per-user discovery state and queue;
+S1 repair owns v34 and S2 retains v25. Follow the same snapshot, copied-database
+migration and reviewed-image gates below before applying any of them. This
+section describes implemented behavior; it is not evidence of a live release.
+
+First import-enabled boot persists one connection time. Bootstrap imports at
+most one workout from the fourteen days up to that boundary, chosen by actual
+end time then ID. Two matching completed observed scans and a fresh candidate
+read are required before committing the choice. The source API offers no atomic
+snapshot under arbitrary concurrent changes. An empty stable history completes
+without a selection. Restart or credential repair cannot select another older
+workout. Ongoing recovery covers workouts ending at or after the connection;
+new deliberately backdated pre-connection workouts are outside that policy.
+Edits to already scored workouts use the scoring revision path.
+
+Discovery persists up to twenty pages of ten workouts per pass, resumes deeper
+pages after interruption, and checks page one during a deep scan when its page
+budget permits. Every completed scan starts again from page one. Delayed source
+visibility and shifted pages therefore remain recoverable. At most four source
+jobs are handed to the shared ingest boundary while capacity is available.
+Webhooks, source discovery and retries share the same durable workout claim.
+Only startup recovery may reclaim an old in-flight job; a slow live request
+keeps its claim. Neither a queued ID nor a successful handoff proves an award.
+
+**READ-ONLY:** `GET /sync`, authenticated with the raw `READ_API_KEY` header,
+reports these distinct facts:
+
+- `configured`: whether periodic source discovery is running in this composition.
+- `connectedAt`, `bootstrapCompletedAt`, `bootstrapWorkoutID`: the durable
+  initial connection and one bootstrap result.
+- `lastSourceContactAt`: most recent validated source page.
+- `lastCompletedSourceCheckAt`: most recent exhausted source scan.
+- `lastSuccessfulImportAt`: most recent completed ingest, including webhooks.
+- `queuedCount`, `processingCount`, `failedCount`: owned IDs at each stage,
+  counted once; failed ingest remains with ordinary failed-workout retry.
+- `scanPending`, `failureCode`: remaining scan work and a generic failure code;
+  raw Hevy bodies and private exception text are never returned.
+
+The phone's “Last updated” time describes its successful server read; it is
+separate from these source times. A source outage preserves the cursor and queue
+and still permits already discovered IDs to reach ingest. A malformed source
+page does not complete an empty history. Persistent failure with a healthy
+`/health` is visible through `/sync`; inspect private server logs and credential
+configuration before attempting any replay. Never repair canonical XP with SQL.
+
+## Dated mass and explicit scoring maintenance
+
+`GET /body-mass` uses the raw read key. `POST /body-mass` uses the raw app-write
+key and a stable `mass-<lowercase UUID>` reading ID. A new reading and its entire
+affected scoring suffix commit together. Repeating the identical body returns
+the original projection run ID; changing a body under the same ID returns 409.
+Retain the complete body through an unknown response before retrying.
+
+The scoring average includes readings in the preceding seven days, excluding
+the lower boundary and including the scoring instant. If that window is empty,
+the most recent earlier reading remains the fallback; configured mass applies
+only when there is no earlier reading. Future readings do not become current
+early. The read's `asOf` describes server time and differs from the last measured
+date. Historical readings can affect all later workouts through bests and level
+multipliers; replay is not capped at seven days.
+
+**PRODUCTION MUTATION:** a named rescore requires the maintenance window and
+snapshot/rehearsal gates below. Use the reviewed binary against the intended
+database with the existing production configuration:
+
+```sh
+ironroad-server rescore --to 2 --operation approved-s2-release
+```
+
+Replace the example operation name with the maintenance record's stable name.
+All arguments are validated before configuration/database/client access; malformed
+commands exit 64. The explicit mode opens the configured store graph, calls the
+projection writer and prints a JSON audit receipt, then exits before ingest
+recovery, outbound Hevy clients, APNs workers or an HTTP listener start. An
+identical name and target returns the original receipt. Reusing the name for a
+different target is refused. The name allows 1–128 ASCII letters, digits, `.`,
+`_` and `-`. No rescore occurs during normal startup or merely by applying a
+migration. Missing historical adaptation data refuses the operation; do not
+repair that refusal by inventing present-day inputs or directly editing XP.
+
 ## 1. Release preflight
 
 Do this from the repository root. Stop if any gate fails.

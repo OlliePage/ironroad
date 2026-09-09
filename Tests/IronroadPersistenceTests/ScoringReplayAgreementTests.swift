@@ -11,6 +11,29 @@ import Testing
 struct ScoringReplayAgreementTests {
     private let date = Date(timeIntervalSince1970: 1_700_000_000)
 
+    @Test("A source edit writes one stable correction and leaves its original receipt frozen")
+    func sourceEditCreatesOneStableCorrection() async throws {
+        let database = try IronroadDatabase.inMemory()
+        let original = fixture(id: "corrected", type: "weight_reps", weight: 80)
+        try await processor(database: database, workout: original, type: "weight_reps", version: .v1).process(workoutID: "corrected")
+        let immutable = try await immutableScoringSnapshot(database)
+        let editor = processor(database: database,
+            workout: fixture(id: "corrected", type: "weight_reps", weight: 80, reps: 1), type: "weight_reps")
+        let run = try #require(try await editor.reingest(workoutID: "corrected", causeKey: "edit-corrected-1", at: date))
+        #expect(!run.levelsChanged.isEmpty)
+        let first = try await database.writer.read { db in
+            try Row.fetchAll(db, sql: "SELECT * FROM correction_event ORDER BY event_id")
+        }
+        #expect(first.count == 1)
+        #expect(first.first?["cause"] as String? == "hevy_edit")
+        #expect(first.first?["cause_key"] as String? == "edit-corrected-1")
+        #expect(try await editor.reingest(workoutID: "corrected", causeKey: "edit-corrected-1", at: date) == nil)
+        #expect(try await database.writer.read { db in
+            try Row.fetchAll(db, sql: "SELECT * FROM correction_event ORDER BY event_id")
+        } == first)
+        #expect(try await immutableScoringSnapshot(database) == immutable)
+    }
+
     @Test("A stale edit refetches after another processor commits a raw replacement", arguments: [false, true])
     func concurrentReingestRefetchesInsteadOfOverwriting(repsOnly: Bool) async throws {
         let database = try IronroadDatabase.inMemory()
@@ -175,7 +198,7 @@ struct ScoringReplayAgreementTests {
         let before = try await snapshot(database)
         // First-session denominator is the set's own Epley estimate. This
         // expected amount does not call the shared scorer being verified.
-        let unmodified = 8.0 * 250 * pow(1 / (1 + 8.0 / 30), 2.5)
+        let unmodified = 8.0 * 250 * pow(1 / (1 + 8.0 / 30), 2.5) * sqrt(1 + 8.0 / 30)
         let expected = unmodified * (1 + 9 * pow(50.0 / 99, 2))
         #expect(abs((before.xp["level-50/chest/earned"] ?? -1) - expected) < 1e-9)
         _ = try await SQLiteProjectionStore(database: database, bodyMassResolver: { _, _, _ in 80 })
@@ -282,7 +305,7 @@ struct ScoringReplayAgreementTests {
             try db.execute(sql: "UPDATE workout_log SET deleted_at = ? WHERE workout_id = 'deleted'", arguments: [date.timeIntervalSince1970])
             try db.execute(sql: "INSERT INTO rolling_best (user_id, exercise_id, peak, reference_value, last_observation) VALUES ('other', 'exercise', 999, 999, ?)", arguments: [date.timeIntervalSince1970])
         }
-        _ = try await SQLiteProjectionStore(database: database).replay(fromDate: date, reason: .hevyDelete, now: date, for: .owner)
+        _ = try await SQLiteProjectionStore(database: database).replay(fromDate: date, reason: .hevyDelete, now: date, causeKey: "remove-only-best", sourceWorkoutID: "only", for: .owner)
         let deleted = try await snapshot(database)
         #expect(deleted.bests.isEmpty)
         #expect(deleted.xp.isEmpty)
@@ -334,7 +357,7 @@ struct ScoringReplayAgreementTests {
         try await SQLiteSkillXPStore(database: database).append(workoutID: "later-lamp", xpBySkill: [.chest: Double(LevelCurve.xp(forLevel: 50))], kind: .granted, occurredAt: date, for: .owner)
         try await processor(database: database, workout: fixture(id: "earlier", type: "weight_reps", weight: 80, at: date.addingTimeInterval(-3_600)), type: "weight_reps").process(workoutID: "earlier")
         let before = try await snapshot(database)
-        let expected = 8.0 * 250 * pow(1 / (1 + 8.0 / 30), 2.5) * (1 + 9 / pow(99.0, 2))
+        let expected = 8.0 * 250 * pow(1 / (1 + 8.0 / 30), 2.5) * sqrt(1 + 8.0 / 30) * (1 + 9 / pow(99.0, 2))
         #expect(abs((before.xp["earlier/chest/earned"] ?? 0) - expected) < 1e-9)
         _ = try await SQLiteProjectionStore(database: database, bodyMassResolver: { _, _, _ in 80 }).replay(fromDate: nil, reason: .devReplay, now: date, for: .owner)
         expectSame(before, try await snapshot(database))
@@ -396,14 +419,14 @@ struct ScoringReplayAgreementTests {
         let original = try #require(try await history.workout(id: "assisted", for: .owner))
         #expect(original.exercises[0].sets[0].isScored == false)
         _ = try await SQLiteProjectionStore(database: database, bodyMassResolver: { _, _, _ in 100 })
-            .replay(fromDate: date, reason: .weighIn, now: date, for: .owner)
+            .replay(fromDate: date, reason: .weighIn, now: date, causeKey: "mass-100", for: .owner)
         let included = try #require(try await history.workout(id: "assisted", for: .owner))
         #expect(included.exercises[0].sets[0].isScored)
         #expect(included.exercises[0].sets[0].message == nil)
         #expect(included.exercises[0].sets[0].weightKilograms == 90)
         #expect(included.exercises[0].sets[0].attributions.first?.xp ?? 0 > 0)
         _ = try await SQLiteProjectionStore(database: database, bodyMassResolver: { _, _, _ in 80 })
-            .replay(fromDate: date, reason: .weighIn, now: date, for: .owner)
+            .replay(fromDate: date, reason: .weighIn, now: date, causeKey: "mass-80", for: .owner)
         let excluded = try #require(try await history.workout(id: "assisted", for: .owner))
         #expect(excluded.exercises[0].sets[0].isScored == false)
         #expect(excluded.exercises[0].sets[0].message == original.exercises[0].sets[0].message)

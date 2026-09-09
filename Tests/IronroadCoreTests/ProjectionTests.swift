@@ -55,7 +55,7 @@ private func workoutEntry(
         scoringVersion: scoringVersion,
         exercises: exercises,
         energyMultiplier: energyMultiplier,
-        bodyMassKilograms: nil,
+        bodyMassKilograms: scoringVersion == ScoringVersion.v2.id ? 80 : nil,
         deleted: deleted,
         frozen: frozen
     )

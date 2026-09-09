@@ -51,7 +51,10 @@ struct MigrationLedgerTests {
         "v22-journey-gather",
         "v23-scoring-version",
         "v33-workout-xp-policy",
-        "v34-scoring-replay-inputs"
+        "v34-scoring-replay-inputs",
+        "v24-correction-event",
+        "v25-body-mass",
+        "v35-workout-import-recovery"
     ]
 
     @Test("The registered ledger is exactly the expected identifiers, in order")
@@ -93,6 +96,7 @@ struct MigrationLedgerTests {
             #expect(try db.columns(in: "workout_log").contains { $0.name == "scoring_version" })
             #expect(try db.columns(in: "recovery_energy_xp_outcome").filter { $0.name == "finalization_policy" }.count == 1)
             #expect(try db.tableExists("workout_scoring_input"))
+            #expect(try db.tableExists("body_mass_reading"))
             #expect(try String.fetchAll(db, sql: "PRAGMA foreign_key_check").isEmpty)
         }
     }

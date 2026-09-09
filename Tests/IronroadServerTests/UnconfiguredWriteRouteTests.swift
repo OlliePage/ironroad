@@ -90,6 +90,17 @@ private struct NeverCalledDerivedAwardStore: DerivedAwardStore {
     }
 }
 
+private struct NeverCalledBodyMassStore: BodyMassStore {
+    func state(at date: Date, for user: UserID) async throws -> BodyMassStatePayload {
+        Issue.record("bodyMass.state should not be reached with an unconfigured write key")
+        throw WorkoutOutcomeStoreError.validation
+    }
+    func record(_ request: BodyMassReadingRequest, receivedAt: Date, for user: UserID) async throws -> BodyMassRecordResult {
+        Issue.record("bodyMass.record should not be reached with an unconfigured write key")
+        return .conflict
+    }
+}
+
 private struct NoProcessor: WorkoutProcessor {
     func process(workoutID: String) async throws {}
 }
@@ -137,6 +148,7 @@ struct UnconfiguredWriteRouteTests {
             appWriteAPIKey: nil,
             notificationWriteAPIKey: nil,
             equipment: NeverCalledEquipmentStore(),
+            bodyMass: NeverCalledBodyMassStore(),
             derivedAwards: NeverCalledDerivedAwardStore(),
             workoutEnergyXP: NeverCalledWorkoutEnergyXPStore(),
             workoutOutcomes: InMemoryWorkoutOutcomeStore(),
@@ -166,7 +178,8 @@ struct UnconfiguredWriteRouteTests {
         (.put, "/bag/worn/weapon", .appWrite),
         (.post, "/pile/recover", .appWrite),
         (.post, "/journey/spend", .appWrite),
-        (.post, "/awards/derived", .appWrite)
+        (.post, "/awards/derived", .appWrite),
+        (.post, "/body-mass", .appWrite)
     ]
 
     @Test("Every write route answers 503, not 401, when its write key is unconfigured",
