@@ -862,7 +862,7 @@
       "id": "nt-apple-setup",
       "area": "outcomes",
       "title": "App IDs, APNs key and signed devices",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "The supplied APNs key is securely staged on Fly. Normally signed physical iPhone, independent Watch and both notification extensions pass their profile, entitlement, resource and version audits at 9fd66fa. Sandbox authorization for both topics, installed registrations and real delivery remain rollout proof; staging alone does not enable push.",
       "depends": [
@@ -873,8 +873,7 @@
         "docs/operations/push-notifications.md",
         "docs/roadmap/2026-09-09-active-work-audit.md"
       ],
-      "updated": "2026-09-09",
-      "branch": "codex/workout-slice-integration"
+      "updated": "2026-09-09"
     },
     {
       "id": "nt-closed-app-proof",
