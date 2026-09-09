@@ -1,6 +1,7 @@
 # [Size M] Durable workout discovery and recovery — W6
 
-**Date:** 2026-09-09. **State:** implementing; no release evidence yet.
+**Date:** 2026-09-09. **State:** backend checkpoint passes macOS; client and
+integrated scoring/release gates remain open. Not deployed.
 **Contract:** [workout slice](../../product/2026-09-08-workout-only-first-slice.md).
 **Nodes:** `in-backfill`, `in-missed-workout-recovery`.
 **Architecture:** discover source IDs, persist them, and submit them through the
@@ -47,7 +48,8 @@ older W6 build-order edge without weakening the release requirement.
   Source decoding, validation, cancellation or transaction failure leaves that
   page retryable. Queued identity is `(userID, workoutID)`; no XP is written here.
 - A pass resumes its persisted deep page, with a bounded page count. When resuming
-  below page one it also checks page one for new arrivals. A shrinking source
+  below page one it also checks page one for new arrivals if the budget can still
+  advance the deep cursor; a one-page budget cannot starve that cursor. A shrinking source
   page count restarts the scan safely. A completed scan restarts at page one on
   the next tick. There is no advancing timestamp watermark: shifted pages and
   delayed source visibility remain discoverable on a subsequent complete scan.
@@ -99,25 +101,25 @@ Every checked row must cite actual passing tests in the handoff.
 
 | Done | Trigger / live state | Required outcome | Write identity / failure proof |
 |---|---|---|---|
-| [ ] | Strict source page missing fields, malformed items or inconsistent page metadata | Failure before any cursor/candidate/queue change | Hevy decoder + service/store regression |
-| [ ] | First connection, then restart or key repair | One unchanged connection boundary | User primary key, insert-if-absent |
-| [ ] | Unordered pages contain several recent old workouts | Only newest eligible pre-connection ID bootstraps | Two matching completed scan digests and fresh canonical candidate |
-| [ ] | No recent workout / exact fourteen-day boundary / future workout | Empty bootstrap or exact eligible selection; future waits | Fixed injected connection/clock boundary tests |
-| [ ] | Bootstrap candidate disappears or changes while scanning; source offsets move | Revalidate/reselect, no false completion | Matching full observed scans plus canonical read before atomic selection |
-| [ ] | Bootstrap queue write fails or process restarts before completion | Candidate/page retained; no second selection or lost enqueue | Injected transaction rollback and reopened database |
-| [ ] | New post-connection workout, webhook withheld | Durable discovery reaches ordinary processor | One `(user, ID)` queue row and existing ingest claim |
-| [ ] | Webhook races catch-up / retry after accepted response is lost | One original award and event | Real composed router/store/runner, duplicate receipt |
-| [ ] | Old live in-flight ingest row appears in catch-up | Discovery never steals it | Controlled long-running processor/clock |
-| [ ] | Queue submit fails / process dies before queue retirement | Pending ID retries; accepted ingest is recovered normally | Reopen and duplicate submission regression |
-| [ ] | Bounded page cap, source error, restart | Deep scan resumes without skipping unqueued work | Cursor and queue transaction, no zero-test filters |
-| [ ] | New page-one arrival during deep scan / offset shift / shrinking page count | New arrival visible promptly; repeated complete scan recovers shifted item | Mutable paged-source fixture |
-| [ ] | Concurrent manual/periodic passes or cancellation | One pass; no late write or false success/error | Held fetch and shutdown regression |
-| [ ] | Second user and foreign queue/ingest rows | No cross-user candidate, count, receipt or status | SQLite and authenticated-route scoping tests |
-| [ ] | Source check succeeds but scoring fails | Distinct source time, processing failure and last success | `/sync` payload from actual stores |
-| [ ] | Unconfigured / unauthorized / invalid query | Truthful disabled state or existing API error shape | Route/auth matrix |
+| [x] | Strict source page missing fields, malformed items or inconsistent page metadata | Failure before any cursor/candidate/queue change | Hevy decoder + service/store regression |
+| [x] | First connection, then restart or key repair | One unchanged connection boundary | User primary key, insert-if-absent |
+| [x] | Unordered pages contain several recent old workouts | Only newest eligible pre-connection ID bootstraps | Two matching completed scan digests and fresh canonical candidate |
+| [x] | No recent workout / exact fourteen-day boundary / future workout | Empty bootstrap or exact eligible selection; future waits | Fixed injected connection/clock boundary tests |
+| [x] | Bootstrap candidate disappears or changes while scanning; source offsets move | Revalidate/reselect, no false completion | Canonical candidate checks and mixed-scan digest regression |
+| [x] | Bootstrap queue write fails or process restarts before completion | Candidate/page retained; no second selection or lost enqueue | Injected transaction rollback and reopened database |
+| [x] | New post-connection workout, webhook withheld | Durable discovery reaches ordinary processor | One `(user, ID)` queue row and existing ingest claim |
+| [x] | Webhook races catch-up / retry after accepted response is lost | One original award and event | Real composed router/store/runner, duplicate receipt |
+| [x] | Old live in-flight ingest row appears in catch-up | Discovery never steals it | Controlled long-running processor/clock |
+| [x] | Queue submit fails / process dies before queue retirement | Pending ID retries; accepted ingest is recovered normally | Reopen and duplicate submission regression |
+| [x] | Bounded page cap, source error, restart | Deep scan resumes without skipping unqueued work | Cursor and queue transaction, no zero-test filters |
+| [x] | New page-one arrival during deep scan / offset shift / shrinking page count | New arrival visible promptly; repeated complete scan recovers shifted item | Mutable paged-source fixture |
+| [x] | Concurrent manual/periodic passes or cancellation | One pass; no late write or false success/error | Held fetch and shutdown regression |
+| [x] | Second user and foreign queue/ingest rows | No cross-user candidate, count, receipt or status | SQLite and authenticated-route scoping tests |
+| [x] | Source check succeeds but scoring fails | Distinct source time, processing failure and last success | `/sync` payload from actual stores |
+| [x] | Unconfigured / unauthorized status read | Truthful disabled state or existing API error shape; this route has no query inputs | Route/auth matrix |
 | [ ] | New older workout arrives after a newer award | Chronological Stats agree with replay | Integrated S1+W6 real fixture, release prerequisite |
 | [ ] | Edited/deleted scored source workout | S1 correction path applies once; discovery gives no new award | Integrated S1 revision/deduplication proof |
-| [ ] | QA source scan and manual trigger | Fixture only; production route absent | Composed QA/production tests |
+| [x] | QA source scan and manual trigger | Fixture only; production route absent | Composed QA/production tests |
 | [ ] | Phone reads sync during offline/error/recovery | Upstream and server-read status remain distinct | W3 refresh integration + rendered test |
 
 ## Mini tasks
@@ -127,13 +129,13 @@ Every checked row must cite actual passing tests in the handoff.
   assertions. `/tmp/ironroad-w6-hevy-decoder-green.log`: all seventy HevyKit tests
   across twelve suites passed. Root source review confirmed only workouts uses
   the strict decoder; valid empty shrunken pages retain their explicit metadata.
-- [ ] Core sync payload and server discovery contracts; additive v35 state/queue.
-- [ ] Atomic page/bootstrap/queue store tests, including restart and user scoping.
-- [ ] Common discovered-ID ingest boundary and coalesced source service tests.
-- [ ] Production/QA configuration, router, fixture-list and trigger wiring.
+- [x] Core sync payload and server discovery contracts; additive v35 state/queue.
+- [x] Atomic page/bootstrap/queue store tests, including restart and user scoping.
+- [x] Common discovered-ID ingest boundary and coalesced source service tests.
+- [x] Production/QA configuration, router, fixture-list and trigger wiring.
 - [ ] Client sync read integrated into the existing W3 refresh and status surface.
 - [ ] Merge reviewed S1, verify delayed chronology, duplicate and correction paths.
-- [ ] **RUNBOOK DELTA:** connection boundary, one bootstrap, ongoing scan/retry,
+- [x] **RUNBOOK DELTA:** connection boundary, one bootstrap, ongoing scan/retry,
   disabled mode, `/sync` semantics, source failures, QA commands and migration IDs
   in production/QA runbooks; repeat the delta in the PR completion description.
 - [ ] Required full macOS/Linux tests, production image, Apple compile/runtime,
@@ -153,4 +155,43 @@ macOS. Hosted GitHub Actions remains off.
 - Reviewed source uses `/v1/workouts` with `page`/`pageSize` and `page_count`.
   The generic Hevy page decoder previously swallowed array errors; the endpoint
   now needs an explicit strict decoder before a scan can complete bootstrap.
-- No implementation gate or deployment is claimed by this plan checkpoint.
+- Persistence regressions are real SQLite tests: `SQLiteWorkoutImportStoreTests`
+  covers reopen, unchanged connection boundary, inclusive/excluded dates, two
+  empty scans, candidate compare-and-swap, page/bootstrap rollback, bounded and
+  orphaned handoff, source/scoring status, cancellation and user isolation.
+  `WorkoutImportMigrationTests` upgrades actual v22 and v33 databases without
+  inferring a connection date or changing existing awards/claims. The scoped
+  ingest tests reject another user's globally colliding workout ID.
+- Meaningful RED logs: `/tmp/ironroad-w6-ledger-scope-red.log` (20 tests,
+  17 issues), `/tmp/ironroad-w6-handoff-status-red.log` (18 tests, eight issues)
+  and `/tmp/ironroad-w6-service-first-red.log` (12 tests, three issues in the
+  one-page-budget progress guard). The first two repairs prevent cross-user
+  recovery and a permanently stale handoff error after an accepted submission's
+  acknowledgement is lost. The last reserves capacity for the durable cursor.
+- `/tmp/ironroad-w6-persistence-final-green.log`: 44 tests/five suites pass.
+  `/tmp/ironroad-w6-integration-green.log`: 202 tests/25 suites pass, including
+  configuration validation, disabled/read authentication, shared ingest,
+  fixture-only QA and production `/dev/sync` absence.
+- `/tmp/ironroad-w6-full-macos.log`: the full package gate passes 1,890
+  tests/212 suites. A subsequent test-only extension adds a disappeared
+  canonical candidate and a first-award webhook/discovery race;
+  `/tmp/ironroad-w6-final-race-candidate-green.log` passes all 15 selected
+  tests/two suites, including both parameter cases. The composed QA test
+  `withheldWebhook(racingWebhook:)` proves one award, one canonical outcome,
+  positive workout XP and exactly matching current Stats with or without the
+  webhook, then repeats delivery without another award.
+- `WorkoutImportServiceTests` additionally executes source-outage queue drain,
+  shutdown while an uncancellable read is held, coalesced callers with a
+  cancelled waiter, changed/disappeared bootstrap candidates, shrinking pages,
+  new head arrivals during a deep scan, restart between bounded passes, source
+  job limits and a live ingest claim older than five minutes that cannot be
+  stolen. No zero-test filter is used as evidence.
+- `/tmp/ironroad-w6-offset-shift-green.log`: all fourteen service tests pass,
+  including two `sourceOffsetShift(bootstrapping:)` cases added after the full
+  package gate. A workout moves from an unread page onto an already-read page:
+  ongoing import finds it on the next complete scan; bootstrap rejects the
+  mixed scan and waits for two matching complete scans before selecting it.
+- Phone status integration is in `codex/workout-mini-app`, extending its
+  existing refresh coordinator. S1 chronological and revision composition,
+  Linux/migration, production image and integrated Apple gates remain required;
+  neither these tests nor the checked backend cells claim deployment.

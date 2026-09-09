@@ -106,6 +106,60 @@ If those RPO/RTO values are unacceptable, the next development task is an
 automated, encrypted off-platform backup and restore test—not a second Machine
 sharing SQLite.
 
+## Workout-only source recovery
+
+The workout slice uses `WORKOUT_XP_FINALIZATION_POLICY=immediateNeutral` for
+immediate levels from new workouts, and `IRONROAD_IMPORT_INTERVAL_SECONDS=300`
+for source discovery when a webhook is missed. The policy remains evidence-based
+unless selected explicitly. Discovery accepts zero to disable periodic checks,
+or 30–86,400 seconds; invalid values refuse boot. Hevy credentials stay on the
+server and the phone continues to use its existing scoped app credentials.
+
+Migration `v35-workout-import-recovery` adds per-user discovery state and queue;
+S1 repair owns v34 and S2 retains v25. Follow the same snapshot, copied-database
+migration and reviewed-image gates below before applying any of them. This
+section describes implemented behavior; it is not evidence of a live release.
+
+First import-enabled boot persists one connection time. Bootstrap imports at
+most one workout from the fourteen days up to that boundary, chosen by actual
+end time then ID. Two matching completed observed scans and a fresh candidate
+read are required before committing the choice. The source API offers no atomic
+snapshot under arbitrary concurrent changes. An empty stable history completes
+without a selection. Restart or credential repair cannot select another older
+workout. Ongoing recovery covers workouts ending at or after the connection;
+new deliberately backdated pre-connection workouts are outside that policy.
+Edits to already scored workouts use the scoring revision path.
+
+Discovery persists up to twenty pages of ten workouts per pass, resumes deeper
+pages after interruption, and checks page one during a deep scan when its page
+budget permits. Every completed scan starts again from page one. Delayed source
+visibility and shifted pages therefore remain recoverable. At most four source
+jobs are handed to the shared ingest boundary while capacity is available.
+Webhooks, source discovery and retries share the same durable workout claim.
+Only startup recovery may reclaim an old in-flight job; a slow live request
+keeps its claim. Neither a queued ID nor a successful handoff proves an award.
+
+**READ-ONLY:** `GET /sync`, authenticated with the raw `READ_API_KEY` header,
+reports these distinct facts:
+
+- `configured`: whether periodic source discovery is running in this composition.
+- `connectedAt`, `bootstrapCompletedAt`, `bootstrapWorkoutID`: the durable
+  initial connection and one bootstrap result.
+- `lastSourceContactAt`: most recent validated source page.
+- `lastCompletedSourceCheckAt`: most recent exhausted source scan.
+- `lastSuccessfulImportAt`: most recent completed ingest, including webhooks.
+- `queuedCount`, `processingCount`, `failedCount`: owned IDs at each stage,
+  counted once; failed ingest remains with ordinary failed-workout retry.
+- `scanPending`, `failureCode`: remaining scan work and a generic failure code;
+  raw Hevy bodies and private exception text are never returned.
+
+The phone's “Last updated” time describes its successful server read; it is
+separate from these source times. A source outage preserves the cursor and queue
+and still permits already discovered IDs to reach ingest. A malformed source
+page does not complete an empty history. Persistent failure with a healthy
+`/health` is visible through `/sync`; inspect private server logs and credential
+configuration before attempting any replay. Never repair canonical XP with SQL.
+
 ## 1. Release preflight
 
 Do this from the repository root. Stop if any gate fails.

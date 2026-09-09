@@ -6,6 +6,7 @@ import GRDB
 public enum SQLiteIngestLedgerError: Error, Equatable, CustomStringConvertible {
     case invalidState(workoutID: String, state: String)
     case missingClaim(workoutID: String)
+    case foreignWorkout(workoutID: String)
 
     public var description: String {
         switch self {
@@ -13,6 +14,8 @@ public enum SQLiteIngestLedgerError: Error, Equatable, CustomStringConvertible {
             "Workout \(workoutID) has an unrecognised ingest state ‘\(state)’ in SQLite."
         case .missingClaim(let workoutID):
             "Workout \(workoutID) cannot be updated because it has not been claimed."
+        case .foreignWorkout(let workoutID):
+            "Workout \(workoutID) belongs to another user and cannot be claimed or updated."
         }
     }
 }
@@ -21,10 +24,8 @@ public enum SQLiteIngestLedgerError: Error, Equatable, CustomStringConvertible {
 public struct SQLiteIngestLedger: IngestLedger {
     private let database: IronroadDatabase
     private let now: @Sendable () -> Date
-    /// Whose deliveries this ledger records. Reads key on the workout
-    /// identifier, which Hevy makes globally unique, so the identity is only
-    /// needed on write — but it is written explicitly rather than left to the
-    /// column default, which exists to backfill the migration and nothing else.
+    /// Every read and write is scoped to this user. The schema's global
+    /// workout ID also requires an explicit ownership check before mutation.
     private let user: UserID
 
     public init(
@@ -41,10 +42,11 @@ public struct SQLiteIngestLedger: IngestLedger {
         let timestamp = now().timeIntervalSince1970
 
         return try await database.writer.write { db in
+            try assertWorkoutOwnership(workoutID: workoutID, in: db, for: user)
             if let row = try Row.fetchOne(
                 db,
-                sql: "SELECT state, since FROM ingest WHERE workout_id = ?",
-                arguments: [workoutID]
+                sql: "SELECT state, since FROM ingest WHERE workout_id = ? AND user_id = ?",
+                arguments: [workoutID, user.rawValue]
             ) {
                 let state: String = row["state"]
                 let since: Double = row["since"]
@@ -72,6 +74,7 @@ public struct SQLiteIngestLedger: IngestLedger {
                         state = 'inFlight',
                         since = excluded.since,
                         error = NULL
+                    WHERE ingest.user_id = excluded.user_id
                     """,
                 arguments: [workoutID, timestamp, user.rawValue]
             )
@@ -86,8 +89,10 @@ public struct SQLiteIngestLedger: IngestLedger {
                 sql: """
                     SELECT workout_id, state
                     FROM ingest
+                    WHERE user_id = ?
                     ORDER BY since ASC, workout_id ASC
-                    """
+                    """,
+                arguments: [user.rawValue]
             )
 
             return try rows.compactMap { row in
@@ -116,11 +121,15 @@ public struct SQLiteIngestLedger: IngestLedger {
                 sql: """
                     SELECT workout_id
                     FROM ingest
-                    WHERE state = 'failed'
+                    WHERE state = 'failed' AND user_id = ?
                     ORDER BY since ASC, workout_id ASC
-                    """
+                    """,
+                arguments: [user.rawValue]
             )
             guard !workoutIDs.isEmpty else { return [] }
+            for workoutID in workoutIDs {
+                try assertWorkoutOwnership(workoutID: workoutID, in: db, for: user)
+            }
 
             // The SELECT and UPDATE share one writer transaction, so neither
             // a webhook nor another retry pass can claim between them.
@@ -128,9 +137,9 @@ public struct SQLiteIngestLedger: IngestLedger {
                 sql: """
                     UPDATE ingest
                     SET state = 'inFlight', since = ?, error = NULL
-                    WHERE state = 'failed'
+                    WHERE state = 'failed' AND user_id = ?
                     """,
-                arguments: [timestamp]
+                arguments: [timestamp, user.rawValue]
             )
             return workoutIDs
         }
@@ -156,8 +165,8 @@ public struct SQLiteIngestLedger: IngestLedger {
         try await database.writer.read { db in
             guard let row = try Row.fetchOne(
                 db,
-                sql: "SELECT state, since, error FROM ingest WHERE workout_id = ?",
-                arguments: [workoutID]
+                sql: "SELECT state, since, error FROM ingest WHERE workout_id = ? AND user_id = ?",
+                arguments: [workoutID, user.rawValue]
             ) else {
                 return nil
             }
@@ -188,9 +197,10 @@ public struct SQLiteIngestLedger: IngestLedger {
                 sql: """
                     SELECT workout_id, since, error
                     FROM ingest
-                    WHERE state = 'failed'
-                    ORDER BY since DESC
-                    """
+                    WHERE state = 'failed' AND user_id = ?
+                    ORDER BY since DESC, workout_id ASC
+                    """,
+                arguments: [user.rawValue]
             ).map { row in
                 (
                     workoutID: row["workout_id"],
@@ -208,17 +218,37 @@ public struct SQLiteIngestLedger: IngestLedger {
     ) async throws {
         let timestamp = now().timeIntervalSince1970
         try await database.writer.write { db in
+            try assertWorkoutOwnership(workoutID: workoutID, in: db, for: user)
             try db.execute(
                 sql: """
                     UPDATE ingest
                     SET state = ?, since = ?, error = ?
-                    WHERE workout_id = ?
+                    WHERE workout_id = ? AND user_id = ?
                     """,
-                arguments: [state, timestamp, error, workoutID]
+                arguments: [state, timestamp, error, workoutID, user.rawValue]
             )
             guard db.changesCount == 1 else {
                 throw SQLiteIngestLedgerError.missingClaim(workoutID: workoutID)
             }
         }
     }
+}
+
+/// The physical keys predate user scoping. Do not interpret a foreign row as
+/// duplicate success, including an earned award whose ingest row is missing.
+/// This check and its caller's mutation always share the writer transaction.
+private func assertWorkoutOwnership(workoutID: String, in db: Database, for user: UserID) throws {
+    let collision = try Bool.fetchOne(
+        db,
+        sql: """
+            SELECT EXISTS (
+                SELECT 1 FROM ingest WHERE workout_id = ? AND user_id <> ?
+                UNION ALL
+                SELECT 1 FROM xp_award
+                WHERE workout_id = ? AND kind = 'earned' AND user_id <> ?
+            )
+            """,
+        arguments: [workoutID, user.rawValue, workoutID, user.rawValue]
+    ) ?? false
+    if collision { throw SQLiteIngestLedgerError.foreignWorkout(workoutID: workoutID) }
 }

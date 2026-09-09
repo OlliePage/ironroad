@@ -1435,12 +1435,52 @@ public struct IronroadDatabase: Sendable {
         }
 
         // v23–v32 are reserved by the grill workstreams. W1 owns v33;
-        // the unstarted accounts work starts at v34 (grill-workstreams).
+        // S1 repair owns v34, workout import v35, and unstarted accounts v36+.
         // Plain ADD COLUMN remains portable to production's Jammy SQLite.
         migrator.registerMigration("v33-workout-xp-policy") { db in
             try db.execute(sql: """
                 ALTER TABLE recovery_energy_xp_outcome
                 ADD COLUMN finalization_policy TEXT NOT NULL DEFAULT 'energyEvidence'
+                """)
+        }
+
+        migrator.registerMigration("v35-workout-import-recovery") { db in
+            try db.execute(sql: """
+                CREATE TABLE workout_import_state (
+                    user_id TEXT PRIMARY KEY NOT NULL,
+                    connected_at DOUBLE NOT NULL,
+                    bootstrap_completed_at DOUBLE,
+                    bootstrap_workout_id TEXT,
+                    candidate_workout_id TEXT,
+                    candidate_ended_at DOUBLE,
+                    next_page INTEGER NOT NULL DEFAULT 1 CHECK (next_page >= 1),
+                    scan_fingerprint TEXT,
+                    previous_bootstrap_fingerprint TEXT,
+                    bootstrap_ready INTEGER NOT NULL DEFAULT 0 CHECK (bootstrap_ready IN (0, 1)),
+                    last_source_contact_at DOUBLE,
+                    last_completed_source_check_at DOUBLE,
+                    failure_code TEXT
+                )
+                """)
+            try db.execute(sql: """
+                CREATE TABLE workout_import_queue (
+                    user_id TEXT NOT NULL,
+                    workout_id TEXT NOT NULL,
+                    ended_at DOUBLE NOT NULL,
+                    discovered_at DOUBLE NOT NULL,
+                    submitted_at DOUBLE,
+                    PRIMARY KEY (user_id, workout_id),
+                    FOREIGN KEY (user_id) REFERENCES workout_import_state (user_id)
+                        ON UPDATE RESTRICT ON DELETE RESTRICT
+                )
+                """)
+            try db.execute(sql: """
+                CREATE INDEX idx_workout_import_queue_order
+                ON workout_import_queue (user_id, ended_at, workout_id)
+                """)
+            try db.execute(sql: """
+                CREATE INDEX idx_ingest_user_state
+                ON ingest (user_id, state, since, workout_id)
                 """)
         }
 

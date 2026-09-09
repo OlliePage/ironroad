@@ -77,6 +77,7 @@ public enum QADevRoutes {
         energyXPTimeouts: any WorkoutEnergyXPTimeoutStore,
         sweepBatchLimit: Int,
         authenticator: WebhookAuthenticator,
+        workoutImport: WorkoutImportService? = nil,
         constants: Constants = .default,
         logger: Logger = Logger(label: "ironroad.qa.dev")
     ) {
@@ -102,6 +103,18 @@ public enum QADevRoutes {
 
         @Sendable func isAuthenticated(_ request: Request) -> Bool {
             authenticator.verify(header: request.headers[.authorization]) == .authenticated
+        }
+
+        router.post(RouterPath(constants.pathPrefix + "/sync")) { request, _ -> Response in
+            guard isAuthenticated(request) else { return Response(status: .unauthorized) }
+            guard let workoutImport else { return Response(status: .serviceUnavailable) }
+            do {
+                try await workoutImport.runOnce()
+                return Response(status: .ok)
+            } catch {
+                logger.warning("Fixture workout discovery did not complete")
+                return Response(status: .serviceUnavailable)
+            }
         }
 
         @Sendable func clockPayload() -> QAClockPayload {

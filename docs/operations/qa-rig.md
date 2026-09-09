@@ -27,7 +27,7 @@ the two entrypoints cannot drift apart. It overrides exactly three things:
    constructs a `HevyClient` or names `api.hevyapp.com`
    (`grep -rnE "HevyClient\(|api\.hevyapp\.com" Sources/IronroadQA Sources/ironroad-qa-server`
    is checked to stay empty).
-3. **Seven authenticated `/dev/*` routes** (`QADevRoutes`), mounted on top of
+3. **Eight authenticated `/dev/*` routes** (`QADevRoutes`), mounted on top of
    the same router production builds, driving the clock and the fixture
    stash. `ProductionRouterDevRoutesTests` pins that these routes do not
    exist in the production binary at all, because `ironroad-server` never
@@ -348,6 +348,7 @@ started.
 | `HEVY_API_KEY` | *required by `capture` only* | CLI | The only place this rig reads it. The server always sees a fixed placeholder it can never use to reach Hevy. |
 | `ALLOW_WEAK_WEBHOOK_SECRET` | unset | server | The same production override. `reset`'s generated secret already clears the strength check, so this is never needed in ordinary use. |
 | `FAILED_INGEST_RETRY_INTERVAL_SECONDS` | `300` | server | The same production default and accepted range (30–86,400 seconds). |
+| `IRONROAD_IMPORT_INTERVAL_SECONDS` | `0` | server | QA disables periodic source discovery by default; `0` or 30–86,400 seconds is valid. `/dev/sync` remains available for deterministic fixture recovery. Production defaults to `300`. |
 | `ENERGY_XP_GRACE_PERIOD_SECONDS` | `86400` | server | The same production default and accepted range (60–604,800 seconds). |
 | `WORKOUT_XP_FINALIZATION_POLICY` | `energyEvidence` | server | The production parser accepts exactly `energyEvidence` or `immediateNeutral`; the QA composition passes it to the same score store. Immediate mode commits new workout progression and outcomes without phone evidence or clock advancement. Existing rows retain their original policy/deadline. |
 | `HEVY_WEBHOOK_PATH` | `/webhooks/hevy` | server, CLI | The same production default; `send` fires the webhook at this path. |
@@ -378,6 +379,36 @@ Migration v33 adds the persisted policy without rewriting history; v23–v32
 remain reserved for the grill workstreams, and F1 starts at v34. This QA option
 does not release the workout-only mini-app: reviewed S1/S2 and the remaining
 first-slice release checks are still required.
+
+### Workout discovery with a withheld webhook
+
+The QA composition supplies `FixtureStash.workouts(page:pageSize:)` as its
+source list. It creates no production Hevy client. Fixture pagination is by ID,
+so discovery must compare end dates rather than relying on list order.
+
+`IRONROAD_IMPORT_INTERVAL_SECONDS` defaults to `0` in QA, keeping fixture
+staging deterministic. Set it explicitly to a production-valid positive value
+to exercise the periodic service. `POST /dev/sync`, authenticated with the
+existing webhook secret, remains available when the interval is zero; it awaits
+one coalesced discovery pass and returns 200 or 503. The route is absent from
+the production executable. The read key cannot invoke it.
+
+To prove missed delivery, start a fresh disposable QA context with
+`WORKOUT_XP_FINALIZATION_POLICY=immediateNeutral`, stage the exercise library
+and a recent completed workout through the existing fixture routes, withhold
+the webhook, then invoke `/dev/sync`. The first manual pass anchors connection
+time when no import-enabled boot has already done so. A recent pre-connection
+fixture must be within fourteen days; ongoing fixtures must end at or after
+the connection. Allow the shared ingest runner to finish, then inspect `/sync`,
+`/skills`, `/workouts` and `/outcomes`. One canonical award and outcome
+must agree with Stats. Send the same webhook and run discovery again: the award,
+outcome identity and totals must stay unchanged. Large sources may need several
+passes for two stable bootstrap scans; queue handoff is bounded independently.
+
+`QAWorkoutImportTests.withheldWebhook` executes this composed router/SQLite
+path with a real scored fixture and checks exact award/outcome counts. Its
+result is backend evidence; the programme's W7 still owes integrated scoring
+corrections and the corresponding rendered phone flow.
 
 ## Exit codes
 
@@ -422,6 +453,7 @@ dates and sorted keys.
 | `PUT /dev/hevy/exercise-templates` | A JSON array of `HevyExerciseTemplate` | `200 {"count":<n>}` | `400`, `401`, `413` (over 16 MiB), `503` (the stash write itself failed) |
 | `GET /dev/ingest/:workoutID` | — | `200 {"since":"<ISO8601>","state":"inFlight"\|"completed"\|"failed","workoutID":"<id>"}` — plus `"error":"<string>"`, sorted first, only when `state` is `"failed"` (the key is omitted, never `null`, otherwise) | `400` (defensive only — the route pattern cannot actually produce a missing `workoutID`), `404` (no such ingest record), `401`, `503` (the ledger read itself failed) |
 | `POST /dev/fights/replay` | `QAFightReplayRequest`: `{"input":<FightInput>,"plays":[<FightPlay>]}` | `200 {"log":<FightLog>,"fingerprint":"<16 hex>"}` (`QAFightReplayPayload`) | `400` (an unfinished play list, a play after the fight ended, or a body that does not decode), `401`, `413` (over 64 KiB), `500` (an unexpected engine failure, logged server-side) |
+| `POST /dev/sync` | — | `200`, one fixture-backed coalesced discovery pass completed | `401` (wrong webhook secret), `503` (source scan or durable handoff failed; retry safely) |
 
 `PUT /dev/hevy/exercise-templates` always fully replaces the stashed
 library, never merges it — the QA server's own template cache is built with

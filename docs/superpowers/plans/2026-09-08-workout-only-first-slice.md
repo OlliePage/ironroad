@@ -35,10 +35,11 @@ flowchart TD
     A --> R[S1-R Review repairs]
     R --> S1[S1 Finish replay and corrections]
     S1 --> S2[S2 Strength and body mass]
-    S1 --> W6[W6 Bootstrap and missed workouts]
+    R --> W6[W6 Bootstrap and missed workouts]
     W2 --> W3[W3 Workout root and refresh]
     W1 --> V[W7 Integrated QA]
     S2 --> V
+    S1 --> V
     W6 --> V
     W3 --> V
     V --> D[W8 Phone/Fly release proof]

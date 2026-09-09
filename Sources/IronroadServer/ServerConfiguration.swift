@@ -194,6 +194,7 @@ public struct ServerConfiguration: Sendable, Equatable {
     /// Cadence for `WorkoutReconciliationService`'s pass against
     /// `/v1/workouts/events`. `0` disables the service.
     public let workoutReconciliationIntervalSeconds: Int
+    public let workoutImportIntervalSeconds: Int
 
     /// The merchant's three configurable rules, read from
     /// `IRONROAD_SHOP_ROTATING_GEAR_COUNT`, `IRONROAD_SHOP_ROTATION_SECONDS`
@@ -236,6 +237,7 @@ public struct ServerConfiguration: Sendable, Equatable {
         energyXPGracePeriodSeconds: Int,
         workoutXPFinalizationPolicy: WorkoutXPFinalizationPolicy = .default,
         workoutReconciliationIntervalSeconds: Int = Constants.default.defaultWorkoutReconciliationIntervalSeconds,
+        workoutImportIntervalSeconds: Int = Int(WorkoutImportConstants.default.intervalSeconds),
         shopRules: ShopRules = .default,
         journeyNodeRules: JourneyNodeRules = .default,
         host: String,
@@ -264,6 +266,7 @@ public struct ServerConfiguration: Sendable, Equatable {
         self.energyXPGracePeriodSeconds = energyXPGracePeriodSeconds
         self.workoutXPFinalizationPolicy = workoutXPFinalizationPolicy
         self.workoutReconciliationIntervalSeconds = workoutReconciliationIntervalSeconds
+        self.workoutImportIntervalSeconds = workoutImportIntervalSeconds
         self.shopRules = shopRules
         self.journeyNodeRules = journeyNodeRules
         self.host = host
@@ -522,6 +525,18 @@ public struct ServerConfiguration: Sendable, Equatable {
             )
         }
 
+        let importIntervalRaw = environment["IRONROAD_IMPORT_INTERVAL_SECONDS"]
+            ?? String(Int(WorkoutImportConstants.default.intervalSeconds))
+        guard let importInterval = Int(importIntervalRaw), importInterval == 0
+            || (WorkoutImportConstants.minimumIntervalSeconds...WorkoutImportConstants.maximumIntervalSeconds).contains(importInterval) else {
+            throw ConfigurationError.invalid(
+                variable: "IRONROAD_IMPORT_INTERVAL_SECONDS",
+                reason: "must be 0 to disable discovery, or a whole number from "
+                    + "\(WorkoutImportConstants.minimumIntervalSeconds) to "
+                    + "\(WorkoutImportConstants.maximumIntervalSeconds) seconds"
+            )
+        }
+
         let workoutXPPolicyRaw = environment["WORKOUT_XP_FINALIZATION_POLICY"]
             ?? WorkoutXPFinalizationPolicy.default.rawValue
         guard let workoutXPPolicy = WorkoutXPFinalizationPolicy(rawValue: workoutXPPolicyRaw) else {
@@ -638,6 +653,7 @@ public struct ServerConfiguration: Sendable, Equatable {
             energyXPGracePeriodSeconds: energyXPGrace,
             workoutXPFinalizationPolicy: workoutXPPolicy,
             workoutReconciliationIntervalSeconds: reconciliationInterval,
+            workoutImportIntervalSeconds: importInterval,
             shopRules: shopRules,
             journeyNodeRules: journeyNodeRules,
             // 0.0.0.0 rather than localhost: inside a container, binding the

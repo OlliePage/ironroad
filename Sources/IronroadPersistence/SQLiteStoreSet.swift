@@ -38,6 +38,7 @@ public struct SQLiteStoreSet: Sendable {
     public let reconciliation: SQLiteReconciliationStore
     public let clueScrolls: SQLiteClueScrollStore
     public let monitoring: SQLiteMonitoringStore
+    public let workoutImport: SQLiteWorkoutImportStore
 
     public init(
         database: IronroadDatabase,
@@ -97,6 +98,7 @@ public struct SQLiteStoreSet: Sendable {
             now: now,
             user: user
         )
+        self.workoutImport = SQLiteWorkoutImportStore(database: database)
         self.skillXP = SQLiteSkillXPStore(database: database)
         self.workoutScores = SQLiteWorkoutScoreStore(
             database: database,
@@ -200,7 +202,8 @@ public struct SQLiteStoreSet: Sendable {
             shop: shop,
             reconciliation: reconciliation,
             clueScrolls: clueScrolls,
-            monitoring: monitoring
+            monitoring: monitoring,
+            workoutImport: workoutImport
         )
     }
 }

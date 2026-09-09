@@ -131,6 +131,7 @@ struct Entrypoint {
             workoutReconciliationInterval: .seconds(
                 configuration.workoutReconciliationIntervalSeconds
             ),
+            workoutImportIntervalSeconds: configuration.workoutImportIntervalSeconds,
             shopRules: configuration.shopRules,
             journeyNodeRules: configuration.journeyNodeRules,
             clueScrollRules: clueScrollRules,
@@ -196,6 +197,7 @@ struct Entrypoint {
                 fetchWorkoutEvents: { since, page, pageSize in
                     try await hevy.workoutEvents(since: since, page: page, pageSize: pageSize)
                 },
+                fetchWorkouts: { page, size in try await hevy.workouts(page: page, pageSize: size) },
                 logger: logger
             )
         } catch {

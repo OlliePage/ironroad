@@ -52,6 +52,14 @@ private func expectSameErrorAsProduction(_ overrides: [String: String]) {
 @Suite("QA server configuration")
 struct QAServerConfigurationTests {
 
+    @Test("QA source discovery is manually triggered by default and permits explicit periodic opt-in")
+    func sourceDiscoveryCadence() throws {
+        #expect(try QAServerConfiguration.fromEnvironment(environment(), fileExists: alwaysExists).workoutImportIntervalSeconds == 0)
+        #expect(try QAServerConfiguration.fromEnvironment(environment(extra: [
+            "IRONROAD_IMPORT_INTERVAL_SECONDS": "30"
+        ]), fileExists: alwaysExists).workoutImportIntervalSeconds == 30)
+    }
+
     @Test("QA rejects unknown workout XP policy through production validation")
     func unknownWorkoutXPPolicyRejected() {
         expectSameErrorAsProduction(["WORKOUT_XP_FINALIZATION_POLICY": "unknown"])

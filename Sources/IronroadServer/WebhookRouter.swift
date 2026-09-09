@@ -87,6 +87,8 @@ public enum WebhookRouter {
         // trusts the store's own `reconciliationIntervalSeconds` exactly as
         // it always has. `ServerComposition` passes the real value.
         reconciliationConfigured: Bool = true,
+        workoutImport: (any WorkoutImportStore)? = nil,
+        workoutImportConfigured: Bool = false,
         // The seed is issued here, never chosen by the phone, so luck cannot
         // be rerolled. Injected so tests and the QA server are deterministic.
         seedGenerator: @escaping @Sendable () -> UInt64 = { UInt64.random(in: .min ... .max) },
@@ -142,6 +144,27 @@ public enum WebhookRouter {
             appWriteAPIKey: appWriteAPIKey,
             notificationWriteAPIKey: notificationWriteAPIKey
         )
+        router.get("/sync") { request, _ -> Response in
+            guard appAuthenticator.verify(scope: .read, header: request.headers[.authorization]) == .authenticated else {
+                return Response(status: .unauthorized)
+            }
+            do {
+                let user = try currentUser.user(origin: .apiRequest)
+                let payload: WorkoutSyncPayload
+                if let workoutImport {
+                    payload = try await workoutImport.status(configured: workoutImportConfigured, for: user)
+                } else {
+                    payload = WorkoutSyncPayload(configured: false)
+                }
+                var buffer = ByteBuffer()
+                try buffer.writeJSONEncodable(payload)
+                return Response(status: .ok, headers: [.contentType: "application/json"], body: .init(byteBuffer: buffer))
+            } catch {
+                logger.error("Could not read workout sync status")
+                return Response(status: .serviceUnavailable)
+            }
+        }
+
         router.get("/skills") { request, _ -> Response in
             guard appAuthenticator.verify(scope: .read, header: request.headers[.authorization]) == .authenticated else {
                 return Response(status: .unauthorized)

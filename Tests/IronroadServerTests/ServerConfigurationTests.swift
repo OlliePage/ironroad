@@ -29,6 +29,28 @@ private func environment(
 @Suite("Server configuration")
 struct ServerConfigurationTests {
 
+    @Test("Source discovery defaults to five minutes and accepts its disable and bound values")
+    func workoutImportCadence() throws {
+        #expect(try ServerConfiguration.fromEnvironment(environment()).workoutImportIntervalSeconds == 300)
+        for seconds in [0, 30, 300, 86_400] {
+            #expect(try ServerConfiguration.fromEnvironment(environment(extra: [
+                "IRONROAD_IMPORT_INTERVAL_SECONDS": String(seconds)
+            ])).workoutImportIntervalSeconds == seconds)
+        }
+    }
+
+    @Test("Invalid source discovery cadence refuses boot", arguments: ["", "-1", "1", "29", "86401", "NaN", "1.5"])
+    func invalidWorkoutImportCadence(value: String) {
+        let error = #expect(throws: ServerConfiguration.ConfigurationError.self) {
+            try ServerConfiguration.fromEnvironment(environment(extra: ["IRONROAD_IMPORT_INTERVAL_SECONDS": value]))
+        }
+        guard case .invalid(let variable, _) = error else {
+            Issue.record("Expected an invalid import interval")
+            return
+        }
+        #expect(variable == "IRONROAD_IMPORT_INTERVAL_SECONDS")
+    }
+
     @Test("Unknown or blank workout XP policies refuse to boot", arguments: ["", " ", "neutral", "immediateneutral"])
     func unknownWorkoutXPPolicyRejected(_ raw: String) {
         let error = #expect(throws: ServerConfiguration.ConfigurationError.self) {

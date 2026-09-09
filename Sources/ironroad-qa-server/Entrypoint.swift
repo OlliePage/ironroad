@@ -287,7 +287,8 @@ struct Entrypoint {
             bodyMassKilograms: configuration.bodyMassKilograms(for: user),
             failedIngestRetryInterval: .seconds(configuration.failedIngestRetryIntervalSeconds),
             energyXPDeadlinePolicy: energyXPDeadlinePolicy,
-            archiveDirectory: configuration.archiveDirectory
+            archiveDirectory: configuration.archiveDirectory,
+            workoutImportIntervalSeconds: configuration.workoutImportIntervalSeconds
         )
 
         // Step 7: compose the server, exactly as production does — same
@@ -300,6 +301,7 @@ struct Entrypoint {
                 settings: settings,
                 fetchWorkout: stash.fetchWorkout,
                 currentUser: currentUser,
+                fetchWorkouts: { page, size in try stash.workouts(page: page, pageSize: size) },
                 now: now,
                 logger: logger
             )
@@ -322,6 +324,7 @@ struct Entrypoint {
             energyXPTimeouts: storeSet.workoutEnergyXP,
             sweepBatchLimit: energyXPDeadlinePolicy.scanBatchLimit,
             authenticator: WebhookAuthenticator(expectedHeader: configuration.webhookSecret),
+            workoutImport: composition.workoutImport,
             logger: logger
         )
 
