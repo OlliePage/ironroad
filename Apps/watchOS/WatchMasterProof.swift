@@ -109,7 +109,7 @@ enum WatchMasterProof {
         case "resources": [.resources]
         case "move", "kinetics": [.journey]
         case "history": [.tab(.adventureLog)]
-        case "skill", "levelup", "item", "receipt", "notification": [.proof(screen!)]
+        case "skill", "levelup", "item", "receipt", "notification", "forge": [.proof(screen!)]
         default: []
         }
     }

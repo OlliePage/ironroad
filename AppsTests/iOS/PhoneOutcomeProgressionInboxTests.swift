@@ -6,6 +6,23 @@ import Testing
 @Suite("Current Stats receipt acceptance", .serialized)
 @MainActor
 struct PhoneOutcomeProgressionInboxTests {
+    @Test("Banner acknowledgement preserves the first forge, but completed receipts do not replay")
+    func forgeLifecycle() async throws {
+        let outcome = try phoneOutcomeFixture(kinetics: Kinetics.forge(xp: 497.562, bankedUnits: 0))
+        let api = PhoneOutcomeAPIFake(unseen: try phoneOutcomeList([], unseenCount: 0), outcomes: [outcome.id: outcome])
+        let inbox = PhoneOutcomeInbox(clientProvider: { api })
+        await inbox.handle(userInfo: phonePushPayload(eventID: outcome.id), origin: .foreground)
+        #expect(inbox.pendingForgeIDs.contains(outcome.id))
+        await inbox.didRenderCanonical(.init(outcome: outcome, identity: inbox.presentationIdentity))
+        inbox.selectBanner()
+        #expect(inbox.presentedDetail?.item?.seenAt != nil)
+        #expect(inbox.pendingForgeIDs.contains(outcome.id))
+        inbox.finishForge(outcome.id, identity: inbox.presentationIdentity)
+        #expect(!inbox.pendingForgeIDs.contains(outcome.id))
+        await inbox.refresh()
+        #expect(!inbox.pendingForgeIDs.contains(outcome.id))
+    }
+
     @Test("An earlier held legacy list cannot downgrade a newer direct schema-two receipt")
     func heldLegacyListCannotReplaceCurrentSchema() async throws {
         let upgraded = try phoneProgressionOutcomeFixture()

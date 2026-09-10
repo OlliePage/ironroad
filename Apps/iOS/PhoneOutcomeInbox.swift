@@ -184,6 +184,7 @@ final class PhoneOutcomeInbox: ObservableObject {
     @Published private(set) var errorMessage: String?
     @Published private(set) var receiptSyncMessage: String?
     @Published private(set) var canonicalRevision = 0
+    @Published private(set) var pendingForgeIDs: Set<String> = []
     @Published private(set) var launchRule: PhoneOutcomeLaunchRule = .none
     @Published var presentedDetail: PhoneOutcomeDetail? {
         didSet {
@@ -277,6 +278,7 @@ final class PhoneOutcomeInbox: ObservableObject {
         if scopeChanged {
             renderedEventIDs = pendingReceiptIDs
             canonicalByID = [:]
+            pendingForgeIDs = []
         }
         receiptsLoaded = false
         receiptSyncMessage = nil
@@ -432,6 +434,9 @@ final class PhoneOutcomeInbox: ObservableObject {
         let updatesProgression = previous.map { Self.changedFacts($0, outcome) } ?? false
         canonicalByID[outcome.id] = outcome
         if isNew || updatesProgression { canonicalRevision &+= 1 }
+        if isNew, outcome.seenAt == nil, (outcome.workoutOutcome?.kinetics?.eligibleUnits ?? 0) > 0 {
+            pendingForgeIDs.insert(outcome.id)
+        }
         envelopeStore.discard(eventID: outcome.id)
         if outcome.seenAt != nil { renderedEventIDs.insert(outcome.id) }
         if let index = queuedBanners.firstIndex(where: { $0.id == outcome.id }) {
@@ -473,6 +478,11 @@ final class PhoneOutcomeInbox: ObservableObject {
                 || old.skills != new.skills || old.presentation != new.presentation
         default: true
         }
+    }
+
+    func finishForge(_ eventID: String, identity: PhoneOutcomePresentationIdentity) {
+        guard isCurrent(identity) else { return }
+        pendingForgeIDs.remove(eventID)
     }
 
     func openOldest() {

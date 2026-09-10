@@ -1361,7 +1361,8 @@ func phoneOutcomeFixture(
         actionTitle: "View levels",
         route: .workoutOutcome
     ),
-    seenAt: Date? = nil
+    seenAt: Date? = nil,
+    kinetics: KineticsForgeReceipt? = nil
 ) throws -> WorkoutOutcomePayload {
     try WorkoutOutcomePayload(
         id: id,
@@ -1400,7 +1401,7 @@ func phoneOutcomeFixture(
         ],
         reward: nil,
         presentation: presentation,
-        seenAt: seenAt
+        seenAt: seenAt, kinetics: kinetics
     ).validated()
 }
 
@@ -1425,7 +1426,7 @@ func phoneOutcomeCopy(
         reward: outcome.reward,
         presentation: outcome.presentation,
         seenAt: seenAt,
-        progression: outcome.progression
+        progression: outcome.progression, kinetics: outcome.kinetics
     )
 }
 

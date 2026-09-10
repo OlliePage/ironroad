@@ -75,7 +75,7 @@ struct PhoneWorkoutOutcomeScreen: View {
 
     private var shouldForge: Bool {
         guard case .canonical(let outcome) = detail else { return false }
-        return (outcome.kinetics?.eligibleUnits ?? 0) > 0 && outcome.seenAt == nil && forgeFinishedID != outcome.id
+        return (outcome.kinetics?.eligibleUnits ?? 0) > 0 && (outcome.seenAt == nil || inbox.pendingForgeIDs.contains(outcome.id)) && forgeFinishedID != outcome.id
     }
 
     var body: some View {
@@ -92,7 +92,7 @@ struct PhoneWorkoutOutcomeScreen: View {
                 }
                 if shouldForge {
                     ToolbarItem(placement: .confirmationAction) {
-                        Button("Skip") { forgeFinishedID = detail.id }
+                        Button("Skip") { finishForge() }
                             .accessibilityIdentifier("phone.forge.skip")
                     }
                 } else if let page = levelUpPage {
@@ -153,7 +153,13 @@ struct PhoneWorkoutOutcomeScreen: View {
                 }
             }
         }
+        .onDisappear { inbox.finishForge(detail.id, identity: renderIdentity) }
         .accessibilityIdentifier("phone.outcome.detail")
+    }
+
+    private func finishForge() {
+        forgeFinishedID = detail.id
+        inbox.finishForge(detail.id, identity: renderIdentity)
     }
 
     @ViewBuilder
@@ -162,7 +168,7 @@ struct PhoneWorkoutOutcomeScreen: View {
         case .canonical(let outcome):
             if shouldForge, let receipt = outcome.kinetics {
                 PhoneKineticsForgeView(awards: outcome.skillAwards, totalXP: outcome.totalXP,
-                    receipt: receipt, onContinue: { forgeFinishedID = outcome.id })
+                    receipt: receipt, onContinue: { finishForge() })
             } else if let page = levelUpPage {
                 GeometryReader { geometry in
                     ScrollView {

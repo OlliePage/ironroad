@@ -59,6 +59,8 @@ struct IronroadWatchApp: App {
                         } else if screen == "levelup" {
                             ScrollView { WatchLevelUpDialog(gain: .init(skill: .chest, before: 29, after: 30,
                                 congratulations: "Congratulations!", newLevel: "Your Chest level is now 30.")) }
+                        } else if screen == "forge" {
+                            ScrollView { KineticsRewardView(receipt: try! Kinetics.forge(xp: 26_000, bankedUnits: 0), animate: true) }
                         } else if screen == "receipt" {
                             WatchWorkoutDetailScreen(workoutID: "proof-push", settings: settings,
                                 readModel: WatchMasterProof.detail(settings: settings))
