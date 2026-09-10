@@ -189,9 +189,9 @@ def audit_products(phone, revision, build_number):
         if bundle in (phone, watch) and info.get("IronroadSourceRevision") != revision:
             raise UpdateError("App source stamp is missing or stale; nothing will be installed.")
     if any(phone.rglob("*.xctest")):
-        raise UpdateError("A test host was found in the daily app. Use a clean normal build directory.")
+        raise UpdateError("A test host was found in the app. Use a clean normal build directory.")
     if any(phone.rglob("BundledWorlds.json")):
-        raise UpdateError("The isolated daily build unexpectedly contains bundled server credentials.")
+        raise UpdateError("The isolated build unexpectedly contains bundled server credentials.")
     return {"iOS": phone, "watchOS": watch}, version
 
 

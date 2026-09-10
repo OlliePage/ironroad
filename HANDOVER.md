@@ -13,8 +13,9 @@ You are continuing work on **Ironroad**: a personal iOS + watchOS app that turns
 logged training into RuneScape-style skill levels. Single user, no accounts, no
 sharing, not shipping to the App Store.
 
-**APP UPDATES — 2026-09-10.** `make update` builds and installs merged master on
-the physical iPhone and Watch in the background; `make update-status` shows its
+**APP UPDATES — 2026-09-10.** Run `make update` from the project root
+(`~/Developer/fitscape`); the build checkout is managed internally. It installs
+merged master on the physical iPhone and Watch in the background; `make update-status` shows its
 receipt and `make update-check` compares installed builds with current master.
 Both Settings screens now include version/source identity. Read the
 [app update guide](docs/operations/app-updates.md) before changing the updater or

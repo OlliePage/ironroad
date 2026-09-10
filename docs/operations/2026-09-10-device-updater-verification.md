@@ -3,8 +3,8 @@
 The quiet updater is qualified at source
 `2b01d409f7b8471a05a96775962a30106e0636ee`. Both physical devices report
 **0.1.0 (1162.1)** after installation, and Apple accepted each separate version
-acknowledgement. The `.1` suffix identifies this pre-merge candidate; ordinary
-daily runs build merged master with an unsuffixed build number.
+acknowledgement. The `.1` suffix identifies this pre-merge candidate;
+routine runs build merged master with an unsuffixed build number.
 
 The [sanitised receipt](2026-09-10-device-updater-receipt.json) records the source,
 device results and checks. The full private run is under the shared Git directory
@@ -53,17 +53,28 @@ connection fails, and retains pending update acknowledgements for retry.
 
 ## Day-to-day use
 
-The local `~/Developer/fitscape/daily` link points to the managed build checkout.
-Run `make -C ~/Developer/fitscape/daily update`, followed by `update-status` or
-`update-check` as needed. The original development worktree and its pre-existing
-uncommitted deletion were preserved. Read [the operating guide](app-updates.md)
+Run `make update` from `~/Developer/fitscape`, followed by `make update-status` or
+`make update-check` as needed. The build checkout is managed internally.
+Read [the operating guide](app-updates.md)
 for the local push mapping, credentials, cache and device requirements.
 
-Ollie's subsequent layout correction moved this shortcut inside the project and
-the updater development checkout to `.claude/worktrees/device-updater/`. Both
-new top-level Developer entries were removed. The relocated `update-status`
-command and project reproducibility check pass, and `AGENTS.md`/`CLAUDE.md`
-record the project-root-only rule identically.
+Ollie's layout correction moved the updater development checkout to
+`.claude/worktrees/device-updater/` and removed both new top-level Developer
+entries. `AGENTS.md`/`CLAUDE.md` record the project-root-only rule identically.
+The subsequent command simplification removes the local shortcut entirely.
+The project root now follows master, which already carries the Makefile;
+the old art branch and its separate checkout remain available, and the existing
+uncommitted image deletion is preserved.
+
+The root command was checked with `make -n update`, `make update-status` and a
+real `make update` invocation under a held updater lock. The last check correctly
+refused an overlapping run without changing the saved receipt or working tree.
+The shortcut and its local Git exclusion are absent. All 23 updater tests and
+the five project-generation checks pass. This command/layout correction did not
+reinstall or launch either app. The status command still reports the later
+Watch connectivity-check failure; the preceding successful run had independently
+verified build **1174** on both devices and received Apple's acceptance for both
+update notices.
 
 This work changes neither the live v2 workout formula nor Fly release v8. The
 previously saved equipment/PB calibration programme remains the next mechanics
