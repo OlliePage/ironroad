@@ -5261,6 +5261,7 @@
       "depends": [],
       "evidence": [
         "design/reviews/2026-09-10-kinetics/acceptance.md",
+        "docs/operations/2026-09-10-kinetics-release-evidence.json",
         "docs/operations/2026-09-10-kinetics-release.md"
       ],
       "updated": "2026-09-10"
