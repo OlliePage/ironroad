@@ -5129,6 +5129,20 @@
       "updated": "2026-09-10"
     },
     {
+      "id": "pl-device-updater-layout",
+      "area": "platform",
+      "title": "Keep updater tooling inside the project",
+      "status": "active",
+      "size": "S",
+      "summary": "Move the daily shortcut and agent checkout under Fitscape and preserve the project-root-only Developer directory rule.",
+      "session": "codex/updater-project-layout — Apply the workspace layout correction to updater paths and shared agent instructions",
+      "depends": [
+        "pl-device-updater"
+      ],
+      "evidence": [],
+      "updated": "2026-09-10"
+    },
+    {
       "id": "sh-phone-progression-items",
       "area": "shell",
       "title": "Phone progression inventory and equipment",
