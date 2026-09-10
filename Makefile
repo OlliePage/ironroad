@@ -1,5 +1,6 @@
 .PHONY: update update-foreground update-status update-check test-updater
 
+# Run make update from the project root; the build checkout is managed internally.
 # Uses Xcode's command-line tools; the Xcode app need not be open.
 update:
 	python3 scripts/update_apps.py --background

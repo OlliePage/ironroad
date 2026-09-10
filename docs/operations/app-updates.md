@@ -1,6 +1,6 @@
-# Updating the day-to-day iPhone and Watch apps
+# Updating the iPhone and Watch apps
 
-Run these from a checkout containing the updater:
+Run these from the project root (`~/Developer/fitscape` on Ollie's Mac):
 
 ```sh
 make update          # Start one detached update; the terminal can close.
@@ -14,19 +14,15 @@ does not contact devices or GitHub; it shows the last attempt. `update-check`
 does contact them, and never installs anything. An unreachable device produces
 an error rather than a claim that it is current.
 
-For Ollie's existing development folders, the convenient daily entry point is
-`~/Developer/fitscape/daily`, a link to the updater's managed checkout. From any
-terminal directory:
+From another terminal directory, point Make at the project root:
 
 ```sh
-make -C ~/Developer/fitscape/daily update
-make -C ~/Developer/fitscape/daily update-status
+make -C ~/Developer/fitscape update
+make -C ~/Developer/fitscape update-status
 ```
 
-That convenience link is local setup, not a second app or a tracked repository
-requirement. On another Mac, use `make update` from the normal checkout instead.
-The link is excluded through this repository's local `.git/info/exclude` entry
-`/daily`. Keep all such helpers inside the project: `~/Developer` holds project
+The updater manages its build checkout internally; no shortcut or extra working
+directory is needed. Keep helpers inside the project: `~/Developer` holds project
 roots only. Agent worktrees belong under `.claude/worktrees/`.
 
 ## What reaches the devices
@@ -57,7 +53,7 @@ number with current merged master. Documentation-only master commits also get
 a new number; it identifies the whole checkout, not a separately tagged release.
 
 Ordinary Xcode Run builds show `Local Xcode build` unless the source stamp is
-explicitly supplied. The daily command is the route to an identifiable merged
+explicitly supplied. `make update` is the route to an identifiable merged
 build. It builds the tip captured at the start of the run; changes merged during
 the build arrive on the next update.
 
@@ -65,8 +61,7 @@ The managed checkout, incremental build cache, logs and JSON receipts are under
 the repository's shared Git directory at `ironroad-updates/`. No branch switch,
 stash, reset or clean is applied to the developer's working folder. Edits found
 inside the managed checkout also cause a stop; preserve them before retrying.
-The worktree's updater script advances with fetched master, so subsequent runs
-from the daily link use the updated tooling too.
+The managed build checkout is refreshed automatically from fetched master.
 
 Both apps keep their existing bundle IDs, app containers and Keychain data.
 There is no uninstall, database reset, workout replay or credential replacement.
@@ -86,7 +81,7 @@ cannot produce reliable build numbers.
 
 The iPhone and Watch must be paired with Xcode, have Developer Mode enabled and
 be reachable. Connect the phone by USB or its established wireless developer
-connection, keep the Watch nearby and unlock both when installing/launching.
+connection, keep the Watch nearby and unlock both when installing.
 The command cannot approve a trust dialog, unlock a device, or renew an expired
 account session for you. Its log gives the underlying Xcode/device error.
 
@@ -116,8 +111,8 @@ Before merging updater changes, an operator can build/audit a fully committed
 candidate with `python3 scripts/update_apps.py --build-only --revision <full SHA>`.
 Omit `--build-only` to install that candidate; candidate builds add `.1` to the
 build number and always install, because branch commit counts can coincide.
-They cannot be mistaken for a matching daily master build. Return both devices to merged master
-with ordinary `make update` afterwards. Do not use `--revision` for routine daily
+They cannot be mistaken for a matching master build. Return both devices to merged master
+with ordinary `make update` afterwards. Do not use `--revision` for routine
 updates, or mix the managed build directory with `build-for-testing` products.
 
 Regression checks are `make test-updater` and `scripts/regenerate-project.sh

@@ -5148,15 +5148,17 @@
       "id": "pl-device-updater-root-command",
       "area": "platform",
       "title": "Run app updates from the project root",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "Use make update and make update-status directly in Fitscape, with the build checkout kept internal.",
-      "session": "codex/updater-root-command — Make update run from the project root and remove the daily shortcut",
       "depends": [
         "pl-device-updater-layout"
       ],
-      "evidence": [],
-      "updated": "2026-09-10"
+      "evidence": [
+        "docs/operations/2026-09-10-device-updater-verification.md"
+      ],
+      "updated": "2026-09-10",
+      "branch": "codex/updater-root-command"
     },
     {
       "id": "sh-phone-progression-items",
