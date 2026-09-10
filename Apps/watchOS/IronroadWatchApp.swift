@@ -59,6 +59,8 @@ struct IronroadWatchApp: App {
                         } else if screen == "levelup" {
                             ScrollView { WatchLevelUpDialog(gain: .init(skill: .chest, before: 29, after: 30,
                                 congratulations: "Congratulations!", newLevel: "Your Chest level is now 30.")) }
+                        } else if screen == "forge" {
+                            ScrollView { KineticsRewardView(receipt: try! Kinetics.forge(xp: 26_000, bankedUnits: 0), animate: true) }
                         } else if screen == "receipt" {
                             WatchWorkoutDetailScreen(workoutID: "proof-push", settings: settings,
                                 readModel: WatchMasterProof.detail(settings: settings))
@@ -99,9 +101,9 @@ struct IronroadWatchApp: App {
                     case .tab(.quests):
                         WatchQuestsScreen(model: workouts.quests, refresh: { await workouts.refresh() })
                     case .journey:
-                        WatchJourneyScreen(journey: workouts.journey)
+                        WatchJourneyScreen(skills: workouts.skills)
                     case .resources:
-                        WatchResourcesScreen(settings: settings, character: workouts.character, journey: workouts.journey,
+                        WatchResourcesScreen(settings: settings, character: workouts.character, skills: workouts.skills,
                             refresh: { await workouts.refresh() })
                     case .recovery:
                         WatchRecoveryScreen(settings: settings)

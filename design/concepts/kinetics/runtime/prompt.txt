@@ -1,0 +1,7 @@
+Built-in ImageGen, three separate asset prompts, 2026-09-10.
+
+Forge: Production portrait background for Ironroad's native workout forge animation. Dark soot-black stone chamber, restrained bronze edges, small warm torches. Massive weathered iron anvil with shallow empty circular coin mould in lower third; upper area dark quiet wall for native skill XP labels. Rich gritty OSRS-like pixel clusters. No hammer, coins, lettering, labels or phone bezel. Native effects will pour golden XP into the mould.
+
+Coin: Single golden-bronze Kinetic coin containing stored workout energy, embossed K glowing white-gold, thick engraved rim, caramel recesses, incandescent fissures. Frontal slightly tilted, tactile OSRS pixel art. True transparent alpha with padding, no ground or UI; readable at 24 px, beautiful at 120 px. No words except K.
+
+Hammer: Isolated heavy weathered steel blacksmith hammer, oak handle diagonal toward lower right, head upper left with down-left strike face, warm fire reflections, gritty OSRS pixel clusters. True transparent background with padding. No hand, person, anvil, text or other objects.

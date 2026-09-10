@@ -271,6 +271,7 @@ public struct ServerComposition {
             workoutEnergyDebits: stores.workoutEnergyDebits,
             workoutEnergyXP: stores.workoutEnergyXP,
             workoutOutcomes: stores.workoutOutcomes,
+            kinetics: stores.kinetics,
             notificationPreferences: stores.notificationPreferences,
             devicePushRegistrations: stores.devicePushRegistrations,
             fights: stores.fights,

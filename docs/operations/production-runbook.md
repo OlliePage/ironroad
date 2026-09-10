@@ -385,11 +385,12 @@ into, at `IronroadDatabase.registeredMigrationIdentifiers`:
 28. `v25-body-mass`
 29. `v35-workout-import-recovery`
 30. `v36-per-skill-level-up-notifications`
+31. `v37-kinetics-forge`
 
 The registration order follows already shipped migrations and foreign-key
 dependencies, rather than sorting reserved numbers. S1 owns v23/v24/v34, S2
 owns v25, scroll rules owns v29, W1 owns v33 and import recovery owns v35;
-per-skill notifications owns v36 and unstarted F1 account work starts at v37.
+per-skill notifications owns v36, Kinetics forging owns v37, and unstarted F1 account work starts at v38. Kinetics records its activation instant without backfilling historical workouts.
 The additive v33 column
 `recovery_energy_xp_outcome.finalization_policy` defaults existing rows to
 `energyEvidence`; it changes no XP, challenge, deadline, receipt or presentation.

@@ -23,6 +23,7 @@ struct PhoneWorkoutOutcomeScreen: View {
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
+    @State private var forgeFinishedID: String?
     @State private var revealPhase = 0
     @State private var revealIdentity: PhoneOutcomeRenderTaskIdentity?
     @StateObject private var levelUpSequence: PhoneLevelUpSequence
@@ -72,6 +73,11 @@ struct PhoneWorkoutOutcomeScreen: View {
         return levelUpSequence.page(for: outcome, identity: renderIdentity)
     }
 
+    private var shouldForge: Bool {
+        guard case .canonical(let outcome) = detail else { return false }
+        return (outcome.kinetics?.eligibleUnits ?? 0) > 0 && (outcome.seenAt == nil || inbox.pendingForgeIDs.contains(outcome.id)) && forgeFinishedID != outcome.id
+    }
+
     var body: some View {
         NavigationStack {
             ZStack {
@@ -84,7 +90,12 @@ struct PhoneWorkoutOutcomeScreen: View {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Close") { dismiss() }
                 }
-                if let page = levelUpPage {
+                if shouldForge {
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button("Skip") { finishForge() }
+                            .accessibilityIdentifier("phone.forge.skip")
+                    }
+                } else if let page = levelUpPage {
                     ToolbarItem(placement: .confirmationAction) {
                         Button("Skip") { levelUpSequence.skip(page) }
                             .fontWeight(.bold)
@@ -142,14 +153,23 @@ struct PhoneWorkoutOutcomeScreen: View {
                 }
             }
         }
+        .onDisappear { inbox.finishForge(detail.id, identity: renderIdentity) }
         .accessibilityIdentifier("phone.outcome.detail")
+    }
+
+    private func finishForge() {
+        forgeFinishedID = detail.id
+        inbox.finishForge(detail.id, identity: renderIdentity)
     }
 
     @ViewBuilder
     private var content: some View {
         switch detail {
         case .canonical(let outcome):
-            if let page = levelUpPage {
+            if shouldForge, let receipt = outcome.kinetics {
+                PhoneKineticsForgeView(awards: outcome.skillAwards, totalXP: outcome.totalXP,
+                    receipt: receipt, onContinue: { finishForge() })
+            } else if let page = levelUpPage {
                 GeometryReader { geometry in
                     ScrollView {
                         PhoneLevelUpDialog(page: page, recordedAt: outcome.progression?.asOf ?? outcome.finalizedAt) {
@@ -182,6 +202,9 @@ struct PhoneWorkoutOutcomeScreen: View {
         return ScrollView {
             VStack(spacing: 14) {
                 presentationHeader(.outcome(outcome))
+                if let receipt = outcome.kinetics {
+                    KineticsRewardView(receipt: receipt)
+                }
 
                 if displayedPhase >= 1 {
                     outcomeTotals(outcome)

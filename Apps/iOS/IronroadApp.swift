@@ -77,7 +77,9 @@ struct IronroadApp: App {
     var body: some Scene {
         WindowGroup {
             #if DEBUG
-                if ProcessInfo.processInfo.arguments.contains(
+                if ProcessInfo.processInfo.arguments.contains("--ironroad-demo-forge") {
+                    PhoneForgeProof()
+                } else if ProcessInfo.processInfo.arguments.contains(
                     "--ironroad-demo-set-ledger"
                 ) {
                     PhoneSkillSetLedgerDemoScreen(settings: settings)

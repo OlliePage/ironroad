@@ -92,6 +92,11 @@ enum ReadPayloadValidation {
     }
 
     static func skills(_ payload: SkillsPayload) throws {
+        if let wallet = payload.kinetics {
+            guard wallet.balance >= 0, (0..<Kinetics.unitsPerCoin).contains(wallet.remainderUnits) else {
+                throw SkillsAPIError.malformedResponse
+            }
+        }
         guard Set(payload.skills.map(\.skill)).count == payload.skills.count else {
             throw SkillsAPIError.malformedResponse
         }

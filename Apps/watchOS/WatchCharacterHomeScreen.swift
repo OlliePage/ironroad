@@ -71,7 +71,7 @@ struct WatchCharacterHomeScreen: View {
                 WatchMasterRow(icon: "NavQuests", title: "Workout results")
             }.buttonStyle(.plain)
             if typeSize > .xLarge {
-                WatchResourceIsland(settings: settings, character: hub.character, journey: hub.journey, expanded: true)
+                WatchResourceIsland(settings: settings, character: hub.character, skills: hub.skills, expanded: true)
             }
             if let message = skills.errorMessage { Text(message) }
             if let message = history.errorMessage { Text(message) }
@@ -81,7 +81,7 @@ struct WatchCharacterHomeScreen: View {
         }
 
             if typeSize <= .xLarge {
-                WatchResourceIsland(settings: settings, character: hub.character, journey: hub.journey)
+                WatchResourceIsland(settings: settings, character: hub.character, skills: hub.skills)
                     .padding(.horizontal, 4).padding(.bottom, 7)
             }
         }

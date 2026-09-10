@@ -96,6 +96,17 @@ final class IronroadWorkoutOutcomeAcceptanceTests: XCTestCase {
                        "Dismissing one notification exposes the next skill's separate congratulations.")
         capture("Dismissing one skill exposes the next congratulations banner")
         nextBanner.tap()
+        if let receipt = outcome.kinetics {
+            XCTAssertEqual(receipt.forged, Int64(outcome.totalXP * 1000) / 4_000_000)
+            XCTAssertTrue(element("phone.forge.screen").waitForExistence(timeout: 5))
+            capture("Canonical workout XP forges Kinetics")
+            let continueForge = button("phone.forge.continue")
+            XCTAssertTrue(continueForge.waitForExistence(timeout: 12))
+            capture("Forge completed with durable balance and carry")
+            continueForge.tap()
+        } else {
+            XCTFail("The post-cutover workout must contain its forging receipt")
+        }
 
         // These are the actual stored increases, not a client-generated XP
         // fixture. Continue must advance one stat before Skip reveals all facts.
@@ -429,6 +440,7 @@ final class IronroadWorkoutOutcomeAcceptanceTests: XCTestCase {
     private func read<Value: Decodable>(_ type: Value.Type, from url: URL) async throws -> Value {
         var request = URLRequest(url: url)
         request.setValue(configuration.readKey, forHTTPHeaderField: "Authorization")
+        request.setValue("1", forHTTPHeaderField: "X-Ironroad-Kinetics")
         return try JSONDecoder().decode(type, from: await data(for: request))
     }
 
@@ -532,6 +544,8 @@ final class IronroadWorkoutOutcomeAcceptanceTests: XCTestCase {
     }
 
     private struct Outcome: Decodable {
+        struct Forge: Decodable { let forged: Int64; let remainderAfter: Int64 }
+        let kinetics: Forge?
         struct SkillLevels: Decodable { let skill: String; let levelBefore: Int; let levelAfter: Int }
         struct Progression: Decodable { let skills: [SkillLevels] }
         let id: String

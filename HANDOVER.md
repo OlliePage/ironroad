@@ -51,7 +51,7 @@ partial forge progress carried forward. Add earning/banking and the forge
 celebration to the tighter workout loop. Read
 [the conversion contract](docs/product/2026-09-10-kinetics-forging.md).
 Calibration must use this fixed rate, not the concept art's illustrative 100 XP.
-No minting, migration or runtime delivery has happened in this design archive.
+Runtime implementation is in PR #70: durable fixed-rate forging, phone celebration and Watch balance/reward. See [the release record](docs/operations/2026-09-10-kinetics-release.md) for actual deployment and physical-install evidence; the original design archive alone does not establish delivery.
 
 **NEXT PROGRESSION WORK — 2026-09-10.** Ollie approved lower early XP with
 substantial equipment-led growth, genuinely random workout loot (including
@@ -122,7 +122,7 @@ terminal results never change on a mode switch. The wire status stays
 `neutralUnavailable`. Newly finalised receipts include stored muscle memory
 and use Stats' decayed totals; Energy payloads and set history keep their trace
 XP contract. W1 takes v33, S1 repairs take v34, import recovery takes v35, per-skill
-notifications take v36, and F1 starts at v37. The v23–v32 reservations remain unchanged, including S2 v25. Read
+notifications take v36, and Kinetics takes v37 and F1 starts at v38. The v23–v32 reservations remain unchanged, including S2 v25. Read
 the [W1 work order](docs/superpowers/plans/2026-09-08-immediate-workout-outcomes.md)
 for its original verification checkpoints. S1/S2 and the remaining first-slice
 implementation merged in PR #60; v7 now selects immediate neutral outcomes.

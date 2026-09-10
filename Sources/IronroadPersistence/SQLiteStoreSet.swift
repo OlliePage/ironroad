@@ -23,6 +23,7 @@ public struct SQLiteStoreSet: Sendable {
     public let equipment: SQLiteEquipmentStore
     public let workoutEnergyDebits: SQLiteRecoveryEnergyWorkoutDebitStore
     public let workoutEnergyXP: SQLiteRecoveryEnergyXPStore
+    public let kinetics: SQLiteKineticsStore
     public let workoutOutcomes: SQLiteGameEventStore
     public let notificationPreferences: SQLiteNotificationPreferenceStore
     public let devicePushRegistrations: SQLiteDevicePushRegistrationStore
@@ -135,6 +136,7 @@ public struct SQLiteStoreSet: Sendable {
             deliveryCreationEnabled: deliveryCreationEnabled
         )
         self.workoutOutcomes = SQLiteGameEventStore(database: database)
+        self.kinetics = SQLiteKineticsStore(database: database)
         self.notificationPreferences = SQLiteNotificationPreferenceStore(database: database)
         self.devicePushRegistrations = SQLiteDevicePushRegistrationStore(database: database)
         self.notificationOutbox = SQLiteProgressionNotificationOutbox(database: database)
@@ -194,6 +196,7 @@ public struct SQLiteStoreSet: Sendable {
             workoutEnergyXP: workoutEnergyXP,
             workoutEnergyXPTimeouts: workoutEnergyXP,
             workoutOutcomes: workoutOutcomes,
+            kinetics: kinetics,
             notificationPreferences: notificationPreferences,
             devicePushRegistrations: devicePushRegistrations,
             notificationOutbox: notificationOutbox,

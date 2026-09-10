@@ -94,6 +94,7 @@ struct SQLiteImmediateWorkoutOutcomeTests {
     @Test("Immediate terminal failpoints roll every initial-score write back", arguments: SQLiteTerminalOutcomeFailpoint.allCases.filter { $0 != .none })
     func immediateFailureRollsBackWholeScore(failpoint: SQLiteTerminalOutcomeFailpoint) async throws {
         let database = try IronroadDatabase.inMemory()
+        try await database.writer.write { try $0.execute(sql: "UPDATE kinetics_policy SET enabled_at = 0") }
         try await seedDecayedChest(database: database)
         try await registerDevice(database: database)
         let before = try await scoreSnapshot(database: database)
@@ -116,7 +117,7 @@ struct SQLiteImmediateWorkoutOutcomeTests {
         let snapshot = try await scoreSnapshot(database: database)
         for table in ["workout_log", "recovery_energy_xp_outcome", "muscle_memory_event",
                       "equipment_drop", "skill_pet", "session_drop", "clue_scroll",
-                      "rolling_best", "event_receipt", "workout_level_up_notice", "level_up_push_delivery"] {
+                      "rolling_best", "event_receipt", "workout_level_up_notice", "level_up_push_delivery", "kinetics_forge"] {
             #expect(snapshot[table]?.count == 1, "Missing successful retry write in \(table)")
         }
         #expect(snapshot["push_delivery"]?.count == 0)
@@ -237,6 +238,7 @@ struct SQLiteImmediateWorkoutOutcomeTests {
         let original: WorkoutOutcomePayload
         do {
             let database = try IronroadDatabase(path: path)
+            try await database.writer.write { try $0.execute(sql: "UPDATE kinetics_policy SET enabled_at = 0") }
             try await score(database: database, id: "workout", xpBySkill: [.chest: 120])
             original = try #require(try await outcome(database: database, id: "workout"))
         }
@@ -249,6 +251,32 @@ struct SQLiteImmediateWorkoutOutcomeTests {
         }
         #expect(try await outcome(database: reopened, id: "workout") == original)
         #expect(try await scoreSnapshot(database: reopened) == before)
+    }
+
+    @Test("Kinetics pools skills, retains XP, survives duplicate delivery and excludes old workouts")
+    func kineticsForFinalizedWorkouts() async throws {
+        let database = try IronroadDatabase.inMemory()
+        try await database.writer.write { try $0.execute(sql: "UPDATE kinetics_policy SET enabled_at = 10600") }
+        try await score(database: database, id: "older", xpBySkill: [.back: 8000], endedAt: end.addingTimeInterval(-1))
+        #expect(try await outcome(database: database, id: "older")?.kinetics == nil)
+        try await score(database: database, id: "new", xpBySkill: [.chest: 9000, .back: 9000, .quads: 8000])
+        let result = try #require(try await outcome(database: database, id: "new"))
+        let receipt = try #require(result.kinetics)
+        #expect(receipt.forged == 6 && receipt.remainderAfter == 2_000_000)
+        #expect(result.totalXP == 26000)
+        #expect(try await SQLiteKineticsStore(database: database).wallet(for: .owner) == receipt.walletAfter)
+        #expect(try await SQLiteKineticsStore(database: database).wallet(for: UserID("other")).balance == 0)
+        await #expect(throws: DuplicateXPAppend.self) {
+            try await score(database: database, id: "new", xpBySkill: [.chest: 9000])
+        }
+        #expect(try await outcome(database: database, id: "new")?.kinetics == receipt)
+        // Simulate corrected projection rows: replay uses this same reconciliation after materialisation.
+        try await database.writer.write { db in
+            try db.execute(sql: "DELETE FROM xp_event WHERE user_id = 'owner' AND workout_id = 'new'")
+            try reconcileKinetics(in: db, for: .owner)
+        }
+        #expect(try await SQLiteKineticsStore(database: database).wallet(for: .owner).balance == 0)
+        #expect(try await outcome(database: database, id: "new")?.kinetics == receipt)
     }
 
     private func score(
@@ -320,7 +348,7 @@ struct SQLiteImmediateWorkoutOutcomeTests {
                 "recovery_energy_workout_debit", "recovery_energy_xp_outcome", "muscle_memory_event",
                 "equipment_drop", "skill_pet", "session_drop", "clue_scroll", "rolling_best",
                 "game_event", "game_event_skill_award", "game_event_progression", "game_event_presentation", "event_receipt", "push_delivery",
-                "workout_level_up_notice", "level_up_push_delivery"
+                "workout_level_up_notice", "level_up_push_delivery", "kinetics_forge"
             ].map { table in (table, try Row.fetchAll(db, sql: "SELECT * FROM \(table) ORDER BY rowid")) })
         }
     }

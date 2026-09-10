@@ -1742,6 +1742,28 @@ public struct IronroadDatabase: Sendable {
             try migratePerSkillLevelUpNotifications(in: db)
         }
 
+        // Kinetics owns v37; the unstarted F1 account range moves to v38+.
+        migrator.registerMigration("v37-kinetics-forge") { db in
+            try db.execute(sql: """
+                CREATE TABLE kinetics_policy (
+                    id INTEGER PRIMARY KEY CHECK (id = 1),
+                    enabled_at REAL NOT NULL
+                );
+                CREATE TABLE kinetics_forge (
+                    user_id TEXT NOT NULL,
+                    workout_id TEXT NOT NULL,
+                    current_units INTEGER NOT NULL CHECK (current_units >= 0),
+                    eligible_units INTEGER NOT NULL CHECK (eligible_units >= 0),
+                    forged INTEGER NOT NULL CHECK (forged >= 0),
+                    remainder_before INTEGER NOT NULL CHECK (remainder_before >= 0 AND remainder_before < 4000000),
+                    remainder_after INTEGER NOT NULL CHECK (remainder_after >= 0 AND remainder_after < 4000000),
+                    balance_after INTEGER NOT NULL CHECK (balance_after >= forged),
+                    PRIMARY KEY (user_id, workout_id)
+                );
+                """)
+            try db.execute(sql: "INSERT INTO kinetics_policy (id, enabled_at) VALUES (1, ?)",
+                           arguments: [Date().timeIntervalSince1970])
+        }
         return migrator
     }
 }

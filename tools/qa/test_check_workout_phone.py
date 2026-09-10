@@ -80,7 +80,7 @@ class WorkoutPhoneRunnerTests(unittest.TestCase):
             def urlopen(request, **kwargs):
                 path = urlsplit(request.full_url).path
                 requests.append((path, None if request.data is None else json.loads(request.data)))
-                value = {'/skills': dict(totalLevel=total_level),
+                value = {'/skills': dict(totalLevel=total_level, kinetics=dict(balance=0, remainderUnits=0)),
                          '/outcomes': dict(unseenCount=unseen, items=[] if items is None else items, outcomes=[]),
                          '/body-mass': mass}.get(path)
                 return io.BytesIO(b'' if value is None else json.dumps(value).encode())

@@ -152,6 +152,9 @@ public struct SQLiteDerivedAwardStore: DerivedAwardStore {
             )
             try performReplay(anchor: request.occurredAt, reason: .derivedAward, now: receivedAt,
                               in: db, for: user, bodyMassResolver: bodyMassResolver)
+            try forgeKinetics(workoutID: request.awardID,
+                xp: kineticsEligibleXP(workoutID: request.awardID, in: db, for: user),
+                occurredAt: request.occurredAt, in: db, for: user)
             return .recorded(try totals(for: request.skill, in: db, for: user))
         }
     }

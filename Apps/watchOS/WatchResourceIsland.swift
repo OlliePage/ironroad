@@ -12,7 +12,7 @@ struct WatchResourceFact: Identifiable {
 struct WatchResourceIsland: View {
     @ObservedObject var settings: ConnectionSettings
     @ObservedObject var character: WatchScopedRead<WatchCharacterPayload>
-    @ObservedObject var journey: WatchScopedRead<JourneyStatePayload>
+    @ObservedObject var skills: SkillGridViewModel
     var expanded = false
     var linksEnabled = true
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -30,9 +30,9 @@ struct WatchResourceIsland: View {
             .init(id: "energy", title: "Energy", icon: "RecoveryEnergyBoot",
                   value: energy.storeInstanceID == "uninitialised" ? "—" : String(energy.balance),
                   detail: "Latest Energy from iPhone"),
-            .init(id: "moves", title: "Move Points", icon: "NavMap",
-                  value: journey.value.map { String($0.balance) } ?? "—",
-                  detail: "Available journey balance")
+            .init(id: "moves", title: "Kinetics", icon: "KineticCoin",
+                  value: skills.kinetics.map { String($0.balance) } ?? "—",
+                  detail: "Energy forged from workout XP")
         ]
     }
 
@@ -102,11 +102,11 @@ struct WatchResourceIsland: View {
 struct WatchResourcesScreen: View {
     @ObservedObject var settings: ConnectionSettings
     @ObservedObject var character: WatchScopedRead<WatchCharacterPayload>
-    @ObservedObject var journey: WatchScopedRead<JourneyStatePayload>
+    @ObservedObject var skills: SkillGridViewModel
     let refresh: () async -> Void
     var body: some View {
         WatchMasterScreen(title: "Resources") {
-            WatchResourceIsland(settings: settings, character: character, journey: journey, expanded: true, linksEnabled: false)
+            WatchResourceIsland(settings: settings, character: character, skills: skills, expanded: true, linksEnabled: false)
             WatchMasterPanel {
                 Text("Last known character").foregroundStyle(WatchMasterStyle.gold)
                 if let value = character.value {
@@ -116,43 +116,36 @@ struct WatchResourcesScreen: View {
                 } else { Text("Character stats are unavailable on this server.") }
                 if let failure = character.failure { Text(failure.message) }
             }
-            WatchMasterPanel {
-                Text("Journey").foregroundStyle(WatchMasterStyle.gold)
-                if let value = journey.value {
-                    Text("Leg \(value.position) · \(value.spendable) affordable")
-                    Text("Continue your journey on iPhone.")
-                } else { Text("Move Points are unavailable.") }
-                if let failure = journey.failure { Text(failure.message) }
-                if let date = journey.lastSuccessfulUpdate {
-                    Text("Updated \(date.formatted(date: .abbreviated, time: .shortened))").foregroundStyle(WatchMasterStyle.muted)
-                }
-            }
+            if let wallet = skills.kinetics { KineticsWalletView(wallet: wallet) }
+            if let message = skills.errorMessage { Text(message) }
             Button("Refresh") { Task { await refresh() } }.buttonStyle(WatchWorkoutButtonStyle())
         }.refreshable { await refresh() }
     }
 }
 
 struct WatchJourneyScreen: View {
-    @ObservedObject var journey: WatchScopedRead<JourneyStatePayload>
+    @ObservedObject var skills: SkillGridViewModel
     var body: some View {
-        WatchMasterScreen(title: "Move Points") {
-            VStack(spacing: 5) {
-                WatchMasterIcon(name: "NavMap", size: 32)
-                Text(journey.value.map { String($0.balance) } ?? "—")
-                    .font(IronroadStyle.gameFont(size: 38)).foregroundStyle(WatchMasterStyle.gold)
-                Text("Move Points").foregroundStyle(WatchMasterStyle.cream)
-            }.frame(maxWidth: .infinity).padding(.vertical, 4)
-            WatchMasterPanel {
-                if let value = journey.value {
-                    Text("Journey · leg \(value.position)").foregroundStyle(WatchMasterStyle.gold)
-                    Text("\(value.spendable) affordable legs")
-                } else { Text("Journey balance unavailable") }
-                Text("Continue your journey on iPhone.").foregroundStyle(WatchMasterStyle.muted)
-                if let date = journey.lastSuccessfulUpdate {
-                    Text("Updated \(date.formatted(date: .abbreviated, time: .shortened))").font(.caption2)
-                }
-                if let failure = journey.failure { Text(failure.message) }
+        WatchMasterScreen(title: "Kinetics") {
+            VStack(spacing: 3) {
+                KineticCoin().frame(width: 52, height: 52)
+                    .shadow(color: .orange.opacity(0.5), radius: 8)
+                if let wallet = skills.kinetics {
+                    Text(wallet.balance.formatted())
+                        .font(IronroadStyle.gameFont(size: 32)).foregroundStyle(WatchMasterStyle.gold)
+                    Text("Stored effort").font(.system(size: 12)).foregroundStyle(WatchMasterStyle.cream)
+                    ProgressView(value: wallet.progress).tint(WatchMasterStyle.gold)
+                    Text("\(Int(wallet.progressXP).formatted()) / 4,000 XP")
+                        .font(.system(size: 10)).foregroundStyle(WatchMasterStyle.cream)
+                } else { Text("Kinetics balance unavailable") }
+            }.frame(maxWidth: .infinity)
+            if let date = skills.lastSuccessfulUpdate {
+                Text("Updated \(date.formatted(date: .abbreviated, time: .shortened))")
+                    .font(.caption2).foregroundStyle(WatchMasterStyle.muted)
             }
-        }.accessibilityIdentifier("watch.journey")
+            if let message = skills.errorMessage { Text(message) }
+            Button("Refresh") { Task { await skills.refresh() } }.buttonStyle(WatchWorkoutButtonStyle())
+        }.accessibilityIdentifier("watch.kinetics")
+            .refreshable { await skills.refresh() }
     }
 }

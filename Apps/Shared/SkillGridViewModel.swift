@@ -5,6 +5,7 @@ import Foundation
 @MainActor
 final class SkillGridViewModel: ObservableObject {
     @Published private(set) var snapshots: [SkillSnapshot]
+    @Published private(set) var kinetics: KineticsWallet?
     @Published private(set) var totalLevel: Int
     @Published private(set) var fitnessLevel: Int
     @Published private(set) var errorMessage: String?
@@ -138,6 +139,7 @@ final class SkillGridViewModel: ObservableObject {
     }
 
     private func apply(_ payload: SkillsPayload, marksLoaded: Bool) {
+        kinetics = payload.kinetics
         let states = HeadlineNumbers.displayStates(from: payload)
         let entriesBySkill = payload.skills.reduce(into: [Skill: SkillPayload]()) {
             entries, entry in
@@ -171,6 +173,7 @@ final class SkillGridViewModel: ObservableObject {
     }
 
     private func resetToSeed() {
+        kinetics = nil
         let seed = Self.seedState
         snapshots = seed.snapshots
         totalLevel = seed.totalLevel

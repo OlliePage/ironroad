@@ -18,6 +18,7 @@ struct PhoneSkillGridScreen: View {
                 (proxy.size.height - (showsReadStatus ? 132 : 52) - CGFloat(rowCount - 1) * 6) / CGFloat(rowCount))
             ScrollView {
                 VStack(spacing: 8) {
+                    if let wallet = viewModel.kinetics { KineticsWalletView(wallet: wallet) }
                     if showsReadStatus {
                         Text("TOTAL LEVEL \(viewModel.totalLevel)")
                             .font(IronroadStyle.gameFont(size: 24))
