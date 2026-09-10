@@ -3,6 +3,13 @@
 Read `HANDOVER.md` first: how to work, what is settled, what is open. This file adds
 the one rule that binds all of it together.
 
+## Workspace layout
+
+`~/Developer` is reserved for project roots. Keep Ironroad's local commands,
+shortcuts and helper files inside this repository. Put new agent worktrees in
+`.claude/worktrees/`; do not create sibling `fitscape-*` checkouts or updater
+shortcuts directly under `~/Developer` (Ollie, 2026-09-10).
+
 ## The roadmap contract
 
 Every piece of work in this repository moves one node on the tech tree

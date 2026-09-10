@@ -15,16 +15,19 @@ does contact them, and never installs anything. An unreachable device produces
 an error rather than a claim that it is current.
 
 For Ollie's existing development folders, the convenient daily entry point is
-`~/Developer/ironroad-daily`, a link to the updater's managed checkout. From any
+`~/Developer/fitscape/daily`, a link to the updater's managed checkout. From any
 terminal directory:
 
 ```sh
-make -C ~/Developer/ironroad-daily update
-make -C ~/Developer/ironroad-daily update-status
+make -C ~/Developer/fitscape/daily update
+make -C ~/Developer/fitscape/daily update-status
 ```
 
 That convenience link is local setup, not a second app or a tracked repository
 requirement. On another Mac, use `make update` from the normal checkout instead.
+The link is excluded through this repository's local `.git/info/exclude` entry
+`/daily`. Keep all such helpers inside the project: `~/Developer` holds project
+roots only. Agent worktrees belong under `.claude/worktrees/`.
 
 ## What reaches the devices
 

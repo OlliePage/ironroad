@@ -53,11 +53,17 @@ connection fails, and retains pending update acknowledgements for retry.
 
 ## Day-to-day use
 
-The local `~/Developer/ironroad-daily` link points to the managed build checkout.
-Run `make -C ~/Developer/ironroad-daily update`, followed by `update-status` or
+The local `~/Developer/fitscape/daily` link points to the managed build checkout.
+Run `make -C ~/Developer/fitscape/daily update`, followed by `update-status` or
 `update-check` as needed. The original development worktree and its pre-existing
 uncommitted deletion were preserved. Read [the operating guide](app-updates.md)
 for the local push mapping, credentials, cache and device requirements.
+
+Ollie's subsequent layout correction moved this shortcut inside the project and
+the updater development checkout to `.claude/worktrees/device-updater/`. Both
+new top-level Developer entries were removed. The relocated `update-status`
+command and project reproducibility check pass, and `AGENTS.md`/`CLAUDE.md`
+record the project-root-only rule identically.
 
 This work changes neither the live v2 workout formula nor Fly release v8. The
 previously saved equipment/PB calibration programme remains the next mechanics
