@@ -11,8 +11,9 @@ numerical balance.** Roadmap: `sh-kinetics-forge-concept`.
 Workout → XP across all skills → forged Kinetics. The same earned XP remains
 in the player's skills and contributes to one shared forge. Each completed
 forge threshold produces a Kinetic; the remainder carries into later workouts.
-Forging does not spend skill XP. The illustrated 100 XP threshold, 2,460 XP,
-24 coins and 128 balance are examples, not selected game constants.
+Forging does not spend skill XP. The illustrated 100 XP threshold and 2,460 XP → 24 coins are superseded by
+the accepted [4,000 XP per Kinetic contract](../../../docs/product/2026-09-10-kinetics-forging.md).
+The PNG remains an unchanged historical visual reference; the 128 balance is illustrative.
 
 Kinetics is stored effort made metal: coins can be consumed to power movement
 and combat, or transferred intact in trade. A bronze/iron rim contains a bright

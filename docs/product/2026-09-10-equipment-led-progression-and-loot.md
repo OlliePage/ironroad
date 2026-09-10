@@ -1,5 +1,12 @@
 # Equipment-led progression and genuinely random loot
 
+**Later accepted Kinetics decision:** [4,000 eligible workout XP per Kinetic](2026-09-10-kinetics-forging.md),
+fixed over progression, skill XP retained and remainder carried forward.
+Calibration must report forging at this rate and flag conflicts with the
+5–10 coins per typical starting hour-long workout target. The rate is settled;
+this does not select the remaining XP/gear parameters or ship runtime changes.
+
+
 **Date:** 2026-09-10. **Status:** accepted product direction; numerical balance
 and the new runtime implementation are not yet approved or shipped.
 **Roadmap:** `pr-equipment-xp-plan`; calibration: `pr-xp-pacing-calibration`.

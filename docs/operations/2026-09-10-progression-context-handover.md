@@ -1,5 +1,12 @@
 # Progression planning — context handover
 
+**Later accepted Kinetics decision:** [4,000 eligible workout XP per Kinetic](../product/2026-09-10-kinetics-forging.md),
+fixed over progression, skill XP retained and remainder carried forward.
+Calibration must report forging at this rate and flag conflicts with the
+5–10 coins per typical starting hour-long workout target. The rate is settled;
+this does not select the remaining XP/gear parameters or ship runtime changes.
+
+
 **Date:** 2026-09-10. **Scope:** durable design, build/calibration work orders,
 API feasibility and real-workout fixture preservation. This is a restart point
 for a new session, not a new runtime release record.
