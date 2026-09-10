@@ -30,3 +30,5 @@ The coordinator allocates **v37-kinetics-forge** to this release and moves the u
 - Backend deployment and physical installation: pending.
 - The gate/frame prerequisite is merged in PR #69. Its first `make update` run stopped before install because Developer Mode readiness was unavailable. A later direct device read reports that the Watch is locked and has not been unlocked recently; Developer Mode is `unknown`, not confirmed disabled. Awaiting unlock and readiness; not recorded as installed.
 - Claude Artifact preview tooling is unavailable in this Codex session. Generated roadmap pages and the master page mirror are published through the repository script; the Claude artifact cannot be republished here.
+
+The general art validator still reports inherited navigation sidecar, AD-010–012 status-vocabulary and gate-review formatting issues. Kinetics numerical review and references are recorded independently; unrelated historical art metadata is not changed in this release.

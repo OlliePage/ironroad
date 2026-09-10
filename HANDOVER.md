@@ -51,7 +51,7 @@ partial forge progress carried forward. Add earning/banking and the forge
 celebration to the tighter workout loop. Read
 [the conversion contract](docs/product/2026-09-10-kinetics-forging.md).
 Calibration must use this fixed rate, not the concept art's illustrative 100 XP.
-No minting, migration or runtime delivery has happened in this design archive.
+Runtime implementation is in PR #70: durable fixed-rate forging, phone celebration and Watch balance/reward. See [the release record](docs/operations/2026-09-10-kinetics-release.md) for actual deployment and physical-install evidence; the original design archive alone does not establish delivery.
 
 **NEXT PROGRESSION WORK — 2026-09-10.** Ollie approved lower early XP with
 substantial equipment-led growth, genuinely random workout loot (including
