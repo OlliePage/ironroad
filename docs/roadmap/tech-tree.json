@@ -5180,7 +5180,7 @@
       "id": "pl-kinetics-device-release",
       "area": "platform",
       "title": "Kinetics signed device release",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "Reproduce the generated project and finish the physical iPhone and Watch release",
       "depends": [
@@ -5189,8 +5189,7 @@
       "evidence": [
         "docs/operations/2026-09-11-kinetics-device-release.md"
       ],
-      "updated": "2026-09-11",
-      "branch": "codex/kinetics-device-release"
+      "updated": "2026-09-11"
     },
     {
       "id": "sh-phone-progression-items",
