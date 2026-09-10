@@ -5255,15 +5255,15 @@
       "id": "pr-kinetics-workout-release",
       "area": "progression",
       "title": "Kinetics workout loop release",
-      "status": "branch",
+      "status": "merged",
       "size": "L",
       "summary": "Bank one Kinetic per 4000 finalized workout XP with carry-forward; native forging celebration, balance and release verification.",
       "depends": [],
       "evidence": [
-        "design/reviews/2026-09-10-kinetics/acceptance.md"
+        "design/reviews/2026-09-10-kinetics/acceptance.md",
+        "docs/operations/2026-09-10-kinetics-release.md"
       ],
-      "updated": "2026-09-10",
-      "branch": "codex/kinetics-release"
+      "updated": "2026-09-10"
     },
     {
       "id": "sh-phone-gate-release",
