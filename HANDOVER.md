@@ -21,6 +21,10 @@ Both Settings screens now include version/source identity. Read the
 using its managed checkout. This is separate from Fly deployment and preserves
 the existing app data and connection setup. Qualification evidence is recorded
 with the `pl-device-updater` roadmap node.
+Ollie explicitly rejected automatic launches during updates: install and verify
+silently, then send a separate native version-update push to each verified
+device. Never restore the old `devicectl process launch` step. Update notices are
+distinct from workout notifications and use existing physical registrations.
 
 For the **avatar** (the character contract, its pipeline and the road to the
 production character) read `docs/character/avatar-handover.md` instead; it has

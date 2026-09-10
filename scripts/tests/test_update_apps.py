@@ -12,9 +12,10 @@ import subprocess
 import sys
 import tempfile
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 
+sys.path.insert(0, str(Path(__file__).parents[1]))
 SPEC = importlib.util.spec_from_file_location("update_apps", Path(__file__).parents[1] / "update_apps.py")
 up = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(up)
@@ -41,10 +42,13 @@ class UpdateTests(unittest.TestCase):
         self.capture.__enter__()
         self.addCleanup(self.capture.__exit__, None, None, None)
 
-    def updater(self, **kwargs):
-        status = {"phase": "starting", "log": str(self.run_directory / "update.log"), "devices": {
+    def updater(self, real_notices=False, **kwargs):
+        status = {"phase": "starting", "revision": REVISION, "log": str(self.run_directory / "update.log"), "devices": {
             platform: {"state": "pending"} for platform in up.BUNDLES}}
-        return up.Updater(self.directory, self.run_directory, status, root=self.root, **kwargs)
+        updater = up.Updater(self.directory, self.run_directory, status, root=self.root, **kwargs)
+        if not real_notices:
+            updater.send_notice = Mock(return_value="update notice accepted by Apple")
+        return updater
 
     def products(self):
         phone = self.root / "Ironroad.app"
@@ -134,7 +138,8 @@ class UpdateTests(unittest.TestCase):
             with self.assertRaisesRegex(up.UpdateError, "incomplete for watchOS"):
                 updater.install_pair(devices, products, "0.1.0", "100")
             receipt = json.loads((self.run_directory / "receipt.json").read_text())
-            self.assertEqual(receipt["devices"]["iOS"]["state"], "installed, verified and launched")
+            self.assertEqual(receipt["devices"]["iOS"]["state"], "installed and verified")
+            self.assertEqual(receipt["devices"]["iOS"]["notice"], "update notice accepted by Apple")
             self.assertEqual(receipt["devices"]["watchOS"]["state"], "not verified")
             fail_watch = False
             calls.clear()
@@ -142,14 +147,16 @@ class UpdateTests(unittest.TestCase):
             updater.install_pair(devices, products, "0.1.0", "100")
         self.assertNotIn("iOS-install", calls)
         self.assertIn("watchOS-install", calls)
-        self.assertIn("iOS-launch", calls)
+        self.assertFalse(any("launch" in call for call in calls))
 
-    def test_failed_launch_distinguishes_install_from_launch(self):
+    def test_failed_notice_retains_installed_version_and_never_launches(self):
         updater = self.updater()
         with patch.object(updater, "installed", return_value={"version": "0.1.0", "build": "100"}), \
-                patch.object(updater, "device_result", side_effect=up.UpdateError("Device locked")):
+                patch.object(updater, "send_notice", side_effect=up.PushError("APNs unavailable")), \
+                patch.object(updater, "device_result") as action:
             with self.assertRaises(up.UpdateError):
                 updater.install_pair({"iOS": "phone"}, {"iOS": "Phone.app"}, "0.1.0", "100")
+        self.assertFalse(action.called)
         self.assertEqual(updater.status["devices"]["iOS"]["state"], "installed and verified")
 
     def test_bad_readback_is_not_reported_as_installed(self):
@@ -159,7 +166,20 @@ class UpdateTests(unittest.TestCase):
             with self.assertRaises(up.UpdateError):
                 updater.install_pair({"iOS": "phone"}, {"iOS": "Phone.app"}, "0.1.0", "100")
         self.assertEqual(updater.status["devices"]["iOS"]["state"], "not verified")
-        self.assertEqual(action.call_count, 1)  # Install attempted, no launch of a stale product.
+        self.assertEqual(action.call_count, 1)
+        updater.send_notice.assert_not_called()  # No acknowledgement of a stale product.
+
+    def test_successful_notice_is_deduplicated_and_failed_notice_retries_same_identity(self):
+        updater = self.updater(real_notices=True)
+        with patch.object(up, "send_update_push", side_effect=[up.PushError("offline"), {}, {}]) as sender:
+            with self.assertRaises(up.PushError):
+                updater.send_notice("iOS", "phone", "0.1.0", "100")
+            self.assertEqual(updater.send_notice("iOS", "phone", "0.1.0", "100"), "update notice accepted by Apple")
+            self.assertEqual(updater.send_notice("iOS", "phone", "0.1.0", "100"), "already acknowledged")
+            updater.send_notice("watchOS", "watch", "0.1.0", "100")
+        self.assertEqual(sender.call_count, 3)
+        self.assertEqual(sender.call_args_list[0].args[-1], sender.call_args_list[1].args[-1])
+        self.assertNotEqual(sender.call_args_list[1].args[-1], sender.call_args_list[2].args[-1])
 
     def test_build_failure_writes_failed_receipt_without_device_actions(self):
         def execute(arguments, **kwargs):
@@ -185,21 +205,35 @@ class UpdateTests(unittest.TestCase):
         self.assertEqual(up.read_status(self.directory)["phase"], "failed")
         self.assertIn("Signing failed", up.read_status(self.directory)["error"])
 
+    def test_candidate_and_master_with_same_history_count_have_distinct_builds(self):
+        builds = []
+
+        def execute(arguments, **kwargs):
+            words = [str(argument) for argument in arguments]
+            if "--is-shallow-repository" in words:
+                return "false"
+            if "rev-parse" in words:
+                return REVISION
+            if "rev-list" in words:
+                return "100"
+            if words[0] == "xcodebuild":
+                builds.append(next(word for word in words if word.startswith("CURRENT_PROJECT_VERSION=")))
+                raise up.UpdateError("Stop before a real build")
+            return ""
+
+        for revision in (None, REVISION):
+            updater = self.updater(execute=execute)
+            args = Namespace(revision=revision, phone=None, watch=None, check=False, build_only=True)
+            with patch.object(updater, "prepare_checkout", return_value=self.root), self.assertRaises(up.UpdateError):
+                updater.run(args)
+        self.assertEqual(builds, ["CURRENT_PROJECT_VERSION=100", "CURRENT_PROJECT_VERSION=100.1"])
+
     def test_device_command_requires_successful_json_result(self):
         def execute(arguments, **kwargs):
             Path(arguments[arguments.index("--json-output") + 1]).write_text(
                 json.dumps({"info": {"outcome": "failure"}, "result": {"apps": []}}))
         with self.assertRaisesRegex(up.UpdateError, "did not report success"):
             self.updater(execute=execute).installed("iOS", "phone", "query")
-
-    def test_launch_keeps_tool_flags_out_of_app_arguments(self):
-        def execute(arguments, **kwargs):
-            self.assertLess(arguments.index("--json-output"), arguments.index("launch"))
-            self.assertEqual(arguments[-1], up.BUNDLES["iOS"])
-            Path(arguments[arguments.index("--json-output") + 1]).write_text(
-                json.dumps({"info": {"outcome": "success"}, "result": {}}))
-        self.updater(execute=execute).device_result(
-            ["device", "process", "launch", "--device", "phone", "--terminate-existing", up.BUNDLES["iOS"]], "launch")
 
     def test_build_output_and_stage_messages_reach_persistent_log(self):
         path = self.run_directory / "update.log"

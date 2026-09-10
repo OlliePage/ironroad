@@ -2,6 +2,7 @@ import Foundation
 
 /// Identity of the installed binary, independent of the selected server world.
 struct AppBuildInfo {
+    static let updateNotificationCategory = "IRONROAD_APP_UPDATE_V1"
     let version: String
     let build: String
     let revision: String?

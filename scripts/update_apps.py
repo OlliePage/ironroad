@@ -10,6 +10,7 @@ import argparse
 from contextlib import contextmanager, redirect_stderr, redirect_stdout
 from datetime import datetime, timezone
 import fcntl
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -19,6 +20,8 @@ import shlex
 import subprocess
 import sys
 import uuid
+
+from update_push import PushError, send as send_update_push
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -130,6 +133,8 @@ def show_status(directory):
               (f" · {value['version']} ({value['build']})" if value.get("build") else ""))
         if value.get("error"):
             print(f"  {value['error']}")
+        if value.get("notice"):
+            print(f"  {value['notice']}")
     if status.get("error"):
         print(status["error"])
     print(f"Log: {status['log']}")
@@ -233,6 +238,23 @@ class Updater:
             self.execute(["git", "-C", source, "checkout", "--detach", revision])
         return source
 
+    def send_notice(self, platform, identifier, version, build_number):
+        path = self.directory / "update-notices.json"
+        ledger = json.loads(path.read_text()) if path.exists() else {}
+        identity = json.dumps([identifier, self.status["revision"], version, build_number])
+        key = hashlib.sha256(identity.encode()).hexdigest()
+        if ledger.get(key, {}).get("state") == "accepted":
+            return "already acknowledged"
+        # Stable identity also collapses a retry after a lost provider response.
+        notification_id = str(uuid.uuid5(uuid.NAMESPACE_URL, "ironroad-app-update:" + key))
+        ledger[key] = {"state": "pending", "apnsID": notification_id}
+        atomic_json(path, ledger)
+        send_update_push(self.directory, platform, identifier, version, build_number,
+                         self.status["revision"], notification_id)
+        ledger[key] = {"state": "accepted", "apnsID": notification_id, "acceptedAt": now()}
+        atomic_json(path, ledger)
+        return "update notice accepted by Apple"
+
     def install_pair(self, devices, products, version, build_number, force=False):
         failures = []
         self.phase("installing")
@@ -250,18 +272,16 @@ class Updater:
                     raise UpdateError("Installed version did not match the built product.")
                 state.update(after, state="installed and verified")
                 self.phase("installing")
-                self.device_result(["device", "process", "launch", "--device", identifier,
-                                    "--terminate-existing", BUNDLES[platform]], f"{platform}-launch")
-                state["state"] = "installed, verified and launched"
-            except (UpdateError, OSError, ValueError, KeyError) as error:
+                state["notice"] = self.send_notice(platform, identifier, version, build_number)
+            except (UpdateError, PushError, OSError, ValueError, KeyError, subprocess.SubprocessError) as error:
                 state["error"] = str(error)
                 if not state["state"].startswith("installed and verified"):
                     state["state"] = "not verified"
                 failures.append(platform)
             self.phase("installing")
         if failures:
-            raise UpdateError("Update incomplete for " + ", ".join(failures) +
-                              ". Unlock/connect the devices and rerun make update; verified installs are retained.")
+            raise UpdateError("Update or acknowledgement incomplete for " + ", ".join(failures) +
+                              ". See each device's error and rerun make update; verified installs are retained.")
 
     def run(self, args):
         self.phase("fetching")
@@ -276,6 +296,10 @@ class Updater:
         build_number = self.execute(["git", "-C", self.root, "rev-list", "--count", revision])
         if not re.fullmatch(r"[1-9][0-9]*", build_number):
             raise UpdateError("Could not derive a build number from the source history.")
+        # Keep operator candidates distinct from merged master even when two
+        # branches have the same commit count. Master builds have no suffix.
+        if args.revision:
+            build_number += ".1"
         self.phase("checking", revision=revision, buildNumber=build_number,
                    source="explicit revision" if args.revision else "merged master")
         devices = {}

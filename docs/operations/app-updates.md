@@ -32,9 +32,18 @@ The updater fetches `origin/master` and uses its exact committed contents in a
 dedicated detached worktree. It builds the existing Ironroad iPhone app, embedded
 Watch app and both notification extensions with normal developer signing. It
 checks their identities, matching versions and signatures before installing.
-It queries each physical device afterwards to confirm the installed build and
-then launches the app. A successful install with a blocked launch remains
-distinct from a fully completed update in the receipt.
+It queries each physical device afterwards to confirm the installed build, then
+sends that device an ordinary push: “Ironroad updated — Version … is installed
+on your iPhone/Apple Watch.” It never launches or activates either app. Tapping
+the notification opens the app normally; dismissing it needs no app interaction.
+These notices do not enter the workout inbox or award XP.
+
+Installation and acknowledgement are reported separately. An APNs failure keeps
+the successful install and a pending notice for retry. Accepted notices are saved
+in a local ledger, so repeating the same update does not send them again. A stable
+APNs collapse identifier also covers retries after a lost response; Apple controls
+display and cannot guarantee exactly-once delivery. A receipt says “accepted by
+Apple”, not “seen by the user”. Existing notification permissions and Focus apply.
 
 The app version appears at the bottom of Settings on both devices. For example,
 `0.1.0 (700)` is the marketing version and build number. The following line is
@@ -87,28 +96,68 @@ python3 scripts/update_apps.py --background --phone 'phone name' --watch 'watch 
 A per-repository lock prevents overlapping runs across worktrees. If one device
 fails after the other succeeds, its individual result stays in the receipt.
 Reconnect/unlock it and run the command again; an already matching install is
-retained and its launch retried. A crashed updater is reported as interrupted
+retained and a failed acknowledgement is retried. A crashed updater is reported as interrupted
 once its lock is gone. No scheduled daemon is installed: run `make update` when
 you want the newest merged build. The Mac must remain awake and connected while
 the build and installation complete.
 
 ## Server releases and developer verification
 
-App installation and Fly deployment are separate. This command runs no Fly
-commands and cannot activate server-only mechanics. Follow the existing release
+App installation and Fly deployment are separate. For update notices, this
+command uses authenticated Fly SSH to read the mapped device's existing push
+registration. It does not deploy Fly or activate server-only mechanics. Follow the existing release
 runbook when a change also needs a backend deployment. Pulling Git changes alone
 does not update installed apps or the running server.
 
 Before merging updater changes, an operator can build/audit a fully committed
 candidate with `python3 scripts/update_apps.py --build-only --revision <full SHA>`.
-Omit `--build-only` to install that candidate; explicit revisions always install,
-because branch commit counts can coincide. Return both devices to merged master
+Omit `--build-only` to install that candidate; candidate builds add `.1` to the
+build number and always install, because branch commit counts can coincide.
+They cannot be mistaken for a matching daily master build. Return both devices to merged master
 with ordinary `make update` afterwards. Do not use `--revision` for routine daily
 updates, or mix the managed build directory with `build-for-testing` products.
 
 Regression checks are `make test-updater` and `scripts/regenerate-project.sh
 --check`, followed by the platform compile gates and actual signed-product/device
 verification. The updater never claims a physical install from a simulator run.
+
+## One-time setup for update acknowledgements
+
+This Mac's private `ironroad-updates/push-config.json` records the existing Fly
+app/Machine, database path and owner, Apple team/key IDs and local `.p8` path, and
+a mapping from each CoreDevice identifier to its confirmed push installation ID.
+It contains no APNs tokens or private-key contents. Ollie's pair was already
+qualified for real workout pushes on September 9; setup binds those two unique
+enabled sandbox registrations to that same physical pair. Other devices need
+their own confirmed mapping; the updater never guesses a token from another
+device or falls back to another owner/environment/topic.
+
+The configuration fields are `flyApp`, `machine`, `database`, `user`, `keyPath`,
+`keyID`, `teamID` and `devices`. Each `devices` entry uses the CoreDevice ID as its
+key and stores `platform` (`iOS`/`watchOS`) plus `installationID`. An operator can
+list eligible non-secret registration IDs with `python3 scripts/update_push.py
+--list-installations`; complete the device mapping only after confirming which
+physical installations they belong to. If the Fly Machine is replaced, update
+its ID in this local configuration.
+
+The production image deliberately has no SQLite command-line tools. A small
+repository-owned C helper is compiled once using the pinned Linux builder image
+and cached locally, then copied into the Machine's temporary directory. Docker
+is required for this first compilation (or after that helper's source changes).
+Its only queries select push registrations, with SQLite opened read-only and
+explicit owner/platform/installation/environment/topic/enabled filters. It cannot
+write the database, migrate it, or read workouts. It runs as the existing
+`ironroad` OS user and is restored automatically if the temporary file disappears.
+No packages are installed in the running server.
+
+The Mac signs the alert with CryptoKit using the existing Apple key and sends it
+directly to sandbox APNs over HTTPS. Device tokens travel from Fly through SSH
+and into the sender through stdin, remaining in memory. They, JWTs and key
+contents never appear in process arguments, normal logs or receipts. This
+operator path requires the existing Fly login, Docker cache/setup and local
+Apple key; it adds no new public server endpoint or phone-held credentials.
+Fresh app installations must have been opened and granted notification access
+once before update acknowledgements can use an existing registration.
 
 Apple references: [command-line tools](https://developer.apple.com/documentation/xcode/xcode-command-line-tool-reference),
 [running on physical devices](https://developer.apple.com/documentation/Xcode/running-your-app-on-simulated-or-physical-devices),

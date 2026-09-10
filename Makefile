@@ -14,4 +14,4 @@ update-check:
 	python3 scripts/update_apps.py --check
 
 test-updater:
-	python3 -m unittest discover -s scripts/tests -p 'test_update_apps.py' -v
+	python3 -m unittest discover -s scripts/tests -p 'test_update_*.py' -v
