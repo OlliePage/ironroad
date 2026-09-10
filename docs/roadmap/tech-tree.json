@@ -5221,21 +5221,6 @@
       "branch": "codex/kinetics-forge-concept"
     },
     {
-      "id": "sh-phone-gate-release",
-      "area": "shell",
-      "title": "Closed gate and connected phone frame",
-      "status": "branch",
-      "size": "M",
-      "summary": "Replace unfinished world in workout release with approved text-free gate; join navigation rails with slim bounded bronze edges.",
-      "depends": [],
-      "evidence": [
-        "design/reviews/2026-09-10-phone-gate/README.md",
-        "design/reviews/2026-09-10-phone-gate/verification.txt"
-      ],
-      "updated": "2026-09-10",
-      "branch": "codex/phone-gate-release"
-    },
-    {
       "id": "pr-personal-record-bonus",
       "area": "progression",
       "title": "Personal-record XP bonus",
@@ -5265,6 +5250,21 @@
       ],
       "updated": "2026-09-10",
       "branch": "codex/kinetics-forge-concept"
+    },
+    {
+      "id": "sh-phone-gate-release",
+      "area": "shell",
+      "title": "Closed gate and connected phone frame",
+      "status": "branch",
+      "size": "M",
+      "summary": "Replace unfinished world in workout release with approved text-free gate; join navigation rails with slim bounded bronze edges.",
+      "depends": [],
+      "evidence": [
+        "design/reviews/2026-09-10-phone-gate/README.md",
+        "design/reviews/2026-09-10-phone-gate/verification.txt"
+      ],
+      "updated": "2026-09-10",
+      "branch": "codex/phone-gate-release"
     }
   ],
   "branches": [
