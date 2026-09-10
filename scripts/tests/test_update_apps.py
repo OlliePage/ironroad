@@ -187,9 +187,19 @@ class UpdateTests(unittest.TestCase):
 
     def test_device_command_requires_successful_json_result(self):
         def execute(arguments, **kwargs):
-            Path(arguments[-1]).write_text(json.dumps({"info": {"outcome": "failure"}, "result": {"apps": []}}))
+            Path(arguments[arguments.index("--json-output") + 1]).write_text(
+                json.dumps({"info": {"outcome": "failure"}, "result": {"apps": []}}))
         with self.assertRaisesRegex(up.UpdateError, "did not report success"):
             self.updater(execute=execute).installed("iOS", "phone", "query")
+
+    def test_launch_keeps_tool_flags_out_of_app_arguments(self):
+        def execute(arguments, **kwargs):
+            self.assertLess(arguments.index("--json-output"), arguments.index("launch"))
+            self.assertEqual(arguments[-1], up.BUNDLES["iOS"])
+            Path(arguments[arguments.index("--json-output") + 1]).write_text(
+                json.dumps({"info": {"outcome": "success"}, "result": {}}))
+        self.updater(execute=execute).device_result(
+            ["device", "process", "launch", "--device", "phone", "--terminate-existing", up.BUNDLES["iOS"]], "launch")
 
     def test_build_output_and_stage_messages_reach_persistent_log(self):
         path = self.run_directory / "update.log"

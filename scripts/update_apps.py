@@ -204,7 +204,9 @@ class Updater:
     def device_result(self, arguments, name):
         path = self.run_directory / f"{name}.json"
         path.unlink(missing_ok=True)
-        self.execute(["xcrun", "devicectl", *arguments, "--timeout", "60", "--json-output", path], timeout=75)
+        # Place tool options before the subcommand. Launch accepts trailing
+        # application arguments, which must never swallow our JSON/log options.
+        self.execute(["xcrun", "devicectl", "--timeout", "60", "--json-output", path, *arguments], timeout=75)
         payload = json.loads(path.read_text())
         if payload.get("info", {}).get("outcome") != "success":
             raise UpdateError(f"Device command {name} did not report success.")
