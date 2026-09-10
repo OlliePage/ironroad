@@ -116,6 +116,7 @@ struct WatchWorkoutOutcomeScreen: View {
     private func canonical(_ outcome: WorkoutOutcomePayload) -> some View {
         ScrollView {
             VStack(spacing: 10) {
+                if let receipt = outcome.kinetics { KineticsRewardView(receipt: receipt, animate: outcome.seenAt == nil) }
                 ForEach(WatchLevelUpGain.gains(in: .outcome(outcome)), id: \.skill) { gain in
                     WatchLevelUpDialog(gain: gain)
                 }

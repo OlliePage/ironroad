@@ -236,6 +236,7 @@ func performReplay(anchor: Date?, reason: ProjectionReason, now: Date, in db: Da
             INSERT INTO rolling_best (user_id, exercise_id, peak, reference_value, last_observation) VALUES (?, ?, ?, ?, ?)
             """, arguments: [user.rawValue, id, best.peak, best.referenceValue, best.lastObservation.timeIntervalSince1970])
     }
+    try reconcileKinetics(in: db, for: user)
     let after = try readTotals(in: db, for: user)
     try WorkoutScoring.validate(totals: Dictionary(uniqueKeysWithValues: after.map { ($0.skill, $0) }))
     var changed: [Skill: (before: Int, after: Int)] = [:]

@@ -134,6 +134,6 @@ struct PhoneOutcomeProgressionInboxTests {
         #expect(inbox.canonicalRevision == 1)
         #expect(await api.markedEventIDs() == [outcome.id])
         inbox.selectBanner()
-        #expect(inbox.presentedDetail == .canonical(outcome))
+        #expect(inbox.presentedDetail == .canonical(phoneOutcomeCopy(outcome, seenAt: Date(timeIntervalSince1970: 2_000))))
     }
 }

@@ -466,7 +466,7 @@ final class PhoneOutcomeInbox: ObservableObject {
     private static func changedFacts(_ lhs: ProgressionInboxItem, _ rhs: ProgressionInboxItem) -> Bool {
         switch (lhs, rhs) {
         case (.outcome(let old), .outcome(let new)):
-            old.schemaVersion != new.schemaVersion || old.progression != new.progression
+            old.schemaVersion != new.schemaVersion || old.progression != new.progression || old.kinetics != new.kinetics
         case (.correction(let old), .correction(let new)):
             old.cause != new.cause || old.sourceWorkoutID != new.sourceWorkoutID
                 || old.occurredAt != new.occurredAt || old.finalizedAt != new.finalizedAt
@@ -659,6 +659,10 @@ final class PhoneOutcomeInbox: ObservableObject {
             }
             if previous.map({ Self.changedFacts($0, seen) }) ?? true {
                 accept(seen, automaticallyPresent: false)
+            } else {
+                // Keep the current presentation stable, but reopening the
+                // cached receipt must know it has already been acknowledged.
+                canonicalByID[eventID] = seen
             }
             let remaining = pendingReceiptIDs.subtracting([eventID])
             try receiptPersistence.save(remaining, scope: activeIdentity.readScope)
@@ -722,6 +726,13 @@ final class PhoneOutcomeInbox: ObservableObject {
 
     func selectBanner() {
         guard let current = banner else { return }
+        // Acknowledging a rendered banner keeps its visible content stable.
+        // Opening it must use the saved seen receipt, so the forge cannot replay.
+        if let item = current.item, let saved = canonicalByID[current.id],
+           !Self.changedFacts(item, saved) {
+            open(saved)
+            return
+        }
         switch current {
         case .canonical(let outcome): open(outcome)
         case .correction(let correction): open(.correction(correction))

@@ -23,6 +23,7 @@ public struct ServerStores: Sendable {
     // them optional: a router built without them simply serves no
     // notification routes, which is what the QA server and every existing
     // test want. Production supplies all four.
+    public let kinetics: (any KineticsStore)?
     public let workoutOutcomes: (any WorkoutOutcomeStore)?
     public let notificationPreferences: (any NotificationPreferenceStore)?
     public let devicePushRegistrations: (any DevicePushRegistrationStore)?
@@ -93,6 +94,7 @@ public struct ServerStores: Sendable {
         workoutEnergyXP: any WorkoutEnergyXPStore,
         workoutEnergyXPTimeouts: any WorkoutEnergyXPTimeoutStore,
         workoutOutcomes: (any WorkoutOutcomeStore)? = nil,
+        kinetics: (any KineticsStore)? = nil,
         notificationPreferences: (any NotificationPreferenceStore)? = nil,
         devicePushRegistrations: (any DevicePushRegistrationStore)? = nil,
         notificationOutbox: (any NotificationOutbox)? = nil,
@@ -138,6 +140,7 @@ public struct ServerStores: Sendable {
         self.workoutEnergyXP = workoutEnergyXP
         self.workoutEnergyXPTimeouts = workoutEnergyXPTimeouts
         self.workoutOutcomes = workoutOutcomes
+        self.kinetics = kinetics
         self.notificationPreferences = notificationPreferences
         self.devicePushRegistrations = devicePushRegistrations
         self.notificationOutbox = notificationOutbox

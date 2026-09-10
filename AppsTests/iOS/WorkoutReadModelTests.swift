@@ -6,6 +6,27 @@ import Testing
 @Suite("Workout read models", .serialized)
 @MainActor
 struct WorkoutReadModelTests {
+    @Test("Kinetics shares scoped offline snapshots and rejects malformed carry")
+    func kineticsSnapshotOwnership() async throws {
+        let fixture = WorkoutReadFixture()
+        defer { fixture.removeCache() }
+        let wallet = KineticsWallet(balance: 6, remainderUnits: 2_000_000)
+        let base = workoutSkillsFixture()
+        let payload = SkillsPayload(skills: base.skills, totalLevel: base.totalLevel, kinetics: wallet)
+        let api = ControlledWorkoutRead(payload)
+        let skills = fixture.skills(api: api)
+        await skills.refresh()
+        #expect(skills.kinetics == wallet)
+        #expect(fixture.skills(api: api).kinetics == wallet)
+        fixture.settings.readKey = "another-account"
+        skills.configurationDidChange()
+        #expect(skills.kinetics == nil)
+        #expect(throws: SkillsAPIError.self) {
+            try ReadPayloadValidation.skills(.init(skills: base.skills, totalLevel: base.totalLevel,
+                kinetics: .init(balance: 6, remainderUnits: 4_000_000)))
+        }
+    }
+
     @Test("Journey selection loss rejects an in-flight write before its view disappearance arrives")
     func outgoingJourneySelectionRejectsLateHistoryWrite() async throws {
         let fixture = WorkoutReadFixture()

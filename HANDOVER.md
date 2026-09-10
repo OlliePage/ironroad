@@ -122,7 +122,7 @@ terminal results never change on a mode switch. The wire status stays
 `neutralUnavailable`. Newly finalised receipts include stored muscle memory
 and use Stats' decayed totals; Energy payloads and set history keep their trace
 XP contract. W1 takes v33, S1 repairs take v34, import recovery takes v35, per-skill
-notifications take v36, and F1 starts at v37. The v23–v32 reservations remain unchanged, including S2 v25. Read
+notifications take v36, and Kinetics takes v37 and F1 starts at v38. The v23–v32 reservations remain unchanged, including S2 v25. Read
 the [W1 work order](docs/superpowers/plans/2026-09-08-immediate-workout-outcomes.md)
 for its original verification checkpoints. S1/S2 and the remaining first-slice
 implementation merged in PR #60; v7 now selects immediate neutral outcomes.

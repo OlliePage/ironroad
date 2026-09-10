@@ -5,6 +5,29 @@ import Testing
 
 @Suite("Current Stats receipt client")
 struct WorkoutOutcomeProgressionClientTests {
+    @Test("Kinetics receipts decode through detail, list and seen; requests opt in")
+    func kineticsCapability() async throws {
+        let seed = try phoneProgressionOutcomeFixture()
+        var json = try #require(JSONSerialization.jsonObject(with: APIJSONCoding.encode(seed)) as? [String: Any])
+        let forge = try Kinetics.forge(xp: seed.totalXP, bankedUnits: 3_990_000)
+        json["kinetics"] = try JSONSerialization.jsonObject(with: JSONEncoder().encode(forge))
+        let data = try JSONSerialization.data(withJSONObject: json)
+        let recorder = ProgressionHTTPRecorder(data: data)
+        let result = try await progressionClient(recorder).outcome(eventID: seed.id)
+        #expect(result.kinetics == forge)
+        #expect(await recorder.requests.first?.value(forHTTPHeaderField: "X-Ironroad-Kinetics") == "1")
+        let list = ProgressionHTTPRecorder(data: try progressionListData([result]))
+        #expect(try await progressionClient(list).unseenOutcomes().outcomes.first?.kinetics == forge)
+        json["seenAt"] = "1970-01-01T00:20:00Z"
+        let write = ProgressionHTTPRecorder(data: try JSONSerialization.data(withJSONObject: json))
+        #expect(try await progressionClient(write).markSeen(eventID: seed.id).kinetics == forge)
+        #expect(await write.requests.first?.value(forHTTPHeaderField: "X-Ironroad-Kinetics") == "1")
+        let encoder = APIJSONCoding.makeEncoder()
+        encoder.userInfo[Kinetics.omitFromOutcomeEncoding] = true
+        let old = try #require(JSONSerialization.jsonObject(with: encoder.encode(result)) as? [String: Any])
+        #expect(old["kinetics"] == nil)
+    }
+
     @Test("Schema two detail, mixed list and seen receipts preserve raw awards and signed Stats")
     func readsBothSchemasAndSeenWithScopedCredentials() async throws {
         let outcome = try phoneProgressionOutcomeFixture()

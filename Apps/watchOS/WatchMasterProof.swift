@@ -31,7 +31,7 @@ enum WatchMasterProof {
             return .init(skill: skill.rawValue, displayName: skill.displayName, level: level,
                 earnedXP: Double(xp), grantedXP: 0, totalXP: Double(xp),
                 xpToNextLevel: LevelCurve.xpToNextLevel(fromXP: xp), progress: Double(xp - floor) / Double(ceiling - floor))
-        }, totalLevel: levels.reduce(0,+))
+        }, totalLevel: levels.reduce(0,+), kinetics: .init(balance: 6, remainderUnits: 2_000_000))
     }
     static func hub(settings: ConnectionSettings, notifications: WatchNotificationCoordinator) -> WatchWorkoutHub {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent("watch-master-" + UUID().uuidString)
@@ -107,7 +107,7 @@ enum WatchMasterProof {
         case "energy": [.energy]
         case "recovery": [.recovery]
         case "resources": [.resources]
-        case "move": [.journey]
+        case "move", "kinetics": [.journey]
         case "history": [.tab(.adventureLog)]
         case "skill", "levelup", "item", "receipt", "notification": [.proof(screen!)]
         default: []

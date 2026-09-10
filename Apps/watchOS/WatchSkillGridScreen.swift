@@ -66,6 +66,7 @@ struct WatchProgressHomeScreen: View {
 
             ScrollView {
                 VStack(spacing: 7) {
+                    if let wallet = viewModel.kinetics { KineticsWalletView(wallet: wallet) }
                     progressContent
 
                     WatchHomeSectionHeading(

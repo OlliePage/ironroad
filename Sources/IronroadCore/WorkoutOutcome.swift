@@ -168,6 +168,7 @@ public struct WorkoutOutcomePayload: Codable, Sendable, Equatable, Identifiable 
         case reward
         case presentation
         case seenAt
+        case kinetics
     }
 
     public let schemaVersion: Int
@@ -188,6 +189,7 @@ public struct WorkoutOutcomePayload: Codable, Sendable, Equatable, Identifiable 
     public let reward: WorkoutOutcomeReward?
     public let presentation: WorkoutOutcomePresentationPayload
     public let seenAt: Date?
+    public let kinetics: KineticsForgeReceipt?
 
     public init(
         schemaVersion: Int = 1,
@@ -206,7 +208,8 @@ public struct WorkoutOutcomePayload: Codable, Sendable, Equatable, Identifiable 
         reward: WorkoutOutcomeReward?,
         presentation: WorkoutOutcomePresentationPayload,
         seenAt: Date?,
-        progression: WorkoutOutcomeProgressionSnapshot? = nil
+        progression: WorkoutOutcomeProgressionSnapshot? = nil,
+        kinetics: KineticsForgeReceipt? = nil
     ) {
         self.schemaVersion = schemaVersion
         self.id = id
@@ -225,6 +228,7 @@ public struct WorkoutOutcomePayload: Codable, Sendable, Equatable, Identifiable 
         self.reward = reward
         self.presentation = presentation
         self.seenAt = seenAt
+        self.kinetics = kinetics
     }
 
     @discardableResult
@@ -252,6 +256,7 @@ public struct WorkoutOutcomePayload: Codable, Sendable, Equatable, Identifiable 
         reward = try container.decodeIfPresent(WorkoutOutcomeReward.self, forKey: .reward)
         presentation = try container.decode(WorkoutOutcomePresentationPayload.self, forKey: .presentation)
         seenAt = try container.decodeIfPresent(Date.self, forKey: .seenAt)
+        kinetics = try container.decodeIfPresent(KineticsForgeReceipt.self, forKey: .kinetics)
         try validateWorkoutOutcome(self)
     }
 
@@ -275,10 +280,14 @@ public struct WorkoutOutcomePayload: Codable, Sendable, Equatable, Identifiable 
         try container.encode(reward, forKey: .reward)
         try container.encode(presentation, forKey: .presentation)
         try container.encode(seenAt, forKey: .seenAt)
+        if encoder.userInfo[Kinetics.omitFromOutcomeEncoding] as? Bool != true {
+            try container.encodeIfPresent(kinetics, forKey: .kinetics)
+        }
     }
 }
 
 public func validateWorkoutOutcome(_ outcome: WorkoutOutcomePayload) throws {
+    try outcome.kinetics?.validate()
     guard (1...2).contains(outcome.schemaVersion) else {
         throw WorkoutOutcomeValidationError.unsupportedSchemaVersion(outcome.schemaVersion)
     }

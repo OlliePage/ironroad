@@ -18,7 +18,7 @@ struct WatchWorkoutsRootScreen: View {
                     brand.font(IronroadStyle.gameFont(size: 12))
                         .padding(.leading, 11).padding(.top, 7)
                 }
-                WatchResourceIsland(settings: settings, character: hub.character, journey: hub.journey)
+                WatchResourceIsland(settings: settings, character: hub.character, skills: hub.skills)
                     .padding(.horizontal, 9).padding(.bottom, 2)
                 }
             } else {
@@ -42,7 +42,7 @@ struct WatchWorkoutsRootScreen: View {
                         } else {
                             WatchDashboardOverview(skills: hub.skills, results: hub.results,
                                 notifications: notifications, size: proxy.size)
-                            WatchResourceIsland(settings: settings, character: hub.character, journey: hub.journey, expanded: true)
+                            WatchResourceIsland(settings: settings, character: hub.character, skills: hub.skills, expanded: true)
                         }
                     }
                     .padding(.horizontal, 4).padding(.bottom, 9)

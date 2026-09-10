@@ -489,6 +489,7 @@ struct WorkoutOutcomeClient: Sendable {
         request.timeoutInterval = Self.timeout
         request.setValue(key, forHTTPHeaderField: "Authorization")
         request.setValue("application/json", forHTTPHeaderField: "Accept")
+        request.setValue("1", forHTTPHeaderField: "X-Ironroad-Kinetics")
         return request
     }
 
@@ -512,6 +513,7 @@ struct WorkoutOutcomeClient: Sendable {
         request.timeoutInterval = Self.timeout
         request.setValue(key, forHTTPHeaderField: "Authorization")
         request.setValue("application/json", forHTTPHeaderField: "Accept")
+        request.setValue("1", forHTTPHeaderField: "X-Ironroad-Kinetics")
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.httpBody = data
         return request
@@ -722,24 +724,35 @@ private struct StrictWorkoutOutcome: Decodable, Sendable {
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: Keys.self)
         let version = try container.decode(Int.self, forKey: .schemaVersion)
-        let keys: Set<String>
+        var keys: Set<String>
         switch version {
         case 1: keys = Self.legacyKeys
         case 2: keys = Self.legacyKeys.union(["progression"])
         default: throw WorkoutOutcomeClientError.malformedResponse
+        }
+        if container.contains(.kinetics) {
+            keys.insert("kinetics")
+            _ = try container.decode(StrictKinetics.self, forKey: .kinetics)
         }
         try requireExactOutcomeKeys(decoder, keys: keys)
         if version == 2 { _ = try container.decode(StrictProgression.self, forKey: .progression) }
         value = try WorkoutOutcomePayload(from: decoder)
     }
 
-    private enum Keys: String, CodingKey { case schemaVersion, progression }
+    private enum Keys: String, CodingKey { case schemaVersion, progression, kinetics }
     private static let legacyKeys: Set<String> = [
         "schemaVersion", "id", "source", "sourceWorkoutID", "workoutID",
         "workoutTitle", "occurredAt", "finalizedAt", "energyXP", "totalXP",
         "totalLevelBefore", "totalLevelAfter", "skillAwards", "reward",
         "presentation", "seenAt"
     ]
+}
+
+private struct StrictKinetics: Decodable {
+    init(from decoder: Decoder) throws {
+        try requireExactOutcomeKeys(decoder, keys: ["eligibleUnits", "forged", "remainderBefore", "remainderAfter", "balanceAfter"])
+        try KineticsForgeReceipt(from: decoder).validate()
+    }
 }
 
 private struct StrictProgression: Decodable {

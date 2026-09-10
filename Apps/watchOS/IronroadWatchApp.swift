@@ -99,9 +99,9 @@ struct IronroadWatchApp: App {
                     case .tab(.quests):
                         WatchQuestsScreen(model: workouts.quests, refresh: { await workouts.refresh() })
                     case .journey:
-                        WatchJourneyScreen(journey: workouts.journey)
+                        WatchJourneyScreen(skills: workouts.skills)
                     case .resources:
-                        WatchResourcesScreen(settings: settings, character: workouts.character, journey: workouts.journey,
+                        WatchResourcesScreen(settings: settings, character: workouts.character, skills: workouts.skills,
                             refresh: { await workouts.refresh() })
                     case .recovery:
                         WatchRecoveryScreen(settings: settings)

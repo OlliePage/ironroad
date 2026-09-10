@@ -190,6 +190,7 @@ struct SQLiteWorkoutOutcomeFinalizer: Sendable {
               WorkoutHistoryConstants.default.reconciles(totalXP, terminalEnergy.awardedXP + bonusTotalXP) else {
             throw SQLiteWorkoutOutcomeFinalizerError.invalidProgression(workoutID: workoutID)
         }
+        let forged = try forgeKinetics(workoutID: workoutID, xp: totalXP, occurredAt: shell.occurredAt, in: db, for: user)
         let totalLevelBefore = beforeTotals.reduce(0) { $0 + $1.level }
         let totalLevelAfter = afterTotals.reduce(0) { $0 + $1.level }
         let progression: WorkoutOutcomeProgressionSnapshot? = schemaVersion == 2 ? .init(
@@ -320,7 +321,7 @@ struct SQLiteWorkoutOutcomeFinalizer: Sendable {
                 presentation.category.rawValue,
                 presentation.categoryIdentifier.rawValue,
                 presentation.title,
-                presentation.body,
+                presentation.body + (forged.map { " Forged \($0.forged) Kinetics." } ?? ""),
                 presentation.iconToken.rawValue,
                 presentation.actionIdentifier.rawValue,
                 presentation.actionTitle,
@@ -348,7 +349,7 @@ struct SQLiteWorkoutOutcomeFinalizer: Sendable {
 
         // Per-skill notices replace the aggregate only when level-ups are
         // selected. Otherwise preserve the existing summary/reward preferences.
-        if levelNotices.isEmpty || !preferences.levelUps, deliveryCreationEnabled, presented.isPushEligible {
+        if levelNotices.isEmpty || !preferences.levelUps || ((forged?.forged ?? 0) > 0 && preferences.workoutSummaries), deliveryCreationEnabled, presented.isPushEligible {
             // Only this user's own registered devices: a push about one
             // account's workout must never reach another account's phone.
             let registrations = try Row.fetchAll(
@@ -647,7 +648,8 @@ func readStoredWorkoutOutcome(
             route: route
         ),
         seenAt: seenAt.map(Date.init(timeIntervalSince1970:)),
-        progression: progression
+        progression: progression,
+        kinetics: try readKineticsReceipt(workoutID: row["source_workout_id"], in: db, for: user)
     )
     do {
         return try outcome.validated()

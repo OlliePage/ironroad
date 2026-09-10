@@ -55,6 +55,7 @@ public enum WebhookRouter {
         workoutEnergyXP: (any WorkoutEnergyXPStore)? = nil,
         workoutEnergyXPConstants: WorkoutEnergyXPConstants = .default,
         workoutOutcomes: (any WorkoutOutcomeStore)? = nil,
+        kinetics: (any KineticsStore)? = nil,
         notificationPreferences: (any NotificationPreferenceStore)? = nil,
         devicePushRegistrations: (any DevicePushRegistrationStore)? = nil,
         fights: (any FightStore)? = nil,
@@ -172,8 +173,11 @@ public enum WebhookRouter {
             }
 
             let totals: [SkillTotals]
+            let wallet: KineticsWallet?
             do {
-                totals = try await xpStore.totals(for: try currentUser.user(origin: .apiRequest))
+                let user = try currentUser.user(origin: .apiRequest)
+                totals = try await xpStore.totals(for: user)
+                wallet = try await kinetics?.wallet(for: user)
             } catch {
                 logger.error("Could not read skill totals", metadata: [
                     "error": .string(String(describing: error))
@@ -182,7 +186,7 @@ public enum WebhookRouter {
             }
 
             var buffer = ByteBuffer()
-            try buffer.writeJSONEncodable(SkillsPayload(totals: totals))
+            try buffer.writeJSONEncodable(SkillsPayload(totals: totals, kinetics: wallet))
             return Response(
                 status: .ok,
                 headers: [.contentType: "application/json"],
@@ -930,7 +934,7 @@ public enum WebhookRouter {
                             limit: limit,
                             for: try currentUser.user(origin: .apiRequest)
                         )
-                    )
+                    ), kinetics: request.headers[.init("X-Ironroad-Kinetics")!] == "1"
                 )
             } catch {
                 logger.error("Could not read unseen workout outcomes")
@@ -959,7 +963,7 @@ public enum WebhookRouter {
             do {
                 let user = try currentUser.user(origin: .apiRequest)
                 if let outcome = try await workoutOutcomes.outcome(eventID: eventID, for: user) {
-                    return try apiJSONResponse(.ok, outcome)
+                    return try apiJSONResponse(.ok, outcome, kinetics: request.headers[.init("X-Ironroad-Kinetics")!] == "1")
                 }
                 if let correction = try await workoutOutcomes.correction(eventID: eventID, for: user) {
                     return try apiJSONResponse(.ok, correction)
@@ -1005,7 +1009,7 @@ public enum WebhookRouter {
                 let user = try currentUser.user(origin: .apiRequest)
                 let seenAt = now()
                 if let outcome = try await workoutOutcomes.markSeen(eventID: eventID, at: seenAt, for: user) {
-                    return try apiJSONResponse(.ok, outcome)
+                    return try apiJSONResponse(.ok, outcome, kinetics: request.headers[.init("X-Ironroad-Kinetics")!] == "1")
                 }
                 if let correction = try await workoutOutcomes.markCorrectionSeen(eventID: eventID, at: seenAt, for: user) {
                     return try apiJSONResponse(.ok, correction)
@@ -2122,12 +2126,15 @@ private func isCanonicalInstallationID(_ value: String) -> Bool {
 
 private func apiJSONResponse<Value: Encodable>(
     _ status: HTTPResponse.Status,
-    _ value: Value
+    _ value: Value,
+    kinetics: Bool = true
 ) throws -> Response {
-    Response(
+    let encoder = APIJSONCoding.makeEncoder()
+    encoder.userInfo[Kinetics.omitFromOutcomeEncoding] = !kinetics
+    return Response(
         status: status,
         headers: [.contentType: "application/json"],
-        body: .init(byteBuffer: ByteBuffer(data: try APIJSONCoding.encode(value)))
+        body: .init(byteBuffer: ByteBuffer(data: try encoder.encode(value)))
     )
 }
 

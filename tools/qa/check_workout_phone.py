@@ -189,7 +189,8 @@ with tempfile.TemporaryDirectory(prefix='ironroad-w7-phone-data-') as directory:
                 except (OSError, urllib.error.URLError):
                     require(time.monotonic() < deadline, 'Disposable QA server did not become ready.')
                     time.sleep(0.1)
-            now = datetime.now(timezone.utc).replace(microsecond=0)
+            request("/dev/clock/advance", "POST", {"seconds": 120}, credentials["webhook"])
+            now = datetime.now(timezone.utc).replace(microsecond=0) + timedelta(seconds=120)
             # Preserve fractional created/updated intervals in the captured
             # fixture as well as every exercise/set value; only ID/dates move.
             iso = lambda date: date.isoformat().replace('+00:00', 'Z')
@@ -237,6 +238,8 @@ with tempfile.TemporaryDirectory(prefix='ironroad-w7-phone-data-') as directory:
             outcomes = request('/outcomes?state=unseen&limit=20', credential=credentials['read'])
             mass = request('/body-mass', credential=credentials['read'])
             verified_final_state(state, outcomes, mass)
+            require(state.get('kinetics') == {'balance': 0, 'remainderUnits': 0},
+                'Deleting the test workout must remove its Kinetics and carry.')
             receipt = dict(exitCode=result.returncode, realHTTPS=True, applicationFixtureMode=False,
                 fixture='qa/fixtures/full-body-a.json',
                 fixtureSHA256=hashlib.sha256(fixture_bytes).hexdigest(),
