@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Ironroad Tech Tree",
-    "asOf": "2026-09-10",
+    "asOf": "2026-09-11",
     "master": "c0b68e2",
     "artifactUrl": "https://claude.ai/code/artifact/83226f18-9293-408c-840b-0bdaaba66308",
     "schematic": "docs/roadmap/production-schematic.md",
@@ -5180,15 +5180,17 @@
       "id": "pl-kinetics-device-release",
       "area": "platform",
       "title": "Kinetics signed device release",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "Reproduce the generated project and finish the physical iPhone and Watch release",
-      "session": "codex/kinetics-device-release — Normalize the package reference and qualify the signed physical build",
       "depends": [
         "pr-kinetics-workout-release"
       ],
-      "evidence": [],
-      "updated": "2026-09-10"
+      "evidence": [
+        "docs/operations/2026-09-11-kinetics-device-release.md"
+      ],
+      "updated": "2026-09-11",
+      "branch": "codex/kinetics-device-release"
     },
     {
       "id": "sh-phone-progression-items",
