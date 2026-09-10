@@ -5132,17 +5132,17 @@
       "id": "pl-device-updater-layout",
       "area": "platform",
       "title": "Keep updater tooling inside the project",
-      "status": "branch",
+      "status": "live",
       "size": "S",
       "summary": "Move the daily shortcut and agent checkout under Fitscape and preserve the project-root-only Developer directory rule.",
       "depends": [
         "pl-device-updater"
       ],
       "evidence": [
-        "AGENTS.md"
+        "AGENTS.md",
+        "docs/operations/app-updates.md"
       ],
-      "updated": "2026-09-10",
-      "branch": "codex/updater-project-layout"
+      "updated": "2026-09-10"
     },
     {
       "id": "sh-phone-progression-items",
