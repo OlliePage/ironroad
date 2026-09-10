@@ -12,7 +12,7 @@ final class IronroadUISmokeTests: XCTestCase {
         // disables root networking, persistence, HealthKit and Energy outbox
         // work. The demo argument opens Skills in the normal shared shell.
         app.launchArguments = [
-            "--ironroad-ui-smoke", "--ironroad-demo-skills"
+            "--ironroad-ui-smoke", "--ironroad-demo-world", "--ironroad-demo-skills"
         ]
         app.launch()
     }
@@ -183,7 +183,7 @@ final class IronroadUISmokeTests: XCTestCase {
         // server answered. Either proves the tap arrived.
         app.terminate()
         app = XCUIApplication()
-        app.launchArguments = ["--ironroad-ui-smoke"]
+        app.launchArguments = ["--ironroad-ui-smoke", "--ironroad-demo-world"]
         app.launchEnvironment["IRONROAD_DEMO_LEG"] = "8"
         app.launch()
 
@@ -532,5 +532,77 @@ final class IronroadUISmokeTests: XCTestCase {
 
     private func button(_ identifier: String) -> XCUIElement {
         app.buttons.matching(identifier: identifier).firstMatch
+    }
+}
+
+
+/// Normal workout-release behavior: no opt-in development world.
+@MainActor
+final class IronroadClosedGateTests: XCTestCase {
+    private var app: XCUIApplication!
+
+    override func setUpWithError() throws {
+        continueAfterFailure = false
+        app = XCUIApplication()
+        app.launchArguments = ["--ironroad-ui-smoke"]
+        app.launch()
+    }
+
+    override func tearDownWithError() throws { app.terminate() }
+
+    private func element(_ id: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(identifier: id).firstMatch
+    }
+
+    private func capture(_ name: String) {
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = name
+        shot.lifetime = .keepAlways
+        add(shot)
+    }
+
+    func testGateReplacesPlayableWorldAndMapReturnsToIt() {
+        let gate = element("phone.world.closed-gate")
+        XCTAssertTrue(gate.waitForExistence(timeout: 10))
+        XCTAssertFalse(element("phone.map.screen").exists)
+        XCTAssertFalse(element("phone.map.node.moor").exists)
+        capture("Closed gate")
+        gate.tap()
+        XCTAssertFalse(element("phone.fight.encounter").exists)
+        app.buttons["phone.navigation.skills"].tap()
+        XCTAssertTrue(element("phone.skills.screen").waitForExistence(timeout: 5))
+        capture("Skills over gate")
+        app.buttons["phone.navigation.map"].tap()
+        XCTAssertTrue(element("phone.shell.overlay").waitForNonExistence(timeout: 5))
+        XCTAssertTrue(gate.isHittable)
+        XCTAssertFalse(element("phone.route-map.screen").exists)
+        app.buttons["phone.navigation.map"].tap()
+        XCTAssertTrue(gate.isHittable)
+        XCTAssertFalse(element("phone.shell.overlay").exists)
+    }
+
+    func testReleasePanelsRemainReachableAndRetainSkillDetail() {
+        app.buttons["phone.navigation.skills"].tap()
+        XCTAssertTrue(element("phone.skills.screen").waitForExistence(timeout: 5))
+        app.buttons["phone.skills.chest"].tap()
+        XCTAssertTrue(element("phone.skill.chest.detail").waitForExistence(timeout: 5))
+        app.buttons["phone.navigation.map"].tap()
+        XCTAssertTrue(element("phone.shell.overlay").waitForNonExistence(timeout: 5))
+        app.buttons["phone.navigation.skills"].tap()
+        XCTAssertTrue(element("phone.skill.chest.detail").waitForExistence(timeout: 5))
+        for (tab, screen) in [
+            ("home", "phone.home.screen"),
+            ("inventory", "phone.inventory.screen"),
+            ("worn-equipment", "phone.equipment.screen"),
+            ("adventure-log", "phone.adventure-log.screen"),
+            ("settings", "phone.settings.screen")
+        ] {
+            app.buttons["phone.navigation.\(tab)"].tap()
+            XCTAssertTrue(element(screen).waitForExistence(timeout: 5))
+            capture(tab)
+        }
+        app.buttons["phone.settings.close"].tap()
+        XCTAssertTrue(element("phone.shell.overlay").waitForNonExistence(timeout: 5))
+        XCTAssertTrue(element("phone.world.closed-gate").isHittable)
     }
 }

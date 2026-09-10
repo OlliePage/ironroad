@@ -37,6 +37,7 @@ final class IronroadFightAcceptanceTests: XCTestCase {
         }
 
         app = XCUIApplication()
+        app.launchArguments = ["--ironroad-demo-world"]
         // A real launch: real networking, real Keychain. The avatar stands on
         // the moor den's leg (WorldMapRegion.lowlands, legIndex 8).
         app.launchEnvironment["IRONROAD_DEMO_LEG"] = "8"

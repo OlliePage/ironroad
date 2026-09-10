@@ -2,6 +2,7 @@ import SwiftUI
 
 /// One set of dimensions for the rails, attached chrome, and reveal timing.
 enum PhoneShellOverlayLayout {
+    static let sideRailWidth: CGFloat = 4
     static let topRailHeight: CGFloat = 79
     static let bottomRailHeight: CGFloat = 85
     static let panelInset: CGFloat = 4
@@ -15,7 +16,7 @@ enum PhoneShellOverlayLayout {
     static func wellFrame(in size: CGSize, inFight: Bool) -> CGRect {
         let top = inFight ? 0 : topRailHeight
         return CGRect(
-            x: 14, y: top, width: max(0, size.width - 28),
+            x: sideRailWidth, y: top, width: max(0, size.width - 2 * sideRailWidth),
             height: max(0, size.height - top - bottomRailHeight)
         )
     }
@@ -205,7 +206,7 @@ struct PhoneShellOverlay<Content: View>: View {
                         }
                         .buttonStyle(.plain)
                         .foregroundStyle(IronroadStyle.cream)
-                        .accessibilityLabel("Close \(displayed?.title ?? "panel") and return to the journey")
+                        .accessibilityLabel("Close \(displayed?.title ?? "panel")")
                         .accessibilityIdentifier("phone.shell.close")
                         .keyboardShortcut(.cancelAction)
                     }

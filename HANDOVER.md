@@ -37,6 +37,14 @@ appearance. Where they disagree, the spec wins on behaviour and the design wins
 on appearance. Read both before writing anything. They are current — do not go
 looking for newer versions.
 
+**UPCOMING PHONE SHELL — 2026-09-10.** The text-free closed gate and slim
+connected navigation frame are prepared on `codex/phone-gate-release` under
+`sh-phone-gate-release`. The release root shows the gate; Map returns to it,
+with no old chart or encounter entry. Other panels retain normal behavior.
+The border stops at the upper/lower tab rows; safe areas stay plain. Read
+[the implementation and simulator evidence](design/reviews/2026-09-10-phone-gate/README.md).
+This is a PR-stage app change, not a device install or a Kinetics implementation.
+
 **KINETICS RATE LOCKED — 2026-09-10.** The accepted design is **4,000 eligible
 workout XP per Kinetic**, pooled across skills, with skill XP retained and
 partial forge progress carried forward. Add earning/banking and the forge
