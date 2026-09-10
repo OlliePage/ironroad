@@ -19,6 +19,25 @@ and combat, or transferred intact in trade. A bronze/iron rim contains a bright
 amber K embossment. Preserve the app's pixel sprites, yellow headings, charcoal
 and olive panels, bronze borders and existing navigation.
 
+## The hero carries the metal
+
+**User-approved lore and visual direction, 10 September 2026 (AD-019).**
+The hero wears a small coin bag at their waist. It is where they carry the
+Kinetics they have forged: stored effort travelling with them, ready to be
+traded intact or burned to act.
+
+Show the bag in close-up character art and on the tunic avatar. Carry this
+detail through every outfit across the journey: each outfit retains a visible
+waist pouch or an equivalent small coin bag integrated into its belt. The
+materials and fastening may suit the outfit, but the place where Kinetics are
+carried must remain recognisable. Keep the pouch modest so it complements the
+hero's silhouette rather than becoming the focus of the costume.
+
+This is a character-art continuity requirement, not a new equipment slot,
+capacity limit or separate wallet. It records the intended look; existing
+illustrations, avatar sources and rendered outfits have not yet been updated.
+Future outfit briefs and close-up art reviews should explicitly check for it.
+
 ## Five moments of one continuous reveal
 
 1. **Count:** each skill's XP rises with rolling numerals, like a winnings

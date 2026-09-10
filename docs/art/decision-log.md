@@ -32,6 +32,8 @@ reused. `tools/art/validate_art.py` checks the table's shape (T-ART-03).
 | AD-017 | 2026-09-09 | Proposed unarmed variant of the approved Watch paper doll: same character and clothing, held mace removed. The native resolver selects it only for a confirmed empty weapon state; unavailable reads never imply unequipped. | AI | proposed | `design/concepts/watch/art/2026-09-09-paper-doll-unarmed.png`; exact prompt beside the image |
 | AD-018 | 2026-09-09 | Ollie accepts the current native Watch presentation as “good enough, lets continue” after reviewing the refreshed native captures. Continue integration with the 40 pt Recovery moon, 32 pt Move Points map and aligned resource cards. This accepts this increment's look; it does not claim training-driven body growth, physical Watch checks or a new numerical rubric score. | USER | in build | `design/reviews/2026-09-09-watch-native-master/acceptance.md`; `design/reviews/2026-09-09-watch-native-master/index.html` |
 
+| AD-019 | 2026-09-10 | The hero carries Kinetics in a small waist coin bag, visible in close-up art and on the tunic avatar. Every outfit throughout the journey retains a recognisable waist pouch or integrated equivalent for coins stored, traded intact or burned. Accepted lore/art direction; existing assets are not yet updated. | USER | accepted | `design/concepts/kinetics/README.md` — The hero carries the metal |
+
 The companion art brief, `research/art/ironroad-art-brief.md`, and its three
 prompts (the fight screen, the open world and the character) are the
 concept-stage inputs behind AD-010 through AD-012.

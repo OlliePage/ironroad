@@ -4891,6 +4891,22 @@
       "updated": "2026-09-09"
     },
     {
+      "id": "ch-kinetics-pouch-lore",
+      "area": "character",
+      "title": "Kinetics waist pouch lore and outfit continuity",
+      "status": "branch",
+      "size": "S",
+      "summary": "Record the user-directed coin bag in close-up art, the tunic avatar and every outfit; asset implementation remains future work.",
+      "depends": [],
+      "evidence": [
+        "design/concepts/kinetics/README.md",
+        "docs/art/decision-log.md",
+        "docs/art/handover.md"
+      ],
+      "updated": "2026-09-10",
+      "branch": "codex/kinetics-forge-concept"
+    },
+    {
       "id": "nt-phone-level-up-surfaces",
       "area": "outcomes",
       "title": "Parchment level-ups in phone banners and notifications",
