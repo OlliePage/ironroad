@@ -5116,15 +5116,17 @@
       "id": "pl-device-updater",
       "area": "platform",
       "title": "One-command iPhone and Watch app updates",
-      "status": "active",
+      "status": "branch",
       "size": "M",
-      "summary": "Fetch latest merged master into an isolated build checkout, build/sign/install both existing apps, show version identity and report partial failures without changing development work or deploying Fly.",
-      "session": "codex/device-updater — Build one-command background updates and identifiable builds for the existing physical iPhone and Watch apps",
+      "summary": "Fetch merged master into an isolated checkout, build/sign/install both existing apps quietly, verify versions and acknowledge each successful update with its own native push; preserve development work, app data and Fly deployment.",
       "depends": [
         "pl-watch-visual-device-acceptance"
       ],
-      "evidence": [],
-      "updated": "2026-09-10"
+      "evidence": [
+        "docs/operations/2026-09-10-device-updater-receipt.json"
+      ],
+      "updated": "2026-09-10",
+      "branch": "codex/device-updater"
     },
     {
       "id": "sh-phone-progression-items",
