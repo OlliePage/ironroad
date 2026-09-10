@@ -5148,17 +5148,17 @@
       "id": "pl-device-updater-root-command",
       "area": "platform",
       "title": "Run app updates from the project root",
-      "status": "branch",
+      "status": "live",
       "size": "S",
       "summary": "Use make update and make update-status directly in Fitscape, with the build checkout kept internal.",
       "depends": [
         "pl-device-updater-layout"
       ],
       "evidence": [
-        "docs/operations/2026-09-10-device-updater-verification.md"
+        "docs/operations/2026-09-10-device-updater-verification.md",
+        "https://github.com/OlliePage/ironroad/pull/68"
       ],
-      "updated": "2026-09-10",
-      "branch": "codex/updater-root-command"
+      "updated": "2026-09-10"
     },
     {
       "id": "sh-phone-progression-items",
