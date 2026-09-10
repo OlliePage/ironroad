@@ -5252,6 +5252,18 @@
       "branch": "codex/kinetics-forge-concept"
     },
     {
+      "id": "pr-kinetics-workout-release",
+      "area": "progression",
+      "title": "Kinetics workout loop release",
+      "status": "active",
+      "size": "L",
+      "summary": "Bank one Kinetic per 4000 finalized workout XP with carry-forward; native forging celebration, balance and release verification.",
+      "session": "codex/kinetics-release — Implement fixed-rate workout forging, durable wallet and native phone/Watch celebrations",
+      "depends": [],
+      "evidence": [],
+      "updated": "2026-09-10"
+    },
+    {
       "id": "sh-phone-gate-release",
       "area": "shell",
       "title": "Closed gate and connected phone frame",
