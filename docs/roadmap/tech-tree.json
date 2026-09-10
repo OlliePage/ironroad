@@ -5177,6 +5177,20 @@
       "updated": "2026-09-10"
     },
     {
+      "id": "pl-kinetics-device-release",
+      "area": "platform",
+      "title": "Kinetics signed device release",
+      "status": "active",
+      "size": "S",
+      "summary": "Reproduce the generated project and finish the physical iPhone and Watch release",
+      "session": "codex/kinetics-device-release — Normalize the package reference and qualify the signed physical build",
+      "depends": [
+        "pr-kinetics-workout-release"
+      ],
+      "evidence": [],
+      "updated": "2026-09-10"
+    },
+    {
       "id": "sh-phone-progression-items",
       "area": "shell",
       "title": "Phone progression inventory and equipment",
