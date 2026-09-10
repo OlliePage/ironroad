@@ -1,5 +1,11 @@
 # iPhone and watch apps
 
+For day-to-day physical-device updates, use `make update` and check progress with
+`make update-status`. It installs the latest merged master on the existing iPhone
+and Watch apps without opening Xcode. Both Settings screens show the version and
+source commit. See the [app update guide](../docs/operations/app-updates.md) for
+device requirements, logs and the distinction from Fly deployment.
+
 `Ironroad.xcodeproj` contains two runnable SwiftUI targets:
 
 - `Ironroad` — the companion iPhone app. Its preview and reference simulator

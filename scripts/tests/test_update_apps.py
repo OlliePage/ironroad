@@ -1,0 +1,265 @@
+"""Updater boundaries: real Git isolation, product identity and partial installs."""
+
+from argparse import Namespace
+from contextlib import redirect_stdout
+import importlib.util
+import io
+import json
+import os
+from pathlib import Path
+import plistlib
+import subprocess
+import sys
+import tempfile
+import unittest
+from unittest.mock import patch
+
+
+SPEC = importlib.util.spec_from_file_location("update_apps", Path(__file__).parents[1] / "update_apps.py")
+up = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(up)
+REVISION = "a" * 40
+
+
+def device(platform, identifier):
+    return {"identifier": identifier,
+            "hardwareProperties": {"platform": platform, "reality": "physical", "udid": identifier + "-udid"},
+            "connectionProperties": {"pairingState": "paired", "tunnelState": "disconnected"},
+            "deviceProperties": {"developerModeStatus": "enabled", "name": identifier + " name"}}
+
+
+class UpdateTests(unittest.TestCase):
+    def setUp(self):
+        self.temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temporary.cleanup)
+        self.root = Path(self.temporary.name)
+        self.directory = self.root / "state"
+        self.run_directory = self.directory / "runs" / "test"
+        self.run_directory.mkdir(parents=True)
+        self.output = io.StringIO()
+        self.capture = redirect_stdout(self.output)
+        self.capture.__enter__()
+        self.addCleanup(self.capture.__exit__, None, None, None)
+
+    def updater(self, **kwargs):
+        status = {"phase": "starting", "log": str(self.run_directory / "update.log"), "devices": {
+            platform: {"state": "pending"} for platform in up.BUNDLES}}
+        return up.Updater(self.directory, self.run_directory, status, root=self.root, **kwargs)
+
+    def products(self):
+        phone = self.root / "Ironroad.app"
+        bundles = {
+            phone: up.BUNDLES["iOS"], phone / "Watch/Ironroad.app": up.BUNDLES["watchOS"],
+            phone / "PlugIns/IronroadNotificationService.appex": "uk.co.ollie.ironroad.notification-service",
+            phone / "PlugIns/IronroadNotificationContent.appex": "uk.co.ollie.ironroad.notification-content"}
+        for path, identifier in bundles.items():
+            path.mkdir(parents=True)
+            (path / "Info.plist").write_bytes(plistlib.dumps({"CFBundleIdentifier": identifier,
+                "CFBundleShortVersionString": "0.1.0", "CFBundleVersion": "100",
+                "IronroadSourceRevision": REVISION}))
+        return phone
+
+    def test_selects_physical_paired_device_even_before_tunnel_opens(self):
+        phone = device("iOS", "phone")
+        simulator = device("iOS", "sim")
+        simulator["hardwareProperties"]["reality"] = "simulated"
+        self.assertEqual(up.select_device([simulator, phone, device("watchOS", "watch")], "iOS"), "phone")
+
+    def test_ambiguous_devices_require_selection_and_developer_mode(self):
+        phones = [device("iOS", "one"), device("iOS", "two")]
+        with self.assertRaisesRegex(up.UpdateError, "found 2"):
+            up.select_device(phones, "iOS")
+        self.assertEqual(up.select_device(phones, "iOS", "two name"), "two")
+        phones[1]["deviceProperties"]["developerModeStatus"] = "disabled"
+        with self.assertRaisesRegex(up.UpdateError, "Developer Mode"):
+            up.select_device(phones, "iOS", "two-udid")
+
+    def test_installed_version_does_not_accept_another_app(self):
+        self.assertIsNone(up.installed_version({"apps": [{"bundleIdentifier": "other", "bundleVersion": "100"}]},
+                                              up.BUNDLES["iOS"]))
+        with self.assertRaises(up.UpdateError):
+            up.installed_version({"apps": [{"bundleIdentifier": up.BUNDLES["iOS"], "bundleVersion": 100}]},
+                                 up.BUNDLES["iOS"])
+
+    def test_audit_accepts_normal_matching_phone_watch_and_extensions(self):
+        phone = self.products()
+        products, version = up.audit_products(phone, REVISION, "100")
+        self.assertEqual(products["watchOS"], phone / "Watch/Ironroad.app")
+        self.assertEqual(version, "0.1.0")
+
+    def test_audit_rejects_stale_watch_and_extension_versions(self):
+        phone = self.products()
+        for relative, key, value in (("Watch/Ironroad.app", "IronroadSourceRevision", "local"),
+                                     ("PlugIns/IronroadNotificationService.appex", "CFBundleVersion", "1"),
+                                     ("PlugIns/IronroadNotificationContent.appex", "CFBundleShortVersionString", "0.0.1")):
+            with self.subTest(relative=relative):
+                path = phone / relative / "Info.plist"
+                original = path.read_bytes()
+                info = plistlib.loads(original)
+                info[key] = value
+                path.write_bytes(plistlib.dumps(info))
+                with self.assertRaises(up.UpdateError):
+                    up.audit_products(phone, REVISION, "100")
+                path.write_bytes(original)
+
+    def test_audit_rejects_test_hosts_and_bundled_credentials(self):
+        phone = self.products()
+        for name in ("Watch/Ironroad.app/Tests.xctest", "BundledWorlds.json"):
+            with self.subTest(name=name):
+                path = phone / name
+                path.touch()
+                with self.assertRaises(up.UpdateError):
+                    up.audit_products(phone, REVISION, "100")
+                path.unlink()
+
+    def test_watch_failure_keeps_verified_phone_and_retry_only_installs_watch(self):
+        updater = self.updater()
+        devices = {"iOS": "phone", "watchOS": "watch"}
+        products = {"iOS": "Phone.app", "watchOS": "Watch.app"}
+        installed = {"iOS": {"version": "0.1.0", "build": "1"}, "watchOS": None}
+        calls = []
+        fail_watch = True
+
+        def result(arguments, name):
+            calls.append(name)
+            if name.endswith("-install"):
+                platform = name.removesuffix("-install")
+                if platform == "watchOS" and fail_watch:
+                    raise up.UpdateError("Watch is disconnected")
+                installed[platform] = {"version": "0.1.0", "build": "100"}
+            return {}
+
+        with patch.object(updater, "installed", side_effect=lambda platform, *_: installed[platform]), \
+                patch.object(updater, "device_result", side_effect=result):
+            with self.assertRaisesRegex(up.UpdateError, "incomplete for watchOS"):
+                updater.install_pair(devices, products, "0.1.0", "100")
+            receipt = json.loads((self.run_directory / "receipt.json").read_text())
+            self.assertEqual(receipt["devices"]["iOS"]["state"], "installed, verified and launched")
+            self.assertEqual(receipt["devices"]["watchOS"]["state"], "not verified")
+            fail_watch = False
+            calls.clear()
+            updater.status["devices"] = {platform: {"state": "pending"} for platform in devices}
+            updater.install_pair(devices, products, "0.1.0", "100")
+        self.assertNotIn("iOS-install", calls)
+        self.assertIn("watchOS-install", calls)
+        self.assertIn("iOS-launch", calls)
+
+    def test_failed_launch_distinguishes_install_from_launch(self):
+        updater = self.updater()
+        with patch.object(updater, "installed", return_value={"version": "0.1.0", "build": "100"}), \
+                patch.object(updater, "device_result", side_effect=up.UpdateError("Device locked")):
+            with self.assertRaises(up.UpdateError):
+                updater.install_pair({"iOS": "phone"}, {"iOS": "Phone.app"}, "0.1.0", "100")
+        self.assertEqual(updater.status["devices"]["iOS"]["state"], "installed and verified")
+
+    def test_bad_readback_is_not_reported_as_installed(self):
+        updater = self.updater()
+        with patch.object(updater, "installed", return_value={"version": "0.1.0", "build": "1"}), \
+                patch.object(updater, "device_result", return_value={}) as action:
+            with self.assertRaises(up.UpdateError):
+                updater.install_pair({"iOS": "phone"}, {"iOS": "Phone.app"}, "0.1.0", "100")
+        self.assertEqual(updater.status["devices"]["iOS"]["state"], "not verified")
+        self.assertEqual(action.call_count, 1)  # Install attempted, no launch of a stale product.
+
+    def test_build_failure_writes_failed_receipt_without_device_actions(self):
+        def execute(arguments, **kwargs):
+            words = [str(argument) for argument in arguments]
+            if "--is-shallow-repository" in words:
+                return "false"
+            if "rev-parse" in words:
+                return REVISION
+            if "rev-list" in words:
+                return "100"
+            if words[0] == "xcodebuild":
+                raise up.UpdateError("Signing failed")
+            return ""
+
+        updater = self.updater(execute=execute)
+        args = Namespace(revision=None, phone=None, watch=None, check=False, build_only=True)
+        with patch.object(up, "Updater", return_value=updater), \
+                patch.object(updater, "prepare_checkout", return_value=self.root), \
+                patch.object(updater, "device_result") as device_call, patch.object(up, "audit_products") as audit:
+            self.assertEqual(up.foreground(self.directory, self.run_directory, updater.status, args), 1)
+        self.assertFalse(device_call.called)
+        self.assertFalse(audit.called)
+        self.assertEqual(up.read_status(self.directory)["phase"], "failed")
+        self.assertIn("Signing failed", up.read_status(self.directory)["error"])
+
+    def test_device_command_requires_successful_json_result(self):
+        def execute(arguments, **kwargs):
+            Path(arguments[-1]).write_text(json.dumps({"info": {"outcome": "failure"}, "result": {"apps": []}}))
+        with self.assertRaisesRegex(up.UpdateError, "did not report success"):
+            self.updater(execute=execute).installed("iOS", "phone", "query")
+
+    def test_build_output_and_stage_messages_reach_persistent_log(self):
+        path = self.run_directory / "update.log"
+        with path.open("w", buffering=1) as log:
+            with redirect_stdout(up.RunOutput(self.output, log)):
+                print("stage")
+                up.command([sys.executable, "-c", "print('compiler output')"], cwd=self.root, build=True)
+        self.assertIn("stage", path.read_text())
+        self.assertIn("compiler output", path.read_text())
+
+    def test_background_child_retains_lock_after_parent_closes_handle(self):
+        # Exercise the same fd handoff as --background, using a bounded child.
+        with up.update_lock(self.directory) as lock:
+            child = subprocess.Popen([sys.executable, "-c", "import sys; sys.stdin.read(1)"],
+                                     stdin=subprocess.PIPE, pass_fds=(lock.fileno(),))
+        try:
+            with self.assertRaises(up.UpdateError):
+                with up.update_lock(self.directory):
+                    pass
+        finally:
+            child.communicate(b"x", timeout=5)
+        with up.update_lock(self.directory):
+            pass
+
+    def test_stale_active_receipt_is_reported_as_interrupted(self):
+        up.atomic_json(self.directory / "status.json", {"phase": "building", "log": "example.log"})
+        up.show_status(self.directory)
+        self.assertIn("interrupted", self.output.getvalue())
+
+
+class GitIsolationTests(unittest.TestCase):
+    def test_managed_checkout_advances_without_touching_dirty_development_work(self):
+        with tempfile.TemporaryDirectory() as temporary, redirect_stdout(io.StringIO()):
+            root = Path(temporary) / "repo with spaces"
+            root.mkdir()
+
+            def git(*arguments):
+                return subprocess.check_output(["git", "-C", str(root), *arguments], stderr=subprocess.DEVNULL,
+                                               text=True).strip()
+
+            git("init", "-b", "development")
+            git("config", "user.email", "test@example.invalid")
+            git("config", "user.name", "Updater test")
+            (root / "work.txt").write_text("first")
+            git("add", ".")
+            git("commit", "-m", "first")
+            first = git("rev-parse", "HEAD")
+            (root / "work.txt").write_text("second")
+            git("commit", "-am", "second")
+            second = git("rev-parse", "HEAD")
+            (root / "work.txt").write_text("unsaved work")
+            (root / "new.txt").write_text("untracked work")
+            before = git("status", "--porcelain")
+            directory = up.state_directory(root)
+            run_directory = directory / "runs" / "test"
+            run_directory.mkdir(parents=True)
+            updater = up.Updater(directory, run_directory, {}, root=root)
+            source = updater.prepare_checkout(first)
+            self.assertEqual((source / "work.txt").read_text(), "first")
+            updater.prepare_checkout(second)
+            self.assertEqual((source / "work.txt").read_text(), "second")
+            self.assertEqual(git("status", "--porcelain"), before)
+            self.assertEqual(git("branch", "--show-current"), "development")
+            self.assertEqual((root / "work.txt").read_text(), "unsaved work")
+            self.assertEqual(up.state_directory(source), directory)
+            (source / "work.txt").write_text("keep managed edits too")
+            with self.assertRaisesRegex(up.UpdateError, "has edits"):
+                updater.prepare_checkout(first)
+            self.assertEqual((source / "work.txt").read_text(), "keep managed edits too")
+
+
+if __name__ == "__main__":
+    unittest.main()
