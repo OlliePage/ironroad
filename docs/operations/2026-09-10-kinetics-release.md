@@ -1,6 +1,6 @@
 # Kinetics workout release
 
-In progress on `codex/kinetics-release`; node `pr-kinetics-workout-release`.
+PR [#70](https://github.com/OlliePage/ironroad/pull/70) merged at `aab30a3e2283f530d9f2c0ceb8667d47ff12c440`. Backend **Fly v9 is live**. Physical installation is pending; roadmap node `pr-kinetics-workout-release` remains `merged`.
 
 ## Runtime decisions
 
@@ -27,7 +27,9 @@ The coordinator allocates **v37-kinetics-forge** to this release and moves the u
 - Exact production amd64 image `registry.fly.io/ironroad:kinetics-744f3c9`, digest `sha256:37beb47d095e2e2173660352b649fba84fa109ff7abaf8d094522731c03886e3`, passes a network-isolated runtime smoke as UID 10001: health, all 31 migrations, integrity/FKs, scoped reads, zero initial Kinetics, body-mass write/read/idempotency and graceful shutdown. Remote builder cleanup reported a timeout after the manifest had been pushed; pull and local digest verification succeeded.
 - Signed phone/embedded Watch Release Simulator build passes. The compact Watch reward refinement retains a passing 77-test gate; it shows coin, forged amount, balance and carry together on the 40 mm Watch.
 - Predeploy live read: total level 126, two history identifiers, zero queued/processing/failed imports. Existing XP and credentials are preserved.
-- Backend deployment and physical installation: pending.
+- Backend deployed as **Fly v9**, 2026-09-10T22:51:15Z, on existing Machine `7811d23eb2e278` and canonical volume `vol_re1edo289g9k26l4`. The exact qualified digest above is live; health passes. The stable post-deploy main/WAL/SHM copy passes integrity and foreign keys with all 31 migrations. Forge activation is **2026-09-10T22:51:24.547723Z** and zero historical forge rows exist.
+- Authenticated post-deploy read confirms unchanged XP per skill, total level **126**, unchanged workout history, zero queued/processing/failed imports, and wallet **0 coins / 0 carry**. Unauthenticated reads remain rejected. No live synthetic workout or fabricated mint was submitted.
+- Physical `make update` ran against merged master `43dde23719174d0faa182f7604bbda0a60675d99`, build **1201**, receipt `20260910T225252Z-9e126cf3`. It failed at Watch readiness before building/installing. The updater says “Enable Developer Mode”, but CoreDevice reports **unknown** while a direct app query says the Watch is locked/not recently unlocked. Unlock and reconnect the Watch, confirm Developer Mode if requested, then rerun `make update`. **Neither physical app is claimed updated.** Existing setup/data remains intact; no automatic app launch was attempted.
 - The gate/frame prerequisite is merged in PR #69. Its first `make update` run stopped before install because Developer Mode readiness was unavailable. A later direct device read reports that the Watch is locked and has not been unlocked recently; Developer Mode is `unknown`, not confirmed disabled. Awaiting unlock and readiness; not recorded as installed.
 - Claude Artifact preview tooling is unavailable in this Codex session. Generated roadmap pages and the master page mirror are published through the repository script; the Claude artifact cannot be republished here.
 
