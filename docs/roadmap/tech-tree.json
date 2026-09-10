@@ -5236,6 +5236,20 @@
         "docs/product/2026-09-10-personal-record-xp-bonus.md"
       ],
       "updated": "2026-09-10"
+    },
+    {
+      "id": "pr-kinetics-conversion-contract",
+      "area": "progression",
+      "title": "Fixed XP to Kinetics design rate",
+      "status": "branch",
+      "size": "S",
+      "summary": "Lock 4000 eligible workout XP per Kinetic, retained skill XP and carry-forward remainder; link calibration and first-slice handovers.",
+      "depends": [],
+      "evidence": [
+        "docs/product/2026-09-10-kinetics-forging.md"
+      ],
+      "updated": "2026-09-10",
+      "branch": "codex/kinetics-forge-concept"
     }
   ],
   "branches": [
