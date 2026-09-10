@@ -1,0 +1,421 @@
+#!/usr/bin/env python3
+"""Build and install merged Ironroad on the paired physical iPhone and Watch.
+
+Only the managed detached checkout is advanced. The caller's worktree, app
+containers, Keychain and Fly deployment are never reset. Receipts/logs live
+under the shared Git directory, outside tracked source.
+"""
+
+import argparse
+from contextlib import contextmanager, redirect_stderr, redirect_stdout
+from datetime import datetime, timezone
+import fcntl
+import hashlib
+import json
+import os
+from pathlib import Path
+import plistlib
+import re
+import shlex
+import subprocess
+import sys
+import uuid
+
+from update_push import PushError, send as send_update_push
+
+
+ROOT = Path(__file__).resolve().parents[1]
+BUNDLES = {"iOS": "uk.co.ollie.ironroad", "watchOS": "uk.co.ollie.ironroad.watch"}
+ACTIVE_PHASES = {"starting", "fetching", "checking", "preparing", "building", "verifying", "installing"}
+
+
+class UpdateError(Exception):
+    pass
+
+
+def now():
+    return datetime.now(timezone.utc).isoformat()
+
+
+def atomic_json(path, value):
+    temporary = path.with_name(path.name + "." + uuid.uuid4().hex + ".tmp")
+    temporary.write_text(json.dumps(value, indent=2, sort_keys=True) + "\n")
+    os.chmod(temporary, 0o600)
+    temporary.replace(path)
+
+
+def command(args, cwd=ROOT, timeout=120, build=False):
+    env = os.environ.copy()
+    env.pop("GH_TOKEN", None)
+    env.pop("GITHUB_TOKEN", None)
+    if build:
+        # Xcode script-phase logs must not inherit unrelated service secrets.
+        allowed = {"HOME", "PATH", "USER", "LOGNAME", "TMPDIR", "LANG", "LC_ALL",
+                   "DEVELOPER_DIR", "SSH_AUTH_SOCK", "SHELL", "TERM"}
+        env = {key: value for key, value in env.items() if key in allowed}
+    print("+ " + shlex.join([str(arg) for arg in args]), flush=True)
+    try:
+        result = subprocess.run([str(arg) for arg in args], cwd=cwd, env=env,
+                                stdout=sys.stdout if build else subprocess.PIPE, stderr=subprocess.STDOUT,
+                                text=True, timeout=timeout)
+    except (OSError, subprocess.TimeoutExpired) as error:
+        raise UpdateError(f"{args[0]} could not finish; check the run log and device connection.") from error
+    if result.stdout:
+        print(result.stdout, end="" if result.stdout.endswith("\n") else "\n", flush=True)
+    if result.returncode:
+        raise UpdateError(f"{args[0]} failed with exit {result.returncode}; see the run log.")
+    return (result.stdout or "").strip()
+
+
+class RunOutput:
+    """Small tee for stage messages; Xcode's verbose output streams to the log."""
+
+    def __init__(self, terminal, log):
+        self.terminal, self.log = terminal, log
+
+    def write(self, value):
+        self.terminal.write(value)
+        return self.log.write(value)
+
+    def flush(self):
+        self.terminal.flush()
+        self.log.flush()
+
+    def fileno(self):
+        return self.log.fileno()
+
+
+def state_directory(root=ROOT):
+    result = subprocess.run(["git", "-C", str(root), "rev-parse", "--git-common-dir"],
+                            capture_output=True, text=True, check=True)
+    common = Path(result.stdout.strip())
+    if not common.is_absolute():
+        common = root / common
+    directory = common.resolve() / "ironroad-updates"
+    directory.mkdir(mode=0o700, parents=True, exist_ok=True)
+    return directory
+
+
+@contextmanager
+def update_lock(directory):
+    with (directory / "update.lock").open("a+") as handle:
+        try:
+            fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError as error:
+            raise UpdateError("An app update is already running. Use make update-status.") from error
+        yield handle
+
+
+def read_status(directory):
+    path = directory / "status.json"
+    if not path.exists():
+        return None
+    return json.loads(path.read_text())
+
+
+def show_status(directory):
+    status = read_status(directory)
+    if status is None:
+        print("No update run recorded. Use make update-check to inspect the devices.")
+        return
+    phase = status["phase"]
+    try:
+        with update_lock(directory):
+            if phase in ACTIVE_PHASES:
+                phase = "interrupted — run make update to retry"
+    except UpdateError:
+        pass
+    print(f"Update: {phase}")
+    if status.get("revision"):
+        print(f"Source: {status['revision']} · build {status['buildNumber']}")
+    for platform, value in status.get("devices", {}).items():
+        print(f"{platform}: {value['state']}" +
+              (f" · {value['version']} ({value['build']})" if value.get("build") else ""))
+        if value.get("error"):
+            print(f"  {value['error']}")
+        if value.get("notice"):
+            print(f"  {value['notice']}")
+    if status.get("error"):
+        print(status["error"])
+    print(f"Log: {status['log']}")
+    print("Run make update-check for a fresh comparison with merged master and both devices.")
+
+
+def select_device(devices, platform, selector=None):
+    candidates = [device for device in devices
+                  if device.get("hardwareProperties", {}).get("platform") == platform
+                  and device.get("hardwareProperties", {}).get("reality") == "physical"
+                  and device.get("connectionProperties", {}).get("pairingState") == "paired"]
+    if selector:
+        candidates = [device for device in candidates if selector in (
+            device.get("identifier"), device.get("hardwareProperties", {}).get("udid"),
+            device.get("deviceProperties", {}).get("name"))]
+    if len(candidates) != 1:
+        option = "--phone" if platform == "iOS" else "--watch"
+        raise UpdateError(f"Expected one paired physical {platform} device; found {len(candidates)}. "
+                          f"Connect/unlock it, or select it with {option} <device name or ID>.")
+    device = candidates[0]
+    if device.get("deviceProperties", {}).get("developerModeStatus") != "enabled":
+        raise UpdateError(f"Enable Developer Mode on the {platform} device before updating.")
+    return device["identifier"]
+
+
+def installed_version(result, bundle_id):
+    rows = [app for app in result.get("apps", []) if app.get("bundleIdentifier") == bundle_id]
+    if not rows:
+        return None
+    if len(rows) != 1 or not isinstance(rows[0].get("bundleVersion"), str):
+        raise UpdateError("The device returned an invalid installed-app version.")
+    return {"version": rows[0].get("version", "Unknown"), "build": rows[0]["bundleVersion"]}
+
+
+def audit_products(phone, revision, build_number):
+    watch = phone / "Watch" / "Ironroad.app"
+    extensions = [phone / "PlugIns" / "IronroadNotificationService.appex",
+                  phone / "PlugIns" / "IronroadNotificationContent.appex"]
+    bundles = [(phone, BUNDLES["iOS"]), (watch, BUNDLES["watchOS"]),
+               (extensions[0], "uk.co.ollie.ironroad.notification-service"),
+               (extensions[1], "uk.co.ollie.ironroad.notification-content")]
+    version = None
+    for bundle, identifier in bundles:
+        with (bundle / "Info.plist").open("rb") as stream:
+            info = plistlib.load(stream)
+        if info.get("CFBundleIdentifier") != identifier or info.get("CFBundleVersion") != build_number:
+            raise UpdateError(f"Wrong identity or build number in {bundle.name}; nothing will be installed.")
+        if version is None:
+            version = info.get("CFBundleShortVersionString")
+        if not isinstance(version, str) or not version or info.get("CFBundleShortVersionString") != version:
+            raise UpdateError("Phone, Watch and notification extension versions must agree.")
+        if bundle in (phone, watch) and info.get("IronroadSourceRevision") != revision:
+            raise UpdateError("App source stamp is missing or stale; nothing will be installed.")
+    if any(phone.rglob("*.xctest")):
+        raise UpdateError("A test host was found in the daily app. Use a clean normal build directory.")
+    if any(phone.rglob("BundledWorlds.json")):
+        raise UpdateError("The isolated daily build unexpectedly contains bundled server credentials.")
+    return {"iOS": phone, "watchOS": watch}, version
+
+
+class Updater:
+    def __init__(self, directory, run_directory, status, root=ROOT, execute=command):
+        self.directory, self.run_directory, self.status = directory, run_directory, status
+        self.root, self.execute = root, execute
+
+    def phase(self, value, **fields):
+        self.status.update(phase=value, updatedAt=now(), **fields)
+        atomic_json(self.directory / "status.json", self.status)
+        atomic_json(self.run_directory / "receipt.json", self.status)
+        print(f"Ironroad update: {value}", flush=True)
+
+    def device_result(self, arguments, name):
+        path = self.run_directory / f"{name}.json"
+        path.unlink(missing_ok=True)
+        # Place tool options before the subcommand. Launch accepts trailing
+        # application arguments, which must never swallow our JSON/log options.
+        self.execute(["xcrun", "devicectl", "--timeout", "60", "--json-output", path, *arguments], timeout=75)
+        payload = json.loads(path.read_text())
+        if payload.get("info", {}).get("outcome") != "success":
+            raise UpdateError(f"Device command {name} did not report success.")
+        return payload["result"]
+
+    def installed(self, platform, identifier, name):
+        return installed_version(self.device_result([
+            "device", "info", "apps", "--device", identifier, "--bundle-id", BUNDLES[platform]], name),
+            BUNDLES[platform])
+
+    def prepare_checkout(self, revision):
+        source = self.directory / "source"
+        if not source.exists():
+            self.execute(["git", "-C", self.root, "worktree", "add", "--detach", source, revision])
+        else:
+            actual = self.execute(["git", "-C", source, "rev-parse", "--show-toplevel"])
+            if Path(actual).resolve() != source.resolve():
+                raise UpdateError("The managed source directory is not its own worktree.")
+            common = self.execute(["git", "-C", source, "rev-parse", "--path-format=absolute", "--git-common-dir"])
+            if Path(common).resolve() != self.directory.parent.resolve():
+                raise UpdateError("The managed source directory belongs to a different repository.")
+            if self.execute(["git", "-C", source, "status", "--porcelain", "--untracked-files=all"]):
+                raise UpdateError(f"The managed build checkout has edits: {source}. Preserve them before retrying.")
+            self.execute(["git", "-C", source, "checkout", "--detach", revision])
+        return source
+
+    def send_notice(self, platform, identifier, version, build_number):
+        path = self.directory / "update-notices.json"
+        ledger = json.loads(path.read_text()) if path.exists() else {}
+        identity = json.dumps([identifier, self.status["revision"], version, build_number])
+        key = hashlib.sha256(identity.encode()).hexdigest()
+        if ledger.get(key, {}).get("state") == "accepted":
+            return "already acknowledged"
+        # Stable identity also collapses a retry after a lost provider response.
+        notification_id = str(uuid.uuid5(uuid.NAMESPACE_URL, "ironroad-app-update:" + key))
+        ledger[key] = {"state": "pending", "apnsID": notification_id}
+        atomic_json(path, ledger)
+        send_update_push(self.directory, platform, identifier, version, build_number,
+                         self.status["revision"], notification_id)
+        ledger[key] = {"state": "accepted", "apnsID": notification_id, "acceptedAt": now()}
+        atomic_json(path, ledger)
+        return "update notice accepted by Apple"
+
+    def install_pair(self, devices, products, version, build_number, force=False):
+        failures = []
+        self.phase("installing")
+        for platform, identifier in devices.items():
+            state = self.status["devices"][platform]
+            try:
+                before = self.installed(platform, identifier, f"{platform}-before")
+                if force or before != {"version": version, "build": build_number}:
+                    state["state"] = "installing"
+                    self.phase("installing")
+                    self.device_result(["device", "install", "app", "--device", identifier, products[platform]],
+                                       f"{platform}-install")
+                after = self.installed(platform, identifier, f"{platform}-after")
+                if after != {"version": version, "build": build_number}:
+                    raise UpdateError("Installed version did not match the built product.")
+                state.update(after, state="installed and verified")
+                self.phase("installing")
+                state["notice"] = self.send_notice(platform, identifier, version, build_number)
+            except (UpdateError, PushError, OSError, ValueError, KeyError, subprocess.SubprocessError) as error:
+                state["error"] = str(error)
+                if not state["state"].startswith("installed and verified"):
+                    state["state"] = "not verified"
+                failures.append(platform)
+            self.phase("installing")
+        if failures:
+            raise UpdateError("Update or acknowledgement incomplete for " + ", ".join(failures) +
+                              ". See each device's error and rerun make update; verified installs are retained.")
+
+    def run(self, args):
+        self.phase("fetching")
+        self.execute(["git", "-C", self.root, "fetch", "origin", "refs/heads/master:refs/remotes/origin/master"])
+        revision = self.execute(["git", "-C", self.root, "rev-parse", "--verify", "origin/master^{commit}"])
+        if args.revision:
+            if not re.fullmatch(r"[0-9a-fA-F]{40}", args.revision):
+                raise UpdateError("--revision requires an exact 40-character commit SHA.")
+            revision = self.execute(["git", "-C", self.root, "rev-parse", "--verify", args.revision + "^{commit}"])
+        if self.execute(["git", "-C", self.root, "rev-parse", "--is-shallow-repository"]) != "false":
+            raise UpdateError("A complete Git history is required for stable build numbers.")
+        build_number = self.execute(["git", "-C", self.root, "rev-list", "--count", revision])
+        if not re.fullmatch(r"[1-9][0-9]*", build_number):
+            raise UpdateError("Could not derive a build number from the source history.")
+        # Keep operator candidates distinct from merged master even when two
+        # branches have the same commit count. Master builds have no suffix.
+        if args.revision:
+            build_number += ".1"
+        self.phase("checking", revision=revision, buildNumber=build_number,
+                   source="explicit revision" if args.revision else "merged master")
+        devices = {}
+        if not args.build_only:
+            listed = self.device_result(["list", "devices"], "devices")["devices"]
+            devices = {platform: select_device(listed, platform, selector) for platform, selector in
+                       (("iOS", args.phone), ("watchOS", args.watch))}
+        self.status["devices"] = {platform: {"state": "pending", "identifier": identifier}
+                                  for platform, identifier in devices.items()}
+        if args.check:
+            for platform, identifier in devices.items():
+                installed = self.installed(platform, identifier, f"{platform}-check")
+                self.status["devices"][platform].update(installed or {})
+                self.status["devices"][platform]["state"] = (
+                    "matches target build" if installed and installed["build"] == build_number else "update available")
+            self.phase("checked")
+            return
+        self.phase("preparing")
+        source = self.prepare_checkout(revision)
+        self.execute([source / "scripts/regenerate-project.sh", "--check"], cwd=source)
+        self.phase("building")
+        print(f"Build output streams to {self.status['log']}", flush=True)
+        derived = self.directory / "build"
+        self.execute(["xcodebuild", "-project", "Ironroad.xcodeproj", "-scheme", "Ironroad",
+                      "-configuration", "Debug", "-destination", "generic/platform=iOS",
+                      "-derivedDataPath", derived, "-clonedSourcePackagesDirPath", self.directory / "packages",
+                      "-allowProvisioningUpdates", "-allowProvisioningDeviceRegistration",
+                      "-disableAutomaticPackageResolution", "-onlyUsePackageVersionsFromResolvedFile",
+                      f"CURRENT_PROJECT_VERSION={build_number}", f"IRONROAD_SOURCE_REVISION={revision}",
+                      "build"], cwd=source, timeout=3600, build=True)
+        self.phase("verifying")
+        phone = derived / "Build/Products/Debug-iphoneos/Ironroad.app"
+        products, version = audit_products(phone, revision, build_number)
+        self.execute([sys.executable, source / "scripts/verify-push-build-metadata.py", "--app", phone,
+                      "--expected-environment", "development"], cwd=source)
+        for extension in (phone / "PlugIns").glob("*.appex"):
+            self.execute(["codesign", "--verify", "--strict", extension])
+        self.status["version"] = version
+        if args.build_only:
+            self.phase("built", product=str(phone))
+            return
+        # Branch commit counts can coincide; an explicit candidate always installs.
+        self.install_pair(devices, products, version, build_number, force=bool(args.revision))
+        self.phase("complete")
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--background", action="store_true", help="Start a detached update with a persistent log.")
+    mode.add_argument("--status", action="store_true", help="Show the last run, without contacting devices.")
+    mode.add_argument("--check", action="store_true", help="Fetch master and compare installed build numbers; do not install.")
+    parser.add_argument("--phone", help="Select a paired iPhone by name or identifier if several are paired.")
+    parser.add_argument("--watch", help="Select a paired Watch by name or identifier if several are paired.")
+    parser.add_argument("--revision", help="Developer verification only: build an explicit committed SHA instead of master.")
+    parser.add_argument("--build-only", action="store_true", help="Build/audit both apps without installing.")
+    parser.add_argument("--worker-directory", type=Path, help=argparse.SUPPRESS)
+    parser.add_argument("--lock-fd", type=int, help=argparse.SUPPRESS)
+    args = parser.parse_args(argv)
+    if args.build_only and (args.check or args.status):
+        parser.error("--build-only cannot be combined with --check or --status")
+    if args.check and args.revision:
+        parser.error("--check compares installed builds with merged master only")
+    os.umask(0o077)
+    directory = state_directory()
+    if args.status:
+        show_status(directory)
+        return 0
+    try:
+        if args.lock_fd is None:
+            with update_lock(directory) as lock:
+                run_directory = directory / "runs" / (datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ") + "-" + uuid.uuid4().hex[:8])
+                run_directory.mkdir(mode=0o700, parents=True)
+                status = {"phase": "starting", "startedAt": now(), "log": str(run_directory / "update.log"), "devices": {}}
+                atomic_json(directory / "status.json", status)
+                if args.background:
+                    child_args = [sys.executable, str(Path(__file__).resolve()), "--worker-directory", str(run_directory),
+                                  "--lock-fd", str(lock.fileno())]
+                    for flag, value in (("--phone", args.phone), ("--watch", args.watch), ("--revision", args.revision)):
+                        if value:
+                            child_args.extend([flag, value])
+                    if args.build_only:
+                        child_args.append("--build-only")
+                    with (run_directory / "update.log").open("a") as log:
+                        subprocess.Popen(child_args, cwd=ROOT, stdin=subprocess.DEVNULL, stdout=log, stderr=log,
+                                         start_new_session=True, pass_fds=(lock.fileno(),))
+                    print("Ironroad app update started in the background.")
+                    print(f"Log: {run_directory / 'update.log'}")
+                    print("Check progress: make update-status")
+                    return 0
+                with (run_directory / "update.log").open("a", buffering=1) as log:
+                    with redirect_stdout(RunOutput(sys.stdout, log)), redirect_stderr(RunOutput(sys.stderr, log)):
+                        return foreground(directory, run_directory, status, args)
+        # The parent's open-file-description lock remains held by this child.
+        os.fstat(args.lock_fd)
+        run_directory = args.worker_directory.resolve()
+        if run_directory.parent != (directory / "runs").resolve():
+            raise UpdateError("Invalid worker directory.")
+        return foreground(directory, run_directory, read_status(directory), args)
+    except (UpdateError, OSError, ValueError, subprocess.SubprocessError) as error:
+        print(f"Ironroad update: {error}", file=sys.stderr)
+        return 1
+
+
+def foreground(directory, run_directory, status, args):
+    updater = Updater(directory, run_directory, status)
+    status["pid"] = os.getpid()
+    try:
+        updater.run(args)
+        return 0
+    except (UpdateError, OSError, ValueError, KeyError, subprocess.SubprocessError) as error:
+        updater.phase("failed", error=str(error))
+        return 1
+    finally:
+        print("Saved receipt: " + str(run_directory / "receipt.json"), flush=True)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

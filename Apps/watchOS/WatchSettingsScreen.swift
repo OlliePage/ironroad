@@ -62,6 +62,12 @@ struct WatchSettingsScreen: View {
                 WatchMasterRow(icon: "NavSettings", title: "Connection details")
             }.buttonStyle(.plain).accessibilityIdentifier("watch.settings.connection")
             Button("Refresh server status") { Task { await refresh() } }.buttonStyle(WatchWorkoutButtonStyle())
+            WatchMasterPanel {
+                Text("Ironroad").foregroundStyle(WatchMasterStyle.gold)
+                Text(AppBuildInfo.current.versionLabel)
+                Text(AppBuildInfo.current.sourceLabel).foregroundStyle(WatchMasterStyle.muted)
+            }
+            .accessibilityIdentifier("watch.settings.app-version")
         }
         .task { await notifications.refreshAuthorizationAndRegistration() }
         .accessibilityIdentifier("watch.settings.screen")

@@ -13,6 +13,19 @@ You are continuing work on **Ironroad**: a personal iOS + watchOS app that turns
 logged training into RuneScape-style skill levels. Single user, no accounts, no
 sharing, not shipping to the App Store.
 
+**APP UPDATES — 2026-09-10.** `make update` builds and installs merged master on
+the physical iPhone and Watch in the background; `make update-status` shows its
+receipt and `make update-check` compares installed builds with current master.
+Both Settings screens now include version/source identity. Read the
+[app update guide](docs/operations/app-updates.md) before changing the updater or
+using its managed checkout. This is separate from Fly deployment and preserves
+the existing app data and connection setup. Qualification evidence is recorded
+with the `pl-device-updater` roadmap node.
+Ollie explicitly rejected automatic launches during updates: install and verify
+silently, then send a separate native version-update push to each verified
+device. Never restore the old `devicectl process launch` step. Update notices are
+distinct from workout notifications and use existing physical registrations.
+
 For the **avatar** (the character contract, its pipeline and the road to the
 production character) read `docs/character/avatar-handover.md` instead; it has
 its own reading order, dragons and next items.

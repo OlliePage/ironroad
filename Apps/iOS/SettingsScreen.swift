@@ -413,6 +413,14 @@ struct SettingsScreen: View {
                 .listRowBackground(IronroadStyle.well)
 
                 if let energyStore { SettingsEnergySection(energyStore: energyStore) }
+                Section {
+                    LabeledContent("Version", value: AppBuildInfo.current.versionLabel)
+                    LabeledContent("Build source", value: AppBuildInfo.current.sourceLabel)
+                } header: {
+                    Text("Ironroad")
+                }
+                .listRowBackground(IronroadStyle.well)
+                .accessibilityIdentifier("phone.settings.app-version")
             }
             .scrollContentBackground(.hidden)
             .background { PhoneDestinationBackground() }

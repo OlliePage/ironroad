@@ -20,5 +20,7 @@
 	<string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>IronroadAPSEnvironment</key>
 	<string>$(APS_ENVIRONMENT)</string>
+	<key>IronroadSourceRevision</key>
+	<string>$(IRONROAD_SOURCE_REVISION)</string>
 </dict>
 </plist>

@@ -18,6 +18,7 @@ settings:
     CURRENT_PROJECT_VERSION: 1
     DEVELOPMENT_TEAM: 4YXXQUP56L
     MARKETING_VERSION: 0.1.0
+    IRONROAD_SOURCE_REVISION: local
     SWIFT_VERSION: 6.0
 
 targets:
@@ -64,6 +65,7 @@ targets:
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         IronroadAPSEnvironment: $(APS_ENVIRONMENT)
+        IronroadSourceRevision: $(IRONROAD_SOURCE_REVISION)
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: uk.co.ollie.ironroad
@@ -213,6 +215,7 @@ targets:
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         IronroadAPSEnvironment: $(APS_ENVIRONMENT)
+        IronroadSourceRevision: $(IRONROAD_SOURCE_REVISION)
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: uk.co.ollie.ironroad.watch

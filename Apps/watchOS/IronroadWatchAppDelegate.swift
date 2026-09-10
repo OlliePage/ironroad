@@ -41,6 +41,10 @@ final class IronroadWatchAppDelegate: NSObject, WKApplicationDelegate,
             UNNotificationPresentationOptions
         ) -> Void
     ) {
+        if notification.request.content.categoryIdentifier == AppBuildInfo.updateNotificationCategory {
+            completionHandler([.banner, .list])
+            return
+        }
         let userInfo = notification.request.content.userInfo
         completionHandler([])
         Task { @MainActor in
@@ -57,6 +61,10 @@ final class IronroadWatchAppDelegate: NSObject, WKApplicationDelegate,
         withCompletionHandler completionHandler: @escaping () -> Void
     ) {
         guard response.actionIdentifier != UNNotificationDismissActionIdentifier else {
+            completionHandler()
+            return
+        }
+        if response.notification.request.content.categoryIdentifier == AppBuildInfo.updateNotificationCategory {
             completionHandler()
             return
         }
