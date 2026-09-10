@@ -5191,6 +5191,20 @@
       "updated": "2026-09-10"
     },
     {
+      "id": "sh-kinetics-forge-concept",
+      "area": "shell",
+      "title": "Kinetics workout forge concept archive",
+      "status": "branch",
+      "size": "S",
+      "summary": "Preserve the XP tally, mould, hammer strike and coin banking visual concept; no runtime changes.",
+      "depends": [],
+      "evidence": [
+        "design/concepts/kinetics/README.md"
+      ],
+      "updated": "2026-09-10",
+      "branch": "codex/kinetics-forge-concept"
+    },
+    {
       "id": "pr-personal-record-bonus",
       "area": "progression",
       "title": "Personal-record XP bonus",
