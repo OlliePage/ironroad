@@ -10,6 +10,16 @@ struct PhoneRootScreen: View {
     @StateObject private var equipmentModel: PhoneEquipmentViewModel
     @StateObject private var fight: PhoneFightCoordinator
     @StateObject private var workoutCoordinator: PhoneWorkoutRefreshCoordinator
+    // The workout release exposes the closed world. Development previews are
+    // explicit and are compiled out of Release builds.
+    private static var previewsWorld: Bool {
+        #if DEBUG
+        return CommandLine.arguments.contains("--ironroad-demo-world")
+            || CommandLine.arguments.contains("--ironroad-demo-fight")
+        #else
+        return false
+        #endif
+    }
     private let runsLiveRefreshes: Bool
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -90,14 +100,14 @@ struct PhoneRootScreen: View {
         _fight = StateObject(wrappedValue: coordinator)
 
         var initialShell = ShellOverlayPresentation()
-        if let initialDestination { initialShell.select(initialDestination) }
+        if let initialDestination, initialDestination != .map || Self.previewsWorld { initialShell.select(initialDestination) }
         #if DEBUG
             let arguments = ProcessInfo.processInfo.arguments
             if arguments.contains("--ironroad-demo-equipment") {
                 initialShell.select(.wornEquipment)
             } else if arguments.contains("--ironroad-demo-skills") {
                 initialShell.select(.skills)
-            } else if arguments.contains("--ironroad-demo-map") {
+            } else if arguments.contains("--ironroad-demo-map"), Self.previewsWorld {
                 initialShell.select(.map)
             } else if arguments.contains("--ironroad-demo-inventory") {
                 initialShell.select(.inventory)
@@ -116,9 +126,16 @@ struct PhoneRootScreen: View {
                 let well = PhoneShellOverlayLayout.wellFrame(in: proxy.size, inFight: fight.isInFight)
                 ZStack(alignment: .topLeading) {
                     HStack(spacing: 0) {
-                        PhoneShellPillar().frame(width: 14)
+                        PhoneShellPillar().frame(width: PhoneShellOverlayLayout.sideRailWidth)
                         ZStack {
-                            if let session = fight.session {
+                            if !Self.previewsWorld {
+                                PhoneClosedWorldView()
+                                    .overlay {
+                                        Color.black.opacity(shell.isShowingJourney ? 0 : 0.55)
+                                            .allowsHitTesting(false)
+                                            .accessibilityHidden(true)
+                                    }
+                            } else if let session = fight.session {
                                 FightScreen(
                                     session: session,
                                     play: { fight.play($0) },
@@ -142,14 +159,14 @@ struct PhoneRootScreen: View {
                                     avatarOnClipComplete: { avatarDirector.clipDidComplete() }
                                 )
                             }
-                            fightOverlay
+                            if Self.previewsWorld { fightOverlay }
                         }
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                         .clipped()
                         .allowsHitTesting(shell.isShowingJourney)
                         .accessibilityElement(children: .contain)
                         .accessibilityHidden(!shell.isShowingJourney)
-                        PhoneShellPillar(isTrailing: true).frame(width: 14)
+                        PhoneShellPillar(isTrailing: true).frame(width: PhoneShellOverlayLayout.sideRailWidth)
                     }
                     .frame(width: proxy.size.width, height: well.height)
                     .position(x: proxy.size.width / 2, y: well.midY)
@@ -175,8 +192,8 @@ struct PhoneRootScreen: View {
                         if !fight.isInFight {
                             PhoneFrameNavigationBar(
                                 items: ShellDestination.topRow,
-                                selected: shell.selectedButton,
-                                select: { shell.select($0) },
+                                selected: shell.selectedButton ?? (Self.previewsWorld ? nil : .map),
+                                select: { selectTab($0) },
                                 edge: .top,
                                 connectionState: nil,
                                 unseenOutcomeCount: outcomeInbox.unseenCount,
@@ -186,8 +203,8 @@ struct PhoneRootScreen: View {
                         Spacer(minLength: 0)
                         PhoneFrameNavigationBar(
                             items: ShellDestination.bottomRow(inFight: fight.isInFight),
-                            selected: shell.selectedButton,
-                            select: { shell.select($0) },
+                            selected: shell.selectedButton ?? (Self.previewsWorld ? nil : .map),
+                            select: { selectTab($0) },
                             edge: .bottom,
                             connectionState: connectionState,
                             unseenOutcomeCount: outcomeInbox.unseenCount,
@@ -195,6 +212,13 @@ struct PhoneRootScreen: View {
                         )
                     }
                 }
+                .overlay {
+                    PhoneShellBoundary()
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
+                }
+                // Retained panel outlines must not protrude beyond either rail.
+                .clipped()
                 .coordinateSpace(name: "phone.shell")
                 .onPreferenceChange(PhoneShellTabFrames.self) { tabFrames = $0 }
             }
@@ -339,6 +363,14 @@ struct PhoneRootScreen: View {
         outcomeInbox.receiptSyncMessage ?? outcomeInbox.errorMessage
     }
 
+    private func selectTab(_ destination: ShellDestination) {
+        if destination == .map, !Self.previewsWorld {
+            shell.dismiss()
+        } else {
+            shell.select(destination)
+        }
+    }
+
     private func openDestination(_ destination: ShellDestination) {
         if shell.openDestination != destination { shell.select(destination) }
     }
@@ -384,7 +416,11 @@ struct PhoneRootScreen: View {
     ) -> some View {
         switch destination {
         case .map:
-            PhoneParchmentMapScreen(region: .lowlands, avatarLegIndex: avatarLegIndex)
+            if Self.previewsWorld {
+                PhoneParchmentMapScreen(region: .lowlands, avatarLegIndex: avatarLegIndex)
+            } else {
+                PhoneClosedWorldView()
+            }
         case .settings:
             SettingsScreen(
                 settings: settings, energyStore: energyStore,
@@ -677,7 +713,7 @@ private struct PhoneFrameNavigationBar: View {
     let focusedTab: AccessibilityFocusState<ShellDestination?>.Binding
 
     var body: some View {
-        HStack(spacing: 5) {
+        HStack(spacing: 0) {
             ForEach(items) { item in
                 Button { select(item) } label: {
                     VStack(spacing: 0) {
@@ -698,13 +734,16 @@ private struct PhoneFrameNavigationBar: View {
                     }
                     .foregroundStyle(selected == item ? IronroadStyle.figure : IronroadStyle.muted)
                     .frame(maxWidth: .infinity)
-                    .frame(height: edge == .top ? 68 : 74)
+                    .frame(height: edge == .top ? PhoneShellOverlayLayout.topRailHeight : PhoneShellOverlayLayout.bottomRailHeight)
                     .contentShape(Rectangle())
                     .background {
-                        if selected != item {
-                            RoundedRectangle(cornerRadius: 11).fill(IronroadStyle.frame)
-                                .overlay(RoundedRectangle(cornerRadius: 11)
-                                    .stroke(IronroadStyle.muted.opacity(0.55), lineWidth: 1.5))
+                        Rectangle().fill(selected == item
+                            ? IronroadStyle.phoneBronze.opacity(0.22) : Color.clear)
+                    }
+                    .overlay(alignment: .leading) {
+                        if item != items.first {
+                            Rectangle().fill(IronroadStyle.phoneBronze.opacity(0.65))
+                                .frame(width: 1)
                         }
                     }
                 }
@@ -720,14 +759,20 @@ private struct PhoneFrameNavigationBar: View {
                     ? "Settings. Connection \(connectionState?.label.lowercased() ?? "offline")" : item.title)
                 .accessibilityValue(selected == item ? "Selected" : "")
                 .accessibilityAddTraits(selected == item ? .isSelected : [])
-                .accessibilityHint(selected == item ? "Closes this panel and returns to the journey" : "Opens \(item.title)")
+                .accessibilityHint(selected == item ? "Closes this panel" : "Opens \(item.title)")
                 .accessibilityIdentifier("phone.navigation.\(item.accessibilityIDComponent)")
                 .accessibilityFocused(focusedTab, equals: item)
             }
         }
-        .padding(.horizontal, 8)
-        .padding(edge == .top ? .top : .bottom, 6)
-        .padding(edge == .top ? .bottom : .top, 5)
+        .padding(.horizontal, PhoneShellOverlayLayout.sideRailWidth)
+        .stoneSurface(IronroadStyle.frame, border: .clear, cornerRadius: 0,
+                      seed: edge == .top ? 9_801 : 9_802)
+        .overlay(alignment: .top) {
+            Rectangle().fill(IronroadStyle.phoneBronze.opacity(0.8)).frame(height: 1)
+        }
+        .overlay(alignment: .bottom) {
+            Rectangle().fill(IronroadStyle.phoneBronze.opacity(0.8)).frame(height: 1)
+        }
     }
 }
 
@@ -794,48 +839,42 @@ private struct PhoneShellPillar: View {
     var isTrailing = false
 
     var body: some View {
-        GeometryReader { proxy in
-            Rectangle()
-                .fill(
-                    LinearGradient(
-                        colors: isTrailing
-                            ? [
-                                IronroadStyle.phoneBevelDark,
-                                IronroadStyle.phoneFrame,
-                                IronroadStyle.phoneBevelLight.opacity(0.72),
-                                IronroadStyle.phoneBevelDark
-                            ]
-                            : [
-                                IronroadStyle.phoneBevelDark,
-                                IronroadStyle.phoneBevelLight.opacity(0.72),
-                                IronroadStyle.phoneFrame,
-                                IronroadStyle.phoneBevelDark
-                            ],
-                        startPoint: .leading,
-                        endPoint: .trailing
-                    )
-                )
-                .overlay {
-                    let grooveCount = max(1, Int(proxy.size.height / 48))
-                    ForEach(0...grooveCount, id: \.self) { groove in
-                        let y = min(CGFloat(groove) * 48, proxy.size.height - 1)
-                        Rectangle()
-                            .fill(IronroadStyle.phoneBevelDark.opacity(0.92))
-                            .frame(height: 1)
-                            .position(x: proxy.size.width / 2, y: y)
-                        Rectangle()
-                            .fill(IronroadStyle.phoneBevelLight.opacity(0.28))
-                            .frame(height: 1)
-                            .position(x: proxy.size.width / 2, y: y + 1)
-                    }
-                }
-                .overlay {
-                    Rectangle()
-                        .stroke(IronroadStyle.phoneBevelDark, lineWidth: 1.5)
-                }
-        }
+        LinearGradient(
+            colors: [IronroadStyle.phoneBevelDark, IronroadStyle.phoneBronze.opacity(0.8),
+                     IronroadStyle.phoneBevelDark],
+            startPoint: .leading, endPoint: .trailing
+        )
         .allowsHitTesting(false)
         .accessibilityHidden(true)
+    }
+}
+
+private struct PhoneShellBoundary: View {
+    var body: some View {
+        HStack(spacing: 0) {
+            PhoneShellPillar().frame(width: PhoneShellOverlayLayout.sideRailWidth)
+            Spacer(minLength: 0)
+            PhoneShellPillar(isTrailing: true).frame(width: PhoneShellOverlayLayout.sideRailWidth)
+        }
+        .overlay {
+            Rectangle().strokeBorder(IronroadStyle.phoneBronze.opacity(0.7), lineWidth: 1)
+        }
+    }
+}
+
+private struct PhoneClosedWorldView: View {
+    var body: some View {
+        GeometryReader { proxy in
+            Image("WorldClosedGate")
+                .resizable()
+                .interpolation(.none)
+                .scaledToFill()
+                .frame(width: proxy.size.width, height: proxy.size.height)
+                .clipped()
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Closed iron gate. The world is not yet available.")
+        .accessibilityIdentifier("phone.world.closed-gate")
     }
 }
 

@@ -1,0 +1,5 @@
+tool: built-in imagegen
+source: exec-ae284ba9-a54b-4947-b871-a9a793672bc2.png
+reference-source: prior heavy-frame gate screenshot, exec-b876174f-f9fe-460d-84b6-a3c936bcf85d.png
+prompt: Revise the Ironroad iPhone UI concept with restrained frame integration. Preserve the locked gate, torchlight, icons and eight tab labels. Keep top and bottom safe areas near-black and free of decoration. Start the designed frame exactly at the upper tabs and terminate it at the lower tabs. Replace heavy corner blocks and ornament with slim bronze side rails. Each navigation row is one charcoal/olive slab with inset areas divided by fine bronze lines. Keep HOME selection subtle, preserve the Settings dot, and join the slabs directly to the central art without black gaps. No central text or device mockup.
+note: Condensed generation brief; full prompt is preserved in the design conversation.
