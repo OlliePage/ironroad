@@ -1,6 +1,6 @@
 # Kinetics workout release
 
-PR [#70](https://github.com/OlliePage/ironroad/pull/70) merged at `aab30a3e2283f530d9f2c0ceb8667d47ff12c440`. Backend **Fly v9 is live**. Physical installation is pending; roadmap node `pr-kinetics-workout-release` remains `merged`.
+PR [#70](https://github.com/OlliePage/ironroad/pull/70) merged at `aab30a3e2283f530d9f2c0ceb8667d47ff12c440`. Backend **Fly v9 is live**. Physical installation completed on September 11 at **0.1.0 (1212)** on both iPhone and Watch. The roadmap node is now `live`; see [device release evidence](2026-09-11-kinetics-device-release.md). Earlier failed attempts below remain historical evidence.
 
 ## Runtime decisions
 
