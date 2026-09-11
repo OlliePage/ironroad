@@ -5180,13 +5180,14 @@
       "id": "pl-kinetics-device-release",
       "area": "platform",
       "title": "Kinetics signed device release",
-      "status": "merged",
+      "status": "live",
       "size": "S",
       "summary": "Reproduce the generated project and finish the physical iPhone and Watch release",
       "depends": [
         "pr-kinetics-workout-release"
       ],
       "evidence": [
+        "docs/operations/2026-09-11-kinetics-device-evidence.json",
         "docs/operations/2026-09-11-kinetics-device-release.md"
       ],
       "updated": "2026-09-11"
@@ -5270,30 +5271,32 @@
       "id": "pr-kinetics-workout-release",
       "area": "progression",
       "title": "Kinetics workout loop release",
-      "status": "merged",
+      "status": "live",
       "size": "L",
       "summary": "Bank one Kinetic per 4000 finalized workout XP with carry-forward; native forging celebration, balance and release verification.",
       "depends": [],
       "evidence": [
         "design/reviews/2026-09-10-kinetics/acceptance.md",
         "docs/operations/2026-09-10-kinetics-release-evidence.json",
-        "docs/operations/2026-09-10-kinetics-release.md"
+        "docs/operations/2026-09-10-kinetics-release.md",
+        "docs/operations/2026-09-11-kinetics-device-evidence.json"
       ],
-      "updated": "2026-09-10"
+      "updated": "2026-09-11"
     },
     {
       "id": "sh-phone-gate-release",
       "area": "shell",
       "title": "Closed gate and connected phone frame",
-      "status": "merged",
+      "status": "live",
       "size": "M",
       "summary": "Replace unfinished world in workout release with approved text-free gate; join navigation rails with slim bounded bronze edges.",
       "depends": [],
       "evidence": [
         "design/reviews/2026-09-10-phone-gate/README.md",
-        "design/reviews/2026-09-10-phone-gate/verification.txt"
+        "design/reviews/2026-09-10-phone-gate/verification.txt",
+        "docs/operations/2026-09-11-kinetics-device-evidence.json"
       ],
-      "updated": "2026-09-10"
+      "updated": "2026-09-11"
     }
   ],
   "branches": [

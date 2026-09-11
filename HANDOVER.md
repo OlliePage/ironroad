@@ -51,7 +51,7 @@ partial forge progress carried forward. Add earning/banking and the forge
 celebration to the tighter workout loop. Read
 [the conversion contract](docs/product/2026-09-10-kinetics-forging.md).
 Calibration must use this fixed rate, not the concept art's illustrative 100 XP.
-Runtime implementation merged in PR #70 and the backend is live as Fly v9: durable fixed-rate forging, phone celebration and Watch balance/reward. See [the release record](docs/operations/2026-09-10-kinetics-release.md) for deployment evidence. Physical updates remain pending: `make update` stopped at Watch readiness while the Watch was locked and Developer Mode status unknown. Unlock/reconnect the Watch and rerun the updater; neither physical app is claimed updated by this release.
+Runtime implementation merged in PR #70 and the backend is live as Fly v9: durable fixed-rate forging, phone celebration and Watch balance/reward. See [the release record](docs/operations/2026-09-10-kinetics-release.md) for deployment evidence. Both physical apps were installed and independently verified on September 11 at **0.1.0 (1212)**, source `767858a73585f`, through `make update` and `make update-check`. Apple accepted both version-update notices. See [the device release record](docs/operations/2026-09-11-kinetics-device-release.md).
 
 **NEXT PROGRESSION WORK — 2026-09-10.** Ollie approved lower early XP with
 substantial equipment-led growth, genuinely random workout loot (including
