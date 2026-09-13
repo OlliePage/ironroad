@@ -158,6 +158,20 @@ another agent might be live.
 
 ## The toolchain lies to you locally
 
+### A valid signature does not prove a Watch extension can be installed
+*2026-09-13*
+
+Build 1318 passed signature and entitlement audits, then the Watch rejected the
+new complication extension with `0xe8008012`. Its automatic signing reused a
+September 2 wildcard profile that omitted the Watch; the parent app's September 6
+profile included it. A generic iOS destination did not force the Watch's inclusion.
+
+Use the actual selected hardware destination for signing. Before any install,
+decode the embedded profile for each selected app and every extension, checking
+expiration and that device's hardware UDID. The phone and Watch need their own
+allowlists. Keep complete profiles out of logs. Build-only without devices cannot
+prove eligibility and must say so. Connection resets cannot repair a missing UDID.
+
 ### Watch test frameworks need a device-relative runpath
 *2026-09-09*
 

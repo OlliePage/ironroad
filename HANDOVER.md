@@ -13,6 +13,15 @@ You are continuing work on **Ironroad**: a personal iOS + watchOS app that turns
 logged training into RuneScape-style skill levels. Single user, no accounts, no
 sharing, not shipping to the App Store.
 
+**SELECTED DEVICE UPDATES — 2026-09-13.** `make update-watch` and
+`make update-phone` update one device; `make update` still selects both. The flag
+form requires Make's separator: `make update -- --watch`. The updater validates
+the selected device's eligibility in every embedded profile. Build 1318's Watch
+failure was the new complication extension using an old wildcard profile without
+the Watch UDID, separate from earlier CoreDevice connection failures. Read the
+[diagnosis and TestFlight research](docs/operations/2026-09-13-watch-update-reliability.md).
+Physical qualification for this correction is recorded there when completed.
+
 **APP UPDATES — 2026-09-13.** Run `make update` from the project root
 (`~/Developer/fitscape`); the build checkout is managed internally. It installs
 merged master on the physical iPhone and Watch with simple `[INFO]` progress
