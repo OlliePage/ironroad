@@ -5227,6 +5227,20 @@
       "pauseReason": "Fly v10 and physical iPhone build 1232 verified; Watch installation awaits recovery from Apple device connection failures."
     },
     {
+      "id": "pl-device-updater-terminal",
+      "area": "platform",
+      "title": "Live terminal progress for device updates",
+      "status": "active",
+      "size": "S",
+      "summary": "Stream make update output through verified iPhone and Watch results, with explicit background mode.",
+      "session": "codex/updater-terminal-progress — Stream the default update command through both verified device outcomes.",
+      "depends": [
+        "pl-device-updater"
+      ],
+      "evidence": [],
+      "updated": "2026-09-13"
+    },
+    {
       "id": "sh-phone-progression-items",
       "area": "shell",
       "title": "Phone progression inventory and equipment",
