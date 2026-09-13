@@ -29,7 +29,10 @@ native tests pass (372 unit/presentation and six UI scenarios), including real
 currency drag/swap, persistence, zero-balance cleanup and the full screen tour.
 Both generic iPhone and Watch Simulator compile gates pass after integration.
 Logs and `release.xcresult` are under `/tmp/ironroad-fitness-wiki-native/`.
-Signed physical installation is the remaining step after merge.
+PR [#88](https://github.com/OlliePage/ironroad/pull/88) merged at
+`342a74f0ed2c9869cfae111a8bbd8b512498a17b`. The merged native files were compared
+with the qualified branch and the removed sample paths were verified absent.
+Signed physical installation is the remaining step.
 
 Device discovery found both OPage (iPhone 17 Pro) and Ollie's Apple Watch Ultra
 available and paired. Final source, version and independent installation results
