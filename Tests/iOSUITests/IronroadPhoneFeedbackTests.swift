@@ -3,6 +3,7 @@ import XCTest
 @MainActor
 final class IronroadPhoneFeedbackTests: XCTestCase {
     func testForgeRemainsInteractiveAfterTheOldAutomaticDeadline() {
+        continueAfterFailure = false
         let app = XCUIApplication()
         app.launchArguments = ["--ironroad-ui-smoke", "--ironroad-demo-forge"]
         app.launch()
@@ -14,14 +15,14 @@ final class IronroadPhoneFeedbackTests: XCTestCase {
         unexpected.isInverted = true
         wait(for: [unexpected], timeout: 9)
         advance.tap()
-        XCTAssertEqual(advance.label, "Collect")
+        wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == %@", "Collect"), object: advance)], timeout: 5)
         let autoExit = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label != %@", "Collect"), object: advance)
         autoExit.isInverted = true
         wait(for: [autoExit], timeout: 9)
         let forge = XCTAttachment(screenshot: app.screenshot())
         forge.name = "Player-paced forge"; forge.lifetime = .keepAlways; add(forge)
         advance.tap()
-        XCTAssertEqual(advance.label, "Continue")
+        wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == %@", "Continue"), object: advance)], timeout: 5)
         advance.tap()
         XCTAssertTrue(advance.waitForNonExistence(timeout: 5))
     }

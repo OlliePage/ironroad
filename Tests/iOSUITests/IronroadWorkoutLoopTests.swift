@@ -66,7 +66,7 @@ final class IronroadWorkoutLoopTests: XCTestCase {
         reveal(save, in: form)
         XCTAssertFalse(save.isEnabled, "A weight cannot be submitted before there is a connection.")
         XCTAssertFalse(element("phone.body-mass.save-status").exists)
-        app.navigationBars.buttons.firstMatch.tap()
+        app.buttons["phone.panel.back"].tap()
         XCTAssertTrue(element("phone.settings.screen").isHittable)
     }
 

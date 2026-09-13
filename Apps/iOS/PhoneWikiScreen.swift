@@ -97,7 +97,9 @@ struct PhoneWikiScreen: View {
             let guide = FitnessLevelGuide(levelsBySkill: levels)
             if let next = guide.nextLevel {
                 heading("Reach Fitness level \(next)")
-                paragraph("Any one of these gains is enough. Smaller gains across several skills can also combine.")
+                paragraph(guide.routes.isEmpty
+                    ? "No single skill can reach the next Fitness level alone. Keep building several skills together."
+                    : "Any one of these gains is enough. Smaller gains across several skills can also combine.")
                 ForEach(guide.routes) { route in
                     HStack {
                         SkillIcon(skill: route.skill).frame(width: 25, height: 25)
@@ -106,7 +108,6 @@ struct PhoneWikiScreen: View {
                         Text("\(route.currentLevel) → \(route.targetLevel)").foregroundStyle(IronroadStyle.figure)
                     }.font(IronroadStyle.gameFont(size: 19)).foregroundStyle(IronroadStyle.cream)
                 }
-                if guide.routes.isEmpty { paragraph("No single skill can reach the next Fitness level alone. Keep building several skills together.") }
             } else {
                 heading("Fitness level 99")
                 paragraph("You have reached the highest Fitness level.")

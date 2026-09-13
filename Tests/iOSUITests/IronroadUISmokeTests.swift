@@ -350,7 +350,7 @@ final class IronroadUISmokeTests: XCTestCase {
         // The server field was seeded with the production address as its
         // placeholder, which iOS drew in link blue, so an empty field looked
         // filled and Done refused a form that appeared complete. The smoke
-        // profile loads no stored values, so this is that exact empty state.
+        // profile has no keys; the world picker now supplies an actual URL.
         button("phone.navigation.settings").tap()
         assertVisible("phone.settings.screen")
 
@@ -370,6 +370,7 @@ final class IronroadUISmokeTests: XCTestCase {
         // And the refusal must be visible beside the fields, not buried in
         // the footer's small print.
         button("phone.settings.save").tap()
+        reveal("phone.settings.error")
         assertVisible("phone.settings.error")
         XCTAssertTrue(
             element("phone.settings.screen").exists,
