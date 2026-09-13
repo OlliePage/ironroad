@@ -6,7 +6,7 @@ Native capture, not an image generation.
   "options": [
     "--watch-proof-large-text"
   ],
-  "sha256": "f5a2a159c0b5ccf6e4c633d1404fd6f419f820e253f5c9a55ba99edf95551849",
+  "sha256": "009603b867259664be2f0bbada1388f973bc058d5ea7a38634ce651a6ba19765",
   "method": "Unaltered simctl screenshot of native app with injected DEBUG read fixtures"
 }
 Launch: xcrun simctl launch 86522936-293B-4BEF-B09F-964B9EA1FBBF uk.co.ollie.ironroad.watch --watch-master-proof skills --watch-proof-large-text

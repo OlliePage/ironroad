@@ -11,7 +11,9 @@ The root `WatchWorkoutsRootScreen` is capped at Dynamic Type `.xLarge` in
 `IronroadWatchApp`, before `.navigationDestination`. This retains the pannable
 honeycomb and compact resource island when the inherited text size is larger.
 Smaller settings remain smaller. The destinations, notification sheets and
-system-wide Watch text setting retain their existing sizing behavior.
+system-wide Watch text setting retain their existing sizing behavior. The Skills
+header stacks its label and full total level at larger text sizes, avoiding the
+clipped number found during native review.
 
 Home remains the central total-level hexagon. Inventory, Quests, Skills,
 Adventure Log, Worn Equipment and Settings surround it; Results and Energy
@@ -22,7 +24,9 @@ hit regions and the existing routes remain intact.
 
 Inspected from fetched master `c2fdd8c` in the isolated worktree
 `.claude/worktrees/watch-design-restoration`, branch `codex/watch-design-restoration`.
-The original root checkout and its uncommitted files were not edited.
+Before final qualification, master `59ef943` was integrated at `c71efd1`,
+including the current inventory touch fixes. The original root checkout and
+its uncommitted files were not edited.
 
 | Worktree/branch | Preserved contribution | Integration evidence |
 |---|---|---|
@@ -44,4 +48,26 @@ next-unlock work visible. Those features were not completed code lost in a workt
 
 ## Verification
 
-Verification and device-release evidence will be recorded here after the gates finish.
+- **2,099 Swift tests / 241 suites pass** on the integrated branch.
+- **77 native Watch tests / 7 suites pass** with the final launcher and Skills code.
+- **Release iPhone and embedded Watch builds pass** for arm64 and x86_64 Simulator,
+  including both notification extensions.
+- **16 HTML screens / 112 state cases pass**, including larger-text honeycomb
+  geometry, compact island positioning and navigation into larger-text Skills.
+  All 20 reference hashes validate; no page errors or external requests occurred.
+- Project regeneration and its five controls pass; all 83 checked local document
+  links resolve. Roadmap pages reproduce.
+
+The [current native gallery](../../design/reviews/2026-09-13-watch-design-restoration/index.html)
+compares normal and injected `.xxxLarge` text on 40 mm and 46 mm Watches. The
+launcher retains its compact hexagons; Skills retains larger text and its full
+header. Images are unaltered Simulator captures using isolated read fixtures.
+[Verification metadata](../../design/reviews/2026-09-13-watch-design-restoration/verification.json)
+records source hashes and local gate logs. The first cold build attempts exhausted
+local disk space; the successful reruns above followed restored free space.
+
+Both physical devices were reachable in the preflight and reported version
+`0.1.0 (1293)`. Installation follows the normal merged-master updater. Its exact
+source, build and per-device result are recorded by `make update-status` and the
+`sh-watch-honeycomb-text-fit` roadmap node when released. Simulator evidence does
+not substitute for physical taps, VoiceOver or phone-away acceptance.

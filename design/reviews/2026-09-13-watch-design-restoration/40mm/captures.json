@@ -4,7 +4,7 @@
     "device": "86522936-293B-4BEF-B09F-964B9EA1FBBF",
     "size": "40mm",
     "options": [],
-    "sha256": "98dcafe927b4282c2641ce2ca00af1ec00f1387cf4f55caf66d0ebe370ce8af0",
+    "sha256": "cd1908e377ea2fec21b73c221a268f008a2b92d6f9090b9b45f0da61e37b2e08",
     "method": "Unaltered simctl screenshot of native app with injected DEBUG read fixtures",
     "path": "launcher.png"
   },
@@ -13,7 +13,7 @@
     "device": "86522936-293B-4BEF-B09F-964B9EA1FBBF",
     "size": "40mm",
     "options": [],
-    "sha256": "a45342179d4e2a5e4126ee5ce4836d0f6143631efe92f242359e0bf23637300c",
+    "sha256": "1002272c621723216d067daab1cdd3013f444c0fab1fa617f2dab126d9336492",
     "method": "Unaltered simctl screenshot of native app with injected DEBUG read fixtures",
     "path": "skills.png"
   },
@@ -24,7 +24,7 @@
     "options": [
       "--watch-proof-large-text"
     ],
-    "sha256": "b19fa48722aa35271d7346cf4d4130fccddd300c20ca91c970b5b0f9a5ecacdb",
+    "sha256": "605cfc8d4520aecc33ca328757beb6aa218d0427bc9150df7c18f2fca54241be",
     "method": "Unaltered simctl screenshot of native app with injected DEBUG read fixtures",
     "path": "launcher-large.png"
   },
@@ -35,7 +35,7 @@
     "options": [
       "--watch-proof-large-text"
     ],
-    "sha256": "f5a2a159c0b5ccf6e4c633d1404fd6f419f820e253f5c9a55ba99edf95551849",
+    "sha256": "009603b867259664be2f0bbada1388f973bc058d5ea7a38634ce651a6ba19765",
     "method": "Unaltered simctl screenshot of native app with injected DEBUG read fixtures",
     "path": "skills-large.png"
   }
