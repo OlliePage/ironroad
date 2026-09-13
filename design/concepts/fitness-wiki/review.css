@@ -16,3 +16,65 @@ body{background:#141711;color:#e5e0cf}main{max-width:1240px;padding:30px 28px 44
 .panel-scroll{overflow-x:hidden}.preview-skill{min-width:0}.preview-skill span{font-size:15px;overflow-wrap:anywhere}.wiki-chapter strong{font-size:18px}.phone .nav{min-width:0}.phone .nav span{font-size:12px}
 .island img[src*="WatchHitPoints"]{mix-blend-mode:screen}.wiki-chapter{grid-template-columns:37px minmax(0,1fr) 12px}
 @media(max-width:900px){.skill-name{font-size:clamp(11px,3.1vw,12px)}}
+
+/* Revised proposal: Wiki is the ninth tab; both guides share this shell. */
+main{max-width:1000px}
+.options{grid-template-columns:repeat(2,minmax(0,1fr));gap:54px;max-width:850px;margin:auto}
+.phone{max-width:390px;height:780px;margin:auto}
+.option-heading{min-height:70px}
+.tradeoff{max-width:390px;margin-inline:auto}
+.review-heading h1{font-size:35px}
+.review-heading>div{max-width:570px}
+.phone .rail.top{grid-template-columns:repeat(5,minmax(0,1fr))}
+.phone .rail.top .nav img,.phone .rail.top .nav svg{width:35px;height:38px}
+.phone .rail.top .nav span{font-size:10px;line-height:1.4}
+.phone.skills-open .panel{bottom:107px}
+.phone.skills-open .help-layer{bottom:108px}
+.phone h3{font-size:23px}
+.skills-fitness{background:none;border:0;border-bottom:1px solid #8c7c4d55;font:18px Rune,monospace;min-height:31px;margin-bottom:12px;padding:0 0 7px}
+.skills-grid{gap:5px}
+.skill-tile{background:linear-gradient(135deg,#474b3944,#2b302344);border-radius:3px}
+.skill-name{font-size:12px}
+.skills-total{font:16px/1 Rune,monospace;min-height:23px;margin-top:7px;border:0;border-top:1px solid #72613a99;background:#090c0899}
+.fitness-hero{padding:12px 0 15px}
+.fitness-trigger{font-size:44px;min-height:47px}
+.fitness-hero .hero-label{font-size:18px}
+.wiki-frontispiece{display:flex;align-items:center;gap:14px;border-block:1px solid #8c7c4d77;padding:10px 0 13px;margin:0 0 9px;font:19px Rune,monospace;color:#d1c293}
+.wiki-frontispiece svg{width:49px;height:43px}
+
+/* Small anchored guide; the alternatives carry the information without repeats. */
+.help-scrim{background:transparent}
+.fitness-popover{width:264px;max-width:calc(100% - 22px);left:50%;right:auto;transform:translateX(-50%);padding:13px 16px 9px;border-radius:2px;border:1px solid #ac945c;box-shadow:0 8px 20px #000a,inset 0 0 0 2px #141810,inset 0 0 0 3px #7e71473d;background:linear-gradient(120deg,#3c4030,#252c22);color:#ded7b6}
+.fitness-popover:before{display:none}
+.fitness-popover:after{content:"";position:absolute;inset:5px;pointer-events:none;background:linear-gradient(#bb9f60,#bb9f60) left top/3px 3px no-repeat,linear-gradient(#bb9f60,#bb9f60) right top/3px 3px no-repeat,linear-gradient(#bb9f60,#bb9f60) left bottom/3px 3px no-repeat,linear-gradient(#bb9f60,#bb9f60) right bottom/3px 3px no-repeat;opacity:.8}
+.guide-heading{display:flex;align-items:center;gap:10px;border-bottom:1px solid #a99a6355;padding-bottom:8px;margin-bottom:7px}
+.guide-heading>img{width:30px;height:37px;object-fit:contain;image-rendering:pixelated}
+.fitness-popover .guide-heading p{font:11px/1.1 Rune,monospace;letter-spacing:.07em;color:#cfbf91;margin:0 0 4px}
+.fitness-popover h4{display:flex;gap:11px;align-items:center;margin:0;font:28px/1 Rune,monospace;color:#ffe48b}
+.fitness-popover h4 span{color:#bab79c}
+.fitness-popover h4 em{font:17px Rune,monospace;font-style:normal;color:#96875f}
+.fitness-popover .guide-instruction{font:12px/1.3 Rune,monospace;color:#b4b69c;margin:0 0 6px}
+.guide-routes{list-style:none;padding:0;margin:0}
+.guide-routes li{display:flex;align-items:center;gap:8px;min-height:32px;border-bottom:1px solid #a99a6328;font:16px/1 Rune,monospace;color:#e5dcba}
+.guide-routes img{width:25px;height:25px;object-fit:contain;image-rendering:pixelated}
+.guide-routes strong{margin-left:auto;font:17px Rune,monospace;color:#f1d27e;white-space:nowrap}
+.guide-routes small{font:11px Rune,monospace;color:#b3b393}
+.guide-link{display:flex;align-items:center;justify-content:center;gap:7px;background:none;border:0;padding:8px 0 1px;width:100%;min-height:29px;font:12px Rune,monospace;color:#c4b279!important}
+.guide-link svg{width:22px;height:19px}
+.guide-link:hover{color:#ffe48b!important}
+.help-layer.from-island .fitness-popover{bottom:6px}
+.fitness-popover.parchment{background:radial-gradient(ellipse at 60% 38%,#e1cea0,#c5ad76 82%,#ad8e57);border-color:#6e522f;box-shadow:0 8px 20px #000a,inset 0 0 0 2px #b39663,inset 0 0 0 3px #ecdaa088;color:#4e3920}
+.parchment:after{background:linear-gradient(#785630,#785630) left top/3px 3px no-repeat,linear-gradient(#785630,#785630) right top/3px 3px no-repeat,linear-gradient(#785630,#785630) left bottom/3px 3px no-repeat,linear-gradient(#785630,#785630) right bottom/3px 3px no-repeat;opacity:.7}
+.parchment .guide-heading{border-color:#7b5c3966}
+.fitness-popover.parchment .guide-heading p{color:#735230}
+.fitness-popover.parchment h4{color:#4e3018;text-shadow:0 1px #e9d7a7}
+.fitness-popover.parchment h4 span{color:#856d46}
+.fitness-popover.parchment h4 em{color:#80663e}
+.fitness-popover.parchment .guide-instruction{color:#765d37}
+.parchment .guide-routes li{color:#48361e;border-color:#80633a44}
+.parchment .guide-routes strong{color:#543716}
+.parchment .guide-routes small{color:#735c38}
+.parchment .guide-link{color:#634722!important}
+.parchment .guide-link:hover{color:#2a1c0f!important}
+@media(max-width:900px){.options{grid-template-columns:1fr;max-width:430px}.option-heading{min-height:auto}.skill-name{font-size:12px}}
+@media(max-width:380px){.phone .rail.top .nav span{font-size:9px}.skill-name{font-size:11px}.guide-routes li{font-size:15px}}

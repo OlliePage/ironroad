@@ -1,16 +1,21 @@
 # Fitness and Wiki design review
 
-Interactive design proposals for Ollie's review. These files do not change the native app, progression formula, or player data. No navigation option has been selected for implementation.
+Revised interactive design proposals for Ollie's review. These files do not change the native app, progression formula, or player data. The requirement is a permanent additional Wiki tab; the new mockup's placement and guide finishes await review.
 
 ## Compare the options
 
-- **A — A book on Home:** a Wiki card on Home, with all eight existing tab positions retained.
-- **B — A reference section in Log:** Workouts and Wiki sections within Adventure Log, with all eight existing tab positions retained.
-- **C — A dedicated Wiki tab:** explicitly proposes replacing the currently locked Quests tab. Map stays locked at bottom left. Quests would need a home when it becomes playable.
+- **A — An inset game panel:** compact dark stone and bronze level guide, using existing skill icons.
+- **B — A note from the guidebook:** the same compact content on warm parchment.
 
-All options show a prominent Fitness headline on Home and Equipment, a compact Fitness entry on Skills, and Total level centred beneath the Skills grid. Tapping Fitness or the island sword opens next-level alternatives, with a link to the Wiki explanation. Phone interaction is tap-based rather than a desktop hover.
+Both have nine permanent tabs. The top row is Skills, Quests, Inventory, Equipment, Wiki; the bottom row stays Map, Home, Log, Settings. Wiki is appended to the top row, preserving the order and availability of all existing destinations. Locked Map remains bottom left. Quests is retained.
 
-The comparison controls show each option's entrance, Skills, next-level panel, or Fitness article. On narrow screens, A/B/C selects one phone at a time; wider screens show all three together. Other screens provide enough navigation context to review the proposals; they are not full app implementations.
+Skills has no resource island; the panel uses that space. Total level is a slim centred footer (16 px type in a 23 px strip). Fitness has no dropdown chevron. Tapping the text opens an anchored 264 × 231 px guide with three skill icons and the required gains. Tap outside, press Escape, or tap Fitness again to dismiss. The guide links to the full Fitness article in Wiki. The resource island remains on other tabs.
+
+The comparison controls show Skills, the level guide, Wiki, or Home. On narrow screens A/B selects one phone at a time; wider screens show both together. Other screens provide navigation context for reviewing these changes, not full app implementations.
+
+## Feedback incorporated
+
+Ollie rejected the first three placements on 13 September 2026. Wiki must be an additional permanent tab; replacing Quests or any existing feature is outside scope. He also rejected the Fitness chevron, oversized basic guide, Skills resource island, and oversized Total level footer. Those designs are superseded by this review.
 
 ## Specimen character
 
@@ -33,7 +38,7 @@ From this worktree, run `python3 -m http.server 8992 --bind 127.0.0.1`, then ope
 Verified on 13 September 2026:
 
 - JavaScript syntax check and independent assertions of the total, Fitness value and next-level alternatives.
-- Browser review at 1200 px and 390 px: layout, artwork loading, all comparison scenes, Wiki entry routes, Fitness article, mobile option switching, and centred Skills total.
+- Revised browser review at 1100 px and 390 px: both guide finishes, nine-tab order, no island on Skills, small centred Total, untruncated skill labels, guide-to-Wiki route, tab re-entry and dismissal.
 - No browser console errors or warnings. No native tests required for these static design files.
 
 Existing game artwork and fonts are reused. The Wiki book is a small code-native SVG proposal. The roadmap node is `sh-fitness-wiki-review`; its branch release records a reviewable prototype, not an approved or deployed native feature. The roadmap page mirror is published through the repository script; the separate Claude Artifact publisher is unavailable in this session.
