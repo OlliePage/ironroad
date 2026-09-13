@@ -50,8 +50,12 @@ forging, native workout exclusion, compact skill history, the Inventory coin
 pouch, stable panels and a Watch-style resource island. Map is now visibly
 locked while the gate is closed. Read the [fourteen-item amendment](docs/product/2026-09-13-phone-feedback.md)
 and [verification captures](design/reviews/2026-09-13-phone-feedback/README.md).
-This is tested branch work; the compatible DELETE route and phone update are
-not deployed or installed by this task.
+PR #74 is merged and the compatible DELETE route is live in **Fly v10**.
+The physical iPhone is installed and independently verified at **0.1.0 (1232)**,
+source `e9662b225e32`, including the heart's transparent appearance on the island.
+The Watch update remains pending after Apple connection-service failures; its
+last verified build is 1212. Production skills, XP, equipment and Kinetics are
+unchanged. See the [release record](docs/operations/2026-09-13-phone-feedback-release.md).
 
 **KINETICS RATE LOCKED — 2026-09-10.** The accepted design is **4,000 eligible
 workout XP per Kinetic**, pooled across skills, with skill XP retained and
