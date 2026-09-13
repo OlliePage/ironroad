@@ -5430,6 +5430,21 @@
         "docs/operations/2026-09-13-inventory-notifications-release.md"
       ],
       "updated": "2026-09-13"
+    },
+    {
+      "id": "sh-watch-honeycomb-text-fit",
+      "area": "shell",
+      "title": "Keep the accepted Watch honeycomb at larger text sizes",
+      "status": "active",
+      "size": "S",
+      "summary": "Bound launcher typography to its accepted xLarge layout while retaining normal detail-screen scaling; verify the accepted Watch worktree content and device release.",
+      "session": "codex/watch-design-restoration — sh-watch-honeycomb-text-fit",
+      "depends": [
+        "sh-watch-phone-parity",
+        "sh-watch-visual-contract"
+      ],
+      "evidence": [],
+      "updated": "2026-09-13"
     }
   ],
   "branches": [
