@@ -5534,16 +5534,18 @@
       "id": "pl-device-update-selection",
       "area": "platform",
       "title": "Device-specific updates and Watch provisioning",
-      "status": "active",
+      "status": "branch",
       "size": "M",
-      "summary": "Select phone or Watch updates, use the actual build destination for signing, and validate embedded profiles before installation; research dependable Watch distribution.",
-      "session": "codex/device-update-selection — Implement selected-device update commands and fix the complication profile missing the physical Watch.",
+      "summary": "Phone/Watch-only Make updates, actual hardware signing destinations and pre-install profile eligibility checks. 41 updater tests, 5 regeneration tests, 2099 Swift tests and both signed builds pass. Physical phone-only query proved; Watch profile refresh/install pending developer connection recovery. Apple/TestFlight research recorded.",
       "depends": [
         "pl-device-updater",
         "sh-complication"
       ],
-      "evidence": [],
-      "updated": "2026-09-13"
+      "evidence": [
+        "docs/operations/2026-09-13-watch-update-reliability.md"
+      ],
+      "updated": "2026-09-13",
+      "branch": "codex/device-update-selection"
     }
   ],
   "branches": [
