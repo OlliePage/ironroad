@@ -1,5 +1,13 @@
 # Watch complications verification
 
+**Physical follow-up:** PR #84 bounds the actual artwork passed to WidgetKit to
+56 pixels. The earlier large Energy and Kinetics sources produced system
+placeholders on the physical face even though these component exports passed.
+The corrected **0.1.0 (1341)** build is installed and independently verified;
+**88 native Watch tests / 8 suites** pass, including bitmap limits. See the
+[device release record](../../../docs/operations/2026-09-13-watch-complication-release.md)
+for the exact source, receipt and remaining face acceptance.
+
 The first complication release adds selectable Fitness, Energy and Kinetics.
 See the [product contract](../../../docs/product/2026-09-13-watch-complications.md)
 and [native content gallery](index.html).
