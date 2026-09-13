@@ -5461,6 +5461,20 @@
       ],
       "evidence": [],
       "updated": "2026-09-13"
+    },
+    {
+      "id": "sh-inventory-touch-review",
+      "area": "shell",
+      "title": "Inventory touch and coin-stage review",
+      "status": "active",
+      "size": "M",
+      "summary": "Direct finger drag without pull-to-refresh, larger phone coin art, temporary six-stage samples and root Skills navigation on tab return.",
+      "session": "codex/inventory-touch-review — Fix direct Inventory dragging, enlarge and preview coin stages, and reset Skills on tab return.",
+      "depends": [
+        "sh-inventory-notifications-release"
+      ],
+      "evidence": [],
+      "updated": "2026-09-13"
     }
   ],
   "branches": [
