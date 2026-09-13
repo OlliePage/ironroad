@@ -121,7 +121,8 @@ class UpdateTests(unittest.TestCase):
     def test_missing_or_expired_profile_fails_closed(self):
         watch = self.products() / "Watch/Ironroad.app"
         for profile in ({}, {"ExpirationDate": datetime.now() - timedelta(days=1)},
-                        {"ExpirationDate": datetime.now() + timedelta(days=1), "ProvisionedDevices": []}):
+                        {"ExpirationDate": datetime.now() + timedelta(days=1), "ProvisionedDevices": []},
+                        {"ExpirationDate": datetime.now() + timedelta(days=1), "ProvisionedDevices": None}):
             with self.subTest(profile=profile), self.assertRaises(up.UpdateError):
                 up.audit_device_profiles({"watchOS": watch}, {"watchOS": "watchOS-udid"}, lambda _: profile)
 

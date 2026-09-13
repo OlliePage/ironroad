@@ -312,7 +312,8 @@ def audit_device_profiles(products, udids, reader=None):
             if not isinstance(expiry, datetime) or expiry.replace(tzinfo=timezone.utc) <= datetime.now(timezone.utc):
                 raise UpdateError(f"Expired or invalid provisioning profile for {identifier}; nothing will be installed. "
                                   "Refresh signing in Xcode for the selected device.")
-            if udid not in profile.get("ProvisionedDevices", []):
+            allowed_devices = profile.get("ProvisionedDevices")
+            if not isinstance(allowed_devices, list) or udid not in allowed_devices:
                 raise UpdateError(f"Provisioning profile for {identifier} does not include the selected {DEVICE_NAMES[platform]}; "
                                   "nothing will be installed. Refresh this target's signing in Xcode with that device "
                                   "selected, then retry. Reconnecting cannot fix this profile mismatch.")
