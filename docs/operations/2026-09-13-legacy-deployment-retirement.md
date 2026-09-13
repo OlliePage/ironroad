@@ -1,7 +1,7 @@
 # Pre-cutover deployment retirement
 
-**Checked:** 2026-09-13, approximately 21:30–21:42 UTC.  
-**Roadmap:** `pl-legacy-deployment-retirement`.  
+**Checked:** 2026-09-13, approximately 21:30–21:42 UTC.
+**Roadmap:** `pl-legacy-deployment-retirement`.
 **Status:** inventory and proposal complete; cloud retirement has not run.
 
 The current production service uses Ironroad throughout. The separate
