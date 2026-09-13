@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Ironroad Tech Tree",
-    "asOf": "2026-09-11",
+    "asOf": "2026-09-13",
     "master": "c0b68e2",
     "artifactUrl": "https://claude.ai/code/artifact/83226f18-9293-408c-840b-0bdaaba66308",
     "schematic": "docs/roadmap/production-schematic.md",
@@ -4977,6 +4977,18 @@
       "updated": "2026-09-09"
     },
     {
+      "id": "nt-forge-manual-pacing",
+      "area": "outcomes",
+      "title": "Player-paced Kinetics forge",
+      "status": "active",
+      "size": "M",
+      "summary": "Keep the forge animation available until the player advances.",
+      "session": "codex/phone-feedback — Make workout forging advance at the player’s pace",
+      "depends": [],
+      "evidence": [],
+      "updated": "2026-09-13"
+    },
+    {
       "id": "sh-watch-inventory-grid",
       "area": "shell",
       "title": "Watch 28-slot inventory and item inspection",
@@ -5297,6 +5309,32 @@
         "docs/operations/2026-09-11-kinetics-device-evidence.json"
       ],
       "updated": "2026-09-11"
+    },
+    {
+      "id": "sh-phone-feedback",
+      "area": "shell",
+      "title": "Immersive stable iPhone panels",
+      "status": "active",
+      "size": "L",
+      "summary": "Apply September 13 feedback to Skills, navigation, diagnostics, locked Map and resource island.",
+      "session": "codex/phone-feedback — Simplify and stabilise the iPhone panels and match the Watch resource presentation",
+      "depends": [
+        "sh-phone-gate-release"
+      ],
+      "evidence": [],
+      "updated": "2026-09-13"
+    },
+    {
+      "id": "sh-workout-exclusion",
+      "area": "shell",
+      "title": "Remove workouts from Ironroad",
+      "status": "active",
+      "size": "L",
+      "summary": "Native swipe removal with durable source exclusion and canonical progression correction.",
+      "session": "codex/phone-feedback — Let the player choose which workouts count in Ironroad",
+      "depends": [],
+      "evidence": [],
+      "updated": "2026-09-13"
     }
   ],
   "branches": [
