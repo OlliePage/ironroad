@@ -5386,7 +5386,7 @@
       "id": "sh-inventory-notifications-review",
       "area": "shell",
       "title": "Inventory and notification tray design review",
-      "status": "paused",
+      "status": "active",
       "size": "S",
       "summary": "Interactive design review for 28-slot Inventory with persistent drag-and-drop arrangement, equipped gear outside the bag, and six currency stages. App-wide notification tray keeps entries until cleared, with Mark all as read, Clear all, Undo, and workout destinations. No runtime changes; tray appearance and detailed drop rules await Ollie’s review.",
       "depends": [
@@ -5398,7 +5398,7 @@
       ],
       "updated": "2026-09-13",
       "branch": "codex/coin-pouch-review",
-      "pauseReason": "Combined interactive review ready and browser-checked, including drag/drop, persistent arrangements, equipped-item movement, notification read/clear/undo and tray dismissal. Awaiting Ollie’s design review; no native implementation or deployment."
+      "session": "codex/coin-pouch-review — Restore the released bottom tab order in both mockups: Map, Home, Log, Settings"
     }
   ],
   "branches": [
