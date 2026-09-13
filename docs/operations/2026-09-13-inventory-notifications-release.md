@@ -1,6 +1,11 @@
 # Inventory and notification release — September 13, 2026
 
-The physical iPhone is installed and independently verified at **0.1.0 (1261)**,
+Both physical devices are installed and independently verified at **0.1.0 (1268)**,
+source **`4c8169ea4f437331ad24b603b52f86248ee14740`**. Ollie's own `make update`
+completed for both devices and Apple accepted both update notices. The receipt is
+`.git/ironroad-updates/runs/20260913T124436Z-0dc05545/receipt.json`.
+
+The earlier iPhone-only installation was **0.1.0 (1261)**,
 source **`bbef2cb5cef12de9cadb9655211666817e6437d8`**. PR
 [#76](https://github.com/OlliePage/ironroad/pull/76) merged the native change at
 `45e5d83`; subsequent roadmap-only commits form the installed source.
@@ -54,15 +59,15 @@ The complete build, install, after-query and notice receipt is retained at:
 `.git/ironroad-updates/runs/20260913T122527Z-da626527/receipt.json`
 
 The same directory contains `update.log`, `iOS-install.json`, `iOS-after.json`
-and the narrowly scoped installation runner. `make update-status` reports
-**phone complete; Watch pending**.
+and the narrowly scoped installation runner. That earlier run left the Watch pending;
+the later ordinary pair update recorded above completed both devices.
 
 ## Watch status
 
-The new Watch app compiles and is included in the signed phone bundle, but a
-separate Watch installation has **not** been verified. Its last verified build
-remains 1212 from the preceding release record. Once the developer connection
-is available, the normal updater can install the companion build.
+The Watch's developer connection recovered. The latest ordinary updater run
+installed and independently verified the Watch at **0.1.0 (1268)**, alongside
+the iPhone, with an accepted native update notice for each. Physical drag/mirror
+interaction remains separate from installed-version verification.
 
 The new Watch code mirrors the phone's inventory arrangement without permitting
 Watch rearrangement, uses the same currency stages and formatting, and removes

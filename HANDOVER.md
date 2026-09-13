@@ -13,10 +13,12 @@ You are continuing work on **Ironroad**: a personal iOS + watchOS app that turns
 logged training into RuneScape-style skill levels. Single user, no accounts, no
 sharing, not shipping to the App Store.
 
-**APP UPDATES — 2026-09-10.** Run `make update` from the project root
+**APP UPDATES — 2026-09-13.** Run `make update` from the project root
 (`~/Developer/fitscape`); the build checkout is managed internally. It installs
-merged master on the physical iPhone and Watch in the background; `make update-status` shows its
-receipt and `make update-check` compares installed builds with current master.
+merged master on the physical iPhone and Watch while streaming build and device
+logs to the terminal through both verified results. `make update-background`
+explicitly detaches; `make update-status` shows its receipt and `make update-check`
+compares installed builds with current master.
 Both Settings screens now include version/source identity. Read the
 [app update guide](docs/operations/app-updates.md) before changing the updater or
 using its managed checkout. This is separate from Fly deployment and preserves
@@ -66,10 +68,10 @@ Watch as a read-only arrangement. The phone retains received notifications
 until explicit clear; delivery acknowledgements no longer delete tray history.
 See the [amendment](docs/product/2026-09-13-inventory-notifications.md) and
 [native verification](design/reviews/2026-09-13-inventory-notifications/README.md).
-The iPhone is installed and independently verified at **0.1.0 (1261)**,
-source `bbef2cb5cef12`, and Apple accepted its update notice. Watch installation
-remains pending because developer services are unavailable. No backend deployment
-or progress mutation was needed. See the [release record](docs/operations/2026-09-13-inventory-notifications-release.md).
+Both iPhone and Watch are installed and independently verified at **0.1.0 (1268)**,
+source `4c8169ea4f43`, after Ollie's own `make update` completed. Apple accepted
+both update notices. This resolves the earlier Watch connection blocker. No backend
+deployment or progress mutation was needed. See the [release record](docs/operations/2026-09-13-inventory-notifications-release.md).
 
 **KINETICS RATE LOCKED — 2026-09-10.** The accepted design is **4,000 eligible
 workout XP per Kinetic**, pooled across skills, with skill XP retained and
