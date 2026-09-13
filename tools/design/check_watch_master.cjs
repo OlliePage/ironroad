@@ -6,7 +6,7 @@ const fs=require('node:fs');
 const {pathToFileURL}=require('node:url');
 const {chromium}=require(process.env.WATCH_MASTER_PLAYWRIGHT_MODULE||'playwright');
 const root=path.resolve(__dirname,'../..');
-const out=path.join(root,'design/concepts/watch/previews');
+const out=process.env.WATCH_MASTER_OUTPUT||path.join(root,'design/concepts/watch/previews');
 fs.mkdirSync(out,{recursive:true});
 (async()=>{
  const browser=await chromium.launch({channel:'chrome',headless:true});
@@ -184,6 +184,17 @@ fs.mkdirSync(out,{recursive:true});
  await page.selectOption('#size','40');
  await page.check('#large');
  await page.check('#motion');
+ for(const size of ['46','40']){
+  await page.selectOption('#size',size);
+  await page.evaluate(()=>WATCH_MASTER.select('launcher'));
+  assert.equal(await page.locator('#watch .honey').evaluate(e=>getComputedStyle(e).position),'relative');
+  assert.notEqual(await page.locator('#watch .hex').first().evaluate(e=>getComputedStyle(e).clipPath),'none');
+  assert.equal(await page.locator('#watch .island').evaluate(e=>getComputedStyle(e).position),'absolute');
+  await page.locator('#watch .hex[data-go="skills"]').click();
+  assert.equal(await page.evaluate(()=>selected),'skills');
+  assert.equal(await page.locator('#watch .skillgrid').evaluate(e=>getComputedStyle(e).gridTemplateColumns.split(' ').length),2);
+ }
+ await page.selectOption('#size','40');
  for(const screen of screens){
   await page.evaluate(s=>WATCH_MASTER.select(s),screen);
   assert((await page.locator('#watch .wbody').innerText()).length>0);

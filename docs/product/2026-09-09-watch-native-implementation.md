@@ -9,6 +9,14 @@ are preserved on `master` through [PR #62](https://github.com/OlliePage/ironroad
 The [physical acceptance record](../operations/2026-09-09-watch-visual-device-acceptance.md)
 tracks subsequent installation and hardware checks separately from visual approval.
 
+**September 13 follow-up:** the accepted worktree implementation is preserved in
+current master. Ollie asked to reduce launcher text so the hexagon design is used
+with larger system text settings. The launcher now caps Dynamic Type at `.xLarge`;
+its navigation destinations keep the user's normal text size. The
+[restoration record](../operations/2026-09-13-watch-design-restoration.md) documents
+the integration audit and current verification. Later merged Kinetics and
+inventory changes remain authoritative over the original sample screens.
+
 - [Permanent design entry point](../../design/concepts/watch/README.md)
 - [Native review: 58 unaltered captures](../../design/reviews/2026-09-09-watch-native-master/index.html)
 - [Approved interactive master](../../design/concepts/watch/watch-master.html)

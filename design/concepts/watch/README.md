@@ -5,6 +5,12 @@ visual master, source artwork, specifications, implementation and native gallery
 are committed to `master` through [PR #62](https://github.com/OlliePage/ironroad/pull/62).
 They do not depend on retaining a developer worktree.
 
+**September 13 launcher correction:** the app caps launcher text at `.xLarge`
+so the accepted honeycomb and compact resource island remain visible at larger
+system text settings. Detail screens keep normal text scaling. See the
+[restoration and worktree audit](../../../docs/operations/2026-09-13-watch-design-restoration.md)
+for the current evidence; the old gallery's stacked larger-text launcher is historical.
+
 | Record | Purpose |
 |---|---|
 | [Interactive visual master](watch-master.html) | The screen-by-screen appearance target, including Ollie's accepted corrections. Download/open the HTML in a browser; its artwork and fonts are embedded. |
