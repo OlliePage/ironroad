@@ -1,5 +1,20 @@
 # Watch complication physical release, September 13
 
+## Corrected release
+
+[PR #84](https://github.com/OlliePage/ironroad/pull/84) merged at
+`5f944bc4831bdd5e474b9d76d0da56329d173b57`. The corrected **0.1.0 (1341)** Watch
+app then completed the normal `make update-watch` flow: build, all profile checks,
+installation, independent version readback and an Apple-accepted update notice.
+The run did not update the phone. Receipt:
+`.git/ironroad-updates/runs/20260913T195808Z-dc994b3b/receipt.json`.
+The [committed installation evidence](evidence/2026-09-13-watch-complication-install.json)
+records the version and result without device identifiers or credentials.
+
+The updated face's icons and values await Ollie's acceptance. Both the rendering
+fix and updater changes are merged; neither roadmap node claims live face behavior
+from installation alone.
+
 ## Installed build and provisioning repair
 
 The physical Watch accepted and independently reported **0.1.0 (1332)**, source

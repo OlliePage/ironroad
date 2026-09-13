@@ -23,13 +23,13 @@ the Watch UDID, separate from earlier CoreDevice connection failures. Read the
 Physical qualification for this correction is recorded there when completed.
 
 **WATCH COMPLICATION RELEASE FOLLOW-UP — 2026-09-13.** The Watch is independently
-verified at **0.1.0 (1332)** after replacing the one stale wildcard provisioning
+verified at **0.1.0 (1341)** after replacing the one stale wildcard provisioning
 profile with Xcode's refreshed profile containing the Watch. Apple accepted its
 version-update notice. Physical face acceptance then exposed placeholder blocks
 for Energy and Kinetics while Fitness previewed correctly. Their source artwork
-was larger than Fitness's; a bounded 56-pixel rendering correction is being
-qualified on `codex/watch-complication-release`. Installation is proven; usable
-Energy/Kinetics face values are not yet claimed. See the
+was larger than Fitness's. The bounded 56-pixel rendering correction is merged in
+PR #84 and installed through a successful `make update-watch` run. Installation
+is proven; the updated Energy/Kinetics face values await Ollie's check. See the
 [release record](docs/operations/2026-09-13-watch-complication-release.md).
 
 **APP UPDATES — 2026-09-13.** Run `make update` from the project root
