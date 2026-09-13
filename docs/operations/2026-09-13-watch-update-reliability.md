@@ -105,3 +105,30 @@ Keychain group. The current direct updater deliberately uses development APNs.
 Keep the existing bundle identifiers and verify connection setup after the switch.
 No TestFlight upload, external tester invitation or distribution conversion is
 performed as part of this updater fix.
+
+## Qualification of the updater change
+
+- All 41 updater/push tests pass. They cover independent device selection,
+  background worker arguments, Make parsing, profile expiration and membership,
+  refusal to install either device when a selected extension profile is wrong,
+  retained successful installs, notice deduplication and absence of app launching.
+- All five project regeneration tests pass, and the generated project is current.
+- Normal signed Watch-only build `0.1.0 (1322.1)`, source `22c3e195bac6`, passes
+  bundle identity, source stamp, push metadata and strict app/extension signature
+  checks. Receipt: `ironroad-updates/runs/20260913T190711Z-3e1bad7a/receipt.json`.
+- Normal signed phone build including its Watch app and all three extensions
+  `0.1.0 (1323.1)`, source `2f089dc4ca20`, passes the corresponding package and
+  signature gates. Receipt:
+  `ironroad-updates/runs/20260913T190922Z-f14f507f/receipt.json`.
+- Real phone-only `make update-check -- --phone` succeeds and reports installed
+  build 1318, with no Watch query. Receipt:
+  `ironroad-updates/runs/20260913T191120Z-bf7917db/receipt.json`.
+- The new eligibility check passes the actual phone and both phone extension
+  profiles, and rejects the actual Watch complication profile from build 1318.
+  Full profile device lists and certificates are not included in this document.
+- Physical Watch profile refresh/install remains pending. Two actual-destination
+  build attempts stopped at Xcode's Watch preparation/unlock error; a separate
+  bounded `devicectl device info lockState` query also timed out. No app was
+  installed or launched during this qualification. Once reachable and unlocked,
+  `make update-watch` requests destination-specific signing, checks the resulting
+  profiles, installs only the Watch and verifies its installed version.
