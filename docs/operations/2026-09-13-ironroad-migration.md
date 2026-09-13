@@ -78,7 +78,7 @@ Final-path gate results are recorded below and updated only after exit success:
 | `./scripts/test.sh` after cache rebuild | 2,103 tests / 242 suites pass after clean rebuild. |
 | iOS Simulator `xcodebuild ... -scheme Ironroad ... build` | Pass from relocated checkout. |
 | watchOS Simulator `xcodebuild ... -scheme IronroadWatch ... build` | Pass from relocated checkout. |
-| Brand scan, local links and `git diff --check` | Pass; only policy definitions and the exact pending-retirement inventory row are exempt. |
+| Brand scan, local links and `git diff --check` | Pass; after permanent retirement, only the five exact policy definitions are exempt. |
 
 The punch cards contain the full command lines. Run logs are retained privately
 under the migration evidence's `validation/` directory when finalised. The
@@ -89,18 +89,24 @@ collisions, stale plans, interruptions and complete worktree repair.
 
 ## Remaining external actions
 
-The [legacy deployment audit](2026-09-13-legacy-deployment-retirement.md) records
-separate old storage, live dependencies, the pre-existing historical monitoring
-alert and a proposed retirement. A verified independent backup of the old database is complete. The obsolete
-Machine was stopped at 21:59 UTC with proxy autostart disabled; current production
-readback remains unchanged. One full subsequent source-discovery cycle passed
-with no pending/failed imports at 22:04 UTC. Deactivation is recorded in the
-retirement audit. No cloud resource has been deleted.
-Current Ironroad data and scoring remain untouched.
+The [legacy deployment receipt](2026-09-13-legacy-deployment-retirement.md)
+records the verified independent backup, reversible stop at 21:59 UTC and a
+successful subsequent discovery cycle at 22:04 UTC. Ollie then explicitly
+approved permanent removal after disclosure of unverified saved callback/client
+dependencies and full-service restoration. The obsolete app and associated cloud
+resources were deleted at 22:18:21 UTC; removal and unchanged current production
+were verified at 22:18:40 UTC. The independent SQLite backup is retained.
+The prior monitoring caveat is unchanged; no old workouts were replayed.
+
+The temporary retirement-inventory brand exception is now removed. All seven
+focused guard tests pass, including rejection of the formerly exempt row;
+independent review reproduced the failure through the CLI. The maintained scan
+passes over 1,863 files. This follow-up changes the guard and documentation only;
+the earlier Swift and Apple build qualification remains applicable.
 
 Reopen the saved Codex project through its supported UI. Unlock devices to
-repeat the installed-version check. Permanent cloud removal remains a concrete
-separate approval, including its volume, snapshots, credentials, image and IPs.
+repeat the installed-version check. Provider-origin webhook delivery remains a
+separate unproved path; no device setup or natural workout was manufactured.
 
 Roadmap claims and releases are published to the Pages mirror. This session
 cannot publish the Claude Artifact preview because that tool is unavailable.

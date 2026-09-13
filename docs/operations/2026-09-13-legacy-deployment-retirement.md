@@ -1,26 +1,27 @@
 # Pre-cutover deployment retirement
 
-**Checked:** 2026-09-13, approximately 21:30–21:42 UTC.
+**Initial audit:** 2026-09-13, approximately 21:30–21:42 UTC.
+**Permanent removal verified:** 2026-09-13, 22:18:40 UTC.
 **Roadmap:** `pl-legacy-deployment-retirement`.
-**Status:** reversibly deactivated; permanent resource removal remains pending.
+**Status:** permanently removed with owner approval; independent database backup retained.
 
 The current production service uses Ironroad throughout. The separate
-pre-cutover Fly app still exposes an obsolete deployment name. Its Machine,
-storage, credentials and images can be retired independently of current
-production. The initial audit changed no Fly, Hevy, device or database state; subsequent
-reversible deactivation is recorded below. All
+pre-cutover Fly app was deleted on September 13 after explicit owner approval.
+Its Machine, storage, credentials and images belonged to that isolated historical
+environment. The initial audit changed no Fly, Hevy, device or database state;
+subsequent reversible deactivation and permanent removal are recorded below. All
 authenticated responses were reduced to counts/statuses in memory; no keys,
 workout bodies or raw Machine configuration were retained.
 
 ## Observed inventory before deactivation
 
-The exact obsolete identifiers below are retained only to identify the resources
-an operator would retire. Remove these executable targets from the active
-checklist after retirement has been verified.
+This is the historical pre-deactivation inventory. The exact obsolete app name
+is retained in the private action receipt and Git history; maintained content
+no longer needs an executable retirement target.
 
 | Item | Pre-cutover environment | Current production |
 | --- | --- | --- |
-| Fly app | `fitness-xp` | `ironroad` |
+| Fly app | Pre-cutover environment; exact name in private receipt | `ironroad` |
 | Latest release | v4, 2026-09-02 10:05:25 UTC | v10, 2026-09-13 09:54:51 UTC |
 | Serving Machine | `784ed544ae5558` | `7811d23eb2e278` |
 | State / region | started / `lhr` | started / `lhr` |
@@ -30,14 +31,14 @@ checklist after retirement has been verified.
 | Proxy autostart / autostop | true / false | true / false |
 | Public health / Fly service check | 200 / passing | 200 / passing |
 
-The pre-cutover app has one Machine and one volume. Its image digest is
+The pre-cutover app had one Machine and one volume. Its image digest is
 `sha256:adec3b635f6111e4e0941f42ff2e31fde14d9a17a20a04be8128c8901319e718`.
-It retains four deployed secret names: `BODY_MASS_KG`, `HEVY_API_KEY`,
+It retained four deployed secret names: `BODY_MASS_KG`, `HEVY_API_KEY`,
 `HEVY_WEBHOOK_SECRET`, and `READ_API_KEY`. Values were not compared, rotated or
-copied. Its shared IPv4 address is `66.241.125.235`; its IPv6 allocation is
+copied. Its shared IPv4 address was `66.241.125.235`; its IPv6 allocation was
 `2a09:8280:1::180:fb26:0`. No custom certificates were listed.
 
-Automatic volume backup is enabled with five-day retention. Five snapshots were
+Automatic volume backup was enabled with five-day retention. Five snapshots were
 listed for September 9–13. The newest observed snapshot is
 `vs_2M4q5RGeKk0FxwlpZkJx`, created at 2026-09-13 19:49:16 UTC. Existence is
 not restore verification; incremental snapshot sizes do not prove inactivity.
@@ -81,9 +82,9 @@ classification open; do not rescore old history or change its threshold as part
 of a brand rename. This condition existed before any migration mutation.
 
 Current `Sources`, `Tests`, deployment configuration and build configuration have
-no executable dependency on the pre-cutover app name. The residual app references
-are operational history and the old rename helpers being removed by the wider
-migration. Fly confirms physically separate mounted volumes. These checks prove
+no executable dependency on the pre-cutover app name. The original residual app references were operational history and the obsolete
+rename helpers removed by the migration; the temporary inventory exemption is
+now removed too. Fly confirms physically separate mounted volumes. These checks prove
 that the current configured service does not share the old storage; they do not
 inventory every external client, monitor or subscription.
 
@@ -108,86 +109,36 @@ saved profiles were not independently re-read here.
   backup retention, network allocations and current liveness.
 - [x] R2 — Check current authenticated reads, discovery and monitoring; record
   the existing six-unscored alert separately from migration effects.
-- [ ] R3 — Re-read the provider callback and identify any remaining external
-  monitors/client profiles using the old origin. Explain or explicitly accept
-  the bounded-history monitoring condition before declaring retirement ready.
+- [x] R3 — Record owner acceptance of the unresolved saved callback/client
+  dependencies and unverified full-service restore. The existing historical
+  monitoring condition remains documented; no routing or workout proof is invented.
 - [x] R4 — Preserve a verified independent backup if old R&D data is to survive
   app removal, or record explicit acceptance that this old data will be discarded.
 - [x] R5 — Disable proxy autostart and stop the exact pre-cutover Machine;
   verify current Ironroad reads and normal workout discovery remain intact.
-- [ ] R6 — After an agreed observation interval and explicit approval of the
-  deletion scope below, destroy the pre-cutover app and verify its removal.
-- [ ] R7 — Replace obsolete executable targets in current documentation with
-  the completed retirement receipt; move the roadmap node only on that evidence.
+- [x] R6 — After the completed discovery observation and explicit approval of
+  the deletion scope below, destroy the pre-cutover app and verify its removal.
+- [x] R7 — Replace obsolete executable targets with the completed retirement
+  receipt and remove the temporary brand-guard exception. Roadmap release follows
+  the verified operation and merged documentation/guard cleanup.
 
-## Recommended next action: retain data, then remove the obsolete app
+## Approved permanent removal
 
-First resolve R3. A stop is reversible, but **stop alone is insufficient** because
-the observed proxy autostart setting would restart the Machine on a later request.
-Fly documents this [proxy behaviour](https://fly.io/docs/launch/autostop-autostart/).
-The following proposal changes only the named old Machine. It was executed
-later in this migration; see the deactivation receipt below.
-Use an agreed no-workout window, fresh inventory, and record the original image,
-mount and service settings before executing it. Replace the app placeholder with
-the literal inventory value after revalidation; do not use the current checkout's
-Fly app as the target.
+Ollie explicitly approved permanent removal after reviewing the exact obsolete
+app and the scope: its Machine, volume and volume snapshots, app secrets,
+images and IP allocations. The verified local database backup must remain.
+The approval disclosed that full-service restoration and saved webhook/client
+dependencies were still unverified. Retirement therefore proceeds with those
+accepted limitations and the completed normal-discovery observation; it does
+not claim a naturally logged post-stop workout or provider-origin webhook.
 
-```sh
-fly machine update 784ed544ae5558 -a <verified-pre-cutover-app> \
-  --autostart=false --skip-start --yes
-fly machine stop 784ed544ae5558 -a <verified-pre-cutover-app> \
-  --signal SIGTERM --timeout 300
-```
-
-Verify the image and mount are unchanged, every proxy service has autostart
-disabled, and the Machine remains stopped after a request to the old origin.
-Current Ironroad must still pass public health, authenticated skills and discovery
-checks with unchanged progress. Preserve the existing monitoring caveat rather
-than requiring an unrelated history replay. Observe at least one normal source
-check and the next naturally logged workout before permanent removal; record any
-old-client requests or failures. Do not manufacture a workout to force completion.
-
-If a dependency emerges, restoration is:
-
-```sh
-fly machine update 784ed544ae5558 -a <verified-pre-cutover-app> \
-  --autostart=true --skip-start --yes
-fly machine start 784ed544ae5558 -a <verified-pre-cutover-app>
-```
-
-This restores the pre-cutover environment only. It does not revert Ironroad or
-merge old data into the canonical database. No app data is deleted by the proposed
-stop; the old name, volume, images, secrets and storage charges remain until R6.
-
-## Permanent removal scope
-
-The proposed final command is:
-
-```sh
-fly apps destroy <verified-pre-cutover-app> --yes
-```
-
-That operation removes the pre-cutover app, its Machine, volume **and volume
-snapshots**, app secrets, images and IP allocations. Its stored R&D history
-becomes inaccessible unless independently preserved. A snapshot inside that same
-app is therefore insufficient protection. This is Fly's documented
-[app-deletion behaviour](https://fly.io/docs/apps/delete/).
-
-If preservation is selected, take a consistent SQLite backup with its committed
-WAL content and any required archive files, store it outside the app on protected
-storage, record its checksum, verify integrity/foreign keys, and rehearse opening
-a disposable copy with the compatible old image. Do not download only a live
-SQLite main file. The backup itself retains historical content; it is not a
-literal historical erasure. Alternatively, explicit acceptance may waive retention
-of this old R&D data. Neither choice authorises deleting current production data.
-
-Approval must identify the obsolete app and accept removal of all its listed
-resources. After approval, re-list the exact targets immediately before deletion
-and stop if they differ. Verify the app is absent, its old origin no longer serves
-the application, and current Ironroad remains on the same Machine/volume with
-unchanged authenticated progress and working discovery. Record the time and
-redacted result here. The present migration instruction has not been treated as
-approval to discard cloud data, and no deletion has run.
+The operation uses Fly's supported app-destruction command against the freshly
+verified obsolete app name, never the current checkout's default Fly app.
+Deleting the app also removes its associated resources, including snapshots;
+see Fly's [documented deletion scope](https://fly.io/docs/apps/delete/).
+Exact targets, command, timestamp and provider readback belong in the private
+`legacy-backup/legacy-permanent-retirement-receipt.json`. The published completion
+below must follow that evidence. No current production mutation is authorized.
 
 ## Independent backup — completed later on September 13
 
@@ -233,9 +184,9 @@ the immediately pre-stop SHA-256
 unchanged. The earlier historical monitoring caveat remains separate.
 
 The private `legacy-backup/legacy-deactivation-receipt.json` records this action
-and checks, alongside the preserved original service configuration. The restore
-commands above re-enable autostart and start only this obsolete environment.
-Permanent deletion remains pending approval and the recorded observation checks.
+and checks, alongside the preserved original service configuration. It preserves the original configuration of the reversible stop. After permanent
+removal, the old start commands cannot restore the deleted service; database
+recovery uses the independently retained SQLite backup.
 
 At 22:04:41 UTC, after more than one configured 300-second interval, the old
 Machine was still stopped with the same image/volume and autostart disabled.
@@ -245,3 +196,42 @@ processing and failed imports were zero, `scanPending=false` and
 and the complete skill payload still matched the pre-stop hash. The private
 receipt records this verified observation. A new natural workout and inspection
 of the saved callback/client settings remain distinct, unclaimed evidence.
+
+## Permanent removal — verified 22:18 UTC
+
+Fresh preflight matched the approved app, stopped Machine, encrypted volume,
+image, disabled autostart, five snapshots, four secret names and two IP
+allocations. The independent SQLite backup again passed its recorded checksum,
+integrity and foreign-key checks. No target had changed.
+
+The supported app-destruction command exited zero at **22:18:21 UTC**. By
+**22:18:40 UTC**, the app was absent from the authenticated app inventory;
+all other app names were unchanged. Machine, volume, snapshot, secret and IP
+queries returned not-found under the deleted app. Image removal follows Fly's
+documented app-destruction semantics; no independent registry pull was attempted.
+The former origin did not serve the application (request unavailable).
+
+Ironroad remained on the same canonical Machine, encrypted volume and image.
+Public health and authenticated skills returned 200. Its complete skills payload
+was byte-for-byte unchanged: fifteen skills, total level 196, SHA-256
+`3213b720ff5de7c5a193fd0eb3c4f3c0bfec28795a237cdae11bf950b139d224`.
+Discovery was configured, the latest completed source check was 22:14:16 UTC
+(264 seconds old), and queued/processing/failed imports were zero with no pending
+scan or failure code. This immediate postcheck did not itself observe a new
+post-deletion cycle. The pre-existing monitoring response remained 503 solely
+for six historical unscored workouts; no unrelated scoring repair was made.
+
+The private `legacy-backup/legacy-permanent-retirement-receipt.json` records
+approval, exact preflight targets, command result, absence checks and production
+comparison. The independent database backup remains at its original protected
+path with the same hash. No workout, device, credential or current deployment
+mutation occurred. The temporary retirement-inventory exception is removed;
+only five exact detection definitions remain exempt in the brand guard.
+
+A bounded final read at **22:20:37 UTC** observed a successful new source contact
+at **22:19:18 UTC**, after deletion. The whole-scan completion timestamp remained
+22:14:16 and `scanPending=true`; no completed post-deletion whole scan is claimed.
+Queued, processing and failed imports were zero with no failure code. Health and
+authenticated skills still returned 200 and the complete payload still matched
+the pre-deletion hash. This read is recorded as `independentFinalRead` in the same
+private receipt; the earlier completed post-stop cycle remains separate evidence.

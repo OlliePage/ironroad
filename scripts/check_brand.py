@@ -4,8 +4,6 @@
 Git history, ignored local state and image lettering are outside this scan.
 Tracked and new non-ignored files are checked from disk, including binary
 metadata. The five literal definitions below make the rejection policy readable.
-One exact inventory row may name the pre-cutover Fly app until it is retired;
-that exception keeps a destructive operation's target explicit and reviewable.
 Artwork still needs visual review when it changes.
 """
 
@@ -28,9 +26,6 @@ FORBIDDEN_NAMES = (
 )
 PATTERN = re.compile(b"|".join(re.escape(name) for name in FORBIDDEN_NAMES), re.I)
 POLICY_PATH = "scripts/check_brand.py"
-RETIREMENT_RECORD = "docs/operations/2026-09-13-legacy-deployment-retirement.md"
-# Remove this temporary exception when the remote app retirement is proven.
-RETIREMENT_INVENTORY_LINE = b"| Fly app | `" + FORBIDDEN_NAMES[2] + b"` | `ironroad` |"
 
 
 def list_files(root: Path) -> bytes:
@@ -77,13 +72,9 @@ def scan(root: Path) -> tuple[list[str], int]:
             continue
         # Each exact definition line is allowed once, only in this policy file.
         definitions = {b'    b"' + token + b'",' for token in FORBIDDEN_NAMES}
-        inventory_exception_available = name == RETIREMENT_RECORD
         for number, line in enumerate(path.read_bytes().splitlines(), 1):
             if name == POLICY_PATH and line in definitions:
                 definitions.remove(line)
-                continue
-            if inventory_exception_available and line == RETIREMENT_INVENTORY_LINE:
-                inventory_exception_available = False
                 continue
             match = PATTERN.search(line)
             if match:
@@ -106,7 +97,7 @@ def main() -> int:
         for hit in hits:
             print(f"  {hit}", file=sys.stderr)
         return 1
-    print(f"brand-check: {checked} maintained files checked; only documented exact lines are exempt")
+    print(f"brand-check: {checked} maintained files checked; only exact policy definitions are exempt")
     return 0
 
 

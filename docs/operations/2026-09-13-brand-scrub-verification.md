@@ -14,17 +14,16 @@ it as the current production app. Git history has not been rewritten.
 files, filenames, symlink targets and literal binary metadata. Every normal
 `scripts/test.sh` invocation runs this before the compiler. The five explicit
 retired-name definitions in the guard are allowed once on their exact definition
-lines. One exact Fly app inventory row in the legacy retirement record is also
-temporarily allowed, so the destructive operation's target remains explicit and
-reviewable until retirement is proven. Remove that exception when the remote
-resource is gone. These are readable detection rules. Ignored local
-state and Git history are outside this repository-content gate.
+lines. The temporary Fly inventory exception has been removed as part of the
+approved permanent retirement; an old deployment row now fails like any other
+content. These are readable detection rules. Ignored local state and Git history
+are outside this repository-content gate.
 
 Source exports without Git metadata are supported through a temporary Git index;
 their `.gitignore` still applies and common build caches are excluded. The seven
 integration tests exercise dirty tracked content, new files, filenames, binary
 metadata, symlink targets, ignored files, pending deletions, case variants,
-narrow exceptions and exports. They prove actual forbidden additions fail and
+exact policy exceptions, rejected retirement rows and exports. They prove actual forbidden additions fail and
 that diagnostics do not disclose surrounding file content.
 
 The obsolete repository-wide replay helper was retired after confirming its

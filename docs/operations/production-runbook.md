@@ -31,7 +31,7 @@ argument, a screenshot, or a log. `fly secrets list` displays names and digests
 and is safe to retain; `env`, `printenv`, shell tracing and raw HTTP headers are
 not.
 
-## 0. Current deployment and the remaining retirement work
+## 0. Current deployment and completed legacy retirement
 
 **Checked 2026-09-13.** Ironroad is live as Fly release **v10**, created at
 09:54:51 UTC, on serving Machine `7811d23eb2e278` in `lhr`. Its encrypted
@@ -54,13 +54,15 @@ records the exact check and its limits.
 The September 3 cutover deliberately began with an empty database. The current
 service has since recorded real workouts and progress: that old R&D decision is
 not permission to reset today's canonical data. The separate pre-cutover
-deployment was stopped with proxy autostart disabled at 21:59 UTC on September
-13, after an independently verified database backup. Its volume and credentials
-remain retained pending permanent-removal approval. It is an old
-historical environment, not a compatible rollback of current Ironroad data.
-Do not attach its image to the canonical volume. Its inventory, unresolved
-routing checks and proposed reversible stop/destructive removal are tracked in
-the [retirement punchcard](2026-09-13-legacy-deployment-retirement.md).
+deployment was stopped at 21:59 UTC on September 13 and permanently removed
+with explicit owner approval at 22:18 UTC. The app and associated cloud resources
+are gone; an independently verified database backup remains in protected local
+storage. Post-removal checks confirm unchanged current Machine, volume, image
+and complete skills data with working discovery. The existing historical
+monitoring caveat above is unchanged. The removed environment cannot serve as a
+rollback of current Ironroad data. Exact action and verification belong in the
+[retirement receipt](2026-09-13-legacy-deployment-retirement.md); saved callback
+and full original-container restoration remain unproved, disclosed limitations.
 
 ### Proven setup and remaining checks
 
