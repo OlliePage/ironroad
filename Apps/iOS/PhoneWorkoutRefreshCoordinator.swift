@@ -1,5 +1,6 @@
 import Combine
 import Foundation
+import IronroadCore
 
 @MainActor
 final class PhoneWorkoutRefreshCoordinator: ObservableObject {
@@ -8,10 +9,12 @@ final class PhoneWorkoutRefreshCoordinator: ObservableObject {
     let syncStatus: PhoneWorkoutSyncStatusViewModel
     let bodyMass: PhoneBodyMassStore
     let inbox: PhoneOutcomeInbox
+    @Published private(set) var character: WatchCharacterPayload?
     @Published private(set) var isActive = false
     @Published private(set) var isRefreshing = false
     @Published private(set) var nextRefreshDelay: Duration?
     private let settings: ConnectionSettings
+    private let characterRequest: @Sendable (URL, String) async throws -> WatchCharacterPayload
     private let sleep: @Sendable (Duration) async throws -> Void
     private var observations: Set<AnyCancellable> = []
     private var cycle: Task<Void, Never>?
@@ -27,8 +30,12 @@ final class PhoneWorkoutRefreshCoordinator: ObservableObject {
          skills: SkillGridViewModel? = nil, history: PhoneAdventureLogViewModel? = nil,
          syncStatus: PhoneWorkoutSyncStatusViewModel? = nil,
          bodyMass: PhoneBodyMassStore? = nil,
+         characterRequest: @escaping @Sendable (URL, String) async throws -> WatchCharacterPayload = {
+             try await SkillsAPIClient(baseURL: $0, readKey: $1).watchCharacter()
+         },
          sleep: @escaping @Sendable (Duration) async throws -> Void = { try await Task.sleep(for: $0) }) {
         self.settings = settings
+        self.characterRequest = characterRequest
         self.skills = skills ?? SkillGridViewModel(settings: settings)
         self.history = history ?? PhoneAdventureLogViewModel(settings: settings)
         self.syncStatus = syncStatus ?? PhoneWorkoutSyncStatusViewModel(settings: settings)
@@ -106,12 +113,13 @@ final class PhoneWorkoutRefreshCoordinator: ObservableObject {
             guard isCurrent(owner) else { return }
             needsCanonicalFollowUp = false
             let readsOutcomes = includesOutcomes
+            async let readCharacter: Void = refreshCharacter(owner: owner)
             async let readSkills: Void = skills.refresh()
             async let readHistory: Void = history.refresh()
             async let readSync: Void = syncStatus.refresh()
             async let readBodyMass: Void = bodyMass.refresh()
             async let readOutcomes: Void = refreshOutcomes(ifNeeded: readsOutcomes)
-            _ = await (readSkills, readHistory, readSync, readBodyMass, readOutcomes)
+            _ = await (readSkills, readHistory, readSync, readBodyMass, readOutcomes, readCharacter)
             guard isCurrent(owner) else { return }
             includesOutcomes = false
         } while needsCanonicalFollowUp
@@ -133,6 +141,18 @@ final class PhoneWorkoutRefreshCoordinator: ObservableObject {
             self.scheduledWait = nil
             _ = self.beginRefresh()
         }
+    }
+
+    private func refreshCharacter(owner: Int) async {
+        guard let configuration = settings.configuration else { return }
+        let identity = ReadRequestIdentity.current(settings)
+        do {
+            let value = try await characterRequest(configuration.url, configuration.key)
+            guard isCurrent(owner), identity == .current(settings),
+                  value.maximumHitPoints > 0, value.combatLevel > 0,
+                  value.currentHitPoints.map({ (0...value.maximumHitPoints).contains($0) }) ?? true else { return }
+            if character != value { character = value }
+        } catch { /* Retain the last known character during a temporary outage. */ }
     }
 
     private func refreshOutcomes(ifNeeded: Bool) async {
@@ -165,6 +185,7 @@ final class PhoneWorkoutRefreshCoordinator: ObservableObject {
 
     private func configurationDidChange(_ version: Int) {
         cancelOwnedWork()
+        character = nil
         skills.configurationDidChange(version: version)
         history.configurationDidChange(version: version)
         syncStatus.configurationDidChange(version: version)

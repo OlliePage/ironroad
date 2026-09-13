@@ -6,7 +6,6 @@ struct PhoneSkillGridScreen: View {
     @ObservedObject var settings: ConnectionSettings
     var xpFinalizationRevision = 0
     var openWornEquipment: (() -> Void)? = nil
-    var showsReadStatus = false
     var refreshAction: (@MainActor () async -> Void)? = nil
     @Environment(\.dynamicTypeSize) private var dynamicType
 
@@ -14,20 +13,10 @@ struct PhoneSkillGridScreen: View {
         GeometryReader { proxy in
             let columnCount = dynamicType.isAccessibilitySize ? 2 : 3
             let rowCount = max(1, (viewModel.snapshots.count + columnCount - 1) / columnCount)
-            let rowHeight = max(dynamicType.isAccessibilitySize ? 116 : 84,
-                (proxy.size.height - (showsReadStatus ? 132 : 52) - CGFloat(rowCount - 1) * 6) / CGFloat(rowCount))
+            let rowHeight = max(dynamicType.isAccessibilitySize ? 116 : 64,
+                (proxy.size.height - 52 - CGFloat(rowCount - 1) * 6) / CGFloat(rowCount))
             ScrollView {
                 VStack(spacing: 8) {
-                    if let wallet = viewModel.kinetics { KineticsWalletView(wallet: wallet) }
-                    if showsReadStatus {
-                        Text("TOTAL LEVEL \(viewModel.totalLevel)")
-                            .font(IronroadStyle.gameFont(size: 24))
-                            .foregroundStyle(IronroadStyle.figure)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                        PhoneReadStatusView(lastSuccessfulUpdate: viewModel.lastSuccessfulUpdate,
-                            isLoading: viewModel.isLoading, errorMessage: viewModel.errorMessage,
-                            cacheErrorMessage: viewModel.cacheErrorMessage)
-                    }
                     LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: columnCount), spacing: 6) {
                         ForEach(viewModel.snapshots) { snapshot in
                             NavigationLink {
@@ -41,13 +30,13 @@ struct PhoneSkillGridScreen: View {
                                 PhoneSkillTile(snapshot: snapshot, height: rowHeight)
                             }
                             .buttonStyle(.plain)
-                            .accessibilityHint("Opens \(snapshot.skill.displayName) progress and XP ledger")
+                            .accessibilityHint("Opens \(snapshot.skill.displayName) training history")
                             .accessibilityIdentifier("phone.skills.\(snapshot.skill.rawValue)")
                         }
                     }
                     .accessibilityIdentifier("phone.skills.grid")
-                    if !showsReadStatus {
-                      HStack {
+
+                    HStack {
                         Text("TOTAL LEVEL \(viewModel.totalLevel)")
                             .font(IronroadStyle.gameFont(size: 18))
                             .foregroundStyle(IronroadStyle.figure)
@@ -64,15 +53,7 @@ struct PhoneSkillGridScreen: View {
                     }
                     .frame(height: 44)
                     .overlay(alignment: .top) { Rectangle().fill(IronroadStyle.muted.opacity(0.45)).frame(height: 1) }
-                    }
-                    if showsReadStatus {
-                        Text("Hevy workouts update lifting skills. Endurance, Conditioning, Flexibility and Prayer tracking is coming later.")
-                            .font(.system(size: 12))
-                            .foregroundStyle(IronroadStyle.muted)
-                            .accessibilityIdentifier("phone.workout.unconnected-sources")
-                    } else if let message = viewModel.errorMessage {
-                        Text(message).font(.system(size: 12)).foregroundStyle(IronroadStyle.cream)
-                    }
+
                 }
             }
             .scrollIndicators(.hidden)

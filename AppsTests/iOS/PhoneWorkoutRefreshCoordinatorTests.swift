@@ -327,6 +327,7 @@ struct WorkoutRefreshFixture {
             bodyMass: PhoneBodyMassStore(settings: reads.settings, cache: .bodyMass(rootURL: reads.directory),
                 persistence: PhoneBodyMassIntentPersistence(directory: reads.directory.appendingPathComponent("mass-intents")),
                 clientProvider: { massAPI }),
+            characterRequest: { _, _ in .init(currentHitPoints: 10, maximumHitPoints: 10, combatLevel: 3, sampledAt: Date(timeIntervalSince1970: 1000)) },
             sleep: { try await clock.sleep($0) })
     }
     func close() {

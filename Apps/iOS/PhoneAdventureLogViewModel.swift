@@ -6,6 +6,8 @@ import IronroadCore
 final class PhoneAdventureLogViewModel: ObservableObject {
     @Published private(set) var workouts: [WorkoutSummaryPayload] = []
     @Published private(set) var isLoading = false
+    @Published private(set) var removingIDs: Set<String> = []
+    @Published var removalErrorMessage: String?
     @Published private(set) var errorMessage: String?
     @Published private(set) var cacheErrorMessage: String?
     @Published private(set) var lastSuccessfulUpdate: Date?
@@ -14,6 +16,7 @@ final class PhoneAdventureLogViewModel: ObservableObject {
     private let cache: ReadSnapshotCache<WorkoutListPayload>
     private let now: @Sendable () -> Date
     private let request: @Sendable (URL, String) async throws -> WorkoutListPayload
+    private let removeRequest: @Sendable (URL, String, String, String) async throws -> Void
     private let permitsRefresh: @MainActor () -> Bool
     private var isRefreshSuspended = false
     private var activeIdentity: ReadRequestIdentity?
@@ -26,11 +29,15 @@ final class PhoneAdventureLogViewModel: ObservableObject {
          request: @escaping @Sendable (URL, String) async throws -> WorkoutListPayload = {
              try await SkillsAPIClient(baseURL: $0, readKey: $1).workouts()
          },
+         removeRequest: @escaping @Sendable (URL, String, String, String) async throws -> Void = {
+             try await SkillsAPIClient(baseURL: $0, readKey: $1, appWriteKey: $2).removeWorkout(id: $3)
+         },
          permitsRefresh: @escaping @MainActor () -> Bool = { true }) {
         self.settings = settings
         self.cache = cache
         self.now = now
         self.request = request
+        self.removeRequest = removeRequest
         self.permitsRefresh = permitsRefresh
         configurationDidChange()
         configurationObservation = settings.$configurationVersion.dropFirst().sink { [weak self] version in
@@ -39,7 +46,7 @@ final class PhoneAdventureLogViewModel: ObservableObject {
     }
 
     func refresh() async {
-        guard !Task.isCancelled, !isRefreshSuspended, permitsRefresh() else { return }
+        guard !Task.isCancelled, !isRefreshSuspended, permitsRefresh(), removingIDs.isEmpty else { return }
         configurationDidChange()
         guard let configuration = settings.configuration else {
             errorMessage = SkillsAPIError.notConfigured.errorDescription
@@ -74,6 +81,33 @@ final class PhoneAdventureLogViewModel: ObservableObject {
         }
     }
 
+    @discardableResult
+    func removeWorkout(id: String) async -> Bool {
+        guard !removingIDs.contains(id), let configuration = settings.configuration,
+              !settings.appWriteKey.isEmpty else {
+            removalErrorMessage = "Connect in Settings before removing a workout."
+            return false
+        }
+        let identity = ReadRequestIdentity.current(settings)
+        cancelRefresh()
+        removingIDs.insert(id)
+        removalErrorMessage = nil
+        defer { if identity == .current(settings) { removingIDs.remove(id) } }
+        do {
+            try await removeRequest(configuration.url, configuration.key, settings.appWriteKey, id)
+            guard identity == .current(settings) else { return false }
+            cancelRefresh()
+            workouts.removeAll { $0.id == id }
+            do { try cache.save(WorkoutListPayload(workouts: workouts), at: now(), scope: identity.scope) }
+            catch { cacheErrorMessage = ReadSnapshotCacheError.cannotSave.localizedDescription }
+            return true
+        } catch {
+            guard identity == .current(settings) else { return false }
+            removalErrorMessage = "Couldn't remove this workout. Please try again."
+            return false
+        }
+    }
+
     func cancelRefresh() {
         refreshGeneration &+= 1
         isLoading = false
@@ -94,6 +128,8 @@ final class PhoneAdventureLogViewModel: ObservableObject {
         cancelRefresh()
         guard changedScope else { return }
         workouts = []
+        removingIDs = []
+        removalErrorMessage = nil
         lastSuccessfulUpdate = nil
         errorMessage = nil
         cacheErrorMessage = nil

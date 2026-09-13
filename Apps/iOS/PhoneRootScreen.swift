@@ -174,7 +174,8 @@ struct PhoneRootScreen: View {
                     PhoneShellOverlay(
                         destination: shell.openDestination,
                         tabFrames: tabFrames,
-                        wellFrame: well,
+                        wellFrame: CGRect(x: well.minX, y: well.minY, width: well.width,
+                            height: max(0, well.height - (fight.isInFight ? 0 : 52))),
                         onDismiss: { shell.dismiss() },
                         didDismiss: {
                             focusedTab = $0
@@ -192,23 +193,32 @@ struct PhoneRootScreen: View {
                         if !fight.isInFight {
                             PhoneFrameNavigationBar(
                                 items: ShellDestination.topRow,
-                                selected: shell.selectedButton ?? (Self.previewsWorld ? nil : .map),
+                                selected: shell.selectedButton,
                                 select: { selectTab($0) },
                                 edge: .top,
                                 connectionState: nil,
                                 unseenOutcomeCount: outcomeInbox.unseenCount,
-                                focusedTab: $focusedTab
+                                focusedTab: $focusedTab,
+                                mapLocked: !Self.previewsWorld
                             )
                         }
                         Spacer(minLength: 0)
+                        if !fight.isInFight {
+                            PhoneResourceIsland(settings: settings, skills: viewModel,
+                                character: workoutCoordinator.character,
+                                openHome: { openDestination(.home) },
+                                openInventory: { openDestination(.inventory) })
+                                .padding(.horizontal, 26).frame(height: 52)
+                        }
                         PhoneFrameNavigationBar(
                             items: ShellDestination.bottomRow(inFight: fight.isInFight),
-                            selected: shell.selectedButton ?? (Self.previewsWorld ? nil : .map),
+                            selected: shell.selectedButton,
                             select: { selectTab($0) },
                             edge: .bottom,
                             connectionState: connectionState,
                             unseenOutcomeCount: outcomeInbox.unseenCount,
-                            focusedTab: $focusedTab
+                            focusedTab: $focusedTab,
+                                mapLocked: !Self.previewsWorld
                         )
                     }
                 }
@@ -365,7 +375,7 @@ struct PhoneRootScreen: View {
 
     private func selectTab(_ destination: ShellDestination) {
         if destination == .map, !Self.previewsWorld {
-            shell.dismiss()
+            return
         } else {
             shell.select(destination)
         }
@@ -426,6 +436,8 @@ struct PhoneRootScreen: View {
                 settings: settings, energyStore: energyStore,
                 notifications: notifications,
                 bodyMassStore: bodyMass,
+                skillModel: viewModel,
+                syncStatus: workoutCoordinator.syncStatus,
                 refreshWorkoutProgress: { await workoutCoordinator.refresh() },
                 onClose: {
                     shell.dismiss()
@@ -458,7 +470,6 @@ struct PhoneRootScreen: View {
                     openWornEquipment: {
                         openDestination(.wornEquipment)
                     },
-                    showsReadStatus: true,
                     refreshAction: { await workoutCoordinator.refresh() }
                 )
                     .toolbar(.hidden, for: .navigationBar)
@@ -474,16 +485,18 @@ struct PhoneRootScreen: View {
                 unseenOutcomeCount: outcomeInbox.unseenCount,
                 openOutcomeInbox: { outcomeInbox.openInbox() },
                 viewModel: workoutHistory,
-                syncStatus: workoutCoordinator.syncStatus,
-                outcomeSyncMessage: outcomeSyncMessage,
                 refresh: { await workoutCoordinator.refresh() },
+                removed: {
+                    workoutCoordinator.progressionDidChange()
+                    await workoutCoordinator.refresh()
+                },
                 outcomeInbox: outcomeInbox
             )
         case .quests:
             PhoneLockedDestinationScreen(destination: .quests)
         case .inventory:
             NavigationStack {
-                PhoneInventoryScreen(viewModel: equipmentModel)
+                PhoneInventoryScreen(viewModel: equipmentModel, skills: viewModel)
                     .toolbar(.hidden, for: .navigationBar)
             }
         case .wornEquipment:
@@ -711,6 +724,7 @@ private struct PhoneFrameNavigationBar: View {
     let connectionState: PhoneConnectionState?
     let unseenOutcomeCount: Int
     let focusedTab: AccessibilityFocusState<ShellDestination?>.Binding
+    var mapLocked = false
 
     var body: some View {
         HStack(spacing: 0) {
@@ -748,6 +762,10 @@ private struct PhoneFrameNavigationBar: View {
                     }
                 }
                 .buttonStyle(.plain)
+                .disabled(mapLocked && item == .map)
+                .saturation(mapLocked && item == .map ? 0 : 1)
+                .opacity(mapLocked && item == .map ? 0.4 : 1)
+                .accessibilityHint(mapLocked && item == .map ? "Locked" : "Tap to open; tap again to close")
                 .frame(maxWidth: .infinity)
                 .background {
                     GeometryReader { proxy in
@@ -949,5 +967,43 @@ private struct PhoneLockedDestinationScreen: View {
         .accessibilityIdentifier(
             "phone.\(destination.accessibilityIDComponent).screen"
         )
+    }
+}
+
+private struct PhoneResourceIsland: View {
+    @ObservedObject var settings: ConnectionSettings
+    @ObservedObject var skills: SkillGridViewModel
+    let character: WatchCharacterPayload?
+    let openHome: () -> Void
+    let openInventory: () -> Void
+    var body: some View {
+        HStack(spacing: 0) {
+            fact("Hitpoints", icon: "WatchHitPoints", value: character?.currentHitPoints.map(String.init) ?? "—", action: openHome)
+            fact("Combat level", icon: "EquipmentWeapon", value: character.map { String($0.combatLevel) } ?? "—", action: openHome)
+            fact("Energy", icon: "RecoveryEnergyBoot", value: settings.recoveryEnergySnapshot.storeInstanceID == "uninitialised" ? "—" : String(settings.recoveryEnergySnapshot.balance), action: openHome)
+            fact("Kinetics", icon: "KineticCoin", value: skills.kinetics.map { $0.balance.formatted() } ?? "—", action: openInventory)
+        }
+        .padding(.horizontal, 8)
+        .background {
+            Capsule().fill(IronroadStyle.phoneWell.opacity(0.96))
+                .overlay { Capsule().stroke(IronroadStyle.phoneBronze.opacity(0.85), lineWidth: 1) }
+                .shadow(color: .black.opacity(0.45), radius: 6, y: 3)
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("phone.resources.island")
+    }
+
+    private func fact(_ title: String, icon: String, value: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 4) {
+                Image(icon).resizable().interpolation(.none).scaledToFit().frame(width: 21, height: 21)
+                    .blendMode(icon == "WatchHitPoints" ? .screen : .normal)
+                Text(value).font(IronroadStyle.gameFont(size: 18)).monospacedDigit()
+                    .lineLimit(1).minimumScaleFactor(0.65)
+            }.frame(maxWidth: .infinity, minHeight: 44).contentShape(Rectangle())
+        }
+        .buttonStyle(.plain).foregroundStyle(IronroadStyle.figure)
+        .accessibilityLabel("\(title), \(value)")
+        .accessibilityIdentifier("phone.resources.\(icon)")
     }
 }

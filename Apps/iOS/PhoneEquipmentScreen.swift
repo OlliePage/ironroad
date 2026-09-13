@@ -102,13 +102,35 @@ struct PhoneEquipmentScreen: View {
 /// The first server-backed inventory item and the remaining empty bag slots.
 struct PhoneInventoryScreen: View {
     @ObservedObject var viewModel: PhoneEquipmentViewModel
+    @ObservedObject var skills: SkillGridViewModel
     private let slotCount = 28
 
     var body: some View {
         GeometryReader { proxy in
-            let rowHeight = max(48, (proxy.size.height - 42 - 36) / 7)
+            let rowHeight = max(48, (proxy.size.height - 110 - 36) / 7)
             ScrollView {
                 VStack(spacing: 8) {
+                    NavigationLink {
+                        ScrollView {
+                            if let wallet = skills.kinetics { KineticsWalletView(wallet: wallet).padding() }
+                        }
+                        .navigationTitle("Coin pouch")
+                        .phoneShellNavigationDepth(PhoneShellNavigationDepth.firstPush)
+                    } label: {
+                        HStack(spacing: 10) {
+                            Image(systemName: "bag.fill").font(.system(size: 28))
+                                .overlay { KineticCoin().frame(width: 19, height: 19).offset(y: 3) }
+                            Text("COIN POUCH").font(IronroadStyle.gameFont(size: 19))
+                            Spacer()
+                            Text(skills.kinetics.map { $0.balance.formatted() } ?? "—")
+                                .font(IronroadStyle.gameFont(size: 22)).monospacedDigit()
+                            Image(systemName: "chevron.right").font(.caption)
+                        }
+                        .foregroundStyle(IronroadStyle.figure)
+                        .padding(12).modifier(PhonePanelCell())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("phone.inventory.coin-pouch")
                     LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 4), spacing: 6) {
                         ForEach(0..<slotCount, id: \.self) { index in
                             if index == 0, let weapon = viewModel.weapon {
@@ -948,7 +970,7 @@ private enum PhoneWornSlot: String, CaseIterable, Identifiable {
 
     #Preview("Inventory weapon") {
         NavigationStack {
-            PhoneInventoryScreen(viewModel: .preview(equipped: false))
+            PhoneInventoryScreen(viewModel: .preview(equipped: false), skills: .preview())
         }
     }
 #endif

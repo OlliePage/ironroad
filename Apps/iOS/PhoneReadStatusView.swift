@@ -14,7 +14,7 @@ struct PhoneReadStatusView: View {
             } else {
                 Text("Waiting for your workout progress.")
             }
-            if isLoading { Text("Updating…") }
+            Text(isLoading ? "Updating…" : errorMessage != nil ? "Update unavailable" : lastSuccessfulUpdate == nil ? "Waiting for progress" : "Up to date")
             if let errorMessage { Text(errorMessage).foregroundStyle(IronroadStyle.cream) }
             if let cacheErrorMessage { Text(cacheErrorMessage).foregroundStyle(IronroadStyle.cream) }
         }

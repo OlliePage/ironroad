@@ -695,6 +695,60 @@ struct ScoringReplayAgreementTests {
         #expect(try await editor.markDeleted(workoutID: "a", causeKey: "delete-a", at: date) == nil)
     }
 
+    @Test("In-app removal is scoped, idempotent and cannot be undone by source refresh")
+    func userRemovalCorrectsProgressAndStaysRemoved() async throws {
+        let database = try IronroadDatabase.inMemory()
+        try await database.writer.write { try $0.execute(sql: "UPDATE kinetics_policy SET enabled_at = 0") }
+        let source = fixture(id: "remove-me", type: "weight_reps", weight: 100, setCount: 12)
+        let scorer = processor(database: database, workout: source, type: "weight_reps", version: .v1)
+        try await scorer.process(workoutID: "remove-me")
+        let history = SQLiteWorkoutHistoryStore(database: database, bodyMassResolver: { _, _, _ in 80 }, now: { date })
+        let before = try await immutableScoringSnapshot(database)
+        let world = try await playedJourneyRows(database)
+        #expect(try await SQLiteKineticsStore(database: database).wallet(for: .owner).balance > 0)
+        #expect(try await history.removeWorkout(id: "remove-me", for: UserID("other")) == false)
+        #expect(try await history.workout(id: "remove-me", for: .owner) != nil)
+        #expect(try await history.removeWorkout(id: "remove-me", for: .owner))
+        #expect(try await history.workout(id: "remove-me", for: .owner) == nil)
+        #expect(try await history.recentWorkouts(limit: 50, for: .owner).isEmpty)
+        #expect(try await SQLiteKineticsStore(database: database).wallet(for: .owner) == .init(balance: 0, remainderUnits: 0))
+        #expect(try await history.removeWorkout(id: "remove-me", for: .owner))
+        await #expect(throws: DuplicateXPAppend.self) { try await scorer.process(workoutID: "remove-me") }
+        #expect(try await scorer.reingest(workoutID: "remove-me", causeKey: "late-source-edit", at: date) == nil)
+        #expect(try await history.recentWorkouts(limit: 50, for: .owner).isEmpty)
+        #expect(try await snapshot(database).xp["remove-me/chest/earned"] == nil)
+        #expect(try await immutableScoringSnapshot(database) == before)
+        #expect(try await playedJourneyRows(database) == world)
+        #expect(try await database.writer.read { try Int.fetchOne($0, sql: "SELECT COUNT(*) FROM workout_revision_application WHERE cause_key = 'user-remove:remove-me'") } == 1)
+    }
+
+    @Test("An aggregate-only zero-XP test workout can be removed and stays absent")
+    func removeZeroXPWorkout() async throws {
+        let database = try IronroadDatabase.inMemory()
+        try await database.writer.write { db in
+            try db.execute(sql: "INSERT INTO xp_award (user_id, workout_id, kind, occurred_at) VALUES ('owner', 'zero', 'earned', ?)", arguments: [date.timeIntervalSince1970])
+        }
+        let history = SQLiteWorkoutHistoryStore(database: database, now: { date })
+        #expect(try await history.recentWorkouts(limit: 50, for: .owner).map(\.id) == ["zero"])
+        #expect(try await history.removeWorkout(id: "zero", for: .owner))
+        #expect(try await history.recentWorkouts(limit: 50, for: .owner).isEmpty)
+        #expect(try await history.removeWorkout(id: "unknown", for: .owner) == false)
+    }
+
+    @Test("A failed correction rolls back the tombstone and preserves the workout")
+    func userRemovalRollsBackWhenSuffixCannotReplay() async throws {
+        let database = try IronroadDatabase.inMemory()
+        for (id, at) in [("first", date.addingTimeInterval(-3600)), ("later", date)] {
+            try await processor(database: database, workout: fixture(id: id, type: "weight_reps", weight: 100, at: at),
+                                type: "weight_reps", version: .v1).process(workoutID: id)
+        }
+        try await database.writer.write { try $0.execute(sql: "DELETE FROM workout_scoring_input WHERE workout_id = 'later'") }
+        let history = SQLiteWorkoutHistoryStore(database: database, now: { date })
+        await #expect(throws: SQLiteProjectionStoreError.self) { try await history.removeWorkout(id: "first", for: .owner) }
+        #expect(try await history.workout(id: "first", for: .owner) != nil)
+        #expect(try await database.writer.read { try Int.fetchOne($0, sql: "SELECT COUNT(*) FROM workout_log WHERE deleted_at IS NOT NULL") } == 0)
+    }
+
     private func immutableScoringSnapshot(_ database: IronroadDatabase) async throws -> [String: [String]] {
         try await database.writer.read { db in
             var result: [String: [String]] = [:]

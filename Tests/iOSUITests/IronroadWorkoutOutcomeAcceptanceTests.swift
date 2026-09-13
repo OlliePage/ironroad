@@ -100,9 +100,11 @@ final class IronroadWorkoutOutcomeAcceptanceTests: XCTestCase {
             XCTAssertEqual(receipt.forged, Int64(outcome.totalXP * 1000) / 4_000_000)
             XCTAssertTrue(element("phone.forge.screen").waitForExistence(timeout: 5))
             capture("Canonical workout XP forges Kinetics")
-            let continueForge = button("phone.forge.continue")
+            let continueForge = button("phone.forge.advance")
             XCTAssertTrue(continueForge.waitForExistence(timeout: 12))
             capture("Forge completed with durable balance and carry")
+            continueForge.tap()
+            continueForge.tap()
             continueForge.tap()
         } else {
             XCTFail("The post-cutover workout must contain its forging receipt")
@@ -167,7 +169,7 @@ final class IronroadWorkoutOutcomeAcceptanceTests: XCTestCase {
                       "The accepted workout must be reachable in the refreshed Adventure Log.")
         capture("Accepted workout in Adventure Log")
         row.tap()
-        XCTAssertTrue(app.navigationBars["Workout"].waitForExistence(timeout: 10))
+        XCTAssertTrue(button("phone.panel.back").waitForExistence(timeout: 10))
         XCTAssertTrue(app.staticTexts["XP GAINED"].waitForExistence(timeout: 10))
         capture("Accepted workout has reachable stored detail")
 
@@ -195,14 +197,85 @@ final class IronroadWorkoutOutcomeAcceptanceTests: XCTestCase {
         XCTAssertTrue(closeResult.isHittable)
         closeResult.tap()
         XCTAssertTrue(reopenedResult.waitForNonExistence(timeout: 5))
-        XCTAssertTrue(app.navigationBars["Workout"].waitForExistence(timeout: 5))
+        XCTAssertTrue(button("phone.panel.back").waitForExistence(timeout: 5))
         XCTAssertTrue(viewResult.isHittable, "Closing the result must return to the retained workout detail.")
-        app.navigationBars["Workout"].buttons.firstMatch.tap()
+        button("phone.panel.back").tap()
         XCTAssertTrue(row.waitForExistence(timeout: 5))
         button("phone.navigation.skills").tap()
         XCTAssertTrue(stats.isHittable)
         try await verifyManualWeighIn()
         try await verifyCorrectionAfterDeletion()
+    }
+
+    func testNativeSwipeRemovesRealWorkoutAndCorrectsProgress() async throws {
+        button("phone.navigation.adventure-log").tap()
+        let history = element("phone.adventure-log.screen")
+        guard history.waitForExistence(timeout: 10) else {
+            throw AcceptanceFailure.requiredConnectionControlUnavailable
+        }
+        XCUIDevice.shared.press(.home)
+        try await fireStashedWorkoutWebhook()
+        let outcome = try await waitForTerminalOutcome()
+        XCTAssertGreaterThan(outcome.totalXP, 0)
+        app.activate()
+        XCTAssertTrue(history.waitForExistence(timeout: 10))
+        let row = history.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", outcome.workoutTitle)).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 15))
+        dismissForegroundBanners()
+        button("phone.navigation.skills").tap()
+        button("phone.skills.chest").tap()
+        XCTAssertTrue(app.staticTexts["TRAINING HISTORY"].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.staticTexts["LEVELS REMAINING"].exists)
+        capture("Real training history directly below the compact skill level")
+        button("phone.panel.back").tap()
+        button("phone.navigation.adventure-log").tap()
+        XCTAssertTrue(row.waitForExistence(timeout: 10))
+        for _ in 0..<4 where !row.isHittable { history.swipeUp() }
+        row.swipeLeft()
+        let remove = button("phone.workout.delete." + configuration.workoutID)
+        XCTAssertTrue(remove.waitForExistence(timeout: 5))
+        XCTAssertTrue(remove.isHittable)
+        capture("Native workout swipe reveals Delete")
+        remove.tap()
+        XCTAssertTrue(row.waitForNonExistence(timeout: 15))
+        XCTAssertTrue(app.staticTexts["NO WORKOUTS YET"].waitForExistence(timeout: 10))
+        capture("Removed workout leaves the Adventure Log")
+        dismissForegroundBanners()
+        button("phone.navigation.skills").tap()
+        XCTAssertTrue(app.staticTexts["TOTAL LEVEL 15"].waitForExistence(timeout: 15))
+        capture("Removal corrects the live Skills total")
+
+        var request = URLRequest(url: endpoint("/workouts/" + configuration.workoutID))
+        request.httpMethod = "DELETE"
+        request.setValue(configuration.writeKey, forHTTPHeaderField: "Authorization")
+        _ = try await data(for: request, expectedStatus: 204)
+        let ids = try await read(RemovalHistory.self, from: endpoint("/workouts"))
+        XCTAssertTrue(ids.workouts.isEmpty, "Retrying removal must leave the workout excluded.")
+
+        var revision = URLRequest(url: endpoint("/dev/projection/revision"))
+        revision.httpMethod = "POST"
+        revision.setValue(configuration.webhookSecret, forHTTPHeaderField: "Authorization")
+        revision.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        revision.httpBody = try JSONSerialization.data(withJSONObject: [
+            "workoutID": configuration.workoutID, "revisionID": "after-user-removal", "kind": "updated"
+        ])
+        _ = try await data(for: revision)
+        let afterSync = try await read(RemovalHistory.self, from: endpoint("/workouts"))
+        XCTAssertTrue(afterSync.workouts.isEmpty)
+    }
+
+    private struct RemovalHistory: Decodable {
+        struct Row: Decodable { let id: String }
+        let workouts: [Row]
+    }
+
+    private func dismissForegroundBanners() {
+        // Notifications sit over the upper rail; dismiss them before using it.
+        for _ in 0..<20 {
+            let dismiss = button("phone.outcome.banner.dismiss")
+            guard dismiss.waitForExistence(timeout: 1) else { break }
+            dismiss.tap()
+        }
     }
 
     private func requireAppWideTopBanner(_ banner: XCUIElement, above content: XCUIElement) throws {
@@ -287,7 +360,7 @@ final class IronroadWorkoutOutcomeAcceptanceTests: XCTestCase {
         XCTAssertFalse(button("phone.body-mass.retry").exists)
         XCTAssertTrue(kilograms.isEnabled)
         capture("Manual weight confirmed by the real server")
-        app.navigationBars.buttons.firstMatch.tap()
+        button("phone.panel.back").tap()
         XCTAssertTrue(element("phone.settings.screen").waitForExistence(timeout: 5))
         button("phone.settings.close").tap()
         button("phone.navigation.skills").tap()
@@ -444,12 +517,12 @@ final class IronroadWorkoutOutcomeAcceptanceTests: XCTestCase {
         return try JSONDecoder().decode(type, from: await data(for: request))
     }
 
-    private func data(for request: URLRequest) async throws -> Data {
+    private func data(for request: URLRequest, expectedStatus: Int = 200) async throws -> Data {
         var request = request
         request.timeoutInterval = 15
         request.cachePolicy = .reloadIgnoringLocalCacheData
         let (data, response) = try await URLSession.shared.data(for: request)
-        guard let response = response as? HTTPURLResponse, response.statusCode == 200 else {
+        guard let response = response as? HTTPURLResponse, response.statusCode == expectedStatus else {
             throw AcceptanceFailure.requestRejected
         }
         return data

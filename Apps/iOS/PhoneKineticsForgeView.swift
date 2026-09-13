@@ -12,18 +12,25 @@ struct PhoneKineticsForgeView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var dynamicType
     @State private var began = Date()
-    @State private var finished = false
-    private let duration = 7.6
+    @State private var stage = PhoneForgeStage.workout
 
     var body: some View {
         GeometryReader { geometry in
-            TimelineView(.animation(minimumInterval: 1.0 / 30, paused: finished || reduceMotion || previewTime != nil)) { timeline in
-                let t = previewTime ?? (reduceMotion || finished ? duration : timeline.date.timeIntervalSince(began))
+            TimelineView(.animation(minimumInterval: 1.0 / 30, paused: reduceMotion || previewTime != nil)) { timeline in
+                let t = previewTime ?? stage.animationTime(elapsed: timeline.date.timeIntervalSince(began))
                 ZStack {
                     Image("KineticsForge").resizable().interpolation(.none)
                         .overlay(.black.opacity(0.12))
-                    if t < duration && !dynamicType.isAccessibilitySize {
+                    if !reduceMotion && !dynamicType.isAccessibilitySize {
                         liveForge(t: max(0, t), size: geometry.size)
+                        VStack {
+                            Spacer()
+                            Button(stage.actionTitle, action: advance)
+                                .buttonStyle(.borderedProminent).tint(IronroadStyle.phoneBronze)
+                                .font(IronroadStyle.gameFont(size: 21))
+                                .frame(minHeight: 44)
+                                .accessibilityIdentifier("phone.forge.advance")
+                        }.padding(.bottom, 6)
                     } else {
                         ScrollView {
                             VStack(spacing: 18) {
@@ -45,23 +52,16 @@ struct PhoneKineticsForgeView: View {
             }
         }
         .clipped()
-        .task {
-            began = Date()
-            guard !reduceMotion, !dynamicType.isAccessibilitySize, previewTime == nil else { finished = true; return }
-            do {
-                try await Task.sleep(for: .seconds(4.35))
-                if receipt.forged > 0 {
-                    UIImpactFeedbackGenerator(style: .heavy).impactOccurred()
-                    try await Task.sleep(for: .seconds(0.6))
-                    UIImpactFeedbackGenerator(style: .heavy).impactOccurred()
-                }
-                try await Task.sleep(for: .seconds(receipt.forged > 0 ? 2.65 : 3.25))
-                guard !Task.isCancelled else { return }
-                UINotificationFeedbackGenerator().notificationOccurred(.success)
-                finished = true
-            } catch { return }
-        }
+        .onAppear { began = Date() }
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("phone.forge.screen")
+    }
+
+    private func advance() {
+        guard let next = stage.next else { onContinue(); return }
+        stage = next
+        began = Date()
+        if !reduceMotion { UIImpactFeedbackGenerator(style: .medium).impactOccurred() }
     }
 
     private func count(_ award: WorkoutOutcomeSkillAward, index: Int, time: Double) -> Double {
@@ -140,10 +140,29 @@ struct PhoneKineticsForgeView: View {
                 KineticsWalletView(wallet: t >= 7.1 ? receipt.walletAfter : .init(
                     balance: receipt.balanceAfter - receipt.forged, remainderUnits: receipt.remainderBefore))
             }
-            .frame(width: w * 0.76).position(x: w / 2, y: h * 0.875)
+            .frame(width: w * 0.76).position(x: w / 2, y: h * 0.82)
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Forging workout energy. \(Int(totalXP)) XP earned. \(receipt.forged) Kinetics forged.")
+    }
+}
+
+/// Each phase is held until an explicit tap. The forge loops without banking again.
+enum PhoneForgeStage: CaseIterable {
+    case workout, forging, banked
+    var next: PhoneForgeStage? {
+        switch self { case .workout: .forging; case .forging: .banked; case .banked: nil }
+    }
+    var actionTitle: String {
+        switch self { case .workout: "Forge"; case .forging: "Collect"; case .banked: "Continue" }
+    }
+    func animationTime(elapsed: Double) -> Double {
+        let slowTime = max(0, elapsed) * 0.5
+        switch self {
+        case .workout: return min(2.9, slowTime)
+        case .forging: return 3 + slowTime.truncatingRemainder(dividingBy: 2.35)
+        case .banked: return min(7.5, 5.35 + slowTime)
+        }
     }
 }
 

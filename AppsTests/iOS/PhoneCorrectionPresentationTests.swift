@@ -37,7 +37,7 @@ final class PhoneCorrectionPresentationTests: XCTestCase {
         try await Task.sleep(for: .milliseconds(150))
         let text = try host.renderedText(test: self, name: "neutral-correction-detail")
             .replacingOccurrences(of: "\\s*→\\s*", with: " → ", options: .regularExpression)
-        XCTAssertTrue(text.contains("stats updated") && text.contains("hevy entry was edited"), text)
+        XCTAssertTrue(text.contains("stats updated") && text.contains("log entry was edited"), text)
         XCTAssertTrue(text.contains("level 3 → 2") && text.contains("174 → 83"), text)
         XCTAssertNotNil(text.range(of: "[−-]91", options: .regularExpression), text)
         XCTAssertNotNil(text.range(of: "[vy]iew levels", options: .regularExpression), text)
@@ -58,7 +58,7 @@ final class PhoneCorrectionPresentationTests: XCTestCase {
         defer { host.close() }
         try await Task.sleep(for: .milliseconds(250))
         let text = try host.renderedText(test: self, name: "neutral-correction-banner")
-        XCTAssertTrue(text.contains("stats updated") && text.contains("hevy entry was edited"), text)
+        XCTAssertTrue(text.contains("stats updated") && text.contains("log entry was edited"), text)
         let ids = await server.acknowledgedIDs()
         XCTAssertEqual(ids, [correction.id])
     }
@@ -73,7 +73,7 @@ final class PhoneCorrectionPresentationTests: XCTestCase {
         defer { host.close() }
         try await Task.sleep(for: .milliseconds(200))
         let text = try host.renderedText(test: self, name: "correction-only-inbox")
-        XCTAssertTrue(text.contains("stats updated") && text.contains("hevy entry was edited"), text)
+        XCTAssertTrue(text.contains("stats updated") && text.contains("log entry was edited"), text)
         XCTAssertFalse(text.contains("no unseen"), text)
         let ids = await server.acknowledgedIDs()
         XCTAssertTrue(ids.isEmpty)

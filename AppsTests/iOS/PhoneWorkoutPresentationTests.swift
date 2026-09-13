@@ -210,7 +210,59 @@ final class PhoneWorkoutPresentationTests: XCTestCase {
         XCTAssertEqual(outcomeReads, 0, "The inactive root must not mask reconstruction with a live refresh.")
     }
 
-    func testCachedStatsRetainNumbersTimestampAndOfflineError() async throws {
+    func testBackgroundRefreshKeepsSkillsScrollGeometryStable() async throws {
+        let fixture = try WorkoutRefreshFixture()
+        defer { fixture.close() }
+        await fixture.coordinator.skills.refresh()
+        let host = try WorkoutViewHost(root(fixture, runsLiveRefreshes: false))
+        defer { host.close() }
+        try await settle()
+        let before = try scrollGeometry(host)
+        await fixture.skillsAPI.holdNext()
+        let refresh = Task { await fixture.coordinator.skills.refresh() }
+        try await fixture.skillsAPI.waitForCalls(2)
+        try await settle()
+        XCTAssertEqual(try scrollGeometry(host), before, "Starting a background refresh must not move the Skills content.")
+        await fixture.skillsAPI.release(2)
+        await refresh.value
+        try await settle()
+        XCTAssertEqual(try scrollGeometry(host), before, "Completing the refresh must retain the same content height and offset.")
+    }
+
+    func testBackgroundDiagnosticsKeepSettingsScrollGeometryStable() async throws {
+        let fixture = try WorkoutRefreshFixture()
+        defer { fixture.close() }
+        await fixture.coordinator.skills.refresh()
+        await fixture.coordinator.syncStatus.refresh()
+        let host = try WorkoutViewHost(SettingsScreen(settings: fixture.reads.settings,
+            notifications: notifications(fixture.inbox), skillModel: fixture.coordinator.skills,
+            syncStatus: fixture.coordinator.syncStatus))
+        defer { host.close() }
+        try await settle()
+        try host.scrollMainContentToBottom()
+        let before = try scrollGeometry(host)
+        await fixture.syncAPI.holdNext()
+        let refresh = Task { await fixture.coordinator.syncStatus.refresh() }
+        try await fixture.syncAPI.waitForCalls(2)
+        try await settle()
+        XCTAssertEqual(try scrollGeometry(host), before)
+        await fixture.syncAPI.release(2)
+        await refresh.value
+        try await settle()
+        XCTAssertEqual(try scrollGeometry(host), before)
+    }
+
+    private func scrollGeometry(_ host: WorkoutViewHost) throws -> [CGFloat] {
+        func descendants(_ view: UIView) -> [UIView] { [view] + view.subviews.flatMap(descendants) }
+        host.window.layoutIfNeeded()
+        let scroll = try XCTUnwrap(descendants(host.window).compactMap { $0 as? UIScrollView }
+            .filter { !$0.isHidden && $0.isScrollEnabled && $0.bounds.width > 0 && $0.bounds.height > 0 }
+            .max { $0.bounds.width * $0.bounds.height < $1.bounds.width * $1.bounds.height })
+        return [scroll.contentSize.width, scroll.contentSize.height, scroll.contentOffset.x, scroll.contentOffset.y,
+                scroll.bounds.width, scroll.bounds.height]
+    }
+
+    func testCachedStatsRetainNumbersWithoutDiagnostics() async throws {
         let fixture = try WorkoutRefreshFixture()
         defer { fixture.close() }
         await fixture.coordinator.skills.refresh()
@@ -218,15 +270,14 @@ final class PhoneWorkoutPresentationTests: XCTestCase {
         let restored = fixture.reads.skills(api: fixture.skillsAPI)
         await restored.refresh()
         let host = try WorkoutViewHost(NavigationStack {
-            PhoneSkillGridScreen(viewModel: restored, settings: fixture.reads.settings,
-                                 showsReadStatus: true)
+            PhoneSkillGridScreen(viewModel: restored, settings: fixture.reads.settings)
         })
         defer { host.close() }
         try await settle()
         let text = try host.renderedText(test: self, name: "workout-offline-stats")
         assertRenderedTotal(16, in: text)
-        XCTAssertTrue(text.contains("last updated"), text)
-        XCTAssertTrue(text.contains("reach the server"), text)
+        XCTAssertFalse(text.contains("last updated"), text)
+        XCTAssertFalse(text.contains("reach the server"), text)
         XCTAssertFalse(text.contains("hevy synced"), text)
     }
 
@@ -242,7 +293,7 @@ final class PhoneWorkoutPresentationTests: XCTestCase {
         try await settle()
         let text = try host.renderedText(test: self, name: "workout-offline-history")
         XCTAssertTrue(text.contains("bench day"), text)
-        XCTAssertTrue(text.contains("83") && text.contains("last updated"), text)
+        XCTAssertTrue(text.contains("83") && !text.contains("last updated"), text)
         XCTAssertTrue(text.contains("reach the server"), text)
         host.close()
 
@@ -254,7 +305,7 @@ final class PhoneWorkoutPresentationTests: XCTestCase {
         try await settle()
         let emptyText = try empty.renderedText(test: self, name: "workout-empty-history")
         XCTAssertTrue(emptyText.contains("no workouts yet"), emptyText)
-        XCTAssertTrue(emptyText.contains("last updated"), emptyText)
+        XCTAssertFalse(emptyText.contains("last updated"), emptyText)
         XCTAssertFalse(emptyText.contains("reach the server"), emptyText)
     }
 
@@ -376,7 +427,7 @@ final class PhoneWorkoutPresentationTests: XCTestCase {
         XCTAssertTrue(fixture.coordinator.history.workouts.isEmpty)
         let text = try host.renderedText(test: self, name: "workout-new-account-awaiting-first-read")
         assertRenderedTotal(15, in: text)
-        XCTAssertTrue(text.contains("waiting for your workout progress"), text)
+        XCTAssertFalse(text.contains("waiting for your workout progress"), text)
         XCTAssertFalse(text.contains("last updated"), text)
         await fixture.skillsAPI.release(2)
         await fixture.historyAPI.release(2)

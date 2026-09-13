@@ -224,7 +224,7 @@ struct PhoneHomeScreen: View {
             } else {
                 PhoneHomeStatePanel(
                     title: "NO WORKOUTS YET",
-                    message: "Finish a workout in Hevy and it will appear here automatically.",
+                    message: "Complete a workout and it will appear here.",
                     showsProgress: false
                 )
             }
@@ -743,7 +743,7 @@ private struct PhoneHomeConnectionBadge: View {
     private var accessibilityText: String {
         switch state {
         case .loading:
-            "Syncing with the server"
+            "Refreshing your progress"
         case .updated(let date):
             "Last successful workout update, \(date.formatted(.relative(presentation: .named)))"
         case .cached(let date):

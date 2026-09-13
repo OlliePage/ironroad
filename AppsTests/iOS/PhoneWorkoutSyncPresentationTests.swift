@@ -5,16 +5,14 @@ import XCTest
 
 @MainActor
 final class PhoneWorkoutSyncPresentationTests: XCTestCase {
-    func testSourceAndPhoneReadDatesRenderSeparatelyBesideRealHistory() async throws {
+    func testSourceAndPhoneReadDatesRemainDistinctInDiagnostics() async throws {
         let fixture = WorkoutSyncFixture()
         defer { fixture.close() }
         let status = fixture.model()
         await status.refresh()
         let history = fixture.reads.history(api: ControlledWorkoutRead(workoutHistoryFixture()))
         await history.refresh()
-        let host = try WorkoutViewHost(PhoneAdventureLogScreen(settings: fixture.reads.settings,
-            unseenOutcomeCount: 0, openOutcomeInbox: {}, viewModel: history,
-            syncStatus: status))
+        let host = try WorkoutViewHost(PhoneWorkoutSyncStatusView(viewModel: status))
         defer { host.close() }
         try await settle()
         let text = try host.renderedText(test: self, name: "workout-source-and-phone-dates")
@@ -22,8 +20,6 @@ final class PhoneWorkoutSyncPresentationTests: XCTestCase {
         XCTAssertTrue(text.contains("last source contact") && text.contains("last completed check"), text)
         XCTAssertTrue(text.contains("last workout import") && text.contains("status last read"), text)
         XCTAssertTrue(text.contains("2023") && text.contains("2027"), text)
-        XCTAssertTrue(text.contains("bench day") && text.contains("83"), text)
-        XCTAssertTrue(text.contains("last updated"), text)
         XCTAssertFalse(text.contains("showing saved source status"), text)
     }
 
@@ -87,20 +83,18 @@ final class PhoneWorkoutSyncPresentationTests: XCTestCase {
         fixture.coordinator.setActive(true)
         await fixture.coordinator.refresh()
         let grid = try WorkoutViewHost(NavigationStack {
-            PhoneSkillGridScreen(viewModel: fixture.coordinator.skills, settings: fixture.reads.settings,
-                                 showsReadStatus: true)
+            PhoneSkillGridScreen(viewModel: fixture.coordinator.skills, settings: fixture.reads.settings)
         })
         try await settle()
         let stats = try grid.renderedText(test: self, name: "workout-source-failed-stats-retained")
         XCTAssertNotNil(stats.range(of: "\\btotal le[vy]el 16\\b", options: .regularExpression), stats)
         grid.close()
         let history = try WorkoutViewHost(PhoneAdventureLogScreen(settings: fixture.reads.settings,
-            unseenOutcomeCount: 0, openOutcomeInbox: {}, viewModel: fixture.coordinator.history,
-            syncStatus: fixture.coordinator.syncStatus))
+            unseenOutcomeCount: 0, openOutcomeInbox: {}, viewModel: fixture.coordinator.history))
         defer { history.close() }
         try await settle()
         let text = try history.renderedText(test: self, name: "workout-source-failed-history-retained")
-        XCTAssertTrue(text.contains("hevy returned an incomplete workout list. ironroad will retry"), text)
+        XCTAssertFalse(text.contains("hevy"), text)
         XCTAssertTrue(text.contains("bench day") && text.contains("83"), text)
         XCTAssertFalse(text.contains("check complete"), text)
     }

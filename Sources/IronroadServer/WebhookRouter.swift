@@ -284,6 +284,26 @@ public enum WebhookRouter {
             }
         }
 
+        router.delete("/workouts/:workoutID") { request, context -> Response in
+            guard appAuthenticator.verify(scope: .appWrite, header: request.headers[.authorization]) == .authenticated else {
+                return Response(status: .unauthorized)
+            }
+            guard let workoutHistory else { return Response(status: .serviceUnavailable) }
+            guard let id = context.parameters.get("workoutID"), !id.isEmpty,
+                  id.utf8.count <= workoutHistoryConstants.maximumWorkoutIDLength else {
+                return Response(status: .badRequest)
+            }
+            do {
+                guard try await workoutHistory.removeWorkout(id: id, for: currentUser.user(origin: .apiRequest)) else {
+                    return Response(status: .notFound)
+                }
+                return Response(status: .noContent)
+            } catch {
+                logger.error("Could not remove workout", metadata: ["error": .string(String(describing: error))])
+                return Response(status: .serviceUnavailable)
+            }
+        }
+
         router.get("/workouts/:workoutID") { request, context -> Response in
             guard appAuthenticator.verify(scope: .read, header: request.headers[.authorization]) == .authenticated else {
                 return Response(status: .unauthorized)

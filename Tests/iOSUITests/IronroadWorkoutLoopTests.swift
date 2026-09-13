@@ -70,20 +70,20 @@ final class IronroadWorkoutLoopTests: XCTestCase {
         XCTAssertTrue(element("phone.settings.screen").isHittable)
     }
 
-    func testAdventureLogSeparatesSourceStatusFromLocalProgressReads() {
+    func testDiagnosticsBelongInSettingsAndSkillsStayImmersive() {
         app.buttons["phone.navigation.adventure-log"].tap()
         XCTAssertTrue(element("phone.adventure-log.screen").waitForExistence(timeout: 5))
-        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(
-            format: "label == %@", "ADVENTURE LOG, 0 entries")).firstMatch.exists)
-        XCTAssertTrue(element("phone.workout.read-status").exists)
-        XCTAssertTrue(app.staticTexts["Waiting for your workout progress."].exists)
-        XCTAssertFalse(element("phone.workout.last-updated").exists)
-        XCTAssertTrue(element("phone.workout.source-status").waitForExistence(timeout: 5),
-                      "The log must explain Hevy status separately from the phone's progress reads.")
-        XCTAssertTrue(app.staticTexts["Connect Ironroad in Settings to read source status."].exists)
-        XCTAssertFalse(app.staticTexts["Hevy check complete"].exists)
+        XCTAssertFalse(element("phone.workout.read-status").exists)
+        XCTAssertFalse(element("phone.workout.source-status").exists)
         app.buttons["phone.navigation.skills"].tap()
         XCTAssertTrue(app.staticTexts["TOTAL LEVEL 15"].exists)
+        XCTAssertFalse(element("phone.workout.last-updated").exists)
+        XCTAssertFalse(element("phone.workout.unconnected-sources").exists)
+        app.buttons["phone.navigation.settings"].tap()
+        let diagnostics = app.buttons["phone.settings.workout-diagnostics"]
+        reveal(diagnostics, in: element("phone.settings.screen"))
+        diagnostics.tap()
+        XCTAssertTrue(element("phone.workout.source-status").waitForExistence(timeout: 5))
     }
 
     func testOutcomeInboxIsReachableFromHomeAndLogAtZero() {

@@ -122,7 +122,8 @@ public struct SQLiteStoreSet: Sendable {
             now: now,
             refresh: refreshExerciseTemplates
         )
-        self.workoutHistory = SQLiteWorkoutHistoryStore(database: database)
+        self.workoutHistory = SQLiteWorkoutHistoryStore(database: database,
+            bodyMassResolver: datedBodyMassResolver, now: now, deliveryCreationEnabled: deliveryCreationEnabled)
         self.skillLedger = SQLiteSkillLedgerStore(database: database)
         self.equipment = SQLiteEquipmentStore(database: database)
         self.workoutEnergyDebits = SQLiteRecoveryEnergyWorkoutDebitStore(database: database)
