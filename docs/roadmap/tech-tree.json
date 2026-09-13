@@ -5491,7 +5491,7 @@
       "title": "Fitness headlines and Wiki design review",
       "status": "branch",
       "size": "M",
-      "summary": "Review a permanent ninth Wiki tab alongside all existing tabs, compact tap-to-open Fitness guides, and a small centred Skills total with no Skills resource island. Two guide finishes await design review; current progression math is unchanged.",
+      "summary": "Permanent ninth Wiki tab alongside all existing tabs, compact tap-to-open Fitness guide, and a small centred Skills total with no Skills resource island. Ollie selected A Dark Panel for the guide on 13 September 2026. Prototype only; native implementation remains outstanding and current progression math is unchanged.",
       "depends": [
         "sh-inventory-touch-review"
       ],
