@@ -40,7 +40,7 @@ rejected its three-row presentation and opaque coin silhouette. That history is
 in the [functional release record](docs/operations/2026-09-13-watch-complication-release.md).
 
 **APP UPDATES — 2026-09-13.** Run `make update` from the project root
-(`~/Developer/fitscape`); the build checkout is managed internally. It installs
+(`~/Developer/ironroad`); the build checkout is managed internally. It installs
 merged master on the physical iPhone and Watch with simple `[INFO]` progress
 through both verified results. Raw logs are saved and recent command output is
 shown on errors; long commands report activity every 20 seconds. `make update-background`
@@ -194,7 +194,7 @@ by this planning archive.** Keep the live v2 formula and existing progress intac
 > literal header; the local `.env` value is not that authority. All client setup
 > belongs on iPhone and transfers automatically to Watch. See the current
 > [release record](docs/operations/2026-09-09-workout-slice-release.md).
-> The September 3 empty-database cutover and untouched `fitness-xp` app remain
+> The September 3 empty-database cutover and untouched pre-cutover app remain
 > historical context; no old-app retirement or production reset is implied.
 
 ---
@@ -1260,17 +1260,17 @@ receive the neutral server fallback.
 
 **Superseded 2026-09-03** (per `docs/operations/production-runbook.md` §0):
 the description below is a 2026-09-02 snapshot of the app while it still
-carried the `fitness_xp_data` volume name and a scored `totalLevel: 96`. The
+used the pre-cutover encrypted volume and a scored `totalLevel: 96`. The
 cutover on 2026-09-03 replaced that volume with `ironroad_data` and started
 the database empty by deliberate decision — the old data was disposable R&D,
 not migrated. The later September 9 pre-deploy check found total level 15;
 current post-v7 readback belongs in the release record. Kept below as the
 historical record of the pre-cutover check, not as the current state.
 
-The production server was live at `https://ironroad.fly.dev` as Fly app
-`ironroad` in `lhr`. It was configured as one always-on `shared-cpu-1x` 256 MB
+The pre-cutover production server was live in `lhr`. It was configured as one
+always-on `shared-cpu-1x` 256 MB
 machine (`auto_stop_machines = "off"`, `min_machines_running = 1`) with an
-encrypted 1 GB `fitness_xp_data` volume mounted at `/data`. A live check on
+encrypted 1 GB pre-cutover volume mounted at `/data`. A live check on
 2026-09-02 returned `/health` 200, unauthenticated `/skills` and
 `/skills/biceps/ledger` 401, and an authorised fifteen-skill payload at
 `totalLevel: 96`. The authorised Biceps ledger returned the one real 784.22 XP
@@ -2093,8 +2093,8 @@ Mac exactly as before.
   Hevy schema change; it reads `HEVY_API_KEY` from the environment and never
   prints it.
 - **The pre-Energy production build was live under this description as of
-  2026-09-02.** Fly app `ironroad` was configured in London with one
-  always-on 256 MB machine, the encrypted 1 GB `fitness_xp_data` volume, and
+  2026-09-02.** The pre-cutover app was configured in London with one
+  always-on 256 MB machine, the encrypted 1 GB pre-cutover volume, and
   `BODY_MASS_KG=109`. **Superseded 2026-09-03**: the runbook's cutover
   replaced that volume with `ironroad_data` and started the database empty;
   see the current release banner above. September 9 preflight confirmed the

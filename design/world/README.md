@@ -23,9 +23,11 @@ brainstorm output and are **not** binding; `ironroad-app-spec.md` and
 | `avatar-gear-tiers-alt-grim.png` | Darker, grittier variant of the same four tiers. |
 | `boss-anvil-encounter-source.png` | Boss encounter framing — front-facing, full-bleed, health bar in a chamfered gold panel. |
 
-`../app-icon-pixel-source.png` is an unselected matte pixel-art icon candidate
-from that session. The approved rich Iron Road icon replaced the current
-`../app-icon-source.png` on 8 September 2026; see [the brand kit](../branding/index.html).
+The unselected matte pixel-art icon candidate from that session was retired
+from the current tree on 13 September 2026 because it retained the old
+monogram. Git history preserves the original. The approved rich Iron Road
+icon replaced `../app-icon-source.png` on 8 September 2026; see
+[the brand kit](../branding/index.html).
 
 ## What these plates establish
 

@@ -1,6 +1,6 @@
 # Updating the iPhone and Watch apps
 
-Run these from the project root (`~/Developer/fitscape` on Ollie's Mac):
+Run these from the project root (`~/Developer/ironroad` on Ollie's Mac):
 
 ```sh
 make update             # Update both devices.
@@ -44,12 +44,12 @@ claim that it is current.
 From another terminal directory, point Make at the project root:
 
 ```sh
-make -C ~/Developer/fitscape update
-make -C ~/Developer/fitscape update-status
+make -C ~/Developer/ironroad update
+make -C ~/Developer/ironroad update-status
 ```
 
 `-C` applies only to that Make invocation; it does not change your terminal's
-working directory. Include it on each command, or first run `cd ~/Developer/fitscape`.
+working directory. Include it on each command, or first run `cd ~/Developer/ironroad`.
 
 The updater manages its build checkout internally; no shortcut or extra working
 directory is needed. Keep helpers inside the project: `~/Developer` holds project

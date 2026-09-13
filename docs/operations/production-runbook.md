@@ -31,72 +31,59 @@ argument, a screenshot, or a log. `fly secrets list` displays names and digests
 and is safe to retain; `env`, `printenv`, shell tracing and raw HTTP headers are
 not.
 
-## 0. Ironroad is deployed; these operator steps remain
+## 0. Current deployment and the remaining retirement work
 
-The empty-database cutover happened on 2026-09-03. On **2026-09-09 at 21:32 UTC**,
-PR #60 (merged `8beeed06`) reached Fly release **v7** on the same canonical
-Machine `7811d23eb2e278` and encrypted 1 GB `ironroad_data` volume
-`vol_re1edo289g9k26l4`, mounted at `/data`. The database remains
-`/data/ironroad.sqlite`; app/origin are `ironroad` / `ironroad.fly.dev` in `lhr`.
-The image is
-`registry.fly.io/ironroad@sha256:d8052b90e00ec1b74ac3c7f494cb7262e2b5fbaf34f5338ab80f519c6a0de1ba`.
-The service health check passes, with `WORKOUT_XP_FINALIZATION_POLICY=immediateNeutral`,
-`IRONROAD_IMPORT_INTERVAL_SECONDS=300` and `PUSH_ENABLED=false`. Receipt:
-`/tmp/ironroad-physical-rollout/fly-deployment.json`. Physical iPhone and Watch installation is complete. Automatic Watch
-configuration and actual Hevy recovery/readback remain pending; follow the
-[current release record](2026-09-09-workout-slice-release.md) for subsequent evidence.
+**Checked 2026-09-13.** Ironroad is live as Fly release **v10**, created at
+09:54:51 UTC, on serving Machine `7811d23eb2e278` in `lhr`. Its encrypted
+1 GB canonical volume is `vol_re1edo289g9k26l4` (`ironroad_data`), mounted at
+`/data`; the database remains `/data/ironroad.sqlite`. The deployed image is
+`registry.fly.io/ironroad@sha256:5fd07d3967299b56a560d07ab65805ce2a775f31db9ae50e6bd06d5308a03948`.
+`WORKOUT_XP_FINALIZATION_POLICY=immediateNeutral`,
+`IRONROAD_IMPORT_INTERVAL_SECONDS=300` and `PUSH_ENABLED=true` were read from
+the serving Machine. Two additional Machines are stopped rehearsals on separate
+volumes; there is still exactly one serving writer.
 
-**Subsequent v8 release:** after the corrected physical apps registered on both
-sandbox topics, the same qualified image and canonical Machine/volume were
-updated with `PUSH_ENABLED=true`. Health passes, and the September 4 workout
-remains recorded once with total level 126. This is the current delivery-enabled
-configuration; v7 above records the initial muted migration. Actual fresh-workout
-APNs transport and device presentation remain separate proof.
+Public `/health` and authenticated `/skills` return 200; a missing read key
+returns 401. The skills read shows fifteen skills and total level 196. `/sync`
+reports a fresh source check and no queued, processing or failed imports.
+Authenticated `/health/report` returns **503**, with six `unscoredWorkouts`;
+all eight other signals pass. The liveness check does not establish full
+operational health. The [retirement audit](2026-09-13-legacy-deployment-retirement.md)
+records the exact check and its limits.
 
-The old `fitness-xp` app is **still running and untouched**. Its data was
-deliberately not migrated — this deployment is R&D and its stored XP was
-disposable — so `fitness-xp` exists purely as a rollback that does not depend
-on a backup being good.
+The September 3 cutover deliberately began with an empty database. The current
+service has since recorded real workouts and progress: that old R&D decision is
+not permission to reset today's canonical data. The separate pre-cutover
+deployment remains started with its own volume and credentials. It is an old
+historical environment, not a compatible rollback of current Ironroad data.
+Do not attach its image to the canonical volume. Its inventory, unresolved
+routing checks and proposed reversible stop/destructive removal are tracked in
+the [retirement punchcard](2026-09-13-legacy-deployment-retirement.md).
 
-### Credential preflight for the next deploy
+### Proven setup and remaining checks
 
-The notification work made `NOTIFICATION_WRITE_API_KEY` required. A read-only
-inventory on 2026-09-09 confirmed all six required secret names are deployed,
-including this key. Verify names again during release preflight; no rotation
-is required merely to deploy the workout slice. If a required key is absent,
-setting it is a maintenance-window action:
-
-```sh
-fly secrets set --app ironroad \
-  NOTIFICATION_WRITE_API_KEY='<long random, distinct from every other credential>'
-```
-
-It is the scoped iPhone/Watch credential for push registration, disable, and
-seen receipts. It must differ from `READ_API_KEY` and `APP_WRITE_API_KEY`.
-
-### Remaining operator steps
-
-1. **Verify the existing Hevy subscription and recovery.** Ollie reports the
-   correct `https://ironroad.fly.dev/webhooks/hevy` URL and a successful save.
-   Authorization must equal the complete deployed `HEVY_WEBHOOK_SECRET` literally,
-   including its existing `Bearer ` prefix. The local development `.env` token
-   does not match Ironroad; do not copy it or infer delivery from subscription
-   success. Check `/sync`, `/workouts` and `/skills` for the bounded bootstrap
-   result before any manual recovery action, then use section 6 for a new real
-   delivery/idempotency proof.
-2. **Install and configure the signed iPhone build.** Save the canonical URL,
-   read, app-write and notification-write keys in normal iPhone Settings, using
-   the setup-code/Paste flow if preferred. Preserve existing Keychain/cache
-   state. Optional HealthKit permission is separate and is not required for
-   immediate workout XP.
-3. **Install/open the paired Watch build.** Verify automatic iPhone configuration
-   adoption and direct reads, then phone-away refresh/relaunch. No re-pairing,
-   Watch credential entry or opt-in transfer is required. Only URL, read and
-   notification-write access cross to Watch.
-4. **Keep push disabled** until both physical registrations and APNs preflight
-   pass in `push-notifications.md`. The key is securely staged; delivery is not
-   yet proved. Retirement of `fitness-xp` remains a separate explicit action,
-   not a prerequisite for this rollout.
+- The physical iPhone and Watch are installed and configured. Normal iPhone
+  setup transfers URL/read/notification-write access to Watch. Real workout
+  recovery and accepted notifications on both devices were proved on September 9;
+  see [that release](2026-09-09-workout-slice-release.md) and
+  [the real-workout proof](2026-09-09-real-workout-push-proof.md). Later device
+  versions are recorded in their own release documents.
+- Keep the existing scoped credentials. `NOTIFICATION_WRITE_API_KEY` has been
+  deployed since before the physical rollout; verify required names during the
+  next deploy's preflight. A rename does not require credential rotation,
+  re-pairing or another setup-code entry.
+- Ollie previously reported the saved Hevy callback as
+  `https://ironroad.fly.dev/webhooks/hevy`. Its Authorization must equal the
+  complete deployed `HEVY_WEBHOOK_SECRET`, including its existing `Bearer `
+  prefix. The local development `.env` token is not the production authority.
+  The September 9 fresh workout was discovered periodically, so it did not prove
+  Hevy-origin webhook delivery. Re-read the saved callback and complete section 6
+  before claiming that delivery path is proved; no public subscription API is
+  available.
+- Phone-away Watch use and detailed physical interaction remain separate
+  acceptance checks. Keep delivery enabled unless a concrete incident calls for
+  the notification runbook's rollback. Do not repeat the superseded initial
+  rollout instruction to disable push.
 
 ### Historical defects exposed by the September 3 deploy
 

@@ -56,8 +56,8 @@ published with the standard master/page-mirror script.
 ## Read-only Colima audit requested during this work
 
 No Docker or Colima cleanup was performed. The stopped `ironroad-workout-slice`
-profile has no current pipeline references; its configuration isolates the old
-`fitscape-workout-immediate-xp` checkout with a read-only mount and disables
+profile has no current pipeline references; its configuration isolates the original
+workout-immediate-XP checkout with a read-only mount and disables
 automatic context activation. It can be retired for current Ironroad work.
 Keep `default` for Linux builds/tests. Its unused images are rebuildable; its
 two named volumes, `ironroad-linux-build` and `ironroad-queue-scroll-build`, were

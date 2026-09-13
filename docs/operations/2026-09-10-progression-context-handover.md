@@ -92,7 +92,8 @@ reason to read or copy them during calibration.
 ## Completion record
 
 The archive is [PR #65](https://github.com/OlliePage/ironroad/pull/65), branch
-`codex/equipment-xp-plan` in the `fitscape-workout-slice-integration` worktree.
+`codex/equipment-xp-plan`, created in the workout-slice integration checkout.
+The branch and PR identify this historical work independently of its local path.
 Its completion evidence is also linked from roadmap node `pr-equipment-xp-plan`.
 Only E0 is ready for implementation; the later cards explicitly require its
 reviewed findings and locked contracts. The new mechanics and PB bonus have not

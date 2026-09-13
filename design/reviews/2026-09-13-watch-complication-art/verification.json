@@ -38,7 +38,7 @@
     "notification": "accepted by Apple",
     "appProfileIncludesWatch": true,
     "complicationProfileIncludesWatch": true,
-    "receipt": "/Users/ollie/Developer/fitscape/.git/ironroad-updates/runs/20260913T204846Z-6733ea5e/receipt.json",
+    "receipt": ".git/ironroad-updates/runs/20260913T204846Z-6733ea5e/receipt.json",
     "physicalFaceAcceptance": "pending user review; simulator exports are not physical appearance proof"
   },
   "sharedSwiftTests": {
@@ -64,5 +64,6 @@
       "passed": true,
       "log": "/tmp/ironroad-complication-art-master-watch.log"
     }
-  }
+  },
+  "localEvidencePathNote": "Updater log and receipt paths beginning .git/ironroad-updates/ are portable locators: .git/ denotes the shared Git directory returned by git rev-parse --path-format=absolute --git-common-dir, not a linked worktree administration directory. Original absolute prefixes were removed on 2026-09-13; these historical results were not rerun by that edit."
 }

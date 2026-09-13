@@ -63,10 +63,10 @@ The later September 9 read-only ingress audit rechecked the actual live data:
   `45c1caf4-fe86-47ba-be36-3d4290d2ba1b`. The user confirms this is the latest
   workout and currently sees `https://ironroad.fly.dev/webhooks/hevy`, a filled
   Authorization field and a successful subscription in Hevy settings.
-- `fitness-xp` has one completed September 1 ingest; it also lacks September 4.
+- the pre-cutover deployment has one completed September 1 ingest; it also lacks September 4.
   Its Hevy API-key digest matches Ironroad's; their webhook-secret digests differ.
   The local development `.env` token plus literal `Bearer ` matches only
-  **fitness-xp**, not Ironroad; the raw token matches neither (checked 14:55 UTC,
+  **the pre-cutover deployment**, not Ironroad; the raw token matches neither (checked 14:55 UTC,
   equality flags only). This would explain a 401 **if** Hevy was configured from
   that file; the actual saved Hevy value is not known.
 - Both currently deployed servers require their configured complete Authorization
@@ -248,7 +248,7 @@ schema-compatible forward fix. An old image is not a valid code-only rollback
 merely because it previously served this app; compare its migration and scoring
 capabilities first. A restore to an earlier snapshot discards later canonical work
 and requires explicit acceptance of that loss under the runbook. No destruction,
-manual SQL repair, automatic rescore or reuse of `fitness-xp` is included here.
+manual SQL repair, automatic rescore or reuse of the pre-cutover deployment is included here.
 
 ## Final window record
 

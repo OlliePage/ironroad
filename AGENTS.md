@@ -7,7 +7,7 @@ the one rule that binds all of it together.
 
 `~/Developer` is reserved for project roots. Keep Ironroad's local commands,
 shortcuts and helper files inside this repository. Put new agent worktrees in
-`.claude/worktrees/`; do not create sibling `fitscape-*` checkouts or updater
+`.claude/worktrees/`; do not create sibling project checkouts or updater
 shortcuts directly under `~/Developer` (Ollie, 2026-09-10).
 
 ## The roadmap contract

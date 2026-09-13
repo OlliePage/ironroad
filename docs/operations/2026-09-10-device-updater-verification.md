@@ -53,7 +53,7 @@ connection fails, and retains pending update acknowledgements for retry.
 
 ## Day-to-day use
 
-Run `make update` from `~/Developer/fitscape`, followed by `make update-status` or
+Run `make update` from `~/Developer/ironroad`, followed by `make update-status` or
 `make update-check` as needed. The build checkout is managed internally.
 Read [the operating guide](app-updates.md)
 for the local push mapping, credentials, cache and device requirements.

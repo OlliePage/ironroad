@@ -31,7 +31,7 @@ pbx="Ironroad.xcodeproj/project.pbxproj"
 if [ "$folder" != "ironroad" ]; then
   # The generated id for the folder reference; both its definition and the
   # Packages group's child entry carry it.
-  # XcodeGen quotes the name when it contains a hyphen ("fitscape-fightgates").
+  # XcodeGen quotes the name when it contains a hyphen ("ironroad-fightgates").
   id=$(grep -E "/\* ${folder} \*/ = \{isa = PBXFileReference; lastKnownFileType = folder; name = \"?${folder}\"?; path = \.;" "$pbx" \
        | sed -E 's/^[[:space:]]*([0-9A-F]{24}) .*/\1/' | head -1 || true)
   if [ -n "$id" ]; then

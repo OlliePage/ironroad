@@ -2,8 +2,8 @@
   "status": "fails with unchanged baseline breaches",
   "breaches": 16,
   "newBreaches": 0,
-  "baselineWorktree": "fitscape-workout-slice-integration",
   "baselineCommit": "e8bc53eea6829021a3b5105e73f83e376e58a7eb",
   "baselineOutputExactlyEqual": true,
-  "output": "art-validation.txt"
+  "output": "art-validation.txt",
+  "baselineLocationNote": "The baseline used the workout-slice integration checkout. The recorded commit identifies it independently of a local directory name."
 }
