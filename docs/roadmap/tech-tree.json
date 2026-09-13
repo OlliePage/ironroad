@@ -5520,7 +5520,7 @@
       "id": "sh-fitness-wiki-native",
       "area": "shell",
       "title": "Native Wiki, Fitness guide and screenshot review",
-      "status": "branch",
+      "status": "active",
       "size": "M",
       "summary": "Approved ninth Wiki tab, dark Fitness guide using real skill requirements, compact Skills total and no Skills island; preserve native Equipment. Run suites and export full-screen XCTest captures.",
       "depends": [
@@ -5530,7 +5530,8 @@
         "design/reviews/2026-09-13-fitness-wiki-native/README.md"
       ],
       "updated": "2026-09-13",
-      "branch": "codex/fitness-wiki-native"
+      "branch": "codex/fitness-wiki-native",
+      "session": "codex/fitness-wiki-native — Refine Home and Settings from native review, show fully equipped state, and clarify Fitness routes"
     }
   ],
   "branches": [
