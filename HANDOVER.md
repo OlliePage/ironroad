@@ -22,19 +22,22 @@ the Watch UDID, separate from earlier CoreDevice connection failures. Read the
 [diagnosis and TestFlight research](docs/operations/2026-09-13-watch-update-reliability.md).
 Physical qualification for this correction is recorded there when completed.
 
-**WATCH COMPLICATION RELEASE FOLLOW-UP — 2026-09-13.** The Watch is independently
-verified at **0.1.0 (1341)** after replacing the one stale wildcard provisioning
-profile with Xcode's refreshed profile containing the Watch. Apple accepted its
-version-update notice. Physical face acceptance then exposed placeholder blocks
-for Energy and Kinetics while Fitness previewed correctly. Their source artwork
-was larger than Fitness's. The bounded 56-pixel rendering correction is merged in
-PR #84 and installed through a successful `make update-watch` run. Installation
-and the values are confirmed by Ollie's physical screenshots. He rejected the
-visual treatment: three stacked layers and a solid white Kinetics icon on his
-tinted face. `codex/watch-complication-art` / `sh-complication-art` now redesigns
-the circular Kinetics slot as an engraved coin, removes repeated names, and
-preserves weapon/boot detail in tint. This art revision is not yet installed. See the
-[release record](docs/operations/2026-09-13-watch-complication-release.md).
+**WATCH COMPLICATION ART — 2026-09-13.** The Watch is independently verified at
+**0.1.0 (1363)**, source `c358f3e1bdd9`, after PR #86 and a successful
+`make update-watch`. Apple accepted the version-update notice. Kinetics now fills
+the circular slot with a minted coin carrying the balance; its tinted/Always On
+engraving preserves the rim and number in alpha. Fitness and Energy use larger
+weapon/boot artwork and values without repeated names. Native Watch tests (91),
+shared Swift tests (2,099) and both Release compile gates pass. Physical appearance
+on Ollie’s tinted face still needs his review; do not treat native exports or a
+verified install as visual acceptance. The `sh-complication-art` node is merged,
+with deployment recorded separately. Read the [art release record](docs/operations/2026-09-13-watch-complication-art-release.md)
+and [native-size gallery](design/reviews/2026-09-13-watch-complication-art/index.html).
+
+Build 1341 had fixed the earlier Energy/Kinetics placeholders with bounded source
+bitmaps and renewed Watch-eligible signing. Ollie confirmed the values, then
+rejected its three-row presentation and opaque coin silhouette. That history is
+in the [functional release record](docs/operations/2026-09-13-watch-complication-release.md).
 
 **APP UPDATES — 2026-09-13.** Run `make update` from the project root
 (`~/Developer/fitscape`); the build checkout is managed internally. It installs

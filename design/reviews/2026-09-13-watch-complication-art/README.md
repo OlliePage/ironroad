@@ -10,7 +10,7 @@ The accessory families retain their routes and reading semantics. Rectangular sl
 
 ## Verification
 
-- Native Watch test suite: recorded in `verification.json` after the final run.
+- Native Watch suite: **91 tests / 8 suites passed**. Shared Swift suite: **2,099 tests / 241 suites passed**. Both Release app compile gates passed, including checks after the merge. Full logs are listed in `verification.json`.
 - The rendering checks compare visible pixels for different readings in full colour, accented and luminance-reduced modes. The tinted coin also has a dedicated alpha regression: denomination changes must change its mask, shading must retain multiple levels, and more than half the token must remain faint or transparent.
 - Exports include zero, missing and compact large balances at three sizes. The included contact sheets also cover rectangular and inline families and stale readings.
-- Device build, signing, PR and installation evidence are recorded separately when completed. These exports do not establish physical face acceptance; Ollie’s actual tinted face is the final appearance check.
+- PR #86 merged as `c358f3e1bdd9ca834ca599dddcff7343cca2f6ae`. `make update-watch` installed and independently verified **0.1.0 (1363)** on the physical Watch; both embedded profiles include that Watch and Apple accepted the native update notice. Installation completed at 20:49:36 UTC. These exports do not establish physical face acceptance; Ollie’s actual tinted face is the final appearance check.

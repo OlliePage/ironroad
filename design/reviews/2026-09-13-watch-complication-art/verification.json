@@ -28,12 +28,41 @@
       "log": "/tmp/ironroad-complication-art-ios-release.log"
     }
   },
-  "deviceInstall": "pending",
+  "deviceInstall": {
+    "platform": "watchOS",
+    "version": "0.1.0",
+    "build": "1363",
+    "state": "installed and verified",
+    "source": "c358f3e1bdd9ca834ca599dddcff7343cca2f6ae",
+    "completedAt": "2026-09-13T20:49:36.017525+00:00",
+    "notification": "accepted by Apple",
+    "appProfileIncludesWatch": true,
+    "complicationProfileIncludesWatch": true,
+    "receipt": "/Users/ollie/Developer/fitscape/.git/ironroad-updates/runs/20260913T204846Z-6733ea5e/receipt.json",
+    "physicalFaceAcceptance": "pending user review; simulator exports are not physical appearance proof"
+  },
   "sharedSwiftTests": {
     "passed": 2099,
     "suites": 241,
     "log": "/tmp/ironroad-complication-art-swift.log"
   },
   "browserGallery": "Native-size presentation and tint/detail selectors visually checked in Codex browser",
-  "viewSourceSHA256": "9db72fffb6309222a14c7c679224f1ab0901ff6291d971806e4c20bb7beea4d5"
+  "viewSourceSHA256": "9db72fffb6309222a14c7c679224f1ab0901ff6291d971806e4c20bb7beea4d5",
+  "mergedPR": "https://github.com/OlliePage/ironroad/pull/86",
+  "mergedSource": "c358f3e1bdd9ca834ca599dddcff7343cca2f6ae",
+  "postMergeChecks": {
+    "sharedSwiftTests": {
+      "passed": 2099,
+      "suites": 241,
+      "log": "/tmp/ironroad-complication-art-master-swift.log"
+    },
+    "iOSRelease": {
+      "passed": true,
+      "log": "/tmp/ironroad-complication-art-master-ios.log"
+    },
+    "watchOSRelease": {
+      "passed": true,
+      "log": "/tmp/ironroad-complication-art-master-watch.log"
+    }
+  }
 }
