@@ -39,6 +39,7 @@ struct PhoneRootScreen: View {
     }()
     @State private var tabFrames: [ShellDestination: CGRect] = [:]
     @State private var settingsPresentationID = UUID()
+    @State private var skillsPresentationID = UUID()
     @AccessibilityFocusState private var focusedTab: ShellDestination?
     @State private var sceneRefreshTask: Task<Void, Never>?
 
@@ -384,6 +385,10 @@ struct PhoneRootScreen: View {
         if destination == .map, !Self.previewsWorld {
             return
         } else {
+            if destination == .skills, shell.openDestination != .skills {
+                skillsPresentationID = UUID()
+                shell.setDepth(PhoneShellNavigationDepth.root, for: .skills)
+            }
             shell.select(destination)
         }
     }
@@ -484,7 +489,7 @@ struct PhoneRootScreen: View {
             // Ledger destinations contain immutable rows from one account.
             // Changing the server or read key must discard that navigation
             // stack rather than resolving an old workout ID in a new account.
-            .id(settings.configurationVersion)
+            .id("\(settings.configurationVersion):\(skillsPresentationID)")
         case .adventureLog:
             PhoneAdventureLogScreen(
                 settings: settings,
@@ -503,7 +508,8 @@ struct PhoneRootScreen: View {
             PhoneLockedDestinationScreen(destination: .quests)
         case .inventory:
             NavigationStack {
-                PhoneInventoryScreen(viewModel: equipmentModel, skills: viewModel, settings: settings)
+                PhoneInventoryScreen(viewModel: equipmentModel, skills: viewModel, settings: settings,
+                    isActive: shell.openDestination == .inventory)
                     .toolbar(.hidden, for: .navigationBar)
             }
         case .wornEquipment:

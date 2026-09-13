@@ -2,10 +2,11 @@ import SwiftUI
 
 struct KineticsInventoryIcon: View {
     let balance: Int64
+    var artScale: CGFloat = 1
     var body: some View {
         GeometryReader { proxy in
             let stage = KineticsInventoryStage(balance: balance)
-            let size = min(proxy.size.width, proxy.size.height) * 0.9
+            let size = min(proxy.size.width, proxy.size.height) * 0.9 * artScale
             Image(stage.assetName).resizable().interpolation(.none).scaledToFit()
                 .frame(width: size * stage.relativeWidth, height: size * stage.relativeWidth)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)

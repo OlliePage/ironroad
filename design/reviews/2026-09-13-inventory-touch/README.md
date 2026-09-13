@@ -1,0 +1,66 @@
+# Inventory touch follow-up — paused checkpoint
+
+2026-09-13. Branch: `codex/inventory-touch-review`, worktree
+`.claude/worktrees/inventory-touch-review`. Ollie asked to pause before leaving.
+This checkpoint is not merged or deployed.
+
+## Implemented
+
+- Opening Skills from another tab or after closing it resets its navigation
+  stack to the overview; background refresh does not reset an open ledger.
+- Inventory uses direct finger dragging, with a moving sprite and destination
+  outline, move/swap persistence and cancellation outside the grid. Its scroll
+  view and pull-to-refresh recognizer are removed.
+- Phone coin artwork is enlarged; Watch keeps its existing scale. Six temporary
+  Debug-only samples show 1, 3, 8, 16, 60 and 250 alongside the real balance.
+  Sample IDs are stripped before persistence and WatchConnectivity transfer.
+- The sword was investigated, not changed: the server's `combatLevel` is the
+  weighted Fitness level. Its existing action opens Home, so tapping it while
+  already on Home has no visible effect.
+
+## Evidence
+
+- iOS and embedded Watch compiled through the native iOS test scheme.
+- Five `PhoneFeedbackTests` pass, including sample/persisted-inventory isolation.
+- Four inventory/navigation UI scenarios now pass: immediate drag persistence
+  through relaunch and a balance/stage change; vertical dragging, swapping and
+  cancellation outside the grid; Skills root reset; equipped-item absence and
+  bell placement. The first run had one test-selector failure querying a
+  non-exposed grid container. The test now compares actual slot bounds, and
+  the affected scenario passes on rerun.
+- Results: `/tmp/ironroad-inventory-touch-tests.xcresult` (initial run, three UI
+  scenarios pass) and `/tmp/ironroad-inventory-touch-retry.xcresult` (remaining
+  UI scenario passes). Logs use matching `.log` paths.
+- `scripts/regenerate-project.sh --check` passes, including its five tests.
+
+![Enlarged artwork and six review stages](inventory.png)
+
+## Resume here
+
+1. Fix the overflowing pouch fit: the screenshot catches the bottom of that
+   enlarged asset clipping at the slot edge. Keep the increasing-size sequence
+   and the enlarged smaller coin stages, without cropping the overflowing art.
+2. Finish visual inspection and relevant regression checks. Gesture behavior
+   has simulator evidence; physical thumb/finger acceptance is still pending.
+3. Reconcile with current master, complete integration gates, create/merge the
+   PR and use the standard updater when Ollie resumes release work. Do not
+   describe this checkpoint as installed on either device.
+4. Remove the six temporary samples only after Ollie's artwork review.
+
+The separate Claude roadmap Artifact tool was unavailable. Roadmap status is
+published with the standard master/page-mirror script.
+
+## Read-only Colima audit requested during this work
+
+No Docker or Colima cleanup was performed. The stopped `ironroad-workout-slice`
+profile has no current pipeline references; its configuration isolates the old
+`fitscape-workout-immediate-xp` checkout with a read-only mount and disables
+automatic context activation. It can be retired for current Ironroad work.
+Keep `default` for Linux builds/tests. Its unused images are rebuildable; its
+two named volumes, `ironroad-linux-build` and `ironroad-queue-scroll-build`, were
+inspected and contain Swift build/dependency caches. They are unused and can
+be removed. `docker system prune -a --volumes` leaves named volumes intact.
+The only running container, `ironroad-w7-full-linux-9ad9049`, runs only `sleep`;
+prune retains that container and its image. The updater's current Docker-built
+push helper is already cached on the host. Colima 0.10.3 requires `--data` when
+deleting the profile to remove its runtime disk. Ollie coordinates all cleanup.

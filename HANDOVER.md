@@ -74,6 +74,15 @@ source `4c8169ea4f43`, after Ollie's own `make update` completed. Apple accepted
 both update notices. This resolves the earlier Watch connection blocker. No backend
 deployment or progress mutation was needed. See the [release record](docs/operations/2026-09-13-inventory-notifications-release.md).
 
+**INVENTORY TOUCH FOLLOW-UP — paused 2026-09-13.**
+`codex/inventory-touch-review` saves direct finger dragging without pull-to-refresh,
+Skills reset on tab re-entry, enlarged phone coin art and six temporary review
+stacks. Five focused native behavior tests and all four UI scenarios pass across
+the initial run and selector-fix rerun. It is not merged or installed. The final
+screenshot revealed clipping on the overflowing pouch: fix that fit, complete
+integration checks, then resume release work. See the [checkpoint and capture](design/reviews/2026-09-13-inventory-touch/README.md).
+Ollie coordinates Colima cleanup; this session only inspected it and deleted nothing.
+
 **KINETICS RATE LOCKED — 2026-09-10.** The accepted design is **4,000 eligible
 workout XP per Kinetic**, pooled across skills, with skill XP retained and
 partial forge progress carried forward. Add earning/banking and the forge
