@@ -235,22 +235,22 @@ class UpdateTests(unittest.TestCase):
         with self.assertRaisesRegex(up.UpdateError, "did not report success"):
             self.updater(execute=execute).installed("iOS", "phone", "query")
 
-    def test_build_output_and_stage_messages_reach_persistent_log(self):
+    def test_raw_build_output_is_saved_while_terminal_only_shows_progress(self):
         path = self.run_directory / "update.log"
         with path.open("w", buffering=1) as log:
             with redirect_stdout(up.RunOutput(self.output, log)):
                 print("stage")
                 up.command([sys.executable, "-c", "import sys; print('compiler output'); print('compiler warning', file=sys.stderr)"],
                            cwd=self.root, build=True)
-        for output in (path.read_text(), self.output.getvalue()):
-            self.assertIn("stage", output)
-            self.assertIn("compiler output", output)
-            self.assertIn("compiler warning", output)
+        self.assertIn("stage", path.read_text())
+        self.assertIn("compiler output", path.read_text())
+        self.assertIn("compiler warning", path.read_text())
+        self.assertEqual(self.output.getvalue(), "stage\n")
 
-    def test_child_progress_reaches_terminal_before_command_finishes(self):
+    def test_child_output_reaches_saved_log_before_command_finishes_without_terminal_noise(self):
         acknowledged = self.root / "progress observed"
 
-        class Terminal(io.StringIO):
+        class SavedLog(io.StringIO):
             def write(self, value):
                 count = super().write(value)
                 if "live progress\n" in self.getvalue():
@@ -268,12 +268,69 @@ class UpdateTests(unittest.TestCase):
         # Exercise both compiler output and captured device-command output.
         for build in (False, True):
             acknowledged.unlink(missing_ok=True)
-            terminal = Terminal()
-            with redirect_stdout(terminal):
+            terminal, log = io.StringIO(), SavedLog()
+            with redirect_stdout(up.RunOutput(terminal, log)):
                 output = up.command([sys.executable, "-c", script], cwd=self.root, build=build, timeout=5)
             self.assertTrue(acknowledged.exists())
-            self.assertIn("live progress\n", terminal.getvalue())
+            self.assertIn("live progress\n", log.getvalue())
+            self.assertEqual(terminal.getvalue(), "")
             self.assertEqual(output, "" if build else "live progress")
+
+    def test_plain_activity_message_reaches_terminal_before_long_command_finishes(self):
+        acknowledged = self.root / "activity observed"
+
+        class Terminal(io.StringIO):
+            def write(self, value):
+                count = super().write(value)
+                if "[INFO] Still building the apps" in self.getvalue():
+                    acknowledged.touch()
+                return count
+
+        script = (
+            "import pathlib, time, sys\n"
+            f"ack = pathlib.Path({str(acknowledged)!r})\n"
+            "print('raw compiler detail', flush=True)\n"
+            "deadline = time.monotonic() + 3\n"
+            "while not ack.exists() and time.monotonic() < deadline: time.sleep(0.01)\n"
+            "sys.exit(0 if ack.exists() else 7)\n"
+        )
+        terminal, log = Terminal(), io.StringIO()
+        with patch.object(up, "PROGRESS_INTERVAL", 0.05), redirect_stdout(up.RunOutput(terminal, log)):
+            up.command([sys.executable, "-c", script], cwd=self.root, build=True, timeout=5)
+        self.assertTrue(acknowledged.exists())
+        self.assertNotIn("raw compiler detail", terminal.getvalue())
+        self.assertIn("raw compiler detail", log.getvalue())
+
+    def test_failure_replays_only_bounded_recent_output_and_keeps_full_log(self):
+        log = io.StringIO()
+        script = "import sys; [print('raw line %d' % n) for n in range(100)]; sys.exit(7)"
+        with redirect_stdout(up.RunOutput(self.output, log)), self.assertRaises(up.UpdateError):
+            up.command([sys.executable, "-c", script], cwd=self.root)
+        self.assertIn("[ERROR]", self.output.getvalue())
+        self.assertNotIn("raw line 0\n", self.output.getvalue())
+        self.assertNotIn("raw line 59\n", self.output.getvalue())
+        self.assertIn("raw line 60\n", self.output.getvalue())
+        self.assertIn("raw line 99\n", self.output.getvalue())
+        self.assertIn("raw line 0\n", log.getvalue())
+        self.assertEqual(log.getvalue().count("raw line 99\n"), 1)
+
+    def test_detached_worker_keeps_progress_and_raw_output_without_duplicate_error_tail(self):
+        log = io.StringIO()
+        with redirect_stdout(up.RunOutput(None, log)):
+            up.logger.info("Building the apps…")
+            with self.assertRaises(up.UpdateError):
+                up.command([sys.executable, "-c", "import sys; print('raw failure'); sys.exit(7)"], cwd=self.root)
+        self.assertIn("[INFO] Building the apps…", log.getvalue())
+        self.assertIn("[ERROR]", log.getvalue())
+        self.assertEqual(log.getvalue().count("raw failure\n"), 1)
+
+    def test_repeated_installing_receipt_writes_do_not_repeat_progress(self):
+        updater = self.updater()
+        updater.phase("building")
+        updater.phase("building")
+        updater.phase("installing")
+        updater.phase("installing")
+        self.assertEqual(self.output.getvalue(), "[INFO] Building the iPhone and Apple Watch apps…\n")
 
     def test_streaming_timeout_stops_child_and_preserves_its_output(self):
         pid_path = self.root / "child.pid"

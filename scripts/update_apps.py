@@ -13,6 +13,7 @@ from datetime import datetime, timezone
 import fcntl
 import hashlib
 import json
+import logging
 import os
 from pathlib import Path
 import plistlib
@@ -32,6 +33,40 @@ ROOT = Path(__file__).resolve().parents[1]
 BUNDLES = {"iOS": "uk.co.ollie.ironroad", "watchOS": "uk.co.ollie.ironroad.watch"}
 DEVICE_NAMES = {"iOS": "iPhone", "watchOS": "Apple Watch"}
 ACTIVE_PHASES = {"starting", "fetching", "checking", "preparing", "building", "verifying", "installing"}
+PROGRESS_INTERVAL = 20
+ERROR_TAIL_CHARACTERS = 12000
+ERROR_TAIL_LINES = 40
+
+
+class ProgressHandler(logging.Handler):
+    def emit(self, record):
+        # Resolve stdout at emission time so the run's terminal/log tee is respected.
+        print(self.format(record), flush=True)
+
+
+logger = logging.Logger("ironroad.update", level=logging.INFO)
+progress_handler = ProgressHandler()
+progress_handler.setFormatter(logging.Formatter("[%(levelname)s] %(message)s"))
+logger.addHandler(progress_handler)
+
+
+def raw_output(value):
+    """Persist tool output without sending it to the progress terminal."""
+    log = getattr(sys.stdout, "log", None)
+    if log is not None:
+        log.write(value)
+        log.flush()
+
+
+def command_diagnostics(args, tail):
+    logger.error("%s failed. Recent command output follows; the full log is saved.", Path(args[0]).name)
+    # This output is already in the raw log. Replay it only to the terminal.
+    terminal = sys.stdout.terminal if isinstance(sys.stdout, RunOutput) else sys.stdout
+    if terminal is not None:
+        excerpt = "\n".join(tail.splitlines()[-ERROR_TAIL_LINES:]) or "(No command output received.)"
+        terminal.write("--- Failed command: " + shlex.join([str(arg) for arg in args]) + " ---\n")
+        terminal.write(excerpt + "\n--- End of recent command output ---\n")
+        terminal.flush()
 
 
 class UpdateError(Exception):
@@ -58,24 +93,35 @@ def command(args, cwd=ROOT, timeout=120, build=False):
         allowed = {"HOME", "PATH", "USER", "LOGNAME", "TMPDIR", "LANG", "LC_ALL",
                    "DEVELOPER_DIR", "SSH_AUTH_SOCK", "SHELL", "TERM"}
         env = {key: value for key, value in env.items() if key in allowed}
-    print("+ " + shlex.join([str(arg) for arg in args]), flush=True)
+    raw_output("+ " + shlex.join([str(arg) for arg in args]) + "\n")
     captured = []
+    tail = ""
     try:
         with subprocess.Popen([str(arg) for arg in args], cwd=cwd, env=env,
                               stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                               start_new_session=True) as process:
             try:
-                deadline = time.monotonic() + timeout
+                started = time.monotonic()
+                deadline = started + timeout
+                next_progress = started + PROGRESS_INTERVAL
                 decoder = codecs.getincrementaldecoder("utf-8")(errors="replace")
                 with selectors.DefaultSelector() as ready:
                     ready.register(process.stdout, selectors.EVENT_READ)
                     while ready.get_map():
                         remaining = deadline - time.monotonic()
-                        if remaining <= 0 or not ready.select(remaining):
+                        if remaining <= 0:
                             raise subprocess.TimeoutExpired(args, timeout)
+                        events = ready.select(min(remaining, max(0, next_progress - time.monotonic())))
+                        if time.monotonic() >= next_progress:
+                            logger.info("Still %s… (%ds elapsed)", "building the apps" if build else "working",
+                                        int(time.monotonic() - started))
+                            next_progress = time.monotonic() + PROGRESS_INTERVAL
+                        if not events:
+                            continue
                         chunk = os.read(process.stdout.fileno(), 65536)
                         output = decoder.decode(chunk, final=not chunk)
-                        print(output, end="", flush=True)
+                        raw_output(output)
+                        tail = (tail + output)[-ERROR_TAIL_CHARACTERS:]
                         if not build:
                             captured.append(output)
                         if not chunk:
@@ -90,25 +136,30 @@ def command(args, cwd=ROOT, timeout=120, build=False):
                 process.wait()
                 raise
     except (OSError, subprocess.TimeoutExpired) as error:
+        command_diagnostics(args, tail)
         raise UpdateError(f"{args[0]} could not finish; check the run log and device connection.") from error
     if returncode:
+        command_diagnostics(args, tail)
         raise UpdateError(f"{args[0]} failed with exit {returncode}; see the run log.")
     return "".join(captured).strip()
 
 
 class RunOutput:
-    """Tee live command output and stage messages to the terminal and saved log."""
+    """Tee progress to the terminal and log; terminal=None is a detached worker."""
 
     def __init__(self, terminal, log):
         self.terminal, self.log = terminal, log
 
     def write(self, value):
-        self.terminal.write(value)
+        if self.terminal is not None:
+            self.terminal.write(value)
         return self.log.write(value)
 
     def flush(self):
-        self.terminal.flush()
+        if self.terminal is not None:
+            self.terminal.flush()
         self.log.flush()
+
 
 def state_directory(root=ROOT):
     result = subprocess.run(["git", "-C", str(root), "rev-parse", "--git-common-dir"],
@@ -230,10 +281,19 @@ class Updater:
         self.root, self.execute = root, execute
 
     def phase(self, value, **fields):
+        previous = self.status.get("phase")
         self.status.update(phase=value, updatedAt=now(), **fields)
         atomic_json(self.directory / "status.json", self.status)
         atomic_json(self.run_directory / "receipt.json", self.status)
-        print(f"Ironroad update: {value}", flush=True)
+        message = {
+            "fetching": "Getting the latest release…",
+            "checking": "Checking the release and connected devices…",
+            "preparing": "Preparing the build…",
+            "building": "Building the iPhone and Apple Watch apps…",
+            "verifying": "Checking the built apps and signing…",
+        }.get(value)
+        if message and previous != value:
+            logger.info(message)
 
     def device_result(self, arguments, name):
         path = self.run_directory / f"{name}.json"
@@ -291,31 +351,30 @@ class Updater:
             state = self.status["devices"][platform]
             label = DEVICE_NAMES[platform]
             try:
-                print(f"{label}: checking installed version…", flush=True)
+                logger.info("%s: checking installed version…", label)
                 before = self.installed(platform, identifier, f"{platform}-before")
                 if force or before != {"version": version, "build": build_number}:
                     state["state"] = "installing"
                     self.phase("installing")
-                    print(f"{label}: installing {version} ({build_number})…", flush=True)
+                    logger.info("%s: installing %s (%s)…", label, version, build_number)
                     self.device_result(["device", "install", "app", "--device", identifier, products[platform]],
                                        f"{platform}-install")
                 else:
-                    print(f"{label}: target version already installed; retaining it.", flush=True)
-                print(f"{label}: verifying installed version…", flush=True)
+                    logger.info("%s: already up to date; confirming the version…", label)
+                if force or before != {"version": version, "build": build_number}:
+                    logger.info("%s: verifying installed version…", label)
                 after = self.installed(platform, identifier, f"{platform}-after")
                 if after != {"version": version, "build": build_number}:
                     raise UpdateError("Installed version did not match the built product.")
                 state.update(after, state="installed and verified")
                 self.phase("installing")
-                print(f"{label}: installed and verified — {version} ({build_number})", flush=True)
-                print(f"{label}: confirming update notification…", flush=True)
+                logger.info("%s: installed and verified — %s (%s)", label, version, build_number)
                 state["notice"] = self.send_notice(platform, identifier, version, build_number)
-                print(f"{label}: {state['notice']}", flush=True)
             except (UpdateError, PushError, OSError, ValueError, KeyError, subprocess.SubprocessError) as error:
                 state["error"] = str(error)
                 if not state["state"].startswith("installed and verified"):
                     state["state"] = "not verified"
-                print(f"{label}: {state['state']} — {error}", flush=True)
+                logger.error("%s: %s — %s", label, state['state'], error)
                 failures.append(platform)
             self.phase("installing")
         if failures:
@@ -360,7 +419,6 @@ class Updater:
         source = self.prepare_checkout(revision)
         self.execute([source / "scripts/regenerate-project.sh", "--check"], cwd=source)
         self.phase("building")
-        print(f"Building iPhone and Apple Watch apps. Full output is saved to {self.status['log']}", flush=True)
         derived = self.directory / "build"
         self.execute(["xcodebuild", "-project", "Ironroad.xcodeproj", "-scheme", "Ironroad",
                       "-configuration", "Debug", "-destination", "generic/platform=iOS",
@@ -437,7 +495,9 @@ def main(argv=None):
         run_directory = args.worker_directory.resolve()
         if run_directory.parent != (directory / "runs").resolve():
             raise UpdateError("Invalid worker directory.")
-        return foreground(directory, run_directory, read_status(directory), args)
+        with (run_directory / "update.log").open("a", buffering=1) as log:
+            with redirect_stdout(RunOutput(None, log)), redirect_stderr(RunOutput(None, log)):
+                return foreground(directory, run_directory, read_status(directory), args)
     except (UpdateError, OSError, ValueError, subprocess.SubprocessError) as error:
         print(f"Ironroad update: {error}", file=sys.stderr)
         return 1

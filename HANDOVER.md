@@ -15,8 +15,9 @@ sharing, not shipping to the App Store.
 
 **APP UPDATES — 2026-09-13.** Run `make update` from the project root
 (`~/Developer/fitscape`); the build checkout is managed internally. It installs
-merged master on the physical iPhone and Watch while streaming build and device
-logs to the terminal through both verified results. `make update-background`
+merged master on the physical iPhone and Watch with simple `[INFO]` progress
+through both verified results. Raw logs are saved and recent command output is
+shown on errors; long commands report activity every 20 seconds. `make update-background`
 explicitly detaches; `make update-status` shows its receipt and `make update-check`
 compares installed builds with current master.
 Both Settings screens now include version/source identity. Read the
