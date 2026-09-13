@@ -45,6 +45,14 @@ The border stops at the upper/lower tab rows; safe areas stay plain. Read
 [the implementation and simulator evidence](design/reviews/2026-09-10-phone-gate/README.md).
 This is a PR-stage app change, not a device install or a Kinetics implementation.
 
+**PHONE FEEDBACK — 2026-09-13.** `codex/phone-feedback` implements player-paced
+forging, native workout exclusion, compact skill history, the Inventory coin
+pouch, stable panels and a Watch-style resource island. Map is now visibly
+locked while the gate is closed. Read the [fourteen-item amendment](docs/product/2026-09-13-phone-feedback.md)
+and [verification captures](design/reviews/2026-09-13-phone-feedback/README.md).
+This is tested branch work; the compatible DELETE route and phone update are
+not deployed or installed by this task.
+
 **KINETICS RATE LOCKED — 2026-09-10.** The accepted design is **4,000 eligible
 workout XP per Kinetic**, pooled across skills, with skill XP retained and
 partial forge progress carried forward. Add earning/banking and the forge
