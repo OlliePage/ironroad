@@ -59,6 +59,13 @@ green XCTest/UI run; the focused reruns qualify those fixes.
 
 ## Captures
 
+The September 13 follow-up removes the health icon's visible black matte using
+the same screen compositing as `WatchMasterStyle`. The heart artwork is
+unchanged. The native closed-gate test passes and `health-icon.png` confirms
+the island surface is visible around the heart.
+
+![Health icon on the island](health-icon.png)
+
 The images are native simulator captures, not design mock-ups. Empty skill and
 inventory captures use the ordinary unconfigured release shell. The removal
 captures use an isolated loopback QA database and one captured workout fixture.
