@@ -4804,16 +4804,16 @@
       "id": "qa-ironroad-brand-scrub",
       "area": "quality",
       "title": "Complete Ironroad repository naming",
-      "status": "branch",
+      "status": "live",
       "size": "M",
       "summary": "Remove obsolete brand assets and references from the maintained tree, refresh the migration checklist and add a regression scan.",
       "depends": [],
       "evidence": [
         "docs/operations/2026-09-13-brand-scrub-verification.md",
-        "docs/operations/2026-09-13-ironroad-migration.md"
+        "docs/operations/2026-09-13-ironroad-migration.md",
+        "https://github.com/OlliePage/ironroad/pull/90"
       ],
-      "updated": "2026-09-13",
-      "branch": "codex/ironroad-migration"
+      "updated": "2026-09-13"
     },
     {
       "id": "qa-ironroad-editor-reopen",
@@ -5622,16 +5622,16 @@
       "id": "pl-ironroad-workspace-move",
       "area": "platform",
       "title": "Move the local workspace to Ironroad",
-      "status": "branch",
+      "status": "live",
       "size": "M",
       "summary": "Relocate the project and legacy worktree container, repair Git links and verify preserved edits, updater paths and saved project locations.",
       "depends": [],
       "evidence": [
         "docs/operations/2026-09-13-ironroad-migration.md",
+        "https://github.com/OlliePage/ironroad/pull/90",
         "scripts/tests/test_relocate_workspace.py"
       ],
-      "updated": "2026-09-13",
-      "branch": "codex/ironroad-migration"
+      "updated": "2026-09-13"
     },
     {
       "id": "pl-legacy-deployment-retirement",
