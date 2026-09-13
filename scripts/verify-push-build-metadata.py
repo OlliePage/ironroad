@@ -78,7 +78,9 @@ def check_bundle(bundle, identifier, expected_environment, baseline=None):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--app", required=True, type=Path)
+    product = parser.add_mutually_exclusive_group(required=True)
+    product.add_argument("--app", type=Path, help="iPhone app including the embedded Watch app.")
+    product.add_argument("--watch-app", type=Path, help="Standalone Watch build product.")
     parser.add_argument("--expected-environment", required=True, choices=("development", "production"))
     parser.add_argument("--baseline-info", type=Path)
     args = parser.parse_args()
@@ -88,16 +90,20 @@ def main():
             baseline = json.loads(args.baseline_info.read_text())
             if not isinstance(baseline, dict) or any(
                 not isinstance(baseline.get(platform), dict) or not baseline[platform]
-                for platform in ("ios", "watchos")
+                for platform in (("watchos",) if args.watch_app else ("ios", "watchos"))
             ):
                 raise ValueError("Invalid Info.plist baseline")
+        watch, watch_result = check_bundle(
+            args.watch_app or args.app / "Watch/Ironroad.app", "uk.co.ollie.ironroad.watch", args.expected_environment,
+            baseline["watchos"] if baseline else None,
+        )
+        if args.watch_app:
+            print(json.dumps({"passed": watch_result["passed"], "expectedEnvironment": args.expected_environment,
+                              "bundles": [watch_result]}, indent=2, sort_keys=True))
+            return 0 if watch_result["passed"] else 1
         phone, phone_result = check_bundle(
             args.app, "uk.co.ollie.ironroad", args.expected_environment,
             baseline["ios"] if baseline else None,
-        )
-        watch, watch_result = check_bundle(
-            args.app / "Watch/Ironroad.app", "uk.co.ollie.ironroad.watch", args.expected_environment,
-            baseline["watchos"] if baseline else None,
         )
         matching_versions = all(phone.get(key) == watch.get(key)
             for key in ("CFBundleShortVersionString", "CFBundleVersion"))
@@ -108,7 +114,7 @@ def main():
         return 0 if passed else 1
     except (OSError, ValueError, plistlib.InvalidFileException, subprocess.SubprocessError):
         # Never forward arbitrary command output or complete entitlement dictionaries.
-        print(json.dumps({"passed": False, "error": "Could not validate both signed app bundles."}))
+        print(json.dumps({"passed": False, "error": "Could not validate the selected signed app bundles."}))
         return 1
 
 

@@ -160,6 +160,17 @@ struct WatchComplicationTests {
         withExtendedLifetime(publisher) {}
     }
 
+    @Test("Complication artwork passes only small, nonempty bitmaps to WidgetKit")
+    func boundedArtwork() throws {
+        for metric in WatchComplicationMetric.allCases {
+            let image = try #require(WatchComplicationArtwork.image(for: metric))
+            #expect(image.width <= 56 && image.height <= 56)
+            let data = try #require(image.dataProvider?.data)
+            let bytes = Data(bytes: try #require(CFDataGetBytePtr(data)), count: CFDataGetLength(data))
+            #expect(Set(bytes).count > 20)
+        }
+    }
+
     @Test("Render shipping complication content in colour and accented modes")
     func renderComplications() throws {
         for (modeName, mode) in [("colour", WidgetRenderingMode.fullColor), ("accented", .accented)] {

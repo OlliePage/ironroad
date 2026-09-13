@@ -1,0 +1,15 @@
+{
+  "sourceRevision": "5f944bc4831bdd5e474b9d76d0da56329d173b57",
+  "version": "0.1.0",
+  "build": "1341",
+  "platform": "watchOS",
+  "installedVersionIndependentlyVerified": true,
+  "updateNotice": "update notice accepted by Apple",
+  "verifiedAt": "2026-09-13T19:58:43.778176+00:00",
+  "receipt": ".git/ironroad-updates/runs/20260913T195808Z-dc994b3b/receipt.json",
+  "physicalFaceAcceptance": "pending",
+  "watchTests": 88,
+  "watchTestSuites": 8,
+  "sharedSwiftTests": 2099,
+  "updaterPushTests": 43
+}

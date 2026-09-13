@@ -1,5 +1,30 @@
 import SwiftUI
+import UIKit
 import WidgetKit
+
+/// WidgetKit archives the source bitmap, even when SwiftUI lays it out in a
+/// tiny frame. Bound the actual pixels before passing artwork to the widget.
+@MainActor
+enum WatchComplicationArtwork {
+    static let maximumPixelSize = 56 // Largest icon: 28 points on a 2x Watch.
+    private static let images: [WatchComplicationMetric: CGImage] = Dictionary(
+        uniqueKeysWithValues: WatchComplicationMetric.allCases.compactMap { metric in
+            guard let source = UIImage(named: metric.asset)?.cgImage,
+                  let context = CGContext(data: nil, width: maximumPixelSize, height: maximumPixelSize,
+                    bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(),
+                    bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
+            let scale = min(CGFloat(maximumPixelSize) / CGFloat(source.width),
+                            CGFloat(maximumPixelSize) / CGFloat(source.height))
+            let width = CGFloat(source.width) * scale
+            let height = CGFloat(source.height) * scale
+            context.interpolationQuality = .none
+            context.draw(source, in: CGRect(x: (CGFloat(maximumPixelSize) - width) / 2,
+                y: (CGFloat(maximumPixelSize) - height) / 2, width: width, height: height))
+            return context.makeImage().map { (metric, $0) }
+        })
+
+    static func image(for metric: WatchComplicationMetric) -> CGImage? { images[metric] }
+}
 
 struct WatchComplicationView: View {
     let metric: WatchComplicationMetric
@@ -83,7 +108,10 @@ struct WatchComplicationView: View {
     }
 
     private var icon: some View {
-        Image(metric.asset).resizable()
+        let artwork = WatchComplicationArtwork.image(for: metric).map {
+            Image(decorative: $0, scale: 2, orientation: .up)
+        } ?? Image(systemName: metric.symbol)
+        return artwork.resizable()
             .renderingMode(renderingMode == .fullColor ? .original : .template)
             .interpolation(.none).scaledToFit().foregroundStyle(gold).widgetAccentable()
     }

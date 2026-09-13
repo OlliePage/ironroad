@@ -3,11 +3,24 @@
 Run these from the project root (`~/Developer/fitscape` on Ollie's Mac):
 
 ```sh
-make update             # Show simple live progress until both device results.
+make update             # Update both devices.
+make update-watch       # Build/update/verify only the Watch.
+make update-phone       # Update/verify only the phone.
 make update-background  # Start a detached update; the terminal can close.
 make update-status      # Read its progress, device results and log location.
 make update-check       # Fetch master and query both installed app versions now.
 ```
+
+Flag-style selection is also available: `make update -- --watch` or
+`make update -- --phone`. The extra `--` is required because Make consumes its
+own command-line options before reading the Makefile. Selection also works with
+`make update-check -- --watch` and `make update-background -- --phone`. Selecting
+both flags is an error; omit them to update both devices.
+
+A selected run does not require, query, install directly to, or notify the other
+device. Watch-only builds use `IronroadWatch` and skip the phone build. Phone-only
+builds still contain the packaged companion Watch app; watchOS controls companion
+app automatic installation separately. The default remains both devices.
 
 `make update` stays attached to the terminal and shows plain `[INFO]` messages
 for fetching, building, installing and verifying each device. Long commands show
@@ -48,6 +61,16 @@ The updater fetches `origin/master` and uses its exact committed contents in a
 dedicated detached worktree. It builds the existing Ironroad iPhone app, embedded
 Watch app and both notification extensions with normal developer signing. It
 checks their identities, matching versions and signatures before installing.
+For each selected device, it also checks the app and embedded extensions have
+unexpired provisioning profiles containing that hardware UDID. Builds use a
+generic platform destination so Xcode does not require a
+debugger-ready physical Watch. The explicit profile check catches an old wildcard
+profile even when code-signature verification passes. Paired updates build the
+phone package once, including its embedded Watch app.
+The preliminary installed-version query only avoids redundant installs: if the
+connection interrupts that query, the updater still attempts the audited build.
+After installation, a matching independent version read remains mandatory. One
+interrupted verification read is retried once; installation itself is not retried.
 It queries each physical device afterwards to confirm the installed build, then
 sends that device an ordinary push: “Ironroad updated — Version … is installed
 on your iPhone/Apple Watch.” It never launches or activates either app. Tapping
@@ -108,6 +131,12 @@ When multiple devices are paired, select the pair explicitly:
 python3 scripts/update_apps.py --background --phone 'phone name' --watch 'watch name'
 ```
 
+Use `python3 scripts/update_apps.py --only watch --watch 'watch name'` to select
+one Watch when several are paired. `--phone` and `--watch` on the Python command
+retain their original meaning as device name/ID selectors; `--only` selects the
+platform. See [Watch failure diagnosis and TestFlight research](2026-09-13-watch-update-reliability.md)
+for provisioning errors versus developer connection failures.
+
 A per-repository lock prevents overlapping runs across worktrees. If one device
 fails after the other succeeds, its individual result stays in the receipt.
 Reconnect/unlock it and run the command again; an already matching install is
@@ -126,6 +155,9 @@ does not update installed apps or the running server.
 
 Before merging updater changes, an operator can build/audit a fully committed
 candidate with `python3 scripts/update_apps.py --build-only --revision <full SHA>`.
+Add `--only watch` or `--only phone` as appropriate. Build-only does not select
+physical hardware, so it cannot establish provisioning eligibility; the receipt
+makes that limitation explicit.
 Omit `--build-only` to install that candidate; candidate builds add `.1` to the
 build number and always install, because branch commit counts can coincide.
 They cannot be mistaken for a matching master build. Return both devices to merged master
