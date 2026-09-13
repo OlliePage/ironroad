@@ -17,6 +17,8 @@ The comparison controls show Skills, the level guide, Wiki, or Home. On narrow s
 
 Ollie rejected the first three placements on 13 September 2026. Wiki must be an additional permanent tab; replacing Quests or any existing feature is outside scope. He also rejected the Fitness chevron, oversized basic guide, Skills resource island, and oversized Total level footer. Those designs are superseded by this review.
 
+**Equipment is explicitly outside this redesign.** Ollie rejected the mockup's simplified Equipment screen and the unsolicited Fitness headline there. Native implementation must preserve the existing Equipment layout and behaviour, with no added Fitness headline or guide entry inside Equipment. The browser preview now mirrors the existing eleven worn sockets and skill-bonus columns from `PhoneEquipmentScreen.swift`, replacing the misleading single-item placeholder. The island's Fitness entry is also omitted while Equipment is open, following his explicit instruction that Fitness should not appear there. Its sample weapon is illustrative; no native Equipment source was edited.
+
 ## Specimen character
 
 The fictional character has Total level 191 and Fitness level 5. Its eleven lifting levels sum to 187 (average 17; minimum 1); Endurance, Conditioning, Flexibility and Prayer are each level 1.

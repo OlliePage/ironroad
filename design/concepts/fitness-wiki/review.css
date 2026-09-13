@@ -78,3 +78,13 @@ main{max-width:1000px}
 .parchment .guide-link:hover{color:#2a1c0f!important}
 @media(max-width:900px){.options{grid-template-columns:1fr;max-width:430px}.option-heading{min-height:auto}.skill-name{font-size:12px}}
 @media(max-width:380px){.phone .rail.top .nav span{font-size:9px}.skill-name{font-size:11px}.guide-routes li{font-size:15px}}
+
+/* Existing worn-equipment layout; not a proposed Equipment redesign. */
+.worn-grid{position:relative;width:100%;aspect-ratio:1/1.105;max-height:358px;margin:7px 0 0}
+.worn-rails{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.worn-rails path{fill:none;stroke:#2d2a24;stroke-width:1.5}
+.worn-slot{position:absolute;transform:translate(-50%,-50%);width:19.8%;max-width:66px;aspect-ratio:1;display:grid;place-items:center;background:linear-gradient(135deg,#81786a 0 9%,#5c574e 9% 88%,#3a3832 88%);clip-path:polygon(7px 0,calc(100% - 7px) 0,100% 7px,100% calc(100% - 7px),calc(100% - 7px) 100%,7px 100%,0 calc(100% - 7px),0 7px)}
+.worn-slot:before{content:"";position:absolute;inset:5px;background:linear-gradient(135deg,#605f59,#585751,#51504a);border:1px solid #45443f;clip-path:polygon(3px 0,calc(100% - 3px) 0,100% 3px,100% calc(100% - 3px),calc(100% - 3px) 100%,3px 100%,0 calc(100% - 3px),0 3px)}
+.worn-slot img{width:calc(100% - 8px);height:calc(100% - 8px);object-fit:contain;image-rendering:pixelated;position:relative}
+.worn-slot.empty img{width:calc(100% - 20px);height:calc(100% - 20px);filter:grayscale(1) contrast(1.04) brightness(.95);opacity:.56}
+.worn-bonuses{padding:18px 8px 0}.worn-bonus-heading{display:flex;align-items:baseline;justify-content:space-between;gap:5px;border-bottom:1px solid #62594c;padding-bottom:8px}.worn-bonus-heading h4{font:17px Rune,monospace;color:#f2b250;margin:0}.worn-bonus-heading>span{font:9px Rune,monospace;color:#d8cfb6;white-space:nowrap}.worn-bonuses h5{font:15px Rune,monospace;color:#f2b250;margin:9px 0 7px}.worn-bonus-columns{display:grid;grid-template-columns:1fr 1fr;gap:10px}.worn-bonus-columns>div+div{padding-left:9px;border-left:1px solid #62594c}.worn-bonus{display:flex;justify-content:space-between;gap:4px;min-height:20px;font:10px Rune,monospace;color:#d8cfb6}.worn-bonus b{font:14px Rune,monospace;color:#e4c77c}.worn-item{display:flex;align-items:center;gap:10px;border:1px solid #716344;background:#24271e88;padding:10px;margin:14px 8px 16px}.worn-item>img{width:70px;height:70px;object-fit:contain;image-rendering:pixelated}.worn-item strong{font:15px Rune,monospace;color:#ffe48b}.worn-item p{font:10px/1.5 system-ui;color:#b9bf8f;margin-top:7px}
