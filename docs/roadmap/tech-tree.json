@@ -5246,7 +5246,7 @@
       "id": "pl-device-updater-readable",
       "area": "platform",
       "title": "Readable app update progress",
-      "status": "branch",
+      "status": "live",
       "size": "S",
       "summary": "Plain INFO progress, periodic activity updates and bounded failure diagnostics, with complete raw logs saved.",
       "depends": [
@@ -5256,8 +5256,7 @@
         "docs/operations/2026-09-13-updater-readable-logs.md",
         "scripts/tests/test_update_apps.py"
       ],
-      "updated": "2026-09-13",
-      "branch": "codex/updater-readable-logs"
+      "updated": "2026-09-13"
     },
     {
       "id": "sh-phone-progression-items",
