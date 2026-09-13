@@ -2704,14 +2704,15 @@
       "id": "sh-complication",
       "area": "shell",
       "title": "Watch complication",
-      "status": "merged",
+      "status": "live",
       "size": "S",
-      "summary": "PR #82 merged: selectable Fitness, Energy and Kinetics complications in circular, rectangular, inline and corner slots. 2,099 Swift tests, 87 Watch tests, 33 updater/push tests, Release builds and physical signing pass. iPhone installed and verified at 0.1.0 (1317), source 147cf6c4792d; Watch installation has not started because CoreDevice connection/readback failed on both attempts. Retry make update with the Watch nearby and unlocked. Latest receipt: .git/ironroad-updates/runs/20260913T183624Z-5ca8b71b/receipt.json. Face selection/corner/VoiceOver acceptance remains manual; skill/total/lowest choices remain sh-complication-skill-picker.",
+      "summary": "Fitness, Energy and Kinetics are installed on the physical Watch at 0.1.0 (1341). Ollie confirmed icons and values; his face shows Kinetics 8. He rejected the visual treatment, now being redesigned under sh-complication-art. Skill/total/lowest choices remain sh-complication-skill-picker.",
       "depends": [
         "sh-watch"
       ],
       "evidence": [
         "design/reviews/2026-09-13-watch-complications/README.md",
+        "docs/operations/evidence/2026-09-13-watch-complication-install.json",
         "ironroad-app-spec.md#screens"
       ],
       "updated": "2026-09-13"
@@ -5569,9 +5570,9 @@
       "id": "pl-watch-complication-release",
       "area": "platform",
       "title": "Watch complication device release",
-      "status": "merged",
+      "status": "live",
       "size": "S",
-      "summary": "Qualify the Fitness, Energy and Kinetics complication extension on the physical Watch, including profile eligibility, installation and manual face use.",
+      "summary": "Watch 0.1.0 (1341) installed and independently verified through make update-watch. Corrected profile eligibility and oversized bitmaps; Apple accepted the update notice. Ollie confirmed rendered values. Visual redesign is separate under sh-complication-art.",
       "depends": [
         "sh-complication",
         "pl-device-update-selection"

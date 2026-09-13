@@ -7,6 +7,21 @@ release; the older selected-skill/total-level/lowest-skill proposal remains futu
 
 ## What appears on the face
 
+**Physical design review, September 13:** Ollie confirmed build 1341 renders the
+values, then rejected the three-level icon/value/name stack and the coin's solid
+white silhouette on a tinted face. The next presentation treats each circular
+complication as one game object: a struck Kinetics coin with its balance as the
+raised denomination, or a larger weapon/boot paired with a large value. Remove
+the names from the rendered complications; retain them in the picker and full
+VoiceOver descriptions. No generic grey disc sits behind the symbols.
+
+The coin rim and denomination use native vector drawing. Its tinted version
+uses separated rings, mint marks, transparent space and a clear number so the
+face tint cannot flatten it to a filled circle. Weapon and boot lighting is
+encoded in the bounded bitmap's alpha for tinted faces. Full-colour contexts
+retain the existing sprites and warm metal palette. A small clock appears only
+for an older reading; the symbol remains visible. Always On avoids bright fills.
+
 Three independently selectable complications appear under **Ironroad**: **Fitness**,
 **Energy** and **Kinetics**. Each supports circular, rectangular, inline and corner
 slots on compatible faces. Circular and rectangular content can also appear in
@@ -22,10 +37,10 @@ change the wearer's chosen face or its slots.
 - Kinetics shows the banked wallet balance. Rectangular slots also show the existing
   remainder towards the next 4,000-XP Kinetic. Tapping opens Kinetics.
 
-The existing weapon, golden boot and coin designs are retained. Complications
+The existing weapon and golden boot designs are retained. Complications
 rasterize these icons to at most 56 pixels before WidgetKit archives the view;
 shrinking a SwiftUI frame alone does not shrink the underlying image. Face tinting
-uses template artwork; full-colour contexts retain the original art. Values have
+uses artwork whose alpha retains detail; full-colour contexts retain the original art. Values have
 compact formatting in small slots and full spoken values. Unknown data is `—`,
 not a seed level or a fabricated zero. A real zero balance remains visible.
 
@@ -45,7 +60,7 @@ or display. The extension never writes the Watch's connection snapshot.
 
 Energy uses the latest validated iPhone replica received by the Watch. Source
 timestamps are preserved. A clock marks Fitness/Kinetics readings older than one
-hour or Energy older than six hours; rectangular slots show age even before that.
+hour or Energy older than six hours; the full timestamp remains in VoiceOver.
 These are display-freshness thresholds, not gameplay or recovery rules. A future
 timeline entry marks a reading older even if the network stays unavailable.
 
