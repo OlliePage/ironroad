@@ -32,6 +32,9 @@ an interrupted connection. Installation itself is not automatically retried.
   `.git/ironroad-updates/runs/20260913T194548Z-complication-readback/receipt.json`.
 - Updater/push regression suite: **43 tests passed**.
 - Shared Swift suite: **2,099 tests / 241 suites passed**.
+- Native Watch suite with the bitmap correction: **88 tests / 8 suites passed**,
+  including nonempty bitmap pixel limits and production view exports in colour
+  and accented modes. Result: `/tmp/ironroad-watch-complication-bitmap-tests.xcresult`.
 
 Ollie's physical screenshots show Fitness's selector preview rendering a sword,
 sample value and label, while Energy and Kinetics show system placeholder blocks.
@@ -47,5 +50,9 @@ passes them to WidgetKit, retaining the existing artwork and face tinting.
 The source art is unchanged. This bounds both the archived image and its bitmap
 memory, unlike a small layout frame around a large source image.
 
-Native regression and updated physical face acceptance are pending. The roadmap
-must not mark the complications live until values render on the physical face.
+The corrected candidate at `31edc93` also passed the normal signed Watch build,
+signature and packaged metadata checks, plus explicit eligibility checks for the
+physical Watch in both embedded profiles. Build receipt:
+`.git/ironroad-updates/runs/20260913T195441Z-50ca86f6/receipt.json`.
+Updated physical face acceptance remains pending. The roadmap must not mark the
+complications live until values render on the physical face.
