@@ -5487,15 +5487,17 @@
       "id": "sh-fitness-wiki-review",
       "area": "shell",
       "title": "Fitness headlines and Wiki design review",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Compare Home access, a Wiki section within Log, and an explicit replacement of the locked Quests tab. Show the current Fitness formula, concrete next-level examples and centred Total level before native implementation.",
-      "session": "codex/fitness-wiki-review — Prepare three interactive Wiki placement options with Fitness explanations and a centred Skills total",
       "depends": [
         "sh-inventory-touch-review"
       ],
-      "evidence": [],
-      "updated": "2026-09-13"
+      "evidence": [
+        "design/concepts/fitness-wiki/README.md"
+      ],
+      "updated": "2026-09-13",
+      "branch": "codex/fitness-wiki-review"
     }
   ],
   "branches": [
