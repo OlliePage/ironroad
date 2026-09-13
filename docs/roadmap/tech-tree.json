@@ -4980,15 +4980,15 @@
       "id": "nt-forge-manual-pacing",
       "area": "outcomes",
       "title": "Player-paced Kinetics forge",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "Keep the forge animation available until the player advances.",
       "depends": [],
       "evidence": [
-        "design/reviews/2026-09-13-phone-feedback/README.md"
+        "design/reviews/2026-09-13-phone-feedback/README.md",
+        "https://github.com/OlliePage/ironroad/pull/74"
       ],
-      "updated": "2026-09-13",
-      "branch": "codex/phone-feedback"
+      "updated": "2026-09-13"
     },
     {
       "id": "sh-watch-inventory-grid",
@@ -5316,31 +5316,31 @@
       "id": "sh-phone-feedback",
       "area": "shell",
       "title": "Immersive stable iPhone panels",
-      "status": "branch",
+      "status": "merged",
       "size": "L",
       "summary": "Apply September 13 feedback to Skills, navigation, diagnostics, locked Map and resource island.",
       "depends": [
         "sh-phone-gate-release"
       ],
       "evidence": [
-        "design/reviews/2026-09-13-phone-feedback/README.md"
+        "design/reviews/2026-09-13-phone-feedback/README.md",
+        "https://github.com/OlliePage/ironroad/pull/74"
       ],
-      "updated": "2026-09-13",
-      "branch": "codex/phone-feedback"
+      "updated": "2026-09-13"
     },
     {
       "id": "sh-workout-exclusion",
       "area": "shell",
       "title": "Remove workouts from Ironroad",
-      "status": "branch",
+      "status": "merged",
       "size": "L",
       "summary": "Native swipe removal with durable source exclusion and canonical progression correction.",
       "depends": [],
       "evidence": [
-        "design/reviews/2026-09-13-phone-feedback/README.md"
+        "design/reviews/2026-09-13-phone-feedback/README.md",
+        "https://github.com/OlliePage/ironroad/pull/74"
       ],
-      "updated": "2026-09-13",
-      "branch": "codex/phone-feedback"
+      "updated": "2026-09-13"
     }
   ],
   "branches": [
