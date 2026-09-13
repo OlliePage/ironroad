@@ -5386,9 +5386,9 @@
       "id": "sh-inventory-notifications-review",
       "area": "shell",
       "title": "Inventory and notification tray design review",
-      "status": "active",
+      "status": "paused",
       "size": "S",
-      "summary": "Interactive design review for 28-slot Inventory with persistent drag-and-drop arrangement, equipped gear outside the bag, and six currency stages. App-wide notification tray keeps entries until cleared, with Mark all as read, Clear all, Undo, and workout destinations. No runtime changes; tray appearance and detailed drop rules await Ollie’s review.",
+      "summary": "Interactive review for a 28-slot Inventory with persistent drag-and-drop arrangement, equipped gear outside the bag, and six currency stages. Top-right notification bell appears only on Home and Adventure Log; entries remain until cleared, with separate read/clear actions and Undo. No runtime changes; final styling and detailed drop rules await Ollie’s review.",
       "depends": [
         "sh-phone-feedback"
       ],
@@ -5398,7 +5398,7 @@
       ],
       "updated": "2026-09-13",
       "branch": "codex/coin-pouch-review",
-      "session": "codex/coin-pouch-review — Restrict the notification bell to Home and Adventure Log in the design mockup"
+      "pauseReason": "Bell now appears only on Home and Adventure Log; verified absent from Inventory, Equipment, Skills, Quests and Settings. Combined review remains ready for Ollie; no native implementation."
     }
   ],
   "branches": [
