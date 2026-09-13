@@ -5534,7 +5534,7 @@
       "id": "pl-device-update-selection",
       "area": "platform",
       "title": "Device-specific updates and Watch provisioning",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "Phone/Watch-only Make updates, actual hardware signing destinations and pre-install profile eligibility checks. 41 updater tests, 5 regeneration tests, 2099 Swift tests and both signed builds pass. Physical phone-only query proved; Watch profile refresh/install pending developer connection recovery. Apple/TestFlight research recorded.",
       "depends": [
@@ -5542,10 +5542,10 @@
         "sh-complication"
       ],
       "evidence": [
-        "docs/operations/2026-09-13-watch-update-reliability.md"
+        "docs/operations/2026-09-13-watch-update-reliability.md",
+        "https://github.com/OlliePage/ironroad/pull/83"
       ],
-      "updated": "2026-09-13",
-      "branch": "codex/device-update-selection"
+      "updated": "2026-09-13"
     }
   ],
   "branches": [
