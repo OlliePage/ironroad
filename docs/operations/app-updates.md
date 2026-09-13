@@ -3,16 +3,26 @@
 Run these from the project root (`~/Developer/fitscape` on Ollie's Mac):
 
 ```sh
-make update          # Start one detached update; the terminal can close.
-make update-status   # Read its progress, device results and log location.
-make update-check    # Fetch master and query both installed app versions now.
+make update             # Show live build/install logs until both device results.
+make update-background  # Start a detached update; the terminal can close.
+make update-status      # Read its progress, device results and log location.
+make update-check       # Fetch master and query both installed app versions now.
 ```
 
-`make update-foreground` runs the same update attached to the terminal. Xcode's
-verbose build output streams into the log in either mode. `make update-status`
-does not contact devices or GitHub; it shows the last attempt. `update-check`
-does contact them, and never installs anything. An unreachable device produces
-an error rather than a claim that it is current.
+`make update` stays attached to the terminal. Build output and device connection,
+transfer and installation logs appear as they arrive and are also saved to the
+run log. Each device reports its installed-version check, installation,
+independent verification and update-notification result. The command ends with
+a summary for both devices; a failed install or notification exits nonzero and
+preserves any successful installation. `make update-foreground` remains an alias.
+
+Keep the terminal open for `make update`. Control-C stops the current command,
+records an interrupted run and prints the device results reached so far. Use
+`make update-background` when you want to close the terminal during an update.
+Its output goes to the saved log. `make update-status` is a snapshot of the last
+attempt and does not contact devices or GitHub. `update-check` queries them and
+never installs anything. An unreachable device produces an error rather than a
+claim that it is current.
 
 From another terminal directory, point Make at the project root:
 
@@ -20,6 +30,9 @@ From another terminal directory, point Make at the project root:
 make -C ~/Developer/fitscape update
 make -C ~/Developer/fitscape update-status
 ```
+
+`-C` applies only to that Make invocation; it does not change your terminal's
+working directory. Include it on each command, or first run `cd ~/Developer/fitscape`.
 
 The updater manages its build checkout internally; no shortcut or extra working
 directory is needed. Keep helpers inside the project: `~/Developer` holds project

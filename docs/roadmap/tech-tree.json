@@ -5230,15 +5230,18 @@
       "id": "pl-device-updater-terminal",
       "area": "platform",
       "title": "Live terminal progress for device updates",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "Stream make update output through verified iPhone and Watch results, with explicit background mode.",
-      "session": "codex/updater-terminal-progress — Stream the default update command through both verified device outcomes.",
       "depends": [
         "pl-device-updater"
       ],
-      "evidence": [],
-      "updated": "2026-09-13"
+      "evidence": [
+        "docs/operations/2026-09-13-updater-terminal-progress.md",
+        "scripts/tests/test_update_apps.py"
+      ],
+      "updated": "2026-09-13",
+      "branch": "codex/updater-terminal-progress"
     },
     {
       "id": "sh-phone-progression-items",

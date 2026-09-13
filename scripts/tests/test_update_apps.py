@@ -240,9 +240,102 @@ class UpdateTests(unittest.TestCase):
         with path.open("w", buffering=1) as log:
             with redirect_stdout(up.RunOutput(self.output, log)):
                 print("stage")
-                up.command([sys.executable, "-c", "print('compiler output')"], cwd=self.root, build=True)
-        self.assertIn("stage", path.read_text())
-        self.assertIn("compiler output", path.read_text())
+                up.command([sys.executable, "-c", "import sys; print('compiler output'); print('compiler warning', file=sys.stderr)"],
+                           cwd=self.root, build=True)
+        for output in (path.read_text(), self.output.getvalue()):
+            self.assertIn("stage", output)
+            self.assertIn("compiler output", output)
+            self.assertIn("compiler warning", output)
+
+    def test_child_progress_reaches_terminal_before_command_finishes(self):
+        acknowledged = self.root / "progress observed"
+
+        class Terminal(io.StringIO):
+            def write(self, value):
+                count = super().write(value)
+                if "live progress\n" in self.getvalue():
+                    acknowledged.touch()
+                return count
+
+        script = (
+            "import pathlib, time, sys\n"
+            f"ack = pathlib.Path({str(acknowledged)!r})\n"
+            "print('live progress', flush=True)\n"
+            "deadline = time.monotonic() + 3\n"
+            "while not ack.exists() and time.monotonic() < deadline: time.sleep(0.01)\n"
+            "sys.exit(0 if ack.exists() else 7)\n"
+        )
+        # Exercise both compiler output and captured device-command output.
+        for build in (False, True):
+            acknowledged.unlink(missing_ok=True)
+            terminal = Terminal()
+            with redirect_stdout(terminal):
+                output = up.command([sys.executable, "-c", script], cwd=self.root, build=build, timeout=5)
+            self.assertTrue(acknowledged.exists())
+            self.assertIn("live progress\n", terminal.getvalue())
+            self.assertEqual(output, "" if build else "live progress")
+
+    def test_streaming_timeout_stops_child_and_preserves_its_output(self):
+        pid_path = self.root / "child.pid"
+        script = (
+            "import os, pathlib, time\n"
+            f"pathlib.Path({str(pid_path)!r}).write_text(str(os.getpid()))\n"
+            "print('waiting for device', flush=True)\n"
+            "time.sleep(60)\n"
+        )
+        with self.assertRaisesRegex(up.UpdateError, "could not finish"):
+            up.command([sys.executable, "-c", script], cwd=self.root, timeout=1)
+        self.assertIn("waiting for device\n", self.output.getvalue())
+        with self.assertRaises(ProcessLookupError):
+            os.kill(int(pid_path.read_text()), 0)
+
+    def test_streaming_nonzero_exit_preserves_stderr_and_fails(self):
+        with self.assertRaisesRegex(up.UpdateError, "exit 7"):
+            up.command([sys.executable, "-c", "import sys; print('device error', file=sys.stderr); sys.exit(7)"],
+                       cwd=self.root)
+        self.assertIn("device error\n", self.output.getvalue())
+
+    def test_final_summary_confirms_each_device_and_exposes_partial_failure(self):
+        for fail_watch in (False, True):
+            with self.subTest(fail_watch=fail_watch):
+                self.output.seek(0)
+                self.output.truncate()
+                updater = self.updater()
+                devices = {"iOS": "phone", "watchOS": "watch"}
+
+                def installed(platform, *_):
+                    if platform == "watchOS" and fail_watch:
+                        raise up.UpdateError("Watch is disconnected")
+                    return {"version": "0.1.0", "build": "100"}
+
+                def run(_):
+                    updater.install_pair(devices, {}, "0.1.0", "100")
+                    updater.phase("complete")
+
+                with patch.object(up, "Updater", return_value=updater), \
+                        patch.object(updater, "installed", side_effect=installed), \
+                        patch.object(updater, "run", side_effect=run):
+                    result = up.foreground(self.directory, self.run_directory, updater.status, Namespace())
+                self.assertEqual(result, 1 if fail_watch else 0)
+                summary = self.output.getvalue().split("Update result: ")[-1]
+                self.assertIn("iPhone: installed and verified · 0.1.0 (100)", summary)
+                if fail_watch:
+                    self.assertIn("Apple Watch: not verified", summary)
+                    self.assertIn("Watch is disconnected", summary)
+                    self.assertNotIn("complete", summary.splitlines()[0])
+                else:
+                    self.assertIn("Apple Watch: installed and verified · 0.1.0 (100)", summary)
+                    self.assertTrue(summary.startswith("complete\n"))
+
+    def test_interruption_has_nonzero_exit_and_keeps_verified_device_result(self):
+        updater = self.updater()
+        updater.status["devices"]["iOS"].update(state="installed and verified", version="0.1.0", build="100")
+        with patch.object(up, "Updater", return_value=updater), \
+                patch.object(updater, "run", side_effect=KeyboardInterrupt):
+            result = up.foreground(self.directory, self.run_directory, updater.status, Namespace())
+        self.assertEqual(result, 130)
+        self.assertEqual(up.read_status(self.directory)["phase"], "interrupted")
+        self.assertIn("iPhone: installed and verified · 0.1.0 (100)", self.output.getvalue())
 
     def test_background_child_retains_lock_after_parent_closes_handle(self):
         # Exercise the same fd handoff as --background, using a bounded child.

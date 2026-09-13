@@ -7,6 +7,7 @@ under the shared Git directory, outside tracked source.
 """
 
 import argparse
+import codecs
 from contextlib import contextmanager, redirect_stderr, redirect_stdout
 from datetime import datetime, timezone
 import fcntl
@@ -16,9 +17,12 @@ import os
 from pathlib import Path
 import plistlib
 import re
+import selectors
 import shlex
+import signal
 import subprocess
 import sys
+import time
 import uuid
 
 from update_push import PushError, send as send_update_push
@@ -26,6 +30,7 @@ from update_push import PushError, send as send_update_push
 
 ROOT = Path(__file__).resolve().parents[1]
 BUNDLES = {"iOS": "uk.co.ollie.ironroad", "watchOS": "uk.co.ollie.ironroad.watch"}
+DEVICE_NAMES = {"iOS": "iPhone", "watchOS": "Apple Watch"}
 ACTIVE_PHASES = {"starting", "fetching", "checking", "preparing", "building", "verifying", "installing"}
 
 
@@ -54,21 +59,45 @@ def command(args, cwd=ROOT, timeout=120, build=False):
                    "DEVELOPER_DIR", "SSH_AUTH_SOCK", "SHELL", "TERM"}
         env = {key: value for key, value in env.items() if key in allowed}
     print("+ " + shlex.join([str(arg) for arg in args]), flush=True)
+    captured = []
     try:
-        result = subprocess.run([str(arg) for arg in args], cwd=cwd, env=env,
-                                stdout=sys.stdout if build else subprocess.PIPE, stderr=subprocess.STDOUT,
-                                text=True, timeout=timeout)
+        with subprocess.Popen([str(arg) for arg in args], cwd=cwd, env=env,
+                              stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                              start_new_session=True) as process:
+            try:
+                deadline = time.monotonic() + timeout
+                decoder = codecs.getincrementaldecoder("utf-8")(errors="replace")
+                with selectors.DefaultSelector() as ready:
+                    ready.register(process.stdout, selectors.EVENT_READ)
+                    while ready.get_map():
+                        remaining = deadline - time.monotonic()
+                        if remaining <= 0 or not ready.select(remaining):
+                            raise subprocess.TimeoutExpired(args, timeout)
+                        chunk = os.read(process.stdout.fileno(), 65536)
+                        output = decoder.decode(chunk, final=not chunk)
+                        print(output, end="", flush=True)
+                        if not build:
+                            captured.append(output)
+                        if not chunk:
+                            ready.unregister(process.stdout)
+                returncode = process.wait(timeout=max(0, deadline - time.monotonic()))
+            except BaseException:
+                # Stop this command and its children before releasing the update lock.
+                try:
+                    os.killpg(process.pid, signal.SIGKILL)
+                except ProcessLookupError:
+                    pass
+                process.wait()
+                raise
     except (OSError, subprocess.TimeoutExpired) as error:
         raise UpdateError(f"{args[0]} could not finish; check the run log and device connection.") from error
-    if result.stdout:
-        print(result.stdout, end="" if result.stdout.endswith("\n") else "\n", flush=True)
-    if result.returncode:
-        raise UpdateError(f"{args[0]} failed with exit {result.returncode}; see the run log.")
-    return (result.stdout or "").strip()
+    if returncode:
+        raise UpdateError(f"{args[0]} failed with exit {returncode}; see the run log.")
+    return "".join(captured).strip()
 
 
 class RunOutput:
-    """Small tee for stage messages; Xcode's verbose output streams to the log."""
+    """Tee live command output and stage messages to the terminal and saved log."""
 
     def __init__(self, terminal, log):
         self.terminal, self.log = terminal, log
@@ -80,10 +109,6 @@ class RunOutput:
     def flush(self):
         self.terminal.flush()
         self.log.flush()
-
-    def fileno(self):
-        return self.log.fileno()
-
 
 def state_directory(root=ROOT):
     result = subprocess.run(["git", "-C", str(root), "rev-parse", "--git-common-dir"],
@@ -128,17 +153,21 @@ def show_status(directory):
     print(f"Update: {phase}")
     if status.get("revision"):
         print(f"Source: {status['revision']} · build {status['buildNumber']}")
+    show_device_results(status)
+    if status.get("error"):
+        print(status["error"])
+    print(f"Log: {status['log']}")
+    print("Run make update-check for a fresh comparison with merged master and both devices.")
+
+
+def show_device_results(status):
     for platform, value in status.get("devices", {}).items():
-        print(f"{platform}: {value['state']}" +
+        print(f"{DEVICE_NAMES.get(platform, platform)}: {value['state']}" +
               (f" · {value['version']} ({value['build']})" if value.get("build") else ""))
         if value.get("error"):
             print(f"  {value['error']}")
         if value.get("notice"):
             print(f"  {value['notice']}")
-    if status.get("error"):
-        print(status["error"])
-    print(f"Log: {status['log']}")
-    print("Run make update-check for a fresh comparison with merged master and both devices.")
 
 
 def select_device(devices, platform, selector=None):
@@ -260,23 +289,33 @@ class Updater:
         self.phase("installing")
         for platform, identifier in devices.items():
             state = self.status["devices"][platform]
+            label = DEVICE_NAMES[platform]
             try:
+                print(f"{label}: checking installed version…", flush=True)
                 before = self.installed(platform, identifier, f"{platform}-before")
                 if force or before != {"version": version, "build": build_number}:
                     state["state"] = "installing"
                     self.phase("installing")
+                    print(f"{label}: installing {version} ({build_number})…", flush=True)
                     self.device_result(["device", "install", "app", "--device", identifier, products[platform]],
                                        f"{platform}-install")
+                else:
+                    print(f"{label}: target version already installed; retaining it.", flush=True)
+                print(f"{label}: verifying installed version…", flush=True)
                 after = self.installed(platform, identifier, f"{platform}-after")
                 if after != {"version": version, "build": build_number}:
                     raise UpdateError("Installed version did not match the built product.")
                 state.update(after, state="installed and verified")
                 self.phase("installing")
+                print(f"{label}: installed and verified — {version} ({build_number})", flush=True)
+                print(f"{label}: confirming update notification…", flush=True)
                 state["notice"] = self.send_notice(platform, identifier, version, build_number)
+                print(f"{label}: {state['notice']}", flush=True)
             except (UpdateError, PushError, OSError, ValueError, KeyError, subprocess.SubprocessError) as error:
                 state["error"] = str(error)
                 if not state["state"].startswith("installed and verified"):
                     state["state"] = "not verified"
+                print(f"{label}: {state['state']} — {error}", flush=True)
                 failures.append(platform)
             self.phase("installing")
         if failures:
@@ -321,7 +360,7 @@ class Updater:
         source = self.prepare_checkout(revision)
         self.execute([source / "scripts/regenerate-project.sh", "--check"], cwd=source)
         self.phase("building")
-        print(f"Build output streams to {self.status['log']}", flush=True)
+        print(f"Building iPhone and Apple Watch apps. Full output is saved to {self.status['log']}", flush=True)
         derived = self.directory / "build"
         self.execute(["xcodebuild", "-project", "Ironroad.xcodeproj", "-scheme", "Ironroad",
                       "-configuration", "Debug", "-destination", "generic/platform=iOS",
@@ -388,7 +427,7 @@ def main(argv=None):
                                          start_new_session=True, pass_fds=(lock.fileno(),))
                     print("Ironroad app update started in the background.")
                     print(f"Log: {run_directory / 'update.log'}")
-                    print("Check progress: make update-status")
+                    print(f"Check progress: make -C {shlex.quote(str(ROOT))} update-status")
                     return 0
                 with (run_directory / "update.log").open("a", buffering=1) as log:
                     with redirect_stdout(RunOutput(sys.stdout, log)), redirect_stderr(RunOutput(sys.stderr, log)):
@@ -410,10 +449,18 @@ def foreground(directory, run_directory, status, args):
     try:
         updater.run(args)
         return 0
+    except KeyboardInterrupt:
+        updater.phase("interrupted", error="Update interrupted. Verified installs are retained; run make update to retry.")
+        return 130
     except (UpdateError, OSError, ValueError, KeyError, subprocess.SubprocessError) as error:
         updater.phase("failed", error=str(error))
         return 1
     finally:
+        print(f"\nUpdate result: {status['phase']}", flush=True)
+        show_device_results(status)
+        if status.get("error"):
+            print(status["error"], flush=True)
+        print("Full log: " + str(status['log']), flush=True)
         print("Saved receipt: " + str(run_directory / "receipt.json"), flush=True)
 
 
