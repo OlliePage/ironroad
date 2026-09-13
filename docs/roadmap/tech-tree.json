@@ -4980,13 +4980,15 @@
       "id": "nt-forge-manual-pacing",
       "area": "outcomes",
       "title": "Player-paced Kinetics forge",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Keep the forge animation available until the player advances.",
-      "session": "codex/phone-feedback — Make workout forging advance at the player’s pace",
       "depends": [],
-      "evidence": [],
-      "updated": "2026-09-13"
+      "evidence": [
+        "design/reviews/2026-09-13-phone-feedback/README.md"
+      ],
+      "updated": "2026-09-13",
+      "branch": "codex/phone-feedback"
     },
     {
       "id": "sh-watch-inventory-grid",
@@ -5314,27 +5316,31 @@
       "id": "sh-phone-feedback",
       "area": "shell",
       "title": "Immersive stable iPhone panels",
-      "status": "active",
+      "status": "branch",
       "size": "L",
       "summary": "Apply September 13 feedback to Skills, navigation, diagnostics, locked Map and resource island.",
-      "session": "codex/phone-feedback — Simplify and stabilise the iPhone panels and match the Watch resource presentation",
       "depends": [
         "sh-phone-gate-release"
       ],
-      "evidence": [],
-      "updated": "2026-09-13"
+      "evidence": [
+        "design/reviews/2026-09-13-phone-feedback/README.md"
+      ],
+      "updated": "2026-09-13",
+      "branch": "codex/phone-feedback"
     },
     {
       "id": "sh-workout-exclusion",
       "area": "shell",
       "title": "Remove workouts from Ironroad",
-      "status": "active",
+      "status": "branch",
       "size": "L",
       "summary": "Native swipe removal with durable source exclusion and canonical progression correction.",
-      "session": "codex/phone-feedback — Let the player choose which workouts count in Ironroad",
       "depends": [],
-      "evidence": [],
-      "updated": "2026-09-13"
+      "evidence": [
+        "design/reviews/2026-09-13-phone-feedback/README.md"
+      ],
+      "updated": "2026-09-13",
+      "branch": "codex/phone-feedback"
     }
   ],
   "branches": [
