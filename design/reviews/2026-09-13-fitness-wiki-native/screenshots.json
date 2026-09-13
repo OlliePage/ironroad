@@ -118,16 +118,16 @@
   },
   {
     "file": "11-inventory.png",
-    "sha256": "5f0f63c5fa09a4af2f293d6fe0149258484f169fc928e2bf615a61cd25b2315c",
-    "resultBundle": "/tmp/ironroad-fitness-wiki-native/refinements-final.xcresult",
-    "runtimeSource": "12e4af4",
+    "sha256": "6e4716e50036520a5abf9c1438039bedd5a7a57f48111c96ea54657ddd9b8db6",
+    "resultBundle": "/tmp/ironroad-fitness-wiki-native/release.xcresult",
+    "runtimeSource": "de3d9dd",
     "configurationName": "Test Scheme Action",
     "deviceId": "F5EC0DFF-571C-491D-BF6F-2BF2EE033666",
     "deviceName": "Ironroad Phone Feedback",
-    "exportedFileName": "F18D343A-D12E-4C38-9C9B-EC86ABDF8CB6.png",
+    "exportedFileName": "1A1E6316-99F8-4A64-8598-070D65A844FB.png",
     "isAssociatedWithFailure": false,
-    "suggestedHumanReadableName": "native-review-11-inventory_0_5C56A898-6280-4535-9C16-EE84D018288B.png",
-    "timestamp": 1789331045.979
+    "suggestedHumanReadableName": "native-review-11-inventory_0_9B14E766-D13D-41BA-BB57-B2CE58FBD9A0.png",
+    "timestamp": 1789332804.951
   },
   {
     "file": "12-equipment.png",

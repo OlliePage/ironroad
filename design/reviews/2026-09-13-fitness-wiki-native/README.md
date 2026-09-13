@@ -14,8 +14,8 @@ their order. Watch destinations are unchanged; the new Wiki is phone-only.
 
 The tour runs the real app hierarchy in the iOS 26.5 Simulator, using the
 existing isolated UI-test configuration. It has sample skills (Fitness 49,
-Total 785), an equipped sample barbell, balance 8 and the six temporary coin
-artwork samples requested in the previous review. It has no live workout or
+Total 785), an equipped sample barbell, balance 8 and a single currency slot. The six temporary coin
+artwork samples from the earlier review have been removed for the approved release. It has no live workout or
 notification history; unavailable/empty states are shown as rendered.
 Home's loading card and Settings' disconnected setup are test-profile states.
 These screenshots do not show Ollie's live progress and do not prove an
@@ -155,9 +155,27 @@ The compact run uses `061487DD-5B51-4669-87D9-E06C62A0605C` (iPhone 17e).
 Use `-only-testing:IronroadUITests/IronroadNativeReviewTests` to repeat only the
 screenshot tour. No physical device is selected by these commands.
 
+## Approved release qualification
+
+Ollie approved merge and device release with the temporary coin samples removed.
+The sample projection code is deleted, not merely hidden in Release builds.
+The updated Inventory screenshot shows one real currency slot, preserving its
+saved position. Other screenshots remain from the approved review renders.
+
+After integrating master, 2,103 portable tests pass in 242 suites. The native
+release run (`release.xcresult`) passes **378 tests: 372 unit/presentation and
+6 UI tests**. It checks currency persistence across relaunch and stage changes,
+swapping with an owned barbell, cancellation outside the grid, no fake slots at
+zero balance, equipped-item exclusion and the complete native screen tour.
+The removed unit test covered only the deleted temporary sample projection.
+The project-generation check and its five script tests pass.
+
+See [the release record](../../../docs/operations/2026-09-13-fitness-wiki-release.md)
+for final platform builds, merge, exact source and physical-device verification.
+
 ## Release boundary
 
-Review branch: `codex/fitness-wiki-native`. Nothing in this review has been
-merged or installed on a physical device. Roadmap state is published through
+Review branch: `codex/fitness-wiki-native`. Device deployment is tracked separately
+in the release record. Roadmap state is published through
 the repository's supported page mirror; a separate Claude Artifact publisher
 is not available in this session.

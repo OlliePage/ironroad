@@ -251,5 +251,62 @@
     },
     "screenshots": 28,
     "notes": "The 2,102 portable and 373 native unit/presentation counts above are the earlier full qualification, not reruns for this view-only follow-up. The first refinement run exposed a missing child accessibility identifier and a Body weight header/back overlap; both are fixed in the final native captures."
+  },
+  "approvedRelease": {
+    "portableTests": 2103,
+    "portableSuites": 242,
+    "nativeUnitPresentationTests": 372,
+    "releaseUIScenarios": 6,
+    "runtimeSource": "de3d9dd",
+    "integrationSource": "580f784786f39bebc2e280648ea1a9ef9dadfa7d",
+    "resultBundle": "/tmp/ironroad-fitness-wiki-native/release.xcresult",
+    "summary": {
+      "devicesAndConfigurations": [
+        {
+          "device": {
+            "architecture": "arm64",
+            "deviceId": "F5EC0DFF-571C-491D-BF6F-2BF2EE033666",
+            "deviceName": "Ironroad Phone Feedback",
+            "modelName": "iPhone 17 Pro",
+            "osBuildNumber": "23F77",
+            "osVersion": "26.5",
+            "platform": "iOS Simulator"
+          },
+          "expectedFailures": 0,
+          "failedTests": 0,
+          "passedTests": 380,
+          "skippedTests": 0,
+          "testPlanConfiguration": {
+            "configurationId": "1",
+            "configurationName": "Test Scheme Action"
+          }
+        }
+      ],
+      "environmentDescription": "Ironroad \u00b7 Built with macOS 26.6.2",
+      "expectedFailures": 0,
+      "failedTests": 0,
+      "finishTime": 1789332856.175,
+      "passedTests": 378,
+      "result": "Passed",
+      "skippedTests": 0,
+      "startTime": 1789332478.893,
+      "statistics": [
+        {
+          "subtitle": "4 test runs",
+          "title": "2 tests ran with dynamic parameters"
+        }
+      ],
+      "testFailures": [],
+      "title": "Test - Ironroad",
+      "topInsights": [
+        {
+          "category": "Longest Test Runs",
+          "impact": "33% of duration",
+          "text": "8 longest test runs with outlier durations exceeding 4.98s (three standard deviations)"
+        }
+      ],
+      "totalTestCount": 378
+    },
+    "notes": "Latest master Watch complication changes were integrated after the native test build; both platform compile gates cover the final integration. Phone inventory is the changed screenshot."
   }
 }

@@ -69,7 +69,8 @@ gallery and qualification record](design/reviews/2026-09-13-fitness-wiki-native/
 not the earlier HTML mockups. The captures use an isolated sample character.
 Ollie approved this native review for release. The temporary coin samples have
 been removed, leaving the real Kinetics stack and its saved slot. Final merge
-and physical installation results are recorded in the release evidence.
+and physical installation results are recorded in the
+[release evidence](docs/operations/2026-09-13-fitness-wiki-release.md).
 
 **WATCH COMPLICATIONS — 2026-09-13.** The first WidgetKit extension offers Fitness,
 Energy and Kinetics in circular, rectangular, inline and corner slots. Read
