@@ -40,5 +40,5 @@ are published through the standard master/page-mirror script; the separate
 Claude artifact cannot be refreshed here.
 
 The full native regression suite also passes after merging current master:
-75 XCTest cases and 297 Swift Testing cases in 40 suites, recorded in `/tmp/ironroad-inventory-all-native.xcresult`. Device installation is recorded
-separately after merged-source verification.
+75 XCTest cases and 297 Swift Testing cases in 40 suites, recorded in `/tmp/ironroad-inventory-all-native.xcresult`. The [physical release record](../../../docs/operations/2026-09-13-inventory-notifications-release.md)
+confirms iPhone 0.1.0 (1261); Watch installation remains pending.

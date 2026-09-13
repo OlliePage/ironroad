@@ -60,14 +60,16 @@ unchanged. See the [release record](docs/operations/2026-09-13-phone-feedback-re
 **INVENTORY AND NOTIFICATIONS — 2026-09-13.** Ollie approved the redesigned
 28-slot bag, six coin/pouch stages (first pouch at 16, full at 60, overflowing at
 250), and the persistent top-right notification panel reached only from Home
-and Log. Native implementation is qualified on `codex/inventory-notifications-release`.
+and Log. Native implementation merged in PR #76.
 Equipped items leave the bag; phone drag/swap positions persist and mirror to
 Watch as a read-only arrangement. The phone retains received notifications
 until explicit clear; delivery acknowledgements no longer delete tray history.
 See the [amendment](docs/product/2026-09-13-inventory-notifications.md) and
 [native verification](design/reviews/2026-09-13-inventory-notifications/README.md).
-Physical installation is the next step; do not infer a device release from this
-branch qualification.
+The iPhone is installed and independently verified at **0.1.0 (1261)**,
+source `bbef2cb5cef12`, and Apple accepted its update notice. Watch installation
+remains pending because developer services are unavailable. No backend deployment
+or progress mutation was needed. See the [release record](docs/operations/2026-09-13-inventory-notifications-release.md).
 
 **KINETICS RATE LOCKED — 2026-09-10.** The accepted design is **4,000 eligible
 workout XP per Kinetic**, pooled across skills, with skill XP retained and
