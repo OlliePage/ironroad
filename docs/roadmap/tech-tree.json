@@ -5368,7 +5368,7 @@
       "id": "sh-coin-pouch-review",
       "area": "shell",
       "title": "Inventory coin pouch design review",
-      "status": "paused",
+      "status": "merged",
       "size": "S",
       "summary": "Review six currency sprites in one of 28 inventory slots: single coin, three coins, coin pile through 15, first light pouch at 16, full and larger overflowing pouch. Compact k/m labels. Full/overflow thresholds and final design approval remain open; no runtime changes.",
       "depends": [
@@ -5376,11 +5376,10 @@
       ],
       "evidence": [
         "design/concepts/coin-pouch/README.md",
-        "design/concepts/coin-pouch/review.html"
+        "design/concepts/coin-pouch/review.html",
+        "docs/product/2026-09-13-inventory-notifications.md"
       ],
-      "updated": "2026-09-13",
-      "branch": "codex/coin-pouch-review",
-      "pauseReason": "Inventory mockup now shows equipped items only in Equipment and one occupied currency slot. Six-stage artwork awaits Ollie’s final review and later pouch thresholds; first pouch at 16 is settled. No runtime changes."
+      "updated": "2026-09-13"
     },
     {
       "id": "sh-inventory-notifications-review",
