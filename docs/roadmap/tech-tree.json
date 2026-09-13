@@ -5637,15 +5637,15 @@
       "id": "pl-legacy-deployment-retirement",
       "area": "platform",
       "title": "Retire the obsolete deployment",
-      "status": "branch",
+      "status": "live",
       "size": "S",
       "summary": "Audit the pre-Ironroad deployment, preserve any required evidence and retire it only after its dependency and data conditions are resolved.",
       "depends": [],
       "evidence": [
-        "docs/operations/2026-09-13-legacy-deployment-retirement.md"
+        "docs/operations/2026-09-13-legacy-deployment-retirement.md",
+        "https://github.com/OlliePage/ironroad/pull/91"
       ],
-      "updated": "2026-09-13",
-      "branch": "codex/ironroad-migration"
+      "updated": "2026-09-13"
     }
   ],
   "branches": [
