@@ -2704,7 +2704,7 @@
       "id": "sh-complication",
       "area": "shell",
       "title": "Watch complication",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "First Watch complication release: separately selectable Fitness level, Energy and Kinetics in circular, rectangular, inline and corner slots. Shared scoped readings, direct read refresh for Fitness/Kinetics and iPhone-owned Energy. The selected-skill/total/lowest picker remains sh-complication-skill-picker.",
       "depends": [
@@ -2714,8 +2714,7 @@
         "design/reviews/2026-09-13-watch-complications/README.md",
         "ironroad-app-spec.md#screens"
       ],
-      "updated": "2026-09-13",
-      "branch": "codex/watch-complications"
+      "updated": "2026-09-13"
     },
     {
       "id": "sh-widget",
