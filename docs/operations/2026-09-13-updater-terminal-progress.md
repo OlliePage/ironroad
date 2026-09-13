@@ -1,5 +1,9 @@
 # Live terminal progress for app updates
 
+The raw terminal streaming below is superseded by
+[readable progress and error diagnostics](2026-09-13-updater-readable-logs.md),
+following Ollie's feedback that the raw stream made results hard to find.
+
 `make update` now stays in the terminal through the final iPhone and Apple Watch
 results. Compiler stdout/stderr and device connection/transfer output stream to
 both the terminal and the existing run log. Per-device messages identify the
