@@ -5404,16 +5404,18 @@
       "id": "sh-inventory-notifications-release",
       "area": "shell",
       "title": "Inventory and notification release",
-      "status": "active",
+      "status": "branch",
       "size": "L",
       "summary": "Native draggable inventory, equipped items outside bag, six Kinetics stages (full 60 / overflowing 250), Home/Log top-right persistent notification panel, and compatible Watch readings. Preserve canonical progress and install qualified merged release on the phone.",
-      "session": "codex/inventory-notifications-release — Implement and release approved inventory, coin stages and persistent Home/Log notifications; qualify Watch compatibility",
       "depends": [
         "sh-phone-feedback",
         "sh-inventory-notifications-review"
       ],
-      "evidence": [],
-      "updated": "2026-09-13"
+      "evidence": [
+        "design/reviews/2026-09-13-inventory-notifications/README.md"
+      ],
+      "updated": "2026-09-13",
+      "branch": "codex/inventory-notifications-release"
     }
   ],
   "branches": [
