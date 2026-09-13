@@ -32,6 +32,15 @@ toolchain, and the way several agents work in it at the same time.
 
 ---
 
+## Watch complication art
+
+### Design the alpha channel and inspect the actual slot
+*2026-09-13*
+
+**What happened.** Build 1341 rendered all three complication values, but the physical tinted face turned the Kinetics icon into a white disc. Three stacked rows also wasted the tiny circular slot. A successful install and a colourful contact sheet had not established good face artwork.
+
+**What to do.** Treat the complete circular slot as the design surface. The revised coin carries its number inside the token; weapon and boot use only a symbol and value. Preserve tinted detail in alpha, bound the actual source pixels, and check zero, unavailable and large balances at 34–44 points. Export against the intended dark background: a transparent white image viewed against white hides the very engraving being checked. Keep simulator exports distinct from physical face acceptance, and retain picker/accessibility names when visual labels are removed.
+
 ## Merging and concurrent agents
 
 ### A GitHub environment token can hide valid saved access

@@ -15,7 +15,8 @@ raised denomination, or a larger weapon/boot paired with a large value. Remove
 the names from the rendered complications; retain them in the picker and full
 VoiceOver descriptions. No generic grey disc sits behind the symbols.
 
-The coin rim and denomination use native vector drawing. Its tinted version
+The coin rim and denomination use native Core Graphics drawing, rasterized to
+88 pixels before WidgetKit receives it. Its tinted version
 uses separated rings, mint marks, transparent space and a clear number so the
 face tint cannot flatten it to a filled circle. Weapon and boot lighting is
 encoded in the bounded bitmap's alpha for tinted faces. Full-colour contexts

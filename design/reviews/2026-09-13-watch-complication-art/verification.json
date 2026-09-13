@@ -1,0 +1,21 @@
+{
+  "nativeWatchTests": {
+    "passed": 91,
+    "suites": 8,
+    "log": "/tmp/ironroad-complication-art-qualified.log",
+    "resultBundle": "/tmp/ironroad-complication-art-qualified.xcresult"
+  },
+  "renderExports": {
+    "source": "shipping WatchComplicationView on watchOS Simulator 26.5",
+    "sizesPoints": [
+      34,
+      40,
+      44
+    ],
+    "pixelScale": 2,
+    "background": "black",
+    "physicalFaceAcceptance": false
+  },
+  "releaseBuilds": "pending",
+  "deviceInstall": "pending"
+}
