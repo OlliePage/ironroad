@@ -67,3 +67,12 @@ A future design needs to keep the worn-slot layout, show combined applicable
 boosts in the skill summary, and reveal one selected item's details at a time.
 That is a proposal for Ollie's design review, not an implemented change or a
 newly chosen bonus-stacking formula. No Equipment source is changed here.
+
+## Approved release
+
+Ollie approved the native screenshots for merge and device release, with the
+six temporary coin/pouch art samples removed. Inventory now displays only the
+real Kinetics stack and owned unequipped items. Its 28 slots, saved positions,
+coin-stage thresholds, finger dragging and Watch arrangement sync are retained.
+The temporary projection code is removed rather than left enabled in Debug-signed
+device builds. Earlier screenshot galleries containing samples are design history.

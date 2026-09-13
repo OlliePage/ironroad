@@ -63,7 +63,9 @@ unchanged and has no Fitness entry; Watch navigation is unchanged. Ollie asked
 to review actual app renders before proceeding: use the [native XCTest screenshot
 gallery and qualification record](design/reviews/2026-09-13-fitness-wiki-native/README.md),
 not the earlier HTML mockups. The captures use an isolated sample character.
-This is branch review only; no merge or physical installation has happened.
+Ollie approved this native review for release. The temporary coin samples have
+been removed, leaving the real Kinetics stack and its saved slot. Final merge
+and physical installation results are recorded in the release evidence.
 
 **WATCH COMPLICATIONS — 2026-09-13.** The first WidgetKit extension offers Fitness,
 Energy and Kinetics in circular, rectangular, inline and corner slots. Read

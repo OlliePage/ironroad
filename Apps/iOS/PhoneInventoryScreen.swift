@@ -21,7 +21,6 @@ struct PhoneInventoryScreen: View {
         (balance > 0 ? [InventoryArrangement.currencyID] : []) + items.map { $0.id.rawValue }
     }
     private var scope: String { "\(ReadRequestIdentity.current(settings).scope):\(settings.configurationVersion)" }
-    private var sampleIDs: [String] { PhoneInventoryReviewSamples.isEnabled ? PhoneInventoryReviewSamples.ids : [] }
 
     var body: some View {
         GeometryReader { proxy in
@@ -77,8 +76,6 @@ struct PhoneInventoryScreen: View {
     private func artwork(for id: String?) -> some View {
         if id == InventoryArrangement.currencyID {
             KineticsInventoryIcon(balance: balance, artScale: 1.3)
-        } else if let sample = PhoneInventoryReviewSamples.balance(for: id), sampleIDs.contains(id ?? "") {
-            KineticsInventoryIcon(balance: sample, artScale: 1.3)
         } else if let item = items.first(where: { $0.id.rawValue == id }) {
             Image(item.item.assetName).resizable().interpolation(.none).scaledToFit().padding(7)
         }
@@ -88,9 +85,8 @@ struct PhoneInventoryScreen: View {
     private func slot(index: Int, height: CGFloat) -> some View {
         let id = arrangement.slots[index]
         let item = items.first { $0.id.rawValue == id }
-        let sample = PhoneInventoryReviewSamples.balance(for: id)
         let label = id == InventoryArrangement.currencyID ? "\(balance) Kinetics"
-            : sample.map { "\($0) Kinetics, artwork sample" } ?? item?.item.name ?? "Empty"
+            : item?.item.name ?? "Empty"
         let cell = ZStack {
             Color.clear
             artwork(for: id).opacity(drag?.id == id && id != nil ? 0.2 : 1)
@@ -123,7 +119,7 @@ struct PhoneInventoryScreen: View {
                 DragGesture(minimumDistance: 4, coordinateSpace: .named("phone.inventory.grid"))
                     .updating($fingerIsDown) { _, down, _ in down = true }
                     .onChanged { value in
-                        guard isActive, (availableIDs + sampleIDs).contains(id), let frame = slotFrames[index] else { return }
+                        guard isActive, availableIDs.contains(id), let frame = slotFrames[index] else { return }
                         if drag == nil {
                             drag = InventoryFingerDrag(id: id, scope: scope, source: index, location: value.location,
                                 offset: CGSize(width: frame.midX - value.startLocation.x, height: frame.midY - value.startLocation.y))
@@ -159,20 +155,18 @@ struct PhoneInventoryScreen: View {
             canonical.reconcile(availableIDs: availableIDs)
             settings.saveInventoryArrangement(canonical)
         }
-        arrangement = PhoneInventoryReviewSamples.project(canonical,
-            preserving: sameScope ? arrangement : nil, enabled: PhoneInventoryReviewSamples.isEnabled)
+        arrangement = canonical
         arrangementScope = scope
         if let drag, !arrangement.slots.contains(drag.id) { cancelDrag() }
     }
 
     @discardableResult
     private func move(_ id: String, to index: Int) -> Bool {
-        guard (availableIDs + sampleIDs).contains(id), arrangementScope == scope else { return false }
+        guard availableIDs.contains(id), arrangementScope == scope else { return false }
         var next = arrangement
         guard next.move(id, to: index) else { return false }
         arrangement = next
-        // Review stacks never enter the saved inventory or WatchConnectivity payload.
-        settings.saveInventoryArrangement(PhoneInventoryReviewSamples.removingSamples(from: next))
+        settings.saveInventoryArrangement(next)
         return true
     }
 }
@@ -189,39 +183,5 @@ private struct InventorySlotFrames: PreferenceKey {
     static let defaultValue: [Int: CGRect] = [:]
     static func reduce(value: inout [Int: CGRect], nextValue: () -> [Int: CGRect]) {
         value.merge(nextValue(), uniquingKeysWith: { _, next in next })
-    }
-}
-
-/// Temporary on-device art review requested by Ollie. Disable this one switch after review.
-enum PhoneInventoryReviewSamples {
-    static var isEnabled: Bool {
-        #if DEBUG
-        return !CommandLine.arguments.contains("--ironroad-hide-coin-samples")
-        #else
-        return false
-        #endif
-    }
-    static let balances: [Int64] = [1, 3, 8, 16, 60, 250]
-    static var ids: [String] { balances.map { "coin-art-sample:\($0)" } }
-    static func balance(for id: String?) -> Int64? {
-        guard let id, let index = ids.firstIndex(of: id) else { return nil }
-        return balances[index]
-    }
-    static func removingSamples(from displayed: InventoryArrangement) -> InventoryArrangement {
-        var canonical = displayed
-        canonical.reconcile(availableIDs: displayed.slots.compactMap { $0 }.filter { !ids.contains($0) })
-        return canonical
-    }
-    static func project(_ canonical: InventoryArrangement, preserving previous: InventoryArrangement?, enabled: Bool) -> InventoryArrangement {
-        guard enabled else { return canonical }
-        var display = canonical
-        display.reconcile(availableIDs: canonical.slots.compactMap { $0 } + ids)
-        if let previous {
-            for (index, id) in previous.slots.enumerated() {
-                guard let id, ids.contains(id), canonical.slots[index] == nil else { continue }
-                display.move(id, to: index)
-            }
-        }
-        return display
     }
 }
