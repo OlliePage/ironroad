@@ -74,8 +74,14 @@ struct WatchComplicationView: View {
         Group {
             switch family {
             case .accessoryInline:
-                Label(value, systemImage: metric.symbol)
-                    .foregroundStyle(.white).widgetAccentable()
+                Label {
+                    HStack(spacing: 3) {
+                        Text(value)
+                        if stale { Image(systemName: "clock").font(.caption2) }
+                    }
+                } icon: {
+                    Image(systemName: metric.symbol)
+                }.foregroundStyle(.white).widgetAccentable()
             case .accessoryCorner:
                 circular
             case .accessoryRectangular:
@@ -96,7 +102,9 @@ struct WatchComplicationView: View {
             }
         }
         .overlay(alignment: .topTrailing) {
-            if stale { Image(systemName: "clock").font(.system(size: 8, weight: .bold)).padding(1) }
+            if stale && family != .accessoryInline {
+                Image(systemName: "clock").font(.system(size: 8, weight: .bold)).padding(1)
+            }
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(accessibilityText)
