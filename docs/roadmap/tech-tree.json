@@ -5402,7 +5402,7 @@
       "id": "sh-inventory-notifications-release",
       "area": "shell",
       "title": "Inventory and notification release",
-      "status": "merged",
+      "status": "live",
       "size": "L",
       "summary": "Native draggable inventory, equipped items outside bag, six Kinetics stages (full 60 / overflowing 250), Home/Log top-right persistent notification panel, and compatible Watch readings. Preserve canonical progress and install qualified merged release on the phone.",
       "depends": [
@@ -5410,7 +5410,8 @@
         "sh-inventory-notifications-review"
       ],
       "evidence": [
-        "design/reviews/2026-09-13-inventory-notifications/README.md"
+        "design/reviews/2026-09-13-inventory-notifications/README.md",
+        "docs/operations/2026-09-13-inventory-notifications-release.md"
       ],
       "updated": "2026-09-13"
     }
