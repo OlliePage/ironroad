@@ -7,7 +7,7 @@
   "updateNotice": "update notice accepted by Apple",
   "verifiedAt": "2026-09-13T19:58:43.778176+00:00",
   "receipt": ".git/ironroad-updates/runs/20260913T195808Z-dc994b3b/receipt.json",
-  "physicalFaceAcceptance": "pending",
+  "physicalFaceAcceptance": "Icons and values confirmed by Ollie; visual design rejected and tracked by sh-complication-art.",
   "watchTests": 88,
   "watchTestSuites": 8,
   "sharedSwiftTests": 2099,

@@ -29,7 +29,11 @@ version-update notice. Physical face acceptance then exposed placeholder blocks
 for Energy and Kinetics while Fitness previewed correctly. Their source artwork
 was larger than Fitness's. The bounded 56-pixel rendering correction is merged in
 PR #84 and installed through a successful `make update-watch` run. Installation
-is proven; the updated Energy/Kinetics face values await Ollie's check. See the
+and the values are confirmed by Ollie's physical screenshots. He rejected the
+visual treatment: three stacked layers and a solid white Kinetics icon on his
+tinted face. `codex/watch-complication-art` / `sh-complication-art` now redesigns
+the circular Kinetics slot as an engraved coin, removes repeated names, and
+preserves weapon/boot detail in tint. This art revision is not yet installed. See the
 [release record](docs/operations/2026-09-13-watch-complication-release.md).
 
 **APP UPDATES — 2026-09-13.** Run `make update` from the project root
