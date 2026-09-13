@@ -5534,6 +5534,21 @@
       "session": "codex/fitness-wiki-native — Refine Home and Settings from native review, show fully equipped state, and clarify Fitness routes"
     },
     {
+      "id": "sh-complication-art",
+      "area": "shell",
+      "title": "Watch complication token art",
+      "status": "active",
+      "size": "M",
+      "summary": "Redesign tiny complications around an engraved Kinetics coin, recognisable Energy and Fitness symbols, and large values. Preserve contrast and detail in tinted watch faces without repeated labels.",
+      "session": "codex/watch-complication-art — Implement and qualify the complication art redesign requested after physical face review",
+      "depends": [
+        "sh-complication",
+        "pl-watch-complication-release"
+      ],
+      "evidence": [],
+      "updated": "2026-09-13"
+    },
+    {
       "id": "pl-device-update-selection",
       "area": "platform",
       "title": "Device-specific updates and Watch provisioning",
