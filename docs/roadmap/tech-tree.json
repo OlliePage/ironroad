@@ -5488,7 +5488,7 @@
       "id": "sh-fitness-wiki-review",
       "area": "shell",
       "title": "Fitness headlines and Wiki design review",
-      "status": "branch",
+      "status": "active",
       "size": "M",
       "summary": "Permanent ninth Wiki tab alongside all existing tabs, compact tap-to-open Fitness guide, and a small centred Skills total with no Skills resource island. Ollie selected A Dark Panel for the guide on 13 September 2026. Prototype only; native implementation remains outstanding and current progression math is unchanged.",
       "depends": [
@@ -5498,7 +5498,8 @@
         "design/concepts/fitness-wiki/README.md"
       ],
       "updated": "2026-09-13",
-      "branch": "codex/fitness-wiki-review"
+      "branch": "codex/fitness-wiki-review",
+      "session": "codex/fitness-wiki-review — Restore existing Equipment layout in mockups, remove unsolicited Fitness headline, and exclude Equipment from Wiki and Skills implementation scope"
     },
     {
       "id": "sh-complication-skill-picker",
