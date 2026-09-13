@@ -23,17 +23,63 @@ installation, server delivery or physical finger interaction.
 
 ## Screens covered
 
-The tour visits the closed gate, Home, Home Fitness guide, Skills overview,
+The tour visits the closed gate, Home with inline Fitness routes, Skills overview,
 Skills Fitness guide, Wiki Fitness article and routes, Wiki index and Kinetics,
 Quests, Inventory, Equipment and bonuses, Adventure Log, the empty notification
-tray, Settings and its scrolled content, and Chest detail. Navigation checks
+tray, Settings and each of its detail pages, and Chest detail. Navigation checks
 verify the tab order, all fifteen skills and Total level remain reachable,
 Skills resets on tab re-entry, and Equipment has no Fitness control.
 
-The compact-phone tour captures Skills, the guide, Wiki and Equipment and
-checks that the guide remains within the screen.
+The compact-phone tour captures Skills, the guide, Wiki, Equipment, Home,
+Settings and Body weight, checks the guide stays within the screen, and verifies
+Home's advice sits to the right of Fitness with its Wiki link reachable.
 
-## Qualification
+## Review refinements — Home, Settings and Fitness routes
+
+Runtime source: **`12e4af4`**. Home shows next-level suggestions to the right of
+its Fitness number. The Skills panel labels its three options as suggestions,
+and both link to all routes in the Wiki. The formula is unchanged. In the sample,
+Chest 62 → 69 or Prayer 45 → 48 each reaches Fitness 50; Chest 99 would give 50,
+and Prayer 99 would give 52 with all other skills unchanged. Skills already at
+99 contribute fully, but are excluded from further-gain advice.
+
+Settings now groups Body weight, Sleep recovery and Notifications above
+Connection and Workout diagnostics. Each control opens a focused detail page.
+Body weight has the same compact in-content Back treatment and inset material
+as the other Settings details. The cog has no connection-status dot. Connection
+saving, setup-code validation, world switching, keyboard entry and returning
+from Body weight were exercised through native UI tests.
+
+| Follow-up run | Result |
+| --- | --- |
+| `swift test --jobs 4 --filter FitnessLevelGuideTests` | 4 passed; every skill contributes and capped skills are handled |
+| `refinements.xcresult` | 7 UI passed, 2 failed during implementation |
+| `refinements-final.xcresult` | All 6 selected UI tests passed, including full app tour and all connection tests |
+| `refinements-compact.xcresult` | Smaller-phone tour passed, 7 screenshots |
+
+All **10 unique affected UI scenarios pass across these runs**. The initial
+failures exposed Home's Wiki link inheriting its parent's accessibility identifier
+and Body weight's safe-area header overlapping the Form and losing its Back
+identifier. Explicit accessibility containers and a normal vertical header layout
+fixed both; the final screenshots and navigation checks cover those fixes.
+
+The current gallery contains **28 original screenshots**, all from these final
+refinement runs: 21 large-phone captures and 7 compact-phone captures. Each PNG
+was copied byte-for-byte from an XCTest attachment and checked against its SHA-256
+and native dimensions. Home, Settings and Body weight were visually checked on
+both sizes, along with the expanded Wiki routes and large-phone Connection page.
+The obsolete Home popover capture has been removed. These tests use the same
+runtime source committed as `12e4af4`; the large-phone build was made immediately
+before that commit, so its embedded build label can show the preceding revision.
+
+Equipment remains unchanged. The actual catalogue and API currently support only
+the barbell/weapon slot; the other ten visible sockets are placeholders. A full
+loadout cannot truthfully be demonstrated by seeding production data yet. A future
+proposal is to retain the sockets and aggregate boost summary and open one selected
+item card at a time, rather than repeat eleven large item cards. That proposal is
+not implemented and does not choose a new stacking formula.
+
+## Earlier full qualification
 
 **All available scenarios pass across the qualification and focused reruns.**
 The original failing runs are retained, not replaced with a claim that one
@@ -74,8 +120,8 @@ Its photographed states are unchanged by that correction. Both configurations
 build the embedded Watch companion successfully; no Watch unit or physical
 connectivity test is claimed here.
 
-The final gallery contains **22 original PNGs**: 18 from the final large-phone
-tour and 4 from the compact run. Large captures are 1206 × 2622; compact
+The earlier gallery contained **22 original PNGs**: 18 from its large-phone
+tour and 4 from its compact run. The current 28 captures supersede them. Large captures are 1206 × 2622; compact
 captures are 1170 × 2532. `screenshots.json` records original attachment names,
 result-bundle paths, devices, timestamps and SHA-256 hashes. Copies were checked
 against those hashes and dimensions. The key final Skills, guide and Equipment
