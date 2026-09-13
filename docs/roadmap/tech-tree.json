@@ -5487,7 +5487,7 @@
       "id": "sh-fitness-wiki-review",
       "area": "shell",
       "title": "Fitness headlines and Wiki design review",
-      "status": "branch",
+      "status": "active",
       "size": "M",
       "summary": "Compare Home access, a Wiki section within Log, and an explicit replacement of the locked Quests tab. Show the current Fitness formula, concrete next-level examples and centred Total level before native implementation.",
       "depends": [
@@ -5497,7 +5497,8 @@
         "design/concepts/fitness-wiki/README.md"
       ],
       "updated": "2026-09-13",
-      "branch": "codex/fitness-wiki-review"
+      "branch": "codex/fitness-wiki-review",
+      "session": "codex/fitness-wiki-review — Revise mockups after Ollie's rejection: add Wiki as ninth permanent tab, preserve Quests and tab order, remove Skills island and chevrons, reduce Total footer, compare compact level guides"
     }
   ],
   "branches": [
