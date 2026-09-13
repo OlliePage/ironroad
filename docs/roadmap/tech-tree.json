@@ -5260,6 +5260,21 @@
       "updated": "2026-09-13"
     },
     {
+      "id": "pl-device-update-selection",
+      "area": "platform",
+      "title": "Device-specific updates and Watch provisioning",
+      "status": "active",
+      "size": "M",
+      "summary": "Select phone or Watch updates, use the actual build destination for signing, and validate embedded profiles before installation; research dependable Watch distribution.",
+      "session": "codex/device-update-selection — Implement selected-device update commands and fix the complication profile missing the physical Watch.",
+      "depends": [
+        "pl-device-updater",
+        "sh-complication"
+      ],
+      "evidence": [],
+      "updated": "2026-09-13"
+    },
+    {
       "id": "sh-phone-progression-items",
       "area": "shell",
       "title": "Phone progression inventory and equipment",
