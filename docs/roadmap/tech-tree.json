@@ -5466,13 +5466,14 @@
       "id": "sh-inventory-touch-review",
       "area": "shell",
       "title": "Inventory touch and coin-stage review",
-      "status": "merged",
+      "status": "live",
       "size": "M",
       "summary": "Direct finger drag without pull-to-refresh, larger phone coin art, temporary six-stage samples and root Skills navigation on tab return.",
       "depends": [
         "sh-inventory-notifications-release"
       ],
       "evidence": [
+        ".git/ironroad-updates/runs/20260913T170240Z-cca06633/receipt.json",
         "design/reviews/2026-09-13-inventory-touch/README.md"
       ],
       "updated": "2026-09-13"
