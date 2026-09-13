@@ -5399,6 +5399,21 @@
       "updated": "2026-09-13",
       "branch": "codex/coin-pouch-review",
       "pauseReason": "Bell now appears only on Home and Adventure Log; verified absent from Inventory, Equipment, Skills, Quests and Settings. Combined review remains ready for Ollie; no native implementation."
+    },
+    {
+      "id": "sh-inventory-notifications-release",
+      "area": "shell",
+      "title": "Inventory and notification release",
+      "status": "active",
+      "size": "L",
+      "summary": "Native draggable inventory, equipped items outside bag, six Kinetics stages (full 60 / overflowing 250), Home/Log top-right persistent notification panel, and compatible Watch readings. Preserve canonical progress and install qualified merged release on the phone.",
+      "session": "codex/inventory-notifications-release — Implement and release approved inventory, coin stages and persistent Home/Log notifications; qualify Watch compatibility",
+      "depends": [
+        "sh-phone-feedback",
+        "sh-inventory-notifications-review"
+      ],
+      "evidence": [],
+      "updated": "2026-09-13"
     }
   ],
   "branches": [
