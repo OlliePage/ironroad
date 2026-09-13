@@ -406,8 +406,12 @@ Journey tab and its second launcher. The honeycomb uses the phone's actual
 non-game destinations: Home, Skills, Adventure Log, Quests, Inventory, Worn
 Equipment and Settings. Results and Energy extend the grid above and below;
 cells do not shrink. Home shows the actual total skill level. A floating centre
-control appears after panning; larger text gets every destination in a flowing
-layout. Inventory/equipment use recorded server ownership and worn state;
+control appears after panning. **September 13 correction:** Ollie chose smaller
+launcher text to preserve this design. The root launcher caps Dynamic Type at
+`.xLarge`, retaining the honeycomb and compact resource island even when the
+system text size is larger. Destination screens retain the system text size.
+The [restoration record](docs/operations/2026-09-13-watch-design-restoration.md)
+traces the existing worktrees and records current verification. Inventory/equipment use recorded server ownership and worn state;
 Quests shares the phone's current locked availability. Map movement, spending
 Move Points, battles and their Bag remain on iPhone. The hub still owns direct
 reads, scoped caches and receipt recovery. Use the concepts for materials,

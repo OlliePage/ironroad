@@ -30,6 +30,14 @@ list of missing implementations. The permanent entry point is the
 
 ## 1. Outcome and authority
 
+**September 13 launcher amendment:** Ollie chose smaller launcher text to keep
+the accepted hexagons instead of the automatic stacked-card fallback. Limit the
+launcher's Dynamic Type to `.xLarge`, including its compact resource island.
+Apply this only to the root content, before registering navigation destinations;
+Home and detail screens retain their normal larger-text layouts. This supersedes
+the launcher's larger-text resource panel rule below. The Watch's system-wide
+text setting is unchanged. See the [restoration record](../operations/2026-09-13-watch-design-restoration.md).
+
 The Watch has the depth, lighting, illustrated detail and clear hierarchy of the
 accepted concepts, with real Energy, Move Points, progression and possessions.
 The user can read Home in a glance and inspect details through native navigation.

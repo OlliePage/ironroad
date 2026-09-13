@@ -539,12 +539,19 @@ struct WatchSkillGridScreen: View {
     }
 
     private var header: some View {
-        HStack {
+        let layout = typeSize > .xLarge
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2))
+            : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 4))
+        return layout {
             Text("TOTAL LEVEL").font(IronroadStyle.gameFont(size: 18))
-            Spacer(minLength: 4)
+                .lineLimit(1).minimumScaleFactor(0.5)
+            if typeSize <= .xLarge { Spacer(minLength: 4) }
             Text(viewModel.hasLoadedOnce ? String(viewModel.totalLevel) : "—")
                 .font(IronroadStyle.gameFont(size: 29))
-        }.foregroundStyle(WatchMasterStyle.gold).padding(.horizontal, 4).padding(.bottom, 4)
+                .lineLimit(1).minimumScaleFactor(0.5)
+                .layoutPriority(1)
+        }.frame(maxWidth: .infinity, alignment: .leading)
+            .foregroundStyle(WatchMasterStyle.gold).padding(.horizontal, 4).padding(.bottom, 4)
     }
 
     private var statusLine: some View {
