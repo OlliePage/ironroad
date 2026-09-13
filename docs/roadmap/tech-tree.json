@@ -5538,19 +5538,19 @@
       "id": "sh-complication-art",
       "area": "shell",
       "title": "Watch complication token art",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
-      "summary": "Redesign tiny complications around an engraved Kinetics coin, recognisable Energy and Fitness symbols, and large values. Preserve contrast and detail in tinted watch faces without repeated labels.",
+      "summary": "Minted Kinetics coin and larger symbol/value Fitness and Energy complications merged in PR #86 and installed/verified on Watch 1363. Native sizes, tint, Always On and regression checks pass. Physical face appearance awaits Ollie’s review.",
       "depends": [
         "sh-complication",
         "pl-watch-complication-release"
       ],
       "evidence": [
         "design/reviews/2026-09-13-watch-complication-art/README.md",
-        "design/reviews/2026-09-13-watch-complication-art/verification.json"
+        "design/reviews/2026-09-13-watch-complication-art/verification.json",
+        "docs/operations/2026-09-13-watch-complication-art-release.md"
       ],
-      "updated": "2026-09-13",
-      "branch": "codex/watch-complication-art"
+      "updated": "2026-09-13"
     },
     {
       "id": "pl-device-update-selection",
